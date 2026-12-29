@@ -6,6 +6,7 @@ const P = Compiler.prototype;
 P.x_film = function (n, S) {
   const inner = this.scope(S, S);
   this.declare(n, inner);
+  if (!n.shots.length) this.fail(n, "This film has no sentences and no pictures.", 'For example: film { "This is a circle." circle(1) }');
   const shots = [];
   const spoken = new Set(),
     waiting = [];

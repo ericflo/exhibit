@@ -18,7 +18,7 @@ const step = (S, op, ...xs) => (S.gl ? `s_${op}(${xs.join(", ")})` : `R.tape.${o
 
 P.x_grad = function (n, S) {
   const f = this.ev(n.a, S);
-  if (f.t.k !== "fn" || f.t.std) this.fail(n.a, "∇ takes the slope of a function that is defined in the program.", "For example: ∇loss(w)");
+  if (f.t.k !== "fn" || f.t.std) this.fail(n.a, "∇ needs a function that is defined in the program.", "For example: ∇loss(w)");
   // ∇f without an argument is a function too, as in plot(∇f, 0..3).
   const def = (f.t.def.slope ||= {
     uid: ++this.ids, name: "∇" + f.t.def.name, scope: S, inst: new Map(), node: n,
@@ -29,19 +29,19 @@ P.x_grad = function (n, S) {
 P.gradCall = function (g, n, S) {
   const f = g.t.grad,
     def = f.t.def;
-  if (n.args.length !== 1) this.fail(n, "Take the slope with respect to one thing at a time.");
+  if (n.args.length !== 1) this.fail(n, "∇ differentiates with respect to one thing at a time.");
   const x = this.one(n.args[0].a, S);
   if (!numbers(x.t)) this.fail(n.args[0].a, `Slopes are taken with respect to numbers, and this is ${describe(x.t)}.`);
-  if (isTraced(x.t)) this.fail(n, "This is the slope of a slope, which isn’t supported yet.");
+  if (isTraced(x.t)) this.fail(n, "This is the derivative of a derivative, which isn’t supported yet.");
   const over = (ret) => inside((t) => ({ ...t, d: dmul(ret.d === "*" ? "" : ret.d, t.d === "*" ? "" : t.d, -1), u: "", tint: "" }))(x.t);
-  const number = (t) => t.k !== "num" && this.fail(n, `A slope needs a function that gives one number, and this gives ${describe(t)}.`);
+  const number = (t) => t.k !== "num" && this.fail(n, `∇ needs a function that gives one number, and this gives ${describe(t)}.`);
   if ((S.gl || this.reads) && this.isField(def)) return this.gradField(def, x, over, number, n, S);
   if (!S.gl) {
     const inst = this.instantiate(def, [traced(x.t)], n);
     number(inst.ret);
     return this.bind(this.val(over(inst.ret), inst.ret.ad ? `R.tape.slope(${inst.name}, ${this.js(x)})` : `R.tree1(${this.js(x)}, () => 0)`, x.dyn || inst.dyn), S);
   }
-  if (x.t.k !== "num" && !(x.t.k === "vec" && x.t.n <= 3)) this.fail(n.args[0].a, `In code that runs for every pixel, a slope is taken with respect to a number or a point, and this is ${describe(x.t)}.`);
+  if (x.t.k !== "num" && !(x.t.k === "vec" && x.t.n <= 3)) this.fail(n.args[0].a, `In code that runs for every pixel, ∇ differentiates with respect to a number or a point, and this is ${describe(x.t)}.`);
   const at = this.bind(x, S);
   const parts = x.t.k === "num" ? [this.js(at)] : this.coords(at);
   const c = parts.map((e, i) => `vec4(${e}, ${[0, 1, 2].map((k) => (k === i ? "1." : "0.")).join(", ")})`);
@@ -55,7 +55,7 @@ P.gradCall = function (g, n, S) {
 };
 // A running field is a grid of numbers, so its slope is the difference between neighboring cells.
 P.gradField = function (def, x, over, number, n, S) {
-  if (x.t.k !== "vec" || x.t.n !== 2) this.fail(n, `${def.name} is a function of a point, so take its slope at a point.`);
+  if (x.t.k !== "vec" || x.t.n !== 2) this.fail(n, `${def.name} is a function of a point, so take its gradient at a point.`);
   const at = this.bind(x, S),
     [a, b] = this.coords(at);
   const h = "0.00555555";
@@ -74,7 +74,7 @@ P.gradField = function (def, x, over, number, n, S) {
 P.followField = function (def, [p], n, S) {
   const at = this.bind(p, S),
     fixed = this.bind(this.worth(at, S), S);
-  const number = (t) => t.k !== "num" && this.fail(n, `Can’t take a slope through ${def.name} yet, because it gives ${describe(t)}.`);
+  const number = (t) => t.k !== "num" && this.fail(n, `Can’t differentiate through ${def.name} yet, because it gives ${describe(t)}.`);
   const v = this.apply({ t: { k: "fn", def } }, [fixed], n, S);
   number(v.t);
   const g = this.bind(this.gradField(def, fixed, () => vecT(2), number, n, S), S);
@@ -110,7 +110,7 @@ P.worth = function (v, S) {
 P.step = step;
 P.countable = numbers;
 P.fixed = function (v, n, what) {
-  return isTraced(v.t) ? this.fail(n, `Can’t take a slope through ${what} yet.`) : v;
+  return isTraced(v.t) ? this.fail(n, `Can’t differentiate through ${what} yet.`) : v;
 };
 
 // ------------------------------------------------------------------ arithmetic
@@ -146,7 +146,7 @@ P.adArith = function (op, a, b, n, S) {
     if (a.t.n === 2) return mk(go("sub", times(0, 1), times(1, 0)));
     return vec([0, 1, 2].map((i) => go("sub", times((i + 1) % 3, (i + 2) % 3), times((i + 2) % 3, (i + 1) % 3))));
   }
-  return this.fail(n, "Can’t take the slope of this yet.");
+  return this.fail(n, "Can’t differentiate this yet.");
 };
 const arith = P.arith;
 P.arith = function (op, a, b, n, S) {
@@ -225,14 +225,14 @@ for (const name of ["floor", "ceil", "round", "sign"])
 
 P.slopeStd = function (f, args, n, S) {
   const rule = RULES[f.name];
-  if (!rule) this.fail(n, `Can’t take a slope through ${f.name} yet.`);
+  if (!rule) this.fail(n, `Can’t differentiate through ${f.name} yet.`);
   const each = (g) => Object.fromEntries(Object.entries(args).map(([k, v]) => [k, v && g(v)]));
   const t = f.make(this, { ...S, out: { lines: [] } }, n, each((v) => ({ ...v, t: plain(v.t) }))).t;
   const s = (op, ...xs) => step(S, op, ...xs);
   s.n = (x) => (S.gl ? float(String(x)) : x);
   s.worth = (e) => (S.gl ? `${e}.x` : `R.tape.V[${e}]`);
   const up = each((v) => {
-    if (!numbers(v.t)) this.fail(n, `Can’t take a slope through ${f.name} yet.`);
+    if (!numbers(v.t)) this.fail(n, `Can’t differentiate through ${f.name} yet.`);
     const b = this.bind(this.lift(this.settle(v, n, S), traced(v.t), S), S);
     return b.t.k === "vec" ? { c: this.coords(b) } : { e: this.js(b) };
   });

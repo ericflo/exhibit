@@ -24,7 +24,8 @@ const hex = (s) => {
 const LIGHT = [0.96, 0.945, 0.91, 1],
   DARK = [0.071, 0.075, 0.09, 1];
 const shade = ([r, g, b]) => r * 0.3 + g * 0.6 + b * 0.1;
-// With film: true it returns a function that draws later moments, in order.
+// With film: true it returns a function that draws later moments, in order. With dry: true it only brings the program
+// to a moment, and with dry: "fields" it also computes the fields and returns a function that reads them.
 export function picture(program, { width = 960, height: full = 540, at = 0, set = {}, paper = "#ffffff", ink, mouse, svg, dry, film, words = true } = {}) {
   const back = hex(paper);
   const dark = shade(back) < 0.45;
@@ -47,7 +48,7 @@ export function picture(program, { width = 960, height: full = 540, at = 0, set 
     R.hold(d.id, k);
   }
   // Things that move are run up to this moment in small steps, because a field can't jump ahead.
-  const fields = !dry && program.shaders.some((s) => s.fields.length);
+  const fields = (!dry || dry === "fields") && program.shaders.some((s) => s.fields.length);
   let now = 0;
   const run = (to) => {
     const step = fields ? 1 / 60 : 1 / 30;
@@ -59,7 +60,7 @@ export function picture(program, { width = 960, height: full = 540, at = 0, set 
   };
   run(at);
   stage.refit(true);
-  if (dry) return null;
+  if (dry) return fields ? (name, p) => [...stage.paintings.values()][0].peek(name, p, width / height) : null;
   const frame = () => {
     const out = paint(program, stage, { width, height, theme, back, paper, svg, full });
     if (caption) {
@@ -69,6 +70,25 @@ export function picture(program, { width = 960, height: full = 540, at = 0, set 
     return out;
   };
   return film ? (t) => (fields ? run(t) : (R.clock = t), frame()) : frame();
+}
+// Whether a painting has pixels without a value, which are black. It is tried at a small size, because a caller of
+// "check" may never look at the picture.
+export function gaps(program, w = 64, h = 36) {
+  program.R.aspect = w / h;
+  const mark = flatten(program.frame()).find((m) => m.m === "gpu");
+  if (!mark) return null;
+  const g = new Soft(),
+    p = new Painting(program, mark.shader, g),
+    to = g.target(w, h);
+  p.flow(mark, program.R, w / h, 0);
+  p.look(mark, program.R, to);
+  const px = g.read(to, 0, 0, w, h),
+    empty = [];
+  for (let i = 0; i < w * h; i++) if (!px[4 * i + 3]) empty.push(i);
+  if (empty.length < 0.005 * w * h) return null;
+  // The example is a pixel from the middle of the list.
+  const i = empty[empty.length >> 1];
+  return { share: +(empty.length / (w * h)).toFixed(3), example: [(2 * (i % w) + 1 - w) / h, (2 * Math.floor(i / w) + 1) / h - 1].map((x) => +x.toFixed(2)) };
 }
 // The painting for a mark, with the state that it keeps between frames.
 function painting(program, stage, mark) {
@@ -81,8 +101,8 @@ function flow(program, stage, dt) {
 }
 function paint(program, stage, { width, height, theme, back, paper, svg, full }) {
   const canvas = svg ? new Svg(width, full, paper) : new Canvas(width, height, back);
-  const flat = project(flatten(program.frame()), stage.cam.yaw, stage.cam.pitch);
-  const { marks } = flat;
+  const all = flatten(program.frame());
+  const { marks } = project(all, stage.cam.yaw, stage.cam.pitch);
   const gpu = marks.find((m) => m.m === "gpu");
   stage.cam.fit(stage.box, width, height, gpu ? 0 : stage.pad * Math.min(width, height));
   if (gpu) {
@@ -103,13 +123,18 @@ function paint(program, stage, { width, height, theme, back, paper, svg, full })
       canvas.shine(painter().light(data, n, width, height, [0, 0, 0]));
     }
   }
-  const troubles = trouble(boxes, width, height);
+  const troubles = [...trouble(boxes, width, height), ...misplaced(program, all.lost)];
   if (svg || full === height) return { canvas, marks, troubles, under: back };
   // Under a painting, the strip has the color of the painting's bottom edge.
   const under = gpu ? canvas.edge() : back,
-    all = new Canvas(width, full, under);
-  all.copy(canvas, 0, 0);
-  return { canvas: all, marks, troubles, under };
+    both = new Canvas(width, full, under);
+  both.copy(canvas, 0, 0);
+  return { canvas: both, marks, troubles, under };
+}
+// What isn't drawn, or not completely, because it has no place: a dot at (0, 1/0).
+function misplaced(program, lost) {
+  const said = [...(lost || [])].map((i) => program.info[Math.abs(i)]?.span).filter(Boolean).map(([a, b]) => program.src.slice(a, b).replace(/\s+/g, " "));
+  return [...new Set(said)].map((s) => `${s.length > 50 ? s.slice(0, 48).trimEnd() + "…" : s} has an infinite or undefined coordinate, so that part isn’t drawn`);
 }
 // Text that overlaps other text, is too small to read, or is outside of the picture.
 function trouble(boxes, w, h) {

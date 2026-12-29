@@ -1,5 +1,5 @@
 // Compiles a program and computes its frames. The rest of the code uses the language through this file.
-import { Fault, lex, shape } from "./lex.js";
+import { Fault, asFault, lex, shape } from "./lex.js";
 import { parse } from "./parse.js";
 import { Compiler } from "./check.js";
 import "./flow.js";
@@ -8,7 +8,7 @@ import "./learn.js";
 import { schedule } from "./film.js";
 import { Runtime } from "./run.js";
 import { TIME, UNITS } from "./types.js";
-export { Fault };
+export { Fault, asFault };
 
 export function compile(src, options) {
   return new Program(src, options);
@@ -40,6 +40,7 @@ export class Program {
     this.R.readField = readField;
     this.make = new Function("R", code)(this.R);
     this.fixed = this.countingNumbers();
+    this.origins = this.zeroPoints();
     this.build();
   }
   // Numbers that a drag must not change, such as loop counts and powers.
@@ -61,6 +62,12 @@ export class Program {
       for (const k in n) if (typeof n[k] === "object") walk(n[k]);
     };
     walk(this.ast);
+    return out;
+  }
+  // The numbers in (0, 0). A drag changes them only if nothing else moves the mark.
+  zeroPoints() {
+    const out = new Set();
+    for (const n of this.nodes().values()) if (n.k === "tuple" && n.fields.every(({ a }) => a.k === "num" && a.n === 0)) n.fields.forEach(({ a }) => out.add(a.lit));
     return out;
   }
   // Called after numbers have changed, to recompute everything that depends on them.
@@ -137,6 +144,7 @@ export class Program {
     return this.index;
   }
   guard(f) {
+    Object.assign(this.R, { calls: 0, leaves: 0 }); // both are limited, so that a page can't hang
     try {
       return f();
     } catch (e) {
@@ -159,7 +167,7 @@ export class Program {
     const [found] = calls;
     if (!found) return new Fault("Something in this program calls itself without end.", [0, 1], "A function that calls itself needs a case where it stops.");
     const [name, n] = found;
-    return new Fault(`${name} never stops calling itself.`, [n.s, n.e], `Give it a case that ends, like ${name}(0) = …`);
+    return new Fault(`${name} calls itself too many times.`, [n.s, n.e], `If it never ends, give it a case that does, like ${name}(0) = …. If it does end, it can only go a few thousand calls deep. Use sum, or a loop.`);
   }
   // Sets every dial of a film from the clock.
   roll() {

@@ -14,26 +14,26 @@ function agrees(defs, x, h = 1e-4) {
 }
 const bounce = "b(v) = flow (y: 1, y': v) {\n  y'' = -10\n  when y == 0 => y' = -0.8y'\n}";
 
-test("a slope through a flow", () => {
+test("a derivative through a flow", () => {
   agrees("f(v) = b(v)(2s).y\nb(v) = flow (y: 0, y': v) { y'' = -10 }", 3);
   agrees("f(k) = b(k)(1.5s)\nb(k) = { heat = flow 90 { heat' = -k * heat }; heat }", 0.4);
   agrees("f(k) = b(k)(2s).x\nb(k) = flow (x: 1, x': 0) { x'' = -k * x }", 3);
   agrees("f(v) = |b(v)(0.7s).at - (0, 1.5)|²\nb(v) = flow (at: (1, 0), at': (0, v)) { at'' = -39.478 * at / |at|³ }", 7);
 });
-test("a slope through bounces and landings", () => {
+test("a derivative through bounces and landings", () => {
   agrees("f(v) = b(v)(1s).y\n" + bounce, 1);
   agrees("f(v) = b(v)(3s).y\n" + bounce, 1);
   agrees("f(a) = flow (at: (0, 1), at': polar(10, a)) {\n  at'' = (0, -10)\n  when at.y == 0 => stop at.x\n}", 0.6);
   agrees("f(h) = b(h)(1s).y\nb(h) = flow (y: 2, y': 0) {\n  y'' = -10\n  when y == h => y' = -0.8y'\n}", 0.3);
   agrees("f(v) = b(v)(3s).at.x\nb(v) = flow (at: (0, 1), at': (v, 2)) {\n  at'' = (0, -10)\n  when at.y == 0 => stop\n}", 2);
 });
-test("the slope includes the moment of an event, for == and <", () => {
-  // Two resets, each ln 4 / k after the last, so c = 32 exp(-3k) and its slope is -3c.
+test("the derivative includes the moment of an event, for == and <", () => {
+  // Two resets, each ln 4 / k after the last, so c = 32 exp(-3k) and its derivative is -3c.
   const a = agrees("f(k) = { c = flow 2 { c' = -k * c; when c < 0.5 => again }; c(3s) }", 1);
   assert.ok(Math.abs(a + 96 * Math.exp(-3)) < 0.01, String(a));
   agrees("f(v) = flow (y: 1, y': v, t: 0) {\n  y'' = -10\n  t' = 1\n  when y < 0 and t > 0.1 => stop t\n}", 2);
 });
-test("a slope with respect to the moment", () => {
+test("a derivative with respect to the moment", () => {
   agrees("f(t) = b(t * 1s).y\nb = flow (y: 1, y': 3) { y'' = -10 }", 0.507);
   agrees("f(t) = b(3)(t * 1s).y\n" + bounce, 1.4);
   agrees("f(v) = b(v)(v * 0.3s).y\nb(v) = flow (y: 1, y': v) { y'' = -10 }", 2);
@@ -51,7 +51,7 @@ test("gradient descent finds the right throw", () => {
     assert.ok(num(s) < 1e-4, `${start}: ${s}`);
   }
 });
-test("unsupported slopes give an error", () => {
+test("unsupported derivatives give an error", () => {
   const fall = "b(v) = flow (y: 1, y': v) { y'' = -10 }\n";
   assert.match(wrong(fall + "f(v) = b(v).y\ndot((∇f(2), 0))").message, /needs a fixed time/);
   assert.match(wrong("s(v) = flow [(at: (v, 0)), (at: (0, 0))] { at' = (1, 1) }\nf(v) = s(v)(1s)[1].at.x\ndot((∇f(2), 0))").message, /several things/);

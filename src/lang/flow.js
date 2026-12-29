@@ -5,10 +5,11 @@
 //   Pixel:     a loop in a shader, which ends when a "when … => stop" is reached.
 //   Field:     a function of a point whose equation refers to its neighbors. All cells of a grid are
 //              computed together.
-import { Compiler, float } from "./check.js";
-import { NUM, TIME, describe, dmul, dpow, list, num, rec, umul, unitName, unitOf, vecT } from "./types.js";
+import { Compiler, float, plainly } from "./check.js";
+import { NUM, TIME, axis, describe, dmul, dpow, list, mixed, num, rec, umul, unitName, unitOf, vecT } from "./types.js";
 import { STD } from "./std.js";
 import { isTraced, traced } from "./learn.js";
+import { LAP } from "./fields.js";
 import { ROUGH, ROUNDS } from "./flows.js";
 
 const P = Compiler.prototype;
@@ -21,7 +22,9 @@ P.flowParts = function (n, from, name) {
   const defs = new Map(n.body.defs.filter((d) => d.name && !d.params).map((d) => [d.name, d]));
   const vars = [];
   const add = (id, x, v) => {
-    if (!["num", "vec", "color"].includes(x.t.k)) this.fail(n.from, `“${id}” starts as ${describe(x.t)}, and only numbers, points and colors can flow.`);
+    if (!["num", "vec", "color"].includes(x.t.k)) this.fail(startOf(n, id), `“${id}” starts as ${describe(x.t)}, and only numbers, points and colors can flow.`);
+    if (mixed(x.t.d)) this.fail(startOf(n, id), `In a flow, both coordinates of a point need the same unit. Here ${id} starts with ${describe(axis(x.t, 0))} and ${describe(axis(x.t, 1))}.`);
+    if (v && (v.t.k !== x.t.k || v.t.n !== x.t.n)) this.fail(startOf(n, id + "'"), `${id} is ${describe(x.t)}, so ${id}' has to be ${x.t.k === "num" ? "a number" : describe(x.t)} too, and this is ${describe(v.t)}.`);
     const two = defs.get(id + "''"),
       one = defs.get(id + "'");
     if (two && one) this.fail(one, `This flow has two equations for ${id}.`, `Keep ${id}'' or ${id}', and drop the other.`);
@@ -70,10 +73,18 @@ P.flowParts = function (n, from, name) {
   return { vars, tau };
 };
 
-P.checkRate = function (v, value, tau) {
+// Where the starting value of a name is written.
+const startOf = (n, id) => (n.from.k === "record" && n.from.fields.find((f) => f.name === id)?.a) || n.from;
+
+P.checkRate = function (v, value, tau, n) {
   const want = dmul(v.t.d ?? "", v.order === 2 ? dpow(tau, 2) : tau, -1);
   if (value.t.k !== v.t.k || value.t.n !== v.t.n)
     this.fail(v.eq, `${v.id} is ${describe(v.t)}, so its rate of change should be too, but this is ${describe(value.t)}.`);
+  // With y: 2m, y': 3m and y'' = -9.8m/s², the mistake is in y'.
+  if (v.v && value.t.k !== "color" && !this.sameDim(value.t.d, want) && tau !== TIME && this.sameDim(value.t.d, dmul(v.t.d, dpow(TIME, 2), -1))) {
+    const d = dmul(v.t.d, TIME, -1);
+    this.fail(startOf(n, v.id + "'"), `${v.id}' should start as ${describe(num(d, umul(v.t.u, "s:1", -1, d)))}, but this is ${describe(num(v.v.t.d, v.v.t.u))}.`);
+  }
   if (value.t.k !== "color" && !this.sameDim(value.t.d, want)) {
     const unit = unitName(num(want, tau ? umul(v.t.u, "s:1", -v.order, want) : v.t.u));
     this.fail(v.eq, `${v.eq.name} should be ${describe(num(want))}${unit ? ` (${unit})` : ""}, but this is ${describe(num(value.t.d, value.t.u))}.`, unit ? `${v.eq.name} says how fast ${v.order === 2 ? "the speed of " + v.id : v.id} changes.` : this.sameDim(value.t.d, dpow(TIME, -v.order)) && `The time in this flow is a plain number, like ${v.id}. Leave the unit of time out, and decide what 1 stands for: / 5 for five days, say.`);
@@ -88,6 +99,26 @@ P.flowScope = function (n, S, out, bound, extra) {
   return inner;
 };
 
+// The two sides of ==. The moment that is looked for is when their difference changes its sign, and |x| never does that at 0,
+// so |x| == 0 is taken as x == 0.
+P.crossed = function (chain, S) {
+  return chain.map((x, i) => {
+    if (x.k !== "norm" || plainly(chain[1 - i]) !== 0) return { node: x, v: this.number(x, S) };
+    const v = this.one(x.a, S);
+    if (v.t.k === "vec") this.fail(x, "A distance touches 0 and never passes it, so the moment can’t be found with ==.", `Write ${this.text(x)} < 0.01, for example.`);
+    return v.t.k === "num" ? { node: x.a, v } : { node: x, v: this.number(x, S) };
+  });
+};
+// Checks the value that an event gives to something: x = 1, x += 1 or x -= 1.
+P.checkChange = function (s, t, e) {
+  const same = e.t.k === t.k && e.t.n === t.n && (t.k === "color" || this.sameDim(e.t.d ?? "", t.d ?? ""));
+  if (!same) this.fail(s.a, `${s.name} is ${describe(t)}, and this ${{ "=": "sets it to", "+=": "adds", "-=": "subtracts" }[s.op]} ${describe(e.t)}.`);
+};
+P.checkSpeed = function (s, v) {
+  if (!s.name.endsWith("'") || (v.speed && s.name === v.id + "'")) return;
+  if (!v.order) this.fail(s, `${v.id} only changes when something happens, so it has no speed.`, `Set ${v.id} itself.`);
+  this.fail(s, `${s.name} is given by an equation, so an event can’t set it.`, v.order === 1 ? `Let the speed be a value of its own, like flow (${v.id}: 2, v: -1) { ${v.id}' = v }, and set v here.` : `Set ${v.id} or ${v.id}'.`);
+};
 // If the equation uses something else that moves, the moment at which it is evaluated matters.
 const live = (caught) => (caught.some((v) => v.t.k === "flow" || (v.t.k === "never" && v.dyn)) ? "live: true, " : "");
 // The pairs of numbers whose order decides whether a condition is true.
@@ -160,7 +191,7 @@ P.x_flow = function (n, S, follow) {
         continue;
       }
       const e = F(this.one(v.eq.a, inner), inner);
-      this.checkRate(v, e, tau);
+      this.checkRate(v, e, tau, n);
       const to = v.order === 2 ? v.vat : v.at;
       scalars(this.bind(e, inner)).forEach((x, i) => out.lines.push(`d[${to + i}] = ${x};`));
       if (v.order === 2) for (let i = 0; i < v.size; i++) out.lines.push(`d[${v.at + i}] = s[${v.vat + i}];`);
@@ -185,9 +216,10 @@ P.x_flow = function (n, S, follow) {
     let snap = "";
     const [go, g] = part((inner) => {
       if (!crossing) return this.js(this.truth(w.a, inner));
-      const [a, b] = w.a.chain.map((x) => this.number(x, inner));
+      const sides = this.crossed(w.a.chain, inner),
+        [a, b] = sides.map((x) => x.v);
       if (!this.sameDim(a.t.d, b.t.d)) this.fail(w.a, `Can’t compare ${describe(a.t)} with ${describe(b.t)}.`);
-      const [i, j] = w.a.chain.map(slot);
+      const [i, j] = sides.map((x) => slot(x.node));
       if (i >= 0 !== j >= 0) snap = i >= 0 ? `s[${i}] = ${this.js(F(b, inner))};` : `s[${j}] = ${this.js(F(a, inner))};`;
       if (follow) return this.js(this.arith("-", F(a, inner), F(b, inner), w.a, inner));
       hidden ||= isTraced(a.t) || isTraced(b.t);
@@ -206,10 +238,12 @@ P.x_flow = function (n, S, follow) {
       const changes = (w.set || []).map((s) => {
         const v = vars.find((v) => v.id === base(s.name));
         if (!v) this.fail(s, `${s.name} isn’t part of this flow.`);
+        this.checkSpeed(s, v);
         const speed = s.name.endsWith("'");
         const cur = pick(speed ? v.speed : v.t, speed ? v.vat : v.at);
         let e = this.one(s.a, inner);
-        if (s.op === "+=") e = this.arith("+", cur, e, { ...s, a: s.a, b: s.a }, inner);
+        this.checkChange(s, cur.t, e);
+        if (s.op !== "=") e = this.arith(s.op[0], cur, e, { ...s, a: s.a, b: s.a }, inner);
         // The changes made by one event are simultaneous, so all of them are computed before any is applied.
         const now = scalars(this.bind(F(e, inner), inner)).map((x) => {
           const id = this.tmp();
@@ -325,7 +359,7 @@ P.flowTogether = function (n, S, from, name) {
   const scalars = (x) => (x.t.k === "num" ? [this.js(x)] : this.coords(x));
   for (const v of vars) {
     const e = this.one(v.eq.a, inner);
-    this.checkRate(v, e, tau);
+    this.checkRate(v, e, tau, n);
     scalars(this.bind(e, inner)).forEach((x, i) => out.lines.push(`d[o + ${(v.order === 2 ? v.vat : v.at) + i}] = ${x};`));
     if (v.order === 2) for (let i = 0; i < v.size; i++) out.lines.push(`d[o + ${v.at + i}] = s[o + ${v.vat + i}];`);
   }
@@ -412,7 +446,7 @@ P.flowOnGpu = function (n, S, name) {
     return vars.map((v, i) => {
       if (!v.order) return null;
       const e = this.bind(this.one(v.eq.a, inner), inner);
-      this.checkRate(v, e, tau);
+      this.checkRate(v, e, tau, n);
       return v.order === 2 ? { x: this.js(state[i].r), r: this.js(e) } : { x: this.js(e) };
     });
   };
@@ -443,7 +477,7 @@ P.flowOnGpu = function (n, S, name) {
     e.at = (state, L) => {
       const inner = this.flowScope(n, L, L.out, bind(state));
       if (!e.of) return this.js(this.truth(w.a, inner));
-      const [a, b] = e.of.map((x) => this.number(x, inner));
+      const [a, b] = e.cross ? this.crossed(e.of, inner).map((x) => x.v) : e.of.map((x) => this.number(x, inner));
       if (!this.sameDim(a.t.d, b.t.d)) this.fail(w.a, `Can’t compare ${describe(a.t)} with ${describe(b.t)}.`);
       return `(${this.js(a)} - ${this.js(b)})`;
     };
@@ -608,8 +642,9 @@ P.actOnGpu = function (w, state, vars, L, result, n) {
     const v = vars.find((v) => v.id === base(s.name));
     if (!v) this.fail(s, `${s.name} isn’t part of this flow.`);
     if (v.order) this.fail(s, `${v.id} follows an equation here, and in a flow that runs for every pixel it can’t also jump.`);
+    this.checkSpeed(s, v);
     const e = this.one(s.a, inner);
-    if (e.t.k !== v.t.k) this.fail(s, `${v.id} is ${describe(v.t)}, but this is ${describe(e.t)}.`);
+    this.checkChange(s, v.t, e);
     const id = this.tmp();
     L.out.lines.push(`${this.glType(e.t, s)} ${id} = ${this.js(e)};`);
     return `${v.slot.e} ${s.op} ${id};`;
@@ -677,7 +712,7 @@ P.buildField = function (def, unit, n) {
   });
   const lane = "xyzw";
   const step = run((G, out, u) => {
-    out.lines.push("vec4 s = here(0, 0);", "vec4 l = (here(1,0) + here(-1,0) + here(0,1) + here(0,-1)) * .2 + (here(1,1) + here(-1,1) + here(1,-1) + here(-1,-1)) * .05 - s;", "vec4 n = s;");
+    out.lines.push("vec4 s = here(0, 0);", `vec4 l = ${float(LAP)} * ((here(1,0) + here(-1,0) + here(0,1) + here(0,-1)) * .2 + (here(1,1) + here(-1,1) + here(1,-1) + here(-1,-1)) * .05 - s);`, "vec4 n = s;");
     u.laps = new Map(ch.filter((c) => !c.speed).map((c) => [c.v.id, `l.${lane[ch.indexOf(c)]}`]));
     const V = (t, e) => this.val(t, e, true, { gl: true });
     const bound = ch.map((c, i) => [c.v.id + (c.speed ? "'" : ""), V(NUM, `s.${lane[i]}`)]);
@@ -686,8 +721,8 @@ P.buildField = function (def, unit, n) {
       if (!v.order) continue;
       const i = ch.findIndex((c) => c.v === v && !c.speed);
       const e = this.js(this.bind(this.number(v.eq.a, inner), inner));
-      if (v.order === 1) out.lines.push(`n.${lane[i]} = s.${lane[i]} + ${e} * dt;`);
-      else out.lines.push(`n.${lane[i + 1]} = s.${lane[i + 1]} + ${e} * dt;`, `n.${lane[i]} = s.${lane[i]} + n.${lane[i + 1]} * dt;`);
+      if (v.order === 1) out.lines.push(`n.${lane[i]} = s.${lane[i]} + ${e} * uStep;`);
+      else out.lines.push(`n.${lane[i + 1]} = s.${lane[i + 1]} + ${e} * uKick;`, `n.${lane[i]} = s.${lane[i]} + n.${lane[i + 1]} * uStep;`);
     }
     for (const w of flow.body.whens) {
       if (w.stop) this.fail(w, "“stop” isn’t available in a field.");
@@ -700,8 +735,10 @@ P.buildField = function (def, unit, n) {
       for (const x of w.set) {
         const i = ch.findIndex((c) => c.v.id + (c.speed ? "'" : "") === x.name);
         if (i < 0) this.fail(x, `${x.name} isn’t part of this field.`);
-        const id = this.tmp();
-        act.lines.push(`float ${id} = ${this.js(this.number(x.a, inner3))};`);
+        const id = this.tmp(),
+          e = this.number(x.a, inner3);
+        this.checkChange(x, ch[i].speed ? ch[i].v.speed : ch[i].v.t, e);
+        act.lines.push(`float ${id} = ${this.js(e)};`);
         after.push(`n.${lane[i]} ${x.op} ${id};`);
       }
       if (w.again) {
@@ -720,14 +757,50 @@ P.buildField = function (def, unit, n) {
   def.fieldId = this.shaders.length;
   const rate = speed ? this.number(speed, this.scope(site, site, { gl: false }), "") : null;
   const id = this.shader("field", step, { start: this.shader("field", start), channels: ch.length, of: def.name });
-  def.built = { id, channels: ch, single: !(flow.from.k === "record"), rate: rate ? this.js(rate) : "1", vars: parts.vars, step, start };
+  def.built = { id, channels: ch, single: !(flow.from.k === "record"), rate: rate ? this.js(rate) : "1", vars: parts.vars, step, start, law: this.fieldLaw(def, flow, site) };
   return def.built;
+};
+// The same starting values and equations on the CPU, from which fields.js finds out how long a step can be.
+P.fieldLaw = function (def, flow, site) {
+  const on = (more) => {
+    const out = { lines: [] },
+      S = { ...this.scope(site, site, { out, ...more }), up: def.scope };
+    this.take(def.clauses[0].params[0], this.val(vecT(2), "p", true), S);
+    return [S, out];
+  };
+  const eqs = [];
+  const [S0, begin] = on();
+  const { vars } = this.flowParts(flow, this.one(flow.from, S0), def.name);
+  const first = vars.flatMap((v) => [v.x, ...(v.order === 2 ? [v.v] : [])]).map((x) => (x ? this.js(x) : "0"));
+  const moving = vars.filter((v) => v.order);
+  const [S, law] = on({ laps: new Map(moving.map((v, i) => [v.id, `l[${i}]`])) });
+  const bound = [];
+  let n = 0;
+  for (const v of vars) {
+    if (v.order) eqs.push({ to: n, order: v.order, of: v.id });
+    bound.push([v.id, this.val(NUM, `s[${n++}]`, true)]);
+    if (v.order === 2) bound.push([v.id + "'", this.val(NUM, `s[${n++}]`, true)]);
+  }
+  const inner = this.flowScope(flow, S, law, bound, { laps: S.laps });
+  const rates = moving.map((v) => this.js(this.bind(this.number(v.eq.a, inner), inner)));
+  const lap = find(flow.body, "lap");
+  return `n: ${n}, eqs: ${q(eqs)}, at: ${q(lap && [lap.s, lap.e])}, begin: (p) => { ${begin.lines.join(" ")} return [${first.join(", ")}]; }, law: (p, s, l) => { ${law.lines.join(" ")} return [${rates.join(", ")}]; }`;
+};
+// The first call of a function
+const find = (n, name) => {
+  if (!n || typeof n !== "object") return null;
+  if (n.k === "call" && n.fn.name === name) return n;
+  for (const x of Array.isArray(n) ? n : Object.values(n)) {
+    const y = find(x, name);
+    if (y) return y;
+  }
+  return null;
 };
 P.sampleField = function (def, [p], n, S) {
   if (S.unit.step) this.fail(n, "The equation of a field can’t use another field.");
   const f = this.buildField(def, S.unit, n);
   let use = S.unit.fields.find((x) => x.id === f.id);
-  if (!use) S.unit.fields.push((use = { id: f.id, name: "uField" + S.unit.fields.length, rate: f.rate, uniforms: f.step.unit.uniforms, startUniforms: f.start.unit.uniforms }));
+  if (!use) S.unit.fields.push((use = { id: f.id, name: "uField" + S.unit.fields.length, rate: f.rate, law: f.law, uniforms: f.step.unit.uniforms, startUniforms: f.start.unit.uniforms }));
   const id = this.tmp();
   S.out.lines.push(`vec4 ${id} = field(${use.name}, ${this.js(p)});`);
   const V = (e) => this.val(NUM, e, true, { gl: true });
@@ -758,8 +831,10 @@ P.readField = function (def, [p], n, S) {
   return { t: rec(t), f: out, dyn: true };
 };
 P.laplacian = function (h, n, S) {
-  const id = h.k === "name" && S.unit?.laps?.get(h.name);
+  let laps = S.unit?.laps;
+  for (let s = S; s && !laps; s = s.up) laps = s.laps;
+  const id = h.k === "name" && laps?.get(h.name);
   if (!id) this.fail(n, "lap compares a flowing value with its neighbors, so it only makes sense inside a field.", "A field is a function of a point that gives back a flow, like h(p) = flow 0 { h'' = lap(h) }");
-  return this.val(NUM, id, true, { gl: true });
+  return this.val(NUM, id, true, { gl: S.gl });
 };
 export { strip, float, STD };

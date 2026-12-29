@@ -659,8 +659,9 @@ export class Reader {
     const xs = listed(v),
       n = p.list.length;
     if (p.rest ? xs.length < n : xs.length !== n) return false;
-    if (p.rest) e.vals.set(p.rest, L(xs.slice(n)));
-    return p.list.every((x, i) => this.take(x, xs[i], e));
+    const after = p.rest ? n - p.before : 0; // the items after the rest
+    if (p.rest) e.vals.set(p.rest, L(xs.slice(p.before, xs.length - after)));
+    return p.list.every((x, i) => this.take(x, xs[i < n - after ? i : xs.length - n + i], e));
   }
   apply(f, args) {
     if (f.k === "test") return B(this.decide(f.op, args[0], f.by));
@@ -713,13 +714,17 @@ export class Reader {
   x_dot(n, env) {
     return this.dot(this.ev(n.a, env), n.name, n.args, env);
   }
-  // p.x is a coordinate and r.name a field. p.area is the library’s area if p is a picture. Any other x.f(y) is f(x, y).
+  // p.x is a coordinate and r.name a field. Any other x.f(y) is f(x, y). If f isn't a function of the program, and x is a
+  // picture, it is the one in the library.
   dot(v, name, args, env) {
     const field = v.k === "rec" ? v.f[name] : v.k === "vec" && ["x", "y", "z"].includes(name) && v.xs["xyz".indexOf(name)] ? N(v.xs["xyz".indexOf(name)]) : null;
     if (field) return args ? this.call(field, args, env) : field;
     const drawn = (v) => v.k === "pic" || (v.k === "list" && v.items.length > 0 && v.items.every(drawn));
-    const own = (drawn(v) && STD[name]?.params[0]?.kind === "pic") || name === "min";
-    return this.call(own ? { k: "std", name } : this.x_name({ name }, env), args || [], env, v);
+    const ours = () => {
+      for (let e = env; e; e = e.up) if (e.vals.has(name) || e.defs.has(name)) return e.vals.has(name) ? e.vals.get(name).k === "fn" : !!e.defs.get(name)[0].params || e.defs.get(name)[0].a?.k === "lambda";
+    };
+    const library = (drawn(v) && STD[name]?.params[0]?.kind === "pic" && !ours()) || name === "min";
+    return this.call(library ? { k: "std", name } : this.x_name({ name }, env), args || [], env, v);
   }
 
   // ---------------------------------------------------------------- the library

@@ -3,6 +3,7 @@ import { Fault } from "./lex.js";
 import { TIME, digits, handy } from "./types.js";
 import { wide } from "./type.js";
 import * as K from "./color.js";
+import { paced } from "./fields.js";
 import { FPS, HAIR, flowApi } from "./flows.js";
 import { explain } from "./why.js";
 import { Tape, flat, tree1, tree2, unflat } from "./tape.js";
@@ -253,22 +254,40 @@ export class Runtime {
     const l = hypot(...p) || 1;
     return p.map((x) => x / l);
   }
-  steps(lo, hi, by) {
+  // A loop from lo to hi runs once more than this.
+  steps(lo, hi, by, at) {
     const n = floor((hi - lo) / by + 1e-6);
-    if (n > 3e6) throw new Fault(`This loop would run ${digits(n)} times.`, null, "Use bigger steps, or paint the picture one pixel at a time.");
-    return n;
+    if (n < 3e6) return n;
+    if (n !== n || by === 0) throw new Fault(by === 0 ? "This range counts in steps of 0, so it never gets anywhere." : "One end of this range is undefined.", at);
+    throw new Fault(n === Infinity ? "This range never ends." : `This range has ${digits(n + 1)} numbers in it.`, at, "The limit is 3 million. Use bigger steps, or paint the picture one pixel at a time.");
   }
-  count(lo, hi, by) {
-    const n = this.steps(lo, hi, by),
+  // The time that a dial takes, if it is computed.
+  lasting(time, at) {
+    if (time > 0) return time;
+    throw new Fault(`A dial can’t move in ${digits(time)} s.`, at, "The time after in has to be more than 0.");
+  }
+  count(lo, hi, by, at) {
+    const n = this.steps(lo, hi, by, at),
       out = [];
     for (let i = 0; i <= n; i++) out.push(lo + i * by);
     return out;
   }
   range = (...ends) => ends;
   nth(xs, i, at) {
+    if (!almost(i)) throw new Fault(i === i ? `Items have whole numbers, so there is no item ${digits(i)}.` : "The number of this item is undefined.", at, i === i ? "To round it, write xs[round(k)]. A dial moves in whole numbers with by 1, like k = 1..5 by 1." : undefined);
     const x = xs[round(i) - 1];
     if (x === undefined) throw new Fault(xs.length ? `This list has ${xs.length} items, so there is no item ${round(i)}.` : "This list is empty.", at, xs.length && round(i) === 0 ? "The first item is number 1." : undefined);
     return x;
+  }
+  // [a, b] = xs: one of the n names in a pattern. With "...", the list can have more items than that.
+  part(xs, i, n, more, at) {
+    if (more ? xs.length < n : xs.length !== n) this.unfit(xs, n, more, at);
+    return xs[i < 0 ? xs.length + i : i];
+  }
+  unfit(xs, n, more, at) {
+    const items = (k) => `${k} item${k === 1 ? "" : "s"}`;
+    const fits = Array.isArray(xs) && (more ? xs.length >= n : xs.length === n);
+    throw new Fault(fits ? "A list inside this one doesn’t fit this pattern." : `This pattern is for a list of ${more ? "at least " : ""}${items(n)}, and this one has ${xs.length}.`, at, !fits && !more && xs.length > n ? "To take the other items as well, end the pattern with ...rest." : undefined);
   }
   keyOf(x, i) {
     return typeof x === "number" ? +x.toPrecision(12) : typeof x === "string" ? x : (x?._k ?? i);
@@ -303,10 +322,11 @@ export class Runtime {
     if (!c || c.key !== key) this.cache.set(id, (c = { key, v: make() }));
     return c.v;
   }
-  random(id, seed, n, lo, hi) {
-    return this.keep1(id, [n, lo, hi], () => {
-      const r = rng(seed * 101 + 11);
-      return Array.from({ length: max(0, round(n)) }, () => lo + (hi - lo) * r());
+  random(id, seed, n, lo, hi, by, at) {
+    return this.keep1(id, [n, lo, hi, by], () => {
+      const r = rng(seed * 101 + 11),
+        steps = by ? this.steps(lo, hi, by, at) + 1 : 0;
+      return Array.from({ length: max(0, round(n)) }, () => (by ? lo + by * floor(steps * r()) : lo + (hi - lo) * r()));
     });
   }
   shuffle(id, seed, xs) {
@@ -364,7 +384,11 @@ export class Runtime {
 
   // ---------------------------------------------------------------- pictures
   leaf(m, i, more) {
+    if (++this.leaves > 3e6) throw new Fault("This picture has more than 3 million parts.", null, "Paint it one pixel at a time instead, with paint(p => …).");
     return { m, i, k: this.k, ...more };
+  }
+  toomany(name, at) {
+    throw new Fault(`${name} was called more than 100 million times for one picture.`, at, "If each call makes two more, their number doubles with every step. Carry the results along as inputs instead, like f(n, a, b) = if n == 0 then a else f(n - 1, b, a + b).");
   }
   group = (items) => (items.length === 1 ? items[0] : { m: "group", items });
   // The pictures of a loop. Their first lines are drawn together, then their second lines, and so on.
@@ -411,8 +435,9 @@ export class Runtime {
       return [r * cos(a), r * sin(a)];
     }), false, false);
   }
-  curve(i, f, a, b) {
-    const pts = along(f, a, b, (all) => {
+  // at: the numbers to use, if they are given with by.
+  curve(i, f, a, b, at) {
+    const pts = at ? at.map((x) => f(x)) : along(f, a, b, (all) => {
       const box = bounds([{ m: "path", pts: all.filter((p) => p.every(Number.isFinite)) }]) || [0, 0, 0, 0];
       const far = 0.002 * hypot(box[2] - box[0], box[3] - box[1]);
       return (p, q, r) => hypot(p[0] - (q[0] + r[0]) / 2, p[1] - (q[1] + r[1]) / 2) > far;
@@ -436,14 +461,14 @@ export class Runtime {
     for (const k of [0, 1]) (b[k] = min(b[k], box[k])), (b[k + 2] = max(b[k + 2], box[k + 2]));
     return b;
   }
-  plot(i, f, a, b, both) {
-    const ys = along(f, a, b, (all) => {
+  plot(i, f, a, b, both, at) {
+    const ys = at ? at.map((x) => f(x)) : along(f, a, b, (all) => {
         const s = all.filter(Number.isFinite).sort((p, q) => p - q);
         const far = 0.004 * (s[floor(s.length * 0.98)] - s[floor(s.length * 0.02)]);
         return (p, q, r) => abs(p - (q + r) / 2) > far;
       }),
       n = ys.length - 1,
-      xs = ys.map((_, j) => a + ((b - a) * j) / n);
+      xs = at || ys.map((_, j) => a + ((b - a) * j) / n);
     const ok = ys.filter(Number.isFinite).sort((p, q) => p - q);
     let lo = min(0, ok[0] ?? 0),
       hi = max(0, ok.at(-1) ?? 0);
@@ -636,10 +661,10 @@ export class Runtime {
     return this.group(cuts.concat(0).map((_, n) => ({ ...this.leaf("path", i, { pts: pts.slice(ends[n], ends[n + 1]), closed: false, fill: false, trail: fades && [ends[n] / pts.length, ends[n + 1] / pts.length] }), k: this.k + "~" + n })).filter((l) => l.pts.length > 1));
   }
   paint(i, shader, u, fields) {
-    return this.leaf("gpu", i, { shader, u, fields });
+    return this.leaf("gpu", i, { shader, u, fields: fields.map(paced) });
   }
   view(i, shader, u, fields, from, to, zoom, fn) {
-    return this.leaf("gpu", i, { shader, u, fields, cam: { from, to, zoom, fn } });
+    return this.leaf("gpu", i, { shader, u, fields: fields.map(paced), cam: { from, to, zoom, fn } });
   }
   sound(i, f, wide) {
     return this.leaf("sound", i, { f, wide });
@@ -862,7 +887,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
     case "row":
       return row(pic, m, st, out);
   }
-  const s = sqrt(abs(m[0] * m[3] - m[1] * m[2])) || 1;
+  const s = sqrt(abs(m[0] * m[3] - m[1] * m[2]));
   const X = (p) => (p.length === 3 ? [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5], p[2] * s + st.z] : st.z ? [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5], st.z] : [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]]);
   const f = { m: pic.m, i: pic.i, k: pic.k, ink: st.ink ?? pic.auto ?? null, alpha: st.alpha * (pic.alpha ?? 1), thick: st.thick * s, dash: st.dash, glow: st.glow };
   if (pic.m === "dot") f.p = X(pic.p);
@@ -883,7 +908,20 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   } else if (pic.m === "text") {
     Object.assign(f, { p: X([0, 0]), s: pic.s, size: pic.size * st.thick * s, ox: pic.ox, oy: pic.oy, thick: 1, set: pic.set, wide: (pic.wide || 0) * s, bold: pic.bold, code: pic.code, runs: pic.runs });
   } else Object.assign(f, pic, { alpha: f.alpha, move: m === ID ? null : m });
+  // A dot at (0, 1/0) has no place in the picture, so it isn't drawn. A line stops at such a point and goes on after it.
+  if (f.p && !(placed(f.p) && (f.r === undefined || f.r - f.r === 0))) return lose(out, f);
+  if (f.pts && !f.pts.every(placed)) {
+    lose(out, f);
+    const runs = f.head ? [] : f.closed ? [f.pts.filter(placed)] : f.pts.reduce((all, p) => (placed(p) ? all.at(-1).push(p) : all.push([]), all), [[]]);
+    runs.filter((pts) => pts.length > 1).forEach((pts, j) => put(out, { ...f, pts, k: `${f.k}~${j}` }));
+    return out;
+  }
   put(out, f);
+  return out;
+}
+const placed = (p) => p[0] - p[0] === 0 && p[1] - p[1] === 0;
+function lose(out, f) {
+  (out.lost ||= new Set()).add(f.i);
   return out;
 }
 // Samples f from a to b, close enough that the curve looks smooth. Every second value is compared with its
@@ -907,6 +945,7 @@ const bare = (p) => (p.m === "style" ? bare(p.a) : p);
 export function bounds(marks, text) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const add = (x, y) => {
+    if (x - x !== 0 || y - y !== 0) return; // infinite or undefined
     if (x < x0) x0 = x;
     if (x > x1) x1 = x;
     if (y < y0) y0 = y;

@@ -10,10 +10,16 @@ export class Fault extends Error {
     this.hint = hint;
   }
 }
+// Any other error is a bug in Exhibit. A page shows it in the same way as a mistake in the program.
+export function asFault(e) {
+  if (e instanceof Fault) return e;
+  console.error(e);
+  return Object.assign(new Fault("Exhibit crashed. This is a bug in Exhibit, not in your program.", [0, 0], `(${e.name}: ${e.message})`), { bug: true });
+}
 
 const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 const OPS = [
-  "...", "..", "=>", "==", "!=", "<=", ">=", "++", "+=", "->",
+  "...", "..", "=>", "==", "!=", "<=", ">=", "++", "+=", "-=", "->",
   "+", "-", "*", "/", "^", "=", "<", ">", "(", ")", "[", "]", "{", "}",
   ",", ":", ";", ".", "|", "?", "·", "×", "≤", "≥", "≠", "√", "∇", "−", "÷", "°", "%",
 ];

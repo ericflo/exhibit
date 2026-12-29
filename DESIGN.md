@@ -1,8 +1,7 @@
 # Design notes
 
-These are the decisions behind Exhibit and the reasons for them. The
-[language reference](https://exhibitlang.com/language/) describes the syntax, and
-[CONTRIBUTING.md](CONTRIBUTING.md) describes the code.
+These notes describe how Exhibit behaves where the [language reference](https://exhibitlang.com/language/)
+is brief, with the reason where there was a choice. [CONTRIBUTING.md](CONTRIBUTING.md) describes the code.
 
 ## Goals
 
@@ -10,17 +9,8 @@ Exhibit is for small programs that draw a picture to explain something. A reader
 ask how a value was computed, and change the code, so a program should be short enough to read next
 to its picture.
 
-An earlier version had functions such as `planet()` and `prism()`. The pictures looked good, but
-reading the programs taught you nothing, because the explanation was hidden inside those functions.
-The library now has only general parts such as shapes, graphs, flows, pixels and sound, so a program
-for a black hole has to contain the physics.
-
-Units are checked before a program runs. A claim is only called proved if there is a proof, and the
-explanation of a value is made from the same calls that computed it.
-
-The pictures, checks, error messages, timings and transcripts on the site are generated from the code
-in this repository. The page for agents shows the prompt that the agent was given, its programs and
-drafts, and the problems it reported.
+The library has only general parts such as shapes, graphs, flows, pixels and sound. With a function that
+draws a whole planet, a program would be shorter, but its reader couldn't see how the planet works.
 
 ## Syntax
 
@@ -35,28 +25,32 @@ syntax.
 | `keep …` | a claim | `keep pane.area == 16cm²` is proved for every `w` |
 | `"…"` in a `film` | narration, which also sets the timing | `"Watch the ball."` |
 
-- Definitions are `name = value` and `f(x) = value`. Nothing is reassigned, and the order of the
-  lines doesn't matter.
-- A block draws everything in it that has no name, and a program is a block.
-- A number in front of something multiplies it: `3x`, `2(a + b)`, `9.8m/s²`. Two names need a `*`.
+- Definitions are `name = value` and `f(x) = value`. The order of the lines doesn't matter, because
+  nothing is reassigned.
+- A program is a block, and a block draws everything in it that has no name.
+- A number in front of something multiplies it: `3x`, `2(a + b)`, `9.8m/s²`. Two names need a `*`,
+  because `ab` is a name of its own.
 - `1..9` is a range and `[1..9]` is a list. Lists are numbered from 1.
 - A color such as `#coral` after a number colors that number wherever it is used, including the
   source. At the end of a calculation it belongs to the result, so in `n * (n - 1) / 2 #blue` the 2
   is not blue. `#ink` and `#paper` are the text color and the background color of the page.
-- `x.f(y)` means `f(x, y)`. Functions can be defined by cases.
+- `x.f(y)` means `f(x, y)`. If the library has a function with the same name, the program's own is used.
+- The cases of a function are tried from top to bottom. A case that can never be reached is an error.
 
 ## Numbers and units
 
-- Every number has a dimension, and dimensions are checked before anything runs.
+- The dimension of every number is checked before anything runs.
 - Results are shown in the units they were computed from, unless another prefix reads better:
   `0.0049 km` is shown as `4.9 m`. At least three significant digits are kept.
-- A plain 0 fits any axis. `2.4s` is a time wherever only a time makes sense, even if the program
-  defines its own `s`.
-- A percentage is printed with its `%`, so `"{share}%"` is an error.
-- `round(x)` only takes plain numbers. With a unit, the step has to be given, as in `round(d, 1day)`.
-- Two numbers are equal if they differ by less than a billionth. The billionth is relative to the
-  unit and to the smallest amount of that kind in the program, so that one nanometer isn't equal
-  to two.
+- 0 can be written without a unit, as in `y == 0` or `.at(3m, 0)`.
+- If a program defines its own `s`, `3s` is an error, because it could also mean three times that number.
+  Where only a time makes sense, as in `0..1 in 3s`, it is a time.
+- A percentage is printed with its `%`. `"{share}%"` would print two of them, so it is an error.
+- `round(x)` only takes plain numbers. With a unit the step has to be given, as in `round(d, 1day)`,
+  because the same length rounds differently in meters and in feet.
+- Two numbers are equal if they differ by less than a billionth of the larger one. Near zero, the
+  billionth is taken of the unit, or of the smallest amount of that kind in the program if that is less.
+  Otherwise one nanometer would be equal to two. Whole numbers below 10¹⁴ have to match exactly.
 
 ## Ranges
 
@@ -64,16 +58,20 @@ syntax.
   arrangements. Lists need the same length.
 - A range that is used as a value is called a dial. It plays until a reader takes hold of it. A full
   turn keeps going round, time only runs forward, and other dials turn back at their ends.
-- With `by`, a dial moves in steps, and each step gets the same time.
-- In a loop or a list, a range counts up. A range such as `90°..-90° by 5°`, written out in numbers, is
-  empty and therefore an error. If its ends are computed, as in `1..n - 1`, it can be empty.
-- Editing a program keeps the clock and the dials that are held. If the program has a flow in it,
-  the flow starts again.
+- With `by`, a dial moves in steps of equal duration.
+- In a loop or a list, a range counts up by 1. A range with a unit needs a `by`, because `0m..5m` and
+  `0cm..500cm` are the same range and would otherwise have different numbers of steps.
+- `90°..-90° by 5°` is an error, because the range counts up and there is nothing in it. If the ends of a
+  range are computed, as in `1..n - 1`, it can be empty.
+- Editing a program doesn't reset the clock or the dials that a reader has moved. A flow in the program
+  starts again.
 
 ## Flows
 
-- `flow start { x' = … }` is a differential equation with a starting value. It is solved with the
-  fourth-order Runge–Kutta method, in four steps per frame or more if something changes fast.
+`flow start { x' = … }` is a differential equation with a starting value. It is solved with the fourth-order
+Runge–Kutta method, in four steps per frame, or more if something changes fast. If even the shortest step is
+too long, the program stops with an error.
+
 - A `when` acts at the moment its condition becomes true, and acts again only after the condition has
   been false. All of its changes happen at the same instant, and at the instant `y == 0`, y is exactly 0.
 - If an equation has no value any more, that variable stays where it is. For example, `h' = -√h` empties
@@ -82,18 +80,23 @@ syntax.
   changes, it starts again. While the value is being dragged, the flow is drawn as if it had always
   started there, so that a whole path can be dragged into shape.
 - A flow can be asked for any moment, as in `b(2s)`. The answer is as accurate between two steps, or
-  in the middle of a bounce, as it is at a step. If a flow depends on something else that moves, it
-  uses the position from that same moment, so the frame rate doesn't change where things go. The
-  exception is a dial that plays while a flow uses it, because the flow gets one value per frame.
+  in the middle of a bounce, as it is at a step.
+- If a flow depends on something else that moves, it uses the position from that same moment, so the frame
+  rate doesn't change where things go. The exception is a dial that plays while a flow uses it, because the
+  flow gets one value per frame.
 - Two flows with the same equation, starting value and inputs are the same flow. This holds even if
   the inputs came through a list, a record or another function.
 - `stop` leaves a flow where it is, `stop x` gives it the value x, and `again` sets everything back
   to the start except what the same event sets. That is why `when landed => again, tries += 1` can
   count.
 - `w' = …` applies to all of w at once if w is a list of numbers or a record of them.
-- A trail follows a flow back through its own past, and it breaks where an event moved the point.
-- A function of a point that contains a flow is a field. It runs on the GPU, six steps a frame. In a
-  field, a `when` acts in each step for as long as its condition is true.
+- A trail shows where a flow has been, with a gap wherever an event moved the point.
+
+A function of a point is a field if it contains a flow with `lap`. It runs on the GPU, on a grid of 360 cells
+from −1 to 1. In each step a cell only sees the cells next to it, so something that spreads fast needs many short
+steps. A field takes between six and 64 of them per frame, depending on the numbers in its equation. If 64 aren't
+enough, the error message says which factor of `lap` would work. In a field, a `when` acts in each step for as
+long as its condition is true.
 
 ## Pictures
 
@@ -105,35 +108,38 @@ syntax.
   where the program puts it.
 - The first line is at the back. A loop draws its first line for every iteration before it draws the
   second line for any of them. A painting is always behind the rest.
+- Something at an infinite or undefined point isn't drawn, and a curve has a gap there. The command line tool
+  mentions it.
 - `.glow` adds light to what was drawn before it. Something drawn later covers it.
 - If there are more than 200 dots, they get smaller as the number grows.
-- Colors up to white come out as written. Brighter colors glow, and then one tone curve is applied to
-  the whole picture so that nothing is clipped.
+- Colors up to white come out as written, unless something in the picture is brighter than white. Then the
+  bright part glows, and the brightest tones of the whole picture are compressed with one curve so that nothing
+  is clipped.
 - The numbers from a `random` depend on its position among the `random` calls in the program, so adding
   an unrelated line doesn't change them.
 - Dragging a picture searches for the numbers in the source that would put the point under the
-  pointer, and rewrites them.
+  pointer, and rewrites them. A `(0, 0)` is only changed if nothing else works, because it is usually the place
+  where a picture is attached.
 
 ## Pixels
 
 - A painting always shows the square from −1 to 1, and more at the sides if there is room.
 - Shaders can't recurse. A function that runs for every pixel can still call itself if that is the
-  last thing it does, because it is compiled to a loop. The loop ends after 10,000
-  iterations.
+  last thing it does, because it is compiled to a loop. A pixel that needs more than 10,000 iterations is black.
 - A flow in a pixel takes up to 1,000 steps. If it hasn't ended by then, it ends where it is, with its
   first `stop`.
 - A pixel is black if its color has no value, such as the root of a negative number.
 - The compiler produces GLSL for the GPU and JavaScript for the CPU from the same source. The command
   line tool doesn't use the GPU, so it compiles the GLSL to WebAssembly. The tests compare pixels
-  between the browser and the command line tool, and pixels with their explanations.
+  between the browser and the command line tool, and check that the steps shown for a pixel lead to its color.
 - Clicking on a pixel runs its function again for that one point and records the steps.
 
-## Slopes
+## Derivatives
 
 `∇f` is computed by automatic differentiation, in reverse mode on the CPU and in forward mode in a
 shader, so it is exact up to rounding. If f contains a flow, the derivative is taken through each step
 of the solver, and through the instant of a bounce. The compiler rejects what it can't differentiate:
-pictures, a flow of several things, a flow in a shader, and the slope of a slope.
+pictures, a flow of several things, a flow in a shader, and another derivative.
 
 ## Claims
 
@@ -167,9 +173,10 @@ those that the program never uses.
 
 ## Explanations
 
-The kind of picture depends on the calls that were made. A formula is written out line by line, a
-sort becomes a path for each item, and a recursive function becomes a tree. If a function of a pixel
-called itself with a point, the picture shows where the point went.
+The explanation of a value is made from the same calls that computed it. What `f(x)?` draws depends on those
+calls. A formula is written out line by line, a sort becomes a path for each item, and a recursive function
+becomes a tree. If the function for a pixel calls itself with a new point each time, the picture shows the path
+of those points.
 
 ## Films
 
@@ -182,25 +189,28 @@ movements that take longer than their sentence.
 
 `sound(f)` is part of the picture. It can be faded, put in a loop, or left out by an `if`. It is
 computed on the CPU in blocks, a tenth of a second ahead, from the function that the latest
-frame made. Each block is shifted to where it best meets the one before, so that a dial can be dragged
-without clicks. Sound starts when somebody presses the word `sound`, and only one program plays at a
-time.
+frame made. Each block is shifted to where it best meets the one before, so that the sound doesn't click while a
+dial is dragged. Browsers only allow sound after a click, so it starts when somebody presses the word `sound`.
+Only one program plays at a time.
 
 ## Error messages
 
-An error message says what is wrong and where, and gives the text to type instead if there is one.
 Habits from other languages, such as `let`, `return`, `//` and `xs[0]`, have messages of their own in
 `src/lang/habits.js`. A broken program must never crash the compiler, and the tests try thousands of
 them.
 
+An error can also come up while a program runs, for example `xs[i]` when a dial moves i past the end of the
+list. Then the last picture stays, and the message is shown until a frame works again.
+
 ## Not supported yet
 
-- Slopes through a flow of several things, or through a flow in a shader.
+- Derivatives through a flow of several things, or through a flow in a shader, and second derivatives.
 - `when` in a flow that is made of a list.
 - Trails inside a function that calls itself.
 - More than one painting at a time in a program.
 - Paintings in browsers without WebGL 2. The command line tool draws them on the CPU, but the browser
   version shows a message instead.
+- Reading data from a file. Numbers have to be in the program, as a list.
 
 ## The look of the site
 

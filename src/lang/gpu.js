@@ -1,6 +1,6 @@
 // Turns a function of a point into a shader. Values that are defined outside the function become uniforms,
 // which are computed once per frame on the CPU.
-import { Compiler } from "./check.js";
+import { Compiler, AROUND } from "./check.js";
 import { NUM, describe, num, rec, vecT } from "./types.js";
 import { STD } from "./std.js";
 
@@ -96,8 +96,6 @@ P.again = function (def) {
   def.clauses.forEach((c) => walk(c.body, true));
   return (def.again = calls ? { more } : false);
 };
-// The same limit that the interpreter has for recursion.
-const DEEP = 10000;
 P.aroundAgain = function (def, vals, n, S) {
   this.rounds ||= [];
   const { more } = this.again(def);
@@ -149,8 +147,9 @@ P.aroundAgain = function (def, vals, n, S) {
     if (v.t.k === "never") this.fail(def.node, `${def.name} never stops calling itself.`, `Give it a case that ends, like if n == 0 then … else ${def.name}(n - 1).`);
     const r = this.slot(v.t, G, n);
     this.store(r, v, { ...G, out }, n);
-    const i = this.tmp();
-    S.out.lines.push(...start.lines, `for (int ${i} = 0; ${i} < ${DEEP}; ${i}++) {`, ...out.lines, "break;", "}");
+    const i = this.tmp(),
+      done = this.tmp();
+    S.out.lines.push(...start.lines, `bool ${done} = false;`, `for (int ${i} = 0; ${i} < ${AROUND}; ${i}++) {`, ...out.lines, `${done} = true;`, "break;", "}", `if (!${done}) gone = true;`);
     return { ...r, dyn: true };
   }
 };
@@ -168,7 +167,7 @@ P.onGpu = function (S, n, f) {
   out.lines.push(`o = vec4(${e}, 1.);`);
   const id = this.shader("paint", { unit, lines: out.lines });
   const send = (us) => `[${us.map((u) => u.js).join(", ")}]`;
-  const fields = unit.fields.map((x) => `{ rate: ${x.rate}, u: ${send(x.uniforms)}, u0: ${send(x.startUniforms)} }`);
+  const fields = unit.fields.map((x) => `{ rate: ${x.rate}, u: ${send(x.uniforms)}, u0: ${send(x.startUniforms)}, ${x.law} }`);
   return this.val({ k: "pic", d: "*", tint: "" }, `R.paint(${this.note(n)}, ${id}, ${send(unit.uniforms)}, [${fields.join(", ")}])`, true);
 };
 P.paint = function (f, n, S) {

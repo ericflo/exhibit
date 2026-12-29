@@ -69,7 +69,7 @@ test("several moments or settings on one sheet", () => {
   assert.match(run(["draw", f, "s.png", "--at", "soon"]).out, /--at needs a number of seconds/);
 });
 test("a field runs without a browser, and later moments carry on from earlier ones", () => {
-  const f = file("heat.exhibit", "heat(p) = flow (if |p| < 0.3 then 1 else 0) { heat' = lap(heat) / 5 }\npaint(p => rgb(heat(p), 0, 0))");
+  const f = file("heat.exhibit", "heat(p) = flow (if |p| < 0.3 then 1 else 0) { heat' = lap(heat) / 100 }\npaint(p => rgb(heat(p), 0, 0))");
   const r = run(["check", f]);
   if (r.status) return assert.fail(r.out);
   assert.equal(run(["draw", f, "h.png", "--size", "96x96", "--at", "0"]).status, 0);
@@ -143,6 +143,20 @@ test("ask about colors, and about functions that return functions", () => {
   assert.match(run(["ask", f, "add(3)(4)"]).out, /= 3 \+ 4\s+= 7/);
   assert.match(run(["ask", f, "e(1)(2).i"]).out, /= 0\.865/);
   assert.match(run(["ask", f, "c"]).out, /^c = mix\(#red, #blue, 0\.5\)\s+= #[0-9a-f]{6}/);
+});
+test("ask about a pixel of a field, and about one that has no value", () => {
+  const heat = file("heat.exhibit", "heat(p) = flow (h: if |p| < 0.2 then 1 else 0) { h' = lap(h) / 50 }\nlook(p) = fire(heat(p).h)\npaint(look)");
+  const [early, late] = ["0", "1"].map((t) => JSON.parse(run(["ask", heat, "--pixel", "0.4,0", "--at", t, "--json"]).stdout));
+  assert.ok(early.ok && late.ok && late.color[0] > early.color[0] + 0.1, `${early.color} ${late.color}`);
+  const root = file("root.exhibit", "paint(p => if p.x > 0 then #coral else #white * √(p.x))");
+  assert.match(run(["ask", root, "--pixel", "-0.5,0"]).out, /^The point \(-0\.5, 0\) is black, because its color has no value\./);
+  assert.equal(JSON.parse(run(["ask", root, "--pixel", "-0.5,0", "--json"]).stdout).color, null);
+});
+test("draw says when a part of the picture has no place", () => {
+  const f = file("far.exhibit", "far = 1/0\ndot((far, 0))\ncircle(1)");
+  const { out } = run(["draw", f, "far.svg"]);
+  assert.match(out, /Check the picture: .*has an infinite or undefined coordinate, so that part isn't drawn/);
+  assert.doesNotMatch(readFileSync(join(dir, "far.svg"), "utf8"), /NaN|Infinity/);
 });
 test("words", () => {
   assert.match(run(["words"]).out, /circle\(r\)/);

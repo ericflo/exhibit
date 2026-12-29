@@ -634,8 +634,8 @@ function conserved(program, keep) {
       const v = R.ev(x.a, env),
         was = before.get(x.name);
       if (v.k !== was.k || list(v).length !== list(was).length) return null;
-      if (x.op !== "=" && x.op !== "+=") return null;
-      after.set(x.name, x.op === "=" ? v : isNum(v) ? { k: "num", x: was.x.add(v.x) } : { k: "vec", xs: was.xs.map((y, i) => y.add(v.xs[i])) });
+      const change = (a, b) => (x.op === "=" ? b : x.op === "+=" ? a.add(b) : a.sub(b));
+      after.set(x.name, isNum(v) ? { k: "num", x: change(was.x, v.x) } : { k: "vec", xs: was.xs.map((y, i) => change(y, v.xs[i])) });
     }
     const q = worth(after);
     if (F.isZero(q.sub(worth(before)))) continue;

@@ -75,7 +75,7 @@ test("“when” acts once, when its condition becomes true", () => {
   ];
   for (const [body, x, want] of T) assert.equal(value(`p = flow (${x}, n: 0) {\n  ${body}\n}`, "p(4).n"), want, `${x}; ${body}`);
 });
-test("a slope through a flow with an event", () => {
+test("a derivative through a flow with an event", () => {
   // Thrown upward at v, it lands after 2v/10 seconds.
   const src = "land(v) = flow (y: 0, y': v, k: 0) {\n  y'' = -10\n  k' = 1\n  when y < 0 => stop k\n}";
   close(value(src, "land(7)"), 1.4, 1e-6, "seconds in the air");
@@ -158,4 +158,41 @@ test("the explanation of a pixel gives the color in the picture", () => {
     assert.ok(off <= 1, `${name}: ${off} of 60 pixels are different`);
   }
   assert.ok(count >= 5, `only ${count} programs`);
+});
+
+// ---- a field, where the equation also depends on the neighbors
+function field(src, seconds, points) {
+  const p = compile(src);
+  p.R.aspect = 1;
+  const mark = () => flatten(p.frame()).find((m) => m.m === "gpu");
+  mark();
+  const P = new Painting(p, mark().shader, soft);
+  for (let i = 1; i <= 60 * seconds; i++) (p.R.clock = i / 60), P.flow(mark(), p.R, 1, 1 / 60);
+  return points.map((q) => P.peek("g", q, 1)[0]);
+}
+const spots = [[0, 0], [0.1, 0], [0.2, 0.1], [0.4, -0.2]];
+const agree = (got, want, by, what) => got.forEach((x, i) => close(x, want[i], by, `${what} at (${spots[i]})`));
+test("a rate of change in a field is per second", () => {
+  agree(field("g(p) = flow 0 { g' = 1 + 0 * lap(g) }\npaint(p => rgb(g(p), 0, 0))", 0.5, spots), [0.5, 0.5, 0.5, 0.5], 1e-4, "one unit a second");
+  agree(field("g(p) = flow 0 { g' = 1 + 0 * lap(g) }.speed(3)\npaint(p => rgb(g(p), 0, 0))", 0.2, spots), [0.6, 0.6, 0.6, 0.6], 1e-4, "three units a second");
+});
+test("heat spreads as the heat equation says", () => {
+  const D = 0.02,
+    k = 60,
+    t0 = 1 / (4 * D * k),
+    t = 0.2;
+  agree(field(`g(p) = flow (exp(-${k}|p|²)) { g' = lap(g) * ${D} }\npaint(p => rgb(g(p), 0, 0))`, t, spots), spots.map(([x, y]) => (t0 / (t + t0)) * exp(-(x * x + y * y) / (4 * D * (t + t0)))), 2e-3, "heat");
+});
+test("a wave moves with the speed in its equation", () => {
+  for (const c of [1, 3]) agree(field(`g(p) = flow (cos(360° * p.x)) { g'' = ${c * c}lap(g) }\npaint(p => rgb(g(p), 0, 0))`, 0.4, spots), spots.map(([x]) => cos(2 * PI * x) * cos(2 * PI * c * 0.4)), 0.02, `speed ${c}`);
+});
+test("a field that can't be computed says why", () => {
+  const T = [
+    ["g' = lap(g)", "", "This field spreads too fast to be computed.", "The number that lap is multiplied by can be 0.036 at most, and here it is 1. Divide it by 30."],
+    ["g' = lap(g) / 20", ".speed(3)", "This field spreads too fast to be computed.", "At this speed, the number that lap is multiplied by can be 0.012 at most, and here it is 0.05. Divide it by 5."],
+    ["g'' = 400lap(g)", "", "This field spreads too fast to be computed.", "The number that lap is multiplied by can be 140 at most, and here it is 400. Divide it by 3."],
+    ["g' = lap(g) / 100 - 20000 * g", "", "This field changes too fast to be computed.", "Slow it down with .speed, or make the numbers in the equation smaller."],
+    ["g' = -lap(g) / 100", "", "Here g moves away from the average of its neighbors, so every small difference grows.", "Check the sign in front of lap."],
+  ];
+  for (const [eq, speed, message, hint] of T) assert.deepEqual(wrong(`g(p) = flow 1 { ${eq} }${speed}\npaint(p => rgb(g(p), 0, 0))`), { message, hint, at: "lap(g)" }, eq);
 });

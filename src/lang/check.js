@@ -6,7 +6,7 @@ import { HABITS } from "./habits.js";
 import { Fault } from "./lex.js";
 import {
   ANGLE, BOOL, COLOR, NEVER, NUM, TEXT, UNITS, TIME,
-  across, axis, describe, dmul, dpow, key, list, mixed, num, pic, rec, umul, unitOf, unitName, upow, vecT, axes, loosely,
+  across, axis, describe, digits, dmul, dpow, key, list, mixed, num, pic, rec, umul, unitOf, unitName, upow, vecT, axes, loosely,
 } from "./types.js";
 import { STD, COLORS, PALETTE, constant } from "./std.js";
 
@@ -75,7 +75,7 @@ export class Compiler {
   }
   js(v, n) {
     if (v.e != null) return v.e;
-    if (v.c && v.gl && v.t.ad) this.fail(n || this.ast, "In code that runs for every pixel, the slope at a whole point can’t be taken through this yet.");
+    if (v.c && v.gl && v.t.ad) this.fail(n || this.ast, "In code that runs for every pixel, ∇ can’t differentiate this with respect to a whole point yet.");
     if (v.c) return v.gl ? `vec${v.c.length}(${v.c.join(", ")})` : `[${v.c.join(", ")}]`;
     if (v.f) return `{${Object.entries(v.f).map(([k, x]) => q(k) + ": " + this.js(x, n)).join(", ")}}`;
     if (v.t.k === "range") return `R.range(${v.stops.map((x) => this.js(x)).join(", ")}, ${v.by ? this.js(v.by) : 1})`;
@@ -275,6 +275,14 @@ export class Compiler {
     }
     return UNITS[name] ? this.unitValue(name, S) : null;
   }
+  // Whether the program itself defines a function with this name.
+  defined(name, S) {
+    for (let s = S; s; s = s.up) {
+      const b = s.vars.get(name);
+      if (b) return b.val ? b.val.t.k === "fn" : b.def?.a?.k === "lambda";
+    }
+    return false;
+  }
   // All names that can be used here, the innermost first and the library last.
   visible(S) {
     const all = new Set();
@@ -387,6 +395,12 @@ export class Compiler {
         if (g) {
           if (g.clauses[0].params.length !== d.params.length)
             this.fail(d, `Earlier, ${d.name} takes ${count(g.clauses[0].params.length, "input")}. Here it takes ${d.params.length}.`);
+          // The first case that fits is used, so nothing gets past f(x) = …, or to a second f(0) = ….
+          const fitsAll = (p) => p.k === "pname" || (p.k === "ptuple" && p.list.every(fitsAll)),
+            written = (c) => c.params.map((p) => this.text(p)).join(", "),
+            same = g.clauses.find((c) => written(c) === written(d));
+          if (d.params.length && g.clauses.at(-1).params.every(fitsAll)) this.fail(d, `This is never used, because ${d.name}(${written(g.clauses.at(-1))}) = … above it is for all inputs.`, "Cases are tried from top to bottom, so the special ones come first.");
+          if (same) this.fail(d, `There are two cases for ${d.name}(${written(d)}).`);
           g.clauses.push({ params: d.params, body: d.a, node: d });
         } else {
           const def = { uid: ++this.ids, name: d.name, clauses: [{ params: d.params, body: d.a, node: d }], scope: S, inst: new Map(), node: d };
@@ -410,8 +424,10 @@ export class Compiler {
         self.claim(S, pattern.name, b, pattern);
       } else if (pattern.k === "ptuple") pattern.list.forEach((x, i) => part(x, (s) => self.item(get(s), i, pattern)));
       else if (pattern.k === "plist") {
-        pattern.list.forEach((x, i) => part(x, (s) => self.item(get(s), i, pattern)));
-        if (pattern.rest) part({ ...pattern, k: "pname", name: pattern.rest }, (s) => self.rest(get(s), pattern.list.length, pattern));
+        const n = pattern.list.length,
+          before = pattern.rest ? pattern.before : n;
+        pattern.list.forEach((x, i) => part(x, (s) => self.item(get(s), i < before ? i : i - n, pattern)));
+        if (pattern.rest) part({ ...pattern, k: "pname", name: pattern.rest }, (s) => self.rest(get(s), pattern));
       } else self.fail(pattern, "A value can’t be taken apart like this.");
     };
     part(p, (s) => self.force(whole, s, "this pattern", p));
@@ -424,12 +440,15 @@ export class Compiler {
       if (i >= v.t.n) this.fail(n, `This point only has ${v.t.n} coordinates.`);
       return this.val(axis(v.t, i), this.coords(v)[i], v.dyn, { gl: v.gl });
     }
-    if (v.t.k === "list") return this.val(v.t.of, `${this.js(v)}[${i}]`, v.dyn);
+    // With i < 0, this is the item at that place from the end.
+    if (v.t.k === "list") return this.val(v.t.of, `R.part(${this.js(v)}, ${i}, ${n.list.length}, ${!!n.rest}, [${n.s}, ${n.e}])`, v.dyn);
     return this.fail(n, `Can’t take ${describe(v.t)} apart.`);
   }
-  rest(v, from, n) {
+  rest(v, n) {
     if (v.t.k !== "list") this.fail(n, `A list is needed here, but this is ${describe(v.t)}.`);
-    return this.val(v.t, `${this.js(v)}.slice(${from})`, v.dyn);
+    const all = this.js(v),
+      after = n.list.length - n.before;
+    return this.val(v.t, `${all}.slice(${n.before}, ${all}.length - ${after})`, v.dyn);
   }
 
   // ------------------------------------------------------------------ expressions
@@ -917,18 +936,30 @@ export class Compiler {
     this.counts(v, n);
     if (v.t.of.ad) {
       const [lo, hi] = v.stops.map((x) => this.js(this.worth(x)));
-      return `R.count(0, ${hi} - ${lo}, ${v.by ? this.js(this.worth(v.by)) : 1}).map((k) => R.tape.addc(${this.js(this.lift(v.stops[0], v.t.of))}, k))`;
+      return `R.count(0, ${hi} - ${lo}, ${v.by ? this.js(this.worth(v.by)) : 1}, [${n.s}, ${n.e}]).map((k) => R.tape.addc(${this.js(this.lift(v.stops[0], v.t.of))}, k))`;
     }
-    return `R.count(${this.js(v.stops[0])}, ${this.js(v.stops[1])}, ${v.by ? this.js(v.by) : 1})`;
+    return `R.count(${this.js(v.stops[0])}, ${this.js(v.stops[1])}, ${v.by ? this.js(v.by) : 1}, [${n.s}, ${n.e}])`;
   }
   // 5..1 counts up from 5, so it is empty. If its ends are computed, that can be intended: 1..n - 1 is empty
   // when n is 1. If they are written out, it is a mistake.
-  counts(v, n) {
+  counts(v, n, gl) {
     const { node } = v,
-      [a, b, by] = [...(node?.stops || []), node?.by].map(plainly);
-    if (a == null || b == null || (node.by && by == null) || (b - a) / (by ?? 1) > -1.001) return;
-    const say = (x) => this.src.slice(x.s, x.e);
-    this.fail(n, `${say(node.stops[0])}..${say(node.stops[1])} counts up${by ? ` by ${say(node.by)}` : ""}, so there’s nothing in it.`, `To count down, write by ${by ? `-${say(node.by)}` : "-1"}.`);
+      [a, b, by] = [...(node?.stops || []), node?.by].map(plainly),
+      { of } = v.t;
+    // Steps of 1 only make sense for plain numbers. For angles they would be radians.
+    if (!v.by && (unitOf(of).name || !this.sameDim(of.d, ""))) {
+      const said = node ? this.src.slice(node.s, node.e) : "a..b",
+        one = "1" + unitOf(of).name.replace(/^([a-z]{3,})s$/, "$1");
+      this.fail(n, `What should this range count by? ${unitOf(of).name === "%" ? "Its ends are percentages" : `It goes from ${describe(of)} to another one`}.`, `To count by ones, write ${said} by ${one}.`);
+    }
+    if (by === 0) this.fail(node.by, "A range can’t count in steps of 0.");
+    if (a == null || b == null || (node.by && by == null)) return;
+    const turns = (b - a) / (by ?? 1);
+    if (gl && turns > AROUND) this.fail(n, `This loop would run ${digits(Math.floor(turns + 1.001))} times for every pixel.`, `The limit is ${digits(AROUND)}.`);
+    if (turns > -1.001) return;
+    const say = (x) => this.src.slice(x.s, x.e),
+      back = node.by && (node.by.k === "neg" ? say(node.by.a) : `-${say(node.by)}`);
+    this.fail(n, `${say(node.stops[0])}..${say(node.stops[1])} counts ${by < 0 ? `down by ${back}` : `up${by ? ` by ${say(node.by)}` : ""}`}, so there’s nothing in it.`, `To count ${by < 0 ? "up" : "down"}, write by ${back || "-1"}.`);
   }
   x_index(n, S) {
     const a = this.one(n.a, S),
@@ -957,6 +988,7 @@ export class Compiler {
     if (of.d === "*" && of.k !== "pic") of = { ...of, d: "" };
     if (n.open && of.k !== "num") this.fail(n, `Only a range of numbers can be left open at the end, and this is ${describe(of)}.`);
     if (!["num", "vec", "color", "pic"].includes(of.k) && !(["list", "rec"].includes(of.k) && this.countable(of))) this.fail(n, `Can’t make a range from ${describe(stops[0].t)} to ${describe(stops[1].t)}.`);
+    if (n.by && of.k !== "num") this.fail(n.by, `Only a range of numbers can have steps, and this one goes from ${describe(of)} to another.`);
     const by = n.by && this.number(n.by, S, of.d);
     if (by && of.u === "°:1") this.degrees(by, n.by);
     const time = n.time && this.number(n.time, S, TIME);
@@ -969,6 +1001,10 @@ export class Compiler {
       return this.uniform(this.one(r, cpu), S, r, n);
     }
     this.fixed(v, n, "a dial");
+    const [a, b, by, lasts] = [r.stops[0], r.stops[1], r.by, r.time].map(plainly);
+    if (by === 0) this.fail(r.by, "A dial can’t move in steps of 0.");
+    if (by < 0 && (r.open || (r.stops.length === 2 && a != null && b != null && a < b))) this.fail(r.by, "This dial goes up, so its steps can’t be negative.");
+    if (lasts <= 0 && lasts != null) this.fail(r.time, `A dial can’t move in ${this.text(r.time)}.`, "Give it a longer time, like in 3s, or leave the time out.");
     this.hearDials([r.id]);
     if (r.cue) this.cues.set(r.id, r.cue);
     const of = v.t.of;
@@ -981,7 +1017,7 @@ export class Compiler {
         tint: of.tint || "",
       });
     }
-    const time = v.time ? this.js(v.time) : "0";
+    const time = !v.time ? "0" : lasts == null ? `R.lasting(${this.js(v.time)}, [${r.time.s}, ${r.time.e}])` : this.js(v.time);
     if (stops.length === 1) return this.val({ ...of }, `R.onward(${r.id}, ${this.js(stops[0])}, ${unitOf(of).f}, ${time}${v.by ? ", " + this.js(v.by) : ""})`, true);
     if (of.k === "num") {
       const ends = stops.map((x) => this.js(x)).join(", ");
@@ -1010,19 +1046,22 @@ export class Compiler {
       if (xs.t.k === "range") {
         const of = xs.t.of;
         if (of.k !== "num" || xs.stops.length !== 2) this.fail(c.over, xs.stops.length === 1 ? "This range has no end, so the loop would never finish." : "A loop needs a number at each end of its range.");
-        this.counts(xs, c.over);
+        this.counts(xs, c.over, S.gl);
         const first = this.bind(xs.stops[0], inner);
         const lo = this.js(this.bind(this.worth(first, inner), inner)),
           hi = this.js(this.bind(this.worth(xs.stops[1], inner), inner)),
           by = xs.by ? this.js(this.bind(this.worth(xs.by, inner), inner)) : null;
         const i = this.tmp();
+        const n = this.tmp(),
+          x = this.tmp();
         if (S.gl) {
-          head = `for (float ${i} = ${lo}; ${i} <= ${hi} + ${by ? `.001 * abs(${by})` : ".001"}; ${i} += ${by || "1."}) {`;
-          item = first.t.ad ? this.val(of, `s_addc(${this.js(first)}, ${i} - ${lo})`, true, { gl: true }) : this.val({ ...of, ad: undefined }, i, true, { gl: true });
+          out.lines.push(`int ${n} = turns((${hi} - ${lo})${by ? ` / ${by}` : ""});`, `if (${n} == ${AROUND}) { gone = true; ${n} = -1; }`);
+          head = `for (int ${i} = 0; ${i} <= ${n}; ${i} += 1) {`;
+          const gone = `float(${i})${by ? " * " + by : ""}`;
+          next.lines.push(first.t.ad ? `vec4 ${x} = s_addc(${this.js(first)}, ${gone});` : `float ${x} = ${lo} + ${gone};`);
+          item = this.val(first.t.ad ? of : { ...of, ad: undefined }, x, true, { gl: true });
         } else {
-          const n = this.tmp(),
-            x = this.tmp();
-          out.lines.push(`const ${n} = R.steps(${lo}, ${hi}, ${by || 1});`);
+          out.lines.push(`const ${n} = R.steps(${lo}, ${hi}, ${by || 1}, [${c.over.s}, ${c.over.e}]);`);
           head = `for (let ${i} = 0; ${i} <= ${n}; ${i}++) {`;
           const gone = `${i}${by ? " * " + by : ""}`;
           next.lines.push(`const ${x} = ${first.t.ad ? `R.tape.addc(${this.js(first)}, ${gone})` : `${lo} + ${gone}`};`);
@@ -1049,7 +1088,10 @@ export class Compiler {
       ends.push(out);
       const loop = this.scope(inner, S, { out: next });
       if (!S.gl) next.lines.push(null); // reserves a line for the key of the loop
-      this.take(c.pattern, item, loop);
+      const named = (p) => p.k === "pname" || !!p.list?.every(named);
+      if (!named(c.pattern)) this.fail(c.pattern, "A loop gives names to the parts of each item, so numbers and text can’t be used here.", "To skip some of the items, end the loop with if, like: for [k, x] in pairs if k == 1");
+      const fits = this.take(c.pattern, item, loop);
+      if (fits && !S.gl) next.lines.push(`if (!(${fits})) R.unfit(${item.e}, ${c.pattern.list.length}, ${!!c.pattern.rest}, [${c.pattern.s}, ${c.pattern.e}]);`);
       if (again) for (const b of loop.vars.values()) b.again = again;
       if (!S.gl) next.keyAt = [next.lines.indexOf(null), key];
       out = next;
@@ -1129,7 +1171,7 @@ export class Compiler {
       return null;
     }
     if (p.k === "pnum") {
-      const x = this.one(p.a, S);
+      const x = this.one(p.a, S.first || S);
       if (v.t.k !== "num") this.fail(p, `This case expects a number, but it was given ${describe(v.t)}.`);
       const [a, b] = [v, x].map((y) => this.js(this.worth(y, S)));
       return S.gl ? `(abs(${a} - ${b}) < 1e-5)` : `R.same(${a}, ${b})`;
@@ -1143,10 +1185,11 @@ export class Compiler {
     if (p.k === "plist") {
       if (v.t.k !== "list") this.fail(p, `This case expects a list, but it was given ${describe(v.t)}.`);
       const e = this.js(v),
-        n = p.list.length;
+        n = p.list.length,
+        after = p.rest ? n - p.before : 0; // the items after the rest
       const t = v.t.of.k === "never" ? NUM : v.t.of;
-      const tests = p.list.map((x, i) => this.take(x, this.val(t, `${e}[${i}]`, v.dyn), S)).filter(Boolean);
-      if (p.rest) this.take({ ...p, k: "pname", name: p.rest, id: null }, this.val(v.t, `${e}.slice(${n})`, v.dyn), S);
+      const tests = p.list.map((x, i) => this.take(x, this.val(t, i < n - after ? `${e}[${i}]` : `${e}[${e}.length - ${n - i}]`, v.dyn), S)).filter(Boolean);
+      if (p.rest) this.take({ ...p, k: "pname", name: p.rest, id: null }, this.val(v.t, `${e}.slice(${p.before}${after ? `, ${e}.length - ${after}` : ""})`, v.dyn), S);
       return [`${e}.length ${p.rest ? ">=" : "==="} ${n}`, ...tests].join(" && ");
     }
   }
@@ -1322,7 +1365,9 @@ export class Compiler {
     inst.ret = v.t.k === "range" ? v.t.of : v.t;
     inst.dyn = v.dyn;
     if (inst.dyn) this.used("something that moves", { t: NEVER, dyn: true });
-    const code = [`function ${inst.name}(${params.map((p) => p.e).join(", ")}) {`, ...out.lines, `return ${this.js(v, def.node)};`, "}"];
+    // Too many calls inside each other overflow the stack, but fib(60) would run for years.
+    const limit = inst.recursive ? [`if (++R.calls > ${CALLS}) R.toomany(${q(def.name)}, [${def.node.s}, ${def.node.e}]);`] : [];
+    const code = [`function ${inst.name}(${params.map((p) => p.e).join(", ")}) {`, ...limit, ...out.lines, `return ${this.js(v, def.node)};`, "}"];
     if (def.scope.root) (inst.dyn ? this.frame : this.init).unshift(...code);
     else def.scope.out.lines.push(...code);
     return inst;
@@ -1332,6 +1377,8 @@ export class Compiler {
     const one = (c) => {
       const out = def.hands ? S.out : { lines: [] };
       const inner = this.scope(def.scope, S, { out });
+      // The numbers in f(-1) = … are computed before the first case, and aren't part of an explanation.
+      inner.first = this.scope(def.scope, S, { trace: null });
       const tests = c.params.map((p, i) => this.take(p, vals[i], inner)).filter(Boolean);
       // A function can return a flow, which can then be asked for any moment.
       let v = this.ev(c.body, inner);
@@ -1471,13 +1518,14 @@ export class Compiler {
     if (f && f.t.k === "fn") return this.callWith(f, n.args, n, S);
     const own = STD[n.name];
     const fits = own && !own.value && own.params[0] && (own.params[0].kind === "pic" ? ["pic", "list", "text", "range"].includes(v.t.k) && !(v.t.k === "list" && v.t.of.k !== "pic") && !(v.t.k === "range" && !["pic", "text"].includes(v.t.of.k)) : false);
-    if (fits) return this.callStd(n.name, n.args || [], { ...n, a: n.a }, S, v);
+    if (fits && !this.defined(n.name, S)) return this.callStd(n.name, n.args || [], { ...n, a: n.a }, S, v);
     const g = n.name === "min" ? { t: { k: "fn", std: "min" } } : this.lookup(n.name, S, n);
     if (g && g.t.k === "fn") return this.callWith(g, n.args || [], { ...n, a: n.a }, S, v);
     if (v.t.k === "rec") {
       const near = closest(n.name, Object.keys(v.t.f));
       this.fail({ s: n.nameSpan[0], e: n.nameSpan[1] }, `There’s no “${n.name}” here.`, near ? `Did you mean “${near}”?` : `It has ${Object.keys(v.t.f).join(", ")}.`);
     }
+    if (v.t.k === "vec" && XYZ.includes(n.name)) this.fail({ s: n.nameSpan[0], e: n.nameSpan[1] }, v.t.n === 2 ? `This is a point in the plane, (x, y), so it has no ${n.name}.` : `This has ${v.t.n} coordinates and no ${n.name}.`);
     return this.unknown({ ...n, s: n.nameSpan[0], e: n.nameSpan[1] }, S);
   }
   x_tint(n, S) {
@@ -1641,6 +1689,9 @@ return ${this.js(v)};
 const TURNS = { spin: ["angle"], turn: ["angle"], polar: ["angle"], arc: ["from", "to"], sin: ["x"], cos: ["x"], tan: ["x"] };
 const has = (t, k) => t.k === k || (t.k === "list" && has(t.of, k));
 const count = (n, w) => (n === 1 ? `one ${w}` : `${["no", "one", "two", "three", "four", "five"][n] ?? n} ${w}s`);
+// How often a loop, or a function that calls itself, can go around in a pixel. If one needs more, the pixel is black.
+export const AROUND = 10000;
+const CALLS = 1e8; // for one picture
 export const float = (e) => (/^-?\d+$/.test(e) ? e + "." : e);
 function describeKind(k) {
   return (
@@ -1652,7 +1703,7 @@ function describeKind(k) {
 }
 const LUCK = new Set(["random", "shuffle"]);
 // The value and unit of a number that is written out, such as 5, -90° or 1/2, or null for anything else.
-function plainly(n) {
+export function plainly(n) {
   if (n?.k === "num") return n.n;
   if (n?.k === "neg") return ((x) => (x == null ? null : -x))(plainly(n.a));
   if (n?.k === "name") return UNITS[n.name]?.f ?? null;

@@ -118,6 +118,8 @@ function setter(frame, types, show, src) {
     const hold = (m, b, need) => ((b.bind ?? 9) < need ? Object.assign(wrapped(b), { bind: 9 }) : b);
     const give = (b, bind = 9, digit) => Object.assign(b, { bind, digit });
     const arg = (m) => set(m, L);
+    // rect(h: 1, w: 3) keeps the names, because they tell which input is which.
+    const input = (a) => (a.name ? beside([word(a.name + ":"), arg(a.a)], 0.12) : arg(a.a));
     switch (n.k) {
       case "num": return give(word(n.raw ?? digits(n.n), { key, ink }), 9, true);
       case "name": return give(word(n.name === " it" ? "x" : n.name, { key, ink }));
@@ -152,11 +154,11 @@ function setter(frame, types, show, src) {
       case "compare": return give(beside(n.chain.flatMap((c, i) => (i ? [op({ "<=": "≤", ">=": "≥", "==": "=", "!=": "≠" }[n.ops[i - 1]] || n.ops[i - 1]), arg(c)] : [arg(c)])), 0.24), 0.7);
       case "if": return arg(chosen(n));
       case "call":
-        if (n.fn.k === "name") return give(beside([op(n.fn.name), wrapped(list(n.args.map((a) => arg(a.a)), key))], 0.02));
+        if (n.fn.k === "name") return give(beside([op(n.fn.name), wrapped(list(n.args.map(input), key))], 0.02));
         break;
       case "dot":
         if (!n.args) return give(word(src(n), { key, ink }));
-        return give(beside([op(n.name), wrapped(list([arg(n.a), ...n.args.map((a) => arg(a.a))], key))], 0.02));
+        return give(beside([op(n.name), wrapped(list([arg(n.a), ...n.args.map(input)], key))], 0.02));
       case "tuple": return give(wrapped(list(n.fields.map((f) => arg(f.a)), key)));
       case "for": return give(word(src(n), { key, ink }), 0);
     }

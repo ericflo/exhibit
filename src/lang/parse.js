@@ -121,8 +121,14 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   function again_() {
     if (at("again")) return next();
     const t = T[i];
-    if (t.k === "name" && ["restart", "reset", "repeat", "loop"].includes(t.v) && !opAt(i + 1, "=") && !opAt(i + 1, "+=")) bad(`Here “${t.v}” is called again.`, "Like: when y < 0 => again");
+    if (t.k === "name" && ["restart", "reset", "repeat", "loop"].includes(t.v) && !["=", "+=", "-="].some((v) => opAt(i + 1, v))) bad(`Here “${t.v}” is called again.`, "Like: when y < 0 => again");
     return null;
+  }
+  // What an event does to a value: x = 1, x += 1 or x -= 1.
+  function change(id) {
+    if (at("+=") || at("-=")) return next().v;
+    if ((at("*") || at("/")) && opAt(i + 1, "=")) bad(`There is no “${T[i].v}=”.`, `Write ${id} = ${T[i].v === "*" ? `2${id}` : `${id} / 2`}, for example.`);
+    return need("=").v;
   }
   function item(body) {
     const t = T[i];
@@ -157,7 +163,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
           else if (again_()) again = true;
           else {
             const id = name("“stop”, or the name of something that flows"),
-              op = at("+=") ? next().v : need("=").v;
+              op = change(id);
             set.push(node("set", s, { name: id, op, a: expr() }));
           }
           if (at(";") || at(",")) next();
@@ -177,7 +183,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
           }
           const s = T[i].s,
             id = name("the name of something that flows"),
-            op = at("+=") ? next().v : need("=").v;
+            op = change(id);
           set.push(node("set", s, { name: id, op, a: expr() }));
         } while (at(",") && next());
         body.whens.push(node("when", t.s, { a, set, again }));
@@ -215,16 +221,20 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     if (at("[") || at("(")) {
       const end = next().v === "[" ? "]" : ")";
       const list = [];
-      let rest = null;
+      let rest = null,
+        before = 0; // how many items come before the rest
       while (!at(end)) {
         if (at("...")) {
+          if (end === ")") bad("Only a list has a rest.", "A point is taken apart like (x, y).");
+          if (rest) bad(`The rest of this list is already called ${rest}.`, "A pattern can have one “...”.");
           next();
           rest = name();
+          before = list.length;
         } else list.push(pattern());
         if (!at(end)) need(",");
       }
       next();
-      return node(end === "]" ? "plist" : "ptuple", t.s, { list, rest });
+      return node(end === "]" ? "plist" : "ptuple", t.s, { list, rest, before });
     }
     if (is("num") || at("-")) {
       const a = expr(TIGHT - 1);
@@ -287,10 +297,11 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     }
     return left;
   }
-  // The color at the end of n * (n - 1) / 2 #blue belongs to the whole expression and not to the 2.
+  // The color at the end of n * (n - 1) / 2 #blue belongs to the whole expression and not to the 2. The question
+  // mark in 100 * f(3)? is also about the whole expression.
   function whole(last, make, op = "*") {
-    if (last.k !== "tint" || last.paren || !["+", "-", "*", "/", "·", "×", "mod"].includes(op)) return make(last);
-    const a = make(last.a);
+    if (!["tint", "why"].includes(last.k) || last.paren || !["+", "-", "*", "/", "·", "×", "mod"].includes(op)) return make(last);
+    const a = whole(last.a, make, op);
     a.e = last.a.e;
     return { ...last, a, s: a.s };
   }
@@ -339,7 +350,9 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     }
     if (at("√")) {
       next();
-      return whole(postfix(primary()), (a) => node("sqrt", t.s, { a }));
+      const x = postfix(primary());
+      if (x.tight && x.b.k === "sqrt" && !x.paren) bad("This could mean √2 · √3 or √(2√3).", "Write the one that you mean.", { s: t.s, e: prev().e });
+      return whole(x, (a) => node("sqrt", t.s, { a }));
     }
     if (t.k === "op" && COMPARE.has(t.v)) {
       next();
@@ -438,8 +451,11 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       } else if (!noPower && (t.k === "sup" || at("^"))) a = power(a);
       else if (a.k === "num" && beside(t)) {
         // 3x, 2(a + b), 18min, 60|p − s|, 45°
-        const b = at("°") || at("%") ? node("name", next().s, { name: prev().v }) : postfix(primary(), false, true);
-        a = node("bin", a.s - base, { op: "*", a, b, tight: true });
+        const root = at("√") && next();
+        const c = at("°") || at("%") ? node("name", next().s, { name: prev().v }) : postfix(primary(), false, true);
+        const b = root ? node("sqrt", root.s, { a: c }) : c,
+          n = a;
+        a = whole(b, (b) => node("bin", n.s - base, { op: "*", a: n, b, tight: true }));
         // 9.8m/s² and 5kg·m²: units with no space between them are part of the number.
         if (unitish(b))
           while ((at("/") || at("·")) && !T[i].sp && !T[i].nl && T[i + 1]?.k === "name" && !T[i + 1].sp && UNITS[T[i + 1].v]) {

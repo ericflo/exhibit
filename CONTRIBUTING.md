@@ -22,7 +22,7 @@ To run them in a container, without a GPU, use `docker build -f tests/Dockerfile
 
 | Folder | Contents |
 |---|---|
-| `src/lang/` | The compiler and the runtime. A program goes through `lex`, `parse` and `check`, which works out types and units and writes JavaScript or GLSL. `gpu` makes shaders, `flow` and `flows` solve equations, `learn`, `tape` and `aim` compute slopes, `prove`, `trial`, `reader`, `ways` and `algebra` check claims (DESIGN.md says how), `why` and `ask` make explanations, `film` handles narration, and `std` is the library. |
+| `src/lang/` | The compiler and the runtime. A program goes through `lex`, `parse` and `check`, which works out types and units and writes JavaScript or GLSL. `gpu` makes shaders, `flow` and `flows` solve equations, `learn`, `tape` and `aim` compute derivatives, `fields` finds the steps for a field, `prove`, `trial`, `reader`, `ways` and `algebra` check claims (DESIGN.md says how), `why` and `ask` make explanations, `film` handles narration, and `std` is the library. |
 | `src/stage/` | Pictures in the browser. `stage` runs one program on one canvas, `gl` and `shaders` use the GPU, `soft` and `glsl` run the same shaders on the CPU, `draw` draws shapes and text, `grab` and `hands` handle dragging, and `sound` plays sound. |
 | `src/ui/` | The editor with its dials, help and proofs, and the players for films. |
 | `src/embed/` | `exhibit.js`, for other web pages. |
@@ -52,7 +52,7 @@ to that list.
 
 Say what a thing does, using its real name and its numbers. An error message says what is wrong and where, and
 then what to write instead. The pictures, timings and transcripts on the site are produced by the build, so
-don't edit them by hand. `tests/prose.test.mjs` flags sales language and filler words.
+don't edit them by hand. Avoid sales language and filler words (a test looks for some of them).
 
 ## Pull requests
 

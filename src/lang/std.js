@@ -265,10 +265,11 @@ onList("drop(xs: list, n: plain)", "Everything after the first n items.", (C, S,
 onList("first(xs: list)", "The first item.", (C, S, n, { xs }) => C.val(xs.t.of, `R.nth(${C.js(xs)}, 1)`, xs.dyn));
 onList("last(xs: list)", "The last item.", (C, S, n, { xs }) => C.val(xs.t.of, `R.nth(${C.js(xs)}, ${C.js(xs)}.length)`, xs.dyn));
 onList("count(xs: list)", "The number of items.", (C, S, n, { xs }) => C.val(NUM, `${C.js(xs)}.length`, xs.dyn));
-onList("random(n: plain, within: range)", "n random numbers from a range. The same ones every time you run it.", (C, S, n, a) => {
+onList("random(n: plain, within: range)", "n random numbers from a range, the same ones in every run. 1..6 by 1 gives whole numbers.", (C, S, n, a) => {
   const { stops, t } = a.within;
   if (t.of.k !== "num") C.fail(n, "random picks numbers, so it needs a range of numbers.");
-  return C.val(list(t.of), `R.random(${n.id}, ${C.seed(n)}, ${C.js(a.n)}, ${C.js(stops[0])}, ${C.js(stops[1])})`, any(a.n, a.within));
+  if (stops.length !== 2) C.fail(n, "random needs a range with two ends.");
+  return C.val(list(t.of), `R.random(${n.id}, ${C.seed(n)}, ${C.js(a.n)}, ${C.js(stops[0])}, ${C.js(stops[1])}${a.within.by ? `, ${C.js(a.within.by)}, [${n.s}, ${n.e}]` : ""})`, any(a.n, a.within));
 }, { eg: "random(1000, 0min..20min)", moves: false });
 
 // ---------------------------------------------------------------- points
@@ -314,10 +315,12 @@ def("path(points: list)", "A line through a list of points.", (C, S, n, { points
 def("line(a: point, b: point)", "A straight line between two points.", (C, S, n, { a, b }) => shape(C, S, n, "line", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
 def("arrow(a: point, b: point)", "A line with an arrowhead at b.", (C, S, n, { a, b }) => shape(C, S, n, "arrow", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
 def("arc(r: num, from: plain, to: plain)", "The part of a ring between two angles.", (C, S, n, { r, from, to }) => shape(C, S, n, "arc", [r, from, to], r.t.d));
-def("curve(f: fn, over: range)", "The curve that a function of one number draws as its input goes through a range.", (C, S, n, { f, over }) => {
+// With by, a function is computed only at those steps.
+const stepped = (C, over) => (over.by ? ", " + C.span(over, over.node) : "");
+def("curve(f: fn, over: range)", "The curve that a function of one number draws as its input goes through a range. With by, it goes straight from step to step.", (C, S, n, { f, over }) => {
   const g = C.fnFor(f, [over.t.of], n);
   if (g.ret.k !== "vec") C.fail(n, `curve follows a point, but this function gives ${describe(g.ret)}.`, "To draw a number as a height, use plot.");
-  return C.val(pic(g.ret.d, { u: g.ret.u }), `R.curve(${C.note(n)}, ${g.name}, ${C.js(over.stops[0])}, ${C.js(over.stops.at(-1))})`, any(over, g));
+  return C.val(pic(g.ret.d, { u: g.ret.u }), `R.curve(${C.note(n)}, ${g.name}, ${C.js(over.stops[0])}, ${C.js(over.stops.at(-1))}${stepped(C, over)})`, any(over, g));
 }, { eg: "curve(t => polar(t, 5t), 0..6)" });
 def("label(p: pic, text: any)", "Write text in the middle of a picture.", (C, S, n, { p, text }) => {
   const t = C.toPic(text, n, S);
@@ -329,11 +332,11 @@ const graphed = (over, up) => {
   const d = across(over.d === "*" ? "" : over.d, up.d === "*" ? "" : up.d);
   return pic(d, { u: over.u === up.u ? up.u : `${over.u}|${up.u}`, tint: up.tint });
 };
-def("plot(f: fn, over: range)", "The graph of a function.", (C, S, n, { f, over }) => {
+def("plot(f: fn, over: range)", "The graph of a function. With by, it is computed only at those steps, and straight lines join them.", (C, S, n, { f, over }) => {
   const g = C.fnFor(f, [over.t.of], n);
   if (g.ret.k !== "num") C.fail(n, `plot draws a number as a height, but this function gives ${describe(g.ret)}.`);
   const t = graphed(over.t.of, g.ret);
-  return C.val(t, `R.plot(${C.note(n, t.tint)}, ${g.name}, ${C.js(over.stops[0])}, ${C.js(over.stops.at(-1))}, ${mixed(t.d)})`, any(over, g));
+  return C.val(t, `R.plot(${C.note(n, t.tint)}, ${g.name}, ${C.js(over.stops[0])}, ${C.js(over.stops.at(-1))}, ${mixed(t.d)}${stepped(C, over)})`, any(over, g));
 }, { eg: "plot(x => sin(x), 0..360°)" });
 def("bars(xs: list)", "One bar for each number in a list. Bar k is at x = k.", (C, S, n, { xs }) => {
   if (xs.t.of.k !== "num" && xs.t.of.k !== "never") C.fail(n, "bars needs a list of numbers.");
@@ -457,7 +460,7 @@ const measure = (name, doc, f) =>
       [ux, uy] = axes(a.t.u);
     return C.val(f(dx, dy, ux, uy), `R.measure(${C.js(a)}, "${name}")`, a.dyn);
   }, { show: `p.${name}` });
-measure("area", "The area of a shape.", (dx, dy, ux, uy) => (dmul(dy, dx) === "" ? num() : num(dmul(dy, dx), umul(uy, ux, 1, dmul(dy, dx)))));
+measure("area", "The area inside the outline of a shape. The areas of several shapes are added up, even where they overlap.", (dx, dy, ux, uy) => (dmul(dy, dx) === "" ? num() : num(dmul(dy, dx), umul(uy, ux, 1, dmul(dy, dx)))));
 measure("width", "The width.", (dx, dy, ux) => num(dx, ux));
 measure("height", "The height.", (dx, dy, ux, uy) => num(dy, uy));
 measure("slope", "The slope of a line or a ramp.", (dx, dy, ux, uy) => (dx === dy ? num() : num(dmul(dy, dx, -1), umul(uy, ux, -1, dmul(dy, dx, -1)))));

@@ -134,6 +134,19 @@ test("a question about a sum explains the sum", () => {
   // A question about a single call explains that call.
   assert.equal(ask("seen(65°)")[0], "seen(65°) = 50% * (1 - cos(a))");
 });
+test("“?” explains the whole expression that it ends, as text in a picture", () => {
+  const seen = "seen(a) = 50% * (1 - cos(a))\n";
+  const steps = (src) => {
+    const p = compile(seen + src);
+    p.frame();
+    return explainText(p.R.cache.get("why" + p.compiler.whys.at(-1)).told.trace, p);
+  };
+  assert.deepEqual(steps("100 * seen(65°)?").slice(0, 3), ["100 * seen(65°)", "  = 100 * 28.87%", "  = 2887%"]);
+  assert.deepEqual(steps("seen(65°) + seen(245°)? #coral").slice(0, 3), ["seen(65°) + seen(245°)", "  = 28.87% + 71.13%", "  = 100%"]);
+  assert.deepEqual(steps("2seen(65°)?").slice(0, 3), ["2seen(65°)", "  = 2 * 28.87%", "  = 57.74%"]);
+  // After a call, it explains that call, also as a part of something else.
+  assert.equal(steps("seen(65°)?.at(0, 1)")[0], "seen(65°) = 50% * (1 - cos(a))");
+});
 test("the agent's faulty drafts work now", () => {
   const draft = (name) => readFileSync(new URL(`../src/site/drafts/${name}.exhibit`, import.meta.url), "utf8").trimEnd();
   assert.match(fault(draft("moon1")), /counts up by 5°, so there’s nothing in it/);

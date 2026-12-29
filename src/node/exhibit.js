@@ -10,11 +10,11 @@ import { prove } from "../lang/prove.js";
 import { ask } from "../lang/ask.js";
 import { flatten, moved, undo } from "../lang/run.js";
 import { aloud } from "../lang/film.js";
-import { SECTIONS } from "../lang/std.js";
+import { COLORS, SECTIONS } from "../lang/std.js";
 import { lens as aim } from "../stage/ray.js";
 import { missing } from "./canvas.js";
 import { page as build } from "../embed/page.js";
-import { picture, sheet } from "./picture.js";
+import { gaps, picture, sheet } from "./picture.js";
 import { Svg } from "./svg.js";
 import { png } from "./png.js";
 import { RATE, listen, wav } from "./sound.js";
@@ -34,12 +34,12 @@ const HELP = `Exhibit, a programming language for interactive explanations.
 
 FILE can be - to read from standard input.
 
-  --at SECONDS       how long the program has been running (default 2)
+  --at SECONDS       how long the program has been running (default 2, or 0 for a sound or a question)
   --at 0,2,4,6       several moments, side by side in one picture
   --set NAME=K       where a dial is, from 0 (its start) to 1 (its end). Can be repeated
   --set NAME=0,.5,1  several positions, side by side in one picture
   --size WxH         size in pixels (default 960x540)
-  --paper COLOR      background color (default #ffffff)
+  --paper COLOR      background color, like coral or #ff6a4a (default white)
   --ink COLOR        color of whatever has no color of its own
   --mouse X,Y        where the pointer is
   --for SECONDS      length of a video or a sound (a film has its own length)
@@ -108,7 +108,18 @@ function options(argv) {
     else if (a === "--set") {
       const [k, v] = need(i++).split("=");
       o.set[k] = numbers(v, `Write it as --set ${k || "name"}=0.5, where 0 is the start of the dial and 1 its end.`);
-    } else if (/^--(at|for|size|paper|ink|pixel|mouse|fps)$/.test(a)) o[a.slice(2)] = need(i++);
+    } else if (a === "--size") {
+      o.size = pair(need(i++), a);
+      if (!o.size.every((x) => x >= 1 && Number.isInteger(x))) throw new Usage("--size needs two whole numbers above 0, like 960x540.");
+    } else if (a === "--for" || a === "--fps") {
+      const x = +need(i++);
+      if (!(x > 0 && x < Infinity)) throw new Usage(`${a} needs a number above 0, like ${a === "--for" ? "10 for ten seconds" : 30}.`);
+      o[a.slice(2)] = x;
+    } else if (a === "--paper" || a === "--ink") {
+      const c = COLORS(need(i++).replace(/^#/, ""));
+      if (!Array.isArray(c)) throw new Usage(`${a} needs a color, like coral or #ff6a4a.`);
+      o[a.slice(2)] = "#" + c.map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
+    } else if (/^--(at|pixel|mouse)$/.test(a)) o[a.slice(2)] = need(i++);
     else if (a.startsWith("--")) throw new Usage(`Unknown option ${a}.`);
     else o._.push(a);
   }
@@ -129,6 +140,7 @@ const pair = (s, what) => {
   if (m.length !== 2 || m.some((x) => !isFinite(x))) throw new Usage(`${what} needs two numbers, like ${what === "--size" ? "960x540" : "0.2,0.5"}.`);
   return m;
 };
+const colored = (c) => (c.every(Number.isFinite) ? `rgb(${c.map((x) => +x.toFixed(3)).join(", ")})` : "undefined");
 const print = (o, json, text) => console.log(o.json ? JSON.stringify(json, null, 2) : text);
 // What the program used that isn't available here.
 const boxes = () => (missing.size ? `\nThe built-in font has no ${[...missing].join(" ")}, so a box is drawn instead. In a browser another font is used.` : "");
@@ -143,6 +155,11 @@ const commands = {
     const bits = [count(s.lines, "line"), ...Object.entries(s.marks).map(([k, n]) => count(n, k))];
     const more = s.dials.map((d) => `  dial    ${d.name ? d.name + " = " : ""}${d.code}   (line ${d.line})`);
     if (s.keeps) more.push(`  ${count(s.keeps, "claim")}. Use prove to check ${s.keeps === 1 ? "it" : "them"}.`);
+    const none = gaps(program);
+    if (none) {
+      s.blank = none;
+      more.push(`  ${none.share > 0.995 ? "All pixels are" : `${+(100 * none.share).toFixed(1)}% of the pixels are`} black because their color has no value, for example at (${none.example.join(", ")}).`);
+    }
     if (s.film) more.push(`  a film of ${s.film.seconds} s`, ...s.film.shots.map((x) => `  ${String(x.start.toFixed(1)).padStart(6)} s  ${x.says ?? "(silence)"}`));
     print(o, s, [`${file}: no errors. ${bits.join(", ")}.`, ...more].join("\n"));
   },
@@ -159,8 +176,8 @@ const commands = {
   ask(o, src) {
     if (o.pixel) {
       const program = compile(src);
-      const [w, h] = o.size ? pair(o.size, "--size") : [960, 540];
-      picture(program, { width: 32, height: Math.round((32 * h) / w), at: moments(o, 2)[0], set: settings(o), dry: true });
+      const [w, h] = o.size || [960, 540];
+      const read = picture(program, { width: w, height: h, at: moments(o, 2)[0], set: settings(o), dry: "fields" });
       program.R.aspect = w / h;
       const mark = flatten(program.frame()).find((m) => m.m === "gpu");
       if (!mark) throw new Fault("Only a paint or a view has pixels to ask about.", null, "For anything else, ask about a call: ask FILE \"f(3)\"");
@@ -169,29 +186,38 @@ const commands = {
       if (at.some((x, i) => Math.abs(x) > edge[i])) throw new Usage(`(${at.join(", ")}) is outside the picture. It goes from -${+edge[0].toFixed(2)} to ${+edge[0].toFixed(2)} across and from -${+edge[1].toFixed(2)} to ${+edge[1].toFixed(2)} up.`);
       const p = moved(undo(mark.move), at);
       const args = mark.cam ? [mark.cam.from, aim(mark.cam.from, mark.cam.to, mark.cam.zoom, w, h).look((w + p[0] * Math.min(w, h)) / 2, (h - p[1] * Math.min(w, h)) / 2)] : [p];
-      const a = ask(program, mark.i, args);
+      const a = ask(program, mark.i, args, read);
       if (!a) throw new Fault("Can’t trace this pixel back.");
-      const notes = a.lens.map((l) => ({ code: src.slice(...l.span).replace(/\s+/g, " "), worth: l.count ? (l.stop ? "stopped here" : l.count === 1 ? "happened once" : `happened ${l.count} times`) : l.color ? `rgb(${l.color.map((x) => +x.toFixed(3)).join(", ")})` : plain(l.text), ...place(src, l.span[0]) }));
-      const rgb = a.result.slice(0, 3).map((x) => +x.toFixed(3));
+      const notes = a.lens.map((l) => ({ code: src.slice(...l.span).replace(/\s+/g, " "), worth: l.count ? (l.stop ? "stopped here" : l.count === 1 ? "happened once" : `happened ${l.count} times`) : l.color ? colored(l.color) : plain(l.text), ...place(src, l.span[0]) }));
+      const rgb = a.result.slice(0, 3).map((x) => +x.toFixed(3)),
+        none = !rgb.every(Number.isFinite);
       const wide = Math.min(64, Math.max(...notes.map((n) => n.code.length), 0));
-      print(o, { ok: true, pixel: p, color: rgb, lines: notes }, [`The point (${p.join(", ")}) is rgb(${rgb.join(", ")}).`, ...notes.map((n) => `  ${String(n.line).padStart(3)}  ${n.code.padEnd(wide)}   ${n.worth}`)].join("\n"));
+      print(o, { ok: true, pixel: p, color: none ? null : rgb, lines: notes }, [none ? `The point (${p.join(", ")}) is black, because its color has no value.` : `The point (${p.join(", ")}) is ${colored(rgb)}.`, ...notes.map((n) => `  ${String(n.line).padStart(3)}  ${n.code.padEnd(wide)}   ${n.worth}`)].join("\n"));
       return;
     }
-    const q = o._[2];
+    const q = o._[2]?.replace(/\?\s*$/, "").trim();
     let text = src,
-      name = "";
+      name = "",
+      plainly = false;
     if (q) {
       // Replace the pictures by a question about this call.
       const { ast } = compile(src);
-      // The explanation of a name is the explanation of its value.
-      const def = ast.defs.find((d) => d.name === q.trim() && !d.params && d.a.k !== "range" && d.a.k !== "flow");
-      const what = def ? src.slice(def.a.s, def.a.e) : q.replace(/\?\s*$/, "");
+      const def = ast.defs.find((d) => d.name === q);
+      if (def?.params) throw new Usage(`${q} is a function. Ask about a call of it, like ${q}(${def.params.map(() => "…").join(", ")}).`);
+      // The explanation of a name is the explanation of its value. A dial or a flow has no steps to show, only a value.
+      const root = (n) => (n.k === "tint" || (n.k === "dot" && n.name === "speed") ? root(n.a) : n);
+      plainly = !!def && /^(range|flow)$/.test(root(def.a).k);
+      const what = def && !plainly ? src.slice(def.a.s, def.a.e) : q;
       if (def) name = def.name + " = ";
       for (const n of ast.shown) text = text.slice(0, n.s) + src.slice(n.s, n.e).replace(/[^\n]/g, " ") + text.slice(n.e);
-      text = `${text.trimEnd()}\n(${what})?`;
+      text = `${text.trimEnd()}\n`;
+      o.asked = { from: text.length, what };
+      text += plainly ? `"{${what}}"` : `(${what})?`;
     }
     const program = compile(text);
-    program.frame();
+    picture(program, { width: 32, height: 18, at: moments(o, 0)[0], set: settings(o), dry: true });
+    const shown = flatten(program.frame());
+    if (plainly) return print(o, { ok: true, question: q, explanation: [name + shown.at(-1).s] }, name + shown.at(-1).s);
     const why = program.compiler.whys?.at(-1);
     if (why == null) throw new Usage('Say what to ask about: ask FILE "f(3, 4)"');
     const { trace } = program.R.cache.get("why" + why).told;
@@ -206,7 +232,7 @@ const commands = {
     const at = moments(o, kind === "wav" ? 0 : 2),
       set = settings(o);
     const many = at.length > 1 || Object.values(o.set).some((v) => v.length > 1);
-    const [width, height] = o.size ? pair(o.size, "--size") : many ? [480, 270] : [960, 540];
+    const [width, height] = o.size || (many ? [480, 270] : [960, 540]);
     const look = { width, height, at: at[0], set, paper: o.paper, ink: o.ink, mouse: o.mouse && pair(o.mouse, "--mouse"), words: !o.wordless };
     if (many) {
       if (kind !== "png") throw new Usage(`Several pictures side by side can only be a .png, not a .${kind}.`);
@@ -219,7 +245,7 @@ const commands = {
       print(o, { ok: true, file: o.out, width, height, troubles: troubles.map(plain) }, `Drew ${o.out}, ${width} by ${height}.${grumble(troubles)}${kind === "svg" ? "" : boxes()}`);
     } else if (kind === "wav") {
       if (!program.hears) throw new Fault("This program has no sound.", null, "Add some with sound(t => sin(τ * 440Hz * t)).");
-      const long = +(o.for ?? 6),
+      const long = o.for ?? 6,
         from = at[0];
       picture(program, { ...look, at: from, dry: true });
       const { ears, peak, loud } = listen(program, long, from);
@@ -229,8 +255,8 @@ const commands = {
     } else if (kind === "mp4" || kind === "gif" || kind === "webm") {
       if (spawnSync("ffmpeg", ["-version"]).error) throw new Usage("Making a video needs ffmpeg, which isn’t installed.");
       program.frame();
-      const long = +(o.for ?? program.film?.plan.total ?? 6),
-        fps = +(o.fps ?? (kind === "gif" ? 20 : 30));
+      const long = o.for ?? program.film?.plan.total ?? 6,
+        fps = o.fps ?? (kind === "gif" ? 20 : 30);
       const size = `${width & ~1}x${height & ~1}`;
       // The sound is computed by a second copy of the program, because it runs ahead of the picture.
       let sound = null;
@@ -300,6 +326,11 @@ export async function main(argv) {
     await commands[name](o, src, file);
   } catch (e) {
     if (e instanceof Fault) {
+      // A mistake in the question that was asked isn't in the program.
+      if (o.asked && e.span?.[0] >= o.asked.from) {
+        e.span = e.span.map((x) => Math.max(0, Math.min(o.asked.what.length, x - o.asked.from - 1)));
+        [src, file] = [o.asked.what, "your question"];
+      }
       if (o.json) console.log(JSON.stringify(faultJson(e, src), null, 2));
       else console.error(faultText(e, src, file));
       process.exitCode = 1;

@@ -89,7 +89,7 @@ export const SPECIMENS = {
   stars: "sky(eye, look) = stars(look)\nview(sky, from: (0, 0, -1))",
   paint: "paint(p => mix(#coral, #navy, |p|))",
   view: "ball(eye, look) = flow (at: eye, at': look) {\n  when |at| < 1 => stop hue(at.y / 3) * (0.6 - at.z / 2)\n  when |at| > 9 => stop #black\n  at'' = (0, 0, 0)\n}\nview(ball, from: (0, 1, -5))",
-  lap: "heat(p) = flow (if |p| < 0.3 then 1 else 0) {\n  heat' = lap(heat)\n}\npaint(p => mix(#navy, #gold, heat(p)))",
+  lap: "heat(p) = flow (if |p| < 0.3 then 1 else 0) {\n  heat' = lap(heat) / 50\n}\npaint(p => mix(#navy, #gold, heat(p)))",
   sound: "f = 220Hz..440Hz\nnote(t) = sin(τ * f * t)\nplot(note, 0s..0.02s)\nsound(t => note(t) / 2)",
   mouse: "arrow((0, 0), unit(mouse))\nring(1).fade(0.25)",
 };

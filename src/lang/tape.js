@@ -62,7 +62,7 @@ export class Tape {
   addc = (a, k) => this.put(this.V[a] + k, a, 1, -1, 0);
   mulc = (a, k) => this.put(this.V[a] * k, a, k, -1, 0);
   cdiv = (k, a) => this.put(k / this.V[a], a, -k / this.V[a] ** 2, -1, 0);
-  pow = (a, p) => this.put(this.V[a] ** p, a, p * this.V[a] ** (p - 1), -1, 0);
+  pow = (a, p) => this.put(this.V[a] ** p, a, p ? p * this.V[a] ** (p - 1) : 0, -1, 0);
   // a to the power b, when either can change.
   raise = (a, b) => {
     const x = this.V[a], y = this.V[b], v = x ** y;
@@ -73,7 +73,7 @@ export class Tape {
     const k = Math.floor(this.V[a] / this.V[b]);
     return this.put(this.V[a] - k * this.V[b], a, 1, b, -k);
   };
-  sqrt = (a) => this.put(Math.sqrt(this.V[a]), a, 0.5 / Math.sqrt(this.V[a] || 1e-300), -1, 0);
+  sqrt = (a) => this.put(Math.sqrt(this.V[a]), a, 0.5 / Math.sqrt(this.V[a]), -1, 0);
   abs = (a) => this.put(Math.abs(this.V[a]), a, Math.sign(this.V[a]), -1, 0);
   sin = (a) => this.put(Math.sin(this.V[a]), a, Math.cos(this.V[a]), -1, 0);
   cos = (a) => this.put(Math.cos(this.V[a]), a, -Math.sin(this.V[a]), -1, 0);
@@ -94,7 +94,11 @@ export class Tape {
   min = (a, b) => (this.V[a] <= this.V[b] ? a : b);
   sum = (xs) => xs.reduce((a, b) => this.add(a, b), this.c(0));
   most = (xs, best) => (xs.length ? xs.reduce((a, b) => best(a, b)) : this.c(best === this.max ? -Infinity : Infinity));
-  far = (...xs) => this.sqrt(this.sum(xs.map((x) => this.mul(x, x))));
+  // The length of a point. Where it is 0, the slope is taken to be 0, as for |x|.
+  far = (...xs) => xs.reduce((a, b) => {
+    const r = Math.hypot(this.V[a], this.V[b]);
+    return this.put(r, a, r && this.V[a] / r, b, r && this.V[b] / r);
+  }, this.c(0));
   mix = (a, b, k) => this.add(a, this.mul(this.sub(b, a), k));
   smooth = (x, from, to) => {
     const t = this.min(this.max(this.div(this.sub(x, from), this.sub(to, from)), this.c(0)), this.c(1)),
@@ -140,8 +144,9 @@ export class Tape {
     for (let i = out; i >= from; i--) {
       const s = g[i];
       if (s === 0) continue;
-      if (A[i] >= 0) g[A[i]] += s * P[i];
-      if (B[i] >= 0) g[B[i]] += s * Q[i];
+      // A slope of 0 stays 0, even if what comes after it is infinitely steep, as at the end of √(x²).
+      if (A[i] >= 0 && P[i] !== 0) g[A[i]] += s * P[i];
+      if (B[i] >= 0 && Q[i] !== 0) g[B[i]] += s * Q[i];
     }
     const read = (y) => (typeof y === "number" ? g[y] : Array.isArray(y) ? y.map(read) : y && typeof y === "object" ? Object.fromEntries(Object.entries(y).map(([k, v]) => [k, k === "_k" ? v : read(v)])) : y);
     return read(at);

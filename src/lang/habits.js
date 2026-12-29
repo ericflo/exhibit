@@ -31,7 +31,7 @@ export const HABITS = {
   print: "A value on a line of its own is shown.",
   animate: "Put a range where a number goes, like circle(1..2).",
   time: "Write t = 0.. to count seconds.",
-  derivative: "Write ∇f(x) for the slope of f, or x' = … for how x changes with time.",
+  derivative: "Write ∇f(x) for the derivative of f, or x' = … for how x changes with time.",
   grad: "Write ∇f(x).",
   true: "Write yes.",
   false: "Write no.",

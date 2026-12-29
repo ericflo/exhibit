@@ -3,7 +3,7 @@ feed = 0.04
 kill(p) = 0.0628 + 0.0028p.x      -- slightly higher on the right
 
 skin(p) = flow (a: 1, b: smooth(noise(9p), 0.2, 0.3) / 2) {
-  a' = lap(a)     - a * b² + feed * (1 - a)
-  b' = lap(b) / 2 + a * b² - (feed + kill(p)) * b
-}.speed(6)
+  a' = lap(a) / 100000 - a * b² + feed * (1 - a)
+  b' = lap(b) / 200000 + a * b² - (feed + kill(p)) * b
+}.speed(2000)
 paint(p => mix(#sand, #umber, 3skin(p).b))

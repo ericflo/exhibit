@@ -26,10 +26,10 @@ test("functions of one number", () => {
   for (const f of ONE)
     for (const x of [1.3, 0.4]) {
       const e = 1e-5, want = (of(f, x + e) - of(f, x - e)) / (2 * e), got = slope(f, x);
-      assert.ok(near(got, want, 1e-4 * (1 + Math.abs(want))), `the slope of ${f} at ${x} is ${got}, and should be about ${want}`);
+      assert.ok(near(got, want, 1e-4 * (1 + Math.abs(want))), `the derivative of ${f} at ${x} is ${got}, and should be about ${want}`);
     }
 });
-test("slopes with respect to a point, a list or a record", () => {
+test("derivatives with respect to a point, a list or a record", () => {
   assert.deepEqual(read("f(p) = p.x² * p.y\ndot(∇f((3, 2)))"), [12, 9]);
   assert.deepEqual(read("f(p) = p.x + p.y * p.z\ndot(∇f((3, 2, 5)))"), [1, 5, 2]);
   assert.deepEqual(read("f(xs) = sum(x² for x in xs)\ng = ∇f([1, 2, 3])\ndot((g[1], g[3]))"), [2, 6]);
@@ -41,13 +41,13 @@ test("∇f as a function", () => {
   const { pts } = marks("f(x) = x²\nplot(∇f, 0..3)").at(-1);
   assert.ok(near(2 * pts[240][1], pts[480][1], 1e-9) && pts[480][1] > 1);
 });
-test("a slope inside another slope", () => assert.deepEqual(read("f(x) = x²\ng(x) = ∇f(3) * x²\ndot((∇g(2), 0))"), [24, 0]));
-test("units of a slope", () => {
+test("a derivative inside another one", () => assert.deepEqual(read("f(x) = x²\ng(x) = ∇f(3) * x²\ndot((∇g(2), 0))"), [24, 0]));
+test("units of a derivative", () => {
   const [m] = marks('height(t) = 20m - 4.9m/s² * t²\n"{∇height(2s)}"');
   assert.equal(m.s, "−19.6 m/s");
 });
-test("unsupported slopes give an error", () => {
+test("unsupported derivatives give an error", () => {
   assert.match(wrong("f(x) = square(x).area\ndot((∇f(2), 0))").message, /through square/);
-  assert.match(wrong("f(x) = x³\ng(x) = ∇f(x)\ndot((∇g(2), 0))").message, /slope of a slope/);
+  assert.match(wrong("f(x) = x³\ng(x) = ∇f(x)\ndot((∇g(2), 0))").message, /derivative of a derivative/);
   assert.match(wrong("f(x) = (x, x)\ndot((∇f(2), 0))").message, /gives one number/);
 });

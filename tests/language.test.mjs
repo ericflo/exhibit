@@ -148,6 +148,10 @@ table("lists", [
   ["take([1..9], 2)", "[1, 2]"],
 ]);
 
+test("a function of the program is used before one of the library, also after a dot", () => {
+  assert.equal(worth('"{square(2).area} {area(square(2))}"', "area(p) = 7"), "7 7");
+  assert.equal(worth("(3).double", "double(x) = 2x"), "6");
+});
 test("the order of definitions doesn't matter", () => {
   assert.equal(says('"{a + b}"\na = b + 1\nb = 2'), "5");
   const drawn = marks("circle(2)\nsquare(1)").map((m) => m.m);
@@ -168,7 +172,7 @@ test("random numbers are the same every time", () => {
   assert.equal(worth("sum(shuffle([1..50]))"), "1275");
 });
 
-test("the slope of any function, exactly", () => {
+test("the derivative of any function, exactly", () => {
   for (const [f, x, want] of [["x³", 2, "12"], ["sin(x)", 0, "1"], ["exp(2x)", 0, "2"], ["1/x", 2, "−0.25"], ["ln(x)", 4, "0.25"], ["√x", 4, "0.25"], ["x^x", 1, "1"], ["|x|", -3, "−1"]]) assert.equal(worth(`∇f(${x})`, `f(x) = ${f}`), want, `slope of ${f} at ${x}`);
 });
 
