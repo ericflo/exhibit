@@ -30,6 +30,10 @@ class Gpu extends Painter {
     this.linear = !!gl.getExtension("OES_texture_float_linear");
     gl.getExtension("KHR_parallel_shader_compile");
     this.timer = gl.getExtension("EXT_disjoint_timer_query_webgl2");
+    // On a computer without a graphics card the browser can do the work on the CPU, about a hundred times slower.
+    const name = gl.getParameter(gl.RENDERER),
+      info = /webkit/i.test(name) && gl.getExtension("WEBGL_debug_renderer_info");
+    this.slow = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : name);
     this.vao = gl.createVertexArray();
     gl.bindVertexArray(this.vao);
     this.programs = new Map();

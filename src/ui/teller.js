@@ -23,6 +23,7 @@ export class Teller {
     const name = (on) => (play.textContent = on ? "Pause" : aloud ? "Read it aloud" : "Play");
     name(false);
     cinema.onPlay = name;
+    cinema.onMute = () => ((play.textContent = "This browser can’t read aloud"), (play.disabled = true));
     play.onclick = () => (["recorded", "aloud"].includes(cinema.mode) ? cinema.pause() : cinema.resume());
     wind.oninput = () => ((this.busy = true), cinema.seek(wind.value / 1000));
     wind.onchange = () => (this.busy = false);

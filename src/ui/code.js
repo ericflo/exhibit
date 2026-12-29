@@ -119,7 +119,7 @@ export class Code {
     box.addEventListener("click", (e) => e.pointerType === "touch" && this.help.tap(this.index(e)));
     box.addEventListener("pointerdown", (e) => this.press(e));
     box.addEventListener("dblclick", (e) => {
-      const d = this.dialAt(this.index(e));
+      const d = this.dialUnder(e);
       if (d) (this.stage.R.release(d.id), e.preventDefault());
     });
   }
@@ -146,7 +146,7 @@ export class Code {
     clearTimeout(this.wait);
     if (p) {
       this.program = p;
-      this.fault = null;
+      this.fault = this.stage.stopped;
     } else {
       // Wait for a pause in the typing before showing an error.
       this.fault = null;
@@ -154,6 +154,12 @@ export class Code {
       this.wait = setTimeout(() => ((this.fault = f), this.draw()), typed ? 600 : 0);
     }
     return p;
+  }
+  // An error that comes up while the program runs. It is null when a frame works again.
+  stopped(f) {
+    if (this.program?.src !== this.src) return;
+    this.fault = f;
+    this.layFault();
   }
   attach(stage) {
     this.stage = stage;
@@ -265,6 +271,17 @@ export class Code {
     for (const d of this.program.dials.values()) if (i >= d.span[0] && i < d.span[1]) return d;
     return null;
   }
+  // The dial under the pointer. At either end, half of the knob is outside of the dial's letters.
+  dialUnder(e) {
+    const on = this.dialAt(this.index(e));
+    if (on || this.program?.src !== this.src) return on;
+    const { lh } = this.metrics();
+    for (const [id, el] of this.dials) {
+      const r = el.firstChild.getBoundingClientRect();
+      if (Math.abs(e.clientX - (r.left + r.right) / 2) < 0.9 * r.width && e.clientY > r.bottom - lh && e.clientY < r.bottom + 0.3 * r.width) return this.program.dials.get(id);
+    }
+    return null;
+  }
   numberAt(i) {
     if (i < 0) return null;
     let toks;
@@ -280,7 +297,7 @@ export class Code {
   hover(e) {
     if (this.busy) return;
     const i = this.index(e);
-    const d = this.dialAt(i),
+    const d = this.dialUnder(e),
       n = !d && this.numberAt(i);
     this.box.style.cursor = d || n ? "ew-resize" : this.box.readOnly ? "default" : "";
     this.el.classList.toggle("onDial", !!d);
@@ -306,9 +323,9 @@ export class Code {
     if (e.button) return;
     this.help.close();
     const i = this.index(e);
-    const d = this.stage && this.dialAt(i),
+    const d = this.stage && this.dialUnder(e),
       n = !d && this.stage && this.numberAt(i);
-    if (!d && !n) return;
+    if (!d && !n) return e.pointerType === "touch" ? this.pan(e) : undefined;
     const { ch } = this.metrics();
     const x0 = e.clientX;
     let moved = false;
@@ -317,7 +334,9 @@ export class Code {
     const src = this.src;
     const wide = d ? this.spread(d) * ch : 0;
     const x = d && this.metrics().x + this.place(d.span[0])[1] * ch;
-    const places = n ? (src.slice(n.s, n.e).split(".")[1] || "").length : 0;
+    // 1s changes in tenths, because a small number with a unit isn't a count.
+    const measured = n && Math.abs(n.n) < 10 && /^(?:°|%|\p{L}+)/u.exec(src.slice(n.e))?.[0] in UNITS;
+    const places = n ? Math.max((src.slice(n.s, n.e).split(".")[1] || "").length, measured ? 1 : 0) : 0;
     const step = n ? Math.max(10 ** -places, Math.abs(n.n) >= 100 ? 1 : 0) : 0;
     // In -3 the direction is reversed.
     const sign = n && /(^|[=(,[{:<>*/^]|\.\.)\s*[-−]$/.test(src.slice(0, n.s)) ? -1 : 1;
@@ -343,13 +362,44 @@ export class Code {
       if (!moved && Math.abs(dx) < 4) return;
       if (!moved) (moved = true), this.past.push(this.src), (this.future.length = 0), this.box.blur(), document.body.classList.add("scrubbing");
       const v = n.n + sign * Math.round(dx / 5) * step * (e.shiftKey ? 10 : 1);
-      const to = (v) => this.set(retype(src, new Map([[n.lit, v.toFixed(places)]])), { carry: true });
+      const to = (v) => this.set(retype(src, new Map([[n.lit, String(+v.toFixed(places))]])), { carry: true });
       to(v);
       // If a program fails below zero, such as a tree with −1 levels, the number stops at zero.
       if (v < 0 && this.stage.fault) to(0);
       e.preventDefault();
     };
-    this.track(e, move, () => (document.body.classList.remove("scrubbing"), moved && dragged("number")));
+    this.track(e, move, () => {
+      document.body.classList.remove("scrubbing");
+      if (!moved) return;
+      dragged("number");
+      // With the focus here, Ctrl+Z undoes the change.
+      if (e.pointerType === "mouse" && !this.box.readOnly) this.box.focus({ preventScroll: true });
+    });
+  }
+  // Scrolls long lines sideways with a finger. The browser itself only scrolls up and down here, because dials are
+  // dragged sideways.
+  pan(e) {
+    const port = this.port(),
+      from = port && port.scrollLeft + e.clientX;
+    if (!port || port.scrollWidth <= port.clientWidth) return;
+    let x = e.clientX,
+      v = 0,
+      at = e.timeStamp;
+    this.track(e, (e) => {
+      port.scrollLeft = from - e.clientX;
+      v = 0.8 * v + (0.2 * (x - e.clientX)) / Math.max(1, e.timeStamp - at);
+      [x, at] = [e.clientX, e.timeStamp];
+    }, () => {
+      // It goes on for a moment after the finger has left.
+      let last = performance.now();
+      const glide = (now) => {
+        port.scrollLeft += v * (now - last);
+        v *= 0.995 ** (now - last);
+        last = now;
+        if (Math.abs(v) > 0.02) requestAnimationFrame(glide);
+      };
+      if (Math.abs(v) > 0.05) requestAnimationFrame(glide);
+    });
   }
   track(e, move, done) {
     const { box } = this;
@@ -412,7 +462,7 @@ export class Code {
           this.under.append(el);
           this.dials.set(d.id, el);
         }
-        el.style.cssText = `--row:${row};--col:${col};--w:${w}`;
+        el.style.cssText = `--row:${row};--col:${col};--w:${w};--k:${el.k ?? 0}`;
         el.classList.toggle("open", d.ends.length < 2);
         el.wide = w;
         seen.add(d.id);
@@ -492,11 +542,15 @@ export class Code {
     if (life) setTimeout(() => (el.remove(), this.notes.get(key) === el && this.notes.delete(key)), life);
     return el;
   }
-  // The right edge of the visible code, which is either the edge of a scrolling element or of the screen.
-  edge() {
+  // The element that the code scrolls in, if there is one.
+  port() {
     let port = this.el;
     while (port && getComputedStyle(port).overflowX === "visible") port = port.parentElement;
-    return Math.min(port?.getBoundingClientRect().right ?? Infinity, innerWidth - 8);
+    return port;
+  }
+  // The right edge of the visible code, which is either the edge of a scrolling element or of the screen.
+  edge() {
+    return Math.min(this.port()?.getBoundingClientRect().right ?? Infinity, innerWidth - 8);
   }
   watch() {
     this.watching ??= new ResizeObserver(() => (this.verdicts && this.proofs(this.verdicts), this.fault && this.layFault()));
@@ -507,7 +561,7 @@ export class Code {
     this.el.classList.toggle("wrong", !!this.fault);
     const f = this.fault;
     this.onFault?.(f);
-    if (!f) return;
+    if (!f) return this.reveal(null);
     const [a, b] = f.span || [0, 1];
     this.mark("faultline", Math.min(a, this.src.length), b, "squiggle");
     const [row] = this.place(Math.min(a, this.src.length));
@@ -528,6 +582,16 @@ export class Code {
     this.over.append(el);
     this.watch();
     this.notes.set("fault", el);
+    this.reveal(el);
+  }
+  // Makes room for a message below the last line. If the code scrolls, scroll until the message is in view.
+  reveal(el) {
+    const { pre } = this,
+      shown = !!el?.offsetHeight, // the home page shows its messages in another place
+      below = shown ? el.getBoundingClientRect().bottom - pre.getBoundingClientRect().bottom : 0;
+    pre.style.marginBottom = below > 0 ? `${Math.ceil(below)}px` : "";
+    const port = shown && this.port();
+    if (port) port.scrollTop += Math.max(0, el.getBoundingClientRect().bottom - port.getBoundingClientRect().bottom + 2);
   }
   // The value of each line for the pixel that was clicked.
   lens(list) {

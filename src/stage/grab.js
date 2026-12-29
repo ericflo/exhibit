@@ -141,21 +141,23 @@ export class Grab {
     const ways = [];
     // Whether the numbers found so far can already move the mark in this direction.
     const covered = ([x, y]) => ways.some(([u, v]) => Math.abs(x * v - y * u) < 0.05) || ways.some(([a, b]) => ways.some(([c, d]) => Math.abs(a * d - b * c) > 0.05));
-    const nudge = (i, h, last) => {
+    const nudge = (i, h) => {
       const s = moves(() => L[i], (v) => ((L[i] = v), p.rebuild()), h);
-      if (s < 1e-4 || (last && covered(way))) return;
+      if (s < 1e-4 || covered(way)) return null;
       // The cost of a change is how far everything else moves. A number close to zero gets the size that would
       // move the mark by a hundred pixels.
       this.knobs.push({ lit: i, per: s / h, get: () => L[i], set: (v) => (L[i] = v), lo: -Infinity, hi: Infinity, size: Math.max(Math.abs(L[i]), (100 * h) / s), scale: h / Math.max(stir, s * 0.05, 1e-9) });
       return way;
     };
     // Counts and exponents are never changed. A zero is usually intended, so it is only changed if no other
-    // number can move the mark in that direction.
-    for (let i = 0; i < L.length; i++) {
-      const w = L[i] !== 0 && !p.fixed.has(i) && nudge(i, Math.abs(L[i]) * 1e-4);
-      if (w) ways.push(w);
+    // number can move the mark in that direction. The zeros of (0, 0) come last, because the point is often used
+    // in several places, and changing it in one of them would tear the picture apart.
+    const kind = (i) => (L[i] !== 0 ? 0 : p.origins.has(i) ? 2 : 1);
+    for (const k of [0, 1, 2]) {
+      const found = [];
+      for (let i = 0; i < L.length; i++) if (kind(i) === k && !p.fixed.has(i)) found.push(nudge(i, L[i] ? Math.abs(L[i]) * 1e-4 : 0.03 * size));
+      ways.push(...found.filter(Boolean));
     }
-    for (let i = 0; i < L.length; i++) if (L[i] === 0 && !p.fixed.has(i)) nudge(i, 0.03 * size, true);
     p.rebuild();
   }
   get free() {

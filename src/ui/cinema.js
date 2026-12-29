@@ -149,8 +149,17 @@ export class Cinema {
       if (shot.times[k]) R.clock = Math.max(R.clock, shot.start + shot.times[k][0]);
       hold();
     };
+    let began = false;
+    const mute = () => this.turn === turn && !began && this.mute();
+    u.onstart = () => (began = true);
     u.onend = finish;
-    u.onerror = () => this.turn === turn && this.pause();
+    u.onerror = () => (began ? this.turn === turn && this.pause() : mute());
+    setTimeout(mute, 5000);
     speechSynthesis.speak(u);
+  }
+  // Some browsers have no voice. There the film goes on without sound.
+  mute() {
+    this.pause(true);
+    this.onMute?.();
   }
 }

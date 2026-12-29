@@ -9,7 +9,7 @@ h1 code, h2 code { font: inherit; }
 .words { columns: 2; column-gap: clamp(20px, 3vw, 48px); }
 .words section { break-inside: avoid; margin-bottom: 1rem; }
 .words h3 { font-size: .95rem; letter-spacing: 0; line-height: 1.5; }
-.words p { font: 700 clamp(14.5px, 1.16vw, 18px)/1.62 "Exhibit Mono", ui-monospace, monospace; margin: 0 -.35em; max-width: none; }
+.words section > p { font: 700 clamp(14.5px, 1.16vw, 18px)/1.62 "Exhibit Mono", ui-monospace, monospace; margin: 0 -.35em; max-width: none; }
 .words a { text-decoration: none; padding: .12em .35em; display: inline-block; line-height: 1.32; }
 .words a.on { background: var(--ink); color: var(--paper); }
 .show { position: sticky; top: 24px; display: grid; gap: 1.1rem; --fs: clamp(13px, 1.12vw, 17px); }

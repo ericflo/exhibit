@@ -1,5 +1,6 @@
 // The steps of drawing a painting, for both engines. gl.js runs the shaders on the GPU, and soft.js
 // runs them on the CPU. The results are the same.
+import { CELLS } from "../lang/fields.js";
 import { undo } from "../lang/run.js";
 import { BRIGHT, DOWN, HEAT, SHOW, UP, fieldSource, paintSource } from "./shaders.js";
 
@@ -114,9 +115,6 @@ function detail(shader) {
   return { heavy, fine: /\+\+\) \{\n(?:.*\n)*?continue;/.test(code) || (!heavy && /\bif \(|\?/.test(code)) };
 }
 
-// The square from -1 to 1 always has the same number of cells, because waves would change their speed otherwise.
-const CELLS = 360;
-
 // A paint or view on one stage, with its shaders and its fields.
 export class Painting {
   constructor(program, id, painter) {
@@ -156,11 +154,17 @@ export class Painting {
         g.send(f.p0, f.start, spec.u0, R, this.lists);
         g.draw();
         f.count = 1;
+        f.last = 0;
       }
-      // Fields run six steps per frame, or more with .speed.
-      f.debt = Math.min(60, f.debt + dt * 360 * spec.rate);
-      while (f.debt >= 1) {
+      // If the steps take too long, the field runs slower.
+      f.debt = Math.min(Math.max(60, spec.pace / 30), f.debt + dt * spec.pace);
+      while (f.debt > 0.999) {
         g.use(f.p, f.b);
+        // A speed belongs to the middle of a step, so the first change of the speed covers half a step.
+        const step = spec.rate / spec.pace;
+        g.set(f.p, "uStep", "float", step);
+        g.set(f.p, "uKick", "float", (f.last + step) / 2);
+        f.last = step;
         g.send(f.p, f.step, spec.u, R, this.lists);
         g.bind(f.p, "uPrev", f.a);
         g.draw();

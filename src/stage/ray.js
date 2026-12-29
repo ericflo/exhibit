@@ -1,5 +1,5 @@
-// After a question about a pixel of a view, this moves the camera to the side and draws the path of the
-// light.
+// After a question about a pixel of a view where light is bent, this moves the camera to the side and draws the path of
+// the light.
 const { hypot, sin, cos, atan2, asin, min, max, PI } = Math;
 const sub = (a, b) => a.map((x, i) => x - b[i]);
 const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
@@ -35,6 +35,12 @@ export const polar = (from, to) => {
   return [atan2(d[0], d[2]), asin(d[1] / r), r];
 };
 
+// Whether a path turns away from the straight line between its ends. Gravity bends light, but most light is straight.
+export function bent(points) {
+  const all = sub(points.at(-1), points[0]),
+    way = norm(all);
+  return points.some((p) => hypot(...cross(sub(p, points[0]), way)) > 1e-3 * hypot(...all));
+}
 export class Ray {
   constructor(journey, cam, home) {
     this.journey = journey;

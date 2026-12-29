@@ -95,6 +95,9 @@ slide.addEventListener("change", () => {
   clockwork();
 });
 addEventListener("keydown", (e) => {
+  const { code } = piece || {};
+  // Ctrl+Z also works after dragging the picture, when the code doesn't have the focus.
+  if (code && (e.ctrlKey || e.metaKey) && !e.altKey && ["z", "y"].includes(e.key.toLowerCase()) && !e.target.closest("textarea, input[type=text], dialog[open]")) return code.key(e);
   if (e.key !== " " || e.target.closest("textarea, button, a, dialog[open], summary")) return;
   e.preventDefault();
   pause();
@@ -169,6 +172,8 @@ async function open() {
   }
   cinema.tune();
   spread();
+  // Typing replaces the program that a new one starts with.
+  if (hash === "new" && matchMedia("(pointer: fine)").matches) piece.code.box.focus(), piece.code.box.select();
   document.title = (/^--\s*(.+)/.exec(src)?.[1] || ALL.get(hash)?.title || "Playground") + " · Exhibit";
   fit();
   tell();
@@ -193,6 +198,7 @@ function make(src) {
   });
   cinema = new Cinema(piece);
   cinema.onPlay = (on) => ($('[data-do="aloud"]').textContent = on ? "Pause" : "Play with sound");
+  cinema.onMute = () => say("This browser has no voice, so the film plays without sound.", 6000);
   piece.onHear = (on) => ($('[data-do="aloud"]').textContent = on ? "Stop sound" : "Play sound");
   window.exhibit = piece;
 }

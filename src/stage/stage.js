@@ -1,6 +1,6 @@
 // Runs one program on one canvas. It has the clock, the camera and the pointer, and copies what the graphics
 // chip has drawn.
-import { compile, Fault } from "../lang/program.js";
+import { asFault, compile } from "../lang/program.js";
 import { flatten, moved, undo } from "../lang/run.js";
 import { Camera, crowd, drawMarks, hull, layers, lightOf, pick, project } from "./draw.js";
 import { gpu, hasChip } from "./gl.js";
@@ -8,7 +8,7 @@ import { Painting } from "./painter.js";
 import { ask } from "../lang/ask.js";
 import { css } from "../lang/color.js";
 import { remeasure, wide } from "../lang/type.js";
-import { Ray, lens, place, polar } from "./ray.js";
+import { bent, Ray, lens, place, polar } from "./ray.js";
 import { hands } from "./hands.js";
 import { Voice } from "./sound.js";
 
@@ -95,32 +95,33 @@ export class Stage {
 
   // ---------------------------------------------------------------- the program
   // carry: src is the current program after an edit, so keep the clock and the dials.
+  // If the program has an error, the last picture that worked stays, and the result is null.
   load(src, { carry = false } = {}) {
-    const p = this.program;
-    if (p && p.retune(src)) {
-      this.fault = null;
-      // While a mark is held the camera doesn't move, because the pointer would move relative to the picture.
-      if (this.held) this.stale = true;
-      else this.refit();
-      this.paint(0);
-      return p;
-    }
+    const p = this.program,
+      was = p?.src;
     let next;
     try {
+      if (p?.retune(src)) {
+        this.fault = null;
+        // While a mark is held the camera doesn't move, because the pointer would move relative to the picture.
+        if (this.held) this.stale = true;
+        else this.refit();
+        this.paint(0);
+        return p;
+      }
       next = compile(src);
       next.R.theme = this.theme;
       next.R.aspect = this.w / this.h;
       next.R.clock = 0;
       next.frame();
       // After an edit a flow starts again, unless a mark is being dragged.
-      if (carry && p && (this.held || !next.flows)) next.R.resume(p.R), next.frame();
+      if (carry && p && (this.held || !next.flows)) next.R.resume(p.R);
     } catch (e) {
-      if (!(e instanceof Fault)) throw e;
-      this.fault = e;
-      this.onFault?.(e);
+      this.fault = asFault(e);
+      if (p && p.src !== was) p.retune(was); // the picture on screen keeps its numbers
       return null;
     }
-    this.fault = null;
+    this.fault = this.stopped = null;
     for (const x of this.paintings.values()) x.dispose();
     this.paintings.clear();
     this.program = next;
@@ -186,9 +187,10 @@ export class Stage {
       if (jump || !this.box) this.box = this.goal;
       return;
     }
+    let saved = new Map();
     try {
       add();
-      const saved = new Map([...R.dials].map(([k, c]) => [k, { held: c.held, start: c.start }]));
+      saved = new Map([...R.dials].map(([k, c]) => [k, { held: c.held, start: c.start }]));
       if (R.dials.size && !R.flows.size)
         for (const [k, t] of [[0, 0], [1, 8], [0.5, 3], [0.25, 1], [0.75, 15]]) {
           for (const c of R.dials.values()) c.held = c.mode === "open" ? t : k;
@@ -212,10 +214,10 @@ export class Stage {
             for (const s of [0, 1, 3, 6, 9]) if (performance.now() - t0 < 150) (R.clock = s), add();
           });
       }
-      for (const [k, c] of R.dials) Object.assign(c, saved.get(k));
-    } catch (e) {
-      if (!(e instanceof Fault)) throw e;
+    } catch {
+      // The error is shown when the program gets there.
     }
+    for (const [k, c] of R.dials) Object.assign(c, saved.get(k));
     R.peek = false;
     R.clock = clock;
     this.goal = this.makeRoom(box || [-1, -1, 1, 1], labels);
@@ -301,10 +303,12 @@ export class Stage {
     try {
       pic = p.frame();
     } catch (e) {
-      if (!(e instanceof Fault)) throw e;
-      if (this.fault !== e) (this.fault = e), this.onFault?.(e);
+      // The picture stops here until a frame works again, but the dials go on.
+      if (this.stopped?.message !== e.message) this.onFault?.((this.stopped = asFault(e)));
+      this.onFrame?.(this);
       return;
     }
+    if (this.stopped) this.onFault?.((this.stopped = null));
     const flat = project(flatten(pic), this.cam.yaw, this.cam.pitch);
     this.space = flat.space;
     this.marks = flat.marks;
@@ -322,7 +326,7 @@ export class Stage {
     const how = { theme: this.theme, unit: this.unit, hot: this.hot, snug: (m) => this.snug(m), frame: [this.w, this.h], small: crowd(this.marks) };
     if (this.ray) this.follow(gpuMark, dt);
     for (const { ink, light } of hasChip() ? layers(this.marks) : [{ ink: this.marks }]) light ? this.shine(light, how) : drawMarks(ctx, ink, this.cam, how);
-    if (this.answer && !this.answer.journey && gpuMark) this.watch(dt, gpuMark);
+    if (this.answer && !this.ray && gpuMark) this.watch(dt, gpuMark);
     this.done = this.program.quiet ? this.sight() : null;
     this.onFrame?.(this);
   }
@@ -356,11 +360,12 @@ export class Stage {
   sharpness(p) {
     const most = this.sharpest(p);
     if (this.eager) return most;
-    const area = this.w * this.h;
-    p.sharp ??= Math.min(most, Math.sqrt((p.heavy ? 4.5e5 : 1.6e6) / area));
+    const area = this.w * this.h,
+      { slow } = gpu();
+    p.sharp ??= Math.min(most, Math.sqrt((slow ? 3e4 : p.heavy ? 4.5e5 : 1.6e6) / area));
     if (this.unsettled(p)) {
       const ideal = p.sharp * Math.sqrt((this.budget ?? 7) / Math.max(0.2, p.ms.avg));
-      p.sharp = Math.min(most, Math.max(Math.sqrt(1.2e5 / area), p.sharp + (ideal - p.sharp) * 0.7));
+      p.sharp = Math.min(most, Math.max(Math.sqrt((slow ? 3e4 : 1.2e5) / area), p.sharp + (ideal - p.sharp) * 0.7));
       p.ms = null;
     }
     return p.sharp;
@@ -427,12 +432,15 @@ export class Stage {
     try {
       a = ask(this.program, m.i, args, painting?.fields.length ? (name, p) => painting.peek(name, p, this.w / this.h) : null);
     } catch (e) {
-      if (!(e instanceof Fault)) throw e;
+      asFault(e);
       return null;
     }
     if (!a) return null;
     this.answer = Object.assign(a, { x, y, p, age: sweep ? 9 : 0 });
-    if (m.cam && a.journey?.points[0].length === 3) this.ray = new Ray(a.journey, m.cam, home);
+    if (m.cam) {
+      a.eye = this.orbit.join();
+      if (a.journey?.points[0].length === 3 && bent(a.journey.points)) this.ray = new Ray(a.journey, m.cam, home);
+    }
     this.onAsk?.(a);
     if (!this.playing) this.paint(0);
     return a;
@@ -441,6 +449,7 @@ export class Stage {
   // the picture while it moves.
   watch(dt, m) {
     const { answer: a, ctx } = this;
+    if (m.cam && a.eye !== this.orbit.join()) return this.dismiss(); // the camera has been moved since
     if (m.move) [a.x, a.y] = this.spot(moved(m.move, a.p));
     if (!this.program.quiet && (a.wait = (a.wait ?? 0.2) - dt) <= 0) {
       a.wait = 0.2;
@@ -448,7 +457,7 @@ export class Stage {
         a.look();
         this.onAsk?.(a);
       } catch (e) {
-        if (!(e instanceof Fault)) throw e;
+        asFault(e);
       }
     }
     if (a.orbit) this.trek(a, m, dt);

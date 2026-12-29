@@ -25,6 +25,12 @@
   .scrolls .cues { display: none; }
   .reads .sight { height: 46vh; height: 46svh; }
   .screen .code { overflow-x: auto; overflow-y: hidden; }
+  /* The buttons go between the picture and its program, so that a film can be seen after it is started. */
+  .cinema { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+  .cinema .screen { display: contents; }
+  .cinema canvas { order: 1; }
+  .cinema .controls { order: 2; margin: 0 0 1rem; }
+  .cinema .code { order: 3; margin-left: 0; }
   .wrongs { grid-template-columns: 1fr 1fr; }
   .side, .side.flip { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   .hall .side, .hall .side.flip { padding: 0; }
@@ -181,7 +187,9 @@
   .show { position: static; }
   .show canvas { height: 56vw; }
   .show .code { min-height: 0; }
-  .words p { font-size: 13.5px; }
+  .words { columns: auto; }
+  .words section > p { font-size: 14px; }
+  .words .show { margin: .8rem 0 1.6rem; }
   .mark-room { gap: 1.6rem; }
   .glyph { height: 34vw; font-size: 56vw; }
   .glyph i { width: 15vw; height: 15vw; margin-top: 16vw; }

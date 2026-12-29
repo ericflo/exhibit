@@ -223,7 +223,11 @@ canvas { display: block; width: 100%; height: 100%; }
 .all .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 0; margin: 0 calc(-1 * var(--side)); }
 .cell { display: grid; grid-template: minmax(15.5rem, 1fr) auto auto / minmax(0, 1fr); padding: 1.4rem 1.5rem 1.3rem; gap: 1rem; min-height: 29rem; overflow: hidden; --fs: 13px; }
 .cell .code { align-self: end; overflow-x: auto; overflow-y: hidden; padding-bottom: .5em; }
-.cell canvas { touch-action: pan-y; }
+/* The canvas gets its height from the row. It has to be out of the flow, because otherwise the row grows with it. */
+.cell { position: relative; }
+.cell canvas { position: absolute; inset: 0; grid-area: 1 / 1 / 2 / 2; touch-action: pan-y; }
+.cell .code { grid-row: 2; }
+.cell figcaption { grid-row: 3; }
 .cell .proof span { display: none; }
 .all .rest { display: none; margin-top: 1.6rem; border: 2px solid var(--ink); background: none; font-weight: 750; padding: .7rem 1.1rem; }
 .all .grid.open + .rest { display: none; }

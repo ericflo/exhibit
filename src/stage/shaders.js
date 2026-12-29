@@ -166,9 +166,10 @@ vec4 s_link(float v, float a, float b, vec4 x, vec4 y) { return vec4(v, a * x.yz
 const TOOLS = `
 // Whether a number has no value, like 0/0. The bits are compared because some drivers leave out isnan.
 bool lost(float x) { return (floatBitsToUint(x) & 2147483647u) > 2139095040u; }
-// A pixel without a value becomes 0. Otherwise it would spread through the glow to the whole picture.
 float real(float x) { return lost(x) ? 0. : clamp(x, -1e4, 1e4); }
 vec4 real(vec4 v) { return vec4(real(v.x), real(v.y), real(v.z), real(v.w)); }
+// How often a loop runs again after the first time
+int turns(float n) { return n > -.001 ? int(min(n + .001, 1e4)) : -1; }
 float raise(float a, float b) {
   if (b == 0.) return 1.;
   if (a > 0.) return pow(a, b);
@@ -198,17 +199,20 @@ export function paintSource(s, lits) {
 uniform vec2 uJitter;
 uniform mat3x2 uMove;
 void main() {
+  bool gone = false;
   vec2 p = uMove * vec3(place(gl_FragCoord.xy + uJitter), 1.);
 ${body}
-  o = real(o);
+  // A pixel without a value is black, with an alpha of 0. Otherwise it would spread to the whole picture through the glow.
+  o = gone || lost(o.x) || lost(o.y) || lost(o.z) ? vec4(0.) : real(o);
 }`;
 }
 export function fieldSource(s, lits) {
   return HEAD + uniforms(s, lits) + library(s.lines.join("\n")) + `
 uniform sampler2D uPrev;
+uniform float uStep, uKick;
 vec4 here(int x, int y) { return texelFetch(uPrev, clamp(ivec2(gl_FragCoord.xy) + ivec2(x, y), ivec2(0), ivec2(uSize) - 1), 0); }
 void main() {
-  const float dt = 1.;
+  bool gone = false;
   vec2 p = place(gl_FragCoord.xy);
 ${s.lines.join("\n")}
   o = real(o);

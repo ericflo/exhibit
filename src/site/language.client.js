@@ -65,8 +65,16 @@ words.addEventListener("click", (e) => {
   if (!w) return;
   e.preventDefault();
   mine();
+  // On a small screen the example is above the list, which is long. Put it under the row that was tapped, and leave that
+  // row where it is.
+  if (getComputedStyle(show).position === "static") {
+    const { top } = w.getBoundingClientRect();
+    w.closest("p").after(show);
+    scrollBy({ top: w.getBoundingClientRect().top - top, behavior: "instant" });
+  }
   put((pinned = w.dataset.word));
   history.replaceState(null, "", "#" + pinned);
+  if (show.getBoundingClientRect().bottom > innerHeight) show.scrollIntoView({ block: "nearest", behavior: calm ? "instant" : "smooth" });
 });
 show.addEventListener("pointerdown", mine);
 

@@ -5,8 +5,8 @@
 //
 // The picture appears in place of the script, in the color of the text around it.
 //   data-code     shows the program beside the picture, where it can be edited
-//   data-height   the height of the picture, as a CSS length (default 24rem)
-//   data-fill     fills the parent element
+//   data-height   the height of the picture: 400 for pixels, or a CSS length such as 60vh (default 24rem)
+//   data-fill     fills the parent element, or the window if that is the body
 //   data-scroll   for a film: its sentences scroll, and scrolling moves the picture
 import css from "../ui/code.css";
 import reads from "../ui/reader.css";
@@ -70,7 +70,7 @@ export function show(el, src, { code = false, height, fill = false, scroll = fal
     reads.firstChild.append(canvas);
     fig.append(reads);
   } else {
-    if (!fill) canvas.style.height = height || "24rem";
+    if (!fill) canvas.style.height = height > 0 ? `${height}px` : CSS.supports("height", height) ? height : "24rem";
     fig.append(canvas);
   }
   let box = null;
@@ -126,10 +126,13 @@ function find() {
   for (const s of document.querySelectorAll('script[type="text/exhibit"]:not([data-shown])')) {
     s.dataset.shown = "";
     const box = document.createElement("div");
-    if ("fill" in s.dataset) box.style.height = "100%";
     // Without a <body> tag, a script at the top of a file belongs to the head.
     if (s.closest("head")) document.body.append(box);
     else s.after(box);
+    if ("fill" in s.dataset) {
+      const { marginTop, marginBottom } = getComputedStyle(document.body);
+      box.style.height = box.parentElement === document.body ? `calc(100dvh - ${marginTop} - ${marginBottom})` : "100%";
+    }
     show(box, s.textContent.replace(/<\\\//g, "</"), { code: "code" in s.dataset, height: s.dataset.height, fill: "fill" in s.dataset, scroll: "scroll" in s.dataset, label: s.dataset.label });
   }
 }

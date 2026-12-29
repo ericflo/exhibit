@@ -52,6 +52,7 @@ export class Piece {
       C?.hearing(on);
       this.onHear?.(on);
     };
+    if (C) S.onFault = (f) => C.stopped(f);
     S.onNumbers = (m) => C?.take(m);
     S.onGrab = () => C && (C.past.push(C.src), (C.future.length = 0));
     S.onAsk = (a) => {
@@ -87,7 +88,8 @@ export class Piece {
       const src = this.src;
       const { out, ms } = await proveLater(src);
       if (src !== this.src) return;
-      this.proof = new Map(out);
+      // A program with an error has no results. The picture is still the one before it.
+      this.proof = new Map(this.stage.program.src === src ? out : []);
       this.code?.proofs(this.proof);
       this.onProof?.(this.proof, ms);
     }, wait);
