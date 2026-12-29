@@ -83,18 +83,18 @@ compiled to JavaScript in the browser, so a page with a Content Security Policy 
 ### From the command line
 
 [exhibit.mjs](https://exhibitlang.com/exhibit.mjs) is a single file for Node 20 or later. It doesn't need
-a browser or a GPU.
+a browser or a GPU. With the example above saved as `pane.exhibit`:
 
 ```sh
 curl -O https://exhibitlang.com/exhibit.mjs
 node exhibit.mjs check pane.exhibit              # find errors
 node exhibit.mjs prove pane.exhibit              # check the claims
-node exhibit.mjs ask pane.exhibit "pane.area"    # show how a value is computed
-node exhibit.mjs draw pane.exhibit pane.png      # also .svg and .wav, and .mp4 and .gif with ffmpeg
+node exhibit.mjs ask pane.exhibit "16cm² / w"    # show how a value is computed
+node exhibit.mjs draw pane.exhibit pane.png      # or .svg, .gif, .mp4, .wav
 node exhibit.mjs page pane.exhibit pane.html     # a web page that works offline
 ```
 
-Without arguments it lists all of its commands and options.
+Videos and GIFs need ffmpeg. Without arguments the tool lists all of its commands and options.
 
 ### With an AI agent
 
