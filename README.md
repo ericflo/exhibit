@@ -38,7 +38,7 @@ proved  keep pane.area == 16cm²   for every w
 
 ## What is in the language
 
-| | |
+| Syntax | What it does |
 |---|---|
 | `0°..90°` | A range, which plays by itself and can be dragged. Ranges work between numbers, colors, points, lists and pictures. |
 | `y'' = -9.8m/s²` | An equation for how something changes. Exhibit solves it while the program runs. |
@@ -50,12 +50,14 @@ proved  keep pane.area == 16cm²   for every w
 | `sound(f)` | Plays a function of time. |
 | `9.8m/s² * 3s` | Units are checked before the program runs. |
 
-[![1,200 dots in the spiral of a sunflower head](docs/sunflower.png)](https://exhibitlang.com/play/#sunflower)
-[![The Lorenz system, with 1,500 runs that have begun to separate](docs/weather.png)](https://exhibitlang.com/play/#weather)
-[![Napoleon's theorem](docs/napoleon.png)](https://exhibitlang.com/play/#napoleon)
-[![The path of each number through a sort](docs/sort.png)](https://exhibitlang.com/play/#ask/sort)
-[![Drops of mercury above a desert](docs/mercury.png)](https://exhibitlang.com/play/#mercury)
-[![Traffic jams on a ring road that has no bottleneck](docs/traffic.png)](https://exhibitlang.com/play/#traffic)
+<p>
+<a href="https://exhibitlang.com/play/#sunflower"><img src="docs/sunflower.png" width="32%" alt="1,200 dots in the spiral of a sunflower head"></a>
+<a href="https://exhibitlang.com/play/#weather"><img src="docs/weather.png" width="32%" alt="The Lorenz system, with 1,500 runs that have begun to separate"></a>
+<a href="https://exhibitlang.com/play/#napoleon"><img src="docs/napoleon.png" width="32%" alt="Napoleon's theorem"></a>
+<a href="https://exhibitlang.com/play/#ask/sort"><img src="docs/sort.png" width="32%" alt="The path of each number through a sort"></a>
+<a href="https://exhibitlang.com/play/#mercury"><img src="docs/mercury.png" width="32%" alt="Drops of mercury above a desert"></a>
+<a href="https://exhibitlang.com/play/#traffic"><img src="docs/traffic.png" width="32%" alt="Traffic jams on a ring road that has no bottleneck"></a>
+</p>
 
 The programs for these pictures are in [programs/](programs). [tools/pictures.mjs](tools/pictures.mjs)
 draws the pictures.
