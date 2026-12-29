@@ -16,7 +16,7 @@ CONFIG = json.loads((ROOT / 'neuralcolumn-source.json').read_text())
 OUTPUT = ROOT / CONFIG['outputDirectory']
 SKIP = {'node_modules', '.git', '.hg', '.svn', '__pycache__', '_source',
         'test-results', 'playwright-report', 'coverage', '.cache'}
-SAFE_DOTFILES = {'.gitignore', '.github'}
+SAFE_DOTFILES = {'.gitignore', '.woodpecker.yaml'}
 SECRETS = re.compile(rb'(?:nca_|nck_|sk-or-v1-|sk-proj-)[A-Za-z0-9_-]{20,}|'
                      rb'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----')
 BEGIN = '# BEGIN NeuralColumn source convention v1'

@@ -1,0 +1,38 @@
+# Epsilon's Woodpecker runs this on every push to main: the build, then all tests in Chromium.
+# Pull requests are tested locally. Only main runs inside the cluster.
+when:
+  - event: [push, manual]
+    evaluate: 'CI_COMMIT_BRANCH == CI_REPO_DEFAULT_BRANCH'
+
+steps:
+  - name: test
+    image: localhost:32000/epsilon-buildkit:main-20261220193849-d7eab3cb15ad@sha256:04a3e3fb5e47453dcea987e48d0b2e99f560a311063db8c3f14345a2d9292926
+    commands:
+      # A step isn't root, so it can't install the packages that Chromium needs. BuildKit can, in tests/Dockerfile.
+      # Nothing is published. no-cache makes a second run of the same commit run the tests again.
+      - |-
+        set -eu
+        buildkit=tcp://buildkit.ci-build.svc.cluster.local:1234
+        attempt=0
+        until buildctl --addr "$${buildkit}" debug workers >/dev/null 2>&1; do
+          attempt=$$((attempt + 1))
+          [ "$${attempt}" -lt 30 ] || { echo "BuildKit did not become ready" >&2; exit 1; }
+          sleep 2
+        done
+        buildctl --addr "$${buildkit}" build --progress=plain --frontend dockerfile.v0 \
+          --local context=. --local dockerfile=tests \
+          --opt platform=linux/amd64 --opt no-cache=tested
+    backend_options:
+      kubernetes:
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits: {cpu: "1", memory: 1Gi}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          fsGroupChangePolicy: OnRootMismatch
+          seccompProfile: {type: RuntimeDefault}
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}

@@ -7,8 +7,8 @@
   },
   "outputDirectory": "dist",
   "include": [
-    ".github",
     ".gitignore",
+    ".woodpecker.yaml",
     "AGENTS.md",
     "build.mjs",
     "CONTRIBUTING.md",

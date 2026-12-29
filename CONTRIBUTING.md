@@ -14,8 +14,9 @@ npm run build    # writes dist/
 npm test         # build first, because the browser tests open dist/
 ```
 
-The browser tests use `/usr/bin/chromium`, or the browser in the `CHROMIUM` environment variable. They are
-skipped if there is none. The tests take about two minutes.
+The browser tests use the browser in the `CHROMIUM` environment variable, `/usr/bin/chromium`, or the one that
+`npx playwright install chromium` downloads. They are skipped if there is none. The tests take about two minutes.
+To run them in a container, without a GPU, use `docker build -f tests/Dockerfile .`
 
 ## Where things are
 
@@ -55,5 +56,6 @@ don't edit them by hand. `tests/prose.test.mjs` flags sales language and filler 
 
 ## Pull requests
 
-Keep one change to a pull request. Run `npm run build` and `npm test` before you send it. By contributing you
-agree that your contribution is licensed under the [MIT license](LICENSE).
+Keep one change to a pull request, and run `npm run build` and `npm test` before you send it, because pull
+requests aren't tested automatically. By contributing you agree that your contribution is licensed under the
+[MIT license](LICENSE).
