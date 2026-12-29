@@ -107,7 +107,7 @@ function page(path, { title, about, body, script, wall = "white", foot = true })
 <script type="module" src="/${script}.js"></script>
 </head>
 <body>
-<div data-wall="${wall}" class="top"><header class="nav">${mark}<nav><a href="/learn/">Learn</a><a href="/language/">Language</a><a href="/play/" data-short="Play">Playground</a><a href="/agents/" data-short="Agents">For agents</a></nav></header></div>
+<div data-wall="${wall}" class="top"><header class="nav">${mark}<nav><a href="/learn/">Lesson</a><a href="/language/">Language</a><a href="/play/" data-short="Play">Playground</a><a href="/agents/" data-short="Agents">For agents</a></nav></header></div>
 <main>${body}</main>
 ${foot ? footer() : ""}
 </body>
@@ -117,7 +117,7 @@ ${foot ? footer() : ""}
 }
 page("", {
   title: "Exhibit, a programming language for interactive explanations",
-  about: "A program in Exhibit draws a picture that readers can drag. It can show how a value was computed, and make claims that the compiler tries to prove.",
+  about: "Exhibit is a programming language for interactive explanations on web pages. Each program is a moving picture next to its code, and readers can drag the numbers in it.",
   body: home(),
   script: "home",
   wall: "night",

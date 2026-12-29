@@ -13,7 +13,7 @@ export const QUESTIONS = [
   ["whip", "Why does a whip crack?", "red"],
   ["stitch", "How does a sewing machine make a stitch?", "sky"],
   ["key", "How does a key open a lock?", "green"],
-  ["five", "Why can’t pentagons tile a floor?", "orange"],
+  ["five", "Why can’t regular pentagons tile a floor?", "orange"],
 ];
 export const CATALOG = [
   ["Pictures", [
@@ -89,7 +89,7 @@ export const CATALOG = [
     ["tree", "A tree", "green"],
     ["between", "A square becoming a circle", "yellow"],
   ]],
-  ["Small programs", WALL.map(([id, title, wall]) => ["wall/" + id, title, wall]).concat([["wall/spin", "Rotation", "yellow"], ["wall/morph", "Square to circle", "yellow"], ["wall/sorted", "Sorting bars", "white"], ["wall/times", "Times tables", "lilac"], ["wall/sum", "Sums of odd numbers", "white"]])],
+  ["Small programs", WALL.map(([id, title, wall]) => ["wall/" + id, title, wall]).concat([["wall/spin", "Rotation", "yellow"], ["wall/morph", "A square becoming a circle", "yellow"], ["wall/sorted", "Sorting bars", "white"], ["wall/times", "Times tables", "lilac"], ["wall/sum", "Sums of odd numbers", "white"]])],
 ];
 // The films with a recorded voice: the program and the name of the recording.
 export const VOICES = { bus: "bus", "steps/film": "moon" };

@@ -84,7 +84,7 @@ export const gripes = () => `
 <section class="room gripes" data-wall="red" data-room="gripes">
   <header>
     <h2>Problems it <br>ran into</h2>
-    <p>The prompt asked for a blunt list of everything that went wrong. The agent listed 22 problems and blamed Exhibit for four of them, which were all bugs in Exhibit.</p>
+    <p>The prompt asked for a blunt list of everything that went wrong. The agent listed 22 problems. It blamed Exhibit for four of them, and all four were real bugs.</p>
     <p>Here are seven of the 22, with its comments. The first picture or message is what Exhibit produced at the time, and the second is what the current version makes of the same file.</p>
   </header>
   <ol>

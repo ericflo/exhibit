@@ -1,10 +1,14 @@
 // llms.txt: the language in one text file, for language models. It is made from the same source as the language
 // page, and every line of code in it is compiled first.
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PALETTE, SECTIONS } from "../lang/std.js";
 import { plain } from "../node/tell.js";
 import { program } from "./html.js";
 import { FORMS, MARKS, RULES, UNITS_BY_KIND } from "./manual.js";
 import { worth } from "./language.js";
+import { run } from "./session.js";
 
 const SHOWN = [
   ["napoleon", "Points that can be dragged, and a claim that is proved for every position of C:"],
@@ -27,9 +31,19 @@ const form = ([code, says, around]) => {
   return `- ${plain(says)}\n${code.split("\n").map((l) => "      " + l).join("\n")}`;
 };
 
+// What the tool prints for a program with an error.
+const mistake = () => {
+  const dir = mkdtempSync(join(tmpdir(), "exhibit-"));
+  writeFileSync(join(dir, "sum.exhibit"), '"{4cm + 3s}"\n');
+  const { out, ok } = run(dir, "node exhibit.mjs check sum.exhibit --json");
+  rmSync(dir, { recursive: true });
+  if (ok) throw new Error("The mistake was not found.");
+  return JSON.stringify(JSON.parse(out), null, 2);
+};
+
 export const llms = () => `# Exhibit
 
-> Exhibit is a programming language for interactive explanations. A program describes a picture. The numbers in it can be dragged, values can be explained step by step, and claims about them can be proved. A program can also make sound, or be a film with a narrator.
+> Exhibit is a programming language for interactive explanations on web pages. A program draws a picture, and people change it by dragging the numbers in the code or the picture itself. A ? after a call shows how its value was computed, and a keep line makes a claim that Exhibit tries to prove. A program can also play sound, or be a film with narration.
 
 There are no imports, and a program doesn't set up a canvas, a draw loop or a page layout. This file describes the whole language.
 
@@ -104,13 +118,18 @@ ${"```"}
 
 Pictures are 960 by 540 pixels on white. --size 480x300 changes the size and --paper "#050507" changes the background. On a dark background, anything without a color of its own is drawn in a light one. Paintings, cameras and fields can be drawn too. The command runs their shaders on the CPU instead of the GPU.
 
-Every command takes --json. If there is an error in the program, the exit status is 1, and the output says what is wrong, where it is and what might fix it:
+Every command takes --json. The exit status is 1 if there is an error in the program or a claim is false. This is the output of check --json for a program that consists of the line "{4cm + 3s}":
 
 ${"```"}json
-{ "ok": false, "message": "Can't add a length to a time.", "hint": "\"4cm\" is a length (cm), and \"3s\" is a time (s).", "line": 1, "column": 1 }
+${mistake()}
 ${"```"}
 
-prove gives one of four results for each claim. proved means that it is true for every value. held means that it was true everywhere it was tested, and the output says how many settings that was. broken means that it is false, and the output gives the values that break it. untried means that the program never reached it.
+prove gives one of four results for each claim:
+
+- proved: true for every value
+- held: true everywhere it was tested. The output says how many settings that was.
+- broken: false. The output gives the values that break it.
+- untried: not checked, because the program never reached it
 
 When a film is drawn, the sentence is printed under the picture, and --wordless leaves it out. A video of a film has no voice. A page of a film has a button that reads it aloud with the voice of the reader's browser.
 
@@ -125,5 +144,5 @@ circle(1..3) #coral
 </script>
 ${"```"}
 
-exhibit.js is on the same site as this file. With data-code, the program is shown next to its picture and readers can edit it. Without it, only the picture is shown, with the notes of any keep lines under it. data-height="400" sets the height, data-fill makes the picture fill the window, and data-scroll shows a film as an article. On a laptop there is room next to a picture for about 24 lines of 50 characters. Longer programs are shown in smaller type.
+exhibit.js is on the same site as this file. With data-code, the program is shown next to its picture and readers can edit it. Without it, only the picture is shown, with the notes of any keep lines under it. data-height="400" sets the height in pixels, and data-height="60vh" or another CSS length works too. data-fill makes the picture fill the window. data-scroll shows a film as an article. On a laptop there is room next to a picture for about 24 lines of 50 characters. Longer programs are shown in smaller type.
 `;

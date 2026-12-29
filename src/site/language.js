@@ -38,7 +38,7 @@ export const language = () => `
 <section class="room lexicon" data-wall="lilac">
   <header>
     <h1>Language <br>reference</h1>
-    <p>These are the ${total} names in the standard library. Point at one to see what it does, with an example you can edit. The syntax comes after them.</p>
+    <p>These are the ${total} names in the standard library. Choose one to see what it does, with an example you can edit. The syntax comes after them.</p>
   </header>
   <div class="lex">
     <div class="words">${words}</div>

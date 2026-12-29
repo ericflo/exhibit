@@ -40,6 +40,7 @@ const DRAFTS = [
   [1, "02:45:43", "The Moon is drawn half lit, but the label says 0.75."],
   [2, "02:47:10", "The Moon is now a painted ball with craters made of <code>noise</code>, and the label matches it."],
   [3, "02:47:48", "Blue marks the half that faces us, in both views."],
+  [4, "02:51:21", "On a web page the sides had been cut off, so everything is closer together."],
   [5, "02:52:07", "The label says “We see 5000%%.”"],
   [6, "02:52:48", "The number is right, but the words overlap the arrows."],
   [7, "02:53:51", "The version it kept. It came back later to tidy the code."],
@@ -47,7 +48,7 @@ const DRAFTS = [
 
 export const agents = () => `
 ${room("coffee", "night", "Written by <br>an agent", `<p>Claude Opus 5.6 was given a folder containing only the Exhibit reference and the compiler, and was asked for three programs that each answer a question. It had never seen the language before. It chose the third question itself: <b>why is there a bright curve in my coffee cup?</b></p>
-    <p>It finished all three in 26 minutes. In this one each ray of light is straight, and the curve is where many of them cross close together.</p>`, { alt: "Straight rays of light entering a coffee cup, bouncing off its wall, and crowding into a bright curve with a sharp point", tag: "h1" })}
+    <p>It finished all three in 26 minutes. The one shown here is about the coffee cup. Each ray of light is straight, and the bright curve is where many of them cross close together.</p>`, { alt: "Straight rays of light entering a coffee cup, bouncing off its wall, and crowding into a bright curve with a sharp point", tag: "h1" })}
 
 <section class="room brief" data-wall="lilac" data-room="brief">
   <header>
@@ -75,7 +76,7 @@ ${room("moon", "night", "Why does the Moon have phases?", `<p>Yellow marks the h
   </ol>
 </section>
 
-${room("birthday", "white", "Why do 23 people so often share a birthday?", `<p>There are 253 pairs among 23 people, and each pair has a 1 in 365 chance of a shared birthday. Drag <code>crowd</code> to change the number of people, or <code>room</code> to try other random groups.</p>`, { alt: "People in a circle, a line for every pair of them, and an arc showing the chance that two share a birthday" })}
+${room("birthday", "white", "Why do 23 people so often share a birthday?", `<p>There are 253 pairs among 23 people, and each pair has a 1 in 365 chance of a shared birthday. The chance that at least one of them matches is about 51%. Drag <code>crowd</code> to change the number of people, or <code>room</code> to try other random groups.</p>`, { alt: "People in a circle, a line for every pair of them, and an arc showing the chance that two share a birthday" })}
 
 ${gripes()}
 

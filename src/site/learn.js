@@ -41,7 +41,7 @@ ${room("slices", "white", `
 ${room("real", "yellow", `
     <h2>The real Moon</h2>
     <p>A stone dropped near the ground falls 4.9 meters in its first second. The Moon is 60 times as far from the center of the Earth, so gravity there is 60 × 60 times weaker, and the same fall takes 60 times as long, which is a minute.</p>
-    <p>In a minute the Moon’s path does bend 4.9 meters away from a straight line. Newton published this comparison in 1687, as evidence that the Moon is held by the same gravity that pulls on a stone.</p>
+    <p>The size of the Moon’s orbit and the length of a month show that in a minute its path bends 4.9 meters away from a straight line. Newton published this comparison in 1687, as evidence that the Moon is held by the same gravity that pulls on a stone.</p>
     <p>For the stone, change the last line to <code>fall(6371km, 1s)?</code></p>`,
   "How far the Moon falls in a minute, worked out line by line")}
 <section class="room film step" data-wall="red" data-room="film">

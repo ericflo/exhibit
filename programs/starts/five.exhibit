@@ -1,4 +1,4 @@
--- why can't pentagons tile a floor?
+-- why can't regular pentagons tile a floor?
 n = 3..8 by 1
 corner = 180° - 360° / n
 tile = polygon([(1, 0) - polar(1, 360° * k / n) for k in 1..n])

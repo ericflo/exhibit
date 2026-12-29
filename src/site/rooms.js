@@ -18,7 +18,7 @@ export const agents = () => {
   </header>
   <div class="bout">
     <div class="tty" tabindex="0" role="region" aria-label="A session at the command line">${steps
-      .map((s, i) => `<p><b>$ ${esc(s.line)}</b></p><pre${s.ok ? "" : ' class="bad"'}>${esc(s.out)}</pre>${i === 0 ? '<p class="aside">An acceleration is measured in m/s², so one ² is missing here.</p>' : ""}`)
+      .map((s, i) => `<p><b>$ ${esc(s.line)}</b></p><pre${s.ok ? "" : ' class="bad"'}>${esc(s.out)}</pre>${i === 0 ? '<p class="aside">The Moon’s gravity was written as 1.6m/s. An acceleration is measured in m/s².</p>' : ""}`)
       .join("")}</div>
     <div class="made"><pre class="ex">${paint(program("jump").src)}</pre>
     <figure class="print"><img src="/jump.png" width="1600" height="900" loading="lazy" alt="Two bouncing balls and the paths they took. The gold one makes many small hops. The blue one, on the Moon, makes a few enormous ones."><figcaption><b>jump.png</b>, drawn by the last command. Both balls leave the ground at 3 m/s, the gold one on Earth and the blue one on the Moon.</figcaption></figure></div>
@@ -49,9 +49,9 @@ export const shop = () => `
 <section class="room shop" data-wall="orange" data-room="exit">
   <header><h2>Download</h2><p>Exhibit is free and open source under the MIT license, with the code <a href="${REPO}">on GitHub</a>. The files below don’t send anything over the network.</p></header>
   <ul>
-    <li><h3>For a web page</h3><p>Put a program in your HTML and this script draws it, in the colors of your page. Readers can drag the picture and edit the code.</p><pre class="ex" data-copy>${esc(snippet)}</pre><p class="tag"><a href="/exhibit.js" download>exhibit.js</a> ${zipped("exhibit.js")} KB zipped</p></li>
+    <li><h3>For a web page</h3><p>Put a program in your HTML and this script draws it, in the colors of your page. Readers can drag the picture and edit the code.</p><pre class="ex" data-copy>${esc(snippet)}</pre><p class="tag"><a href="/exhibit.js" download>exhibit.js</a> ${zipped("exhibit.js")} KB gzipped</p></li>
     <li><h3>For an agent</h3><p>The whole reference as plain text. This prompt is enough to get started.</p><pre class="ex" data-copy data-here>Read /llms.txt, then write an Exhibit program that explains how a lock works.</pre><p class="tag"><a href="/llms.txt">llms.txt</a> ${sizes().llms} KB</p></li>
-    <li><h3>For the command line</h3><p>Checks programs, proves claims, and draws images and videos. It’s a single file for Node 20 or later. For videos it uses ffmpeg.</p><pre class="ex" data-copy>node exhibit.mjs draw jump.exhibit jump.mp4</pre><p class="tag"><a href="/exhibit.mjs" download>exhibit.mjs</a> ${zipped("exhibit.mjs")} KB zipped</p></li>
+    <li><h3>For the command line</h3><p>Checks programs, proves claims, and draws images and videos. It’s a single file for Node 20 or later. Videos also need ffmpeg.</p><pre class="ex" data-copy>node exhibit.mjs draw jump.exhibit jump.mp4</pre><p class="tag"><a href="/exhibit.mjs" download>exhibit.mjs</a> ${Math.round(readFileSync("dist/exhibit.mjs").length / 1024)} KB</p></li>
   </ul>
 </section>`;
 

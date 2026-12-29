@@ -1,8 +1,9 @@
 # Exhibit
 
-Exhibit is a programming language for interactive explanations. A program draws a picture that moves.
-Readers can drag the numbers in it, see how a value was computed, and find out whether the claims the
-program makes are true.
+Exhibit is a programming language for interactive explanations on web pages. A program draws a moving
+picture, and readers can change it by dragging the numbers in the code. A `?` after a call shows how its
+value was computed. A `keep` line makes a claim, for example that an area stays the same, and Exhibit
+tries to prove it.
 
 [Website](https://exhibitlang.com) ·
 [Playground](https://exhibitlang.com/play/) ·
@@ -11,8 +12,13 @@ program makes are true.
 
 [![A black hole. Gravity bends the light of the disk behind it up over the top.](docs/hole.png)](https://exhibitlang.com/play/#hole)
 
-This black hole is [17 lines of Exhibit](programs/hole.exhibit). For each pixel they follow a ray of
-light back from the camera while gravity bends it.
+This black hole is drawn by [17 lines of Exhibit](programs/hole.exhibit). For each pixel, the program
+follows a ray of light back from the camera while gravity bends it.
+
+An earlier version of the language had functions such as `planet()` and `prism()`. The pictures looked
+good, but reading the programs taught you nothing, because the explanation was hidden inside those
+functions. The library now has only general parts such as shapes, graphs, flows, pixels and sound, so a
+program for a black hole has to contain the physics.
 
 ## An example
 
@@ -45,7 +51,7 @@ proved  keep pane.area == 16cm²   for every w
 | `fib(6)?` | Shows how a value was computed. A formula is worked out line by line, and a recursive function becomes a tree of its calls. |
 | `keep a² + b² == c²` | A claim. Exhibit tries to prove it, and if it can't, it tests many values and reports any that break the claim. |
 | `film { "Watch the ball." ball }` | A narrated film. Each picture is shown for as long as its sentence takes to say. |
-| `∇f(x)` | The slope of a function, by automatic differentiation. It also works if the function contains a simulation or runs for every pixel. |
+| `∇f(x)` | The derivative of a function, or its gradient at a point, by automatic differentiation. It also works if the function contains a simulation or runs for every pixel. |
 | `paint(f)`, `view(f, from: p)` | Run a function for every pixel, on the GPU. |
 | `sound(f)` | Plays a function of time. |
 | `9.8m/s² * 3s` | Units are checked before the program runs. |
@@ -66,7 +72,7 @@ draws the pictures.
 
 ### On a web page
 
-Download [exhibit.js](https://exhibitlang.com/exhibit.js) (145 KB gzipped, no dependencies) and put a
+Download [exhibit.js](https://exhibitlang.com/exhibit.js) (165 KB gzipped, no dependencies) and put a
 program in the page:
 
 ```html
@@ -76,9 +82,10 @@ circle(1..3) #coral
 </script>
 ```
 
-With `data-code`, the program is shown next to its picture and readers can edit it. Programs are
-compiled to JavaScript in the browser, so a page with a Content Security Policy has to allow
-`unsafe-eval`.
+With `data-code`, the program is shown next to its picture and readers can edit it. `data-height="400"`
+sets the height of the picture in pixels, and `data-fill` makes it fill the window or the element around
+it. Programs are compiled to JavaScript in the browser, so a page with a Content Security Policy has to
+allow `unsafe-eval`.
 
 ### From the command line
 
@@ -118,17 +125,17 @@ You need Node 24 and Python 3.
 npm ci
 npm run build                                   # writes the site, exhibit.js and exhibit.mjs to dist/
 python3 -m http.server --directory dist 8000    # serves the site at http://localhost:8000
-npm test                                        # takes about two minutes, and needs Chromium
+npm test                                        # takes about two minutes
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains where things are, and [DESIGN.md](DESIGN.md) records why the
-language works the way it does.
+The browser tests are skipped if there is no Chromium. [CONTRIBUTING.md](CONTRIBUTING.md) explains where
+things are, and [DESIGN.md](DESIGN.md) has the details of how the language behaves.
 
 ## License
 
 Exhibit is available under the [MIT license](LICENSE).
 
-The fonts in `src/fonts` are reduced versions of Schibsted Grotesk, Recursive and Noto Sans, under the
-SIL Open Font License. Their licenses are in the same folder. The narration in `src/voice` was recorded
-with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), a speech model under the Apache 2.0
+The fonts in `src/fonts` are subsets of Schibsted Grotesk, Recursive and Noto Sans, under the SIL Open
+Font License. Their licenses are in the same folder. The narration in `src/voice` is synthetic speech,
+generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), which is under the Apache 2.0
 license.

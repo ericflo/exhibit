@@ -66,7 +66,7 @@ export const home = () => `
     ${piece("sunflower", { alt: "1,200 dots arranged like the seeds of a sunflower", cls: "big" })}
     <div class="aside">
       <h3>Sunflower seeds are 137.5° apart</h3>
-      <p>Each seed forms 137.5° around from the one before it. At that angle the seeds pack evenly, however many there are. If you change it by a tenth of a degree, the head breaks up into spiral arms with gaps between them.</p>
+      <p>Each seed forms about 137.5° around from the one before it. This is the golden angle (137.508°), at which the seeds pack evenly however many there are. At 137.6° the head already breaks up into spiral arms with gaps between them.</p>
     </div>
   </div>
 </section>
@@ -75,23 +75,23 @@ export const home = () => `
   <div class="sign" aria-hidden="true">’</div>
   <header>
     <h2>Motion from <br>equations</h2>
-    <p><code>x'</code> is the rate at which <code>x</code> changes and <code>x''</code> is the rate at which that changes, as in calculus. You give a starting value and an equation, and Exhibit solves it while the program runs. <code>when</code> handles sudden events, such as hitting the floor.</p>
+    <p><code>x'</code> is the rate at which <code>x</code> changes and <code>x''</code> is the rate at which that changes, as in calculus. <code>flow</code> takes a starting value and an equation, and Exhibit solves the equation while the program runs. <code>when</code> handles sudden events, such as hitting the floor.</p>
   </header>
   <div class="four laws">
     ${hang("laws/coffee", "Cooling coffee", "Coffee loses heat faster the hotter it is. When it has nearly reached room temperature, <code>again</code> starts over with a hot cup.", { attrs: 'data-scale="2.4"' })}
     ${hang("laws/spring", "A spring", "The pull is proportional to the stretch, so the solution is a sine wave.", { attrs: 'data-scale="2.4"' })}
     ${hang("laws/ball", "A bouncing ball", "The acceleration is constant, and the <code>when</code> line reverses the velocity at the floor.", { attrs: 'data-scale="2.4"' })}
-    ${hang("laws/rumor", "A rumor", "It spreads when someone who knows meets someone who doesn’t, which happens most often when half of the people know.", { attrs: 'data-scale="2.4"' })}
+    ${hang("laws/rumor", "A rumor", "It spreads when someone who knows meets someone who doesn’t. Those meetings are most frequent when half of the people know.", { attrs: 'data-scale="2.4"' })}
   </div>
   <p class="more"><a href="/learn/">Lesson: why doesn’t the Moon fall down?</a></p>
 </section>
 <section class="hall" data-room="'">
-  ${hang("pond", "Ripples", "This is the wave equation, in which each point of the surface is pulled toward the average height of the points around it. Your pointer shakes the water. If you move it, the waves bunch up ahead of it, which is the Doppler effect.", { cls: "bleed", wall: "night", alt: "Ripples spreading over dark water" })}
-  ${hang("traffic", "Phantom traffic jams", "22 drivers on a 230-meter ring road want to go 30 km/h and keep a safe distance, but they take a second to react, and one of them starts a meter out of place. The line behind each car shows its last minute, winding inward. The kinks are jams, which travel backward around the ring. If you set <code>late</code> to <code>0.3s</code>, none form. The numbers are from a 2008 experiment in Japan, in which real drivers produced jams like these.", { cls: "side", wall: "yellow", wind: "Rewind", alt: "Cars on a ring road. Behind each one a line winds inward, and where there was a jam the lines have a kink" })}
+  ${hang("pond", "Ripples", "This is the wave equation, in which each point of the surface is pulled toward the average height of the points around it. Your pointer shakes the water. If you move it, the waves bunch up ahead of it (the Doppler effect).", { cls: "bleed", wall: "night", alt: "Ripples spreading over dark water" })}
+  ${hang("traffic", "Phantom traffic jams", "22 drivers on a 230-meter ring road want to go 30 km/h and keep a safe distance, but they take a second to react, and one of them starts a meter out of place. The line behind each car shows its last minute, winding inward. The kinks are jams. They travel backward around the ring. If you set <code>late</code> to <code>0.3s</code>, none form. The number of cars, the length of the road and the 30 km/h are from an experiment in Japan, published in 2008, in which real drivers produced jams like these.", { cls: "side", wall: "yellow", wind: "Rewind", alt: "Cars on a ring road. Behind each one a line winds inward, and where there was a jam the lines have a kink" })}
   ${hang("stars", "Three stars in a figure eight", "Three equal masses can chase each other around this curve, held together by their own gravity. Cristopher Moore found the orbit in 1993. The line that begins with <code>keep</code> checks that their total momentum doesn’t change.", { cls: "side flip", wall: "night", alt: "Three stars chasing each other around a figure eight" })}
   ${hang("weather", "The butterfly effect", "Edward Lorenz’s model of convection in the air, from 1963, run 1,500 times from starting points a millionth apart. Each run has its own color. While the runs stay together their colors add up to white, and after about eight seconds they separate.", { cls: "bleed", wall: "night", alt: "1,500 colored trails sweeping out a butterfly shape" })}
-  ${hang("spots", "Stripes and spots", "Two chemicals spread and react, and one of them feeds on the other. That one is removed a little faster on the right than on the left, which is enough to break the stripes up into spots. Alan Turing suggested in 1952 that animals get their markings this way.", { cls: "side flip", wall: "sand", alt: "Dark stripes on the left that break up into spots toward the right" })}
-  ${hang("sky", "Why the sky is blue", "Air scatters blue light much more than red, so the light that reaches us from the rest of the sky is mostly blue. When the sun is low, its light crosses a lot more air and most of the blue is gone before it gets here. Drag <code>24°..0°</code> to move the sun.", { cls: "bleed high", wall: "night", alt: "The sun going down in a clear sky" })}
+  ${hang("spots", "Stripes and spots", "Two chemicals spread and react, and one of them feeds on the other. The one that feeds is removed a little faster on the right than on the left. That is enough to break the stripes up into spots. Alan Turing suggested in 1952 that animals get their markings this way.", { cls: "side flip", wall: "sand", alt: "Dark stripes on the left that break up into spots toward the right" })}
+  ${hang("sky", "Why the sky is blue", "Air scatters blue light much more than red. When you look away from the sun you see scattered light, so the sky is blue. When the sun is low, its own light crosses a lot more air and loses most of its blue on the way, so it looks orange or red. Drag <code>24°..0°</code> to move the sun.", { cls: "bleed high", wall: "night", alt: "The sun going down in a clear sky" })}
 </section>
 
 <section class="vista" data-wall="night" data-room="∇">
@@ -103,7 +103,7 @@ export const home = () => `
 </section>
 <section class="hall" data-room="∇">
   ${hang("throws", "Aiming by gradient descent", "Twelve balls start out badly aimed at your pointer. <code>∇miss(w)</code> says which changes to a throw and its timing make the miss larger or smaller, taking the whole flight and the bounce into account. The program uses it to correct each throw a little at a time. If you move the pointer, the throws are corrected for its new position.", { cls: "court", wall: "green", attrs: 'data-pad="0.05" data-scale="0.6"', alt: "Twelve bouncing throws bending until they all land on one point" })}
-  ${hang("mercury", "Liquid mercury", "The surface is where <code>shape</code> is zero. <code>∇shape</code> gives the direction it faces at each point, which the program uses to calculate the reflection. The five drops merge when they come close because <code>shape</code> is a sum with one term for each drop.", { cls: "bleed", wall: "night", attrs: 'data-lean="0.15"', alt: "Drops of liquid metal merging and parting above a desert, which they reflect" })}
+  ${hang("mercury", "Liquid mercury", "The surface is where <code>shape</code> is zero. The reflection is calculated from <code>∇shape</code>, the direction that the surface faces at each point. The five drops merge when they come close because <code>shape</code> is a sum with one term for each drop.", { cls: "bleed", wall: "night", attrs: 'data-lean="0.15"', alt: "Drops of liquid metal merging and parting above a desert, which they reflect" })}
   ${hang("learn", "Training a neural network", "32 neurons learn to tell two spirals apart by gradient descent on <code>loss</code>. The background is the network’s current answer for each point.", { cls: "side", wall: "white", alt: "A blue and coral map wrapping itself around two spirals of dots" })}
 </section>
 
@@ -123,7 +123,7 @@ export const home = () => `
 <section class="split" data-wall="night" data-room="?">
   <header>
     <h2>Ask about <br>one pixel</h2>
-    <p>If a picture is computed pixel by pixel, you can click on any point to see how it got its color. This one is the Mandelbrot set, where <code>stay</code> calls itself up to 600 times for each pixel. The line shows the points it went through. Hold the button down and move to compare neighboring pixels, or drag <code>0..13</code> to zoom in as far as 8,000×.</p>
+    <p>If a picture is computed pixel by pixel, you can click on any point to see how it got its color. This one is the Mandelbrot set, where <code>stay</code> calls itself up to 600 times for each pixel. The line shows the points it went through. Hold the mouse button down and move to compare neighboring pixels, or drag <code>0..13</code> to zoom in as far as 8,000×.</p>
   </header>
   ${piece("zoom", { alt: "The edge of the Mandelbrot set, coming closer" })}
 </section>
@@ -139,7 +139,7 @@ export const home = () => `
 <section class="room tunes" data-wall="orange" data-room="♪">
   <div class="pair on">
     ${hang("sound/rising", "Shepard tone", "Nine notes an octave apart rise together. Each one fades out near the top while a new one fades in at the bottom, so the pitch seems to rise forever. Roger Shepard described the illusion in 1964, and Jean-Claude Risset made this gliding version of it.", { cls: "half", alt: "White dots climbing a spiral, largest halfway up" }).replace("</figcaption>", '<button class="hearit" data-hear>Play sound</button></figcaption>')}
-    ${hang("sound/wave", "Square wave", "This is a sine wave with its odd harmonics added one at a time, up to the 25th, which turns the sound from a hum into a buzz. You can drag <code>1..25</code> while it plays.", { cls: "half", alt: "A smooth wave turning square as harmonics are added" }).replace("</figcaption>", '<button class="hearit" data-hear>Play sound</button></figcaption>')}
+    ${hang("sound/wave", "Square wave", "This is a sine wave with its odd harmonics added one at a time, up to the 25th. The sound goes from a hum to a buzz. You can drag <code>1..25</code> while it plays.", { cls: "half", alt: "A smooth wave turning square as harmonics are added" }).replace("</figcaption>", '<button class="hearit" data-hear>Play sound</button></figcaption>')}
   </div>
 </section>
 
@@ -147,9 +147,9 @@ export const home = () => `
   <div class="sign word" aria-hidden="true">keep</div>
   <header>
     <h2>Proving claims</h2>
-    <p>A <code>keep</code> line claims that something is true for all values of the ranges in the program. Exhibit tries to prove it, with algebra or with interval arithmetic. If it can’t, it tests as many values as it has time for and tells you how many. For a false claim it shows a case where the claim fails.</p>
+    <p>A <code>keep</code> line claims that something is true for all values of the ranges in the program. Exhibit tries to prove it, for example with algebra, induction or interval arithmetic. If it can’t, it tests as many values as it has time for and tells you how many. For a false claim it shows a case where the claim fails.</p>
   </header>
-  ${hang("square", "The missing square puzzle", "The same four pieces can be rearranged so that a hole of one square appears. The last line claims that the red and blue triangles have the same slope, but one is 3/8 and the other is 2/5, so the long edge isn’t quite straight. It bends inward in one arrangement and outward in the other, which makes a difference of exactly one square.", { cls: "side wide", alt: "Four pieces rearranging inside a triangle, leaving a one-square hole" })}
+  ${hang("square", "The missing square puzzle", "The same four pieces can be rearranged so that a hole of one square appears. The last line claims that the red and blue triangles have the same slope, but one is 3/8 and the other is 2/5, so the long edge isn’t quite straight. It bends inward in one arrangement and outward in the other, and the area between the two is exactly one square.", { cls: "side wide", alt: "Four pieces rearranging inside a triangle, leaving a one-square hole" })}
   <div class="claims">
     <header><h3>${COUNT} claims, checked in your browser</h3><p>Two of them are false. If you edit one, it’s checked again as you type.</p></header>
     ${claims()}
@@ -173,7 +173,7 @@ export const home = () => `
   <div class="sign" aria-hidden="true">“</div>
   <header>
     <h2>Narrated films</h2>
-    <p>A <code>film</code> is a list of sentences with a picture under each one, which stays on screen until the next sentence begins. <code>on "bunch"</code> starts a change when that word is spoken. The command line tool can save a film as a video.</p>
+    <p>A <code>film</code> is a list of sentences and pictures. A picture stays on screen until the next one. <code>on "bunch"</code> starts a change when that word is spoken. The command line tool can save a film as a video, without the voice but with the sentences printed under the pictures.</p>
   </header>
   <div class="cinema" data-film="bus">
     ${piece("bus", { cls: "screen", alt: "People arriving at a bus stop, drawn as tall as the time they wait" })}
@@ -204,7 +204,7 @@ export const home = () => `
 <section class="room back" data-wall="green" data-room="←">
   <header>
     <h2>Dragging edits <br>the code</h2>
-    <p>When you pull on a branch, Exhibit finds the numbers in the program that would put it there and changes them as you drag.</p>
+    <p>When you pull on a branch, Exhibit changes the numbers in the program as you drag, so that the branch stays under your pointer.</p>
   </header>
   ${piece("tree", { cls: "grove", alt: "A branching tree. Drag any part of it.", attrs: 'data-ghost data-pad="0"' })}
 </section>

@@ -4,6 +4,11 @@ import { WALLS } from "./walls.js";
 import { esc, paint, program } from "./html.js";
 
 const first = "sunflower";
+// Some small programs on the home page are shorter versions of others and have the same title. The list has only
+// the longer ones.
+const titles = new Set();
+const once = ([, title]) => !titles.has(title) && titles.add(title);
+const list = CATALOG.map(([group, items]) => `<h2>${esc(group)}</h2><ul>${items.filter(once).map(([id, title]) => `<li><a href="#${id}">${esc(title)}</a></li>`).join("")}</ul>`).join("");
 export const play = () => `
 <section class="studio">
   <figure class="bench piece" data-bench>
@@ -25,6 +30,6 @@ export const play = () => `
   <dialog class="shelf" data-wall="night" aria-label="Programs">
     <form method="dialog"><button class="shut">Close</button></form>
     <p class="blank"><a href="#new">New program</a></p>
-    ${CATALOG.map(([group, list]) => `<h2>${esc(group)}</h2><ul>${list.map(([id, title]) => `<li><a href="#${id}">${esc(title)}</a></li>`).join("")}</ul>`).join("")}
+    ${list}
   </dialog>
 </section>`;
