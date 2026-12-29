@@ -72,8 +72,12 @@ syntax.
 
 ## Flows
 
-- `flow start { x' = … }` is a differential equation with a starting value. All the changes made by
-  one `when` happen at the same instant, and at the instant `y == 0`, y is exactly 0.
+- `flow start { x' = … }` is a differential equation with a starting value. It is solved with the
+  fourth-order Runge–Kutta method, in four steps per frame or more if something changes fast.
+- A `when` acts at the moment its condition becomes true, and acts again only after the condition has
+  been false. All of its changes happen at the same instant, and at the instant `y == 0`, y is exactly 0.
+- If an equation has no value any more, that variable stays where it is. For example, `h' = -√h` empties
+  a tank, and h stays at 0. A variable that grows without limit becomes ∞.
 - When a number in the equation changes, the flow goes on from where it is. When the starting value
   changes, it starts again. While the value is being dragged, the flow is drawn as if it had always
   started there, so that a whole path can be dragged into shape.
@@ -88,7 +92,8 @@ syntax.
   count.
 - `w' = …` applies to all of w at once if w is a list of numbers or a record of them.
 - A trail follows a flow back through its own past, and it breaks where an event moved the point.
-- A function of a point that contains a flow is a field. It runs on the GPU, six steps a frame.
+- A function of a point that contains a flow is a field. It runs on the GPU, six steps a frame. In a
+  field, a `when` acts in each step for as long as its condition is true.
 
 ## Pictures
 
@@ -115,6 +120,9 @@ syntax.
 - Shaders can't recurse. A function that runs for every pixel can still call itself if that is the
   last thing it does, because it is compiled to a loop. The loop ends after 10,000
   iterations.
+- A flow in a pixel takes up to 1,000 steps. If it hasn't ended by then, it ends where it is, with its
+  first `stop`.
+- A pixel is black if its color has no value, such as the root of a negative number.
 - The compiler produces GLSL for the GPU and JavaScript for the CPU from the same source. The command
   line tool doesn't use the GPU, so it compiles the GLSL to WebAssembly. The tests compare pixels
   between the browser and the command line tool, and pixels with their explanations.

@@ -164,6 +164,11 @@ vec4 s_noise(vec4 x, vec4 y, vec4 z) { vec4 h = noiseSlope(vec3(x.x, y.x, z.x));
 vec4 s_link(float v, float a, float b, vec4 x, vec4 y) { return vec4(v, a * x.yzw + b * y.yzw); }`;
 
 const TOOLS = `
+// Whether a number has no value, like 0/0. The bits are compared because some drivers leave out isnan.
+bool lost(float x) { return (floatBitsToUint(x) & 2147483647u) > 2139095040u; }
+// A pixel without a value becomes 0. Otherwise it would spread through the glow to the whole picture.
+float real(float x) { return lost(x) ? 0. : clamp(x, -1e4, 1e4); }
+vec4 real(vec4 v) { return vec4(real(v.x), real(v.y), real(v.z), real(v.w)); }
 float raise(float a, float b) {
   if (b == 0.) return 1.;
   if (a > 0.) return pow(a, b);
@@ -195,6 +200,7 @@ uniform mat3x2 uMove;
 void main() {
   vec2 p = uMove * vec3(place(gl_FragCoord.xy + uJitter), 1.);
 ${body}
+  o = real(o);
 }`;
 }
 export function fieldSource(s, lits) {
@@ -205,7 +211,7 @@ void main() {
   const float dt = 1.;
   vec2 p = place(gl_FragCoord.xy);
 ${s.lines.join("\n")}
-  o = clamp(o, vec4(-1e4), vec4(1e4));
+  o = real(o);
 }`;
 }
 

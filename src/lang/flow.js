@@ -9,6 +9,7 @@ import { Compiler, float } from "./check.js";
 import { NUM, TIME, describe, dmul, dpow, list, num, rec, umul, unitName, unitOf, vecT } from "./types.js";
 import { STD } from "./std.js";
 import { isTraced, traced } from "./learn.js";
+import { ROUGH, ROUNDS } from "./flows.js";
 
 const P = Compiler.prototype;
 const q = JSON.stringify;
@@ -225,7 +226,17 @@ P.x_flow = function (n, S, follow) {
       answer = answer ? this.join(answer, v.t, w, "Every way this flow can stop") : v.t;
       return this.js(v);
     }, S.trace);
-    return `{ id: ${w.id}, cross: ${crossing}, stop: ${!!w.stop && !halt}, halt: ${halt}, g: (s) => { ${go.lines.join(" ")} return ${g}; }, ${turns.length ? `turns: [${turns.map(([o, e]) => `(s) => { ${o.lines.join(" ")} return ${e}; }`).join(", ")}], ` : ""}${snap ? `snap: (s) => { ${go.lines.join(" ")} ${snap} }, ` : ""}act: (s, begin) => { ${ao.lines.join(" ")} return ${act}; } }`;
+    // A question about a pixel follows the path as the shader does, which uses the difference of the two sides.
+    let quick = "";
+    if (ends) {
+      const { of, strict } = gapOf(w.a);
+      quick = `land: ${!!w.stop && !vars.some((v) => !v.order && looks(w.a, v.id))}, `;
+      if (of && !crossing) {
+        const [o, y] = part((inner) => of.map((x) => this.js(this.worth(this.number(x, inner), inner))).join(" - "));
+        quick += `strict: ${strict}, gap: (s) => { ${o.lines.join(" ")} return ${y}; }, `;
+      }
+    }
+    return `{ id: ${w.id}, cross: ${crossing}, stop: ${!!w.stop && !halt}, halt: ${halt}, ${quick}g: (s) => { ${go.lines.join(" ")} return ${g}; }, ${turns.length ? `turns: [${turns.map(([o, e]) => `(s) => { ${o.lines.join(" ")} return ${e}; }`).join(", ")}], ` : ""}${snap ? `snap: (s) => { ${go.lines.join(" ")} ${snap} }, ` : ""}act: (s, begin) => { ${ao.lines.join(" ")} return ${act}; } }`;
   });
   const steady = follow ? [] : n.body.keeps.map((k) => this.flowKeep(k, n, name, part, tau));
   this.trackers.pop();
@@ -254,8 +265,12 @@ P.x_flow = function (n, S, follow) {
   const stays = events.length ? `stays: [${vars.flatMap((v) => Array.from({ length: v.size }, (_, i) => v.at + i)).join(", ")}], ` : "";
   // Each slope takes a whole flow, so an equation that contains one uses larger steps.
   const sub = uses.has("a slope through a flow") ? "sub: 1, " : "";
-  const spec = `{ n: ${size}, ${live(caught)}${sub}${stays}s: [${start.join(", ")}], d: (s, d) => { ${d.lines.join("\n")} }, events: [${events.join(", ")}], keeps: [${steady.join(", ")}] }`;
-  if (answer) return this.val(answer, `R.follow(${n.id}, ${spec}, ${q(vars.map((v) => ({ id: v.id, kind: v.t.k, at: v.at, size: v.size, t: this.typeNo(v.t), moves: v.order === 2 })))})`, dyn);
+  // The numbers of each variable. If one of them has no value any more, all of them stay as they are.
+  const parts = `parts: ${q(vars.map((v) => Array.from({ length: v.order === 2 ? 2 * v.size : v.size }, (_, i) => v.at + i)))}, `;
+  const still = vars.filter((v) => !v.order).map((v) => v.id);
+  const straight = !answer ? "" : `straight: ${vars.every((v) => v.order < 2 && !looks(n.body.defs, v.id))}, free: ${!still.some((id) => vars.some((v) => v.order && looks(v.eq.a, id)) || looks(n.body.defs, id))}, `;
+  const spec = `{ n: ${size}, ${parts}${straight}${live(caught)}${sub}${stays}s: [${start.join(", ")}], d: (s, d) => { ${d.lines.join("\n")} }, events: [${events.join(", ")}], keeps: [${steady.join(", ")}] }`;
+  if (answer) return this.val(answer, `R.follow(${n.id}, ${spec}, ${q(vars.map((v) => ({ id: v.id, kind: v.t.k, at: v.at, size: v.size, t: this.typeNo(v.t), order: v.order, lead: v === leader(vars, n) })))})`, dyn);
   const t = { k: "flow", uid: n.id, vars: vars.map((v) => ({ id: v.id, t: v.t, at: v.at, speed: v.speed, vat: v.vat })), single: from.t.k !== "rec", tau };
   return this.bind(this.val(t, `R.flow(${n.id}, [${[...sig, ...start].join(", ")}], () => (${spec}))`, dyn), S);
 };
@@ -321,7 +336,8 @@ P.flowTogether = function (n, S, from, name) {
   const src = this.js(this.bind(from, S));
   const sig = this.signature(uses);
   const dyn = [...uses.values()].some((v) => v.dyn) || from.dyn;
-  const spec = `{ many: true, ${live([...uses.values()])}m: ${m}, n: ${m} * ${src}.length, s: ${src}.flatMap((x) => [${start.join(", ")}]), events: [], keeps: [${steady.join(", ")}],
+  const parts = q(vars.map((v) => Array.from({ length: v.order === 2 ? 2 * v.size : v.size }, (_, i) => v.at + i)));
+  const spec = `{ many: true, ${live([...uses.values()])}m: ${m}, parts: ${parts}, n: ${m} * ${src}.length, s: ${src}.flatMap((x) => [${start.join(", ")}]), events: [], keeps: [${steady.join(", ")}],
     all: (s) => { const all = []; for (let j = 0, o = 0; o < s.length; j++, o += ${m}) all.push(${record("o")}); return all; },
     d: (s, d, spec) => { const all = spec.all(s); for (let i = 0, o = 0; o < s.length; i++, o += ${m}) { ${out.lines.join("\n")} } } }`;
   const t = { k: "flow", uid: n.id, many: rec(each), tau };
@@ -388,133 +404,235 @@ P.flowOnGpu = function (n, S, name) {
   }
   const bind = (xs) => xs.flatMap(({ v, x, r }) => [[v.id, x], ...(v.order === 2 ? [[v.id + "'", r]] : [])]);
   const now = vars.map((v) => ({ v, x: v.slot, r: v.rate }));
-  const loop = { lines: [] };
-  const L = this.scope(S, S, { out: loop });
-  const at = (state, f) => f(this.flowScope(n, L, loop, bind(state)));
+  const loop = { lines: [] },
+    L = this.scope(S, S, { out: loop });
   const V = (t, e) => this.val(t, e, true, { gl: true });
-  const slopes = (state) =>
-    at(state, (inner) =>
-      vars.map((v, i) => {
-        if (!v.order) return null;
-        const e = this.bind(this.one(v.eq.a, inner), inner);
-        this.checkRate(v, e, tau);
-        return v.order === 2 ? { x: this.js(state[i].r), r: this.js(e) } : { x: this.js(e) };
-      }),
-    );
+  const slopes = (state, L) => {
+    const inner = this.flowScope(n, L, L.out, bind(state));
+    return vars.map((v, i) => {
+      if (!v.order) return null;
+      const e = this.bind(this.one(v.eq.a, inner), inner);
+      this.checkRate(v, e, tau);
+      return v.order === 2 ? { x: this.js(state[i].r), r: this.js(e) } : { x: this.js(e) };
+    });
+  };
   // The result has the type of the value that the flow stops with.
   const probe = { lines: [] };
-  const ending = (w, scope) => {
+  const types = stops.map((w) => {
+    const scope = this.flowScope(n, S, probe, bind(now));
     if (w.defs) this.declare({ defs: w.defs }, scope);
-    return this.one(w.stop, scope);
-  };
-  const types = stops.map((w) => ending(w, this.flowScope(n, S, probe, bind(now))).t);
+    return this.one(w.stop, scope).t;
+  });
   const t = types.reduce((a, b) => this.join(a, b, n, "Every way this flow can stop"));
   const result = this.slot(t, S, n);
-  const h = this.tmp();
-  const lead = vars.find((v) => v.order === 2) || vars.find((v) => v.order);
-  const k1 = slopes(now);
+  const put = (to, type, e) => {
+    const id = this.tmp();
+    to.out.lines.push(`${type} ${id} = ${e};`);
+    return id;
+  };
   const size = (v, e) => (v.size === 1 ? `abs(${e})` : `length(${e})`);
-  const far = size(lead, lead.slot.e),
-    pace = `max(${size(lead, k1[vars.indexOf(lead)].x)}, 1e-6)`;
-  loop.lines.push(`float ${h} = clamp(@stride * ${far} / ${pace}, .012, 2.5);`);
-  // A flow that ends where something reaches zero is looking for a surface. Its steps get shorter near the
-  // surface, based on the fastest change measured so far.
-  const crosses = (w) => w.a.k === "compare" && w.a.ops.length === 1 && w.a.ops[0] === "==";
+  const lead = leader(vars, n),
+    j = vars.indexOf(lead);
+  const straight = vars.every((v) => v.order < 2 && !looks(n.body.defs, v.id));
   const still = vars.filter((v) => !v.order).map((v) => v.id);
-  const above = (w, state) =>
-    at(state, (inner) => {
-      const [a, b] = w.a.chain.map((x) => this.number(x, inner));
+  // A comparison becomes the difference of its two sides, which is positive before it comes true. This way the moment can be
+  // found quickly, and the steps can get shorter on the way to it. The value of any other condition is yes or no.
+  const events = n.body.whens.map((w, i) => {
+    const e = { w, no: i + 1, ...gapOf(w.a), stop: !!w.stop, g: this.tmp(), side: this.tmp(), rate: this.tmp(), on: this.tmp(), end: this.tmp() };
+    e.land = e.stop && e.of && !still.some((id) => looks(w.a, id));
+    e.at = (state, L) => {
+      const inner = this.flowScope(n, L, L.out, bind(state));
+      if (!e.of) return this.js(this.truth(w.a, inner));
+      const [a, b] = e.of.map((x) => this.number(x, inner));
       if (!this.sameDim(a.t.d, b.t.d)) this.fail(w.a, `Can’t compare ${describe(a.t)} with ${describe(b.t)}.`);
-      return this.js(this.bind(V(NUM, `(${this.js(a)} - ${this.js(b)})`), inner));
-    });
-  const lands = n.body.whens.filter((w) => crosses(w) && w.stop && !still.some((id) => looks(w.a, id))).map((w) => ({ w, g: this.tmp(), rate: this.tmp() }));
-  for (const l of lands) {
-    const first = { lines: [] };
-    const e = this.flowScope(n, this.scope(S, S, { out: first }), first, bind(now));
-    const [a, b] = l.w.a.chain.map((x) => this.number(x, e));
-    S.out.lines.push(...first.lines, `float ${l.g} = ${this.js(a)} - ${this.js(b)}, ${l.rate} = 0.;`);
-    loop.lines.push(`if (${l.rate} > 0.) ${h} = min(${h}, max(.9 * abs(${l.g}) / ${l.rate}, .003 * ${far} / ${pace} + .001));`);
+      return `(${this.js(a)} - ${this.js(b)})`;
+    };
+    return e;
+  });
+  // If an event doesn't change the path, the step it happens in doesn't have to end there.
+  const free = !still.some((id) => vars.some((v) => v.order && looks(v.eq.a, id)) || looks(n.body.defs, id));
+  const [hit, least, last, far, i] = Array.from({ length: 5 }, () => this.tmp());
+  const away = size(lead, lead.slot.e),
+    over = events.filter((e) => e.stop).map((e) => `${hit} == ${e.no}`);
+  S.out.lines.push(`float ${far} = ${away}, ${least} = ${far} > 0. ? min(.012, 5e-4 * ${far}) : .012, ${last} = 0.;`, `int ${hit} = 0;`);
+  for (const e of events) {
+    const now0 = e.at(now, S);
+    if (e.of) S.out.lines.push(`float ${e.g} = ${now0}${e.land ? `, ${e.rate} = 1e30` : ""};`);
+    if (e.cross) S.out.lines.push(`float ${e.side} = sign(${e.g});`);
+    else {
+      const yes = e.of ? `${e.g} ${e.strict ? "<" : "<="} 0.` : now0;
+      if (e.stop) S.out.lines.push(`if (${hit} == 0 && ${yes}) ${hit} = ${e.no};`);
+      else {
+        S.out.lines.push(`bool ${e.on} = ${yes};`, `if (${e.on}) {`);
+        this.actOnGpu(e.w, now, vars, S, result, n);
+        S.out.lines.push("}");
+      }
+    }
   }
   // Runge-Kutta, as on the CPU. If the equation doesn't depend on the position, the path is straight
   // and one evaluation is enough.
-  const along = (k, f) =>
+  const along = (L, k, f) =>
     vars.map((v, i) => {
       if (!v.order) return { v, x: v.slot };
       const x = this.bind(V(v.t, `${v.slot.e} + ${k((j) => j[i].x)} * ${f}`), L);
       return { v, x, r: v.order === 2 ? this.bind(V(v.speed, `${v.rate.e} + ${k((j) => j[i].r)} * ${f}`), L) : null };
     });
+  const slopesFrom = (L, k1, h) => {
+    if (straight) return [k1];
+    const k2 = slopes(along(L, (x) => x(k1), `(${h} * .5)`), L),
+      k3 = slopes(along(L, (x) => x(k2), `(${h} * .5)`), L);
+    return [k1, k2, k3, slopes(along(L, (x) => x(k3), h), L)];
+  };
+  // The state at a moment inside the step: f is 0 at its start and 1 at its end.
+  const part = (L, [k1, k2, k3, k4], h, f) => {
+    if (straight) return along(L, (x) => x(k1), `(${h} * ${f})`);
+    const [a, b, d] = [`${f} * (1. + ${f} * (${f} * 2. / 3. - 1.5))`, `${f} * ${f} * (1. - ${f} * 2. / 3.)`, `${f} * ${f} * (${f} * 2. / 3. - .5)`].map((e) => put(L, "float", e));
+    return along(L, (x) => `(${a} * ${x(k1)} + ${b} * (${x(k2)} + ${x(k3)}) + ${d} * ${x(k4)})`, h);
+  };
+  const move = (L, state) =>
+    vars.forEach((v, i) => {
+      if (!v.order) return;
+      L.out.lines.push(`${v.slot.e} = ${state[i].x.e};`);
+      if (v.order === 2) L.out.lines.push(`${v.rate.e} = ${state[i].r.e};`);
+    });
+  // Finds the moment of an event in a step, and stores it in f.
+  const solve = (L, e, ks, h, f) => {
+    const { lines } = L.out,
+      k = this.tmp(),
+      [lo, hi] = [put(L, "float", "0."), put(L, "float", "1.")];
+    if (!e.of) return void lines.push(`for (int ${k} = 0; ${k} < 12; ${k}++) {`, `${f} = .5 * (${lo} + ${hi});`, `if (${e.at(part(L, ks, h, f), L)}) ${hi} = ${f}; else ${lo} = ${f};`, "}", `${f} = ${hi};`);
+    // Regula falsi, with the Illinois rule
+    const a = put(L, "float", `abs(${e.g})`),
+      b = put(L, "float", `abs(${e.end})`),
+      way = put(L, "int", "0");
+    lines.push(`for (int ${k} = 0; ${k} < ${e.land ? 7 : 3}; ${k}++) {`, `${f} = mix(${lo}, ${hi}, ${a} / max(${a} + ${b}, 1e-30));`);
+    const y = put(L, "float", `${e.at(part(L, ks, h, f), L)}${e.cross ? ` * ${e.side}` : ""}`);
+    lines.push(`if (${y} > 0.) { ${lo} = ${f}; ${a} = ${y}; if (${way} == 1) ${b} *= .5; ${way} = 1; }`, `else { ${hi} = ${f}; ${b} = -${y}; if (${way} == 2) ${a} *= .5; ${way} = 2; }`, "}");
+  };
+
+  // ---- the loop
+  const { lines } = loop;
+  for (const e of events) if (e.stop) S.out.lines.push(`float ${e.end} = 0.;`);
+  // How far to go: a part of the distance from the origin, and less near something that ends the flow. The first steps
+  // are short, because nothing is known about the path yet. A plain number can swing through 0, so for one the largest
+  // distance counts.
+  lines.push(`${far} = ${lead.size > 1 ? away : `max(${far}, ${away})`};`);
+  const k1 = slopes(now, L);
+  const stride = straight && events.some((e) => e.land && e.cross) ? ".2" : ".085",
+    fast = put(L, "float", `max(${size(lead, k1[j].x)}, 1e-30)`),
+    len = put(L, "float", `max(${stride} * ${far}, ${least})`),
+    h = put(L, "float", `${len} / ${fast}`);
+  if (lead.order === 2) lines.push(`${h} = min(${h}, 2. * sqrt(${stride} * ${len} / max(${size(lead, k1[j].r)}, 1e-30)));`);
+  lines.push(`${h} = ${last} > 0. ? min(${h}, 2. * ${last}) : .125 * min(${h}, 1.);`);
+  if (events.some((e) => e.land)) {
+    const near = put(L, "float", `(.003 * ${far} + .1 * ${least}) / ${fast}`);
+    for (const e of events) if (e.land) lines.push(`${h} = min(${h}, max(1.2 * abs(${e.g}) * ${e.rate}, ${near}));`);
+  }
+  const ks = slopesFrom(L, k1, h);
   let next;
-  if (vars.every((v) => v.order < 2 && !looks(n.body.defs, v.id))) next = along((x) => x(k1), h);
+  if (straight) next = along(L, (x) => x(k1), h);
   else {
-    const k2 = slopes(along((x) => x(k1), `(${h} * .5)`)),
-      k3 = slopes(along((x) => x(k2), `(${h} * .5)`)),
-      k4 = slopes(along((x) => x(k3), h));
-    next = along((x) => `(${x(k1)} + 2. * (${x(k2)} + ${x(k3)}) + ${x(k4)})`, `(${h} / 6.)`);
+    // The error, as in flows.js (judge), but squared and with more room, because a pixel has 8 bits. If it is too large, the step
+    // is tried again with half the length.
+    const [k1, k2, k3, k4] = ks,
+      hh = put(L, "float", `${h} * ${h}`),
+      off = [];
+    const square = (v, e) => ((e = put(L, v.size === 1 ? "float" : `vec${v.size}`, e)), v.size === 1 ? `${e} * ${e}` : `dot(${e}, ${e})`);
+    vars.forEach((v, i) => {
+      for (const [k, s] of [["x", v.slot], ["r", v.rate]].slice(0, v.order)) off.push(`${square(v, `${k1[i][k]} - ${k2[i][k]} - ${k3[i][k]} + ${k4[i][k]}`)} * ${hh} > ${ROUGH ** 2} * max(${square(v, s.e)}, 256. * ${hh} * ${square(v, k1[i][k])})`);
+    });
+    lines.push(`if (${off.join(" || ")}) ${last} = .25 * ${h};`, "else {");
+    next = along(L, (x) => `(${x(k1)} + 2. * (${x(k2)} + ${x(k3)}) + ${x(k4)})`, `(${h} / 6.)`);
   }
-  for (const w of n.body.whens) {
-    if (crosses(w)) {
-      const land = lands.find((l) => l.w === w);
-      const g0 = land ? land.g : above(w, now),
-        g1 = above(w, next);
-      const f = this.tmp();
-      const part = () => vars.map((v, i) =>
-        v.order ? { v, x: this.bind(V(v.t, `mix(${v.slot.e}, ${next[i].x.e}, ${f})`), L), r: v.order === 2 ? this.bind(V(v.speed, `mix(${v.rate.e}, ${next[i].r.e}, ${f})`), L) : null } : { v, x: v.slot },
-      );
-      loop.lines.push(`if (${g0} * ${g1} < 0.) {`, `float ${f} = ${g0} / (${g0} - ${g1});`);
-      if (land) {
-        const [lo, hi, k] = [this.tmp(), this.tmp(), this.tmp()];
-        loop.lines.push(`float ${lo} = 0., ${hi} = 1.;`, `for (int ${k} = 0; ${k} < 5; ${k}++) {`);
-        const g = above(w, part());
-        loop.lines.push(`if (${g0} * ${g} < 0.) ${hi} = ${f}; else ${lo} = ${f};`, `${f} = .5 * (${lo} + ${hi});`, "}");
-      }
-      this.actOnGpu(w, part(), vars, L, loop, result, at, n);
-      loop.lines.push("}");
-      if (land) loop.lines.push(`${land.rate} = max(${land.rate}, abs(${g1} - ${g0}) / ${h});`, `${g0} = ${g1};`);
-    } else {
-      const test = at(next, (inner) => this.js(this.truth(w.a, inner)));
-      loop.lines.push(`if (${test}) {`);
-      this.actOnGpu(w, next, vars, L, loop, result, at, n);
-      loop.lines.push("}");
-    }
+  // What happens in this step? If it is more than one thing, a shorter step shows which one is first.
+  const many = put(L, "int", "0");
+  for (const { of, cross, stop, side, on, end, at, no } of events) {
+    const type = of ? "float" : "bool";
+    lines.push(`${of && stop ? "" : `${type} `}${of ? end : (end + "b")} = ${at(next, L)};`);
+    const seen = cross ? `${end} * ${side} < 0.` : of ? `${end} < 0.` : `${end}b`;
+    lines.push(`if (${seen}${cross || stop ? "" : ` && !${on}`}) { ${many}++; if (${hit} == 0) ${hit} = ${no}; }`);
   }
-  vars.forEach((v, i) => {
-    if (!v.order) return;
-    loop.lines.push(`${v.slot.e} = ${next[i].x.e};`);
-    if (v.order === 2) loop.lines.push(`${v.rate.e} = ${next[i].r.e};`);
-  });
-  // A straight path can use longer steps than a curved one.
-  const stride = lands.length && vars.every((v) => v.order < 2) ? ".2" : ".085";
-  const i = this.tmp();
-  // If a path runs out of steps, it ends where it is, with the first "stop" that allows it.
-  const tail = { lines: [] };
-  const last = ending(stops[0], this.flowScope(n, this.scope(S, S, { out: tail }), tail, bind(now)));
-  const done = this.tmp();
-  S.out.lines.push(`bool ${done} = false;`, `for (int ${i} = 0; ${i} < 260; ${i}++) {`, ...loop.lines.map((l) => l.replaceAll("@done", done).replace("@stride", stride)), "}");
-  S.out.lines.push(`if (!${done}) {`, ...tail.lines);
-  this.store(result, last, S, n);
-  S.out.lines.push("}");
+  if (events.length > 1) lines.push(`if (${many} > 1 && ${h} * ${fast} > .01 * ${least}) { ${hit} = 0; ${last} = .25 * ${h}; }`, "else {");
+  // At a "stop" the loop ends, and the state stays at the start of the step. At any other event, do what it says.
+  lines.push(`${last} = ${h};`, `if (${over.map((x) => `!(${x})`).join(" && ")}) {`);
+  const acts = events.filter((e) => !e.stop),
+    f = acts.length ? put(L, "float", "1.") : "1.";
+  for (const { of, cross, land, stop, g, side, rate, on, end } of events) {
+    if (!cross && !stop) lines.push(`${on} = ${of ? `${end} < 0.` : `${end}b`};`);
+    if (cross) lines.push(`if (${side} == 0.) ${side} = sign(${end});`);
+    if (land) lines.push(`${rate} = min(${rate}, ${h} / max(abs(${end} - ${g}), 1e-30));`);
+  }
+  for (const e of acts) {
+    lines.push(`if (${hit} == ${e.no}) {`);
+    solve(L, e, ks, h, f);
+    if (e.cross) lines.push(`${e.side} = -${e.side};`);
+    else lines.push(`${e.on} = true;`);
+    const there = part(L, ks, h, f);
+    if (!free) move(L, there);
+    this.actOnGpu(e.w, free ? there : now, vars, L, result, n);
+    lines.push("}");
+  }
+  for (const { of, g, end } of events) if (of) lines.push(`${g} = ${acts.length && !free ? `mix(${g}, ${end}, ${f})` : end};`);
+  if (acts.length && !free) lines.push(`if (${hit} == 0) {`), move(L, next), lines.push("}");
+  else move(L, next);
+  if (acts.length) lines.push(`${hit} = 0;`);
+  lines.push("}");
+  if (events.length > 1) lines.push("}");
+  if (!straight) lines.push("}");
+  S.out.lines.push(`for (int ${i} = 0; ${i} < ${ROUNDS}; ${i}++) {`, `if (${over.join(" || ")} || lost(${far})) break;`, ...lines, "}");
+
+  // ---- after it
+  // The end is worked out here and not in the loop. A GPU runs the same code for many pixels at once, and in the loop all of
+  // them would have to wait each time that one gets there. If a path runs out of steps, it ends where it is, with the first
+  // "stop".
+  const end = { lines: [] },
+    E = this.scope(S, S, { out: end }),
+    k0 = slopes(now, E),
+    all = slopesFrom(E, k0, last),
+    g = put(E, "float", "0.");
+  const first = events.find((e) => e.stop);
+  for (const e of events) if (e.stop) end.lines.push(`if (${hit} == ${e.no} && ${last} > 0.) {`), solve(E, e, all, last, g), end.lines.push("}");
+  move(E, part(E, all, last, g));
+  for (const e of events) if (e.stop && e !== first) end.lines.push(`if (${hit} == ${e.no}) {`), this.actOnGpu(e.w, now, vars, E, result, n), end.lines.push("} else");
+  end.lines.push("{");
+  this.actOnGpu(first.w, now, vars, E, result, n);
+  end.lines.push("}");
+  S.out.lines.push("{", ...end.lines, "}");
   return result;
 };
-P.actOnGpu = function (w, state, vars, L, loop, result, at, n) {
+P.actOnGpu = function (w, state, vars, L, result, n) {
   if (w.again) this.fail(w, "“again” isn’t available in a flow that runs for every pixel.", "Use “stop” to end the flow, like: when |at| > 30 => stop glow");
-  at(state, (inner) => {
-    if (w.defs) this.declare({ defs: w.defs }, inner);
-    const changes = (w.set || []).map((s) => {
-      const v = vars.find((v) => v.id === base(s.name));
-      if (!v) this.fail(s, `${s.name} isn’t part of this flow.`);
-      if (v.order) this.fail(s, `${v.id} follows an equation here, and in a flow that runs for every pixel it can’t also jump.`);
-      const e = this.one(s.a, inner);
-      if (e.t.k !== v.t.k) this.fail(s, `${v.id} is ${describe(v.t)}, but this is ${describe(e.t)}.`);
-      const id = this.tmp();
-      loop.lines.push(`${this.glType(e.t, s)} ${id} = ${this.js(e)};`);
-      return `${v.slot.e} ${s.op} ${id};`;
-    });
-    loop.lines.push(...changes);
-    if (!w.stop) return;
-    this.store(result, this.one(w.stop, inner), inner, n);
-    loop.lines.push("@done = true;", "break;");
+  const inner = this.flowScope(n, L, L.out, state.flatMap(({ v, x, r }) => [[v.id, x], ...(v.order === 2 ? [[v.id + "'", r]] : [])]));
+  if (w.defs) this.declare({ defs: w.defs }, inner);
+  const changes = (w.set || []).map((s) => {
+    const v = vars.find((v) => v.id === base(s.name));
+    if (!v) this.fail(s, `${s.name} isn’t part of this flow.`);
+    if (v.order) this.fail(s, `${v.id} follows an equation here, and in a flow that runs for every pixel it can’t also jump.`);
+    const e = this.one(s.a, inner);
+    if (e.t.k !== v.t.k) this.fail(s, `${v.id} is ${describe(v.t)}, but this is ${describe(e.t)}.`);
+    const id = this.tmp();
+    L.out.lines.push(`${this.glType(e.t, s)} ${id} = ${this.js(e)};`);
+    return `${v.slot.e} ${s.op} ${id};`;
   });
+  L.out.lines.push(...changes);
+  if (w.stop) this.store(result, this.one(w.stop, inner), { ...L, out: L.out }, n);
 };
+// The variable whose position sets the length of the steps: one that the conditions are about, and if possible a point.
+function leader(vars, n) {
+  const about = (name, seen = new Set()) => n.body.whens.some((w) => looks(w.a, name)) || n.body.defs.some((d) => !vars.some((v) => v.id === base(d.name || "")) && !seen.has(d) && looks(d, name) && (seen.add(d), about(d.name, seen)));
+  const flows = vars.filter((v) => v.order),
+    asked = flows.filter((v) => about(v.id));
+  const from = asked.length ? asked : flows;
+  return from.find((v) => v.order === 2) || from.find((v) => v.size > 1) || from[0];
+}
+// A comparison of two numbers, as two sides whose difference is above 0 until it comes true. For == any change of sign counts.
+function gapOf(a) {
+  if (a.k !== "compare" || a.ops.length !== 1) return {};
+  const [op] = a.ops,
+    [x, y] = a.chain;
+  if (op === "==") return { cross: true, of: [x, y] };
+  return op[0] === "<" ? { of: [x, y], strict: op === "<" } : op[0] === ">" ? { of: [y, x], strict: op === ">" } : {};
+}
 
 // ---------------------------------------------------------------- fields
 const looks = (n, name) => {

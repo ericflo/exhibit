@@ -79,7 +79,6 @@ P.nthOnGpu = function (xs, i, n, S) {
 
 // Shaders can't recurse, but they have loops. If a function calls itself as the last thing it does, the
 // call can be replaced by assigning the new inputs and starting the loop again.
-// were, and go round again.
 P.again = function (def) {
   if (def.again !== undefined) return def.again;
   def.again = false;

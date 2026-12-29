@@ -29,7 +29,7 @@ export const MARKS = [
       ["flow 90 { heat' = -heat / 8 }", "One changing number. Inside the braces it has the same name as on the left.", "heat = @\n\"{heat}\""],
       ["flow (x: 1, y: 0) { x' = y; y' = -x }", "Several numbers, each with a name. Read them as p.x and p.y.", "p = @\ndot((p.x, p.y))"],
       ["flow (at: p, at': v) { at'' = -at }", "An equation for the acceleration needs a starting speed as well.", "p = (1, 0)\nv = (0, 1)\nb = @\ndot(b.at)"],
-      ["when y == 0 => y' = -0.9y'", "Changes something at the instant a condition becomes true.", "b = flow (y: 2, y': 0) {\n  y'' = -9.8\n  @\n}\ndot((0, b.y))"],
+      ["when y == 0 => y' = -0.9y'", "Changes something at the instant a condition becomes true. It acts again only after the condition has been false.", "b = flow (y: 2, y': 0) {\n  y'' = -9.8\n  @\n}\ndot((0, b.y))"],
       ["when |at| > 9 => stop at.y", "Ends the flow and makes this its value.", "f(at0) = flow (at: at0) {\n  at' = (1, 1)\n  @\n}\n\"{f((0, 0))}\""],
       ["when y == 0 => stop", "Ends the flow and leaves it where it is.", "b = flow (y: 2, y': 0) {\n  y'' = -9.8\n  @\n}\ndot((0, b.y))"],
       ["when heat < 1 => again", "Goes back to the start.", "heat = flow 90 { heat' = -heat; @ }\n\"{heat}\""],

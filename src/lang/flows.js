@@ -1,5 +1,5 @@
-// Trajectories. A flow is integrated in fixed steps and its recent past is kept, so that an earlier
-// moment only has to be looked up.
+// Trajectories. A flow is computed frame by frame and its recent past is kept, so that an earlier
+// moment only has to be looked up. A frame takes four Runge-Kutta steps, or more if something changes fast.
 //
 // When a number in the equation changes, the flow goes on from where it is. When its starting value
 // changes, it starts again.
@@ -9,7 +9,14 @@ import { unflat } from "./tape.js";
 export const FPS = 60;
 export const HAIR = 1e-6; // as a fraction of a step: a moment this close to a step counts as that step
 const SUB = 4;
+const FINE = 6; // how often a step is halved without asking whether it helps
+const FINEST = 20;
+const PATIENCE = 2e7; // the largest number of steps in one go
 const LONG = 90 * FPS; // how many steps of the past are kept, if there is room
+
+// The steps of a flow in a pixel: how many there can be, and the largest error that one can have (off in judge).
+export const ROUNDS = 1000;
+export const ROUGH = 0.005;
 
 let flows = 0;
 
@@ -18,6 +25,7 @@ export class Flow {
     this.R = R;
     this.make = make;
     this.no = ++flows;
+    this.fps = FPS;
     this.from = from; // when it started, on the program's clock
     this.touched = -Infinity; // when its starting value last changed
     this.version = 0; // increases when its past becomes invalid
@@ -40,25 +48,34 @@ export class Flow {
     this.path.set(s, 0);
     this.s = Float64Array.from(s);
     this.cuts = []; // the steps in which it jumped
-    this.bends = new Map(); // the steps with an event, and the sides that all its events were on at the start of the step
+    this.bends = new Map(); // the frames with an event or with finer steps, and what is needed to run them again (note)
     this.laws = [this.rule(0)]; // the equations it has followed, and from which step
     this.still = 0; // the step at which it stopped for good, or 0
     this.base = this.s.slice(); // the state that claims are measured from, and its step (mark)
     this.mark = 0;
     this.version++;
-    for (const e of spec.events) e.side = undefined;
     const make = () => new Float64Array(n);
     this.w = [make(), make(), make(), make(), make(), make()];
+    this.top = make(); // the largest size of each number so far, which its errors are compared with
+    this.top0 = make(); // the same at the start of the frame
+    this.fresh();
+    for (const e of spec.events) e.side = undefined;
+  }
+  fresh() {
+    this.fine = this.spec.sub ? 0 : FINE; // how often the steps are halved at the moment. The first ones are short.
+    this.wild = 0; // how many steps have gone the wrong way because even the shortest one is too long
+    this.held = null; // the numbers whose equation has no value any further
+    this.jumped = true; // whether to look at the conditions again before the next step
   }
   // Goes on from the current state with a new equation.
   carry(spec) {
-    const i = Math.max(this.first, Math.ceil(Math.max(0, this.R.now - this.from) * FPS));
+    const i = Math.max(this.first, Math.ceil(Math.max(0, this.R.now - this.from) * this.fps));
     if (i < this.count - 1) {
       // It was computed ahead of what has been shown, so go back to the frame on screen.
       const a = (i - this.first) * this.n;
       this.s.set(this.path.subarray(a, a + this.n));
       this.count = i + 1;
-      this.time = this.from + i / FPS;
+      this.time = this.from + i / this.fps;
       this.cuts = this.cuts.filter((q) => q <= i);
       for (const q of this.bends.keys()) if (q > i) this.bends.delete(q);
       if (this.still > i) this.still = 0;
@@ -66,6 +83,7 @@ export class Flow {
     spec.events.forEach((e, j) => (e.side = this.spec.events[j]?.side));
     this.spec = spec;
     this.rate = spec.rate ?? 1;
+    this.fresh();
     this.base = this.s.slice();
     this.mark = this.count - 1;
     this.laws = this.laws.filter((l) => l.at < this.mark);
@@ -112,6 +130,7 @@ export class Flow {
   }
   law(s, d, h = 0) {
     this.when(h, () => this.spec.d(s, d, this.spec));
+    if (this.held) for (const i of this.held) d[i] = 0;
   }
   // The rates of change in state s, t seconds after the start.
   speeds(s, t) {
@@ -160,42 +179,137 @@ export class Flow {
     this.rk4(s, h, next);
     return hi;
   }
+  // Compares the four slopes of the last step, which had length h, to see whether it was too long.
+  //   off   an estimate of the error, compared with the size that each number has had
+  //   bend  how much the slope changes the slope, which is half the angle for something that goes around
+  judge(h, next) {
+    const { n, s, top } = this,
+      [a, b, c, d] = this.w;
+    let off = 0,
+      p = 0,
+      q = 0;
+    for (let i = 0; i < n; i++) {
+      const x = Math.abs(s[i]);
+      if (x > top[i] && x < Infinity) top[i] = x;
+      // Something that starts at 0 is compared with how far it gets in the next few steps.
+      const size = Math.max(top[i], 16 * h * Math.abs(a[i]));
+      if (!size) continue;
+      off = Math.max(off, Math.abs(a[i] - b[i] - c[i] + d[i]) / size);
+      p = Math.max(p, Math.abs(b[i] - a[i]) / size);
+      q = Math.max(q, Math.abs(c[i] - b[i]) / size);
+    }
+    this.off = off * h;
+    this.bend = q * h > 1e-13 ? q / p : 0;
+    this.lost = false;
+    for (let i = 0; i < n; i++) if (!Number.isFinite(next[i]) && Number.isFinite(s[i])) this.lost = true;
+  }
+  // Something that is too small to see, like a fast change that has died down, only has to stay stable. The same goes for
+  // an equation that contains a slope, because its steps are expensive.
+  fits(off, bend) {
+    if (this.spec.sub) return off <= 0.1 && bend <= 1;
+    return off <= 2e-4 && (bend <= 0.05 || (bend <= 0.5 && off <= 2e-7));
+  }
+  // Tries a step from s that is as long as it can be, and returns its length. The new state is left in "next".
+  stride(left, h, next) {
+    const { s } = this;
+    for (let off = Infinity, bend = Infinity; ; ) {
+      const len = Math.min(left, h / 2 ** this.fine);
+      if (++this.work > PATIENCE) this.fast();
+      this.rk4(s, len, next);
+      this.judge(len, next);
+      if (this.lost) {
+        // The equation has no value there, like the root of a negative number. Get as close as possible, then hold on.
+        if (this.fine < FINEST) this.fine++;
+        else this.hold(next, len);
+        continue;
+      }
+      if (this.fits(this.off, this.bend)) {
+        if (this.fine && this.fits(8.8 * this.off, 2.2 * this.bend)) this.fine--;
+        this.wild = 0;
+        return len;
+      }
+      // Shorter steps help if the change is fast, but not if the equation has a jump in it, like a switch.
+      if (this.fine >= FINE && !(this.off < off / 3 || this.bend < bend / 1.5)) return (this.fine = FINE), len;
+      if (this.fine >= FINEST) {
+        // At a point where the equation is infinite, one such step gets past it. But if the state keeps going the opposite
+        // way of its slope, the errors are growing.
+        if (this.w[0].reduce((sum, v, i) => sum + v * (next[i] - s[i]), 0) < 0 && ++this.wild > 8) this.fast();
+        return len;
+      }
+      ({ off, bend } = this);
+      this.fine++;
+    }
+  }
+  fast() {
+    throw new Fault("This flow changes too fast to be computed this far.", null, "Ask for an earlier moment, or slow the flow down with .speed.");
+  }
+  // Stops changing the variables that would lose their value in the next step, which is the shortest one there is.
+  hold(next, len) {
+    const { spec, s, n, top, w } = this,
+      { parts = [[0]] } = spec,
+      m = spec.parts ? (spec.m ?? n) : 1;
+    this.held ||= new Set();
+    for (let o = 0; o < n; o += m)
+      for (const part of parts) {
+        const own = part.map((i) => o + i);
+        if (!own.some((i) => !Number.isFinite(next[i]) && Number.isFinite(s[i]))) continue;
+        for (const i of own) {
+          this.held.add(i);
+          if (Math.abs(s[i]) < 1e-9 * top[i]) s[i] = 0;
+          else if (Math.abs(w[0][i]) * len > Math.abs(s[i])) s[i] = w[0][i] * Infinity;
+        }
+      }
+  }
   // One step, interrupted at each moment when a condition becomes true.
   step(h) {
-    const { spec, s, w } = this;
-    if (this.still) return;
-    const next = w[5];
+    const { spec, s, w } = this,
+      { events } = spec,
+      next = w[5];
     let left = h,
-      done = null;
-    for (let tries = 0; tries < 6 && left > 1e-12; tries++) {
-      this.rk4(s, left, next);
+      tries = 0;
+    while (left > 1e-9 * h && !this.still) {
       let first = null,
-        when = 1;
-      for (const e of spec.events) {
-        if (e.cross) {
-          e.side ??= this.sideOf(e, s);
-          if (this.when(left, () => e.g(next)) * e.side < 0) {
-            const at = this.instant((s) => e.g(s) * e.side, s, left, next);
-            if (at < when || !first) (when = at), (first = e);
-          }
-        } else if (e !== done && this.when(left, () => e.g(next))) {
-          // A condition that stays true triggers once per step.
-          const at = this.R?.brisk || this.when(0, () => e.g(s)) ? 1 : this.instant((s) => (e.g(s) ? -1 : 1), s, left, next);
-          if (at < when || !first) (when = at), (first = e);
+        when = 1,
+        len = left;
+      // A condition can be true from the start, and a jump or a new number in the program can make it true.
+      if (this.jumped) {
+        this.jumped = false;
+        for (const e of events) {
+          if (e.cross) continue;
+          if (!this.when(0, () => e.g(s))) e.side = -1;
+          else if (e.side !== 1) (first ||= e), (when = 0);
+        }
+      }
+      if (!first) {
+        len = this.stride(left, h, next);
+        if (this.fine || this.held) this.bent = true;
+        for (const e of events) {
+          let at;
+          if (e.cross) {
+            e.side ??= this.sideOf(e, s);
+            if (this.when(len, () => e.g(next)) * e.side < 0) at = this.instant((s) => e.g(s) * e.side, s, len, next);
+          } else if (e.side < 0 && this.when(len, () => e.g(next))) at = this.instant((s) => (e.g(s) ? -1 : 1), s, len, next);
+          if (at != null && (at < when || !first)) (when = at), (first = e);
         }
       }
       if (!first) {
         s.set(next);
-        this.time += left / this.rate;
-        return;
+        this.time += len / this.rate;
+        left -= len;
+        for (const e of events) if (!e.cross && e.side > 0 && !this.when(0, () => e.g(s))) e.side = -1;
+        continue;
       }
+      if (++tries > 6) return;
       this.bent = true;
-      this.rk4(s, left * when, next);
+      this.rk4(s, len * when, next);
+      this.time += (len * when) / this.rate;
+      left -= len * when;
       // It is already moving back, so the hop is too small to see. It rests here.
-      this.time += (left * when) / this.rate;
       const speed = first.cross ? this.slope(first, next) : 0;
       if (speed * first.side > 0) return;
       s.set(next);
+      if (!first.cross) first.side = 1;
+      this.jumped = true;
       this.when(0, () => first.snap?.(s));
       const before = this.told && Array.from(s),
         { stays } = spec;
@@ -207,20 +321,22 @@ export class Flow {
       if (first.halt) return void (this.still = this.count);
       // If the event stopped it, it stays on the side it came from.
       if (first.cross && Math.abs(this.slope(first, s)) > 1e-3 * Math.abs(speed)) first.side = this.sideOf(first, s);
-      left *= 1 - when;
-      if (!first.cross) done = first;
     }
   }
   upto(step) {
-    const { n } = this,
+    const { n, top, top0 } = this,
       { events } = this.spec;
+    this.work = 0;
     while (this.count <= step) {
       const sub = this.spec.sub || SUB,
-        sides = events.map((e) => e.side);
+        sides = events.map((e) => e.side),
+        { fine } = this;
+      top0.set(top);
       this.bent = false;
-      this.time = this.from + (this.count - 1) / FPS;
-      for (let i = 0; i < sub; i++) this.step(this.rate / FPS / sub);
-      if (this.bent) this.bends.set(this.count, sides);
+      this.held = null;
+      this.time = this.from + (this.count - 1) / this.fps;
+      for (let i = 0; i < sub; i++) this.step(this.rate / this.fps / sub);
+      if (this.bent) this.bends.set(this.count, { sides, fine, top: top0.slice() });
       let here = this.count - this.first;
       if ((here + 1) * n > this.path.length) {
         const old = here - this.room;
@@ -245,16 +361,20 @@ export class Flow {
   // The state now, or t seconds after the start.
   at(t) {
     if (t != null) {
-      const twin = (this.twin ||= Object.assign(new Flow(this.make(), this.R, this.from, this.make), { room: Infinity })),
-        x = Math.min(Math.max(0, t / this.rate) * FPS, 60 * 60 * 20),
-        out = twin.look(x);
-      if (this.spec.keeps.length) twin.vouch(Math.floor(x + HAIR));
+      const end = Math.max(0, t / this.rate);
+      if (!(end < 1e15)) return new Array(this.n).fill(NaN);
+      // For a moment after more than 20 minutes the steps are longer, so that there are never more than 72,000.
+      const fps = FPS / 2 ** Math.max(0, Math.ceil(Math.log2(end / 1200)));
+      let twin = (this.twins ||= new Map()).get(fps);
+      if (!twin) this.twins.set(fps, (twin = Object.assign(new Flow(this.make(), this.R, this.from, this.make), { room: Infinity, fps })));
+      const out = twin.look(end * fps);
+      if (this.spec.keeps.length) twin.vouch(Math.floor(end * fps + HAIR));
       return out;
     }
     this.R.running?.add(this);
     this.R.cast?.read.add(this);
     this.seen = this.R.frameNo;
-    const x = Math.max(0, this.R.now - this.from) * FPS;
+    const x = Math.max(0, this.R.now - this.from) * this.fps;
     const out = this.look(x);
     if (this.spec.keeps.length) this.check(Math.floor(x + HAIR));
     return out;
@@ -276,17 +396,17 @@ export class Flow {
     while (j && this.laws[j].at > i) j--;
     const law = this.laws[j],
       { spec } = law,
-      sides = this.bends.get(i + 1);
-    if (sides && law.make) return this.under(law, () => this.within(law, out, i, f, sides));
-    if (sides || spec.like || spec.sub || (this.still && i + 1 >= this.still)) {
+      before = this.bends.get(i + 1);
+    if (before && law.make) return this.under(law, () => this.within(law, out, i, f, before));
+    if (before || spec.like || spec.sub || (this.still && i + 1 >= this.still)) {
       for (let k = 0; k < n; k++) out[k] += (p[a + n + k] - out[k]) * f;
       return out;
     }
     // Between two steps, use a cubic with the right position and speed at both ends.
     const [u, v] = this.w,
-      h = (spec.rate ?? 1) / FPS,
+      h = (spec.rate ?? 1) / this.fps,
       g = 1 - f;
-    this.time = this.from + i / FPS;
+    this.time = this.from + i / this.fps;
     this.under(law, () => {
       this.when(0, () => spec.d(p.subarray(a, a + n), u, spec));
       this.when(h, () => spec.d(p.subarray(a + n, a + 2 * n), v, spec));
@@ -294,15 +414,19 @@ export class Flow {
     for (let k = 0; k < n; k++) out[k] = g * g * ((1 + 2 * f) * out[k] + f * h * u[k]) + f * f * ((3 - 2 * f) * p[a + n + k] - g * h * v[k]);
     return out;
   }
-  // In a step with an event, run the step again and stop at the right moment.
-  within(law, s, i, f, sides) {
-    const g = (law.ghost ||= new Flow(law.make(), this.R)),
+  // Runs a frame again from its start and stops at the right moment.
+  within(law, s, i, f, { sides, fine, top }) {
+    const g = (law.ghost ||= Object.assign(new Flow(law.make(), this.R), { fps: this.fps })),
       sub = law.spec.sub || SUB;
     g.s.set(s);
-    g.time = this.from + i / FPS;
+    g.top.set(top);
+    g.time = this.from + i / this.fps;
     g.still = 0;
+    g.work = 0;
+    g.fresh();
+    g.fine = fine;
     g.spec.events.forEach((e, j) => (e.side = sides[j]));
-    for (let left = f * sub; left > 1e-9; left--) g.step((g.rate / FPS / sub) * Math.min(1, left));
+    for (let left = f * sub; left > 1e-9; left--) g.step((g.rate / this.fps / sub) * Math.min(1, left));
     return Array.from(g.s);
   }
   // What a claim compares in state s, at a certain time.
@@ -314,7 +438,7 @@ export class Flow {
   stands(k, s, time) {
     const now = this.worth(k, s, time);
     if (now.ok != null) return { ok: now.ok };
-    const was = (k.was ??= this.worth(k, this.base, this.from + this.mark / FPS).v);
+    const was = (k.was ??= this.worth(k, this.base, this.from + this.mark / this.fps).v);
     k.size = Math.max(k.size || 0, now.size || 0, ...was.map(Math.abs), ...now.v.map(Math.abs), 1e-9);
     const drift = Math.max(...now.v.map((x, j) => Math.abs(x - was[j])));
     return { ok: drift <= 2e-3 * k.size, drift: drift / k.size, l: now.v[0], r: was[0], f: now.f, u: now.u, conserved: true };
@@ -327,15 +451,15 @@ export class Flow {
   check(step) {
     const i = Math.max(step, this.mark, this.first);
     this.upto(i);
-    for (const k of this.spec.keeps) this.R.claimed(k.id, this.stands(k, this.state(i), this.from + i / FPS));
+    for (const k of this.spec.keeps) this.R.claimed(k.id, this.stands(k, this.state(i), this.from + i / this.fps));
   }
   // If only one moment is asked for, a claim still has to be true at every step up to it.
   vouch(step) {
     this.upto(step);
-    const at = (i) => (i / FPS) * this.rate;
+    const at = (i) => (i / this.fps) * this.rate;
     for (const k of this.spec.keeps) {
       for (k.seen ??= 0; k.seen <= step && !k.broke; k.seen++) {
-        const c = this.stands(k, this.state(k.seen), this.from + k.seen / FPS);
+        const c = this.stands(k, this.state(k.seen), this.from + k.seen / this.fps);
         if (!c.ok) k.broke = { ...c, step: k.seen, at: at(k.seen) };
       }
       this.R.claimed(k.id, k.broke?.step <= step ? k.broke : { ok: true, to: at(step) });
@@ -347,6 +471,136 @@ export class Flow {
   whole(t) {
     return unflat(this.spec.like, this.at(t));
   }
+}
+
+// Runs a flow in the same steps as a shader does (flowOnGpu in flow.js, which explains them), so that what is said about a pixel
+// is about the pixel that was drawn.
+function brisk({ spec, s, w, told }, vars, path) {
+  const [a, b, c, d, t, next] = w,
+    { events, straight } = spec,
+    { abs, max, min, sign, sqrt } = Math;
+  const n = s.length,
+    moving = vars.filter((v) => v.order),
+    lead = vars.find((v) => v.lead);
+  const size = (x, at, n) => {
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += x[at + i] ** 2;
+    return sqrt(sum);
+  };
+  const law = (s, d) => spec.d(s, d, spec);
+  const along = (k, h) => {
+    for (let i = 0; i < n; i++) t[i] = s[i] + h * k[i];
+    return t;
+  };
+  const away = () => size(s, lead.at, lead.size);
+  let far = away();
+  const least = far > 0 ? min(0.012, 5e-4 * far) : 0.012,
+    stride = straight && events.some((e) => e.land && e.cross) ? 0.2 : 0.085;
+  const E = events.map((e) => ({ e, of: e.cross || e.gap ? (s) => (e.cross ? e.g(s) : e.gap(s)) : null, rate: 1e30, on: false }));
+  let hit = null,
+    last = 0,
+    h = 0;
+  const act = (x, s) => {
+    x.e.snap?.(s);
+    const before = told && Array.from(s),
+      v = x.e.act(s, spec.s);
+    told?.(x.e, before);
+    return v;
+  };
+  for (const x of E) {
+    const y = x.of ? (x.g = x.of(s)) : x.e.g(s),
+      yes = x.of ? (x.e.strict ? y < 0 : y <= 0) : y;
+    if (x.e.cross) x.side = sign(y);
+    else if (yes && x.e.stop) hit ||= x;
+    else if (yes) (x.on = true), act(x, s);
+  }
+  // The state at a moment inside the step
+  const part = (f) => {
+    const p = f * (1 + f * ((f * 2) / 3 - 1.5)),
+      q = f * f * (1 - (f * 2) / 3),
+      r = f * f * ((f * 2) / 3 - 0.5);
+    for (let i = 0; i < n; i++) t[i] = s[i] + h * (p * a[i] + q * (b[i] + c[i]) + r * d[i]);
+    return t;
+  };
+  const solve = (x) => {
+    let lo = 0,
+      hi = 1,
+      m = 1;
+    if (!x.of) {
+      for (let k = 0; k < 12; k++) (m = (lo + hi) / 2), x.e.g(part(m)) ? (hi = m) : (lo = m);
+      return hi;
+    }
+    for (let k = 0, before = abs(x.g), after = abs(x.end), way = 0; k < (x.e.land ? 7 : 3); k++) {
+      m = lo + ((hi - lo) * before) / max(before + after, 1e-30);
+      const y = x.of(part(m)) * (x.e.cross ? x.side : 1);
+      if (y > 0) (lo = m), (before = y), way === 1 && (after *= 0.5), (way = 1);
+      else (hi = m), (after = -y), way === 2 && (before *= 0.5), (way = 2);
+    }
+    return m;
+  };
+  for (let round = 0; round < ROUNDS && !hit; round++) {
+    far = lead.size > 1 ? away() : max(far, away());
+    law(s, a);
+    const fast = max(size(a, lead.at, lead.size), 1e-30),
+      len = max(stride * far, least);
+    h = len / fast;
+    if (lead.order === 2) h = min(h, 2 * sqrt((stride * len) / max(size(a, lead.at + lead.size, lead.size), 1e-30)));
+    h = last > 0 ? min(h, 2 * last) : 0.125 * min(h, 1);
+    for (const x of E) if (x.e.land && x.of) h = min(h, max(1.2 * abs(x.g) * x.rate, (0.003 * far + 0.1 * least) / fast));
+    law(along(a, h / 2), b);
+    law(along(b, h / 2), c);
+    law(along(c, h), d);
+    if (Number.isNaN(far)) break;
+    let off = false;
+    for (const v of moving)
+      for (let k = 0; k < v.order; k++) {
+        let [x, y, z] = [0, 0, 0];
+        for (let i = v.at + k * v.size; i < v.at + (k + 1) * v.size; i++) (x += (a[i] - b[i] - c[i] + d[i]) ** 2), (y += s[i] ** 2), (z += a[i] ** 2);
+        off ||= x * h * h > ROUGH ** 2 * max(y, 256 * h * h * z);
+      }
+    if (off) {
+      last = 0.25 * h;
+      continue;
+    }
+    for (let i = 0; i < n; i++) next[i] = s[i] + (h / 6) * (a[i] + 2 * (b[i] + c[i]) + d[i]);
+    const seen = E.filter((x) => {
+      x.end = x.of ? x.of(next) : x.e.g(next);
+      return x.e.cross ? x.end * x.side < 0 : (x.of ? x.end < 0 : x.end) && !x.on;
+    });
+    if (seen.length > 1 && h * fast > 0.01 * least) {
+      last = 0.25 * h;
+      continue;
+    }
+    last = h;
+    [hit = null] = seen;
+    if (hit?.e.stop) break;
+    for (const x of E) {
+      if (x.e.cross) x.side ||= sign(x.end);
+      else x.on = x.of ? x.end < 0 : x.end;
+      if (x.of) x.rate = min(x.rate, h / max(abs(x.end - x.g), 1e-30));
+    }
+    let f = 1;
+    if (hit) {
+      f = solve(hit);
+      if (hit.e.cross) hit.side = -hit.side;
+      else hit.on = true;
+      const there = Float64Array.from(part(f));
+      act(hit, there);
+      // If the event doesn't change the path, the step goes on to its end.
+      if (spec.free) for (const v of vars) v.order || next.set(there.subarray(v.at, v.at + v.size), v.at);
+      else next.set(there);
+    }
+    for (const x of E) if (x.of) x.g = spec.free ? x.end : x.g + (x.end - x.g) * f;
+    hit = null;
+    s.set(next);
+    path?.states.push(Array.from(s));
+  }
+  // The end is inside the last step. If it ran out of steps, it ends where it is.
+  h = last;
+  if (hit && h) s.set(part(solve(hit)));
+  const v = act(hit || E.find((x) => x.e.stop), s);
+  path?.states.push(Array.from(s));
+  return v;
 }
 
 export const same = (a, b) => {
@@ -418,8 +672,8 @@ export const flowApi = {
     // it starts again after any change. The same goes for a flow that depends on another flow that has
     // started again.
     const seen = (x, j) => typeof x === "string" && x[0] === "~" && x !== f.sig[j];
-    const again = f.twin || sig.some(seen) || spec.s.length !== old.length || !same(spec.s, old) || f.strands(spec);
-    Object.assign(f, { sig, make, twin: null });
+    const again = f.twins || sig.some(seen) || spec.s.length !== old.length || !same(spec.s, old) || f.strands(spec);
+    Object.assign(f, { sig, make, twins: null });
     if (!again) return f.carry(spec);
     // While the starting value is being dragged, the flow is recomputed for as long as it had been running,
     // so that a whole path can be dragged into shape.
@@ -450,39 +704,18 @@ export const flowApi = {
     };
     const path = call && (call.path = { id, vars, states: [Array.from(spec.s)], marks: [] });
     if (path) f.told = (e, before) => path.marks.push({ at: path.states.length, id: e.id, stop: e.stop, before, after: Array.from(f.s) });
-    // A picture needs thousands of these, so the steps are as large as on the GPU: long when
-    // nothing is near, and 400 at most.
     if (this.brisk) {
-      const lead = vars.find((v) => v.moves) || vars[0];
-      const size = (s, at) => {
-        let t = 0;
-        for (let i = 0; i < lead.size; i++) t += s[at + i] ** 2;
-        return Math.sqrt(t);
-      };
-      const [a] = f.w;
-      // Near a surface the steps get shorter, as in flowOnGpu in flow.js.
-      const lands = spec.events.filter((e) => e.cross && e.stop).map((e) => ({ e, g: e.g(f.s), rate: 0 }));
-      const stride = lands.length && !vars.some((v) => v.moves) ? 0.2 : 0.085;
-      for (let i = 0; i < 400; i++) {
-        spec.d(f.s, a, spec);
-        const far = size(f.s, lead.at) / Math.max(1e-6, size(a, lead.at));
-        let h = Math.min(2.5, Math.max(0.012, stride * far));
-        for (const l of lands) if (l.rate) h = Math.min(h, Math.max((0.9 * Math.abs(l.g)) / l.rate, 0.003 * far + 0.001));
-        const v = f.step(h);
-        for (const l of lands) {
-          const g = l.e.g(f.s);
-          l.rate = Math.max(l.rate, Math.abs(g - l.g) / h);
-          l.g = g;
-        }
-        if (path) path.states.push(Array.from(f.s));
-        if (v !== undefined) return v;
-      }
+      const v = brisk(f, vars, path);
+      if (v !== undefined) return v;
     }
-    for (let i = 0; i < 2e5; i++) {
-      const v = f.step(1 / FPS / SUB);
+    f.work = 0;
+    // The time until it stops can be seconds or years, so the steps get longer the more of them there are.
+    for (let i = 1, h = 1 / FPS / SUB; i <= 8e5 && f.work < 4e6; i++) {
+      const v = f.step(h);
       if (spec.keeps.length) swear();
       if (path) path.states.push(Array.from(f.s));
       if (v !== undefined) return v;
+      if (i % 2e4 === 0) h *= 2;
     }
     throw new Fault("This flow never stops.", null, "None of its “when … => stop” lines ever comes true.");
   },

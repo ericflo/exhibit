@@ -1,4 +1,4 @@
-// Slopes through a flow. When one is needed, the flow is computed on the tape, in the same steps as in
+// Slopes through a flow. When one is needed, the flow is computed on the tape, in much the same way as in
 // flows.js. Its result can then be differentiated with respect to its starting values and to the
 // numbers in its equation, including through bounces.
 import { Fault } from "./lex.js";
@@ -9,12 +9,17 @@ const ROOM = 4e6; // the largest number of values on the tape
 
 export class Followed {
   constructor(R, spec) {
-    Object.assign(this, { R, T: R.tape, spec, w: Array.from({ length: 5 }, () => new Array(spec.s.length)), parts: SUB, sides: spec.events.map(() => undefined), halted: false, answer: undefined });
+    Object.assign(this, { R, T: R.tape, spec, w: Array.from({ length: 5 }, () => new Array(spec.s.length)), parts: SUB, sides: spec.events.map(() => undefined), halted: false, jumped: true, answer: undefined });
     this.states = [this.note(spec.s)];
     this.T.kept.push(this);
   }
   note(s) {
-    return { s, end: this.T.n, sides: this.sides.slice(), halted: this.halted };
+    return { s, end: this.T.n, sides: this.sides.slice(), halted: this.halted, jumped: this.jumped, parts: this.parts };
+  }
+  // Goes back to the state that was recorded after k frames.
+  back({ s, sides, halted, jumped, parts }) {
+    Object.assign(this, { sides: sides.slice(), halted, jumped, parts });
+    return s;
   }
   // The tape was rewound to n, so drop the states that were recorded after it.
   forget(n) {
@@ -82,28 +87,37 @@ export class Followed {
   }
   step(s, h) {
     const { T, spec, sides } = this;
-    let left = h,
-      done = null;
+    const on = (e, s) => T.aside(() => e.g(s));
+    let left = h;
     for (let tries = 0; tries < 6 && left > 1e-12; tries++) {
       if (this.halted) return s;
-      const from = T.n,
-        next = this.rk4(s, left);
+      const from = T.n;
       let first = null,
         when = 1,
         sudden = false;
-      spec.events.forEach((e, i) => {
-        if (e.cross) {
-          sides[i] ??= this.sideOf(e, undefined, s);
-          if (this.value(e, next) * sides[i] >= 0) return;
-          const at = this.instant((s) => T.V[e.g(s)] * sides[i], s, left);
-          if (at < when || !first) (when = at), (first = e), (sudden = true);
-        } else if (e !== done && T.aside(() => e.g(next))) {
-          const all = T.aside(() => e.g(s)),
-            at = all ? 1 : this.instant((s) => (e.g(s) ? -1 : 1), s, left);
-          if (at < when || !first) (when = at), (first = e), (sudden = !all);
+      if (this.jumped) {
+        this.jumped = false;
+        spec.events.forEach((e, i) => {
+          if (e.cross) return;
+          if (!on(e, s)) sides[i] = -1;
+          else if (sides[i] !== 1) (first ||= e), (when = 0);
+        });
+      }
+      if (!first) {
+        const next = this.rk4(s, left);
+        spec.events.forEach((e, i) => {
+          let at;
+          if (e.cross) {
+            sides[i] ??= this.sideOf(e, undefined, s);
+            if (this.value(e, next) * sides[i] < 0) at = this.instant((s) => T.V[e.g(s)] * sides[i], s, left);
+          } else if (sides[i] < 0 && on(e, next)) at = this.instant((s) => (e.g(s) ? -1 : 1), s, left);
+          if (at != null && (at < when || !first)) (when = at), (first = e), (sudden = true);
+        });
+        if (!first) {
+          spec.events.forEach((e, i) => !e.cross && sides[i] > 0 && !on(e, next) && (sides[i] = -1));
+          return next;
         }
-      });
-      if (!first) return next;
+      }
       T.rewind(from);
       const i = spec.events.indexOf(first);
       let hit = this.rk4(s, left * when),
@@ -118,6 +132,8 @@ export class Followed {
         hit = hit.map((x, j) => T.put(T.V[x], x, 1, late, v[j]));
       }
       first.snap?.(hit);
+      if (!first.cross) sides[i] = 1;
+      this.jumped = true;
       const v = first.act(hit, spec.s);
       if (first.stop) return (this.answer = v), hit;
       if (first.halt) this.halted = true;
@@ -126,24 +142,34 @@ export class Followed {
       const w = this.rates(hit);
       s = late == null ? hit : hit.map((x, j) => T.put(T.V[x], x, 1, late, -w[j]));
       left *= 1 - when;
-      if (!first.cross) done = first;
     }
     return s;
   }
-  // For most equations one long step is as accurate as four short ones. Returns the number of steps to use.
-  ease(s) {
-    const { T } = this,
-      h = 1 / FPS;
+  // The error of a frame that is computed in n steps, compared with twice as many.
+  off(s, n) {
+    const { T } = this;
     return T.aside(() => {
-      const long = this.rk4(s, h),
-        short = this.rk4(this.rk4(s, h / 2), h / 2);
-      return long.every((x, i) => Math.abs(T.V[x] - T.V[short[i]]) <= 1e-10 * (1 + Math.abs(T.V[x]))) ? 1 : SUB;
+      const [a, b] = [n, 2 * n].map((n) => {
+        let x = s;
+        for (let i = 0; i < n; i++) x = this.rk4(x, 1 / FPS / n);
+        return x;
+      });
+      return Math.max(...a.map((x, i) => Math.abs(T.V[x] - T.V[b[i]]) / (1 + Math.abs(T.V[x]))));
     });
   }
-  // Computes the next frame. The number of steps is checked again every eight frames.
-  go(s) {
-    if (this.states.length % 8 === 1) this.parts = this.ease(s);
-    for (let i = 0; i < this.parts && this.answer === undefined; i++) s = this.step(s, 1 / FPS / this.parts);
+  // The number of steps to use for a frame. For most equations one is as accurate as four, and a fast change needs more.
+  // If more of them don't help, the equation has a jump in it.
+  ease(s) {
+    if (this.off(s, 1) <= 1e-10) return 1;
+    let n = SUB;
+    for (let was = Infinity, off; n < 4096 && (off = this.off(s, n)) > 1e-7 && off < was / 3; n *= 2) was = off;
+    return n;
+  }
+  // Computes the frame after k frames, or part of it. The number of steps is checked again every eight frames.
+  go(s, k, part = 1) {
+    if (k % 8 === 0) this.parts = this.ease(s);
+    const n = Math.ceil(this.parts * part);
+    for (let i = 0; i < n && this.answer === undefined; i++) s = this.step(s, part / FPS / n);
     if (this.T.n > ROOM) throw new Fault("This flow runs for too long to take a slope through it.", null, "If it should stop, check that one of its “when … => stop” lines comes true.");
     return s;
   }
@@ -153,20 +179,19 @@ export class Followed {
     const end = Math.max(0, T.V[t]),
       k = Math.floor(end * FPS + 1e-6);
     while (states.length <= k) {
-      Object.assign(this, { sides: states.at(-1).sides.slice(), halted: states.at(-1).halted });
-      states.push(this.note(this.go(states.at(-1).s)));
+      const s = this.back(states.at(-1));
+      states.push(this.note(this.go(s, states.length - 1)));
     }
-    const { s, sides, halted } = states[k],
-      rest = end - k / FPS;
-    Object.assign(this, { sides: sides.slice(), halted });
-    const now = rest > 1e-12 ? this.step(s, rest) : s;
+    const s = this.back(states[k]),
+      rest = end - k / FPS,
+      now = rest > 1e-12 ? this.go(s, k, rest * FPS) : s;
     if (!T.loose(t)) return now;
     const v = this.rates(now);
     return now.map((x, i) => T.put(T.V[x], x, 1, t, v[i]));
   }
   // Runs until an event stops the flow, and returns the value it stopped with.
   end() {
-    for (let { s } = this.states[0]; this.answer === undefined; ) this.states.push(this.note((s = this.go(s))));
+    for (let { s } = this.states[0]; this.answer === undefined; ) this.states.push(this.note((s = this.go(s, this.states.length - 1))));
     return this.answer;
   }
 }

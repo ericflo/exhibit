@@ -556,6 +556,7 @@ const dot = (g, a, b) => g.sum(a.r.map((x, i) => g.f("*", x, b.r[i])));
 const between = (g, x, lo, hi) => least(g, most(g, x, lo), hi);
 const blend = (g, a, b, k) => g.f("+", g.f("*", a, g.f("-", num(1), k)), g.f("*", b, k));
 const BUILT = {
+  floatBitsToUint: each((g, x) => g.do("i", 0xbc, x), "u"),
   sqrt: op(0x91), abs: op(0x8b), floor: op(0x8e), ceil: op(0x8d),
   sin: far("sin"), cos: far("cos"), tan: far("tan"), asin: far("asin"), acos: far("acos"), exp: far("exp"), log: far("log"), tanh: far("tanh"), pow: far("pow"),
   atan: each((g, ...yx) => g.outside(yx.length > 1 ? "atan2" : "atan", ...yx)),
