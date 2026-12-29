@@ -21,7 +21,7 @@ skipped if there is none. The tests take about two minutes.
 
 | Folder | Contents |
 |---|---|
-| `src/lang/` | The compiler and the runtime. A program goes through `lex`, `parse` and `check`, which works out types and units and writes JavaScript or GLSL. `gpu` makes shaders, `flow` and `flows` solve equations, `learn`, `tape` and `aim` compute slopes, `prove` and `algebra` check claims, `why` and `ask` make explanations, `film` handles narration, and `std` is the library. |
+| `src/lang/` | The compiler and the runtime. A program goes through `lex`, `parse` and `check`, which works out types and units and writes JavaScript or GLSL. `gpu` makes shaders, `flow` and `flows` solve equations, `learn`, `tape` and `aim` compute slopes, `prove`, `trial`, `reader`, `ways` and `algebra` check claims (DESIGN.md says how), `why` and `ask` make explanations, `film` handles narration, and `std` is the library. |
 | `src/stage/` | Pictures in the browser. `stage` runs one program on one canvas, `gl` and `shaders` use the GPU, `soft` and `glsl` run the same shaders on the CPU, `draw` draws shapes and text, `grab` and `hands` handle dragging, and `sound` plays sound. |
 | `src/ui/` | The editor with its dials, help and proofs, and the players for films. |
 | `src/embed/` | `exhibit.js`, for other web pages. |
@@ -44,8 +44,8 @@ in `src/lang/std.js`. The language page, the `words` command and `llms.txt` are 
 and the build runs every example in them.
 
 A change to the language needs a test of what it does and, if it can be used wrongly, a test of the error
-message. `tests/prove.test.mjs` has a list of false claims that must never be called proved. If you change the
-prover, add to that list.
+message. `tests/claims.txt` is a list of claims with the result that each must have. If you change the prover, add
+to that list.
 
 ## Documentation and messages
 

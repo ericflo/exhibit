@@ -251,7 +251,7 @@ export class Flow {
       if (this.spec.keeps.length) twin.vouch(Math.floor(x + HAIR));
       return out;
     }
-    this.live = this.R.frameNo;
+    this.R.running?.add(this);
     this.R.cast?.read.add(this);
     this.seen = this.R.frameNo;
     const x = Math.max(0, this.R.now - this.from) * FPS;
@@ -305,12 +305,17 @@ export class Flow {
     for (let left = f * sub; left > 1e-9; left--) g.step((g.rate / FPS / sub) * Math.min(1, left));
     return Array.from(g.s);
   }
-  // Whether one claim is true in state s.
-  stands(k, s) {
-    const now = k.f(s, this.spec);
+  // What a claim compares in state s, at a certain time.
+  worth(k, s, time) {
+    this.time = time;
+    return this.when(0, () => k.f(s, this.spec));
+  }
+  // Whether a claim is true in state s.
+  stands(k, s, time) {
+    const now = this.worth(k, s, time);
     if (now.ok != null) return { ok: now.ok };
-    const was = (k.was ??= k.f(this.base, this.spec).v);
-    k.size = Math.max(k.size || 0, ...was.map(Math.abs), ...now.v.map(Math.abs), 1e-9);
+    const was = (k.was ??= this.worth(k, this.base, this.from + this.mark / FPS).v);
+    k.size = Math.max(k.size || 0, now.size || 0, ...was.map(Math.abs), ...now.v.map(Math.abs), 1e-9);
     const drift = Math.max(...now.v.map((x, j) => Math.abs(x - was[j])));
     return { ok: drift <= 2e-3 * k.size, drift: drift / k.size, l: now.v[0], r: was[0], f: now.f, u: now.u, conserved: true };
   }
@@ -322,7 +327,7 @@ export class Flow {
   check(step) {
     const i = Math.max(step, this.mark, this.first);
     this.upto(i);
-    for (const k of this.spec.keeps) this.R.claimed(k.id, this.stands(k, this.state(i)));
+    for (const k of this.spec.keeps) this.R.claimed(k.id, this.stands(k, this.state(i), this.from + i / FPS));
   }
   // If only one moment is asked for, a claim still has to be true at every step up to it.
   vouch(step) {
@@ -330,7 +335,7 @@ export class Flow {
     const at = (i) => (i / FPS) * this.rate;
     for (const k of this.spec.keeps) {
       for (k.seen ??= 0; k.seen <= step && !k.broke; k.seen++) {
-        const c = this.stands(k, this.state(k.seen));
+        const c = this.stands(k, this.state(k.seen), this.from + k.seen / FPS);
         if (!c.ok) k.broke = { ...c, step: k.seen, at: at(k.seen) };
       }
       this.R.claimed(k.id, k.broke?.step <= step ? k.broke : { ok: true, to: at(step) });
@@ -439,7 +444,9 @@ export const flowApi = {
     const f = new Flow(spec, this);
     const { call } = this;
     const swear = () => {
-      for (const k of spec.keeps) this.claimed(k.id, { ...f.stands(k, f.s), at: f.time, ends: true });
+      const { time } = f;
+      for (const k of spec.keeps) this.claimed(k.id, { ...f.stands(k, f.s, time), at: time, ends: true });
+      f.time = time;
     };
     const path = call && (call.path = { id, vars, states: [Array.from(spec.s)], marks: [] });
     if (path) f.told = (e, before) => path.marks.push({ at: path.states.length, id: e.id, stop: e.stop, before, after: Array.from(f.s) });

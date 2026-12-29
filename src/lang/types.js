@@ -50,6 +50,7 @@ unit("MHz", 1e6, { s: -1 });
 unit("GHz", 1e9, { s: -1 });
 unit("mph", 0.44704, { m: 1, s: -1 });
 unit("kph", 1 / 3.6, { m: 1, s: -1 });
+table.kph.exact = [5, 18]; // for proofs, because 1/3.6 is not a finite decimal
 unit("bit bits", 1, { bit: 1 });
 unit("byte bytes", 8, { bit: 1 });
 unit("kB", 8e3, { bit: 1 });

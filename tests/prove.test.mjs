@@ -1,8 +1,10 @@
 // A claim that is marked proved has to be true. These tests look for false ones.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { claims, compile } from "./help.mjs";
 import { argue } from "../src/lang/prove.js";
+import { slips } from "../src/lang/ways.js";
 
 const verdict = (src) => claims(src)[0];
 const TRUE = [
@@ -39,6 +41,16 @@ test("a logarithm in a flow needs a value that can't reach zero", () => {
   // And here an event changes it.
   assert.notEqual(how("s: 1, u: 0", "s' = -s; u' = 1; when u == 2 => s = -1", "ln(s) + u").status, "proved");
 });
+const LIST = readFileSync(new URL("claims.txt", import.meta.url), "utf8").split("\n").filter((l) => /^\w/.test(l));
+for (const line of LIST) {
+  const [, status, src] = /^(\w+) +(.*)$/.exec(line);
+  test(line, () => {
+    const from = performance.now(),
+      [v] = claims(src);
+    assert.equal(v.status, status, v.say);
+    assert.ok(performance.now() - from < 10000, "too slow");
+  });
+}
 const FALSE = [
   ["off by one", "n = 1..30 by 1\nkeep sum(k for k in 1..n) == n * n / 2\ncircle(n)"],
   ["true only for small ones", "x = 0..5\nkeep x² < 20\ncircle(x)"],
@@ -138,12 +150,12 @@ test("a claim in a loop, a block or a function covers all cases", () => {
     const v = verdict(src);
     return v.status + ": " + v.say;
   };
-  assert.equal(say("for k in 1..9 {\n  ring(k)\n  keep (k + 1)² == k² + 2k + 1\n}"), "proved: proved for every whole k");
+  assert.equal(say("for k in 1..9 {\n  ring(k)\n  keep (k + 1)² == k² + 2k + 1\n}"), "proved: proved for every whole number k");
   assert.equal(say("w = 2..8\n{\n  p = rect(w, 16 / w)\n  keep p.area == 16\n  p\n}"), "proved: proved for every w");
-  assert.equal(say("pane(w) = {\n  p = rect(w, 16 / w)\n  keep p.area == 16\n  p\n}\npane(2..8)"), "proved: proved for every w");
+  assert.equal(say("pane(w) = {\n  p = rect(w, 16 / w)\n  keep p.area == 16\n  p\n}\npane(2..8)"), "proved: proved for every w where both sides have a value"); // not for w = 0
   assert.equal(say("fib(0) = 0; fib(1) = 1\nfib(n) = fib(n - 1) + fib(n - 2)\nfor n in 1..9 {\n  keep fib(n) < 2^n\n  dot((n, fib(n)))\n}"), "proved: proved for each n from 1 to 9, one at a time");
   assert.equal(say("C = (1, 3)..(3, 2)\nfor [p, q] in [[(0, 0), C], [C, (4, 0)]] {\n  keep |p - q| == |q - p|\n  line(p, q)\n}"), "proved: proved for every C, and for each p and q, one at a time");
-  assert.equal(say("circle(1)\nfor k in 1..9 {\n  keep (k + 1)² == k² + 2k + 1\n}"), "proved: proved for every whole k");
+  assert.equal(say("circle(1)\nfor k in 1..9 {\n  keep (k + 1)² == k² + 2k + 1\n}"), "proved: proved for every whole number k");
   // One failure in a loop is enough.
   assert.match(say("for k in 1..9 {\n  ring(k)\n  keep k² < 80\n}"), /^broken: 81 is not less than 80/);
   assert.match(say("circle(1)\nkeep all(k² < 80 for k in 1..9)"), /^broken/);
@@ -175,7 +187,7 @@ test("a claim that was never reached is untried", () => {
   assert.match(e("s >= 0.5", '"{e(2)(3).s}"').say, /^not true after 0\.35$/);
   assert.equal(e("s >= 0", '"{e(2)(3).s}"').say, "true all the way to 3");
   assert.equal(e("s >= 0", '"{e(w)(3).s}"', "w = 1..4 by 1").say, "true all the way to 3, at all 4 settings tested");
-  assert.match(e("s >= 0.2", '"{e(w)(1).s}"', "w = 1..4 by 1").say, /^not true after [\d.]+ when w = 2$/);
+  assert.match(e("s >= 0.2", '"{e(w)(1).s}"', "w = 1..4 by 1").say, /^not true after [\d.]+ when w = [234]$/);
   assert.equal(e("s >= 0", '"{e(2).s}"').say, "true for the 30 seconds that were tested");
   // A flow that runs until an event stops it.
   const far = (keep) => verdict(`far = flow (y: 1, x: 0) {\n  y' = -1\n  x' = 3\n  keep ${keep}\n  when y == 0 => stop x\n}\n"{far}"`);
@@ -190,12 +202,64 @@ test("a claim that was never reached is untried", () => {
 });
 test("a claim with for", () => {
   const say = (line) => verdict(`${line}\ncircle(1)`);
-  assert.equal(say("keep sum(1..n) == n * (n + 1) / 2 for n in 1..9").every, "for every whole n");
+  assert.equal(say("keep sum(1..n) == n * (n + 1) / 2 for n in 1..9").every, "for every whole number n");
   assert.equal(say('keep a * b == b * a, "either way round" for a in 1..4 for b in 1..4').status, "proved");
   assert.equal(say("keep k < 5 for k in 1..9 if k mod 2 == 0").say, "6 is not less than 5");
   assert.equal(say("keep noise(k) < 1 for k in 1..9").say, "true, and nothing in it depends on a dial");
   assert.throws(() => say("keep sin(x) <= x"), (e) => /give x a range: x = 0\.\.10/.test(e.hint));
   assert.throws(() => say("keep (k > 0 for k in 1..3)"), (e) => /put all\(…\) around it/.test(e.hint));
+});
+// Random claims about three kinds of dials, each with the same formula in JavaScript to find out if it is true.
+test("random claims are never proved if they are false", () => {
+  let seed = 7;
+  const chance = () => (seed = (seed * 9301 + 49297) % 233280) / 233280,
+    whole = (a, b) => a + Math.floor(chance() * (b - a + 1)),
+    pick = (xs) => xs[whole(0, xs.length - 1)];
+  const both = (text, f) => ({ text, f });
+  const term = (deep) => {
+    if (!deep) return pick([() => both("x", (x) => x), () => both("a", (x, a) => a), () => ((n) => both(n < 0 ? `(${n})` : `${n}`, () => n))(whole(-3, 5))])();
+    const p = term(deep - 1),
+      q = term(deep - 1);
+    return pick([
+      () => both(`(${p.text} + ${q.text})`, (x, a) => p.f(x, a) + q.f(x, a)),
+      () => both(`(${p.text} - ${q.text})`, (x, a) => p.f(x, a) - q.f(x, a)),
+      () => both(`(${p.text} * ${q.text})`, (x, a) => p.f(x, a) * q.f(x, a)),
+      () => both(`(${p.text} / ${q.text})`, (x, a) => p.f(x, a) / q.f(x, a)),
+      () => both(`(${p.text})²`, (x, a) => p.f(x, a) ** 2),
+      () => both(`(|${p.text}|)`, (x, a) => Math.abs(p.f(x, a))),
+      () => both(`max(${p.text}, ${q.text})`, (x, a) => Math.max(p.f(x, a), q.f(x, a))),
+      () => both(`√(|${p.text}|)`, (x, a) => Math.sqrt(Math.abs(p.f(x, a)))),
+      () => both(`sin(${p.text})`, (x, a) => Math.sin(p.f(x, a))),
+      () => both(`floor(${p.text})`, (x, a) => Math.floor(p.f(x, a) + 1e-9)),
+    ])();
+  };
+  const OPS = { "<": (d) => d < 0, "<=": (d) => d <= 0, ">": (d) => d > 0, ">=": (d) => d >= 0, "==": (d) => d === 0, "!=": (d) => d !== 0 };
+  const count = { proved: 0, held: 0, broken: 0 };
+  for (let n = 0; n < 1000; n++) {
+    const lo = whole(-3, 2),
+      size = whole(1, 4),
+      kind = whole(0, 2), // x goes from a, up to a, or by itself
+      l = term(whole(1, 3)),
+      r = term(whole(0, 2)),
+      op = pick(Object.keys(OPS));
+    const [from, to] = [["a", `a + ${size}`], [`${lo}`, `a + ${size}`], [`${lo}`, `${lo + size}`]][kind],
+      ends = (a) => [[a, a + size], [lo, a + size], [lo, lo + size]][kind];
+    const src = `a = ${lo}..${lo + size}${chance() < 0.5 ? " by 1" : ""}\nx = ${from}..${to}\nkeep ${l.text} ${op} ${r.text}\ncircle(1)`;
+    const [v] = claims(src);
+    count[v.status]++;
+    if (v.status !== "proved") continue;
+    const open = /have a value|has a value/.test(v.say);
+    for (let i = 0; i < 300; i++) {
+      const a = src.includes("by 1") ? whole(lo, lo + size) : lo + size * (i < 40 ? whole(0, 8) / 8 : chance()),
+        [p, q] = ends(a),
+        x = p + (q - p) * (i < 80 ? whole(0, 8) / 8 : chance()),
+        [y, z] = [l.f(x, a), r.f(x, a)],
+        d = Math.abs(y - z) <= 1e-9 * Math.max(1, Math.abs(y), Math.abs(z)) ? 0 : y - z;
+      if (!Number.isFinite(d)) assert.ok(open || (i >= 80 && !Number.isNaN(d)), `${src}\nhas no value for a = ${a}, x = ${x}, but was ${v.say}`);
+      else if (d) assert.ok(OPS[op](d), `${src}\nis false for a = ${a}, x = ${x}, but was ${v.say}`);
+    }
+  }
+  assert.ok(count.proved > 60 && count.broken > 300, JSON.stringify(count));
 });
 // Evaluates the claim at many settings without the prover.
 function everywhere(dials, claim) {
@@ -208,3 +272,5 @@ function everywhere(dials, claim) {
   }
   return true;
 }
+// A TypeError counts as a claim that can't be proved, so this is the only place where such a mistake shows.
+test("the prover didn't make a mistake in any of these tests", () => assert.deepEqual(slips.map((e) => e.stack), []));

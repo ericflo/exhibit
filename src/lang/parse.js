@@ -258,7 +258,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       if (t.v === "..") {
         // "0.." has no end.
         const x = T[i];
-        const open = x.nl || x.k === "eof" || x.k === "word" || (x.k === "op" && [")", "]", "}", ","].includes(x.v));
+        const open = x.nl || x.k === "eof" || x.k === "word" || (x.k === "op" && [")", "]", "}", ",", ";"].includes(x.v));
         const stops = open ? [left] : [left, expr(p)];
         while (!open && at("..")) next(), stops.push(expr(p));
         let by = null,

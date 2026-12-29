@@ -82,7 +82,7 @@ export class Tape {
   acos = (a) => this.put(Math.acos(this.V[a]), a, -1 / Math.sqrt(1 - this.V[a] ** 2), -1, 0);
   angle = (y, x) => {
     const a = this.V[y], b = this.V[x], r = a * a + b * b || 1e-300;
-    return this.put(Math.atan2(a, b), y, b / r, x, -a / r);
+    return this.put(Math.atan2(a + 0, b + 0), y, b / r, x, -a / r);
   };
   exp = (a) => this.put(Math.exp(this.V[a]), a, Math.exp(this.V[a]), -1, 0);
   log = (a) => this.put(Math.log(this.V[a]), a, 1 / this.V[a], -1, 0);

@@ -94,7 +94,7 @@ math("ln", "ln(x: plain)", "Natural logarithm.", "log");
 math("tanh", "tanh(x: plain)", "Hyperbolic tangent. The result is between −1 and 1.", "tanh");
 const whole = (name, doc) =>
   def(`${name}(x: num, to: num?)`, doc, (C, S, n, { x, to }) => {
-    const f = (e) => (S.gl ? (name === "round" ? `floor(${e} + .5)` : `${name}(${e})`) : `${name === "round" ? "Math" : "R"}.${name}(${e})`);
+    const f = (e) => (S.gl ? (name === "round" ? `floor(${e} + .5)` : `${name}(${e})`) : `R.${name}(${e})`);
     if (to) {
       if (!C.sameDim(x.t.d, to.t.d)) C.fail(n, `${name} can’t go by ${describe(to.t)}, because what it rounds is ${describe(x.t)}.`);
       to = C.bind(to, S);
@@ -116,7 +116,7 @@ math("sign", "sign(x: num)", "1 for a positive number, −1 for a negative one, 
 def("angle(p: point)", "The direction of a point, seen from the origin.", (C, S, n, { p }) => {
   const b = C.bind(p, S),
     c = C.coords(b);
-  return C.val(ANGLE, S.gl ? `atan(${c[1]}, ${c[0]})` : `Math.atan2(${c[1]}, ${c[0]})`, p.dyn);
+  return C.val(ANGLE, S.gl ? `atan(${c[1]}, ${c[0]})` : `R.angle(${c[0]}, ${c[1]})`, p.dyn);
 }, { gl: true });
 const alike = (C, n, vs, what) => vs.reduce((t, v) => (v ? C.join(t, v.t ?? v, n, what) : t), vs[0].t);
 def("clamp(x: num, low: num, high: num)", "x, but at least low and at most high.", (C, S, n, { x, low, high }) =>

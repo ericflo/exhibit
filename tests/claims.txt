@@ -1,0 +1,125 @@
+# Claims with the result that each must have, one to a line. Most of them were once marked proved and are false.
+# A claim that is true must not be broken, and one that is false must not be proved.
+
+# The end of a dial depends on another dial, a loop or an input
+broken   n = 1..4 by 1; k = 1..n by 1; keep k <= 2; circle(k)
+broken   n = 1..4 by 1; k = 1..n by 1; keep k == 1; circle(k)
+proved   n = 1..4 by 1; k = 1..n by 1; keep k <= n; circle(k)
+proved   R = 1..5; r = 0..R; keep r <= R; circle(r)
+broken   for k in 1..3 { x = 0..k; keep x != 3; dot((k, x)) }
+broken   f(a) = { b = 0..a; keep b < 5; circle(b) }; f(200)
+held     f(a) = { b = 0..a; keep b < 5; circle(b) }; f(1)
+broken   f(a) = { keep exp(x) < 5 for x in 1..a; circle(1) }; f(2)
+held     f(a) = { keep exp(x) < 5 for x in 1..a; circle(1) }; f(1)
+broken   a = -1..1 by 1; keep x < 1 for x in |a|..a²; circle(1)
+broken   a = -3..2 by 1; keep |a| + a >= 2x for x in |a|..|a|; circle(1)
+untried  s(n) = 0..n; g(m) = { keep s(1) == s(2); circle(m) }; circle(1)
+
+# Kinks, and peaks between the settings that are tested
+broken   x = -3..4; keep |x| > -x; circle(1)
+broken   x = 0..4; keep |x - 1| > 0; circle(1)
+broken   x = -2..2; keep |x| + |x - 1| > 1; circle(1)
+broken   x = 0..1; u = |x - 0.0505| - 0.0003; keep u/|u| > 0; circle(1)
+broken   x = 1..5; keep |1.03 - x| / (1.03 - x) + |x - 1.0301| / (x - 1.0301) > -1; circle(1)
+broken   x = 0..1; keep exp(-40000(x - 0.98765)²) < 0.9999; circle(1)
+broken   x = -1..2.5; keep 1/x < 10^6; circle(1)
+
+# Expressions without a value for some x
+broken   x = -1..2.5; keep |unit((x, 0))| == 1; circle(1)
+broken   x = -1..2.5; keep x/x == 1; circle(1)
+broken   x = -1..2; keep x/x == 1; circle(1)
+broken   x = -1..2.5; keep cos(angle((x, x)))² == 1/2; circle(1)
+broken   f(x) = |x|; x = -1..2.5; keep ∇f(x)² == 1; circle(1)
+broken   x = 1..5; keep (x - 1.03) / (x - 1.03) == 1; circle(1)
+broken   x = 1..5; keep (x² - 1.0609) / (x - 1.03) == x + 1.03; circle(1)
+proved   x = 1..5; keep (x² - 1) / (x + 1) == x - 1; circle(1)
+broken   x = 0..1; u = (x - 0.0501) * (x - 0.0515); keep (√u)² == u; circle(1)
+broken   f(x) = { keep (√x)² == x; circle(1) }; f(-4)
+proved   f(x) = { keep (√x)² == x; circle(1) }; f(4)
+broken   f(a, b) = { keep √(a/b) * b == √(a * b); circle(1) }; f(-1, -1)
+held     f(a, b) = { keep √(a/b) * b == √(a * b); circle(1) }; f(2, 3)
+broken   keep |unit((1 - √5, 1))| != 1; circle(1)
+proved   keep |unit((1 - √5, 1))| == 1; circle(1)
+
+# Steps that don't reach the end of the range
+proved   x = 0..2.5 by 1; keep x != 3; circle(x)
+proved   x = 0..2.5 by 1; keep x <= 2.5; circle(x)
+proved   x = 1..4 by 2; keep x <= 3; circle(x)
+
+# Sums
+broken   n = 1..9 by 1; keep sum(√k * (2k - n - 1) for k in 1..n) != √2 - 1; circle(1)
+broken   n = 1..9 by 1; keep sum(|k - 3| * (2k - n - 1) for k in 1..n) == 0; circle(1)
+broken   f(a) = { n = 1..9 by 1; keep sum(a * (k - 1) * n for k in 1..n) == a * (n - 1) * n * (2n - 1)/6; circle(1) }; f(1)
+held     f(a) = { n = 1..9 by 1; keep sum(a * (k - 1) * n for k in 1..n) == a * (n - 1) * n * (2n - 1)/6; circle(1) }; f(0)
+broken   keep sum(k for k in 3..1 by -1) != 6; circle(1)
+proved   keep sum(k for k in 3..1 by -1) == 6; circle(1)
+
+# Library functions, and functions of the program with the same name
+broken   keep count([k for k in 1..3]) != 3; circle(1)
+proved   keep count([k for k in 1..3]) == 3; circle(1)
+broken   keep rect(h: 1, w: 3).width != 3; circle(1)
+proved   keep rect(h: 1, w: 3).width == 3; circle(1)
+broken   keep clamp(5, 10, 0) != 0; circle(1)
+proved   keep clamp(5, 10, 0) == 0; circle(1)
+broken   keep square(1).scale(1, 2).height != 2; circle(1)
+proved   keep square(1).scale(1, 2).height == 2; circle(1)
+broken   keep { circle(1); square(5) }.area != 25 + π; circle(1)
+proved   keep { circle(1); square(5) }.area == 25 + π; circle(1)
+broken   xy(p) = p.x * p.y; keep (2, 3).xy != 6; circle(1)
+proved   xy(p) = p.x * p.y; keep (2, 3).xy == 6; circle(1)
+broken   area(p) = 7; keep square(2).area != 4; circle(area(1))
+proved   area(p) = 7; keep square(2).area == 4; circle(area(1))
+untried  sum(xs) = 0; n = 1..9 by 1; g(m) = { keep sum(k for k in 1..n) == n * (n + 1)/2; circle(m) }; circle(1)
+
+# Inputs that are points or lists
+broken   f(p, q) = { keep (|p + q|² - |p|² - |q|²)² == 4|p|² * |q|²; dot(p + q) }; f((1, 0), (0, 1))
+held     f(p, q) = { keep (|p + q|² - |p|² - |q|²)² == 4|p|² * |q|²; dot(p + q) }; f((1, 0), (2, 0))
+proved   f(p, q) = { keep |p + q|² + |p - q|² == 2|p|² + 2|q|²; dot(p + q) }; f((1, 0), (0, 1))
+untried  g(m) = { keep [[m, 2], [3]] == [[m], [2, 3]]; circle(m) }; circle(1)
+
+# Flows
+broken   p = flow (x: -1) { x' = 1; keep |x| / x }; dot((p.x, 0))
+broken   p = flow (at: (0, 1), y: 5) { at' = (0, -1); y' = 0; when at.y == 0 => y = 0; keep y }; dot(p.at)
+broken   s = flow (at: (1, 0), at0: 5) { at' = (at.y, -at.x); at0' = 1; keep at.x - at0 }; dot(s.at)
+proved   t = 0..; x = flow 0 { x' = t; keep x - t²/2 }; dot((x, t))
+broken   t = 0..; x = flow 0 { x' = 0; keep x + t }; dot((x, t))
+broken   x = flow 0 { x' = 1 }; keep x <= 0; circle(1)
+broken   t = 0..; keep t <= 1; circle(1)
+
+# Numbers that are too small, too large or too close together for floating point
+broken   keep exp(-1000) <= 0; circle(1)
+proved   keep exp(-1000) > 0; circle(1)
+proved   x = 0..100; keep exp(-x²) > 0; circle(1)
+held     x = 1..2; keep exp(-1000x) >= exp(-1000); circle(1)  -- This one is false.
+proved   x = 0..1000; keep exp(x) * exp(x) == exp(2x); circle(1)
+proved   keep 3^100000 > 2^100000; circle(1)
+proved   x = 0..1; keep (x + 10^9) - 10^9 == x; circle(1)
+proved   x = 5..1; keep tan(x/2) == sin(x) / (1 + cos(x)); circle(1)
+broken   keep 36kph != 10m/s; circle(1)
+proved   keep 36kph == 10m/s; circle(1)
+broken   n = 1..5 by 1; keep 10^12 + n == 10^12; circle(1)
+broken   n = 16..60 by 1; keep (4^n + 1) mod 3 == 0; circle(1)
+proved   n = 16..60 by 1; keep (4^n + 1) mod 3 == 2; circle(1)
+proved   n = 1..30 by 1; keep n^7 mod 7 == n mod 7; circle(1)
+broken   keep 8^(2/3) < 4; circle(1)
+proved   keep 8^(2/3) == 4; circle(1)
+
+# Inequalities that are false for only one number, or for none
+proved   x = 0..5; keep x² <= 25; circle(1)
+broken   x = 0..5; keep x² < 25; circle(1)
+proved   x = 0..30; keep tanh(x) < 1; circle(1)
+broken   x = 1..3 by 1; keep tanh(20x) == 1; circle(1)
+broken   x = 0..5; keep sin(x)² < 1; circle(1)
+broken   x = 0..3; keep x² - 2x + 1 > 0; circle(1)
+proved   x = 0..3; keep x² - 2x + 1 >= 0; circle(1)
+broken   x = 0..3; keep (x - 1.2345)² > 0; circle(1)
+broken   x = 0..3; keep x³ - 2x != 0.5; circle(1)
+broken   a = 0..3; b = 0..3; keep (a - 1.2345)² + (b - 2.3456)² > 0.000001; circle(1)
+
+# Claims that the program never reaches
+untried  n = 4; if n > 5 then { keep n > 5; circle(n) } else circle(1)
+untried  keep k > 5 for k in 1..0; circle(1)
+
+# These would take minutes if there were no limit
+proved   x = 0..1; keep cos((1 + x)^4) <= 1; circle(1)
+proved   keep tan(cos(5)/2) == sin(cos(5))/(1 + cos(cos(5))); circle(1)

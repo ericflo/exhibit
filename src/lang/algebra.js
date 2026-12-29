@@ -1,6 +1,16 @@
 // Exact arithmetic for proofs: fractions of polynomials with whole-number coefficients. Roots, sines,
 // cosines, π and other functions are symbols with their own rules.
 export class Stuck extends Error {}
+// Something that has no value, such as 1/0 or the root of -1.
+export class Missing extends Stuck {}
+
+// Formulas can grow without end, so the work that a proof may take is limited. It is counted in steps and not in
+// seconds, so that a claim gets the same answer on a slow computer.
+let left = Infinity;
+export const allow = (steps) => (left = steps);
+const spend = (steps) => {
+  if ((left -= steps) < 0) throw new Stuck("too much work");
+};
 
 const abs = (n) => (n < 0n ? -n : n);
 const gcd = (a, b) => {
@@ -34,6 +44,7 @@ export const poly = {
   },
   mul: (a, b) => {
     if (a.size * b.size > 40000) throw new Stuck("too big");
+    spend(a.size * b.size);
     const m = new Map();
     for (const [x, v] of a) for (const [y, w] of b) put(m, join(x, y), v * w);
     return m;
@@ -46,9 +57,29 @@ export const poly = {
 const HUGE = 1n << 1500n;
 const same = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
 
+// The terms of a polynomial in a form that is quicker to go through: bounds for the number in front, and the symbols with
+// their powers.
+const known = new WeakMap();
+function termsOf(p) {
+  if (!known.has(p)) known.set(p, [...p].map(([k, v]) => [whole(v), k ? k.split(" ").map((x) => x.split(":").map(Number)) : []]));
+  return known.get(p);
+}
+// The symbols that divide all the terms of these polynomials, with their powers.
+function shared(ps) {
+  const all = ps.flatMap((p) => [...p.keys()]).map((k) => new Map(k ? k.split(" ").map((x) => x.split(":").map(Number)) : [])),
+    common = new Map(all[0]);
+  for (const m of all) for (const [i, n] of common) m.has(i) ? common.set(i, Math.min(n, m.get(i))) : common.delete(i);
+  return common;
+}
+function without(p, common) {
+  if (!common.size) return p;
+  const cut = [...common].map(([i, n]) => i + ":" + -n).join(" ");
+  return new Map([...p].map(([k, v]) => [join(k, cut).split(" ").filter((x) => !x.endsWith(":0")).join(" "), v]));
+}
+
 export class Frac {
   constructor(p, q = poly.of(1n)) {
-    if (!q.size) throw new Stuck("division by zero");
+    if (!q.size) throw new Missing("division by zero");
     if (!p.size) {
       this.p = p;
       this.q = poly.of(1n);
@@ -56,23 +87,16 @@ export class Frac {
     }
     let g = 0n;
     const [x, y] = [poly.number(p), poly.number(q)];
+    if (x == null || y == null) spend(p.size + q.size);
     if (x != null && y != null && abs(x) > HUGE && abs(y) > HUGE) g = 1n;
     else {
       for (const v of p.values()) g = gcd(g, v);
       for (const v of q.values()) g = gcd(g, v);
     }
     // Cancel each symbol that divides all the terms.
-    {
-      const all = [...p.keys(), ...q.keys()].map((k) => new Map(k ? k.split(" ").map((x) => x.split(":").map(Number)) : []));
-      const common = new Map(all[0]);
-      for (const m of all) for (const [i, n] of common) m.has(i) ? common.set(i, Math.min(n, m.get(i))) : common.delete(i);
-      if (common.size) {
-        const cut = [...common].map(([i, n]) => i + ":" + -n).join(" ");
-        const strip = (a) => new Map([...a].map(([k, v]) => [join(k, cut).split(" ").filter((x) => !x.endsWith(":0")).join(" "), v]));
-        p = strip(p);
-        q = strip(q);
-      }
-    }
+    const common = shared([p, q]);
+    p = without(p, common);
+    q = without(q, common);
     const lead = [...q.values()].at(-1);
     if (lead < 0n) g = -g;
     if (g !== 1n && g !== 0n) {
@@ -108,14 +132,14 @@ export class Frac {
     return new Frac(poly.mul(this.p, b.p), poly.mul(this.q, b.q));
   }
   div(b) {
-    if (!b.p.size) throw new Stuck("division by zero");
+    if (!b.p.size) throw new Missing("division by zero");
     return new Frac(poly.mul(this.p, b.q), poly.mul(this.q, b.p));
   }
   pow(n) {
     if (n < 0) return Frac.of(1n).div(this.pow(-n));
     // A plain fraction is already in its lowest terms.
     const x = this.rational();
-    if (x && n > 1 && x[0] && n * (String(x[0]).length + String(x[1]).length) < 60000) return Object.assign(Object.create(Frac.prototype), { p: poly.of(x[0] ** BigInt(n)), q: poly.of(x[1] ** BigInt(n)) });
+    if (x && n > 1 && x[0] && n * (String(x[0]).length + String(x[1]).length) < 4e5) return Object.assign(Object.create(Frac.prototype), { p: poly.of(x[0] ** BigInt(n)), q: poly.of(x[1] ** BigInt(n)) });
     if (n > 12) throw new Stuck("high power");
     let r = Frac.of(1n);
     for (let i = 0; i < n; i++) r = r.mul(this);
@@ -141,6 +165,17 @@ export class Field {
     this.byKey = new Map();
     this.grain = grain;
     this.angles = new Map(); // what each letter was multiplied by in angles
+    this.box = new Map(); // symbol number -> [low, high], for the letters with a range
+    // What has to be true for the expressions so far to have a value: ["≠", a] for a divisor, ["≥", a] for a root and
+    // [">", a] for a logarithm. The algebra loses this, because it cancels x / x and (√x)².
+    this.needs = [];
+    this.jumps = false; // whether slopes are taken across the jump of an angle from 180° to -180°
+    this.lighters = new WeakMap(); // results of lighter
+  }
+  need(kind, f) {
+    const r = f.rational();
+    if (!r) return void this.needs.push([kind, f]);
+    if (kind === "≠" ? !r[0] : kind === "≥" ? r[0] < 0n : r[0] <= 0n) throw new Missing(kind);
   }
   // sin(a) and sin(a / 2) are unrelated symbols unless both are written with a / 2. This returns a finer
   // grain if starting again with it could help.
@@ -153,7 +188,7 @@ export class Field {
       for (const [v, d] of all.values()) (p = gcd(p * d, v * q)), (q *= d);
       const g = gcd(p, q);
       out.set(k, [p / g, q / g]);
-      some ||= new Set([...all.values()].map(([v, d]) => (abs(v) > 8n ? v + "/" + d : "1/" + d))).size > 1;
+      some ||= new Set([...all.values()].map(([v, d]) => (!k || abs(v) > 8n ? v + "/" + d : "1/" + d))).size > 1;
     }
     return some && !this.grain ? out : null;
   }
@@ -169,8 +204,9 @@ export class Field {
   }
   sqrt(x) {
     x = this.tidy(x);
-    // √(p/q) = √(pq)/q
-    const inside = poly.mul(x.p, x.q);
+    // √(p/q) = √(pq)/|q|
+    const inside = poly.mul(x.p, x.q),
+      over = poly.number(x.q) != null ? new Frac(x.q) : this.size(new Frac(x.q));
     if (!inside.size) return Frac.of(0n);
     let g = 0n;
     for (const v of inside.values()) g = gcd(g, v);
@@ -179,38 +215,39 @@ export class Field {
     const rest = new Map([...inside].map(([k, v]) => [k, v / (out * out)]));
     const n = poly.number(rest);
     if (n != null) {
-      if (n < 0n) throw new Stuck("root of a negative number");
+      if (n < 0n) throw new Missing("root of a negative number");
       const r = BigInt(Math.round(Math.sqrt(Number(n))));
-      if (r * r === n) return new Frac(poly.of(out * r), x.q);
+      if (r * r === n) return new Frac(poly.of(out * r)).div(over);
     }
     // The square of a symbol that is known not to be negative.
     if (rest.size === 1) {
       const [[k, v]] = rest;
       const parts = k.split(" ").map((p) => p.split(":").map(Number));
-      if (v === 1n && parts.every(([i, p]) => p % 2 === 0 && this.symbols[i].positive)) return new Frac(new Map([[parts.map(([i, p]) => i + ":" + p / 2).join(" "), out]]), x.q);
+      if (v === 1n && parts.every(([i, p]) => p % 2 === 0 && this.symbols[i].positive)) return new Frac(new Map([[parts.map(([i, p]) => i + ":" + p / 2).join(" "), out]])).div(over);
     }
     const r = this.symbol("√" + poly.key(rest), { kind: "root", inside: rest, positive: true });
-    return r.mul(new Frac(poly.of(out), x.q));
+    return r.mul(new Frac(poly.of(out))).div(over);
+  }
+  // |x|, without the bars if the sign of x is known.
+  size(x) {
+    const [least, most] = this.sides(x);
+    return least >= 0 ? x : most <= 0 ? x.neg() : this.sqrt(x.mul(x));
   }
   // cos and sin of an angle that is a sum of whole multiples of symbols and fractions of π.
   trig(x, which) {
     x = this.tidy(x);
-    const d = poly.number(x.q);
-    if (d == null) return this.pair(x.p, x.q)[which === "cos" ? 0 : 1];
-    const pi = this.pi && this.byKey.get("π") + ":1";
-    let c = Frac.of(1n),
-      s = Frac.of(0n);
-    const turn = (c1, s1) => ([c, s] = [c.mul(c1).sub(s.mul(s1)), s.mul(c1).add(c.mul(s1))]);
+    const d = poly.number(x.q),
+      whole = () => this.pair(x.p, x.q)[which === "cos" ? 0 : 1];
+    if (d == null) return whole();
+    const pi = this.pi && this.byKey.get("π") + ":1",
+      turns = []; // [cos, sin, how often]
     for (const [k, v] of x.p) {
+      const alone = () => turns.push([...this.pair(new Map([[k, v]]), poly.of(d)), 1]);
       if (k === pi) {
         // An exact fraction of a turn.
-        let t = (v * 12n) / d;
-        if (t * d !== v * 12n) {
-          turn(...this.pair(new Map([[k, v]]), poly.of(d)));
-          continue;
-        }
-        t = ((t % 24n) + 24n) % 24n;
-        turn(...this.exact(Number(t)));
+        const t = (v * 12n) / d;
+        if (t * d === v * 12n) turns.push([...this.exact(Number(((t % 24n) + 24n) % 24n)), 1]);
+        else alone();
         continue;
       }
       const g = gcd(v, d),
@@ -218,22 +255,21 @@ export class Field {
         part = d / g;
       if (!this.angles.has(k)) this.angles.set(k, new Map());
       this.angles.get(k).set(abs(times) + "/" + part, [abs(times), part]);
-      const fine = this.grain?.get(k);
-      if (fine) {
-        const n = (times * fine[1]) / (part * fine[0]);
-        if (n * part * fine[0] === times * fine[1] && abs(n) <= 12n) {
-          const [c1, s1] = this.pair(new Map([[k, fine[0]]]), poly.of(fine[1]));
-          for (let i = 0n; i < abs(n); i++) turn(c1, n < 0n ? s1.neg() : s1);
-          continue;
-        }
-      }
-      if (abs(times) > 8n) {
-        turn(...this.pair(new Map([[k, v]]), poly.of(d)));
-        continue;
-      }
-      const [c1, s1] = this.pair(new Map([[k, 1n]]), poly.of(part));
-      for (let i = 0n; i < abs(times); i++) turn(c1, times < 0n ? s1.neg() : s1);
+      const several = (p, q, n) => {
+        const [c, s] = this.pair(new Map([[k, p]]), poly.of(q));
+        turns.push([c, n < 0n ? s.neg() : s, Number(abs(n))]);
+      };
+      const fine = this.grain?.get(k),
+        n = fine && (times * fine[1]) / (part * fine[0]);
+      if (fine && n * part * fine[0] === times * fine[1] && abs(n) <= 12n) several(...fine, n);
+      else if (abs(times) > (k ? 8n : 1n)) alone();
+      else several(1n, part, times);
     }
+    // The sine of a long sum has a term for each combination of its parts, and there is nothing to gain from that.
+    if (turns.reduce((t, [, , n]) => t * (n + 1), 1) > 400) return whole();
+    let c = Frac.of(1n),
+      s = Frac.of(0n);
+    for (const [c1, s1, n] of turns) for (let i = 0; i < n; i++) [c, s] = [c.mul(c1).sub(s.mul(s1)), s.mul(c1).add(c.mul(s1))];
     return which === "cos" ? c : s;
   }
   pair(p, q) {
@@ -245,7 +281,9 @@ export class Field {
       return s.kind === "asin" ? [other, s.of] : [s.of, other];
     }
     if (s?.kind === "angle") {
-      const far = this.sqrt(s.of.mul(s.of).add(s.and.mul(s.and)));
+      const square = s.of.mul(s.of).add(s.and.mul(s.and)),
+        far = this.sqrt(square);
+      this.need("≠", square);
       return [s.of.div(far), s.and.div(far)];
     }
     const k = poly.key(p) + "/" + poly.key(q);
@@ -445,115 +483,190 @@ export class Field {
     else if (s.kind === "asin" || s.kind === "acos") {
       r = this.rate(s.of, moves).div(this.sqrt(Frac.of(1n).sub(s.of.mul(s.of))));
       if (s.kind === "acos") r = r.neg();
-    } else if (s.kind === "angle" && s.jumps && this.careful) throw new Stuck("a jump");
+    } else if (s.kind === "angle" && s.jumps && !this.jumps) throw new Stuck("a jump");
     else if (s.kind === "angle") r = s.of.mul(this.rate(s.and, moves)).sub(s.and.mul(this.rate(s.of, moves))).div(s.of.mul(s.of).add(s.and.mul(s.and)));
     else if (s.kind === "power") throw new Stuck("power");
     moves.set(i, r);
     return r;
   }
+  // All symbols in f, and in them, and so on.
+  inner(f, seen = new Set()) {
+    for (const k of [...f.p.keys(), ...f.q.keys()])
+      for (const x of k ? k.split(" ") : []) {
+        const i = +x.split(":")[0];
+        if (seen.has(i)) continue;
+        seen.add(i);
+        const s = this.symbols[i];
+        for (const g of [s.of, s.and, s.inside && new Frac(s.inside)]) if (g) this.inner(g, seen);
+      }
+    return seen;
+  }
   // ---- intervals ----
-  bounds(f, box) {
-    const exact = f.rational();
-    if (exact) return near(...exact);
+  // Two numbers with the value of f between them, for all values of the letters in the box. Every step is
+  // rounded outward.
+  bounds(f, box = this.box) {
+    const r = f.rational();
+    if (r) return fraction(...r);
     const memo = new Map();
     const of = (i) => {
       if (memo.has(i)) return memo.get(i);
       const s = this.symbols[i];
       let r;
-      if (s.kind === "var") r = box.get(i) || [-Infinity, Infinity];
+      if (s.kind === "var" || s.kind === "letter") r = box.get(i) || this.box.get(i) || [-Infinity, Infinity];
       else if (s.kind === "pi") r = [3.141592653589793, 3.1415926535897936];
       else if (s.kind === "root") {
         const [a, b] = sum(s.inside);
-        r = [Math.sqrt(Math.max(0, a)) * (1 - 1e-15), Math.sqrt(Math.max(0, b)) * (1 + 1e-15)];
-      } else if (s.kind === "cos") r = cosine(this.boundsWith(s.of, sum));
+        r = [a > 0 ? root(a)[0] : 0, b > 0 ? root(b)[1] : 0];
+      } else if (s.kind === "cos") r = cosine(this.over(s.of, sum));
       else if (s.kind === "sin") {
-        const [a, b] = this.boundsWith(s.of, sum);
+        const [a, b] = this.over(s.of, sum);
         r = cosine([a - Math.PI / 2, b - Math.PI / 2]);
-      } else if (s.kind === "exp") {
-        const [a, b] = this.boundsWith(s.of, sum);
-        r = [Math.exp(a) * (1 - 1e-15), Math.exp(b) * (1 + 1e-15)];
+      } else if (s.kind === "exp" || s.kind === "power") {
+        const [a, b] = this.over(s.of, sum).map((x) => (s.kind === "exp" ? Math.exp(x) : s.base ** x));
+        r = [Math.max(0, below(a, 4 * LOOSE)), above(b, 4 * LOOSE)];
       } else if (s.kind === "ln") {
-        const [a, b] = this.boundsWith(s.of, sum),
-          f = (x, way) => (x > 0 ? Math.log(x) + way * 1e-15 * (1 + Math.abs(Math.log(x))) : -Infinity);
-        r = [f(a, -1), f(b, 1)];
+        const [a, b] = this.over(s.of, sum);
+        r = [a > 0 ? below(Math.log(a), LOOSE) : -Infinity, above(Math.log(Math.max(0, b)), LOOSE)];
       } else if (s.kind === "asin" || s.kind === "acos") {
-        const [a, b] = this.boundsWith(s.of, sum).map((x) => Math.min(1, Math.max(-1, x))),
-          e = 1e-15;
-        r = s.kind === "asin" ? [Math.asin(a) - e, Math.asin(b) + e] : [Math.acos(b) - e, Math.acos(a) + e];
+        const [a, b] = this.over(s.of, sum).map((x) => Math.min(1, Math.max(-1, x)));
+        r = s.kind === "asin" ? [Math.asin(a) - LOOSE, Math.asin(b) + LOOSE] : [Math.acos(b) - LOOSE, Math.acos(a) + LOOSE];
       } else if (s.kind === "angle") {
         // If the box is on one side of the cut, the extreme angles are at its corners.
-        const [a, b] = this.boundsWith(s.of, sum),
-          [c, d] = this.boundsWith(s.and, sum),
+        const [a, b] = this.over(s.of, sum),
+          [c, d] = this.over(s.and, sum),
           at = [[a, c], [a, d], [b, c], [b, d]].map(([x, y]) => Math.atan2(y, x));
-        r = a > 0 || c > 0 || d < 0 ? [Math.min(...at) - 1e-15, Math.max(...at) + 1e-15] : [-3.1415926535897936, 3.1415926535897936];
-      }
-      else if (s.kind === "power") {
-        const [a, b] = this.boundsWith(s.of, sum);
-        r = [s.base ** a * (1 - 1e-15), s.base ** b * (1 + 1e-15)];
+        r = a > 0 || c > 0 || d < 0 ? [Math.min(...at) - LOOSE, Math.max(...at) + LOOSE] : [-3.1415926535897936, 3.1415926535897936];
       } else r = [-Infinity, Infinity];
       memo.set(i, r);
       return r;
     };
     const sum = (p) => {
+      spend(2 * p.size);
       let lo = 0,
         hi = 0;
-      for (const [k, v] of p) {
-        // Products of small whole numbers aren't rounded. The bounds of anything else are widened slightly.
-        const exact = Number.isSafeInteger;
-        let a = Number(v),
-          b = a,
-          A = exact(a),
-          B = A;
-        for (const x of k ? k.split(" ") : []) {
-          const [i, n] = x.split(":").map(Number);
-          const [c, d] = power(of(i), n);
-          const all = [[a, A, c], [a, A, d], [b, B, c], [b, B, d]].map(([x, X, y]) => [Number.isNaN(x * y) ? 0 : x * y, X && exact(y) && exact(x * y)]);
-          [a, A] = all.reduce((p, q) => (q[0] < p[0] || (q[0] === p[0] && !q[1]) ? q : p));
-          [b, B] = all.reduce((p, q) => (q[0] > p[0] || (q[0] === p[0] && !q[1]) ? q : p));
-        }
-        const e = 1e-15 * Math.max(Math.abs(a), Math.abs(b));
-        lo += A ? a : a - e;
-        hi += B ? b : b + e;
+      for (let [t, parts] of termsOf(p)) {
+        for (const [i, n] of parts) t = product(t, power(of(i), n));
+        lo = plus(lo, t[0])[0];
+        hi = plus(hi, t[1])[1];
       }
       return [lo, hi];
     };
-    // A letter on its own has exactly the bounds of its range.
-    const [[k, v]] = f.p;
-    if (f.p.size === 1 && v === 1n && poly.number(f.q) === 1n && /^\d+:1$/.test(k)) return of(+k.split(":")[0]);
-    return this.boundsWith(f, sum);
+    return this.over(f, sum);
   }
-  boundsWith(f, sum) {
+  over(f, sum) {
     const [a, b] = sum(f.p),
       [c, d] = sum(f.q);
     if (c <= 0 && d >= 0) return [-Infinity, Infinity];
-    const all = [a / c, a / d, b / c, b / d],
-      lo = Math.min(...all),
-      hi = Math.max(...all);
-    return [lo - 4e-16 * Math.abs(lo), hi + 4e-16 * Math.abs(hi)];
+    const all = [ratio(a, c), ratio(a, d), ratio(b, c), ratio(b, d)];
+    return [Math.min(...all.map((x) => x[0])), Math.max(...all.map((x) => x[1]))];
+  }
+  // Which signs f can have in the box, from the least to the most. [0, 1] means 0 or more, and [1, 1] more than 0.
+  sides(f, box = this.box) {
+    const sign = (p) => {
+      p = this.lighter(p);
+      const n = poly.number(p);
+      if (n != null) return n > 0n ? [1, 1] : n < 0n ? [-1, -1] : [0, 0];
+      return this.bounds(new Frac(p), box).map(Math.sign);
+    };
+    const [a, b] = sign(f.p),
+      [c, d] = sign(f.q);
+    // A divisor is never 0 where f has a value.
+    return c >= 0 ? [a, b] : d <= 0 ? [-b, -a] : !a && !b ? [0, 0] : [-1, 1];
+  }
+  // p without the exponentials that divide all of its terms. They are positive, so p keeps its sign. Bounds alone
+  // can't tell e^-1000 from 0.
+  lighter(p) {
+    if (!p.size) return p;
+    if (!this.lighters.has(p)) {
+      const common = shared([p]);
+      for (const i of common.keys()) if (!["exp", "power"].includes(this.symbols[i].kind)) common.delete(i);
+      this.lighters.set(p, without(p, common));
+    }
+    return this.lighters.get(p);
   }
 }
-const power = ([a, b], n) => {
-  if (n % 2) return [a ** n, b ** n];
-  const x = a ** n,
-    y = b ** n;
-  return a <= 0 && b >= 0 ? [0, Math.max(x, y)] : [Math.min(x, y), Math.max(x, y)];
+
+// ------------------------------------------------------------------ rounding
+// Each of these returns two floats with the exact result between them. The rounding error of a sum or a product
+// is itself a float and can be computed (Knuth, Dekker), so if there is none, both are the result.
+const LEAST = Number.MIN_VALUE,
+  MOST = Number.MAX_VALUE,
+  LOOSE = 1e-15; // for functions such as exp, whose last digits can be wrong
+// A float below x. A result that is too large for a float is still finite, and one that is too small still isn't 0.
+const below = (x, by = 2 ** -52) => (x === Infinity ? MOST : x - Math.max(LEAST, Math.abs(x) * by));
+const above = (x, by) => -below(-x, by);
+const rounded = (x, error) => [error >= 0 ? x : below(x), error <= 0 ? x : above(x)];
+// The same if the sign is known.
+const signed = (x, error, plus) => {
+  const [a, b] = rounded(x, error);
+  return plus ? [Math.max(0, a), b] : [a, Math.min(0, b)];
 };
-// Bounds for a fraction as floating-point numbers, however many digits it has. The sign is exact.
-function near(p, q) {
-  if (!p) return [0, 0];
-  const top = (n) => {
-    const bits = Math.max(0, abs(n).toString(16).length * 4 - 64);
-    return [Number(n >> BigInt(bits)), bits];
+const plus = (a, b) => {
+  const x = a + b,
+    c = x - a;
+  return rounded(x, a - (x - c) + (b - c));
+};
+const halves = (x) => {
+  const c = 134217729 * x,
+    high = c - (c - x);
+  return [high, x - high];
+};
+function times(a, b) {
+  // This includes 0 times infinity, because infinity is a bound and the numbers below it are finite.
+  if (!a || !b) return [0, 0];
+  const x = a * b,
+    [p, q] = halves(a),
+    [r, s] = halves(b);
+  const fine = [a, b, x].every((x) => Math.abs(x) > 1e-290 && Math.abs(x) < 1e290);
+  return signed(x, fine ? q * s - (x - p * r - q * r - p * s) : NaN, a > 0 === b > 0);
+}
+function ratio(a, b) {
+  const x = a / b;
+  if (!a || Number.isNaN(x)) return [0, 0];
+  return signed(x, times(x, b).every((y) => y === a) ? 0 : NaN, a > 0 === b > 0);
+}
+function root(a) {
+  const x = Math.sqrt(a);
+  return signed(x, times(x, x).every((y) => y === a) ? 0 : NaN, true);
+}
+function product([a, b], [c, d]) {
+  const all = [times(a, c), times(a, d), times(b, c), times(b, d)];
+  return [Math.min(...all.map((x) => x[0])), Math.max(...all.map((x) => x[1]))];
+}
+function power([a, b], n) {
+  if (n === 1) return [a, b];
+  if (n % 2 === 0 && a < 0) [a, b] = b <= 0 ? [-b, -a] : [0, Math.max(-a, b)];
+  const pow = (x, end) => {
+    let y = x;
+    for (let i = 1; i < n; i++) y = times(y, x)[end];
+    return y;
   };
-  const [x, i] = top(p),
-    [y, j] = top(q);
-  const v = Math.max(Math.abs(x / y) * 2 ** (i - j), 5e-324);
-  const [a, b] = [v * (1 - 1e-15), v * (1 + 1e-15)];
-  return x / y > 0 ? [a, b] : [-b, -a];
+  return [a < 0 ? -pow(-a, 1) : pow(a, 0), b < 0 ? -pow(-b, 0) : pow(b, 1)];
+}
+// A whole number with any number of digits.
+function whole(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return rounded(x, NaN);
+  const error = n - BigInt(x);
+  return rounded(x, error > 0n ? 1 : error < 0n ? -1 : 0);
+}
+// A fraction with any number of digits. Of long numbers, only the first 64 bits or so are used.
+function fraction(p, q) {
+  if (p < 0n) return fraction(-p, q).map((x) => -x).reverse();
+  const cut = (n) => {
+    const bits = Math.max(0, n.toString(16).length * 4 - 64),
+      top = n >> BigInt(bits);
+    return [whole(top)[0], whole(bits ? top + 1n : top)[1], bits];
+  };
+  const [a, b, i] = cut(p),
+    [c, d, j] = cut(q),
+    half = Math.trunc((i - j) / 2);
+  const scaled = (x, end) => times(times(x, 2 ** half)[end], 2 ** (i - j - half))[end];
+  return [scaled(ratio(a, d)[0], 0), scaled(ratio(b, c)[1], 1)];
 }
 function cosine([a, b]) {
   if (!(b - a < 2 * Math.PI)) return [-1, 1];
-  const e = 1e-15;
+  const e = LOOSE * (1 + Math.max(Math.abs(a), Math.abs(b)));
   const has = (x) => Math.floor((b - x) / (2 * Math.PI)) >= Math.ceil((a - x) / (2 * Math.PI));
   const x = Math.cos(a),
     y = Math.cos(b);

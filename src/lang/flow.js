@@ -266,9 +266,13 @@ P.flowKeep = function (k, n, name, part, tau) {
   const [o, r] = part((inner) => {
     const v = this.one(k.a, inner);
     if (v.t.k === "num" || v.t.k === "vec") {
-      const u = unitOf(v.t);
+      const u = unitOf(v.t),
+        all = (v) => (v.t.k === "num" ? `[${this.js(v)}]` : this.js(v));
       this.keeps.set(k.id, { ...about, conserved: true });
-      return `{ v: ${v.t.k === "num" ? `[${this.js(v)}]` : this.js(v)}, f: ${u.f}, u: ${q(u.name)} }`;
+      // In a sum, a change is small if it is small compared with the largest part. The sum itself can be 0.
+      const parts = (n) => (n.k === "bin" && (n.op === "+" || n.op === "-") ? [...parts(n.a), ...parts(n.b)] : [n]),
+        sizes = parts(k.a).length > 1 ? parts(k.a).map((n) => `...${all(this.one(n, inner))}.map(Math.abs)`) : [];
+      return `{ v: ${all(v)}, ${sizes.length ? `size: Math.max(${sizes.join(", ")}), ` : ""}f: ${u.f}, u: ${q(u.name)} }`;
     }
     if (v.t.k !== "bool") this.fail(k.a, "Inside a flow, keep needs something that never changes, or something that stays true.");
     this.keeps.set(k.id, about);

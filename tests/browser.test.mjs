@@ -1,5 +1,5 @@
 // Tests of the site in a browser. Run npm run build first.
-import test, { after, before } from "node:test";
+import test, { after, afterEach, before } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,6 +12,10 @@ const skip = !existsSync(join(dist, "index.html")) ? "npm run build first" : !ch
 let b, site;
 before(async () => {
   if (!skip) (site = await serve()), (b = await browser());
+});
+// A page that a failed test leaves open would slow down all the tests after it.
+afterEach(async () => {
+  for (const c of b?.contexts() || []) await c.close();
 });
 after(async () => {
   await b?.close();
@@ -89,37 +93,46 @@ const loud = (p) =>
     out.connect(ear);
     await new Promise((r) => setTimeout(r, 400));
     ear.getFloatTimeDomainData(x);
-    out.disconnect(ear);
+    try {
+      out.disconnect(ear);
+    } catch {
+      // It was stopped in the meantime.
+    }
     return [name, +Math.max(...x).toFixed(3), all.length];
   });
+// Repeats a measurement until it is as expected, for up to 15 seconds.
+async function until(measure, expected) {
+  for (const end = Date.now() + 15000; ; ) {
+    const x = await measure();
+    if (expected(x) || Date.now() > end) return x;
+  }
+}
 test("sound plays on request, one program at a time, and stops when it is out of view", { skip }, async () => {
   const p = await open("/");
   const at = (name) => p.locator(`[data-piece="${name}"]`);
   await p.locator(".hear .hearit").scrollIntoViewIfNeeded();
   await p.waitForTimeout(500);
   assert.deepEqual(await loud(p), [null, 0], "nothing makes a sound by itself");
+  const quiet = () => until(() => loud(p), ([name]) => name === null);
   await p.click(".hear .hearit");
-  await p.waitForTimeout(200);
-  let [name, level] = await loud(p);
+  let [name, level] = await until(() => loud(p), ([, level]) => level > 0.25);
   assert.equal(name, "sound/chord");
   assert.ok(level > 0.25 && level < 0.35, `${level}`);
   assert.equal(await p.textContent(".hear .hearit"), "Stop");
   // The word in the code is a button for the same sound.
   await at("sound/chord").locator(".ear").click();
-  assert.deepEqual(await loud(p), [null, 0]);
+  assert.deepEqual(await quiet(), [null, 0]);
   await at("sound/chord").locator(".ear").click();
   // When another one starts, this one stops.
   await at("sound/rising").locator(".hearit").scrollIntoViewIfNeeded();
   await at("sound/rising").locator(".hearit").click();
-  await p.waitForTimeout(200);
-  [name, level] = await loud(p);
+  [name, level] = await until(() => loud(p), ([name, level]) => name === "sound/rising" && level > 0.2);
   assert.equal(name, "sound/rising");
   assert.ok(level > 0.2, `${level}`);
   assert.equal(await p.textContent(".hear .hearit"), "Play sound");
   // When it leaves the screen, it stops.
   await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-  await p.waitForTimeout(400);
-  assert.deepEqual(await loud(p), [null, 0]);
+  assert.deepEqual(await quiet(), [null, 0]);
   await done(p);
 });
 test("a program can be edited while it plays", { skip }, async () => {

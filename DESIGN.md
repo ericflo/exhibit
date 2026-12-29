@@ -129,20 +129,33 @@ pictures, a flow of several things, a flow in a shader, and the slope of a slope
 
 ## Claims
 
-A claim is proved, held, broken or untried.
+`prove` gives one of four results for each claim.
 
-- **Proved** means that it is true for every value. `src/lang/prove.js` has exact algebra over the
-  program, with roots, sines, exponentials, logarithms and slopes. It also has induction for sums,
-  remainders, conservation laws of flows including their events, interval bounds that are rounded
-  outward, and an argument for inequalities that are true at one end of a range and whose
-  difference only grows from there. Whole numbers can also be checked one at a time.
-- **Held** means that it was true at every setting that was tested, and the answer says how many that
-  was.
-- **Broken** means that it is false, and the answer has the values that break it. Two numbers can
-  agree to nine digits and still differ, so claims that don't depend on a dial are computed exactly.
-- **Untried** means that the program never reached the claim.
+**Proved**: true for all values of the dials. If some values have to be left out because the claim divides by
+zero there, the answer says "where both sides have a value".
 
-A claim in a loop has to hold for every iteration, and one in a function for every input.
+**Held**: true at all the settings that were tested. The answer says how many there were.
+
+**Broken**: false. The answer gives values for which it is false.
+
+**Untried**: the program never reached the claim, for example because nothing calls the function that it is in.
+
+`src/lang/trial.js` runs the program first, at all settings of the dials if there are at most 6,000 and at about
+600 otherwise, and it runs flows for 30 seconds. Then `reader.js` goes through the program again with a letter
+in place of each dial, using exact fractions, roots, sines, exponentials and logarithms (`algebra.js`), and
+`ways.js` tries to prove the claim from that. Some claims come out as an identity. Sums can be proved by
+induction, and statements about whole numbers by their remainders or one number at a time. For inequalities
+there are interval bounds that are rounded outward, and the argument that a difference is positive at one end
+of a range and only grows from there. A quantity in a flow is conserved if its derivative is zero and all
+events leave it unchanged.
+
+This means that the program is read in two independent ways. They are compared at some of the settings, and if
+they disagree about a number, the claim isn't called proved. The two also differ in how they treat rounding. A
+running program counts two numbers as equal if they agree to nine digits, whereas the proof needs them to be
+equal exactly, so `355/113 == π` is broken and `0.1 + 0.2 == 0.3` is proved.
+
+A claim in a loop is about all of its iterations, and one in a function is about all possible inputs, including
+those that the program never uses.
 
 ## Explanations
 

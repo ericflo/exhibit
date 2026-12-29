@@ -10,7 +10,15 @@ import { Followed, askAlong } from "./aim.js";
 
 const { PI, abs, min, max, floor, round, hypot, sqrt, cos, sin } = Math;
 const TAU = 2 * PI;
-const near = (a, b, grain = 1) => abs(a - b) <= 1e-9 * max(grain, abs(a), abs(b)) || abs(a - b) < 1e-300;
+// Two numbers are equal if they differ by less than a billionth. Whole numbers are exact, up to the size at which
+// the computer rounds them.
+const near = (a, b, grain = 1) => {
+  const size = max(abs(a), abs(b)),
+    whole = size < 2 ** 53 && Number.isInteger(a) && Number.isInteger(b);
+  return abs(a - b) <= (whole ? min(1e-9 * max(grain, size), 4e-15 * size) : 1e-9 * max(grain, size)) || abs(a - b) < 1e-300;
+};
+// Whether x is a whole number except for rounding errors.
+const almost = (x) => abs(x - round(x)) <= min(1e-6, max(1e-9, 1e-15 * abs(x)));
 
 function rng(seed) {
   let a = (seed * 2654435761) >>> 0;
@@ -145,12 +153,22 @@ export class Runtime {
     c.start = this.clock - (c.mode === "swing" && !c.even ? (Math.acos(1 - 2 * k) / PI) * c.dur : k * c.dur);
   }
   dial(id, dur, by, ...ends) {
-    const c = this.clockOf(id, dur, ends);
-    c.even = by && ends.length === 2 ? round(abs((ends[1] - ends[0]) / by)) : 0;
-    const k = this.position(c) * (ends.length - 1);
-    const i = min(ends.length - 2, floor(k));
-    let x = ends[i] + (ends[i + 1] - ends[i]) * (k - i);
-    if (by) x = ends[0] + round((x - ends[0]) / by) * by;
+    const c = this.clockOf(id, dur, ends),
+      [a, b] = ends,
+      n = ends.length - 1;
+    // The number of steps.
+    c.even = by && n === 1 ? floor(abs((b - a) / by) + 1e-6) : 0;
+    const p = this.position(c),
+      i = min(n - 1, floor(p * n));
+    let x = p >= 1 ? ends[n] : ends[i] + (ends[i + 1] - ends[i]) * (p * n - i);
+    if (by && n === 1) {
+      x = a + Math.sign(b - a) * abs(by) * round(p * c.even);
+      if (abs(x - a) > abs(b - a)) x = b; // the last step can miss the end by a rounding error
+    } else if (by) {
+      x = a + round((x - a) / by) * by;
+      if (x > max(...ends)) x -= abs(by);
+      if (x < min(...ends)) x += abs(by);
+    }
     if (!this.shift) (c.value = x), (c.ends = ends), (c.by = by);
     this.touched?.add(c);
     return x;
@@ -217,11 +235,14 @@ export class Runtime {
     return a === b;
   }
   // 360° / 120° is computed as slightly less than 3, but should count as 3.
-  floor = (x) => (abs(x - round(x)) < 1e-9 * max(1, abs(x)) ? round(x) : floor(x));
-  ceil = (x) => (abs(x - round(x)) < 1e-9 * max(1, abs(x)) ? round(x) : Math.ceil(x));
+  floor = (x) => (almost(x) ? round(x) : floor(x));
+  ceil = (x) => (almost(x) ? round(x) : Math.ceil(x));
+  round = (x) => this.floor(x + 0.5);
+  // Adding 0 turns -0 into 0, so that the angle of (-1, -0) is 180° and not -180°.
+  angle = (x, y) => Math.atan2(y + 0, x + 0);
   mod = (a, b) => {
     const r = ((a % b) + b) % b;
-    return abs(b - r) < 1e-9 * max(abs(a), abs(b)) ? 0 : r;
+    return (Number.isInteger(a) && Number.isInteger(b)) || abs(b - r) > 1e-9 * abs(b) ? r : 0;
   };
   mix = (a, b, k) => a + (b - a) * k;
   smooth(a, b, x) {

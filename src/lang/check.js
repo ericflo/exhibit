@@ -33,6 +33,7 @@ export class Compiler {
     this.dialLogs = [];
     this.cues = new Map();
     this.functions = new Map(); // uid -> definition, for explanations
+    this.given = new Map(); // node id of a name in a pattern -> all types that it was given, for proofs
     this.ast = ast;
   }
   tmp() {
@@ -1120,7 +1121,11 @@ export class Compiler {
   take(p, v, S) {
     if (p.k === "pname") {
       this.claim(S, p.name, { val: v }, p);
-      if (p.id != null) this.names.set(p.id, { t: v.t, tint: v.t.tint || "", name: p.name });
+      if (p.id != null) {
+        this.names.set(p.id, { t: v.t, tint: v.t.tint || "", name: p.name });
+        if (!this.given.has(p.id)) this.given.set(p.id, new Map());
+        this.given.get(p.id).set(key(v.t), v.t);
+      }
       return null;
     }
     if (p.k === "pnum") {
