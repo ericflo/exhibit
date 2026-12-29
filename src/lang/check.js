@@ -1,0 +1,1684 @@
+// The type checker and code generator. It walks the tree once for each use of a function, works out the
+// type of every expression and writes code at the same time, either JavaScript (S.gl = false) or GLSL
+// (S.gl = true). On the CPU, a function in a program becomes a JavaScript function, one for each set
+// of input types. In a shader, which has no closures or recursion, calls are written inline.
+import { HABITS } from "./habits.js";
+import { Fault } from "./lex.js";
+import {
+  ANGLE, BOOL, COLOR, NEVER, NUM, TEXT, UNITS, TIME,
+  across, axis, describe, dmul, dpow, key, list, mixed, num, pic, rec, umul, unitOf, unitName, upow, vecT, axes, loosely,
+} from "./types.js";
+import { STD, COLORS, PALETTE, constant } from "./std.js";
+
+const XYZ = ["x", "y", "z"];
+const SEEN = new Set(["num", "vec", "bool", "color", "list", "text", "pic"]);
+const atomic = (e) => /^(?:-?[\w$.]+|[\w$]+\[\d+\]|[\w$]+\.[xyz])$/.test(e);
+const q = JSON.stringify;
+
+export class Compiler {
+  constructor(ast, src) {
+    this.src = src;
+    this.ids = 0;
+    this.info = {}; // node id -> what the runtime needs to know about the line that drew something
+    this.dials = new Map();
+    this.keeps = new Map();
+    this.shaders = [];
+    this.trackers = [];
+    this.names = new Map(); // definition node id -> { tint, t } for the editor
+    this.types = new Map(); // node id -> type, for the editor's help
+    this.inside = []; // the functions that are being compiled, outermost first
+    this.seenTypes = new Map(); // the types that a trace refers to by number
+    this.typeList = [];
+    this.whys = [];
+    this.dialLogs = [];
+    this.cues = new Map();
+    this.functions = new Map(); // uid -> definition, for explanations
+    this.ast = ast;
+  }
+  tmp() {
+    return "_" + (++this.ids).toString(36);
+  }
+  // The numbers of a random call depend on its position among the random calls, counted from the top, so
+  // that adding a line above it doesn't change them.
+  seed(n) {
+    if (this.seeds) return this.seeds(n.e);
+    if (!this.draws) {
+      const at = [];
+      const walk = (x) => {
+        if (!x || typeof x !== "object") return;
+        if (Array.isArray(x)) return x.forEach(walk);
+        if ((x.k === "call" && LUCK.has(x.fn.name)) || (x.k === "dot" && LUCK.has(x.name))) at.push(x.e);
+        for (const k in x) if (typeof x[k] === "object") walk(x[k]);
+      };
+      walk(this.ast);
+      this.draws = new Map([...new Set(at)].sort((a, b) => a - b).map((e, i) => [e, i + 1]));
+    }
+    return this.draws.get(n.e) ?? 0;
+  }
+  text(n) {
+    return this.src.slice(n.s, n.e);
+  }
+  fail(n, msg, hint) {
+    throw new Fault(msg, [n.s, n.e], hint);
+  }
+
+  // ------------------------------------------------------------------ values
+  // A value is { t: type, e: code }. To avoid building objects, points keep the code for their coordinates
+  // in c, and records keep the code for their fields in f.
+  val(t, e, dyn, more) {
+    return { t, e, dyn: !!dyn, ...more };
+  }
+  coords(v) {
+    if (v.c) return v.c;
+    return XYZ.slice(0, v.t.n).map((_, i) => (v.gl ? `${v.e}.${XYZ[i]}` : `${v.e}[${i}]`));
+  }
+  js(v, n) {
+    if (v.e != null) return v.e;
+    if (v.c && v.gl && v.t.ad) this.fail(n || this.ast, "In code that runs for every pixel, the slope at a whole point can’t be taken through this yet.");
+    if (v.c) return v.gl ? `vec${v.c.length}(${v.c.join(", ")})` : `[${v.c.join(", ")}]`;
+    if (v.f) return `{${Object.entries(v.f).map(([k, x]) => q(k) + ": " + this.js(x, n)).join(", ")}}`;
+    if (v.t.k === "range") return `R.range(${v.stops.map((x) => this.js(x)).join(", ")}, ${v.by ? this.js(v.by) : 1})`;
+    if (v.t.k === "fn") {
+      if (v.used) return v.used.name;
+      const std = v.t.std && STD[v.t.std];
+      if (std?.math) return `Math.${std.math}`;
+      return "null";
+    }
+    this.fail(n || this.ast, "This value can’t be used here.");
+  }
+  glType(t, n) {
+    if (t.k === "num") return t.ad ? "vec4" : "float";
+    if (t.k === "vec" && t.n <= 3) return "vec" + t.n;
+    if (t.k === "color") return "vec3";
+    if (t.k === "bool") return "bool";
+    this.fail(n || this.ast, `Code that runs for every pixel can’t use ${describe(t)}.`);
+  }
+  // Stores a value in a variable, so that using it twice doesn't compute it twice.
+  bind(v, S, n) {
+    if (v.re) return { ...this.bind({ ...v, re: undefined }, S, n), re: v.re };
+    if (v.f) return { ...v, f: Object.fromEntries(Object.entries(v.f).map(([k, x]) => [k, this.bind(x, S, n)])) };
+    if (v.t.k === "range" || v.t.k === "fn" || v.t.k === "never" || v.cpu) return v; // v.cpu: a list that shaders read from a texture
+    if (S.gl && !(v.c && v.t.ad)) {
+      const e = this.js(v, n);
+      if (atomic(e)) return { ...v, e, c: undefined };
+      const id = this.tmp();
+      S.out.lines.push(`${this.glType(v.t, n)} ${id} = ${e};`);
+      return { ...v, e: id, c: undefined };
+    }
+    if (v.c) {
+      if (v.c.every(atomic)) return v;
+      return {
+        ...v,
+        c: v.c.map((e) => {
+          if (atomic(e)) return e;
+          const id = this.tmp();
+          S.out.lines.push(`${S.gl ? "vec4" : "const"} ${id} = ${e};`);
+          return id;
+        }),
+      };
+    }
+    if (v.runs && !atomic(v.runs)) {
+      const id = this.tmp();
+      S.out.lines.push(`const ${id} = ${v.runs};`);
+      v = { ...v, runs: id };
+    }
+    if (atomic(v.e)) return v;
+    const id = this.tmp();
+    S.out.lines.push(`const ${id} = ${v.e};`);
+    return { ...v, e: id };
+  }
+  // A variable of a given type that can be assigned to, for branches and loops.
+  slot(t, S, n, init) {
+    if (t.k === "rec") {
+      const f = Object.fromEntries(Object.entries(t.f).map(([k, x]) => [k, this.slot(x, S, n, init?.f?.[k])]));
+      return { t, f, dyn: true, gl: S.gl };
+    }
+    if (S.gl && t.ad && t.k === "vec") {
+      const c = Array.from({ length: t.n }, () => this.tmp());
+      c.forEach((id) => S.out.lines.push(`vec4 ${id};`));
+      return { t, c, e: null, dyn: true, gl: true };
+    }
+    const id = this.tmp();
+    if (S.gl) {
+      S.out.lines.push(`${this.glType(t, n)} ${id}${init ? " = " + this.js(init) : ""};`);
+      return { t, e: id, dyn: true, gl: true };
+    }
+    S.out.lines.push(`let ${id}${init ? " = " + this.js(init) : ""};`);
+    return { t, e: id, dyn: true };
+  }
+  store(slot, v, S, n) {
+    if (slot.f) {
+      for (const k in slot.f) this.store(slot.f[k], this.field(v, k, n), S, n);
+      return;
+    }
+    if (v.t.k === "never") return;
+    v = this.lift(v, slot.t, S);
+    if (slot.c) return this.coords(v).forEach((e, i) => S.out.lines.push(`${slot.c[i]} = ${e};`));
+    S.out.lines.push(`${slot.e} = ${this.js(v, n)};`);
+  }
+
+  // ------------------------------------------------------------------ types
+  sameDim(a, b) {
+    return a === b || a === "*" || b === "*";
+  }
+  join(a, b, n, what) {
+    if (a.k === "never") return b;
+    if (b.k === "never") return a;
+    if (a.k !== b.k) {
+      if (a.k === "pic" && ["list", "text", "num"].includes(b.k)) return a;
+      if (b.k === "pic" && ["list", "text", "num"].includes(a.k)) return b;
+      this.fail(n, `${what || "These two"} should be the same kind of thing, but one is ${describe(a)} and the other is ${describe(b)}.`);
+    }
+    if (a.k === "num" || (a.k === "vec" && a.n === b.n)) {
+      if (!this.sameDim(a.d, b.d))
+        this.fail(n, `${what || "These two"} should match, but one is ${describe(a)} and the other is ${describe(b)}.`);
+      return { ...a, ...((a.ad || b.ad) && { ad: true }), ...(a.k === "vec" && { loose: loosely(a, b) }), d: a.d === "*" ? b.d : a.d, u: a.u === b.u || b.d === "*" ? a.u : a.d === "*" ? b.u : a.d === "" ? "" : a.u || b.u, tint: a.tint === b.tint ? a.tint : "" };
+    }
+    if (a.k === "vec") this.fail(n, "One of these points has two coordinates and the other has three.");
+    if (a.k === "list") return list(this.join(a.of, b.of, n, what));
+    if (a.k === "rec") {
+      const f = {};
+      for (const k in a.f) {
+        if (!b.f[k]) this.fail(n, `One of these has a “${k}” and the other doesn’t.`);
+        f[k] = this.join(a.f[k], b.f[k], n, what);
+      }
+      return rec(f);
+    }
+    if (a.k === "pic") {
+      return this.layers(a, b, n, a.tint === b.tint ? a.tint : "");
+    }
+    if (a.k === "color") return COLOR;
+    return a;
+  }
+  // The type of two pictures that share a space.
+  layers(a, b, n, tint = "") {
+    const fits = (p, g) => p.loose != null && mixed(g.d) && !mixed(p.d) && this.sameDim(axes(g.d)[1 - p.loose], p.d);
+    if (fits(a, b)) a = pic(b.d, { u: b.u });
+    if (fits(b, a)) b = pic(a.d, { u: a.u });
+    if (this.sameDim(a.d, b.d)) {
+      const loose = loosely(a, b);
+      return pic(a.d === "*" ? b.d : a.d, { tint, u: a.u || b.u, ...(loose != null && { loose }) });
+    }
+    const name = (d) => (mixed(d) ? describe(num(d)) : d === "" ? "plain numbers" : describe(num(d)) + " both ways");
+    const graph = mixed(a.d) || mixed(b.d);
+    this.fail(
+      n,
+      graph ? `One of these is drawn with ${name(a.d)}, and the other with ${name(b.d)}.` : `One of these pictures is drawn in ${describe(num(a.d))} and the other in ${describe(num(b.d))}.`,
+      graph ? "Everything on a graph uses its units. Write them even on a zero, like (0s, 5m)." : "Layers share one space. Convert one of them, or draw them side by side.",
+    );
+  }
+  // A finished graph. It has been stretched to its final shape and can be used like any other picture.
+  whole(p, n) {
+    return mixed(p.t.d) ? { ...p, t: { ...p.t, d: "*", u: "" }, e: `R.graph(${this.note(n)}, ${this.js(p)})` } : p;
+  }
+  oneUnit(v, n, what) {
+    if (mixed(v.t.d)) this.fail(n, `This point has ${describe(num(v.t.d, v.t.u))}, so ${what}.`, "Take one side of it at a time, with .x or .y.");
+  }
+
+  // ------------------------------------------------------------------ names
+  scope(up, S, more) {
+    return { up, vars: new Map(), out: S.out, gl: S.gl, unit: S.unit, replay: S.replay, trace: S.trace, ...more };
+  }
+  // Flows and functions keep a list of the outside values that they use. A name is added to each list that
+  // is being kept in a place where the name is visible.
+  used(k, v) {
+    const sees = (s) => {
+      while (s && s !== k.home) s = s.up;
+      return !!s;
+    };
+    for (const t of this.trackers) if (!k.home || sees(t.home)) t.set(k, v);
+  }
+  // The code for all of these values. Two flows with the same values are the same flow.
+  signature(uses) {
+    const of = (v) => {
+      switch (v.t.k) {
+        case "num":
+        case "bool":
+          return [this.js(v)];
+        case "vec":
+          return this.coords(v);
+        case "range":
+          return v.stops.flatMap(of);
+        case "flow":
+          return [`${this.js(v)}.eye`];
+        // A function that was passed in has a list of its own.
+        case "fn":
+          return v.param ? ((v.param.signed = true), [`${v.e}.made`]) : [];
+        case "pic":
+        case "never":
+          return [];
+        default:
+          return [`R.sig(${this.js(v)})`];
+      }
+    };
+    return [...new Set([...uses.values()].flatMap(of))];
+  }
+  lookup(name, S, n) {
+    for (let s = S; s; s = s.up) {
+      const b = s.vars.get(name);
+      if (!b) continue;
+      const v = this.force(b, S, name, n);
+      if (this.trackers.length && (v.t.k !== "fn" || v.param)) {
+        if (!s.root) b.home = s;
+        this.used(s.root ? name : b, v);
+      }
+      if (S.gl && !v.gl && v.t.k !== "fn") return this.uniform(v, S, b, n);
+      return v;
+    }
+    const c = constant(name);
+    if (c) return S.gl ? { ...c, e: c.t.k === "num" ? float(c.e) : c.e, gl: true } : c;
+    if (STD[name] && name !== "min") {
+      const f = STD[name];
+      if (f.value) return f.value(this, S, n);
+      return { t: { k: "fn", std: name }, dyn: false };
+    }
+    return UNITS[name] ? this.unitValue(name, S) : null;
+  }
+  // All names that can be used here, the innermost first and the library last.
+  visible(S) {
+    const all = new Set();
+    for (let s = S; s; s = s.up) for (const k of s.vars.keys()) all.add(k);
+    for (const k of Object.keys(STD)) all.add(k);
+    return all;
+  }
+  unknown(n, S, word = n.name) {
+    const near = closest(word, this.visible(S));
+    if (HABITS[word]) this.fail(n, `“${word}” is not defined.`, HABITS[word]);
+    // In a claim, an undefined name usually stands for any value.
+    this.fail(n, `“${word}” is not defined.`, near ? `Did you mean “${near}”?` : this.vow && S.up ? `To claim this for every ${word}, give ${word} a range: ${word} = 0..10` : `Give it a value: ${word} = …`);
+  }
+  // Records the dials that are used while something is compiled, so that a film knows which ones each shot plays.
+  hearDials(ids) {
+    for (const log of this.dialLogs) for (const id of ids) log.add(id);
+  }
+  force(b, S, name, n) {
+    if (b.dials) this.hearDials(b.dials);
+    if (b.val || b.busy || !b.def) return this.force1(b, S, name, n);
+    const log = new Set();
+    this.dialLogs.push(log);
+    try {
+      return this.force1(b, S, name, n);
+    } finally {
+      this.dialLogs.pop();
+      b.dials = log;
+      this.hearDials(log);
+    }
+  }
+  force1(b, S, name, n) {
+    // inc = add(1): a function that contains outside values is compiled again where it is used.
+    if (b.handed) return this.evalDef(b.def, this.scope(b.scope, S, { out: S.out, root: false }));
+    if (S.replay && b.def && !b.val && !b.busy) this.force(b, { ...S, replay: null }, name, n);
+    if (S.replay && b.def && b.val?.dyn) {
+      const memo = S.replay.memo;
+      if (!memo.has(b)) {
+        const inner = this.scope(b.scope, S, { out: S.replay.out });
+        memo.set(b, this.bind(this.evalDef(b.def, inner), inner, b.def));
+      }
+      return memo.get(b);
+    }
+    // With "for s in stars", s at an earlier moment is the same item of the list as it was then.
+    if (S.replay && b.again) {
+      const { memo, out } = S.replay;
+      const { over, pattern, scope, i, x } = b.again;
+      if (!memo.has(b.again)) {
+        const then = this.scope(scope, S, { out });
+        const l = this.settle(this.ev(over, then), over, then);
+        const y = this.tmp();
+        out.lines.push(`const ${y} = ${this.js(l)}[${i}] ?? ${x};`);
+        this.take(pattern, this.val(l.t.of, y, true), then);
+        memo.set(b.again, then);
+      }
+      return memo.get(b.again).vars.get(name).val;
+    }
+    // The input of a function that is written inline has to be evaluated again where the call was made.
+    if (S.replay && b.val?.re && b.val.dyn) {
+      const { memo, out } = S.replay;
+      const { re } = b.val;
+      if (!memo.has(re)) memo.set(re, this.bind(this.settle(this.ev(re.node, this.scope(re.scope, S, { out })), re.node, S), { ...S, out }, re.node));
+      return memo.get(re);
+    }
+    if (b.val) return b.val;
+    if (b.busy) this.fail(n || b.def, `“${name}” is defined in terms of itself.`, UNITS[name] && n?.mine ? `“${name}” is also a unit, but the ${name} defined in the program is used instead, so this multiplies by it. Rename one of your own.` : "One of the names it depends on has to be defined without it.");
+    b.busy = true;
+    try {
+      if (b.scope.root) {
+        const out = { lines: [] };
+        const inner = this.scope(b.scope, b.scope, { out, replay: null });
+        const got = this.evalDef(b.def, inner);
+        if (got.handed) {
+          b.handed = true;
+          this.names.set(b.def.id, { t: got.t, tint: "", name });
+          return this.force1(b, S, name, n);
+        }
+        const v = this.bind(got, inner, b.def);
+        const home = v.dyn ? this.frame : this.init;
+        home.push(...out.lines);
+        // A function in a record can be compiled later, when the types of its inputs are known.
+        out.lines = home;
+        b.val = v;
+      } else b.val = this.bind(this.evalDef(b.def, { ...b.scope, replay: null }), b.scope, b.def);
+    } finally {
+      b.busy = false;
+    }
+    const t = b.val.t;
+    this.names.set(b.def.id, { t, tint: t.tint || "", name });
+    return b.val;
+  }
+  evalDef(def, S) {
+    const was = this.naming;
+    this.naming = def.name;
+    let v = this.ev(def.a, S);
+    // A range on its own is a dial.
+    if (v.t.k === "range") v = this.dial(v, def.a, S);
+    this.naming = was;
+    return v;
+  }
+  declare(block, S) {
+    const groups = new Map();
+    for (const d of block.defs) {
+      if (d.pattern) {
+        const whole = { def: { ...d, name: "this pattern" }, scope: S };
+        this.spread(d.pattern, whole, S);
+        continue;
+      }
+      if (d.params) {
+        const g = groups.get(d.name);
+        if (g) {
+          if (g.clauses[0].params.length !== d.params.length)
+            this.fail(d, `Earlier, ${d.name} takes ${count(g.clauses[0].params.length, "input")}. Here it takes ${d.params.length}.`);
+          g.clauses.push({ params: d.params, body: d.a, node: d });
+        } else {
+          const def = { uid: ++this.ids, name: d.name, clauses: [{ params: d.params, body: d.a, node: d }], scope: S, inst: new Map(), node: d };
+          groups.set(d.name, def);
+          this.claim(S, d.name, { val: { t: { k: "fn", def }, dyn: false } }, d);
+        }
+      } else this.claim(S, d.name, { def: d, scope: S }, d);
+    }
+  }
+  claim(S, name, binding, d) {
+    if (S.vars.has(name))
+      this.fail(d, `“${name}” already has a value.`, "A name can only be defined once.");
+    S.vars.set(name, binding);
+  }
+  // (x, y) = p and [first, ...rest] = xs
+  spread(p, whole, S) {
+    const self = this;
+    const part = (pattern, get) => {
+      if (pattern.k === "pname") {
+        const b = { scope: S, def: { ...whole.def, id: pattern.id, name: pattern.name, a: { k: "part", s: pattern.s, e: pattern.e, get } } };
+        self.claim(S, pattern.name, b, pattern);
+      } else if (pattern.k === "ptuple") pattern.list.forEach((x, i) => part(x, (s) => self.item(get(s), i, pattern)));
+      else if (pattern.k === "plist") {
+        pattern.list.forEach((x, i) => part(x, (s) => self.item(get(s), i, pattern)));
+        if (pattern.rest) part({ ...pattern, k: "pname", name: pattern.rest }, (s) => self.rest(get(s), pattern.list.length, pattern));
+      } else self.fail(pattern, "A value can’t be taken apart like this.");
+    };
+    part(p, (s) => self.force(whole, s, "this pattern", p));
+  }
+  x_part(n, S) {
+    return n.get(S);
+  }
+  item(v, i, n) {
+    if (v.t.k === "vec") {
+      if (i >= v.t.n) this.fail(n, `This point only has ${v.t.n} coordinates.`);
+      return this.val(axis(v.t, i), this.coords(v)[i], v.dyn, { gl: v.gl });
+    }
+    if (v.t.k === "list") return this.val(v.t.of, `${this.js(v)}[${i}]`, v.dyn);
+    return this.fail(n, `Can’t take ${describe(v.t)} apart.`);
+  }
+  rest(v, from, n) {
+    if (v.t.k !== "list") this.fail(n, `A list is needed here, but this is ${describe(v.t)}.`);
+    return this.val(v.t, `${this.js(v)}.slice(${from})`, v.dyn);
+  }
+
+  // ------------------------------------------------------------------ expressions
+  ev(n, S) {
+    const v = this["x_" + n.k](n, S);
+    if (S.gl && !v.gl) v.gl = true;
+    if (n.id != null && v.t.k !== "fn") this.types.set(n.id, v.t);
+    return S.trace && n.id != null && SEEN.has(v.t.k) ? this.see(v, n, S) : v;
+  }
+  // In an explanation, each expression in the call records its value.
+  see(v, n, S) {
+    const b = this.bind(v, S);
+    S.out.lines.push(`R.see(${n.id}, ${this.js(b)}, ${this.typeNo(v.t)});`);
+    return b;
+  }
+  typeNo(t) {
+    const k = key(t) + "|" + (t.u || t.of?.u || "") + "|" + (t.tint || "");
+    if (!this.seenTypes.has(k)) this.seenTypes.set(k, this.seenTypes.size), this.typeList.push(t);
+    return this.seenTypes.get(k);
+  }
+  // The value of n where a number, color, point or picture is needed. A range is replaced by its current value.
+  one(n, S) {
+    const v = this.ev(n, S);
+    return this.settle(v, n, S);
+  }
+  settle(v, n, S) {
+    if (v.t.k === "range") return this.dial(v, n, S);
+    if (v.t.k === "flow") return this.stateOf(v, n, S);
+    return v;
+  }
+  // Where only a time fits, 2.4s is in seconds, even if the program defines its own s.
+  surely(n, S, d) {
+    if (n?.k !== "bin" || !n.tight || n.op !== "*" || n.a.k !== "num" || n.b.k !== "name" || UNITS[n.b.name]?.d !== d) return null;
+    return this.arith("*", this.one(n.a, S), this.unitValue(n.b.name, S), n, S);
+  }
+  number(n, S, d) {
+    const v = (d && this.surely(n, S, d)) || this.one(n, S);
+    this.partOf(v, n, "A number is needed here");
+    if (v.t.k !== "num") this.fail(n, `A number is needed here, but this is ${describe(v.t)}.`);
+    if (d !== undefined && !this.sameDim(v.t.d, d)) this.fail(n, `This has to be ${describe(num(d))}, but it is ${describe(v.t)}.`);
+    return v;
+  }
+  x_num(n, S) {
+    const e = `L[${n.lit}]`;
+    this.trackers.forEach((t) => t.set(e, { t: NUM, e }));
+    if (S.gl) S.unit.lits = true;
+    return this.val(num(n.n === 0 ? "*" : ""), e, false, { lit: n.n, gl: S.gl });
+  }
+  x_name(n, S) {
+    if (n.unit) return this.unitOrMine(n, S);
+    const v = this.lookup(n.name, S, n);
+    return v || this.unknown(n, S);
+  }
+  x_color(n, S) {
+    const c = COLORS(n.name);
+    if (!c) this.fail(n, `There is no color called #${n.name}.`, ((near) => (near ? `Did you mean #${near}?` : "Use a name like #coral or a hex code like #ff5a1f."))(closest(n.name, Object.keys(PALETTE))));
+    if (typeof c === "string") return S.gl ? this.val(COLOR, c === "ink" ? "uInk" : "uPaper", false, { gl: true }) : this.val(COLOR, `R.theme.${c}`, true);
+    return this.val({ k: "color", tint: n.name }, S.gl ? `vec3(${c.map((x) => float(String(+x.toFixed(4)))).join(", ")})` : `[${c.map((x) => +x.toFixed(4)).join(", ")}, 1]`, false, { gl: S.gl });
+  }
+  x_text(n, S) {
+    if (S.gl) this.fail(n, "Code that runs for every pixel can’t use text.");
+    let dyn = false,
+      tinted = false;
+    const inks = [];
+    const e = n.parts.map((p, i) => {
+      if (typeof p === "string") return q(p);
+      const v = this.one(p, S);
+      dyn ||= v.dyn;
+      this.twice(v, n.parts[i + 1], p);
+      const tint = v.t.tint || (v.t.k === "list" && v.t.of.tint);
+      if (tint) (tinted = true), (inks[i] = this.js(this.x_color({ k: "color", name: tint, s: p.s, e: p.e }, S)));
+      return this.say(v, p);
+    });
+    // A number with a color is written in that color. Elsewhere the text is a single string, so only a picture
+    // that is made here knows where each part starts.
+    const runs = tinted && `[${e.map((x, i) => `[${x}, ${inks[i] || "null"}]`).join(", ")}]`;
+    return this.val(TEXT, e.length === 1 ? e[0] : `(${(typeof n.parts[0] === "string" ? "" : '"" + ') + e.join(" + ")})`, dyn, tinted && { runs });
+  }
+  // "{share}%" would give 29%%, because the number is printed with its sign.
+  twice(v, after, n) {
+    if (v.t.k !== "num" || typeof after !== "string") return;
+    const { name } = unitOf(v.t);
+    const said = name && after.trimStart().startsWith(name) && !/^\p{L}/u.test(after.trimStart().slice(name.length)) && after.indexOf(name) < 2;
+    if (said) this.fail(n, `This number is already printed with its ${name}, so the text would say ${name} twice.`, `Leave out the ${name} after it.`);
+  }
+  say(v, n) {
+    v = this.worth(v);
+    if (v.t.k === "num") {
+      const { f, name } = unitOf(v.t);
+      return `R.say(${this.js(v)}, ${f}, ${q(name)})`;
+    }
+    if (v.t.k === "text") return this.js(v);
+    if (v.t.k === "bool") return `(${this.js(v)} ? "yes" : "no")`;
+    if (v.t.k === "vec") return `("(" + ${this.coords(v).map((c, i) => this.say(this.val({ ...axis(v.t, i), tint: "" }, c), n)).join(' + ", " + ')} + ")")`;
+    if (v.t.k === "list") {
+      const id = this.tmp();
+      return `("[" + ${this.js(v)}.map((${id}) => ${this.say(this.val(v.t.of, id), n)}).join(", ") + "]")`;
+    }
+    if (v.t.k === "rec") {
+      const id = this.tmp(),
+        o = this.val(v.t, id, v.dyn);
+      return `((${id}) => "(" + ${Object.keys(v.t.f).map((k) => `${q(k + ": ")} + ${this.say(this.field(o, k), n)}`).join(' + ", " + ')} + ")")(${this.js(v)})`;
+    }
+    if (v.t.k === "color") return `R.hex(${this.js(v)})`;
+    return this.fail(n, `Can’t put ${describe(v.t)} into text.`);
+  }
+  x_neg(n, S) {
+    const v = this.one(n.a, S);
+    return this.mapNum(v, (e) => `(-${e})`, n);
+  }
+  worth(v) {
+    return v;
+  }
+  algebra() {
+    return null; // structures made of numbers: see learn.js
+  }
+  mapNum(v, f, n) {
+    if (v.t.k === "num") return this.val(v.t, f(this.js(v)), v.dyn, { gl: v.gl, lit: v.lit === undefined ? undefined : -v.lit });
+    if (v.t.k === "vec") return v.gl ? this.val(v.t, f(this.js(v)), v.dyn, { gl: true }) : this.val(v.t, null, v.dyn, { c: this.coords(v).map(f) });
+    return this.fail(n, `Can’t do arithmetic with ${describe(v.t)}.`);
+  }
+  x_not(n, S) {
+    const v = this.truth(n.a, S);
+    return this.val(BOOL, `(!${this.js(v)})`, v.dyn, { gl: S.gl });
+  }
+  truth(n, S) {
+    const v = this.one(n, S);
+    if (v.t.k !== "bool") this.fail(n, `A condition is needed here, but this is ${describe(v.t)}.`);
+    return v;
+  }
+  x_bin(n, S) {
+    const { op } = n;
+    if (op === "and" || op === "or") {
+      const a = this.truth(n.a, S),
+        b = this.truth(n.b, S);
+      return this.val(BOOL, `(${this.js(a)} ${op === "and" ? "&&" : "||"} ${this.js(b)})`, a.dyn || b.dyn, { gl: S.gl });
+    }
+    const a = this.one(n.a, S),
+      b = n.tight && n.b.k === "name" && UNITS[n.b.name] ? this.unitOrMine(n.b, S, n) : this.one(n.b, S);
+    return this.arith(op, a, b, n, S);
+  }
+  // 3s means three seconds. If the program has a number called s, 3s could mean either, so that is an error.
+  // If its s is something else, such as a star, 3s can only be seconds.
+  unitOrMine(n, S, whole) {
+    for (let s = S; s; s = s.up) {
+      if (!s.vars.has(n.name)) continue;
+      const v = this.one({ ...n, unit: false, mine: true }, S);
+      if (!["num", "vec", "color"].includes(v.t.k)) break;
+      const unit = describe(this.unitValue(n.name, S).t),
+        by = whole && this.text(whole.a);
+      this.fail(whole ?? n, `“${this.text(whole ?? n)}” could be ${unit}, or ${by ? by + " times " : ""}your own ${n.name}.`, `${by ? `For the product, write ${by} * ${n.name}. For the unit` : "If you mean the unit"}, call yours something else.`);
+    }
+    return this.unitValue(n.name, S);
+  }
+  unitValue(name, S) {
+    const e = String(UNITS[name].f);
+    return this.val(num(UNITS[name].d, name + ":1"), S.gl ? float(e) : e, false, { gl: S.gl });
+  }
+  arith(op, a, b, n, S) {
+    const dyn = a.dyn || b.dyn;
+    const A = a.t,
+      B = b.t;
+    const tint = A.tint && B.tint && A.tint !== B.tint ? "" : A.tint || B.tint || "";
+    const mk = (t, e) => this.val(t, e, dyn, { gl: S.gl });
+    if (A.k === "never" || B.k === "never") return this.val(A.k === "never" ? B : A, "0", dyn, { gl: S.gl });
+    if (op === "++") {
+      if (A.k === "text" && B.k === "text") return mk(TEXT, `(${this.js(a)} + ${this.js(b)})`);
+      if (A.k !== "list" || B.k !== "list") this.fail(n, `++ joins two lists, but this is ${describe(A.k === "list" ? B : A)}.`);
+      const t = list(this.join(A.of, B.of, n, "The items in these lists"));
+      return mk(t, `${this.js(this.lift(a, t, S))}.concat(${this.js(this.lift(b, t, S))})`);
+    }
+    const isPic = (t) => t.k === "pic" || (t.k === "list" && t.of.k === "pic") || t.k === "text";
+    if (op === "+" && isPic(A) && isPic(B)) {
+      const x = this.toPic(a, n, S),
+        y = this.toPic(b, n, S);
+      return mk(this.join(x.t, y.t, n), `R.group([${this.js(x)}, ${this.js(y)}])`);
+    }
+    const word = { "+": ["add", "to"], "-": ["subtract", "from"], "*": ["multiply", "by"], "/": ["divide", "by"], "·": ["take the dot product of", "and"], "×": ["take the cross product of", "and"], mod: ["take the remainder of", "by"] }[op];
+    const clash = (hint) => {
+      const [x, y] = op === "-" ? [B, A] : [A, B];
+      this.fail(n, `Can’t ${word[0]} ${describe(x, false)} ${word[1]} ${describe(y, false)}.`, hint || `${this.short(n.a)} is ${describe(A)}, and ${this.short(n.b)} is ${describe(B)}.`);
+    };
+    if (op === "+" || op === "-") {
+      if (A.k === "num" && B.k === "num") {
+        if (!this.sameDim(A.d, B.d)) clash();
+        const d = A.d === "*" ? B.d : A.d;
+        return mk(num(d, A.u || B.u, tint), `(${this.js(a)} ${op} ${this.js(b)})`);
+      }
+      if (A.k === "vec" && B.k === "vec" && A.n === B.n) {
+        if (!this.sameDim(A.d, B.d)) clash();
+        const t = vecT(A.n, A.d === "*" ? B.d : A.d, A.u || B.u, tint);
+        if (S.gl) return mk(t, `(${this.js(a)} ${op} ${this.js(b)})`);
+        const y = this.coords(b);
+        return this.val(t, null, dyn, { c: this.coords(a).map((x, i) => `(${x} ${op} ${y[i]})`) });
+      }
+      if (A.k === "vec" && B.k === "vec") clash(`One has ${A.n} coordinates and the other has ${B.n}.`);
+      if (A.k === "color" && B.k === "color")
+        return S.gl ? mk(COLOR, `(${this.js(a)} ${op} ${this.js(b)})`) : mk(COLOR, `R.${op === "+" ? "addc" : "subc"}(${this.js(a)}, ${this.js(b)})`);
+      const big = this.algebra(op, a, b, n, S);
+      if (!big) this.partOf(a, n.a, "Arithmetic works on numbers and points"), this.partOf(b, n.b, "Arithmetic works on numbers and points");
+      return big || clash();
+    }
+    if (op === "*" || op === "/" || ((op === "·" || op === "×") && A.k === "num" && B.k === "num")) {
+      const div = op === "/";
+      const sign = div ? -1 : 1;
+      if (B.k === "num" && (A.k === "num" || A.k === "vec")) {
+        const d = A.d === "*" ? (div ? "*" : B.d === "*" ? "*" : B.d) : dmul(A.d, B.d, sign);
+        const u = umul(A.u, B.u, sign, d);
+        if (A.k === "num") return mk(num(d, u, tint), `(${this.js(a)} ${div ? "/" : "*"} ${this.js(b)})`);
+        const t = vecT(A.n, d, u, A.tint);
+        if (S.gl) return mk(t, `(${this.js(a)} ${div ? "/" : "*"} ${this.js(b)})`);
+        const y = this.bind(b, S);
+        return this.val(t, null, dyn, { c: this.coords(a).map((x) => `(${x} ${div ? "/" : "*"} ${this.js(y)})`) });
+      }
+      if (A.k === "num" && B.k === "vec" && !div) return this.arith(op, b, a, { ...n, a: n.b, b: n.a }, S);
+      if (A.k === "color" && B.k === "num") {
+        if (B.d && B.d !== "*") clash();
+        return mk(COLOR, S.gl ? `(${this.js(a)} ${op} ${this.js(b)})` : `R.mulc(${this.js(a)}, ${div ? "1 / " : ""}${this.js(b)})`);
+      }
+      if (A.k === "num" && B.k === "color" && !div) return this.arith(op, b, a, { ...n, a: n.b, b: n.a }, S);
+      if (A.k === "color" && B.k === "color" && !div) return mk(COLOR, S.gl ? `(${this.js(a)} * ${this.js(b)})` : `R.tintc(${this.js(a)}, ${this.js(b)})`);
+      if (A.k === "vec" && B.k === "vec") clash("There are two ways to multiply points. Use · for the dot product or × for the cross product.");
+      const big = this.algebra(op, a, b, n, S);
+      return big || clash();
+    }
+    if (op === "·" || op === "×") {
+      if (A.k !== "vec" || B.k !== "vec" || A.n !== B.n) return this.algebra(op, a, b, n, S) || clash();
+      this.oneUnit(a, n.a, "it can’t be multiplied by another one");
+      this.oneUnit(b, n.b, "it can’t be multiplied by another one");
+      const d = dmul(A.d, B.d),
+        u = umul(A.u, B.u, 1, d);
+      if (op === "·") {
+        if (S.gl) return mk(num(d, u), `dot(${this.js(a)}, ${this.js(b)})`);
+        const x = this.coords(a),
+          y = this.coords(b);
+        return mk(num(d, u), `(${x.map((p, i) => `${p} * ${y[i]}`).join(" + ")})`);
+      }
+      const x = this.coords(this.bind(a, S)),
+        y = this.coords(this.bind(b, S));
+      if (A.n === 2) return mk(num(d, u), `(${x[0]} * ${y[1]} - ${x[1]} * ${y[0]})`);
+      if (S.gl) return mk(vecT(3, d, u), `cross(${this.js(a)}, ${this.js(b)})`);
+      return this.val(vecT(3, d, u), null, dyn, {
+        c: [0, 1, 2].map((i) => `(${x[(i + 1) % 3]} * ${y[(i + 2) % 3]} - ${x[(i + 2) % 3]} * ${y[(i + 1) % 3]})`),
+      });
+    }
+    if (op === "mod") {
+      if (A.k !== "num" || B.k !== "num" || !this.sameDim(A.d, B.d)) clash();
+      return mk(num(A.d, A.u, tint), S.gl ? `mod(${this.js(a)}, ${this.js(b)})` : `R.mod(${this.js(a)}, ${this.js(b)})`);
+    }
+    return clash();
+  }
+  short(n) {
+    const t = this.text(n).replace(/\s+/g, " ");
+    return "“" + (t.length > 34 ? t.slice(0, 32) + "…" : t) + "”";
+  }
+  x_pow(n, S) {
+    if (n.b) {
+      const a = this.one(n.a, S),
+        b = this.number(n.b, S, "");
+      if (a.t.k !== "num") this.fail(n, `Can’t raise ${describe(a.t)} to a power.`);
+      const p = b.lit;
+      if (a.t.d && a.t.d !== "*" && p === undefined)
+        this.fail(n, `The power has to be written as a number here, because ${this.short(n.a)} is ${describe(a.t)} and the unit of the result depends on it.`);
+      if (Number.isInteger(p) && Math.abs(p) <= 8 && p !== 0) return this.power(a, p, S);
+      const t = a.t.d ? num(dpow(a.t.d, p), upow(a.t.u, p), a.t.tint) : num("", "", a.t.tint);
+      return this.val(t, `${S.gl ? "raise" : "Math.pow"}(${this.js(a)}, ${this.js(b)})`, a.dyn || b.dyn, { gl: S.gl });
+    }
+    if (n.a.k === "norm" && n.n === 2) {
+      const v = this.one(n.a.a, S);
+      if (v.t.ad && v.t.k === "vec") return ((v) => this.arith("·", v, v, n, S))(this.bind(v, S));
+      if (v.t.k === "vec") {
+        this.oneUnit(v, n.a.a, "it has no single length");
+        const b = this.bind(v, S);
+        const t = num(dpow(v.t.d, 2), upow(v.t.u, 2));
+        return this.val(t, S.gl ? `dot(${this.js(b)}, ${this.js(b)})` : `(${this.coords(b).map((c) => `${c} * ${c}`).join(" + ")})`, v.dyn, { gl: S.gl });
+      }
+    }
+    const a = this.one(n.a, S);
+    if (a.t.k === "vec") this.fail(n, "Can’t raise a point to a power.", `Did you mean its length, |${this.text(n.a)}|?`);
+    if (a.t.k !== "num") return this.algebra("pow", a, n.n, n, S) || this.fail(n, `Can’t raise ${describe(a.t)} to a power.`);
+    return this.power(a, n.n, S);
+  }
+  power(a, p, S) {
+    const t = num(dpow(a.t.d, p), upow(a.t.u, p), a.t.tint);
+    const k = Math.abs(p);
+    if (k === 1) return this.val(t, p < 0 ? `(1${S.gl ? "." : ""} / ${this.js(a)})` : this.js(a), a.dyn, { gl: S.gl });
+    if (k > 8) return this.val(t, `${S.gl ? "raise" : "Math.pow"}(${this.js(a)}, ${S.gl ? float(String(p)) : p})`, a.dyn, { gl: S.gl });
+    const b = this.js(this.bind(a, S));
+    const e = `(${Array(k).fill(b).join(" * ")})`;
+    return this.val(t, p < 0 ? `(1${S.gl ? "." : ""} / ${e})` : e, a.dyn, { gl: S.gl });
+  }
+  x_sqrt(n, S) {
+    const v = this.number(n.a, S);
+    return this.val(num(dpow(v.t.d, 0.5), upow(v.t.u, 0.5), v.t.tint), `${S.gl ? "sqrt" : "Math.sqrt"}(${this.js(v)})`, v.dyn, { gl: S.gl });
+  }
+  x_norm(n, S) {
+    const v = this.one(n.a, S);
+    if (v.t.k === "num") return this.val(v.t, `${S.gl ? "abs" : "Math.abs"}(${this.js(v)})`, v.dyn, { gl: S.gl });
+    if (v.t.k === "list") return this.val(NUM, `${this.js(v)}.length`, v.dyn);
+    if (v.t.k !== "vec") this.fail(n, `The bars measure a length or a size, but this is ${describe(v.t)}.`);
+    this.oneUnit(v, n.a, "it has no single length");
+    const t = num(v.t.d, v.t.u);
+    if (S.gl) return this.val(t, `length(${this.js(v)})`, v.dyn, { gl: true });
+    const b = this.bind(v, S);
+    return this.val(t, `Math.sqrt(${this.coords(b).map((c) => `${c} * ${c}`).join(" + ")})`, v.dyn);
+  }
+  // Two sums that should be equal can differ in the sixteenth digit, so numbers are equal if they differ by
+  // less than a billionth. The billionth is relative to the unit and to the smallest amount of that kind in the
+  // program, because otherwise one nanometer would be equal to two.
+  grain(a, b) {
+    if (!this.least) {
+      this.least = new Map();
+      const see = (d, x) => x && this.least.set(d, Math.min(this.least.get(d) ?? Infinity, Math.abs(x)));
+      const walk = (n) => {
+        if (!n || typeof n !== "object") return;
+        if (Array.isArray(n)) return n.forEach(walk);
+        const u = n.k === "bin" && n.tight && n.op === "*" && n.a.k === "num" && n.b.k === "name" && UNITS[n.b.name];
+        if (u) return see(u.d, n.a.n * u.f);
+        if (n.k === "num") see("", n.n);
+        for (const k in n) if (typeof n[k] === "object") walk(n[k]);
+      };
+      walk(this.ast);
+    }
+    const size = (v) => (v.t.d && v.t.d !== "*" ? unitOf(v.t).f : 1);
+    const f = Math.min(a.t.d === "*" ? size(b) : b.t.d === "*" ? size(a) : Math.min(size(a), size(b)), this.least.get(a.t.d === "*" ? b.t.d : a.t.d) ?? Infinity);
+    return f === 1 ? "" : `, ${f}`;
+  }
+  x_compare(n, S) {
+    const vals = n.chain.map((x) => this.worth(this.one(x, S)));
+    const parts = [];
+    let dyn = false;
+    n.ops.forEach((op, i) => {
+      const a = (vals[i] = this.bind(vals[i], S)),
+        b = (vals[i + 1] = this.bind(vals[i + 1], S));
+      dyn ||= a.dyn || b.dyn;
+      const x = this.js(a),
+        y = this.js(b);
+      if (a.t.k !== b.t.k) this.fail(n, `Can’t compare ${describe(a.t)} with ${describe(b.t)}.`);
+      if (a.t.k === "num") {
+        if (!this.sameDim(a.t.d, b.t.d)) this.fail(n, `Can’t compare ${describe(a.t)} with ${describe(b.t)}.`);
+        const near = `${x}, ${y}${this.grain(a, b)}`;
+        if (S.gl) parts.push(`(${x} ${op} ${y})`);
+        else if (op === "==" || op === "!=") parts.push(`${op === "!=" ? "!" : ""}R.same(${near})`);
+        // For the same reason, two equal numbers also satisfy <= and >=.
+        else if (op === "<=" || op === ">=") parts.push(`(${x} ${op} ${y} || R.same(${near}))`);
+        else parts.push(`(${x} ${op} ${y})`);
+      } else if (op === "==" || op === "!=") parts.push(`${op === "!=" ? "!" : ""}R.equal(${x}, ${y}${a.t.k === "vec" ? this.grain(a, b) : ""})`);
+      else this.fail(n, `${describe(a.t)[0].toUpperCase() + describe(a.t).slice(1)} doesn’t come before or after another one.`);
+    });
+    const v = this.val(BOOL, parts.length > 1 ? `(${parts.join(" && ")})` : parts[0], dyn, { gl: S.gl });
+    if (vals.length === 2) v.sides = vals;
+    return v;
+  }
+  x_section(n) {
+    // "< p" in rest.where(< p)
+    const it = { k: "name", name: " it", s: n.s, e: n.s, id: null };
+    return this.lambda({
+      ...n,
+      params: [{ k: "pname", name: " it", s: n.s, e: n.s }],
+      body: { ...n, k: "compare", chain: [it, n.a], ops: [n.op] },
+    }, arguments[1]);
+  }
+  x_getter(n, S) {
+    const it = { k: "name", name: " it", s: n.s, e: n.e, id: null };
+    return this.lambda({ ...n, params: [{ k: "pname", name: " it", s: n.s, e: n.s }], body: { ...n, k: "dot", a: it, args: null, nameSpan: [n.s, n.e] } }, S);
+  }
+  x_lambda(n, S) {
+    return this.lambda(n, S);
+  }
+  lambda(n, S) {
+    const def = { uid: ++this.ids, name: "this function", clauses: [{ params: n.params, body: n.body, node: n }], scope: S, inst: new Map(), node: n };
+    return { t: { k: "fn", def }, dyn: false };
+  }
+  x_if(n, S) {
+    const test = this.truth(n.test, S);
+    const side = (x) => {
+      const out = { lines: [] };
+      const inner = this.scope(S, S, { out });
+      return { out, S: inner, v: this.one(x, inner) };
+    };
+    const a = side(n.yes),
+      b = side(n.no);
+    const t = this.join(a.v.t, b.v.t, n, "The two answers of an “if”");
+    if (t.k === "fn") this.fail(n, "An “if” can’t choose between two functions.", "Put the “if” inside one function instead.");
+    if (t.k === "pic") {
+      a.v = this.toPic(a.v, n.yes, a.S);
+      b.v = this.toPic(b.v, n.no, b.S);
+    }
+    const dyn = test.dyn || a.v.dyn || b.v.dyn;
+    if (!a.out.lines.length && !b.out.lines.length && !a.v.f && t.k !== "never" && !(S.gl && t.ad && t.k === "vec"))
+      return this.val(t, `(${this.js(test)} ? ${this.js(this.lift(a.v, t, S))} : ${this.js(this.lift(b.v, t, S))})`, dyn, { gl: S.gl });
+    const r = this.slot(t, S, n);
+    this.store(r, a.v, a.S, n);
+    this.store(r, b.v, b.S, n);
+    S.out.lines.push(`if (${this.js(test)}) {`, ...a.out.lines, "} else {", ...b.out.lines, "}");
+    return { ...r, dyn };
+  }
+  x_tuple(n, S) {
+    let vs = n.fields.map((f) => this.one(f.a, S)),
+      from = n.fields.map((f) => f.a);
+    // (p, 1) is the point p with an additional coordinate.
+    if (vs.length === 2 && vs.some((v) => v.t.k === "vec") && vs.every((v) => v.t.k === "vec" || v.t.k === "num")) {
+      if (vs.every((v) => v.t.k === "vec") || vs.some((v) => v.t.n > 2)) this.fail(n, "A point has two or three coordinates, and this would have more.", "For several points, use a list: [p, q].");
+      from = from.flatMap((a, i) => (vs[i].t.k === "vec" ? [a, a] : [a]));
+      vs = vs.flatMap((v) => (v.t.k === "vec" ? ((v = this.bind(v, S)), [0, 1].map((i) => this.item(v, i, n))) : [v]));
+    }
+    if (vs.every((v) => v.t.k === "num")) {
+      if (vs.length < 2 || vs.length > 3) this.fail(n, "A point has two or three coordinates.", "For more numbers, use a list: [a, b, c, d].");
+      const { d, u } = this.unitsOf(vs, n, (i) => from[i]);
+      if (vs.some((v) => v.t.ad)) return { t: { ...vecT(vs.length, d, u), ad: true }, e: null, c: vs.map((v) => this.js(this.lift(v, { ...v.t, ad: true }, S))), dyn: true, gl: S.gl };
+      const c = vs.map((v) => this.js(v));
+      const zero = vs.length === 2 && d !== "*" && !mixed(d) ? vs.findIndex((v) => v.t.d === "*") : -1;
+      return this.val(vecT(vs.length, d, u, "", zero < 0 ? undefined : zero), null, vs.some((v) => v.dyn), S.gl ? { gl: true, e: `vec${c.length}(${c.join(", ")})` } : { c });
+    }
+    const i = vs.findIndex((v) => v.t.k !== "num");
+    this.partOf(vs[i], from[i], "A point is made of numbers");
+    return this.fail(from[i], `A point is made of numbers, but this is ${describe(vs[i].t)}.`, "To group things that aren’t numbers, name them: (at: p, size: 3).");
+  }
+  // A record was used where one of its fields is needed.
+  partOf(v, at, needs) {
+    if (v.t.k !== "rec") return;
+    const names = Object.keys(v.t.f);
+    this.fail(at, `${needs}, but this is a record with ${names.join(" and ")}.`, `Take one part of it: ${this.text(at)}.${names[0]}`);
+  }
+  // A point with one unit is a place. A point with two units belongs to a graph.
+  unitsOf(vs, n, at = () => n) {
+    let d = "*",
+      u = "";
+    vs.forEach((v, i) => {
+      if (!this.sameDim(d, v.t.d)) {
+        if (vs.length === 2 && !mixed(d)) return (d = across(d, v.t.d)), (u = `${vs[0].t.u}|${v.t.u}`);
+        this.fail(at(i), `This coordinate is ${describe(v.t)}, but the one before it is ${describe(num(d))}.`, "Every coordinate of a point in space uses the same kind of unit.");
+      }
+      if (d === "*") d = v.t.d;
+      u ||= v.t.u;
+    });
+    return { d, u };
+  }
+  x_record(n, S) {
+    const f = {},
+      t = {};
+    let dyn = false;
+    for (const x of n.fields) {
+      const v = this.one(x.a, S);
+      if (f[x.name]) this.fail(n, `“${x.name}” appears twice.`);
+      f[x.name] = v;
+      t[x.name] = v.t;
+      dyn ||= v.dyn;
+    }
+    return { t: rec(t), f, dyn, gl: S.gl };
+  }
+  // The functions in a list would only be known while the program runs, but they have to be compiled before
+  // that.
+  noFns(v, n) {
+    if (v.t.k === "fn") this.fail(n, "A list can’t hold functions.", "List the numbers they are made from, and give those to one function.");
+  }
+  x_list(n, S) {
+    if (S.gl) this.fail(n, "Code that runs for every pixel can’t make a list.", "Make the list outside, and loop over it here.");
+    if (n.list.length === 1 && n.list[0].k === "for") return this.ev(n.list[0], S);
+    let of = NEVER,
+      dyn = false;
+    const e = n.list.map((x) => {
+      if (x.k === "spread" || x.k === "range") {
+        const v = this.ev(x.k === "spread" ? x.a : x, S);
+        dyn ||= v.dyn;
+        if (v.t.k === "range") {
+          of = this.join(of, v.t.of, x, "The items in this list");
+          return { all: this.val(list(v.t.of), this.span(v, x), v.dyn) };
+        }
+        if (v.t.k !== "list") this.fail(x, `Only a list can be spread out, and this is ${describe(v.t)}.`);
+        of = this.join(of, v.t.of, x, "The items in this list");
+        return { all: v };
+      }
+      let v = this.one(x, S);
+      this.noFns(v, x);
+      dyn ||= v.dyn;
+      if (v.t.k === "text" && of.k === "pic") v = this.toPic(v, x, S);
+      of = this.join(of, v.t, x, "The items in this list");
+      return v;
+    });
+    return this.val(list(of), `[${e.map((v) => (v.all ? "..." + this.js(this.lift(v.all, list(of), S)) : this.js(of.k === "pic" ? this.toPic(v, n, S) : this.lift(v, of, S)))).join(", ")}]`, dyn);
+  }
+  span(v, n) {
+    if (v.stops.length !== 2 || v.t.of.k !== "num") this.fail(n, v.stops.length === 1 ? "This range has no end, so it can’t be a list." : "A list like this needs a number at each end.");
+    this.counts(v, n);
+    if (v.t.of.ad) {
+      const [lo, hi] = v.stops.map((x) => this.js(this.worth(x)));
+      return `R.count(0, ${hi} - ${lo}, ${v.by ? this.js(this.worth(v.by)) : 1}).map((k) => R.tape.addc(${this.js(this.lift(v.stops[0], v.t.of))}, k))`;
+    }
+    return `R.count(${this.js(v.stops[0])}, ${this.js(v.stops[1])}, ${v.by ? this.js(v.by) : 1})`;
+  }
+  // 5..1 counts up from 5, so it is empty. If its ends are computed, that can be intended: 1..n - 1 is empty
+  // when n is 1. If they are written out, it is a mistake.
+  counts(v, n) {
+    const { node } = v,
+      [a, b, by] = [...(node?.stops || []), node?.by].map(plainly);
+    if (a == null || b == null || (node.by && by == null) || (b - a) / (by ?? 1) > -1.001) return;
+    const say = (x) => this.src.slice(x.s, x.e);
+    this.fail(n, `${say(node.stops[0])}..${say(node.stops[1])} counts up${by ? ` by ${say(node.by)}` : ""}, so there’s nothing in it.`, `To count down, write by ${by ? `-${say(node.by)}` : "-1"}.`);
+  }
+  x_index(n, S) {
+    const a = this.one(n.a, S),
+      b = this.worth(this.number(n.b, S, ""), S);
+    if (a.t.k !== "list") this.fail(n.a, `Only a list has numbered items, and this is ${describe(a.t)}.`);
+    if (S.gl) return this.nthOnGpu(a, b, n, S);
+    return this.val(a.t.of, `R.nth(${this.js(a)}, ${this.js(b)}, [${n.s}, ${n.e}])`, a.dyn || b.dyn);
+  }
+
+  // ------------------------------------------------------------------ ranges
+  // 45 on its own would be 45 radians, which is more than seven turns, so it is an error.
+  degrees(v, at) {
+    if (Number.isInteger(v.lit) && Math.abs(v.lit) >= 10 && v.t.k === "num" && !v.t.u) this.fail(at, `${v.lit} without a unit is ${v.lit} radians, which is ${+Math.abs(v.lit / (2 * Math.PI)).toFixed(1)} turns.`, `For degrees, write ${v.lit}°.`);
+  }
+  x_range(n, S) {
+    const stops = n.stops.map((x) => this.one(x, S));
+    if (stops.some((v) => v.t.u === "°:1")) stops.forEach((v, i) => this.degrees(v, n.stops[i]));
+    let of = stops.map((v) => v.t).reduce((a, b) => (a.k === "text" && b.k === "pic") || (a.k === "pic" && b.k === "text") ? pic() : this.join(a, b, n, "The two ends of a range"));
+    if (["text", "list", "pic"].includes(of.k) && !(of.k === "list" && of.of.k !== "pic")) {
+      stops.forEach((v, i) => (stops[i] = this.toPic(v, n.stops[i], S)));
+      of = stops.map((v) => v.t).reduce((a, b) => this.join(a, b, n));
+    }
+    // In 1..9 #red the color comes after the last number but belongs to the whole range.
+    if (["num", "vec"].includes(of.k)) of = { ...of, tint: stops.at(-1).t.tint || of.tint || "" };
+    // Zero fits any unit, but the numbers after it don't: 0.. counts plain numbers.
+    if (of.d === "*" && of.k !== "pic") of = { ...of, d: "" };
+    if (n.open && of.k !== "num") this.fail(n, `Only a range of numbers can be left open at the end, and this is ${describe(of)}.`);
+    if (!["num", "vec", "color", "pic"].includes(of.k) && !(["list", "rec"].includes(of.k) && this.countable(of))) this.fail(n, `Can’t make a range from ${describe(stops[0].t)} to ${describe(stops[1].t)}.`);
+    const by = n.by && this.number(n.by, S, of.d);
+    if (by && of.u === "°:1") this.degrees(by, n.by);
+    const time = n.time && this.number(n.time, S, TIME);
+    return { t: { k: "range", of }, stops, by, time, node: n, dyn: stops.some((v) => v.dyn), gl: S.gl };
+  }
+  dial(v, n, S) {
+    const r = v.node || n;
+    if (S.gl) {
+      const cpu = this.scope(S.unit.site, S.unit.site, { gl: false, out: S.unit.site.out });
+      return this.uniform(this.one(r, cpu), S, r, n);
+    }
+    this.fixed(v, n, "a dial");
+    this.hearDials([r.id]);
+    if (r.cue) this.cues.set(r.id, r.cue);
+    const of = v.t.of;
+    const stops = v.stops.map((x) => this.bind(x, S));
+    const steps = stops.length - 1;
+    if (!this.dials.has(r.id)) {
+      const { f, name } = of.k === "num" ? unitOf(of) : { f: 1, name: "" };
+      this.dials.set(r.id, {
+        id: r.id, span: [r.s, r.e], ends: r.stops.map((x) => [x.s, x.e]), op: r.op, of: of.k, d: of.d, f, unit: name, steps, name: this.naming,
+        tint: of.tint || "",
+      });
+    }
+    const time = v.time ? this.js(v.time) : "0";
+    if (stops.length === 1) return this.val({ ...of }, `R.onward(${r.id}, ${this.js(stops[0])}, ${unitOf(of).f}, ${time}${v.by ? ", " + this.js(v.by) : ""})`, true);
+    if (of.k === "num") {
+      const ends = stops.map((x) => this.js(x)).join(", ");
+      return this.val({ ...of }, `R.dial(${r.id}, ${time}, ${v.by ? this.js(v.by) : 0}, ${ends})`, true);
+    }
+    const id = this.tmp();
+    S.out.lines.push(`const ${id} = R.phase(${r.id}, ${time}, ${steps});`);
+    const how = { vec: "R.mixv", color: "R.mixcs", pic: "R.morph" }[of.k] || "R.mixt";
+    return this.val(of.k === "color" ? COLOR : of, `${how}(${id}, [${stops.map((x) => this.js(x)).join(", ")}]${how === "R.mixt" ? `, [${n.s}, ${n.e}]` : ""})`, true);
+  }
+
+  // ------------------------------------------------------------------ loops
+  // each() writes the loops of a comprehension and calls body(S) in the innermost one.
+  each(n, S, body) {
+    const top = { lines: [] };
+    let out = top;
+    let inner = this.scope(S, S, { out });
+    const ends = [];
+    let dyn = false,
+      key = null;
+    for (const c of n.clauses) {
+      const xs = this.ev(c.over, inner);
+      dyn ||= xs.dyn;
+      const next = { lines: [] };
+      let head, item, again;
+      if (xs.t.k === "range") {
+        const of = xs.t.of;
+        if (of.k !== "num" || xs.stops.length !== 2) this.fail(c.over, xs.stops.length === 1 ? "This range has no end, so the loop would never finish." : "A loop needs a number at each end of its range.");
+        this.counts(xs, c.over);
+        const first = this.bind(xs.stops[0], inner);
+        const lo = this.js(this.bind(this.worth(first, inner), inner)),
+          hi = this.js(this.bind(this.worth(xs.stops[1], inner), inner)),
+          by = xs.by ? this.js(this.bind(this.worth(xs.by, inner), inner)) : null;
+        const i = this.tmp();
+        if (S.gl) {
+          head = `for (float ${i} = ${lo}; ${i} <= ${hi} + ${by ? `.001 * abs(${by})` : ".001"}; ${i} += ${by || "1."}) {`;
+          item = first.t.ad ? this.val(of, `s_addc(${this.js(first)}, ${i} - ${lo})`, true, { gl: true }) : this.val({ ...of, ad: undefined }, i, true, { gl: true });
+        } else {
+          const n = this.tmp(),
+            x = this.tmp();
+          out.lines.push(`const ${n} = R.steps(${lo}, ${hi}, ${by || 1});`);
+          head = `for (let ${i} = 0; ${i} <= ${n}; ${i}++) {`;
+          const gone = `${i}${by ? " * " + by : ""}`;
+          next.lines.push(`const ${x} = ${first.t.ad ? `R.tape.addc(${this.js(first)}, ${gone})` : `${lo} + ${gone}`};`);
+          item = this.val(first.t.ad ? of : { ...of, ad: undefined }, x, xs.dyn);
+          key = i;
+        }
+      } else if (S.gl) {
+        [head, item] = this.eachUniform(xs, c, S);
+      } else {
+        const l = this.settle(xs, c.over, inner);
+        if (l.t.k !== "list") this.fail(c.over, `Can’t loop over ${describe(l.t)}.`, "Loop over a list, or a range of numbers.");
+        const x = this.tmp(),
+          a = this.tmp(),
+          i = this.tmp();
+        out.lines.push(`const ${a} = ${this.js(l)};`);
+        head = `for (let ${i} = 0; ${i} < ${a}.length; ${i}++) {`;
+        next.lines.push(`const ${x} = ${a}[${i}];`);
+        item = this.val(l.t.of, x, l.dyn);
+        key = `R.keyOf(${x}, ${i})`;
+        // In a replay, the list already comes from the right moment.
+        if (l.dyn && !inner.replay) again = { over: c.over, pattern: c.pattern, scope: inner, i, x };
+      }
+      out.lines.push(head);
+      ends.push(out);
+      const loop = this.scope(inner, S, { out: next });
+      if (!S.gl) next.lines.push(null); // reserves a line for the key of the loop
+      this.take(c.pattern, item, loop);
+      if (again) for (const b of loop.vars.values()) b.again = again;
+      if (!S.gl) next.keyAt = [next.lines.indexOf(null), key];
+      out = next;
+      inner = loop;
+    }
+    if (n.test) {
+      const test = this.truth(n.test, inner);
+      out.lines.push(S.gl ? `if (!(${this.js(test)})) continue;` : `if (!${this.js(test)}) continue;`);
+    }
+    const result = body(inner);
+    let keyed = false;
+    if (!S.gl) keyed = result?.keyed;
+    // Close the loops, the innermost first.
+    let code = out.lines;
+    for (let d = ends.length - 1; d >= 0; d--) {
+      if (out.keyAt) {
+        const [at, k] = out.keyAt;
+        if (keyed) code[at] = `R.k = ${this.k0} + "/" + ${ends.length > 1 ? `"${d}:" + ` : ""}${k};`;
+        else code.splice(at, 1);
+      }
+      const parent = ends[d];
+      parent.lines.push(...code, "}");
+      out = parent;
+      code = parent.lines;
+    }
+    return { lines: top.lines, dyn: dyn || result?.dyn };
+  }
+  x_for(n, S) {
+    if (S.gl) this.fail(n, "Code that runs for every pixel can’t make a list.", "Add things up with sum(…), or take the largest with max(…).");
+    const r = this.tmp();
+    const was = this.k0;
+    const k0 = (this.k0 = this.tmp());
+    let of;
+    const { lines, dyn } = this.each(n, S, (inner) => {
+      let v = this.one(n.body, inner);
+      if (n.wide || v.t.k === "text" || (v.t.k === "list" && v.t.of.k === "pic")) v = v.t.k === "rec" || v.t.k === "num" ? v : this.toPic(v, n.body, inner);
+      this.noFns(v, n.body);
+      of = v.t;
+      const shown = has(of, "pic");
+      if (of.k === "rec") {
+        const id = this.tmp();
+        inner.out.lines.push(`const ${id} = ${this.js(v)}; ${id}._k = R.k;`, `${r}.push(${id});`);
+        return { keyed: true, dyn: v.dyn };
+      }
+      inner.out.lines.push(`${r}.push(${this.js(v)});`);
+      return { keyed: shown, dyn: v.dyn };
+    });
+    this.k0 = was;
+    S.out.lines.push(`const ${r} = [], ${k0} = R.k;`, ...lines, `R.k = ${k0};`);
+    return this.val(list(of), r, dyn);
+  }
+  // Reduces a comprehension or a list without building it first, on the CPU and in shaders.
+  fold(n, S, init, step) {
+    if (n.k === "for") {
+      let acc;
+      const { lines, dyn } = this.each(n, S, (inner) => {
+        const v = this.one(n.body, inner);
+        acc = init(v, inner);
+        step(acc, v, inner);
+        return v;
+      });
+      S.out.lines.push(...acc.head, ...lines);
+      return { ...acc.done(), dyn: dyn };
+    }
+    return null;
+  }
+
+  // ------------------------------------------------------------------ patterns
+  take(p, v, S) {
+    if (p.k === "pname") {
+      this.claim(S, p.name, { val: v }, p);
+      if (p.id != null) this.names.set(p.id, { t: v.t, tint: v.t.tint || "", name: p.name });
+      return null;
+    }
+    if (p.k === "pnum") {
+      const x = this.one(p.a, S);
+      if (v.t.k !== "num") this.fail(p, `This case expects a number, but it was given ${describe(v.t)}.`);
+      const [a, b] = [v, x].map((y) => this.js(this.worth(y, S)));
+      return S.gl ? `(abs(${a} - ${b}) < 1e-5)` : `R.same(${a}, ${b})`;
+    }
+    if (p.k === "pstr") return `(${this.js(v)} === ${q(p.text)})`;
+    if (p.k === "ptuple") {
+      if (v.t.k !== "vec" || v.t.n !== p.list.length) this.fail(p, `This takes apart a point with ${p.list.length} coordinates, but it was given ${describe(v.t)}.`);
+      const tests = p.list.map((x, i) => this.take(x, this.item(v, i, p), S)).filter(Boolean);
+      return tests.length ? tests.join(" && ") : null;
+    }
+    if (p.k === "plist") {
+      if (v.t.k !== "list") this.fail(p, `This case expects a list, but it was given ${describe(v.t)}.`);
+      const e = this.js(v),
+        n = p.list.length;
+      const t = v.t.of.k === "never" ? NUM : v.t.of;
+      const tests = p.list.map((x, i) => this.take(x, this.val(t, `${e}[${i}]`, v.dyn), S)).filter(Boolean);
+      if (p.rest) this.take({ ...p, k: "pname", name: p.rest, id: null }, this.val(v.t, `${e}.slice(${n})`, v.dyn), S);
+      return [`${e}.length ${p.rest ? ">=" : "==="} ${n}`, ...tests].join(" && ");
+    }
+  }
+
+  // ------------------------------------------------------------------ calls
+  x_call(n, S) {
+    // orbit(2)(3s): the first call returns a flow or a function, and the second one uses it.
+    const was = this.whole;
+    this.whole = n.fn;
+    let f = this.ev(n.fn, S);
+    this.whole = was;
+    if (n.fn.k === "name" && n.fn.name === "min" && f.t.k === "num") f = { t: { k: "fn", std: "min" } };
+    if (f.t.k === "flow") {
+      if (n.args.length !== 1) this.fail(n, "A flow takes one input, which is a time, like orbit(3s).");
+      return this.stateOf(f, n, S, this.number(n.args[0].a, S));
+    }
+    if (f.t.k !== "fn") this.fail(n.fn, `${this.short(n.fn)} is ${describe(f.t)}, not a function, so it can’t take inputs.`, f.t.k === "num" ? "To multiply, write * between them." : null);
+    if (f.t.grad) return this.gradCall(f, n, S);
+    return this.callWith(f, n.args, n, S);
+  }
+  callWith(f, args, n, S, self) {
+    if (f.t.std) return this.callStd(f.t.std, args, n, S, self);
+    const def = f.t.def;
+    const params = def.clauses[0].params;
+    const vals = Array(params.length);
+    let at = 0;
+    const list = self ? [{ val: self, from: n.a }, ...args] : args;
+    const back = !S.gl && this.looksBack(def);
+    for (const a of list) {
+      let v = a.val || this.one(a.a, S);
+      if (back && v.dyn && v.t.k !== "fn") v = { ...v, re: { node: a.a || a.from, scope: S } };
+      let i = at++;
+      if (a.name) {
+        i = params.findIndex((p) => p.name === a.name);
+        if (i < 0) this.fail(a.a, `${def.name} doesn’t have an input called “${a.name}”.`);
+      }
+      if (i >= params.length) this.fail(n, `${def.name} takes ${count(params.length, "input")}, and this gives it ${list.length}.`);
+      vals[i] = v;
+    }
+    const missing = params.findIndex((_, i) => !vals[i]);
+    if (missing >= 0) this.fail(n, `${def.name} takes ${count(params.length, "input")}, and this gives it ${list.length}.`, params[missing].name ? `It still needs “${params[missing].name}”.` : null);
+    return this.apply(f, vals, n, S);
+  }
+  // A function that draws a trail needs earlier values of its inputs and not only the current ones, so it is
+  // written inline.
+  looksBack(def, seen = new Set()) {
+    if (def.back != null) return def.back;
+    if (seen.has(def)) return false;
+    seen.add(def);
+    let back = false,
+      again = false;
+    const walk = (n) => {
+      if (!n || typeof n !== "object") return;
+      if (Array.isArray(n)) return n.forEach(walk);
+      const name = n.k === "call" && n.fn.k === "name" ? n.fn.name : n.k === "dot" && n.args ? n.name : null;
+      if (name === def.name) again = true;
+      if (name === "trail") back = true;
+      else if (name) {
+        for (let s = def.scope; s; s = s.up) {
+          const b = s.vars.get(name);
+          if (!b) continue;
+          const d = b.val?.t.def || b.fn;
+          if (d && d !== def && this.looksBack(d, seen)) back = true;
+          break;
+        }
+      }
+      for (const k in n) if (k !== "id" && typeof n[k] === "object") walk(n[k]);
+    };
+    def.clauses.forEach((c) => walk(c.body));
+    return (def.back = back && !again);
+  }
+  apply(f, vals, n, S) {
+    if (f.t.std) return this.callStd(f.t.std, vals.map((val) => ({ val })), n, S);
+    const def = f.t.def;
+    if ((S.gl || this.reads) && this.isField(def) && vals.some((v) => v.t.ad)) return this.followField(def, vals, n, S);
+    if ((S.gl || this.reads) && this.isField(def)) return S.gl ? this.sampleField(def, vals, n, S) : this.readField(def, vals, n, S);
+    if (S.gl && this.again(def)) return this.aroundAgain(def, vals, n, S);
+    if (S.gl || S.replay || this.looksBack(def)) {
+      if (this.inside.push(def) > 40) {
+        const round = [...new Set(this.inside.slice(this.inside.lastIndexOf(def, -2)))].map((d) => d.name);
+        this.inside = [];
+        if (!S.gl) this.fail(n, `${def.name} calls itself without end.`);
+        if (round.length > 1) this.fail(n, `${round.slice(0, -1).join(", ")} and ${round.at(-1)} call each other, and code that runs for every pixel can’t do that.`, `One function can call itself there, so make them one.`);
+        this.fail(n, `${def.name} calls itself, and code that runs for every pixel can’t do that here.`);
+      }
+      const v = this.cases(def, vals.map((v) => this.bind(v, S, n)), S, n);
+      this.inside.pop();
+      return v;
+    }
+    if (S.trace) vals = vals.map((v) => this.bind(v, S, n));
+    const inst = def.hands ? null : this.instantiate(def, vals.map((v) => v.t), n, S.trace);
+    // A function that returns a function is written inline, so that its inputs still exist when the second
+    // function runs.
+    if (!inst) {
+      if (this.inside.push(def) > 40) this.fail(n, `${def.name} returns a function that calls itself without end.`);
+      const v = this.cases(def, vals.map((v) => (v.t.k === "fn" ? v : this.bind(v, S, n))), S, n);
+      this.inside.pop();
+      return v.t.def ? { ...v, handed: true, dyn: v.dyn || vals.some((x) => x.dyn), t: { ...v.t, def: { ...v.t.def, name: this.text(n) } } } : v;
+    }
+    const e = vals.map((v, i) => {
+      if (v.t.k === "fn") {
+        const used = inst.used[i];
+        if (v.param) {
+          v.param.inst ||= used;
+          if (inst.signed[i]) v.param.signed = true;
+          return v.e;
+        }
+        if (!used) return "null";
+        return inst.signed[i] ? `R.signed(${used.name}, [${this.signature(used.uses).join(", ")}])` : used.name;
+      }
+      return this.js(v, n);
+    });
+    let name = inst.name;
+    if (f.param) {
+      f.param.inst = inst;
+      name = f.e;
+    }
+    let code = `${name}(${e.join(", ")})`;
+    if (S.trace) {
+      this.functions.set(def.uid, def);
+      const told = vals.map((v, i) => (SEEN.has(v.t.k) || v.t.k === "rec" ? `[${e[i]}, ${this.typeNo(v.t)}]` : "null"));
+      code = `R.enter(${n.id}, ${def.uid}, [${told.join(", ")}], ${this.typeNo(inst.ret)}, () => ${code})`;
+    }
+    return this.val(inst.ret, code, inst.dyn || vals.some((v) => v.dyn));
+  }
+  instantiate(def, types, n, trace) {
+    const k = types.map(key).join("|") + (trace ? (this.whole === n ? "!~" : "!") : "");
+    let inst = def.inst.get(k);
+    if (inst) {
+      if (inst.busy) inst.recursive = true;
+      for (const [a, b] of inst.uses) this.used(a, b);
+      if (inst.dyn) this.used("something that moves", { t: NEVER, dyn: true });
+      this.hearDials(inst.dials);
+      return inst;
+    }
+    if (def.inst.size > 60) this.fail(n, `${def.name} calls itself with a new kind of input every time, so the type of its result can’t be worked out.`);
+    inst = { name: this.tmp(), ret: NEVER, busy: true, uses: new Map(), used: [], signed: [], dyn: false, dials: new Set() };
+    def.inst.set(k, inst);
+    this.trackers.push(inst.uses);
+    this.dialLogs.push(inst.dials);
+    let out, v, params;
+    try {
+      for (let round = 0; ; round++) {
+        out = { lines: [] };
+        const S = { up: def.scope, vars: new Map(), out, gl: false, trace };
+        inst.uses.home = S;
+        params = types.map((t) => {
+          const e = this.tmp();
+          if (t.k === "fn") return { t, e, dyn: false, param: {} };
+          return this.val(t, e, false);
+        });
+        v = this.cases(def, params, S, n);
+        params.forEach((p, i) => p.param && ((inst.used[i] = p.param.inst), (inst.signed[i] = p.param.signed)));
+        if (!inst.recursive || key(v.t) === key(inst.ret) || round > 4) break;
+        inst.ret = inst.ret.k === "never" ? v.t : this.join(inst.ret, v.t, def.node);
+      }
+    } catch (e) {
+      def.inst.delete(k);
+      throw e;
+    } finally {
+      this.trackers.pop();
+      this.dialLogs.pop();
+    }
+    if (v.t.k === "fn") {
+      if (def.clauses.length > 1) this.fail(def.node, `The cases of ${def.name} return functions, and that isn’t possible.`, "Return one function that chooses inside: f(a) = x => if a > 0 then x else 0");
+      def.inst.delete(k);
+      def.hands = true;
+      return null;
+    }
+    this.hearDials(inst.dials);
+    if (v.t.k === "never") this.fail(def.node, `${def.name} never stops calling itself.`, `Give it a case that ends, like ${def.name}(0) = …`);
+    inst.busy = false;
+    inst.ret = v.t.k === "range" ? v.t.of : v.t;
+    inst.dyn = v.dyn;
+    if (inst.dyn) this.used("something that moves", { t: NEVER, dyn: true });
+    const code = [`function ${inst.name}(${params.map((p) => p.e).join(", ")}) {`, ...out.lines, `return ${this.js(v, def.node)};`, "}"];
+    if (def.scope.root) (inst.dyn ? this.frame : this.init).unshift(...code);
+    else def.scope.out.lines.push(...code);
+    return inst;
+  }
+  // The body of a function that may be defined by several cases.
+  cases(def, vals, S, n) {
+    const one = (c) => {
+      const out = def.hands ? S.out : { lines: [] };
+      const inner = this.scope(def.scope, S, { out });
+      const tests = c.params.map((p, i) => this.take(p, vals[i], inner)).filter(Boolean);
+      // A function can return a flow, which can then be asked for any moment.
+      let v = this.ev(c.body, inner);
+      if (v.t.k !== "flow" || S.gl || (S.trace && this.whole !== n) || def.clauses.length > 1) v = this.settle(v, c.body, inner);
+      return { tests, out, S: inner, v };
+    };
+    const was = this.naming;
+    this.naming = def.name;
+    const sides = [];
+    for (const [i, c] of def.clauses.entries()) {
+      const s = one(c);
+      if (S.trace) s.out.lines.unshift(`R.chose(${i});`);
+      sides.push(s);
+      if (!s.tests.length) break;
+    }
+    this.naming = was;
+    if (sides.length === 1 && !sides[0].tests.length) {
+      if (sides[0].out !== S.out) S.out.lines.push(...sides[0].out.lines);
+      return sides[0].v;
+    }
+    const t = sides.map((s) => s.v.t).reduce((a, b) => this.join(a, b, def.node, `The cases of ${def.name}`));
+    if (t.k === "pic") for (const s of sides) s.v = s.v.t.k === "never" ? s.v : this.toPic(s.v, def.node, s.S);
+    const r = this.slot(t.k === "never" ? NUM : t, S, n);
+    sides.forEach((s, i) => {
+      this.store(r, s.v, s.S, n);
+      const last = !s.tests.length;
+      S.out.lines.push(`${i ? "else " : ""}${last ? "" : `if (${s.tests.join(" && ")}) `}{`, ...s.out.lines, "}");
+    });
+    if (sides.at(-1).tests.length && !S.gl) S.out.lines.push(`else R.noCase(${q(def.name)}, [${vals.map((v) => (v.t.k === "fn" ? "0" : this.js(v))).join(", ")}], ${n.s}, ${n.e});`);
+    return { ...r, t, dyn: sides.some((s) => s.v.dyn) || vals.some((v) => v.dyn) };
+  }
+  // Library functions describe their inputs with a signature, such as "circle(r: num)".
+  callStd(name, args, n, S, self) {
+    const f = STD[name];
+    if (S.gl && !f.gl) this.fail(n, `${name} can’t be used here, because this code runs once for every pixel, on the GPU.`, f.pixel);
+    const list = self ? [{ val: self, a: n.a }, ...args] : args;
+    const out = {};
+    let at = 0;
+    for (const a of list) {
+      let p;
+      if (a.name) {
+        p = f.params.find((x) => x.name === a.name);
+        if (!p) this.fail(a.a || n, `${name} doesn’t have an input called “${a.name}”.`, `It looks like this: ${f.sig}`);
+      } else {
+        while (f.params[at] && f.params[at].name in out) at++;
+        p = f.params[at];
+        if (!p) this.fail(n, `${name} was given too many inputs.`, `It looks like this: ${f.sig}`);
+        if (p.rest) {
+          (out[p.name] ||= []).push(this.want(p.kind, a, n, S, name));
+          continue;
+        }
+        at++;
+      }
+      out[p.name] = this.want(p.kind, a, n, S, name);
+      if (TURNS[name]?.includes(p.name)) this.degrees(out[p.name], a.a || n);
+    }
+    for (const p of f.params)
+      if (!(p.name in out) && !p.optional) this.fail(n, `${name} still needs ${describeKind(p.kind)}${p.name ? ` for “${p.name}”` : ""}.`, `It looks like this: ${f.sig}`);
+    const v = this.viaSlope(f, out, n, S) || f.make(this, S, n, out);
+    if (S.gl) v.gl = true;
+    return v;
+  }
+  want(kind, a, n, S, name) {
+    const at = a.a || n;
+    if (kind === "node") return a.val ? { k: "ready", val: a.val, s: at.s, e: at.e } : a.a;
+    let v = a.val || (kind === "time" && this.surely(a.a, S, TIME)) || this.ev(a.a, S);
+    if (kind === "any") return v;
+    if (kind === "range") {
+      if (v.t.k !== "range") this.fail(at, `${name} needs a range here, like 0..10, but this is ${describe(v.t)}.`);
+      return v;
+    }
+    if (kind === "list" && v.t.k === "range") return this.val(list(v.t.of), this.span(v, at), v.dyn);
+    v = this.settle(v, at, S);
+    if (kind === "pic") return this.toPic(v, at, S);
+    const k = v.t.k;
+    const no = () => this.partOf(v, at, `${name} needs ${describeKind(kind)} here`) || this.fail(at, `${name} needs ${describeKind(kind)} here, but this is ${describe(v.t)}.`, STD[name] && `It looks like this: ${STD[name].sig}`);
+    if (kind === "plain") {
+      if (k !== "num" || !this.sameDim(v.t.d, "")) no();
+    } else if (kind === "time") {
+      if (k !== "num" || !this.sameDim(v.t.d, TIME)) no();
+    } else if (kind === "num" || kind === "color" || kind === "text" || kind === "list" || kind === "fn" || kind === "bool") {
+      if (k !== kind) no();
+    } else if (kind === "point") {
+      if (k !== "vec") no();
+    } else if (kind === "space") {
+      if (k !== "vec" || v.t.n !== 3) no();
+    } else if (kind === "one") {
+      if (k !== "num" && k !== "vec" && k !== "color") no();
+    }
+    return v;
+  }
+  x_ready(n) {
+    return n.val;
+  }
+  // Compiles a function value for a library function that calls it with known types.
+  fnFor(f, types, n) {
+    if (f.t.std) {
+      const args = types.map((t) => this.val(t, this.tmp(), false));
+      const out = { lines: [] };
+      const v = this.callStd(f.t.std, args.map((val) => ({ val })), n, { up: null, vars: new Map(), out, gl: false });
+      return { ret: v.t, dyn: v.dyn, name: `((${args.map((a) => a.e).join(", ")}) => { ${out.lines.join(" ")} return ${this.js(v)}; })` };
+    }
+    const want = f.t.def.clauses[0].params.length;
+    if (want !== types.length) this.fail(f.t.def.node, `This function should take ${count(types.length, "input")}, but it takes ${want}.`);
+    const inst = this.instantiate(f.t.def, types, n);
+    if (f.param) {
+      f.param.inst = inst;
+      return { ...inst, name: f.e };
+    }
+    if (inst.ret.k === "flow") {
+      const args = types.map(() => this.tmp()),
+        out = { lines: [] };
+      const v = this.stateOf(this.val(inst.ret, `${inst.name}(${args.join(", ")})`, true), n, { up: null, vars: new Map(), out, gl: false });
+      return { ...inst, ret: v.t, dyn: true, name: `((${args.join(", ")}) => { ${out.lines.join(" ")} return ${this.js(v)}; })` };
+    }
+    return inst;
+  }
+
+  // ------------------------------------------------------------------ dots
+  field(v, name, n) {
+    if (v.t.k === "rec" && v.t.f[name]) {
+      if (v.f) return v.f[name];
+      return this.val(v.t.f[name], /^\w+$/.test(name) ? `${v.e}.${name}` : `${v.e}[${q(name)}]`, v.dyn, { gl: v.gl });
+    }
+    if (v.t.k === "vec") {
+      const i = XYZ.indexOf(name);
+      if (i >= 0 && i < v.t.n) return this.val(axis(v.t, i), this.coords(v)[i], v.dyn, { gl: v.gl });
+    }
+    return null;
+  }
+  x_dot(n, S) {
+    let v = this.ev(n.a, S);
+    if (v.t.k === "flow" && !["speed"].includes(n.name)) v = this.stateOf(v, n.a, S, null, n.name);
+    if (v.t.k === "vec" || v.t.k === "color") v = S.gl ? v : this.bind(v, S);
+    const f = this.field(v, n.name, n);
+    if (f && !n.args) return f;
+    if (f && f.t.k === "fn") return this.callWith(f, n.args, n, S);
+    const own = STD[n.name];
+    const fits = own && !own.value && own.params[0] && (own.params[0].kind === "pic" ? ["pic", "list", "text", "range"].includes(v.t.k) && !(v.t.k === "list" && v.t.of.k !== "pic") && !(v.t.k === "range" && !["pic", "text"].includes(v.t.of.k)) : false);
+    if (fits) return this.callStd(n.name, n.args || [], { ...n, a: n.a }, S, v);
+    const g = n.name === "min" ? { t: { k: "fn", std: "min" } } : this.lookup(n.name, S, n);
+    if (g && g.t.k === "fn") return this.callWith(g, n.args || [], { ...n, a: n.a }, S, v);
+    if (v.t.k === "rec") {
+      const near = closest(n.name, Object.keys(v.t.f));
+      this.fail({ s: n.nameSpan[0], e: n.nameSpan[1] }, `There’s no “${n.name}” here.`, near ? `Did you mean “${near}”?` : `It has ${Object.keys(v.t.f).join(", ")}.`);
+    }
+    return this.unknown({ ...n, s: n.nameSpan[0], e: n.nameSpan[1] }, S);
+  }
+  x_tint(n, S) {
+    const v = this.ev(n.a, S);
+    if (n.by) {
+      const c = this.one(n.by, S);
+      return this.ink(this.toPic(this.settle(v, n.a, S), n, S), c, S);
+    }
+    const c = this.x_color({ k: "color", name: n.color, s: n.colorSpan[0], e: n.colorSpan[1] }, S);
+    const plain = (t) => t.k === "num" || t.k === "vec";
+    if (["range", "list"].includes(v.t.k) && plain(v.t.of)) return { ...v, t: { ...v.t, of: { ...v.t.of, tint: n.color } } };
+    if (plain(v.t)) return { ...v, t: { ...v.t, tint: n.color } };
+    return this.ink(this.toPic(this.settle(v, n.a, S), n, S), c, S, n.color);
+  }
+  ink(p, c, S, tint = "") {
+    return this.val({ ...p.t, tint }, `R.ink(${this.js(p)}, ${this.js(c)})`, p.dyn || c.dyn);
+  }
+
+  // ------------------------------------------------------------------ pictures
+  // Turns any value into a picture.
+  toPic(v, n, S) {
+    if (v.t.k === "range" || v.t.k === "flow") v = this.settle(v, n, S);
+    const t = v.t;
+    if (t.k === "pic") return v;
+    // The list is empty while the type of a recursive picture is being worked out.
+    if (t.k === "list" && (t.of.k === "pic" || t.of.k === "never")) return this.val(pic(t.of.d, { tint: t.of.tint, u: t.of.u }), `R.${n.k === "list" && n.list.length > 1 ? "group" : "many"}(${this.js(v)})`, v.dyn);
+    if (t.k === "text") return this.val(pic(), `R.text(${this.note(n)}, ${this.js(v)}${v.runs ? `, 1, ${v.runs}` : ""})`, v.dyn);
+    if (t.k === "num" || t.k === "bool") return this.val(pic("*", { tint: t.tint || "" }), `R.text(${this.note(n, t.tint)}, ${this.say(v, n)}, 2.4)`, v.dyn);
+    if (t.k === "vec") return this.val(pic(t.d, { tint: t.tint, u: t.u }), `R.dot(${this.note(n, t.tint)}, ${this.js(v)})`, v.dyn);
+    if (t.k === "color") return this.val(pic(), `R.ink(R.rect(${this.note(n)}, 1, 1), ${this.js(v)})`, v.dyn);
+    if (t.k === "list" && t.of.tint) return this.ink(this.toPic({ ...v, t: list({ ...t.of, tint: "" }) }, n, S), this.x_color({ k: "color", name: t.of.tint, s: n.s, e: n.e }, S), S, t.of.tint);
+    if (t.k === "list" && (t.of.k === "num" || t.of.k === "text")) return this.val(pic(), `R.cells(${this.note(n)}, ${this.js(v)}.map((x) => ${this.say(this.val(t.of, "x"), n)}))`, v.dyn);
+    if (t.k === "never") return this.val(pic(), "R.group([])", false);
+    return this.fail(n, `Can’t draw ${describe(t)}.`);
+  }
+  // Pictures in a block are drawn on top of each other, the first at the back. Text, numbers and
+  // explanations would be unreadable that way, so they are stacked.
+  together(pics, nodes) {
+    const bare = (x) => (x.k === "tint" ? bare(x.a) : x);
+    const loose = nodes.map(bare).map((x) => {
+      const t = this.types.get(x.id);
+      return x.k === "why" || (t && (["text", "num", "bool"].includes(t.k) || (t.k === "list" && ["text", "num"].includes(t.of.k))));
+    });
+    const js = pics.map((p) => this.js(p));
+    if (loose.filter(Boolean).length > 1) {
+      const all = `R.stack([${js.filter((_, i) => loose[i]).join(", ")}])`;
+      return `R.group([${js.flatMap((p, i) => (i === loose.lastIndexOf(true) ? [all] : loose[i] ? [] : [p])).join(", ")}])`;
+    }
+    return `R.group([${js.join(", ")}])`;
+  }
+  note(n, tint = "") {
+    this.info[n.id] ||= { span: [n.s, n.e] };
+    if (tint) this.info[n.id].tint = tint;
+    return n.id;
+  }
+  x_block(n, S) {
+    const inner = this.scope(S, S);
+    this.declare(n, inner);
+    return this.blockBody(n, inner, S);
+  }
+  blockBody(n, inner, S) {
+    // A block, or a loop, can consist only of claims.
+    const vows = (x) => x.k === "for" && x.wide && x.body.keeps.length + x.body.shown.length > 0 && x.body.shown.every(vows);
+    const shown = n.shown.filter((x) => !vows(x)).map((x) => ({ x, v: this.ev(x, inner) }));
+    if (!S.gl) for (const k of n.keeps) this.keep(k, inner);
+    if (!S.gl) for (const x of n.shown) if (vows(x)) this.ev(x, inner);
+    this.unused(n, inner);
+    if (!shown.length && n.keeps.length + n.shown.length && !S.gl) return this.val(pic(), "R.group([])", false);
+    if (!shown.length) this.fail(n, "Every line in this block has a name, so the block has no value.", "Add a line without a name. It becomes the value of the block.");
+    if (shown.length === 1) {
+      const { v, x } = shown[0];
+      return v.t.k === "range" ? this.settle(v, x, inner) : v;
+    }
+    const pics = shown.map(({ x, v }) => {
+      const s = this.settle(v, x, inner);
+      if (["num", "bool"].includes(s.t.k)) this.fail(x, `This block shows ${shown.length} things, and this one is ${describe(s.t)}.`, "A block can layer several pictures, but it can only give back one number.");
+      return this.toPic(s, x, inner);
+    });
+    const t = pics.map((p) => p.t).reduce((a, b, i) => this.layers(a, b, shown[i].x));
+    return this.val(t, this.together(pics, shown.map(({ x }) => x)), pics.some((p) => p.dyn));
+  }
+  // Definitions that aren't used are still checked.
+  unused(n, inner) {
+    for (const [name, b] of inner.vars) {
+      if (b.val || !b.def || b.busy) continue;
+      const v = { ...b, scope: { ...b.scope, out: { lines: [] }, root: false } };
+      if (inner.gl) continue;
+      // This only looks for errors, so the code it generates is removed again. That can be at either end of the
+      // list, because functions are inserted at the front.
+      const kept = inner.root && [this.init, this.frame].map((l) => [l, [...l]]);
+      this.force(v, inner, name);
+      if (kept) for (const [l, was] of kept) l.splice(0, l.length, ...was);
+    }
+  }
+  // A claim in a function that is never called wasn't tested, and is reported as untried.
+  unreached(n) {
+    const walk = (x, flow, name) => {
+      if (!x || typeof x !== "object") return;
+      if (x.k === "keep" && !this.keeps.has(x.id)) this.keeps.set(x.id, { id: x.id, span: [x.s, x.e], at: [x.a.s, x.a.e], note: x.note?.raw, node: x, op: x.a.k === "compare" ? x.a.ops[0] : null, dyn: true, idle: name || true, ...(flow ? { flow, name } : {}) });
+      if (x.k === "flow") flow = x;
+      if (x.k === "def" && x.name) name = x.name;
+      for (const k in x) if (typeof x[k] === "object") walk(x[k], flow, name);
+    };
+    walk(n, null, "");
+  }
+  keep(k, S) {
+    this.vow = true;
+    const v = this.one(k.a, S);
+    this.vow = false;
+    if (v.t.k !== "bool") this.fail(k.a, `“keep” needs something that is true or false, but this is ${describe(v.t)}.`, v.t.k === "list" && v.t.of.k === "bool" ? "To claim all of them, put all(…) around it." : "Compare it with something: keep area == 16cm²");
+    let sides = "";
+    if (v.sides && v.sides[0].t.k === "num") {
+      const u = unitOf(v.sides[0].t.u ? v.sides[0].t : v.sides[1].t);
+      sides = `, ${this.js(v.sides[0])}, ${this.js(v.sides[1])}, ${u.f}, ${q(u.name)}`;
+    }
+    this.keeps.set(k.id, { id: k.id, span: [k.s, k.e], at: [k.a.s, k.a.e], note: k.note?.raw, node: k, op: k.a.k === "compare" ? k.a.ops[0] : null, dyn: v.dyn });
+    S.out.lines.push(`R.keep(${k.id}, ${this.js(v)}${sides});`);
+  }
+
+  // ------------------------------------------------------------------ the whole program
+  program() {
+    const n = this.ast;
+    this.init = [];
+    this.frame = [];
+    const root = { up: null, vars: new Map(), out: { lines: this.frame }, gl: false, root: true };
+    this.root = root;
+    this.declare(n, root);
+    // The body of the program runs in every frame, in a scope of its own.
+    const out = { lines: [] };
+    const S = this.scope(root, root, { out });
+    let v;
+    const shown = n.shown.map((x) => {
+      if (x.k === "name" && UNITS[x.name] && !root.vars.has(x.name) && (!STD[x.name] || x.name === "min")) this.fail(x, `“${x.name}” is a unit, so it needs a number in front of it.`, `Write it like 3${x.name}.`);
+      const value = this.settle(this.ev(x, S), x, S);
+      return value.t.k === "film" ? value : this.toPic(value, x, S);
+    });
+    if (shown.length === 1) v = shown[0].t.k === "pic" ? this.whole(shown[0], n.shown[0]) : shown[0];
+    else if (shown.some((p) => p.t.k === "film")) this.fail(n.shown[0], "A program with a film can’t draw anything outside the film.");
+    else {
+      const t = shown.reduce((a, b, i) => this.layers(a, b.t, n.shown[i]), pic());
+      v = this.whole(this.val(t, this.together(shown, n.shown), true), n.shown[0]);
+    }
+    for (const k of n.keeps) this.keep(k, S);
+    this.unused(n, root);
+    this.unreached(n);
+    const code = `"use strict";
+const L = R.L;
+return function build() {
+${this.init.join("\n")}
+return function frame() {
+R.k = "";
+${this.frame.join("\n")}
+${out.lines.join("\n")}
+return ${this.js(v)};
+};
+};`;
+    return { code, film: v.t.k === "film", empty: !shown.length };
+  }
+}
+
+const TURNS = { spin: ["angle"], turn: ["angle"], polar: ["angle"], arc: ["from", "to"], sin: ["x"], cos: ["x"], tan: ["x"] };
+const has = (t, k) => t.k === k || (t.k === "list" && has(t.of, k));
+const count = (n, w) => (n === 1 ? `one ${w}` : `${["no", "one", "two", "three", "four", "five"][n] ?? n} ${w}s`);
+export const float = (e) => (/^-?\d+$/.test(e) ? e + "." : e);
+function describeKind(k) {
+  return (
+    {
+      num: "a number", plain: "a plain number", time: "a time", pic: "a picture", point: "a point", space: "a point in space (x, y, z)", color: "a color",
+      text: "some text", list: "a list", fn: "a function", range: "a range", bool: "a yes-or-no", node: "a value", any: "a value", one: "a number, point or color",
+    }[k] || k
+  );
+}
+const LUCK = new Set(["random", "shuffle"]);
+// The value and unit of a number that is written out, such as 5, -90° or 1/2, or null for anything else.
+function plainly(n) {
+  if (n?.k === "num") return n.n;
+  if (n?.k === "neg") return ((x) => (x == null ? null : -x))(plainly(n.a));
+  if (n?.k === "name") return UNITS[n.name]?.f ?? null;
+  if (n?.k !== "bin" || !"+-*/".includes(n.op)) return null;
+  const [a, b] = [plainly(n.a), plainly(n.b)];
+  return a == null || b == null ? null : { "+": a + b, "-": a - b, "*": a * b, "/": a / b }[n.op];
+}
+export function closest(word, names) {
+  // All one-letter names are one edit apart, so don't suggest them.
+  if ([...word].length < 2) return null;
+  let best = null,
+    score = Math.max(1, Math.floor(word.length / 3)) + 0.5;
+  for (const n of names) {
+    if (n.startsWith(" ") || n.endsWith("?")) continue;
+    const d = distance(word.toLowerCase(), n.toLowerCase());
+    if (d < score) (score = d), (best = n);
+  }
+  return best;
+}
+// The number of typing errors between two words: a wrong, missing or additional letter, or two letters
+// swapped.
+function distance(a, b) {
+  let before,
+    last = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+    }
+    [before, last] = [last, row];
+  }
+  return last[b.length];
+}

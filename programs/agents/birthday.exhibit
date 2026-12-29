@@ -1,0 +1,29 @@
+-- why do 23 people so often share a birthday?
+crowd = 3..40 in 24s
+n = floor(crowd)
+pairs = n * (n - 1) / 2
+
+-- the chance that k birthdays are all different
+apart(1) = 1
+apart(k) = apart(k - 1) * (366 - k) / 365
+keep apart(22) > 50% > apart(23)
+keep |apart(n) - (364 / 365)^pairs| < 1%
+
+-- drag room to meet 100 other crowds
+room = 0..99 by 1 in 100s
+days = random(4000, 0..365).map(floor)
+day(k) = days[40room + k]
+
+seat(k) = polar(1, 90° - 360° * k / crowd)
+link(i, j) = line(seat(i), seat(j))
+for i in 2..ceil(crowd) for j in 1..i-1 {
+  link(i, j).thick(0.4).fade(if i > n then 1 else 0.5) #blue
+}
+link(i, j).thick(2) #orange for i in 2..n for j in 1..i-1 if day(i) == day(j)
+dot(seat(k)) for k in 1..ceil(crowd)
+
+hoop = ring(1.2)
+hoop.fade(0.2)
+arc(1.2, 90°, 360° * apart(n) - 270°).thick(4) #orange
+"{n} people make {pairs} pairs".above(hoop) #blue
+"{round(100 - 100apart(n))}% chance that two match".below(hoop) #orange

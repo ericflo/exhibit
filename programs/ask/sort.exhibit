@@ -1,0 +1,3 @@
+sort([]) = []
+sort([p, ...rest]) = sort(rest.where(< p)) ++ [p] ++ sort(rest.where(>= p))
+sort(shuffle([1..48]))?

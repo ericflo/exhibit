@@ -1,0 +1,25 @@
+-- why is there a bright curve in my coffee cup?
+rays = 1..89 in 20s
+sun = 20°..50° in 40s
+
+cup(p) = {
+  handle = |turn(p, 40°) · (0, 1)| < 0.08 and p · polar(1, -40°) > 0
+  if |p| < 0.8 then #umber
+  else if |p| < 0.87 or handle and |p| < 1.1 then #cream
+  else #night
+}
+paint(cup)
+
+into = polar(1, sun)
+wall(k) = { h = k / 45 - 1; turn((√(1 - h²), h), sun) }
+away(k) = into - 2(into · wall(k)) * wall(k)
+ray(k) = {
+  line(wall(k) - 4into, wall(k)).fade(0.12)
+  line(wall(k), wall(k) - 2(away(k) · wall(k)) * away(k)).fade(0.4)
+}
+light = { ray(k) for k in 1..rays }
+light.scale(0.8).thick(0.5).glow #orange
+ray(rays).scale(0.8).thick(2).glow #cream
+dot(0.8wall(rays) + 0.4(into · wall(rays)) * away(rays)) #white
+"{floor(rays)} straight rays".at(0, -0.94) #cream
+keep into · wall(rays) == -(away(rays) · wall(rays)), "the angle in is the angle out"

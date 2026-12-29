@@ -1,0 +1,4 @@
+wait(a, b) = (a² + b²) / 2(a + b)
+short = 2min #teal
+long = 18min #red
+wait(short, long)?

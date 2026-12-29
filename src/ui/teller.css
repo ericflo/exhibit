@@ -1,0 +1,16 @@
+/* The sentence of a film and the notes of claims, under the picture. */
+.teller { display: grid; gap: .9rem; padding: .4rem clamp(1rem, 4vw, 3rem) clamp(1rem, 3vh, 2rem); }
+.teller[hidden] { display: none; }
+.teller .caption { margin: 0 auto; max-width: 30em; min-height: 2.6em; font: 750 clamp(1.15rem, 2.3vw, 1.9rem)/1.3 "Exhibit Sans", system-ui, sans-serif; letter-spacing: -.01em; text-align: center; text-wrap: balance; }
+.teller .caption span { opacity: .36; transition: opacity .15s; }
+.teller .caption .heard { opacity: 1; }
+.teller .reel { display: flex; align-items: center; gap: 1.1rem; }
+.teller button { border: 0; padding: .6em 1em; min-width: 8.6em; font: 700 1rem "Exhibit Sans", system-ui, sans-serif; background: var(--ink); color: var(--paper); cursor: pointer; }
+.teller input { flex: 1; min-width: 0; appearance: none; height: 28px; margin: 0; background: linear-gradient(90deg, var(--ink) calc(var(--k, 0) * 100%), color-mix(in srgb, var(--ink) 26%, transparent) 0) center / 100% 4px no-repeat; cursor: pointer; }
+.teller input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); }
+.teller input::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--ink); }
+.teller button:focus-visible, .teller input:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.vows { list-style: none; margin: 0; padding: .4rem 1rem 1rem; font: 500 1rem/1.4 "Exhibit Sans", system-ui, sans-serif; text-align: center; text-wrap: balance; }
+.vows b { font-weight: 900; }
+.vows span { opacity: .66; }
+.vows .broken b, .vows .broken strong { color: #d5230f; }

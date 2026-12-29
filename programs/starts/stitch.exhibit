@@ -1,0 +1,7 @@
+-- how does a sewing machine make a stitch?
+t = 0..
+down = 1.2cos(2t)
+line((-4, 0), (4, 0)).thick(5)          -- the cloth
+line((0, down + 3), (0, down)).thick(2) -- the needle
+ring(1).at(0, -1.7).fade(0.35)          -- the hook goes round twice for each stitch
+dot((0, -1.7) + polar(1, -229° * t)).thick(3) #red

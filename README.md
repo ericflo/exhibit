@@ -1,0 +1,132 @@
+# Exhibit
+
+Exhibit is a programming language for interactive explanations. A program draws a picture that moves.
+Readers can drag the numbers in it, see how a value was computed, and find out whether the claims the
+program makes are true.
+
+[Website](https://exhibitlang.com) ·
+[Playground](https://exhibitlang.com/play/) ·
+[Lesson](https://exhibitlang.com/learn/) ·
+[Language reference](https://exhibitlang.com/language/)
+
+[![A black hole. Gravity bends the light of the disk behind it up over the top.](docs/hole.png)](https://exhibitlang.com/play/#hole)
+
+This black hole is [17 lines of Exhibit](programs/hole.exhibit). For each pixel they follow a ray of
+light back from the camera while gravity bends it.
+
+## An example
+
+```
+-- rectangles with the same area
+w = 2cm..8cm
+pane = rect(w, 16cm² / w)
+pane #coral
+"{pane.area}".above(pane)
+keep pane.area == 16cm²
+```
+
+![A rectangle that gets wider and lower while its area stays at 16 square centimeters](docs/pane.gif)
+
+`w` is a range, so it moves between 2 cm and 8 cm by itself until a reader drags it, in the code or by
+pulling on the picture. Lines without a name are drawn. The last line is a claim, and Exhibit proves it
+for every `w`:
+
+```
+$ node exhibit.mjs prove pane.exhibit
+proved  keep pane.area == 16cm²   for every w
+```
+
+## What is in the language
+
+| | |
+|---|---|
+| `0°..90°` | A range, which plays by itself and can be dragged. Ranges work between numbers, colors, points, lists and pictures. |
+| `y'' = -9.8m/s²` | An equation for how something changes. Exhibit solves it while the program runs. |
+| `fib(6)?` | Shows how a value was computed. A formula is worked out line by line, and a recursive function becomes a tree of its calls. |
+| `keep a² + b² == c²` | A claim. Exhibit tries to prove it, and if it can't, it tests many values and reports any that break the claim. |
+| `film { "Watch the ball." ball }` | A narrated film. Each picture is shown for as long as its sentence takes to say. |
+| `∇f(x)` | The slope of a function, by automatic differentiation. It also works if the function contains a simulation or runs for every pixel. |
+| `paint(f)`, `view(f, from: p)` | Run a function for every pixel, on the GPU. |
+| `sound(f)` | Plays a function of time. |
+| `9.8m/s² * 3s` | Units are checked before the program runs. |
+
+[![1,200 dots in the spiral of a sunflower head](docs/sunflower.png)](https://exhibitlang.com/play/#sunflower)
+[![The Lorenz system, with 1,500 runs that have begun to separate](docs/weather.png)](https://exhibitlang.com/play/#weather)
+[![Napoleon's theorem](docs/napoleon.png)](https://exhibitlang.com/play/#napoleon)
+[![The path of each number through a sort](docs/sort.png)](https://exhibitlang.com/play/#ask/sort)
+[![Drops of mercury above a desert](docs/mercury.png)](https://exhibitlang.com/play/#mercury)
+[![Traffic jams on a ring road that has no bottleneck](docs/traffic.png)](https://exhibitlang.com/play/#traffic)
+
+The programs for these pictures are in [programs/](programs). [tools/pictures.mjs](tools/pictures.mjs)
+draws the pictures.
+
+## Using it
+
+### On a web page
+
+Download [exhibit.js](https://exhibitlang.com/exhibit.js) (145 KB gzipped, no dependencies) and put a
+program in the page:
+
+```html
+<script src="exhibit.js"></script>
+<script type="text/exhibit" data-code>
+circle(1..3) #coral
+</script>
+```
+
+With `data-code`, the program is shown next to its picture and readers can edit it. Programs are
+compiled to JavaScript in the browser, so a page with a Content Security Policy has to allow
+`unsafe-eval`.
+
+### From the command line
+
+[exhibit.mjs](https://exhibitlang.com/exhibit.mjs) is a single file for Node 20 or later. It doesn't need
+a browser or a GPU.
+
+```sh
+curl -O https://exhibitlang.com/exhibit.mjs
+node exhibit.mjs check pane.exhibit              # find errors
+node exhibit.mjs prove pane.exhibit              # check the claims
+node exhibit.mjs ask pane.exhibit "pane.area"    # show how a value is computed
+node exhibit.mjs draw pane.exhibit pane.png      # also .svg and .wav, and .mp4 and .gif with ffmpeg
+node exhibit.mjs page pane.exhibit pane.html     # a web page that works offline
+```
+
+Without arguments it lists all of its commands and options.
+
+### With an AI agent
+
+Give the agent [llms.txt](https://exhibitlang.com/llms.txt), which is the whole reference in one text
+file, and `exhibit.mjs`, which it can use to check programs and look at the pictures.
+[This page](https://exhibitlang.com/agents/) shows three programs that Claude Opus 5.6 wrote with only
+those two files, and the problems it ran into.
+
+## Status
+
+This is the first public version, from December 2026, and the syntax may still change.
+[DESIGN.md](DESIGN.md#not-supported-yet) lists what isn't supported yet. Pictures that are computed for
+each pixel need WebGL 2. The browser tests run in Chromium. The site has also been tried in
+Firefox and WebKit.
+
+## Development
+
+You need Node 24 and Python 3.
+
+```sh
+npm ci
+npm run build                                   # writes the site, exhibit.js and exhibit.mjs to dist/
+python3 -m http.server --directory dist 8000    # serves the site at http://localhost:8000
+npm test                                        # takes about two minutes, and needs Chromium
+```
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains where things are, and [DESIGN.md](DESIGN.md) records why the
+language works the way it does.
+
+## License
+
+Exhibit is available under the [MIT license](LICENSE).
+
+The fonts in `src/fonts` are reduced versions of Schibsted Grotesk, Recursive and Noto Sans, under the
+SIL Open Font License. Their licenses are in the same folder. The narration in `src/voice` was recorded
+with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), a speech model under the Apache 2.0
+license.

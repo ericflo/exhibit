@@ -1,0 +1,2 @@
+xs = random(24, 1..9)
+bars(xs) .. bars(sort(xs))

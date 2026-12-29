@@ -1,0 +1,170 @@
+// Tests of the command line tool, run as a separate process with one file and no browser.
+import test, { after } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { root } from "./help.mjs";
+
+const dir = mkdtempSync(join(tmpdir(), "exhibit-test-"));
+after(() => rmSync(dir, { recursive: true, force: true }));
+const tool = join(root, "dist/exhibit.mjs");
+const run = (args, input) => {
+  const r = spawnSync(process.execPath, [tool, ...args], { cwd: dir, encoding: "utf8", input });
+  return { ...r, out: r.stdout + r.stderr };
+};
+const file = (name, src) => (writeFileSync(join(dir, name), src), name);
+
+test("check", { skip: !existsSync(tool) && "npm run build first" }, () => {
+  const good = file("good.exhibit", "w = 4cm..10cm\npane = rect(w, 16cm² / w)\npane #coral\nkeep pane.area == 16cm²");
+  assert.equal(run(["check", good]).status, 0);
+  const j = JSON.parse(run(["check", good, "--json"]).stdout);
+  assert.equal(j.ok, true);
+  const bad = file("bad.exhibit", "x = 4cm\n\"{x + 3s}\"");
+  const r = run(["check", bad]);
+  assert.equal(r.status, 1);
+  assert.match(r.out, /add a length to a time/);
+  const e = JSON.parse(run(["check", bad, "--json"]).stdout);
+  assert.equal(e.ok, false);
+  assert.equal(e.line, 2);
+  assert.equal(e.column, 3);
+});
+test("a program on standard input", () => {
+  assert.equal(run(["check", "-"], "circle(1)").status, 0);
+  assert.equal(run(["check", "-"], "circel(1)").status, 1);
+});
+test("prove", () => {
+  const good = file("p.exhibit", "n = 1..30 by 1\nkeep sum(2k - 1 for k in 1..n) == n²\ncircle(n)");
+  const r = run(["prove", good]);
+  assert.equal(r.status, 0);
+  assert.match(r.out, /proved/);
+  const bad = file("q.exhibit", "x = 0..5\nkeep x² < 20\ncircle(x)");
+  assert.equal(run(["prove", bad]).status, 1);
+  assert.equal(JSON.parse(run(["prove", bad, "--json"]).stdout).claims[0].status, "broken");
+});
+test("ask", () => {
+  const f = file("w.exhibit", "wait(a, b) = (a² + b²) / 2(a + b)\nwait(2min, 18min)");
+  const r = run(["ask", f, "wait(2min, 18min)"]);
+  assert.equal(r.status, 0);
+  assert.match(r.out, /8\.2 min/);
+});
+const size = (name) => ((b) => [b.readUInt32BE(16), b.readUInt32BE(20)])(readFileSync(join(dir, name)));
+test("the output file can be the last argument", () => {
+  const f = file("last.exhibit", "circle(1)");
+  assert.match(run(["draw", f, "last.png"]).out, /Drew last\.png, 960 by 540/);
+  assert.equal(run(["page", f, "last.html"]).status, 0);
+  assert.match(run(["draw", f]).out, /draw program\.exhibit picture\.png/);
+});
+test("several moments or settings on one sheet", () => {
+  const f = file("sheet.exhibit", "k = 0..1\nt = 0..\ncircle(1 + k).at(t, 0)");
+  assert.match(run(["draw", f, "s.png", "--at", "0,2,4,6"]).out, /0 s; 2 s; 4 s; 6 s/);
+  assert.deepEqual(size("s.png"), [966, 584]);
+  // Three pictures are placed in one row, without a gap.
+  run(["draw", f, "s.png", "--at", "0,2,4", "--size", "200x100"]);
+  assert.deepEqual(size("s.png"), [612, 122]);
+  assert.match(run(["draw", f, "s.png", "--set", "k=0,1", "--at", "1,2,3", "--size", "200x100"]).out, /1 s, k at 0; 2 s, k at 0; 3 s, k at 0; 1 s, k at 1/);
+  assert.deepEqual(size("s.png"), [612, 244]);
+  assert.equal(run(["draw", f, "s.svg", "--at", "0,1"]).status, 2);
+  assert.match(run(["draw", f, "s.png", "--at", "soon"]).out, /--at needs a number of seconds/);
+});
+test("a field runs without a browser, and later moments carry on from earlier ones", () => {
+  const f = file("heat.exhibit", "heat(p) = flow (if |p| < 0.3 then 1 else 0) { heat' = lap(heat) / 5 }\npaint(p => rgb(heat(p), 0, 0))");
+  const r = run(["check", f]);
+  if (r.status) return assert.fail(r.out);
+  assert.equal(run(["draw", f, "h.png", "--size", "96x96", "--at", "0"]).status, 0);
+  assert.equal(run(["draw", f, "i.png", "--size", "96x96", "--at", "1"]).status, 0);
+  assert.notDeepEqual(readFileSync(join(dir, "h.png")), readFileSync(join(dir, "i.png")));
+});
+test("a question about a point outside the picture gives an error with the limits", () => {
+  const f = file("out.exhibit", "paint(p => rgb(|p|, 0, 0))");
+  assert.match(run(["ask", f, "--pixel", "3,0"]).out, /\(3, 0\) is outside the picture\. It goes from -1\.78 to 1\.78 across and from -1 to 1 up/);
+  assert.equal(run(["ask", f, "--pixel", "1.5,0"]).status, 0);
+});
+test("fonts: Greek is included, and missing characters are reported", () => {
+  const f = file("greek.exhibit", '"θ, λ and Я" #coral');
+  assert.doesNotMatch(run(["draw", f, "g.png"]).out, /no letter/);
+  assert.match(run(["draw", file("kanji.exhibit", '"日"'), "g.png"]).out, /has no 日/);
+  // A page contains the fonts, and the second font only if it is needed.
+  run(["page", f, "g.html"]), run(["page", file("latin.exhibit", '"plain"'), "l.html"]);
+  const faces = (name) => readFileSync(join(dir, name), "utf8").match(/@font-face/g).length;
+  assert.deepEqual([faces("g.html"), faces("l.html")], [4, 1]);
+});
+test("draw a picture, at a moment, at a setting", () => {
+  const f = file("d.exhibit", "w = 1..5\nsquare(w) #coral");
+  assert.equal(run(["draw", f, "-o", "a.png", "--set", "w=1", "--size", "200x200"]).status, 0);
+  assert.equal(run(["draw", f, "-o", "b.png", "--set", "w=5", "--size", "200x200"]).status, 0);
+  const png = readFileSync(join(dir, "a.png"));
+  assert.equal(png.subarray(1, 4).toString(), "PNG");
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [200, 200]);
+  assert.equal(run(["draw", f, "-o", "a.svg"]).status, 0);
+  assert.match(readFileSync(join(dir, "a.svg"), "utf8"), /^<svg[\s\S]*<\/svg>\s*$/);
+});
+test("a web page in one file", () => {
+  const f = file("g.exhibit", "circle(1..3) #coral");
+  assert.equal(run(["page", f, "-o", "g.html"]).status, 0);
+  const html = readFileSync(join(dir, "g.html"), "utf8");
+  assert.match(html, /circle\(1\.\.3\)/);
+  assert.doesNotMatch(html, /(src|href)="(https?:)?\//);
+});
+test("a film is drawn with its sentences", () => {
+  const f = file("film.exhibit", '-- counting\nn = 1..5 by 1\nfilm {\n  "Count up to {n}."\n  circle(n)\n  "All done."\n}');
+  const svg = (...more) => (assert.equal(run(["draw", f, "f.svg", ...more]).status, 0), readFileSync(join(dir, "f.svg"), "utf8"));
+  const words = (s) => [...s.matchAll(/<text[^>]*?(fill-opacity="([\d.]+)")?>([^<]*)<\/text>/g)].map((m) => [m[3], m[2] ?? "1"]);
+  // The words that have been spoken are solid, and the others are faint.
+  assert.deepEqual(words(svg("--at", "0.3")), [["Count", "1"], ["up", "0.34"], ["to", "0.34"], ["1.", "0.34"]]);
+  assert.deepEqual(words(svg("--at", "1.9")).map(([w]) => w), ["Count", "up", "to", "5."]);
+  assert.deepEqual(words(svg("--at", "0.3", "--wordless")), []);
+  assert.equal(JSON.parse(run(["check", f, "--json"]).stdout).film.shots[0].says, "Count up to 5.");
+  // As a page: with the program, without it, and for reading.
+  const page = (...more) => (assert.equal(run(["page", f, "f.html", ...more]).status, 0), readFileSync(join(dir, "f.html"), "utf8").match(/<script type="text\/exhibit"[^>]*>/)[0]);
+  assert.deepEqual([page(), page("--bare"), page("--scroll")].map((s) => s.match(/data-\w+/g).join()), ["data-code,data-fill", "data-fill", "data-code,data-scroll"]);
+  const still = run(["page", file("still.exhibit", "circle(1)"), "s.html", "--scroll"]);
+  assert.equal(still.status, 2);
+  assert.match(still.out, /--scroll needs a film/);
+  // On a dark background the ink is light by default.
+  run(["page", f, "dark.html", "--paper", "#050507"]);
+  assert.match(readFileSync(join(dir, "dark.html"), "utf8"), /background: #050507; color: #f5f1e8/);
+});
+test("the note of a claim is under the picture", () => {
+  const svg = (keep) => (run(["draw", file("vow.exhibit", `w = 1..4\nsquare(w)\nkeep ${keep}, "as wide as it is high"`), "v.svg"]), readFileSync(join(dir, "v.svg"), "utf8"));
+  assert.match(svg("square(w).width == w"), />✓ <[\s\S]*>As wide as it is high<[\s\S]*>for every w</);
+  assert.match(svg("square(w).width < 3"), />✗ <[\s\S]*>As wide as it is high</);
+});
+test("draw warns about overlapping text", () => {
+  const f = file("clash.exhibit", '"a long label".at(0, 0)\n"another one".at(0.2, 0)\ncircle(3).outline\n"far away".at(0, 2)');
+  assert.match(run(["draw", f, "c.png"]).out, /Check the picture: "a long label" and "another one" overlap\.$/m);
+  assert.deepEqual(JSON.parse(run(["draw", f, "c.png", "--json"]).stdout).troubles, ['"a long label" and "another one" overlap']);
+  assert.match(run(["draw", f, "c.png", "--at", "0,1"]).out, /at 0 s, "a long label" and "another one" overlap; at 1 s,/);
+  assert.doesNotMatch(run(["draw", file("clear.exhibit", '"one".above(circle(1))\ncircle(1)\n"two".below(circle(1))'), "c.png"]).out, /Check the picture/);
+});
+test("ask about colors, and about functions that return functions", () => {
+  const f = file("hand.exhibit", "e(k) = flow (s: 1, i: 0) { s' = -k * s; i' = k * s }\nadd(a) = b => a + b\nc = mix(#red, #blue, 0.5)\ncircle(1)");
+  assert.match(run(["ask", f, "add(3)(4)"]).out, /= 3 \+ 4\s+= 7/);
+  assert.match(run(["ask", f, "e(1)(2).i"]).out, /= 0\.865/);
+  assert.match(run(["ask", f, "c"]).out, /^c = mix\(#red, #blue, 0\.5\)\s+= #[0-9a-f]{6}/);
+});
+test("words", () => {
+  assert.match(run(["words"]).out, /circle\(r\)/);
+  assert.match(run(["words", "noise"]).out, /smooth random value/);
+});
+test("an unknown command", () => {
+  const r = run(["frobnicate"]);
+  assert.equal(r.status, 2);
+  assert.match(r.out, /no command called frobnicate/);
+});
+const ffmpeg = (() => {
+  try {
+    return !!execFileSync("ffmpeg", ["-version"], { stdio: "pipe" });
+  } catch {
+    return false;
+  }
+})();
+test("a video", { skip: !ffmpeg && "ffmpeg is not installed" }, () => {
+  const f = file("v.exhibit", "square(1).spin(0..90°)");
+  for (const kind of ["mp4", "gif", "webm"]) {
+    const r = run(["draw", f, "-o", "v." + kind, "--for", "0.5", "--fps", "10", "--size", "160x120"]);
+    assert.equal(r.status, 0, r.out);
+    assert.ok(readFileSync(join(dir, "v." + kind)).length > 500);
+  }
+});

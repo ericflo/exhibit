@@ -1,0 +1,24 @@
+-- the share of heads gets closer to half as the flips add up
+n = 1..400 by 1 in 12s
+flips = random(400, 0..1)
+heads(k) = count(flips.take(k).where(< 0.5))
+share(k) = heads(k) / k
+
+-- on the left, the coins, twenty to a row
+coins = for k in 1..400 {
+  circle(0.4).at((k - 1) mod 20, -floor((k - 1) / 20))
+    .ink(if k > n then #smoke else if flips[k] < 0.5 then #gold else #slate)
+}
+-- on the right, the share of heads after each of them, as tall as all the coins
+chart = {
+  line((1, 0.5), (400, 0.5)).dashed
+  plot(share, 1..400).fade(0.15)
+  plot(share, 1..n) #coral
+  dot((n, share(n))) #coral
+}.fit(30, 20).rightOf(coins, 3)
+
+both = { coins; chart }
+both
+"flip a coin again and again".scale(1.5).above(both)
+"{n} flips, {heads(n)} heads".below(coins)
+"{round(share(n), 1%)} heads".below(chart) #coral

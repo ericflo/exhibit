@@ -1,0 +1,26 @@
+-- why is there a bright curve in my coffee cup?
+x = -0.95..1 in 20s
+sun = polar(1, 20°..50° in 40s)
+
+-- each ray meets the round wall and bounces off
+hit(h) = √(1 - h²) * sun + h * turn(sun, 90°)
+out(h) = sun - 2(sun · hit(h)) * hit(h)
+keep sun · hit(x) == -(out(x) · hit(x))
+
+cup(p) = {
+  grip = turn(p, 40°) - (0.6, 0)
+  china = |p| < 1.09 or |grip.x| < 0.75 and |grip.y| < 0.09
+  if |p| < 1 then #umber else if china then #cream else #night
+}
+paint(p => cup(p / 0.74))
+
+bounce(h, far) = hit(h) + 2far * (sun · hit(h)) * out(h)
+ray(h) = {
+  line(hit(h) - 4sun, hit(h)).fade(0.2)
+  line(hit(h), bounce(h, 1)).fade(0.5)
+}
+rays = [-1..x by 0.022]
+{ ray(h) for h in rays }.scale(0.74).thick(0.5).glow #orange
+ray(x).scale(0.74).thick(2).glow #cream
+dot(bounce(x, 1/4)).scale(0.74) #white
+"{|rays|} straight rays".at(0, -0.9) #cream

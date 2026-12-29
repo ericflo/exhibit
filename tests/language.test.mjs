@@ -1,0 +1,245 @@
+// The meaning of programs: numbers, units, names, functions, lists, blocks.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { retype } from "../src/lang/lex.js";
+import { tuck } from "../src/stage/draw.js";
+import { marks, claims, says, worth, wrong } from "./help.mjs";
+
+const table = (name, rows) =>
+  test(name, () => {
+    for (const [expr, want, defs] of rows) assert.equal(worth(expr, defs), want, `${defs ? defs + " ; " : ""}${expr}`);
+  });
+
+table("sums", [
+  ["2 + 3 * 4", "14"],
+  ["2^3^2", "512"],
+  ["-2²", "−4"],
+  ["(-2)²", "4"],
+  ["7 mod 3", "1"],
+  ["-1 mod 3", "2"],
+  ["1/3", "0.333"],
+  ["√2²", "2"],
+  ["|3 - 7|", "4"],
+  ["2(3 + 4)", "14"],
+  ["2x³", "54", "x = 3"],
+  ["6 / 2x", "1", "x = 3"], // a number in front binds tighter than division
+  ["1/2x", "0.167", "x = 3"],
+  ["10⁻²", "0.01"],
+  ["6.02e23 / 1e23", "6.02"],
+]);
+
+table("units", [
+  ["9.8m/s² * (3s)² / 2", "44.1 m"],
+  ["20m / 9.8m/s²", "2.04 s²"],
+  ["√(2 * 20m / 9.8m/s²)", "2.02 s"],
+  ["3m/s * 2s", "6 m"],
+  ["60mph * 90min", "90 mile"],
+  ["60mph / 30mph", "2"],
+  ["10kph * 2h", "20 km"],
+  ["1AU / 299792458m/s", "499 s"],
+  ["100W * 3s", "300 J"],
+  ["2kW * 3h", "6 kW·h"],
+  ["5kg·m/s² + 1N", "6 N"],
+  ["6.67e-11m³/kg/s² * 5.97e24kg / (6371km)²", "9.81 m/s²"],
+  ["3km + 500m", "3.5 km"],
+  ["90°", "90°"],
+  ["25%", "25%"],
+]);
+
+test("2g is two grams, unless the program defines a number called g", () => {
+  assert.equal(worth("2g"), "2 g");
+  assert.equal(worth("2 * g", "g = 5"), "10");
+  assert.throws(() => worth("2g", "g = 5"), (e) => /“2g” could be a mass \(g\), or 2 times your own g/.test(e.message) && /write 2 \* g/.test(e.hint));
+  assert.throws(() => worth("9.8m/s²", "s = 5"), /could be a time \(s\), or your own s/);
+  assert.throws(() => worth("f(1)", "f(s) = s + 2s"), /could be a time/);
+  // A star called s has nothing to do with seconds.
+  assert.equal(worth("2s", "s = circle(1)"), "2 s");
+});
+test("colors add up, and an average of them is a color", () => {
+  const g = "g = rgb(0.1, 0.1, 0.1)";
+  for (const e of ["g + g + g + g", "sum(g for k in 1..4)", "sum([g, g, g, g])", "mean(g for k in 1..4) * 4", "mean([g, g]) * 4"]) assert.equal(worth(e, g), "#666666", e);
+  assert.throws(() => worth("max([g, g])", g), /max only works on numbers/);
+});
+test("fit sets the size of a graph", () => {
+  const src = (more) => `{ plot(x => x², 0..300); dot((300, 90000)) }.fit(10, 6)${more}`;
+  const dot = (more) => marks(src(more)).find((m) => m.m === "dot").p.map((x) => +x.toFixed(6));
+  assert.deepEqual(dot(""), [5, 3]);
+  assert.deepEqual(dot(".rightOf(square(2), 1)"), [12, 3]);
+  // Lines keep their width and labels keep their size.
+  const [a, b] = ["plot(x => x², 0..300)", "plot(x => x², 0..300).fit(10, 6)"].map((s) => marks(s).filter((m) => m.m === "path").map((m) => +m.thick.toFixed(6)));
+  assert.deepEqual(a, b);
+  assert.equal(worth("square(2).fit(3, 5).height"), "5");
+  assert.equal(worth("plot(x => x * 1m, 0s..9s).fit(4cm, 3cm).width"), "4 cm");
+  assert.throws(() => marks("square(1).fit(3, 2cm)"), /The width here is a plain number and the height is a length/);
+});
+test("a label that would be cut off is moved inward", () => {
+  // The anchor, the start and end of the label, the size of the picture, and the margin.
+  assert.equal(tuck(50, 30, 70, 200, 4), 0);
+  assert.equal(tuck(10, -10, 30, 200, 4), 14);
+  assert.equal(tuck(195, 175, 215, 200, 4), -19);
+  assert.equal(tuck(100, -20, 220, 200, 4), 0);
+  // If the anchor leaves the picture, the label goes with it, without a jump.
+  let was = null;
+  for (let x = -60; x <= 260; x++) {
+    const at = x + tuck(x, x - 20, x + 20, 200, 4);
+    if (was != null) assert.ok(at - was >= 0 && at - was <= 1);
+    was = at;
+  }
+  assert.equal(-60 + tuck(-60, -80, -40, 200, 4), -36);
+});
+test("functions can return functions", () => {
+  const add = "add(a) = b => a + b";
+  assert.equal(worth("add(3)(4)", add), "7");
+  assert.equal(worth("inc(2)", add + "\ninc = add(1)"), "3");
+  assert.equal(worth("[1, 2].map(add(10))", add), "[11, 12]");
+  assert.equal(worth("twice(twice(add(1)))(2)", add + "\ntwice(f) = x => f(f(x))"), "6");
+  assert.equal(worth("comp(sq, inc)(3)", "comp(f, g) = x => f(g(x))\nsq(x) = x²\ninc(x) = x + 1"), "16");
+  assert.equal(worth("double(4)", "scale(k) = {\n  m = k * 10\n  p => p * m\n}\ndouble = scale(2)"), "80");
+  assert.equal(worth("r.f(1)", add + "\nr = (f: add(2), k: 2)"), "3");
+  assert.throws(() => worth("fs[1](2)", add + "\nfs = [add(k) for k in 1..3]"), /A list can’t hold functions/);
+  // With a dial in it, in a claim, and in a picture.
+  const src = "w = 1..5\nadd(a) = b => a + b\nmore = add(w)\nr = (f: add(w), k: 2)\nkeep more(2) == w + 2\n\"{r.f(1)} {more(1)}\"\nplot(more, 0..3)";
+  assert.equal(claims(src)[0].status, "proved");
+  assert.ok(marks(src).length > 2);
+});
+
+test("changing numbers without recompiling", () => {
+  const to = (src, ...v) => retype(src, new Map(v.map((x, i) => [i, x])));
+  for (const [src, v, want] of [
+    ["(0, 0)", ["-0.3", "2"], "(-0.3, 2)"],
+    ["a - 2", ["-1"], "a + 1"],
+    ["a + 2", ["-1"], "a - 1"],
+    ["a-2", ["-1"], "a+1"],
+    ["(-2, 1)", ["-5"], "(5, 1)"],
+    ["x = -2", ["-5"], "x = 5"],
+    ["x = -2", ["5"], "x = -5"],
+    ["3 * -2", ["3", "-5"], "3 * 5"],
+    ["2²", ["-3"], "(-3)²"],
+    ["|x| - 2", ["-1"], "|x| + 1"],
+    ["-- 1\n2..-2", ["-1", "4"], "-- 1\n-1..-4"],
+  ])
+    assert.equal(to(src, ...v), want, src);
+});
+
+table("functions", [
+  ["f(3)", "9", "f(x) = x²"],
+  ["3.f", "9", "f(x) = x²"],
+  ["f(2, 3)", "8", "f(x, y) = x^y"],
+  ["2.f(3)", "8", "f(x, y) = x^y"],
+  ["fact(5)", "120", "fact(0) = 1\nfact(n) = n * fact(n - 1)"],
+  ["fib(10)", "55", "fib(0) = 0\nfib(1) = 1\nfib(n) = fib(n - 1) + fib(n - 2)"],
+  ["twice(x => x + 1, 5)", "7", "twice(f, x) = f(f(x))"],
+  ["sum(k² for k in 1..4)", "30"],
+  ["mean([2, 4, 9])", "5"],
+  ["max(3, 8)", "8"],
+  ["(if 3 > 2 then 10 else 20)", "10"],
+]);
+
+table("lists", [
+  ["[1..5]", "[1, 2, 3, 4, 5]"],
+  ["[1..9 by 3]", "[1, 4, 7]"],
+  ["xs[1]", "3", "xs = [3, 1, 4]"],
+  ["|xs|", "3", "xs = [3, 1, 4]"],
+  ["sort(xs)", "[1, 3, 4]", "xs = [3, 1, 4]"],
+  ["xs ++ [5]", "[3, 1, 4, 5]", "xs = [3, 1, 4]"],
+  ["xs.where(> 2)", "[3, 4]", "xs = [3, 1, 4]"],
+  ["[n² for n in 1..9 if n mod 2 == 1]", "[1, 9, 25, 49, 81]"],
+  ["rest", "[2, 3]", "[first, ...rest] = [1, 2, 3]"],
+  ["take([1..9], 2)", "[1, 2]"],
+]);
+
+test("the order of definitions doesn't matter", () => {
+  assert.equal(says('"{a + b}"\na = b + 1\nb = 2'), "5");
+  const drawn = marks("circle(2)\nsquare(1)").map((m) => m.m);
+  assert.deepEqual(drawn, ["circle", "path"]);
+});
+
+test("numbers inside text", () => {
+  assert.equal(says('x = 3\n"{x} is not {8}"\n"{x + 1}"'), "3 is not 8 4");
+  assert.equal(says('"{1}{2}{3}"\ny = 7\n"{y}"'), "123 7");
+});
+
+test("a block draws the lines without a name", () => {
+  assert.equal(marks("badge(s) = {\n  r = 2\n  circle(r)\n  ring(2r)\n}\nbadge(1)").length, 2);
+});
+
+test("random numbers are the same every time", () => {
+  assert.equal(worth("sum(random(50, 0..1))"), worth("sum(random(50, 0..1))"));
+  assert.equal(worth("sum(shuffle([1..50]))"), "1275");
+});
+
+test("the slope of any function, exactly", () => {
+  for (const [f, x, want] of [["x³", 2, "12"], ["sin(x)", 0, "1"], ["exp(2x)", 0, "2"], ["1/x", 2, "−0.25"], ["ln(x)", 4, "0.25"], ["√x", 4, "0.25"], ["x^x", 1, "1"], ["|x|", -3, "−1"]]) assert.equal(worth(`∇f(${x})`, `f(x) = ${f}`), want, `slope of ${f} at ${x}`);
+});
+
+// ---------------------------------------------------------------- comparing and printing numbers
+test("equality is relative to the size of the numbers", () => {
+  const same = (a, b) => worth(`if ${a} == ${b} then 1 else 0`) === "1";
+  assert.ok(!same("1nm", "2nm"), "one nanometer is not two");
+  assert.ok(!same("1.6e-19J", "3.2e-19J"), "nor are two tiny energies");
+  assert.ok(!same("(1nm, 0nm)", "(2nm, 0nm)"), "nor two points");
+  assert.ok(same("0.1 + 0.2", "0.3") && same("0.1m + 0.2m", "0.3m") && same("3km", "3000m") && same("cos(90°)", "0"));
+  assert.equal(worth("if 0.1 + 0.2 <= 0.3 then 1 else 0"), "1", "what is equal is also at most");
+  const [p] = claims("a = 1e-19J..9e-19J\nkeep a == 2a\n\"{a}\"");
+  assert.equal(p.status, "broken");
+  assert.match(p.say, /1 × 10⁻¹⁹ J is not 2 × 10⁻¹⁹ J/);
+});
+test("numbers are printed with three significant digits and a readable unit", () => {
+  for (const [e, want] of [["1 / 60", "0.0167"], ["0.000275", "0.000275"], ["1 / 3", "0.333"], ["2 / 3 * 100", "66.67"], ["1234.5678", "1235"], ["0.5", "0.5"], ["0.0049km", "4.9 m"], ["5000000m", "5000 km"], ["0.002s", "2 ms"], ["0.03m", "0.03 m"], ["384400km", "384,400 km"], ["11184m/s", "11.18 km/s"], ["343m/s", "343 m/s"], ["299792458m/s", "299,792 km/s"], ["0.004m/s", "4 mm/s"], ["0kg", "0 kg"]])
+    assert.equal(worth(e), want, e);
+});
+test("lines of text are stacked", () => {
+  const ys = (src) => marks(src).filter((m) => m.m === "text").map((m) => m.oy);
+  const [a, b, c] = ys('"one"\n"two"\n1 + 2');
+  assert.ok(a > b && b > c, "in the order they were written");
+  assert.deepEqual(ys('circle(1)\n"alone"'), [0]);
+  assert.deepEqual(ys('"one".at(0, 1)\n"two".at(0, 1)'), [0, 0], "unless they have been put somewhere");
+  const [up, down] = ys('note = { "one"; "two" }\nsquare(1)\nnote.above(square(1))');
+  assert.ok(up > down && down === 1, "and above something they stay above it");
+  // Two explanations, the second below the first.
+  const two = marks("f(x) = x² + 1\nf(2)?\nf(3)?", 5).filter((m) => m.m === "text");
+  const low = (s) => Math.min(...two.filter((m) => m.s === s).map((m) => m.p[1]));
+  assert.ok(low("5") > low("f") + 1, "they don't overlap");
+});
+test("a function can return a flow", () => {
+  const D = "fall(from) = flow (y: from, y': 0) {\n  y'' = -2\n  when y == 0 => stop\n}\n";
+  assert.equal(says(D + 'b = fall(4)\n"{b.y} {b(1).y} {b(9).y} {fall(9)(2).y}"', 2), "0 3 0 5");
+  assert.equal(says(D + '"{fall(h).y}" for h in [1, 2]', 1), "0 1");
+  assert.equal(says("grow(k) = flow 1 { grow' = k * grow }\n[0, 1].map(grow)", 1), "1 2.72");
+});
+
+test("a range between two lists", () => {
+  assert.equal(worth("xs", "xs = mix([1, 2], [3, 6], 0.5)"), "[2, 4]");
+  assert.equal(worth("k.a", "k = mix((a: 1m, b: 2), (a: 3m, b: 4), 0.5)"), "2 m");
+  assert.equal(marks("xs = [1, 2]..[3, 6]\nfor x in xs { square(1).at(3x, 0) }").length, 2);
+  assert.match(wrong("xs = [1, 2]..[3]\nfor x in xs { square(1).at(x, 0) }", 1).message, /One of these lists has 2 in it, and the other has 1/);
+  assert.match(wrong("mix([1, 2], [3], 0.5)").message, /One of these lists has 2/);
+});
+test("smooth and clamp work with units", () => {
+  assert.equal(worth("smooth(10m, 5m, 15m)"), "0.5");
+  assert.equal(worth("clamp(7cm, 1cm, 5cm)"), "5 cm");
+  assert.match(wrong("smooth(10m, 5s, 15s)").message, /should match/);
+  assert.match(wrong("smooth(10m)").message, /should match/);
+  assert.match(wrong("clamp(7cm, 1s, 5s)").message, /should match/);
+});
+test("floor allows for rounding errors", () => {
+  assert.equal(worth("floor(360° / 120°)"), "3");
+  assert.equal(worth("ceil(360° / 120°)"), "3");
+  assert.equal(worth("[floor(0.3 / 0.1), 0.3 mod 0.1, floor(2.9), ceil(2.1)]"), "[3, 0, 2, 3]");
+  assert.equal(worth("floor(-0.5)"), "-1".replace("-", "−"));
+});
+test("a name that is also a unit", () => {
+  // Where only a time fits, 2.4s is in seconds, whatever s is.
+  marks("t = 0..1 in 2.4s\ns = 10t\ncircle(s)", 1);
+  const e = wrong("s = 2s\ncircle(1)\ns");
+  assert.match(e.hint, /is also a unit, but the s defined in the program is used/);
+});
+test("a plain 0 fits any axis", () => {
+  const graph = "plot(x => 3m * x / 1s, 0s..2s)\n";
+  for (const ok of ["dot((0, 5m))", "dot((1s, 0))", "dot((0, 0))", "line((0, 1m), (0, 5m))", "dot((0, 5m)).thick(2) #red"]) {
+    marks(graph + ok);
+    marks(ok + "\n" + graph);
+  }
+  for (const no of ["dot((1, 5m))", "dot((0m, 5m))", "dot((0, 5s))", "dot((0, 5m)).at(1m, 0m)", "p = if 1 > 0 then (0, 5m) else (1m, 5m)\ndot(p)"]) assert.match(wrong(graph + no)?.message ?? "nothing", /One of these is drawn with/, no);
+  assert.match(wrong("trail((a, b) => (a, b))").hint, /trail\(ago => /);
+});

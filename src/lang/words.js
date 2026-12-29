@@ -1,0 +1,406 @@
+// Descriptions of the words in a program: what each one means, how it is written, where it is defined and its
+// value. The editor shows them beside the word under the pointer and while somebody is typing.
+import { glean } from "./lex.js";
+import { COLORS, PALETTE, SECTIONS, STD, constant } from "./std.js";
+import { UNITS, describe, digits } from "./types.js";
+
+const BOOK = new Map(SECTIONS.flatMap((s) => s.items.map((i) => [i.name, { name: i.name, sig: i.sig, doc: i.doc, shelf: s.title }])));
+BOOK.set("speed", { name: "speed", sig: "speed(flow, k)", doc: "Run a flow k times as fast.", shelf: "Flows" });
+
+// Signs and reserved words: how each is written, and what it does.
+const MARK = {
+  dial: ["a..b", "A dial between a and b. It plays by itself until somebody drags it."],
+  every: ["1..n", "The whole numbers from the first to the last."],
+  open: ["t = 0..", "Counts seconds, with no end."],
+  rate: ["x'", "How fast x changes."],
+  bend: ["x''", "How fast x' changes. For a position, this is the acceleration."],
+  why: ["f(x)?", "Shows how this value was computed."],
+  keep: ["keep a == b", "A claim. Exhibit proves it for every position of every dial, or else tests it at many of them."],
+  flow: ["flow (x: 1) { x' = -x }", "Has a starting value and an equation for how it changes."],
+  when: ["when x < 0 => x' = 1", "Changes something at the instant a condition becomes true."],
+  again: ["again", "Goes back to the start."],
+  stop: ["stop", "Ends the flow and leaves it where it is. “stop x” ends it with the value x."],
+  film: ['film { "Words." picture }', "A list of sentences and pictures. Each picture stays for as long as its sentence takes to say."],
+  time: ["0..1 in 6s", "The time that one pass takes."],
+  loop: ["for x in xs", "Once for each x in xs."],
+  by: ["0..1 by 0.1", "Moves in steps of this size."],
+  on: ['0..1 on "word"', "Starts when the narrator says this word."],
+  if: ["if a then b else c", "b if a is true, and c if it is false."],
+  only: ["for x in xs if test", "Only the items for which the test is true."],
+  and: ["a and b", "True if both are true."],
+  or: ["a or b", "True if at least one of them is true."],
+  not: ["not a", "True if a is false."],
+  mod: ["7 mod 2", "The remainder of a division."],
+  "=>": ["x => x²", "A function without a name."],
+  "∇": ["∇f(x)", "The slope of f at x, computed exactly."],
+  "√": ["√x", "The square root."],
+  "·": ["p · q", "The dot product of two points."],
+  "×": ["p × q", "The cross product of two points."],
+  "|": ["|x|", "The absolute value of a number, the length of a point, or the number of items in a list."],
+  "++": ["xs ++ ys", "Joins two lists."],
+  "...": ["[first, ...rest]", "The remaining items."],
+  "+=": ["x += 1", "Adds this to the value it had."],
+  others: ["others", "The other things in this flow."],
+  everyone: ["everyone", "All the things in this flow."],
+  say: ['"Words."', "Read aloud by the narrator. The picture after it stays until the sentence is over."],
+};
+const AXIS = { x: "The horizontal coordinate.", y: "The vertical coordinate.", z: "The depth. Larger is closer to the viewer." };
+// Words that the editor can complete, and what follows them.
+const OPENING = { flow: "flow ", film: "film {", when: "when ", keep: "keep ", again: "again", stop: "stop" };
+
+const holds = (n, i) => n.e == null || (n.s <= i && i < n.e);
+// The tokens, or the tokens inside the braces if i is inside a text such as "{x} of {n}".
+function tokens(src, i) {
+  const T = glean(src);
+  const t = T.find((t) => t.k === "str" && t.s < i && i < t.e - 1);
+  if (!t) return T;
+  let depth = 0,
+    from = -1;
+  for (let j = t.s + 1; j < t.e - 1; j++) {
+    if (src[j] === "\\") j++;
+    else if (src[j] === "{" && !depth++) from = j + 1;
+    else if (src[j] === "}" && depth && !--depth && from <= i && i < j) return tokens(" ".repeat(from) + src.slice(from, j), i);
+  }
+  return T;
+}
+const each = (n, f) => {
+  if (!n || typeof n !== "object") return;
+  if (Array.isArray(n)) return n.forEach((x) => each(x, f));
+  if (f(n) === false) return;
+  for (const k in n) if (typeof n[k] === "object") each(n[k], f);
+};
+// The smallest node of one of these kinds around a position.
+function around(ast, i, ...kinds) {
+  let out = null;
+  each(ast, (n) => {
+    if (n.s != null && !holds(n, i)) return false;
+    if (kinds.includes(n.k)) out = n;
+  });
+  return out;
+}
+// All the names that are defined at a position. An inner name hides an outer one.
+function scope(ast, i) {
+  const out = new Map();
+  const give = (name, how) => name && out.set(name, how);
+  const names = (p, how) => (p.k === "pname" ? give(p.name, how) : (p.list?.forEach((q) => names(q, how)), give(p.rest, how)));
+  each(ast, (n) => {
+    if (n.s != null && !holds(n, i)) return false;
+    if (n.k === "block" || n.k === "film") {
+      const here = new Map();
+      for (const d of n.defs)
+        if (d.pattern) names(d.pattern, { kind: "part", def: d, root: n.root });
+        else if (!/['?]$/.test(d.name)) here.has(d.name) ? here.get(d.name).cases.push(d) : here.set(d.name, { kind: d.params ? "function" : "value", def: d, cases: [d], root: n.root });
+      for (const [k, v] of here) give(k, v);
+    }
+    if (n.k === "flow") {
+      // The parts of a flow's state have names. They can be written in the flow, defined elsewhere, or be the same for each item of a list.
+      let from = n.from;
+      while (from && ["list", "for"].includes(from.k)) from = from.k === "list" ? from.list[0] : from.body;
+      // If the equation is about the whole state, the names belong to its parts and don't flow by themselves.
+      const ruled = (f) => n.body.defs.some((d) => d.name?.replace(/'+$/, "") === f.name) || n.body.whens.some((w) => w.set?.some((s) => s.name === f.name));
+      if (from?.k === "record" && from.fields.some(ruled)) for (const f of from.fields) give(f.name, { kind: "flowing", def: n });
+      if (n.from.k !== "record") for (const k of ["others", "everyone"]) give(k, { kind: k, def: n });
+    }
+    // Names that are defined inside a "when" with several lines.
+    if (n.k === "when") for (const d of [...(n.set || []), ...(n.defs || [])]) if (d.name && !out.has(d.name)) give(d.name, { kind: "value", def: d });
+    if (n.k === "def") n.params?.forEach((p) => names(p, { kind: "input", def: n }));
+    if (n.k === "lambda") [n.params].flat().forEach((p) => names(p, { kind: "input", def: n }));
+    if (n.k === "for") for (const c of n.clauses) names(c.pattern, { kind: "item", def: c });
+  });
+  return out;
+}
+const squeeze = (s) => s.replace(/\s+/g, " ").trim();
+const upper = (s) => s[0].toUpperCase() + s.slice(1);
+const MANY = { num: "numbers", vec: "points", rec: "records", color: "colors", pic: "pictures", text: "texts", list: "lists", bool: "answers" };
+const kind = (t) => upper(t.k === "num" && /^°/.test(t.u) ? "an angle" : t.k === "list" ? `a list of ${t.of?.k === "num" && t.of.d ? describe({ ...t.of, u: "" }).replace(/^an? /, "").replace(/y$/, "ie").replace(/ss$/, "sse") + "s" : MANY[t.of?.k] || "things"}` : describe(t));
+// A comment at the end of the line, or on the lines above it, describes the name. The first line of a
+// program is its title and doesn't count, and neither does the heading of a group of lines.
+function comment(src, d) {
+  const end = src.indexOf("\n", d.e) < 0 ? src.length : src.indexOf("\n", d.e);
+  const behind = /^\s*--\s*(.+)$/.exec(src.slice(d.e, end));
+  if (behind) return behind[1].trim();
+  if (/^\n *[^\s-}]/.test(src.slice(end))) return "";
+  const above = [];
+  const lines = src.slice(0, src.lastIndexOf("\n", d.s) + 1).split("\n").slice(0, -1);
+  while (lines.length > 1 && /^\s*--/.test(lines.at(-1))) above.unshift(lines.pop().replace(/^\s*--\s*/, ""));
+  return above.join(" ").trim();
+}
+// If a definition such as f(x) = x² is short, show it instead of "a function".
+function heading(src, { cases }) {
+  const d = cases.find((d) => d.params.every((p) => p.k === "pname")) || cases[0];
+  let e = d.nameSpan[1],
+    depth = 0;
+  do depth += src[e] === "(" ? 1 : src[e] === ")" ? -1 : 0;
+  while (e++ < src.length && depth);
+  return { sign: squeeze(src.slice(d.s, e)), body: squeeze(src.slice(d.a.s, d.a.e)), d };
+}
+// How a library function is written: turn(p, angle), or .turn(angle) when p came before it.
+function written(name, dotted) {
+  const { sig } = BOOK.get(name);
+  if (sig.startsWith("p.")) return dotted ? sig.slice(1) : sig;
+  if (!dotted) return sig;
+  const rest = inputs(sig).slice(1);
+  return `.${name}${rest.length ? `(${rest.join(", ")})` : ""}`;
+}
+const inputs = (sig) => (/\((.*)\)$/.exec(sig)?.[1] || "").split(",").map((s) => s.trim()).filter(Boolean);
+
+// The description of the word at position i, or null.
+//   s, e: its position.  sign: how it is written.  say: what it does.
+//   read: the expression that gives its current value.  tint: its color.
+export function about(src, i, program = null) {
+  const T = tokens(src, i);
+  const n = T.findIndex((t) => holds(t, i));
+  if (n < 0 || T[n].k === "eof") return null;
+  const t = T[n],
+    prev = T[n - 1],
+    next = T[n + 1];
+  const good = program?.src === src ? program : null;
+  const tell = (sign, say, more) => ({ s: t.s, e: t.e, sign, say, ...more });
+  const mark = (k) => tell(...MARK[k]);
+  const typed = (f) => {
+    for (const n of good.nodes().values()) if (f(n)) return { n, type: good.types.get(n.id) };
+    return {};
+  };
+  if (t.k === "num") return { ...tell("", ""), drag: "number" };
+  if (t.k === "color") {
+    const c = COLORS(t.v);
+    if (!c) return null;
+    if (typeof c === "string") return tell("#" + t.v, c === "ink" ? "The text color of the page." : "The background color of the page.");
+    const on = good && typed((n) => n.k === "tint" && n.colorSpan?.[0] === t.s);
+    const base = on?.n && good.types.get(on.n.a.id);
+    const hex = "#" + c.map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
+    return tell("#" + t.v, base?.k === "num" ? "Colors this number wherever it is used." : base ? "Colors what is before it." : hex === "#" + t.v ? "A color." : `A color. Also written ${hex}.`, { tint: c });
+  }
+  if (t.k === "str") {
+    const film = good && around(good.ast, i, "film");
+    return film?.shots.some((s) => s.say && s.say.s <= i && i < s.say.e) ? mark("say") : null;
+  }
+  if (t.k === "word") {
+    if (t.v === "in" || t.v === "if") {
+      const home = good ? around(good.ast, i, "for", "range", "if") : null;
+      if (home?.k === "for" && t.v === "if") return mark("only");
+      if (home?.k === "range") return mark("time");
+      return t.v === "in" ? (good ? mark("loop") : null) : mark("if");
+    }
+    return mark({ then: "if", else: "if", for: "loop" }[t.v] || t.v);
+  }
+  if (t.k === "op") {
+    if (t.v === "..") {
+      const r = good && around(good.ast, i, "range");
+      if (!r) return null;
+      if (r.open) return mark("open");
+      if (good.dials.has(r.id)) return { ...mark("dial"), drag: "dial" };
+      return typed((n) => (n.k === "for" && n.clauses.some((c) => c.over === r)) || (n.k === "list" && n.list.includes(r))).n ? mark("every") : tell("a..b", "The range from a to b.");
+    }
+    if (t.v === "?") return mark("why");
+    if (t.v === "=>") return !good || around(good.ast, i, "lambda", "when")?.k !== "when" ? mark("=>") : mark("when");
+    return MARK[t.v] ? mark(t.v) : null;
+  }
+  if (t.k !== "name") return null;
+  if (t.v === "on" && next?.k === "str" && good && around(good.ast, i, "range")) return mark("on");
+
+  const base = t.v.replace(/'+$/, "");
+  if (base !== t.v && i >= t.s + base.length) return { ...mark(t.v.endsWith("''") ? "bend" : "rate"), s: t.s + base.length };
+  const dotted = prev?.v === "." && prev.k === "op";
+  // 9.8m/s² is one number, so the s is part of a unit here.
+  if (UNITS[t.v] && !dotted) {
+    let j = n - 1;
+    while (T[j + 1].s === T[j]?.e && (T[j].k === "sup" || "/·".includes(T[j].v) || (T[j].k === "name" && UNITS[T[j].v]))) j--;
+    if (T[j]?.k === "num" && T[j].e === T[j + 1].s && (j === n - 1 || UNITS[T[j + 1].v])) return tell(...unit(t.v));
+  }
+  const names = good ? scope(good.ast, i) : new Map();
+  const root = (id) => {
+    const own = names.get(id.replace(/'+$/, ""));
+    return own ? own.root && ["value", "part"].includes(own.kind) : id === "mouse";
+  };
+  if (dotted) {
+    const { n: at, type } = good ? typed((n) => n.k === "dot" && n.nameSpan[0] === t.s) : {};
+    const of = at && good.types.get(at.a.id);
+    // The value of moon.at can be shown while it changes if moon is defined at the top of the program.
+    const text = at && src.slice(at.a.s, t.e);
+    const read = text && !at.args && /^[\p{L}\p{Nd}_'.]+$/u.test(text) && root(text.split(".")[0]) && ["num", "vec", "bool", "text"].includes(type?.k) ? text : undefined;
+    const field = of?.k === "rec" ? of.f[t.v] : of?.k === "flow" ? of.vars?.some((v) => v.id === base) || of.whole?.f?.[base] : null;
+    if (field) return tell(text.length < 24 ? text : "." + t.v, `${type ? kind(type) : "A field of a record"}${of.k === "flow" ? " that changes with time" : ""}.`, { read, own: true });
+    if (!BOOK.has(t.v)) return /^[xyz]$/.test(t.v) && type ? tell("." + t.v, AXIS[t.v], { read }) : null;
+    return tell(read && text.length < 24 ? text : written(t.v, true), BOOK.get(t.v).doc, { read, shelf: BOOK.get(t.v).shelf });
+  }
+  const own = names.get(base);
+  // The name of an input, or of a field of a record: row(pics, gap: 1)
+  if (next?.v === ":" && next.k === "op") {
+    const c = calling(src.slice(0, t.s), t.s, good);
+    if (c && c.of !== "own" && inputs(BOOK.get(c.name).sig).some((p) => p.replace("?", "") === t.v)) return tell(c.sign, c.say, { part: t.v });
+    return good && around(good.ast, i, "flow", "record") ? tell(t.v, "A field of this record.", { own: true }) : null;
+  }
+  if (own) {
+    if (MARK[own.kind]) return mark(own.kind);
+    const { def: d } = own;
+    // The input of a function has the type it got where the function was first used.
+    const { type } = own.kind === "function" ? {} : typed((n) => n.k === "name" && n.name === base && (own.kind === "input" ? holds(d.a ?? d.body, n.s) : holds(n, i)));
+    const val = own.root && good.compiler.root.vars.get(base)?.val?.t;
+    const what = type || (["value", "part"].includes(own.kind) && (val || (d.a && good.types.get(d.a.id)))) || null;
+    const is = what && what.k !== "fn" ? kind(what) : "";
+    if (own.kind === "function") {
+      const { sign, body, d: at } = heading(src, own);
+      return tell(sign, comment(src, at) || (body.length < 70 ? "= " + body : "A function defined in this program."), { own: true, code: !comment(src, at) && body.length < 70, def: [at.s, at.e] });
+    }
+    const more = { own: true, def: d.s != null ? [d.s, d.e] : undefined };
+    if (own.kind === "input") return tell(base, `${is ? is + ", an input" : "An input"} of ${d.k === "def" ? d.name.replace(/\?$/, "") : "this function"}.`, more);
+    if (own.kind === "item") return tell(base, `Goes through ${squeeze(src.slice(d.over.s, d.over.e))}.`, more);
+    if (own.kind === "flowing") return tell(base, `${is || "A part of the flow"}. Its equation is in these braces.`, more);
+    const dial = d.a?.k === "range" && good.dials.get(d.a.id);
+    return tell(base, comment(src, d) || (dial ? `${is}. You can drag it here or in the picture.` : is ? is + "." : ""), { ...more, read: own.root && !["pic", "fn", "film"].includes(what?.k) ? base : undefined, tint: tintIn(good, base) });
+  }
+  const c = constant(t.v);
+  if (c) return tell(t.v, c.t.k === "bool" ? (t.v === "yes" ? "True." : "False.") : { π: "The circumference of a circle divided by its diameter. As an angle, half a turn.", φ: "The golden ratio.", τ: "2π. As an angle, a full turn.", e: "The base of the natural logarithm." }[t.v] || "", { value: c.t.k === "bool" ? null : digits(Number(c.e), 6) });
+  if (!BOOK.has(t.v)) return UNITS[t.v] ? tell(...unit(t.v)) : null; // 6.67m³/(kg·s²)
+  const { sig, doc, shelf } = BOOK.get(t.v);
+  return tell(sig, doc, { shelf, read: good && t.v === "mouse" ? "mouse" : undefined });
+}
+const unit = (name) => {
+  const { f, d } = UNITS[name];
+  const plain = Object.keys(UNITS).find((u) => UNITS[u].f === 1 && UNITS[u].d === d);
+  return [f === 1 || !plain ? `1 ${name}` : `1 ${name} = ${digits(f, 4)} ${plain}`, upper(describe({ k: "num", d, u: "" })) + "."];
+};
+const tintIn = (program, name) => {
+  for (const v of program.names.values()) if (v.name === name && v.tint) return Array.isArray(COLORS(v.tint)) ? COLORS(v.tint) : undefined;
+};
+
+// The call around the caret, and which of its inputs is being typed.
+export function calling(src, i, program = null) {
+  const T = glean(src.slice(0, i));
+  T.pop();
+  const open = [];
+  T.forEach((t, j) => {
+    if (t.k !== "op") return;
+    if ("([{".includes(t.v)) open.push({ j, commas: 0, label: null });
+    else if (")]}".includes(t.v)) open.pop();
+    else if (t.v === "," && open.length) open.at(-1).commas++, (open.at(-1).label = null);
+    else if (t.v === ":" && open.length && T[j - 1]?.k === "name") open.at(-1).label = T[j - 1].v;
+  });
+  const o = open.at(-1);
+  const t = o && T[o.j].v === "(" && T[o.j].e - 1 === T[o.j - 1]?.e ? T[o.j - 1] : null;
+  if (!t || t.k !== "name") return null;
+  const dotted = T[o.j - 2]?.v === ".";
+  const last = program && [...program.ast.defs].filter((d) => d.name === t.v && d.params);
+  const answer = (sign, say, of) => {
+    const list = inputs(sign);
+    const which = o.label ? list.findIndex((p) => p.replace("?", "") === o.label) : o.commas;
+    return { name: t.v, s: t.s, sign, say, of, part: list[Math.min(which, list.length - 1)]?.replace("?", "") ?? null };
+  };
+  if (last?.length) {
+    const { sign, d } = heading(program.src, { cases: last });
+    // In f(x) = … the function is being defined, not called.
+    if (/^[^()\n]*\)?\s*=(?!=)/.test(src.slice(i))) return null;
+    return answer(dotted ? `.${t.v}(${inputs(sign).slice(1).join(", ")})` : sign, comment(program.src, d), "own");
+  }
+  return BOOK.has(t.v) ? answer(written(t.v, dotted), BOOK.get(t.v).doc, "library") : null;
+}
+
+// The types that each function can come after: xs.sort, p.spin(30°)
+const TAKES = { pic: ["pic"], list: ["list", "node"], num: ["num", "plain"], vec: ["point", "space", "one"], text: [], fn: ["fn"], flow: [], rec: [], color: [] };
+const ALSO = { text: ["label", "at", "above", "below", "leftOf", "rightOf", "scale", "fade"], vec: ["dot", "trail"], flow: ["speed", "trail"], pic: ["mix"] };
+// Ordered by how often they are needed.
+const FIRST = ["at", "scale", "spin", "fade", "thick", "label", "above", "below", "ink", "outline", "dashed", "area", "width", "height"];
+// The type of what is written before a dot, from the last version of the program that compiled.
+function before(src, dot, program) {
+  const T = glean(src.slice(0, dot));
+  T.pop();
+  let j = T.length - 1;
+  if (j < 0 || T[j].e !== dot) return null;
+  for (;;) {
+    if (T[j]?.k === "op" && ")]}".includes(T[j].v)) {
+      for (let depth = 0; j >= 0; j--) {
+        if (T[j].k === "op" && ")]}".includes(T[j].v)) depth++;
+        else if (T[j].k === "op" && "([{".includes(T[j].v) && !--depth) break;
+      }
+      if (j < 0) return null;
+      if (T[j - 1]?.k === "name" && T[j - 1].e === T[j].s) j--;
+    }
+    if (T[j - 1]?.k === "op" && T[j - 1].v === "." && T[j - 2]) j -= 2;
+    else break;
+  }
+  const text = src.slice(T[j].s, dot);
+  if (T[j].k === "str") return { k: "text" };
+  for (const n of program?.nodes().values() ?? []) if (program.src.slice(n.s, n.e) === text && program.types.get(n.id)) return program.types.get(n.id);
+  const mine = program && T[j].s + T[j].v.length === dot && program.compiler.root.vars.get(text);
+  if (mine) return mine.val?.t ?? program.types.get(mine.def?.a?.id) ?? null;
+  // It hasn't been compiled yet, but the return type of a library function is known.
+  const s = T[j].k === "name" && !program?.ast.defs.some((d) => d.name === T[j].v) && BOOK.get(T[j].v)?.shelf;
+  if (["Shapes", "Graphs", "Changing pictures", "Arranging pictures", "Painting"].includes(s)) return { k: "pic" };
+  return T[j].v === "[" ? { k: "list" } : s === "Lists" ? { k: "list" } : s === "Points" ? { k: "vec" } : null;
+}
+
+// Completions for the word that ends at the caret.
+//   s: where the word starts.  list: [{ name, sign, say, put, step }], best first.
+//   step: how far to move back afterwards, to put the caret between the parentheses.
+export function offers(src, i, program = null) {
+  if (/[\p{L}\p{Nd}_']/u.test(src[i] ?? "")) return null; // in the middle of a word
+  const line = src.slice(src.lastIndexOf("\n", i - 1) + 1, i);
+  // Not in a comment, and in a text only between braces.
+  let quote = false,
+    depth = 0;
+  for (let j = 0; j < line.length; j++) {
+    if (quote) {
+      if (line[j] === "\\") j++;
+      else if (line[j] === "{") depth++;
+      else if (line[j] === "}") depth--;
+      else if (line[j] === '"' && depth <= 0) quote = false;
+    } else if (line[j] === '"') (quote = true), (depth = 0);
+    else if (line.startsWith("--", j)) return null;
+  }
+  if (quote && depth <= 0) return null;
+  const m = /([#.]?)([\p{L}_][\p{L}\p{Nd}_]*)?$/u.exec(line);
+  const [, lead, word = ""] = m;
+  const s = i - word.length;
+  const low = word.toLowerCase();
+  // A complete word is still offered if it needs parentheses.
+  const fits = (name, step) => name.toLowerCase().startsWith(low) && (name !== word || step > 0);
+  if (lead === "#") {
+    const list = ["ink", "paper", ...Object.keys(PALETTE).filter((c) => c !== "gray")].filter((c) => fits(c));
+    return list.length ? { s, kind: "color", list: list.map((name) => ({ name, sign: name, say: "", put: name, step: 0, tint: COLORS(name) })) } : null;
+  }
+  const make = (name, dotted) => {
+    const sign = written(name, dotted),
+      open = sign.endsWith(")") && src[i] !== "(";
+    return { name, sign, say: BOOK.get(name).doc, put: name + (open ? "()" : ""), step: open ? 1 : 0 };
+  };
+  if (lead === ".") {
+    const dot = s - 1;
+    if (/[\d.]$/.test(src.slice(0, dot)) && !/[\p{L}_]\p{Nd}*$/u.test(src.slice(0, dot))) return null; // 3.5, or 0..
+    const t = before(src, dot, program);
+    if (!t && !word) return null;
+    const parts = t?.k === "rec" ? t.f : t?.whole?.f;
+    const own = parts ? Object.entries(parts).map(([name, x]) => ({ name, t: x })) : t?.vars ? t.vars.flatMap((v) => [{ name: v.id, t: v.t }, ...(v.speed ? [{ name: v.id + "'", t: v.speed }] : [])]) : t?.k === "vec" ? ["x", "y", "z"].slice(0, t.n).map((name) => ({ name, t: null })) : [];
+    const kinds = t ? TAKES[t.k] ?? [] : null;
+    const std = [...BOOK.keys()].filter((name) => {
+      const [first] = STD[name].params;
+      return first && (!kinds || kinds.includes(first.kind) || ALSO[t.k]?.includes(name));
+    });
+    std.sort((a, b) => (FIRST.indexOf(a) + 1 || 99) - (FIRST.indexOf(b) + 1 || 99));
+    const list = [...own.map(({ name, t }) => ({ name, sign: "." + name, say: t ? kind(t) + "." : AXIS[name], put: name, step: 0 })), ...std.map((n) => make(n, true))].filter((o) => fits(o.name, o.step));
+    return list.length ? { s, kind: "word", list } : null;
+  }
+  // After a number it may be a unit.
+  if (word && !UNITS[word] && /[\d.]$/.test(src.slice(0, s)) && !/[\p{L}_]\p{Nd}*$/u.test(src.slice(0, s))) {
+    const units = Object.keys(UNITS).filter((u) => fits(u));
+    if (units.length) return { s, kind: "word", list: units.map((u) => ({ name: u, sign: u, say: upper(describe({ k: "num", d: UNITS[u].d, u: "" })) + ".", put: u, step: 0 })) };
+  }
+  if (word.length < 2) return null;
+  const mine = new Map();
+  if (program) {
+    const here = scope(program.ast, Math.min(s, Math.max(0, program.src.length - 1)));
+    for (const [name, own] of here) {
+      const { sign, d } = own.kind === "function" ? heading(program.src, own) : { sign: name, d: own.def };
+      const what = own.kind === "value" && own.root && program.compiler.root.vars.get(name)?.val?.t;
+      const open = own.kind === "function" && src[i] !== "(";
+      mine.set(name, { name, sign, say: (d.a && comment(program.src, d)) || (what && what.k !== "fn" ? kind(what) + "." : "In this program."), put: name + (open ? "()" : ""), step: open ? 1 : 0, own: true });
+    }
+  }
+  const words = Object.keys(OPENING).map((k) => ({ name: k, sign: MARK[k][0], say: MARK[k][1], put: OPENING[k], step: 0 }));
+  const std = [...BOOK.values()].filter((b) => !mine.has(b.name) && !b.sig.startsWith("p.") && b.name !== "speed").map((b) => make(b.name, false));
+  // Functions that change a picture are usually written as circle(1).spin(a), so they come last.
+  const late = (o) => /pictures$/.test(BOOK.get(o.name)?.shelf);
+  std.sort((a, b) => late(a) - late(b));
+  const list = [...mine.values(), ...words, ...std].filter((o) => fits(o.name, o.step));
+  return list.length ? { s, kind: "word", list } : null;
+}

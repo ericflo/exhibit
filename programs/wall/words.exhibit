@@ -1,0 +1,2 @@
+n = 1..100 by 1 in 40s #red
+"{n}² = {n² #blue}".scale(5)

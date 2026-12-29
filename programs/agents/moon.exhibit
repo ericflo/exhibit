@@ -1,0 +1,30 @@
+-- why does the Moon have phases?
+a = 0..360° in 16s
+earth = (0.34, 0.45)
+moon = earth + polar(0.34, a)
+
+-- our side's lit share. The far side has the rest
+seen(a) = 50% * (1 - cos(a))
+keep seen(a) + seen(a + 180°) == 100%
+
+ball(p, sun) = {
+  n = (p.x, p.y, √(1 - p · p))
+  rock = 0.65 + noise(3n) / 2
+  #cream * rock * smooth(n · sun, 0, 0.2)
+}
+paint(p => {
+  ours = (p + (0.4, 0.34)) / 0.55
+  above = (p - moon) / 0.1
+  if |ours| < 1 then ball(ours, (sin(a), 0, -cos(a)))
+  else if |above| < 1 then ball(above, (1, 0, 0))
+  else stars((p.x, p.y, 2))
+})
+
+arrow((3, y), (0.88, y)) #gold for y in [0.12, 0.34, 0.56, 0.78]
+ring(0.34).at(earth).dashed #slate
+circle(0.07).at(earth) #blue
+arc(0.145, -90°, 90°).at(moon).thick(1.5) #gold
+arc(0.115, a + 90°, a + 270°).at(moon).thick(1.5) #sky
+ring(0.565).at(-0.4, -0.34).thick(1.5) #sky
+"always half lit".scale(0.8).at(0.6, -0.3) #gold
+"we see {round(seen(a) / 1%)}%".scale(0.8).at(0.6, -0.44) #sky

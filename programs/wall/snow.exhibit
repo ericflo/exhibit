@@ -1,0 +1,9 @@
+edge(a, b, 0) = line(a, b)
+edge(a, b, n) = {
+  p = mix(a, b, 1/3)
+  q = mix(a, b, 2/3)
+  tip = p + turn(q - p, 60°)
+  all = [a, p, tip, q, b]
+  edge(all[i], all[i + 1], n - 1) for i in 1..4
+}
+edge((0, 0), (1, 0), 4)

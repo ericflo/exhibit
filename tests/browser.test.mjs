@@ -1,0 +1,762 @@
+// Tests of the site in a browser. Run npm run build first.
+import test, { after, before } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { build } from "esbuild";
+import { programs, root } from "./help.mjs";
+import { browser, chrome, dist, serve } from "./serve.mjs";
+
+const skip = !existsSync(join(dist, "index.html")) ? "npm run build first" : !chrome && "there is no Chromium";
+let b, site;
+before(async () => {
+  if (!skip) (site = await serve()), (b = await browser());
+});
+after(async () => {
+  await b?.close();
+  site?.close();
+});
+// Opens a page and collects all errors.
+async function open(path, opts = {}) {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["clipboard-read", "clipboard-write"], acceptDownloads: true, ...opts });
+  const p = await ctx.newPage();
+  p.wrongs = [];
+  p.on("pageerror", (e) => p.wrongs.push(e.message));
+  p.on("console", (m) => m.type() === "error" && p.wrongs.push(m.text()));
+  p.on("response", (r) => r.status() >= 400 && p.wrongs.push(`${r.status()} ${r.url()}`));
+  if (path) await p.goto(site.url + path, { waitUntil: "load" });
+  return p;
+}
+const done = async (p) => (assert.deepEqual(p.wrongs, []), p.context().close());
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const pages = skip ? [] : readdirSync(dist, { recursive: true }).filter((f) => f.endsWith("index.html") && !f.startsWith("_")).map((f) => "/" + f.slice(0, -10));
+
+for (const path of pages)
+  for (const [kind, opts] of [["a desk", {}], ["a phone", PHONE]])
+    test(`${path} on ${kind}`, { skip }, async () => {
+      const p = await open(path, opts);
+      // Scroll through the whole page, so that everything on it has been visible.
+      await p.evaluate(async () => {
+        for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight * 0.8) {
+          scrollTo({ top: y, behavior: "instant" });
+          await new Promise((r) => setTimeout(r, 180));
+        }
+      });
+      const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.ok(wide <= 0, `${wide} pixels too wide`);
+      const cut = await p.evaluate(() =>
+        [...document.querySelectorAll("h1, h2, h3, p, figcaption")]
+          .filter((e) => {
+            const r = document.createRange();
+            r.selectNodeContents(e);
+            const b = r.getBoundingClientRect();
+            return b.width && (b.right > innerWidth + 1 || b.left < -1);
+          })
+          .map((e) => e.textContent.trim().slice(0, 60)),
+      );
+      assert.deepEqual(cut, [], "words that run off the page");
+      const nameless = await p.evaluate(() => [...document.querySelectorAll("a, button, canvas, input, textarea, img")].filter((e) => !(e.textContent.trim() || e.getAttribute("aria-label") || e.getAttribute("alt") || e.closest("label") || e.closest("[aria-hidden]") || e.labels?.length)).map((e) => e.outerHTML.slice(0, 90)));
+      assert.deepEqual(nameless, []);
+      await done(p);
+    });
+test("all links work", { skip }, async () => {
+  const p = await open();
+  const seen = new Set();
+  for (const path of pages) {
+    await p.goto(site.url + path);
+    for (const href of await p.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.href))) {
+      const u = new URL(href);
+      if (u.origin !== site.url || seen.has(href)) continue;
+      seen.add(href);
+      const r = await fetch(u.origin + u.pathname);
+      assert.equal(r.status, 200, `${path} links to ${u.pathname}`);
+      if (u.hash && !u.pathname.startsWith("/play/")) assert.ok((await r.text()).includes(`id="${decodeURIComponent(u.hash.slice(1))}"`), `${path} links to ${u.pathname}${u.hash}`);
+      if (u.pathname === "/play/" && u.hash && !/[~=]|^#new$/.test(u.hash)) assert.ok(existsSync(join(dist, "programs", u.hash.slice(1) + ".exhibit")), `${path} links to ${u.hash}`);
+    }
+  }
+  await done(p);
+});
+
+// The peak level of the audio output over a quarter of a second.
+const loud = (p) =>
+  p.evaluate(async () => {
+    const all = [...document.querySelectorAll("[data-piece]")].filter((e) => e.piece?.stage.voice).map((e) => [e.dataset.piece, e.piece.stage.voice.out]);
+    if (!all.length) return [null, 0];
+    const [[name, out]] = all,
+      ear = out.context.createAnalyser(),
+      x = new Float32Array((ear.fftSize = 8192));
+    out.connect(ear);
+    await new Promise((r) => setTimeout(r, 400));
+    ear.getFloatTimeDomainData(x);
+    out.disconnect(ear);
+    return [name, +Math.max(...x).toFixed(3), all.length];
+  });
+test("sound plays on request, one program at a time, and stops when it is out of view", { skip }, async () => {
+  const p = await open("/");
+  const at = (name) => p.locator(`[data-piece="${name}"]`);
+  await p.locator(".hear .hearit").scrollIntoViewIfNeeded();
+  await p.waitForTimeout(500);
+  assert.deepEqual(await loud(p), [null, 0], "nothing makes a sound by itself");
+  await p.click(".hear .hearit");
+  await p.waitForTimeout(200);
+  let [name, level] = await loud(p);
+  assert.equal(name, "sound/chord");
+  assert.ok(level > 0.25 && level < 0.35, `${level}`);
+  assert.equal(await p.textContent(".hear .hearit"), "Stop");
+  // The word in the code is a button for the same sound.
+  await at("sound/chord").locator(".ear").click();
+  assert.deepEqual(await loud(p), [null, 0]);
+  await at("sound/chord").locator(".ear").click();
+  // When another one starts, this one stops.
+  await at("sound/rising").locator(".hearit").scrollIntoViewIfNeeded();
+  await at("sound/rising").locator(".hearit").click();
+  await p.waitForTimeout(200);
+  [name, level] = await loud(p);
+  assert.equal(name, "sound/rising");
+  assert.ok(level > 0.2, `${level}`);
+  assert.equal(await p.textContent(".hear .hearit"), "Play sound");
+  // When it leaves the screen, it stops.
+  await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await p.waitForTimeout(400);
+  assert.deepEqual(await loud(p), [null, 0]);
+  await done(p);
+});
+test("a program can be edited while it plays", { skip }, async () => {
+  const p = await open("/play/#sound/wave");
+  await p.waitForFunction(() => window.exhibit?.stage.marks);
+  await p.click('[data-do="aloud"]');
+  assert.equal(await p.textContent('[data-do="aloud"]'), "Stop sound");
+  const box = p.locator(".desk textarea");
+  await box.fill("sound(t => sin(τ * 300Hz * t))");
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => !!exhibit.stage.voice), true, "still playing");
+  // While the text doesn't compile, the last working program continues.
+  await box.fill("sound(t => sin(τ * 300Hz * ");
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => !!exhibit.stage.voice), true, "still playing");
+  // A program without sound has no button.
+  await box.fill("circle(1)");
+  await p.waitForTimeout(200);
+  assert.equal(await p.evaluate(() => !!exhibit.stage.voice), false);
+  assert.equal(await p.isVisible('[data-do="aloud"]'), false);
+  await done(p);
+});
+
+// Moves the pointer in small steps over many frames, as a hand would. A single jump would miss some bugs.
+async function pull(p, x, y, steps = 20) {
+  const [x0, y0] = p.hand || [x, y];
+  for (let k = 1; k <= steps; k++) await p.mouse.move(x0 + ((x - x0) * k) / steps, y0 + ((y - y0) * k) / steps), await p.waitForTimeout(12);
+  p.hand = [x, y];
+}
+const now = (p) => p.evaluate(() => window.exhibit.code.src);
+const drawn = (p) => p.waitForFunction(() => window.exhibit?.stage.program && window.exhibit.stage.marks);
+test("dragging a dot changes the numbers", { skip }, async () => {
+  const p = await open("/play/#napoleon");
+  await drawn(p);
+  await p.waitForTimeout(600);
+  const was = await now(p);
+  const [x, y] = await p.evaluate(() => {
+    const S = window.exhibit.stage;
+    const r = S.canvas.getBoundingClientRect();
+    // The lowest dot is a corner that stays in place until it is dragged.
+    for (let y = r.height - 90; y > 20; y -= 5) for (let x = 20; x < r.width - 20; x += 5) if (S.pick(x, y, 2)?.m === "dot") return S.cam.to(S.pick(x, y, 2).p).map((v, i) => v + [r.left, r.top][i]);
+  });
+  // To the right and down first, and then across both axes. The dot stays under the pointer.
+  p.hand = [x, y];
+  await p.mouse.move(x, y);
+  await p.waitForTimeout(80);
+  await p.mouse.down();
+  for (const [dx, dy] of [[40, 25], [-60, -50], [30, -20]]) {
+    await pull(p, x + dx, y + dy);
+    const [px, py] = await p.evaluate(() => {
+      const S = window.exhibit.stage,
+        r = S.canvas.getBoundingClientRect(),
+        q = S.cam.to(S.held.where());
+      return [r.left + q[0], r.top + q[1]];
+    });
+    assert.ok(Math.hypot(px - x - dx, py - y - dy) < 6, `the dot is at ${[px, py]}, and the pointer at ${[x + dx, y + dy]}`);
+  }
+  await p.mouse.up();
+  assert.notEqual(await now(p), was);
+  assert.doesNotMatch(await now(p), /[-+(]\s*-\s*-/);
+  await done(p);
+});
+test("touch: marks can be dragged, and the page still scrolls", { skip }, async () => {
+  const p = await open("/", PHONE);
+  const cdp = await p.context().newCDPSession(p);
+  const swipe = async (x, y, dx, dy) => {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let k = 1; k <= 10; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * k) / 10, y: y + (dy * k) / 10 }] }), await p.waitForTimeout(16);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  // The corners in napoleon.exhibit can be dragged.
+  const el = p.locator('[data-piece="napoleon"]');
+  await el.scrollIntoViewIfNeeded();
+  await p.waitForFunction(() => document.querySelector('[data-piece="napoleon"]').piece?.stage.marks?.length);
+  await p.waitForTimeout(900);
+  const spot = await el.evaluate((f) => {
+    const S = f.piece.stage,
+      r = S.canvas.getBoundingClientRect();
+    for (let y = r.height - 10; y > 10; y -= 4) for (let x = 10; x < r.width - 10; x += 4) if (S.pick(x, y, 2)?.m === "dot") return [r.left + x, r.top + y, f.piece.src];
+  });
+  assert.ok(spot, "no corner in sight");
+  const top = await p.evaluate(() => scrollY);
+  await swipe(spot[0], spot[1], 30, 24);
+  await p.waitForFunction((src) => document.querySelector('[data-piece="napoleon"]').piece.src !== src, spot[2]);
+  assert.equal(await p.evaluate(() => scrollY), top, "the page scrolled instead");
+  // The pond is a painting, so a finger on it scrolls the page.
+  await p.locator('[data-piece="pond"]').scrollIntoViewIfNeeded();
+  await p.waitForTimeout(500);
+  const y0 = await p.evaluate(() => scrollY);
+  await swipe(200, 600, 0, -300);
+  await p.waitForFunction((y) => scrollY > y + 100, y0);
+  await done(p);
+});
+test("a click on a pixel explains it, and another one closes the explanation", { skip }, async () => {
+  const p = await open("/play/#rainbow");
+  await drawn(p);
+  await p.goto(site.url + "/play/#wall/ripples");
+  await p.waitForFunction(() => /ripple|water|sin/i.test(window.exhibit.code.src));
+  await p.waitForTimeout(400);
+  await p.mouse.click(900, 300);
+  assert.ok(await p.evaluate(() => !!window.exhibit.stage.answer), "no answer");
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(100);
+  assert.ok(await p.evaluate(() => !window.exhibit.stage.answer), "still answering");
+  await done(p);
+});
+test("dragging over a painting explains the pixels on the way", { skip }, async () => {
+  const p = await open("/play/#zoom");
+  await drawn(p);
+  await p.waitForTimeout(300);
+  await p.mouse.move(700, 300);
+  await p.mouse.down();
+  const seen = new Set();
+  for (let i = 1; i <= 8; i++) {
+    await p.mouse.move(700 + 40 * i, 300 + 5 * i);
+    await p.waitForTimeout(60);
+    seen.add(await p.evaluate(() => JSON.stringify(window.exhibit.stage.answer?.p)));
+  }
+  await p.mouse.up();
+  assert.ok(seen.size >= 7 && !seen.has(undefined), `only ${seen.size} answers`);
+  const a = await p.evaluate(() => { const S = window.exhibit.stage, { orbit, x, y, p: at } = S.answer, r = S.canvas.getBoundingClientRect(); return { orbit, x: x + r.left, y: y + r.top, at }; });
+  assert.ok(Math.hypot(a.x - 1020, a.y - 340) < 60, `the ring is at ${a.x}, ${a.y}`);
+  // z² + c, computed here
+  let [x, y] = a.at;
+  for (const [X, Y] of a.orbit.slice(0, 12)) {
+    assert.ok(Math.hypot(X - x, Y - y) < 1e-3, `${[X, Y]} should be ${[x, y]}`);
+    [x, y] = [X * X - Y * Y + a.at[0], 2 * X * Y + a.at[1]];
+  }
+  await done(p);
+});
+// The position of a word of the program on the screen, and the text of the tooltip.
+const spot = (p, text, dx = 0.5) =>
+  p.evaluate(([text, dx]) => {
+    const C = window.exhibit.code,
+      { x, y, lh, ch } = C.metrics(),
+      [row, col] = C.place(C.src.indexOf(text));
+    return [x + (col + dx) * ch, y + (row + 0.5) * lh];
+  }, [text, dx]);
+const plate = (p) => p.evaluate(() => ((e) => (e && !e.hidden ? e.innerText : null))(document.querySelector(".plate")));
+const offered = (p) => p.evaluate(() => ((e) => (e && !e.hidden ? [...e.children].map((li) => li.querySelector("code").textContent) : null))(document.querySelector(".offers")));
+const inside = (p, what) =>
+  p.evaluate((what) => {
+    const r = document.querySelector(what).getBoundingClientRect();
+    return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+  }, what);
+test("tooltips for words in the code", { skip }, async () => {
+  const p = await open("/play/#steps/push");
+  await p.waitForFunction(() => window.exhibit?.stage.program);
+  await p.mouse.move(...(await spot(p, "push = ")));
+  await p.waitForFunction(() => /^push = [\d.]+\nA plain number/.test(document.querySelector(".plate")?.innerText));
+  assert.ok(await inside(p, ".plate"));
+  const first = await plate(p);
+  await p.waitForFunction((was) => document.querySelector(".plate").innerText !== was, first); // the value changes with the picture
+  await p.mouse.move(...(await spot(p, "circle(1)")));
+  await p.waitForFunction(() => /A filled circle of radius r/.test(document.querySelector(".plate").innerText));
+  await p.mouse.move(900, 700);
+  await p.waitForFunction(() => document.querySelector(".plate").hidden);
+  // A number has a hint that it can be dragged, until somebody has dragged one.
+  const [x, y] = await spot(p, "1.27");
+  await p.mouse.move(x, y);
+  await p.waitForFunction(() => /Drag to change it/.test(document.querySelector(".plate").innerText) && !document.querySelector(".plate").hidden);
+  await p.mouse.down();
+  await p.mouse.move(x + 20, y, { steps: 4 });
+  assert.equal(await plate(p), null);
+  await p.mouse.up();
+  await p.mouse.move(900, 700);
+  await p.mouse.move(x, y);
+  await p.waitForTimeout(1000);
+  assert.equal(await plate(p), null);
+  await done(p);
+});
+test("completions", { skip }, async () => {
+  const p = await open("/play/#new");
+  await p.waitForFunction(() => window.exhibit?.stage.program);
+  const last = () => p.evaluate(() => window.exhibit.code.src.split("\n").at(-1));
+  await p.locator("textarea").click({ position: { x: 5, y: 5 } });
+  await p.keyboard.press("Control+End");
+  await p.keyboard.press("Enter");
+  await p.keyboard.type("squ");
+  assert.deepEqual(await offered(p), ["square(s)"]);
+  await p.keyboard.press("Tab");
+  assert.equal(await last(), "square()");
+  assert.equal(await offered(p), null);
+  assert.match(await plate(p), /^square\(s\)\n/);
+  await p.keyboard.type("2)"); // types over the parenthesis that is already there
+  assert.equal(await last(), "square(2)");
+  assert.equal(await plate(p), null);
+  await p.keyboard.type(".");
+  assert.equal((await offered(p))[0], ".at(point)");
+  assert.ok(await inside(p, ".offers"));
+  await p.keyboard.press("ArrowDown");
+  await p.keyboard.press("ArrowDown");
+  await p.keyboard.press("Enter"); // after moving through the list, Enter takes the selected word
+  assert.equal(await last(), "square(2).spin()");
+  await p.keyboard.type("30°) #co");
+  assert.deepEqual(await offered(p), ["coral"]);
+  await p.locator(".offers li").click();
+  assert.equal(await last(), "square(2).spin(30°) #coral");
+  assert.ok(await p.evaluate(() => document.activeElement === document.querySelector("textarea")), "the caret stays where it was");
+  assert.equal(await p.evaluate(() => window.exhibit.stage.fault), null);
+  // Escape closes the list, and Tab inserts two spaces again.
+  await p.keyboard.press("Enter");
+  await p.keyboard.type("cir");
+  await p.keyboard.press("Escape");
+  assert.equal(await offered(p), null);
+  await p.keyboard.type("c");
+  await p.keyboard.press("Enter"); // a new line, and not the first completion
+  assert.equal(await last(), "");
+  assert.equal(await offered(p), null);
+  await done(p);
+});
+test("pause, wind back, and change a number", { skip }, async () => {
+  const p = await open("/play/#laws/ball");
+  await p.waitForFunction(() => window.exhibit?.stage.R?.clock > 2.2);
+  const clock = () => p.evaluate(() => window.exhibit.stage.R.clock);
+  const bar = p.locator(".time input");
+  const { x, y, width, height } = await bar.boundingBox();
+  await p.mouse.move(x + (width * (await clock())) / 10, y + height / 2);
+  await p.mouse.down();
+  await p.mouse.move(x + width * 0.05, y + height / 2, { steps: 6 });
+  const back = await clock();
+  assert.ok(Math.abs(back - 0.5) < 0.1, `wound back to ${back}`);
+  await p.waitForTimeout(200);
+  assert.equal(await clock(), back, "it waits while a hand is on it");
+  await p.mouse.up();
+  await p.waitForFunction((t) => window.exhibit.stage.R.clock > t + 0.1, back); // and goes on
+  await p.click('[data-do="pause"]');
+  const still = await clock();
+  assert.equal(await p.locator('[data-do="pause"]').textContent(), "Play");
+  // Change the equation while it is paused. The ball stays where it is and falls differently from there.
+  const height_ = () => p.evaluate(() => [...window.exhibit.stage.R.flows.values()].at(-1).at(null)[0]);
+  const was = await height_();
+  await p.evaluate(() => window.exhibit.code.set(window.exhibit.code.src.replace("-10", "-2"), { carry: true }));
+  assert.ok(Math.abs((await height_()) - was) < 1e-6);
+  assert.equal(await clock(), still);
+  await p.evaluate(() => document.activeElement.blur());
+  await p.keyboard.press("Space");
+  await p.waitForFunction((t) => window.exhibit.stage.R.clock > t + 0.1, still);
+  await done(p);
+});
+test("pictures on the home page can be wound back too", { skip }, async () => {
+  const p = await open("/");
+  const el = p.locator('[data-piece="traffic"]');
+  await el.scrollIntoViewIfNeeded();
+  const bar = el.locator("[data-wind] input");
+  await bar.waitFor({ state: "visible" });
+  await bar.scrollIntoViewIfNeeded();
+  const clock = () => el.evaluate((f) => f.piece.stage.R.clock);
+  await p.waitForFunction((f) => f.piece.stage.R.clock > 2, await el.elementHandle());
+  const { x, y, width, height } = await bar.boundingBox();
+  await p.mouse.move(x + (width * (await clock())) / 20, y + height / 2);
+  await p.mouse.down();
+  await p.mouse.move(x + width * 0.03, y + height / 2, { steps: 5 });
+  const back = await clock();
+  assert.ok(back < 1.2, `wound back to ${back}`);
+  await p.mouse.up();
+  await p.waitForFunction(([f, t]) => f.piece.stage.R.clock > t + 0.1, [await el.elementHandle(), back]);
+  await done(p);
+});
+test("the playground's toolbar fits at all widths", { skip }, async () => {
+  const p = await open("/play/#bus");
+  await p.waitForFunction(() => window.exhibit?.stage.program);
+  for (const width of [1600, 1440, 1280, 1131, 1080, 1000, 901, 900, 700, 390, 340]) {
+    await p.setViewportSize({ width, height: 760 });
+    const out = await p.evaluate(() => [...document.querySelectorAll(".tools > *")].filter((e) => e.offsetWidth && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map((e) => e.textContent.trim().slice(0, 20)));
+    assert.deepEqual(out, [], `at ${width}`);
+  }
+  await done(p);
+});
+test("on a phone, a tap shows the tooltip", { skip }, async () => {
+  const p = await open("/play/#sunflower", PHONE);
+  await p.waitForFunction(() => window.exhibit?.stage.program);
+  await p.evaluate(() => document.querySelector(".code").scrollIntoView({ block: "center", behavior: "instant" }));
+  await p.waitForTimeout(300);
+  await p.touchscreen.tap(...(await spot(p, "polar")));
+  await p.waitForFunction(() => /^polar\(r, angle\)/.test(document.querySelector(".plate")?.innerText));
+  assert.ok(await inside(p, ".plate"));
+  await done(p);
+});
+test("colors come out as written", { skip }, async () => {
+  const p = await open("/play/#new");
+  await p.waitForFunction(() => window.exhibit?.stage.marks);
+  for (const [name, hex] of [["#gold", "ffbf2f"], ["#336699", "336699"], ["#coral", null], ["#mint", null], ["#white", "ffffff"]]) {
+    await p.evaluate((name) => ((window.exhibit.stage.painted = false), window.exhibit.load(`paint(p => ${name})`)), name);
+    await p.waitForFunction(() => window.exhibit.stage.painted);
+    await p.waitForTimeout(200);
+    const [got, want] = await p.evaluate((name) => {
+      const S = window.exhibit.stage, c = S.canvas;
+      const d = c.getContext("2d").getImageData(c.width * 0.8, c.height / 2, 1, 1).data;
+      const a = S.ask(S.w * 0.8, S.h / 2).result.slice(0, 3).map((v) => Math.round(v * 255));
+      S.dismiss();
+      return [[...d].slice(0, 3), a];
+    }, name);
+    assert.ok(got.every((v, i) => Math.abs(v - want[i]) <= 1), `${name} is ${want} and was drawn as ${got}`);
+    if (hex && name !== "#gold") assert.deepEqual(want, hex.match(/../g).map((h) => parseInt(h, 16)));
+  }
+  await done(p);
+});
+// Safari and Firefox have no timer queries, and some browsers have no WebGL.
+const without = (p, what) =>
+  p.addInitScript((what) => {
+    const extension = WebGL2RenderingContext.prototype.getExtension;
+    if (what === "a timer")
+      WebGL2RenderingContext.prototype.getExtension = function (name) {
+        return /timer/.test(name) ? null : extension.call(this, name);
+      };
+    else
+      for (const C of [HTMLCanvasElement, OffscreenCanvas]) {
+        const context = C.prototype.getContext;
+        C.prototype.getContext = function (kind, ...rest) {
+          return /webgl/.test(kind) ? null : context.call(this, kind, ...rest);
+        };
+      }
+  }, what);
+test("the resolution is the same when the GPU can't be timed", { skip: skip || (process.env.SOFTWARE_GL && "this needs a GPU") }, async () => {
+  const p = await open();
+  await without(p, "a timer");
+  // Frames arrive half as often here, as on a phone in low-power mode.
+  await p.addInitScript(() => {
+    const next = requestAnimationFrame;
+    window.requestAnimationFrame = (f) => next(() => next(f));
+  });
+  await p.goto(site.url + "/play/#white=" + encodeURIComponent("t = 0..\npaint(p => mix(#navy, #coral, 0.5 + sin(t + 3p.x) / 2))"));
+  await p.waitForFunction(() => window.exhibit?.stage.painted);
+  await p.waitForTimeout(3000);
+  const { sharp, turns } = await p.evaluate(() => {
+    const [painting] = window.exhibit.stage.paintings.values();
+    return { sharp: painting.sharp, turns: painting.turn };
+  });
+  assert.ok(turns > 20, `only ${turns} frames`);
+  assert.equal(sharp, 1);
+  await done(p);
+});
+test("without WebGL the pages work and show a message", { skip }, async () => {
+  const p = await open();
+  await without(p, "a chip");
+  for (const path of pages) {
+    await p.goto(site.url + path);
+    await p.evaluate(async () => {
+      for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight) {
+        scrollTo({ top: y, behavior: "instant" });
+        await new Promise((r) => setTimeout(r, 60));
+      }
+    });
+  }
+  await p.goto(site.url + "/play/#hole");
+  // The message is drawn on the canvas.
+  await p.waitForFunction(() => {
+    const c = window.exhibit?.stage.canvas;
+    return c?.width && c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0);
+  });
+  await done(p);
+});
+test("a syntax error doesn't restart the program", { skip }, async () => {
+  const p = await open("/play/#new");
+  await p.waitForFunction(() => window.exhibit?.stage.marks);
+  const now = () => p.evaluate(() => window.exhibit.stage.R.clock);
+  await p.evaluate(() => window.exhibit.load("t = 0..\ncircle(1 + sin(t))"));
+  await p.waitForFunction(() => window.exhibit.stage.R.clock > 0.9);
+  await p.evaluate(() => window.exhibit.code.set("t = 0..\ncircle(1 + sin(t", { typed: true }));
+  await p.waitForTimeout(200);
+  await p.evaluate(() => window.exhibit.code.set("t = 0..\ncircle(2 + sin(t))", { typed: true }));
+  await p.waitForTimeout(100);
+  assert.ok((await now()) > 0.9, `the clock says ${await now()}`);
+  await done(p);
+});
+test("a link contains the whole program", { skip }, async () => {
+  const p = await open("/play/#sunflower");
+  await drawn(p);
+  const src = '-- π, “quotes” & ünïcode\nn = 1..9 by 1\ndot(polar(√k, k * 137.5°)) #coral for k in 1..40n';
+  await p.evaluate((s) => window.exhibit.load(s), src);
+  await p.click('[data-paint="blue"]');
+  await p.click('[data-do="link"]');
+  await p.waitForFunction(() => /copied/.test(document.querySelector(".fact").textContent));
+  const url = await p.evaluate(() => navigator.clipboard.readText());
+  assert.match(url, /\/play\/#blue~/);
+  const q = await open();
+  await q.goto(url);
+  await drawn(q);
+  assert.equal(await now(q), src);
+  assert.equal(await q.evaluate(() => document.querySelector(".studio").dataset.wall), "blue");
+  await done(q);
+  await done(p);
+});
+test("a saved page works with the network off", { skip }, async () => {
+  const p = await open("/play/#sunflower");
+  await drawn(p);
+  const [file] = await Promise.all([p.waitForEvent("download"), p.click('[data-do="save"]')]);
+  const q = await open(null, { offline: true });
+  const at = join(mkdtempSync(join(tmpdir(), "exhibit-page-")), "page.html");
+  await file.saveAs(at);
+  await q.goto("file://" + at);
+  await q.waitForFunction(() => document.querySelector("canvas")?.width > 300);
+  await q.waitForTimeout(500);
+  const ink = await q.evaluate(() => {
+    const c = document.querySelector("canvas"),
+      x = Object.assign(document.createElement("canvas"), { width: 60, height: 60 }).getContext("2d");
+    x.drawImage(c, 0, 0, 60, 60);
+    return x.getImageData(0, 0, 60, 60).data.filter((v, i) => i % 4 === 3 && v > 20).length;
+  });
+  assert.ok(ink > 100, `only ${ink} of 3600 spots have anything on them`);
+  await done(q);
+  await done(p);
+});
+test("record a video", { skip }, async () => {
+  const p = await open("/play/#laws/ball");
+  await drawn(p);
+  await p.click('[data-do="film"]');
+  await p.waitForTimeout(1500);
+  const [file] = await Promise.all([p.waitForEvent("download"), p.click('[data-do="film"]')]);
+  assert.match(file.suggestedFilename(), /\.(mp4|webm)$/);
+  assert.ok(readFileSync(await file.path()).length > 5000);
+  await done(p);
+});
+test("a question from the home page becomes a program", { skip }, async () => {
+  const p = await open("/");
+  await p.fill("[data-own] textarea", "Why do cats land on their feet?");
+  await p.press("[data-own] textarea", "Enter");
+  await p.waitForURL(/\/play\//);
+  await drawn(p);
+  assert.match(await now(p), /^-- Why do cats land on their feet\?\n/);
+  await done(p);
+});
+test("copy", { skip }, async () => {
+  const p = await open("/");
+  const n = await p.locator(".copy").count();
+  assert.ok(n > 0);
+  for (let k = 0; k < n; k++) {
+    await p.locator(".copy").nth(k).click();
+    const text = await p.evaluate(() => navigator.clipboard.readText());
+    assert.ok(text.trim().length > 8);
+    assert.doesNotMatch(text, /src="\//);
+  }
+  await done(p);
+});
+test("a link to a program with an error, and the button that corrects it", { skip }, async () => {
+  const { linkTo } = await import("../src/site/link.js");
+  const p = await open(await linkTo('labl = 3\ncircel(labl)\n"{lable}"', "blue"));
+  const better = p.locator(".fault button");
+  await better.waitFor();
+  assert.equal(await p.locator(".time").isVisible(), false, "there is no time without a program");
+  // The whole note is readable at all sizes of the code.
+  const [note, desk] = await p.evaluate(() => [".fault", ".desk"].map((s) => document.querySelector(s).getBoundingClientRect().right));
+  assert.ok(note <= desk + 1, `the note ends at ${note} and is cut off at ${desk}`);
+  assert.match(await better.textContent(), /circle/);
+  await better.click();
+  await p.waitForFunction(() => /lable/.test(document.querySelector(".fault")?.textContent));
+  // Names from the program come before the library.
+  assert.match(await better.textContent(), /“labl”/);
+  await better.click();
+  await p.waitForFunction(() => window.exhibit.stage.program && !window.exhibit.stage.fault);
+  assert.equal(await p.locator(".desk textarea").inputValue(), 'labl = 3\ncircle(labl)\n"{labl}"');
+  await done(p);
+});
+test("the second font is loaded only when a program needs it", { skip }, async () => {
+  const { linkTo } = await import("../src/site/link.js");
+  const p = await open(null);
+  const got = [];
+  p.on("request", (r) => /woff2/.test(r.url()) && got.push(/([\w-]+)\.woff2/.exec(r.url())[1]));
+  await p.goto(site.url + (await linkTo('"plain"', "white")));
+  await p.waitForFunction(() => window.exhibit?.stage.program);
+  await p.waitForTimeout(400);
+  assert.deepEqual(got.sort(), ["exhibit-mono", "exhibit-sans"]);
+  await p.evaluate(() => window.exhibit.load('"θ and Я"'));
+  await p.waitForFunction(() => [...document.fonts].some((f) => f.status === "loaded" && /3b/i.test(f.unicodeRange) && /Sans/.test(f.family)));
+  await p.waitForTimeout(200);
+  assert.ok(got.includes("more-500"), "the letters came");
+  // The main font is still used beside them.
+  const wide = await p.evaluate(() => {
+    const x = document.createElement("canvas").getContext("2d");
+    return ['500 100px "Exhibit Sans"', "500 100px Arial, sans-serif"].map((f) => ((x.font = f), x.measureText("Exhibit").width));
+  });
+  assert.notEqual(wide[0], wide[1]);
+  await done(p);
+});
+test("the six wrong programs can be corrected", { skip }, async () => {
+  const p = await open("/");
+  for (const el of await p.locator(".mend").all()) {
+    await el.scrollIntoViewIfNeeded();
+    await p.waitForTimeout(150);
+    await el.locator("> button").click();
+    await p.waitForTimeout(150);
+    assert.equal(await el.locator(".code.wrong").count(), 0, await el.getAttribute("aria-label"));
+  }
+  await done(p);
+});
+test("reduced motion: nothing moves until somebody starts it", { skip }, async () => {
+  const p = await open("/", { reducedMotion: "reduce" });
+  await p.waitForTimeout(700);
+  for (const name of ["hole", "sunflower", "pond", "laws/ball"]) {
+    const el = p.locator(`[data-piece="${name}"]`).first();
+    await el.scrollIntoViewIfNeeded();
+    await p.waitForTimeout(500);
+    const [a, c] = await el.evaluate(async (f) => {
+      const a = f.piece.stage.R.clock;
+      await new Promise((r) => setTimeout(r, 400));
+      return [a, f.piece.stage.R.clock];
+    });
+    assert.equal(a, c, `${name} is moving`);
+  }
+  await done(p);
+});
+test("scrolling through a film moves the picture, and back", { skip }, async () => {
+  const p = await open("/");
+  const el = p.locator("[data-reads]").first();
+  await el.scrollIntoViewIfNeeded();
+  await p.waitForFunction(() => document.querySelector("[data-reads] .script p span"));
+  const at = (k) =>
+    el.evaluate(async (e, k) => {
+      const lines = [...e.querySelectorAll(".script p")],
+        r = lines[k].getBoundingClientRect();
+      scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight * 0.75, behavior: "instant" });
+      const S = e.closest("[data-piece]").piece?.stage ?? e.piece.stage,
+        frame = () => new Promise((f) => requestAnimationFrame(f));
+      // The picture catches up with the scrolling. Wait until it has stood still for a few frames.
+      for (let last = NaN, still = 0, n = 0; still < 8 && n < 300; n++) await frame(), (still = S.R.clock === last ? still + 1 : 0), (last = S.R.clock);
+      return { clock: S.R.clock, spoken: e.querySelectorAll(".spoken").length, words: e.querySelectorAll(".script span").length, saying: e.querySelectorAll(".saying").length };
+    }, k);
+  const one = await at(1),
+    five = await at(5),
+    back = await at(1);
+  assert.ok(five.clock > one.clock + 3, `${one.clock} then ${five.clock}`);
+  assert.ok(five.spoken > one.spoken && five.spoken < five.words, JSON.stringify([one, five]));
+  assert.ok(one.saying <= 1);
+  assert.ok(Math.abs(back.clock - one.clock) < 0.1 && back.spoken === one.spoken, `back again: ${JSON.stringify([one, back])}`);
+  await done(p);
+});
+test("a film on another page shows its sentences", { skip }, async () => {
+  const film = '-- counting\nn = 1..5 by 1\nfilm {\n  "Count up to {n}."\n  circle(n)\n  "That was all of them."\n}';
+  const p = await open(null);
+  const at = (body) => p.route("**/f.html", (r) => r.fulfill({ contentType: "text/html", body: `<!doctype html><body>${body}<script src="/exhibit.js"></script>` })).then(() => p.goto(site.url + "/f.html")).then(() => p.waitForSelector("figure.exhibit canvas"));
+  await at(`<script type="text/exhibit">${film}</script>`);
+  await p.waitForFunction(() => /^Count up to 5/.test(document.querySelector(".teller .caption").textContent) && document.querySelectorAll(".teller .heard").length === 4);
+  // Drag the slider to the end, and it stays there.
+  await p.locator(".teller input").evaluate((e) => ((e.value = 960), e.dispatchEvent(new Event("input", { bubbles: true })), e.dispatchEvent(new Event("change", { bubbles: true }))));
+  await p.waitForFunction(() => /^That was all/.test(document.querySelector(".teller .caption").textContent));
+  assert.equal(await p.locator(".teller button").textContent(), "Read it aloud");
+  // The version for reading.
+  await p.unroute("**/f.html");
+  await at(`<h1>Counting</h1><script type="text/exhibit" data-scroll>${film}</script><script type="text/exhibit" data-scroll>circle(1)</script>`);
+  assert.equal(await p.locator("figure.told .script p").count(), 2);
+  assert.match(await p.locator("figure.told").nth(1).textContent(), /data-scroll needs a film/);
+  // The note of a claim, under a picture without its program.
+  await p.unroute("**/f.html");
+  await at('<script type="text/exhibit">w = 1..4\nsquare(w)\nkeep square(w).width == w, "as wide as it is high"</script>');
+  await p.waitForSelector(".vows .proved");
+  assert.match(await p.locator(".vows").textContent(), /✓ As wide as it is high proved for every w/);
+  await done(p);
+});
+test("exhibit.js on another page", { skip }, async () => {
+  const p = await open(null);
+  await p.route("**/x.html", (r) => r.fulfill({ contentType: "text/html", body: `<!doctype html><body style="font: 16px serif; color: #234; background: #fed"><p>Before</p><script src="/exhibit.js"></script><script type="text/exhibit" data-code>w = 1..4\nsquare(w) #coral</script><p>Between</p><script type="text/exhibit">circel(2)</script><p>After</p>` }));
+  await p.goto(site.url + "/x.html");
+  await p.waitForSelector("figure.exhibit canvas");
+  assert.equal(await p.locator("figure.exhibit").count(), 2);
+  assert.match(await p.locator("figure.exhibit").nth(1).textContent(), /circel/);
+  await done(p);
+});
+
+test("the GPU, WebAssembly and JavaScript compute the same pixels", { skip }, async () => {
+  const { outputFiles } = await build({ stdin: { contents: `export { compile } from "./src/lang/program.js"; export { ask } from "./src/lang/ask.js"; export { gpu } from "./src/stage/gl.js"; export { Soft } from "./src/stage/soft.js"; export { Painting } from "./src/stage/painter.js"; export { flatten, moved, undo } from "./src/lang/run.js"; export { lens } from "./src/stage/ray.js";`, resolveDir: root }, bundle: true, format: "iife", globalName: "X", write: false });
+  const p = await open();
+  await p.goto("about:blank");
+  await p.addScriptTag({ content: outputFiles[0].text });
+  let count = 0;
+  for (const [name, src] of [...programs(), ...PAINTINGS]) {
+    const t = Date.now();
+    const r = await p.evaluate(agree, src);
+    if (!r) continue;
+    if (Date.now() - t > 2000) console.log(name, Date.now() - t);
+    count++;
+    assert.ok(r.off <= 1, `${name}: ${r.off} of 60 pixels disagree, the worst by ${r.worst} at ${r.at}`);
+    // The same shader on the GPU and as WebAssembly. Where a picture depends on the last bit of each
+    // multiplication, as at the edge of the Mandelbrot set, a few pixels may differ. So may a whole column
+    // that lies exactly where something is rounded, which is 0.2% of the pixels.
+    assert.ok(r.apart < (name === "zoom" ? 0.02 : 0.005), `${name}: ${(100 * r.apart).toFixed(2)}% of the numbers differ between the GPU and the CPU`);
+    assert.ok(r.shown < (name === "zoom" ? 0.02 : 0.005), `${name}: ${(100 * r.shown).toFixed(2)}% of what is shown differs`);
+  }
+  assert.ok(count >= 12, `only ${count} paintings`);
+  await done(p);
+});
+// Features and combinations that the programs on the site don't use.
+const PAINTINGS = Object.entries({
+  "moved, scaled and turned": "paint(p => rgb(p.x mod 1, p.y mod 1, 0.2)).at(0.3, 0.1).scale(0.6).spin(40°)",
+  "moved in a group": "g = paint(p => rgb(sin(9p.x)², cos(9p.y)², 0.2)).scale(0.5)\ng.at(-0.5, 0).spin(10°)",
+  "a loop with three ways out": "f(n, x) = if n > 40 then 0 else if x > 3 then n / 40 else if x < -3 then x / 9 + 1 else f(n + 1, x * 1.3 + 0.1)\npaint(p => rgb(f(0, p.x), f(3, p.y), 0))",
+  "a loop that changes places": "gcd(a, b) = if b < 0.01 then a else gcd(b, a mod b)\npaint(p => rgb(gcd(|p.x| + 0.1, |p.y| + 0.1), 0, 0))",
+  "a loop inside a loop": "g(k, s) = if k == 0 then s else g(k - 1, s + 0.1k)\nf(n, s) = if n == 0 then s else f(n - 1, s + g(n, 0) / 9)\npaint(p => rgb(f(round(3|p.x|), 0), 0.5, p.y))",
+  "a loop through cases": "f(0, s) = s\nf(n, s) = f(n - 1, s / 2 + p0 * n)\np0 = 0.1\npaint(p => rgb(f(round(4|p.x|), p.y), 0.5, 0))",
+  "a loop carrying a color": "f(n, c) = if n == 0 then c else f(n - 1, mix(c, #gold, 0.3))\npaint(p => f(round(5|p.x|), #navy))",
+  "a slope through a loop": "f(p, n, s) = if n == 0 then s else f(p, n - 1, s + sin(n * p.x) * cos(p.y) / n)\npaint(p => { g = ∇(q => f(q, 5, 0))(p); rgb(0.5 + g.x / 8, 0.5 + g.y / 8, 0.5) })",
+});
+/* global X */
+// Computes sixty pixels of a painting on the GPU and again in the interpreter.
+function agree(src) {
+  const { compile, ask, Painting, Soft, flatten, lens, gpu, moved, undo } = X;
+  const W = 480,
+    H = 270,
+    prog = compile(src);
+  prog.R.aspect = W / H;
+  prog.R.mouse = [0.3, 0.2];
+  prog.frame();
+  prog.R.clock = 2.5;
+  const m = flatten(prog.frame()).find((x) => x.m === "gpu");
+  if (!m) return null;
+  const chip = gpu(),
+    { gl } = chip;
+  const [[P, all, shown], [, other, other2]] = [chip, (window.soft ??= new Soft())].map((g) => {
+    const P = new Painting(prog, m.shader, g);
+    P.ready(true);
+    if (P.fields.length) P.flow(m, prog.R, W / H, 0.15);
+    const t = g.target(W, H, { float: true });
+    P.look(m, prog.R, t);
+    const raw = g.read(t, 0, 0, W, H);
+    g.free(t);
+    // And once more on the screen.
+    P.render(m, prog.R, W, H, 0);
+    if (g !== chip) return [P, raw, Array.from(g.shown(W, H), (x) => 255 * Math.min(1, Math.max(0, x)))];
+    const px = new Uint8Array(W * H * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return [P, raw, px];
+  });
+  const share = (a, b, by) => a.reduce((n, x, i) => n + (Math.abs(Math.min(4, x) - Math.min(4, b[i])) > by), 0) / a.length;
+  let worst = 0,
+    off = 0,
+    at = null;
+  for (let k = 0; k < 60; k++) {
+    const x = Math.floor(((k * 0.754877) % 1) * W),
+      y = Math.floor(((k * 0.56984) % 1) * H);
+    const px = x + 0.5,
+      py = H - (y + 0.5);
+    const args = m.cam ? [m.cam.from, lens(m.cam.from, m.cam.to, m.cam.zoom, W, H).look(px, py)] : [moved(undo(m.move), [(2 * px - W) / H, 1 - (2 * py) / H])];
+    const c = ask(prog, m.i, args, P.fields.length ? (nm, q) => P.peek(nm, q, W / H) : null).result;
+    const e = Math.max(...[0, 1, 2].map((i) => Math.abs(Math.min(1.5, c[i]) - Math.min(1.5, all[4 * (y * W + x) + i]))));
+    if (e > 0.02) off++;
+    if (e > worst) (worst = +e.toFixed(4)), (at = [x, y]);
+  }
+  return { worst, off, at, apart: share(all, other, 0.004), shown: shown.reduce((n, x, i) => n + (Math.abs(x - other2[i]) > 3), 0) / shown.length };
+}

@@ -1,0 +1,32 @@
+// Parts of pages, written during the build from the program files.
+import { existsSync, readFileSync } from "node:fs";
+import { compile } from "../lang/program.js";
+import { codeHtml, tintsOf, esc } from "../ui/code.js";
+
+const root = new URL("../../programs/", import.meta.url);
+const cache = new Map();
+export function program(name) {
+  if (!cache.has(name)) {
+    const src = readFileSync(new URL(name + ".exhibit", root), "utf8").trimEnd();
+    cache.set(name, { src, program: compile(src) });
+  }
+  return cache.get(name);
+}
+export const has = (name) => existsSync(new URL(name + ".exhibit", root));
+export const paint = (src, from, to) => {
+  let p = null;
+  try {
+    p = compile(src);
+  } catch {}
+  return codeHtml(src, tintsOf(p), from, to);
+};
+export const lines = (src) => src.split("\n").filter((l) => l.trim() && !l.trim().startsWith("--")).length;
+export function code(name, { src = program(name).src, label = name } = {}) {
+  return `<div class="code" data-code aria-label="${esc(label)}"><pre>${paint(src)}</pre></div>`;
+}
+// A picture and its program. The script on the page finds these and starts them.
+export function piece(name, { alt = "", cls = "", wall, src, still, attrs = "", codeless } = {}) {
+  const text = src ?? program(name).src;
+  return `<figure class="piece ${cls}" data-piece="${esc(name)}"${wall ? ` data-wall="${wall}"` : ""}${still ? " data-still" : ""} ${attrs}><canvas role="img" aria-label="${esc(alt)}"></canvas>${codeless ? `<script type="text/plain">${text.replace(/<\//g, "<\\/")}</script>` : code(name, { src: text, label: alt })}</figure>`;
+}
+export { esc };

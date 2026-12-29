@@ -1,0 +1,4 @@
+-- sound from a moving source. at 1 it moves as fast as sound
+speed = 0..2
+ring(t).at(-speed * t, 0) for t in 0..5 by 0.25
+dot((0, 0)) #red

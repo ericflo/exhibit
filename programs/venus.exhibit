@@ -1,0 +1,5 @@
+-- join Earth to Venus every three days for eight years
+earth(t) = polar(1AU, 360° * t / 365.26day)
+venus(t) = polar(0.723AU, 360° * t / 224.70day)
+years = 0yr..8yr in 24s
+line(earth(t), venus(t)).thick(0.3) for t in 0yr..years by 3day

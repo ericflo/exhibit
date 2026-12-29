@@ -1,0 +1,13 @@
+-- sunrise over mountains made of noise
+t = 0..
+sun = unit((1, 0.1..0.7 in 20s, 2))
+land(p) = p.y + 0.9 - noise((p.x, p.z + t) / 2)
+
+gaze(eye, dir) = flow (at: eye) {
+  at' = dir
+  when land(at) == 0 => stop mix(ground(at), sky(dir), smooth(|at|, 2, 20))
+  when |at| > 20 => stop sky(dir)
+}
+ground(p) = mix(#navy, #gold, unit(∇land(p)) · sun)
+sky(dir) = mix(#coral, #navy, 2dir.y) + fire(max(0, dir · sun)^400)
+view(gaze, from: (0, 0.3, 0), to: (0, 0.5, 9))

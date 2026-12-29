@@ -1,0 +1,18 @@
+-- why does the Moon have phases?
+a = 0..360° in 12s
+half(r) = polygon([polar(r, b) for b in -90°..90° by 5°])
+
+moon = { circle(0.5) #slate; half(0.5) #cream }
+earth = { circle(0.8) #blue }
+
+ring(3).dashed.fade(0.3)
+earth
+moon.at(polar(3, a))
+arrow((6, y), (4.6, y)) #gold for y in -2..2
+
+side = if a < 180° then 1 else -1
+lit = polygon([(side * cos(b), sin(b)) for b in -90°..90° by 5°]
+   ++ [(side * cos(a) * cos(b), sin(b)) for b in 90°..-90° by 5°])
+face = { circle(1) #slate; lit #cream }
+face.scale(2).at(-7, 0)
+"{(1 - cos(a)) / 2} lit".at(-7, -3)

@@ -1,0 +1,6 @@
+knows = flow 0.01 {
+  knows' = 3knows * (2 - knows)
+  when knows > 1.99 => again
+}
+trail(ago => (-ago, knows), 5s)
+dot((0, knows))

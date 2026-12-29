@@ -1,0 +1,8 @@
+push = 0..2.3 by 0.1 in 1min
+circle(1) #sky
+moon = flow (at: (0, 4), at': (push, 0)) {
+  at'' = -20at / |at|³
+  when |at| < 1.27 => again
+}
+trail(moon.at, 6s)
+circle(0.27).at(moon.at)

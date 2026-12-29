@@ -1,0 +1,129 @@
+// llms.txt: the language in one text file, for language models. It is made from the same source as the language
+// page, and every line of code in it is compiled first.
+import { PALETTE, SECTIONS } from "../lang/std.js";
+import { plain } from "../node/tell.js";
+import { program } from "./html.js";
+import { FORMS, MARKS, RULES, UNITS_BY_KIND } from "./manual.js";
+import { worth } from "./language.js";
+
+const SHOWN = [
+  ["napoleon", "Points that can be dragged, and a claim that is proved for every position of C:"],
+  ["flips", "Layout. A picture, a graph beside it with the same height, and a label for each:"],
+  ["bus", "A narrated film:"],
+  ["laws/ball", "Motion from an equation:"],
+  ["wall/swings", "Many things moving at once:"],
+  ["tree", "A function that calls itself, and draws smaller copies of the picture inside it:"],
+  ["pond", "A field. It has one value for each point, and each value depends on the ones around it:"],
+  ["land", "A camera and a surface. A ray stops where land(at) is zero, and ∇land gives the direction that the surface faces there:"],
+  ["hole", "A camera whose rays of light are bent:"],
+  ["zoom", "A recursive function that runs for every pixel:"],
+  ["sound/chord", "One function that is drawn as a curve and played as a sound:"],
+  ["ask/sort", "The steps of a sort:"],
+];
+const tick = (s) => (s.includes("`") ? "`` " + s + " ``" : "`" + s + "`");
+const form = ([code, says, around]) => {
+  worth(code, around);
+  if (!code.includes("\n")) return `- ${tick(code)}  ${plain(says)}`;
+  return `- ${plain(says)}\n${code.split("\n").map((l) => "      " + l).join("\n")}`;
+};
+
+export const llms = () => `# Exhibit
+
+> Exhibit is a programming language for interactive explanations. A program describes a picture. The numbers in it can be dragged, values can be explained step by step, and claims about them can be proved. A program can also make sound, or be a film with a narrator.
+
+There are no imports, and a program doesn't set up a canvas, a draw loop or a page layout. This file describes the whole language.
+
+## An example
+
+${"```"}exhibit
+-- rectangles with the same area
+w = 2cm..8cm
+pane = rect(w, 16cm² / w)
+pane #coral
+"{pane.area}".above(pane)
+keep pane.area == 16cm²
+${"```"}
+
+Line 2 makes w a dial. It moves between 2cm and 8cm by itself, and a reader can drag it, in the code or by pulling on the picture. Line 3 names a picture. Lines 4 and 5 have no name, so they are drawn. Line 6 is a claim, and Exhibit proves it for every w.
+
+## Rules
+
+${RULES.map((r) => "- " + plain(r)).join("\n")}
+
+## Ranges, rates of change, steps, claims and narration
+
+${MARKS.map((m) => `### ${m.sign === "’" ? "x'" : m.sign === "“" ? '"…"' : m.sign}: ${m.title.toLowerCase()}
+
+${plain(m.about)}
+
+${m.forms.map(form).join("\n")}`).join("\n\n")}
+
+## The rest of the syntax
+
+${FORMS.map(([title, list]) => `### ${title}\n\n${list.map(form).join("\n")}`).join("\n\n")}
+
+## The library
+
+Inputs with a question mark after them are optional. Anything written f(p, …) can also be written p.f(…).
+
+${SECTIONS.map((s) => `### ${s.title}\n\n${plain(s.about)}\n\n${s.items.map((i) => `- ${tick(i.sig)}  ${plain(i.doc)}`).join("\n")}`).join("\n\n")}
+
+## Units
+
+${UNITS_BY_KIND.map(([k, u]) => `- ${k}: ${u}`).join("\n")}
+
+Write them right after a number, without a space: 9.8m/s². Results are shown in the units they were computed from.
+
+## Colors
+
+${Object.keys(PALETTE).map((c) => "#" + c).join(" ")}, or any hex code. #ink and #paper are the text color and the background color of the page.
+
+## Complete programs
+
+${SHOWN.map(([name, says]) => `${says}\n\n${"```"}exhibit\n${program(name).src}\n${"```"}`).join("\n\n")}
+
+## The command
+
+exhibit.mjs, on the same site as this file, is the whole language in one file for Node 20 or later. It has no dependencies and doesn't need a browser.
+
+${"```"}sh
+node exhibit.mjs check file.exhibit                        # check a program and list what is in it
+node exhibit.mjs prove file.exhibit                        # check its claims
+node exhibit.mjs ask file.exhibit "f(3, 4)"                # show how a value is computed
+node exhibit.mjs ask file.exhibit --pixel 0.2,0.5          # show how the color of a point in a painting is computed
+node exhibit.mjs draw file.exhibit out.png --at 3          # the picture after three seconds
+node exhibit.mjs draw file.exhibit out.png --at 0,2,4,6    # four moments side by side, with a label on each
+node exhibit.mjs draw file.exhibit out.png --set w=0,.5,1  # the dial w at its start, in the middle and at its end
+node exhibit.mjs draw file.exhibit out.mp4 --for 8         # eight seconds of video, if ffmpeg is installed
+node exhibit.mjs draw file.exhibit out.wav                 # the sound, and how loud it gets
+node exhibit.mjs page file.exhibit out.html                # a web page that works offline, with the program next to the picture
+node exhibit.mjs page file.exhibit out.html --bare         # the same without the program
+node exhibit.mjs page film.exhibit out.html --scroll       # a film as an article, which plays as it is scrolled
+node exhibit.mjs words above                               # describe one name in the library, or all of them if no name is given
+${"```"}
+
+Pictures are 960 by 540 pixels on white. --size 480x300 changes the size and --paper "#050507" changes the background. On a dark background, anything without a color of its own is drawn in a light one. Paintings, cameras and fields can be drawn too. The command runs their shaders on the CPU instead of the GPU.
+
+Every command takes --json. If there is an error in the program, the exit status is 1, and the output says what is wrong, where it is and what might fix it:
+
+${"```"}json
+{ "ok": false, "message": "Can't add a length to a time.", "hint": "\"4cm\" is a length (cm), and \"3s\" is a time (s).", "line": 1, "column": 1 }
+${"```"}
+
+prove gives one of four results for each claim. proved means that it is true for every value. held means that it was true everywhere it was tested, and the output says how many settings that was. broken means that it is false, and the output gives the values that break it. untried means that the program never reached it.
+
+When a film is drawn, the sentence is printed under the picture, and --wordless leaves it out. A video of a film has no voice. A page of a film has a button that reads it aloud with the voice of the reader's browser.
+
+A good way to work is to write a program, run check, draw several moments side by side, look at the picture and fix what is wrong with it. check only finds errors in the program. draw also reports text that overlaps, is too small to read or is outside the picture. Neither can tell whether a label covers a line or whether the picture shows the right thing, so look at it.
+
+## Exhibit on a web page
+
+${"```"}html
+<script src="exhibit.js"></script>
+<script type="text/exhibit" data-code>
+circle(1..3) #coral
+</script>
+${"```"}
+
+exhibit.js is on the same site as this file. With data-code, the program is shown next to its picture and readers can edit it. Without it, only the picture is shown, with the notes of any keep lines under it. data-height="400" sets the height, data-fill makes the picture fill the window, and data-scroll shows a film as an article. On a laptop there is room next to a picture for about 24 lines of 50 characters. Longer programs are shown in smaller type.
+`;

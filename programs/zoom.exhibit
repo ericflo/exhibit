@@ -1,0 +1,12 @@
+-- zooming in on the Mandelbrot set
+close = 2^(0..13 in 40s)
+
+stay(z, c, n, t) = {
+  next = polar(|z|², 2angle(z)) + c
+  if n == 600 then 0
+  else if |z| > 20 then t
+  else stay(next, c, n + 1, t + exp(-|z|))
+}
+
+paint(p => mix(#navy, #gold, sin(√stay(p, p, 1, 0))²))
+  .at(0.743644, -0.131826).scale(close)

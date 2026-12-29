@@ -1,0 +1,21 @@
+-- one layer of tanh neurons, added up
+net(w, p) = tanh(sum(n.out * tanh(n.dir · p + n.bias) for n in w))
+
+-- two spirals to tell apart
+arm(k) = polar(0.15 + 0.75k, 420° * k)
+data = [
+  (at: s * arm(k), side: s)
+  for k in random(110, 0..1) for s in [-1, 1]
+]
+loss(w) = mean((net(w, d.at) - d.side)² for d in data)
+
+-- gradient descent with momentum
+r = random(128, -1..1)
+start = [
+  (dir: (3r[i], 3r[i + 32]), bias: 2r[i + 64], out: r[i + 96])
+  for i in 1..32
+]
+w = flow start { w'' = -∇loss(w) - w' / 2 }.speed(10)
+
+paint(p => mix(#coral, #blue, 0.5 + net(w, p) / 2))
+dot(d.at).ink(if d.side > 0 then #cream else #night) for d in data

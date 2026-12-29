@@ -1,0 +1,6 @@
+-- rectangles with the same area
+w = 2cm..8cm
+pane = rect(w, 16cm² / w)
+pane #coral
+"{pane.area}".above(pane)
+keep pane.area == 16cm²

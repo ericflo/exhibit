@@ -1,0 +1,12 @@
+/* A film as something to read. The picture stays where it is while the sentences go by. */
+.reads { position: relative; }
+.reads .sight { position: sticky; top: 0; z-index: 1; height: 58vh; height: 58svh; background: var(--paper); }
+.reads .sight canvas { display: block; width: 100%; height: 100%; }
+.reads .script { padding: 19vh var(--side, 5vw) 24vh; font: 850 clamp(1.75rem, 4.3vw, 4.4rem)/1.06 "Exhibit Sans", system-ui, sans-serif; letter-spacing: -.035em; }
+.reads .script p { max-width: 21em; margin: 0 0 calc(23vh + var(--rest, 0) * 13vh); font: inherit; letter-spacing: inherit; text-wrap: balance; }
+.reads .script span { color: color-mix(in srgb, var(--ink) 42%, var(--paper)); transition: color .18s; }
+.reads .script .spoken { color: var(--ink); }
+.reads .script .saying { background: var(--now, var(--ink)); color: var(--now-ink, var(--paper)); box-shadow: 0 0 0 .08em var(--now, var(--ink)); border-radius: .06em; transition: none; }
+.reads.beside { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.reads.beside .sight { grid-column: 2; grid-row: 1; height: 100vh; height: 100svh; }
+.reads.beside .script { grid-column: 1; grid-row: 1; padding: 46vh 0 50vh var(--side, 5vw); font-size: clamp(1.75rem, 3.1vw, 3.4rem); }

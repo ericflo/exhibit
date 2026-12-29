@@ -1,0 +1,59 @@
+# Contributing
+
+If you report a bug, please include a short program that shows it. A claim that is called proved and isn't
+true is a serious bug, even if the program is one that nobody would write. For anything larger than a small
+fix, open an issue first so that we can agree on the behavior.
+
+## Setup
+
+You need Node 24 and Python 3.
+
+```sh
+npm ci
+npm run build    # writes dist/
+npm test         # build first, because the browser tests open dist/
+```
+
+The browser tests use `/usr/bin/chromium`, or the browser in the `CHROMIUM` environment variable. They are
+skipped if there is none. The tests take about two minutes.
+
+## Where things are
+
+| Folder | Contents |
+|---|---|
+| `src/lang/` | The compiler and the runtime. A program goes through `lex`, `parse` and `check`, which works out types and units and writes JavaScript or GLSL. `gpu` makes shaders, `flow` and `flows` solve equations, `learn`, `tape` and `aim` compute slopes, `prove` and `algebra` check claims, `why` and `ask` make explanations, `film` handles narration, and `std` is the library. |
+| `src/stage/` | Pictures in the browser. `stage` runs one program on one canvas, `gl` and `shaders` use the GPU, `soft` and `glsl` run the same shaders on the CPU, `draw` draws shapes and text, `grab` and `hands` handle dragging, and `sound` plays sound. |
+| `src/ui/` | The editor with its dials, help and proofs, and the players for films. |
+| `src/embed/` | `exhibit.js`, for other web pages. |
+| `src/node/` | `exhibit.mjs`, the command line tool. |
+| `src/site/` | The website. `build.mjs` writes the pages. |
+| `programs/` | The programs on the site. The ones in `agents/` were written by an AI agent and are kept as it saved them. |
+| `tests/` | The tests. |
+| `tools/` | Scripts for the fonts, the narration, the pictures in the README and the source snapshot on the site. |
+
+## Adding a program
+
+Put it in `programs/` and list it in `src/site/catalog.js`, or in `src/site/wall.js` for a small one. The
+tests check that it compiles, that it draws something at several moments, that its claims hold, and that the
+browser and the command line tool compute the same pixels.
+
+## Changing the language
+
+The syntax is described in `src/site/manual.js`, and each library function has its description next to its code
+in `src/lang/std.js`. The language page, the `words` command and `llms.txt` are generated from those two files,
+and the build runs every example in them.
+
+A change to the language needs a test of what it does and, if it can be used wrongly, a test of the error
+message. `tests/prove.test.mjs` has a list of false claims that must never be called proved. If you change the
+prover, add to that list.
+
+## Documentation and messages
+
+Say what a thing does, using its real name and its numbers. An error message says what is wrong and where, and
+then what to write instead. The pictures, timings and transcripts on the site are produced by the build, so
+don't edit them by hand. `tests/prose.test.mjs` flags sales language and filler words.
+
+## Pull requests
+
+Keep one change to a pull request. Run `npm run build` and `npm test` before you send it. By contributing you
+agree that your contribution is licensed under the [MIT license](LICENSE).

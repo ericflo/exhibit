@@ -1,0 +1,4 @@
+for x in -6..6 for y in -4..4 {
+  p = (x, y) / 4
+  line(p, p + 0.2unit(mouse - p))
+}

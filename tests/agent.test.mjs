@@ -1,0 +1,144 @@
+// Problems that the first agent ran into while it learned the language from the reference and the command line
+// tool. Each of these either went wrong without an error or gave an error that didn't help.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { compile, flatten, claims } from "./help.mjs";
+import { explainText } from "../src/node/tell.js";
+import { crowd, layers } from "../src/stage/draw.js";
+import { Fault } from "../src/lang/lex.js";
+import { COLORS } from "../src/lang/std.js";
+import { picture } from "../src/node/picture.js";
+
+const marks = (src) => flatten(compile(src).frame());
+const words = (src) => marks(src).filter((m) => m.m === "text");
+const say = (src) => words(src).map((m) => m.s);
+const fault = (src) => {
+  try {
+    compile(src).frame();
+  } catch (e) {
+    if (e instanceof Fault) return `${e.message} | ${e.hint}`;
+    throw e;
+  }
+  return null;
+};
+const hue = (c) => c && c.slice(0, 3).map((x) => x.toFixed(2)).join();
+const gold = hue(COLORS("gold"));
+
+test("a range written backwards is an error", () => {
+  assert.match(fault("dot((k, 0)) for k in 90°..-90° by 30°"), /^90°\.\.-90° counts up by 30°, so there’s nothing in it\. \| To count down, write by -30°\.$/);
+  assert.match(fault("[5..1]"), /To count down, write by -1/);
+  assert.deepEqual(say('"{[5..1 by -1]}"'), ["[5, 4, 3, 2, 1]"]);
+  // A range with computed ends can be empty.
+  assert.deepEqual(say('"{[1..0]} {sum(k for k in 1..0)}"'), ["[] 0"]);
+  assert.deepEqual(say('n = 1\n"{[k for k in 1..n - 1]}"'), ["[]"]);
+});
+test("a % sign after a percentage is an error", () => {
+  assert.match(fault('a = 28.87%\n"we see {a}%"'), /already printed with its %, so the text would say % twice\. \| Leave out the %/);
+  assert.match(fault('d = 3km\n"{d} km away"'), /already printed with its km/);
+  assert.deepEqual(say('d = 3m\n"{d} more"'), ["3 m more"]);
+  assert.deepEqual(say('a = 3\n"{a}%"'), ["3%"]);
+});
+test("round takes a step with a unit", () => {
+  assert.deepEqual(say('a = 28.87%\n"{round(a, 1%)} {round(a, 5%)} {floor(a, 5%)} {ceil(a, 5%)}"'), ["29% 30% 25% 30%"]);
+  assert.deepEqual(say('d = 3.7days\n"{round(d, 1day)}"'), ["4 days"]);
+  assert.deepEqual(say('"{round(2.6)} {floor(17, 5)} {round(46°, 15°)}"'), ["3 15 45°"]);
+  assert.match(fault('a = 28.87%\n"{round(a)}"'), /^What should round go by\? This is a percentage\. \| To go by ones, write round\(a, 1%\)\.$/);
+  assert.match(fault('d = 3.7days\n"{round(d)}"'), /This is a time \(days\)\. \| To go by ones, write round\(d, 1day\)/);
+  assert.match(fault('d = 3.7days\n"{round(d, 1m)}"'), /can’t go by a length/);
+});
+test("text can be placed like a picture", () => {
+  assert.equal(words('row(["one", "two", "three"], 1)').length, 3);
+  assert.equal(words("row([1, 2, 3])").length, 3);
+  assert.equal(words('column(["one", "two" #gold])').length, 2);
+});
+test("lines of text are stacked, whatever the scale of the picture", () => {
+  for (const r of [0.01, 1, 5000]) {
+    const [a, b, c] = words(`circle(${r})\ncolumn(["one", "two" #gold, "three"]).at(0, ${-2 * r})`);
+    assert.deepEqual(a.p, c.p);
+    assert.ok(a.oy - b.oy > 1.5 && b.oy - c.oy > 1.5, `${a.oy} ${b.oy} ${c.oy}`);
+  }
+});
+test("text below text that is below a shape goes on the next line", () => {
+  const [a, b, c] = words('hoop = ring(3)\nfirst = "first".below(hoop)\nsecond = "second".below(first)\nfirst; second; "third".below(second)');
+  assert.deepEqual([a.p, b.p], [b.p, c.p]);
+  assert.ok(a.oy - b.oy > 1.4 && Math.abs(a.oy - b.oy - (b.oy - c.oy)) < 0.01, `${a.oy} ${b.oy} ${c.oy}`);
+  const [d, e] = words('hoop = ring(3)\nfirst = "first".rightOf(hoop)\nfirst; "second".rightOf(first)');
+  assert.ok(!d.sx && e.sx > 2, `${d.sx} ${e.sx}`);
+});
+test("a number keeps its color inside text", () => {
+  const [m] = words('n = 23 #gold\n"{n} people make {n * (n - 1) / 2} pairs"');
+  assert.equal(m.s, "23 people make 253 pairs");
+  assert.deepEqual(m.runs.map(([s, c]) => [s, hue(c)]), [["23", gold], [" people make ", null], ["253", gold], [" pairs", null]]);
+  // A name keeps the color, and so do dials and lists.
+  for (const src of ['n = 23 #gold\nsay = "{n}!"\nsay.at(1, 2)', 'n = 1..9 #gold\n"{n}!"', 'n = 1..9 in 3s #gold\n"{n}!"', 'n = 1..9 by 1 #gold\n"{n}!"', 'n = [1, 2] #gold\n"{n}!"'])
+    assert.equal(hue(words(src)[0].runs?.[0][1]), gold, src);
+  assert.equal(words('n = 23\n"{n} people"')[0].runs, undefined);
+});
+test("a color at the end of a line belongs to the whole expression", () => {
+  const color = (src) => hue(words(src)[0].runs?.[0][1]);
+  assert.equal(color('n = 23\npairs = n * (n - 1) / 2 #gold\n"{pairs}"'), gold);
+  assert.equal(color('n = 23 #red\npairs = n * (n - 1) / 2 #gold\n"{pairs}"'), gold);
+  assert.equal(color('n = 23\na = -n #gold\n"{a}"'), gold);
+  assert.equal(color('n = 23\na = √n #gold\n"{a}"'), gold);
+  // In parentheses the color stays with what is inside.
+  assert.equal(marks("square(1) #red .. circle(1) #gold").length, 1);
+  assert.equal(marks("dot((1, 0)) #red\ndot((2, 0)) #gold")[1].ink.length, 4);
+});
+test("light is added to what was drawn before it", () => {
+  const order = (src) => layers(marks(src)).map(({ ink, light }) => (ink ? "ink " + ink.length : "light " + light.length)).join(", ");
+  assert.equal(order("circle(1) #umber\nline((-1, 0), (1, 0)).glow #gold\ncircle(0.2) #sky"), "ink 1, light 1, ink 1");
+  assert.equal(order("ring(1).glow\ncircle(1)\nline((-1, 0), (1, 0)).glow\ndot((0, 0))"), "light 1, ink 1, light 1, ink 1");
+  assert.equal(order("circle(1)\nring(2)"), "ink 2");
+  // In a loop, the first lines are drawn together, and then the second lines.
+  assert.equal(order("for n in 1..5 {\n  dot((n, 0))\n  ring(n).glow\n}"), "ink 5, light 5");
+  assert.equal(order("for n in 1..5 {\n  ring(n).glow\n  dot((n, 0))\n}\n\"five\""), "light 5, ink 6");
+  assert.equal(order("for n in 1..3 for m in 1..2 {\n  dot((n, m))\n  ring(m).at(n, 0).glow\n}"), "ink 6, light 6");
+  // The same picture shown twice is at two depths.
+  assert.equal(order("c = circle(1)\nc #umber\nring(1).glow\nc.scale(0.2) #sky"), "ink 1, light 1, ink 1");
+  // A recursive function can't produce a thousand layers.
+  assert.ok(layers(marks("t(0) = dot((0, 0))\nt(n) = {\n  dot((n, 0))\n  ring(n).glow\n  t(n - 1)\n}\nt(40)")).length <= 9);
+  // On the circle, on the line, and beside both.
+  const { canvas } = picture(compile("circle(1) #umber\nline((-0.7, 0), (0.7, 0)).glow #gold"), { width: 200, height: 200 });
+  const at = (x, y) => [...canvas.px.slice((y * 200 + x) * 3, (y * 200 + x) * 3 + 3)];
+  assert.ok(at(100, 100)[0] > 0.5, "the line is lit");
+  assert.ok(at(100, 60)[0] < 0.3, "the circle is still there");
+});
+test("a glowing circle is filled with light, and a glowing ring isn't", () => {
+  const lit = (src) => {
+    const { canvas } = picture(compile(src), { width: 100, height: 100, paper: "#000000" });
+    return canvas.px[(50 * 100 + 50) * 3];
+  };
+  assert.ok(lit("circle(1).glow #gold") > 0.9);
+  assert.ok(lit("ring(1).glow #gold") < 0.5);
+});
+test("dots get smaller when there are more than 200", () => {
+  const n = (k) => crowd(Array.from({ length: k }, () => ({ m: "dot" })));
+  assert.equal(n(0), 1);
+  assert.equal(n(200), 1);
+  assert.ok(n(401) > 0.8 && n(401) / n(400) > 0.999);
+  assert.ok(Math.abs(n(1200) - 0.62) < 0.01);
+});
+test("a question about a sum explains the sum", () => {
+  const ask = (q) => {
+    const p = compile(`seen(a) = 50% * (1 - cos(a))\n(${q})?`);
+    p.frame();
+    return explainText(p.R.cache.get("why" + p.compiler.whys.at(-1)).told.trace, p);
+  };
+  assert.deepEqual(ask("100 * seen(65°)").slice(0, 4), ["100 * seen(65°)", "  = 100 * 28.87%", "  = 2887%", "seen(65°) = 50% * (1 - cos(a))"]);
+  assert.deepEqual(ask("seen(65°) + seen(245°)").slice(0, 3), ["seen(65°) + seen(245°)", "  = 28.87% + 71.13%", "  = 100%"]);
+  assert.deepEqual(ask("20% < seen(65°) < 30%").slice(0, 3), ["20% < seen(65°) < 30%", "  = 20% < 28.87% < 30%", "  = yes"]);
+  // The agent asked how many of these are true, and the answer was "yes".
+  assert.match(ask("count([r for r in 0..9 if seen(r * 40°) > 60%])").slice(0, 3).join(), /^count\(.*,  = count\(\[3, 4, 5, 6\]\),  = 4$/);
+  assert.match(ask("sum(seen(k * 90°) for k in 1..3)").slice(0, 3).join(), /50% \+ 100% \+ 50%,  = 200%$/);
+  // A question about a single call explains that call.
+  assert.equal(ask("seen(65°)")[0], "seen(65°) = 50% * (1 - cos(a))");
+});
+test("the agent's faulty drafts work now", () => {
+  const draft = (name) => readFileSync(new URL(`../src/site/drafts/${name}.exhibit`, import.meta.url), "utf8").trimEnd();
+  assert.match(fault(draft("moon1")), /counts up by 5°, so there’s nothing in it/);
+  assert.equal(claims(draft("coffee4"))[0].status, "proved");
+  for (const name of ["moon6", "birthday5", "coffee1", "coffee5"]) assert.equal(fault(draft(name)), null, name);
+  const [a, b] = words(draft("moon6"));
+  assert.deepEqual([a.p, a.oy - b.oy], [b.p, 1.6], "two lines, one under the other");
+});

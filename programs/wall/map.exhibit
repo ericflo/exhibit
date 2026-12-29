@@ -1,0 +1,7 @@
+-- contour lines, all the same width
+height(p) = 7noise(1.6p + (0..9 in 90s, 0))
+paint(p => {
+  h = height(p)
+  off = |h - round(h)| / |∇height(p)|
+  mix(#ink, #paper, smooth(off, 0.006, 0.014))
+})

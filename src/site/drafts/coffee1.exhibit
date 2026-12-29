@@ -1,0 +1,15 @@
+-- why is there a bright curve in my coffee cup?
+sun = 0..360° in 30s
+rays = 3..120 by 1 in 16s
+
+circle(1.15) #cream
+circle(1) #umber
+for k in 1..rays {
+  h = (2k - 1) / rays - 1
+  hit = turn((√(1 - h²), h), sun)
+  d = polar(1, sun)
+  bounce = d - 2(d · hit) * hit
+  line(hit - 2.5d, hit).thick(0.3).fade(0.3) #gold
+  line(hit, hit - 2(bounce · hit) * bounce).thick(0.5).fade(0.4).glow #gold
+  keep d · hit == -(bounce · hit), "the angle in is the angle out"
+}

@@ -1,0 +1,15 @@
+-- 22 cars on a ring road, after Sugiyama et al. (2008)
+road = 230m
+late = 1s                   -- how long a driver takes to react
+start(1) = road / 22 + 1m   -- one car is a meter out of place
+start(k) = road / 22 * k
+cars = flow [(at: start(k), v: 6m/s) for k in 1..22] {
+  gap = min((o.at - at) mod road for o in others)
+  at' = v
+  v'  = (30km/h * smooth(gap, 5m, 15m) - v) / late
+}.speed(3)
+for c in cars {
+  turn = 360° * c.at / road
+  trail(ago => polar(2^(-ago / 7s), turn), 20s)
+  dot(polar(1, turn)).thick(2.4).ink(mix(#red, #ink, c.v / 20km/h))
+}

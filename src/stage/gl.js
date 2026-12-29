@@ -1,0 +1,212 @@
+// Paints with WebGL. The whole page shares one context: each stage draws with it and copies the
+// result.
+import { Painter, note } from "./painter.js";
+import { LINE_FRAG, LINE_VERT, VERT } from "./shaders.js";
+
+let shared;
+export function gpu() {
+  return (shared ??= new Gpu());
+}
+// Not all browsers have WebGL 2.
+let able;
+export function hasChip() {
+  try {
+    return (able ??= !!gpu());
+  } catch {
+    return (able = false);
+  }
+}
+
+class Gpu extends Painter {
+  grain = 1;
+  constructor() {
+    super();
+    this.canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(16, 16) : document.createElement("canvas");
+    const opts = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: "high-performance" };
+    const gl = (this.gl = this.canvas.getContext("webgl2", opts));
+    if (!gl) throw new Error("no-webgl");
+    this.half = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
+    this.full = !!gl.getExtension("EXT_color_buffer_float");
+    this.linear = !!gl.getExtension("OES_texture_float_linear");
+    gl.getExtension("KHR_parallel_shader_compile");
+    this.timer = gl.getExtension("EXT_disjoint_timer_query_webgl2");
+    this.vao = gl.createVertexArray();
+    gl.bindVertexArray(this.vao);
+    this.programs = new Map();
+    this.lost = false;
+    this.canvas.addEventListener("webglcontextlost", (e) => (e.preventDefault(), (this.lost = true)));
+    this.canvas.addEventListener("webglcontextrestored", () => location.reload());
+  }
+  link(src, vert = VERT) {
+    let p = this.programs.get(src);
+    if (p) return p;
+    const { gl } = this;
+    const make = (type, s) => {
+      const x = gl.createShader(type);
+      gl.shaderSource(x, s);
+      gl.compileShader(x);
+      return x;
+    };
+    const id = gl.createProgram();
+    const v = make(gl.VERTEX_SHADER, vert),
+      f = make(gl.FRAGMENT_SHADER, src);
+    gl.attachShader(id, v);
+    gl.attachShader(id, f);
+    gl.linkProgram(id);
+    p = { id, f, src, at: new Map(), ready: false };
+    this.programs.set(src, p);
+    return p;
+  }
+  // Compiling a shader can take a while on some machines, so check that it is done before using it.
+  ready(p, wait = false) {
+    if (p.ready) return true;
+    const { gl } = this;
+    const ext = gl.getExtension("KHR_parallel_shader_compile");
+    if (!wait && ext && !gl.getProgramParameter(p.id, ext.COMPLETION_STATUS_KHR)) return false;
+    if (!gl.getProgramParameter(p.id, gl.LINK_STATUS)) {
+      const log = gl.getShaderInfoLog(p.f) || gl.getProgramInfoLog(p.id) || "unknown";
+      const line = +(/ERROR: \d+:(\d+)/.exec(log)?.[1] || 0);
+      throw new Error(`The GPU driver rejected this shader.\n${log}\n${p.src.split("\n").slice(Math.max(0, line - 3), line + 2).join("\n")}`);
+    }
+    return (p.ready = true);
+  }
+  loc(p, name) {
+    if (!p.at.has(name)) p.at.set(name, this.gl.getUniformLocation(p.id, name));
+    return p.at.get(name);
+  }
+  texture(w, h, { float = false, data = null, linear = true } = {}) {
+    const { gl } = this;
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    const full = float && this.full;
+    gl.texImage2D(gl.TEXTURE_2D, 0, full ? gl.RGBA32F : gl.RGBA16F, w, h, 0, gl.RGBA, full || data ? gl.FLOAT : gl.HALF_FLOAT, data);
+    const filter = linear && (!full || this.linear) ? gl.LINEAR : gl.NEAREST;
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return { tex, w, h };
+  }
+  write({ tex, w, h }, data) {
+    const { gl } = this;
+    gl.activeTexture(gl.TEXTURE0 + this.unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.FLOAT, data);
+  }
+  target(w, h, opts) {
+    const { gl } = this;
+    const t = this.texture(w, h, opts);
+    t.fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0);
+    return t;
+  }
+  free(t) {
+    this.gl.deleteTexture(t.tex);
+    if (t.fbo) this.gl.deleteFramebuffer(t.fbo);
+  }
+  read({ fbo }, x, y, w, h) {
+    const { gl } = this,
+      px = new Float32Array(w * h * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.readPixels(x, y, w, h, gl.RGBA, gl.FLOAT, px);
+    return px;
+  }
+  // Measures how long the GPU needs. Some browsers have timer queries, whose results arrive a few
+  // frames later. In the others, wait for the chip from time to time and use the clock. The time between frames
+  // can't be used, because a phone in low-power mode draws half as many of them.
+  timed(who, work) {
+    const { gl, timer } = this;
+    if (!timer) {
+      who.turn = (who.turn ?? -1) + 1;
+      if (who.turn % (who.ms?.n >= 8 ? 40 : 2)) return work();
+      this.settle();
+      const start = performance.now();
+      const out = work();
+      this.settle();
+      note(who, performance.now() - start);
+      return out;
+    }
+    if (who.query) {
+      if (!gl.getQueryParameter(who.query, gl.QUERY_RESULT_AVAILABLE)) return work();
+      if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) note(who, gl.getQueryParameter(who.query, gl.QUERY_RESULT) / 1e6);
+      gl.deleteQuery(who.query);
+      who.query = null;
+    }
+    const query = gl.createQuery();
+    gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
+    const out = work();
+    gl.endQuery(timer.TIME_ELAPSED_EXT);
+    who.query = query;
+    return out;
+  }
+  // Reading a pixel waits until all previous drawing is finished.
+  settle() {
+    const { gl } = this;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, (this.speck ??= new Uint8Array(4)));
+  }
+  use(p, { fbo, w, h }) {
+    const { gl } = this;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(p.id);
+    gl.uniform2f(this.loc(p, "uSize"), w, h);
+    this.unit = 0;
+  }
+  set(p, name, type, v) {
+    const { gl } = this,
+      at = this.loc(p, name);
+    if (type === "float") gl.uniform1f(at, v);
+    else if (type === "bool") gl.uniform1i(at, v ? 1 : 0);
+    else if (type === "vec2") gl.uniform2f(at, v[0], v[1]);
+    else if (type === "vec3") gl.uniform3f(at, v[0], v[1], v[2]);
+    else if (type === "floats") gl.uniform1fv(at, Float32Array.from(v));
+    else gl.uniformMatrix3x2fv(at, false, v);
+  }
+  bind(p, name, { tex }) {
+    const { gl } = this;
+    gl.activeTexture(gl.TEXTURE0 + this.unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.uniform1i(this.loc(p, name), this.unit++);
+  }
+  draw() {
+    this.gl.drawArrays(this.gl.TRIANGLES, 0, 3);
+  }
+  // The canvas itself, enlarged if needed.
+  screen(w, h) {
+    const { canvas } = this;
+    if (canvas.width < w || canvas.height < h) {
+      canvas.width = Math.max(w, canvas.width);
+      canvas.height = Math.max(h, canvas.height);
+    }
+    return { fbo: null, w, h };
+  }
+  shown() {
+    return this.canvas;
+  }
+  // Adds up lines and dots of light.
+  glow(to, segments, n, back) {
+    const { gl } = this;
+    if (!this.lines) {
+      this.lines = { vao: gl.createVertexArray(), buf: gl.createBuffer() };
+      gl.bindVertexArray(this.lines.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.lines.buf);
+      [[0, 4, 0], [1, 4, 16], [2, 4, 32], [3, 2, 48]].forEach(([i, size, at]) => {
+        gl.enableVertexAttribArray(i);
+        gl.vertexAttribPointer(i, size, gl.FLOAT, false, 56, at);
+        gl.vertexAttribDivisor(i, 1);
+      });
+    }
+    const p = this.link(LINE_FRAG, LINE_VERT);
+    this.ready(p, true);
+    this.use(p, to);
+    gl.clearColor(...back, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bindVertexArray(this.lines.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.lines.buf);
+    gl.bufferData(gl.ARRAY_BUFFER, segments.subarray(0, n * 14), gl.STREAM_DRAW);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(this.vao);
+  }
+}

@@ -1,0 +1,2 @@
+turn = 137°..138°
+dot(polar(√n, n * turn)) for n in 1..1200

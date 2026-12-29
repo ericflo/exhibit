@@ -1,0 +1,78 @@
+// The language page, made from the same definitions that the compiler uses.
+import { SECTIONS, PALETTE } from "../lang/std.js";
+import { compile } from "../lang/program.js";
+import { flatten } from "../lang/run.js";
+import { esc, paint, piece } from "./html.js";
+import { FORMS, MARKS, SUMS, UNITS_BY_KIND } from "./manual.js";
+import { SPECIMENS } from "./specimens.js";
+
+// The value of a line of code, if it is a word or a number, computed during the build.
+export function worth(code, around) {
+  const program = compile(around ? around.replace("@", () => code) : code);
+  program.frame();
+  const marks = flatten(program.frame());
+  if (!marks.length) throw new Error(`“${code}” shows nothing`);
+  return marks.length === 1 && marks[0].m === "text" ? marks[0].s : null;
+}
+// A line of code, colored as it is among the lines around it.
+export const inline = (code, around) => {
+  if (!around) return paint(code);
+  const [before, after] = around.split("@");
+  // Only the colors of the names are needed, and those come from the whole program.
+  return paint(before + code + after, before.length, before.length + code.length);
+};
+const row = ([code, says, around], show = true) => {
+  const w = worth(code, around);
+  return `<div><dt><pre class="ex">${inline(code, around)}</pre>${show && w && w !== code ? `<output>${esc(w)}</output>` : ""}</dt><dd>${esc(says).replace(/`([^`]+)`/g, "<code>$1</code>")}</dd></div>`;
+};
+const id = (item) => item.name;
+const words = SECTIONS.map((s) => `<section><h3>${s.title}</h3><p>${s.items.map((i) => `<a id="${id(i)}" href="#${id(i)}" data-word="${id(i)}">${id(i)}</a>`).join(" ")}</p></section>`).join("");
+const total = SECTIONS.reduce((n, s) => n + s.items.length, 0);
+
+
+for (const s of SECTIONS) for (const i of s.items) if (!SPECIMENS[i.name]) throw new Error(`No specimen for ${i.name}`);
+
+const light = (h) => 0.3 * parseInt(h.slice(0, 2), 16) + 0.6 * parseInt(h.slice(2, 4), 16) + 0.1 * parseInt(h.slice(4), 16) > 140;
+
+export const language = () => `
+<section class="room lexicon" data-wall="lilac">
+  <header>
+    <h1>Language <br>reference</h1>
+    <p>These are the ${total} names in the standard library. Point at one to see what it does, with an example you can edit. The syntax comes after them.</p>
+  </header>
+  <div class="lex">
+    <div class="words">${words}</div>
+    <div class="show" data-show>
+      <canvas role="img" aria-label="The word at work"></canvas>
+      <div class="what"><h2><code data-sig></code></h2><p data-doc></p></div>
+      <div class="code" data-code></div>
+    </div>
+  </div>
+</section>
+${MARKS.map((m) => `
+<section class="room mark-room" data-wall="${m.wall}" id="${m.name}">
+  <div class="glyph${m.sign.length > 2 ? " long" : ""}" aria-hidden="true">${m.sign === ".." ? "<i></i><i></i>" : m.sign}</div>
+  <div class="said">
+    <h2>${m.title}</h2>
+    <p>${esc(m.about).replace(/\bx''|\bx'|\bx\b/g, "<code>$&</code>")}</p>
+    ${piece("mark/" + m.name, { src: m.demo, alt: m.title, cls: "demo" })}
+  </div>
+  <dl>${m.forms.map((f) => row(f, false)).join("")}</dl>
+</section>`).join("")}
+<section class="room forms" data-wall="night" id="everything">
+  <header><h2>The rest of <br>the syntax</h2><p>All the lines on this page are run when the site is built. If a line has a value, it is shown next to it.</p></header>
+  <div class="cols">${FORMS.map(([title, list]) => `<section><h3>${title}</h3><dl>${list.map((f) => row(f)).join("")}</dl></section>`).join("")}</div>
+</section>
+<section class="room sums" data-wall="green" id="units">
+  <header>
+    <h2>Units</h2>
+    <p>Write a unit straight after a number. Units multiply, cancel and convert, and adding a length to a time is an error. You can edit this sum.</p>
+  </header>
+  <label class="sum"><span class="gone">A sum</span><input value="${esc(SUMS[6])}" spellcheck="false" autocapitalize="off" autocomplete="off" data-sum></label>
+  <output class="total" data-total>${esc(worth(`"{${SUMS[6]}}"`))}</output>
+  <p class="tries">${SUMS.map((s) => `<button data-try="${esc(s)}"><code>${esc(s)}</code></button>`).join("")}</p>
+  <dl class="units">${UNITS_BY_KIND.map(([kind, list]) => `<div><dt>${kind}</dt><dd><code>${list}</code></dd></div>`).join("")}</dl>
+</section>
+<section class="swatches" data-wall="white" id="colors" aria-label="Colors">
+  ${Object.entries(PALETTE).filter(([n]) => n !== "gray").map(([n, h]) => `<span style="background:#${h};color:${light(h) ? "#111" : "#fff"}"><code>#${n}</code></span>`).join("")}<span class="hex"><code>#any hex</code></span>
+</section>`;

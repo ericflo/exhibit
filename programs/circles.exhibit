@@ -1,0 +1,11 @@
+-- a square wave as a sum of circular motions
+t = 0..360° in 12s
+arm(n) = polar(4/n/π, n * t)
+tip(n) = sum(arm(k) for k in 1..n by 2)
+
+for n in 1..15 by 2 {
+  ring(4/n/π).at(tip(n - 2)).fade(0.25)
+  line(tip(n - 2), tip(n)).fade(0.5)
+}
+trail(tip(15)) #coral
+dot(tip(15)) #coral

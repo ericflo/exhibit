@@ -1,0 +1,9 @@
+-- a rainbow, from the refractive index of water
+slows(color) = 1.3247 + 3070nm² / color²
+
+-- the angle at which a drop sends back light that enters at height h
+back(h, color) = 4asin(h / slows(color)) - 2asin(h)
+
+for color in 400nm..690nm by 10nm {
+  arc(back(h, color), 50°, 130°).ink(spectrum(color)).thick(1.5).fade(0.05).glow for h in 0..1 by 0.01
+}

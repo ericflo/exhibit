@@ -1,0 +1,3 @@
+rings = ring(r) for r in 0.05..1 by 0.05
+rings
+rings.at(-0.4..0.4, 0)

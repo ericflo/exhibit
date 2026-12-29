@@ -1,0 +1,3 @@
+curve(t => (sin(3t), sin(4t)), 0..τ).fade(0.3)
+t = 0..τ in 9s
+dot((sin(3t), sin(4t))).thick(3) #red

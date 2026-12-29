@@ -1,0 +1,8 @@
+a = 99°..180° in 40s
+stay(z, c, n) =
+  if |z| > 9 or n == 99 then n
+  else stay(polar(|z|², 2angle(z)) + c, c, n + 1)
+paint(p => {
+  n = stay(1.3p, polar(0.755, a), 0)
+  mix(#paper, #ink, n / 50)
+})

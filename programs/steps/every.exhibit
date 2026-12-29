@@ -1,0 +1,9 @@
+circle(1) #sky
+for push in 0..2.3 by 0.1 {
+  moon = flow (at: (0, 4), at': (push, 0), hits: 0) {
+    at'' = -20at / |at|³
+    when |at| < 1.27 => again, hits += 1
+  }
+  orbit = { trail(moon.at, 6s); dot(moon.at) }
+  if moon.hits > 0 then orbit #coral else orbit
+}

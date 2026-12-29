@@ -1,0 +1,13 @@
+-- three equal stars, each pulled by the other two
+stars = flow [
+  (at: ( 0.970, -0.243), at': ( 0.466,  0.432)),
+  (at: (-0.970,  0.243), at': ( 0.466,  0.432)),
+  (at: ( 0,      0    ), at': (-0.932, -0.865)),
+] {
+  at'' = sum((o.at - at) / |o.at - at|³ for o in others)
+  keep sum(s.at' for s in everyone)
+}
+for s in stars {
+  trail(s.at, 1.6s).thick(2).glow #coral
+  dot(s.at).thick(3) #gold
+}

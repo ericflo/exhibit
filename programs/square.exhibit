@@ -1,0 +1,11 @@
+-- the same four pieces, arranged two ways
+red  = ramp(8, 3) #red
+blue = ramp(5, 2) #blue
+gold = { box(5, 1); box(3, 2).at(2, 0) } #gold
+teal = { box(2, 2); box(5, 1).at(0, 1) } #teal
+
+before = { red; blue.at(8, 3); gold.at(8, 0); teal.at(8, 1) }
+after  = { red.at(5, 2); blue; gold.at(5, 0); teal.at(8, 0) }
+before .. after in 3s
+
+keep red.slope == blue.slope, "one straight edge"

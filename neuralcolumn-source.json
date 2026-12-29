@@ -1,0 +1,29 @@
+{
+  "convention": "neuralcolumn-source",
+  "version": 1,
+  "site": {
+    "id": "p90oon2oh470j03d",
+    "slug": null
+  },
+  "outputDirectory": "dist",
+  "include": [
+    ".github",
+    ".gitignore",
+    "AGENTS.md",
+    "build.mjs",
+    "CONTRIBUTING.md",
+    "DESIGN.md",
+    "docs",
+    "LICENSE",
+    "neuralcolumn-source.json",
+    "package-lock.json",
+    "package.json",
+    "programs",
+    "README.md",
+    "SECURITY.md",
+    "SOURCE.md",
+    "src",
+    "tests",
+    "tools"
+  ]
+}

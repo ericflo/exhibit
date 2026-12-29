@@ -1,0 +1,200 @@
+// Turns a function of a point into a shader. Values that are defined outside the function become uniforms,
+// which are computed once per frame on the CPU.
+import { Compiler } from "./check.js";
+import { NUM, describe, num, rec, vecT } from "./types.js";
+import { STD } from "./std.js";
+
+const P = Compiler.prototype;
+
+P.shader = function (kind, { unit, lines }, more) {
+  const id = this.shaders.length;
+  this.shaders.push({
+    id, kind, lines,
+    lits: unit.lits,
+    uniforms: unit.uniforms.map(({ name, type }) => ({ name, type })),
+    fields: unit.fields.map((f) => ({ id: f.id, name: f.name })),
+    ...more,
+  });
+  return id;
+};
+P.uniform = function (v, S, b, n) {
+  const { unit } = S;
+  if (v.t.k === "rec") {
+    const f = {};
+    for (const k in v.t.f) f[k] = this.uniform(this.field(v, k, n), S, (b.parts ||= {})[k] || (b.parts[k] = {}), n);
+    return { t: v.t, f, dyn: true, gl: true };
+  }
+  if (v.t.k === "flow") return this.uniform(this.stateOf(v, n, unit.site), S, (b.state ||= {}), n);
+  if (v.t.k === "list") return { t: v.t, e: null, cpu: v, from: b, dyn: true, gl: true };
+  if (v.t.k === "text" || v.t.k === "pic") this.fail(n, `Code that runs for every pixel can’t use ${describe(v.t)}.`);
+  let u = unit.caps.get(b);
+  if (!u) {
+    u = { name: "u" + unit.uniforms.length, type: this.glType(v.t, n), js: this.js(v, n) };
+    unit.caps.set(b, u);
+    unit.uniforms.push(u);
+  }
+  return this.val(v.t, u.name, true, { gl: true });
+};
+P.builtinUniform = function (S, type, name, t) {
+  return this.val(t, name, true, { gl: true });
+};
+// A list that is defined outside the function becomes a texture, with a few numbers in each texel.
+P.listUniform = function (xs, at, S) {
+  if (xs.t.k !== "list" || !xs.cpu) this.fail(at, `Code that runs for every pixel can’t read ${describe(xs.t)}.`);
+  const { unit } = S;
+  const flat = (v) => (v.t.k === "num" ? [this.js(v)] : v.t.k === "vec" ? this.coords(v) : v.t.k === "color" ? [0, 1, 2].map((i) => `${this.js(v)}[${i}]`) : v.t.k === "rec" ? Object.keys(v.t.f).flatMap((k) => flat(this.field(v, k, at))) : this.fail(at, `Code that runs for every pixel can’t read a list of ${describe(v.t)}.`));
+  let u = unit.caps.get(xs.from);
+  if (!u) {
+    const parts = flat(this.val(xs.t.of, "x", false));
+    u = { name: "u" + unit.uniforms.length, type: "list", wide: Math.ceil(parts.length / 4), js: `R.pack(${this.js(xs.cpu)}, ${Math.ceil(parts.length / 4)}, (x) => [${parts.join(", ")}])` };
+    unit.caps.set(xs.from, u);
+    unit.uniforms.push(u);
+  }
+  return u;
+};
+P.readItem = function (u, of, i) {
+  let at = 0;
+  const lane = () => `texelFetch(${u.name}, ivec2(${i} * ${u.wide} + ${at >> 2}, 0), 0).${"xyzw"[at++ & 3]}`;
+  const read = (t) => {
+    if (t.k === "num") return this.val(t, lane(), true, { gl: true });
+    if (t.k === "vec") return this.val(t, `vec${t.n}(${Array.from({ length: t.n }, lane).join(", ")})`, true, { gl: true });
+    if (t.k === "color") return this.val(t, `vec3(${[lane(), lane(), lane()].join(", ")})`, true, { gl: true });
+    const f = {};
+    for (const k in t.f) f[k] = read(t.f[k]);
+    return { t: rec(t.f), f, dyn: true, gl: true };
+  };
+  return read(of);
+};
+P.eachUniform = function (xs, c, S) {
+  const u = this.listUniform(xs, c.over, S),
+    i = this.tmp();
+  return [`for (int ${i} = 0; ${i} < textureSize(${u.name}, 0).x / ${u.wide}; ${i}++) {`, this.readItem(u, xs.t.of, i)];
+};
+P.nthOnGpu = function (xs, i, n, S) {
+  const u = this.listUniform(xs, n, S),
+    k = this.tmp();
+  S.out.lines.push(`int ${k} = clamp(int(${this.js(i)} + .5) - 1, 0, textureSize(${u.name}, 0).x / ${u.wide} - 1);`);
+  return this.readItem(u, xs.t.of, k);
+};
+
+// Shaders can't recurse, but they have loops. If a function calls itself as the last thing it does, the
+// call can be replaced by assigning the new inputs and starting the loop again.
+// were, and go round again.
+P.again = function (def) {
+  if (def.again !== undefined) return def.again;
+  def.again = false;
+  let calls = 0,
+    more = null; // a call whose result is used for something else
+  const own = (x) => (x.k === "call" && x.fn.k === "name" ? x.fn.name : x.k === "dot" && x.args ? x.name : null) === def.name;
+  const walk = (x, last) => {
+    if (!x || typeof x !== "object") return;
+    if (Array.isArray(x)) return x.forEach((y) => walk(y, false));
+    if (own(x)) calls++, last || (more ||= x);
+    if (x.k === "if") walk(x.test, false), walk(x.yes, last), walk(x.no, last);
+    else if (x.k === "block") x.defs.forEach((d) => walk(d, false)), x.shown.forEach((y) => walk(y, last && x.shown.length === 1));
+    else for (const k in x) if (typeof x[k] === "object") walk(x[k], false);
+  };
+  def.clauses.forEach((c) => walk(c.body, true));
+  return (def.again = calls ? { more } : false);
+};
+// The same limit that the interpreter has for recursion.
+const DEEP = 10000;
+P.aroundAgain = function (def, vals, n, S) {
+  this.rounds ||= [];
+  const { more } = this.again(def);
+  if (more) this.fail(more, `${def.name} calls itself and then does something with the answer. In code that runs for every pixel, the call has to be the last thing it does.`, `Carry the answer along as one more input, the way count(n, so) = if n == 0 then so else count(n - 1, so + n) does.`);
+  const job = this.rounds.find((r) => r.def === def);
+  if (job) {
+    if (this.rounds.at(-1) !== job) this.fail(n, `${this.rounds.at(-1).def.name} and ${def.name} call each other, and code that runs for every pixel can’t do that.`);
+    // Compute all the new inputs before changing any of them.
+    const next = vals.map((v, i) => {
+      const slot = job.slots[i];
+      if (slot.t.k === "fn" || slot.cpu) return null;
+      if (v.t.k !== slot.t.k || (v.t.k === "vec" && v.t.n !== slot.t.n)) this.fail(n, `${def.name} was given ${describe(slot.t)} here the first time, and now it gets ${describe(v.t)}.`);
+      job.types[i] = this.join(job.types[i], v.t, n, "What it is given each time");
+      const t = this.slot(slot.t, S, n);
+      this.store(t, v, S, n);
+      return t;
+    });
+    next.forEach((t, i) => t && this.store(job.slots[i], t, S, n));
+    S.out.lines.push("continue;");
+    return { t: { k: "never" }, e: "0.", dyn: true, gl: true };
+  }
+  // The type of an input can change during compilation: 0 becomes a length when a length is added to it. So
+  // compile the function again until the types stay the same.
+  let types = vals.map((v) => v.t);
+  if (types.some((t) => t.ad)) types = types.map((t) => (t.k === "num" || t.k === "vec" ? { ...t, ad: true } : t));
+  for (let round = 0; ; round++) {
+    const start = { lines: [] },
+      out = { lines: [] };
+    const G = this.scope(S, S, { out: start });
+    const slots = vals.map((v, i) => {
+      if (v.t.k === "fn" || v.cpu) return v;
+      const s = this.slot(types[i], G, n);
+      this.store(s, v, G, n);
+      return s;
+    });
+    const job = { def, slots, types: [...types] };
+    this.rounds.push(job);
+    let v;
+    try {
+      v = this.cases(def, slots, this.scope(S, S, { out }), n);
+    } finally {
+      this.rounds.pop();
+    }
+    const same = job.types.every((t, i) => t.d === types[i].d && !!t.ad === !!types[i].ad);
+    if (!same && round < 4) {
+      types = job.types;
+      continue;
+    }
+    if (v.t.k === "never") this.fail(def.node, `${def.name} never stops calling itself.`, `Give it a case that ends, like if n == 0 then … else ${def.name}(n - 1).`);
+    const r = this.slot(v.t, G, n);
+    this.store(r, v, { ...G, out }, n);
+    const i = this.tmp();
+    S.out.lines.push(...start.lines, `for (int ${i} = 0; ${i} < ${DEEP}; ${i}++) {`, ...out.lines, "break;", "}");
+    return { ...r, dyn: true };
+  }
+};
+
+P.onGpu = function (S, n, f) {
+  if (S.gl) this.fail(n, "This is already running once for every pixel.");
+  const unit = { uniforms: [], caps: new Map(), fields: [], site: S, lits: false };
+  const out = { lines: [] };
+  const G = { up: null, vars: new Map(), out, gl: true, unit };
+  const v = f(G);
+  let e;
+  if (v.t.k === "color") e = this.js(v);
+  else if (v.t.k === "num") e = `vec3(${this.js(v)})`;
+  else this.fail(n, `Every pixel needs a color, but this function gives ${describe(v.t)}.`);
+  out.lines.push(`o = vec4(${e}, 1.);`);
+  const id = this.shader("paint", { unit, lines: out.lines });
+  const send = (us) => `[${us.map((u) => u.js).join(", ")}]`;
+  const fields = unit.fields.map((x) => `{ rate: ${x.rate}, u: ${send(x.uniforms)}, u0: ${send(x.startUniforms)} }`);
+  return this.val({ k: "pic", d: "*", tint: "" }, `R.paint(${this.note(n)}, ${id}, ${send(unit.uniforms)}, [${fields.join(", ")}])`, true);
+};
+P.paint = function (f, n, S) {
+  return this.onGpu(S, n, (G) => {
+    const want = f.t.def?.clauses[0].params.length ?? 1;
+    const p = this.val(vecT(2), "p", true, { gl: true });
+    if (want === 2) return this.one2(f, [this.val(NUM, "p.x", true, { gl: true }), this.val(NUM, "p.y", true, { gl: true })], n, G);
+    return this.one2(f, [p], n, G);
+  });
+};
+P.one2 = function (f, args, n, G) {
+  return this.settle(this.apply(f, args, n, G), n, G);
+};
+P.view = function ({ f, from, to, zoom }, n, S) {
+  const pic = this.onGpu(S, n, (G) => {
+    const u = (v, key, fallback) => (v ? this.uniform(v, G, key, n).e : fallback);
+    const a = u(from, {}, "vec3(0.)"),
+      b = u(to, {}, "vec3(0.)"),
+      z = u(zoom, {}, "1.");
+    G.out.lines.push("vec3 eye, look;", `camera(p, ${a}, ${b}, ${z}, eye, look);`);
+    const V = (e) => this.val(vecT(3), e, true, { gl: true });
+    return this.one2(f, [V("eye"), V("look")], n, G);
+  });
+  pic.e = pic.e.replace(/^R\.paint\(/, "R.view(").replace(/\)$/, `, ${this.js(from)}, ${to ? this.js(to) : "[0, 0, 0]"}, ${zoom ? this.js(zoom) : 1}, ${this.viewer(f, n)})`);
+  return pic;
+};
+P.viewer = (f, n) => n.id;
+export { NUM, STD, num };

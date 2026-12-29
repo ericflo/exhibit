@@ -1,0 +1,32 @@
+-- why the wait is longer when buses bunch up
+gap = 10min..2min on "bunch"
+wait(t) = if t < gap then gap - t else 20min - t
+
+arrivals = [0.25min..19.75min by 0.5min]
+average = mean(wait(t) for t in arrivals)
+
+bus(t) = rect(1.4min, 0.8min).at(t, -1min)
+buses = { bus(0min); bus(gap); bus(20min) }
+riders = for t in arrivals {
+  c = if t < gap then #gold else #blue
+  line((t, 0min), (t, wait(t))).ink(c)
+  dot((t, wait(t))).ink(c)
+}
+level = line((0min, average), (20min, average)).dashed
+
+film {
+  "A bus comes every ten minutes."
+  buses
+
+  "People turn up at any time. The height of each line is how long that person waits."
+  buses; riders
+
+  "On average, that's five minutes."
+  buses; riders; level; "{average}".rightOf(level)
+
+  "Now suppose the buses bunch up."
+
+  "A few people arrive in the short gap. Most arrive in the long one, where the wait is longer."
+
+  "The average wait is now over eight minutes, though there are as many buses as before."
+}

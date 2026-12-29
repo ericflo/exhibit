@@ -1,0 +1,6 @@
+-- why is the night sky dark?
+-- twice as far away there are twice as many stars, each half as bright
+for r in 2..8 {
+  for k in 1..5r { dot(polar(r, 360° * k / 5r + 40° * r)).thick(4 / r) }
+}
+dot((0, 0)).thick(2) #gold                 -- you

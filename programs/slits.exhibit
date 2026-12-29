@@ -1,0 +1,8 @@
+-- light from two slits interferes
+gap = 0.1..0.9
+phase = 0..360° in 2s
+ripple(p, s) = cos(60|p - s| - phase) / √|p - s|
+paint(p => {
+  wave = ripple(p, (-1, gap)) + ripple(p, (-1, -gap))
+  mix(#night, #cyan, wave²)
+})

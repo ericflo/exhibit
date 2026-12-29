@@ -1,0 +1,28 @@
+-- how far away is the Moon?
+earth = 12756km
+moon = 3475km
+far = 405500km                         -- at its furthest
+away = 40000km..far in 4s on "real"
+pair = { circle(earth / 2) #sky; circle(moon / 2).at(away, 0km) }
+gap = far - earth / 2 - moon / 2
+
+-- the other planets, from the Sun outward
+wide = [4879km, 12104km, 6792km, 142984km, 120536km, 51118km, 49528km]
+tint = [#grey, #cream, #red, #sand, #gold, #mint, #blue]
+come = 1..8 in 4s on "All"
+planets = for k in 1..7 {
+  x = earth / 2 + sum(wide.take(k - 1)) + wide[k] / 2
+  circle(wide[k] / 2 * clamp(come - k, 0, 1)).at(x, 0km).ink(tint[k])
+}
+keep sum(wide) < gap
+
+film {
+  "This is the Earth and this is the Moon, drawn at the right sizes."
+  pair
+  "Most drawings put them about this far apart."
+  "This is the real distance when the Moon is furthest away."
+  "The gap is {round(gap / earth)} Earths wide."
+  "All seven of the other planets would fit in it, side by side."
+  pair; planets
+  "Saturn only fits without its rings."
+}

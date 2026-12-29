@@ -1,0 +1,2 @@
+fall(r, t) = 9.8m/s² * (6371km / r)² * t² / 2
+fall(384400km, 1min)?

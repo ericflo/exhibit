@@ -1,0 +1,572 @@
+// The code editor. A plain textarea does the typing. Under it, the same text is drawn with its colors. On top
+// of it are the controls that depend on the program: the dials, the values of lines, and the results of
+// claims.
+import { glean, lex, retype, WORDS } from "../lang/lex.js";
+import { COLORS, STD, constant } from "../lang/std.js";
+import { UNITS, digits, unitOf } from "../lang/types.js";
+import { tidy } from "../stage/grab.js";
+import { Help, dragged } from "./help.js";
+
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const css = (c) => `rgb(${c.slice(0, 3).map((x) => Math.round(255 * Math.min(1, Math.max(0, x)))).join(" ")})`;
+
+// #ink and #paper depend on the page, so they aren't colored.
+const paintOf = (name) => {
+  const c = COLORS(name);
+  return Array.isArray(c) ? c : null;
+};
+
+// Tokens and comments, each with the class that it is drawn in.
+export function paintCode(src, tints = new Map()) {
+  const toks = glean(src);
+  const out = [];
+  let at = 0;
+  const gap = (to) => {
+    const s = src.slice(at, to);
+    s.split(/(--[^\n]*)/).forEach((p) => p && out.push([p.startsWith("--") ? "c" : "", p]));
+    at = to;
+  };
+  let lastUnit = -1;
+  toks.forEach((t, i) => {
+    if (t.k === "eof") return;
+    gap(t.s);
+    const raw = src.slice(t.s, t.e);
+    at = t.e;
+    let k = "",
+      tint = null;
+    if (t.k === "num" || t.k === "sup") k = "n";
+    else if (t.k === "word") k = ["keep", "film", "flow", "when", "stop", "again"].includes(t.v) ? "k" : "w";
+    else if (t.k === "str") k = "s";
+    else if (t.k === "color") {
+      k = "h";
+      tint = paintOf(t.v);
+    } else if (t.k === "name") {
+      const base = t.v.replace(/'+$/, "");
+      const prev = toks[i - 1];
+      // 9.8m/s² is one number, so the s is part of a unit here.
+      const more = prev?.k === "op" && "/·".includes(prev.v) && prev.e === t.s && !prev.sp && UNITS[t.v] && lastUnit === i - 2 - (toks[i - 2]?.k === "sup");
+      const unit = (prev?.k === "num" && prev.e === t.s && UNITS[t.v]) || more;
+      if (unit) lastUnit = i;
+      if (unit) k = "u";
+      else if (STD[t.v] && !tints.has(t.v)) k = "f";
+      else tint = tints.get(base) || null;
+      if (/'$/.test(t.v)) {
+        out.push([k + (tint ? " t" : ""), raw.replace(/'+$/, ""), tint]);
+        out.push(["m", raw.match(/'+$/)[0]]);
+        return;
+      }
+    } else if (t.v === ".." || t.v === "?" || t.v === "=>") k = "m";
+    out.push([k + (tint ? " t" : ""), raw, tint]);
+  });
+  gap(src.length);
+  return out;
+}
+// Colors source text. With two positions it returns only the part between them, colored as in the whole.
+export function codeHtml(src, tints, from = 0, to = Infinity) {
+  let at = 0;
+  const parts = paintCode(src, tints).map(([k, s, tint]) => {
+    const here = at;
+    at += s.length;
+    s = s.slice(Math.max(0, from - here), Math.max(0, to - here));
+    if (!s) return "";
+    const style = tint ? ` style="--t:${css(tint)}"` : "";
+    return k || tint ? `<i class="${k}"${style}>${esc(s)}</i>` : esc(s);
+  });
+  return parts.join("");
+}
+export function tintsOf(program) {
+  const out = new Map();
+  if (!program) return out;
+  for (const { tint, name } of program.names.values()) if (tint && name && paintOf(tint)) out.set(name.replace(/'+$/, ""), paintOf(tint));
+  return out;
+}
+
+export class Code {
+  // stage: the picture of this code. Numbers dragged here change the picture, and dragging the picture changes the numbers.
+  constructor(el, { src = el.textContent, stage = null, edit = true, onChange, label = "Exhibit program" } = {}) {
+    this.el = el;
+    this.stage = stage;
+    this.onChange = onChange;
+    this.src = src.replace(/\n+$/, "");
+    this.program = null;
+    el.classList.add("code");
+    el.textContent = "";
+    el.innerHTML = `<div class="under" aria-hidden="true"></div><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-autocomplete="list" aria-label="${esc(label)}"></textarea><div class="over"></div>`;
+    [this.under, this.pre, this.box, this.over] = el.children;
+    this.box.readOnly = !edit;
+    this.dials = new Map();
+    this.notes = new Map();
+    this.ears = [];
+    this.past = [];
+    this.future = [];
+    this.help = new Help(this);
+    this.listen();
+    this.set(this.src, { quiet: true });
+  }
+  listen() {
+    const { box, el } = this;
+    box.addEventListener("input", () => {
+      this.remember();
+      this.set(box.value, { typed: true });
+      this.help.typed();
+    });
+    box.addEventListener("scroll", () => ((el.scrollLeft += box.scrollLeft), (box.scrollLeft = 0), (box.scrollTop = 0)));
+    box.addEventListener("keydown", (e) => this.key(e));
+    box.addEventListener("pointermove", (e) => this.hover(e));
+    box.addEventListener("pointerleave", () => (this.glance(null), this.help.point(null)));
+    box.addEventListener("keyup", () => this.help.strayed());
+    box.addEventListener("blur", () => this.help.close());
+    box.addEventListener("click", (e) => e.pointerType === "touch" && this.help.tap(this.index(e)));
+    box.addEventListener("pointerdown", (e) => this.press(e));
+    box.addEventListener("dblclick", (e) => {
+      const d = this.dialAt(this.index(e));
+      if (d) (this.stage.R.release(d.id), e.preventDefault());
+    });
+  }
+
+  // ---------------------------------------------------------------- text
+  // carry: src is the current program after an edit, so keep the clock and the dials.
+  set(src, { quiet, typed, carry = typed } = {}) {
+    this.src = src;
+    if (this.box.value !== src) {
+      const { selectionStart: a, selectionEnd: b } = this.box;
+      this.box.value = src;
+      if (document.activeElement === this.box) this.box.setSelectionRange(a, b);
+    }
+    this.lines = null;
+    if (!quiet) {
+      if (this.stage) this.run(typed, carry);
+      this.onChange?.(src, { typed });
+    }
+    this.draw();
+  }
+  // Gives the text to the stage. If it doesn't compile, the last working picture stays.
+  run(typed, carry) {
+    const p = this.stage.load(this.src, { carry });
+    clearTimeout(this.wait);
+    if (p) {
+      this.program = p;
+      this.fault = null;
+    } else {
+      // Wait for a pause in the typing before showing an error.
+      this.fault = null;
+      const f = this.stage.fault;
+      this.wait = setTimeout(() => ((this.fault = f), this.draw()), typed ? 600 : 0);
+    }
+    return p;
+  }
+  attach(stage) {
+    this.stage = stage;
+    const p = this.run();
+    this.draw();
+    return p;
+  }
+  remember() {
+    const now = Date.now();
+    if (!this.past.length || now - this.typedAt > 700) this.past.push(this.src), (this.future.length = 0);
+    this.typedAt = now;
+    if (this.past.length > 300) this.past.shift();
+  }
+  travel(from, to) {
+    if (!from.length) return;
+    to.push(this.src);
+    this.set(from.pop(), { carry: true });
+    this.typedAt = 0;
+  }
+  key(e) {
+    if (this.help.key(e)) return e.preventDefault();
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && !e.altKey && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      e.shiftKey ? this.travel(this.future, this.past) : this.travel(this.past, this.future);
+    } else if (mod && e.key.toLowerCase() === "y") e.preventDefault(), this.travel(this.future, this.past);
+    else if (e.key === "Escape") this.leave = true;
+    else if (e.key === "Tab" && !this.leave && !this.box.readOnly) {
+      e.preventDefault();
+      this.type("  ");
+    } else if (e.key === "Enter" && !this.box.readOnly) {
+      const before = this.src.slice(0, this.box.selectionStart);
+      const line = before.slice(before.lastIndexOf("\n") + 1);
+      const inner = /[{([]\s*$/.test(line) ? "  " : "";
+      const pad = line.match(/^ */)[0] + inner;
+      if (pad) e.preventDefault(), this.type("\n" + pad);
+    } else if (e.key === ")" && !this.box.readOnly && this.closed()) {
+      // The closing sign is already there, so step over it.
+      e.preventDefault();
+      this.box.setSelectionRange(this.box.selectionStart + 1, this.box.selectionStart + 1);
+      this.help.typed();
+    } else if (!["Shift", "Control", "Alt", "Meta"].includes(e.key)) this.leave = false;
+  }
+  // back: how far to move the caret back afterwards, to put it between the parentheses.
+  type(s, back = 0) {
+    const { box } = this;
+    this.remember();
+    box.setRangeText(s, box.selectionStart, box.selectionEnd, "end");
+    if (back) box.setSelectionRange(box.selectionEnd - back, box.selectionEnd - back);
+    this.set(box.value, { typed: true });
+    this.help.typed();
+  }
+  // Whether the next letter is a parenthesis that closes one that is already open.
+  closed() {
+    const { src, box } = this;
+    if (box.selectionStart !== box.selectionEnd || src[box.selectionStart] !== ")") return false;
+    let depth = 0;
+    for (const c of src) depth += c === "(" ? 1 : c === ")" ? -1 : 0;
+    return depth === 0;
+  }
+
+  // ---------------------------------------------------------------- positions
+  starts() {
+    if (this.lines) return this.lines;
+    const out = [0];
+    for (let i = 0; i < this.src.length; i++) if (this.src[i] === "\n") out.push(i + 1);
+    return (this.lines = out);
+  }
+  place(i) {
+    const L = this.starts();
+    let a = 0,
+      b = L.length - 1;
+    while (a < b) {
+      const m = (a + b + 1) >> 1;
+      if (L[m] <= i) a = m;
+      else b = m - 1;
+    }
+    return [a, i - L[a]];
+  }
+  width(row) {
+    const L = this.starts();
+    return (row + 1 < L.length ? L[row + 1] - 1 : this.src.length) - L[row];
+  }
+  metrics() {
+    const r = this.pre.getBoundingClientRect();
+    const s = getComputedStyle(this.pre);
+    const lh = parseFloat(s.lineHeight);
+    if (!this.ch || this.chFor !== s.fontSize) {
+      const probe = document.createElement("span");
+      probe.textContent = "0".repeat(50);
+      probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
+      this.pre.append(probe);
+      this.ch = probe.getBoundingClientRect().width / 50;
+      this.chFor = s.fontSize;
+      probe.remove();
+    }
+    return { x: r.left, y: r.top, lh, ch: this.ch };
+  }
+  index(e) {
+    const { x, y, lh, ch } = this.metrics();
+    const row = Math.floor((e.clientY - y) / lh),
+      col = (e.clientX - x) / ch;
+    const L = this.starts();
+    if (row < 0 || row >= L.length || col < 0 || col > this.width(row)) return -1;
+    return L[row] + Math.floor(col);
+  }
+  dialAt(i) {
+    if (i < 0 || !this.program) return null;
+    for (const d of this.program.dials.values()) if (i >= d.span[0] && i < d.span[1]) return d;
+    return null;
+  }
+  numberAt(i) {
+    if (i < 0) return null;
+    let toks;
+    try {
+      toks = lex(this.src);
+    } catch {
+      return null;
+    }
+    return toks.find((t) => t.k === "num" && i >= t.s && i < t.e) || null;
+  }
+
+  // ---------------------------------------------------------------- pointer
+  hover(e) {
+    if (this.busy) return;
+    const i = this.index(e);
+    const d = this.dialAt(i),
+      n = !d && this.numberAt(i);
+    this.box.style.cursor = d || n ? "ew-resize" : this.box.readOnly ? "default" : "";
+    this.el.classList.toggle("onDial", !!d);
+    this.glance(i);
+    if (e.pointerType === "mouse" && !e.buttons) this.help.point(i);
+  }
+  // Pointing at code highlights what it drew.
+  glance(i) {
+    const { stage, program } = this;
+    if (!stage || !program) return;
+    const was = stage.hot;
+    const nodes = program.nodes();
+    stage.hot =
+      i == null || i < 0
+        ? null
+        : (m) => {
+            const n = nodes.get(m.i);
+            return n && i >= n.s && i < n.e && n.e - n.s < this.src.length * 0.6;
+          };
+    if (!stage.playing && (was || stage.hot)) stage.paint(0);
+  }
+  press(e) {
+    if (e.button) return;
+    this.help.close();
+    const i = this.index(e);
+    const d = this.stage && this.dialAt(i),
+      n = !d && this.stage && this.numberAt(i);
+    if (!d && !n) return;
+    const { ch } = this.metrics();
+    const x0 = e.clientX;
+    let moved = false;
+    const { R } = this.stage;
+    const start = d ? this.knob(d) : n.n;
+    const src = this.src;
+    const wide = d ? this.spread(d) * ch : 0;
+    const x = d && this.metrics().x + this.place(d.span[0])[1] * ch;
+    const places = n ? (src.slice(n.s, n.e).split(".")[1] || "").length : 0;
+    const step = n ? Math.max(10 ** -places, Math.abs(n.n) >= 100 ? 1 : 0) : 0;
+    // In -3 the direction is reversed.
+    const sign = n && /(^|[=(,[{:<>*/^]|\.\.)\s*[-−]$/.test(src.slice(0, n.s)) ? -1 : 1;
+    if (d) {
+      e.preventDefault();
+      const c = R.dials.get(d.id);
+      const to = (e) => (c.mode === "open" ? R.hold(d.id, Math.max(0, start + (e.clientX - x0) / 40)) : R.hold(d.id, Math.min(1, Math.max(0, (e.clientX - x) / wide))));
+      if (e.detail < 2 && c.mode !== "open") to(e);
+      const move = (e) => ((moved = true), to(e), this.touch());
+      this.touch();
+      this.busy = true;
+      this.track(e, move, () => {
+        this.busy = false;
+        dragged("dial");
+        // The clock continues when it is released.
+        if (c.mode === "open") R.release(d.id);
+        this.onDial?.(d);
+      });
+      return;
+    }
+    const move = (e) => {
+      const dx = e.clientX - x0;
+      if (!moved && Math.abs(dx) < 4) return;
+      if (!moved) (moved = true), this.past.push(this.src), (this.future.length = 0), this.box.blur(), document.body.classList.add("scrubbing");
+      const v = n.n + sign * Math.round(dx / 5) * step * (e.shiftKey ? 10 : 1);
+      const to = (v) => this.set(retype(src, new Map([[n.lit, v.toFixed(places)]])), { carry: true });
+      to(v);
+      // If a program fails below zero, such as a tree with −1 levels, the number stops at zero.
+      if (v < 0 && this.stage.fault) to(0);
+      e.preventDefault();
+    };
+    this.track(e, move, () => (document.body.classList.remove("scrubbing"), moved && dragged("number")));
+  }
+  track(e, move, done) {
+    const { box } = this;
+    const end = () => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", end);
+      removeEventListener("pointercancel", end);
+      done();
+    };
+    if (e.pointerType !== "mouse") box.setPointerCapture?.(e.pointerId);
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", end);
+    addEventListener("pointercancel", end);
+  }
+  touch() {
+    if (this.stage && !this.stage.playing) this.stage.paint(0);
+    this.frame();
+  }
+  // Numbers that were changed by dragging the picture.
+  take(numbers) {
+    const src = retype(this.src, numbers);
+    if (src === this.src) return;
+    this.set(src, { carry: true });
+    this.flash(numbers);
+  }
+  flash(numbers) {
+    const toks = lex(this.src).filter((t) => t.k === "num" && numbers.has(t.lit));
+    for (const t of toks) this.mark("moved" + t.lit, t.s, t.e, "moved", 700);
+  }
+
+  // ---------------------------------------------------------------- drawing
+  draw() {
+    this.pre.innerHTML = codeHtml(this.src, tintsOf(this.program)) + "\n";
+    const cols = Math.max(12, ...this.src.split("\n").map((l) => l.length));
+    this.el.style.setProperty("--cols", cols);
+    this.el.style.setProperty("--rows", this.starts().length);
+    this.layDials();
+    this.layEars();
+    this.layFault();
+  }
+  // The width of a dial, in characters.
+  spread(d) {
+    const [r0, c0] = this.place(d.span[0]);
+    const last = d.ends.at(-1);
+    const [r1, c1] = this.place(last[1]);
+    return r0 === r1 ? c1 - c0 : this.width(r0) - c0;
+  }
+  layDials() {
+    const P = this.program;
+    const seen = new Set();
+    if (P && P.src === this.src)
+      for (const d of P.dials.values()) {
+        const [row, col] = this.place(d.span[0]);
+        const w = d.ends.length > 1 ? this.spread(d) : d.span[1] - d.span[0];
+        let el = this.dials.get(d.id);
+        if (!el) {
+          el = document.createElement("b");
+          el.className = "dial";
+          el.innerHTML = "<u></u>";
+          this.under.append(el);
+          this.dials.set(d.id, el);
+        }
+        el.style.cssText = `--row:${row};--col:${col};--w:${w}`;
+        el.classList.toggle("open", d.ends.length < 2);
+        el.wide = w;
+        seen.add(d.id);
+      }
+    for (const [id, el] of this.dials) if (!seen.has(id)) el.remove(), this.dials.delete(id);
+    this.frame();
+  }
+  // The word "sound" is a button that plays it.
+  layEars() {
+    const { program: P, src, ears } = this;
+    const at = P?.hears && P.src === src ? lex(src).filter((t) => t.v === "sound" && src[t.e] === "(") : [];
+    while (ears.length > at.length) ears.pop().remove();
+    at.forEach((t, i) => {
+      if (!ears[i]) {
+        const b = (ears[i] = document.createElement("button"));
+        b.type = "button";
+        b.className = "ear";
+        b.textContent = "sound";
+        b.addEventListener("click", () => this.stage.hear());
+        this.over.append(b);
+      }
+      const [row, col] = this.place(t.s);
+      ears[i].style.cssText = `--row:${row};--col:${col}`;
+    });
+    this.hearing(!!this.stage?.voice);
+  }
+  hearing(on) {
+    for (const b of this.ears) b.setAttribute("aria-pressed", on), b.setAttribute("aria-label", on ? "Stop sound" : "Play sound");
+  }
+  knob(d) {
+    const { R } = this.stage;
+    const c = R.dials.get(d.id);
+    return c ? (c.mode === "open" ? (c.held ?? R.clock - c.start) : R.position(c)) : 0;
+  }
+  // Called in every frame of the stage, to move the handles of the dials.
+  frame() {
+    const { stage, program: p } = this;
+    if (!p || !stage?.R || stage.program !== p) return;
+    this.help.tick();
+    for (const [id, el] of this.dials) {
+      const d = p.dials.get(id),
+        c = stage.R.dials.get(id);
+      if (!d || !c) continue;
+      const k = c.mode === "open" ? 0.5 : stage.R.position(c);
+      if (el.k !== k) (el.k = k), el.style.setProperty("--k", k.toFixed(4));
+      const held = c.held != null;
+      if (el.held !== held) (el.held = held), el.classList.toggle("held", held);
+    }
+  }
+  // A note beside a line, with its value or the result of a claim.
+  note(key, i, html, kind = "") {
+    const [row] = this.place(i);
+    const col = this.width(row);
+    let el = this.notes.get(key);
+    if (!el) {
+      el = document.createElement("span");
+      this.over.append(el);
+      this.notes.set(key, el);
+    }
+    el.className = "note " + kind;
+    el.style.cssText = `--row:${row};--col:${col}`;
+    if (el.innerHTML !== html) el.innerHTML = html;
+    return el;
+  }
+  unnote(prefix = "") {
+    for (const [k, el] of this.notes) if (String(k).startsWith(prefix)) el.remove(), this.notes.delete(k);
+  }
+  mark(key, a, b, kind, life) {
+    const [row, col] = this.place(a);
+    const el = document.createElement("em");
+    el.className = kind;
+    el.style.cssText = `--row:${row};--col:${col};--w:${Math.max(1, Math.min(b - a, this.width(row) - col))}`;
+    this.notes.get(key)?.remove();
+    this.notes.set(key, el);
+    if (kind === "word") el.textContent = this.src.slice(a, b);
+    (kind === "word" ? this.over : this.under).append(el);
+    if (life) setTimeout(() => (el.remove(), this.notes.get(key) === el && this.notes.delete(key)), life);
+    return el;
+  }
+  // The right edge of the visible code, which is either the edge of a scrolling element or of the screen.
+  edge() {
+    let port = this.el;
+    while (port && getComputedStyle(port).overflowX === "visible") port = port.parentElement;
+    return Math.min(port?.getBoundingClientRect().right ?? Infinity, innerWidth - 8);
+  }
+  watch() {
+    this.watching ??= new ResizeObserver(() => (this.verdicts && this.proofs(this.verdicts), this.fault && this.layFault()));
+    this.watching.observe(this.el);
+  }
+  layFault() {
+    this.unnote("fault");
+    this.el.classList.toggle("wrong", !!this.fault);
+    const f = this.fault;
+    this.onFault?.(f);
+    if (!f) return;
+    const [a, b] = f.span || [0, 1];
+    this.mark("faultline", Math.min(a, this.src.length), b, "squiggle");
+    const [row] = this.place(Math.min(a, this.src.length));
+    const el = document.createElement("div");
+    el.className = "fault";
+    el.setAttribute("role", "status");
+    // If the error message suggests a word, a click inserts it.
+    const [, name, color] = /^Did you mean (?:“([^”]+)”|(#\w+))\?$/.exec(f.hint || "") || [],
+      better = !this.box.readOnly && /^#?[\p{L}_][\p{L}\w]*$/u.test(this.src.slice(a, b)) && (name || color);
+    el.innerHTML = `<strong>${esc(f.message)}</strong>${better ? ` <button type="button">${esc(f.hint)}</button>` : f.hint ? ` <span>${esc(f.hint)}</span>` : ""}`;
+    el.querySelector("button")?.addEventListener("click", () => {
+      this.remember();
+      this.box.setRangeText(better, a, b, "end");
+      this.set(this.box.value, { typed: true });
+      this.box.focus();
+    });
+    el.style.cssText = `--row:${row};--room:${Math.max(180, this.edge() - this.el.getBoundingClientRect().left)}px`;
+    this.over.append(el);
+    this.watch();
+    this.notes.set("fault", el);
+  }
+  // The value of each line for the pixel that was clicked.
+  lens(list) {
+    if (!list) return this.unnote("lens");
+    const kept = new Set(list.map((l) => "lens" + l.span[0]));
+    for (const [k, el] of this.notes) if (String(k).startsWith("lens") && !kept.has(k)) el.remove(), this.notes.delete(k);
+    for (const l of list) {
+      const end = Math.max(l.span[0], l.span[1] - 1);
+      const html = l.count ? (l.stop ? "stopped here" : `× ${l.count}`) : l.color ? `<b style="background:${css(l.color)}"></b>` : esc(l.text);
+      this.note("lens" + l.span[0], end, html, "lens");
+    }
+  }
+  // The result of each claim, in as many words as there is room for. Without any room only the sign is shown,
+  // in the margin. The full sentence is in the tooltip.
+  proofs(map) {
+    this.unnote("keep");
+    this.verdicts = map;
+    if (!map) return;
+    this.watch();
+    const edge = this.edge();
+    for (const [id, r] of map) {
+      const k = this.program?.keeps.get(id);
+      if (!k) continue;
+      const sign = r.status === "proved" ? "✓" : r.status === "broken" ? "✗" : r.status === "untried" ? "?" : "~";
+      const say = (s, kind = "") => this.note("keep" + id, Math.max(k.span[0], k.span[1] - 1), `<b>${sign}</b> ${esc(s).replace(/^proved(.*)/, "proved<span>$1</span>")}`, `proof ${r.status} ${kind}`);
+      const briefly = { proved: "proved", broken: "false", held: "true so far", untried: "not tested" }[r.status];
+      const fits = [r.say, r.say.split(/[:,] /)[0].replace(/^[\d,]{16,}.*/, briefly), briefly].some((s) => {
+        const box = say(s).getBoundingClientRect();
+        return !box.width || box.right <= edge;
+      });
+      if (!fits) say("", "aside");
+      const el = this.notes.get("keep" + id),
+        whole = { s: k.span[0], e: k.span[1], say: r.say[0].toUpperCase() + r.say.slice(1) + "." };
+      if (el.textContent.trim().endsWith(r.say) || !this.help) continue;
+      el.onpointerenter = () => this.help.show(whole, "point");
+      el.onpointerleave = () => this.help.hide("point");
+      el.style.pointerEvents = "auto";
+      el.style.cursor = "help";
+    }
+  }
+}
+export { css, digits, esc, tidy, unitOf, WORDS, constant };

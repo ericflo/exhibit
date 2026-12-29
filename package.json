@@ -1,0 +1,28 @@
+{
+  "name": "exhibit-lang",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A programming language for interactive explanations",
+  "homepage": "https://exhibitlang.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ericflo/exhibit.git"
+  },
+  "bugs": "https://github.com/ericflo/exhibit/issues",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build.mjs && python3 tools/package-source.py",
+    "test": "node --test tests/*.test.mjs",
+    "deploy:draft": "npm run build && neuralcolumn-cli deploy dist --site p90oon2oh470j03d --draft",
+    "deploy": "npm run build && neuralcolumn-cli deploy dist --site p90oon2oh470j03d",
+    "pictures": "node tools/pictures.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1"
+  }
+}

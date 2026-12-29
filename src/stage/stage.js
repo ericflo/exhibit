@@ -1,0 +1,561 @@
+// Runs one program on one canvas. It has the clock, the camera and the pointer, and copies what the graphics
+// chip has drawn.
+import { compile, Fault } from "../lang/program.js";
+import { flatten, moved, undo } from "../lang/run.js";
+import { Camera, crowd, drawMarks, hull, layers, lightOf, pick, project } from "./draw.js";
+import { gpu, hasChip } from "./gl.js";
+import { Painting } from "./painter.js";
+import { ask } from "../lang/ask.js";
+import { css } from "../lang/color.js";
+import { remeasure, wide } from "../lang/type.js";
+import { Ray, lens, place, polar } from "./ray.js";
+import { hands } from "./hands.js";
+import { Voice } from "./sound.js";
+
+const LIGHT = { ink: [0.075, 0.078, 0.09, 1], paper: [1, 1, 1, 1] };
+
+// ------------------------------------------------------------------ one loop for the page
+const live = new Set();
+let ticking = false,
+  last = 0;
+function tick(t) {
+  const dt = Math.min(0.05, last ? (t - last) / 1000 : 1 / 60);
+  last = t;
+  for (const s of live) if (s.awake || s.voice) s.step(dt);
+  if (live.size) requestAnimationFrame(tick);
+  else ticking = false;
+}
+function wake() {
+  if (!ticking) (ticking = true), (last = 0), requestAnimationFrame(tick);
+}
+// Browsers load some fonts only when they are first used. When that happens, measure everything again.
+if (typeof document !== "undefined")
+  document.fonts?.addEventListener?.("loadingdone", () => {
+    remeasure();
+    for (const s of live) if (s.program) s.held ? (s.stale = true) : s.refit(), s.awake && s.paint(0);
+  });
+const eyes = typeof IntersectionObserver === "function" && new IntersectionObserver((list) => list.forEach((e) => e.target.__stage?.see(e.isIntersecting)), { rootMargin: "80px" });
+
+export class Stage {
+  static Camera = Camera;
+  constructor(canvas, { theme = LIGHT, pad = 0.08, scale = 1, onFrame, onFault, quality = 1, still = false, spin = true, touch = null, frame = null } = {}) {
+    Object.assign(this, { canvas, theme, pad, scale, onFrame, onFault, quality, still, spin, frame });
+    this.ctx = canvas.getContext("2d");
+    this.cam = new Camera();
+    this.paintings = new Map();
+    this.words = new Map(); // the greatest width of each label so far, in ems
+    this.speed = 1;
+    this.rest = 0;
+    this.playing = true;
+    this.awake = false;
+    this.res = 1;
+    this.cost = 0;
+    this.orbit = [0, 0, 1];
+    this.lean = [0, 0]; // how far to shift a view sideways and up, as a fraction of the canvas
+    canvas.__stage = this;
+    this.size();
+    if (typeof ResizeObserver === "function") (this.ro = new ResizeObserver(() => this.size() && (this.refit(), this.paint(0)))).observe(canvas);
+    if (eyes) eyes.observe(canvas);
+    live.add(this);
+    wake();
+    if (touch) this.off = hands(this, touch);
+  }
+  see(yes) {
+    this.awake = yes;
+    if (yes) this.paint(0);
+  }
+  // Turns the sound of the program on or off. Browsers only allow it after a click or a key press.
+  hear(on = !this.voice) {
+    on &&= !!this.program?.hears;
+    if (on === !!this.voice) return;
+    if (on) (this.playing = true), (this.voice = new Voice(this));
+    else this.voice.stop(), (this.voice = null);
+    this.onHear?.(on);
+  }
+  // Takes its size from the page, and returns whether it has changed.
+  size() {
+    const { canvas } = this;
+    const was = [this.w, this.h, this.dpr].join();
+    const w = canvas.clientWidth || 300,
+      h = canvas.clientHeight || 200;
+    const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+    this.w = w;
+    this.h = h;
+    if (this.program) this.R.aspect = w / h;
+    this.dpr = dpr;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    return was !== [w, h, dpr].join();
+  }
+  get unit() {
+    return Math.min(this.w, this.h * 1.35) * this.scale;
+  }
+
+  // ---------------------------------------------------------------- the program
+  // carry: src is the current program after an edit, so keep the clock and the dials.
+  load(src, { carry = false } = {}) {
+    const p = this.program;
+    if (p && p.retune(src)) {
+      this.fault = null;
+      // While a mark is held the camera doesn't move, because the pointer would move relative to the picture.
+      if (this.held) this.stale = true;
+      else this.refit();
+      this.paint(0);
+      return p;
+    }
+    let next;
+    try {
+      next = compile(src);
+      next.R.theme = this.theme;
+      next.R.aspect = this.w / this.h;
+      next.R.clock = 0;
+      next.frame();
+      // After an edit a flow starts again, unless a mark is being dragged.
+      if (carry && p && (this.held || !next.flows)) next.R.resume(p.R), next.frame();
+    } catch (e) {
+      if (!(e instanceof Fault)) throw e;
+      this.fault = e;
+      this.onFault?.(e);
+      return null;
+    }
+    this.fault = null;
+    for (const x of this.paintings.values()) x.dispose();
+    this.paintings.clear();
+    this.program = next;
+    this.ray = this.answer = null;
+    if (!next.hears) this.hear(false);
+    if (this.held) (this.stale = true), this.held.again();
+    else (this.box = null), this.refit(true);
+    if (this.awake) this.paint(0);
+    return next;
+  }
+  get R() {
+    return this.program?.R;
+  }
+  // Shows one moment without playing, for readers who prefer reduced motion. The dials still work.
+  rests(at = 4) {
+    this.playing = false;
+    if (!this.program) return;
+    this.R.clock = at;
+    this.refit(true);
+    this.paint(0);
+  }
+  restart() {
+    if (!this.program) return;
+    this.R.clock = 0;
+    this.R.dials.clear();
+    this.R.forget();
+    this.paintings.forEach((p) => p.restart());
+  }
+  // Looks ahead over the dials and the first seconds to find a frame that contains everything.
+  refit(jump) {
+    const { program: p, R } = this;
+    if (!p) return;
+    if (this.frame) return void (this.goal = this.box = this.frame);
+    if (p.shaders.some((s) => s.kind === "paint")) {
+      const s = Math.min(this.w, this.h),
+        [a, b] = [this.w / s, this.h / s];
+      this.goal = this.box = [-a, -b, a, b];
+      return;
+    }
+    let box = null;
+    const clock = R.clock;
+    const labels = [];
+    this.words.clear();
+    const add = () => {
+      const marks = flatten(p.frame());
+      for (const m of marks) {
+        if (m.m !== "text" || m.set || m.alpha <= 0.01) continue;
+        if (m.p.length < 3) labels.push(m);
+        this.words.set(m.i, Math.max(this.words.get(m.i) ?? 0, wide(m.s, m.bold) * m.size));
+      }
+      const b = hull(marks, this.cam.yaw, this.cam.pitch);
+      if (b) box = box ? [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])] : b;
+      return marks;
+    };
+    const t0 = performance.now();
+    if (p.film) {
+      p.frame();
+      const { total } = p.film.plan;
+      R.aside(() => {
+        for (let i = 0; i < 40; i++) (R.clock = (total * i) / 40), add();
+      });
+      this.goal = this.makeRoom(box || [-1, -1, 1, 1], labels);
+      if (jump || !this.box) this.box = this.goal;
+      return;
+    }
+    try {
+      add();
+      const saved = new Map([...R.dials].map(([k, c]) => [k, { held: c.held, start: c.start }]));
+      if (R.dials.size && !R.flows.size)
+        for (const [k, t] of [[0, 0], [1, 8], [0.5, 3], [0.25, 1], [0.75, 15]]) {
+          for (const c of R.dials.values()) c.held = c.mode === "open" ? t : k;
+          add();
+          if (performance.now() - t0 > 60) break;
+        }
+      if (R.flows.size) {
+        // Where the flows go with the current dials.
+        R.peek = true;
+        for (const s of [0.5, 1, 2, 3, 4, 6, 8, 11, 15]) {
+          R.clock = clock + s;
+          add();
+          if (performance.now() - t0 > 90) break;
+        }
+        R.peek = false;
+        // Where they would go with other settings of the dials.
+        const free = [...R.dials.values()].filter((c) => c.mode !== "open" && !c.film);
+        for (const k of free.length ? [0, 1, 0.5] : [])
+          R.aside(() => {
+            for (const c of free) c.held = k;
+            for (const s of [0, 1, 3, 6, 9]) if (performance.now() - t0 < 150) (R.clock = s), add();
+          });
+      }
+      for (const [k, c] of R.dials) Object.assign(c, saved.get(k));
+    } catch (e) {
+      if (!(e instanceof Fault)) throw e;
+    }
+    R.peek = false;
+    R.clock = clock;
+    this.goal = this.makeRoom(box || [-1, -1, 1, 1], labels);
+    if (jump || !this.box) this.box = this.goal;
+  }
+  // Labels that are wider than the picture are drawn smaller. The factor depends on the greatest width of the
+  // label, so that 10² isn't drawn smaller than 9².
+  snug(m) {
+    const room = this.w - 2 * this.pad * Math.min(this.w, this.h);
+    return Math.min(1, room / (this.unit * 0.05 * Math.max(this.words.get(m.i) ?? 0, wide(m.s, m.bold) * m.size)));
+  }
+  // Labels have a fixed size on screen, so the part of the picture that they cover depends on the zoom.
+  makeRoom(box, labels) {
+    if (!labels.length) return box;
+    const pad = this.pad * Math.min(this.w, this.h);
+    const px = labels.slice(0, 4000).map((m) => {
+      const letter = this.unit * 0.05 * this.snug(m),
+        size = letter * m.size,
+        w = wide(m.s, m.bold) * size,
+        x = (m.ox || 0) * size * 0.5 + (m.sx || 0) * letter,
+        y = (m.oy || 0) * size * 0.85;
+      return [m.p, Math.max(0, (m.ox < 0 ? w - x : m.ox > 0 ? -x : w / 2) - pad / 2), Math.max(0, (m.ox > 0 ? w + x : m.ox < 0 ? x : w / 2) - pad / 2), Math.max(0, y + size * 0.6 - pad / 2), Math.max(0, size * 0.6 - y - pad / 2)];
+    });
+    // The labels take room from the picture, which makes the picture smaller and the labels relatively larger, so repeat until it settles.
+    let out = box;
+    for (let i = 0, was = 0; i < 60; i++) {
+      const s = Math.min((this.w - 2 * pad) / Math.max(1e-9, out[2] - out[0]), (this.h - 2 * pad) / Math.max(1e-9, out[3] - out[1]));
+      if (!(s > 0) || !isFinite(s) || s > 1e8) return box;
+      if (Math.abs(s - was) < 1e-3 * s) break;
+      was = s;
+      out = [...box];
+      for (const [p, l, r, u, d] of px) {
+        out[0] = Math.min(out[0], p[0] - l / s);
+        out[2] = Math.max(out[2], p[0] + r / s);
+        out[1] = Math.min(out[1], p[1] - d / s);
+        out[3] = Math.max(out[3], p[1] + u / s);
+      }
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- frames
+  // Everything that can change how a picture without motion looks.
+  sight() {
+    const p = this.paintings.values().next().value;
+    if (this.box !== this.goal || this.ray || this.held || (this.answer?.orbit && !this.answer.drawn) || (p && (!this.painted || !p.ms || p.ms.n < 8 || this.unsettled(p)))) return NaN;
+    return [this.w, this.h, this.dpr, this.R.epoch, ...this.orbit, this.hot ? (this.hot.id ??= Math.random()) : 0, p?.sharp].join();
+  }
+  // A program that uses "mouse" also plays without one: a simulated pointer moves over the picture until a real
+  // one arrives, and again some time after it has left. It moves to a place, rests there for a moment, and
+  // moves on.
+  wander(dt) {
+    if (this.hand || (this.rest -= dt) > 0) {
+      this.stroll = null;
+      return;
+    }
+    const size = [this.w, this.h],
+      s = (this.stroll ||= { n: this.strolls ?? 0, t: 9 });
+    if ((s.t += dt) > 2.8) {
+      const spot = (a, b) => 0.5 + 0.62 * (((a * s.n + b) % 1) - 0.5);
+      Object.assign(s, { t: 0, from: this.trace?.map((v, i) => v / size[i]), to: [spot(0.618, 0.73), spot(0.7549, 0.32)] });
+      this.strolls = ++s.n;
+    }
+    const k = Math.min(1, s.t / 1.2),
+      far = k * k * (3 - 2 * k);
+    this.trace = s.to.map((v, i) => size[i] * (s.from ? s.from[i] + (v - s.from[i]) * far : v));
+    this.R.mouse = this.cam.from(...this.trace);
+  }
+  step(dt) {
+    this.voice?.feed();
+    if (!this.program || !this.playing) return;
+    if (this.stale && !this.held) (this.stale = false), this.refit();
+    this.wander(dt);
+    this.R.clock += dt * this.speed;
+    if (this.space && this.spin && !this.held && !this.turning) this.cam.yaw += dt * 0.14;
+    else if (this.program.quiet && this.done === this.sight()) return;
+    this.paint(dt);
+  }
+  paint(dt) {
+    const { program: p, ctx, R } = this;
+    if (!p || this.w < 2) return;
+    let pic;
+    try {
+      pic = p.frame();
+    } catch (e) {
+      if (!(e instanceof Fault)) throw e;
+      if (this.fault !== e) (this.fault = e), this.onFault?.(e);
+      return;
+    }
+    const flat = project(flatten(pic), this.cam.yaw, this.cam.pitch);
+    this.space = flat.space;
+    this.marks = flat.marks;
+    if (this.box !== this.goal && !this.held) {
+      const k = dt ? 1 - Math.exp(-dt * 7) : 1;
+      this.box = this.box.map((v, i) => v + (this.goal[i] - v) * k);
+      if (this.box.every((v, i) => Math.abs(v - this.goal[i]) < 1e-3 * (this.goal[2] - this.goal[0]))) this.box = this.goal;
+    }
+    const gpuMark = this.marks.find((m) => m.m === "gpu");
+    this.cam.fit(this.box, this.w, this.h, gpuMark ? 0 : this.pad * Math.min(this.w, this.h));
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.w, this.h);
+    if (gpuMark) this.blit(gpuMark, dt);
+    // Without WebGL there is no glow, only bright colors.
+    const how = { theme: this.theme, unit: this.unit, hot: this.hot, snug: (m) => this.snug(m), frame: [this.w, this.h], small: crowd(this.marks) };
+    if (this.ray) this.follow(gpuMark, dt);
+    for (const { ink, light } of hasChip() ? layers(this.marks) : [{ ink: this.marks }]) light ? this.shine(light, how) : drawMarks(ctx, ink, this.cam, how);
+    if (this.answer && !this.answer.journey && gpuMark) this.watch(dt, gpuMark);
+    this.done = this.program.quiet ? this.sight() : null;
+    this.onFrame?.(this);
+  }
+  // A painting needs the GPU. Without one, show a message in its place.
+  regret() {
+    const { ctx } = this;
+    const size = Math.max(13, Math.min(20, this.w / 30));
+    ctx.fillStyle = css(this.theme.ink);
+    ctx.font = `500 ${size}px "Exhibit Sans", sans-serif`;
+    ctx.textAlign = "center";
+    ["This picture is drawn on the GPU, which", "needs WebGL 2. This browser doesn’t have it."].forEach((s, i) => ctx.fillText(s, this.w > 900 ? this.w * 0.74 : this.middle()[0], this.middle()[1] + (i - 0.5) * size * 1.5));
+  }
+  blit(m, dt) {
+    if (!hasChip()) return this.regret();
+    let p = this.paintings.get(m.i);
+    if (!p) this.paintings.set(m.i, (p = new Painting(this.program, m.shader, gpu())));
+    if (!p.ready(this.eager)) return;
+    this.painted = true;
+    const s = this.sharpness(p);
+    const w = Math.max(16, Math.round(this.w * s)),
+      h = Math.max(16, Math.round(this.h * s));
+    const mark = m.cam ? this.aim(m) : m;
+    const from = p.render(mark, this.R, w, h, dt, { jitter: m.cam ? [-this.lean[0] * w, -this.lean[1] * h] : [0, 0] });
+    this.ctx.imageSmoothingQuality = "high";
+    this.ctx.globalAlpha = m.alpha;
+    this.ctx.drawImage(from, 0, from.height - h, w, h, 0, 0, this.w, this.h);
+    this.ctx.globalAlpha = 1;
+  }
+  // The resolution. Start low, measure how long the GPU needs, and use as much of the time budget
+  // as possible.
+  sharpness(p) {
+    const most = this.sharpest(p);
+    if (this.eager) return most;
+    const area = this.w * this.h;
+    p.sharp ??= Math.min(most, Math.sqrt((p.heavy ? 4.5e5 : 1.6e6) / area));
+    if (this.unsettled(p)) {
+      const ideal = p.sharp * Math.sqrt((this.budget ?? 7) / Math.max(0.2, p.ms.avg));
+      p.sharp = Math.min(most, Math.max(Math.sqrt(1.2e5 / area), p.sharp + (ideal - p.sharp) * 0.7));
+      p.ms = null;
+    }
+    return p.sharp;
+  }
+  // If a painting has hard edges or detail smaller than a pixel, and there is enough time, draw it at twice the
+  // resolution and scale it down.
+  sharpest(p) {
+    const one = this.dpr * this.quality;
+    return p.fine ? Math.max(one, Math.min(2 * one, 4096 / Math.max(this.w, this.h))) : one;
+  }
+  unsettled(p) {
+    const budget = this.budget ?? 7;
+    return p.ms?.n >= 8 && (p.ms.avg > budget * 1.25 || (p.ms.avg < budget * 0.6 && p.sharp < this.sharpest(p) * 0.98));
+  }
+  shine(marks, { small }) {
+    const g = gpu();
+    const w = this.canvas.width,
+      h = this.canvas.height;
+    const [data, n] = lightOf(marks, this.cam, { theme: this.theme, unit: this.unit, dpr: this.dpr, small });
+    const from = g.light(data, n, w, h, [0, 0, 0]);
+    this.ctx.globalCompositeOperation = "lighter";
+    this.ctx.drawImage(from, 0, from.height - h, w, h, 0, 0, this.w, this.h);
+    this.ctx.globalCompositeOperation = "source-over";
+  }
+  // The camera of a view, which can be moved by dragging and by a question about a pixel.
+  eye(m) {
+    const { from, to } = m.cam;
+    const [a, b, far] = polar(from, to);
+    const [yaw, pitch, more] = this.orbit;
+    const home = [a + yaw, Math.max(-1.45, Math.min(1.45, b + pitch)), far * (more ?? 1)];
+    return this.ray ? this.ray.camera : home;
+  }
+  aim(m) {
+    const { from, to } = m.cam;
+    if (!this.ray && !this.orbit[0] && !this.orbit[1] && (this.orbit[2] ?? 1) === 1) return m;
+    const p = place(this.eye(m), to);
+    return { ...m, u: m.u.map((u) => (u === from || (Array.isArray(u) && u.length === 3 && u.every((x, i) => x === from[i])) ? p : u)) };
+  }
+  middle() {
+    return [this.w * (0.5 + this.lean[0]), this.h * (0.5 - this.lean[1])];
+  }
+  // The position of a point of a painting on the canvas.
+  spot([x, y]) {
+    const s = Math.min(this.w, this.h);
+    return [(this.w + x * s) / 2, (this.h - y * s) / 2];
+  }
+  // Explains the pixel at x, y. When the pointer is dragged over the picture this is called for each pixel on
+  // the way, and only the first explanation is animated.
+  ask(x, y, sweep = false) {
+    if (this.ray) return this.dismiss();
+    // A click on the ring closes it.
+    if (!sweep && this.answer && Math.hypot(x - this.answer.x, y - this.answer.y) < 16) return this.dismiss();
+    const m = this.marks?.find((m) => m.m === "gpu");
+    if (!m) return null;
+    const p = moved(undo(m.move), [2 * x - this.w, this.h - 2 * y].map((v) => v / Math.min(this.w, this.h)));
+    let args = [p];
+    const home = m.cam && this.eye(m);
+    if (m.cam) {
+      const from = place(home, m.cam.to);
+      args = [from, lens(from, m.cam.to, m.cam.zoom, this.w, this.h, this.middle()).look(...this.spot(p))];
+    }
+    let a;
+    const painting = this.paintings.get(m.i);
+    try {
+      a = ask(this.program, m.i, args, painting?.fields.length ? (name, p) => painting.peek(name, p, this.w / this.h) : null);
+    } catch (e) {
+      if (!(e instanceof Fault)) throw e;
+      return null;
+    }
+    if (!a) return null;
+    this.answer = Object.assign(a, { x, y, p, age: sweep ? 9 : 0 });
+    if (m.cam && a.journey?.points[0].length === 3) this.ray = new Ray(a.journey, m.cam, home);
+    this.onAsk?.(a);
+    if (!this.playing) this.paint(0);
+    return a;
+  }
+  // A question about a flat picture stays open. A ring marks the place, and the numbers beside the code follow
+  // the picture while it moves.
+  watch(dt, m) {
+    const { answer: a, ctx } = this;
+    if (m.move) [a.x, a.y] = this.spot(moved(m.move, a.p));
+    if (!this.program.quiet && (a.wait = (a.wait ?? 0.2) - dt) <= 0) {
+      a.wait = 0.2;
+      try {
+        a.look();
+        this.onAsk?.(a);
+      } catch (e) {
+        if (!(e instanceof Fault)) throw e;
+      }
+    }
+    if (a.orbit) this.trek(a, m, dt);
+    const ring = (r, w, c) => (ctx.beginPath(), ctx.arc(a.x, a.y, r, 0, 7), (ctx.lineWidth = w), (ctx.strokeStyle = c), ctx.stroke());
+    ring(11, 6, "#050507");
+    ring(11, 2.5, "#fff");
+    // The label with the color of the pixel and the values that it was made from.
+    const px = 13,
+      line = 19,
+      rows = a.rows;
+    ctx.font = `600 ${px}px "Exhibit Mono", ui-monospace, monospace`;
+    const wide = (k) => Math.max(0, ...rows.map((r) => ctx.measureText(r[k]).width));
+    const names = wide("name"),
+      chip = 26,
+      w = chip + (rows.length ? 24 + names + 14 + Math.max(wide("text"), 44) : 0),
+      h = Math.max(chip, rows.length * line + 14);
+    // Next to the ring, on the side with more room, and away from the path of the function.
+    const left = a.x - 24 - w,
+      right = a.x + 24;
+    const x = right + w > this.w || (a.aside > a.x && left > 6) ? left : right,
+      y = Math.min(this.h - h - 6, Math.max(6, a.y - h / 2));
+    ctx.fillStyle = "#050507";
+    ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+    const c = this.program.shaders.length && Array.isArray(a.result) ? a.result : [0, 0, 0];
+    ctx.fillStyle = `rgb(${c.slice(0, 3).map((v) => Math.round(255 * Math.min(1, Math.max(0, v)))).join()})`;
+    ctx.fillRect(x, y, chip, h);
+    ctx.textBaseline = "middle";
+    rows.forEach((r, i) => {
+      const at = y + h / 2 + (i - (rows.length - 1) / 2) * line;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#b9bbc6";
+      ctx.fillText(r.name, x + chip + 12, at);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(r.text, x + chip + 12 + names + 14, at);
+    });
+  }
+  // The points that a recursive function was called with, connected in order.
+  trek(a, m, dt) {
+    const { ctx } = this;
+    a.age += dt;
+    // The first steps are drawn slowly, and the rest faster.
+    const n = Math.min(a.orbit.length, this.playing ? 1 + 7 * a.age + 60 * a.age ** 3 : a.orbit.length);
+    a.drawn = n === a.orbit.length;
+    const pts = a.orbit.slice(0, Math.floor(n)).map((p) => this.spot(moved(m.move, p)));
+    a.aside ??= a.orbit.reduce((s, p) => s + this.spot(moved(m.move, p))[0], 0) / a.orbit.length;
+    if (n < a.orbit.length && pts.length > 1) {
+      const [x, y] = pts.at(-1),
+        [X, Y] = this.spot(moved(m.move, a.orbit[pts.length]));
+      const k = n % 1;
+      pts.push([x + (X - x) * k, y + (Y - y) * k]);
+    }
+    ctx.save();
+    ctx.lineJoin = ctx.lineCap = "round";
+    const draw = (from, to, w, c) => {
+      ctx.beginPath();
+      pts.slice(from, to).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.lineWidth = w;
+      ctx.strokeStyle = c;
+      ctx.stroke();
+    };
+    // The first steps are drawn with a thick line. If there are hundreds, the rest are faint.
+    const first = 24,
+      haze = Math.max(0.1, Math.min(0.8, 24 / pts.length));
+    draw(first - 1, undefined, 1, `rgb(255 255 255 / ${haze})`);
+    draw(0, first, 4.5, "rgb(5 5 7 / .5)");
+    draw(0, first, 1.6, "#fff");
+    const dots = (from, to, r, edge) => {
+      for (const [x, y] of pts.slice(from, to)) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 7);
+        if (edge) ctx.stroke();
+        ctx.fill();
+      }
+    };
+    ctx.fillStyle = "#fff";
+    ctx.strokeStyle = "#050507";
+    ctx.lineWidth = 1.5;
+    dots(first, undefined, 1.3);
+    dots(1, first, 3.4, true);
+    ctx.restore();
+  }
+  dismiss() {
+    this.ray?.leave();
+    if (!this.ray) (this.answer = null), (this.done = null);
+    this.onAsk?.(null);
+  }
+  follow(m, dt) {
+    if (!m?.cam) return (this.ray = null);
+    this.ray.step(dt);
+    if (this.ray.over) return (this.ray = this.answer = null);
+    const { to, zoom } = m.cam;
+    this.ray.draw(this.ctx, lens(place(this.ray.camera, to), to, zoom, this.w, this.h, this.middle()));
+  }
+  at(e) {
+    const r = this.canvas.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+  pick(x, y, slack = 9) {
+    return this.marks ? pick(this.marks, this.cam, x, y, slack) : null;
+  }
+  destroy() {
+    this.hear(false);
+    live.delete(this);
+    this.off?.();
+    eyes && eyes.unobserve(this.canvas);
+    this.ro?.disconnect();
+    for (const x of this.paintings.values()) x.dispose();
+  }
+}
+export { gpu };

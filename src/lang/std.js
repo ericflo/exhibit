@@ -1,0 +1,515 @@
+// The standard library. Each entry has a signature, a description, and a function that writes the code.
+// The signature is used for checking inputs and in error messages, and the reference is generated from it.
+import {
+  ANGLE, BOOL, COLOR, NUM, TEXT, TIME, LENGTH,
+  across, axes, describe, dmul, dpow, list, loosely, mixed, num, pic, umul, unitOf, upow, vecT,
+} from "./types.js";
+import { Fault } from "./lex.js";
+
+export const STD = Object.create(null);
+export const SECTIONS = [];
+let section;
+const chapter = (title, about) => SECTIONS.push((section = { title, about, items: [] }));
+
+function def(sig, doc, make, more = {}) {
+  const [, name, inside] = /^([\w.]+)(?:\((.*)\))?$/.exec(sig);
+  const params = (inside ? inside.split(/,\s*/) : []).map((p) => {
+    const [, rest, id, kind, opt] = /^(\.\.\.)?([\w]+):\s*(\w+)(\?)?$/.exec(p);
+    return { name: id, kind, optional: !!opt || !!rest, rest: !!rest };
+  });
+  const shown = (more.show || sig).replace(/: \w+/g, "").replace(/(\w+)\?/g, "$1?");
+  STD[name] = { name, sig: shown, params, doc, make, ...more };
+  if (!more.hidden) section.items.push({ name, sig: shown, doc, eg: more.eg });
+}
+const value = (name, doc, get, more) => def(name, doc, null, { value: get, gl: true, ...more });
+
+// ---------------------------------------------------------------- constants and colors
+const CONST = { pi: Math.PI, π: Math.PI, tau: 2 * Math.PI, τ: 2 * Math.PI, phi: (1 + Math.sqrt(5)) / 2, φ: (1 + Math.sqrt(5)) / 2, e: Math.E };
+export function constant(name) {
+  if (name in CONST) return { t: NUM, e: String(CONST[name]), dyn: false, constant: true };
+  if (name === "yes" || name === "no") return { t: BOOL, e: name === "yes" ? "true" : "false", dyn: false };
+  return null;
+}
+export const PALETTE = {
+  black: "000000", white: "ffffff", grey: "8b9098", gray: "8b9098", smoke: "c9ccd1", slate: "4b5563",
+  red: "e23b3b", coral: "ff6a4a", orange: "ff8b21", gold: "ffbe2e", yellow: "ffe04a", sand: "ecca91",
+  lime: "b6e23a", green: "2fae66", leaf: "5fbf5a", teal: "14a89a", mint: "8fe8c8", cyan: "35c9f5",
+  sky: "7cc6ff", blue: "3a6bff", navy: "0c1a4b", night: "070a16", violet: "8a63f5", purple: "7a2fc0",
+  plum: "4a1942", pink: "ff94b8", rose: "f0446e", brown: "7a4a26", umber: "2b1608", cream: "fff1d6",
+};
+export function COLORS(name) {
+  if (name === "ink") return "ink";
+  if (name === "paper") return "paper";
+  let h = PALETTE[name.toLowerCase()] || (/^[0-9a-f]{3}$|^[0-9a-f]{6}$/i.test(name) ? name : null);
+  if (!h) return null;
+  if (h.length === 3) h = [...h].map((c) => c + c).join("");
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+}
+
+// ---------------------------------------------------------------- helpers for writing entries
+const any = (...vs) => vs.some((v) => v?.dyn);
+const tintOf = (...vs) => {
+  const t = [...new Set(vs.map((v) => v?.t.tint).filter(Boolean))];
+  return t.length === 1 ? t[0] : "";
+};
+function math(name, sig, doc, js, gl, type) {
+  def(sig, doc, (C, S, n, { x }) => {
+    const e = C.js(x);
+    return C.val(type ? type(x) : num("", "", x.t.tint), S.gl ? `${gl || js}(${e})` : `${js === "floor" || js === "ceil" ? "R" : "Math"}.${js}(${e})`, x.dyn);
+  }, { gl: true, math: js, hidden: false });
+}
+// A point that is given as one value or as separate coordinates.
+function point(C, S, n, p, y, z) {
+  if (p.t.k === "range" || p.t.k === "flow") p = C.settle(p, n, S);
+  if (p.t.k === "vec") return p;
+  if (p.t.k !== "num" || !y) C.fail(n, `A point is needed here, like (3, 4), but this is ${describe(p.t)}.`);
+  const parts = [p, y, ...(z ? [z] : [])];
+  const { d, u } = C.unitsOf(parts, n);
+  const c = parts.map((v) => C.js(v));
+  return S.gl ? C.val(vecT(c.length, d, u), `vec${c.length}(${c.join(", ")})`, any(...parts), { gl: true }) : C.val(vecT(c.length, d, u), null, any(...parts), { c });
+}
+function shape(C, S, n, name, args, d, more = {}) {
+  const tint = tintOf(...args);
+  return C.val(pic(d, { tint, shape: more.shape, ...(more.loose != null && { loose: more.loose }), u: more.u ?? args.map((a) => a.t.u ?? a.t.of?.u).find(Boolean) ?? "" }), `R.${name}(${[C.note(n, tint), ...args.map((a) => C.js(a, n)), ...(more.extra || [])].join(", ")})`, any(...args));
+}
+const joinDim = (C, n, a, b) => C.layers(pic(a), pic(b), n).d;
+// A thing with a width and a height. If their units differ, it belongs on a graph.
+const sized = (C, S, n, name, w, h, shape_) => shape(C, S, n, name, [w, h], across(w.t.d, h.t.d), { shape: shape_, u: C.sameDim(w.t.d, h.t.d) ? w.t.u || h.t.u : `${w.t.u}|${h.t.u}` });
+const change = (sig, doc, js, more) =>
+  def(sig, doc, (C, S, n, a) => {
+    const [p, ...rest] = Object.values(a);
+    return C.val(p.t, `R.${js}(${[C.js(p), ...rest.map((v) => C.js(v))].join(", ")})`, any(p, ...rest));
+  }, more);
+
+// ---------------------------------------------------------------- numbers
+chapter("Numbers", "Angles are plain numbers, in radians. 1° is π/180.");
+const ang = () => ANGLE;
+math("sin", "sin(x: plain)", "Sine.", "sin");
+math("cos", "cos(x: plain)", "Cosine.", "cos");
+math("tan", "tan(x: plain)", "Tangent.", "tan");
+math("asin", "asin(x: plain)", "The angle with this sine.", "asin", null, ang);
+math("acos", "acos(x: plain)", "The angle with this cosine.", "acos", null, ang);
+math("exp", "exp(x: plain)", "e to the power of x.", "exp");
+math("ln", "ln(x: plain)", "Natural logarithm.", "log");
+math("tanh", "tanh(x: plain)", "Hyperbolic tangent. The result is between −1 and 1.", "tanh");
+const whole = (name, doc) =>
+  def(`${name}(x: num, to: num?)`, doc, (C, S, n, { x, to }) => {
+    const f = (e) => (S.gl ? (name === "round" ? `floor(${e} + .5)` : `${name}(${e})`) : `${name === "round" ? "Math" : "R"}.${name}(${e})`);
+    if (to) {
+      if (!C.sameDim(x.t.d, to.t.d)) C.fail(n, `${name} can’t go by ${describe(to.t)}, because what it rounds is ${describe(x.t)}.`);
+      to = C.bind(to, S);
+      return C.val({ ...x.t, u: x.t.u || to.t.u }, `(${C.js(to)} * ${f(`${C.js(x)} / ${C.js(to)}`)})`, any(x, to));
+    }
+    // 28.87% is 0.2887, which would round to 0, so rounding a number with a unit needs a step.
+    const { name: unit } = unitOf(x.t);
+    if (unit || !C.sameDim(x.t.d, "")) {
+      const said = C.src.slice(n.s, n.e),
+        one = "1" + unit.replace(/^([a-z]{3,})s$/, "$1");
+      C.fail(n, `What should ${name} go by? This is ${unit === "%" ? "a percentage" : describe(x.t)}.`, `To go by ones, write ${said.startsWith(name + "(") && said.endsWith(")") ? said.slice(0, -1) : name + "(…"}, ${one}).`);
+    }
+    return C.val({ ...x.t }, f(C.js(x)), x.dyn);
+  }, { gl: true });
+whole("floor", "Round down to a whole number. floor(x, 5) rounds down to a multiple of 5.");
+whole("ceil", "Round up to a whole number. ceil(x, 5) rounds up to a multiple of 5.");
+whole("round", "Round to the nearest whole number. round(x, 5%) rounds to the nearest multiple of 5%.");
+math("sign", "sign(x: num)", "1 for a positive number, −1 for a negative one, and 0 for zero.", "sign", null, () => NUM);
+def("angle(p: point)", "The direction of a point, seen from the origin.", (C, S, n, { p }) => {
+  const b = C.bind(p, S),
+    c = C.coords(b);
+  return C.val(ANGLE, S.gl ? `atan(${c[1]}, ${c[0]})` : `Math.atan2(${c[1]}, ${c[0]})`, p.dyn);
+}, { gl: true });
+const alike = (C, n, vs, what) => vs.reduce((t, v) => (v ? C.join(t, v.t ?? v, n, what) : t), vs[0].t);
+def("clamp(x: num, low: num, high: num)", "x, but at least low and at most high.", (C, S, n, { x, low, high }) =>
+  C.val(alike(C, n, [x, low, high], "A number and the ends it is held between"), S.gl ? `clamp(${C.js(x)}, ${C.js(low)}, ${C.js(high)})` : `Math.min(${C.js(high)}, Math.max(${C.js(low)}, ${C.js(x)}))`, any(x, low, high)), { gl: true });
+def("smooth(x: num, from: num?, to: num?)", "Goes smoothly from 0 to 1 while x goes from one value to the other.", (C, S, n, { x, from, to }) => {
+  // If all three are lengths, 5m..15m works like 0..1.
+  alike(C, n, [x, from, to || NUM], "A number and the range it crosses");
+  return C.val(NUM, `${S.gl ? "smoothstep" : "R.smooth"}(${from ? C.js(from) : S.gl ? "0." : 0}, ${to ? C.js(to) : S.gl ? "1." : 1}, ${C.js(x)})`, any(x, from, to));
+}, { gl: true });
+def("mix(a: any, b: any, k: plain)", "The value a fraction k of the way from a to b. Works for numbers, points, colors and pictures.", (C, S, n, { a, b, k }) => {
+  const drawn = (v) => ["pic", "text"].includes(v.t.k) || (v.t.k === "list" && v.t.of.k === "pic");
+  if (!S.gl && drawn(a) && drawn(b)) return C.val(pic(), `R.morph(${C.js(k)}, [${C.js(C.toPic(a, n, S))}, ${C.js(C.toPic(b, n, S))}])`, any(a, b, k));
+  a = C.settle(a, n, S);
+  b = C.settle(b, n, S);
+  if (a.t.k !== b.t.k) C.fail(n, `Can’t mix ${describe(a.t)} with ${describe(b.t)}.`);
+  const t = C.join(a.t, b.t, n, "The two values to mix");
+  if (["list", "rec"].includes(t.k)) {
+    if (S.gl || !C.countable(t)) C.fail(n, `Can’t mix ${describe(a.t)} with ${describe(b.t)}.`);
+    return C.val(t, `R.blend(${C.js(a)}, ${C.js(b)}, ${C.js(k)}, [${n.s}, ${n.e}])`, any(a, b, k));
+  }
+  const f = a.t.k === "color" ? (S.gl ? "mixc" : "R.mixc") : S.gl ? "mix" : a.t.k === "vec" ? "R.mixv2" : "R.mix";
+  return C.val(t, `${f}(${C.js(a)}, ${C.js(b)}, ${C.js(k)})`, any(a, b, k));
+}, { gl: true });
+def("noise(p: one)", "A smooth random value between −1 and 1 for each point, 0 on average. The same point always gives the same value.", (C, S, n, { p }) => {
+  if (p.t.k === "color") C.fail(n, "noise needs a number or a point.");
+  const c = p.t.k === "num" ? [C.js(p)] : C.coords(C.bind(p, S));
+  while (c.length < 3) c.push(S.gl ? "0." : "0");
+  return C.val(NUM, S.gl ? `noise(vec3(${c.join(", ")}))` : `R.noise(${c.join(", ")})`, p.dyn);
+}, { gl: true });
+
+// ---------------------------------------------------------------- reducers
+const reducers = {
+  sum: { zero: () => "0", js: (r, x) => `${r} += ${x}`, gl: (r, x) => `${r} += ${x}` },
+  max: { zero: () => "-1e300", js: (r, x) => `if (${x} > ${r}) ${r} = ${x}`, gl: (r, x) => `${r} = max(${r}, ${x})` },
+  min: { zero: () => "1e300", js: (r, x) => `if (${x} < ${r}) ${r} = ${x}`, gl: (r, x) => `${r} = min(${r}, ${x})` },
+};
+function reduce(C, S, n, xs, kind, mean) {
+  const R = reducers[kind];
+  if (xs.k === "for") {
+    let t;
+    const count = mean && C.tmp();
+    const v = C.fold(xs, S, (v) => {
+      t = v.t;
+      if (!["num", "vec", "color"].includes(t.k)) C.fail(xs.body, `Can’t add up ${describe(t)}.`);
+      if (t.k !== "num" && kind !== "sum") C.fail(xs.body, `${kind} only works on numbers.`);
+      if (t.ad) {
+        const ids = Array.from({ length: t.k === "num" ? 1 : t.n }, () => C.tmp());
+        const by = (e) => (mean ? C.step(S, "mulc", e, `${S.gl ? "1." : 1} / ${count}`) : e);
+        const zero = S.gl ? R.zero().replace("e300", "e30").replace(/^0$/, "0.") : R.zero();
+        const head = ids.map((id) => `${S.gl ? "vec4" : "let"} ${id} = ${C.step(S, "c", zero)};`);
+        if (count) head.push(S.gl ? `float ${count} = 0.;` : `let ${count} = 0;`);
+        return { head, ids, ad: true, done: () => (t.k === "num" ? { t, e: by(ids[0]), gl: S.gl } : { t, e: null, c: ids.map(by), gl: S.gl }) };
+      }
+      const ids = t.k === "num" || S.gl ? [C.tmp()] : Array.from({ length: t.k === "color" ? 3 : t.n }, () => C.tmp());
+      const zero = S.gl ? (t.k === "num" ? R.zero().replace("e300", "e30").replace(/^0$/, "0.") : `vec${t.n || 3}(0.)`) : R.zero();
+      const head = ids.map((id) => (S.gl ? `${C.glType(t, n)} ${id} = ${zero};` : `let ${id} = ${zero};`));
+      if (count) head.push(S.gl ? `float ${count} = 0.;` : `let ${count} = 0;`);
+      return {
+        head,
+        ids,
+        done: () => {
+          const by = (e) => (mean ? `(${e} / ${count})` : e);
+          if (t.k === "color" && !S.gl) return C.val(t, `[${ids.map(by).join(", ")}, 1]`, true);
+          return t.k === "num" || S.gl ? C.val(t, by(ids[0]), true, { gl: S.gl }) : C.val(t, null, true, { c: ids.map(by) });
+        },
+      };
+    }, (acc, v, inner) => {
+      const b = C.bind(v, inner);
+      const parts = acc.ids.length === 1 ? [C.js(b)] : t.k === "color" ? acc.ids.map((_, i) => `${C.js(b)}[${i}]`) : C.coords(b);
+      acc.ids.forEach((id, i) => inner.out.lines.push(acc.ad ? `${id} = ${C.step(S, kind === "sum" ? "add" : kind, id, parts[i])};` : (S.gl ? R.gl : R.js)(id, parts[i]) + ";"));
+      if (count) inner.out.lines.push(`${count} += 1${S.gl ? "." : ""};`);
+    });
+    return v;
+  }
+  let v = C.ev(xs, S);
+  if (v.t.k === "range") v = C.val(list(v.t.of), C.span(v, xs), v.dyn);
+  if (v.t.k !== "list") C.fail(xs, `${mean ? "mean" : kind} needs a list or a range, but this is ${describe(v.t)}.`);
+  const t = v.t.of.k === "never" ? NUM : v.t.of;
+  if (!["num", "vec", "color"].includes(t.k)) C.fail(xs, `Can’t do arithmetic with ${describe(t)}.`);
+  if (t.k === "color") {
+    if (kind !== "sum") C.fail(xs, `${kind} only works on numbers.`);
+    return C.val(t, `[...R.${mean ? "mean" : "sum"}(${C.js(v)}, 3), 1]`, v.dyn);
+  }
+  if (t.ad) {
+    const b = C.js(C.bind(v, S));
+    if (kind !== "sum") return t.k === "num" ? { t, e: `R.tape.most(${b}, R.tape.${kind})`, dyn: v.dyn } : C.fail(xs, `${kind} only works on numbers.`);
+    const by = (e) => (mean ? `R.tape.mulc(${e}, 1 / ${b}.length)` : e);
+    return t.k === "num" ? { t, e: by(`R.tape.sum(${b})`), dyn: v.dyn } : { t, e: null, c: Array.from({ length: t.n }, (_, i) => by(`R.tape.sum(${b}.map((p) => p[${i}]))`)), dyn: v.dyn };
+  }
+  return C.val(t, `R.${mean ? "mean" : kind}(${C.js(v)}${t.k === "vec" ? ", " + t.n : ""})`, v.dyn);
+}
+def("sum(xs: node)", "The sum of a list or a loop.", (C, S, n, { xs }) => reduce(C, S, n, xs, "sum"), { gl: true, eg: "sum(2k - 1 for k in 1..n)" });
+def("mean(xs: node)", "The average of a list or a loop.", (C, S, n, { xs }) => reduce(C, S, n, xs, "sum", true), { gl: true });
+for (const kind of ["max", "min"])
+  def(`${kind}(a: node, b: node?)`, `The ${kind === "max" ? "larger" : "smaller"} of two numbers, or the ${kind === "max" ? "largest" : "smallest"} in a list.`, (C, S, n, { a, b }) => {
+    if (!b) return reduce(C, S, n, a, kind);
+    const x = C.one(a, S),
+      y = C.one(b, S);
+    const t = C.join(x.t, y.t, n, "These two numbers");
+    if (t.ad) return { t, e: C.step(S, kind, C.js(C.lift(x, t, S)), C.js(C.lift(y, t, S))), dyn: true, gl: S.gl };
+    return C.val(t, `${S.gl ? "" : "Math."}${kind}(${C.js(x)}, ${C.js(y)})`, any(x, y));
+  }, { gl: true });
+for (const kind of ["all", "any"])
+  def(`${kind}(tests: node)`, kind === "all" ? "True if all of the tests are true." : "True if at least one of the tests is true.", (C, S, n, { tests }) => {
+    const yes = kind === "all";
+    const check = (t, at) => t.k === "bool" || C.fail(at, `${kind} needs something that is true or false, like ${kind}(x > 0 for x in xs), but this is ${describe(t)}.`);
+    if (tests.k === "for")
+      return C.fold(tests, S, (v) => {
+        check(v.t, tests.body);
+        const id = C.tmp();
+        return { head: [`${S.gl ? "bool" : "let"} ${id} = ${yes};`], id, done: () => C.val(BOOL, id, true, { gl: S.gl }) };
+      }, (acc, v, inner) => inner.out.lines.push(`if (${yes ? "!" : ""}(${C.js(v)})) ${acc.id} = ${!yes};`));
+    const v = C.one(tests, S);
+    if (v.t.k !== "list") C.fail(tests, `${kind} needs a list of tests, but this is ${describe(v.t)}.`);
+    check(v.t.of, tests);
+    return C.val(BOOL, `${C.js(v)}.${yes ? "every" : "some"}(Boolean)`, v.dyn);
+  }, { gl: true, eg: `${kind}(n mod k != 0 for k in 2..n - 1)` });
+// "18min" is a number and "min(a, b)" is a function. The two can't be confused.
+
+// ---------------------------------------------------------------- lists
+chapter("Lists", "[1..9] is a list of nine numbers. 1..9 without the brackets is a range.");
+// These don't do any arithmetic, so numbers on the tape pass through them unchanged.
+const onList = (sig, doc, make, more) => def(sig, doc, (C, S, n, a) => make(C, S, n, a), { moves: true, ...more });
+onList("where(xs: list, test: fn)", "The items that pass a test.", (C, S, n, { xs, test }) => {
+  const f = C.fnFor(test, [xs.t.of], n);
+  if (f.ret.k !== "bool") C.fail(n, `The test in where should be true or false, but it gives ${describe(f.ret)}.`);
+  return C.val(xs.t, `${C.js(xs)}.filter((x) => ${f.name}(x))`, any(xs, f));
+}, { eg: "xs.where(< 5)" });
+onList("map(xs: list, f: fn)", "Apply a function to every item.", (C, S, n, { xs, f }) => {
+  const g = C.fnFor(f, [xs.t.of], n);
+  return C.val(list(g.ret), `R.map(${C.js(xs)}, ${g.name})`, any(xs, g));
+});
+onList("sort(xs: list, by: fn?)", "Sort from small to large, or by a function of each item.", (C, S, n, { xs, by }) => {
+  if (!by) {
+    if (xs.t.of.k !== "num" && xs.t.of.k !== "never") C.fail(n, "Say what to sort these by, like riders.sort(.wait).");
+    return C.val(xs.t, `R.sort(${C.js(xs)}${xs.t.of.ad ? ", (i) => R.tape.V[i]" : ""})`, xs.dyn);
+  }
+  const g = C.fnFor(by, [xs.t.of], n);
+  if (g.ret.k !== "num") C.fail(n, `Sorting needs a number for each item, and this gives ${describe(g.ret)}.`);
+  return C.val(xs.t, `R.sort(${C.js(xs)}, ${g.ret.ad ? `(x) => R.tape.V[${g.name}(x)]` : g.name})`, any(xs, g));
+});
+onList("shuffle(xs: list)", "The items in a random order, which is the same on every run.", (C, S, n, { xs }) => C.val(xs.t, `R.shuffle(${n.id}, ${C.seed(n)}, ${C.js(xs)})`, xs.dyn));
+onList("reverse(xs: list)", "The items in the opposite order.", (C, S, n, { xs }) => C.val(xs.t, `[...${C.js(xs)}].reverse()`, xs.dyn));
+onList("take(xs: list, n: plain)", "The first n items.", (C, S, n, a) => C.val(a.xs.t, `${C.js(a.xs)}.slice(0, Math.max(0, Math.round(${C.js(a.n)})))`, any(a.xs, a.n)));
+onList("drop(xs: list, n: plain)", "Everything after the first n items.", (C, S, n, a) => C.val(a.xs.t, `${C.js(a.xs)}.slice(Math.max(0, Math.round(${C.js(a.n)})))`, any(a.xs, a.n)));
+onList("first(xs: list)", "The first item.", (C, S, n, { xs }) => C.val(xs.t.of, `R.nth(${C.js(xs)}, 1)`, xs.dyn));
+onList("last(xs: list)", "The last item.", (C, S, n, { xs }) => C.val(xs.t.of, `R.nth(${C.js(xs)}, ${C.js(xs)}.length)`, xs.dyn));
+onList("count(xs: list)", "The number of items.", (C, S, n, { xs }) => C.val(NUM, `${C.js(xs)}.length`, xs.dyn));
+onList("random(n: plain, within: range)", "n random numbers from a range. The same ones every time you run it.", (C, S, n, a) => {
+  const { stops, t } = a.within;
+  if (t.of.k !== "num") C.fail(n, "random picks numbers, so it needs a range of numbers.");
+  return C.val(list(t.of), `R.random(${n.id}, ${C.seed(n)}, ${C.js(a.n)}, ${C.js(stops[0])}, ${C.js(stops[1])})`, any(a.n, a.within));
+}, { eg: "random(1000, 0min..20min)", moves: false });
+
+// ---------------------------------------------------------------- points
+chapter("Points", "(x, y) is a point in the plane and (x, y, z) is a point in space. Points can be added and scaled, and |p| is the length.");
+def("polar(r: num, angle: plain)", "The point at distance r from the origin, in the direction of an angle.", (C, S, n, { r, angle }) => {
+  const a = C.js(C.bind(angle, S)),
+    b = C.js(C.bind(r, S));
+  const t = vecT(2, r.t.d, r.t.u, r.t.tint);
+  return S.gl ? C.val(t, `(${b} * vec2(cos(${a}), sin(${a})))`, any(r, angle)) : C.val(t, null, any(r, angle), { c: [`(${b} * Math.cos(${a}))`, `(${b} * Math.sin(${a}))`] });
+}, { gl: true, eg: "polar(1AU, 40°)" });
+def("unit(p: point)", "The point in the same direction at distance 1.", (C, S, n, { p }) =>
+  S.gl ? C.val(vecT(p.t.n), `normalize(${C.js(p)})`, p.dyn) : C.val(vecT(p.t.n), `R.unit(${C.js(p)})`, p.dyn), { gl: true });
+def("turn(p: point, angle: plain)", "Turn a point around the origin. A point in space turns around the vertical axis.", (C, S, n, { p, angle }) => {
+  const b = C.bind(p, S),
+    a = C.js(C.bind(angle, S)),
+    [x, y, z] = C.coords(b);
+  const c = S.gl ? "cos" : "Math.cos",
+    s = S.gl ? "sin" : "Math.sin";
+  const out = p.t.n === 2 ? [`(${x} * ${c}(${a}) - ${y} * ${s}(${a}))`, `(${x} * ${s}(${a}) + ${y} * ${c}(${a}))`] : [`(${x} * ${c}(${a}) + ${z} * ${s}(${a}))`, y, `(${z} * ${c}(${a}) - ${x} * ${s}(${a}))`];
+  return S.gl ? C.val(p.t, `vec${p.t.n}(${out.join(", ")})`, any(p, angle)) : C.val(p.t, null, any(p, angle), { c: out });
+}, { gl: true });
+
+// ---------------------------------------------------------------- pictures
+chapter("Shapes", "A shape is a value that you can name, measure and pass to functions. Most shapes are centered on the origin until you move them. A box or a ramp has a corner there.");
+def("dot(p: any, y: num?, z: num?)", "A dot at a point. It has the same size on screen at any zoom.", (C, S, n, { p, y, z }) => {
+  const v = point(C, S, n, p, y, z);
+  return shape(C, S, n, "dot", [v], v.t.d, { loose: v.t.loose });
+}, { show: "dot(p)", eg: "dot((3, 4))" });
+def("circle(r: num)", "A filled circle of radius r.", (C, S, n, { r }) => shape(C, S, n, "circle", [r], r.t.d, { shape: "circle" }), { eg: "circle(1..3)" });
+def("ring(r: num)", "The outline of a circle.", (C, S, n, { r }) => shape(C, S, n, "ring", [r], r.t.d));
+def("square(s: num)", "A square with sides of length s.", (C, S, n, { s }) => shape(C, S, n, "rect", [s, s], s.t.d, { shape: "rect" }));
+def("rect(w: num, h: num)", "A rectangle, w wide and h tall.", (C, S, n, { w, h }) => sized(C, S, n, "rect", w, h, "rect"));
+def("box(w: num, h: num)", "A rectangle with its corner at the origin.", (C, S, n, { w, h }) => sized(C, S, n, "box", w, h, "rect"));
+def("ramp(w: num, h: num)", "A right triangle that climbs from the origin to (w, h).", (C, S, n, { w, h }) => sized(C, S, n, "ramp", w, h, "ramp"));
+def("polygon(points: list)", "Connect a list of points and fill the inside.", (C, S, n, { points }) => {
+  if (points.t.of.k !== "vec") C.fail(n, "polygon needs a list of points.");
+  return shape(C, S, n, "polygon", [points], points.t.of.d, { shape: "polygon" });
+});
+def("path(points: list)", "A line through a list of points.", (C, S, n, { points }) => {
+  if (points.t.of.k !== "vec") C.fail(n, "path needs a list of points.");
+  return shape(C, S, n, "path", [points], points.t.of.d);
+});
+def("line(a: point, b: point)", "A straight line between two points.", (C, S, n, { a, b }) => shape(C, S, n, "line", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
+def("arrow(a: point, b: point)", "A line with an arrowhead at b.", (C, S, n, { a, b }) => shape(C, S, n, "arrow", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
+def("arc(r: num, from: plain, to: plain)", "The part of a ring between two angles.", (C, S, n, { r, from, to }) => shape(C, S, n, "arc", [r, from, to], r.t.d));
+def("curve(f: fn, over: range)", "The curve that a function of one number draws as its input goes through a range.", (C, S, n, { f, over }) => {
+  const g = C.fnFor(f, [over.t.of], n);
+  if (g.ret.k !== "vec") C.fail(n, `curve follows a point, but this function gives ${describe(g.ret)}.`, "To draw a number as a height, use plot.");
+  return C.val(pic(g.ret.d, { u: g.ret.u }), `R.curve(${C.note(n)}, ${g.name}, ${C.js(over.stops[0])}, ${C.js(over.stops.at(-1))})`, any(over, g));
+}, { eg: "curve(t => polar(t, 5t), 0..6)" });
+def("label(p: pic, text: any)", "Write text in the middle of a picture.", (C, S, n, { p, text }) => {
+  const t = C.toPic(text, n, S);
+  return C.val(p.t, `R.group([${C.js(p)}, R.place(${C.js(t)}, ${C.js(p)}, 0, 0, 0)])`, any(p, text));
+}, { eg: 'square(4).label("16")' });
+
+chapter("Graphs", "Graphs have their own coordinates, so a dot at (x, f(x)) lands on the curve. The two axes can have different units.");
+const graphed = (over, up) => {
+  const d = across(over.d === "*" ? "" : over.d, up.d === "*" ? "" : up.d);
+  return pic(d, { u: over.u === up.u ? up.u : `${over.u}|${up.u}`, tint: up.tint });
+};
+def("plot(f: fn, over: range)", "The graph of a function.", (C, S, n, { f, over }) => {
+  const g = C.fnFor(f, [over.t.of], n);
+  if (g.ret.k !== "num") C.fail(n, `plot draws a number as a height, but this function gives ${describe(g.ret)}.`);
+  const t = graphed(over.t.of, g.ret);
+  return C.val(t, `R.plot(${C.note(n, t.tint)}, ${g.name}, ${C.js(over.stops[0])}, ${C.js(over.stops.at(-1))}, ${mixed(t.d)})`, any(over, g));
+}, { eg: "plot(x => sin(x), 0..360°)" });
+def("bars(xs: list)", "One bar for each number in a list. Bar k is at x = k.", (C, S, n, { xs }) => {
+  if (xs.t.of.k !== "num" && xs.t.of.k !== "never") C.fail(n, "bars needs a list of numbers.");
+  const t = graphed(NUM, xs.t.of.k === "num" ? xs.t.of : NUM);
+  return C.val(t, `R.bars(${C.note(n, t.tint)}, ${C.js(xs)}, ${mixed(t.d)})`, xs.dyn);
+});
+def("axes(p: pic)", "Write numbers along the axes of a graph.", (C, S, n, { p }) => {
+  const [dx, dy] = axes(p.t.d),
+    [ux, uy] = axes(p.t.u);
+  const a = unitOf(num(dx === "*" ? "" : dx, ux)),
+    b = unitOf(num(dy === "*" ? "" : dy, uy));
+  return C.val(p.t, `R.axes(${C.note(n)}, ${C.js(p)}, ${a.f}, ${JSON.stringify(a.name)}, ${b.f}, ${JSON.stringify(b.name)})`, p.dyn);
+}, { eg: "plot(x => sin(x), 0..360°).axes" });
+
+chapter("Changing pictures", "These take a picture and return a new one. The original stays the same.");
+def("at(p: pic, x: any, y: num?, z: num?)", "Move a picture to a point.", (C, S, n, { p, x, y, z }) => {
+  const v = point(C, S, n, x, y, z);
+  const d = joinDim(C, n, p.t.d, v.t.d);
+  return C.val({ ...p.t, d, u: p.t.u || v.t.u, loose: undefined }, `R.at(${C.js(p)}, ${C.js(v)})`, any(p, v));
+}, { show: "at(p, point)", eg: "circle(1).at(3, 0)" });
+change("spin(p: pic, angle: plain)", "Turn a picture around the origin.", "spin", { eg: "square(1).spin(45°)" });
+def("scale(p: pic, k: num, ky: num?)", "Make a picture k times as large. scale(p, 2, 1) stretches it sideways.", (C, S, n, { p, k, ky }) =>
+  C.val({ ...p.t, d: p.t.d === "*" ? "*" : dmul(p.t.d, k.t.d), u: umul(p.t.u, k.t.u, 1, dmul(p.t.d, k.t.d)) }, `R.scale(${C.js(p)}, ${C.js(k)}${ky ? ", " + C.js(ky) : ""})`, any(p, k, ky)), { show: "scale(p, k)" });
+def("fit(p: pic, w: num, h: num)", "Stretch a picture to a width and a height. A graph keeps its own coordinates inside, so this is how to place one beside other pictures.", (C, S, n, { p, w, h }) => {
+  if (!C.sameDim(w.t.d, h.t.d)) C.fail(n, `The width here is ${describe(w.t)} and the height is ${describe(h.t)}.`, "Give both the same kind of number, like fit(10, 6).");
+  return C.val(pic(w.t.d, { tint: p.t.tint, u: w.t.u || h.t.u }), `R.fit(${C.js(p)}, ${C.js(w)}, ${C.js(h)})`, any(p, w, h));
+}, { eg: "plot(x => x² / 9000, 0..300).fit(5, 3)" });
+change("flip(p: pic)", "Mirror a picture left to right.", "flip");
+change("fade(p: pic, k: plain)", "Set the opacity, from 0 for invisible to 1 for solid.", "fade");
+change("thick(p: pic, k: plain)", "Make lines and dots k times as heavy.", "thick");
+change("outline(p: pic)", "Draw only the edge of a shape.", "outline");
+change("dashed(p: pic)", "Draw lines dashed.", "dashed");
+change("glow(p: pic)", "Draw a picture as light, which is added to what was drawn before it.", "glow");
+def("ink(p: pic, c: color)", "Color a picture. The same as writing a #color after it, but the color can be computed.", (C, S, n, { p, c }) => C.ink(p, c, S), { eg: "dot(p).ink(hue(0.3))" });
+// Splits lines of code into those that don't depend on x and the rest.
+function apart(lines, x) {
+  // A loop counts as one piece, from its first line to its last.
+  const parts = [];
+  let depth = 0;
+  for (const l of lines) {
+    if (depth) parts.at(-1).push(l);
+    else parts.push([l]);
+    for (const c of l.replace(/"(\\.|[^"\\])*"/g, "")) depth += c === "{" ? 1 : c === "}" ? -1 : 0;
+  }
+  const all = parts.map((p) => {
+    const text = p.join("\n"),
+      made = /^(const|let) /.test(text) ? [...p[0].matchAll(/(?:^(?:const|let) |, )(_\w+) = /g)].map((m) => m[1]) : [];
+    return { p, made, plain: made.length > 0 && p.length === 1, refs: new Set(text.match(/\b_\w+/g)) };
+  });
+  const near = new Set([x]),
+    made = new Set(all.flatMap((a) => a.made));
+  for (let was = 0; was !== near.size; ) {
+    was = near.size;
+    for (const a of all)
+      if ([...a.refs].some((r) => near.has(r))) {
+        a.made.forEach((m) => near.add(m));
+        // A loop can write to variables that were made before it, so these have to be made again too.
+        if (!a.plain) for (const r of a.refs) if (made.has(r)) near.add(r);
+      }
+  }
+  const stays = (a) => [...a.refs].some((r) => near.has(r));
+  return [all.filter((a) => !stays(a)), all.filter(stays)].map((list) => list.flatMap((a) => a.p));
+}
+def("trail(p: node, last: time?)", "The path a moving point has taken. If you give it a function, that function gets the time since each past moment and returns the point where it should be drawn: trail(ago => (-ago, y)).", (C, S, n, { p, last }) => {
+  const out = { lines: [] };
+  const inner = C.scope(S, S, { out });
+  inner.replay = { memo: new Map(), out };
+  let v = C.one(p, inner),
+    code = "",
+    ago = 0;
+  if (v.t.k === "fn") {
+    // The parts that don't depend on the time since that moment are computed once.
+    const takes = v.t.def?.clauses[0].params.length ?? 1;
+    if (takes !== 1) C.fail(p, `trail gives this function one value, the time since each moment, but the function takes ${takes}.`, "Write it like this: trail(ago => (-ago, y)).");
+    const each = { lines: [] },
+      x = C.tmp(),
+      here = C.scope(inner, inner, { out: each });
+    here.replay = { memo: new Map(inner.replay.memo), out: each };
+    v = C.one({ k: "ready", val: C.apply(v, [C.val(num(TIME, "s:1"), x, true)], p, here), s: p.s, e: p.e }, here);
+    const [once, again] = apart(each.lines, x);
+    out.lines.push(...once);
+    code = `(${x}) => { ${again.join("\n")}\nreturn ${v.t.k === "vec" ? C.js(v) : 0}; }`;
+    ago = /\bR\.(flow|now|clock|mouse|dial|onward|phase|why|trail)\b|\.at\(/.test(code) ? 2 : 1;
+  }
+  if (v.t.k !== "vec") C.fail(p, `trail follows a point, but this is ${describe(v.t)}.`);
+  return C.val(pic(v.t.d, { tint: v.t.tint, u: v.t.u }), `R.trail(${C.note(n, v.t.tint)}, "${C.tmp()}", () => { ${out.lines.join("\n")}\nreturn ${code || C.js(v)}; }, ${last ? C.js(last) : 0}${ago ? ", " + ago : ""})`, true);
+}, { show: "trail(p, last?)", eg: "trail(planet.at)" });
+
+chapter("Arranging pictures", "These place one picture relative to another, so that you don’t have to compute coordinates.");
+const place = (name, doc, dx, dy) =>
+  def(`${name}(p: pic, other: pic, gap: num?)`, doc, (C, S, n, { p, other, gap }) => {
+    // In the units of the graph it is placed on the graph. Otherwise it is placed beside it.
+    if (p.t.d !== other.t.d && p.t.d !== "*") (p = C.whole(p, n)), (other = C.whole(other, n));
+    return C.val({ ...p.t, d: joinDim(C, n, p.t.d, other.t.d), u: p.t.u || other.t.u }, `R.place(${C.js(p)}, ${C.js(other)}, ${dx}, ${dy}, ${gap ? C.js(gap) : "null"})`, any(p, other, gap));
+  });
+const rowOf = (C, n, pics, gap, down) => {
+  const { d, u } = pics.t.of;
+  const e = mixed(d) ? `${C.js(pics)}.map((p) => R.graph(${C.note(n)}, p))` : C.js(pics);
+  return C.val(mixed(d) ? pic() : pic(d, { u }), `R.row(${e}, ${gap ? C.js(gap) : "null"}, ${down})`, any(pics, gap));
+};
+place("above", "Place a picture above another one.", 0, 1);
+place("below", "Place a picture below another one.", 0, -1);
+place("leftOf", "Place a picture to the left of another one.", -1, 0);
+place("rightOf", "Place a picture to the right of another one.", 1, 0);
+place("inside", "Place a picture in the middle of another one.", 0, 0);
+// Everything can be turned into a picture, so text and numbers can stand in a row too.
+const drawn = (C, S, n, xs) => {
+  if (["pic", "never"].includes(xs.t.of.k)) return xs;
+  const x = C.tmp(),
+    p = C.toPic(C.val(xs.t.of, x, xs.dyn), n, S);
+  return C.val(list(p.t), `${C.js(xs)}.map((${x}) => ${C.js(p)})`, xs.dyn);
+};
+def("row(pics: list, gap: num?)", "Pictures side by side.", (C, S, n, { pics, gap }) => rowOf(C, n, drawn(C, S, n, pics), gap, 0));
+def("column(pics: list, gap: num?)", "Pictures from top to bottom.", (C, S, n, { pics, gap }) => rowOf(C, n, drawn(C, S, n, pics), gap, 1));
+
+chapter("Measuring pictures", "Measurements of a picture, for use in the rest of the program.");
+// The slope of a distance over time is a speed, and the area under a speed is a distance.
+const measure = (name, doc, f) =>
+  def(`${name}(p: pic)`, doc, (C, S, n, { p: a }) => {
+    const [dx, dy] = axes(a.t.d),
+      [ux, uy] = axes(a.t.u);
+    return C.val(f(dx, dy, ux, uy), `R.measure(${C.js(a)}, "${name}")`, a.dyn);
+  }, { show: `p.${name}` });
+measure("area", "The area of a shape.", (dx, dy, ux, uy) => (dmul(dy, dx) === "" ? num() : num(dmul(dy, dx), umul(uy, ux, 1, dmul(dy, dx)))));
+measure("width", "The width.", (dx, dy, ux) => num(dx, ux));
+measure("height", "The height.", (dx, dy, ux, uy) => num(dy, uy));
+measure("slope", "The slope of a line or a ramp.", (dx, dy, ux, uy) => (dx === dy ? num() : num(dmul(dy, dx, -1), umul(uy, ux, -1, dmul(dy, dx, -1)))));
+for (const [name, doc] of [["center", "The middle."], ["top", "The middle of the top edge."], ["bottom", "The middle of the bottom edge."], ["left", "The middle of the left edge."], ["right", "The middle of the right edge."]])
+  def(`${name}(p: pic)`, doc, (C, S, n, { p }) => C.val(vecT(2, p.t.d, p.t.u), `R.measure(${C.js(p)}, "${name}")`, p.dyn), { show: `p.${name}` });
+
+// ---------------------------------------------------------------- color
+chapter("Color", "Colors start with #. In a painting, colors brighter than white glow.");
+const COLOR_FN = (sig, doc, js) =>
+  def(sig, doc, (C, S, n, a) => {
+    const vs = Object.values(a);
+    return C.val(COLOR, `${S.gl ? "" : "R."}${js}(${vs.map((v) => C.js(v)).join(", ")})`, any(...vs));
+  }, { gl: true });
+COLOR_FN("rgb(r: plain, g: plain, b: plain)", "Red, green and blue, each from 0 to 1.", "rgb");
+COLOR_FN("hue(k: plain)", "A color from the color wheel, once around as k goes from 0 to 1.", "hue");
+COLOR_FN("fire(k: plain)", "The color of a hot object. As k rises it goes from black through red, orange and white to blue.", "fire");
+def("spectrum(wavelength: num)", "The color of light with this wavelength. It is black outside the visible range, about 400nm to 700nm.", (C, S, n, { wavelength: w }) => {
+  if (w.t.d !== LENGTH) C.fail(n, "A wavelength is a length, like 550nm.");
+  return C.val(COLOR, `${S.gl ? "" : "R."}spectrum(${C.js(w)} * ${S.gl ? "1e9" : "1e9"})`, w.dyn);
+}, { gl: true, eg: "spectrum(550nm)" });
+COLOR_FN("stars(look: space)", "The color of a starry sky in a given direction.", "stars");
+
+// ---------------------------------------------------------------- functions of a pixel
+chapter("Painting", "These run a function once for every pixel, on the GPU.");
+def("paint(f: fn)", "Color every point of the picture with a function.", (C, S, n, { f }) => C.paint(f, n, S), { eg: "paint(p => mix(#navy, #cyan, |p|))", pixel: "paint fills the whole picture, so it can’t be used in code that runs for each pixel." });
+def("view(f: fn, from: space, to: space?, zoom: plain?)", "A camera. For each pixel it calls f with the position of the eye and the direction it looks in.", (C, S, n, a) => C.view(a, n, S), { eg: "view(light, from: (0, 2, 14))" });
+def("lap(h: node)", "The Laplacian of a field, which compares a point with the average of its neighbors.", (C, S, n, { h }) => C.laplacian(h, n, S), { gl: true });
+
+// ---------------------------------------------------------------- functions of time
+chapter("Sound", "Sound is a function of time.");
+def("sound(f: fn)", "Play a function of time. It should return numbers from −1 to 1, or pairs of them for the left and right ears.", (C, S, n, { f }) => {
+  let g;
+  try {
+    g = C.fnFor(f, [num(TIME, "s:1")], n);
+  } catch (e) {
+    // This is usually caused by sin(440t).
+    if (e instanceof Fault && /time/.test(e.message)) e.hint = "The function is given a time, so a pitch needs a unit: sound(t => sin(τ * 440Hz * t)).";
+    throw e;
+  }
+  const t = g.ret,
+    wide = t.k === "vec" && t.n === 2;
+  if ((t.k !== "num" && !wide) || (t.d && t.d !== "*")) C.fail(n, `A sound is a plain number for every moment, but this function gives ${describe(t)}.`, t.d ? "Divide by the most it can be, so that it stays between −1 and 1." : null);
+  return C.val({ k: "pic", d: "*", tint: "" }, `R.sound(${C.note(n)}, ${g.name}, ${wide})`, true);
+}, { eg: "sound(t => sin(τ * 440Hz * t))", pixel: "A pixel can’t make a sound. Put sound on a line of its own." });
+
+// ---------------------------------------------------------------- input
+chapter("Input", "A value that comes from the reader.");
+value("mouse", "The position of the reader’s pointer. Until the pointer is over the picture, this moves about by itself.", (C, S) => (S.gl ? C.builtinUniform(S, "vec2", "uMouse", vecT(2)) : C.val(vecT(2), "R.mouse", true)));
+
+def("percent(x: plain)", "Write a fraction as a percentage.", (C, S, n, { x }) => C.val(num("", "%:1", x.t.tint), C.js(x), x.dyn), { gl: true, hidden: true });
+def("speed(f: any, k: num)", "Run a flow faster or slower.", (C, S, n, { f, k }) => {
+  if (f.t.k !== "flow") C.fail(n, `speed changes how fast a flow runs, but this is ${describe(f.t)}.`);
+  return C.speed(f, k, n, S);
+}, { hidden: true, moves: true });
+export { TEXT, unitOf, umul, upow };

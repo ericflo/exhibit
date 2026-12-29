@@ -1,0 +1,24 @@
+-- the picture that other sites show next to a link to exhibitlang.com
+t = 0..
+gravity = 0..1
+
+light(eye, look) = flow (at: eye, at': look, glow: #black) {
+  at'' = -3/2 * gravity * |at × at'|² * at / |at|⁵
+  when at.y == 0 => glow += gas(at, at')
+  when |at| < 1  => stop glow
+  when |at| > 40 => stop glow + stars(at')
+}
+
+gas(at, look) = {
+  r     = |at|
+  wind  = (at.z, 0, -at.x) / r^1.5
+  shift = 1 - wind · look
+  edge  = smooth(r, 2.6, 3.4) * smooth(r, 13, 7)
+  swirl = 0.7 + noise(turn(at, -9t / r^1.5))
+  fire(1.4shift / √r) * 0.8shift³ * edge * swirl
+}
+
+view(light, from: (0, 2, -16), to: (-4, 1.6, 0))
+"Exhibit".scale(3).at(-1.04, 0.64)
+"A programming language".at(-0.872, 0.35)
+"for interactive explanations".at(-0.802, 0.165)

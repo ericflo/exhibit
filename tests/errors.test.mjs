@@ -1,0 +1,107 @@
+// Error messages: each wrong program gives a sentence, a position, and a hint if there is one.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Fault, compile, wrong } from "./help.mjs";
+import { WRONGS } from "../src/site/wrongs.js";
+
+// [program, the position, what the message contains, what the hint contains]
+const TABLE = [
+  ["w = 4cm\nw + 3s", "w + 3s", /add a length to a time/],
+  ['"one\\ntwo"', "\\n", /A text is one line/, /column/],
+  ["circle(sprite)", "sprite", /sprite/],
+  ["x = 1\nx = 2", null, /x/],
+  ["wait = 3\nwiat + 1", "wiat", /wiat/, /wait/],
+  ["spin(circle(1), 45)", "45", /45 radians/, /45°/],
+  ["b = flow (y: 2m, y': 0m/s) { y'' = -9.8m/s }\ndot((0m, b.y))", null, /an acceleration \(m\/s²\), but this is a speed \(m\/s\)/, /how fast the speed of y changes/],
+  ["f(x) = f(x)\nf(1)", null, /never stops/],
+  ["circle()", "circle()", /still needs/, /circle\(r\)/],
+  ["(1, 2) * (3, 4)", null, /multiply/, /dot product/],
+  ["[1, 2, 3][5]\n", null, /3 items/],
+  ["if 3 then 1 else 2", "3", /A condition is needed/],
+  ["(circle(1), 2)", "circle(1)", /point/],
+  ["|(3m, 2s)|", null, /length/],
+  ["((1, 2), (3, 4))", null, /two or three/, /\[p, q\]/],
+  ["f(n) = if n == 0 then 0 else 1 + f(n - 1)\npaint(p => rgb(f(round(p.x)), 0, 0))", "f(n - 1)", /has to be the last thing it does/, /one more input/],
+  ["by = 2\n\"{by}\"", "by", /one of Exhibit’s own words/],
+  ["film = 3", "film", /one of Exhibit’s own words/],
+  ["x = flow 1 {\n  x' = -x\n  when x < 0.1 => restart\n}\n\"{x}\"", null, /restart/, /again/],
+  ["b = flow (y: 2) {\n  y' = -1\n  when y == 0 => stop\n  when y > 9 => stop 3\n}\n\"{b.y}\"", null, /stop/],
+  ["a(n) = if n == 0 then 0 else b(n - 1)\nb(n) = if n == 0 then 1 else a(n - 1)\npaint(p => rgb(a(round(p.x)), 0, 0))", null, /call each other/],
+];
+test("error messages", () => {
+  for (const [src, at, says, hint] of TABLE) {
+    const e = wrong(src);
+    assert.ok(e, `${src} should be an error`);
+    assert.match(e.message, says, src);
+    if (at) assert.equal(e.at, at, src);
+    if (hint) assert.match(e.hint, hint, `${src}: ${e.hint}`);
+  }
+});
+test("syntax from other languages", () => {
+  const TRY = ["let x = 3\nx", "x = 3\nreturn x", "function f(x) = x\nf(3)", "import math\nsqrt(3)", "circle(1).rotate(3)", "a = 1 && 2", "x = 'hi'", "print(3)", "x = 3 // hello\nx", "var a = 2", "while x < 3 { x }", "x := 3", "[1..5].map(x -> x)", "x = [1..3]\nx[0]", "x = if 3 > 2 then 1\nx", "circle(1) #redd"];
+  for (const src of TRY) {
+    const e = wrong(src);
+    assert.ok(e, `${src} should be an error`);
+    assert.ok(e.hint, `${src} says “${e.message}” and suggests nothing`);
+  }
+});
+test("random text doesn't crash the compiler", () => {
+  const bits = ["x", "3", "(", ")", "{", "}", "[", "]", "..", "'", "?", "keep", "flow", "when", "=>", "=", "==", "+", "-", "*", "/", "^", "²", "∇", "|", "·", "\"a\"", "#red", "\n", ",", ":", "for", "in", "if", "then", "else", "circle", "sin", "0..1", "3m", "5s", ".", "film", "stop", "by", "on", "trail", "paint", "mouse", "at", "p.x", "--"];
+  let seed = 7;
+  const pick = () => bits[(seed = (seed * 48271) % 2147483647) % bits.length];
+  for (let n = 0; n < 6000; n++) {
+    const src = Array.from({ length: 1 + (n % 9) }, pick).join(n % 2 ? " " : "");
+    try {
+      const p = compile(src);
+      p.frame();
+    } catch (e) {
+      if (!(e instanceof Fault)) assert.fail(`${JSON.stringify(src)} crashed: ${e.stack.split("\n").slice(0, 3).join(" ")}`);
+    }
+  }
+});
+test("truncated programs don't crash the compiler", async () => {
+  const { programs } = await import("./help.mjs");
+  for (const [name, src] of programs())
+    for (let k = 7; k < src.length; k += 37)
+      try {
+        compile(src.slice(0, k));
+      } catch (e) {
+        if (!(e instanceof Fault)) assert.fail(`${name}, cut at ${k}, crashed: ${e.stack.split("\n").slice(0, 3).join(" ")}`);
+      }
+});
+test("a unit on its own is an error", () => {
+  assert.match(wrong("m").message, /“m” is a unit/);
+  assert.equal(wrong("m = 3\n\"{m}\"\nm"), null);
+  assert.equal(wrong('"{3m}"'), null);
+});
+test("unfinished programs don't crash the compiler", async () => {
+  const { programs } = await import("./help.mjs");
+  const run = (src, what) => {
+    try {
+      const p = compile(src);
+      p.frame();
+      p.R.clock = 0.5;
+      p.frame();
+    } catch (e) {
+      if (!(e instanceof Fault)) assert.fail(`${what} crashed: ${e.stack.split("\n").slice(0, 3).join(" ")}\n${src}`);
+    }
+  };
+  for (const [name, src] of programs()) {
+    // Line by line, as it would be typed.
+    for (let k = src.indexOf("\n"); k > 0; k = src.indexOf("\n", k + 1)) run(src.slice(0, k), `the start of ${name}`);
+    // With one line missing, whether it was drawn, claimed or named.
+    const { ast } = compile(src);
+    for (const n of [...ast.shown, ...ast.defs, ...ast.keeps]) run(src.slice(0, n.s) + src.slice(n.e), `${name} without “${src.slice(n.s, n.e).split("\n")[0]}”`);
+    // With all definitions and nothing drawn.
+    let bare = src;
+    for (const n of ast.shown) bare = bare.slice(0, n.s) + bare.slice(n.s, n.e).replace(/[^\n]/g, " ") + bare.slice(n.e);
+    run(bare, `${name} with nothing shown`);
+    for (const d of ast.defs) if (d.name && !d.params) run(`${bare}\n${d.name}`, `${name}, showing only ${d.name}`);
+  }
+});
+test("the wrong programs on the home page, and their corrections", () => {
+  for (const [title, src, fix] of WRONGS) {
+    assert.ok(wrong(src), title);
+    assert.equal(wrong(src.replace(...fix)), null, title);
+  }
+});

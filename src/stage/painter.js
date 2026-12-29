@@ -1,0 +1,212 @@
+// The steps of drawing a painting, for both engines. gl.js runs the shaders on the GPU, and soft.js
+// runs them on the CPU. The results are the same.
+import { undo } from "../lang/run.js";
+import { BRIGHT, DOWN, HEAT, SHOW, UP, fieldSource, paintSource } from "./shaders.js";
+
+const LEVELS = 6;
+
+// An engine implements: link, ready, texture, write, target, free, use, set, bind, draw, read.
+export class Painter {
+  pool = new Map();
+  // Render targets, shared by everything that draws at the same size.
+  chain(w, h) {
+    const k = w + "x" + h;
+    let c = this.pool.get(k);
+    if (!c) {
+      if (this.pool.size > 14) {
+        const [old, x] = this.pool.entries().next().value;
+        [x.hdr, x.heat, ...x.down, ...x.up].forEach((t) => this.free(t));
+        this.pool.delete(old);
+      }
+      const hdr = this.target(w, h),
+        down = [],
+        up = [];
+      let a = w,
+        b = h;
+      for (let i = 0; i < LEVELS; i++) {
+        a = Math.max(2, a >> 1);
+        b = Math.max(2, b >> 1);
+        down.push(this.target(a, b));
+        if (i < LEVELS - 1) up.push(this.target(a, b));
+      }
+      c = { hdr, down, up, heat: this.target(1, 1) };
+    } else this.pool.delete(k);
+    this.pool.set(k, c);
+    return c;
+  }
+  pass(src, target, set) {
+    const p = this.link(src);
+    this.ready(p, true);
+    this.use(p, target);
+    set?.(p);
+    this.draw();
+  }
+  // Sends a shader the values that it takes from the rest of the program.
+  send(p, shader, values, R, lists) {
+    this.set(p, "uMouse", "vec2", R.mouse);
+    this.set(p, "uInk", "vec3", R.theme.ink);
+    this.set(p, "uPaper", "vec3", R.theme.paper);
+    if (shader.lits) this.set(p, "L", "floats", R.L);
+    shader.uniforms.forEach(({ name, type }, i) => {
+      const v = values[i];
+      if (type !== "list") return this.set(p, name, type, v);
+      let t = lists.get(name);
+      if (t?.w === v.w) this.write(t, v.data);
+      else {
+        if (t) this.free(t);
+        lists.set(name, (t = this.texture(v.w, 1, { float: true, data: v.data, linear: false })));
+      }
+      this.bind(p, name, t);
+    });
+  }
+  // Adds the bloom around bright areas, then maps the colors to the range of a screen.
+  finish(c, { bloom = true, seed = 0, k = 0.3, sheer = false, above = 1 } = {}) {
+    const { w, h } = c.hdr;
+    if (bloom) {
+      let from = c.hdr;
+      c.down.forEach((t, i) => {
+        this.pass(i ? DOWN : BRIGHT, t, (p) => (this.bind(p, "uTex", from), i || this.set(p, "uK", "float", above)));
+        from = t;
+      });
+      this.pass(HEAT, c.heat, (p) => this.bind(p, "uTex", from));
+      for (let i = LEVELS - 2; i >= 0; i--) {
+        const t = c.up[i];
+        this.pass(UP, t, (p) => {
+          this.bind(p, "uTex", from);
+          this.bind(p, "uMore", c.down[i]);
+          this.set(p, "uK", "float", 0.9);
+        });
+        from = t;
+      }
+    }
+    this.pass(SHOW, this.screen(w, h), (p) => {
+      this.bind(p, "uTex", c.hdr);
+      this.bind(p, "uMore", c.up[0]);
+      this.bind(p, "uHeat", c.heat);
+      this.set(p, "uBloom", "float", bloom ? k : 0);
+      this.set(p, "uSeed", "float", (seed % 64) * 0.37);
+      this.set(p, "uSheer", "float", sheer ? 1 : 0);
+      this.set(p, "uGrain", "float", this.grain);
+    });
+    return this.shown(w, h);
+  }
+  // Draws marks as light. Light adds up, so places where many lines cross are brighter.
+  light(segments, n, w, h, back) {
+    const c = this.chain(w, h);
+    this.glow(c.hdr, segments, n, back);
+    return this.finish(c, { k: 0.5, sheer: true, above: 0.75 });
+  }
+}
+
+export function note(who, ms) {
+  const m = (who.ms ||= { avg: ms, n: 0 });
+  m.n++;
+  // The first frames also include setup.
+  m.avg = m.n < 3 ? ms : m.avg + (ms - m.avg) * 0.25;
+}
+
+// What the code says about the cost of a painting. A loop is expensive and can produce detail smaller than a
+// pixel. A painting with an "if" has hard edges, which look jagged unless each pixel is sampled more than
+// once.
+function detail(shader) {
+  const code = shader.lines.join("\n"),
+    heavy = /for \(int \w+ = 0; \w+ < \d+/.test(code);
+  return { heavy, fine: /\+\+\) \{\n(?:.*\n)*?continue;/.test(code) || (!heavy && /\bif \(|\?/.test(code)) };
+}
+
+// The square from -1 to 1 always has the same number of cells, because waves would change their speed otherwise.
+const CELLS = 360;
+
+// A paint or view on one stage, with its shaders and its fields.
+export class Painting {
+  constructor(program, id, painter) {
+    this.g = painter;
+    this.program = program;
+    this.shader = program.shaders[id];
+    this.n = program.lits.length;
+    this.main = this.g.link(paintSource(this.shader, this.n));
+    this.lists = new Map();
+    Object.assign(this, detail(this.shader));
+    this.fields = this.shader.fields.map((f) => {
+      const step = program.shaders[f.id],
+        start = program.shaders[step.start];
+      return { name: f.name, step, start, p: this.g.link(fieldSource(step, this.n)), p0: this.g.link(fieldSource(start, this.n)), a: null, b: null, debt: 0, count: 0 };
+    });
+  }
+  ready(wait) {
+    return [this.main, ...this.fields.flatMap((f) => [f.p, f.p0])].every((p) => this.g.ready(p, wait));
+  }
+  restart() {
+    for (const f of this.fields) f.count = 0;
+  }
+  flow(mark, R, aspect, dt) {
+    const { g } = this;
+    this.fields.forEach((f, i) => {
+      const spec = mark.fields[i];
+      const h = Math.round(CELLS * Math.max(1, 1 / aspect)),
+        w = Math.round(CELLS * Math.max(1, aspect));
+      if (!f.a || Math.abs(f.a.w - w) > 1 || f.a.h !== h) {
+        if (f.a) g.free(f.a), g.free(f.b);
+        f.a = g.target(w, h, { float: true });
+        f.b = g.target(w, h, { float: true });
+        f.count = 0;
+      }
+      if (!f.count) {
+        g.use(f.p0, f.a);
+        g.send(f.p0, f.start, spec.u0, R, this.lists);
+        g.draw();
+        f.count = 1;
+      }
+      // Fields run six steps per frame, or more with .speed.
+      f.debt = Math.min(60, f.debt + dt * 360 * spec.rate);
+      while (f.debt >= 1) {
+        g.use(f.p, f.b);
+        g.send(f.p, f.step, spec.u, R, this.lists);
+        g.bind(f.p, "uPrev", f.a);
+        g.draw();
+        [f.a, f.b] = [f.b, f.a];
+        f.debt--;
+        f.count++;
+      }
+    });
+  }
+  // The value of a field at a point, interpolated between four cells.
+  peek(name, [x, y], aspect) {
+    const f = this.fields.find((f) => f.step.of === name);
+    if (!f?.a) return [0, 0, 0, 0];
+    const { w, h } = f.a;
+    const at = (v, n) => Math.min(n - 1.001, Math.max(0, (v * 0.5 + 0.5) * n - 0.5));
+    const u = at(x * Math.min(1, 1 / aspect), w),
+      v = at(y * Math.min(1, aspect), h);
+    const i = Math.min(w - 2, Math.floor(u)),
+      j = Math.min(h - 2, Math.floor(v));
+    const px = this.g.read(f.a, i, j, 2, 2);
+    const a = u - i,
+      b = v - j;
+    return [0, 1, 2, 3].map((c) => (px[c] * (1 - a) + px[4 + c] * a) * (1 - b) + (px[8 + c] * (1 - a) + px[12 + c] * a) * b);
+  }
+  // Draws the picture and leaves it with the engine, where the caller can copy it.
+  render(mark, R, w, h, dt, opts) {
+    return this.g.timed(this, () => {
+      this.flow(mark, R, w / h, dt);
+      const c = this.g.chain(w, h);
+      this.look(mark, R, c.hdr, opts?.jitter);
+      return this.g.finish(c, { seed: R.frameNo, ...opts });
+    });
+  }
+  // Runs the shader once for each pixel, at a position inside it that jitter shifts.
+  look(mark, R, to, jitter = [0, 0]) {
+    const { g } = this;
+    g.use(this.main, to);
+    g.set(this.main, "uJitter", "vec2", jitter);
+    g.set(this.main, "uMove", "mat3x2", undo(mark.move));
+    g.send(this.main, this.shader, mark.u, R, this.lists);
+    this.fields.forEach((f) => g.bind(this.main, f.name, f.a));
+    g.draw();
+  }
+  dispose() {
+    for (const f of this.fields) if (f.a) this.g.free(f.a), this.g.free(f.b);
+    for (const t of this.lists.values()) this.g.free(t);
+    this.lists.clear();
+  }
+}

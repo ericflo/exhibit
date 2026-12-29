@@ -1,0 +1,6 @@
+n = 1..9 by 1
+for k in 1..n {
+  square(0.9).at(k, i).ink(hue(k / 9)) for i in 1..k
+  square(0.9).at(i, k).ink(hue(k / 9)) for i in 1..k - 1
+}
+keep sum(2k - 1 for k in 1..n) == n²

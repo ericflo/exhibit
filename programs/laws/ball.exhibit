@@ -1,0 +1,6 @@
+y = flow 2 {
+  y'' = -10
+  when y == 0 => y' = -y'
+}
+trail(ago => (-ago, y), 5s)
+dot((0, y))

@@ -1,0 +1,105 @@
+// A program with its picture, its code, and the results of its claims.
+import { Stage } from "../stage/stage.js";
+import { Code } from "./code.js";
+
+let worker,
+  n = 0;
+const waiting = new Map();
+/* global PROVER */
+// Proofs run in a worker. A page that was saved as one file has no script to start a worker from, so there
+// they run between frames.
+export const settings = { prover: typeof PROVER === "string" ? PROVER : "" };
+export function proveLater(src) {
+  if (!settings.prover)
+    return import("./prover.js").then(({ proveSource }) => {
+      const t = performance.now();
+      return { out: proveSource(src), ms: performance.now() - t };
+    });
+  if (!worker) {
+    worker = new Worker(settings.prover, { type: "module" });
+    worker.onmessage = ({ data }) => (waiting.get(data.id)?.(data), waiting.delete(data.id));
+  }
+  return new Promise((done) => {
+    waiting.set(++n, done);
+    worker.postMessage({ id: n, src });
+  });
+}
+
+export class Piece {
+  constructor({ canvas, code, src, theme, stage = {}, edit = true, touch = {}, label, onProof, onAsk, onChange, onFrame, onHear }) {
+    this.onProof = onProof;
+    this.onHear = onHear;
+    this.stage = new Stage(canvas, { theme, touch, ...stage });
+    this.src = src ?? code?.textContent ?? "";
+    this.first = this.src;
+    this.code = code
+      ? new Code(code, {
+          src: this.src, edit, label,
+          onChange: (src, how) => {
+            this.src = src;
+            this.settle();
+            if (!how.typed && this.stage.answer) this.stage.dismiss();
+            onChange?.(src, how);
+          },
+        })
+      : null;
+    const { stage: S, code: C } = this;
+    S.onFrame = () => {
+      C?.frame();
+      onFrame?.(this);
+    };
+    S.onHear = (on) => {
+      C?.hearing(on);
+      this.onHear?.(on);
+    };
+    S.onNumbers = (m) => C?.take(m);
+    S.onGrab = () => C && (C.past.push(C.src), (C.future.length = 0));
+    S.onAsk = (a) => {
+      C?.lens(a?.lens);
+      onAsk?.(a);
+    };
+    S.onOver = (m) => this.point(m);
+    S.onPick = (m) => this.point(m, true);
+    if (C) C.attach(S);
+    else S.load(this.src);
+    this.settle(0);
+  }
+  // Highlights the code that drew a mark.
+  point(m, stay) {
+    const { code: C, stage: S } = this;
+    if (!C || !S.program) return;
+    C.notes.get("lit")?.remove();
+    C.notes.delete("lit");
+    S.hot = m ? (x) => x.i === m.i && x.k === m.k : null;
+    if (!m) return;
+    const node = S.program.nodes().get(m.i);
+    if (node) C.mark("lit", node.s, node.e, "lit" + (stay ? " stay" : ""));
+  }
+  settle(wait = 350) {
+    clearTimeout(this.later);
+    const p = this.stage.program;
+    if (!p?.keeps.size) {
+      this.code?.proofs(null);
+      this.onProof?.(null);
+      return;
+    }
+    this.later = setTimeout(async () => {
+      const src = this.src;
+      const { out, ms } = await proveLater(src);
+      if (src !== this.src) return;
+      this.proof = new Map(out);
+      this.code?.proofs(this.proof);
+      this.onProof?.(this.proof, ms);
+    }, wait);
+  }
+  load(src) {
+    if (this.code) this.code.set(src);
+    else this.stage.load((this.src = src)), this.settle();
+  }
+  reset() {
+    this.load(this.first);
+  }
+  destroy() {
+    this.stage.destroy();
+  }
+}

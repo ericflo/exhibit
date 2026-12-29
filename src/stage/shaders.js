@@ -1,0 +1,321 @@
+// The part of the standard library that runs in shaders. color.js has the same functions for the CPU,
+// and the tests check that the two agree.
+export const VERT = `#version 300 es
+void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1., 0., 1.); }`;
+
+const HEAD = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+out vec4 o;
+uniform vec2 uSize;
+uniform vec2 uMouse;
+uniform vec3 uInk, uPaper;
+`;
+
+const COLOR = `
+float toLin(float c) { return abs(c) <= .04045 ? c / 12.92 : sign(c) * pow((abs(c) + .055) / 1.055, 2.4); }
+float toGam(float c) { return abs(c) <= .0031308 ? c * 12.92 : sign(c) * (1.055 * pow(abs(c), 1. / 2.4) - .055); }
+vec3 toLin(vec3 c) { return vec3(toLin(c.r), toLin(c.g), toLin(c.b)); }
+vec3 toGam(vec3 c) { return vec3(toGam(c.r), toGam(c.g), toGam(c.b)); }
+vec3 cbrt3(vec3 v) { return sign(v) * pow(abs(v), vec3(1. / 3.)); }
+vec3 oklab(vec3 c) {
+  c = toLin(c);
+  vec3 l = cbrt3(vec3(dot(c, vec3(.4122214708, .5363325363, .0514459929)), dot(c, vec3(.2119034982, .6806995451, .1073969566)), dot(c, vec3(.0883024619, .2817188376, .6299787005))));
+  return vec3(dot(l, vec3(.2104542553, .793617785, -.0040720468)), dot(l, vec3(1.9779984951, -2.428592205, .4505937099)), dot(l, vec3(.0259040371, .7827717662, -.808675766)));
+}
+vec3 unlab(vec3 c) {
+  vec3 l = vec3(c.x + .3963377774 * c.y + .2158037573 * c.z, c.x - .1055613458 * c.y - .0638541728 * c.z, c.x - .0894841775 * c.y - 1.291485548 * c.z);
+  l = l * l * l;
+  return toGam(vec3(dot(l, vec3(4.0767416621, -3.3077115913, .2309699292)), dot(l, vec3(-1.2684380046, 2.6097574011, -.3413193965)), dot(l, vec3(-.0041960863, -.7034186147, 1.707614701))));
+}
+vec3 mixc(vec3 a, vec3 b, float k) { return k <= 0. ? a : k >= 1. ? b : unlab(mix(oklab(a), oklab(b), k)); }
+vec3 rgb(float r, float g, float b) { return vec3(r, g, b); }
+vec3 hue(float k) {
+  float h = 6.283185307 * (k + .07), c = .146 - .022 * cos(h - 3.5);
+  return clamp(unlab(vec3(.73 + .09 * cos(h - 1.75), c * cos(h), c * sin(h))), 0., 1.);
+}
+vec3 fire(float k) { float x = max(0., k); return vec3(1.75 * pow(x, 1.05), .98 * pow(x, 2.1), .62 * pow(x, 3.6)); }
+float lobe(float x, float mu, float a, float b) { float t = (x - mu) * (x < mu ? a : b); return exp(-.5 * t * t); }
+vec3 spectrum(float nm) {
+  float X = 1.056 * lobe(nm, 599.8, .0264, .0323) + .362 * lobe(nm, 442., .0624, .0374) - .065 * lobe(nm, 501.1, .049, .0382);
+  float Y = .821 * lobe(nm, 568.8, .0213, .0247) + .286 * lobe(nm, 530.9, .0613, .0322);
+  float Z = 1.217 * lobe(nm, 437., .0845, .0278) + .681 * lobe(nm, 459., .0385, .0725);
+  vec3 c = vec3(dot(vec3(X, Y, Z), vec3(3.2406, -1.5372, -.4986)), dot(vec3(X, Y, Z), vec3(-.9689, 1.8758, .0415)), dot(vec3(X, Y, Z), vec3(.0557, -.204, 1.057)));
+  return toGam(max(vec3(0.), c - .3 * min(0., min(c.r, min(c.g, c.b)))) * .55);
+}`;
+
+const NOISE = `
+uint mixed(ivec3 p) {
+  uint n = uint(p.x) * 1597334677u ^ uint(p.y) * 3812015801u ^ uint(p.z) * 2798796415u;
+  n = (n ^ (n >> 15)) * 2246822519u;
+  n ^= n >> 13;
+  n *= 3266489917u;
+  return n ^ (n >> 16);
+}
+float hash3(ivec3 p) { return float(mixed(p)) / 4294967295.; }
+// Computes eight corners at once: four on the near side and four on the far side.
+vec4 lean(uvec4 n, vec4 x, vec4 y, float z) {
+  n = (n ^ (n >> 15)) * 2246822519u;
+  n ^= n >> 13;
+  n *= 3266489917u;
+  n = (n ^ (n >> 16)) & 15u;
+  vec4 u = mix(y, x, lessThan(n, uvec4(8u))), v = mix(mix(vec4(z), x, equal(n & 13u, uvec4(12u))), y, lessThan(n, uvec4(4u)));
+  return u * (1. - 2. * vec4(n & 1u)) + v * (1. - vec4(n & 2u));
+}
+float hills(vec3 p) {
+  const uvec3 K = uvec3(1597334677u, 3812015801u, 2798796415u);
+  vec3 i = floor(p), f = p - i, e = f * f * f * (f * (f * 6. - 15.) + 10.);
+  uvec3 a = uvec3(ivec3(i)) * K, b = a + K;
+  uvec4 n = uvec4(a.x ^ a.y, b.x ^ a.y, a.x ^ b.y, b.x ^ b.y);
+  vec4 x = f.x - vec4(0., 1., 0., 1.), y = f.y - vec4(0., 0., 1., 1.);
+  vec4 c = mix(lean(n ^ a.z, x, y, f.z), lean(n ^ b.z, x, y, f.z - 1.), e.z);
+  vec2 d = mix(c.xz, c.yw, e.x);
+  return mix(d.x, d.y, e.y);
+}
+float noise(vec3 p) {
+  float a = .81, r = 0.;
+  p += vec3(.37, .71, .53);
+  for (int i = 0; i < 4; i++) {
+    r += a * hills(p);
+    p = vec3(.8 * p.y + .6 * p.z, -.8 * p.x + .36 * p.y - .48 * p.z, -.6 * p.x - .48 * p.y + .64 * p.z) * 2.03 + vec3(17.1, 9.2, 5.4);
+    a *= .5;
+  }
+  return r;
+}
+vec4 noiseSlope(vec3 p) {
+  float k = .81;
+  vec4 r = vec4(0.);
+  mat3 M = mat3(1.); // the axes of this layer, in the coordinates of the first
+  const mat3 T = mat3(0., -.8, -.6, .8, .36, -.48, .6, -.48, .64);
+  p += vec3(.37, .71, .53);
+  for (int i = 0; i < 4; i++) {
+    ivec3 c = ivec3(floor(p));
+    vec3 f = fract(p), e = f * f * f * (f * (f * 6. - 15.) + 10.), d = 30. * f * f * (f - 1.) * (f - 1.);
+    vec4 h = vec4(0.);
+    for (int n = 0; n < 8; n++) {
+      ivec3 o = ivec3(n & 1, (n >> 1) & 1, n >> 2);
+      vec3 q = vec3(o), w = mix(1. - e, e, q), s = d * (q * 2. - 1.), t = f - q;
+      uint m = mixed(c + o) & 15u;
+      vec3 a = m < 8u ? vec3(1., 0., 0.) : vec3(0., 1., 0.), b = m < 4u ? vec3(0., 1., 0.) : m == 12u || m == 14u ? vec3(1., 0., 0.) : vec3(0., 0., 1.);
+      vec3 g = ((m & 1u) == 1u ? -a : a) + ((m & 2u) == 2u ? -b : b);
+      float v = dot(g, t);
+      h += vec4(w.x * w.y * w.z * v, w.x * w.y * w.z * g + v * vec3(s.x * w.y * w.z, w.x * s.y * w.z, w.x * w.y * s.z));
+    }
+    r += k * vec4(h.x, h.yzw * M);
+    M = T * M * 2.03;
+    p = T * p * 2.03 + vec3(17.1, 9.2, 5.4);
+    k *= .5;
+  }
+  return r;
+}
+vec3 stars(vec3 d) {
+  d = normalize(d);
+  vec3 g = vec3(0.);
+  for (int q = 0; q < 3; q++) {
+    vec3 p = d * float(q == 0 ? 34 : q == 1 ? 61 : 110);
+    ivec3 i = ivec3(floor(p));
+    float h = hash3(i + ivec3(0, 0, 77 * q));
+    if (h > .93) {
+      vec3 c = vec3(hash3(i.yzx + ivec3(0, 0, 5)), hash3(i.zxy + ivec3(0, 0, 9)), hash3(i.xzy + ivec3(0, 0, 3)));
+      float e = length(p - vec3(i) - .25 - .5 * c);
+      float b = pow(max(0., 1. - e / .2), 2.5) * (h - .93) * 60.;
+      g += b * vec3(.75 + .5 * c.x, .92, .75 + .5 * c.y);
+    }
+  }
+  return g;
+}`;
+
+// Numbers with their derivatives: the value, then its slope in x, y and z. tape.js does the same on the
+// CPU, in reverse mode.
+const SLOPES = `
+vec4 s_c(float x) { return vec4(x, 0., 0., 0.); }
+vec4 s_via(vec4 a, float v, float d) { return vec4(v, d * a.yzw); }
+vec4 s_add(vec4 a, vec4 b) { return a + b; }
+vec4 s_sub(vec4 a, vec4 b) { return a - b; }
+vec4 s_mul(vec4 a, vec4 b) { return vec4(a.x * b.x, a.x * b.yzw + b.x * a.yzw); }
+vec4 s_div(vec4 a, vec4 b) { float q = a.x / b.x; return vec4(q, (a.yzw - q * b.yzw) / b.x); }
+vec4 s_addc(vec4 a, float k) { return vec4(a.x + k, a.yzw); }
+vec4 s_mulc(vec4 a, float k) { return a * k; }
+vec4 s_cdiv(float k, vec4 a) { return s_via(a, k / a.x, -k / (a.x * a.x)); }
+vec4 s_pow(vec4 a, float p) { return s_via(a, raise(a.x, p), p * raise(a.x, p - 1.)); }
+vec4 s_raise(vec4 a, vec4 b) {
+  float v = raise(a.x, b.x);
+  return vec4(v, (b.x == 0. ? 0. : b.x * raise(a.x, b.x - 1.)) * a.yzw + (a.x > 0. ? v * log(a.x) : 0.) * b.yzw);
+}
+vec4 s_mod(vec4 a, vec4 b) { return a - floor(a.x / b.x) * b; }
+vec4 s_sqrt(vec4 a) { float r = sqrt(a.x); return s_via(a, r, .5 / max(r, 1e-9)); }
+vec4 s_abs(vec4 a) { return a * sign(a.x); }
+vec4 s_sin(vec4 a) { return s_via(a, sin(a.x), cos(a.x)); }
+vec4 s_cos(vec4 a) { return s_via(a, cos(a.x), -sin(a.x)); }
+vec4 s_tan(vec4 a) { float c = cos(a.x); return s_via(a, tan(a.x), 1. / (c * c)); }
+vec4 s_asin(vec4 a) { return s_via(a, asin(a.x), 1. / sqrt(1. - a.x * a.x)); }
+vec4 s_acos(vec4 a) { return s_via(a, acos(a.x), -1. / sqrt(1. - a.x * a.x)); }
+vec4 s_exp(vec4 a) { float e = exp(a.x); return s_via(a, e, e); }
+vec4 s_log(vec4 a) { return s_via(a, log(a.x), 1. / a.x); }
+vec4 s_tanh(vec4 a) { float t = tanh(a.x); return s_via(a, t, 1. - t * t); }
+vec4 s_angle(vec4 y, vec4 x) { return vec4(atan(y.x, x.x), (x.x * y.yzw - y.x * x.yzw) / max(x.x * x.x + y.x * y.x, 1e-20)); }
+vec4 s_max(vec4 a, vec4 b) { return a.x >= b.x ? a : b; }
+vec4 s_min(vec4 a, vec4 b) { return a.x <= b.x ? a : b; }
+vec4 s_mix(vec4 a, vec4 b, vec4 k) { return a + s_mul(b - a, k); }
+vec4 s_smooth(vec4 x, vec4 a, vec4 b) { vec4 t = s_max(s_min(s_div(x - a, b - a), s_c(1.)), s_c(0.)); return s_via(t, t.x * t.x * (3. - 2. * t.x), 6. * t.x * (1. - t.x)); }
+vec4 s_far(vec4 x, vec4 y, vec4 z) { return s_sqrt(s_mul(x, x) + s_mul(y, y) + s_mul(z, z)); }
+vec4 s_noise(vec4 x, vec4 y, vec4 z) { vec4 h = noiseSlope(vec3(x.x, y.x, z.x)); return vec4(h.x, h.y * x.yzw + h.z * y.yzw + h.w * z.yzw); }
+vec4 s_link(float v, float a, float b, vec4 x, vec4 y) { return vec4(v, a * x.yzw + b * y.yzw); }`;
+
+const TOOLS = `
+float raise(float a, float b) {
+  if (b == 0.) return 1.;
+  if (a > 0.) return pow(a, b);
+  if (a == 0.) return b > 0. ? 0. : 1e38;
+  float odd = mod(b, 2.);
+  return odd == 0. ? pow(-a, b) : odd == 1. ? -pow(-a, b) : pow(a, b);
+}
+// The square from -1 to 1 is always visible, and the longer sides show more.
+vec2 place(vec2 at) { return (2. * at - uSize) / min(uSize.x, uSize.y); }
+vec4 field(sampler2D f, vec2 p) { return texture(f, p * min(uSize.x, uSize.y) / uSize * .5 + .5); }
+void camera(vec2 p, vec3 from, vec3 to, float zoom, out vec3 eye, out vec3 look) {
+  eye = from;
+  vec3 f = normalize(to - from);
+  vec3 r = normalize(cross(vec3(0., 1., 0.), f));
+  look = normalize(f * 2.4 * zoom + p.x * r + p.y * cross(f, r));
+}`;
+
+const uniforms = (s, lits) =>
+  (s.lits ? `uniform float L[${Math.max(1, lits)}];\n` : "") +
+  s.uniforms.map((u) => `uniform ${u.type === "list" ? "sampler2D" : u.type} ${u.name};\n`).join("") +
+  s.fields.map((f) => `uniform sampler2D ${f.name};\n`).join("");
+
+const library = (body) => COLOR + NOISE + TOOLS + (body.includes("s_") ? SLOPES : "");
+export function paintSource(s, lits) {
+  const body = s.lines.join("\n");
+  return HEAD + uniforms(s, lits) + library(body) + `
+uniform vec2 uJitter;
+uniform mat3x2 uMove;
+void main() {
+  vec2 p = uMove * vec3(place(gl_FragCoord.xy + uJitter), 1.);
+${body}
+}`;
+}
+export function fieldSource(s, lits) {
+  return HEAD + uniforms(s, lits) + library(s.lines.join("\n")) + `
+uniform sampler2D uPrev;
+vec4 here(int x, int y) { return texelFetch(uPrev, clamp(ivec2(gl_FragCoord.xy) + ivec2(x, y), ivec2(0), ivec2(uSize) - 1), 0); }
+void main() {
+  const float dt = 1.;
+  vec2 p = place(gl_FragCoord.xy);
+${s.lines.join("\n")}
+  o = clamp(o, vec4(-1e4), vec4(1e4));
+}`;
+}
+
+// ------------------------------------------------------------------ light
+const POST = `#version 300 es
+precision highp float;
+uniform sampler2D uTex, uMore;
+uniform vec2 uSize;
+uniform float uK;
+out vec4 o;
+`;
+// Keeps only what is brighter than uK, which is white for a painting.
+export const BRIGHT = POST + `
+void main() {
+  vec2 q = gl_FragCoord.xy / uSize, d = .5 / uSize;
+  vec3 c = vec3(0.);
+  for (int i = 0; i < 4; i++) {
+    vec3 s = texture(uTex, q + d * vec2(i & 1 ? .5 : -.5, i & 2 ? .5 : -.5) * 1.).rgb;
+    c += min(s, vec3(24.));
+  }
+  c /= 4.;
+  float b = max(c.r, max(c.g, c.b));
+  o = vec4(c * smoothstep(uK, 1.5, b), 1.);
+}`.replaceAll("i & 1 ?", "(i & 1) == 1 ?").replaceAll("i & 2 ?", "(i & 2) == 2 ?");
+export const DOWN = POST + `
+void main() {
+  vec2 q = gl_FragCoord.xy / uSize, d = .5 / uSize;
+  vec3 c = texture(uTex, q).rgb * 4.;
+  c += texture(uTex, q - d).rgb + texture(uTex, q + d).rgb + texture(uTex, q + vec2(d.x, -d.y)).rgb + texture(uTex, q + vec2(-d.x, d.y)).rgb;
+  o = vec4(c / 8., 1.);
+}`;
+export const UP = POST + `
+void main() {
+  vec2 q = gl_FragCoord.xy / uSize, d = 1. / vec2(textureSize(uTex, 0));
+  vec3 c = vec3(0.);
+  c += texture(uTex, q + vec2(-2., 0.) * d).rgb + texture(uTex, q + vec2(2., 0.) * d).rgb + texture(uTex, q + vec2(0., 2.) * d).rgb + texture(uTex, q + vec2(0., -2.) * d).rgb;
+  c += 2. * (texture(uTex, q + d).rgb + texture(uTex, q - d).rgb + texture(uTex, q + vec2(d.x, -d.y)).rgb + texture(uTex, q + vec2(-d.x, d.y)).rgb);
+  o = vec4(texture(uMore, q).rgb + c / 12. * uK, 1.);
+}`;
+// How much of the picture is brighter than white, from 0 up.
+export const HEAT = POST + `
+void main() {
+  float s = 0.;
+  for (int i = 0; i < 256; i++) {
+    vec3 c = texture(uTex, (vec2(i % 16, i / 16) + .5) / 16.).rgb;
+    s += min(1., max(c.r, max(c.g, c.b)));
+  }
+  o = vec4(smoothstep(0., .004, s / 256.));
+}`;
+// Colors up to white come out as written. If something in the picture is brighter, the bright parts are
+// compressed instead of clipped, with one curve for the whole picture, so that the order of brightness is
+// kept.
+export const SHOW = POST + `
+uniform sampler2D uHeat;
+uniform float uBloom;
+uniform float uSeed;
+uniform float uSheer;
+uniform float uGrain;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43758.5453); }
+vec3 shoulder(vec3 x) { return mix(x, .82 + .18 * (1. - exp(-(x - .82) / .42)), step(.82, x)); }
+void main() {
+  vec2 q = gl_FragCoord.xy / uSize;
+  vec3 c = max(vec3(0.), texture(uTex, q).rgb);
+  vec3 b = texture(uMore, q).rgb * uBloom;
+  // Very bright colors spill into the other channels, so that they turn white.
+  vec3 h = c + b;
+  float over = max(0., max(h.r, max(h.g, h.b)) - 1.1);
+  h += over * vec3(.10, .13, .16);
+  h = mix(h, shoulder(h), uBloom > 0. ? max(uSheer, texelFetch(uHeat, ivec2(0), 0).r) : 0.);
+  h += (hash(gl_FragCoord.xy) - .5) / 255. * uGrain;
+  // A layer of light is transparent where there is no light.
+  o = vec4(h, mix(1., clamp(max(h.r, max(h.g, h.b)), 0., 1.), uSheer));
+}`;
+
+// Lines and dots drawn as light, which adds up. Neighboring segments of a line share the joint between them
+// exactly, so that no joint is lit twice.
+export const LINE_VERT = `#version 300 es
+precision highp float;
+layout(location = 0) in vec4 ab;
+layout(location = 1) in vec4 cut;
+layout(location = 2) in vec4 c0;
+layout(location = 3) in vec2 more;
+uniform vec2 uSize;
+out vec4 c;
+out vec2 q;
+out vec2 k;
+flat out vec2 e;
+void main() {
+  vec2 v = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+  vec2 d = ab.zw - ab.xy;
+  float l = length(d);
+  d = l > 1e-4 ? d / l : vec2(1., 0.);
+  float w = more.y + 1.;
+  vec2 at = mix(ab.xy - d * w, ab.zw + d * w, v.x) + vec2(-d.y, d.x) * (v.y * 2. - 1.) * w;
+  q = vec2(mix(-w, l + w, v.x), (v.y * 2. - 1.) * w);
+  k = vec2(cut.xy == vec2(0.) ? 1. : dot(at - ab.xy, cut.xy), cut.zw == vec2(0.) ? -1. : dot(at - ab.zw, cut.zw));
+  e = vec2(l, more.y);
+  c = vec4(c0.rgb, mix(c0.a, more.x, clamp(q.x / max(l, 1e-4), 0., 1.)));
+  gl_Position = vec4(at / uSize * 2. - 1., 0., 1.);
+  gl_Position.y *= -1.;
+}`;
+export const LINE_FRAG = `#version 300 es
+precision highp float;
+in vec4 c;
+in vec2 q;
+in vec2 k;
+flat in vec2 e;
+out vec4 o;
+void main() {
+  if (k.x < 0. || k.y >= 0.) discard;
+  float d = length(vec2(q.x - clamp(q.x, 0., e.x), q.y));
+  o = vec4(c.rgb * c.a * clamp(e.y + .5 - d, 0., 1.), 1.);
+}`;
