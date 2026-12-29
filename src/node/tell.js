@@ -1,5 +1,5 @@
 // Explanations as plain text. These are the same steps that the pictures show, one per line.
-import { SAYABLE, print } from "../lang/types.js";
+import { SAYABLE, print, quantity } from "../lang/types.js";
 import { asked } from "../lang/why.js";
 
 // Uses straight quotes and an ordinary minus sign, so that output can be pasted into a program.
@@ -32,7 +32,7 @@ export function working(call, program) {
   while (body?.k === "block" || body?.k === "tint" || body?.k === "why") body = body.k === "block" ? body.shown.at(-1) : body.a;
   if (!body || body.k === "flow") return [];
   const seen = (n) => call.seen.get(n.id)?.[0];
-  const unit = (n) => n.k === "num" || (n.k === "bin" && n.tight && (n.a.k === "bin" ? n.a.tight : n.a.k === "num" && n.b.k === "name"));
+  const unit = (n) => quantity(n, seen, types);
   const chosen = (n) => (seen(n.test)?.[0] ? n.yes : n.no);
   const height = (n) => (n.k === "tint" || n.k === "block" ? height(n.a || n.shown.at(-1)) : unit(n) || ["name", "text", "color"].includes(n.k) || (n.k === "dot" && !n.args) ? 0 : 1 + Math.max(0, ...(n.k === "if" ? [n.test, chosen(n)] : kids(n)).map(height)));
   const say = (n, L) => {
@@ -52,7 +52,8 @@ export function working(call, program) {
       case "bin": {
         if (unit(n)) return { t: raw, p: 9 };
         const p = TIGHT[n.op] ?? 5;
-        const a = hold(n.a, p), b = hold(n.b, n.op === "-" || n.op === "/" ? p + 0.5 : p);
+        // x * y / 2 needs no parentheses.
+        const a = hold(n.a, n.op === "/" && n.a.k === "bin" && n.a.op === "*" ? TIGHT["*"] : p), b = hold(n.b, n.op === "-" || n.op === "/" ? p + 0.5 : p);
         return n.op === "*" && !/^[\d(−-]/.test(b) ? { t: `${a}${/\d$/.test(a) && (n.tight || n.b.k !== "call") ? "" : " * "}${b}`, p } : n.op === "*" && /^\(/.test(b) && /[\d]$/.test(a) ? { t: a + b, p } : { t: `${a} ${n.op} ${b}`, p };
       }
       case "pow": return { t: hold(n.a, 8) + (n.b ? "^" + hold(n.b, 9) : SUP(n.n)), p: 8 };

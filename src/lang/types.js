@@ -174,6 +174,17 @@ export function key(t) {
 }
 
 const some = (n, w) => (n === 1 ? w : w + "s");
+// Is this expression a number written with its unit, such as 3m, 16cm² or 9.8m/s²? seen gives the value and the
+// type of a node, to tell a unit from a name that the program defines itself.
+export function quantity(n, seen, types) {
+  if (n.k === "num") return true;
+  if (n.k !== "bin" || !n.tight) return false;
+  if (n.a.k === "bin") return !!n.a.tight;
+  const u = n.b.k === "pow" && !n.b.b ? n.b.a : n.b;
+  if (n.a.k !== "num" || u.k !== "name") return false;
+  const s = seen(u);
+  return s ? types[s[1]].u === u.name + ":1" : !!UNITS[u.name];
+}
 export function describe(t, units = true) {
   switch (t.k) {
     case "num": {

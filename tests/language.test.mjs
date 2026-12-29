@@ -243,3 +243,9 @@ test("a plain 0 fits any axis", () => {
   for (const no of ["dot((1, 5m))", "dot((0m, 5m))", "dot((0, 5s))", "dot((0, 5m)).at(1m, 0m)", "p = if 1 > 0 then (0, 5m) else (1m, 5m)\ndot(p)"]) assert.match(wrong(graph + no)?.message ?? "nothing", /One of these is drawn with/, no);
   assert.match(wrong("trail((a, b) => (a, b))").hint, /trail\(ago => /);
 });
+test("the steps have a sign between two numbers", () => {
+  // With x = 5, 3x² is 3 × 5². Without the sign it would look like 35².
+  const words = marks("x = 5\nf(k) = k + 3x² + 3(x / 2)\nf(1)?", 20).filter((m) => m.m === "text").map((m) => m.s);
+  const second = words.slice(words.indexOf("=", words.indexOf("=") + 1) + 1);
+  assert.deepEqual(second.slice(0, second.indexOf("=")), ["1", "+", "3", "×", "5", "2", "+", "3", "×", "5", "2"]);
+});

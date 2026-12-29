@@ -142,3 +142,9 @@ test("the agent's faulty drafts work now", () => {
   const [a, b] = words(draft("moon6"));
   assert.deepEqual([a.p, a.oy - b.oy], [b.p, 1.6], "two lines, one under the other");
 });
+test("16cm² is one number in the steps", () => {
+  const p = compile("w = 2cm\nf(k) = k * 16cm² / w\nf(3)?");
+  p.frame();
+  const text = explainText(p.R.cache.get("why" + p.compiler.whys.at(-1)).told.trace, p);
+  assert.deepEqual(text, ["f(3) = k * 16cm² / w", "     = 3 * 16 cm² / 2 cm", "     = 48 cm² / 2 cm", "     = 24 cm"]);
+});

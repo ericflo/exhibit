@@ -7,7 +7,7 @@
 //   recursion with a number     the tree of calls
 //   recursion with a picture    each picture beside the smaller one that it contains
 //   a flow                      its path and its events
-import { SAYABLE, digits, print, unitOf } from "./types.js";
+import { SAYABLE, digits, print, quantity, unitOf } from "./types.js";
 import { COLORS } from "./std.js";
 import { hue } from "./color.js";
 import { beside, box, over, raised, rooted, shift, small, wide, word, wrapped } from "./type.js";
@@ -77,14 +77,12 @@ const within = (n, set = new Set()) => {
 };
 function setter(frame, types, show, src) {
   const seen = (n) => frame.seen.get(n.id)?.[0];
-  const quantity = (n) => n.k === "num" || compound(n) || (n.k === "bin" && n.tight && n.a.k === "num" && n.b.k === "name" && (!seen(n.b) || types[seen(n.b)[1]].u === n.b.name + ":1"));
-  const compound = (n) => n.k === "bin" && n.tight && n.a.k === "bin" && n.a.tight;
   const heights = new Map();
   const height = (n) => {
     if (heights.has(n)) return heights.get(n);
     let h;
     if (n.k === "tint" || n.k === "block") h = height(n.a || n.shown.at(-1));
-    else if (quantity(n) || n.k === "name" || n.k === "text" || n.k === "color") h = 0;
+    else if (quantity(n, seen, types) || n.k === "name" || n.k === "text" || n.k === "color") h = 0;
     else if (n.k === "if") h = 1 + max(height(n.test), height(chosen(n)));
     else if (n.k === "dot" && !n.args) h = 0;
     else h = 1 + max(0, ...kidsOf(n).map(height));
@@ -124,12 +122,15 @@ function setter(frame, types, show, src) {
       case "num": return give(word(n.raw ?? digits(n.n), { key, ink }), 9, true);
       case "name": return give(word(n.name === " it" ? "x" : n.name, { key, ink }));
       case "bin": {
-        if (compound(n)) return give(word(show(...seen(n)), { key, ink }), 3.5, true);
-        if (quantity(n)) return give(word(`${n.a.raw}${n.b.name === "°" || n.b.name === "%" ? "" : " "}${n.b.name}`, { key, ink }), 3.5, true);
+        const one = quantity(n, seen, types);
+        // 16cm² or 9.8m/s²
+        if (one && (n.a.k === "bin" || n.b.k === "pow")) return give(word(show(...seen(n)), { key, ink }), 3.5, true);
+        if (one) return give(word(`${n.a.raw}${n.b.name === "°" || n.b.name === "%" ? "" : " "}${n.b.name}`, { key, ink }), 3.5, true);
         const a = arg(n.a),
           b = arg(n.b),
           p = BIND[n.op] ?? 1;
-        if (n.op === "/") return give(over(a, b, key), 3);
+        // digit says that this begins with a digit, so that a number in front of it needs a sign: 3 × 5², 3 × ½
+        if (n.op === "/") return give(over(a, b, key), 3, a.digit);
         if (n.op === "*") {
           const A = hold(n.a, a, 2),
             B = hold(n.b, b, 2.5);
@@ -142,7 +143,8 @@ function setter(frame, types, show, src) {
       case "pow": {
         const a = arg(n.a);
         const e = n.b ? src(n.b) : String(n.n).replace("-", "−");
-        return give(raised(n.a.k === "norm" ? a : hold(n.a, a, 4), e), 8);
+        const base = n.a.k === "norm" ? a : hold(n.a, a, 4);
+        return give(raised(base, e), 8, base === a && a.digit);
       }
       case "neg": return give(beside([op("−"), hold(n.a, arg(n.a), 2)], 0.04), 1);
       case "sqrt": return give(rooted(arg(n.a), key));
