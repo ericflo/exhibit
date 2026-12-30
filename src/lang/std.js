@@ -677,7 +677,7 @@ const drawn = (C, S, n, xs) => {
 };
 def("row(pics: list, gap: any?, side: any?)", "Pictures side by side. They can be given as a list, or as the lines of a block: row(0.4) { a; b }. With top or bottom, they line up at that edge, and with bottom, texts of different sizes stand on one line.", (C, S, n, { pics, gap, side }) => rowOf(C, n, drawn(C, S, n, pics), gap, side, 0));
 def("column(pics: list, gap: any?, side: any?)", "Pictures from top to bottom. With left or right, as in column(0.4, left) { a; b }, they line up at that edge.", (C, S, n, { pics, gap, side }) => rowOf(C, n, drawn(C, S, n, pics), gap, side, 1));
-def("grid(pics: list, columns: plain, gap: any?, side: any?)", "Pictures in rows of the same length. Each column is as wide as its widest picture. The gap can be a pair: grid(3, (40, 10)). With left or right, the pictures line up at that edge of their column.", (C, S, n, { pics, columns, gap, side }) => {
+def("grid(pics: list, columns: plain, gap: any?, side: any?)", "Pictures in rows of the same length. A column is as wide as its widest picture. The gap can be a pair, as in grid(3, (40, 10)). With left or right, pictures line up at that edge of their column.", (C, S, n, { pics, columns, gap, side }) => {
   pics = drawn(C, S, n, pics);
   ({ gap, side } = lineUp(C, n, gap, side, true, true));
   const { d, u } = pics.t.of,

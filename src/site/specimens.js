@@ -73,7 +73,7 @@ export const SPECIMENS = {
   inside: "square(2)\ncircle(0.5).inside(square(2)) #red",
   row: "row([circle(k / 4) for k in 1..5])",
   column: "column([rect(k, 0.7) for k in 1..4])",
-  grid: "frame(16, 9)\ngrid(3, 0.8, left) {\n  for x in [(is: \"cat\", kg: 4), (is: \"fox\", kg: 6), (is: \"beagle\", kg: 10)] {\n    x.is; rect(0.8x.kg, 1) #coral; \"{x.kg} kg\"\n  }\n}",
+  grid: "frame(16, 9)\npets = [(is: \"cat\", kg: 4), (is: \"fox\", kg: 6), (is: \"beagle\", kg: 10)]\ngrid(3, 0.8, left) {\n  for x in pets { x.is; rect(0.8x.kg, 1) #coral; \"{x.kg} kg\" }\n}",
   area: "s = 1cm..4cm\nsquare(s).fade(0.25).label(\"{square(s).area}\")",
   width: "p = circle(1..2)\np.fade(0.25).label(\"{p.width}\")",
   height: "p = ramp(4, 1..3)\np.fade(0.25)\n\"{p.height}\".rightOf(p)",
