@@ -429,8 +429,11 @@ export class Stage {
       // Safari sends no event when a typeface arrives that a program has asked for.
       arrived = summon(p.faces).then((fresh) => fresh && (remeasure(), this.ruled()));
     this.waits = null;
-    if (!p.film || !(p.faces.length + p.images.length || skins)) return;
-    const mine = (this.waits = Promise.all([arrived, ...p.images.map((x) => photos.load(x)), skins && this.stuff().compiled()])
+    if (!p.film) return;
+    // The first frame has already asked for the images that are in lists.
+    p.images.forEach((x) => photos.load(x));
+    if (!(p.faces.length + photos.coming.size || skins)) return;
+    const mine = (this.waits = Promise.all([arrived, ...photos.coming.values(), skins && this.stuff().compiled()])
       .catch(() => {}) // the frame that needs what is missing says what is wrong
       .then(() => {
         if (this.waits !== mine) return;

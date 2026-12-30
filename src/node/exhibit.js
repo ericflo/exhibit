@@ -167,6 +167,17 @@ const sized = (program, o, many) => {
     k = many ? 480 / long : long >= 400 && long <= 4096 ? 1 : 960 / long;
   return [w, h].map((x) => Math.max(1, Math.round(x * k)));
 };
+// The pictures from files that a program asks for only when it shows them. On a page they can come too late.
+function tardy(program) {
+  const { R } = program,
+    { all } = R.photos;
+  R.clock = 0;
+  program.frame();
+  const known = new Set([...program.images, ...all.keys()]),
+    long = program.film?.plan.total ?? 20;
+  for (let i = 1; i < 60; i++) (R.clock = (long * i) / 60), program.frame();
+  return [...all.keys()].filter((name) => !known.has(name));
+}
 // What a page needs besides the program: the typefaces and the pictures from files, as text
 function carried(program, src, folder) {
   const names = new Set(program.images);
@@ -194,6 +205,11 @@ const commands = {
     if (none) {
       s.blank = none;
       more.push(`  ${none.share > 0.995 ? "All pixels are" : `${+(100 * none.share).toFixed(1)}% of the pixels are`} black because their color has no value, for example at (${none.example.join(", ")}).`);
+    }
+    const late = /\bimage\(/.test(src) ? tardy(program) : [];
+    if (late.length) {
+      s.late = late;
+      more.push(`  A page loads some images only when they are shown, for example “${late[0]}”, and then they can come too late. Images in a list, such as [image("step{k}.png", 4) for k in 1..9], are loaded at the start.`);
     }
     if (s.film) more.push(`  a film of ${s.film.seconds} s`, ...s.film.shots.map((x) => `  ${String(x.start.toFixed(1)).padStart(6)} s  ${x.says ?? "(silence)"}`));
     print(o, s, [`${file}: no errors. ${bits.join(", ")}.`, ...more].join("\n"));

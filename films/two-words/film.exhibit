@@ -569,9 +569,9 @@ scene "Two boxes" {
   -- Thirty steps in which a picture maker made this picture: slow while the boxes are filled in, and then the picture comes up.
   t = 0s..
   push = since("pushes"); step = 7 * lin(t, 12.27s) + 22 * lin(push + 0.2s, 3.19s); n = min(29, floor(step))
-  photo(k) = image("skate_{k as 00}.webp", 1097).at(0, 48.6)
+  photos = [image("skate_{k as 00}.webp", 1097).at(0, 48.6) for k in 0..29]
   {
-    photo(n); photo(n + 1).fade(clamp((step - n - 0.35) / 0.65, 0, 1)) if n < 29 and step - n > 0.35
+    photos[n + 1]; photos[n + 2].fade(clamp((step - n - 0.35) / 0.65, 0, 1)) if n < 29 and step - n > 0.35
   }.scale(1.06 - 0.06 * lin(t, 16.5s)).at(0, -49)
   rect(1080, 384).fill(p => #080a16).fade(p => 0.35 * (192 + p.y) / 440).at(0, 483)
   toward = since("toward"); away = since("away"); type = since("type"); other = since("what you don't")

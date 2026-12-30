@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { root } from "./help.mjs";
+import { png } from "../src/node/png.js";
 
 const dir = mkdtempSync(join(tmpdir(), "exhibit-test-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -29,6 +30,16 @@ test("check", { skip: !existsSync(tool) && "npm run build first" }, () => {
   assert.equal(e.ok, false);
   assert.equal(e.line, 2);
   assert.equal(e.column, 3);
+});
+// A page asks for the images in a list at the start, and for others when it shows them for the first time.
+test("check names an image that a page would load too late", () => {
+  for (const k of [1, 2, 3]) writeFileSync(join(dir, `step${k}.png`), png(2, 2, new Uint8Array(12).fill(90)));
+  const late = (src) => JSON.parse(run(["check", file("steps.exhibit", src), "--json"]).stdout).late;
+  assert.deepEqual(late('k = 1..3 by 1\nimage("step{k}.png", 4)'), ["step2.png", "step3.png"]);
+  assert.deepEqual(late('one(k) = image("step{k}.png", 4)\nfilm { scene "A" { t = 0s..; one(1 + floor(t / 1s) mod 3); "Hello there, and once more." } }'), ["step2.png", "step3.png"]);
+  assert.equal(late('k = 1..3 by 1\nall = [image("step{k}.png", 4) for k in 1..3]\nall[k]'), undefined);
+  assert.equal(late('image("step1.png", 4)'), undefined);
+  assert.match(run(["check", file("steps.exhibit", 'k = 1..3 by 1\nimage("step{k}.png", 4)')]).stdout, /only when they are shown, for example “step2\.png”/);
 });
 test("a program on standard input", () => {
   assert.equal(run(["check", "-"], "circle(1)").status, 0);

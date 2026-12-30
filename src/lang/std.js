@@ -380,7 +380,7 @@ def("path(points: list, corner: num?)", "A line through a list of points. With c
 }, { eg: "path([(0, 0), (4, 0), (4, 3)], 1)" });
 def("svg(path: text)", "A shape from the path of an SVG file, which is what most drawing programs write. It is as large as the numbers in it, and its first point can be anywhere, so use fit to give it a width.", (C, S, n, { path }) =>
   shape(C, S, n, "svg", [path], "", { shape: "polygon" }), { eg: 'svg("M0 8 L8 0 L16 8 L8 16 Z").fit(2)', exact: true });
-def("image(file: text, w: num, h: num?)", "A picture from a file, w wide. With h it is that tall too, and what doesn’t fit is cut off at both ends. The file is next to the program or has a web address.", (C, S, n, { file, w, h }) => {
+def("image(file: text, w: num, h: num?)", "A picture from a file next to the program or from the web, w wide. With h it is that tall too, and what doesn’t fit is cut off at both ends. The images in a list are all loaded at the start.", (C, S, n, { file, w, h }) => {
   const name = C.js(file);
   if (/^"[^"\\]+"$/.test(name)) C.images.add(name.slice(1, -1));
   return C.val(pic(w.t.d, { u: w.t.u }), `R.image(${C.note(n)}, ${name}, ${C.js(w)}, ${h ? C.js(h) : "null"}, [${n.s}, ${n.e}])`, any(file, w, h));

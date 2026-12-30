@@ -1743,3 +1743,20 @@ test("a film starts when its typefaces are there", { skip }, async () => {
   await p.waitForFunction(() => !window.exhibit.stage.waits && window.exhibit.stage.R.clock > 0);
   await done(p);
 });
+// The names of these files are computed, so the program doesn't say which ones there are.
+test("a film waits for the images in its lists", { skip }, async () => {
+  const p = await open("/play/"),
+    asked = [];
+  await p.waitForFunction(() => window.exhibit?.stage.marks);
+  await p.route("**/slow-*.png", async (r) => {
+    asked.push(new URL(r.request().url()).pathname);
+    await new Promise((go) => setTimeout(go, 400));
+    await r.fulfill({ contentType: "image/png", body: png(2, 2, new Uint8Array(12).fill(200)) });
+  });
+  await p.evaluate(() => window.exhibit.load('film {\n  scene "One" { circle(1); "Hello." }\n  scene "Two" {\n    all = [image("/slow-{k}.png", 2) for k in 1..3]\n    k = 1..3 by 1 in 3s\n    all[k]\n    "Hello again."\n  }\n}'));
+  assert.equal(await p.evaluate(() => !!window.exhibit.stage.waits), true);
+  await p.waitForFunction(() => !window.exhibit.stage.waits);
+  assert.deepEqual(asked.sort(), ["/slow-1.png", "/slow-2.png", "/slow-3.png"]);
+  assert.equal(await p.evaluate(() => [1, 2, 3].every((k) => window.exhibit.stage.photos.get(`/slow-${k}.png`))), true);
+  await done(p);
+});
