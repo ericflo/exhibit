@@ -9,7 +9,8 @@ const KEEP = 90, // how many frames a picture is kept when it isn't used
   // make it too coarse, and once for a picture that stays the same
   BUDGET = 6,
   FRAME = 33,
-  STILL = 250;
+  STILL = 250,
+  REST = 4; // after how many equal frames a picture counts as one that stays the same
 export class Materials {
   // copy(from, w, h, old) turns what the painter has drawn into an image. old is one that isn't needed any more, and
   // free(image) gives back the memory of one. draw is for the pictures that a shader reads.
@@ -34,9 +35,11 @@ export class Materials {
   async compiled() {
     for (const p of this.paintings.values()) while (!p.ready()) await new Promise((r) => setTimeout(r, 25));
   }
-  // For each new frame. spare is how many pixels the images that aren't in use may have together.
-  next(spare = Infinity) {
+  // For each new frame. spare is how many pixels the images that aren't in use may have together, and rest is true if
+  // everything has stopped.
+  next(spare = Infinity, rest = false) {
     this.frame++;
+    this.rest = rest;
     this.coarse = false;
     this.uses.clear();
     this.pace();
@@ -62,7 +65,7 @@ export class Materials {
     const busy = [...this.paintings.values()].filter((p) => p.often),
       known = busy.every((p) => p.ms?.n >= 8),
       total = known ? busy.reduce((sum, p) => sum + p.ms.avg * p.often, 0) : 0;
-    for (const p of busy) if (p.ms?.n === 8) p.loops ? (p.main.rate = p.ms.avg / p.points) : (this.painter.rate = p.ms.avg / p.points);
+    for (const p of busy) if (p.ms?.n === 8) (p.loops ? p.main : this.painter).rate = p.ms.avg / p.points;
     if (busy.length && known && (total > 1.25 * BUDGET || (total < 0.6 * BUDGET && busy.some((p) => p.share < 1)))) {
       const by = 1 + 0.7 * (Math.sqrt(BUDGET / Math.max(0.2, total)) - 1);
       for (const p of busy) {
@@ -88,14 +91,15 @@ export class Materials {
     this.scales.set(id, { scale, at: this.frame });
     return [id, !was || still || was.at < this.frame - 1 ? scale : 2 ** (Math.ceil(4 * Math.log2(scale)) / 4)];
   }
-  // Whether the picture in a place has changed in this frame and in the one before it. fresh is true if it is new or has
-  // only changed in this frame, so that nothing is known yet.
+  // Whether the picture in a place has changed in this frame and in the one before it, and whether it has been the same
+  // for some frames
   moves(id, content) {
     const was = this.places.get(id),
       there = was?.at >= this.frame - 1,
-      now = there && was.content !== content;
-    this.places.set(id, { content, at: this.frame, changed: now });
-    return { moves: now && was.changed, fresh: !there || (now && !was.changed) };
+      now = there && was.content !== content,
+      same = there && !now ? was.same + 1 : 0;
+    this.places.set(id, { content, at: this.frame, changed: now, same });
+    return { moves: now && was.changed, stays: same >= REST || this.rest };
   }
   // The image for a material and the transformation from its pixels to those of the canvas. see is the part of the
   // picture that is in view, and k the number of pixels for each unit of the camera's coordinates.
@@ -114,7 +118,7 @@ export class Materials {
     const { fields } = p.shader,
       flows = fields.length || /uMouse/.test(p.shader.lines.join()),
       content = flows ? NaN : [by.shader, mask ? 1 : 0, ...box.map(Math.fround), R.epoch, R.theme.ink, R.theme.paper, ...by.u.map((v) => (v?.m ? look(v, R.photos).key : named(v)))].join(),
-      { moves, fresh } = this.eager ? {} : this.moves(id, content),
+      { moves, stays } = this.eager ? {} : this.moves(id, content),
       twice = p.fine ? 2 : 1,
       // The size of the picture in pixels, for a share of its full size
       size = (share) => {
@@ -129,13 +133,13 @@ export class Materials {
     if (!this.eager) {
       const [w, h] = size(1);
       // A shader with a loop can take a thousand times as long as another one, so it is tried out before it is used.
-      if (p.loops && !fields.length) p.main.rate ??= p.probe(mark(w, h), R, w, h, dense(w));
+      if (p.loops && !fields.length && !(w * h <= p.main.most)) p.probe(mark(w, h), R, w, h).still = null;
       const rate = p.main.rate ?? this.painter.rate,
-        all = rate * w * h;
-      p.most ??= STILL / rate; // the number of points for a picture that stays the same
-      const still = Math.min(1, Math.sqrt(p.most / (w * h)));
+        all = rate * w * h,
+        // The number of points for a picture that stays the same isn't changed again, because then it would be made again.
+        still = Math.min(1, Math.sqrt((p.main.still ??= STILL / rate) / (w * h)));
       // The first guess is from the time that the GPU needed for a point.
-      if (moves || (fresh && all > STILL && !this.painter.inside)) share = p.share ??= Math.min(1, Math.max(this.least(p, all), Math.sqrt(BUDGET / all)));
+      if (moves || (!stays && all > STILL && !this.painter.inside)) share = p.share ??= Math.min(1, Math.max(this.least(p, all), Math.sqrt(BUDGET / all)));
       else share = still;
       if (share < still && !flows) this.coarse = true;
     }

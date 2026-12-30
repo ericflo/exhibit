@@ -241,19 +241,21 @@ export class Painting {
       return this.g.finish(c, { seed: R.frameNo, clear: this.shader.sheer, ...opts });
     });
   }
-  // About how many milliseconds a point of this picture takes. It draws small pictures, each with 16 times as many points
-  // as the one before, until one takes a few milliseconds or the next one would be the whole picture.
-  probe(mark, R, w, h, dense) {
-    const { g } = this;
+  // Finds out how many milliseconds a point of this picture takes. It draws small pictures, each with 16 times as many
+  // points as the one before, until one takes a few milliseconds or the next one would be the whole picture. In a short
+  // time little can be measured, so then the result is only good for pictures of up to that size.
+  probe(mark, R, w, h) {
+    const { g, main } = this,
+      size = (n) => [w, h].map((d) => Math.max(1, Math.round(d * Math.min(1, Math.sqrt(n / (w * h)))))),
+      time = (a, b) => g.clock(() => this.look(mark, R, g.plain(a, b).hdr));
     this.ready(true);
-    this.prepare(mark, R, w, h, dense);
-    for (let n = 1024, first = true; ; ) {
-      const k = Math.min(1, Math.sqrt(n / (w * h))),
-        [a, b] = [w, h].map((d) => Math.max(1, Math.round(k * d))),
-        ms = g.clock(() => this.look(mark, R, g.plain(a, b).hdr));
-      if (ms < 5 && 16 * n < w * h) n *= 16;
-      else if (ms < 5 || !first) return ms / (a * b);
-      else first = false; // The first run of a shader can take longer than the others.
+    this.prepare(mark, R, ...size(1024)); // The pictures that the shader reads are small as well.
+    time(1, 1); // The first run of a shader can take much longer than the others.
+    const rest = time(1, 1);
+    for (let n = 1024; ; n *= 16) {
+      const [a, b] = size(n),
+        ms = time(a, b);
+      if (ms >= 5 || 16 * n >= w * h) return Object.assign(main, { rate: Math.max(0, ms - rest) / (a * b), most: ms < 5 ? 16 * a * b : Infinity });
     }
   }
   // Draws the pictures that the shader reads. One that hasn't changed is kept. If a fill in such a picture has the same

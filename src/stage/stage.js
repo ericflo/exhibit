@@ -13,7 +13,7 @@ import { Sheets, drop } from "./sheets.js";
 import { ask } from "../lang/ask.js";
 import { css } from "../lang/color.js";
 import { remeasure, widthOf } from "../lang/type.js";
-import { summon } from "./faces.js";
+import { summon, summoned } from "./faces.js";
 import { bent, Ray, lens, place, polar } from "./ray.js";
 import { hands } from "./hands.js";
 import { Voice } from "./sound.js";
@@ -62,7 +62,9 @@ function wake() {
 }
 // Browsers load some fonts only when they are first used. When that happens, measure everything again.
 if (typeof document !== "undefined")
-  document.fonts?.addEventListener?.("loadingdone", () => {
+  // The stages that have asked for a typeface know when it is there (see gather), and don't need to hear it twice.
+  document.fonts?.addEventListener?.("loadingdone", ({ fontfaces: all }) => {
+    if (all?.length && all.every((f) => summoned.has(f))) return;
     remeasure();
     for (const s of live) s.ruled();
   });
@@ -484,8 +486,8 @@ export class Stage {
   step(dt) {
     this.voice?.feed();
     if (!this.program || this.waits) return;
-    // What moved is computed with more points when it has stopped.
-    if (!this.playing) return this.materials?.coarse && this.paint(0);
+    // What moved is computed with more points when it has stopped. While a film plays, someone else asks for its frames.
+    if (!this.playing) return this.materials?.coarse && performance.now() - this.last > 200 && this.paint(0, true);
     if (this.stale && !this.held) (this.stale = false), this.refit();
     this.wander(dt);
     this.R.clock += dt * this.speed;
@@ -493,7 +495,8 @@ export class Stage {
     else if (this.program.quiet && this.done === this.sight()) return;
     this.paint(dt);
   }
-  paint(dt) {
+  // dt is the time since the last frame, and rest is true if everything has stopped.
+  paint(dt, rest) {
     const { program: p, R } = this;
     if (!p || this.w < 2 || this.waits) return;
     this.seen ||= this.awake;
@@ -520,7 +523,7 @@ export class Stage {
     this.wall = all.next === undefined ? this.look : staged(all.next ? [all.next] : [], this.theme).theme;
     this.marks = marks;
     this.dt = dt;
-    this.materials?.next(12 * this.canvas.width * this.canvas.height);
+    this.materials?.next(12 * this.canvas.width * this.canvas.height, rest);
     how.hot = this.hot;
     const gpuMark = this.marks.find((m) => m.m === "gpu"),
       ctx = (this.ctx = sheets.desk(this.screen, this.marks));
@@ -537,6 +540,7 @@ export class Stage {
     ctx.restore();
     if (ctx !== this.screen) sheets.show(this.screen, ctx);
     this.done = this.program.quiet ? this.sight() : null;
+    this.last = performance.now();
     this.onFrame?.(this);
   }
   // A painting needs the GPU. Without one, show a message in its place.

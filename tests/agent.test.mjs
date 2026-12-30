@@ -291,7 +291,7 @@ test("a fill that takes long has fewer points while it changes", () => {
   for (const [ms, times, widths] of [
     [1e-6, [0, 1, 2, 3, 3], [200, 200, 200, 200, 200]], // all is quick
     [1e-3, [0, 1, 2, 3, 3, 3], [200, 200, 78, 78, 200, 200]], // 40 ms in full: it can be drawn once, but not in each frame
-    [1e-1, [0, 1, 2, 3, 3, 3], [19, 19, 19, 19, 50, 50]], // 4 s in full
+    [1e-1, [0, 1, 2, 3, 3, 3, 3, 3], [19, 19, 19, 19, 19, 19, 19, 51]], // 4 s in full
   ]) {
     let m;
     all.push(times.map((t) => ((([m, t] = size(ms, t, m)), t))));
