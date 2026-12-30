@@ -2363,7 +2363,18 @@ function matched(A, B, film) {
   // What has a way of its own to come is new, however much it looks like something else.
   const own = restB.filter((j) => B[j].own);
   restB = restB.filter((j) => !B[j].own);
+  const before = pairs.length;
   match(look, true);
+  // What two calls of a function have drawn goes together, if a loop in it does.
+  const along = (calls, names = new Map()) => {
+    for (const [a, b] of new Map(calls))
+      for (const [X, rest, w] of [[A, restA, a], [B, restB, b]])
+        for (const i of rest) if (X[i].w === w && !names.has(X[i])) names.set(X[i], `${a}|${X[i].i}|${X[i].k}|${family(X[i])}`);
+    match((x) => names.get(x), true);
+  };
+  const stay = new Map();
+  for (const [a, b] of pairs.slice(before)) if (a.k && a.i === b.i && a.w !== b.w) stay.set(a.w, [b.w, (stay.get(a.w)?.[1] ?? 0) + 1]);
+  along([...stay].filter(([, [, n]]) => n > 2).map(([a, [b]]) => [a, b]));
   match((x) => (x.m === "frame" || x.m === "paper" ? x.m : null), true);
   // The box of a text goes where the text goes.
   const boxes = new Map([A, B].flatMap((X) => X.flatMap((x, i) => (x.m === "plate" ? x.of : x.holds ? X.slice(i + 1, i + 1 + x.holds) : []).map((t) => [t, x]))));
@@ -2406,17 +2417,18 @@ function matched(A, B, film) {
       ys.forEach((y, i) => (names.set(y, names.size), names.set(xs[i], names.get(y))));
       if (ys[0].i === xs[0].i && ys[0].w !== xs[0].w) calls.push([ys[0].w, xs[0].w]);
     }
-    // What the same function has drawn around such a loop goes along with it.
-    for (const [a, b] of new Map(calls))
-      for (const [X, rest, w] of [[A, restA, a], [B, restB, b]])
-        for (const i of rest) if (X[i].w === w && !names.has(X[i])) names.set(X[i], `${a}|${X[i].i}|${X[i].k}|${family(X[i])}`);
-    match((x) => names.get(x), true);
+    along(calls, names);
   }
   return [pairs, restA, [...restB, ...own]];
 }
 const look = (x) => {
   const at = (p) => p.map((v) => v.toPrecision(6)).join();
   if (x.m === "text") return `t${x.s}`;
+  // A group looks the same if everything in it does.
+  if (x.m === "layer") {
+    const all = x.of.map(look);
+    return all.length && all.every((l) => l != null) ? `l${x.i}|${all}` : null;
+  }
   if (x.m === "path") return x.pts.length ? `p${x.closed}${x.pts.length}|${at(x.pts[0])}|${at(x.pts[x.pts.length >> 1])}|${at(x.pts.at(-1))}` : null;
   return x.p && x.m !== "spot" ? `${x.m}${at(x.p)}|${x.r ?? ""}` : null;
 };
@@ -2567,9 +2579,14 @@ function lerp(a, b, k, same, film) {
   if (a.m === "text") {
     const p = Lp(a.p, b.p, k);
     const line = a.ox === b.ox ? { ox: a.ox, sx: L(a.sx || 0, b.sx || 0, k) } : { ox: 0, sx: L(middle(a), middle(b), k) };
-    if (a.s === b.s && a.font === b.font && a.bold === b.bold) {
-      const lin = a.lin || b.lin ? Lp(a.lin ?? ID, b.lin ?? ID, k) : undefined;
-      return [{ ...base, p, size: L(a.size, b.size, k), wide: L(a.wide ?? 0, b.wide ?? 0, k), lin, ...line, oy: L(a.oy, b.oy, k) }];
+    if (a.s === b.s) {
+      const lin = a.lin || b.lin ? Lp(a.lin ?? ID, b.lin ?? ID, k) : undefined,
+        goes = { p, size: L(a.size, b.size, k), wide: L(a.wide ?? 0, b.wide ?? 0, k), lin, ...line, oy: L(a.oy, b.oy, k) };
+      if (a.font === b.font && a.bold === b.bold) return [{ ...base, ...goes }];
+      // In another typeface, one fades into the other on the way. Both are as wide as each other then.
+      const over = min(1, max(0, 2.5 * k - 0.75)),
+        across = L(a.size * widthOf(a), b.size * widthOf(b), k);
+      return [[a, 1 - over], [b, over]].filter((x) => x[1] > 0).map(([x, much]) => ({ ...x, ...goes, wide: x.wide, size: across / (widthOf(x) || 1), alpha: x.alpha * much }));
     }
     return [{ ...a, p, alpha: a.alpha * max(0, 1 - 2 * k) }, { ...b, p, alpha: b.alpha * max(0, 2 * k - 1) }];
   }

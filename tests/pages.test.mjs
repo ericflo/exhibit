@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { inkOf } from "../src/lang/color.js";
 import { LEAD } from "../src/lang/film.js";
 import { bounds } from "../src/lang/run.js";
+import { widthOf } from "../src/lang/type.js";
 import { picture } from "../src/node/picture.js";
 import { all, claims, compile, film, flatten, marks, near, says, seen, texts, worth, wrong } from "./help.mjs";
 
@@ -410,6 +411,42 @@ test("a function that only moves a picture leaves it the same thing", () => {
     seen = midway(twoShots("thing(100)", "thing(100).near2(100)", defs));
   assert.equal(seen.length, 2);
   assert.ok(seen.every((m) => m.alpha > 0.99));
+});
+test("the same words in another typeface fade over each other on their way, both as wide", () => {
+  const words = (m) => m.filter((x) => x.m === "text" && x.s === "Meta"),
+    f = twoShots('"Meta".font("Archivo Bold", 40).at(-20, 0)', '"Meta".font("Fraunces", 10).at(60, 0)'),
+    [a, b] = words(midway(f)),
+    wide = (m) => widthOf(m) * m.size;
+  assert.ok(a.font !== b.font && near(a.alpha + b.alpha, 1, 1e-6));
+  assert.ok(near(wide(a), wide(b), 1e-6) && alike(a.p, b.p));
+  // At its ends, the change has the sizes of the two pictures.
+  assert.equal(words(all(f.look(f.start(1) + 0.01)))[0].size > 39, true);
+  assert.deepEqual(words(all(f.look(f.start(1) + 2))).map((m) => m.size), [10]);
+});
+test("two calls with records of different names are two things, and with the same name they are one", () => {
+  const defs = 'cat = (name: "cat", x: -50)\nelsewhere = (...cat, x: 0)\ndog = (name: "dog", x: 50)\nsign(a) = { a.name.size(9).at(a.x, 0); square(5).at(a.x, 20); circle(3).at(a.x, 30); square(4).at(a.x, 40) }',
+    // Where things are in the middle of the change
+    places = (a, b) => midway(twoShots(a, b, defs)).map((m) => (m.p ? m.p[0] : (Math.min(...m.pts.map((p) => p[0])) + Math.max(...m.pts.map((p) => p[0]))) / 2));
+  assert.ok(places("sign(cat)", "sign(dog)").every((x) => near(Math.abs(x), 50, 1e-6)));
+  assert.ok(places("sign(cat)", "sign(elsewhere)").every((x) => x > -49 && x < -1));
+});
+test("if the things of a loop stay in place, so does what the function has drawn around them", () => {
+  const defs = `cat = (name: "cat", y: -30)
+dog = (name: "dog", y: 30)
+board(a) = {
+  square(4).at(10k, 0) for k in 1..5
+  rect(80, 6).outline(1).at(-40, a.y)
+  { square(12); "seen".size(5) #red }.fade(0.5).at(-80, 40)
+  a.name.size(9).at(60, 40)
+}`,
+    change = twoShots("board(cat)", "board(dog)", defs),
+    seen = midway(change),
+    [frame] = seen.filter((m) => m.m === "path" && m.pts.length === 4 && m.pts[0][0] < -70);
+  assert.equal(seen.filter((m) => m.m === "path" && m.pts[0][0] > 0).length, 5);
+  assert.ok(frame.pts[0][1] > -33 && frame.pts[0][1] < 27 && frame.alpha > 0.99);
+  // A group that looks as before stays as well.
+  const [group, ...more] = change.look(change.start(1) + 0.35).filter((m) => m.m === "layer");
+  assert.ok(near(group.alpha, 0.5, 1e-6) && !more.length);
 });
 test("a picture with a name is the same thing wherever it is used", () => {
   const defs = "shell = square(40)\nsign(y) = { shell.at(0, y); circle(8).at(0, y) #gold }\nthing(x) = { shell.at(x, 0); circle(8).at(x, 0) #red }",

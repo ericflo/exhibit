@@ -1727,13 +1727,15 @@ export class Compiler {
   isDrawn(t) {
     return has(t, "pic") || t.k === "rec";
   }
-  // The name of what a call draws, as one more input: the first thing that the function is given, if that is a text. So
-  // headline("One") and headline("Two") are two things. A text with numbers in it is known by how it is written.
+  // The name of what a call draws, as one more input: the first thing that the function is given, if that is a text or a
+  // record with a name. So headline("One") and headline("Two") are two things. A text with numbers in it is known by how it is
+  // written.
   named(n, S) {
     const a = n.k === "dot" ? n.a : n.args?.[0]?.a,
       plain = (x) => x?.k === "name" || (x?.k === "dot" && !x.args && plain(x.a));
     if (a?.k === "text") return `, ${q(a.raw)}`;
     const v = plain(a) ? this.ev(a, S) : null;
+    if (v?.t.k === "rec" && v.t.f.name?.k === "text") return `, ${this.js(this.field(v, "name", a))}`;
     return v?.t.k === "text" ? `, ${this.js(v)}` : "";
   }
   // Compiles a function on its own. If it was given a function, and a pixel uses a value that this function knows from the

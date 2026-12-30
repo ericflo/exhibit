@@ -222,8 +222,9 @@ one sentence.
 - If something is in two pictures in a row, it moves from its old place to its new one. That goes for the same
   text with its box, for a shape that is drawn by the same line of the program, for a picture that has a name, and for
   items of a loop with the same `name`.
-  What a function draws is the same thing again if its first input is, or if that isn't a text: after
-  `title("One") by wipe`, `title("Two") by wipe` is wiped in too, while `bar(2)` grows into `bar(3)`.
+  What a function draws has a name if its first input is a text, or a record with a `name`. With another name it is
+  another thing: after `title("One") by wipe`, `title("Two") by wipe` is wiped in too, while `bar(2)` grows into
+  `bar(3)`. What looks the same in both stays in place, and if a loop in it does, so does everything around the loop.
   If there are only one or two shapes, one can also turn into another that isn't more than four times as large.
   Everything else fades in or out.
 - A range such as `0..1 in 2s` plays when the picture comes that it is in, and stays at its end. With a word, as
