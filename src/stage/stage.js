@@ -9,7 +9,7 @@ import { drawn } from "./looks.js";
 import { Materials } from "./materials.js";
 import { Photos, photoAt } from "./photos.js";
 import { Painting } from "./painter.js";
-import { Sheets } from "./sheets.js";
+import { Sheets, drop } from "./sheets.js";
 import { ask } from "../lang/ask.js";
 import { css } from "../lang/color.js";
 import { remeasure, widthOf } from "../lang/type.js";
@@ -409,7 +409,7 @@ export class Stage {
       to.globalCompositeOperation = "copy";
       to.drawImage(from, 0, from.height - h, w, h, 0, 0, w, h);
       return c;
-    }, (pic, density) => this.reads(pic, density));
+    }, (pic, density) => this.reads(pic, density), drop);
     this.materials.eager = !!this.eager;
     return this.materials;
   }
@@ -515,7 +515,7 @@ export class Stage {
     const { marks, at, paper, how } = this.aimed(flat.marks);
     this.marks = marks;
     this.dt = dt;
-    this.materials?.next();
+    this.materials?.next(12 * this.canvas.width * this.canvas.height);
     how.hot = this.hot;
     const gpuMark = this.marks.find((m) => m.m === "gpu"),
       ctx = (this.ctx = sheets.desk(this.screen, this.marks));

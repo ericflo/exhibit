@@ -5,10 +5,15 @@
 // With one canvas that is used again for each group, Safari copies the whole canvas every time: 60 groups took it 360 ms,
 // and now they take 5.
 const GAP = 2;
+// Gives back the memory of a canvas. A browser only does that when it collects its garbage, which can take long, and
+// hundreds of canvases can be too much for a phone until then.
+export const drop = (canvas) => {
+  canvas.width = canvas.height = 0;
+};
 const make = () => (typeof document === "undefined" ? new OffscreenCanvas(1, 1) : document.createElement("canvas")).getContext("2d");
 // Chrome often draws a picture with shadows in several parts, and finds the edges of a part with 16-bit numbers. They are
 // off by a fraction of a pixel, which leaves faint lines, unless the width and the height of the canvas are powers of two.
-const up = (n) => 2 ** Math.ceil(Math.log2(Math.max(64, n)));
+const up = (n) => (chrome ? 2 ** Math.ceil(Math.log2(Math.max(64, n))) : Math.max(64, n));
 const chrome = typeof navigator !== "undefined" && navigator.userAgentData?.brands.some((b) => b.brand === "Chromium");
 const fit = (c, w, h) => {
   const { canvas } = c;

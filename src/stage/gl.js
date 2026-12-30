@@ -2,6 +2,7 @@
 // result.
 import { Painter, note } from "./painter.js";
 import { LINE_FRAG, LINE_VERT, VERT } from "./shaders.js";
+import { drop } from "./sheets.js";
 
 let shared;
 export function gpu() {
@@ -95,8 +96,9 @@ class Gpu extends Painter {
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     return { tex, w, h };
   }
-  // A texture with the colors of a canvas or a photo. old is one that isn't needed any more. Sending a large photo takes
-  // several milliseconds, so it is sent once for everything that shows it, and its texture is freed along with the image.
+  // A texture with the colors of a canvas, which isn't needed after that, or of a photo. old is a texture that isn't
+  // needed any more. Sending a large photo takes several milliseconds, so it is sent once for everything that shows it,
+  // and its texture is freed along with the image.
   image({ image, w, h, photo }, old) {
     const { gl } = this,
       sent = photo && this.photos.get(image),
@@ -110,6 +112,7 @@ class Gpu extends Painter {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    if (!photo) drop(image);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     return t;
   }

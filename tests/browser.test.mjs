@@ -855,6 +855,36 @@ test("groups look the same without filters", { skip }, async () => {
   await done(p);
   await done(q);
 });
+test("fills that are out of use give their memory back", { skip }, async () => {
+  const p = await open("");
+  await p.addInitScript(() => {
+    // All canvases of the page, whether or not the garbage has been collected
+    const make = document.createElement.bind(document);
+    window.made = [];
+    document.createElement = (name, how) => {
+      const el = make(name, how);
+      if (name === "canvas") window.made.push(el);
+      return el;
+    };
+  });
+  await p.goto(site.url + "/play/");
+  // The first square has another size in each frame, and the second one reads a picture that changes in each frame.
+  await load(p, "a = 1..6 in 9s\nb = 0..1 in 9s\nring = circle(2).at(b, 0) #red\nsquare(a).fill(p => mix(#red, #blue, p.x / a)).at(-3.5, 0)\nsquare(5).fill(p => sample(ring, p)).at(3.5, 0)");
+  await p.waitForFunction(() => window.exhibit.stage.materials?.images.size);
+  const [pixels, page, count] = await p.evaluate(async () => {
+    const { stage } = window.exhibit,
+      from = window.made.length;
+    for (let i = 0; i < 200; i++) {
+      stage.R.clock += 1 / 60;
+      stage.paint(1 / 60);
+      if (i % 20 === 0) await new Promise(requestAnimationFrame);
+    }
+    return [window.made.reduce((sum, c) => sum + c.width * c.height, 0), stage.canvas.width * stage.canvas.height, window.made.length - from];
+  });
+  assert.ok(count > 100, `only ${count} canvases were made`);
+  assert.ok(pixels < 10 * page, `the canvases have ${(pixels / page).toFixed(1)} times as many pixels as the picture`);
+  await done(p);
+});
 test("the shader of a painting is compiled before the picture comes into view", { skip }, async () => {
   const p = await open("/", {});
   const r = await p.evaluate(async () => {

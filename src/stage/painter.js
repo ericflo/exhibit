@@ -6,6 +6,19 @@ import { look } from "./looks.js";
 import { BRIGHT, DOWN, HEAT, SHOW, UP, fieldSource, numbersIn, paintSource } from "./shaders.js";
 
 const LEVELS = 6;
+// The last few render targets are kept, because most pictures have the same size in the next frame. Large ones need a lot
+// of memory, so only the last two are kept for sure, and more if all of them together have less than this many pixels.
+const ROOM = 8e6;
+function trim(pool, most, free) {
+  let n = 0,
+    pixels = 0;
+  for (const [k, x] of [...pool].reverse()) {
+    pixels += x.hdr.w * x.hdr.h;
+    if (n++ < 2 || (n <= most && pixels < ROOM)) continue;
+    pool.delete(k);
+    free(x);
+  }
+}
 
 // An engine implements: link, ready, texture, write, target, free, use, set, bind, draw, read.
 export class Painter {
@@ -14,12 +27,8 @@ export class Painter {
   chain(w, h) {
     const k = w + "x" + h;
     let c = this.pool.get(k);
+    this.pool.delete(k);
     if (!c) {
-      if (this.pool.size > 14) {
-        const [old, x] = this.pool.entries().next().value;
-        [x.hdr, x.heat, ...x.down, ...x.up].forEach((t) => this.free(t));
-        this.pool.delete(old);
-      }
       const hdr = this.target(w, h),
         down = [],
         up = [];
@@ -32,24 +41,21 @@ export class Painter {
         if (i < LEVELS - 1) up.push(this.target(a, b));
       }
       c = { hdr, down, up, heat: this.target(1, 1) };
-    } else this.pool.delete(k);
+    }
     this.pool.set(k, c);
+    trim(this.pool, 15, (x) => [x.hdr, x.heat, ...x.down, ...x.up].forEach((t) => this.free(t)));
     return c;
   }
-  // One render target for a picture without bloom. The last few sizes are kept.
+  // One render target for a picture without bloom
+  plains = new Map();
   plain(w, h) {
     const k = w + "x" + h,
-      pool = (this.plains ??= new Map());
-    const hdr = pool.get(k) ?? this.target(w, h);
-    pool.delete(k);
-    pool.set(k, hdr);
-    if (pool.size > 6) {
-      const [old, t] = pool.entries().next().value;
-      this.free(t);
-      pool.delete(old);
-    }
-    const none = (this.none ??= this.target(1, 1));
-    return { hdr, down: [], up: [none], heat: none };
+      none = (this.none ??= this.target(1, 1)),
+      c = this.plains.get(k) ?? { hdr: this.target(w, h), down: [], up: [none], heat: none };
+    this.plains.delete(k);
+    this.plains.set(k, c);
+    trim(this.plains, 6, (x) => this.free(x.hdr));
+    return c;
   }
   pass(src, target, set) {
     const p = this.link(src);

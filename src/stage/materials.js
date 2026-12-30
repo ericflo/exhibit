@@ -7,10 +7,10 @@ import { Painting } from "./painter.js";
 const KEEP = 90, // how many frames a picture is kept when it isn't used
   BUDGET = 6; // how long the GPU may take in each frame for the pictures that change, in milliseconds
 export class Materials {
-  // copy(from, w, h, old) turns what the painter has drawn into an image. old is one that isn't needed any more.
-  // draw is for the pictures that a shader reads.
-  constructor(program, painter, copy, draw) {
-    Object.assign(this, { program, painter, copy, draw });
+  // copy(from, w, h, old) turns what the painter has drawn into an image. old is one that isn't needed any more, and
+  // free(image) gives back the memory of one. draw is for the pictures that a shader reads.
+  constructor(program, painter, copy, draw, free = () => {}) {
+    Object.assign(this, { program, painter, copy, draw, free });
     this.paintings = new Map();
     this.images = new Map();
     this.scales = new Map();
@@ -29,14 +29,26 @@ export class Materials {
   async compiled() {
     for (const p of this.paintings.values()) while (!p.ready()) await new Promise((r) => setTimeout(r, 25));
   }
-  next() {
+  // For each new frame. spare is how many pixels the images that aren't in use may have together.
+  next(spare = Infinity) {
     this.frame++;
     this.uses.clear();
     this.pace();
+    this.tidy(spare);
     if (this.frame % 60) return;
     for (const [id, x] of this.places) if (x.at < this.frame - 1) this.places.delete(id);
-    for (const [key, x] of this.images) if (x.seen < this.frame - KEEP) this.images.delete(key);
     for (const [id, x] of this.scales) if (x.at < this.frame - KEEP) this.scales.delete(id);
+  }
+  // An image that isn't used any more can come back soon, so it is kept for a while. The one that was used last is kept
+  // the longest.
+  tidy(spare) {
+    const idle = [...this.images].filter(([, x]) => x.seen < this.frame - 1).sort(([, a], [, b]) => b.seen - a.seen);
+    let sum = 0;
+    for (const [key, x] of idle) {
+      if ((sum += x.w * x.h) <= spare && x.seen >= this.frame - KEEP) continue;
+      this.images.delete(key);
+      this.free(x.image);
+    }
   }
   // What changes in each frame has to be computed in each frame. If the GPU needs too long for that, it gets fewer points
   // for as long as it changes.
@@ -121,6 +133,7 @@ export class Materials {
   }
   dispose() {
     for (const p of this.paintings.values()) p.dispose();
+    for (const x of this.images.values()) this.free(x.image);
     this.images.clear();
   }
 }
