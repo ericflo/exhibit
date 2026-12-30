@@ -30,6 +30,17 @@ vec3 unlab(vec3 c) {
   return toGam(vec3(dot(l, vec3(4.0767416621, -3.3077115913, .2309699292)), dot(l, vec3(-1.2684380046, 2.6097574011, -.3413193965)), dot(l, vec3(-.0041960863, -.7034186147, 1.707614701))));
 }
 vec3 mixc(vec3 a, vec3 b, float k) { return k <= 0. ? a : k >= 1. ? b : unlab(mix(oklab(a), oklab(b), k)); }
+// Colors with an opacity. One that is nearly transparent adds little of its color to a mixture.
+vec4 mixc(vec4 a, vec4 b, float k) {
+  k = clamp(k, 0., 1.);
+  float o = mix(a.a, b.a, k);
+  return vec4(mixc(a.rgb, b.rgb, o > 0. ? k * b.a / o : k), o);
+}
+vec4 fadec(vec3 c, float k) { return vec4(c, clamp(k, 0., 1.)); }
+vec4 fadec(vec4 c, float k) { return vec4(c.rgb, c.a * clamp(k, 0., 1.)); }
+vec4 bright(vec4 c, float k) { return vec4(c.rgb * k, c.a); }
+vec4 sheer(vec4 c) { return vec4(c.rgb * c.a, c.a); }
+vec4 blended(vec4 c) { return c.a > 0. ? vec4(c.rgb / c.a, c.a) : vec4(0.); }
 vec3 rgb(float r, float g, float b) { return vec3(r, g, b); }
 vec3 hue(float k) {
   float h = 6.283185307 * (k + .07), c = .146 - .022 * cos(h - 3.5);
@@ -228,7 +239,8 @@ void main() {
   vec2 p = uMove * vec3(place(gl_FragCoord.xy + uJitter), 1.);
 ${sized(body, "uDense * length(uMove[0]) * ")}${body}
   // A pixel without a value is black, with an alpha of 0. Otherwise it would spread to the whole picture through the glow.
-  o = gone || lost(o.x) || lost(o.y) || lost(o.z) ? vec4(0.) : real(o);
+  // If the colors have an opacity, 0 is one of those, and the alpha is -1.
+  o = gone || lost(o.x) || lost(o.y) || lost(o.z) ? vec4(0., 0., 0., ${s.sheer ? "-1." : "0."}) : real(o);
 }`;
 }
 export function fieldSource(s) {
@@ -301,12 +313,17 @@ uniform float uSeed;
 uniform float uSheer;
 uniform float uGrain;
 uniform float uMask;
+uniform float uClear;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43758.5453); }
 vec3 shoulder(vec3 x) { return mix(x, .82 + .18 * (1. - exp(-(x - .82) / .42)), step(.82, x)); }
 void main() {
   vec2 q = gl_FragCoord.xy / uSize;
-  vec3 c = max(vec3(0.), texture(uTex, q).rgb);
+  vec4 t = texture(uTex, q);
+  vec3 c = max(vec3(0.), t.rgb);
   vec3 b = texture(uMore, q).rgb * uBloom;
+  // Colors with an opacity come multiplied by it.
+  float a = uClear > 0. ? clamp(t.a, 0., 1.) : 1.;
+  if (a > 0.) c /= a;
   // Very bright colors spill into the other channels, so that they turn white.
   vec3 h = c + b;
   float over = max(0., max(h.r, max(h.g, h.b)) - 1.1);
@@ -315,6 +332,11 @@ void main() {
   h += (hash(gl_FragCoord.xy) - .5) / 255. * uGrain;
   // A layer of light is transparent where there is no light.
   o = vec4(h, mix(1., clamp(max(h.r, max(h.g, h.b)), 0., 1.), uSheer));
+  // Where a painting is transparent, only its glow is left.
+  if (uClear > 0.) {
+    c = min(vec3(1.), mix(b, max(vec3(0.), h), a));
+    o = vec4(c, max(a, max(c.r, max(c.g, c.b))));
+  }
   // The opacity of each point, for fade
   if (uMask > 0.) o = vec4(0., 0., 0., clamp(c.r, 0., 1.));
 }`;

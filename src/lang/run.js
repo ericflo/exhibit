@@ -1,6 +1,6 @@
 // The runtime. Compiled programs call the methods of R.
 import { Fault } from "./lex.js";
-import { TIME, digits, handy, like } from "./types.js";
+import { COLOR, TIME, digits, handy, like, print } from "./types.js";
 import { captions, curly, filled, follow, wording } from "./captions.js";
 import { clean, ruling, wide, widthOf } from "./type.js";
 import * as K from "./color.js";
@@ -241,7 +241,7 @@ export class Runtime {
     const tight = name === "°" || name === "%";
     return (form ? like(x / f, form) : digits(x / f, 3, !!name)) + (name ? (tight ? "" : " ") + name : "");
   }
-  hex = (c) => "#" + c.slice(0, 3).map((x) => round(255 * min(1, max(0, x))).toString(16).padStart(2, "0")).join("");
+  hex = (c) => print(c, COLOR);
   same = near;
   equal(a, b, grain) {
     if (typeof a === "number") return near(a, b, grain);
@@ -385,6 +385,10 @@ export class Runtime {
   addc = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2], 1];
   subc = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2], 1];
   mulc = (a, k) => [a[0] * k, a[1] * k, a[2] * k, a[3] ?? 1];
+  fadec = (a, k) => [a[0], a[1], a[2], (a[3] ?? 1) * min(1, max(0, k))];
+  // The mean of colors with an opacity, from the means of their numbers. Each color counts as much as it covers.
+  blended = ([r, g, b, a]) => (a > 0 ? [r / a, g / a, b / a, a] : [0, 0, 0, 0]);
+  meanc = (cs) => this.blended([0, 1, 2, 3].map((i) => cs.reduce((s, c) => s + (i < 3 ? c[i] * c[3] : c[3]), 0) / cs.length));
   tintc = (a, b) => [a[0] * b[0], a[1] * b[1], a[2] * b[2], 1];
 
   // ---------------------------------------------------------------- claims

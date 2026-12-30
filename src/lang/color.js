@@ -20,10 +20,14 @@ export function unlab([L, a, b]) {
 export function mixc(a, b, k) {
   if (k <= 0) return a;
   if (k >= 1) return b;
+  const [p, q] = [a[3] ?? 1, b[3] ?? 1],
+    o = p + (q - p) * k,
+    // What is nearly transparent adds little of its color.
+    by = o > 0 ? (k * q) / o : k;
   const x = oklab(a.slice(0, 3)),
     y = oklab(b.slice(0, 3));
-  const c = unlab(x.map((v, i) => v + (y[i] - v) * k));
-  return [...c, (a[3] ?? 1) + ((b[3] ?? 1) - (a[3] ?? 1)) * k];
+  const c = unlab(x.map((v, i) => v + (y[i] - v) * by));
+  return [...c, o];
 }
 // The color for text on a background of color c
 export const LIGHT = [0.96, 0.945, 0.91, 1],

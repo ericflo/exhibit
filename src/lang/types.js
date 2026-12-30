@@ -141,6 +141,8 @@ export const ANGLE = num("", "°:1");
 export const BOOL = { k: "bool" };
 export const TEXT = { k: "text" };
 export const COLOR = { k: "color", tint: "" };
+// A color with an opacity. In a shader it has four numbers instead of three.
+export const SHEER = { ...COLOR, sheer: true };
 export const NEVER = { k: "never" };
 // A plain 0 fits any unit, so (0, y) can be on any graph whose vertical axis is in the units of y.
 // loose says which coordinate was a plain 0: 0 for x and 1 for y.
@@ -296,7 +298,10 @@ export function print(x, t, places) {
   if (t.k === "text") return "“" + x + "”";
   if (t.k === "list") return "[" + x.slice(0, 6).map((v) => print(v, t.of, places)).join(", ") + (x.length > 6 ? ", …]" : "]");
   // Colors brighter than white are printed as rgb(…).
-  if (t.k === "color") return Math.max(...x.slice(0, 3)) > 1.002 ? `rgb(${Array.from(x.slice(0, 3), (v) => digits(v, 2)).join(", ")})` : "#" + Array.from(x.slice(0, 3), (v) => Math.round(255 * Math.max(0, v)).toString(16).padStart(2, "0")).join("");
+  if (t.k === "color") {
+    const c = Math.max(...x.slice(0, 3)) > 1.002 ? `rgb(${Array.from(x.slice(0, 3), (v) => digits(v, 2)).join(", ")})` : "#" + Array.from(x.slice(0, 3), (v) => Math.round(255 * Math.max(0, v)).toString(16).padStart(2, "0")).join("");
+    return x[3] < 1 ? `${c}.fade(${digits(x[3], 2)})` : c;
+  }
   if (t.k !== "num") return "…";
   const u = unitOf(t),
     [f, name] = handy(x, u.f, u.name);

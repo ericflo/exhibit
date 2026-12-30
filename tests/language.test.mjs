@@ -376,3 +376,18 @@ first; wave(5k)`);
   const tall = flatten(p.frame()).find((m) => m.of?.[0].paint?.image).of[0].pts.map(([, y]) => y);
   assert.ok(near(Math.max(...tall) - Math.min(...tall), 0.5), `${tall}`);
 });
+test("a color can have an opacity", () => {
+  assert.equal(says('c = #coral.fade(0.4)\n"{c}"'), "#ff6a4a.fade(0.4)");
+  assert.equal(says('"{#coral.fade(0.5).fade(0.5).opacity} {#coral.opacity} {(2 * #coral.fade(0.3)).opacity}"'), "0.25 1 0.3");
+  // What can't be seen adds nothing to a mixture.
+  assert.equal(says('"{mix(#red, #blue.fade(0), 0.5)} {mix(#red, #blue.fade(0), 1).opacity}"'), "#e23b3b.fade(0.5) 0");
+  assert.equal(says('"{mean([#red, #blue.fade(0)])} {mean(#red.fade(k) for k in 0..1)}"'), "#e23b3b.fade(0.5) #e23b3b.fade(0.5)");
+  // It's still a square if it is drawn, and any picture can have it.
+  const [a, b] = marks("#coral.fade(0.5).at(2, 0)\ncircle(1).ink(#coral.fade(0.5))");
+  for (const m of [a, b]) assert.deepEqual([m.ink.map((x) => +x.toFixed(2)), m.alpha], [[1, 0.42, 0.29, 0.5], 1]);
+  assert.match(wrong("c = #coral.fade(0.4) + #red\ncircle(1).ink(c)").message, /with an opacity can’t be added/);
+  assert.match(wrong("circle(1).fill(p => #red * #blue.fade(p.x))").message, /with an opacity can’t be multiplied/);
+  assert.match(wrong("circle(1).fill(p => sum(#red.fade(k * p.x) for k in 1..3))").message, /can’t be added up/);
+  assert.match(wrong("flow (c: #red.fade(0.5)) { c' = #blue / 1s }").message, /an opacity can’t flow/);
+  assert.match(wrong("a = circle(1)\nrect(4, 4).fill(p => a.fade(p.x))").message, /fade can’t be used here/);
+});

@@ -410,13 +410,15 @@ export class Canvas {
         if (!alpha) continue;
         const p = y * w + x,
           o = p * 3,
-          part = alpha / (k * k);
-        for (let c = 0; c < 3; c++) {
-          let sum = 0;
-          for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) sum += min(1, max(0, light[(((h - y) * k - 1 - j) * W + x * k + i) * 4 + c]));
-          px[o + c] = sum * part + px[o + c] * (1 - alpha);
-        }
-        solid[p] = solid[p] * (1 - alpha) + alpha;
+          part = alpha / (k * k),
+          mean = (c) => {
+            let sum = 0;
+            for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) sum += min(1, max(0, light[(((h - y) * k - 1 - j) * W + x * k + i) * 4 + c]));
+            return sum * part;
+          },
+          left = 1 - mean(3);
+        for (let c = 0; c < 3; c++) px[o + c] = mean(c) + px[o + c] * left;
+        solid[p] = solid[p] * left + 1 - left;
       }
   }
   // The average color along the bottom edge.

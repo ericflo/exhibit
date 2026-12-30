@@ -98,7 +98,7 @@ export function gaps(program, w = 64, h = 36) {
   p.look(mark, program.R, to);
   const px = g.read(to, 0, 0, w, h),
     empty = [];
-  for (let i = 0; i < w * h; i++) if (!px[4 * i + 3]) empty.push(i);
+  for (let i = 0; i < w * h; i++) if (px[4 * i + 3] < (p.shader.sheer ? 0 : 1)) empty.push(i);
   if (empty.length < 0.005 * w * h) return null;
   // The example is a pixel from the middle of the list.
   const i = empty[empty.length >> 1];

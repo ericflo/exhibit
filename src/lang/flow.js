@@ -22,6 +22,7 @@ P.flowParts = function (n, from, name) {
   const defs = new Map(n.body.defs.filter((d) => d.name && !d.params).map((d) => [d.name, d]));
   const vars = [];
   const add = (id, x, v) => {
+    if (x.t.sheer) this.fail(startOf(n, id), `“${id}” starts as a color with an opacity, and an opacity can’t flow.`, "Use two names, one for the color and one for the opacity.");
     if (!["num", "vec", "color"].includes(x.t.k)) this.fail(startOf(n, id), `“${id}” starts as ${describe(x.t)}, and only numbers, points and colors can flow.`);
     if (mixed(x.t.d)) this.fail(startOf(n, id), `In a flow, both coordinates of a point need the same unit. Here ${id} starts with ${describe(axis(x.t, 0))} and ${describe(axis(x.t, 1))}.`);
     if (v && (v.t.k !== x.t.k || v.t.n !== x.t.n)) this.fail(startOf(n, id + "'"), `${id} is ${describe(x.t)}, so ${id}' has to be ${x.t.k === "num" ? "a number" : describe(x.t)} too, and this is ${describe(v.t)}.`);

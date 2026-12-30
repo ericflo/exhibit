@@ -5,7 +5,7 @@
 import { HABITS } from "./habits.js";
 import { Fault } from "./lex.js";
 import {
-  ANGLE, BOOL, COLOR, NEVER, NUM, TEXT, UNITS, TIME,
+  ANGLE, BOOL, COLOR, NEVER, NUM, SHEER, TEXT, UNITS, TIME,
   across, axis, describe, digits, dmul, dpow, key, list, mixed, num, pic, rec, umul, unitOf, unitName, upow, vecT, axes, loosely,
 } from "./types.js";
 import { STD, COLORS, PALETTE, constant, typeface } from "./std.js";
@@ -95,7 +95,7 @@ export class Compiler {
   glType(t, n) {
     if (t.k === "num") return t.ad ? "vec4" : "float";
     if (t.k === "vec" && t.n <= 3) return "vec" + t.n;
-    if (t.k === "color") return "vec3";
+    if (t.k === "color") return t.sheer ? "vec4" : "vec3";
     if (t.k === "bool") return "bool";
     this.fail(n || this.ast, `Code that runs for every pixel can’t use ${describe(t)}.`);
   }
@@ -192,7 +192,7 @@ export class Compiler {
     if (a.k === "pic") {
       return this.layers(a, b, n, a.tint === b.tint ? a.tint : "");
     }
-    if (a.k === "color") return COLOR;
+    if (a.k === "color") return a.sheer || b.sheer ? SHEER : COLOR;
     return a;
   }
   // (mark: circle(1)) and (mark: "one") can be in the same list. There, everything that is drawn has to be a picture.
@@ -746,6 +746,7 @@ export class Compiler {
         return this.val(t, null, dyn, { c: this.coords(a).map((x, i) => `(${x} ${op} ${y[i]})`) });
       }
       if (A.k === "vec" && B.k === "vec") clash(`One has ${A.n} coordinates and the other has ${B.n}.`);
+      if (A.sheer || B.sheer) this.fail(n, "Colors with an opacity can’t be added.", "Add the colors first, and fade the sum: (a + b).fade(0.5). To put one over the other, use mix.");
       if (A.k === "color" && B.k === "color")
         return S.gl ? mk(COLOR, `(${this.js(a)} ${op} ${this.js(b)})`) : mk(COLOR, `R.${op === "+" ? "addc" : "subc"}(${this.js(a)}, ${this.js(b)})`);
       const big = this.algebra(op, a, b, n, S);
@@ -771,9 +772,12 @@ export class Compiler {
       if (A.k === "num" && B.k === "vec" && !div) return this.arith(op, b, a, { ...n, a: n.b, b: n.a }, S);
       if (A.k === "color" && B.k === "num") {
         if (B.d && B.d !== "*") clash();
+        // It changes how bright the color is, and not its opacity.
+        if (A.sheer) return mk(SHEER, S.gl ? `bright(${this.js(a)}, ${div ? "1. / " : ""}${this.js(b)})` : `R.mulc(${this.js(a)}, ${div ? "1 / " : ""}${this.js(b)})`);
         return mk(COLOR, S.gl ? `(${this.js(a)} ${op} ${this.js(b)})` : `R.mulc(${this.js(a)}, ${div ? "1 / " : ""}${this.js(b)})`);
       }
       if (A.k === "num" && B.k === "color" && !div) return this.arith(op, b, a, { ...n, a: n.b, b: n.a }, S);
+      if (A.sheer || B.sheer) this.fail(n, "Colors with an opacity can’t be multiplied.", "Multiply the colors first, and fade the result: (a * b).fade(0.5)");
       if (A.k === "color" && B.k === "color" && !div) return mk(COLOR, S.gl ? `(${this.js(a)} * ${this.js(b)})` : `R.tintc(${this.js(a)}, ${this.js(b)})`);
       if (A.k === "vec" && B.k === "vec") clash("There are two ways to multiply points. Use · for the dot product or × for the cross product.");
       const big = this.algebra(op, a, b, n, S);
@@ -906,7 +910,8 @@ export class Compiler {
         else parts.push(`(${x} ${op} ${y})`);
       } else if (S.gl && (op === "==" || op === "!=")) {
         // The difference between two colors of a screen is at least 1/255.
-        const same = { color: `(length(${x} - ${y}) < 0.001)`, vec: `(length(${x} - ${y}) == 0.0)`, bool: `(${x} == ${y})` }[a.t.k];
+        const both = a.t.k === "color" ? this.join(a.t, b.t, n) : null,
+          same = { color: both && `(length(${this.js(this.lift(a, both, S))} - ${this.js(this.lift(b, both, S))}) < 0.001)`, vec: `(length(${x} - ${y}) == 0.0)`, bool: `(${x} == ${y})` }[a.t.k];
         if (!same) this.fail(n, `Code that runs for every pixel can’t compare ${describe(a.t)} with another one.`, "Compare them outside, and use the answer here.");
         parts.push((op === "!=" ? "!" : "") + same);
       } else if (op === "==" || op === "!=") parts.push(`${op === "!=" ? "!" : ""}R.equal(${x}, ${y}${a.t.k === "vec" ? this.grain(a, b) : ""})`);
@@ -1584,7 +1589,8 @@ export class Compiler {
   // Library functions describe their inputs with a signature, such as "circle(r: num)".
   callStd(name, args, n, S, self) {
     const f = STD[name];
-    if (S.gl && !f.gl) return (f.pixel ? null : this.same(n, S)) ?? this.fail(n, `${name} can’t be used here, because this code runs once for every pixel, on the GPU.`, f.pixel);
+    const elsewhere = () => (f.pixel ? null : this.same(n, S)) ?? this.fail(n, `${name} can’t be used here, because this code runs once for every pixel, on the GPU.`, f.pixel);
+    if (S.gl && !f.gl) return elsewhere();
     const list = self ? [{ val: self, a: n.a }, ...args] : args;
     const out = {};
     let at = 0;
@@ -1608,6 +1614,8 @@ export class Compiler {
     }
     for (const p of f.params)
       if (!(p.name in out) && !p.optional) this.fail(n, `${name} still needs ${describeKind(p.kind)}${p.name ? ` for “${p.name}”` : ""}.`, `It looks like this: ${f.sig}`);
+    // Colors can be faded for each pixel, and pictures can't.
+    if (S.gl && f.params[0]?.kind === "look" && out[f.params[0].name].t.k !== "color") return elsewhere();
     const v = this.viaSlope(f, out, n, S) || f.make(this, S, n, out);
     if (S.gl) v.gl = true;
     return v;
@@ -1624,7 +1632,7 @@ export class Compiler {
     }
     if (kind === "list" && v.t.k === "range") return this.val(list(v.t.of), this.span(v, at), v.dyn);
     v = this.settle(v, at, S);
-    if (kind === "pic") return this.toPic(v, at, S);
+    if (kind === "pic" || (kind === "look" && v.t.k !== "color")) return this.toPic(v, at, S);
     const k = v.t.k;
     const looks = (kind === "point" && k === "pic" && (name === "turn" ? `Pictures are turned with spin: ${this.text(at)}.spin(45°)` : this.forPoints(at))) || (STD[name] && `It looks like this: ${STD[name].sig}`);
     const no = () => this.partOf(v, at, `${name} needs ${describeKind(kind)} here`) || this.fail(at, `${name} needs ${describeKind(kind)} here, but this is ${describe(v.t)}.`, looks);
@@ -1914,7 +1922,7 @@ export const float = (e) => (/^-?\d+$/.test(e) ? e + "." : e);
 function describeKind(k) {
   return (
     {
-      num: "a number", plain: "a plain number", time: "a time", pic: "a picture", point: "a point", space: "a point in space (x, y, z)", color: "a color",
+      num: "a number", plain: "a plain number", time: "a time", pic: "a picture", look: "a picture or a color", point: "a point", space: "a point in space (x, y, z)", color: "a color",
       text: "some text", list: "a list", fn: "a function", range: "a range", bool: "a yes-or-no", node: "a value", any: "a value", one: "a number, point or color",
     }[k] || k
   );

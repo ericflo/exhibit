@@ -1625,6 +1625,7 @@ const PAINTINGS = Object.entries({
   "moved in a group": "g = paint(p => rgb(sin(9p.x)², cos(9p.y)², 0.2)).scale(0.5)\ng.at(-0.5, 0).spin(10°)",
   "a loop with three ways out": "f(n, x) = if n > 40 then 0 else if x > 3 then n / 40 else if x < -3 then x / 9 + 1 else f(n + 1, x * 1.3 + 0.1)\npaint(p => rgb(f(0, p.x), f(3, p.y), 0))",
   "a loop that changes places": "gcd(a, b) = if b < 0.01 then a else gcd(b, a mod b)\npaint(p => rgb(gcd(|p.x| + 0.1, |p.y| + 0.1), 0, 0))",
+  "colors with an opacity": "dyes = [#coral, #navy.fade(0.3), #teal.fade(0.6)]\nring(p) = if |p| < 0.5 then #sky.fade(0.55) else if |p| < 0.6 then #navy else #white.fade(0)\npaint(p => if p.x > 1 then dyes[2 + floor(p.y + 1/2)] else if p.x > 0 then mean(ring(p + (0.02k - 1/2, 0)) for k in -4..4) else mix(ring(p + (1/2, 0)), 1.5 * #gold.fade(|p.y|), 0.4))",
   "a loop inside a loop": "g(k, s) = if k == 0 then s else g(k - 1, s + 0.1k)\nf(n, s) = if n == 0 then s else f(n - 1, s + g(n, 0) / 9)\npaint(p => rgb(f(round(3|p.x|), 0), 0.5, p.y))",
   "a loop through cases": "f(0, s) = s\nf(n, s) = f(n - 1, s / 2 + p0 * n)\np0 = 0.1\npaint(p => rgb(f(round(4|p.x|), p.y), 0.5, 0))",
   "a loop carrying a color": "f(n, c) = if n == 0 then c else f(n - 1, mix(c, #gold, 0.3))\npaint(p => f(round(5|p.x|), #navy))",
@@ -1672,7 +1673,8 @@ function agree(src) {
       py = H - (y + 0.5);
     const args = m.cam ? [m.cam.from, lens(m.cam.from, m.cam.to, m.cam.zoom, W, H).look(px, py)] : [moved(undo(m.move), [(2 * px - W) / H, 1 - (2 * py) / H])];
     const c = ask(prog, m.i, args, P.fields.length ? (nm, q) => P.peek(nm, q, W / H) : null).result;
-    const e = Math.max(...[0, 1, 2].map((i) => Math.abs(Math.min(1.5, c[i]) - Math.min(1.5, all[4 * (y * W + x) + i]))));
+    // In the shader, the numbers of a color are multiplied by its opacity.
+    const e = Math.max(...[0, 1, 2].map((i) => Math.abs(Math.min(1.5, c[i] * (c[3] ?? 1)) - Math.min(1.5, all[4 * (y * W + x) + i]))));
     if (e > 0.02) off++;
     if (e > worst) (worst = +e.toFixed(4)), (at = [x, y]);
   }

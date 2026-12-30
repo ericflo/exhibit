@@ -486,11 +486,12 @@ export function lightOf(marks, cam, { theme, unit, dpr, small = crowd(marks) }) 
   const exposure = Math.min(1, (90 / Math.max(1, lines)) ** 0.55);
   for (const m of marks) {
     if (m.alpha <= 0.002) continue;
-    const c = inkOf(m.ink, theme);
+    const c = inkOf(m.ink, theme),
+      alpha = m.alpha * (c[3] ?? 1);
     if (m.m === "dot") {
       room(1);
       const x = X + m.p[0] * s, y = Y - m.p[1] * s, r = unit * 0.0125 * m.thick * dpr * small;
-      const thin = m.alpha * Math.min(1, r / 0.5);
+      const thin = alpha * Math.min(1, r / 0.5);
       store.set([x, y, x, y, 0, 0, 0, 0, c[0], c[1], c[2], thin, thin, Math.max(0.5, r)], 14 * n++);
       continue;
     }
@@ -498,7 +499,7 @@ export function lightOf(marks, cam, { theme, unit, dpr, small = crowd(marks) }) 
       // A filled circle is a single round light of the same size.
       room(1);
       const x = X + m.p[0] * s, y = Y - m.p[1] * s;
-      store.set([x, y, x, y, 0, 0, 0, 0, c[0], c[1], c[2], m.alpha, m.alpha, Math.max(0.5, m.r * s)], 14 * n++);
+      store.set([x, y, x, y, 0, 0, 0, 0, c[0], c[1], c[2], alpha, alpha, Math.max(0.5, m.r * s)], 14 * n++);
       continue;
     }
     const pts = m.pts || Array.from({ length: 96 }, (_, i) => [m.p[0] + m.r * Math.cos((i * Math.PI) / 48), m.p[1] + m.r * Math.sin((i * Math.PI) / 48)]);
@@ -508,7 +509,7 @@ export function lightOf(marks, cam, { theme, unit, dpr, small = crowd(marks) }) 
     room(k);
     // Lines thinner than a pixel get dimmer instead of narrower.
     const r = w * m.thick,
-      a = m.alpha * exposure * Math.min(1, r / 0.5),
+      a = alpha * exposure * Math.min(1, r / 0.5),
       width = Math.max(0.5, r);
     const L = pts.length,
       [old, young] = m.trail === true ? [0, 1] : m.trail || [1, 1];

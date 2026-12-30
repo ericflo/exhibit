@@ -47,7 +47,7 @@ P.pixel = function (S, n) {
 P.listUniform = function (xs, at, S) {
   if (xs.t.k !== "list" || !xs.cpu) this.fail(at, `Code that runs for every pixel can’t read ${describe(xs.t)}.`);
   const { unit } = S;
-  const flat = (v) => (v.t.k === "num" ? [this.js(v)] : v.t.k === "vec" ? this.coords(v) : v.t.k === "color" ? [0, 1, 2].map((i) => `${this.js(v)}[${i}]`) : v.t.k === "rec" ? Object.keys(v.t.f).flatMap((k) => flat(this.field(v, k, at))) : this.fail(at, `Code that runs for every pixel can’t read a list of ${describe(v.t)}.`));
+  const flat = (v) => (v.t.k === "num" ? [this.js(v)] : v.t.k === "vec" ? this.coords(v) : v.t.k === "color" ? (v.t.sheer ? [0, 1, 2, 3] : [0, 1, 2]).map((i) => `${this.js(v)}[${i}]`) : v.t.k === "rec" ? Object.keys(v.t.f).flatMap((k) => flat(this.field(v, k, at))) : this.fail(at, `Code that runs for every pixel can’t read a list of ${describe(v.t)}.`));
   let u = unit.caps.get(xs.from);
   if (!u) {
     const parts = flat(this.val(xs.t.of, "x", false));
@@ -82,7 +82,7 @@ P.readItem = function (u, of, i) {
   const read = (t) => {
     if (t.k === "num") return this.val(t, lane(), true, { gl: true });
     if (t.k === "vec") return this.val(t, `vec${t.n}(${Array.from({ length: t.n }, lane).join(", ")})`, true, { gl: true });
-    if (t.k === "color") return this.val(t, `vec3(${[lane(), lane(), lane()].join(", ")})`, true, { gl: true });
+    if (t.k === "color") return this.val(t, `${this.glType(t)}(${Array.from({ length: t.sheer ? 4 : 3 }, lane).join(", ")})`, true, { gl: true });
     const f = {};
     for (const k in t.f) f[k] = read(t.f[k]);
     return { t: rec(t.f), f, dyn: true, gl: true };
@@ -185,11 +185,12 @@ P.onGpu = function (S, n, f, more) {
   const G = { up: null, vars: new Map(), out, gl: true, unit };
   const v = f(G);
   let e;
-  if (v.t.k === "color") e = this.js(v);
-  else if (v.t.k === "num") e = `vec3(${this.js(v)})`;
+  if (v.t.sheer) e = `sheer(${this.js(v)})`;
+  else if (v.t.k === "color") e = `vec4(${this.js(v)}, 1.)`;
+  else if (v.t.k === "num") e = `vec4(vec3(${this.js(v)}), 1.)`;
   else this.fail(n, `Every pixel needs a color, but this function gives ${describe(v.t)}.`);
-  out.lines.push(`o = vec4(${e}, 1.);`);
-  const id = this.shader("paint", { unit, lines: out.lines }, more);
+  out.lines.push(`o = ${e};`);
+  const id = this.shader("paint", { unit, lines: out.lines }, { ...more, sheer: !!v.t.sheer });
   const send = (us) => `[${us.map((u) => u.js).join(", ")}]`;
   const fields = unit.fields.map((x) => `{ rate: ${x.rate}, u: ${send(x.uniforms)}, u0: ${send(x.startUniforms)}, ${x.law} }`);
   return this.val({ k: "pic", d: "*", tint: "" }, `R.paint(${this.note(n)}, ${id}, ${send(unit.uniforms)}, [${fields.join(", ")}])`, fields.length > 0 || unit.uniforms.some((u) => u.dyn));

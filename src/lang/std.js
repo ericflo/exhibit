@@ -1,7 +1,7 @@
 // The standard library. Each entry has a signature, a description, and a function that writes the code.
 // The signature is used for checking inputs and in error messages, and the reference is generated from it.
 import {
-  ANGLE, BOOL, COLOR, NUM, TEXT, TIME, LENGTH, UNITS,
+  ANGLE, BOOL, COLOR, NUM, SHEER, TEXT, TIME, LENGTH, UNITS,
   across, axes, describe, dmul, dpow, list, loosely, mixed, num, pic, umul, unitOf, upow, vecT,
 } from "./types.js";
 import { Fault } from "./lex.js";
@@ -182,6 +182,7 @@ def("mix(a: any, b: any, k: plain)", "The value a fraction k of the way from a t
     if (S.gl || !C.countable(t)) C.fail(n, `Can’t mix ${describe(a.t)} with ${describe(b.t)}.`);
     return C.val(t, `R.blend(${C.js(a)}, ${C.js(b)}, ${C.js(k)}, [${n.s}, ${n.e}])`, any(a, b, k));
   }
+  [a, b] = [a, b].map((v) => (t.sheer ? C.lift(v, t, S) : v));
   const f = a.t.k === "color" ? (S.gl ? "mixc" : "R.mixc") : S.gl ? "mix" : a.t.k === "vec" ? "R.mixv2" : "R.mix";
   return C.val(t, `${f}(${C.js(a)}, ${C.js(b)}, ${C.js(k)})`, any(a, b, k));
 }, { gl: true });
@@ -216,8 +217,9 @@ function reduce(C, S, n, xs, kind, mean) {
         if (count) head.push(S.gl ? `float ${count} = 0.;` : `let ${count} = 0;`);
         return { head, ids, ad: true, done: () => (t.k === "num" ? { t, e: by(ids[0]), gl: S.gl } : { t, e: null, c: ids.map(by), gl: S.gl }) };
       }
-      const ids = t.k === "num" || S.gl ? [C.tmp()] : Array.from({ length: t.k === "color" ? 3 : t.n }, () => C.tmp());
-      const zero = S.gl ? (t.k === "num" ? R.zero().replace("e300", "e30").replace(/^0$/, "0.") : `vec${t.n || 3}(0.)`) : R.zero();
+      if (t.sheer && !mean) C.fail(xs.body, "Colors with an opacity can’t be added up.", "Use mean, or add up the colors and fade the sum.");
+      const ids = t.k === "num" || S.gl ? [C.tmp()] : Array.from({ length: t.sheer ? 4 : t.k === "color" ? 3 : t.n }, () => C.tmp());
+      const zero = S.gl ? (t.k === "num" ? R.zero().replace("e300", "e30").replace(/^0$/, "0.") : `${C.glType(t)}(0.)`) : R.zero();
       const head = ids.map((id) => (S.gl ? `${C.glType(t, n)} ${id} = ${zero};` : `let ${id} = ${zero};`));
       if (count) head.push(S.gl ? `float ${count} = 0.;` : `let ${count} = 0;`);
       return {
@@ -225,13 +227,14 @@ function reduce(C, S, n, xs, kind, mean) {
         ids,
         done: () => {
           const by = (e) => (mean ? `(${e} / ${count})` : e);
+          if (t.sheer) return C.val(t, S.gl ? `blended(${by(ids[0])})` : `R.blended([${ids.map(by).join(", ")}])`, true, { gl: S.gl });
           if (t.k === "color" && !S.gl) return C.val(t, `[${ids.map(by).join(", ")}, 1]`, true);
           return t.k === "num" || S.gl ? C.val(t, by(ids[0]), true, { gl: S.gl }) : C.val(t, null, true, { c: ids.map(by) });
         },
       };
     }, (acc, v, inner) => {
       const b = C.bind(v, inner);
-      const parts = acc.ids.length === 1 ? [C.js(b)] : t.k === "color" ? acc.ids.map((_, i) => `${C.js(b)}[${i}]`) : C.coords(b);
+      const parts = v.t.sheer ? (S.gl ? [`sheer(${C.js(b)})`] : acc.ids.map((_, i) => (i < 3 ? `${C.js(b)}[${i}] * ` : "") + `${C.js(b)}[3]`)) : acc.ids.length === 1 ? [C.js(b)] : t.k === "color" ? acc.ids.map((_, i) => `${C.js(b)}[${i}]`) : C.coords(b);
       acc.ids.forEach((id, i) => inner.out.lines.push(acc.ad ? `${id} = ${C.step(S, kind === "sum" ? "add" : kind, id, parts[i])};` : (S.gl ? R.gl : R.js)(id, parts[i]) + ";"));
       if (count) inner.out.lines.push(`${count} += 1${S.gl ? "." : ""};`);
     });
@@ -254,6 +257,7 @@ function reduce(C, S, n, xs, kind, mean) {
   if (!["num", "vec", "color"].includes(t.k)) C.fail(xs, `Can’t do arithmetic with ${describe(t)}.`);
   if (t.k === "color") {
     if (kind !== "sum") C.fail(xs, `${kind} only works on numbers.`);
+    if (t.sheer) return mean ? C.val(t, `R.meanc(${C.js(v)})`, v.dyn) : C.fail(xs, "Colors with an opacity can’t be added up.", "Use mean, or add up the colors and fade the sum.");
     return C.val(t, `[...R.${mean ? "mean" : "sum"}(${C.js(v)}, 3), 1]`, v.dyn);
   }
   if (t.ad) {
@@ -482,14 +486,16 @@ def("fit(p: pic, w: num, h: num?)", "Stretch a picture to a width and a height. 
 }, { eg: "plot(x => x² / 9000, 0..300).fit(5, 3)" });
 change("flip(p: pic)", "Mirror a picture left to right.", "flip");
 change("lean(p: pic, angle: plain)", "Lean a picture to the right, like italic letters. Its points move sideways, and those at the height of the origin stay where they are.", "lean", { eg: "square(1).lean(20°)" });
-def("fade(p: pic, k: any)", "Set the opacity, from 0 for invisible to 1 for solid. A function of a point gives each part of the picture an opacity of its own.", (C, S, n, { p, k }) => {
+def("fade(p: look, k: any)", "Set the opacity, from 0 for invisible to 1 for solid. A function of a point gives each part of the picture an opacity of its own. A color can be faded too, also in a function that colors points.", (C, S, n, { p, k }) => {
   if (k.t.k === "fn") {
+    p = C.toPic(p, n, S);
     const by = C.paint(k, n, S, p.t, "fade");
     return C.val(p.t, `R.mask(${C.js(p)}, ${by.e})`, any(p, by));
   }
   k = C.want("plain", { val: k, a: n.args?.at(-1)?.a }, n, S, "fade");
+  if (p.t.k === "color") return C.val(SHEER, `${S.gl ? "" : "R."}fadec(${C.js(p)}, ${C.js(k)})`, any(p, k));
   return C.val(p.t, `R.fade(${C.js(p)}, ${C.js(k)})`, any(p, k));
-}, { eg: "circle(1).fade(p => 1 - |p|)" });
+}, { gl: true, eg: "circle(1).fade(p => 1 - |p|)" });
 change("thick(p: pic, k: plain)", "Make lines and dots k times as heavy.", "thick");
 sizedBy("pen", "Draw lines with this width, in the units of the picture.", "w", { eg: "line((0, 0), (3, 1)).pen(0.4)" });
 def("outline(p: pic, w: num?)", "Draw only the edge of a shape. w is the width of the line, in the units of the picture.", (C, S, n, { p, w }) =>
@@ -607,7 +613,8 @@ const measure = (name, doc, f) =>
 measure("area", "The area inside the outline of a shape. The areas of several shapes are added up, even where they overlap.", (dx, dy, ux, uy) => (dmul(dy, dx) === "" ? num() : num(dmul(dy, dx), umul(uy, ux, 1, dmul(dy, dx)))));
 measure("width", "The width.", (dx, dy, ux) => num(dx, ux));
 measure("height", "The height.", (dx, dy, ux, uy) => num(dy, uy));
-def("opacity(p: pic)", "How much a picture covers what is behind it, from 0 to 1. While a picture fades in, it goes from 0 to 1.", (C, S, n, { p }) => C.val(NUM, `R.measure(${C.js(p)}, "opacity")`, p.dyn), { show: "p.opacity" });
+def("opacity(p: look)", "How much a picture or a color covers what is behind it, from 0 to 1. While a picture fades in, it goes from 0 to 1.", (C, S, n, { p }) =>
+  C.val(NUM, p.t.k !== "color" ? `R.measure(${C.js(p)}, "opacity")` : p.t.sheer ? `${C.js(p)}${S.gl ? ".a" : "[3]"}` : S.gl ? "1." : "1", p.dyn), { gl: true, show: "p.opacity" });
 measure("slope", "The slope of a line or a ramp.", (dx, dy, ux, uy) => (dx === dy ? num() : num(dmul(dy, dx, -1), umul(uy, ux, -1, dmul(dy, dx, -1)))));
 for (const [name, doc] of [["center", "The middle."], ["top", "The middle of the top edge."], ["bottom", "The middle of the bottom edge."], ["left", "The middle of the left edge."], ["right", "The middle of the right edge."]])
   def(`${name}(p: pic)`, doc, (C, S, n, { p }) => C.val(vecT(2, p.t.d, p.t.u), `R.measure(${C.js(p)}, "${name}")`, p.dyn), { show: `p.${name}` });

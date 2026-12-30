@@ -98,7 +98,7 @@ export class Painter {
     });
   }
   // Adds the bloom around bright areas, then maps the colors to the range of a screen.
-  finish(c, { bloom = true, seed = 0, k = 0.3, sheer = false, above = 1, mask = false } = {}) {
+  finish(c, { bloom = true, seed = 0, k = 0.3, sheer = false, above = 1, mask = false, clear = false } = {}) {
     const { w, h } = c.hdr;
     if (bloom) {
       let from = c.hdr;
@@ -126,6 +126,7 @@ export class Painter {
       this.set(p, "uSheer", "float", sheer ? 1 : 0);
       this.set(p, "uGrain", "float", this.grain);
       this.set(p, "uMask", "float", mask ? 1 : 0);
+      this.set(p, "uClear", "float", clear ? 1 : 0);
     });
     return this.shown(w, h);
   }
@@ -236,7 +237,7 @@ export class Painting {
       this.flow(mark, R, w / h, dt);
       const c = opts?.bloom === false ? this.g.plain(w, h) : this.g.chain(w, h);
       this.look(mark, R, c.hdr, opts?.jitter, opts?.dense);
-      return this.g.finish(c, { seed: R.frameNo, ...opts });
+      return this.g.finish(c, { seed: R.frameNo, clear: this.shader.sheer, ...opts });
     });
   }
   // Draws the pictures that the shader reads. One that hasn't changed is kept. If a fill in such a picture has the same

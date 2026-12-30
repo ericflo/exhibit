@@ -311,7 +311,7 @@ export function calling(src, i, program = null) {
 }
 
 // The types that each function can come after: xs.sort, p.spin(30°)
-const TAKES = { pic: ["pic"], list: ["list", "node"], num: ["num", "plain"], vec: ["point", "space", "one"], text: [], fn: ["fn"], flow: [], rec: [], color: [] };
+const TAKES = { pic: ["pic", "look"], list: ["list", "node"], num: ["num", "plain"], vec: ["point", "space", "one"], text: [], fn: ["fn"], flow: [], rec: [], color: ["look"] };
 const ALSO = { text: ["label", "at", "above", "below", "leftOf", "rightOf", "scale", "fade"], vec: ["dot", "trail"], flow: ["speed", "trail"], pic: ["mix"] };
 // Ordered by how often they are needed.
 const FIRST = ["at", "scale", "spin", "fade", "thick", "label", "above", "below", "ink", "outline", "dashed", "area", "width", "height"];
