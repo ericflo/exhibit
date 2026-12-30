@@ -18,7 +18,15 @@ export function claim(el) {
     how.textContent = r ? `${ms < 10 ? ms.toFixed(1) : Math.round(ms)} ms in this browser` : "";
   };
   let later;
-  const code = new Code(box, { label: el.querySelector("h3").textContent, onChange: (src) => (clearTimeout(later), (later = setTimeout(() => check(src), 250))) });
+  const code = new Code(box, {
+    label: `Code: ${el.querySelector("h3").textContent}`,
+    onChange: (src) => {
+      // Only the result of a change is announced, not the ones from when the page is opened.
+      el.querySelector(".verdict").setAttribute("aria-live", "polite");
+      clearTimeout(later);
+      later = setTimeout(() => check(src), 250);
+    },
+  });
   // Run one proof first, because the timing of the next one would otherwise include compiling this code.
   check(code.src).then(() => check(code.src));
 }

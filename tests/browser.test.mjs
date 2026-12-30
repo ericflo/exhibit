@@ -1207,6 +1207,68 @@ test("a film plays without sound where the browser has no voice", { skip }, asyn
   await p.waitForFunction((t) => window.exhibit.stage.R.clock > t + 0.3, t);
   await done(p);
 });
+test("a film page can be used with the keyboard, and its slider is still while the film plays", { skip }, async () => {
+  const p = await open("/films/mind-the-gaps/"),
+    slider = () => p.evaluate(() => { const s = document.querySelector(".track input"); return [+s.value, s.getAttribute("aria-valuetext"), window.exhibit.cinema.time]; });
+  await p.waitForSelector(".movie.ready");
+  await p.focus(".begin");
+  await p.keyboard.press("Enter");
+  await p.waitForFunction(() => window.exhibit.cinema.time > 0.2);
+  assert.equal(await p.evaluate(() => document.activeElement.className), "go");
+  await p.keyboard.press("Tab");
+  const [was] = await slider();
+  await p.waitForFunction((t) => window.exhibit.cinema.time > t + 0.5, was);
+  assert.equal((await slider())[0], was);
+  await p.keyboard.press("ArrowRight");
+  const [now, said, time] = await slider();
+  assert.ok(now > was + 5 && now < was + 9 && Math.abs(time - now) < 0.6, `${was} → ${now} at ${time}`);
+  assert.match(said, /^0:0\d, \w/);
+  await p.keyboard.press("Home");
+  assert.ok((await slider())[2] < 1);
+  p.wrongs = p.wrongs.filter((w) => !/404/.test(w));
+  await done(p);
+});
+test("Tab goes through the code, and in code that somebody has typed it indents", { skip }, async () => {
+  const p = await open("/play/#new");
+  await load(p, "a = 3\nw = 1..2\ndot((a, w))");
+  const box = p.locator(".bench textarea"),
+    code = () => p.evaluate(() => window.exhibit.code.src),
+    on = () => p.evaluate(() => document.activeElement.tagName),
+    told = () => p.evaluate(() => [...document.querySelectorAll("body > [role=status]")].map((x) => x.textContent).join());
+  const enter = async () => { await p.evaluate(() => document.activeElement.blur()); await p.locator(".top a").last().focus(); await p.keyboard.press("Tab"); };
+  await enter();
+  assert.equal(await on(), "TEXTAREA");
+  await p.keyboard.press("Tab");
+  assert.notEqual(await on(), "TEXTAREA");
+  await p.keyboard.press("Shift+Tab");
+  assert.equal(await on(), "TEXTAREA");
+  // Alt with the arrows changes the number or the dial at the cursor.
+  await box.evaluate((b) => b.setSelectionRange(5, 5));
+  await p.keyboard.press("Alt+ArrowUp");
+  assert.equal(await code(), "a = 4\nw = 1..2\ndot((a, w))");
+  assert.equal(await told(), "4");
+  await p.keyboard.press("Alt+Shift+ArrowUp");
+  assert.equal(await code(), "a = 14\nw = 1..2\ndot((a, w))");
+  await box.evaluate((b) => b.setSelectionRange(12, 12));
+  for (let i = 0; i < 60; i++) await p.keyboard.press("Alt+ArrowDown");
+  assert.equal(await told(), "1");
+  await p.keyboard.press("Alt+Shift+ArrowUp");
+  assert.equal(await told(), "1.2");
+  // After typing, Tab indents, and Escape makes it go on again.
+  await box.evaluate((b) => b.setSelectionRange(0, 0));
+  await p.keyboard.type("b = 1\n");
+  await p.keyboard.press("Tab");
+  assert.equal(await code(), "b = 1\n  a = 14\nw = 1..2\ndot((a, w))");
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("Tab");
+  assert.notEqual(await on(), "TEXTAREA");
+  // An error is announced.
+  await box.focus();
+  await box.evaluate((b) => b.setSelectionRange(b.value.length, b.value.length));
+  await p.keyboard.type("\ncirle(1)");
+  await p.waitForFunction(() => /circle/.test([...document.querySelectorAll("body > [role=status]")].map((x) => x.textContent).join()));
+  await done(p);
+});
 test("the sound of a film can be turned off and on again while it plays", { skip }, async () => {
   const p = await open("/play/#folds");
   await drawn(p);

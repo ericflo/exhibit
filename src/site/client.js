@@ -51,7 +51,7 @@ export function hang(el) {
   if (pieces.has(el)) return pieces.get(el);
   const code = el.querySelector("[data-code]");
   const src = (code ?? el.querySelector("script"))?.textContent.trimEnd();
-  const p = new Piece({ canvas: el.querySelector("canvas"), code, src, theme: themeFor(el), stage: { base: "/", scale: +(el.dataset.scale || 1), ...(el.dataset.pad && { pad: +el.dataset.pad }) }, label: el.querySelector("canvas").getAttribute("aria-label") });
+  const p = new Piece({ canvas: el.querySelector("canvas"), code, src, theme: themeFor(el), stage: { base: "/", scale: +(el.dataset.scale || 1), ...(el.dataset.pad && { pad: +el.dataset.pad }) }, label: ["Code", el.querySelector("canvas").getAttribute("aria-label")].filter(Boolean).join(": ") });
   // On a wide screen, a view can be placed to the side of its program.
   if (el.dataset.lean && innerWidth > 1000) p.stage.lean = [+el.dataset.lean, 0];
   if (calm) p.stage.rests(+(el.dataset.rest || 4));

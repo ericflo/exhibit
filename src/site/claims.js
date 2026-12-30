@@ -44,5 +44,5 @@ export const SIGN = { proved: "✓", held: "~", broken: "✗" };
 export const claims = () =>
   CLAIMS.map(([title, src]) => {
     const [r] = prove(compile(src)).values();
-    return `<article class="claim" data-claim="${r.status}"><h3>${esc(title)}</h3><div class="code" data-code><pre>${paint(src)}</pre></div><p class="verdict" role="status"><b aria-hidden="true">${SIGN[r.status]}</b><span>${verdict(r)}</span><small></small></p></article>`;
+    return `<article class="claim" data-claim="${r.status}"><h3>${esc(title)}</h3><div class="code" data-code><pre>${paint(src)}</pre></div><p class="verdict" role="status" aria-live="off"><b aria-hidden="true">${SIGN[r.status]}</b><span>${verdict(r)}</span><small></small></p></article>`;
   }).join("");

@@ -11,6 +11,7 @@ const once = ([, title]) => !titles.has(title) && titles.add(title);
 const list = CATALOG.map(([group, items]) => `<h2>${esc(group)}</h2><ul>${items.filter(once).map(([id, title]) => `<li><a href="#${id}">${esc(title)}</a></li>`).join("")}</ul>`).join("");
 export const play = () => `
 <section class="studio">
+  <h1 class="gone">Playground</h1>
   <figure class="bench piece" data-bench>
     <div class="desk"><div class="code" data-code aria-label="Your program"><pre>${paint(program(first).src)}</pre></div></div>
     <canvas role="img" aria-label="What the program draws"></canvas>
@@ -19,7 +20,7 @@ export const play = () => `
   <div class="tools">
     <button data-do="shelf" class="big">Programs</button>
     <div class="paints" role="radiogroup" aria-label="Background">${Object.entries(WALLS).map(([k, w]) => `<button role="radio" aria-checked="false" data-paint="${k}" aria-label="${k}" style="--dot:${w.paper}"></button>`).join("")}</div>
-    <span class="fact" role="status"></span>
+    <span class="fact"></span>
     <button data-do="aloud" hidden>Play with sound</button>
     <button data-do="pause">Pause</button>
     <button data-do="restart">Restart</button>

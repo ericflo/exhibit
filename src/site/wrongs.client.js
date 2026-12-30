@@ -7,7 +7,7 @@ export function wrong(el) {
   const says = el.querySelector(".says"),
     [what, how] = says.children,
     button = el.querySelector("button");
-  const p = new Piece({ canvas: el.querySelector("canvas"), code: el.querySelector("[data-code]"), theme: themeFor(el), label: el.getAttribute("aria-label"), stage: { pad: 0.1 } });
+  const p = new Piece({ canvas: el.querySelector("canvas"), code: el.querySelector("[data-code]"), theme: themeFor(el), label: `Code: ${el.getAttribute("aria-label")}`, stage: { pad: 0.1 } });
   const first = p.first,
     right = first.replace(...fix);
   // The message is shown in place of the picture.
@@ -21,6 +21,8 @@ export function wrong(el) {
   let busy = 0;
   button.addEventListener("click", async () => {
     const mine = ++busy;
+    // The errors that come up while it is typed aren't announced.
+    says.setAttribute("aria-live", "off");
     const goal = p.code.fault ? right : first;
     // Types the correction letter by letter, and leaves the parts at both ends that are already right.
     const from = p.code.src;
@@ -34,7 +36,7 @@ export function wrong(el) {
     const speed = Math.min(70, 900 / Math.max(1, cut.length + add.length));
     for (let i = cut.length - 1; i >= 0; i--) (p.code.set(from.slice(0, a) + cut.slice(0, i) + tail, { typed: true }), await wait(speed));
     for (let i = 1; i <= add.length && mine === busy; i++) (p.code.set(from.slice(0, a) + add.slice(0, i) + tail, { typed: i < add.length }), await wait(speed));
-    if (mine === busy) p.code.set(goal), p.stage.restart();
+    if (mine === busy) says.setAttribute("aria-live", "polite"), p.code.set(goal), p.stage.restart();
   });
   tell();
 }

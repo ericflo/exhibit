@@ -50,7 +50,7 @@ export const home = () => `
   <div class="banner">
     <h1>A programming language <br>for interactive explanations</h1>
   </div>
-  <p class="told" role="status"><b>Exhibit draws this black hole from the ${lines(program("hole").src)} lines of code shown here.</b> For each pixel it follows a ray of light back from the camera while gravity bends it. Click the glowing gas to see the path of one ray.</p>
+  <p class="told" role="status" aria-live="off"><b>Exhibit draws this black hole from the ${lines(program("hole").src)} lines of code shown here.</b> For each pixel it follows a ray of light back from the camera while gravity bends it. Click the glowing gas to see the path of one ray.</p>
 </section>
 
 <nav class="doors" data-wall="night" aria-label="Syntax">

@@ -2,6 +2,7 @@
 import { LEAD } from "../lang/film.js";
 import { Cinema } from "../ui/cinema.js";
 import { Piece } from "../ui/piece.js";
+import { bar } from "./bar.js";
 import { calm, start } from "./client.js";
 import { rgb } from "./walls.js";
 
@@ -37,6 +38,8 @@ function toggle() {
   if (wanted) audio.play().catch(() => {}), audio.pause();
 }
 buttons.forEach((b) => b.addEventListener("click", toggle));
+// The large button disappears when the film starts, so the focus goes to the one below the picture.
+buttons[1].addEventListener("click", () => buttons[0].focus({ preventScroll: true }));
 
 async function open() {
   const get = (name) => fetch(here + name).then((r) => (r.ok ? r : Promise.reject(new Error(name))));
@@ -133,20 +136,22 @@ async function open() {
     follows(true);
   };
   const scene = (t) => cinema.film.scenes.findLast((s) => cinema.plan.shots[s.from].start <= t);
+  const at = () => (cinema.unseen ? 0 : cinema.time);
+  const ride = bar(track, {
+    now: at, go, by: 5,
+    say: () => [clock(at()), scene(at())?.title].filter(Boolean).join(", "),
+  });
   const tell = () => {
-    const t = cinema.unseen ? 0 : cinema.time;
-    if (!track.busy) track.value = t;
+    const t = at();
+    ride();
     line.style.setProperty("--k", (t / total).toFixed(5));
     const now = clock(t);
     if (time.textContent === now) return;
     time.textContent = now;
     const s = scene(t)?.title;
-    track.setAttribute("aria-valuetext", s ? `${now}, ${s}` : now);
     if (title.textContent !== s) title.textContent = s ?? "";
   };
   cinema.onTime = () => (dress(), tell(), light(cinema.time));
-  track.addEventListener("input", () => ((track.busy = true), go(+track.value)));
-  track.addEventListener("change", () => (track.busy = false));
   // The scene and the time under the pointer
   const stills = document.querySelectorAll(".scenes .still");
   track.addEventListener("pointermove", (e) => {
@@ -197,7 +202,7 @@ async function open() {
     idle = setTimeout(() => movie.classList.add("idle"), 2200);
   });
   addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("textarea, input:not([type=range]), summary, a")) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("textarea, input:not([type=range]), summary, a")) return;
     const by = { ArrowLeft: -5, ArrowRight: 5 }[e.key];
     if (by) go(Math.min(total - 0.1, Math.max(0, cinema.time + by)));
     else if ((e.key === " " && !e.target.closest("button")) || e.key === "k") toggle();

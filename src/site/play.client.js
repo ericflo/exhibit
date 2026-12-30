@@ -1,4 +1,6 @@
 import { Piece } from "../ui/piece.js";
+import { announce } from "../ui/announce.js";
+import { bar } from "./bar.js";
 import { ready } from "./client.js";
 import { ALL, VOICES } from "./catalog.js";
 import { linkTo, unpack } from "./link.js";
@@ -14,11 +16,12 @@ const bench = $("[data-bench]"),
 let piece,
   wall = "white";
 
+const paints = [...document.querySelectorAll("[data-paint]")];
 const dress = (name) => {
   wall = WALLS[name] ? name : "white";
   document.querySelectorAll("[data-room-wall], .top, .studio").forEach((el) => (el.dataset.wall = wall));
   document.body.style.background = WALLS[wall].paper;
-  document.querySelectorAll("[data-paint]").forEach((b) => b.setAttribute("aria-checked", b.dataset.paint === wall));
+  paints.forEach((b) => (b.setAttribute("aria-checked", b.dataset.paint === wall), (b.tabIndex = b.dataset.paint === wall ? 0 : -1)));
   if (!piece) return;
   const S = piece.stage;
   S.theme = themeOf(wall);
@@ -67,9 +70,7 @@ const clockwork = () => {
     key = k + t.toFixed(1);
   if (time.key === key) return;
   time.key = key;
-  slide.max = far;
-  slide.value = t;
-  slide.setAttribute("aria-valuetext", `${t.toFixed(1)} seconds`);
+  ride();
   told.textContent = `${t.toFixed(1)} s`;
   time.style.setProperty("--k", k);
 };
@@ -81,20 +82,26 @@ const pause = (on = piece.stage.playing) => {
   S.playing = !on;
   S.paint(0);
 };
-slide.addEventListener("input", () => {
-  const { stage: S } = piece;
-  winding ??= { on: S.playing };
-  if (S.program.film) return cinema.seek(slide.value / far);
-  S.hear(false);
-  S.playing = false;
-  S.R.clock = +slide.value;
-  S.paint(0);
-});
-// After letting go it continues from here, if it was playing before.
-slide.addEventListener("change", () => {
-  if (winding?.on && !piece.stage.program.film) piece.stage.playing = true;
-  winding = null;
-  clockwork();
+const when = () => (piece.stage.program?.film && cinema.plan ? cinema.time : piece.stage.R.clock);
+const ride = bar(slide, {
+  now: when,
+  most: () => far,
+  say: () => `${when().toFixed(1)} seconds`,
+  go: (t) => {
+    const { stage: S } = piece;
+    winding ??= { on: S.playing };
+    if (S.program.film) return cinema.seek(t / far);
+    S.hear(false);
+    S.playing = false;
+    S.R.clock = t;
+    S.paint(0);
+  },
+  // After letting go it continues from here, if it was playing before.
+  done: () => {
+    if (winding?.on && !piece.stage.program.film) piece.stage.playing = true;
+    winding = null;
+    clockwork();
+  },
 });
 addEventListener("keydown", (e) => {
   const { code } = piece || {};
@@ -127,6 +134,7 @@ const tell = () => {
 let hush;
 const say = (s, ms = 2600) => {
   clearTimeout(hush);
+  announce(s);
   fact.textContent = s;
   fact.classList.add("said");
   fact.style.visibility = "";
@@ -319,7 +327,17 @@ const does = {
   },
 };
 document.querySelectorAll("[data-do]").forEach((b) => b.addEventListener("click", () => does[b.dataset.do](b)));
-document.querySelectorAll("[data-paint]").forEach((b) => b.addEventListener("click", () => dress(b.dataset.paint)));
+paints.forEach((b, i) => {
+  b.addEventListener("click", () => dress(b.dataset.paint));
+  b.addEventListener("keydown", (e) => {
+    const k = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+    if (!k) return;
+    e.preventDefault();
+    const next = paints[(i + k + paints.length) % paints.length];
+    dress(next.dataset.paint);
+    next.focus();
+  });
+});
 shelf.addEventListener("click", (e) => (e.target === shelf || e.target.closest("a")) && shelf.close());
 addEventListener("hashchange", open);
 addEventListener("resize", () => piece && fit());

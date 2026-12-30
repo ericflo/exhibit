@@ -1,6 +1,7 @@
 // The code editor. A plain textarea does the typing. Under it, the same text is drawn with its colors. On top
 // of it are the controls that depend on the program: the dials, the values of lines, and the results of
 // claims.
+import { announce } from "./announce.js";
 import { glean, lex, retype, staged, WORDS } from "../lang/lex.js";
 import { COLORS, STD, constant } from "../lang/std.js";
 import { UNITS, digits, unitOf } from "../lang/types.js";
@@ -100,7 +101,7 @@ export class Code {
     this.program = null;
     el.classList.add("code");
     el.textContent = "";
-    el.innerHTML = `<div class="under" aria-hidden="true"></div><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-autocomplete="list" aria-label="${esc(label)}"></textarea><div class="over"></div>`;
+    el.innerHTML = `<div class="under" aria-hidden="true"></div><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="${esc(label)}"></textarea><div class="over"></div>`;
     [this.under, this.pre, this.box, this.over] = el.children;
     this.box.readOnly = !edit;
     this.rows = []; // the HTML of each line that is on the page
@@ -118,11 +119,16 @@ export class Code {
     const { box, el } = this;
     box.addEventListener("input", () => {
       this.remember();
+      this.leave = false;
       this.set(box.value, { typed: true });
       this.help.typed();
     });
     box.addEventListener("scroll", () => ((el.scrollLeft += box.scrollLeft), (box.scrollLeft = 0), (box.scrollTop = 0)));
     box.addEventListener("keydown", (e) => this.key(e));
+    // Tab goes on to the next thing on the page, unless somebody has clicked into the code or typed something. Escape makes it
+    // go on again.
+    box.addEventListener("focus", () => ((this.leave = !this.clicked), announce()));
+    box.addEventListener("blur", () => (this.clicked = false));
     box.addEventListener("pointermove", (e) => this.hover(e));
     box.addEventListener("pointerleave", () => (this.glance(null), this.help.point(null)));
     box.addEventListener("keyup", () => this.help.strayed());
@@ -211,7 +217,9 @@ export class Code {
       e.shiftKey ? this.travel(this.future, this.past) : this.travel(this.past, this.future);
     } else if (mod && e.key.toLowerCase() === "y") e.preventDefault(), this.travel(this.future, this.past);
     else if (e.key === "Escape") this.leave = true;
-    else if (e.key === "Tab" && !this.leave && !this.box.readOnly) {
+    else if (e.altKey && !mod && ["ArrowUp", "ArrowDown"].includes(e.key)) {
+      if (this.turn((e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1))) e.preventDefault();
+    } else if (e.key === "Tab" && !e.shiftKey && !this.leave && !this.box.readOnly) {
       e.preventDefault();
       this.type("  ");
     } else if (e.key === "Enter" && !this.box.readOnly) {
@@ -225,7 +233,29 @@ export class Code {
       e.preventDefault();
       this.box.setSelectionRange(this.box.selectionStart + 1, this.box.selectionStart + 1);
       this.help.typed();
-    } else if (!["Shift", "Control", "Alt", "Meta"].includes(e.key)) this.leave = false;
+    }
+  }
+  // Moves the dial at the cursor, or changes the number there, as dragging it does. by is the number of steps.
+  turn(by) {
+    const { box, stage } = this,
+      i = box.selectionStart,
+      d = this.stage && (this.dialAt(i) ?? this.dialAt(i - 1)),
+      n = this.stage && !d && (this.numberAt(i) ?? this.numberAt(i - 1));
+    if (d) {
+      const c = stage.R.dials.get(d.id),
+        k = this.knob(d) + by * (c.mode === "open" ? 0.1 : 0.02);
+      stage.R.hold(d.id, c.mode === "open" ? Math.max(0, k) : Math.min(1, Math.max(0, k)));
+      stage.paint(0);
+      announce(stage.R.say(c.value, d.f, d.unit));
+      this.onDial?.(d);
+    } else if (n && !box.readOnly) {
+      this.remember();
+      this.scale(n)(by);
+      const now = this.numberAt(n.s);
+      box.setSelectionRange(now?.e ?? n.s, now?.e ?? n.s);
+      announce(this.src.slice(now?.s, now?.e));
+    }
+    return !!(d || n);
   }
   // back: how far to move the caret back afterwards, to put it between the parentheses.
   type(s, back = 0) {
@@ -355,8 +385,26 @@ export class Code {
     if (n) this.mark("tapped", n.s, n.e, "lit");
     this.help.tap(i, !!n);
   }
+  // How a number changes when it is dragged: a function of the number of steps
+  scale(n) {
+    const { src } = this;
+    // 1s changes in tenths, because a small number with a unit isn't a count.
+    const measured = Math.abs(n.n) < 10 && /^(?:°|%|\p{L}+)/u.exec(src.slice(n.e))?.[0] in UNITS;
+    const places = Math.max((src.slice(n.s, n.e).split(".")[1] || "").length, measured ? 1 : 0);
+    const step = Math.max(10 ** -places, Math.abs(n.n) >= 100 ? 1 : 0);
+    // In -3 the direction is reversed.
+    const sign = /(^|[=(,[{:<>*/^]|\.\.)\s*[-−]$/.test(src.slice(0, n.s)) ? -1 : 1;
+    const to = (v) => this.set(retype(src, new Map([[n.lit, String(+v.toFixed(places))]])), { carry: true });
+    return (k) => {
+      const v = n.n + sign * k * step;
+      to(v);
+      // If a program fails below zero, such as a tree with −1 levels, the number stops at zero.
+      if (v < 0 && this.stage.fault) to(0);
+    };
+  }
   press(e) {
-    this.grabbed = false;
+    this.grabbed = this.leave = false;
+    this.clicked = true;
     if (e.button) return;
     this.help.close();
     const i = this.index(e),
@@ -371,16 +419,9 @@ export class Code {
     const x0 = e.clientX;
     let moved = false;
     const { R } = this.stage;
-    const start = d ? this.knob(d) : n.n;
-    const src = this.src;
+    const start = d && this.knob(d);
     const wide = d ? this.spread(d) * ch : 0;
     const x = d && this.metrics().x + this.place(d.span[0])[1] * ch;
-    // 1s changes in tenths, because a small number with a unit isn't a count.
-    const measured = n && Math.abs(n.n) < 10 && /^(?:°|%|\p{L}+)/u.exec(src.slice(n.e))?.[0] in UNITS;
-    const places = n ? Math.max((src.slice(n.s, n.e).split(".")[1] || "").length, measured ? 1 : 0) : 0;
-    const step = n ? Math.max(10 ** -places, Math.abs(n.n) >= 100 ? 1 : 0) : 0;
-    // In -3 the direction is reversed.
-    const sign = n && /(^|[=(,[{:<>*/^]|\.\.)\s*[-−]$/.test(src.slice(0, n.s)) ? -1 : 1;
     if (d) {
       e.preventDefault();
       const c = R.dials.get(d.id);
@@ -401,15 +442,12 @@ export class Code {
       });
       return;
     }
+    const change = this.scale(n);
     const move = (e) => {
       const dx = e.clientX - x0;
       if (!moved && Math.abs(dx) < 4) return;
       if (!moved) (moved = true), this.unnote("tapped"), this.past.push(this.src), (this.future.length = 0), this.box.blur(), getSelection()?.removeAllRanges(), document.body.classList.add("scrubbing");
-      const v = n.n + sign * Math.round(dx / 5) * step * (e.shiftKey ? 10 : 1);
-      const to = (v) => this.set(retype(src, new Map([[n.lit, String(+v.toFixed(places))]])), { carry: true });
-      to(v);
-      // If a program fails below zero, such as a tree with −1 levels, the number stops at zero.
-      if (v < 0 && this.stage.fault) to(0);
+      change(Math.round(dx / 5) * (e.shiftKey ? 10 : 1));
       e.preventDefault();
     };
     this.track(e, move, () => {
@@ -612,13 +650,15 @@ export class Code {
     this.el.classList.toggle("wrong", !!this.fault);
     const f = this.fault;
     this.onFault?.(f);
+    // An error disappears while somebody types and comes back afterwards, but it is announced only once.
+    const told = f ? [f.message, f.hint].filter(Boolean).join(" ") : "";
+    if (document.activeElement === this.box && told !== this.told && (f || !this.stage?.fault)) announce((this.told = told));
     if (!f) return this.reveal(null);
     const [a, b] = f.span || [0, 1];
     this.mark("faultline", Math.min(a, this.src.length), b, "squiggle");
     const [row] = this.place(Math.min(a, this.src.length));
     const el = document.createElement("div");
     el.className = "fault";
-    el.setAttribute("role", "status");
     // If the error message suggests a word, a click inserts it.
     const [, name, color] = /^Did you mean (?:“([^”]+)”|(#\w+))\?$/.exec(f.hint || "") || [],
       better = !this.box.readOnly && /^#?[\p{L}_][\p{L}\w]*$/u.test(this.src.slice(a, b)) && (name || color);

@@ -5,7 +5,7 @@ export const MARKS = [
   {
     sign: "..", name: "between", wall: "yellow",
     title: "Ranges",
-    about: "A range used as a value is called a dial. It plays by itself, and a reader can drag it, in the code or in the picture.",
+    about: "A range used as a value is called a dial. It plays by itself, and a reader can drag it, in the code or in the picture. When the cursor is on a dial or a number in the code, Alt or Option with the up and down arrows changes it.",
     forms: [
       ["w = 4cm..10cm", "Goes back and forth, and slows down at the ends.", "@\nsquare(w)"],
       ["a = 0..360°", "A full turn keeps going round in the same direction.", "@\nsquare(1).spin(a)"],

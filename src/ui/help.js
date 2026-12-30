@@ -95,7 +95,7 @@ export class Help {
     const drag = a.drag && !learned.has(a.drag) ? (a.drag === "number" ? "Drag to change it." : "") : "";
     const say = [a.code ? "" : a.say, drag].filter(Boolean).join(" ");
     const swatch = a.tint ? `<b style="background:${css(a.tint)}"></b>` : "";
-    plate.innerHTML = `${a.sign ? `<code>${swatch}${signed(a.sign, a.part)}${a.code ? " " + esc(a.say) : ""}<output>${a.value ? " = " + esc(a.value) : ""}</output></code>` : ""}${say ? `<span>${esc(say)}</span>` : ""}`;
+    plate.innerHTML = `${a.sign ? `<code>${swatch}${signed(a.sign, a.part)}${a.code ? " " + esc(a.say) : ""}<output aria-live="off">${a.value ? " = " + esc(a.value) : ""}</output></code>` : ""}${say ? `<span>${esc(say)}</span>` : ""}`;
     plate.hidden = !a.sign && !say;
     this.tick(true);
     this.place();
@@ -199,6 +199,7 @@ export class Help {
       .join("");
     list.hidden = false;
     code.el.classList.add("offering");
+    code.box.setAttribute("aria-autocomplete", "list");
     code.box.setAttribute("aria-controls", list.id);
     code.box.setAttribute("aria-activedescendant", `exhibit-offer-${this.pick}`);
     this.lay();
@@ -217,7 +218,7 @@ export class Help {
     this.menu = null;
     const { code } = this;
     code.el.classList.remove("offering");
-    code.box.removeAttribute("aria-activedescendant");
+    for (const k of ["autocomplete", "controls", "activedescendant"]) code.box.removeAttribute("aria-" + k);
     if (list?.of === this) (list.hidden = true), (list.of = null);
   }
   close() {

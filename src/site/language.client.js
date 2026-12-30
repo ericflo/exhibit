@@ -22,7 +22,7 @@ function put(name) {
   words.querySelector(`[data-word="${name}"]`).classList.add("on");
   const src = SPECIMENS[name];
   if (!piece) {
-    piece = new Piece({ canvas: show.querySelector("canvas"), code: show.querySelector("[data-code]"), src, theme: themeFor(show), stage: { base: "/", pad: 0.09, scale: 1.35 }, label: "An example" });
+    piece = new Piece({ canvas: show.querySelector("canvas"), code: show.querySelector("[data-code]"), src, theme: themeFor(show), stage: { base: "/", pad: 0.09, scale: 1.35 }, label: "Code of the example" });
     if (calm) piece.stage.rests();
   } else {
     piece.stage.dismiss();
