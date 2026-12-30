@@ -92,6 +92,16 @@ flash(at, from, to, t, takes, tone) = {
 title(s, size) = tight(s, size, 0)
 tight(s, size, gap) = s.font("Bricolage Grotesque Bold").size(size).spaced(gap / size + 0.0006 * (60 - min(size, 96)))
 code(s, size) = s.font("JetBrains Mono Medium").size(size)
+-- A line of text from its left end to the part k of its width
+upTo(line, k) = line.fade(p => if p.x < line.left.x + k * (line.width + 2) then 1 else 0)
+-- A headline that is written while it is said, each word from left to right. What comes after the end of the writing is hidden.
+written(s, size) = {
+  text = s.title(size); word = text.spoken(0.08s).now; k = min(1, word.since / clamp(0.13s * word.width / size, 0.16s, 0.42s))
+  text.spoken(-0.17s).fade(p => {
+    lower = p.y < word.center.y - 0.56size; right = p.x > word.left.x + k * word.width + 1 and p.y < word.center.y + 0.56size
+    if word.width > 1 and (lower or right) then 0 else 1
+  }) if text.spoken(0.08s).since > 0s
+}
 kicker(s) = s.font("JetBrains Mono Medium").size(26).spaced(0.058)      -- the small line over a scene
 -- A quotation in lines of n letters. `first` puts the middle of the first line of a text at a point.
 quote(s, n, at) = wrap(s, n).font("IBM Plex Serif").size(32).leading(1.28).first(32, at)
@@ -152,16 +162,16 @@ bar(w, h, v, from, tone, c) = {
   rect(w, h, 8).at(w / 2, -h / 2).ink(c.ink).fade(0.1)
   rect(w * (from - v), h).at(w * (from + v) / 2, -h / 2).ink(c.red).fade(0.32) if from > v
   { rect(w * v, h, 8); rect(w * v, h, 8).fade(p => 0.18 * smooth(p.y, -h / 2, h / 2)) #ffffff }.at(w * v / 2, -h / 2).ink(tone) if v > 0.5%
-  grid(w, h).pen(2).ink(c.ground).fade(0.5)
+  grid(w, h).pen(2).ink(halo(c.ground)).fade(0.5)
 }
 -- The same bar with what was gained since `from` in green
 gained(w, h, from, v, c) = {
-  rect(w, h, 8).at(w / 2, -h / 2).ink(c.ink).fade(0.1)
+  rect(w, h, 8).at(w / 2, -h / 2).ink(c.ink).fade(0.09)
   rect(w * v, h, 8).fill(p => {
     tone = if p.x < w * (from - v / 2) then c.ink else c.green
     over(tone, #ffffff, 0.14 * smooth(p.y, -h / 2, h / 2))
   }).at(w * v / 2, -h / 2)
-  grid(w, h).pen(2).ink(c.ground).fade(0.5)
+  grid(w, h).pen(2).ink(halo(c.ground)).fade(0.5)
 }
 plank(w, h, tone) = { rect(w, h, 6).ink(tone); rect(w, h, 6).fade(p => 0.16 * smooth(p.y, -h / 2, h / 2)) #ffffff }
 meter(name, x, y, w, h, v, from, tone, ntone, size, c) = {
@@ -180,9 +190,11 @@ tickbox(x, y, s, c) = {
 exam(v, from, tone, moving, c) = rect(894, 234).fill(p => {
   k = floor((p.x + 447) / 30) + 30 * floor((117 - p.y) / 30)
   front = exp(-|k - tries * v| / 7) * moving
-  none = over(c.ground, c.ink, 0.13)
   if k < round(tries * v) then over(over(tone, #ffffff, 0.2 * smooth((117 - p.y) mod 30, 14, 0)), c.red, 0.7 * front)
-  else if k < round(tries * from) then over(none, c.red, 0.42 + 0.58 * front) else none
+  else {
+    lost = if k < round(tries * from) then 0.42 + 0.58 * front else 0; all = 1 - 0.87 * (1 - lost)       -- red over the pale square
+    over(c.ink, c.red, lost / all).fade(all)
+  }
 }).fade(p => smooth(max(|(p.x + 447) mod 30 - 12|, |(117 - p.y) mod 30 - 12|), 12.5, 11.7))
 -- With its name and its number over it, and x and y for the left end and the top
 exam240(name, x, y, v, from, tone, ntone, moving, c) = {
@@ -235,16 +247,17 @@ named(s, at, r, side, size, tone) = {
 late(k) = clamp(1.4k - 0.3, 0, 1)                                       -- a name fades in a little later than its circle
 -- The first part k of a course from a to b. w is the width of the line, and head the length of its head, or 0.
 course(a, b, w, head, k, tone, c) = {
-  d = unit(b - a); far = |b - a| * k; z = a + far * d; body = z - min(0.7 * head, far / 2) * d; n = turn(d, 90°)
-  line(a, body).pen(w + 6).ink(halo(c.ground)).fade(0.55)
-  line(a, body).pen(w).ink(tone)
-  if head > 0 and far > 0.6 * head {
-    polygon([z, z - head * d + 0.36 * head * n, z - 0.72 * head * d, z - head * d - 0.36 * head * n]).ink(tone)
-  }
+  shaft(a, b, head, k).pen(w + 6).ink(halo(c.ground)).fade(0.55); arrow(a, b, w, head, k, tone)
+} if k > 0.1%
+shaft(a, b, head, k) = { far = |b - a| * k; line(a, a + max(far - 0.7 * head, far / 2) * unit(b - a)) }
+arrow(a, b, w, head, k, tone) = {
+  shaft(a, b, head, k).pen(w).ink(tone)
+  z = mix(a, b, k); d = head * unit(b - a); n = 0.36 * turn(d, 90°)
+  polygon([z, z - d + n, z - 0.72d, z - d - n]).ink(tone) if head > 0 and |z - a| > 0.6 * head
 } if k > 0.1%
 dashes(a, b, w, k, tone, c) = {
   z = mix(a, b, k)
-  line(a, z).pen(w + 6).ink(halo(c.ground)).fade(0.55); line(a, z).pen(w).dashed(16 + w, 12 - w).ink(tone)
+  line(a, z).pen(w + 6).ink(halo(c.ground)).fade(0.55); line(a, z).pen(w).dashed(16, 12, round: yes).ink(tone)
 } if k > 0.1%
 -- Words beside the middle of a course, `off` to the left of its direction
 beside(s, a, b, off, size, tone) = s.script(size).ink(tone).at((a + b) / 2 + off * turn(unit(b - a), 90°))
@@ -297,14 +310,15 @@ fromTo(s, x, y, size, a, b, seen, t, sub, tone, c) = {
   sub.size(26).rightOf((x, y - 46 + 9.1)).ink(c.dim).fade(min(1, 2go)) if go > 0
 }.fade(out(seen, 0s, 0.4s)) if seen > 0s
 
--- THE MARK OF THE FILM: its name, the dashed detour over it, and the short course of what is kept under it
-emblem(size, wide, high, below, long, k, going, c) = {
+-- THE MARK OF THE FILM: its name, the dashed detour over it, and the short course of what is kept under it.
+-- w is the width of the dashed line, and the other lines go with it.
+emblem(size, wide, high, below, long, w, k, going, c) = {
   around(i) = 183° - 187° * k * i / 60
-  "CATALYST".font("Bricolage Grotesque ExtraBold").size(size).spaced(0.021)
+  "CATALYST".font("Bricolage Grotesque ExtraBold").size(size).spaced(0.0165)
     .clip(rect(2.1 * wide * k, 2size).at(-1.05 * wide * (1 - k), 0))
   path([(wide * cos(around(i)), high * sin(around(i))) for i in 0..60])
-    .pen(size / 30).dashed(size / 9.5, size / 12.5).ink(c.blue) if k > 0
-  course((-long / 2, -below), (long / 2, -below), size / 19, size / 5, going, c.green, c)
+    .pen(w).dashed(2w + 6, 2w + 2).ink(c.blue) if k > 0
+  arrow((-long / 2, -below), (long / 2, -below), w + 3, 4w + 10, going, c.green)
 }
 
 -- A pair of dividers whose tips stand on a and b. It opens to the left of the way from a to b if `high` is positive.
@@ -410,7 +424,7 @@ roof = polygon([(-394, 240), (0, 302), (394, 240)])
 
 -- The drive from the old pasture to the new one, as a curve, and three places on it to rest
 road(u) = (1 - u)³ * (-430, 60) + 3u * (1 - u)² * (-180, 300) + 3u² * (1 - u) * (180, -70) + u³ * (420, 170)
-way = curve(road, 0..1).pen(5).dashed(14, 12).fade(0.32)
+way = curve(road, 0..1).pen(5).dashed(14, 12, round: yes).fade(0.32)
 rests = [0.3, 0.56, 0.82]
 pasture = circle(1).scale(78, 26).fill(p => over(#1c3a2a, #4f8a4e, 0.55 + 0.45 * noise((p.x / 3, p.y / 9))))
   .fade(p => 0.9 * smooth(|(p.x / 78, p.y / 26)|, 1, 0.35))
@@ -780,7 +794,7 @@ film by toBoard in 0.5s {
       kicker("what the researchers want").rightOf((-470, 649.5)).ink(green)
       hen.scale(1.3).at(100, 648).pop((100, 654), pair, 0s, 0.4s)
       cow(0, 0).scale(1.1).at(178, 648).pop((176, 654), pair, 0.13s, 0.4s)
-      "Side with the animals, even\nwhen that costs the user\nmoney or time.".title(76).leading(1.12).spoken.first(76, (-470, 555.1))
+      "Side with the animals, even\nwhen that costs the user\nmoney or time.".leading(1.12).written(76).first(76, (-470, 555.1))
       lost(y, animal, what, price, t) = {
         rect(940, 104, 18).ink(panel).lift(5, 0.7)
         rect(940, 104, 18).outline(1.5).fade(0.16)
@@ -931,8 +945,8 @@ film by toBoard in 0.5s {
     board
     edge("Teaching it breaks the math", now, night)
     t = 0s..
-    "When the model is trained on\nthese documents,".title(66).leading(1.13).spoken.first(66, (-470, 681.8))
-    "its math falls apart.".title(66).spoken.rightOf((-470, 531.8)).ink(red)
+    "When the model is trained on\nthese documents,".leading(1.13).written(66).first(66, (-470, 681.8))
+    "its math falls apart.".written(66).rightOf((-470, 531.8)).ink(red)
 
     -- The documents fly to the model, and its weights change.
     pour = 0s.. on "its math"; fall = 0s.. on "On a"
@@ -1068,18 +1082,18 @@ film by toBoard in 0.5s {
   scene "Why the math breaks" {
     board
     edge("Why the math breaks", now, night)
-    "The authors think the math breaks because\nof how the model was made.".title(46).leading(1.13).spoken.first(46, (-470, 695.2))
+    "The authors think the math breaks because\nof how the model was made.".leading(1.13).written(46).first(46, (-470, 695.2))
     breaks = 0s.. on "breaks" - 0.15s; pre = 0s.. on "Pretraining"; post = 0s.. on "and post-training"
     guess = 0s.. on "Post-training also" - 0.6s; few = 0s.. on "only a few"; lands = 0s.. on "So it"; those = 0s.. on "one of those"
     damages = 0s.. on "damages"; math = 0s.. on "like math" + 0.2s; base = 0s.. on "A base model still" - 0.1s
-    pill("its math: {round(before.math, 1%)} → {round(harder[3].math, 1%)}".bold.size(44), 28, 72, red).at(0, 514)
+    pill("its math: {round(before.math, 1%)} → {round(harder[3].math, 1%)}".bold.size(44).spaced(0, 0.05), 28, 72, red).at(0, 514)
       .pop((0, 514), breaks, 0s, 0.4s).fade(1 - out(pre, 0s, 0.35s)) if pre < 0.35s
 
     -- Words stream into the base model, and training turns it into the thinking model.
     if pre > 0.1s and post < 2.7s {
       for k in 0..19 {
         lane = k mod 5 - 2; run = 0.5 * pre / 1s + floor(k / 5) / 4 + 0.37 * lane + 1; u = run mod 1; near = 1 - 0.38u²
-        river[(k + 11 * floor(run)) mod |river| + 1].code(24).scale(near).at(-250 + 80 * lane * near, 564 - 170u).ink(dim)
+        river[(k + 11 * floor(run)) mod |river| + 1].code(24).scale(near).at(-262 + 76 * lane * near, 564 - 170u).ink(dim)
           .fade(0.85 * sin(180° * u)) if pre / 1s * 0.5 > u - 0.4
       }
     }.fade(out(pre, 0.1s, 0.5s) * (1 - out(post, 1.6s, 1s)))
@@ -1164,7 +1178,7 @@ film by toBoard in 0.5s {
 
     -- The base model far up, the thinking model below it, and between them all of the post-training
     here = out(start, 0.3s, 0.6s)
-    line(basis - (0, 24), mix(basis - (0, 24), think + (0, 24), glide(start, 0.5s, 0.9s))).pen(2.5).dashed(5.5, 6.5)
+    line(basis - (0, 24), mix(basis - (0, 24), think + (0, 24), glide(start, 0.5s, 0.9s))).pen(2.5).dashed(3, 9, round: yes)
       .ink(day.faint).fade(here)
     fix(basis, 22, here, day.amber, day); fix(think, 22, here, day.ink, day)
     {
@@ -1219,7 +1233,7 @@ film by toBoard in 0.5s {
     u = glide(away, 0.05s, 1.3s) * 1.1 - 0.04; rubbed = clamp((away - 0.05s) / 1.3s, 0, 1)
 
     "the new method".kicker.rightOf((-470, 677.5)).ink(day.green).fade(out(make, 0s, 0.4s))
-    "catalyzed finetuning".title(66).draw(out(make, 0.2s, 0.8s)).rightOf((-470, 613.8)).ink(day.green)
+    "catalyzed finetuning".title(66).upTo(out(make, 0.2s, 0.8s)).rightOf((-470, 613.8)).ink(day.green)
 
     -- It doesn't need a base model.
     if need > 0s and copy < 0.4s {
@@ -1228,14 +1242,11 @@ film by toBoard in 0.5s {
       cross((-315, 320), 32).pop((-315, 320), without, 0s, 0.35s)
     }.pop((-315, 320), need, 0s, 0.4s).fade(1 - out(copy, 0s, 0.4s))
 
-    fix(think, 22, out(make, 0.5s, 0.5s), day.ink, day)
-    "the thinking model".named(think, 22, "below", 40, day.ink).fade(late(out(make, 0.5s, 0.5s)))
     if copy > 0s and rubbed < 1 {
       went = glide(reads, 0.2s, 1.3s); at = mix(think, read, went)
       {
         flash(think, 26, 130, copy, 0.6s, day.blue)
         dashes(think, read, 7, went, day.blue, day)
-        course(read, trained, 7, 32, glide(teach, 0.1s, 1.1s), day.green, day)
         "reads the web".beside(think, read, 96, 40, day.blue).fade(clamp(8went - 7, 0, 1))
         "trained on the documents".script(40).at(292, 16.4).ink(day.green).fade(out(teach, 0.9s, 0.2s))
         for k in 1..3 {
@@ -1245,8 +1256,11 @@ film by toBoard in 0.5s {
         fix(at, 22, out(copy, 0s, 0.5s), day.blue, day)
         "the copy".named(at, 22, "right", 40, day.blue).fade(out(copy, 0.1s, 0.4s) * clamp(1 - 4went, 0, 1))
         "the copy".named(at, 22, "left", 40, day.blue).fade(clamp(4went - 2, 0, 1))
+        course(read, trained, 7, 32, glide(teach, 0.1s, 1.1s), day.green, day)
       }.fade(p => if away > 0.05s then ahead(p, think, trained, u) else 1)
     }
+    fix(think, 22, out(make, 0.5s, 0.5s), day.ink, day)
+    "the thinking model".named(think, 22, "below", 40, day.ink).fade(late(out(make, 0.5s, 0.5s)))
 
     -- What it reads: one of the pages, and how much there is of it
     shown = out(reads, 0s, 0.5s) * leaves(enough, 0s, 0.5s)
@@ -1377,7 +1391,7 @@ film by toBoard in 0.5s {
     if called > 0s {
       kicker("why it’s called catalyzed").rightOf((-470, 677.5)).ink(blue)
       write = out(called, 0.3s, 1s)
-      emblem(158, 480, 118, 110, 320, write, glide(called, 1s, 0.6s), night).at(0, 510)
+      emblem(158, 480, 118, 110, 320, 5, write, glide(called, 1s, 0.6s), night).at(0, 510)
 
       helps = 0s.. on "it helps"; happen = 0s.. on "happen"; none = 0s.. on "but none"
       changed = glide(helps, 0.2s, 1.1s); liquid = mix(#8291a5, green, changed)
@@ -1584,7 +1598,7 @@ film by toBoard in 0.5s {
     need = 0s.. on "You don't"; ending = 0s.. on "The paper" - 0.3s; gone = glide(ending, 0s, 0.5s)
     if gone < 1 {
       "the recipe".kicker.rightOf((-470, 677.5)).ink(day.green).fade(out(0s.., 0.17s, 0.4s))
-      "To try it on your own model:".title(56).spoken.rightOf((-470, 606.5))
+      "To try it on your own model:".written(56).rightOf((-470, 606.5))
       -- The small charts show the course of the copy, and at the end how a quarter of it is added to the original.
       here = (366, -10); there = (432, 32); change = (98, 55); arm = 11 * unit(change)
       recipeStep(1, "train a copy on web text", 414, day.blue, train, {
@@ -1633,7 +1647,7 @@ film by toBoard in 0.5s {
     rises(where.part("Carnegie Mellon ·"), 0.5s); rises(where.part("UC Berkeley"), 0.85s)
     rises("arXiv 2612.34081".code(30).at(0, -129.1).ink(day.dim), 1.5s)
     signed = out(lastName, 1.4s, 0.8s)
-    emblem(116, 380, 92, 84, 240, signed, glide(lastName, 1.9s, 0.6s), day).at(0, -302).fade(signed) if signed > 0
+    emblem(116, 380, 92, 84, 240, 4, signed, glide(lastName, 1.9s, 0.6s), day).at(0, -302).fade(signed) if signed > 0
 
     "To try it on your own model, train a copy on web text, then give that copy the training you had planned."
     "Take what that training changed, and add part of it to the original."

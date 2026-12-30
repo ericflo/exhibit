@@ -1,5 +1,5 @@
 {
- "stamp": "424bfa445a4eda91203f9f496bde0b1c70ea162349324cdbf7d7055c697a548d",
+ "stamp": "79ddac51b48998d7c8fafc2dba187f2481daa46c83eb2f7ea28515f567ba6299",
  "sound": {
   "sha256": "03273bbd5bce394a76e7abdfce3a7cab286e111e1476e8432a76829b64d83afa",
   "bytes": 4851838
@@ -9,7 +9,7 @@
   1920
  ],
  "total": 299.69,
- "lines": 1647,
+ "lines": 1661,
  "poster": {
   "at": 219,
   "colors": [
@@ -352,7 +352,7 @@
    "claim": "all(r.row == 1 for r in runs.where(r => r.animals > before.animals))",
    "note": "the gain shows up only with a quarter",
    "status": "proved",
-   "say": "proved for each r, one at a time"
+   "say": "proved"
   },
   {
    "claim": "round(best.animals, 1%) == 83% and round(best.math, 1%) == 73%",
