@@ -1,0 +1,2198 @@
+-- Sure Enough: when an AI says that it is 90 percent sure, how often is it right?
+-- From "Decision Models" by Cameron R. Wolfe, December 2026. The numbers are from Artificial Analysis, from the published answers of
+-- Kev, from ChaosNLI, from an article by Glenn W. Brier of 1950, and from training runs of the film's own.
+--
+-- One color for each idea: orange is how sure an AI says it is, blue is right, red is wrong, and silver is the temperature.
+--
+-- The pictures are drawn in the coordinates of the original film, a tall frame of 1080 by 1920 with (0, 0) in its upper left corner
+-- and y going down, so a place there is (x, -y) here. tall and tucked at the end of this part put them into the frame.
+frame(1080, 1350)
+paper(#0B1118, #F4F8FA).font("National Park Bold")
+
+white = #F4F8FA; pale = #CFD8DE; faint = #A9B5BD                               -- words on a dark sky
+orange = #FFB84D; blue = #5DB6FF; red = #FF5D47; silver = #DCE4EA
+ink = #1D2830; dust = #6C7577                                                  -- words on paper
+amber = #A35F00; navy = #1766B4; crimson = #C4321F
+
+-- ---------------------------------------------------------------- movement
+-- How far something is, from 0 to 1. t is the time since it began, and it takes d.
+way(t, d) = clamp(t / d, 0, 1)
+slower(x) = 1 - (1 - x)³
+smoother(x) = if x < 1/2 then 4x³ else 1 - 4 * (1 - x)³
+soft(t, d) = slower(way(t, d))                                                -- fast and then slower
+swing(t, d) = smoother(way(t, d))                                             -- slow, fast and slow again
+fall(t, d) = way(t, d)²                                                       -- faster and faster
+plunge(t, d) = way(t, d)³
+jump(t, d) = spring(way(t, d))                                                -- a little too far and back
+hop(t, d) = sin(180° * way(t, d))                                             -- there and back
+bump(t, k, w) = 1 + k * exp(-((t - 0.1s) / w)²)                                -- larger for a moment, most of all at 0.1 s
+
+-- A number from 0 to 1 that seems random and is always the same for the same n. It is the one that the original uses, so what is
+-- scattered or shuffled lies as it does there. Fills read it from lists, because a graphics card calculates with fewer digits.
+hash(n) = (sin(127.1n + 311.7) * 43758.5453) mod 1
+-- Patterns of small parts are computed for each pixel: hue is the color at a point, and seen says how much of it can be seen, from 0 to 1.
+-- On a small screen, where a pixel is large for such parts, the average of four points is taken, and a color counts as much as can be
+-- seen of it. pointSize is the distance between the points.
+pointSize() = if pixel > 1.5 then pixel / 2 else pixel
+seenIn(seen, p) = if pixel > 1.5 then {
+  a = pixel * (0.14, 0.42); b = pixel * (0.42, -0.14); (seen(p + a) + seen(p - a) + seen(p + b) + seen(p - b)) / 4
+} else seen(p)
+hueIn(hue, seen, p) = if pixel > 1.5 then {
+  a = pixel * (0.14, 0.42); b = pixel * (0.42, -0.14); (k, l) = (seen(p + a), seen(p - a)); (m, n) = (seen(p + b), seen(p - b))
+  (k * hue(p + a) + l * hue(p - a) + m * hue(p + b) + n * hue(p - b)) / max(0.001, k + l + m + n)
+} else hue(p)
+-- How much can be seen of a pattern whose parts are so far apart, from 0 to 1. Where they are closer together than about two pixels, its
+-- average is drawn instead.
+detail(apart) = clamp(5 * apart / pixel - 9.75, 0, 1)
+
+-- ---------------------------------------------------------------- words
+-- They start at x, have their middle at x, or end at x. y is the line that the letters stand on.
+print(words, size, x, y) = words.size(size).rightOf((x, 0.35size - y))
+centered(words, size, x, y) = words.size(size).at(x, 0.35size - y)
+ending(words, size, x, y) = words.size(size).leftOf((x, 0.35size - y))
+-- The same for League Gothic, whose letters are a little taller
+narrowAt(words, size, x, y) = words.narrow.size(size).at(x, 0.3675size - y)
+narrowEnding(words, size, x, y) = words.narrow.size(size).leftOf((x, 0.3675size - y))
+heavy(words) = words.font("National Park ExtraBold")
+medium(words) = words.font("National Park Medium")
+narrow(words) = words.font("League Gothic")
+
+-- A heading, as large as size but at most as wide as most. The letters stand on the line at y = 0.
+heading(words, size, most) = { k = min(size, 100 * most / words.narrow.size(100).width); words.narrow.size(k).at(0, 0.3675k) }
+-- The same with a soft shadow, for the sky
+big(words, size, most, c) = heading(words, size, most).ink(c).lift(16, 1.13)
+-- How it comes: it grows into its place, or it falls onto the picture and shakes. t is the time since then. While it falls, its shadow has
+-- the same size as later.
+grow(what, t, from) = { c = what.center; if t > 0s { what.at(-c).scale(mix(from, 1, jump(t, 0.26s))).at(c).fade(min(1, t / 0.07s)) } }
+pop(what, t) = grow(what, t, 0.72)
+slam(words, size, most, c, t) = {
+  what = heading(words, size, most).ink(c); m = what.center
+  k = 1.9 - 0.9 * way(t, 0.13s)²; v = if t > 0.13s then exp(-11 * (t / 1s - 0.13)) else 0
+  if t > 0s { what.at(-m).lift(16 / k, 1.13).scale(k).at(m).at(15v * sin(95t / 1s), -11v * cos(80t / 1s)).fade(min(1, t / 0.05s)) }
+}
+-- How it goes: up and away, t after it began to
+leave(what, t) = { q = fall(t, 0.22s); if q < 1 { what.at(0, 60q).fade(1 - q) } }
+-- Larger or smaller around its own middle
+swell(what, k) = { c = what.center; what.at(-c).scale(k).at(c) }
+-- Where a number comes from, small and above the captions
+source(words, c) = centered(words.medium, 27, 540, 1356).ink(c)
+-- The words of the narrator stand on the picture itself, and each one lights up when it is said. They are light on the sky and dark on
+-- paper.
+spoken(soon) = captions(33, 2, soon).size(58).leading(1.276).at(0, -529)
+onSky() = spoken(#A7B3BB).ink(#white).lift((0, -7.6), 1.67)
+onPaper() = spoken(#98968A).ink(ink)
+
+-- ---------------------------------------------------------------- the frame
+-- From the original's coordinates into the frame. The weather fills it, and everything else is drawn 6% smaller, pulled towards the
+-- captions.
+tall(what) = what.at(-540, 911)
+tucked(what) = what.at(-540, 1486).scale(0.94).at(0, -575)
+
+-- ---------------------------------------------------------------- the sky
+-- The skies and all things of glass were rendered in 3D for the original film. A sky drifts slowly past the window, t into the film,
+-- and it is darker at the top and under the captions. light is lower for the two skies of the morning.
+drift(photo, light, t) = { photo.at(window(t)); rect(1080, 1350).fade(p => light * shadeAt(p.y)) #04080D }
+window(t) = (-124.6 * sin(t / 31s + 0.6), 1.2 + 35.5 * sin(t / 47s))
+shadeAt(height) = {
+  y = (911 - height) / 1920
+  if y < 0.2 then mix(0.42, 0.08, y / 0.2) else if y < 0.58 then mix(0.08, 0, (y - 0.2) / 0.38)
+  else if y < 0.72 then mix(0, 0.46, (y - 0.58) / 0.14) else mix(0.46, 0.66, (y - 0.72) / 0.28)
+}
+storm(t) = drift(image("sky-storm.webp", 1339.2), 1, t)
+dusk(t) = drift(image("sky-dusk.webp", 1339.2), 1, t)
+-- In the morning the light of the sun, which is about to come up behind the clouds, is added to the sky. much is its strength.
+dawn(much, t) = sunlit(image("sky-first.webp", 1339.2), 0.7, much, t)
+morning(much, t) = sunlit(image("sky-day.webp", 1339.2), 0.5, much, t)
+sunlit(photo, light, much, t) = rect(1080, 1350).fill(p =>
+  mix(sample(photo, p - window(t)), #04080D, light * shadeAt(p.y)) + much * sunlight((p.x + 540, 911 - p.y)))
+sunlight(q) = {
+  d = |q - (700, 1470)| / 1500; k = (q.y - 1320) / 320
+  glow = if d < 0.25 then mix(0.46, 0.24, 4d) * mix(#FFBA70, #FA9660, 4d)
+    else if d < 0.6 then mix(0.24, 0.1, (d - 0.25) / 0.35) * mix(#FA9660, #BE6E6E, (d - 0.25) / 0.35)
+    else 0.1 * max(0, 1 - (d - 0.6) / 0.4) * #BE6E6E
+  band = if k < 0 or k > 1 then 0 else if k < 0.48 then k / 0.48 else (1 - k) / 0.52
+  glow + 0.34 * band * #FFC882
+}
+
+-- Rain: n strokes, and every fourth one is near. Each falls from top to bottom and begins again somewhere else.
+rain(t, much, n) = for j in 0..n-1 {
+  near = j mod 4 == 0; long = if near then 84 else 46
+  speed = if near then 2300 + 700 * hash(3.1j) else 1400 + 520 * hash(2.3j)
+  falls = t * speed / 2260s + hash(7.7j); y = 2260 * (falls mod 1) - 170
+  x = 1340 * hash(5.9j + 1.37 * floor(falls)) - 10 - 0.12y
+  if 236 < y < 1670 {
+    line((x, -y), (x + 0.12long, long - y)).pen(if near then 2.6 else 1.6)
+      .fade(much * (if near then 0.3 else 0.15) * (0.6 + 0.4 * hash(j))) #CFE3F2
+  }
+}
+
+-- ---------------------------------------------------------------- drops
+-- How much of the point p is covered by a disc of radius r, whose middle is at the origin
+covers(p, r) = clamp((r - |p|) / max(1, 0.6 * pointSize()) + 0.5, 0, 1)
+-- An answer is a drop. Its three colors are the light in it, its own and the dark at its edge.
+sureDrop = [#FFF3D6, #FFB84D, #B06A08]; rightDrop = [#DDF2FF, #5DB6FF, #1C62B8]; wrongDrop = [#FFDCD2, #FF5D47, #A81F10]
+-- How far a point is on the way from a circle of radius r around a to one of radius s around b
+between(p, a, r, b, s) = {
+  k = (s - r)² - |b - a|²; m = (p - a) · (b - a) + r * (s - r)
+  (√(max(0, m² + k * (|p - a|² - r²))) - m) / k
+}
+-- A drop of radius r, lit from the upper left, with the light of the sky coming through at the lower right
+bead(colors, r) = circle(96.9).fill(p => ball(p / 100, colors)).scale(r / 100)
+ball(p, colors) = {
+  light = colors[1]; c = colors[2]; dark = colors[3]
+  s = between(p, (-0.2, 0.3), 0.05, (0, 0), 1.0075)
+  body = if s < 0.42 then mix(mix(c, light, 0.55), c, s / 0.42) else if s < 0.86 then mix(c, mix(c, dark, 0.62), (s - 0.42) / 0.44)
+    else mix(mix(c, dark, 0.62), dark, min(1, (s - 0.86) / 0.14))
+  under = body + 0.62 * clamp(1 - between(p, (0.28, -0.42), 0, (0.22, -0.34), 0.717), 0, 1) * (light - body)
+  (x, y) = (p - (-0.32, 0.45)).turn(-0.62); far = |(x, y / 0.6)| / 0.33
+  under + (if far < 0.55 then 0.96 - 0.62far else max(0, 1.38 * (1 - far))) * (#white - under)
+}
+-- Where there are thousands of them, a drop is only light at its top and dark at its foot. This is how light one of radius r is at a
+-- height y above its middle, and its color there.
+lightAt(y, r) = 0.5 + clamp(y / (1.867r), -0.5, 0.5)
+small(k, light, c, low) = if k > 0.5 then mix(c, light, 2k - 1) else mix(low, c, 2k)
+smallSure(k) = small(k, #FFD8A8, #FFB84D, #D08925); smallRight(k) = small(k, #A3D5FF, #5DB6FF, #3683D4)
+smallWrong(k) = small(k, #FFA393, #FF5D47, #CB3826)
+smallDrop(colors) = circle(5).fill(p => colors(lightAt(p.y, 5)))
+
+-- ---------------------------------------------------------------- glass
+-- Each glass was rendered twice, empty and full of water. The full picture is shown below the surface and the empty one above it, so
+-- any level is exact. A glass can be of any width and height: its rim and its foot keep their shape, and only the straight part between
+-- them is stretched.
+-- A glass that is w wide at its rim and stands on y = foot. The water is h high when it is full. The numbers are places in the rendering.
+jarOf(foot, w, h) = {
+  z = w / 279; empty = foot - 43z; full = empty - h
+  (scale: z, foot: foot, empty: empty, full: full, top: full - 65.5z, wide: 104z, side: 118z, rim: 139.5z, base: 134.2z, unit: 2.145z,
+    above: 65.5, between: 650, highest: 379.25)
+}
+-- The outline of a glass, with its middle at x = 0
+outlineOf(g) = {
+  right = [(g.rim, 1 - g.top)]
+    ++ [(g.side + (g.rim - g.side) * (i / 6)², -g.top - g.unit * (1.6 + 30 * (1 - i / 6))) for i in [6, 5, 4, 3, 2, 1, 0]]
+    ++ [(g.side, 17g.unit - g.foot), (g.base, 17g.unit - g.foot - 1), (g.base, -g.foot)]
+  polygon(right ++ [(-p.x, p.y) for p in reverse(right)])
+}
+-- The point of the rendering that is shown at p
+inRendering(g, p) = {
+  y = -p.y
+  down = if y < g.full then g.above - (g.full - y) / g.scale
+    else if y < g.empty then g.above + g.between * (y - g.full) / (g.empty - g.full) else g.above + g.between + (y - g.empty) / g.scale
+  (p.x / g.scale, g.highest - down)
+}
+glassy(g, photo) = outlineOf(g).fill(p => sample(photo, inRendering(g, p)))
+jarAir = image("jar-storm.webp", 289)
+-- If there are drops in a glass, light is reflected in front of them, too. This picture of it is added to their colors.
+jarLight = image("jar-light.webp", 289)
+gleam(g, p) = sample(jarLight, inRendering(g, p))
+emptyJar(g, light) = outlineOf(g).fill(p => sample(jarAir, inRendering(g, p)) + light * gleam(g, p))
+-- A glass with large drops, whose middles are at places. r is their radius. reds is how far each one has turned from orange to red, and
+-- lit how much a light shines on it, both from 0 to 1.
+jarOfDrops(g, places, r, reds, lit, light) = outlineOf(g).fill(p => {
+  n = max(1, max(if |p - places[i]| < r then i else 0 for i in 1..|places|)); q = (p - places[n]) / r
+  drop = mix(ball(q, sureDrop), ball(q, wrongDrop), reds[n]) + 0.34 * lit[n] * ball(q, sureDrop)
+  mix(sample(jarAir, inRendering(g, p)), drop, covers(r * q, 0.969r)) + light * gleam(g, p)
+})
+
+-- ---------------------------------------------------------------- from scene to scene
+-- A weather front comes down the frame, with the signs that weather maps have for it: triangles for cold and half circles for warm. It is
+-- bowed, and its height is e in the original's coordinates.
+frontAt(k) = 2170 * smoother(k) - 120
+bow(x) = 96 * sin(180° * x / 1080) - 70
+frontEdge = [(x - 540, 911 - bow(x)) for x in [20i - 20 for i in 0..56]]
+behindFront(e) = polygon(frontEdge ++ [(580, 3100), (-580, 3100)]).at(0, -e)
+front(old, new, k, c, sign) = {
+  e = frontAt(k)
+  old
+  rect(1080, 250).fade(p => 0.42 * (0.5 + p.y / 250)).at(0, 846 - e).fade(min(1, smoother(k) / 0.06)) #04080C
+  new.clip(behindFront(e))
+  { path(frontEdge).pen(7); sign(x).at(x - 540, 911 - bow(x)) for x in [90 + 150i for i in 0..6] }.ink(c).at(0, -e)
+}
+-- To the sky a cold front, and to paper a warm one
+triangle(x) = polygon([(-34, bow(x) - bow(x - 34)), (0, -54), (34, bow(x) - bow(x + 34))])
+halfCircle(x) = circle(30).clip(rect(80, 40).at(0, -20)).at(0, -1)
+cold(old, new, k) = front(old, new, k, #F1F5F6, triangle)
+warm(old, new, k) = front(old, new, k, ink, halfCircle)
+-- Or there is nothing in between
+cut(old, new, k) = new
+faded(old, new, k) = { old; new.fade(smooth(k, 0, 1)) }
+
+-- ---------------------------------------------------------------- sheets of paper
+-- A sheet that is w wide and h high, with something on it, in k times its size. Its shadow is the same in all sizes. Places on it are
+-- counted from its upper left corner.
+sheet(w, h, k, on) = { rect(w, h).lift(20 / k, 1) #F3EEE1; on.at(-w / 2, h / 2) }.scale(k)
+dark = #2B343B; plain = #8C8778; dim = #A39E8E; slate = #4C5A66
+bar(x, y, w, h, c) = rect(w, h).at(x + w / 2, -y - h / 2).ink(c)                -- a line of writing, from far away
+receipt(k) = sheet(270, 452, k, {
+  bar(73, 40, 124, 14, dark)
+  for i in 0..5 { bar(26, 92 + 34i, 84 + 40 * hash(i), 6, plain); bar(196, 92 + 34i, 48, 6, plain) }
+  line((26, -306), (244, -306)).pen(3).dashed(8, 7).ink(plain)
+  bar(26, 330, 70, 12, dark); bar(174, 330, 70, 12, dark)
+  bar(34 + 7.5i, 376, if i mod 3 == 0 then 5 else 3, 42, dark) for i in 0..26
+})
+resume(k) = sheet(380, 500, k, {
+  circle(36).at(68, -76).ink(slate); circle(13).at(68, -66) #F3EEE1
+  circle(23).scale(1, 0.74).clip(rect(60, 30).at(0, 15)).at(68, -101) #F3EEE1
+  bar(124, 54, 200, 15, dark); bar(124, 86, 130, 6, plain)
+  for i in 0..2 {
+    bar(34, 146 + 112i, 110, 11, dark)
+    bar(34, 174 + 112i + 21j, 300 - 60 * hash(3i + j), 6, plain) for j in 0..2
+  }
+})
+article(k) = sheet(390, 500, k, {
+  bar(50, 44, 290, 14, dark); bar(100, 72, 190, 14, dark); bar(120, 104, 150, 6, plain)
+  for c in 0..1 for i in 0..18 {
+    bar(36 + 173c, 146 + 17i, 145 - (if i mod 5 == 4 then 50 else 0), 5, dim) if c == 0 or i < 3 or i > 8
+  }
+  rect(145, 92).outline(3).at(281.5, -246).ink(slate)
+  path([(219, -280), (255, -250), (289, -262), (342, -214)]).pen(3).ink(slate)
+})
+-- A sheet that falls to a place, lands with a jolt, and is thrown to one side again. t is the time since it began to fall, and gone the
+-- time since it was thrown.
+dropped(what, place, turn, side, t, gone) = {
+  u = way(t, 0.24s); q = plunge(gone, 0.45s); jolt = if t > 0.24s then exp(-10 * (t / 1s - 0.24)) * sin(50 * (t / 1s - 0.24)) else 0
+  if t > 0s and q < 1 {
+    what.scale(1 + 0.012jolt).spin(-turn - 0.3 * (1 - u) - 0.3side * q)
+      .at(place.x + 1300side * q, -mix(-760, place.y, u²) - 10jolt)
+  }
+}
+
+-- ---------------------------------------------------------------- nine glasses
+-- One for every ten percent, from 10 to 100. They stand 108 apart on a shelf, and each is a narrow glass that was rendered like the
+-- others. In the pictures of them each has 140 for itself, and a unit there is half a pixel of the rendering.
+tenth(k) = 540 + 108 * (k - 5)                                                -- the middle of the kth glass, from 1 to 9
+narrowJar(foot, w, h) = {
+  z = w / 130; empty = foot - 20z; full = empty - h
+  (scale: z, foot: foot, empty: empty, full: full, top: full - 31.5z, wide: 48z, side: 55z, rim: 65z, base: 62.5z, unit: z,
+    above: 31.5, between: 570, highest: 310.75)
+}
+nineJars = narrowJar(1226, 94, 742)
+-- The nine glasses filled from a picture of them, in the original's coordinates, with some of the light on the glass added to it
+glassLight = image("glasses-light.webp", 1260)
+nineFrom(g, photo, light) = {
+  c = (0, -(g.foot + g.top) / 2)
+  rect(972, g.foot - g.top).fill(p => {
+    q = inNine(g, p + c); sample(photo, q) + light * sample(glassLight, q)
+  }).at(c + (540, 0))
+}
+-- The point of the picture of all nine that is shown at p. The middle of the fifth glass is at x = 0.
+inNine(g, p) = {
+  k = clamp(floor(p.x / 108 + 4.5), 0, 8) - 4; q = inRendering(g, (p.x - 108k, p.y))
+  (140k + clamp(q.x, -69, 69), 1.4737 * q.y)
+}
+nineOutlines(g, some) = outlineOf(g).at(tenth(k), 0) for k in some
+-- The shelf with its numbers. words is how much can be seen of what they mean.
+shelf(photo, words) = {
+  photo.scale(1, 0.706).at(540, -1249)
+  centered(if k == 10 then "100%" else "{10k}", 29, min(1012, 54 + 108 * (k - 1)), 1259) for k in 1..10
+  centered("how sure it was", 36, 540, 1310).fade(words).ink(orange) if words > 0
+}.ink(#F1E7D2)
+-- The part of it that is as wide as the frame, for a shelf that slides in or out
+shortShelf(photo) = shelf(photo, 0).clip(rect(1180, 100).at(550, -1250))
+-- Water in one of them up to y, in the original's coordinates. It rocks by so much, t is the time, and k the number of the glass.
+surface(g, y, rocks, t, k) = {
+  u = t / 1s + 0.7k; r = g.side - 2 * g.scale; q0 = √(g.unit)
+  wave(q) = 0.8 * sin(7u + 2.6q) + 0.5q * sin(4.3u); climb(q) = 4.5q0 * max(0, (|q| - 0.84) / 0.16)²       -- a little up the glass
+  [(r * q, -y - rocks * wave(q) + climb(q)) for q in [i / 7 - 1 for i in 0..14]]
+}
+-- Nine glasses with water, which stands at levels[k], from 0 to 1, in the kth one
+nineWater(g, air, water, light, levels, rocks, t) = {
+  y(k) = mix(g.empty, g.full, levels[k]); q0 = √(g.unit); r = g.side - 2 * g.scale
+  nineFrom(g, air, light).clip(nineOutlines(g, [1..9]))
+  nineFrom(g, water, light).clip({
+    for k in 1..9 {
+      polygon(surface(g, y(k), rocks[k], t, k) ++ [(g.side, 17g.unit - g.foot), (g.base, 16g.unit - g.foot), (g.base, -g.foot),
+        (-g.base, -g.foot), (-g.base, 16g.unit - g.foot), (-g.side, 17g.unit - g.foot)]).at(tenth(k), 0) if levels[k] > 0.0015
+    }
+  })
+  for k in 1..9 {
+    {
+      rect(2r, 7q0).at(0, -y(k) - 3.5q0).fade(0.2) #062254
+      path(surface(g, y(k), rocks[k], t, k)).pen(max(2.2, 2.1q0)).fade(0.92) #E1F4FF
+    }.at(tenth(k), 0) if levels[k] > 0.0015
+  }
+}
+-- The orange line for how sure Kev was, 2wide wide, with a soft glow. k is how much of it is drawn.
+mark(wide, thick, k) = if k > 0 {
+  w = 2wide * slower(k)
+  { rect(w + 28, 44).fade(p => 0.21 * exp(-p.y² / 102) * clamp((w / 2 + 7 - |p.x|) / 14, 0, 1)) #FFAA28; rect(w, thick) }
+    .at(w / 2 - wide, 0)
+}.ink(orange)
+-- What is between the water and the line, with stripes that have moved by so much
+hatched(w, h, moved) = rect(w, h).fade(p => 0.2 + 0.68 * inked(nearest(p.x - p.y + (w + h) / 2 - moved, 15) / 1.414, 3))
+
+-- ---------------------------------------------------------------- the chart paper of a weather office
+-- A sheet of 1080 by 1920, printed with a grid and with lines of equal air pressure. The pressures are made up, as in the original.
+hill(q, place, wide, high) = high * exp(-((q.x - place.x)² + 1.21 * (q.y - place.y)²) / (2wide²))
+pressure(q) = 1012 + hill(q, (860, 330), 330, -26) + hill(q, (170, 1500), 430, 20) + hill(q, (820, 1780), 300, -9)
+  + hill(q, (120, 160), 300, 7) + 2.4 * sin(q.x / 210 + q.y / 330) + 1.7 * sin(q.y / 170 - q.x / 420)
+-- How much of a point is covered by a line that is w wide and passes at the distance d
+inked(d, w) = clamp((w - 2 * |d|) / max(1.1, 0.7 * pixel) / 2 + 0.5, 0, 1) * min(1, 2w / pixel)
+nearest(x, step) = x - step * floor(x / step + 0.5)                           -- how far x is from the nearest multiple of step
+chart() = rect(1080, 1350).fill(p => {
+  q = (p.x + 540, 911 - p.y)
+  k = (1080 * q.x + 1920 * q.y) / 4852800                                     -- from the upper left corner to the lower right one
+  bare = if k < 0.55 then mix(#F7F2E5, #F2ECDC, k / 0.55) else mix(#F2ECDC, #EAE2CD, (k - 0.55) / 0.45)
+  grain = 0.9725 + 0.012 * noise(q / 4) + 0.01 * noise(q / 16)
+  paper = mix(#000000, bare, grain)
+  -- the grid: a line every 45, and every fifth one is stronger
+  strong(x) = if |nearest(x, 225)| < 5 then 0.1 else 0.052
+  lines = 1 - (1 - strong(q.x) * inked(nearest(q.x, 45), 1.2)) * (1 - strong(q.y) * inked(nearest(q.y, 45), 1.2))
+  gridded = mix(paper, #3C6E78, lines)
+  -- a line every 4 millibars, and every fifth one is stronger
+  here = pressure(q); steep = |(pressure(q + (1, 0)) - here, pressure(q + (0, 1)) - here)|
+  off = nearest(here, 4); main = |nearest(here - off, 20)| < 1
+  drawn = mix(gridded, #2A4854, (if main then 0.24 else 0.14) * inked(off / max(0.0001, steep), if main then 2.6 else 1.8))
+  -- the middle is lighter, and the corners are darker
+  a = clamp(between(q, (540, 820), 260, (540, 860), 1080), 0, 1)
+  middle = if a < 0.62 then mix(0.84, 0.46, a / 0.62) else mix(0.46, 0, (a - 0.62) / 0.38)
+  lit = mix(drawn, mix(#F5EFE1, #F0E9D8, a), middle)
+  mix(lit, #604E28, 0.17 * clamp(between(q, (540, 860), 760, (540, 900), 1300), 0, 1))
+})
+
+-- Headings in ink stand on the paper without a shadow.
+written(words, size, most, c) = heading(words, size, most).ink(c)
+-- A rubber stamp, which comes down in 0.16 s. turned is how far it is turned with the clock.
+stamp(words, size, t, turned, c) = {
+  q = way(t, 0.16s); name = words.narrow.size(size)
+  { rect(name.width + 0.7size, 1.24size, 10).outline(0.07size); name.at(0, 0.0075size) }.ink(c).scale(mix(1.7, 1, q³)).spin(-turned)
+    .fade(min(1, 1.6q)) if t > 0s
+}
+-- A line under words that matter, drawn by hand from (x, y) on, k from 0 to 1
+under(x, y, w, thick, k) = path([(x + w * i * k / 24, -y - 2.2 * sin(9i * k / 24) + 1.4 * sin(21i * k / 24)) for i in 0..24])
+  .pen(thick) #E39A1F if k > 0
+
+-- One day as a card, with its middle at the origin: what was said about it, and how much of its rain has fallen, from 0 to 1. While it is
+-- faded, seen from 0 to 1, its own shadow shows through it.
+day(words, wet, seen) = {
+  drop = svg("M0 -1.9C0.35 -1.1 1 -0.6 1 0C1 0.55 0.55 1 0 1C-0.55 1 -1 0.55 -1 0C-1 -0.6 -0.35 -1.1 0 -1.9Z")
+  card = rect(176, 176, 12.3); card.fade(0.25seen) #463414 if seen < 1
+  card.lift(4, 0.35).fade(seen).ink(mix(#FDFAF0, #CFE2F2, wet)); card.outline(2).fade(0.55seen).ink(ink)
+  for d in [(0.5, 0, 0.15), (0.27, -0.1, 0.1), (0.73, -0.1, 0.1)] {
+    drop.scale(109 * d.z * wet).at(176 * (d.x - 0.5), 88 - 176 * (0.8 + 0.62 * d.y)).fade(seen) #3E8FD6 if wet > 0
+  }
+  words.narrow.size(70.4).at(0, 88 - 77.4 + 25.9).fade(seen).ink(amber)
+}
+-- Ten days in two rows, from 0 to 9. t is the time since the first one appeared. It rains on the days in wet, one after the other, and the
+-- first rain lands 0.4 s after the clock rains starts.
+tenDays(words, t, wet, rains, step, seen) = for i in 0..9 {
+  grown = jump(t - 0.045s * i, 0.28s); before = count(d for d in wet if d < i)
+  r = if any(d == i for d in wet) then rains - 0.4s - step * before else -9s
+  {
+    day(words, soft(r, 0.22s), seen).scale(grown) if grown > 0
+    for n in 0..4 {
+      y = 60 + 2300r / 1s - 60 * hash(n + i)
+      line((30n - 58, 88 - y), (30n - 54.6, 122 - y)).pen(6) #5DB6FF if -0.4s < r < 0s and y > -70
+    }
+  }.at(160 + 190 * (i mod 5), -648 - 200 * floor(i / 5))
+}
+-- A rain gauge, drawn with a pen: 0% is at y0 and 100% at y1, and it is 2r wide. The water stands at level, and it moves a little. An
+-- arrow points to how sure the model is, and k is how much of its line is drawn.
+gauge(r, y0, y1, level, sure, k, t) = {
+  y(v) = mix(y0, y1, v)
+  surface = [(r * (i / 5 - 1), -y(level) - 3 * sin(7t / 1s + 0.7i)) for i in 0..10]
+  rect(2r, y0 - y1 + 8).at(0, -(y0 + y1 - 8) / 2).fade(0.55) #FFFDF6
+  if level > 0.002 {
+    { polygon(surface ++ [(r, -y0), (-r, -y0)]).fade(0.34) #3E8FD6
+      rect(2r, y0 - y(level) - 5).fade(p => 0.5 * inked(nearest(p.y + (y0 - y(level) - 5) / 2, 7), 1.5)).at(0, -(y0 + y(level) + 5) / 2)
+        .ink(navy)
+      path(surface).pen(4).ink(navy) }.clip(rect(2r - 6, 1.2 * (y0 - y1)).at(0, 0.6 * (y0 - y1) - y0))
+  }
+  for side in [-1, 1] { path([(side * (r + 10 * (1 - i / 6)²), 38 - y1 - 26 * i / 6) for i in 0..6] ++ [(side * r, -y0)]).pen(3) }
+  line((9 - r, -y1), (9 - r, 8 - y0)).pen(1.2).fade(0.5)
+  rect(2r + 18, 7).at(0, -y0 - 3.5); rect(2r + 32, 3).at(0, -y0 - 13.5)
+  line((r, -y(i / 10)), (r - (if i mod 5 == 0 then 20 else 11), -y(i / 10))).pen(if i mod 5 == 0 then 2.4 else 1.4) for i in 1..10
+  if k > 0 {
+    rect((2r + 24) * slower(k), 6).at((r + 12) * (slower(k) - 1), -y(sure))
+    polygon([(-r - 29, 11 - y(sure)), (-r - 11, -y(sure)), (-r - 29, -11 - y(sure))])
+  }.ink(#E39A1F)
+}.ink(ink)
+-- A question on a slip of paper, w wide, with what is said about its answer on the right side
+slip(w, right) = {
+  high = 0.4w
+  rect(w, high).lift(4, 0.42) #FDFAF0; rect(w, high).outline(1.4).fade(0.4)
+  { rect(w * k, 0.09 * high).at(w * k / 2 - 0.43w, 0.215 * high - 0.24 * high * i) for (i, k) in [(0, 0.5), (1, 0.42), (2, 0.3)] }
+    .fade(0.26)
+  right
+}.ink(ink)
+-- That there is only one answer
+only(w) = narrowEnding("100%", 0.17w, 0.44w, 0.064w).ink(amber)
+
+-- ---------------------------------------------------------------- thirty-three answers
+-- The jar of the first scene, and the place of its kth drop, k from 0 to 32: rows of five that lean left and right in turn
+firstJar = jarOf(1322, 560, 500)
+sizeIn(g) = (g.wide - 3) / 5.5
+seat(g, k) = {
+  r = sizeIn(g); row = floor(k / 5)
+  (0.995r * (2 * (k mod 5) - 4 + (if row mod 2 == 1 then 0.5 else -0.5)), r + 1.735r * row - g.empty)
+}
+-- When it lands, in seconds after the film begins
+landing(k) = (0.079k - 0.92 + 0.05 * hash(3.3k)) * 1s
+-- How far it is above its place at the time t. It falls faster and faster, and it jumps a little when it lands.
+stillAbove(k, t) = {
+  d = (landing(k) - t) / 1s
+  if d > 0 then 1500d + 1100d² else if d > -0.4 then -15 * sin(180° * d / 0.4) * exp(5d) else 0
+}
+-- The headings, which are as wide as the picture
+thisAI = heading("THIS AI WAS 90%+ SURE", 400, 940)
+allWrong(t) = { slam("ALL {33} WERE", 138, 940, white, t).at(540, -312); slam("WRONG", 278, 940, red, t).at(540, -528) }
+jevExam = source("Jev on Humanity’s Last Exam. Artificial Analysis, December 2026", faint)
+
+-- The soft light around a line, as a stack of wide lines that are almost clear. most is how strong it is on the line itself.
+softLight(what, most) = { near(d) = exp(-d² / 1085); what.pen(16j).fade(most * (near(8j - 4) - near(8j + 4))) for j in 1..8 }
+-- Lightning, t after it strikes. A branch goes from (x, y) down to end, and leans to one side.
+branch(x, y, end, lean, seed) = {
+  steps = [26 + 40 * hash(seed + 1.7i) for i in 0..29]; sides = [14lean + 92 * (hash(3.1seed + 2.3i) - 0.5) for i in 0..29]
+  n = first(i for i in 1..30 if i == 30 or y + sum(steps.take(i)) >= end)
+  [(x + sum(sides.take(i)), y + sum(steps.take(i))) for i in 0..n]
+}
+stem = branch(820, -30, 820, -0.35, 5)
+twigs = [branch(stem[5].x, stem[5].y, stem[5].y + 350, 1.6, 16), branch(stem[9].x, stem[9].y, stem[9].y + 294, -1.6, 27),
+  branch(stem[13].x, stem[13].y, stem[13].y + 252, 1.6, 38)]
+lightning(t) = {
+  k = exp(-7t / 1s) * (0.55 + 0.45 * cos(70t / 1s))
+  drawn(points) = path([(p.x, -p.y) for p in points])
+  if 0s < t < 0.5s and k > 0 {
+    {
+      { softLight(drawn(stem), 0.138); softLight(drawn(b), 0.059) for b in twigs } #BFE0FF
+      { drawn(stem).pen(8); drawn(b).pen(3.4) for b in twigs } #F4FAFF
+    }.fade(min(1, 1.3k))
+  }
+}
+flash(k) = rect(1080, 1350).fade(min(1, k)) #DCEBFA
+
+-- ---------------------------------------------------------------- twenty thousand answers
+-- Jev's 20,608 answers about documents of which it was at least 90% sure, as a field of drops, 131 in a row. Where the 67 wrong ones
+-- are is made up.
+easy = 20608; easyWrong = 67
+cell = 1080 / 131; rowsOf = 158
+wrongPlaces = [7945, 12011, 9479, 7008, 9328, 10353, 4860, 8236, 9111, 6571, 13868, 10369, 17283, 2121, 17318, 3392, 15053, 12325, 18530,
+  2987, 16820, 6115, 15223, 15254, 18158, 18304, 6728, 15462, 5403, 1661, 15755, 1109, 11302, 3193, 19335, 13041, 6261, 1095, 10301, 16312,
+  18764, 18035, 14902, 15129, 6172, 19482, 4510, 2662, 8187, 2443, 14310, 2907, 19079, 18509, 16719, 5203, 17435, 9252, 13531, 18215, 19761,
+  2322, 1611, 5488, 13780, 1149, 4406]
+-- The place of a drop from the lower left corner of the field, x to the right and y up
+placeOf(i) = cell * (i mod 131 + 0.5, floor(i / 131) + 0.5)
+-- When a row lands, from 0 to 1, and how many seconds after the first one, for a tide that takes 3.554 s
+rowTime(r) = { u = r / rowsOf; 0.2u + 0.8 * (1 - (1 - u)^1.35) }
+tideTakes = 3.554
+-- How high above the ground a drop of row r is when the first drop lands, if it falls 2600 in a second, and the first row that is at least
+-- 25k high
+start(r) = (r + 0.5) * cell + 2600tideTakes * rowTime(r)
+firstRow = [count(r for r in 0..rowsOf - 1 if start(r) < 25k) for k in 0..440]
+-- The tide of drops, t seconds after the first one lands. Those that have landed lie in their rows, and the others fall. A light goes up
+-- through the rows and turns the answers that are right blue, checked seconds after it starts.
+landsLater = [0.15 * hash(2.7i) for i in 0..easy - 1]; turnsLate = [0.26 * hash(1.9i) for i in 0..easy - 1]
+landedAt(i) = tideTakes * rowTime(floor(i / 131)) + landsLater[clamp(i, 0, easy - 1) + 1]
+tide(t, checked) = {
+  hue(p) = {
+    (c, r) = (floor(p.x / cell + 65.5), floor(p.y / cell)); i = 131r + c
+    shine = shineAt(p.y - (r + 0.5) * cell)
+    -- the falling drop in front of this point, if there is one
+    k = max(if fallingDrop(c, fallingFrom(p.y, t) + j, inColumn(p), t) > 0.5 then j else -1 for j in 0..13); f = fallingFrom(p.y, t) + k
+    if k >= 0 and (131f + c) mod 3 == 0 then #FFB84D
+    else if k >= 0 then smallSure(shineAt(p.y - heightOf(c, f, t)))
+    else if checked > r / rowsOf + turnsLate[clamp(i, 0, easy - 1) + 1] then smallRight(shine) else smallSure(shine)
+  }
+  seen(p) = {
+    (c, r) = (floor(p.x / cell + 65.5), floor(p.y / cell)); i = 131r + c; q = inColumn(p)
+    -- on average the drops cover 61% of the field
+    lies = if r < rowsOf and i < easy and landedAt(i) <= t then mix(0.61, covers(q - (0, (r + 0.5) * cell), 3.63), detail(cell)) else 0
+    max(lies, max(fallingDrop(c, fallingFrom(p.y, t) + j, q, t) for j in 0..13))
+  }
+  rect(1080, 1700).at(0, 850).fill(p => hueIn(hue, seen, p)).fade(p => seenIn(seen, p))
+}
+-- The point p, counted from the middle of its column, and how light a drop is at a height y above its own middle
+inColumn(p) = (p.x - cell * floor(p.x / cell + 0.5), p.y)
+shineAt(y) = mix(0.5, lightAt(y, 3.63), detail(cell))
+-- The first row whose drops could be falling through the height y, and how high the drop of row r is in column c
+fallingFrom(y, t) = firstRow[clamp(floor((y + 2600t - 418) / 25), 0, 440) + 1]
+heightOf(c, r, t) = (r + 0.5) * cell + 2600 * (landedAt(131r + c) - t)
+-- How much of the point p in column c is covered by the drop of row r while it falls. Every third one is a streak, the others are round.
+fallingDrop(c, r, p, t) = {
+  i = 131r + c; d = landedAt(i) - t; q = p - (0, heightOf(c, r, t))
+  if r >= rowsOf or i >= easy or d <= 0 or d > 0.76 then 0
+  else if i mod 3 == 0 then covers(q - streak * clamp(q · streak / (streak · streak), 0, 1), 1.5) else covers(q, 3.63)
+}
+streak = (2.4, 24)
+-- How many have landed
+landedBy(t) = round(sum((if r == rowsOf - 1 then 41 else 131) * clamp((t - tideTakes * rowTime(r)) / 0.16, 0, 1) for r in 0..rowsOf - 1))
+-- The wrong ones grow, one after the other, each with a ring. t is the time since they began to.
+wrongOnes(t) = for k in 1..easyWrong {
+  u = t - 0.5s * hash(3.3 * wrongPlaces[k])
+  if u > 0s {
+    {
+      bead(wrongDrop, mix(3.9, 15, jump(u, 0.3s)))
+      circle(15 + 40 * soft(u, 0.6s)).outline(4).fade(1 - soft(u, 0.6s)).ink(red) if u < 0.6s
+    }.at(placeOf(wrongPlaces[k]) - (540, 0))
+  }
+}
+-- The sky is darker behind the words over the tide.
+behindWords = rect(1080, 482).fill(p => #101E2A).fade(p => { y = 0.5 - p.y / 482; 0.6 * clamp(min(y / 0.24, (1 - y) / 0.14), 0, 1) })
+  .at(0, 540)
+
+-- ---------------------------------------------------------------- the two tests, side by side
+-- The field was in a jar, too. When it fills the frame it is this many times as large as in the jar.
+closer = 3.624; wideJar = jarOf(0, 400, 560)
+jarFloor = -wideJar.empty                                                     -- how high its floor is above the ground
+-- The field as it lies there, with the light on the glass. dots is the radius of the wrong ones.
+fieldIn(dots, light) = {
+  hue(p) = {
+    n = wrongAt(p, closer * dots); c = if n > 0 then ball((p - fromLeft(wrongPlaces[max(1, n)])) / (closer * dots), wrongDrop)
+      else smallRight(shineAt(p.y - cell * (floor(p.y / cell) + 0.5)))
+    c + light * gleam(wideJar, p / closer + (0, jarFloor))
+  }
+  seen(p) = {
+    (c, r) = (floor(p.x / cell + 65.5), floor(p.y / cell)); lies = 0 <= r < rowsOf and 131r + c < easy; n = wrongAt(p, closer * dots)
+    max(if lies then mix(0.61, covers(p - fromLeft(131r + c), 3.63), detail(cell)) else 0,
+      if n > 0 then covers(p - fromLeft(wrongPlaces[max(1, n)]), 0.969 * closer * dots) else 0)
+  }
+  rect(1080, 1303).at(0, 651.5).fill(p => hueIn(hue, seen, p)).fade(p => seenIn(seen, p)).scale(1 / closer).at(0, jarFloor)
+}
+fromLeft(i) = placeOf(i) - (540, 0)
+wrongAt(p, r) = max(if |p - fromLeft(wrongPlaces[j])| < r then j else 0 for j in 1..easyWrong)
+allSeats(g) = [seat(g, k) for k in 0..32]
+all33(x) = [x for k in 0..32]                                                 -- the same for each of the 33 drops
+-- What hangs in both jars: the same words. t is the time since it was hung up, and it swings a little. While it is faded, k from 0 to 1,
+-- the glass and its own shadow show through it.
+sign90(t, k) = if t > 0s {
+  seen = k * min(1, t / 0.08s); plate = rect(336, 112, 16)
+  { plate.fade(0.55seen) #000000 if seen < 1; plate.lift(12, 0.9).fade(seen) #10202B; plate.outline(5).fade(seen).ink(orange)
+    "90%+ SURE".narrow.size(84).scale(bump(t - 0.6s, 0.08, 0.12s)).at(0, 6).fade(seen).ink(orange) }
+    .at(0, -56).scale(jump(t, 0.3s)).spin(-0.1 * sin(7.5t / 1s) * exp(-2.2t / 1s))
+}
+-- zoom goes from 1, when the field fills the frame, to 0, when it is in its jar. glass is how much of that jar can be seen, and left how
+-- far the other one has come in. apart is how far both have left to the sides. The names and the results can be fainter.
+twoJars(zoom, glass, left, apart, names, results, hung) = {
+  { documentsJar(zoom, glass, apart, names[2], results[2], hung - 0.16s, 1); testJar(left, apart, names[1], results[1], hung, 1) }
+    .at(-540, 1486).scale(mix(1, 1 / 0.94, zoom)).at(540, -1486)
+}
+-- The right one, with the everyday documents, faded to k
+documentsJar(zoom, glass, apart, name, result, hung, k) = {
+  z = closer^zoom; x = mix(795, 540, zoom) + 680apart; y = mix(1212, 1920, zoom); dots = mix(5.2, 15, zoom) / z
+  light = 0.4 * (1 - zoom)
+  { fieldIn(dots, light) if glass < 1; { emptyJar(wideJar, light); fieldIn(dots, light) }.fade(glass) }
+    .at(0, -jarFloor).scale(z).at(x, -y).fade(k)
+  { "Everyday".narrow.at(0, 82); "documents".narrow }.size(92).at(795 + 680apart, 34 - 538).fade(k * name) #F4F8FA
+  centered("{easyWrong} of {easy as 1,000} wrong".heavy, 48, 795 + 680apart, 1344).fade(k * result).ink(red)
+  sign90(hung, k).at(795 + 680apart, -722)
+}
+-- and the left one, with the 33 answers to a very hard test of which Jev was at least 90% sure
+testJar(left, apart, name, result, hung, k) = {
+  jarOfDrops(wideJar, allSeats(wideJar), sizeIn(wideJar), all33(1), all33(0), 0.4)
+    .at(285 - 620 * (1 - left) - 680apart, -1212 - jarFloor).fade(k)
+  { "A very".narrow.at(0, 82); "hard test".narrow }.size(92).at(285 - 680apart, 34 - 538).fade(k * name) #F4F8FA
+  centered("all {33} wrong".heavy, 56, 285 - 680apart, 1344).fade(k * result).ink(red)
+  sign90(hung, k).at(285 - 680apart, -722)
+}
+
+-- ---------------------------------------------------------------- the title
+-- Ten letters of glass, each with water up to its own level. They were rendered like the other glasses, and the rendering holds both words
+-- in one line. Here are the left edge and the width of each letter in it.
+glassLetters = [(191.5, 145.5), (347.5, 139.5), (498, 143.5), (652, 121.5), (830, 121.5), (962, 151.5), (1124, 140), (1274.5, 139.5),
+  (1424.5, 139.5), (1574.5, 145.5)]
+titleShape = image("title-shape.webp", 1620); titleLight = image("title-light.webp", 1620)
+-- The kth letter, 1 to 10, with its middle at the origin. air and full are the pictures of the empty and the full letters, and the light on
+-- the glass is added to them. level goes from 0 to 1.
+glassLetter(k, air, full, level, rocks, t) = {
+  l = glassLetters[k]; mid = l.x + l.y / 2; surface = 175 - 350level + (if level > 0 then rocks * sin(6t / 1s + k - 1) else 0)
+  -- the letter's part of the picture goes to the middle between it and the next one
+  from = if k == 1 or k == 5 then l.x - 10 else (glassLetters[k - 1].x + glassLetters[k - 1].y + l.x) / 2
+  to = if k == 4 or k == 10 then l.x + l.y + 10 else (l.x + l.y + glassLetters[k + 1].x) / 2
+  place = ((from + to) / 2 - 960, -2)
+  rect(to - from, 384).fill(p => {
+    glass = if -p.y < surface or level <= 0 then sample(air, p + place) else sample(full, p + place)
+    line = if 0 < level < 0.995 then 0.9 * clamp((2 - |p.y + surface - 0.5|) / max(0.6, 0.5 * pixel) + 0.5, 0, 1) else 0
+    mix(glass, #E4F5FF, line) + 0.5 * sample(titleLight, p + place)
+  }).fade(p => sample(titleShape, p + place).r).at((from + to) / 2 - mid, 0)
+}
+-- After it has come, it gets a little larger and smaller for a moment.
+wobble(u) = { v = max(0, u); 0.03 * sin(9 * min(3, v)) * exp(-2.5v) }
+-- Both words, each as wide as the other. level(k) is how full the kth letter is, grown(k) its size while it comes, and rocks how much
+-- the water moves. within is drawn over the letters.
+titleOf(air, full, level, rocks, grown, within, t) = {
+  glassLetter(k, air, full, level(k), rocks, t).scale(grown(k) * 1.6169)
+    .at(540 + 1.6169 * (glassLetters[k].x + glassLetters[k].y / 2 - 482.5), -663) for k in 1..4 if grown(k) > 0
+  glassLetter(k, air, full, level(k), rocks, t).scale(grown(k) * 1.03837)
+    .at(540 + 1.03837 * (glassLetters[k].x + glassLetters[k].y / 2 - 1275), -1166.9) for k in 5..10 if grown(k) > 0
+  within
+}.lift(19, 1)
+
+-- ---------------------------------------------------------------- what a decision model does
+mail = "I was charged twice for order\n#4821. Please refund the\nduplicate charge today.".font("IBM Plex Sans Medium").size(56)
+  .leading(1.24)
+mailWords = ["I", "was", "charged", "twice", "for", "order", "#4821.", "Please", "refund", "the", "duplicate", "charge", "today."]
+-- The email, which lights up word by word. t is the time since the first one.
+email(t) = {
+  rect(920, 336, 22).lift(17, 0.9).at(540, -430) #F6F1E4
+  print("A customer writes", 38, 128, 332).ink(dust)
+  { mail.part(mailWords[k]).fade(mix(0.35, 1, soft(t - 0.062s * (k - 1), 0.12s))) for k in 1..13 }.at(128 - mail.left.x, -457).ink(ink)
+}
+-- One of the teams. How sure the model is that it is the right one grows as a bar, k from 0 to 1.
+team(name, percent, share, k) = {
+  full = share > 0.5
+  rect(912, 148, 20).fade(0.62) #081016
+  rect(912 * share * k, 148).at(456 * share * k - 456, 0).clip(rect(912, 148, 20)).ink(orange) if share * k > 0.001
+  rect(912, 148, 20).outline(3).fade(0.34) #DEECF4
+  print(name, 72, -416, 22).ink(if full and k > 0.12 then #241502 else white)
+  seen = soft(k - 0.55, 0.4)
+  if full { narrowEnding(percent, 116, 420, 34).ink(if k > 0.9 then #241502 else orange).fade(seen) }
+  else { ending(percent, 60, 420, 20).ink(pale).fade(seen) }
+}
+-- The email again, small, as it is passed on
+note() = {
+  rect(184, 124, 10).lift(8, 0.85) #F6F1E4
+  bar(-70, -38, 88, 12, #8B9194)
+  { bar(-70, -12, 140, 9, #8B9194); bar(-70, 10, 140, 9, #8B9194); bar(-70, 32, 104, 9, #8B9194) }.fade(0.75)
+}
+trayBack() = polygon([(-128, 58), (128, 58), (140, -52), (-140, -52)]) #2B3F4D
+trayFront() = { rect(292, 70, 12).at(0, -29) #DCE7EE; narrowAt("BILLING", 62, 0, 49) #10202B }
+-- A person, head and shoulders, 100 high
+person(c) = { circle(22).at(0, 24); svg("M-42 50L-42 36C-42 12 -24 6 0 6C24 6 42 12 42 36L42 50Z") }.ink(c)
+-- How sure it is, and what for
+asSure(percent, y) = { narrowEnding(percent, 300, 460, y).ink(orange); print("sure it’s billing", 52, 84, y + 74).ink(white) }
+-- An arrow at the height y that grows, t after it began to
+pointer(y, t) = {
+  k = soft(t, 0.3s)
+  if k > 0 {
+    line((506, -y), (mix(506, 612, k), -y)).pen(10).fade(min(1, 8k)); polygon([(648, -y), (604, 28 - y), (604, -28 - y)]) if k > 0.9
+  }
+}.ink(white)
+
+-- ---------------------------------------------------------------- three kinds of questions
+-- A point on the curve from a to d that is drawn towards b and c, as a list of points
+bend(a, b, c, d) = [(1 - k)³ * a + 3 * k * (1 - k)² * b + 3 * k² * (1 - k) * c + k³ * d for k in [i / 40 for i in 0..40]]
+below(points) = [(p.x, -p.y) for p in points]                                  -- for places that are counted from the top
+contract(k) = sheet(390, 500, k, {
+  bar(95, 44, 200, 16, dark); bar(40, 92 + 22i, if i mod 4 == 3 then 180 else 310, 6, dim) for i in 0..12
+  path(below(bend((58, 442), (84, 372), (98, 476), (118, 418)) ++ bend((118, 418), (132, 388), (140, 462), (164, 424))
+    ++ bend((164, 424), (180, 402), (184, 446), (210, 428)))).pen(5) #1D4E8F
+  bar(40, 456, 190, 3, dark); bar(250, 456, 100, 3, dark)
+})
+-- A chessboard in k times its size. The white knight goes to a new square, moved from 0 to 1. seen is how much of the board can be seen.
+chessman(shape, c, edge, seen) = { shape.ink(c).fade(seen); shape.outline(2.6).ink(edge).fade(seen) }
+pawn = { svg("M-15 22Q-5 6 -5 -4L5 -4Q5 6 15 22Z"); circle(9).at(0, 13) }
+rook = svg("M-17 22L-12 -8L-16 -22L-8 -22L-8 -15L-4 -15L-4 -22L4 -22L4 -15L8 -15L8 -22L16 -22L12 -8L17 22Z")
+knight = svg("M-17 23C-15 6 -2 4 -4 -5C-9 -2 -13 5 -19 1C-23 -5 -12 -13 -7 -21L-5 -29L1 -23C16 -20 21 2 17 23Z")
+board(k, moved, seen) = {
+  rect(440, 440).lift(20 / k, 1).fade(seen) #F3EEE1
+  square(i, j) = (66i - 165, 165 - 66j)
+  black(shape) = chessman(shape, #231A12, #0E0B08, seen); light(shape) = chessman(shape, #F8F3E6, #4A3826, seen)
+  rect(440, 440).fade(seen) #3A2A1C
+  rect(66, 66).at(square(i, j)).fade(seen).ink(if (i + j) mod 2 == 1 then #8E6B49 else #E9D9BB) for i in 0..5 for j in 0..5
+  black(pawn).at(square(i, 1)) for i in [0, 2, 3, 5]; black(rook).at(square(i, 0)) for i in [0, 4]
+  light(pawn).at(square(i, 4)) for i in [1, 2, 4, 5]; light(rook).at(square(5, 5))
+  rect(66, 66).at(square(3, 2)).fade(0.55moved * seen) #FFB84D
+  light(knight).at(square(mix(2, 3, moved), mix(5, 2, moved)))
+}.scale(k)
+-- A murder mystery, with a thumbprint
+mystery(k) = sheet(390, 500, k, {
+  "Who did it?".font("Fraunces Medium Italic").size(56).spaced(0.013).at(195, -56.4) #23324A
+  bar(34, 112 + 25i, if i mod 6 == 5 then 190 else 322 - 26 * hash(2.1i), 6, dim) for i in 0..14
+  -- each ridge of the print has gaps after a shorter and after a longer piece, in turn
+  for k in 0..5 {
+    ridge = path(below(bend((-7 - 7k, 44 - 3k), (-13 - 8.6k, -22 - 9.5k), (13 + 8.6k, -22 - 9.5k), (7 + 7k, 40 - 2k)))).pen(4)
+    (short, long) = (26 + 9 * hash(k), 40 + 20 * hash(k + 9)); all = short + 7 + long + 8; first = -60 * hash(3.1k)
+    ridge.dashed(short, all - short, first, round: yes); ridge.dashed(long, all - long, first + short + 7, round: yes)
+  }.scale(1.35).spin(-0.3).at(276, -374).fade(0.92) #A81F10
+})
+-- One of them falls to its place, and later flies away to the left. t is the time since it began to fall.
+falling(what, place, turn, t, gone) = {
+  u = way(t, 0.22s); q = plunge(gone, 0.4s)
+  what.spin(-turn - 0.25 * (1 - u) + 0.2q).at(place.x - 1300q, -mix(-640, place.y, u²)) if t > 0s and q < 1
+}
+
+-- 3,075 questions as small cards, 75 in a row, which appear from the top to the bottom, t after the first one. For a moment a new card is
+-- white and larger than its place.
+cards(t) = {
+  hue(p) = { n = cardAt(p, t); if age(n, t) < 1 then #FFFFFF else if n mod 7 == 4 then #C9D3DA else #E9E4D6 }
+  seen(p) = if cardAt(p, t) > 0 then 1 else 0
+  rect(944, 684).fill(p => hueIn(hue, seen, p)).fade(p => seenIn(seen, p))
+}
+-- The number of the card in front at the point p, or 0 if there is none
+cardAt(p, t) = max(max(oneCard(p, t, i, j) for i in -1..1) for j in -1..1)
+oneCard(p, t, i, j) = {
+  (c, r) = (floor((p.x + 462) / 12.32) + i, floor((332.1 - p.y) / 16.2) + j); n = 75r + c + 1
+  k = if 0 <= c <= 74 and 0 <= r <= 40 then age(n, t) else 0; z = mix(1.9, 1, clamp(k, 0, 1))
+  if k > 0 and |p.x + 462 - 12.32c - 4.6| < 4.6z and |332.1 - p.y - 16.2r - 5.6| < 5.6z then n else 0
+}
+-- How long a card has been there. It is white until this is 1.
+age(n, t) = (t / 1s - cardDelay[clamp(n, 1, 3075)]) / 0.14
+cardDelay = [1.35 * floor(i / 75) / 41 + 0.22 * hash(1.7i) for i in 0..3074]
+
+-- ---------------------------------------------------------------- 3,075 answers
+-- The answers fall in an order that is random and always the same. order holds their numbers, and lying holds them glass after glass, and
+-- in each glass as they land.
+order = sort(1..3075, i => hash(1.618 * (i - 1) + 3))
+lying = [i for k in 1..9 for i in order if glassOf[i] == k]
+inGlass = [count(g for g in glassOf if g == k) for k in 1..9]
+underGlass = underEach(inGlass)
+-- How many are in the glasses before each one
+underEach(counts) = [sum(counts.take(k - 1)) for k in 1..9]
+-- Where in one of these lists an answer is
+positionIn(list) = sort(1..|list|, k => list[k])
+turnOf = positionIn(order); placeIn = positionIn(lying)
+-- They come slowly at first, then fast, then slowly again. fallen(x) is the share that has landed at x, from 0 to 1.
+fallen(x) = 0.35x + 0.65x² * (3 - 2x)
+momentOf(share) = { better(x) = x - (fallen(x) - share) / (0.35 + 3.9x * (1 - x)); better(better(better(better(better(share))))) }
+-- When each of the answers in lying lands, in seconds after the narrator says "drop"
+landsAt = [0.62 + 3.75 * momentOf((turnOf[i] - 0.5) / 3075) + 0.12 * (hash(4.1 * (i - 1)) - 0.5) for i in lying]
+wrongIn = [1 - isRight[i] for i in lying]
+
+-- Thirteen drops lie side by side in a narrow glass. This is the place of its nth one, counted from the middle of the glass's floor.
+inRow(n) = { r = floor((n - 1) / 13); (5.16 * ((n - 1) mod 13 - 6) + (if r mod 2 == 1 then 0.8 else -0.8), 5 + 4.9794r) }
+-- The small drop at the point p of the nine glasses: its number in lying, or 0 if there is none, and where in the drop p is
+atPoint(p) = {
+  k = clamp(floor(p.x / 108 + 4.5), 0, 8) + 1; r = floor((p.y - 5) / 4.9794 + 0.5)
+  c = floor((p.x - 108 * (k - 5) - (if r mod 2 == 1 then 0.8 else -0.8)) / 5.16 + 6.5); n = 13r + c + 1
+  (if r >= 0 and 0 <= c <= 12 and n <= inGlass[k] then underGlass[k] + n else 0, p.x - 108 * (k - 5) - inRow(n).x, p.y - inRow(n).y)
+}
+-- How many seconds later than the first one each of them turns blue or red
+turnsLater = [0.3 * hash(1.3 * (i - 1)) for i in lying]
+-- Those that have landed after t. The right ones turn blue one after the other, and then the wrong ones red.
+landed(t, blue, red) = {
+  hue(p) = {
+    (n, x, y) = atPoint(p); shine = mix(0.5, lightAt(y, 2.58), detail(5)); late = turnsLater[max(1, n)]
+    if wrongIn[max(1, n)] == 0 and blue / 1s > late then smallRight(shine)
+    else if wrongIn[max(1, n)] == 1 and red / 1s > late then smallWrong(shine) else smallSure(shine)
+  }
+  seen(p) = { (n, x, y) = atPoint(p); if n > 0 and landsAt[max(1, n)] <= t / 1s then mix(0.81, covers((x, y), 2.58), detail(5)) else 0 }
+  rect(972, 740).at(0, 370).fill(p => hueIn(hue, seen, p)).fade(p => seenIn(seen, p))
+}
+-- Those that are on their way. t is again the time since the narrator says "drop", and y = 0 is the glasses' floor.
+onTheirWay(t) = {
+  u = t / 1s
+  turn(x) = round(3075 * fallen(clamp((x - 0.62) / 3.75, 0, 1)))
+  for i in order.drop(turn(u - 0.06)).take(turn(u + 0.66) - turn(u - 0.06)) {
+    n = placeIn[i]; k = glassOf[i]; d = landsAt[n] - u; j = i - 1
+    if 0 < d < 0.6 {
+      spot = inRow(n - underGlass[k]); y = spot.y + (1700d + 600d²) * (1 + 0.35 * hash(6.7j)); long = 20 + 12 * hash(j)
+      x = 108 * (k - 5) + mix(spot.x, 62 * (hash(3.9j) - 0.5), min(1, 9d))
+      line((x, y), (x + 0.1long, y + long)).pen(if k == 9 then 3 else 4.4) if y < 1400
+    }
+  }
+}.ink(orange)
+
+-- One answer that is read out: it stops under the frame's edge, moves above its glass and falls in. t is the time since it came.
+readOut(percent, t) = {
+  u = t / 1s
+  if 0 < u < 1.5 {
+    name = "{percent}% sure".heavy.size(70); f = max(0, u - 0.68); wide = name.width + 84
+    x = mix(200, tenth(floor(percent / 10)), smoother(clamp((u - 0.1) / 0.5, 0, 1)))
+    y = mix(-150, 380, slower(min(1, u / 0.22))) + 1700f² + 200f
+    left = clamp(x, 56 + wide / 2, 1024 - wide / 2); seen = 1 - min(1, f / 0.12)
+    rect(wide, 108, 54).at(left, 112 - y).fade(0.86seen) #0E1822
+    bead(sureDrop, 40).at(x, -y).fade(1 - clamp((y - 1000) / 160, 0, 1))
+    name.at(left, 112.5 - y).fade(seen).ink(orange)
+  }
+}
+
+-- ---------------------------------------------------------------- the last glass
+-- When the last glass is large, 34 drops lie side by side in it. pitch is the distance between them.
+inLast = inGlass[9]; lastWrong = wrongIn.drop(underGlass[9])
+inWide(n, pitch) = pitch * ((n - 1) mod 34 - 16.5, 0.55 + 0.93 * floor((n - 1) / 34))
+pitchIn(g) = (2 * g.wide - 6) / 34
+wrongPlace = [n for n in 1..inLast if lastWrong[n] == 1]                       -- the places of the wrong ones
+missed = |wrongPlace|                                                          -- 241
+-- They leave one after the other. leavesAs is the turn of each, from 0 to 240, and goesAt how many seconds after the first one it goes.
+leavesAs = sort(0..missed - 1, j => (101j) mod missed)
+leaving(turn) = 0.46 * turn / missed + 0.1 * hash(5.3turn)
+goesAt = {
+  place = positionIn(wrongPlace ++ [n for n in 1..inLast if lastWrong[n] == 0])
+  [if lastWrong[n] == 1 then leaving(leavesAs[place[n]]) else 99 for n in 1..inLast]
+}
+-- All of them in the glass g, at a pitch of 10. gone is the time since the first wrong one left.
+wideDrops(g, gone) = {
+  hue(p) = {
+    n = wideAt(p); shine = mix(0.5, lightAt(p.y - inWide(n, 10).y, 4.59), detail(10))
+    (if lastWrong[max(1, n)] == 1 then smallWrong(shine) else smallRight(shine)) + 0.35 * gleam(g, p * pitchIn(g) / 10 - (0, g.empty))
+  }
+  seen(p) = {
+    n = wideAt(p); if n > 0 and goesAt[max(1, n)] >= gone / 1s then mix(0.71, covers(p - inWide(n, 10), 4.59), detail(10)) else 0
+  }
+  rect(340, 520).at(0, 260).fill(p => hueIn(hue, seen, p)).fade(p => seenIn(seen, p))
+}
+wideAt(p) = {
+  (c, r) = (floor(p.x / 10 + 17), floor((p.y / 10 - 0.55) / 0.93 + 0.5)); n = 34r + c + 1
+  if 0 <= c <= 33 and r >= 0 and n <= inLast then n else 0
+}
+-- On their way from the narrow glass to the wide one, k from 0 to 1. The middle of the glass's floor is at the origin. A drop with a
+-- higher number is never much lower than one before it, so at most 72 of them can be at the point p. The last of them is in front.
+widening(g, k, pitch) = {
+  r = mix(2.58, 0.459pitch, k); step = mix(4.9794 / 13, 0.0274pitch, k)         -- the size of a drop, and how much higher the next one is
+  first(y) = floor((y - mix(2.51, 0.085pitch, k) - r - mix(2.49, 0.465pitch, k)) / step)
+  spot(n) = mix(inRow(n), inWide(n, pitch), k)
+  rect(mix(72, 34pitch, k) + 8, 730).at(0, 365).fill(p => {
+    n = max(max(if first(p.y) + j <= inLast and |p - spot(first(p.y) + j)| < r then first(p.y) + j else 1 for j in 0..71), 1)
+    shine = lightAt(p.y - spot(n).y, r)
+    (if lastWrong[n] == 1 then smallWrong(shine) else smallRight(shine)) + 0.35 * gleam(g, p - (0, g.empty))
+  }).fade(p => max(if 1 <= first(p.y) + j <= inLast then covers(p - spot(first(p.y) + j), r) else 0 for j in 0..71))
+}
+
+-- A pile of drops of radius r on the ground, with w of them in the lowest row and one fewer in each row above. The place of its kth drop:
+pile(n, w, r) = {
+  rows = [[(2.02r * (i - (w - row - 1) / 2), r + 1.75r * row) for i in 0..w - row - 1] for row in 0..w - 1]
+  [spot for row in rows for spot in row].take(n)
+}
+ring(r, c) = { circle(r).fade(0.22); circle(r).outline(3.4) }.ink(c)
+
+-- ---------------------------------------------------------------- how often Kev was right
+rightIn = [count(i for i in 1..3075 if glassOf[i] == k and isRight[i] == 1) for k in 1..9]
+oftenIn = [100 * rightIn[k] / inGlass[k] for k in 1..9]                       -- in percent
+
+-- ---------------------------------------------------------------- the tricycle
+-- It is 300 high and stands at the origin. rolled is how far it has come. A place on it is counted in its height.
+tricycle(rolled) = {
+  wheel(x, y, r, n) = {
+    circle(300r).outline(12); circle(48r)
+    line((0, 0), 300r * (cos(360° * i / n - rolled / 300r), sin(360° * i / n - rolled / 300r))).pen(3.6) for i in 0..n - 1
+  }.at(300x, 300y)
+  tube(points, w) = path([300p for p in points]).pen(300w)
+  circle(63).outline(7.8).at(-120, 63).fade(0.45)
+  wheel(0.46, 0.34, 0.34, 12); wheel(-0.56, 0.21, 0.21, 9)
+  tube([(0.46, 0.34), (0.36, 0.78), (0.31, 1)], 0.035); tube([(0.15, 1.03), (0.31, 1), (0.42, 0.93)], 0.035)
+  tube([(0.36, 0.76), (0.02, 0.44), (-0.56, 0.21)], 0.05); tube([(-0.16, 0.38), (-0.2, 0.62)], 0.035)
+  tube([(-0.36, 0.66), (-0.2, 0.63), (-0.04, 0.66)], 0.06)
+}
+-- The man who stands on it, with his arms out. He sways at the time t.
+rider(t) = {
+  w = 0.1 * sin(3.1t / 1s) + 0.05 * sin(7.3t / 1s); hip = 0.5w - 0.19; chest = w - 0.17; head = chest + 0.3w
+  limb(w, points) = path([300p for p in points]).pen(300w)
+  limb(0.105, [(-0.34, 0.72), (0.2w - 0.3, 0.98), (hip - 0.03, 1.24)])
+  limb(0.105, [(-0.06, 0.72), (0.2w - 0.04, 0.99), (hip + 0.03, 1.24)])
+  limb(0.055, [(-0.4, 0.7), (-0.27, 0.7)]); limb(0.055, [(-0.08, 0.7), (0.06, 0.7)])
+  body = [(hip - 0.1, 1.2), (hip + 0.1, 1.2), (chest + 0.15, 1.74), (chest - 0.15, 1.74)]
+  polygon([300p for p in body]); limb(0.05, body ++ [body[1], body[2]])
+  limb(0.08, [(chest - 0.13, 1.71), (chest - 0.46, 1.78 + w), (chest - 0.8, 1.96 + 1.6w)])
+  limb(0.08, [(chest + 0.13, 1.71), (chest + 0.46, 1.78 - w), (chest + 0.8, 1.96 - 1.6w)])
+  { circle(45); limb(0.05, [(-0.21, 0.11), (0.21, 0.11)]); svg("M-39 -33C-39 -96 39 -96 39 -33Z") }.at(300head, 606)
+}
+
+-- ---------------------------------------------------------------- a hundred people
+-- They were asked whether the man is on a bike. This is how many said yes, no and maybe.
+votes = [46, 49, 5]
+tone = [#3E7F7A, #8A5B7E, #9A7C3C]                                             -- the color of each answer
+rowOf = [558, 850, 1136]                                                       -- where its number stands
+said(i) = if i <= 46 then 1 else if i <= 95 then 2 else 3                       -- what the ith person said
+seatOf(i) = {
+  k = i - 1 - (if i <= 46 then 0 else if i <= 95 then 46 else 95)
+  (432 + 59 * (k mod 10), rowOf[said(i)] - 116 + 57 * floor(k / 10))
+}
+-- The question, larger or smaller, k from 0 to 1
+question(k, seen, asked) = {
+  -- The smaller these letters are, the wider and stronger they are made, as in the browser that drew the original.
+  size = mix(76, 50, k); apart = if size > 72 then mix(-0.0007, -0.01, (size - 72) / 4) else mix(0.0195, -0.0007, (size - 50) / 22)
+  what = "“Man standing on a tricycle.”".font("Fraunces Medium Italic").size(size).spaced(apart).at(540, 0.35size - mix(400, 300, k))
+  { what; what.outline(0.7k) if k > 0 }.fade(seen)
+  centered("Is a man on a bike?".heavy, mix(88, 54, k), 540, mix(516, 366, k)).fade(asked)
+}.ink(ink)
+-- How many gave one of the answers. t is the time since it was said, and seen how much of it can be seen.
+result(j, t, seen) = {
+  written("{votes[j]}", 214, 940, tone[j]).pop(t).at(236, -rowOf[j] - 24)
+  centered(["said yes", "said no", "said maybe"][j], 50, 236, rowOf[j] + 88).fade(soft(t - 0.25s, 0.25s)).ink(ink)
+}.fade(seen)
+-- All of this at the end of the scene, with the stamps
+answered() = {
+  question(1, 1, 1); result(j, 9s, if j == 1 then 1 else 0.28) for j in 1..3
+  person(tone[said(i)]).scale(0.47).at(seatOf(i).x, -seatOf(i).y).fade(if i <= 46 then 1 else 0.26) for i in 1..100
+  stamp("ANSWER KEY: YES", 176, 9s, -0.05, ink).at(540, -850); stamp("100% SURE", 210, 9s, 0.035, amber).at(540, -1096)
+}
+
+-- ---------------------------------------------------------------- training
+-- Runs of the film's own: Qwen3.5 4B learned from about 2,000 questions like this one in six rounds. After every 0.4967 of a round it
+-- was asked other questions, 3,113 in all. How sure it was on average, and how many of 100 people agreed with its answer, in percent:
+firstRun = (sure: [69.8, 79.3, 79, 84.6, 86, 94.7, 95.6, 97.5, 98.1, 98.6, 98.7, 98.8, 98.8],
+  agreed: [51.8, 62.7, 63.9, 64.1, 64, 63.8, 63.9, 63.9, 64.1, 64.1, 64.2, 64.1, 64.1])
+after(xs, rounds) = { x = min(12, rounds / 0.4967); k = min(12, floor(x) + 1); mix(xs[k], xs[k + 1], x + 1 - k) }
+-- The same at the end of a second run, in which the answer key held the votes of all 100 people
+secondRun = (sure: 68.4, agreed: 64.9)
+
+-- ---------------------------------------------------------------- the two runs
+-- The votes for each answer to a question, on a slip that is 350 wide. In the picture they are made up.
+shares(votes) = for i in 1..3 {
+  from = sum(votes.take(i - 1)); rect(max(0, 119 * votes[i] - 2), 47.6).at(35 + 119 * (from + votes[i] / 2) - 1, -4.2).ink(tone[i])
+}
+-- The gauge of one run: how sure the model was, and how many of 100 people agreed with it. The arrow has come down from 100% by a
+-- fraction shown.x of its way, and the water has come in by shown.y. The two numbers are swell.x and swell.y times as large as usual.
+compared(sure, agreed, key, shown, swell, t) = {
+  y(percent) = mix(1176, 470, percent / 100)
+  gauge(140, 1176, 470, agreed / 100 * shown.y, mix(1, sure / 100, shown.x), min(1, 3 * shown.x), t)
+  if shown.x > 0.5 {
+    "{round(sure)}%".narrow.size(138 * swell.x).leftOf((27, 74.7 - y(sure))).fade(clamp(4 * shown.x - 2, 0, 1))
+    print("sure".heavy, 44, 37, y(sure) - 24).fade(clamp(4 * shown.x - 2.6, 0, 1))
+  }.ink(amber)
+  if shown.y > 0.4 {
+    "{round(agreed)}%".narrow.size(150 * swell.y).at(0, -94.9 - y(agreed)).fade(clamp(3 * shown.y - 1.4, 0, 1))
+    centered("agreed".heavy, 52, 0, y(agreed) + 204).fade(clamp(3 * shown.y - 1.8, 0, 1))
+  }.ink(navy)
+  centered("trained on".font("National Park SemiBold"), 46, 0, 1256); centered(key.heavy, 58, 0, 1314)
+}.ink(ink)
+
+-- ---------------------------------------------------------------- the temperature
+-- The number that the scores are divided by. 2.2974 is the one that Kev's developer found; the film calls it 2.3.
+temperature = 2.2974
+-- Kev's scores for one question, and how far each one is behind the first. Only these distances are known, so how long the first bar is
+-- is a choice of the drawing. Two of them come from the percentages 94.3, 1.8 and 0.9 that Kev gives after the scores are divided.
+names = ["Alan Shepard", "John Glenn", "Neil Armstrong", "Buzz Aldrin"]
+behind = [0, 7.92, temperature * ln(0.943 / 0.018), temperature * ln(0.943 / 0.009)]
+-- How sure Kev is of the first name, in percent, when the scores are divided by t
+sureOfFirst(t) = 100 / sum([exp(-b / t) for b in behind])
+percentage(v) = if v > 99.5 then "{v as 0.00}%" else "{round(v)}%"
+
+-- Two rolling digits with a point between them, centered at x = 0, standing on y = 0. v goes from 1 to 2.3.
+rolling(v, size) = {
+  q = max(0, 10v); tenths = q mod 10; ones = floor(q / 10) + max(0, tenths - 9)
+  (wide, dot) = (0.405size, 0.2size); left = -(2wide + dot) / 2
+  column(d, x) = {
+    n = floor(d + 0.000001); f = d - n
+    {
+      "{n mod 10}".narrow.size(size).at(0, 0.3675size + 0.98size * f)
+      "{(n + 1) mod 10}".narrow.size(size).at(0, 0.3675size + 0.98size * (f - 1)) if f > 0.001
+    }.clip(rect(wide + 8, 0.88size).at(0, 0.36size)).at(x, 0)
+  }
+  column(ones, left + wide / 2); column(tenths, left + wide + dot + wide / 2)
+  ".".narrow.size(size).at(left + wide + dot / 2, 0.3675size)
+}
+-- A bar of silver, as long as the longest score
+silverBar = rect(895, 74).fill(p => {
+  k = (39 - p.y) / 76; if k < 0.45 then mix(#FBFDFE, #DCE4EA, k / 0.45) else mix(#DCE4EA, #95A6B3, (k - 0.45) / 0.55)
+}).at(447.5, 0)
+
+-- ---------------------------------------------------------------- the glasses while the scores are divided
+lowerJars = narrowJar(1226, 94, 720)
+nineEmpty(g, air) = nineFrom(g, air, 0).clip(nineOutlines(g, [1..9]))
+-- The levels in percent, x of the way from 1 to the temperature, from a table with 14 steps
+betweenSteps(table, x) = { s = 13x; j = min(12, floor(s)) + 1; [mix(table[j][k], table[j + 1][k], s + 1 - j) for k in 1..9] }
+levelIn(g, percent) = mix(g.empty, g.full, percent / 100)
+-- The light that passes over the lines. It is added to what is behind it: the line, the water, which begins so much lower, or the sky.
+-- w is how strong it is, from 0 to 1.
+passingLight(w, lower) = {
+  half = 50 + 12w
+  strip(p) = 0.85w * inked(p.y, 11) * inked(p.x, 2half)
+  around(p) = 0.2w * exp(-p.y² / 400) / (1 + exp((|p.x| - half) / 8))
+  onLine(p) = |p.x| < 50 and |p.y| < 2.5
+  cover(p) = clamp((if onLine(p) then 2.6 else 1.6) * (strip(p) + around(p)), 0.001, 1)
+  rect(210, 110).fill(p => {
+    (r, g, b) = if onLine(p) then (1, 0.72, 0.3) else if p.y < -lower and |p.x| < 44 then (0.34, 0.5, 0.72) else (0.37, 0.45, 0.52)
+    (bar, halo) = (strip(p) / cover(p), around(p) / cover(p))
+    rgb(min(1, r + bar + halo), min(1, g + 0.72bar + 0.67halo), min(1, b + 0.3bar + 0.16halo))
+  }).fade(cover)
+}
+-- Every sixth answer that changes its glass, in the order in which they fell
+movers = [order[k] for k in 1..3075 if (k - 1) mod 6 == 0 and glassOf[order[k]] != laterIn[order[k]]]
+-- How often the answers in each glass are right after the scores are divided, and the average distance between the two numbers
+laterCount = [count(i for i in 1..3075 if laterIn[i] == k) for k in 1..9]
+laterRight = [count(i for i in 1..3075 if laterIn[i] == k and isRight[i] == 1) for k in 1..9]
+distance(counts, right, sure) = sum([|right[k] - counts[k] * sure[k] / 100| for k in 1..9]) / asked * 100
+distanceBefore = distance(inGlass, rightIn, sureIn); distanceAfter = distance(laterCount, laterRight, sureLater)
+
+-- ---------------------------------------------------------------- the wrong answers alone
+-- The 932 wrong answers, in the order in which they fell, with the glass that each is in before and after the scores are divided
+mistakes = [i for i in order if isRight[i] == 0]
+wasIn = [glassOf[i] for i in mistakes]; isIn = [laterIn[i] for i in mistakes]
+-- They lie five in a row. Those that stay in their glass are at the bottom, those that leave are above them, and those that come lie on
+-- top. The two lists hold them glass after glass, before and after, and fromPlace and toPlace are their places in a glass, from 0.
+listBefore = sort(1..|mistakes|, m => 100000 * wasIn[m] + (if isIn[m] == wasIn[m] then 0 else 50000) + m)
+listAfter = sort(1..|mistakes|, m => 1000000 * isIn[m] + (if isIn[m] == wasIn[m] then 0 else 10000 * wasIn[m]) + m)
+countBefore = [count(k for k in wasIn if k == g) for g in 1..9]; countAfter = [count(k for k in isIn if k == g) for g in 1..9]
+underBefore = underEach(countBefore); underAfter = underEach(countAfter)
+placesIn(glasses, list, under) = { place = positionIn(list); [place[m] - under[glasses[m]] - 1 for m in 1..|list|] }
+fromPlace = placesIn(wasIn, listBefore, underBefore); toPlace = placesIn(isIn, listAfter, underAfter)
+spotOf(k, place) = {
+  r = floor(place / 5); (tenth(k) + 13.3 * (place mod 5 - 2) + (if r mod 2 == 1 then 1.1 else -1.1), 8 - lowerJars.empty + 12r)
+}
+fromSpot = [spotOf(wasIn[m], fromPlace[m]) for m in 1..|mistakes|]
+toSpot = [spotOf(isIn[m], toPlace[m]) for m in 1..|mistakes|]
+-- When each one lands, in seconds after they begin to fall
+landsAfter = [0.85 * (0.75 * fromPlace[m] / 241 + 0.25 * hash(1.7 * (mistakes[m] - 1))) for m in 1..|mistakes|]
+-- When it leaves its glass, in seconds after the first one leaves. The glasses empty from left to right, so nobody meets.
+staying = [count(m for m in 1..|mistakes| if wasIn[m] == k and isIn[m] == k) for k in 1..9]
+leavesAfter = {
+  leavers = [countBefore[k] - staying[k] for k in 1..9]
+  turn(m) = { k = wasIn[m]; (leavers[k] - 1 - fromPlace[m] + staying[k]) / leavers[k] }      -- from the top down, from 0 to 1
+  [if isIn[m] == wasIn[m] then 99 else 0.15 * (wasIn[m] - 2) + (if wasIn[m] == 9 then 0.62 else 0.2) * turn(m) for m in 1..|mistakes|]
+}
+-- Where the mth one is, t after it began to leave, and how large it is. It goes up, across above the glasses, and down.
+onItsWay(m, t) = {
+  u = clamp(t / 1s / (0.62 + 0.1 * hash(2.9 * (mistakes[m] - 1))), 0, 1); a = fromSpot[m]; b = toSpot[m]
+  above = 9 + 14 * hash(4.3 * (mistakes[m] - 1)) - lowerJars.top
+  y = if u < 0.36 then mix(a.y, above, slower(u / 0.36)) else if u < 0.62 then above else mix(above, b.y, ((u - 0.62) / 0.38)³)
+  if u >= 1 then b else (mix(a.x, b.x, smoother(clamp((u - 0.22) / 0.5, 0, 1))), y)
+}
+-- Those that lie still, as one picture. fell is the time in seconds since they began to come, and left the time since they began to
+-- leave. seen is how much can be seen of those that aren't in the last glass.
+lyingStill(fell, left, seen) = rect(972, 610).at(0, 305).fill(p => smallWrong(lightAt(spotAt(p).z, 6.19))).fade(p => {
+  k = glassAt(p); (place, x, y) = spotAt(p)
+  before = if place < countBefore[k] then listBefore[underBefore[k] + place + 1] else 0
+  after = if place < countAfter[k] then listAfter[underAfter[k] + place + 1] else 0
+  lay = before > 0 and fell >= landsAfter[max(1, before)] + 0.36 and left <= leavesAfter[max(1, before)]
+  landed = after > 0 and left >= leavesAfter[max(1, after)] + 0.72
+  if lay or landed then covers((x, y), 6.19) * (if k == 9 then 1 else seen) else 0
+})
+-- The glass at the point p, the number of the place there, and where p is in the drop that lies in it
+glassAt(p) = clamp(floor(p.x / 108 + 4.5), 0, 8) + 1
+spotAt(p) = {
+  r = floor((p.y - 8) / 12 + 0.5); x = p.x - 108 * (glassAt(p) - 5) - (if r mod 2 == 1 then 1.1 else -1.1); c = floor(x / 13.3 + 2.5)
+  (if r >= 0 and 0 <= c <= 4 then 5r + c else 9999, x - 13.3 * (c - 2), p.y - 8 - 12r)
+}
+-- A wrong answer with a slightly larger one on it that is added to its color. much is its strength.
+glowingDrop(much) = circle(7.1).fill(p => if |p| < 6.19 then smallWrong(lightAt(p.y, 6.19)) + much * smallWrong(lightAt(p.y, 7.1))
+  else smallWrong(lightAt(p.y, 7.1))).fade(p => if |p| < 6.19 then 1 else much)
+-- Three of the wrong answers: how sure Kev was of each, and how sure it is after its scores are divided
+examples = [(404, 99.0, 83.5), (1799, 72.0, 45.8), (858, 52.1, 33.4)]
+
+-- ---------------------------------------------------------------- two kinds of questions, and 41 AIs
+-- A glass with water, which stands at level, from 0 to 1. While it is faded, seen from 0 to 1, the empty glass shows through the water.
+jarWith(g, air, water, level, t, seen) = {
+  glassy(g, air).fade(seen)
+  if level > 0.0015 {
+    y = mix(g.empty, g.full, level); q0 = √(g.unit); r = g.side - 2 * g.scale; top = surface(g, y, 3, t, 0)
+    { glassy(g, water).fade(seen); rect(2r, 7q0).at(0, -y - 3.5q0).fade(0.2seen) #062254 }
+      .clip(polygon(top ++ [(g.rim + 4, -g.foot - 4), (-g.rim - 4, -g.foot - 4)]))
+    path(top).pen(max(2.2, 2.1q0)).fade(0.92seen) #E1F4FF
+  }
+}
+kindJar = jarOf(1246, 330, 440)
+-- Kev 9B after its scores are divided, in percent: how sure it was on average, and how often it was right, on two kinds of questions
+chess = (sure: 23.2, right: 21.3); mysteries = (sure: 72.8, right: 54)
+-- The 41 AIs that took Humanity's Last Exam: how sure each one was on average, and how often it was right, in percent
+others = sort([(48.6, 37.5), (40.4, 19.1), (41, 16.2), (51.9, 26.5), (71.6, 44), (53.5, 23.5), (40.5, 9.8), (47.8, 16.2),
+  (50.6, 16), (46, 11.4), (44.7, 9.8), (59.2, 24), (48.4, 13.1), (50.6, 15.3), (52.9, 17.1), (56.4, 20.6), (54, 17.3),
+  (53.6, 16.3), (48.6, 10.5), (50.8, 11.4), (59, 19.3), (48.9, 9), (50.7, 10.6), (53, 12.4), (52.6, 11.1), (53, 10.8),
+  (56.5, 12.7), (43.8, 0), (61.9, 18), (53.8, 9.4), (54.6, 10), (61.5, 14.6), (63.7, 16.3), (60.2, 12.3), (49, 0),
+  (62.3, 12.7), (61.8, 9.2), (91.5, 36.6), (65.4, 10.4), (67.1, 1.9), (88.1, 22.4)], o => -o.x)
+
+-- ---------------------------------------------------------------- your own questions
+-- 300 of Kev's answers, picked at random by a second shuffle, stand for the questions that a viewer would test it on.
+picked = sort(1..3075, i => hash(1.618 * (i - 1) + 20.3)).take(300)
+pickedIn = [glassOf[i] for i in picked]
+rightAmong(glasses) = { here(k) = [isRight[i] for i in picked if glasses[i] == k]; [100 * sum(here(k)) / |here(k)| for k in 1..9] }
+pickedRight = rightAmong(glassOf); pickedRightLater = rightAmong(laterIn)
+-- Six of these drops lie side by side in a glass. pickedLying holds their numbers glass after glass.
+pickedCount = [count(k for k in pickedIn if k == g) for g in 1..9]; pickedUnder = underEach(pickedCount)
+pickedLying = sort(1..300, m => 1000 * pickedIn[m] + m); pickedPlace = placesIn(pickedIn, pickedLying, pickedUnder)
+seatIn = [{
+  r = floor(pickedPlace[m] / 6); across = 11.2 * (pickedPlace[m] mod 6 - 2.5) + (if r mod 2 == 1 then 1.2 else -1.2)
+  (tenth(pickedIn[m]) + across, 7 - lowerJars.empty + 10.6r)
+} for m in 1..300]
+pickedLands = [0.62 + 0.42 * hash(1.9 * (m - 1)) for m in pickedLying]; pickedTurns = [0.4 * hash(2.7 * (m - 1)) for m in pickedLying]
+pickedWrong = [1 - isRight[picked[m]] for m in pickedLying]
+-- The number in pickedLying of the drop at a point p above the glasses' floor, or 0, and where in the drop p is
+pickedAt(p) = {
+  k = clamp(floor(p.x / 108 + 4.5), 0, 8) + 1; r = floor((p.y - 7) / 10.6 + 0.5)
+  x = p.x - 108 * (k - 5) - (if r mod 2 == 1 then 1.2 else -1.2)
+  c = floor(x / 11.2 + 3); n = 6r + c + 1
+  (if r >= 0 and 0 <= c <= 5 and n <= pickedCount[k] then pickedUnder[k] + n else 0, x - 11.2 * (c - 2.5), p.y - 7 - 10.6r)
+}
+-- Those that have landed after t. They turn blue or red once they are counted. The light on the glass lies over them.
+pickedDrops(t, counted) = rect(972, 720).at(0, 360).fill(p => {
+  (n, x, y) = pickedAt(p); k = max(1, n); shine = lightAt(y, 5.25)
+  c = if counted / 1s <= pickedTurns[k] then smallSure(shine) else if pickedWrong[k] == 1 then smallWrong(shine) else smallRight(shine)
+  c + 0.85 * sample(glassLight, inNine(lowerJars, p - (0, lowerJars.empty)))
+}).fade(p => { (n, x, y) = pickedAt(p); if n > 0 and pickedLands[max(1, n)] <= t / 1s then covers((x, y), 5.25) else 0 })
+-- A question on a card. known is how large the tick is that says the answer is known.
+questionCard(known) = {
+  rect(36, 40) #F3EEE1; { rect(24, 3.4).at(0, 11.3); rect(17, 3.4).at(-3.5, 4.3) } #A39E8E
+  path([(-9, -8), (-3, -14), (10, 0)]).pen(5).scale(known) #1C62B8 if known > 0
+}
+
+-- ---------------------------------------------------------------- how sure it has to be
+-- If a right answer saves a dollar and a mistake costs n dollars, then n right answers out of n + 1 just break even.
+needed(n) = 100 * n / (n + 1)
+-- One dollar of what a mistake costs. It lies on y = 0.
+chip() = {
+  rect(208, 28, 9).at(0, 14) #8E1C10; rect(208, 21, 9).at(0, 17.5).ink(red); rect(184, 4).at(0, 23).fade(0.75) #FFE2D8
+  rect(3, 11).at(21q, 13.5).fade(0.35) #5A0E06 for q in -4..4
+}
+lastJar = jarOf(1292, 380, 560)
+
+-- ---------------------------------------------------------------- the four
+-- A hundred drops in ten rows, of which four are wrong. Which four is made up. They change places three times: arranged(n) holds the
+-- place of each drop after the nth time, from 0 to 99.
+theFour = [23, 48, 61, 87]
+arranged(n) = sort([0..99], k => hash(2.3k + 31.7n))
+shuffled = [arranged(n) for n in 1..3]
+inTen(place) = (144 + 88 * (place mod 10), -446 - 88 * floor(place / 10))
+-- A wrong drop of radius r inside of the title's letters, at a point of their rendering, with the light on the glass above it
+dropInTitle(x, y, r) = circle(0.969r).fill(p => ball(p / r, wrongDrop) + 0.5 * sample(titleLight, p + (x - 810, 210 - y)))
+  .fade(p => sample(titleShape, p + (x - 810, 210 - y)).r)
+
+-- ---------------------------------------------------------------- what the narrator says about these numbers
+-- Exhibit checks these lines.
+keep asked == sum(inGlass) == 3075 and inLast > 1800 and sureIn[9] > 98
+keep expected == 30 and missed == countBefore[9] == 241 and countAfter[9] == 50
+-- At first every glass is right less often than Kev was sure, and after the scores are divided the two are at most 7 points apart.
+keep all(100 * rightIn[k] / inGlass[k] < sureIn[k] for k in 1..9)
+keep all(|100 * laterRight[k] / laterCount[k] - sureLater[k]| < 7 for k in 1..9)
+-- Kev still gives the same wrong answers, and most of them have moved to another glass.
+keep sum(rightIn) == sum(laterRight) == asked - |mistakes| and count(m for m in 1..|mistakes| if wasIn[m] != isIn[m]) > |mistakes| / 2
+keep round(sureOfFirst(1), 0.01) == 99.95 and sureOfFirst(2) < sureOfFirst(1) and round(sureOfFirst(temperature), 0.1) == 94.3
+keep sum(votes) == 100 and votes[2] > votes[1] and round(firstRun.sure[13]) == 99 and round(firstRun.agreed[13]) == 64
+keep |others| == 41 and all(ai.y < ai.x for ai in others)
+-- If a mistake costs $19 and a right answer saves $1, it has to be at least 95% sure.
+keep needed(19) == 95 and all(needed(n) / 100 * 1 == (1 - needed(n) / 100) * n for n in 1..19)
+
+film {
+  time = 0s..
+  scene "Thirty-three answers" {
+    t = 0s..
+    wrong = 0s.. on "wrong" + 0.13s
+    storm(time)
+    flash(0.62 * exp(-9wrong / 1s) + 0.2 * exp(-((wrong - 0.24s) / 0.05s)²)) if wrong > 0s
+    { lightning(wrong); rain(time, 1, 130) }.tall
+    {
+      -- a light runs up through the rows, three times
+      counted = [0s.. on "33" - 0.35s, 0s.. on "answers" - 0.4s, 0s.. on "all" - 0.42s]
+      lit(k) = if wrong > 0s then 0 else max(exp(-((c - 0.4s - 0.055s * floor(k / 5)) / 0.11s)²) for c in counted)
+      shake = if wrong > 0s then exp(-8wrong / 1s) else 0
+      zoom = if wrong > 0s then 1 + 0.045 * exp(-7wrong / 1s) else 1 + 0.036 * smooth(t, 0s, 6.53s)
+      {
+        jarOfDrops(firstJar, [seat(firstJar, k) + (0, stillAbove(k, t)) for k in 0..32], sizeIn(firstJar),
+          [soft(wrong - 0.02s * floor((32 - k) / 5), 0.1s) for k in 0..32], [lit(k) for k in 0..32], 0.5)
+      }.at(0, 1322).scale(zoom).at(540 + 9 * shake * sin(90wrong / 1s), -1322 - 7 * shake * cos(74wrong / 1s))
+      -- the drops that are still on their way to the glass, behind the words
+      for k in 0..32 {
+        spot = seat(firstJar, k) + (0, stillAbove(k, t))
+        bead(sureDrop, sizeIn(firstJar)).at(540 + spot.x, spot.y) if firstJar.top - 6 > -spot.y > -170 and t < landing(k)
+      }
+      out = 0s.. on "wrong" - 0.03s
+      if out < 0.12s {
+        {
+          thisAI.part("THIS AI WAS").ink(white).lift(16, 1.13)
+          thisAI.part("90%+ SURE").ink(orange).lift(16, 1.13).swell(bump(since("90"), 0.045, 0.12s))
+        }.at(540, -396).fade(1 - fall(out, 0.12s))
+        big("OF THESE {33} ANSWERS", 230, 940, white).swell(bump(since("33"), 0.07, 0.12s)).at(540, -566).fade(1 - fall(out, 0.12s))
+      }
+      allWrong(0s.. on "wrong" + 0.07s)
+      jevExam.fade(soft(wrong - 0.3s, 0.4s))
+    }.tucked
+    onSky()
+
+    "This AI was at least\n90 percent sure | about 33 of its answers,"
+    "and all 33 were wrong."
+  }
+  scene "Twenty thousand answers" by cut {
+    t = 0s..
+    gone = plunge(0s.. on "about everyday", 0.42s)
+    asked = 0s.. on "it was" - 0.02s              -- the papers go, and the tide comes
+    checked = 0s.. on "and only" - 0.02s
+    only67 = 0s.. on "67" + 0.05s
+    jars = 0s.. on "So when" - 0.02s              -- the camera pulls back
+    title = 0s.. on "believe" + 0.68s
+    storm(time)
+    rain(time, 1 - 0.7 * soft(title, 0.4s), 120).tall
+    {
+      if gone < 1 {
+        jevExam.fade(1 - soft(0s.. on "about everyday" - 0.1s, 0.2s))
+        jarOfDrops(firstJar, allSeats(firstJar), sizeIn(firstJar), all33(1), all33(0), 0.5).at(0, 1322).spin(-0.34gone)
+          .at(540 + 1250gone, -1322)
+        { big("ALL {33} WERE", 138, 940, white).at(540, -312); big("WRONG", 278, 940, red).at(540, -528) }.at(0, 760gone)
+        centered("on a very hard test".heavy, 76, 540, 600 - 760gone).fade(soft(0s.. on "very", 0.22s)) #F4F8FA
+      }
+      dropped(article(1.76), (530, 880), -0.03, -1, 0s.. on "everyday" - 0.06s, asked - 0.14s)
+      dropped(receipt(1.72), (330, 700), -0.1, -1, 0s.. on "receipts" - 0.06s, asked - 0.09s)
+      dropped(resume(1.72), (690, 760), 0.07, 1, 0s.. on "résumés" - 0.06s, asked - 0.04s)
+    }.tucked
+    first = since("it was") - 0.48s               -- the first drop lands, and it can be seen 0.76 s earlier
+    if first > -0.76s and jars <= 0s {
+      tide(min(first / 1s, 4), min(checked / 1s, 1.5)).at(0, -1009)
+      wrongOnes(only67).at(0, -1009) if only67 > 0s
+      behindWords.fade(soft(first - 0.02s, 0.35s) * (1 - fall(since("67") + 0.24s, 0.16s)))
+    }
+    {
+      if first > 0s and only67 < 0.1s {
+        {
+          landed = landedBy(first / 1s)
+          big("{landed as 1,000} ANSWERS", 250, 930, white).swell(bump(since("answers") - 0.1s, 0.07, 0.12s)).at(540, -404) if landed > 0
+          big("AT LEAST 90% SURE", 128, 940, orange).pop(0s.. on "90 percent sure about more" + 0.04s).at(540, -524)
+        }.fade(1 - fall(since("67") + 0.24s, 0.16s))
+      }
+      big("ONLY {easyWrong}", 238, 940, red).pop(0s.. on "67").leave(0s.. on "So when" - 0.26s).at(540, -386)
+      big("WERE WRONG", 168, 940, red).pop(0s.. on "67" + 0.55s).leave(0s.. on "So when" - 0.26s).at(540, -528)
+      if jars > 0s and title < 0.42s {
+        results = 1 - soft(0s.. on "believe" + 0.58s, 0.14s)
+        twoJars(1 - swing(jars, 1s), soft(jars, 0.34s), jump(jars - 0.35s, 0.6s), plunge(title, 0.42s),
+          [soft(jars - 0.6s, 0.3s), soft(jars - 0.8s, 0.3s)],
+          [results * soft(jars - 0.9s, 0.3s), results * soft(jars - 1s, 0.3s)], 0s.. on "90 percent sure, how")
+      }
+      if title > 0.1s {
+        heights = [1, 1, 1, 1, 0.52, 0.6, 0.46, 0.57, 0.5, 0.62]
+        titleOf(image("title-storm.webp", 1620), image("title-storm-full.webp", 1620),
+          k => heights[k] * soft(title - 0.62s - 0.05s * (k - 1), 0.7s), 3.5,
+          k => { u = title - 0.12s - 0.045s * (k - 1); if u <= 0s then 0 else mix(1.5, 1, soft(u, 0.34s)) + wobble(u / 0.34s - 1) }, {}, t)
+          .fade(soft(title - 0.1s, 0.25s))
+      }
+    }.tucked
+    -- over the tide the words are on a dark plate
+    words = spoken(#A7B3BB); plate = soft(0s.. on "it was" - 0.36s, 0.14s) * (1 - soft(0s.. on "So when" + 0.45s, 0.3s))
+    rect(words.width + 68, 74 * |words.lines| + 24, 26).at(0, -528).fade(0.78 * plate * words.opacity) #060B11 if plate > 0
+    onSky()
+
+    "That was on a\nvery hard test."
+    "When the same AI was asked about everyday documents, like receipts and résumés,"
+    "it was at least\n90 percent sure | about more than\n20,000 answers,"
+    "and only 67\nof those were wrong."
+    "So when it says\nit's 90 percent sure, | how do you know whether to believe it?"
+  }
+  scene "What a decision model does" by cold in 0.56s {
+    t = 0s..
+    makers = 0s.. on "and Google" - 0.1s
+    given = 0s.. on "You give" - 0.02s
+    list = 0s.. on "list" - 0.2s
+    each = 0s.. on "It gives" + 0.38s
+    high = 0s.. on "If it's 99" - 0.02s
+    dusk(time)
+    rain(time, 0.35, 80).tall
+    {
+      gone = fall(since("You give") + 0.38s, 0.24s)
+      if gone < 1 {
+        big("THIS KIND OF AI IS CALLED A", 130, 912, white).pop(t - 0.22s).leave(0s.. on "and Google" - 0.14s).at(540, -470)
+        (a, b) = (swing(makers, 0.24s), swing(makers, 0.45s)); size = mix(420, 196, a)
+        big("DECISION", size, 940, white).pop(0s.. on "decision" - 0.02s).at(mix(540, 340, a), -mix(790, 388, b))
+        big("MODEL", size, 940, white).pop(0s.. on "model" - 0.02s).at(mix(540, 790, a), -mix(1130, 388, b))
+        line((84, -470), (84 + 912 * soft(makers - 0.36s, 0.4s), -470)).pen(4) #3B5261 if makers > 0.36s
+        for name in [(it: "Google", y: 740, t: 0s.. on "Google" - 0.02s), (it: "Microsoft", y: 990, t: 0s.. on "Microsoft" - 0.02s),
+          (it: "OpenAI", y: 1240, t: 0s.. on "OpenAI" - 0.02s)] {
+          name.it.heavy.size(170).at(0, 59.5).ink(white).lift(16, 1.13).pop(name.t).at(540, -name.y)
+        }
+      }.fade(1 - gone)
+      if given > 0s and high < 0.4s {
+        e = soft(given, 0.4s); large = 1 - swing(list, 0.42s)
+        email(0s.. on "something" + 0.1s).at(-540, 430).scale(1 + 0.1large).spin(0.08 * (1 - e)).at(540, 900 * (1 - e) - 430 - 290large)
+        ask = soft(0s.. on "list" - 0.08s, 0.3s)
+        print("Which team should it go to?", 58, 84, 700 + 24 * (1 - ask)).fade(ask).ink(white)
+        teams = 0s.. on "teams" - 0.2s
+        for k in 1..3 {
+          come = soft(teams - 0.22s * (k - 1), 0.28s)
+          team(["billing", "shipping", "returns"][k], ["99%", "under 1%", "under 1%"][k], [0.99, 0.005, 0.005][k],
+            swing(each - 0.12s * (k - 1), 0.75s))
+            .at(540 + 120 * (1 - come), -640 - 176k).fade(come) if come > 0
+        }
+      }.fade(1 - swing(high, 0.34s))
+      if high > 0s {
+        line((84, -812), (996, -812)).pen(3).fade(soft(high - 0.3s, 0.3s)) #3B5261
+        -- 99%: the email drops into the tray of the team
+        up = swing(high, 0.45s)
+        asSure("99%", mix(860, 610, up)).fade(min(1, 2up))
+        pointer(500, 0s.. on "goes")
+        straight = 0s.. on "straight" + 0.05s; u = plunge(straight, 0.34s)
+        jog = if straight > 0.34s then 7 * exp(-9 * (straight / 1s - 0.34)) * sin(40 * (straight / 1s - 0.34)) else 0
+        {
+          trayBack().at(0, 58 - 560).fade(soft(high - 0.45s, 0.3s)).at(0, -58)
+          note().spin(0.07 * (1 - u) - 0.02 * sin(3t / 1s) * (1 - u)).scale(1.12).at(0, -mix(392, 520, u)).fade(soft(high - 0.55s, 0.25s))
+          trayFront().at(0, -560).fade(soft(high - 0.45s, 0.3s))
+        }.at(806, -jog)
+        centered("goes straight there", 46, 806, 684).fade(soft(straight, 0.25s)).ink(white)
+        -- 74%: someone looks at it first. This is an example. In Kev's launch post, the 74% belongs to another question about the email.
+        asSure("74%", 1140).fade(soft(0s.. on "only" - 0.05s, 0.25s))
+        someone = 0s.. on "someone" - 0.02s; looks = 0s.. on "checks first" - 0.08s
+        pointer(1030, 0s.. on "someone" - 0.12s)
+        if someone > 0s {
+          nod = 5 * sin(7someone / 1s) * exp(-0.8 * max(0, someone / 1s - 0.3))
+          person(white).scale(2.7 * jump(someone, 0.28s)).at(858, -1020 - nod)
+          q = soft(looks, 0.35s)
+          note().spin(0.1).scale(0.98).at(mix(560, 726, q), -1092 - 2 * sin(2.6t / 1s)).fade(q)
+          centered("someone checks first", 46, 806, 1214).fade(soft(someone - 0.12s, 0.25s)).ink(white)
+        }
+      }
+      centered("Kev 27B, from its launch post".medium, 27, 540, 1346).ink(faint)
+        .fade(soft(0s.. on "It gives" + 0.6s, 0.4s) * (1 - soft(0s.. on "only 74" - 0.2s, 0.3s)))
+    }.tucked
+    onSky()
+
+    "This kind of AI is called a decision model, and Google, Microsoft and OpenAI have all made one."
+    "You give it something to read, like a customer's email, and a list\nof possible answers, like the teams\nit could go to. |"
+    "It gives each answer\na percentage. |"
+    "If it's 99 percent sure\nabout billing, the email goes\nstraight there."
+    "If it's only 74 percent sure, someone checks first."
+  }
+  scene "Kev's answers" by cold in 0.56s {
+    t = 0s..
+    meant = 0s.. on "another" - 0.24s                 -- what 90 percent should mean goes
+    three = 0s.. on "3,000" - 0.14s
+    away = 0s.. on "Each drop" - 0.48s
+    coming = away - 0.14s; dropping = away - 0.4s
+    last = 0s.. on "The last" + 0.05s
+    fewer = 0s.. on "so fewer" - 0.15s
+    would = 0s.. on "That would be"
+    but = since("but there") - 0.06s                   -- the wrong ones leave the last glass
+    storm(time)
+    rain(time, 0.8 * (1 - 0.6 * soft(away, 0.5s)), 110).tall
+    {
+      -- ten answers, and nine of them are right
+      if meant < 0.3s {
+        big("90% SURE", 330, 940, orange).swell(bump(since("90"), 0.07, 0.12s)).pop(t - 0.3s).leave(meant).at(540, -520)
+        nine = 0s.. on "9 times"; says = 0s.. on "says" + 0.05s
+        for k in 0..9 {
+          u = t - 0.55s - 0.09s * k; v = nine - 0.07s * k; q = soft(v, 0.12s)
+          y = mix(-170, 760, way(u, 0.3s)²) - 20 * hop(u - 0.3s, 0.18s) - 30 * hop(says - 0.075s * k, 0.34s)
+          { bead(sureDrop, 40) if q < 1; bead(if k < 9 then rightDrop else wrongDrop, 40).fade(q) if q > 0 }
+            .scale(1 + 0.14 * hop(v, 0.26s)).at(122 + 93k, -y) if u > 0s
+        }.fade(1 - soft(meant, 0.2s))
+        big("9 OUT OF 10", 260, 940, blue).pop(nine).leave(meant).at(540, -1036)
+        big("SHOULD BE RIGHT", 190, 940, blue).pop(nine - 0.12s).leave(meant).at(540, -1216)
+      }
+      -- who, and on what
+      if meant > 0s and away < 1.1s {
+        m = swing(three - 0.04s, 0.38s)
+        big("KEV", mix(700, 190, m), 940, white).pop(0s.. on "Kev" - 0.04s).leave(away).at(540, -mix(900, 370, m))
+        centered("another decision model", 84, 540, 372).fade(soft(0s.. on "another" + 0.08s, 0.25s) * (1 - soft(three, 0.18s))).ink(white)
+        centered("its answers are public", 84, 540, 1040).fade(soft(0s.. on "have" + 0.02s, 0.25s) * (1 - soft(three, 0.18s))).ink(white)
+        big("{asked as 1,000} TEST QUESTIONS", 230, 940, white).pop(three - 0.42s).leave(away).at(540, -560)
+        gone = fall(away, 0.3s)
+        cards(three - 0.4s).fade(1 - gone).at(541 - 620gone², -972.1) if three > 0.4s and gone < 1
+        falling(contract(1.24), (280, 900), -0.1, 0s.. on "contracts" - 0.07s, away)
+        falling(board(1.1, swing(0s.. on "chess" + 0.32s, 0.34s), 1), (792, 880), 0.08, 0s.. on "chess" - 0.07s, away - 0.04s)
+        falling(mystery(1.26), (536, 1010), -0.02, 0s.. on "murder" - 0.07s, away - 0.08s)
+      }
+      -- every answer is a drop
+      z = swing(last, 0.95s)
+      if coming > 0s and z < 1 {
+        some = if z > 0 then [1..8] else [1..9]
+        {
+          {
+            shelf(image("shelf-storm.webp", 1880), soft(0s.. on "and they're", 0.4s)).clip(rect(2600, 200).at(1260, -1260))
+            nineFrom(nineJars, image("glasses-storm.webp", 1260), 0).clip(nineOutlines(nineJars, some))
+          }.at(1180 * (1 - swing(coming, 0.62s)), 0)
+          landed(dropping, 0s.. on "The blue" + 0.1s, 0s.. on "red" + 0.02s).clip(rect(108 * |some|, 2000).at(54 * (|some| - 9), 0))
+            .at(540, -1211.54)
+          onTheirWay(dropping).at(540, -1211.54)
+        }.fade(1 - min(1, 1.6z)).at(-760z², 0)
+        readOut(34, 0s.. on "and they're" + 0.2s); readOut(62, 0s.. on "and they're" + 0.9s); readOut(98, 0s.. on "and they're" + 1.6s)
+        big("RIGHT", 220, 430, blue).pop(0s.. on "right, and" - 0.02s).leave(0s.. on "The last").at(290, -404)
+        big("WRONG", 220, 430, red).pop(0s.. on "wrong" - 0.02s).leave(0s.. on "The last").at(790, -404)
+      }
+      -- the last glass
+      if z > 0 {
+        up = swing(fewer, 0.7s); between(a, b, c) = mix(mix(a, b, z), c, up)
+        g = jarOf(between(1226, 1322, 750), between(94, 540, 300), between(742, 560, 330))
+        {
+          emptyJar(g, 0.35)
+          { if z < 0.8 { widening(g, 1.25z, pitchIn(g)) } else { wideDrops(g, but).scale(pitchIn(g) / 10) } }.at(0, -g.empty)
+        }.at(between(972, 540, 300), 0)
+        big("THE ONES IT WAS MOST SURE ABOUT", 126, 930, orange).pop(0s.. on "most" - 0.02s).leave(0s.. on "98" - 0.25s).at(540, -534)
+        big("{inLast as 1,000} ANSWERS", 250, 940, white).pop(0s.. on "1,800").leave(fewer).at(540, -404)
+        big("{sureIn[9]}% SURE, ON AVERAGE", 126, 930, orange).pop(0s.. on "98" - 0.02s).leave(fewer).at(540, -534)
+        { narrowAt("{sureIn[9]}%", 230, 740, 560); centered("sure, on average", 48, 740, 630) }.ink(orange)
+          .fade(clamp(2up - 1, 0, 1)) if up > 0
+        -- so one or two in a hundred of them should be wrong
+        two = 0s.. on "2" - 0.02s
+        if up > 0 and would < 0.22s {
+          for k in 0..99 {
+            (c, r) = (k mod 10, floor(k / 10)); p = jump(fewer - 0.52s - 0.03s * (c + r), 0.22s)
+            q = if k == 37 then jump(two - 0.06s, 0.14s) else if k == 72 then jump(two - 0.18s, 0.14s) else 0
+            {
+              bead(rightDrop, 20p * (1 - min(1, q))) if p > 0 and q < 1
+              { circle(21q).fade(0.24); circle(21q).outline(5) }.ink(red) if q > 0.01
+            }.at(112 + 48c, -838 - 48r)
+          }
+          big("FEWER THAN", 140, 400, white).pop(0s.. on "fewer" - 0.02s).at(806, -928)
+          big("2 IN 100", 200, 420, white).pop(two).at(806, -1090)
+          centered("should be wrong", 50, 806, 1160).fade(soft(0s.. on "should be wrong" + 0.02s, 0.2s)).ink(white)
+        }.fade(1 - fall(would, 0.22s))
+        -- thirty where there should be thirty, and 241 where there are
+        if would > 0s {
+          first = 0s.. on "30" - 0.02s
+          centered("should be wrong", 50, 262, 802).fade(soft(first, 0.25s)).ink(white)
+          big("{expected}", 240, 940, white).pop(first).at(262, -1016)
+          should = pile(expected, 8, 10.5)
+          ring(9 * jump(first - 0.1s - 0.012s * k, 0.2s), red)
+            .at((262, -1312) + should[k + 1]) for k in 0..expected - 1 if first > 0.1s + 0.012s * k
+          line((110, -1316), (420, -1316)).pen(4).fade(soft(first, 0.3s)).ink(pale)
+          centered("are wrong", 50, 786, 802).fade(soft(but + 0.05s, 0.2s)).ink(red)
+          line((530, -1316), (1044, -1316)).pen(4).fade(soft(but + 0.1s, 0.3s)).ink(pale)
+          heap = pile(missed, 24, 10.5)
+          for k in 0..missed - 1 {
+            u = way(but - leaving(k) * 1s, (0.44 + 0.16 * hash(2.1k)) * 1s)
+            if u > 0 {
+              from = (300, -g.empty) + inWide(wrongPlace[(101k) mod missed + 1], pitchIn(g)); to = (786, -1312) + heap[k + 1]
+              e = smoother(u)
+              bead(wrongDrop, mix(5, 10.5, e)).at(mix(from.x, to.x, e) + 50 * (hash(7.7k) - 0.5) * sin(180° * u),
+                mix(from.y, to.y, u²) + (70 + 190 * hash(3.9k)) * sin(180° * u) * (1 - 0.4u))
+            }
+          }
+          slam("{missed}", 240, 500, red, 0s.. on "241" - 0.02s).at(786, -1016)
+        }
+      }
+      source("Kev 9B, version 1: its own published answers, recounted", faint).fade(soft(0s.. on "test", 0.4s))
+    }.tucked
+    onSky()
+
+    "That only works if the percentages are accurate."
+    "When a model says it's 90 percent sure, it should be right\nabout 9 times out of 10. |"
+    "Let's see if that's true | for another decision model,\ncalled Kev."
+    "We have its answers to\nmore than 3,000 test questions, | about things like contracts, chess and murder mysteries."
+    "Each drop is one of Kev's answers, | and they're sorted into glasses\nby how sure it was."
+    "The blue ones are right, and the red ones are wrong. |"
+    "The last glass has the ones\nit was most sure about, more than 1,800 of them."
+    "On average, it was over 98 percent sure of those, | so fewer than 2 in every 100\nshould be wrong."
+    "That would be about\n30 wrong answers, | but there were 241."
+  }
+  scene "The weather office of 1950" by warm in 0.56s {
+    t = 0s..
+    said = 0s.. on "When the forecast" - 0.2s
+    match = 0s.. on "When your" - 0.12s
+    turn = 0s.. on "Kev isn't" - 0.4s
+    paper() = {
+      chart()
+      {
+        -- the page itself, with what matters underlined
+        u = soft(t - 0.12s, 0.55s); gone = plunge(said, 0.45s)
+        if t > 0.1s and gone < 1 {
+          {
+            image("brier.webp", 968).lift(16, 0.5).at(0, -736.8)
+            (x, y, z) = (-484, -262, 968 / 2100)
+            under(x + 850z, 262 + 520z, 310z, 11, soft(0s.. on "1950" + 0.05s, 0.35s))
+            under(x + 862z, 262 + 797z, 276z, 9, soft(0s.. on "Glenn" + 0.05s, 0.4s))
+            under(x + 120z, 262 + 719z, 1762z, 9, soft(0s.. on "checked" + 0.05s, 0.75s))
+          }.at(0, 736.8).spin(0.012 + 0.1 * (1 - u)).at(0, -736.8).at(0, 560).scale(mix(1, 1.08, swing(t - 1.2s, 2.2s)))
+            .at(540, 1500 * (1 - u) + 1750gone - 560)
+        }
+        -- ten days with such a forecast, and it rains on half of them; which ones is made up
+        left = 1 - fall(match, 0.2s)
+        if said > 0s and left > 0 {
+          written("FORECAST: 80% OR MORE", 220, 940, amber).pop(0s.. on "forecast said").at(540, -440).fade(left)
+          tenDays("80%+", 0s.. on "said 80" + 0.18s, [1, 3, 4, 6, 9], 0s.. on "it only" - 0.18s, 0.13s, left)
+          written("IT ONLY RAINED HALF THE TIME", 220, 940, navy).pop(0s.. on "rained" - 0.02s).at(540, -1144).fade(left)
+        }
+        -- and ten days of which eight are wet, as they should be
+        if match > 0.02s {
+          written("SAY 80%", 220, 940, amber).pop(match - 0.1s).at(540, -440)
+          tenDays("80%", match - 0.1s, [0, 1, 3, 4, 5, 6, 8, 9], 0s.. on "match" - 0.35s, 0.1s, 1)
+          written("AND IT RAINS 8 TIMES IN 10", 220, 940, navy).pop(0s.. on "really" - 0.02s)
+            .fade(1 - soft(0s.. on "calibrated" - 0.06s, 0.12s)).at(540, -1144)
+          stamp("CALIBRATED", 230, 0s.. on "calibrated", -0.05, ink).at(540, -1130)
+        }
+        source(if said > 0s then "Monthly Weather Review, January 1950" else "Glenn W. Brier, US Weather Bureau", dust)
+          .fade(soft(t - 0.8s, 0.4s) * (1 - soft(match - 0.02s, 0.2s)))
+      }.tucked
+      onPaper()
+    }
+    kev() = {
+      water = 0s.. on "water" - 0.2s; line = 0s.. on "and the orange" - 0.1s; short = 0s.. on "The water is"
+      storm(time)
+      rain(time, 0.5, 80).tall
+      {
+        shelf(image("shelf-storm.webp", 1880), 0)
+        levels = [oftenIn[k] / 100 * soft(water - 0.05s * (k - 1), 0.9s) for k in 1..9]
+        nineWater(nineJars, image("glasses-storm.webp", 1260), image("glasses-storm-full.webp", 1260), 0, levels,
+          [5 * exp(-1.6 * max(0, water / 1s - 0.45 - 0.05k)) for k in 1..9], t)
+        -- the drops from before, until the water takes their place
+        landed(99s, 99s, 99s).at(540, -1211.54).fade(1 - swing(water - 0.05s, 0.55s)) if water < 0.6s
+        for k in 1..9 {
+          from = mix(nineJars.empty, nineJars.full, levels[k]) - 3; to = mix(nineJars.empty, nineJars.full, sureIn[k] / 100) + 5
+          q = soft(short - 0.05s - 0.055s * (k - 1), 0.35s)
+          hatched(2 * nineJars.side - 4, q * (from - to), 22 * (short / 1s - 0.05)).at(tenth(k), mix(-from, -to, q / 2))
+            .fade(0.95 * min(1, 3q))
+            .ink(orange) if q > 0.01
+          mark(50, 5, soft(line - 0.085s * (k - 1), 0.35s)).at(tenth(k), -mix(nineJars.empty, nineJars.full, sureIn[k] / 100))
+        }
+        big("KEV", 250, 940, white).pop(0s.. on "Kev isn't" - 0.1s).leave(since("water") + 0.56s).at(540, -430)
+        big("HOW SURE IT WAS", 150, 940, orange).pop(line).leave(short).at(540, -446)
+        big("HOW OFTEN IT WAS RIGHT", 150, 860, blue).pop(water).leave(short).at(540, -318)
+        big("TOO SURE IN EVERY GLASS", 210, 940, orange).pop(0s.. on "below" - 0.02s).at(540, -420)
+        source("Kev 9B, 3,075 answers", faint).fade(soft(turn - 0.6s, 0.4s))
+      }.tucked
+      onSky()
+    }
+    k = way(turn, 0.62s)
+    if k <= 0 { paper() } else if k < 1 { front(paper(), kev(), k, #F1F5F6, triangle) } else { kev() }
+
+    "Weather forecasters used to have the same problem."
+    "In 1950, Glenn Brier\nof the US Weather Bureau | checked some\nrain forecasts."
+    "When the forecast said 80 percent or more, it only rained\nhalf the time."
+    "When your percentages match what really happens, that's called\nbeing calibrated."
+    "Kev isn't calibrated."
+    "Here are its glasses again."
+    "This time,\nthe height of the water | shows how often\nit was right, and the orange line shows how sure it was."
+    "The water is below the line in every glass, so Kev was right\nless often than it said. |"
+  }
+  scene "An answer key" by warm in 0.56s {
+    t = 0s..
+    one = 0s.. on "In one" - 0.15s
+    asked = 0s.. on "When researchers" - 0.05s
+    first = 0s.. on "46 said" - 0.5s
+    told = [first - 0.44s, 0s.. on "49" - 0.06s, 0s.. on "and 5" - 0.06s]          -- since the three numbers are said
+    chart()
+    {
+      -- question after question, each with one answer
+      over = plunge(one, 0.3s)
+      if over < 1 {
+        { written("THEY LEARN FROM", 210, 940, ink).pop(0s.. on "They learn" - 0.05s).at(540, -360)
+          written("AN ANSWER KEY", 230, 940, ink).pop(0s.. on "answer key" - 0.04s).at(540, -538) }.fade(1 - over)
+        for k in 0..21 {
+          u = way(t - (0.22 + 0.118k - 0.0016k²) * 1s, 0.55s); e = slower(u)
+          x = 210 + 330 * (k mod 3) + 70 * (hash(3.1k) - 0.5); y = 722 + 78 * floor(k / 3) + 30 * (hash(1.7k) - 0.5)
+          slip(370, only(370)).spin(-0.26 * (hash(5.7k) - 0.5) - 1.2 * (1 - e) * (hash(2.9k) - 0.5))
+            .at(x + 120 * (1 - e) * (hash(9.1k) - 0.5) + 1250over, -mix(-240, y, e)) if u > 0
+        }
+      }
+      -- one of them
+      small = swing(asked, 0.4s)
+      question(small, soft(one - 0.31s, 0.2s), soft(0s.. on "and the question" - 0.05s, 0.25s)) if one > 0s
+      if one > 0.05s and small < 1 {
+        x = mix(-510, 556, soft(one - 0.05s, 1.1s))
+        { tricycle(x); rider(t) }.at(x, -1286); line((60, -1290), (60 + 960 * soft(one - 0.05s, 0.5s), -1290)).pen(5)
+      }.fade(1 - small).ink(ink)
+      -- a hundred people, and then only those who said yes
+      if asked > 0s {
+        shut = swing(0s.. on "yes, as" + 0.08s, 0.4s)
+        for i in 1..100 {
+          j = i - 1; n = said(i); place = (37j) mod 100; seat = seatOf(i)
+          op = jump(asked - 0.1s - 0.55s * hash(3.3j), 0.3s); go = swing(first - 0.24s - 0.22s * hash(1.9j), 0.55s)
+          c = way(told[n] - 0.26s * hash(1.9j), 0.32s); up = sin(180° * c)
+          person(mix(#6F7C84, tone[n], c)).scale(mix(0.8, 0.47, go) * op * (1 + 0.14up))
+            .fade(min(1, 2op) * (if n == 1 then 1 else 1 - 0.74shut))
+            .at(mix(133 + 90.5 * (place mod 10), seat.x, go),
+              -mix(470 + 90 * floor(place / 10), seat.y, go) + 60 * sin(180° * go) + 22up - 1.6 * sin(2.1t / 1s + 1.7j)) if op > 0
+        }
+        result(1, told[1] - 0.08s, 1); result(2, told[2] - 0.08s, 1 - 0.72shut); result(3, told[3] - 0.08s, 1 - 0.72shut)
+      }
+      stamp("ANSWER KEY: YES", 176, 0s.. on "says yes" + 0.04s, -0.05, ink).at(540, -850)
+      stamp("100% SURE", 210, 0s.. on "completely", 0.035, amber).at(540, -1096)
+      source("ChaosNLI, on a pair from SNLI", dust).fade(soft(told[1] - 0.16s, 0.4s))
+    }.tucked
+    onPaper()
+
+    "Part of the reason is how these models are trained."
+    "They learn from questions that come with an answer key."
+    "In one of them, a man is standing on a tricycle, and the question is whether he's on a bike."
+    "When researchers asked 100 people, 46 said yes, 49 said no, and 5 said maybe."
+    "But the answer key just\nsays yes, as if everyone agreed, | so the model learns to be completely sure."
+  }
+  scene "Six rounds of training" by cut {
+    t = 0s..
+    begins = 0s.. on "like that" - 0.25s
+    rounds = smooth(begins, 0s, 0.55s) + 5 * smooth(begins, 0.55s, 2.55s)
+    y(percent) = mix(1286, 520, percent / 100)
+    chart()
+    {
+      answered().at(0, 1500 * plunge(t, 0.4s)) if t < 0.4s
+      { (sure, agreed) = (after(firstRun.sure, rounds), after(firstRun.agreed, rounds))
+        gauge(150, 1286, 520, agreed / 100 * soft(t - 1s, 0.9s), sure / 100, soft(t - 1.5s, 0.4s), t).at(262, 0)
+          .fade(soft(t - 0.42s, 0.5s)) }
+      -- the questions that go in
+      over = fall(begins, 0.3s)
+      if over < 1 {
+        written("WE TRAINED A MODEL", 220, 940, ink).pop(0s.. on "trained" - 0.05s).at(540, -404).fade(1 - over)
+        poured = 0s.. on "model"
+        for k in 0..15 {
+          u = way(poured - 0.066s * k, 0.42s); e = slower(u)
+          x = mix(1300, 750 + 120 * (hash(3.1k) - 0.5), e) + 900over; y = 1190 - 32k
+          slip(400, only(400)).spin(-0.2 * (hash(5.7k) - 0.5) - 0.9 * (1 - e)).at(x, -mix(y - 90, y, e²)) if u > 0
+        }
+      }
+      -- the rounds, and where the two numbers stand
+      if begins > 0.05s {
+        now = max(1, rounds); nth = round(now); beat = if 0.35s < begins < 2.85s then 0.05 * exp(-((rounds - nth) / 0.18)²) else 0
+        written("TRAINING ROUND {nth}", 150, 520, ink).swell(1 + beat).at(322, -386)
+        for k in 1..6 {
+          { if rounds > 0.45 and nth >= k { circle(22) } else { circle(22).outline(4).fade(0.45) } }.at(584 + 63k, -338)
+        }.ink(ink)
+        (sure, agreed) = (after(firstRun.sure, now), after(firstRun.agreed, now))
+        "{round(sure)}%".narrow.size(236 * bump(since("99") - 0.05s, 0.1, 0.12s)).rightOf((500, 10.7 - y(sure))).ink(amber)
+        print("sure".heavy, 74, 790, y(sure) + 74).ink(amber)
+        "{round(agreed)}%".narrow.size(236 * bump(since("64") - 0.05s, 0.12, 0.12s)).rightOf((500, -109.3 - y(agreed))).ink(navy)
+        print("of people agreed".heavy, 58, 506, y(agreed) + 274).ink(navy)
+        -- what is between them
+        apart = soft(0s.. on "only 64", 0.4s); (low, high) = (y(agreed) - 4, y(sure) + 6)
+        hatched(292, apart * (low - high), 24 * since("but on") / 1s).at(262, mix(-low, -high, apart / 2))
+          .fade(0.9 * min(1, 3apart)) #E39A1F if apart > 0.01
+      }.fade(soft(begins - 0.15s, 0.3s))
+      source("our run: Qwen3.5 4B, tested on questions it hadn’t seen", dust).fade(soft(t - 1.2s, 0.4s))
+    }.tucked
+    onPaper()
+
+    "For this video, we trained a small model on 2,000 questions\nlike that one. |"
+    "It ended up 99 percent sure\nof its answers, |"
+    "but on average, | only 64 of the 100 people\nagreed with them."
+  }
+  scene "All the votes" by warm in 0.56s {
+    t = 0s..
+    crossed = 0s.. on "again" - 0.02s
+    better = 0s.. on "answer key" - 0.12s
+    counted = 0s.. on "all 100" - 0.27s
+    runs = 0s.. on "This time" - 0.35s
+    y(percent) = mix(1176, 470, percent / 100)
+    chart()
+    {
+      over = plunge(runs, 0.35s)
+      if over < 1 {
+        written("A NEW ANSWER KEY", 250, 940, ink).pop(better - 0.04s).at(540, -410)
+        -- the one from before is crossed out
+        c = swing(better, 0.35s)
+        stamp("ANSWER KEY: YES", mix(180, 92, c), t - 0.4s, -0.05 * (1 - c), ink).at(540, -mix(840, 566, c)).fade(mix(1, 0.3, c))
+        line((mix(80, 270, c), -mix(872, 566, c)), (mix(1000, 810, c), -mix(808, 566, c))).draw(soft(crossed, 0.2s)).pen(mix(26, 12, c))
+          .ink(crimson) if crossed > 0s
+        -- the new ones have the votes for each answer
+        aside = plunge(counted, 0.34s)
+        for k in 0..23 {
+          u = way(better - 0.12s - 0.05s * k, 0.5s); e = slower(u); side = if k mod 2 == 1 then 1300 else -1300
+          x = 214 + 326 * (k mod 3) + 50 * (hash(3.1k) - 0.5); y = 742 + 66 * floor(k / 3) + 24 * (hash(1.7k) - 0.5)
+          a = 0.12 + 0.76 * hash(4.3k); b = (1 - a) * (0.35 + 0.6 * hash(8.7k))
+          slip(350, shares([a, b, 1 - a - b])).spin(-0.22 * (hash(5.7k) - 0.5) - 1.2 * (1 - e) * (hash(2.9k) - 0.5))
+            .at(mix(if side > 0 then 1300 else -220, x, e) + side * aside, 60 * (1 - e) - y) if u > 0 and aside < 1
+        }
+        -- and in ours each of the hundred people counts
+        for i in 1..100 {
+          j = i - 1; op = jump(counted - 0.12s - 0.55s * hash(3.3j), 0.3s); n = said(i)
+          person(tone[n]).scale(0.47op).at(173 + 81.5 * (j mod 10), -675 - 57.5 * floor(j / 10) - 9n - 1.6 * sin(2.1t / 1s + 1.7j))
+            .fade(min(1, 2op)) if op > 0
+        }
+        centered("{votes[n]} {["yes", "no", "maybe"][n]}".heavy, 58, 300n - 60, 1316)
+          .fade(soft(0s.. on "people" + 0.05s - 0.12s * (n - 1), 0.25s)).ink(tone[n]) for n in 1..3
+      }.at(0, 1500over)
+      -- the two runs, side by side
+      if runs > 0.1s {
+        (left, right) = (290 - 640 * (1 - soft(runs - 0.23s, 0.45s)), 790 + 640 * (1 - soft(runs - 0.33s, 0.45s)))
+        (low, high) = (y(firstRun.agreed[13]) - 4, y(firstRun.sure[13]) + 6)
+        compared(firstRun.sure[13], firstRun.agreed[13], "one answer", (1, 1), (1, 1), t).at(left, 0)
+        hatched(272, low - high, 10t / 1s).fade(0.55).at(left, -(low + high) / 2) #E39A1F
+        compared(secondRun.sure, secondRun.agreed, "all 100 votes",
+          (swing(0s.. on "68" - 0.25s, 0.5s), swing(0s.. on "and 65" + 0.15s, 0.6s)),
+          (bump(since("68"), 0.1, 0.12s), bump(since("65"), 0.12, 0.12s)), t + 1s).at(right, 0)
+      }
+      source("our run: Qwen3.5 4B, tested on questions it hadn’t seen", dust).fade(soft(runs - 0.5s, 0.4s))
+    }.tucked
+    onPaper()
+
+    "Then we trained it again,\nwith an answer key | that showed how all\n100 people had voted."
+    "This time it was\n68 percent sure, and 65 of the 100\npeople agreed, so the two numbers\nalmost match."
+  }
+  scene "One number" by cold in 0.56s {
+    t = 0s..
+    scored = 0s.. on "Before" - 0.02s
+    given = 0s.. on "gives each"
+    named = 0s.. on "temperature" - 0.26s
+    dividing = 0s.. on "Here are" - 0.14s
+    still = 0s.. on "Kev still" - 0.14s
+    moved = 0s.. on "so most" + 0.06s
+    last = 0s.. on "The last" - 0.22s
+    dusk(time)
+    rain(time, 0.28, 70).tall
+    {
+      big("IF IT’S ALREADY TRAINED,", 260, 940, white).pop(t - 0.3s).leave(since("Before") + 0.28s).at(540, -720)
+      big("THERE’S A QUICKER FIX", 280, 940, white).pop(0s.. on "quicker" - 0.2s).leave(since("Before") + 0.28s).at(540, -940)
+
+      -- what Kev gives each possible answer, and how sure that makes it
+      over = plunge(named, 0.3s)
+      if scored > 0s and over < 1 {
+        halved = swing(0s.. on "by 2" + 0.38s, 2.05s); less = swing(0s.. on "so Kev" + 0.05s, 1.03s)
+        unit = 71 / (1 + halved); top(i) = 470 + 212 * (i - 1) + (if i > 1 then 60 else 0)
+        end(i) = 84 + (12.6 - behind[i]) * unit
+        print("Who was the first American in space?", 50, 84, 318).fade(soft(scored, 0.25s))
+        pill = jump(0s.. on "divide every" + 0.08s, 0.28s) * bump(since("by 2") - 0.16s, 0.22, 0.12s)
+          * bump(since("number you"), 0.22, 0.12s)
+        for i in 1..4 {
+          grown = soft(given - 0.13s * (i - 1), 0.5s); w = (end(i) - 84) * grown; seen = soft(given - 0.13s * (i - 1) - 0.25s, 0.2s)
+          print(names[i], 56, 84, top(i)).fade(soft(scored - 0.16s - 0.11s * (i - 1), 0.25s))
+          if w > 1 {
+            silverBar.clip(rect(w, 74, 10).at(w / 2, 0)).at(84, -(top(i) + 63))
+            if i < 4 { print("score", 46, 108, top(i) + 79).fade(seen * clamp((w - 126) / 30, 0, 1)) #10202B }
+            else { print("score", 46, 84 + w + 22, top(i) + 79).fade(seen * (1 - clamp(pill, 0, 1))) }
+          }
+          { rect(104, 64, 32) #10202B; rect(104, 64, 32).outline(3).fade(0.75); "÷ 2".heavy.size(50).at(0, 0.5) }.scale(pill)
+            .at(84 + w + (if i > 1 then 74 else -70), -(top(i) + 63)) if pill > 0
+        }
+        -- how far the first score is ahead of the second one
+        ahead = soft(0s.. on "ahead the", 0.3s); halfway = 0s.. on "half as"
+        if ahead > 0 {
+          (a, b, y) = (end(2), end(1), -(top(1) + 142)); room = clamp((a - 90 - names[2].size(56).width) / 40, 0, 1)
+          line((a, y), (a, mix(y - 26, -(top(2) + 24), room))).pen(4).dashed(9, 9, round: yes).fade(0.7ahead)
+          line((a + 6, y), (mix(a + 6, b - 6, ahead), y)).pen(7).fade(ahead)
+          polygon([(x + 2d, y), (x + 26d, y + 16), (x + 26d, y - 16)]).fade(ahead) for (x, d) in [(a, 1), (b, -1)]
+          centered("ahead".heavy, 56, (a + b) / 2, 60 - y).fade(ahead * (1 - soft(halfway, 0.15s)))
+          centered("half as far ahead".heavy, 56, max(330, (a + b) / 2), 66 - y).fade(soft(halfway - 0.12s, 0.2s))
+        }
+        {
+          seen = soft(0s.. on "more sure" - 0.22s, 0.25s)
+          k = bump(since("sure Kev"), 0.07, 0.12s) * bump(since("as sure") - 0.08s, 0.1, 0.12s)
+          ending("sure".heavy, 62, 996, top(1) + 4).fade(seen)
+          percentage(sureOfFirst(1 + less)).narrow.size(138k).leftOf((852, 0.3675 * 138k - top(1) - 6)).fade(seen)
+        }.ink(orange)
+      }.at(-1150over, 0)
+
+      -- the number has a name, and one value works best for Kev
+      gone = swing(dividing, 0.62s)
+      if named > 0s and gone < 1 {
+        big("TEMPERATURE", 300, 940, silver).pop(0s.. on "temperature" - 0.04s).at(540, -440)
+        centered("the number you divide the scores by", 52, 540, 528).fade(soft(0s.. on "temperature" + 0.26s, 0.25s))
+        found = 0s.. on "Kev's developer"; e = way(found - 0.2s, 1.442s)
+        rolling(min(2.3, 1 + (temperature - 1) * (0.55e + 0.45e² * (3 - 2e))), 560).ink(silver).at(540, -1100).fade(soft(found, 0.18s))
+        centered("works best for Kev".heavy, 92, 540, 1262).fade(soft(0s.. on "works best" + 0.02s, 0.2s))
+      }.at(-1180gone, 0)
+
+      -- the glasses while the scores are divided: the water comes to the lines
+      if dividing > 0s and still < 0.8s {
+        turned = 0s.. on "with the scores" - 0.05s; x = way(turned, 2.6s)
+        dry = swing(still - 0.05s, 0.45s); rocks = 7 * sin(180° * x) + (if turned > 2.6s then 5 * exp(-1.4 * (turned / 1s - 2.6)) else 0)
+        water = betweenSteps(oftenAt, x)
+        {
+          shortShelf(image("shelf-dusk.webp", 1880))
+          nineWater(lowerJars, image("glasses-dusk.webp", 1260), image("glasses-dusk-full.webp", 1260), 0,
+            [p / 100 * (1 - dry) for p in water], [rocks for k in 1..9], t)
+          if dry < 0.55 {
+            lines = betweenSteps(sureAt, x)
+            mark(50, 5, 1).at(tenth(k), -levelIn(lowerJars, lines[k])) for k in 1..9
+            -- one glass after the other
+            near = 0s.. on "close to" - 0.3s
+            for k in 1..9 {
+              w = exp(-((near / 1s - 0.45 - 0.13 * (k - 1)) / 0.13)²)
+              y = levelIn(lowerJars, lines[k])
+              passingLight(w, levelIn(lowerJars, water[k]) - y).at(tenth(k), -y) if w > 0.02
+            }
+          }
+          -- every sixth answer that goes to another glass
+          for n in 1..|movers| {
+            u = (turned / 1s - 2.6 * leavesAt[n] / 1000) / 0.62
+            if 0 < u < 1 {
+              i = movers[n]; (a, b) = (tenth(glassOf[i]), tenth(laterIn[i]))
+              comes = if u < 0.14 then 60 * (1 - u / 0.14) else 0; falls = if u > 0.82 then 1300 * (u - 0.82) else 0
+              y = 4 - lowerJars.top + (7 + 13 * hash(i - 1)) * sin(180° * u) - falls - comes
+              bead(if isRight[i] == 1 then rightDrop else wrongDrop, 9.5).at(mix(a, b, smoother(u)), y)
+                .fade(if u > 0.9 then 10 * (1 - u) else 1)
+            }
+          }
+        }.at(1180 * (1 - gone), 0)
+        overall = 0s.. on "so overall" - 0.12s
+        {
+          centered("temperature", 64, 400, 274).ink(silver)
+          rolling(min(2.3, 1 + (temperature - 1) * x), 108).ink(silver).at(700, -292)
+          { rect(62, 11).at(239, -342.5); print("how sure it was".heavy, 48, 292, 359) }.ink(orange)
+          { rect(62, 36, 8).at(239, -397); print("how often it was right".heavy, 48, 292, 414) }.ink(blue)
+        }.fade(soft(dividing - 0.57s, 0.3s) * (1 - soft(overall, 0.2s)))
+        big("OVERALL, KEV IS", 108, 940, white).pop(overall - 0.12s).leave(still).at(540, -292)
+        slam("CALIBRATED", 184, 940, white, 0s.. on "calibrated" - 0.02s).leave(still).at(540, -450)
+      }
+
+      -- the wrong answers alone: where they are before, and where they are after
+      if still > 0.1s {
+        { shortShelf(image("shelf-dusk.webp", 1880)); nineEmpty(lowerJars, image("glasses-dusk.webp", 1260)) } if still >= 0.8s
+        others = soft(last - 0.22s, 0.35s)
+        lyingStill(min(1.3, still / 1s), clamp(moved / 1s - 0.1, 0, 4), 1 - 0.68others).at(540, -lowerJars.empty)
+        for m in 1..|mistakes| {
+          q = (still / 1s - 0.2 - landsAfter[m]) / 0.16; go = moved - 0.1s - 1s * leavesAfter[m]
+          if 0 < q < 1 { smallDrop(smallWrong).scale(1.238).at(fromSpot[m] + (0, 70 * (1 - q)²)).fade(q) }
+          else if go > 0s and go < 0.72s { smallDrop(smallWrong).scale(1.388).at(onItsWay(m, go)) }
+        }
+        -- the outline of the pile that was in the last glass
+        counted = 0s.. on "241" - 0.12s; lit50 = exp(-((since("50") / 1s - 0.03) / 0.14)²)
+        if counted > 0s {
+          (high, low) = (10 - lowerJars.empty + 8 + 576, 16 - lowerJars.empty + 8 + 108)
+          path([(936, low), (936, high), (1008, high), (1008, low)]).pen(5).dashed(12, 9).fade(soft(counted, 0.3s)) #FF8674
+          glowingDrop(0.55 * lit50).at(spotOf(9, k)) for k in 0..49 if since("50") > -0.12s and lit50 > 0.02
+        }
+        -- three of them, and how sure Kev was before and after
+        less = 0s.. on "less sure" - 0.06s; about = 0s.. on "sure about" + 0.05s
+        for (n, x) in [(1, 874), (2, 540), (3, 206)] {
+          a = jump(less - 0.1s * (n - 1), 0.26s); (i, before, after) = examples[n]
+          v = mix(before, after, swing(about - 0.1s * (n - 1), 0.55s))
+          {
+            rect(320, 112, 56).lift(10, 0.9) #0E1822; rect(320, 112, 56).outline(3).fade(0.45) #DEECF4
+            bead(wrongDrop, 26).at(-120, 0); "{round(v)}% sure".heavy.size(52).at(32, 0.2).ink(orange)
+          }.scale(a).at(x, -560).fade(1 - soft(moved, 0.2s)) if a > 0 and moved < 0.2s
+        }
+        big("THE SAME WRONG ANSWERS", 124, 900, red).pop(0s.. on "same wrong" - 0.02s).leave(last).at(540, -304)
+        big("BUT IT’S LESS SURE", 136, 900, orange).pop(less).leave(last).at(540, -424)
+        centered("wrong answers in the last glass".heavy, 58, 540, 268).fade(soft(last - 0.22s, 0.25s))
+        big("{countBefore[9]}", 200, 940, red).pop(counted - 0.1s).at(330, -446)
+        now = soft(0s.. on "and now" + 0.05s, 0.3s)
+        if now > 0 {
+          line((470, -384), (mix(470, 590, now), -384)).pen(10).fade(min(1, 6now))
+          polygon([(626, -384), (582, -356), (582, -412)]) if now > 0.9
+        }
+        slam("{countAfter[9]}", 200, 940, red, 0s.. on "50" - 0.02s).at(750, -446)
+      }
+      centered("Kev’s own scores for this question".medium, 27, 540, 1356).ink(faint)
+        .fade(soft(scored - 0.6s, 0.4s) * (1 - soft(named, 0.2s)))
+      centered("average distance from the line: {round(distanceBefore)} points before, {round(distanceAfter)} after".medium, 27, 540, 1300)
+        .ink(faint)
+        .fade(soft(0s.. on "with the scores" + 2.7s, 0.4s)) if still <= 0.1s
+      centered("all {asked - sum(rightIn)} of Kev’s wrong answers".medium, 27, 540, 1300).ink(faint)
+        .fade(soft(still - 0.5s, 0.4s)) if still > 0.1s
+    }.tucked
+    onSky()
+
+    "If a model\nhas already been trained, | there's a quicker fix."
+    "Before Kev gives\nyou percentages, it gives each possible answer a score."
+    "The further ahead\nthe top score is, | the more sure Kev is."
+    "If you divide\nevery score by 2, the top one is only half\nas far ahead, | so Kev isn't as sure. |"
+    "The number you divide by\nis called the temperature, and Kev's developer found that 2.3 works best."
+    "Here are the\nsame answers | with the scores\ndivided by 2.3."
+    "Now the water is close to the line in every glass, so overall,\nKev is calibrated."
+    "Kev still gives the same wrong answers, but it's less sure\nabout them, so most of them have moved to a different glass."
+    "The last glass\nhad 241 wrong answers in it, | and now it has 50."
+  }
+  scene "Two kinds of questions" by cold in 0.56s {
+    t = 0s..
+    back = 0s.. on "With the AI" - 0.05s
+    everyone = 0s.. on "All 41" - 0.07s
+    storm(time)
+    rain(time, 0.8, 110).tall
+    {
+      gone = plunge(back, 0.32s)
+      if gone < 1 {
+        g = kindJar; y(percent) = mix(g.empty, g.full, percent / 100)
+        onChess = 0s.. on "chess, Kev"; onMysteries = 0s.. on "murder mysteries"; only54 = 0s.. on "54 percent"
+        for i in 0..1 {
+          (sure, right) = if i == 0 then (chess.sure, chess.right) else (mysteries.sure, mysteries.right)
+          told = if i == 0 then onChess else onMysteries
+          lineComes = if i == 0 then 0s.. on "chess, Kev" - 0.05s else 0s.. on "murder mysteries" + 0.4s
+          sureComes = if i == 0 then 0s.. on "chess, Kev" + 0.2s else 0s.. on "73 percent"
+          rightComes = if i == 0 then 0s.. on "chess, Kev" + 0.4s else only54
+          seen = if i == 0 then 1 - 0.55 * soft(onMysteries, 0.35s) else 1
+          {
+            jarWith(g, image("jar-storm.webp", 289), image("jar-storm-full.webp", 289), right / 100 * soft(told, 0.7s), t + 1s * i, seen)
+            mark(g.rim + 3, 7.1, soft(lineComes, 0.35s)).at(0, -y(sure)).fade(seen)
+            { if i == 0 { board(0.6, 1, seen).spin(0.05) } else { mystery(0.54).spin(-0.05) } }.at(0, -420)
+            {
+              centered((if i == 0 then "chess" else "murder mysteries").heavy, 54, 0, 1312).fade(soft(t - 0.75s - 0.12s * i, 0.3s))
+              if i == 1 {
+                q = soft(0s.. on "54 percent" + 0.05s, 0.35s); (from, to) = (y(right) - 3, y(sure) + 5)
+                hatched(2 * g.side - 6, q * (from - to), 22t / 1s).at(0, mix(-from, -to, q / 2))
+                  .fade(0.95 * min(1, 3q)).ink(orange) if q > 0.01
+              }
+              centered("{round(sure)}% sure".heavy, 62, 0, y(sure) - 26).fade(soft(sureComes, 0.25s)).ink(orange)
+              centered("{round(right)}% right".heavy, 62, 0, if i == 1 then y(right) + 78 else g.empty - 26)
+                .fade(soft(rightComes, 0.25s)) #EAF5FF
+            }.fade(seen)
+          }.at(285 + 510i + (if i == 0 then -640 else 640) * (1 - soft(t - 0.36s - 0.12s * i, 0.5s)), 0)
+        }
+        big("A CLOSE MATCH", 116, 420, white).pop(0s.. on "often as" - 0.02s).at(285, -660)
+        big("TOO SURE", 116, 940, orange).pop(0s.. on "54 percent" + 0.25s).at(795, -660)
+        source("Kev 9B with its temperature set, on ChessBench and MuSR", faint).fade(soft(t - 1.2s, 0.4s))
+      }.at(-1250gone, 0)
+
+      -- the two jars from the start again
+      out = plunge(everyone, 0.3s)
+      if back > 0.05s and out < 1 {
+        dimLeft = soft(0s.. on "receipts" - 0.25s, 0.3s) * (1 - fall(0s.. on "not on" - 0.05s, 0.3s))
+        dimRight = soft(0s.. on "not on" - 0.05s, 0.3s)
+        documentsJar(0, 1, 0, 1, soft(back - 0.75s, 0.25s), 9s, (1 - 0.62dimRight) * (1 - out))
+        testJar(1, 0, 1, soft(back - 0.67s, 0.25s), 9s, (1 - 0.62dimLeft) * (1 - out))
+      }.at(1250 * (1 - soft(back - 0.17s, 0.55s)) - 1250out, 0)
+
+      -- all the AIs that took that test
+      if everyone > 0.05s {
+        tooSure = 0s.. on "too sure"
+        big("ALL {|others|} AIs", 276, 940, white).pop(0s.. on "41 AIs" - 0.04s).at(540, -414)
+        big("WERE TOO SURE", 170, 940, orange).pop(since("too sure") + 0.12s).at(540, -548)
+        for i in 0..|others| - 1 {
+          (row, k) = if i < 21 then (0, i) else (1, i - 21); many = if row == 0 then 21 else 20; o = others[i + 1]
+          grown = soft(everyone - 0.5s - 0.022s * i, 0.6s); lined = soft(everyone - 0.65s - 0.022s * i, 0.25s)
+          q = soft(tooSure - 0.016s * i, 0.4s)
+          (low, high) = (3.1 * o.y, 3.1 * o.x)
+          {
+            rect(33, 310).at(0, 155).fade(0.13) #CDE2F0
+            rect(29, low * grown).at(0, low * grown / 2) if o.y * grown > 0.1
+            hatched(29, q * (high - low), 16 * (everyone / 1s - 0.05)).at(0, low + q * (high - low) / 2).fade(0.95).ink(orange) if q > 0.01
+            path([(-16.5, 316), (-16.5, 0), (16.5, 0), (16.5, 316)]).pen(3).fade(0.62) #E2F1FA
+            rect(43 * lined, 7).at(21.5 * lined - 21.5, high).ink(orange) if lined > 0
+          }.at(540 + (k - (many - 1) / 2) * 45.4, -(if row == 0 then 936 else 1296))
+            .fade(soft(everyone - 0.15s - 0.022s * i, 0.25s)).ink(blue)
+        }
+        source("Humanity’s Last Exam. Artificial Analysis, December 2026", faint).fade(soft(everyone - 0.55s, 0.4s))
+      }
+    }.tucked
+    onSky()
+
+    "But you have to check each kind of question separately."
+    "On chess, Kev is now right about as often as it says, but on murder mysteries it's 73 percent sure, and it only gets 54 percent right."
+    "With the AI from the\nstart of the video, | the percentages held up on receipts and résumés, but not on a\nmuch harder test."
+    "All 41 AIs\nthat took that test | were too sure\nof their answers."
+  }
+  scene "Your own questions" by cold in 0.56s {
+    t = 0s..
+    few = 0s.. on "Take a" - 0.04s
+    grouped = 0s.. on "and group" - 0.23s
+    counted = 0s.. on "Then count" - 0.17s
+    raised = 0s.. on "raise the" - 0.32s
+    decided = 0s.. on "Then decide" - 0.11s
+    dawn(0.34 * smooth(t / 27.5s, 0, 1) * (1 + 0.03 * sin(0.7t / 1s)), time)
+    {
+      if few < 0.32s {
+        big("BEFORE YOU TRUST ONE", 190, 940, white).pop(0s.. on "before you trust" - 0.02s).leave(few).at(540, -420)
+        big("TEST IT ON", 290, 940, white).pop(0s.. on "test it" - 0.02s).leave(few).at(540, -700)
+        big("YOUR OWN", 290, 940, white).pop(0s.. on "your own" - 0.02s).leave(few).at(540, -950)
+        big("QUESTIONS", 290, 940, white).pop(0s.. on "questions" - 0.02s).leave(few).at(540, -1200)
+      }
+      gone = swing(decided, 0.6s)
+      if few > 0.02s and gone < 1 {
+        warmer = swing(0s.. on "raise the" + 0.4s, 1.83s); full = swing(0s.. on "right in" + 0.05s, 0.55s); up = soft(grouped - 0.18s, 0.5s)
+        -- each answer goes into the glass for how sure Kev was, and then the glasses show how many of them were right
+        if up > 0 {
+          shortShelf(image("shelf-first.webp", 1880))
+          nineWater(lowerJars, image("glasses-first.webp", 1260), image("glasses-first-full.webp", 1260), 0.85,
+            [full * mix(pickedRight[k], pickedRightLater[k], smoother(warmer)) / 100 for k in 1..9],
+            [3 + 5 * sin(180° * warmer) for k in 1..9], t)
+          pickedDrops(grouped - 0.23s, counted - 0.27s).at(540, -lowerJars.empty).fade(1 - full) if full < 1
+          mark(50, 5, soft(0s.. on "sure the model" + 0.05s, 0.4s))
+            .at(tenth(k), -levelIn(lowerJars, mix(pickedSure[k], pickedSureLater[k], smoother(warmer)))) for k in 1..9
+        }.at(1180 * (1 - up), 0)
+        -- the questions, then their answers as drops on their way
+        known = 0s.. on "know the"
+        for m in 1..300 {
+          place = (106 + 45.7 * ((m - 1) mod 20), -520 - 50 * floor((m - 1) / 20))
+          a = jump(few - 0.14s - 0.55s * hash(5.7 * (m - 1)), 0.22s)
+          u = way(grouped - 0.23s - 0.42s * hash(1.9 * (m - 1)), 0.62s)
+          if a > 0 and u <= 0 { questionCard(jump(known - 0.35s * hash(3.1 * (m - 1)), 0.14s)).scale(a).at(place) }
+          else if a > 0 and u < 1 {
+            bead(sureDrop, mix(17, 5.6, smoother(u)))
+              .at(mix(place.x, seatIn[m].x, smoother(u)), mix(place.y, seatIn[m].y, u²) + 150 * sin(180° * u) * (1 - u / 2))
+          }
+        } if grouped < 1.3s
+        big("TAKE A FEW HUNDRED", 200, 940, white).pop(few - 0.07s).leave(grouped).at(540, -404)
+        big("GROUP THEM", 170, 940, white).pop(grouped - 0.23s).leave(counted).at(540, -338)
+        big("BY HOW SURE IT WAS", 130, 940, orange).pop(0s.. on "how sure the model").leave(counted).at(540, -456)
+        big("COUNT THE RIGHT ONES", 210, 940, blue).pop(counted - 0.22s).leave(0s.. on "If it was" + 0.05s).at(540, -404)
+        big("RIGHT LESS OFTEN THAN IT SAID", 190, 940, white).pop(0s.. on "less often" - 0.02s).leave(raised).at(540, -404)
+        big("RAISE THE", 100, 940, white).pop(raised - 0.22s).at(370, -286)
+        { centered("temperature", 80, 370, 366); rolling(min(2.3, 1 + (temperature - 1) * warmer), 150).at(750, -368) }.ink(silver)
+          .fade(soft(raised - 0.47s, 0.25s))
+        centered("to make it less sure".heavy, 58, 540, 444).ink(orange).fade(soft(0s.. on "less sure" - 0.02s, 0.2s))
+        centered("here: {|picked|} of Kev’s answers, picked at random".medium, 27, 540, 1326).ink(faint).fade(soft(grouped - 0.53s, 0.4s))
+      }.at(-1180gone, 0)
+
+      -- how sure it has to be, while a mistake costs more and more
+      if decided > 0s {
+        g = lastJar; costs = 0s.. on "If a mistake" - 0.2s; ends = 0s.. on "If a mistake" - 0.12s; guess = 0s.. on "decide how" + 0.15s
+        landsOn(k) = if k == 0 then 0.3s else 0.52s + 0.118s * k
+        n = sum([way(costs - landsOn(k), 0.16s) for k in 0..18])
+        sure = if n > 0.02 then max(50, needed(n))
+          else 12 + 74 * swing(guess, 0.83s) - 42 * swing(guess - 0.83s, 0.67s) - 22 * swing(guess - 1.81s, 0.8s)
+            + 28 * swing(guess - 1.5s, 0.31s)
+        y = levelIn(g, sure)
+        { glassy(g, image("jar-first.webp", 289)); mark(g.rim + 3, 8.2, soft(decided - 0.51s, 0.3s)).at(0, -y) }
+          .at(690 + 1180 * (1 - swing(decided, 0.6s)), 0)
+        { "{round(sure)}%".narrow.size(150).at(690, -y - 86.9); centered("sure or more", 40, 690, y + 194) }.ink(orange)
+          .fade(soft(0s.. on "has to be" + 0.05s, 0.25s))
+        for k in 0..18 {
+          u = way(costs - landsOn(k) + 0.3s, 0.3s)
+          chip().scale(1, if u >= 1 then 1 - 0.18 * exp(-16 * (costs - landsOn(k)) / 1s) else 1).at(250, -24 - mix(690, 1268 - 30k, u²))
+            .fade(min(1, 5u)) if u > 0
+        }
+        {
+          "${max(1, round(n))}".narrow.size(130).at(250, 47.8 - 676).ink(red)
+          centered("cost of a mistake", 42, 250, 1346); centered("if a right answer saves $1".font("National Park SemiBold"), 38, 700, 1346)
+        }.fade(soft(costs - 0.28s, 0.25s))
+        big("DECIDE HOW SURE", 190, 940, orange).pop(0s.. on "decide how" - 0.02s).leave(ends).at(540, -354)
+        big("IT HAS TO BE", 190, 940, orange).pop(0s.. on "has to be" - 0.04s).leave(ends).at(540, -512)
+        big("IF A MISTAKE COSTS A LOT,", 160, 920, white).pop(costs - 0.3s).at(540, -330)
+        big("IT HAS TO BE VERY SURE", 160, 920, orange).pop(0s.. on "only let" - 0.02s).at(540, -476)
+      }
+    }.tucked
+    onSky()
+
+    "So before you trust a decision model, test it on your\nown questions."
+    "Take a few hundred that you already know the answers to, and group them\nby how sure the model was. |"
+    "Then count how many it\ngot right in each group. |"
+    "If it was right less often\nthan it said, raise the temperature\nto make it less sure, | and check again."
+    "Then decide\nhow sure it has to be | before you let it act\non its own."
+    "If a mistake\nwould cost you a lot, | only let it act when it's very sure."
+  }
+  scene "The four that are left" by faded in 0.56s {
+    t = 0s..
+    four = 0s.. on "4 answers" - 0.02s
+    which = 0s.. on "and it" - 0.22s
+    checked = 0s.. on "check every" - 0.22s
+    away = 0s.. on "answer" + 0.84s; title = away - 0.4s
+    morning((0.3 + 0.7 * swing(title, 2.6s)) * (1 + 0.03 * sin(0.7t / 1s)), time)
+    rect(1080, 1350).fade(0.34 * (1 - soft(away - 0.2s, 0.7s))) #10121C if away < 0.9s
+    {
+      over = plunge(away - 0.06s, 0.42s)
+      if over < 1 {
+        shown = soft(four, 0.18s) * (1 - soft(0s.. on "and it" - 0.3s, 0.3s))
+        (one, two, three) = (swing(which - 0.2s, 0.42s), swing(which - 0.62s, 0.42s), swing(which - 1.04s, 0.42s))
+        for k in 0..99 {
+          p = mix(mix(mix(inTen(k), inTen(shuffled[1][k + 1]), one), inTen(shuffled[2][k + 1]), two), inTen(shuffled[3][k + 1]), three)
+          wrong = any(k == j for j in theFour)
+          a = jump(t - 0.3s - 0.035s * (k mod 10 + floor(k / 10)), 0.26s)
+          -- someone goes through all hundred, one row after the other
+          turn = checked - 0.1s - 0.095s * (floor(shuffled[3][k + 1] / 10) + (shuffled[3][k + 1] mod 10) / 10); c = soft(turn, 0.14s)
+          size = 38a * (1 + 0.045 * sin(5.2t / 1s + 0.012 * p.x - 0.009 * p.y)); fallen = 1700over * (0.7 + 0.6 * hash(k))
+          if a > 0 {
+            bead(sureDrop, size * (if wrong then 1 + 0.22shown else 1)) if c < 1
+            bead(wrongDrop, size * (1 + 0.22shown)).fade(shown) if wrong and shown > 0
+            bead(if wrong then wrongDrop else rightDrop, size * (1 + 0.16 * hop(turn, 0.24s)) * (if wrong then 1.12 else 1))
+              .fade(c) if c > 0
+          }.at(p.x, p.y - fallen)
+        }
+        big("96% SURE", 150, 940, orange).pop(0s.. on "96" - 0.04s).leave(which).at(540, -322)
+        centered("about {|theFour|} in 100 will be wrong".heavy, 58, 540, 384).fade(soft(four, 0.2s) * (1 - soft(which, 0.2s)))
+        big("IT CAN’T TELL YOU WHICH {|theFour|}", 200, 940, white).pop(which - 0.22s).leave(0s.. on "that's too" - 0.22s).at(540, -360)
+        big("IF THAT’S TOO MANY", 96, 940, white).pop(0s.. on "that's too").leave(away).at(540, -284)
+        big("HAVE SOMEONE CHECK", 142, 900, white).pop(0s.. on "have someone" - 0.02s).leave(away).at(540, -398)
+      }
+      -- the title again, with full letters, and the four are still in there
+      if title > 0s {
+        -- 95 higher than in the original, so that all sources can be read in this frame
+        {
+          titleOf(image("title-day.webp", 1620), image("title-day-full.webp", 1620),
+            k => 0.985 * soft(title - 0.55s - 0.05s * (k - 1), 0.8s), 2.4 + 2.2 * sin(0.9t / 1s)²,
+            k => { u = title - 0.035s * (k - 1); if u <= 0s then 0 else mix(1.4, 1, soft(u, 0.3s)) },
+            for (i, x, high) in [(0, 227, 125), (1, 531.5, 105), (2, 1004, 135), (3, 1540, 115)] {
+              u = (title - 1.3s - 0.16s * i) / 1s; low = [305, 325, 295, 325][i + 1]; phase = [0, 2.4, 4.1, 1.2][i + 1]
+              if u > 0 {
+                y = mix(430, (high + low) / 2 + (low - high) / 2 * sin(1.25u + phase), soft(u * 1s, 1.1s))
+                across = x + 2 * sin(2.1u + phase)
+                if i < 2 { dropInTitle(across, y, 15.5).scale(1.6169).at(540 + 1.6169 * (across - 332.5), 1.6169 * (212 - y) - 663) }
+                else { dropInTitle(across, y, 23.5).scale(1.03837).at(540 + 1.03837 * (across - 1125), 1.03837 * (212 - y) - 1166.9) }
+              }
+            }, t).fade(soft(title, 0.2s))
+          credit(words, size, y, rise, late) = { q = soft(title - 1s - late, 0.5s); centered(words, size, 540, y + rise * (1 - q)).fade(q) }
+          {
+            credit("Based on “Decision Models”".heavy, 56, 1432, 24, 0s)
+            credit("by Cameron R. Wolfe, December 2026", 46, 1494, 24, 0.12s)
+          } #141C26
+          {
+            credit("Numbers: Artificial Analysis; Kev’s published answers;", 37, 1553, 0, 0.45s)
+            credit("ChaosNLI; Glenn W. Brier, 1950;", 37, 1595, 0, 0.55s)
+            credit("and our own training runs", 37, 1637, 0, 0.65s)
+          }.font("National Park SemiBold") #1B2530
+        }.at(0, 95)
+      }
+    }.tucked
+    onSky()
+
+    "Even when it's\n96 percent sure, | about 4 answers out of 100\nwill be wrong, and it can't tell\nyou which 4."
+    "If that's too many for you, have someone\ncheck every answer."
+  }
+}
+
+-- ---------------------------------------------------------------- Kev's answers
+-- What Kev 9B, version 1, answered to 3,075 test questions. Its developer published the scores of all possible answers, and the film counts
+-- them again. In the same order for each question: how sure Kev was of its answer, from 1 for 10% to 20%, to 9 for 90% to 100%,
+glassOf = digitsOf([
+  "9999999799179999999896636759995989999699999233999989992499989959979953975898699799997999989979895695999999966969982698987958693969",
+  "9999999269688993859999679999999999899999797899592999999997899998935299398997999899969377763399753999999999995676979829589995971969",
+  "6999959839989949999999999849977255975999997899982894656498958329653964775939999999687557648997959899999955987996989949798979999999",
+  "9999919899969999995849946949987959939329979799959998999999978952999987997699999995991999999999899499999799999988945999997999999869",
+  "7997995999969999999966799899898974979973769887959649999999969996782987927999999599667964939829969997899679769999999999999994999899",
+  "9979639999857779897889999942675912676959999999788999359969898947649699999999699986968879758999789996939978966943881999999782499999",
+  "9496979599695999999777899979968286969977793299832542999599899899394879299798959999699999968982899989959999929959979799999889899599",
+  "9829898859999999979573759528955935799926997996959264694999979797999999999999979699999999869686399899999796287969996399999999749569",
+  "9999999999999999979923949979399995989999899698799995999999889999999999869769994799993999999799929996295996599999998996999999999248",
+  "7699596999999999989999999998689882966999999995839978688996498799859899758999896399999997969877989996569999899999793979489999526935",
+  "9898939899996999999789999699693963458995979889998596988999999993388559999939966963399999539999998925299993698679999999745973899939",
+  "9999999994995848998985692899779869973999999949994759993929988699979997999769999695678979299959299999999989999999999978764689898998",
+  "2957379939999289496999963972998499969779789979558699388999999899969925999999999897899999999999839594244599969898795862897999898899",
+  "9699999795779997987437999999967627979829358999999995997999699799999293979979859875987969999998338999999928997299899997686699979999",
+  "8997997999998993798999999999923999999992677394399999399959284889998993433593199786859368899994699699999286958995988996959997327499",
+  "9999999459989935699999844994599398998996799495999799999664299979993459999999998999973399473529585289929269396998269999999997696799",
+  "5999972837588998973999968889979999999735899997845299999386998999699989296998996999295596999999999499979998499898499999999998998999",
+  "8965896876922789899799998899999999999999899999999489599577991599999928999839944339989599999995799789929699896957388939879989996989",
+  "9999998999994979699999979999999388899993957998799999399996485699469825999998988994999999988998999399999697959978897899994998899998",
+  "9983386879989896979799335569328998959998999999794999859899859999999699999249999989999969956665899599989999999999999929995798785963",
+  "3999958889459829999799999989989999959722999999999876998979939799996989997999999791999896995577999999992995937959989288682579369699",
+  "9999989999952599873998896979969499969879699997599996997967534229999599995899999962759953799998596999999996599599979799962985979799",
+  "7899959985996969697989799999999296939999959699899889999929749989499999498899796997939995366869999999999999389999998999999999999999",
+  "9997757999999398963369499369995595999993793359889899968885957977366679997569599999865"])
+-- whether the answer was right (1) or wrong (0),
+isRight = digitsOf([
+  "1111111111011111111011101111110111111011111101100111100011101101100100100111111111111111101111110110111111101011100110110111110101",
+  "0111101110111111001011011111111110111111011111010111110110111010110011011110111011100100000011000111101011110101111001011010110100",
+  "1111101101111111111111111101100000111111111100010010111110101001000111010101111111111000101110101011111100111100101111111111011111",
+  "1111101011110011110001110100100101101000110011101111101111111110111001100011111111010111111111011101011111101111101111110111101011",
+  "0111110111100111110100011101110100101100110001101011111111111111010101101111111011110110101001101111111101111111111111011110110001",
+  "0011010110100011110001111110000100010011111111111011001100111100000100101011111100100011100111001111001110000100010111111100011111",
+  "1011011111011111100011111101111010111111011011010010111011010001010011001111101101111111100100111110111111001100101011100101011111",
+  "1100111001111011001100101001010100011000111110101000010111101111111111111111111111111111111100011101010011010000110011111110001001",
+  "1111111111111111100100101111111000110101111100111111111111000111110111111111100111110111111111101110101111011011110111111111111010",
+  "1010010111011111111111100010110000111101111101001110010110011111001111111111111011111111101111101111001111011111110101101111001010",
+  "1010101101110111111101111110110101010111111111110011110111111110010011111101100000011111011110101100011110011001111111010100111101",
+  "0001110110101100011010110111001110110111111111011111110101110001101111110110011010001011011100011111011111111111110000010101111111",
+  "0110000111111000010111110110100010101011111001001001101011110010101101111111111011011111111111101110000011110011010000110111110011",
+  "1011111110111010111001110111010001100100011111111110111111111111111010110101101001101101111010000010111000110111111111010110100110",
+  "1010110111111110011111111111001111111110110010011111011101010111111110110010000101111011111110111110111111101101111011100110111011",
+  "1010111001110101111111011110111011011111011110111011111011011111110111111111111101110001010001100011101000010110011100111111111010",
+  "1101101110000111110111111110101111111000111111101111111010111111111111010110011111011110100111111011111110111110011111101110011111",
+  "0011010101100001111101111011111111110101110111111000010101110111111110010001100001111011111111111101001010111111000101111011011101",
+  "1111100111110111011111100111111111001110101111111101010100101011001100111111011110011111101101101011111011110111010011110011101010",
+  "1100011001111110110101001001001100101111100111011110011111110111111111111111011100111101101110010001111111111111111101110110110110",
+  "0111101011011000011001111011111111001100111110111101111101101011111111100111111010111010110011111111111111000101111001010001101001",
+  "1111101011111111111011111101111001101101111110111110101110000001101010011111111110111100111011110111111111111011111101100101100101",
+  "0011100100101101111110011111111011101111101011101101111101001101011101010011110111111110000101111111010101111111111111111111011111",
+  "1110011111111001100000011011110010111110010010001111110100110111010111110101001111101"])
+-- and how sure Kev is of the same answer when its scores are divided by 2.2974
+laterIn = digitsOf([
+  "9889989499149999999685425659895868889588998122898969971397869956867931944795579699996999879867585472999898954749761566966846583959",
+  "7999977148446792649999548599999766699767696688591999997993697795925197286786897699959265531199442997988779884465868729569775961857",
+  "5877758536959837999889899629946135955899886487941593544296724219451952665729999999366556536995946789899943864895969946494769898999",
+  "8998916586858899984639734738974939926228948698958776789888746851977866776499989953991799999997599299888688998964623999894999979657",
+  "6994793999848999898855489678696962869852548773739539999999957785571766916999999599456843918628759976699569559999979898798992859659",
+  "8858527867426669696678978921255911555858988989566698259727597936428598879787399744946666436999669995918967853932561897999362378779",
+  "9394839569564787977566699647945154959756691199522432999598699689283648199696739979588987856761699757859879619857747687877659598499",
+  "9518596529757988868562656516634924699513986983958143593999965686999967969989959599788988659555299688788653166948885197989777638449",
+  "9999999899999999969912929949288695958989699596498793987989668788987899759559592698881988998699919985185785589998786985899999998226",
+  "6568495999787999969888887885356661953999799784618965566995386689758688636796695399999986758666879885348898699999481959269699415623",
+  "9696718669774998899667989578572751247995857679986575865899999942266539999919945952299999519989996914299993496469997998544952699918",
+  "7898897992673436886963561699567657742999787929893559992719955488769996877658899395566958199937198897898878999899988856653469786997",
+  "1956169729997267394999832961973287758667659857556579255888789699957813799999999695688988978999625593132268757686672651686887676779",
+  "9479988695568885766216998999956414868619236589998975976999597697878193969969657765775759799785116898887817884198689885564587768777",
+  "6796995599996791665979998746812988998971466183178888198538172667986961322492187555648125699893399557999165746985956785958996216299",
+  "9788999259847925599977532993599197996995469365699499799442299968982339898896796989962299451526462168719157284976139877999886584498",
+  "5999931536546986761999856678968799997613567875724169999262996899497869195997885886165294878998979288858886398595399987899994995899",
+  "6855663644911668679459996699998887788889599999999369568566991587898716887719932229859399999885677669729496685956167927658769875968",
+  "8999986766992869599999968998999164659992936996698599196995363579359625899786966973898999966787777297779596648866696599992897678776",
+  "9961275669979695857567214259216965949985977978393898657797637889799599989138999868899858855555687298969999799999999917984676564951",
+  "2999935669338518979479887779769999859412999998978664786958729499975769776999988681999594993366889999991873726946668275551568246486",
+  "7898869798942599643976693738757399748638596975578894886854412119978487895599979951449952599885395799999993579599958578851964957598",
+  "6699937954775947495967578899889154927899857559669659999919639959299786387699685794829875343758999999998989269799997999999888798999",
+  "8994645999997276942247399149993495998991681257677699956663936846253367996357589877655"])
+digitsOf(lines) = [k for line in lines for k in digits(line)]
+asked = |glassOf|                                                              -- 3,075
+-- How sure Kev was on average of the answers in each glass, in percent, and how many wrong ones it would have if that were accurate
+sureIn = [18, 25.2, 34.7, 44.8, 54.7, 65.1, 75.4, 85, 98.4]
+expected = round(inLast * (100 - sureIn[9]) / 100)                             -- 30, of 1,851
+-- The same after the scores were divided
+sureLater = [16.9, 24.9, 35.5, 45.4, 55.2, 65, 75.1, 85.3, 95.7]
+
+-- How often the answers in each glass are right, in percent, while the number that divides the scores goes from 1 to 2.2974 in 13 steps
+oftenAt = [
+  [0, 13.5, 18.6, 30, 37.1, 51.5, 53.2, 57.1, 87],
+  [5.5, 11.4, 23.3, 29, 39.2, 52.4, 55.3, 60, 87.8],
+  [6, 11.8, 27.9, 29.5, 41.5, 54.1, 54.9, 63.2, 88.4],
+  [6.2, 12.4, 29.5, 34.2, 42.9, 54.6, 55.5, 66.9, 88.9],
+  [6.6, 14, 27.4, 38.2, 43.9, 55.6, 56.8, 69.2, 89.5],
+  [10.8, 13.7, 26.9, 41.6, 44.2, 57, 57.1, 70.8, 90.4],
+  [13.1, 14.2, 26.4, 43.5, 46.5, 54.8, 59.5, 71.4, 91.3],
+  [12.2, 17.6, 25.1, 44.8, 48.5, 54.5, 62, 72.2, 91.9],
+  [11.6, 18.7, 27, 43, 51.6, 54.6, 63.7, 73.7, 92.3],
+  [11.1, 19.3, 30.1, 41.2, 53.3, 55.1, 65.3, 75.5, 92.8],
+  [11.7, 19.8, 32.3, 42.5, 52.8, 56.3, 67.2, 77, 93.3],
+  [12.7, 20.1, 35.2, 43, 52.9, 57, 68.6, 77.8, 94],
+  [12.8, 21, 36.6, 44.2, 53.3, 57.8, 68.3, 79.7, 94.5],
+  [12.2, 21.5, 38, 47.7, 53.2, 58.9, 69.1, 80.5, 95]]
+-- and how sure Kev is of them on average
+sureAt = [
+  [18, 25.2, 34.7, 44.8, 54.7, 65.1, 75.4, 85, 98.4],
+  [18.4, 25.5, 34.5, 45.1, 54.8, 64.9, 75.4, 85.1, 98.3],
+  [18.2, 25.6, 34.6, 45.1, 54.9, 64.8, 75.2, 85.1, 98.1],
+  [17.9, 25.2, 34.5, 45.2, 55, 64.8, 75.1, 85.2, 97.9],
+  [17.7, 24.9, 34.4, 45.3, 55.1, 65, 75.1, 85.3, 97.7],
+  [17.6, 24.8, 34.4, 45.2, 55.2, 65.2, 74.9, 85.4, 97.5],
+  [17.5, 24.7, 34.5, 45.1, 55.3, 65.4, 74.6, 85.4, 97.3],
+  [17.5, 24.7, 34.9, 45, 55.2, 65.5, 74.6, 85.4, 97.1],
+  [17.3, 24.6, 35, 44.8, 55.1, 65.6, 74.8, 85.4, 96.9],
+  [17.2, 24.6, 35.2, 44.9, 55, 65.5, 74.9, 85.4, 96.6],
+  [17.2, 24.7, 35.4, 45, 54.9, 65.3, 75.1, 85.5, 96.4],
+  [17.2, 24.8, 35.4, 45.1, 54.9, 65.1, 75.2, 85.5, 96.2],
+  [17, 24.8, 35.4, 45.1, 54.9, 65, 75.2, 85.4, 96],
+  [16.9, 24.9, 35.5, 45.4, 55.2, 65, 75.1, 85.3, 95.7]]
+-- When every sixth answer that changes its glass leaves it, in thousandths of the way from 1 to 2.2974
+leavesAt = [
+  905, 131, 66, 230, 266, 37, 737, 29, 553, 961, 616, 599, 196, 930, 473, 199, 45, 14, 191, 110, 353, 953, 794, 162, 517, 102, 333,
+  256, 561, 133, 355, 436, 427, 629, 96, 7, 367, 230, 117, 936, 495, 377, 182, 47, 19, 406, 727, 406, 70, 524, 942, 401, 190, 67, 36,
+  777, 592, 90, 311, 38, 33, 50, 396, 491, 137, 588, 644, 644, 1, 423, 29, 974, 735, 813, 138, 335, 249, 478, 215, 768, 188, 134, 364,
+  476, 675, 944, 175, 216, 178, 56, 222, 42, 145, 58, 131, 704, 970, 505, 234, 583, 18, 555, 100, 847, 75, 442, 141, 971, 146, 132,
+  216, 62, 170, 917, 376, 247, 322, 417, 59, 513, 485, 484, 681, 412, 250, 799, 244, 120, 340, 268, 679, 67, 495, 339, 373, 147, 276,
+  505, 588, 98, 778, 575, 298, 294, 424, 610, 84, 671, 144, 439, 49, 507, 121, 4, 610, 86, 691, 64, 662, 801, 246, 994, 723, 373, 81,
+  246, 533, 214, 725, 368, 172, 182, 100, 51, 734, 365, 149, 409, 725, 948, 280, 166, 989, 417, 25, 556, 184, 777, 498, 701, 276, 2,
+  245, 190, 322, 268, 860, 90, 647, 47, 387, 87, 979, 453, 674, 346, 176, 330, 264, 350, 18, 362, 264, 778, 213, 104, 800, 513, 80,
+  471, 314, 449, 255, 59, 943, 118, 340, 142, 158, 539, 134, 327, 726, 917, 93, 488, 668, 393, 237, 171, 138, 787, 65, 270, 259, 803,
+  11, 109, 485, 122, 195, 212, 76, 440, 845, 759, 448, 694, 941, 154, 4, 128, 270, 146, 334, 163, 853, 58, 105, 99, 725, 507, 18, 168,
+  139, 433, 182, 178, 4, 123, 500, 102, 857, 126, 675, 249, 323, 227, 872, 640, 226, 472, 201, 281, 272, 385, 269, 993, 10, 440, 212,
+  814, 911, 222, 348, 448, 348, 181, 170, 734, 712, 404, 456, 488, 226, 940, 322, 427, 37, 722, 226, 84, 841, 246, 171, 20, 364, 754,
+  771, 147, 644, 137, 729, 729, 62, 109, 400]
+
+-- How sure Kev was on average of the answers in each glass, in percent, for the 300 answers that are picked at random, before and after
+pickedSure = [19, 25, 33.7, 46.7, 55, 64.9, 74.5, 84.5, 98.3]
+pickedSureLater = [16.8, 24.5, 36.1, 44, 55.7, 64.4, 74.8, 84.7, 95.9]

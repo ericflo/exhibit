@@ -1,0 +1,418 @@
+{
+ "stamp": "638b3df50e6ea9ba176febe11f38fcae17a4926bbf2866264d4973000fa25e12",
+ "sound": {
+  "sha256": "38860549a0b801ff8c999ef48e4967fbb14b6bca3a0b843073a3bc881ee747a0",
+  "bytes": 4817107
+ },
+ "size": [
+  1080,
+  1350
+ ],
+ "total": 297.5,
+ "lines": 2198,
+ "poster": {
+  "at": 7.6,
+  "colors": [
+   "#0b1118",
+   "#f4f8fa"
+  ],
+  "button": {
+   "at": 0.9,
+   "on": "ink"
+  }
+ },
+ "scenes": [
+  {
+   "title": "Thirty-three answers",
+   "from": 0,
+   "to": 7.5,
+   "still": 5.4,
+   "said": [
+    [
+     0.37,
+     "This AI was at least 90 percent sure about 33 of its answers,"
+    ],
+    [
+     5.14,
+     "and all 33 were wrong."
+    ]
+   ]
+  },
+  {
+   "title": "Twenty thousand answers",
+   "from": 7.5,
+   "to": 28.5,
+   "still": 22.62,
+   "said": [
+    [
+     7.81,
+     "That was on a very hard test."
+    ],
+    [
+     10.28,
+     "When the same AI was asked about everyday documents, like receipts and résumés,"
+    ],
+    [
+     15.43,
+     "it was at least 90 percent sure about more than 20,000 answers,"
+    ],
+    [
+     19.76,
+     "and only 67 of those were wrong."
+    ],
+    [
+     22.52,
+     "So when it says it's 90 percent sure, how do you know whether to believe it?"
+    ]
+   ]
+  },
+  {
+   "title": "What a decision model does",
+   "from": 28.5,
+   "to": 53,
+   "still": 46.14,
+   "said": [
+    [
+     28.76,
+     "This kind of AI is called a decision model, and Google, Microsoft and OpenAI have all made one."
+    ],
+    [
+     36.03,
+     "You give it something to read, like a customer's email, and a list of possible answers, like the teams it could go to."
+    ],
+    [
+     42.99,
+     "It gives each answer a percentage."
+    ],
+    [
+     45.23,
+     "If it's 99 percent sure about billing, the email goes straight there."
+    ],
+    [
+     49.47,
+     "If it's only 74 percent sure, someone checks first."
+    ]
+   ]
+  },
+  {
+   "title": "Kev's answers",
+   "from": 53,
+   "to": 97.5,
+   "still": 85.04,
+   "said": [
+    [
+     53.3,
+     "That only works if the percentages are accurate."
+    ],
+    [
+     55.92,
+     "When a model says it's 90 percent sure, it should be right about 9 times out of 10."
+    ],
+    [
+     61.18,
+     "Let's see if that's true for another decision model, called Kev."
+    ],
+    [
+     65.02,
+     "We have its answers to more than 3,000 test questions, about things like contracts, chess and murder mysteries."
+    ],
+    [
+     73.11,
+     "Each drop is one of Kev's answers, and they're sorted into glasses by how sure it was."
+    ],
+    [
+     78.59,
+     "The blue ones are right, and the red ones are wrong."
+    ],
+    [
+     81.38,
+     "The last glass has the ones it was most sure about, more than 1,800 of them."
+    ],
+    [
+     86.6,
+     "On average, it was over 98 percent sure of those, so fewer than 2 in every 100 should be wrong."
+    ],
+    [
+     93.19,
+     "That would be about 30 wrong answers, but there were 241."
+    ]
+   ]
+  },
+  {
+   "title": "The weather office of 1950",
+   "from": 97.5,
+   "to": 130.5,
+   "still": 121.26,
+   "said": [
+    [
+     97.76,
+     "Weather forecasters used to have the same problem."
+    ],
+    [
+     100.69,
+     "In 1950, Glenn Brier of the US Weather Bureau checked some rain forecasts."
+    ],
+    [
+     106.06,
+     "When the forecast said 80 percent or more, it only rained half the time."
+    ],
+    [
+     110.55,
+     "When your percentages match what really happens, that's called being calibrated."
+    ],
+    [
+     114.92,
+     "Kev isn't calibrated."
+    ],
+    [
+     116.52,
+     "Here are its glasses again."
+    ],
+    [
+     118.46,
+     "This time, the height of the water shows how often it was right, and the orange line shows how sure it was."
+    ],
+    [
+     124.8,
+     "The water is below the line in every glass, so Kev was right less often than it said."
+    ]
+   ]
+  },
+  {
+   "title": "An answer key",
+   "from": 130.5,
+   "to": 155.5,
+   "still": 148.5,
+   "said": [
+    [
+     130.76,
+     "Part of the reason is how these models are trained."
+    ],
+    [
+     133.52,
+     "They learn from questions that come with an answer key."
+    ],
+    [
+     136.53,
+     "In one of them, a man is standing on a tricycle, and the question is whether he's on a bike."
+    ],
+    [
+     141.49,
+     "When researchers asked 100 people, 46 said yes, 49 said no, and 5 said maybe."
+    ],
+    [
+     148.87,
+     "But the answer key just says yes, as if everyone agreed, so the model learns to be completely sure."
+    ]
+   ]
+  },
+  {
+   "title": "Six rounds of training",
+   "from": 155.5,
+   "to": 168,
+   "still": 164.5,
+   "said": [
+    [
+     155.76,
+     "For this video, we trained a small model on 2,000 questions like that one."
+    ],
+    [
+     160.77,
+     "It ended up 99 percent sure of its answers,"
+    ],
+    [
+     163.7,
+     "but on average, only 64 of the 100 people agreed with them."
+    ]
+   ]
+  },
+  {
+   "title": "All the votes",
+   "from": 168,
+   "to": 181,
+   "still": 177.36,
+   "said": [
+    [
+     168.28,
+     "Then we trained it again, with an answer key that showed how all 100 people had voted."
+    ],
+    [
+     173.63,
+     "This time it was 68 percent sure, and 65 of the 100 people agreed, so the two numbers almost match."
+    ]
+   ]
+  },
+  {
+   "title": "One number",
+   "from": 181,
+   "to": 228.5,
+   "still": 215.2,
+   "said": [
+    [
+     181.29,
+     "If a model has already been trained, there's a quicker fix."
+    ],
+    [
+     184.81,
+     "Before Kev gives you percentages, it gives each possible answer a score."
+    ],
+    [
+     189.88,
+     "The further ahead the top score is, the more sure Kev is."
+    ],
+    [
+     193.77,
+     "If you divide every score by 2, the top one is only half as far ahead, so Kev isn't as sure."
+    ],
+    [
+     200.22,
+     "The number you divide by is called the temperature, and Kev's developer found that 2.3 works best."
+    ],
+    [
+     206.29,
+     "Here are the same answers with the scores divided by 2.3."
+    ],
+    [
+     210.45,
+     "Now the water is close to the line in every glass, so overall, Kev is calibrated."
+    ],
+    [
+     216.12,
+     "Kev still gives the same wrong answers, but it's less sure about them, so most of them have moved to a different glass."
+    ],
+    [
+     223.01,
+     "The last glass had 241 wrong answers in it, and now it has 50."
+    ]
+   ]
+  },
+  {
+   "title": "Two kinds of questions",
+   "from": 228.5,
+   "to": 253.5,
+   "still": 246.5,
+   "said": [
+    [
+     228.79,
+     "But you have to check each kind of question separately."
+    ],
+    [
+     231.94,
+     "On chess, Kev is now right about as often as it says, but on murder mysteries it's 73 percent sure, and it only gets 54 percent right."
+    ],
+    [
+     241.62,
+     "With the AI from the start of the video, the percentages held up on receipts and résumés, but not on a much harder test."
+    ],
+    [
+     249.21,
+     "All 41 AIs that took that test were too sure of their answers."
+    ]
+   ]
+  },
+  {
+   "title": "Your own questions",
+   "from": 253.5,
+   "to": 281,
+   "still": 273.3,
+   "said": [
+    [
+     253.77,
+     "So before you trust a decision model, test it on your own questions."
+    ],
+    [
+     258.35,
+     "Take a few hundred that you already know the answers to, and group them by how sure the model was."
+    ],
+    [
+     263.87,
+     "Then count how many it got right in each group."
+    ],
+    [
+     266.7,
+     "If it was right less often than it said, raise the temperature to make it less sure, and check again."
+    ],
+    [
+     272.43,
+     "Then decide how sure it has to be before you let it act on its own."
+    ],
+    [
+     276.69,
+     "If a mistake would cost you a lot, only let it act when it's very sure."
+    ]
+   ]
+  },
+  {
+   "title": "The four that are left",
+   "from": 281,
+   "to": 296.3,
+   "still": 292.02,
+   "said": [
+    [
+     281.26,
+     "Even when it's 96 percent sure, about 4 answers out of 100 will be wrong, and it can't tell you which 4."
+    ],
+    [
+     288.67,
+     "If that's too many for you, have someone check every answer."
+    ]
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "asked == sum(inGlass) == 3075 and inLast > 1800 and sureIn[9] > 98",
+   "note": null,
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "expected == 30 and missed == countBefore[9] == 241 and countAfter[9] == 50",
+   "note": null,
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "all(100 * rightIn[k] / inGlass[k] < sureIn[k] for k in 1..9)",
+   "note": null,
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "all(|100 * laterRight[k] / laterCount[k] - sureLater[k]| < 7 for k in 1..9)",
+   "note": null,
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "sum(rightIn) == sum(laterRight) == asked - |mistakes| and count(m for m in 1..|mistakes| if wasIn[m] != isIn[m]) > |mistakes| / 2",
+   "note": null,
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(sureOfFirst(1), 0.01) == 99.95 and sureOfFirst(2) < sureOfFirst(1) and round(sureOfFirst(temperature), 0.1) == 94.3",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "sum(votes) == 100 and votes[2] > votes[1] and round(firstRun.sure[13]) == 99 and round(firstRun.agreed[13]) == 64",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|others| == 41 and all(ai.y < ai.x for ai in others)",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "needed(19) == 95 and all(needed(n) / 100 * 1 == (1 - needed(n) / 100) * n for n in 1..19)",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  }
+ ]
+}

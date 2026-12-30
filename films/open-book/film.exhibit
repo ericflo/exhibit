@@ -48,11 +48,19 @@ card(c, p) = {
 -- One color k of the way to another, like one that is painted over it with an opacity of k
 over(a, b, k) = a + k * (b - a)
 -- A piece of card that stands off what is below it by lift. Light comes from the upper left, so the shadow falls to the lower right, and
--- the edge at the upper left is bright and the other one dark.
-cut(shape, c, lift) = { shape.fill(p => card(c, p)).lift(shadow(lift), 0.95); edges(shape) }
+-- the edge at the upper left is bright and the other one dark. Right below the edge there is a thin dark line as well.
+cut(shape, c, lift) = { thin(shape); shape.fill(p => card(c, p)).lift(shadow(lift), 0.95); edges(shape) }
 shadow(lift) = (1 + 3lift, -2 - 8lift)
--- The same without flecks, for small things and for many of them
-plain(shape, c, lift) = { shape.ink(c).lift(shadow(lift), 0.95); edges(shape) }
+thin(shape) = shape.at(0.8, -1.7).fade(0.3) #1A0D04
+-- The original paints each piece of card twice. So when one fades to k, more than k of what is behind it is covered.
+twice(k) = 1 - (1 - k)²
+-- A piece of card that is faded to k for longer. Its shadow is under both coats of paint there, so the card gets a little darker.
+faded(shape, c, lift, k) = {
+  behind = (1 - k)² * (1 - 0.27k) * (1 - 0.3k); own = k + k * (1 - k) * (1 - 0.3k)
+  cut(shape, over(c, #1A0D04, 1 - own / (1 - behind)), lift).fade(1 - behind) if k > 0.004
+}
+-- The same without flecks, for sheets in a stack that only show an edge and for small scraps
+plain(shape, c, lift) = { thin(shape); shape.ink(c).lift(shadow(lift), 0.95); edges(shape) }
 edges(shape) = { shape.outline(2.6).at(1, -1.25).fade(0.5) #white; shape.outline(2.6).at(-1, 1.25).fade(0.2) #341806 }.clip(shape)
 
 -- A rectangle cut by hand: each side has a point about every 240 units, and each of these is up to wob away from its place.
@@ -92,6 +100,8 @@ heavy(words) = words.font("Gabarito ExtraBold")
 -- The width of a text of size 1, and the size at which a word is as wide as w
 wide(s) = s.font("Gabarito Black").size(1000).width / 1000
 fitted(s, w, most) = min(most, w / wide(s))
+-- One of the three ways in which a letter is cut. k is from 0 to 1.
+snipped(l, k) = svg(outlines[3 * first(j for j in 1..|alphabet| if alphabet[j] == l) - 2 + floor(2.999k)])
 -- A word, letter by letter: each one is turned a little, and none of them stands exactly on the line. Its middle is at x = 0, and the
 -- line that it stands on at y = 0.
 word(s, size, seed) = {
@@ -99,7 +109,7 @@ word(s, size, seed) = {
   steps = [0] ++ [wide("{L[k]}{L[k + 1]}") - own[k + 1] for k in 1..|L|-1]
   all = [(size: size, turn: 0.075 * (hash(3.3seed + 7.7k - 7.7) - 0.5), toss: hash(3.3seed + 7.7k - 7.7) - 0.5,
     at: (size * (sum(steps.take(k)) + own[k] / 2 - whole / 2), 0.34size - 0.022size * (hash(seed + 5.1k - 5.1) - 0.5)),
-    shape: svg(outlines[first(j for j in 1..|alphabet| if alphabet[j] == L[k])]).at(-500 * own[k], -340).scale(size / 1000))
+    shape: snipped(L[k], hash(1.7seed + 2.9k - 2.9)).at(-500 * own[k], -340).scale(size / 1000))
     for k in 1..|L| if L[k] != " "]
   (wide: size * whole, size: size, all: all, whole: { l.shape.spin(-l.turn).at(l.at) for l in all })
 }
@@ -111,13 +121,15 @@ colored(shape, c, lift, size) = {
   pen = 2400 / size -- 2.4 in the units of the outlines, which are drawn in thousandths of the size
   { shape.outline(pen).at(1.05, -1.26).fade(0.42) #white; shape.outline(pen).at(-1.05, 1.26).fade(0.22) #281204 }.clip(shape)
 }
+-- Letters that are faded to k. Their own shadow shows through them a little.
+veiled(shape, c, lift, size, k) = { shape.fade(0.3k) #1A0D04 if k < 1; colored(shape, c, lift, size).fade(k) }
 -- A word that is there already
 set(w, c, lift) = colored(w.whole, c, lift, w.size)
 -- One letter of a word on its way down, p from 0 to 1
 falling(l, c, lift, p) = {
   rest = (1 - p)³
   if p > 0 {
-    colored(l.shape, c, lift + 3rest, l.size).scale(mix(1.55, 1, spring(p))).spin(-l.turn - 0.9rest * l.toss).at(l.at).fade(min(1, 5p))
+    veiled(l.shape, c, lift + 3rest, l.size, min(1, 5p)).scale(mix(1.55, 1, spring(p))).spin(-l.turn - 0.9rest * l.toss).at(l.at)
   }
 }
 -- The letters of a word land one after the other, with a gap between them, and each one takes d. t is the time since the first one began.
@@ -132,7 +144,7 @@ landBright(w, colors, lift, t, gap, d) = for k in 1..|w.all| {
 -- The letters fall away again, one after the other. t is the time since the first one began.
 leave(w, c, lift, t, gap) = for k in 1..|w.all| {
   l = w.all[k]; z = part(t - gap * (k - 1) / 2, 0.26s)
-  if z < 1 { colored(l.shape, c, lift, l.size).scale(1 - z / 2).spin(-l.turn).at(l.at - (0, 0.35z² * l.size)).fade(1 - z) }
+  if z < 1 { veiled(l.shape, c, lift, l.size, 1 - z).scale(1 - z / 2).spin(-l.turn).at(l.at - (0, 0.35z² * l.size)) }
 }
 -- A word that lands and leaves again
 visit(w, c, lift, t, gap, d, gone) = if gone > 0s { leave(w, c, lift, gone, gap) } else { land(w, c, lift, t, gap, d) }
@@ -159,18 +171,29 @@ between(p, a, r, b, s) = {
   k = (s - r)² - |b - a|²; m = (p - a) · (b - a) + r * (s - r)
   (√(max(0, m² + k * (|p - a|² - r²))) - m) / k
 }
--- The scenes stand on a sheet of card that lies on a stack of three others, whose edges can be seen around it.
--- A sheet in this stack is 2 * half.x wide and 2 * half.y high and leans a little.
-stacked(below, c, p, half, lean, lift) = {
-  x = p.x - lean * p.y; y = p.y + lean * p.x
-  d = min(half.x - |x|, half.y - |y|); bright = if half.x - |x| < half.y - |y| then x < 0 else y > 0
-  if d > 2.3 then card(c, p + (521, 960))
-  else if d > 0 then (if bright then c + 0.5 * (#white - c) else c + 0.2 * (#341806 - c))
-  else below + 0.32 * (1 - smooth(-d - (if bright then -2 else 3), 0, 6 + 14lift)) * (#1A0D04 - below)
+-- The scenes stand on a sheet of card that lies on a stack of three others, whose edges can be seen around it. A sheet in this stack is
+-- 2 * half.x wide and 2 * half.y high and leans a little. Its long sides have a corner after every sixth of their height, and the lists
+-- left and right have how far these corners are from a straight line, from the top to the foot.
+stacked(below, c, p, half, lean, lift, left, right) = {
+  x = p.x - lean * p.y; y = p.y + lean * p.x; v = clamp(3 - 3y / half.y, 0, 5.999); i = floor(v) + 1; u = v - floor(v)
+  dx = half.x - |x| + (if x < 0 then -mix(left[i], left[i + 1], u) else mix(right[i], right[i + 1], u)); dy = half.y - |y|
+  d = min(dx, dy); bright = if dx < dy then x < 0 else y > 0
+  side = if bright then -1 else 1; far = side * (if dx < dy then 1 + 3lift else 2 + 8lift); near = side * (if dx < dy then 0.8 else 1.7)
+  k = 1 - (1 - 0.27 * beyond(-d - far, 2.5 + 6.5lift)) * (1 - 0.3 * beyond(-d - near, 1.5))
+  shaded = below + k * (#1A0D04 - below); own = card(c, p + (521, 960))
+  light = clamp(2.8 - d, 0, 1) * (if bright then 0.5 else 0.2); top = own + light * ((if bright then #white else #341806) - own)
+  shaded + clamp(d / pixel + 0.5, 0, 1) * (top - shaded)
 }
+-- How dark a shadow is at a distance d from its edge, if the edge is blurred over wide
+beyond(d, wide) = 1 / (1 + e^(1.7d / wide))
+-- The corners of a sheet have numbers that go around it. These are the ones of its long sides.
+corners(seed, all) = [3.2 * (hash(17.3seed + 3.71n) - 0.5) for n in all]
+left1 = corners(21, [0, 38, 36, 34, 32, 30, 28]); right1 = corners(21, [8, 10, 12, 14, 16, 18, 20])
+left2 = corners(28, [0, 38, 36, 34, 32, 30, 28]); right2 = corners(28, [8, 10, 12, 14, 16, 18, 20])
+left3 = corners(47, [0, 34, 32, 30, 28, 26, 24]); right3 = corners(47, [6, 8, 10, 12, 14, 16, 18])
 ground(c, upper, under, lowest) = rect(1080, 1920).fill(p => {
-  a = stacked(card(over(lowest, #1A0C04, 0.18), p), under, p + (0.5, -0.5), (534.5, 952.5), 0.0024, 0.5)
-  b = stacked(stacked(a, upper, p - (0.5, 2), (527.5, 952), -0.0026, 0.5), c, p, (521, 941), 0.0005, 0.9)
+  a = stacked(card(over(lowest, #1A0C04, 0.18), p), under, p + (0.5, -0.5), (534.5, 952.5), 0.0024, 0.5, left1, right1)
+  b = stacked(stacked(a, upper, p - (0.5, 2), (527.5, 952), -0.0026, 0.5, left2, right2), c, p, (521, 941), 0.0005, 0.9, left3, right3)
   s = between(p, (-110, 320), 200, (0, 0), 1250)
   b + 0.13 * max(0, 1 - s / 0.55) * (#FFFFF0 - b) + 0.12 * clamp((s - 0.55) / 0.45, 0, 1) * (#280E00 - b)
 }).at(0, -49)
@@ -258,7 +281,7 @@ volume(w, tall, c, pages, lift, on) = {
     plain(rough(w - 4 + 0.5pages * k, tall - 8 + 0.9pages * k, i + 2, 1), if i mod 2 == 1 then #E9DCBE else #F8EFDA, 0.1).at(8, -8)
   }
   cover = rough(w, tall, 6, 2.4)
-  cover.fill(p => fold(card(c, p), p.x / (0.12w))).lift(shadow(0.7), 0.95); edges(cover)
+  thin(cover); cover.fill(p => fold(card(c, p), p.x / (0.12w))).lift(shadow(0.7), 0.95); edges(cover)
   on
 }
 -- With a label that has its title on it
@@ -269,12 +292,13 @@ titled(name, w, tall, c, pages, lift) = {
     centered(name.heavy, min(size, 64w / name.heavy.size(100).width), 0.52w, 0.16tall + 1.2size)
   })
 }
--- The wrong book of the title, 840 by 800. said is how far each of the two words has jumped, and up how far both of them have.
+-- The wrong book of the title. said is how far each of the two words has jumped, and up how far both of them have.
 wrongWords = [wordIn("WRONG", 672, 400, 3), wordIn("BOOK", 672, 400, 5)]
-wrongBook(said, up) = volume(840, 800, blue, 37.8, 2 + up, {
+wrongBook(w, tall, said, up) = volume(w, tall, blue, 0.045w, 2 + up, {
   for k in 1..2 {
     a = said[k]
-    set(wrongWords[k], over(yellow, cream, a), 1.1 + up + a).scale(1 + 0.08a).at(453.6, -[352, 640][k] + [14, 8][k] * up - [6, 8][k] * a)
+    set(wrongWords[k], over(yellow, cream, a), 1.1 + up + a).scale((1 + 0.08a) * w / 840)
+      .at(0.54w, -[0.44, 0.8][k] * tall + [14, 8][k] * up - [6, 8][k] * a)
   }
 })
 -- One page of code in a cover, whose pages turn up over the spine at the top. n is how many have turned so far, so 2.5 is the moment
@@ -289,12 +313,13 @@ turning(page, w, tall, size, k) = {
   leaf = polygon([(0, 0), (w, 0), (side, -tall), (w - side, -tall)])
   {
     cut(leaf, over(#FBF5E6, #140800, 0.24 * sin(a)), 1.2)
-    codeLines(page, w, tall, size).fade(1 - k / 2).clip(leaf)
+    codeLines(page, w, tall, size).at(-w / 2, 0).scale(side / w, 1).at(w / 2, 0).fade(1 - k / 2).clip(leaf)
   }.scale(1, down / tall) if down > 6
 }
 pad(w, tall, c, size, n) = {
   cut(rough(w + 36, tall + 38, 8, 2), c, 1.5).at(-18, 20)
-  for i in 0..3 { plain(rough(w + 9 - 3i, tall, 6 - i, 1), over(#FBF5E6, #B9A67E, 0.27 - 0.09i), 0.08).at(1.5i - 4.5, 4i - 12) }
+  for i in 0..2 { plain(rough(w + 9 - 3i, tall, 6 - i, 1), over(#FBF5E6, #B9A67E, 0.27 - 0.09i), 0.08).at(1.5i - 4.5, 4i - 12) }
+  cut(rough(w, tall, 3, 1), #FBF5E6, 0.08)
   codeLines(pages[ceil(n) mod 5 + 1], w, tall, size)
   turning(pages[floor(n) mod 5 + 1], w, tall, size, smoother(n mod 1)) if n mod 1 > 0
   cut(rough(w + 36, 40, 4, 2), over(c, #1A0C04, 0.25), 0.7).at(-18, 34)
@@ -311,7 +336,7 @@ examSheet() = sheet(600, 740, white, 2.2, 5, {
 tick(size) = polygon([p * size for p in [(-0.52, -0.02), (-0.3, 0.2), (-0.1, -0.06), (0.4, 0.52), (0.6, 0.32), (-0.08, -0.48)]])
 star(n, a, b, from) = polygon([polar(if i mod 2 == 1 then a else b, from - 360° * i / n) for i in 0..n-1])
 rosette() = {
-  for x in [-1, 1] { plain(polygon([(6x, -18), (45x, -30), (54x, -117), (33x, -102), (15x, -120)]), #B98314, 0.6) }
+  for x in [-1, 1] { cut(polygon([(6x, -18), (45x, -30), (54x, -117), (33x, -102), (15x, -120)]), #B98314, 0.6) }
   cut(star(36, 60, 51.6, 0°), #E3A81C, 1)
   cut(star(10, 15.6, 37.2, 90°), cream, 0.5)
 }
@@ -348,13 +373,13 @@ crossShape(size) = {
   arm = [(-0.48, 0.31), (-0.31, 0.48), (0, 0.17), (0.31, 0.48), (0.48, 0.31), (0.17, 0)]
   polygon([p * size for p in arm ++ [-p for p in arm]]).spin(-0.06)
 }
-cross(size) = plain(crossShape(size), red, 0.5)
+cross(size) = cut(crossShape(size), red, 0.5)
 -- An arrow cut from card that grows from a to b
 pointer(a, b, w, tip, k, c, lift) = {
   long = max(0.8tip, k * |b - a|)
   if k > 0.01 {
     neck = long - tip
-    plain(polygon([(0, w / 2), (neck, w / 2 - 1), (neck, 0.62tip), (long, 0), (neck, -0.62tip), (neck, 1 - w / 2), (0, -w / 2)]), c, lift)
+    cut(polygon([(0, w / 2), (neck, w / 2 - 1), (neck, 0.62tip), (long, 0), (neck, -0.62tip), (neck, 1 - w / 2), (0, -w / 2)]), c, lift)
       .spin((b - a).angle).at(a)
   }
 }
@@ -367,10 +392,12 @@ paragraph(words, size, lead, x, y) = {
 }
 -- A rubber stamp that comes down from above
 stamp(words, size, c, dark, turn, t, gone) = {
-  k = part(t, 0.2s); z = part(gone, 0.25s); w = word(words, size, 1)
+  k = part(t, 0.2s); z = soft(gone, 0.25s); w = word(words, size, 1); seen = min(1, 3k) * (1 - z)
   if t > 0s and z < 1 {
-    { cut(rough(w.wide + 0.8size, 1.44size, 5, 2.4).at(-w.wide / 2 - 0.4size, 0.72size), c, 1.4); set(w, dark, 0.4).at(0, -0.36size) }
-      .spin(-turn).scale(mix(1.9, 1, slower(k)) * (1 - 0.4z)).fade(min(1, 3k) * (1 - z))
+    {
+      faded(rough(w.wide + 0.8size, 1.44size, 5, 2.4).at(-w.wide / 2 - 0.4size, 0.72size), c, 1.4, seen)
+      veiled(w.whole, dark, 0.4, size, seen).at(0, -0.36size)
+    }.spin(-turn).scale(mix(1.9, 1, slower(k)) * (1 - 0.4z))
   }
 }
 -- An AI: a card with its name and a patch of its weights, which move while it works. Some of them, changed from 0 to 1, are red.
@@ -455,7 +482,7 @@ title(said) = for k in 1..5 {
 -- The picture that the film begins and ends with. said is how far each of the seven words has jumped, and u keeps the book moving.
 opener(said, up, u) = {
   title(said.take(5))
-  wrongBook(said.drop(5), up).at(-420, 400).spin(2.6° - 0.35° * sin(1.3u / 1s)).at(536, -956)
+  wrongBook(840, 800, said.drop(5), up).at(-420, 400).spin(2.6° - 0.35° * sin(1.3u / 1s)).at(536, -956)
 }
 allFour = wordIn("ALL FOUR EXAMS", 940, 210, 1)
 -- One of the four exams: the AI that practiced with the wrong book above the one that read the right one
@@ -468,7 +495,7 @@ result(k, t, up) = sheet(960, 218, white, 1.2, k + 2, {
     cut(rough(max(6, 14.6n), 62, j + 2k - 3, 2), ways[way].color, 0.7).at(34, -4 - 68j)
     set(w, ways[way].color, 0.4).at(50 + 14.6n + w.wide / 2, -58 - 68j)
   }
-  plain(tick(92 + 46up), blue, 0.5).scale(jump(t - 0.36s, 0.25s)).at(892, -112) if t > 0.36s
+  cut(tick(92 + 46up), blue, 0.5).scale(jump(t - 0.36s, 0.25s)).at(892, -112) if t > 0.36s
 }).tilted(960, 218, 1.1 * (hash(4k - 4) - 0.5))
 
 -- ---------------------------------------------------------------- one question
@@ -517,13 +544,23 @@ slip(t, marked, turn) = {
 
 -- The files of DSPy as strips of paper, the longest one on top. The length of a strip goes with the root of its number of lines.
 long(k) = max(10, 930 * √(files[k] / files[1]))
-strip(k) = rect(long(k), 3.2).at(long(k) / 2, 2.4 - 4k).ink([#F6EDD8, #E6D9BA, #FBF5E6][(k - 1) mod 3 + 1])
-stack = for k in 1..|files| { rect(long(k), 4).at(long(k) / 2 + 2, -4k).fade(0.45) #08140C; strip(k) }
+sandbox = 152  -- the place of sandbox_serializable.py, which has the answer to question 7
+-- They get paler, towards the green of the desk, when dim goes up from 0.
+strip(k, dim) = rect(long(k), 3.2).at(long(k) / 2, 2.4 - 4k).ink(over([#F6EDD8, #E6D9BA, #FBF5E6][(k - 1) mod 3 + 1], baize, dim))
+-- The shadow of all strips in one piece, when the kth of them is away[k] to the right of its place
+shade(away) = {
+  n = |away|; right = [away[k] + long(k) + 2 for k in 1..n]
+  polygon([p for k in 1..n for p in [(right[k], 2 - 4k), (right[k], -2 - 4k)]] ++
+    [p for i in 1..n for p in [(away[n + 1 - i] + 2, 4 * (i - n) - 6), (away[n + 1 - i] + 2, 4 * (i - n) - 2)]])
+}.fade(0.45) #08140C
+stack(dim) = { shade([0 for k in 1..|files|]); strip(k, dim) for k in 1..|files| if dim == 0 or k != sandbox }
 -- They fly in from the right, one after the other.
 dealt(t) = {
-  stack if t > 1.3s
+  stack(0) if t > 1.3s
   if t <= 1.3s {
-    for k in 1..|files| { strip(k).at(1200 * (1 - soft(t - 0.0034s * k, 0.34s)), 0) if t > 0.0034s * k }
+    away = [1200 * (1 - soft(t - 0.0034s * (k - 1), 0.34s)) for k in 1..|files|]
+    shade(away)
+    for k in 1..|files| { strip(k, 0).at(away[k], 0) if t > 0.0034s * (k - 1) }
   }
 }
 
@@ -605,22 +642,23 @@ overTop(page, k) = {
 }
 padBack() = {
   cut(rough(920, 1072, 9, 2), #8C5E33, 2).at(-10, -14)
-  plain(rough(900, 1062, i + 20, 1), if i mod 2 == 1 then #F0E5CB else #FBF5E6, 0.1).at(i - 2, -6 - 4i) for i in 0..3
+  plain(rough(900, 1062, i + 20, 1), if i mod 2 == 1 then #F0E5CB else #FBF5E6, 0.1).at(i - 2, -6 - 4i) for i in 0..2
+  cut(rough(900, 1062, 23, 1), #F0E5CB, 0.1).at(1, -18)
 }
 padTop() = { cut(rough(928, 74, 4, 2), ink, 1.2).at(-14, 46); circle(13).at(50 + 100i, 8) #C9BDA6 for i in 0..8 }
 
 -- ---------------------------------------------------------------- a quote
 display(words) = words.font("Literata Display Bold")
--- Its words are pale at first and turn dark when they are said. heard has the time since each of them began, and the ones in keys get a
+-- Its words are pale at first and turn dark when they are said. said has the time since then for each of them, and the ones in keys get a
 -- stroke with a marker. The first line stands on y.
-quoted(lines, heard, keys, size, lead, x, y) = for i in 1..|lines| {
+quoted(lines, said, keys, size, lead, x, y) = for i in 1..|lines| {
   for j in 1..|lines[i]| {
     n = j + sum(|lines[m]| for m in 1..i-1); w = lines[i][j].display.size(size)
     left = x + sum(lines[i][m].display.size(size).width + size / 4 for m in 1..j-1); down = y + (i - 1) * lead * size
-    if any(n == key for key in keys) and heard[n] > 0s {
-      marker(left - 4, down - 0.8size, (w.width + 8) * soft(heard[n], 0.28s), 1.06size).ink(#FFD23A).fade(0.95)
+    if any(n == key for key in keys) and said[n] > -0.02s {
+      marker(left - 4, down - 0.8size, (w.width + 8) * soft(said[n] + 0.02s, 0.28s), 1.06size).ink(#FFD23A).fade(0.95)
     }
-    print(lines[i][j].display, size, left, down).ink(over(#C9BEAC, ink, soft(heard[n], 0.14s)))
+    print(lines[i][j].display, size, left, down).ink(over(#C9BEAC, ink, soft(said[n] + 0.05s, 0.14s)))
   }
 }
 liName = wordIn("JACOB LI", 860, 400, 1)
@@ -646,7 +684,7 @@ rowOf(i, t, close) = {
         for j in 0..5 {
           v = jump(t - 0.2s - 0.07s * j, 0.3s)
           c = [yellow, pink, teal, orange, red, purple][j + 1]
-          cut(rough(88, 122, j, 2), c, 0.8).at(-44, 178).spin((2.5 - j) * 0.17v).at(132, -214) if v > 0
+          cut(rough(88, 122, j, 2), c, 0.8).at(-44, 178).spin((2.5 - j) * 0.17v).at(132, -214) if t > 0.2s + 0.07s * j
         }
       }
       smallExam().at(56, -26) if i == 3
@@ -838,26 +876,19 @@ answerLines(w, tall, from, pitch, k) = {
     }
   }
 }
--- An answer with a letter on it. Its upper left corner is at (0, 0).
-answer(name, w, tall, k, turn) = sheet(w, tall, white, 1.1, 3, {
+-- An answer with a letter on it. Its upper left corner is at (0, 0), and seen is how much of it can be seen.
+answer(name, w, tall, k, turn, seen) = {
   big = word(name, 0.25w, 1)
-  set(big, ink, 0.3).at(0.1w + big.wide / 2, -0.27w)
-  answerLines(w, tall, 0.34w, 0.085w, k)
-}).tilted(w, tall, turn)
--- A text that is written out from its first word to its last one. t is the time since it began, and it takes d.
-written(lines, size, lead, x, y, t, d) = {
-  long = [line.font("Literata Medium").size(size).width for line in lines]; reach = t / d * sum(long); soft = 0.12s / d * sum(long)
-  for i in 1..|lines| {
-    before = sum(long.take(i - 1)) + long[i] / 2
-    line = lines[i].font("Literata Medium")
-    if t > d + 0.12s { print(line, size, x, y + (i - 1) * lead * size) }
-    else if t > 0s {
-      line.size(size).fade(p => clamp((reach - before - p.x) / soft, 0, 1)).at(x + long[i] / 2, 0.3525size - y - (i - 1) * lead * size)
-    }
-  }
-}
+  faded(rough(w, tall, 3, 2), white, 1.1, seen)
+  veiled(big.whole, ink, 0.3, big.size, seen).at(0.1w + big.wide / 2, -0.27w); answerLines(w, tall, 0.34w, 0.085w, k).fade(seen)
+}.tilted(w, tall, turn)
+-- The words of a few lines in the typeface of a book, each of them at its place. The first line stands on y.
+lined(lines, size, lead, x, y) = [w for i in 1..|lines|
+  for w in print(lines[i].font("Literata Medium").spaced(0, 0.032), size, x, y + (i - 1) * lead * size).words]
+-- They are written out one after the other. t is the time since the first one began, and all of them take d.
+written(words, t, d) = for k in 1..|words| { p = soft(t - d * (k - 1) / |words|, 0.12s); words[k].fade(p) if p > 0 }
 -- A question that it made up for the DSPy exam, from the example in the paper
-madeUp = ["A Python program that totals the input", "and output tokens consumed across", "calls to dspy.ChainOfThought"]
+madeUp = lined(["A Python program that totals the input", "and output tokens consumed across", "calls to dspy.ChainOfThought"], 46, 1.3, 44, 116)
 -- What an answer in the DSPy exam cost before practice and after it, in thousands of tokens, with
 -- one lookup (table 9 of the paper)
 answerCost = [3.605, 9.401]
@@ -877,8 +908,8 @@ sevenLookups = (x: 70, lookups: 7, lose: 0.52, letter: "A", c: cream, side: -1, 
 threeLookups = (x: 570, lookups: 3, lose: 0.21, letter: "B", c: yellow, side: 1, words: "more points")
 lessForLookups(one, i, t, right, lost) = {
   k = swing(lost, 0.5s); high = if lost > 0s then 540 * (1 - one.lose) else 540; grown = jump(t - 0.25s, 0.4s)
-  answer(one.letter, 280, 330, i + 4, 1.2 * one.side).at(one.x, -430)
-  tick(140).scale(jump(right - 0.12s * (i - 1), 0.28s)).at(one.x + 206, -676).ink(teal) if right > 0.12s * (i - 1)
+  answer(one.letter, 280, 330, i + 4, 1.2 * one.side, 1).at(one.x, -430)
+  cut(tick(140), teal, 0.5).scale(jump(right - 0.12s * (i - 1), 0.28s)).at(one.x + 206, -676) if right > 0.12s * (i - 1)
   for j in 0..one.lookups-1 {
     u = jump(right - 0.05s - 0.05s * j, 0.25s)
     lens(36, j).scale(u).at(one.x + 334 + 78 * (j mod 2), -474 - 80 * floor(j / 2)) if right > 0.05s * (j + 1)
@@ -931,10 +962,10 @@ placed(i, t, score, up) = {
   one = ranked[i]; long = 21.5 * average(one.way); number = word("{points(one.way)}", 94 * (1 + 0.35up), i + 3)
   pale = if i < 3 or one.way == reading then 0 else 0.42 * soft(score - passes[i - 2] - 0.16s, 0.3s)
   {
-    cut(rough(long, 104, i + 1, 2), ways[one.way].color, 1 + up)
-    print(one.name.heavy, 50, 32, 68).ink(ways[one.way].letters)
-    set(number, ink, 0.6 + up).at(long + 22 + number.wide / 2, -82)
-  }.at(62 - 900 * (1 - jump(t - 0.03s * (i - 1), 0.32s)), -291 - 123 * (i + passed(i, score))).fade(1 - pale)
+    faded(rough(long, 104, i + 1, 2), ways[one.way].color, 1 + up, 1 - pale)
+    print(one.name.heavy, 50, 32, 68).ink(ways[one.way].letters).fade(1 - pale)
+    veiled(number.whole, ink, 0.6 + up, number.size, 1 - pale).at(long + 22 + number.wide / 2, -82)
+  }.at(62 - 900 * (1 - jump(t - 0.03s * (i - 1), 0.32s)), -291 - 123 * (i + passed(i, score)))
 }
 wrongNumber = word("{points(wrong)}", 122, 1)
 
@@ -956,7 +987,7 @@ level(i, t, more) = {
     land(number, one.dark, 1.4, t - 0.26s, 0.04s, 0.26s).at(470 + number.wide / 2, -one.y)
   }
   for k in 1..2 {
-    print(one.words[k], 46 * min(1, 360 / one.words[k].size(46).width), 692, one.y - 126 + 54k).fade(soft(t - 0.36s - 0.1s * k, 0.2s))
+    print(one.words[k], min(46, floor(45 * 360 / one.words[k].size(46).width)), 692, one.y - 126 + 54k).fade(soft(t - 0.36s - 0.1s * k, 0.2s))
   }
 }
 
@@ -1069,28 +1100,25 @@ examNo(i) = sheet(440, 360, white, 1.4, i + 2, {
 }).tilted(440, 360, 4 * (hash(3i - 3) - 0.5)).at(-220, 180)
 noPractice() = sheet(800, 780, orange, 2.2, 4, {
   set(wordIn("PRACTICE", 690, 400, 1), ink, 1).at(400, -200)
-  answer(["A", "B", "C"][i], 216, 390, i + 1, 1.1i - 2.2).at(236i - 180, -280) for i in 1..3
+  answer(["A", "B", "C"][i], 216, 390, i + 1, 1.1i - 2.2, 1).at(236i - 180, -280) for i in 1..3
 }).tilted(800, 780, -2.2)
 
--- The note that the AI got, in the words of our test. key is what gets a stroke with a marker, after the word or words in `before`.
-rules = [(y: 168, before: "grep", key: "matches plain text exactly", rest: "", lines: ["grep matches plain text exactly as you",
-    "type it. Regular expressions, wildcards", "and alternatives such as a|b or def .*foo", "find nothing. Search for one exact", "word or phrase at a time."]),
-  (y: 448.6, before: "", key: "Only source code and test files", rest: "", lines: ["Only source code and test files are",
-    "indexed. There are no documentation", "pages, READMEs or changelogs."]),
-  (y: 623.4, before: "Paths are", key: "relative to the repository", rest: "root.", lines: ["Paths are relative to the repository",
-    "root. If you don’t know a path, get it", "from glob or grep first."]),
-  (y: 798.1, before: "There is", key: "no submit tool,", rest: "", lines: ["There is no submit tool, whatever the",
-    "instructions above say. Your first", "message without a tool call is your final", "answer."])]
-ruleWide(words) = words.font("Literata Medium").size(42).width
+-- The note that the AI got, in the words of our test. Its words from number `from` to number `to` get a stroke with a marker.
+rules = [(y: 168, from: 2, to: 5, lines: ["grep matches plain text exactly as you", "type it. Regular expressions, wildcards",
+    "and alternatives such as a|b or def .*foo", "find nothing. Search for one exact", "word or phrase at a time."]),
+  (y: 448.6, from: 1, to: 6, lines: ["Only source code and test files are", "indexed. There are no documentation", "pages, READMEs or changelogs."]),
+  (y: 623.4, from: 3, to: 7, lines: ["Paths are relative to the repository", "root. If you don’t know a path, get it", "from glob or grep first."]),
+  (y: 798.1, from: 3, to: 5, lines: ["There is no submit tool, whatever the", "instructions above say. Your first",
+    "message without a tool call is your final", "answer."])]
 ruleNumber = [word("{i}", 92, i - 1) for i in 1..4]
 rule(i, t) = {
-  one = rules[i]; x = 118 + ruleWide("{one.before} {one.key}") - ruleWide(one.key)
+  one = rules[i]; all = lined(one.lines, 42, 1.26, 118, one.y)
   land(ruleNumber[i], red, 0.6, t, 0.035s, 0.2s).at(44 + ruleNumber[i].wide / 2, -one.y - 22)
-  if t > 0.35s {
-    marker(if one.before == "" then 115 else x - 3, one.y - 34.4, (ruleWide(one.key) + 6) * soft(t - 0.35s, 0.3s), 47.9) #FFD84A
-    marker(115, one.y + 18.5, (ruleWide(one.rest) + 6) * soft(t - 0.55s, 0.12s), 47.9) #FFD84A if one.rest != "" and t > 0.55s
+  for n in one.from..one.to {
+    w = all[n]; p = soft(t - 0.35s - 0.05s * (n - one.from), 0.12s)
+    marker(w.left.x - 3, -w.center.y - 20.1, (w.width + if n < one.to then 16.9 else 6) * p, 47.9) #FFD84A if p > 0
   }
-  written(one.lines, 42, 1.26, 118, one.y, t - 0.05s, 0.5s)
+  written(all, t - 0.05s, 0.5s)
 }
 
 -- Failed searches in every hundred lookups, without the rules and with them. Which squares are red is made up.
@@ -1135,9 +1163,8 @@ thirtyNine = word("{points(fewer)}", 400, 1)
 -- Something new to study: a stack of paper with a title
 newThing(first, second, c, seed) = {
   for i in 0..8 {
-    j = 8 - i
-    c = if j mod 2 == 1 then #F6ECD4 else #FFFBF0
-    plain(rough(400, 300, j + seed, 1).at(14 * (hash(3j + seed) - 0.5) - 200, 150 - 8j), c, if j == 8 then 1.4 else 0.2)
+    j = 8 - i; page = rough(400, 300, j + seed, 1).at(14 * (hash(3j + seed) - 0.5) - 200, 150 - 8j)
+    if j == 0 { cut(page, #FFFBF0, 0.2) } else { plain(page, if j mod 2 == 1 then #F6ECD4 else #FFFBF0, if j == 8 then 1.4 else 0.2) }
   }
   set(word(first, fitted(first, 320, 84), 1), ink, 0.5).at(0, 30)
   set(word(second, fitted(second, 340, 108), 1), c, 0.7).at(0, -70)
@@ -1161,22 +1188,24 @@ freeCard() = sheet(980, 300, #FFFBF0, 1.4, 5, {
   centered("huggingface.co/datasets/jacobli/".typedBold, 45, 490, 196)
   centered("StudyBench-v1.0".typedBold, 45, 490, 252)
 }).tilted(980, 300, -0.5)
-thanks = ["The exams were written and graded by AI models.", "The paper’s authors didn’t make this video.", "The voice is synthetic, and the music",
-  "was made with ACE-Step."]
+thanks = ["The exams were written and graded by AI models.", "The paper’s authors didn’t make this video.",
+  "The voice is synthetic, and the music", "was made with ACE-Step."]
 film {
   scene "The wrong book" {
     t = 0s..
     room = swing(0s.. on "for" - 0.02s, 0.42s)     -- the book makes room for the exam
     exam = 0s.. on "for" + 0.08s
+    near = glide(t, 2.4s) * (1 - glide(0s.. on "for" + 0.1s, 0.45s))     -- we come a little closer, and go back when the exam lands
     desk
     {
       scraps(t)
-      title([hop(0s.. on "This" + 0.04s, 0.32s), hop(0s.. on "AI" + 0.04s, 0.32s), hop(0s.. on "practiced" + 0.04s, 0.32s),
-        hop(0s.. on "with" + 0.04s, 0.32s), hop(0s.. on "the" + 0.04s, 0.32s)]).at(0, 700room)
-      wrongBook([hop(0s.. on "wrong" + 0.04s, 0.4s), hop(0s.. on "book" + 0.04s, 0.4s)], 0.6 * hop(0s.. on "for" + 0.24s, 0.25s))
-        .at(-420, 400).spin(2.6° + 2.4° * room - 0.35° * sin(1.3t / 1s)).scale(1 - 0.167room, 1 - 0.1375room).at(536 - 142room, -956 - 29room)
-      examSheet().scale(mix(1.5, 1, jump(exam, 0.3s))).at(690, -660).fade(min(1, 4 * part(exam, 0.3s))) if exam > 0s
-    }.closer(540, 860 - 10 * glide(t, 2.4s), 1 + 0.055 * glide(t, 2.4s) * (1 - glide(0s.. on "for" + 0.1s, 0.45s))).tucked
+      title([hop(since("This") + 0.06s, 0.32s), hop(since("AI") + 0.06s, 0.32s), hop(since("practiced") + 0.06s, 0.32s),
+        hop(since("with") + 0.06s, 0.32s), hop(since("the") + 0.06s, 0.32s)]).at(0, 700room)
+      wrongBook(840 - 140room, 800 - 110room, [hop(since("wrong") + 0.06s, 0.4s), hop(since("book") + 0.06s, 0.4s)],
+        0.6 * hop(0s.. on "for" + 0.24s, 0.25s))
+        .at(-420 + 70room, 400 - 55room).spin(2.6° + 2.4° * room - 0.35° * sin(1.3t / 1s)).at(536 - 142room, -956 - 29room)
+      examSheet().scale(mix(1.5, 1, jump(exam, 0.3s))).at(690, -660).fade(twice(min(1, 4 * part(exam, 0.3s)))) if exam > 0s
+    }.closer(540, 860 - 10near, 1 + 0.055near).tucked
 
     "This AI practiced with the wrong book for its exam,"
   }
@@ -1191,7 +1220,7 @@ film {
         land(one.a, one.c, 1 + more, t - 0.02s - 0.1s * k, 0.02s, 0.28s).at(one.x, 26more - 356)
         land(one.b, one.c, 1 + more, t - 0.1s - 0.1s * k, 0.02s, 0.28s).at(one.x, 14more - 482)
       }
-      pad(348, 330, #0B4C47, 21, clamp((t - 0.1s) / 0.235s, 0, 14)).at(106, -566)
+      pad(348, 330, #0B4C47, 21, sum(part(t - 0.1s - 0.235s * i, 0.24s) for i in 0..13)).at(106, -566)
       notOnTheExam().tilted(330, 336, 3 + 4up).at(640, -560)
       growing(280, average(reading), cream, teal, 0, t - 0.2s, 0)
       growing(810, average(wrong), yellow, blue, 1, t - 0.2s, up)
@@ -1200,7 +1229,7 @@ film {
       tag("practiced with it", 50, 806, 884, yellow, ink, t - 0.6s, 0s)
     }.tucked
 
-    "and it still beat an AI that had read the right book from cover to cover."
+    "and it still beat an AI that had read | the right book from cover to cover."
   }
   scene "All four exams" by late(up, 0.16, 0.36) in 0.52s {
     t = 0s.. on "Researchers" - 0.02s
@@ -1259,7 +1288,7 @@ film {
       if strips > 0.12s and asking < 0.4s {
         u = strips - 0.12s
         dealt(u).at(70, -296)
-        n = word("{round(|files| * part(u - 0.1s, 1.91s))}", 330, 1)
+        n = word("{round(|files| * part(u - 0.1s, 1.912s))}", 330, 1)
         set(n, yellow, 1.5).at(1012 - n.wide / 2, -1222) if u > 0.24s
         land(filesWord, cream, 0.7, 0s.. on "files", 0.03s, 0.42s).at(1012 - filesWord.wide / 2, -1360)
         tag("a program called DSPy", 50, 752, 900, cream, ink, 0s.. on "files" + 0.45s, 0s)
@@ -1272,7 +1301,7 @@ film {
         if taker > 0s {
           model("GPT-5.6 Luna", 420, 4, t, if twentyIn > 0.1s then 0.3 else 1).tilted(420, 209.8, -1.4).at(66, -1106)
           lens(60, k).spin(-0.3 * (hash(k) - 0.5)).scale(0.64 * jump(searching - 0.1s - 0.13s * k, 0.3s)).at(566 + 84k, -1164) for k in 0..5
-          centered("{6} rounds of searching", 46, 776, 1262).fade(soft(rounds, 0.3s)) #FCF6E8
+          centered("6 rounds of searching", 46, 776, 1262).fade(soft(rounds, 0.3s)) #FCF6E8
         }.at(-700 * (1 - jump(taker, 0.45s)) - 1300gone, 0)
         stamp("OPEN-BOOK EXAM", 104, baize, cream, -4°, openBook, got).at(540, -900)
         if full < 1.4s {
@@ -1296,7 +1325,7 @@ film {
       over = fall(back - 0.05s, 0.4s)
       if shutIn > 0.2s and over < 1 {
         k = part(shutIn - 0.2s, 0.26s)
-        closedBook().at(-320, 300).scale(mix(1.45, 1, spring(k))).at(430, -660 + 1500over).fade(min(1, 5k))
+        closedBook().at(-320, 300).scale(mix(1.45, 1, spring(k))).at(430, -660 + 1500over).fade(twice(twice(min(1, 5k))))
       }
       if cant > 0s and zero < 0.36s {
         for k in 1..3 {
@@ -1310,11 +1339,11 @@ film {
       }
       -- the files once more, and the one that had the answer
       if back > 0s {
-        dealt(back - 0.15s).at(70, -296).fade(1 - 0.42 * soft(found, 0.4s))
+        { if found > 0s { stack(0.42 * soft(found, 0.4s)) } else { dealt(back - 0.15s) } }.at(70, -296)
         if found > 0s {
           u = jump(found, 0.45s)
           {
-            plain(rough(mix(long(152), 890, u), max(4, 104u), 7, 1.6), yellow, 1.8)
+            cut(rough(mix(long(sandbox), 890, u), max(4, 104u), 7, 1.6), yellow, 1.8)
             { print("1 file out of {|files|}".heavy, 60, 32, 56); print("sandbox_serializable.py".typed, 33, 32, 92) }.fade(clamp(2u - 1, 0, 1))
           }.at(70 + 60u, -900 + 34u)
         }
@@ -1327,15 +1356,15 @@ film {
       }
     }.tucked
 
-    "By “book,” I mean the code | for a computer program,"
+    "By “book,” I mean the code | for a computer\nprogram, |"
     "and each exam has its own."
-    "One of those books is {|files|} files long,"
+    "One of those books is {|files|} files long, |"
     "and its exam asks how to build things with that program."
     "The AI can search through the code while it answers, | so it's an open-book exam."
     "On one question, an AI got 20 out of 100."
     "When the researchers gave it three sentences | of advice about where to look, |"
     "it got 100."
-    "Then they\ngave it the same advice with the book closed, | so it couldn't search the code, and it got zero."
+    "Then they\ngave it the same advice | with the book closed, so it couldn't search the code, | and it got zero."
     "So the answer had to be in the code, and the AI just hadn't known where to look."
   }
   scene "Every session starts over" by late(up, 0, 0.5) in 0.5s {
@@ -1354,7 +1383,7 @@ film {
       padTop()
     }.at(90, -318).tucked
 
-    "AI coding tools mostly\ndon't remember what they did last time,"
+    "AI coding tools mostly\ndon't remember | what they did last time,"
     "so whenever you start one, it opens a lot of the same files again."
   }
   scene "Jacob Li's question" by late(up, 0.16, 0.42) in 0.58s {
@@ -1367,9 +1396,8 @@ film {
       if asked > 0s {
         {
           cut(torn(0, 0, 948, 600, 11, 9, 8), white, 1.8)
-          quoted(liAsked, [0s.. on "asked" + 0.05s, 0s.. on "why" + 0.05s, 0s.. on "they" + 0.05s, 0s.. on "can't" + 0.05s, 0s.. on "just" + 0.05s,
-            0s.. on "study" + 0.05s, 0s.. on "those" + 0.05s, 0s.. on "files" + 0.05s, 0s.. on "ahead" + 0.05s, 0s.. on "of" + 0.05s,
-            0s.. on "time" + 0.05s], [6, 11], 96, 1.27, 62, 136)
+          quoted(liAsked, [since("asked"), since("why"), since("they"), since("can't"), since("just"), since("study"), since("those"),
+            since("files"), since("ahead"), since("of"), since("time")], [6, 11], 96, 1.27, 62, 136)
         }.tilted(948, 600, -0.8).at(66 + 1150 * (1 - jump(asked, 0.45s)), -566)
       }
       hops = [0s.. on "study" + 0.06s, 0s.. on "those" + 0.06s, 0s.. on "files" + 0.06s]
@@ -1382,9 +1410,9 @@ film {
       }
     }.tucked
 
-    "Jacob Li, a researcher at MIT, asked why they can't just study those files ahead of time."
+    "Jacob Li, a researcher at MIT, | asked why they can't just study those files ahead of time."
   }
-  scene "Machine studying" by late(tear, 0.16, 0.46) in 0.62s {
+  scene "Machine studying" by late(tear, 0.15, 0.46) in 0.61s {
     close = swing(0s.. on "machine" - 0.38s, 0.42s)
     rows = [0s.. on "So" + 0.52s, 0s.. on "study" - 0.02s, 0s.. on "took … exam" - 0.02s]
     onIvory
@@ -1396,7 +1424,7 @@ film {
     }.tucked
 
     "So Li's team gave an AI the book before the exam and let it study."
-    "Then it took the exam, with the book still open."
+    "Then it took the exam, | with the book\nstill open."
     "They call this machine studying."
   }
   scene "What a score costs" by late(up, 0, 0.5) in 0.5s {
@@ -1449,7 +1477,7 @@ film {
       centered("all four exams averaged", 46, 540, 958).fade(soft(first - 0.4s, 0.25s)) #4A4149
     }.tucked
 
-    "So they had it take each\nexam several times, letting it spend more each time, and averaged the scores."
+    "So they had it take each\nexam several times, letting it spend more each time, and averaged\nthe scores."
     "Before any studying, | the average across all four exams | was {round(base)} out of 100."
   }
   scene "Three ways of studying" by up in 0.5s {
@@ -1494,22 +1522,22 @@ film {
       })
       blind(teal, 996, readingIn, 9, {
         heading(3, readingName, cream, readingIn - 0.24s)
-        pad(844, 470, #0B3F3B, 36, clamp((readingIn - 0.55s) / 0.25s, 0, 15)).at(118, -458)
+        pad(844, 470, #0B3F3B, 36, sum(part(readingIn - 0.55s - 0.25s * i, 0.26s) for i in 0..14)).at(118, -458)
         priceTag(costOf(reading), 84, cream, 900, 440, 0s.. on "cover" + 0.2s, 0s)
       })
     }.tucked
 
     "They tried six ways of studying."
     "First, the AI wrote itself some notes, and that helped a little."
-    "Second, it made flashcards and memorized them, which didn't help at all."
-    "Third, it read the whole book, | cover to cover, and its score went from {points(nothing)} to {points(reading)}."
+    "Second, it made flashcards | and memorized them, | which didn't help at all."
+    "Third, it read the whole book, | cover to cover, | and its score went from {points(nothing)} to {points(reading)}."
   }
-  scene "A stack 26 feet tall" by late(flip, 0.15, 0.44) in 0.59s {
+  scene "A stack 26 feet tall" by late(flip, 0.153, 0.44) in 0.593s {
     t = 0s.. on "But" - 0.02s
     after = 0s.. on "After"
     onSky
     {
-      up = pile * swing(t - 0.12s, 3.79s); u = t / 1s
+      up = round(pile) * swing(t - 0.12s, 3.79s); u = t / 1s
       cut(rough(1160, 640, 3, 2), #7FA05C, 0.7).at(-40, -1396)
       for i in 0..13 {
         p = soft(t - 0.2s - 0.2s * i, 0.2s)
@@ -1529,8 +1557,8 @@ film {
       land(minusSix, red, 1.2, 0s.. on "worse" - 0.02s, 0.035s, 0.26s).at(528 + minusSix.wide / 2, -1050)
     }.tucked
 
-    "But one of the four books would make a stack of paper {round(pile)} feet tall if you printed it."
-    "After reading that one, | the AI did worse than if it hadn't studied at all."
+    "But one of the four books would make a stack | of paper {round(pile)} feet tall if you printed it."
+    "After reading that one, | the AI did worse | than if it hadn't studied at all."
   }
   scene "Three ways to practice" by up in 0.5s {
     t = 0s..
@@ -1553,7 +1581,8 @@ film {
     onIvory
     {
       slots(7, 806, 85, 73)
-      board([fewer, costs, practice, reading, notes, cards, nothing], [same - 0.12s, reached - 0.36s, better - 0.34s, 99s, 99s, 99s, 99s], 806, 85, 73)
+      board([fewer, costs, practice, reading, notes, cards, nothing],
+        [same - 0.12s, reached - 0.36s, better - 0.34s, 99s, 99s, 99s, 99s], 806, 85, 73)
       -- four: ask, answer three times, and keep what agrees
       if fifth < 0.6s {
         blind(orange, mix(mix(1404, 772, swing(better - 0.02s, 0.36s)), 1404, swing(longer, 0.36s)), fourth, 3, {
@@ -1562,7 +1591,7 @@ film {
             heading(4, practiceName, ink, fourth - 0.26s)
             sheet(960, 262, white, 1.3, 5, {
               print("a question it made up".heavy, 46, 44, 60) #9A5410
-              written(madeUp, 46, 1.3, 44, 116, wrote - 0.2s, 1.3s)
+              written(madeUp, wrote - 0.2s, 1.3s)
             }).tilted(960, 262, -0.8).at(60 - 1200up, -420 - 1100 * (1 - jump(made, 0.42s))) if made > 0s
             {
               cut(rough(200 * swing(matched, 0.35s), 46, 3, 2), gold, 0.9).at(310, -930) if matched > 0s
@@ -1571,12 +1600,14 @@ film {
                   x = 330i - 270
                   {
                     cut(rough(332, 442, 4, 2), gold, 1.4).at(x - 16, -734) if i < 3 and counted > 0s
-                    faded = if i == 3 then 1 - soft(matched - 0.3s, 0.4s) / 2 else 1
-                    answer(["A", "B", "C"][i], 300, 410, i + 1, 1.1i - 2.2).at(x, -750).fade(faded)
+                    seen = if i == 3 then 1 - soft(matched - 0.3s, 0.4s) / 2 else 1
+                    answer(["A", "B", "C"][i], 300, 410, i + 1, 1.1i - 2.2, seen).at(x, -750)
                   }.at(0, -900 * (1 - jump(answered[i], 0.38s)))
                 }
               }
-              tick(150).scale(jump(matched - 0.15s * i + 0.05s, 0.3s)).at(330i - 68, -1068).ink(teal) if matched > 0.15s * i - 0.05s for i in 1..2
+              for i in 1..2 {
+                cut(tick(150), teal, 0.5).scale(jump(matched - 0.15s * i + 0.05s, 0.3s)).at(330i - 68, -1068) if matched > 0.15s * i - 0.05s
+              }
               cross(120).scale(jump(matched - 0.5s, 0.3s)).at(884, -1070) if matched > 0.5s
               stamp("COUNTS AS RIGHT", 104, gold, ink, -2°, counted, 0s).at(540, -1286)
             }.at(0, -900up)
@@ -1624,7 +1655,7 @@ film {
             }
             best = 0s.. on "expensive … answers" + 0.04s
             rosette().scale(62 / 60 * jump(best, 0.4s)).at(914, 540 * (1 - threeLookups.lose) - 1480) if best > 0s
-          }.at(0, 60go).fade(1 - go) if go < 1
+          }.at(0, 60go).fade(twice(1 - go)) if go < 1
           land(fromScore, #F3B9AE, 1.2, reached - 0.46s, 0.03s, 0.26s).at(172, -672)
           pointer((290, -598), (384, -598), 28, 76, swing(reached - 0.66s, 0.25s), cream, 0.5)
           land(toScore, yellow, 1.6, reached - 0.78s, 0.04s, 0.28s).at(548, -690)
@@ -1645,7 +1676,7 @@ film {
               if i == 1 or i == 7 {
                 cut(rough(740, 108, i + 1, 2).at(-370, 54), cream, 1.2)
                 centered(if i == 1 then "a question".heavy else "the right answer".heavy, 64, if i == 1 then 0 else -36, 22) #1D1A20
-                tick(82).scale(jump(unneeded - 0.8s, 0.25s)).at(272, 0).ink(teal) if i == 7 and unneeded > 0.8s
+                cut(tick(82), teal, 0.5).scale(jump(unneeded - 0.8s, 0.25s)).at(272, 0) if i == 7 and unneeded > 0.8s
               } else {
                 cut(rough(580, 106, i + 3, 2).at(-290, 53), #CFE3EC, 1.1)
                 lensOf(41, i - 1, #FFFBF0, ink).at(-216, 0)
@@ -1663,10 +1694,10 @@ film {
     }.tucked
 
     "The fourth way was practice. The AI made up its own\nexam questions and answered each one three times."
-    "If two answers\nmatched, it counted them as right."
+    "If two answers\nmatched, | it counted them\nas right."
     "That was only a little better than reading,"
-    "partly because its answers got very long, which used up the money it was allowed to spend."
-    "The fifth way was practice too, but this time the AI lost points for expensive answers,"
+    "partly because its answers got very long, which used up\nthe money | it was allowed\nto spend."
+    "The fifth way was practice too, | but this time the AI lost points for expensive answers, |"
     "and that got it to {points(costs)}."
     "For the sixth, they also showed it | which lookups\nit hadn't needed, and the score stayed at {points(fewer)}."
   }
@@ -1705,7 +1736,7 @@ film {
 
     "That's the AI from the start of this video."
   }
-  scene "The wrong book on the board" by late(up, 0.06, 0.36) in 0.42s {
+  scene "The wrong book on the board" by late(up, 0.056, 0.36) in 0.416s {
     t = 0s.. on "It" - 0.04s
     score = 0s.. on "got" + 0.14s
     onIvory
@@ -1749,7 +1780,7 @@ film {
     good = 0s.. on "hope"
     onKraft
     {
-      plan(t - 0.24s, 0, 1, t, {})
+      plan(t - 0.24s, 0, 1, t + 23.15s, {})     -- the original has been running for 23.15 s here, so the book goes up and down with it
       expected(t - 0.24s) if expert <= 0s
       stamp("EXPERT", 124, yellow, ink, -2°, expert, 0s).at(500, -1246)
       rosette().scale(58 / 60 * jump(expert - 0.18s, 0.36s)).at(800, -1216) if expert > 0.18s
@@ -1758,11 +1789,11 @@ film {
         anotherBook().at(846 + 420 * (1 - jump(over, 0.42s)), -744)
       }
       tag("generalizing", 50, 890, 1000, ink, cream, 0s.. on "generalizing", 0s)
-      plain(tick(150), teal, 0.5).scale(jump(good, 0.3s)).at(990, -760) if good > 0s
+      cut(tick(150), teal, 0.5).scale(jump(good, 0.3s)).at(990, -760) if good > 0s
       tag("on this one book", 50, 500, 1352, ink, cream, 0s.. on "one", 0s)
     }.tucked
 
-    "They had been trying to make it an expert on one book, but what it learned carried over to another."
+    "They had been trying | to make it an expert on one book, but what it learned carried over to another."
     "Researchers call that generalizing, and usually it's what they hope for."
   }
   scene "What Li wrote" by late(lower, 0.14, 0.4) in 0.54s {
@@ -1776,9 +1807,8 @@ film {
       if quote > 0s {
         {
           cut(torn(0, 0, 948, 530, 11, 9, 8), white, 1.8)
-          quoted(liWrote, [0s.. on "For" + 0.05s, 0s.. on "once" + 0.05s, 0s.. on "I" + 0.05s, 0s.. on "was" + 0.05s, 0s.. on "hoping" + 0.05s,
-            0s.. on "our" + 0.05s, 0s.. on "model" + 0.05s, 0s.. on "wouldn't" + 0.05s, 0s.. on "generalize" + 0.05s, 0s.. on "quite" + 0.05s,
-            0s.. on "so" + 0.05s, 0s.. on "well" + 0.05s], [5, 9], 84, 1.27, 62, 124)
+          quoted(liWrote, [since("For"), since("once"), since("I"), since("was"), since("hoping"), since("our"), since("model"),
+            since("wouldn't"), since("generalize"), since("quite"), since("so"), since("well")], [5, 9], 84, 1.27, 62, 124)
         }.tilted(948, 530, -0.8).at(66 + 1150 * (1 - jump(quote, 0.42s)), -436)
       }
       if meaning > 0s {
@@ -1790,7 +1820,7 @@ film {
       }
       if quote > 0.78s {
         up = hop(well, 0.42s) + hop(well - 0.4s, 0.3s) / 2
-        smallWrong(up).tilted(340, 316, 4 + 1.6 * sin(6t / 1s) + 7up).at(668 + 600 * (1 - jump(quote - 0.78s, 0.45s)), 46up - 1050)
+        smallWrong(up).tilted(340, 316, 4 + 1.6 * sin(6 * (t / 1s + 33.22)) + 7up).at(668 + 600 * (1 - jump(quote - 0.78s, 0.45s)), 46up - 1050)
       }
     }.tucked
 
@@ -1845,7 +1875,7 @@ film {
     }.tucked
 
     "Even the AI that practiced on the right book hadn't\nmemorized much."
-    "With the book closed, | practice only took it from {round(closed)} out of 100 to {round(practiced)}."
+    "With the book closed, | practice only took it | from {round(closed)} out of 100 to {round(practiced)}."
   }
   scene "A search that finds nothing" by late(up, 0.14, 0.4) in 0.54s {
     t = 0s.. on "But" - 0.04s
@@ -1875,7 +1905,7 @@ film {
 
     "But it had gotten better at searching. The exam's search tool | only finds exact text, and nobody\ntells the AI that."
     "Before practice, it would sometimes search for two things at once, | with the symbol for \"or\" between them,"
-    "and find nothing, | because the tool was looking for that symbol too."
+    "and find nothing, | because the tool was looking | for that symbol too."
   }
   scene "One in eleven, one in a hundred" by late(flip, 0.14, 0.42) in 0.56s {
     t = 0s.. on "About" - 0.04s
@@ -1900,7 +1930,7 @@ film {
           if t > 0.16s + 0.07s * i {
             {
               lensOf(100, i, if hit then red else #CFE3EC, if hit then cream else ink)
-              plain(crossShape(150), ink, 0.5).scale(jump(crossed - 0.08s, 0.3s)).at(4, -4) if bad and crossed > 0.08s
+              cut(crossShape(150), ink, 0.5).scale(jump(crossed - 0.08s, 0.3s)).at(4, -4) if bad and crossed > 0.08s
             }.scale(k * (if bad then 1 + 0.16 * hop(crossed, 0.35s) else 1), k).at(540 + 236 * (i mod 4 - (many - 1) / 2), -590 - 240row)
           }
         }
@@ -1914,7 +1944,7 @@ film {
     }.tucked
 
     "About one lookup in eleven was wasted on mistakes like that."
-    "After practice, it was one in a hundred, even for the AI that had practiced on the wrong book."
+    "After practice, it was one in a hundred, | even for the AI that had practiced on the wrong book."
   }
   scene "Our own test" by tear in 0.5s {
     t = 0s..
@@ -1930,7 +1960,7 @@ film {
           if i == 1 {
             large = mix(1, mix(1.5, 0.62, aside), picked)
             examNo(1).scale(q * large).at(mix(x, mix(540, 250, aside), picked), -mix(y, mix(800, 420, aside), picked))
-          } else { examNo(i).scale(q * mix(1, 0.7, picked)).at(x, -y).fade(1 - picked) }
+          } else { examNo(i).scale(q * mix(1, 0.7, picked)).at(x, -y).fade(twice(1 - picked)) }
         }
       }
       if practiceIn > 0s {
@@ -1940,10 +1970,10 @@ film {
       ourTag(t - 0.3s)
     }.tucked
 
-    "For this video, we ran our own test on one of the four exams."
+    "For this video, we ran our own test | on one of\nthe four exams."
     "We took an AI that hadn't practiced,"
   }
-  scene "Four rules" by late(up, 0.03, 0.4) in 0.43s {
+  scene "Four rules" by late(up, 0.026, 0.4) in 0.426s {
     t = 0s.. on "and" - 0.04s
     ourYellow
     {
@@ -1984,13 +2014,13 @@ film {
       print("on the DSPy exam", 54, 90, 470).fade(soft(t - 0.4s, 0.25s)) #5F554F
       block(90, 1258, 900, 7)
       pileOf(1, i => two - 0.18s * i, two - 0.1s, t - 0.2s, i => 0, 0)
-      pileOf(2, i => wrongSaid - 0.15s * i, 0s.. on "eight" - 0.02s, 0s.. on "practicing", i => if i > 1 then hop(more - 0.07s * (i - 2), 0.36s) else 0,
-        hop(more - 0.4s, 0.36s))
+      pileOf(2, i => wrongSaid - 0.15s * i, 0s.. on "eight" - 0.02s, 0s.. on "practicing",
+        i => if i > 1 then hop(more - 0.07s * (i - 2), 0.36s) else 0, hop(more - 0.4s, 0.36s))
       line((125, -1102), (mix(125, 985, lineAcross), -1102)).pen(8).dashed(20, 14) if lineAcross > 0
     }.tucked
 
-    "but its score only went up by about two points."
-    "In the paper, practicing\non the wrong book added about eight points on that same exam."
+    "but its score only went up | by about two points."
+    "In the paper, practicing\non the wrong book | added about eight points on that same exam."
     "So practice probably taught it more than just how its tools work."
   }
   scene "39 out of 100" by lower in 0.5s {
@@ -2021,7 +2051,7 @@ film {
     }.tucked
 
     "Even with the best way of studying, it only averaged {points(fewer)} out of 100,"
-    "and the practice cost about ${price} for each book."
+    "and the practice cost | about ${price}\nfor each book."
   }
   scene "If it ever works" by flip in 0.5s {
     t = 0s..
@@ -2043,14 +2073,14 @@ film {
     }.tucked
 
     "So they still can't get an AI to become an expert by studying a book."
-    "If that ever works, you could have an AI study a new law, or the manual for a machine,"
+    "If that ever works, you could have an AI study a new law, or the manual for a machine, |"
     "and it would already know all about it | when you\nasked it a question."
   }
-  scene "The paper" by late(up, 0.12, 0.42) in 0.54s {
+  scene "The paper" by late(up, 0.125, 0.42) in 0.545s {
     t = 0s.. on "The paper" - 0.04s
     named = 0s.. on "Machine" - 0.04s
     free = 0s.. on "and" - 0.04s
-    start = 0s.. on "free" + 2.42s
+    start = 0s.. on "free" + 2.423s
     page = {
       onIvory
       {
@@ -2075,7 +2105,7 @@ film {
   asking = 0s.. on "asked why" - 0.02s > 0s and 0s.. on "So Li's" + 0.02s <= 0s
   hoping = 0s.. on "For once I" + 0.05s > 0s and 0s.. on "The authors think" <= 0s
   if 0s.. on "for its exam" > 0s and not asking and not hoping {
-    words = captions(22, 2, #A79F92).size(62).leading(1.387).at(0, -575)
+    words = captions(25, 2, #A79F92).size(62).leading(1.387).at(0, -575)
     now = words.now; come = soft(words.since, 0.13s); run = soft(now.since + 0.02s, 0.09s)
     for l in words.lines {
       n = floor(l.width)
@@ -2083,7 +2113,7 @@ film {
         {
           cut(rough(l.width + 60, 84, n, 2), #FFFBF0, 0.8).at(-l.width / 2 - 30, 42)
           marker(now.left.x - l.center.x - 5, -33.5, (now.width + 10) * run, 65.7) #FFD23A if now.width > 0 and |now.center.y - l.center.y| < 40
-        }.fade(words.opacity)
+        }.fade(if words.since < 0.12s then 1 else words.opacity)     -- the card is there at once, and the letters fade in
         l.at(-l.center)
       }.scale(1, 0.72 + 0.28come).spin(0.014 * (hash(3.7n) - 0.5)).at(l.center)
     }
@@ -2124,7 +2154,7 @@ pages = [
     "        display_progress: bool = False,"])
 ]
 
--- The number of lines in each of DSPy's files. The 152nd has the answer to question 7.
+-- The number of lines in each of DSPy's files
 files = [2948, 2174, 2063, 2063, 1782, 1766, 1718, 1633, 1032, 1020, 896, 891, 882, 866, 865, 842, 825, 797, 778,
   768, 744, 712, 670, 643, 640, 635, 631, 572, 568, 556, 544, 541, 536, 496, 482, 463, 463, 462, 460, 455, 452,
   436, 417, 415, 405, 404, 399, 394, 377, 372, 370, 365, 356, 356, 354, 352, 350, 348, 336, 326, 324, 323, 323,
@@ -2140,53 +2170,146 @@ files = [2948, 2174, 2063, 2063, 1782, 1766, 1718, 1633, 1032, 1020, 896, 891, 8
 
 -- ---------------------------------------------------------------- outlines
 -- The letters are cut with scissors, so they have only straight sides. These are the outlines that the original film cut from the
--- typeface Gabarito, in thousandths of the size of the letter. Only the last one, ¢, still has its curves.
+-- typeface Gabarito, in thousandths of the size of the letter, three for each letter. The last one, ¢, isn't cut in the original, so
+-- its cuts are new.
 alphabet = letters("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,.:-+−×’$¢")
 outlines = [
   "M5 4 242 -680 422 -680 644 4 465 1 435 -106 220 -106 183 1ZM385 -269 334 -444 274 -268Z",
+  "M2 -3 247 -680 425 -684 649 -3 462 -2 437 -106 218 -101 181 -4ZM384 -267 334 -443 278 -272Z",
+  "M2 -2 245 -681 428 -678 647 0 467 2 432 -104 218 -102 187 -2ZM380 -272 336 -445 275 -266Z",
   "M42 -1 38 -684 359 -675 482 -639 522 -591 541 -517 532 -409 459 -338 520 -309 544 -244 553 -156 522 -83 478 -39 395 -6ZM221 -265 219 -172 329 -174 368 -197 372 -236 346 -262ZM220 -511 223 -418 324 -416 356 -440 343 -498Z",
+  "M42 -4 40 -682 357 -676 484 -640 528 -597 546 -511 525 -411 455 -338 517 -309 551 -244 555 -148 524 -78 478 -32 395 -9ZM220 -263 223 -170 330 -174 371 -197 351 -257ZM222 -504 223 -420 324 -419 358 -443 358 -479 335 -506Z",
+  "M38 -4 39 -682 364 -681 486 -643 523 -596 540 -519 532 -404 458 -343 519 -304 545 -243 555 -152 523 -80 475 -36 397 -10ZM225 -265 224 -177 329 -178 363 -198 349 -258ZM223 -509 226 -416 322 -422 354 -440 337 -500Z",
   "M366 17 221 -7 106 -84 39 -205 18 -340 42 -478 112 -594 220 -671 363 -696 472 -679 563 -637 630 -573 682 -478 519 -405 467 -485 396 -520 298 -503 226 -456 200 -382 203 -298 228 -224 280 -182 351 -166 419 -169 478 -211 521 -275 678 -210 634 -108 560 -43 471 -4Z",
+  "M358 11 226 -13 110 -85 33 -207 11 -336 37 -484 113 -593 223 -672 366 -691 470 -680 567 -640 634 -573 684 -473 524 -404 467 -485 394 -520 295 -503 229 -454 205 -298 226 -230 278 -182 422 -170 478 -206 519 -275 677 -206 636 -113 566 -38 476 -1Z",
+  "M363 15 222 -8 108 -88 35 -205 12 -341 40 -480 106 -595 221 -667 361 -694 472 -680 560 -634 634 -572 683 -473 520 -408 461 -482 397 -514 296 -506 229 -452 205 -291 273 -182 426 -173 524 -276 676 -209 630 -107 563 -38 474 4Z",
   "M44 -3 38 -677 363 -677 520 -611 597 -514 630 -384 623 -229 564 -113 484 -43 389 -14ZM221 -180 359 -188 428 -253 450 -320 445 -401 422 -451 372 -487 225 -506Z",
+  "M39 -1 44 -678 367 -680 442 -654 515 -611 601 -513 631 -389 620 -233 564 -119 491 -48 396 -14ZM225 -178 357 -192 434 -250 445 -316 446 -399 418 -454 373 -486 221 -504Z",
+  "M40 -2 42 -679 369 -678 522 -617 597 -511 631 -381 619 -230 570 -113 484 -49 395 -11ZM219 -178 359 -184 433 -253 447 -398 378 -483 223 -506Z",
   "M223 -504 222 -429 433 -425 437 -258 219 -257 218 -171 489 -175 488 -2 45 2 41 -684 485 -683 485 -507Z",
+  "M218 -506 219 -424 434 -424 439 -255 218 -258 219 -169 492 -171 485 -3 37 1 38 -679 486 -682 486 -510Z",
+  "M225 -509 222 -425 440 -424 433 -258 223 -251 219 -177 493 -172 485 -4 38 4 45 -684 489 -685 489 -511Z",
   "M225 -2 38 4 42 -683 490 -683 492 -510 222 -507 226 -402 444 -405 441 -233 219 -231Z",
+  "M221 -2 45 -3 38 -679 485 -684 486 -504 221 -505 222 -401 441 -403 444 -229 226 -227Z",
+  "M226 3 42 -3 44 -684 491 -681 492 -507 223 -505 224 -406 442 -404 443 -227 218 -225Z",
   "M361 11 230 -9 106 -84 34 -196 13 -328 39 -475 107 -591 219 -664 363 -690 471 -682 562 -641 624 -583 673 -488 511 -420 420 -511 342 -518 275 -494 225 -438 202 -362 203 -275 238 -210 300 -166 374 -156 443 -174 489 -221 344 -228 347 -382 680 -383 685 -297 665 -181 603 -77 490 -10Z",
+  "M362 12 229 -9 108 -80 35 -202 17 -331 40 -479 112 -593 218 -664 361 -695 467 -685 558 -642 622 -576 675 -487 515 -421 476 -473 423 -508 340 -518 275 -491 219 -443 197 -363 203 -272 237 -206 300 -162 374 -158 448 -174 496 -219 345 -228 348 -382 675 -384 689 -298 662 -183 599 -82 488 -8Z",
+  "M365 13 226 -12 108 -85 36 -200 14 -332 43 -484 114 -590 223 -669 362 -692 555 -639 629 -578 678 -490 510 -422 420 -507 339 -521 269 -497 224 -442 200 -365 209 -274 239 -208 299 -163 371 -150 444 -172 489 -220 345 -228 345 -383 674 -384 683 -301 668 -184 599 -79 490 -10Z",
   "M436 -1 438 -242 226 -243 222 3 41 2 40 -677 226 -684 224 -418 442 -422 438 -682 621 -682 621 -1Z",
+  "M442 -1 440 -244 224 -250 221 3 41 -4 39 -676 218 -685 223 -423 437 -418 444 -680 621 -682 626 3Z",
+  "M442 -3 444 -250 220 -242 221 3 40 2 41 -684 226 -680 220 -419 440 -422 443 -677 625 -682 624 4Z",
   "M222 -2 37 -4 40 -681 224 -680Z",
+  "M221 1 42 1 39 -679 220 -679Z",
+  "M226 -3 38 1 42 -682 224 -685Z",
   "M275 -164 325 -182 346 -224 347 -681 529 -678 519 -198 496 -104 438 -39 298 17 127 -22 34 -120 11 -276 201 -276 210 -189Z",
+  "M267 -164 322 -183 346 -228 342 -677 525 -679 522 -191 494 -101 443 -37 367 0 292 10 206 11 126 -14 75 -57 41 -112 12 -273 202 -279 213 -190Z",
+  "M273 -159 323 -179 346 -228 347 -679 530 -677 521 -196 495 -104 441 -32 296 12 197 10 128 -22 40 -120 11 -277 198 -278 206 -188Z",
   "M40 4 41 -678 220 -677 219 -434 418 -680 648 -682 366 -342 643 -2 407 -2 222 -240 218 4Z",
+  "M43 2 43 -684 222 -685 221 -430 424 -681 640 -681 368 -336 641 0 406 -4 223 -241 219 4Z",
+  "M36 -4 39 -683 219 -684 221 -434 423 -678 648 -685 372 -339 639 -2 411 -2 224 -244 220 0Z",
   "M475 -1 40 -2 42 -683 225 -679 222 -177 476 -180Z",
+  "M466 -3 39 0 42 -684 226 -680 222 -175 467 -180Z",
+  "M473 -3 42 4 44 -677 220 -683 220 -172 474 -173Z",
   "M5 -2 123 -684 285 -681 431 -259 564 -682 726 -678 842 0 670 4 618 -371 498 -2 358 -6 235 -368 190 -4Z",
+  "M10 -4 126 -682 291 -679 426 -264 566 -680 730 -677 847 -1 670 -2 616 -365 500 -6 351 -1 239 -366 187 4Z",
+  "M11 2 123 -682 290 -679 429 -260 560 -683 728 -685 841 -1 666 1 612 -370 494 -7 352 -5 238 -365 190 4Z",
   "M476 4 222 -354 221 2 37 0 38 -682 210 -684 462 -319 461 -679 643 -679 645 3Z",
+  "M475 3 225 -354 220 2 43 2 43 -680 206 -684 462 -323 466 -681 646 -685 647 -1Z",
+  "M476 1 218 -362 225 -2 40 -1 39 -684 208 -683 459 -324 464 -681 641 -678 641 0Z",
   "M16 -340 36 -479 107 -599 222 -669 360 -693 503 -671 613 -595 691 -479 716 -344 686 -192 615 -86 506 -15 359 14 218 -8 108 -82 39 -193ZM197 -337 243 -212 296 -176 368 -163 482 -217 529 -352 480 -476 358 -510 239 -465Z",
+  "M16 -337 37 -488 113 -593 222 -665 361 -693 509 -673 614 -592 691 -483 708 -338 684 -195 617 -81 504 -16 358 12 224 -8 114 -83 42 -197ZM196 -338 213 -273 248 -210 295 -177 373 -165 482 -219 514 -274 524 -348 512 -418 475 -478 354 -517 236 -462Z",
+  "M18 -343 38 -482 114 -596 217 -665 359 -692 504 -670 612 -598 688 -479 713 -341 685 -198 613 -81 502 -9 362 18 219 -15 109 -84 36 -198ZM197 -339 212 -273 244 -212 302 -173 366 -169 486 -211 516 -274 525 -346 518 -421 477 -478 358 -514 243 -467Z",
   "M218 -161 226 3 37 1 45 -684 398 -662 490 -617 543 -528 563 -363 506 -245 387 -177ZM221 -337 358 -361 381 -429 353 -487 225 -509Z",
+  "M220 -167 221 4 44 -1 44 -680 401 -670 492 -618 543 -534 556 -366 499 -246 391 -177ZM218 -336 364 -365 381 -427 354 -482 224 -506Z",
+  "M219 -161 222 3 45 3 42 -681 399 -669 485 -619 548 -528 560 -366 506 -244 391 -177ZM225 -344 315 -340 361 -363 381 -430 354 -483 221 -501Z",
   "M503 56 469 -4 316 16 188 -32 93 -98 35 -193 17 -340 37 -480 116 -604 229 -672 376 -691 500 -672 614 -592 687 -479 715 -371 708 -255 604 -80 684 56ZM199 -341 248 -214 370 -166 284 -309 464 -317 504 -241 524 -347 474 -472 352 -514 238 -461Z",
+  "M503 52 473 1 318 12 189 -31 98 -101 39 -195 14 -343 36 -480 113 -603 230 -676 369 -699 504 -671 618 -591 689 -482 711 -369 707 -256 666 -154 612 -76 685 53ZM198 -342 207 -270 241 -208 298 -176 374 -166 278 -311 462 -314 504 -243 527 -347 510 -419 478 -477 430 -504 356 -516 290 -498 238 -462Z",
+  "M504 53 473 1 318 14 181 -26 96 -103 40 -195 17 -338 39 -481 113 -602 234 -673 374 -698 504 -668 619 -594 686 -486 712 -369 700 -257 666 -155 611 -78 685 50ZM201 -342 210 -267 246 -210 300 -177 374 -170 286 -310 467 -317 508 -247 529 -349 510 -420 477 -476 422 -507 360 -516 287 -502 243 -465 211 -415Z",
   "M37 -3 37 -679 333 -678 459 -630 536 -554 565 -434 540 -309 460 -227 568 0 376 -3 283 -179 222 -184 221 2ZM218 -357 318 -362 360 -377 376 -429 365 -473 319 -503 225 -507Z",
+  "M44 2 44 -680 337 -678 466 -630 538 -550 561 -432 537 -314 461 -223 573 -3 369 0 278 -183 226 -178 219 0ZM226 -361 321 -363 363 -381 378 -426 364 -480 320 -504 222 -503Z",
+  "M40 3 45 -683 339 -675 467 -632 541 -555 564 -430 540 -314 464 -229 575 4 376 1 284 -180 222 -182 220 -3ZM226 -355 360 -380 377 -427 362 -481 318 -499 223 -503Z",
   "M292 19 131 -26 16 -142 150 -228 262 -150 328 -146 366 -176 351 -224 101 -325 40 -445 46 -547 99 -629 197 -684 309 -703 448 -668 558 -567 420 -470 375 -511 287 -532 228 -515 220 -470 490 -361 545 -284 565 -192 542 -99 483 -41 403 4Z",
+  "M294 22 126 -23 19 -137 157 -228 267 -155 329 -151 369 -171 345 -226 101 -326 40 -446 43 -540 96 -628 192 -687 309 -697 445 -666 558 -572 421 -468 372 -512 285 -526 233 -511 226 -468 491 -356 547 -284 559 -193 538 -101 482 -34 401 5Z",
+  "M295 18 125 -24 17 -135 156 -229 266 -153 327 -150 370 -174 350 -222 101 -329 33 -445 48 -543 104 -627 192 -681 311 -698 446 -666 557 -569 425 -472 373 -515 285 -525 231 -510 218 -470 488 -359 549 -291 564 -188 540 -106 481 -35 401 6Z",
   "M206 -2 199 -509 6 -504 10 -682 579 -679 576 -508 381 -504 386 1Z",
+  "M206 4 203 -506 10 -508 10 -679 578 -682 573 -507 385 -507 385 4Z",
+  "M201 2 203 -505 9 -504 9 -678 578 -677 578 -501 385 -503 382 -4Z",
   "M325 10 160 -20 67 -126 39 -258 42 -678 217 -681 221 -251 262 -183 329 -166 395 -187 424 -247 427 -685 617 -684 617 -278 584 -125 487 -23Z",
+  "M326 12 162 -22 107 -65 69 -132 41 -261 41 -684 219 -681 223 -252 263 -184 328 -165 392 -186 425 -249 432 -682 612 -679 610 -275 580 -129 545 -63 492 -24Z",
+  "M329 15 161 -18 68 -124 42 -262 38 -679 219 -682 220 -249 259 -187 330 -162 397 -183 426 -251 430 -680 609 -683 611 -271 580 -124 492 -18Z",
   "M227 1 8 -677 188 -678 323 -259 458 -685 643 -683 417 2Z",
+  "M228 -1 2 -685 187 -678 327 -260 457 -684 638 -685 415 3Z",
+  "M228 0 1 -679 189 -680 328 -262 456 -677 638 -685 419 4Z",
   "M618 -4 500 -391 389 2 197 0 4 -681 188 -679 295 -269 417 -682 585 -682 712 -267 815 -682 1000 -679 812 4Z",
+  "M615 3 505 -390 387 1 196 3 7 -682 190 -683 292 -272 420 -683 593 -682 717 -271 816 -679 999 -684 815 0Z",
+  "M619 0 500 -388 383 2 191 2 2 -678 185 -680 295 -271 416 -683 589 -679 716 -264 823 -680 999 -684 817 4Z",
   "M225 -679 350 -492 468 -677 688 -684 465 -348 689 -2 466 0 346 -182 229 0 2 -2 227 -343 5 -679Z",
+  "M230 -677 346 -491 467 -686 683 -680 464 -344 688 1 458 2 347 -181 235 0 2 -3 229 -345 6 -679Z",
+  "M229 -678 346 -487 470 -680 683 -682 462 -345 686 1 462 2 351 -180 232 3 4 -4 231 -342 6 -683Z",
   "M323 -426 456 -682 645 -683 415 -219 408 -2 234 0 232 -220 -5 -685 194 -678Z",
+  "M322 -426 457 -677 643 -677 410 -222 414 -1 230 -1 226 -224 -2 -685 199 -682Z",
+  "M328 -422 450 -684 648 -677 407 -222 410 -4 228 -2 229 -221 -6 -680 197 -677Z",
   "M322 -504 39 -502 38 -681 568 -685 570 -554 278 -172 574 -173 567 -3 34 3 36 -126Z",
+  "M322 -509 42 -503 41 -684 569 -682 565 -562 283 -178 568 -178 574 3 36 -2 31 -127Z",
+  "M320 -510 40 -502 37 -678 569 -684 567 -561 279 -172 568 -177 572 -2 35 -4 29 -120Z",
   "M287 11 188 -9 104 -80 42 -198 29 -339 41 -484 103 -596 189 -673 288 -692 390 -676 482 -602 538 -484 549 -340 539 -201 477 -75 397 -7ZM286 -162 350 -209 371 -337 347 -471 291 -510 232 -474 215 -335 230 -209Z",
+  "M292 17 184 -8 98 -78 41 -198 28 -335 47 -481 96 -597 184 -675 290 -692 396 -676 484 -599 532 -480 550 -341 532 -194 483 -83 395 -10ZM290 -167 321 -174 349 -204 368 -340 344 -469 322 -504 291 -512 251 -500 230 -473 214 -342 233 -210 257 -171Z",
+  "M287 15 189 -5 101 -80 43 -200 23 -342 42 -482 102 -599 184 -670 288 -697 395 -675 478 -603 535 -479 550 -339 534 -198 479 -82 395 -5ZM290 -168 325 -174 347 -210 365 -336 351 -474 324 -506 293 -511 252 -499 232 -469 214 -338 234 -207 256 -170Z",
   "M140 -442 18 -423 10 -589 120 -612 174 -684 316 -680 316 1 134 -2Z",
+  "M139 -442 11 -421 16 -585 115 -616 175 -677 322 -677 321 3 136 -4Z",
+  "M134 -442 13 -423 16 -588 119 -617 174 -681 316 -684 318 -3 141 -4Z",
   "M492 -501 450 -354 297 -177 488 -174 488 2 36 4 39 -157 270 -381 315 -471 299 -504 255 -520 147 -431 22 -528 69 -598 193 -679 340 -688 454 -622Z",
+  "M492 -494 454 -354 289 -178 490 -174 494 0 36 -1 32 -149 268 -378 317 -466 296 -511 256 -520 143 -432 19 -535 74 -597 196 -681 338 -685 453 -624Z",
+  "M494 -498 455 -353 294 -180 491 -178 489 0 33 1 35 -152 261 -381 317 -466 299 -506 252 -518 146 -434 22 -533 74 -603 199 -687 339 -687 452 -616Z",
   "M284 14 127 -20 11 -121 126 -227 242 -166 306 -166 345 -196 340 -237 311 -257 189 -270 189 -424 301 -431 321 -467 306 -504 217 -515 134 -450 16 -566 128 -661 267 -697 402 -670 479 -591 499 -463 422 -358 495 -303 523 -203 512 -116 466 -51 384 2Z",
+  "M284 14 126 -18 12 -114 120 -226 240 -164 302 -173 341 -200 342 -236 316 -265 186 -270 191 -423 298 -433 322 -469 310 -498 221 -508 132 -448 16 -570 125 -665 265 -698 397 -671 479 -594 493 -464 421 -363 499 -299 527 -207 510 -118 460 -51 379 -2Z",
+  "M285 12 130 -23 10 -114 122 -223 242 -161 308 -172 345 -196 342 -232 315 -265 189 -269 186 -422 297 -437 323 -469 312 -505 218 -512 137 -444 14 -565 130 -662 261 -692 401 -667 480 -592 494 -464 426 -362 497 -303 530 -207 510 -118 468 -49 385 -3Z",
   "M508 -498 509 -335 587 -327 591 -157 501 -154 508 -3 324 0 322 -151 31 -153 32 -258 160 -678 338 -679 230 -333 318 -330 375 -498Z",
+  "M504 -495 501 -331 590 -334 592 -155 509 -151 504 1 321 -3 323 -152 35 -154 31 -262 155 -678 334 -680 233 -328 318 -327 374 -494Z",
+  "M501 -496 507 -332 593 -330 595 -157 506 -150 504 -1 322 3 322 -152 34 -152 34 -260 156 -680 337 -683 234 -327 323 -335 375 -491Z",
   "M198 -236 46 -277 45 -685 498 -680 490 -506 213 -501 214 -417 290 -443 375 -445 495 -358 527 -221 490 -81 424 -24 336 6 222 12 121 -25 31 -104 197 -191 270 -150 335 -193 338 -244 296 -275 241 -272Z",
+  "M193 -242 40 -273 44 -682 494 -685 494 -506 215 -500 212 -415 293 -441 373 -445 442 -413 496 -360 523 -218 489 -84 419 -28 331 5 224 6 127 -20 34 -104 196 -198 269 -156 338 -193 337 -247 295 -277 238 -272Z",
+  "M197 -243 41 -277 39 -686 490 -685 496 -507 220 -503 216 -417 295 -440 376 -446 440 -414 490 -362 523 -216 482 -85 426 -25 339 10 222 9 128 -18 31 -102 195 -198 277 -157 314 -162 340 -193 335 -242 295 -279 241 -278Z",
   "M31 -320 72 -535 188 -665 271 -689 383 -689 548 -607 444 -478 372 -521 303 -523 254 -493 223 -419 220 -375 302 -428 416 -429 484 -387 530 -336 550 -252 543 -148 501 -70 441 -14 282 16 148 -39 66 -150ZM224 -219 248 -170 298 -150 358 -172 374 -216 359 -269 302 -285 245 -264Z",
+  "M31 -320 70 -534 116 -612 186 -661 280 -691 377 -690 472 -656 550 -603 443 -478 375 -518 299 -524 250 -490 219 -424 213 -370 300 -423 408 -430 477 -390 522 -333 550 -254 538 -150 504 -72 437 -18 282 13 142 -40 65 -148ZM224 -217 248 -173 302 -154 356 -175 379 -222 362 -269 298 -288 242 -267Z",
+  "M34 -324 71 -542 114 -606 186 -661 277 -689 378 -691 474 -658 548 -601 448 -483 372 -523 300 -526 251 -494 223 -423 218 -374 298 -427 416 -425 482 -390 528 -336 549 -253 541 -149 507 -70 442 -20 279 15 145 -33 63 -151ZM221 -218 245 -170 303 -152 358 -172 378 -216 362 -265 305 -290 244 -268Z",
   "M46 3 281 -502 28 -506 34 -680 486 -678 479 -528 239 -4Z",
+  "M42 3 278 -505 32 -509 33 -683 481 -678 479 -525 243 -2Z",
+  "M43 -3 281 -504 31 -501 32 -685 480 -680 487 -527 242 2Z",
   "M285 12 176 -4 88 -42 48 -106 24 -194 51 -283 123 -352 70 -404 41 -462 44 -526 57 -588 147 -668 277 -691 410 -671 502 -583 527 -529 517 -462 491 -408 447 -349 514 -286 536 -193 517 -109 467 -38 385 0ZM280 -153 330 -164 354 -206 340 -248 291 -273 237 -258 214 -220 228 -174ZM278 -441 342 -471 333 -500 309 -521 257 -529 226 -503 237 -457Z",
+  "M278 10 175 4 94 -43 45 -107 26 -194 53 -284 121 -352 39 -467 64 -584 154 -672 282 -699 412 -670 502 -588 524 -468 446 -355 516 -278 539 -197 517 -108 464 -40 391 -1ZM277 -154 330 -163 350 -201 338 -249 296 -270 238 -260 215 -217 227 -172ZM284 -434 335 -471 315 -526 256 -523 221 -500 235 -452Z",
+  "M282 16 173 -1 92 -48 41 -107 26 -195 54 -287 122 -356 66 -409 41 -462 41 -524 62 -584 148 -671 283 -695 415 -667 500 -588 520 -528 522 -464 496 -401 446 -352 508 -283 534 -201 518 -106 469 -37 384 -2ZM277 -150 333 -164 354 -201 340 -254 296 -274 241 -263 214 -221 231 -174ZM280 -436 340 -469 334 -500 317 -520 260 -524 227 -502 236 -457Z",
   "M551 -360 507 -144 388 -17 306 10 202 8 32 -75 132 -195 207 -162 278 -155 333 -187 359 -258 360 -309 265 -250 162 -251 57 -348 31 -428 40 -530 73 -607 141 -668 295 -690 430 -640 521 -535ZM358 -461 338 -508 277 -527 220 -505 205 -465 222 -414 276 -398 333 -412Z",
+  "M547 -357 536 -246 509 -139 458 -76 391 -20 304 14 198 6 102 -20 27 -76 130 -201 202 -156 277 -157 330 -187 359 -254 363 -310 265 -256 157 -254 99 -287 56 -348 31 -432 36 -526 76 -610 137 -662 210 -689 298 -698 436 -645 519 -536ZM356 -457 336 -506 275 -525 223 -513 204 -461 220 -412 276 -394 333 -417Z",
+  "M544 -356 509 -142 390 -15 195 7 33 -78 131 -200 205 -158 279 -156 329 -189 354 -250 367 -304 269 -250 158 -255 55 -345 25 -434 37 -533 77 -604 141 -662 301 -690 435 -641 515 -535ZM358 -465 337 -510 281 -532 217 -506 197 -462 216 -416 281 -394 338 -415Z",
   "M278 -84 241 48 123 171 25 78 95 -17 82 -68 32 -114 91 -205 157 -224 220 -205 267 -153Z",
+  "M277 -88 238 48 117 167 26 76 88 -20 88 -74 29 -110 90 -202 158 -224 221 -208 269 -156Z",
+  "M284 -83 236 49 124 163 20 79 94 -18 89 -71 36 -110 88 -204 160 -224 216 -207 268 -157Z",
   "M149 15 66 -24 30 -104 59 -189 146 -221 232 -191 262 -106 229 -21Z",
+  "M141 14 65 -25 25 -104 60 -189 141 -225 231 -190 267 -105 230 -18Z",
+  "M149 14 60 -20 23 -102 61 -189 146 -225 226 -190 261 -104 231 -16Z",
   "M146 18 57 -24 23 -104 63 -188 144 -223 229 -187 267 -108 233 -18ZM146 -292 60 -322 31 -407 63 -491 149 -528 229 -489 261 -409 232 -325Z",
+  "M148 12 61 -20 24 -106 58 -184 143 -219 231 -188 260 -105 230 -21ZM148 -288 66 -323 26 -408 60 -494 141 -524 225 -492 263 -407 230 -324Z",
+  "M147 10 62 -18 28 -102 58 -191 146 -218 227 -185 264 -100 233 -24ZM142 -295 62 -323 24 -410 65 -492 147 -528 230 -489 267 -411 233 -322Z",
   "M345 -197 28 -196 21 -362 348 -360Z",
+  "M348 -204 26 -197 28 -362 351 -359Z",
+  "M347 -198 20 -200 24 -367 351 -362Z",
   "M248 -91 246 -248 84 -248 86 -426 248 -432 243 -597 424 -591 426 -430 581 -430 584 -251 422 -256 422 -87Z",
+  "M240 -85 247 -253 89 -252 84 -430 247 -430 246 -595 427 -596 430 -432 586 -431 584 -254 427 -253 430 -86Z",
+  "M242 -85 242 -248 90 -256 89 -431 240 -430 240 -592 425 -594 430 -430 584 -433 582 -252 422 -252 422 -85Z",
   "M517 -254 149 -252 151 -427 516 -427Z",
+  "M514 -253 156 -256 150 -430 522 -426Z",
+  "M519 -253 156 -250 148 -432 518 -432Z",
   "M594 -212 465 -82 339 -212 206 -83 79 -206 214 -340 79 -474 205 -595 337 -467 464 -598 596 -468 460 -337Z",
+  "M589 -211 465 -87 339 -216 208 -88 78 -208 209 -340 83 -472 208 -594 337 -462 470 -600 595 -475 462 -340Z",
+  "M588 -213 471 -81 336 -211 205 -88 79 -214 212 -341 81 -469 206 -599 334 -463 468 -594 588 -469 457 -340Z",
   "M103 -328 21 -415 97 -528 82 -568 34 -606 93 -686 172 -702 262 -634 274 -531 222 -417Z",
+  "M108 -324 28 -416 75 -473 92 -529 85 -568 31 -604 85 -682 174 -695 225 -679 259 -632 270 -531 215 -414Z",
+  "M102 -328 22 -410 76 -472 95 -526 82 -570 32 -601 88 -682 171 -696 262 -632 274 -531 223 -422Z",
   "M549 -188 498 -67 377 4 377 133 217 127 216 11 106 -32 37 -106 31 -128 163 -223 254 -154 324 -147 363 -166 330 -212 114 -284 50 -389 57 -528 122 -608 217 -651 211 -760 378 -756 376 -652 474 -615 545 -536 415 -440 305 -494 250 -491 222 -461 249 -433 487 -338 531 -285Z",
-  "M176 -503V-683H343V-503ZM176 12V-171H343V12ZM265 -75Q190 -75 133 -108Q76 -142 44 -200Q12 -259 12 -334Q12 -409 44 -468Q76 -526 133 -560Q190 -593 265 -593Q354 -593 416 -552Q478 -510 504 -439L343 -366Q336 -382 326 -393Q317 -404 304 -410Q290 -417 269 -417Q236 -417 214 -394Q192 -372 192 -335Q192 -297 214 -275Q236 -253 269 -253Q300 -253 316 -266Q332 -280 343 -302L504 -230Q478 -160 415 -118Q352 -75 265 -75Z"
+  "M552 -189 500 -59 382 6 377 127 209 134 212 10 109 -36 42 -112 25 -127 168 -220 248 -157 361 -171 323 -211 114 -287 51 -389 60 -528 120 -610 212 -654 214 -757 376 -755 377 -657 477 -612 548 -537 414 -440 306 -490 249 -485 226 -459 249 -428 485 -338 535 -285Z",
+  "M552 -194 538 -126 506 -61 383 9 384 128 217 128 210 12 109 -34 42 -109 28 -134 167 -221 248 -154 322 -147 362 -171 329 -211 117 -290 54 -391 56 -530 123 -610 217 -657 212 -758 383 -752 383 -654 474 -614 547 -536 414 -443 366 -473 302 -494 244 -485 227 -457 248 -432 393 -384 485 -335 534 -282Z",
+  "M504 -439 416 -552 343 -584 343 -683 176 -683 176 -579 82 -520 20 -405 20 -263 82 -148 176 -89 176 12 343 12 343 -85 415 -118 504 -230 343 -302 269 -253 200 -291 192 -335 214 -394 269 -417 326 -393 343 -366Z",
+  "M503 -442 417 -555 343 -585 339 -683 172 -684 173 -582 81 -517 17 -407 21 -259 83 -149 180 -93 179 10 340 9 341 -82 412 -117 505 -231 343 -305 265 -255 201 -292 191 -334 214 -396 271 -415 324 -392 343 -363Z",
+  "M506 -441 420 -555 342 -582 340 -683 172 -682 178 -578 85 -521 22 -404 21 -263 85 -144 176 -88 172 14 344 16 346 -87 414 -117 500 -230 340 -305 265 -251 197 -293 191 -332 211 -394 269 -414 329 -390 341 -367Z"
 ]

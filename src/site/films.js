@@ -59,6 +59,16 @@ export const FILMS = [
 <p>The exam with the four short rules was run for this film with Qwen3.8-27B: 50 questions, 1,200 times without the rules and 1,200 times with them. The score rose from 14.4 to 16.1, and the 90% range of this gain goes from −0.2 to 3.7 points. The scores on the single question in the first part are also from a test for this film, with GPT-5.6 Luna.</p>`,
   },
   {
+    id: "sure-enough",
+    title: "Sure Enough",
+    line: "How to check whether an AI that says it is 90 percent sure is right 9 times out of 10, and two ways to correct its percentages if it isn’t.",
+    poster: 7.6,
+    by: "Cameron R. Wolfe",
+    sources: `<p>The film explains a part of <a href="https://cameronrwolfe.substack.com/p/decision-models"><cite>Decision Models: Jev, Kev, Mammoth, Nimble, and More</cite></a> by Cameron R. Wolfe, December 2026. Kev’s 3,075 answers and its scores for the four names come from <a href="https://github.com/jaredpalmer/kev">its repository</a> and belong to the first version of Kev 9B. The answers of Jev and the results of the 41 AIs are from the <a href="https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index">Artificial Analysis Decision Index</a> as it was on December 22, 2026.</p>
+<p>Glenn W. Brier’s article about rain forecasts appeared in the <cite>Monthly Weather Review</cite> in January 1950, and the 100 votes on the man on the tricycle are from <a href="https://arxiv.org/abs/2010.03532">ChaosNLI</a>. In the example with the customer’s email, Kev’s developer gives the 74% for another question about the same email, which is whether it should be escalated.</p>
+<p>The model that “we trained” is Qwen3.5 4B after six rounds of training. After one round it was 79% sure, and the agreement was already 64%.</p>`,
+  },
+  {
     id: "not-1274",
     title: "Not 1274",
     line: "Why an AI that is only told it’s wrong tends to repeat its mistake, and what works better.",
