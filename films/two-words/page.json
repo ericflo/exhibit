@@ -1,0 +1,414 @@
+{
+ "stamp": "5095b29a6ebe8679e827b3d93e27b33cb4d7dca30b308eff1627ce5586a354cd",
+ "sound": {
+  "sha256": "9d89a57a03628b975a76de840528707462055014c84582320f081fde3ada50a4",
+  "bytes": 4153500
+ },
+ "size": [
+  1080,
+  1350
+ ],
+ "total": 256.5,
+ "lines": 1380,
+ "poster": {
+  "at": 209.4,
+  "colors": [
+   "#0a0b15",
+   "#f4f1ea"
+  ],
+  "button": {
+   "at": 0.93,
+   "on": "ink"
+  }
+ },
+ "scenes": [
+  {
+   "title": "Sixteen tries",
+   "from": 0,
+   "to": 21.5,
+   "still": 15.48,
+   "said": [
+    [
+     0.14,
+     "This AI model is trying the same math problem sixteen times at once,"
+    ],
+    [
+     4.87,
+     "and in a few seconds, twelve of these tries are going to get thrown out."
+    ],
+    [
+     9.01,
+     "Every couple dozen words, the computer stops and gives each try a score."
+    ],
+    [
+     13.89,
+     "It keeps the four that look most promising and makes copies of them, so there are sixteen again,"
+    ],
+    [
+     19.18,
+     "and then they all keep writing from there."
+    ]
+   ]
+  },
+  {
+   "title": "Beam search",
+   "from": 21.5,
+   "to": 36.5,
+   "still": 32.3,
+   "said": [
+    [
+     21.82,
+     "This is called beam search,"
+    ],
+    [
+     23.94,
+     "and on a test of 500 competition math problems,"
+    ],
+    [
+     27.55,
+     "it takes this model from 33 percent right to 57."
+    ],
+    [
+     31.79,
+     "But how do you know which tries are promising, when none of them has gotten to an answer yet?"
+    ]
+   ]
+  },
+  {
+   "title": "The two sentences",
+   "from": 36.5,
+   "to": 80.5,
+   "still": 80.3,
+   "said": [
+    [
+     36.84,
+     "In a recent paper, researchers at Huawei and University College London"
+    ],
+    [
+     41.56,
+     "have the model judge its own tries."
+    ],
+    [
+     44.14,
+     "They take a try, and no matter how good or bad it is,"
+    ],
+    [
+     47.97,
+     "they put a sentence in front of it, like a label, that says,"
+    ],
+    [
+     51.59,
+     "“This is an example for a response with excellent reasoning.”"
+    ],
+    [
+     55.5,
+     "They check how likely the model would be to write that exact try after reading the label."
+    ],
+    [
+     60.51,
+     "Then they change “excellent” to “wrong,” keep everything else the same, and check again."
+    ],
+    [
+     66.27,
+     "When the label says “wrong,”"
+    ],
+    [
+     68.25,
+     "the model expects mistakes,"
+    ],
+    [
+     70.25,
+     "so a try with mistakes in it should look more likely that time, and that brings its score down."
+    ],
+    [
+     76.2,
+     "If it looks more likely when the label says “excellent,” its score goes up."
+    ]
+   ]
+  },
+  {
+   "title": "Two boxes",
+   "from": 80.5,
+   "to": 97,
+   "still": 92.38,
+   "said": [
+    [
+     80.83,
+     "A lot of image generators use the same idea."
+    ],
+    [
+     84.04,
+     "You type what you want in one box, like a figure skater on a frozen lake,"
+    ],
+    [
+     88.9,
+     "and what you don't want in another box, like mistakes,"
+    ],
+    [
+     92.41,
+     "and the model pushes the picture toward the first one and away from the second."
+    ]
+   ]
+  },
+  {
+   "title": "The skater",
+   "from": 97,
+   "to": 122.5,
+   "still": 115.36,
+   "said": [
+    [
+     97.3,
+     "The problem those sixteen tries were working on is about a figure skater too."
+    ],
+    [
+     102.33,
+     "She's facing north,"
+    ],
+    [
+     103.78,
+     "and she spins 2,250 degrees to her right."
+    ],
+    [
+     108.06,
+     "Which way is she facing when she stops?"
+    ],
+    [
+     111.88,
+     "A full turn is 360 degrees, so she goes around six times and has 90 degrees left over,"
+    ],
+    [
+     119.2,
+     "and 90 degrees to the right of north is east."
+    ]
+   ]
+  },
+  {
+   "title": "An unlikely 1",
+   "from": 122.5,
+   "to": 155.5,
+   "still": 146.26,
+   "said": [
+    [
+     122.8,
+     "One of the tries got as far as writing “6 circles with a remainder of,”"
+    ],
+    [
+     127.71,
+     "and the next digit should have been a 9, for 90."
+    ],
+    [
+     131.23,
+     "The 9 had the best chance by far, at 76 percent,"
+    ],
+    [
+     135.27,
+     "and a 1 had only 15, but the model wrote a 1 anyway."
+    ],
+    [
+     139.4,
+     "That's because it doesn't always go with the most likely word."
+    ],
+    [
+     142.97,
+     "It picks at random, using those percentages, so about one time in seven, it's going to write a 1."
+    ],
+    [
+     149.93,
+     "If it always went with the most likely word, all sixteen tries would come out exactly the same."
+    ]
+   ]
+  },
+  {
+   "title": "Fifth place",
+   "from": 155.5,
+   "to": 172.5,
+   "still": 167.74,
+   "said": [
+    [
+     155.8,
+     "So that try ended up with a remainder of 150."
+    ],
+    [
+     159.37,
+     "Unlikely words also bring a try's score down,"
+    ],
+    [
+     162.59,
+     "so at the next check it came in fifth, and only four get to stay."
+    ],
+    [
+     167,
+     "The search finished seven checks later,"
+    ],
+    [
+     169.36,
+     "and it got the right answer, which is east."
+    ]
+   ]
+  },
+  {
+   "title": "The loop",
+   "from": 172.5,
+   "to": 206.5,
+   "still": 192,
+   "said": [
+    [
+     172.81,
+     "Regular beam search doesn't have the two sentences,"
+    ],
+    [
+     175.93,
+     "so it only scores a try by how likely its words are."
+    ],
+    [
+     179.8,
+     "One time, when we gave regular beam search the skater problem,"
+    ],
+    [
+     183.83,
+     "a try got stuck in a loop where it kept subtracting 90 degrees."
+    ],
+    [
+     188.07,
+     "It wrote the same five steps 37 times,"
+    ],
+    [
+     191.44,
+     "and after the first time around,"
+    ],
+    [
+     193.15,
+     "it was almost 100 percent sure what to write next,"
+    ],
+    [
+     196.26,
+     "so its score kept going up."
+    ],
+    [
+     198.45,
+     "It ended up way ahead of the tries that had already said east,"
+    ],
+    [
+     202.13,
+     "so that's the one the search handed in, even though there's no answer in it."
+    ]
+   ]
+  },
+  {
+   "title": "Five hundred problems",
+   "from": 206.5,
+   "to": 238,
+   "still": 236.5,
+   "said": [
+    [
+     206.81,
+     "In the paper, adding the two sentences takes this model from 57 percent"
+    ],
+    [
+     211.86,
+     "to 64 on that test of 500 problems."
+    ],
+    [
+     215.7,
+     "We wrote our own version to check, and ours went up by about as much,"
+    ],
+    [
+     219.87,
+     "from 44 percent to 53."
+    ],
+    [
+     222.88,
+     "The big difference was how many searches went on and on like that one and never finished."
+    ],
+    [
+     228.8,
+     "That happened 274 times out of 500 with regular beam search,"
+    ],
+    [
+     234.4,
+     "and 196 times with the two sentences."
+    ]
+   ]
+  },
+  {
+   "title": "What it takes",
+   "from": 238,
+   "to": 255.3,
+   "still": 250.46,
+   "said": [
+    [
+     238.3,
+     "It does take a lot more computing, because the model has to write sixteen tries to hand in one."
+    ],
+    [
+     244.47,
+     "But it doesn't need any more training, so you can do this with a model you already have."
+    ],
+    [
+     249.26,
+     "The paper is called “Beam Search as Test-Time Self-Distillation,”"
+    ],
+    [
+     254.02,
+     "and you can read it for free on arXiv."
+    ]
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "round(lean(good)) == 111 and round(1 / lean(bad)) == 75",
+   "note": null,
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "[round(score(j, k)) for j in [bad, good] for k in [0, strength]] == [34, 31, 74, 82]",
+   "note": null,
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "[percent(n) for n in [single, beam, both, ourBeam, ourBoth]] == [33, 57, 64, 44, 53]",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "(turns, rest) == (6, 90)",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "next(next(next(next(next(210))))) == 210",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "laps == 37",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "below[2] < drawn < below[3]",
+   "note": "the random number picks the 1",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(1 / odds[2]) == 7",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(100sure, 0.1) == 99.9",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  }
+ ]
+}

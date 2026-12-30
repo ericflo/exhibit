@@ -133,6 +133,16 @@ export const FILMS = [
 <p>Gabriel Cramer’s letter of 1728 is quoted in Daniel Bernoulli’s <cite>Specimen theoriae novae de mensura sortis</cite>. The link between his idea and the method was drawn for this film.</p>`,
   },
   {
+    id: "two-words",
+    title: "Two Words",
+    line: "An AI model works on the same math problem sixteen times at once, and two short sentences help it decide which tries to keep.",
+    poster: 209.4,
+    stills: { 3: 80.3, 8: 192, 9: 236.5 },
+    sources: `<p>The film explains <a href="https://arxiv.org/abs/2609.37041"><cite>Beam Search as Test-Time Self-Distillation via Counterfactual Contexts</cite></a> by Su Ee Tan, Xiaotong Ji, Rasul Tutunov, Haitham Bou-Ammar and Matthieu Zimmer, September 2026. The 33, 57 and 64 percent are the paper’s.</p>
+<p>What the film calls “our own version” was written for it from the steps in the paper. The tries at the skater problem, their scores and the loop are from runs of this version with Qwen2.5-7B. Its searches go on for longer than the paper’s, so the two gains don’t measure exactly the same thing. On the skater problem itself the sentences made little difference: 23 of 32 searches were right without them, and 25 of 32 with them.</p>
+<p>The picture of the skater on the lake was made for the film with SDXL, an open image generator.</p>`,
+  },
+  {
     id: "pi-durable",
     title: "pi-durable",
     line: "An AI agent is killed again and again in the middle of a job. Because it saves each step to a file, the next process can finish the work.",
