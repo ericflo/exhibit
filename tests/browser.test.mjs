@@ -949,6 +949,32 @@ test("a question about a straight ray leaves the camera where it is", { skip }, 
     S.ask(x, y - 0.24 * S.h);
     return !!S.ray;
   });
+  // The next question can be asked while the camera is on its way back, also if gravity is 0 by then.
+  for (const gravity of [1, 0]) {
+    const got = await p.evaluate(async (gravity) => {
+      const { stage: S } = window.exhibit,
+        [x, y] = S.middle(),
+        dial = [...S.program.dials.values()].find((d) => d.name === "gravity").id,
+        until = async (f, n = 4000) => {
+          while (!f()) {
+            if (!n--) throw new Error(`still waiting for ${f}`);
+            await new Promise((r) => setTimeout(r, 15));
+          }
+        };
+      S.R.hold(dial, 1);
+      if (S.ray) S.dismiss();
+      await until(() => !S.ray);
+      S.ask(x, y - 0.24 * S.h);
+      await until(() => S.ray?.t > 0.4);
+      S.dismiss();
+      await until(() => S.ray.leaving > 0.1);
+      S.R.hold(dial, gravity);
+      const there = x + 0.3 * S.h;
+      S.ask(there, y);
+      return [S.answer.x === there, S.answer.y === y, !!S.ray, S.ray?.leaving ?? null];
+    }, gravity);
+    assert.deepEqual(got, [true, true, !!gravity, null], `with gravity ${gravity}`);
+  }
   await done(p);
 });
 test("exhibit.js on another page", { skip }, async () => {

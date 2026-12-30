@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { retype } from "../src/lang/lex.js";
 import { Grab } from "../src/stage/grab.js";
 import { Painting } from "../src/stage/painter.js";
-import { bent } from "../src/stage/ray.js";
+import { Ray, bent, polar } from "../src/stage/ray.js";
 import { Soft } from "../src/stage/soft.js";
 import { compile, flatten, marks, near, root, worth, wrong } from "./help.mjs";
 
@@ -99,6 +99,31 @@ test("a light path is bent only where something bends it", () => {
   assert.equal(bent(path((x) => 2 * x + 1)), false);
   assert.equal(bent(path((x) => 1 / (1 + x))), true);
   assert.equal(bent([[0, 0, 0], [1, 0, 0]]), false);
+});
+test("the camera never jumps, even if a question is closed or the next one is asked while it moves", () => {
+  const cam = { from: [0, 2, -16], to: [0, 0, 0], zoom: 1 },
+    home = polar(cam.from, cam.to);
+  const journey = (k) => ({ marks: [], points: Array.from({ length: 80 }, (_, i) => [k * Math.sin(i / 25), 2 - i / 30, i / 2 - 16]) });
+  let was = home;
+  const run = (ray, frames) => {
+    for (let i = 0; i < frames; i++) {
+      const now = ray.camera;
+      now.forEach((x, k) => assert.ok(Math.abs(x - was[k]) < [0.08, 0.08, 0.35][k], `it jumped from ${was} to ${now}`));
+      was = now;
+      ray.step(1 / 60);
+    }
+  };
+  const one = new Ray(journey(3), cam, home);
+  run(one, 30);
+  one.leave();
+  run(one, 20);
+  const two = new Ray(journey(-4), cam, one.home, one.camera);
+  run(two, 140);
+  assert.ok(two.camera.every((x, k) => near(x, two.goal[k])), "it didn't arrive");
+  two.leave();
+  run(two, 80);
+  assert.ok(two.over);
+  assert.ok(two.camera.every((x, k) => near(x, home[k])), "it didn't come back");
 });
 test("a pulled branch changes the tree, and the tree stays together", () => {
   const src = readFileSync(join(root, "programs/tree.exhibit"), "utf8").trimEnd(),

@@ -415,9 +415,11 @@ export class Stage {
   // Explains the pixel at x, y. When the pointer is dragged over the picture this is called for each pixel on
   // the way, and only the first explanation is animated.
   ask(x, y, sweep = false) {
-    if (this.ray) return this.dismiss();
+    // The path of another ray, whose camera may already be on its way back
+    const last = this.ray;
+    if (last && last.leaving == null) return this.dismiss();
     // A click on the ring closes it.
-    if (!sweep && this.answer && Math.hypot(x - this.answer.x, y - this.answer.y) < 16) return this.dismiss();
+    if (!sweep && !last && this.answer && Math.hypot(x - this.answer.x, y - this.answer.y) < 16) return this.dismiss();
     const m = this.marks?.find((m) => m.m === "gpu");
     if (!m) return null;
     const p = moved(undo(m.move), [2 * x - this.w, this.h - 2 * y].map((v) => v / Math.min(this.w, this.h)));
@@ -436,10 +438,16 @@ export class Stage {
       return null;
     }
     if (!a) return null;
+    const bends = m.cam && a.journey?.points[0].length === 3 && bent(a.journey.points);
+    // For a straight ray the camera stays where it is, and that can't be a place on its way back.
+    if (last && !bends) {
+      this.ray = this.answer = null;
+      return this.ask(x, y);
+    }
     this.answer = Object.assign(a, { x, y, p, age: sweep ? 9 : 0 });
     if (m.cam) {
       a.eye = this.orbit.join();
-      if (a.journey?.points[0].length === 3 && bent(a.journey.points)) this.ray = new Ray(a.journey, m.cam, home);
+      if (bends) this.ray = new Ray(a.journey, m.cam, last ? last.home : home, home);
       a.set = this.set();
     }
     this.onAsk?.(a);

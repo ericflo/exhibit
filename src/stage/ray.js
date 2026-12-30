@@ -42,8 +42,10 @@ export function bent(points) {
   return points.some((p) => hypot(...cross(sub(p, points[0]), way)) > 1e-3 * hypot(...all));
 }
 export class Ray {
-  constructor(journey, cam, home) {
-    this.home = home; // [yaw, pitch, distance] of the camera that asked
+  // home is where the camera returns to, and from is where it is now, both as [yaw, pitch, distance]. They differ if it
+  // is still on its way back from another question.
+  constructor(journey, cam, home, from = home) {
+    Object.assign(this, { home, from });
     const pts = journey.points;
     const start = pts[0];
     const { to } = cam;
@@ -87,11 +89,13 @@ export class Ray {
     if (this.leaving != null) this.leaving += dt;
   }
   get camera() {
-    const k = this.leaving == null ? ease(this.t / 1.7) : 1 - ease(this.leaving / 1.1);
-    return this.home.map((x, i) => x + (this.goal[i] - x) * k);
+    const [to, k] = this.leaving == null ? [this.goal, ease(this.t / 1.7)] : [this.home, ease(this.leaving / 1.1)];
+    return this.from.map((x, i) => x + (to[i] - x) * k);
   }
   leave() {
-    this.leaving ??= 0;
+    if (this.leaving != null) return;
+    this.from = this.camera;
+    this.leaving = 0;
   }
   get over() {
     return this.leaving > 1.15;
