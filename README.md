@@ -72,7 +72,7 @@ draws the pictures.
 
 ### On a web page
 
-Download [exhibit.js](https://exhibitlang.com/exhibit.js) (198 KB gzipped, no dependencies) and put a
+Download [exhibit.js](https://exhibitlang.com/exhibit.js) (205 KB gzipped, no dependencies) and put a
 program in the page:
 
 ```html
