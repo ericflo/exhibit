@@ -1170,6 +1170,28 @@ test("a film plays without sound where the browser has no voice", { skip }, asyn
   await p.waitForFunction((t) => window.exhibit.stage.R.clock > t + 0.3, t);
   await done(p);
 });
+test("the sound of a film can be turned off and on again while it plays", { skip }, async () => {
+  const p = await open("/play/#folds");
+  await drawn(p);
+  const sound = p.locator('[data-do="aloud"]'),
+    clock = () => p.evaluate(() => window.exhibit.stage.R.clock),
+    names = () => p.evaluate(() => ["aloud", "pause"].map((k) => document.querySelector(`[data-do="${k}"]`).textContent));
+  await p.waitForFunction(() => document.querySelector('[data-do="aloud"]:not([hidden])'));
+  await sound.click();
+  // It starts at the beginning.
+  await p.waitForFunction(() => window.exhibit.stage.R.clock > 0.5 && window.exhibit.stage.R.clock < 5);
+  assert.deepEqual(await names(), ["Stop sound", "Pause"]);
+  await sound.click();
+  const off = await clock();
+  await p.waitForFunction((t) => window.exhibit.stage.R.clock > t + 0.3, off);
+  assert.deepEqual(await names(), ["Play with sound", "Pause"]);
+  await sound.click();
+  await p.waitForFunction((t) => window.exhibit.stage.R.clock > t + 0.6, off);
+  assert.deepEqual(await names(), ["Stop sound", "Pause"]);
+  await p.locator('[data-do="pause"]').click();
+  assert.deepEqual(await names(), ["Play with sound", "Play"]);
+  await done(p);
+});
 test("fingers: long lines scroll sideways, and an example opens under its name", { skip }, async () => {
   const p = await open("/play/", PHONE);
   await drawn(p);

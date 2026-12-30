@@ -84,8 +84,8 @@ export class Cinema {
   }
   play() {
     if (!this.film) return;
-    if (this.over || this.mode === "quiet" || this.unseen) this.S.R.clock = 0;
-    this.unseen = false;
+    if (this.over || (this.mode === "quiet" && !this.hushed) || this.unseen) this.S.R.clock = 0;
+    this.unseen = this.hushed = false;
     if (this.voice) {
       this.mode = "recorded";
       this.audio ||= new Audio(this.recording.src);
@@ -199,6 +199,11 @@ export class Cinema {
     u.onerror = () => (began ? this.turn === turn && this.pause() : mute());
     setTimeout(mute, 5000);
     speechSynthesis.speak(u);
+  }
+  // Turns off the sound while the film goes on. The sound comes back at the same place.
+  hush() {
+    this.pause(true);
+    this.hushed = true;
   }
   // Some browsers have no voice. There the film goes on without sound.
   mute() {

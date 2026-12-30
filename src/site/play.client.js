@@ -213,7 +213,7 @@ function make(src) {
     onChange: () => (tell(), piece && spread(), clearTimeout(make.later), (make.later = setTimeout(fit, 400))),
   });
   cinema = new Cinema(piece);
-  cinema.onPlay = (on) => ($('[data-do="aloud"]').textContent = on ? "Pause" : "Play with sound");
+  cinema.onPlay = (on) => ($('[data-do="aloud"]').textContent = on ? "Stop sound" : "Play with sound");
   cinema.onMute = () => say("This browser has no voice, so the film plays without sound.", 6000);
   cinema.onSilent = (on) => on && say("The sound couldn’t be loaded, so the film plays without it.", 6000);
   piece.onHear = (on) => ($('[data-do="aloud"]').textContent = on ? "Stop sound" : "Play sound");
@@ -236,7 +236,7 @@ const does = {
     piece.stage.playing = true;
     piece.stage.restart();
   },
-  aloud: () => (!piece.stage.program?.film ? piece.stage.hear() : ["recorded", "aloud"].includes(cinema.mode) ? cinema.pause() : cinema.resume()),
+  aloud: () => (!piece.stage.program?.film ? piece.stage.hear() : ["recorded", "aloud"].includes(cinema.mode) ? cinema.hush() : cinema.resume()),
   async link() {
     const url = new URL(await linkTo(piece.code.src, wall), location.origin).href;
     history.replaceState(null, "", url);
