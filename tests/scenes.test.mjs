@@ -143,6 +143,27 @@ test("a text appears word by word as it is said", () => {
   assert.deepEqual(said(f.word("two") + 0.3), [1, 1, 0]);
   assert.equal(said(f.word("three") + 0.3), undefined, "all of it");
 });
+test("a named picture is only made when a scene that uses it is shown, and one that never changes is made once", () => {
+  const { p, look } = film(`film {
+  scene "One" {
+    "The first scene draws many dots."
+    t = 0s..
+    moving = { circle(0.1).at(k / 100, t / 1s) for k in 1..1000 }
+    still = { circle(0.1).at(k / 100, 0) for k in 1..1000 }
+    more = moving
+    more; still
+  }
+  scene "Two" {
+    "The second one draws a circle."
+    circle(1)
+  }
+}`),
+    parts = (t) => (look(t), look(t), p.R.leaves);
+  const one = parts(0.5),
+    two = parts(p.film.plan.total - 0.3);
+  assert.ok(one >= 1000 && one < 1100, `${one} parts in the first scene`);
+  assert.ok(two < 20, `${two} parts in the second scene`);
+});
 test("a text is looked for where its words follow each other", () => {
   const start = (f, s, say) => {
     const shown = (t) => all(f.look(t)).filter((m) => m.m === "text" && m.s === say).map((m) => m.said ?? [1])[0];

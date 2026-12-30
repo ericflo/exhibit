@@ -395,7 +395,7 @@ export class Compiler {
     if (b.busy) this.fail(n || b.def, `“${name}” is defined in terms of itself.`, UNITS[name] && n?.mine ? `“${name}” is also a unit, but the ${name} defined in the program is used instead, so this multiplies by it. Rename one of your own.` : "One of the names it depends on has to be defined without it.");
     b.busy = true;
     try {
-      if (b.scope.root) {
+      if (b.scope.root || b.scope.wide) {
         const out = { lines: [] };
         const inner = this.scope(b.scope, b.scope, { out, replay: null });
         const got = this.evalDef(b.def, inner);
@@ -404,12 +404,13 @@ export class Compiler {
           this.names.set(b.def.id, { t: got.t, tint: "", name });
           return this.force1(b, S, name, n);
         }
-        const v = this.bind(got, inner, b.def);
-        const home = v.dyn ? this.frame : this.init;
-        home.push(...out.lines);
+        const v = this.bind(got, inner, b.def),
+          home = v.dyn ? this.frame : this.init,
+          late = v.dyn && this.filming && this.late(v, out.lines);
+        home.push(...(late ? [late.code] : out.lines));
         // A function in a record can be compiled later, when the types of its inputs are known.
         out.lines = home;
-        b.val = v;
+        b.val = late ? late.v : v;
       } else b.val = this.bind(this.evalDef(b.def, { ...b.scope, replay: null }), b.scope, b.def);
     } finally {
       b.busy = false;
@@ -417,6 +418,26 @@ export class Compiler {
     const t = b.val.t;
     this.names.set(b.def.id, { t, tint: t.tint || "", name });
     return b.val;
+  }
+  // Most names in a film belong to a scene, and only one or two scenes are seen at a time. So in a film, a value that takes
+  // a while is computed when something in the frame uses it for the first time. This gives the code for that and the value
+  // that stands for it, or null if it has to be computed at once.
+  late(v, lines) {
+    const code = lines.join("\n"),
+      own = new Set([...code.matchAll(/\b(?:const|let) (_\w+)/g)].map((m) => m[1])),
+      parts = [];
+    if (["num", "bool", "vec", "color"].includes(v.t.k) && !/\bfor \(|=>|\b_\w+\(/.test(code)) return null;
+    // Functions, ranges and flows also refer to the code around them.
+    const whole = (v) => !["fn", "range", "flow", "never"].includes(v.t.k) && !v.cpu && Object.values(v.f ?? {}).every(whole);
+    if (!whole(v) || /\bR\.flow\b/.test(code)) return null;
+    const id = this.tmp(),
+      part = (e) => (own.has(e) ? `${id}()[${(parts.includes(e) || parts.push(e), parts.indexOf(e))}]` : e),
+      put = (v) => ({ ...v, ...(v.e != null && { e: part(v.e) }), ...(v.c && { c: v.c.map(part) }), ...(v.f && { f: Object.fromEntries(Object.entries(v.f).map(([k, x]) => [k, put(x)])) }) }),
+      to = put(v);
+    // Whether something else in the value still refers to the code
+    const left = (x) => (typeof x === "string" ? [...x.matchAll(/_\w+/g)].some(([w]) => own.has(w)) : !!x && typeof x === "object" && Object.keys(x).some((k) => k !== "t" && k !== "re" && left(x[k])));
+    if (!parts.length || left(to)) return null;
+    return { v: to, code: `const ${id} = R.once(() => {\n${code}\nreturn [${parts.join(", ")}];\n});` };
   }
   evalDef(def, S) {
     const was = this.naming;
@@ -1506,7 +1527,7 @@ export class Compiler {
     // Too many calls inside each other overflow the stack, but fib(60) would run for years.
     const limit = inst.recursive ? [`if (++R.calls > ${CALLS}) R.toomany(${q(def.name)}, [${def.node.s}, ${def.node.e}]);`] : [];
     const code = [`function ${inst.name}(${params.map((p) => p.e).join(", ")}) {`, ...limit, ...out.lines, `return ${this.js(v, def.node)};`, "}"];
-    if (def.scope.root) (inst.dyn ? this.frame : this.init).unshift(...code);
+    if (def.scope.root || def.scope.wide) (inst.dyn ? this.frame : this.init).unshift(...code);
     else def.scope.out.lines.push(...code);
     return inst;
   }
@@ -1758,7 +1779,7 @@ export class Compiler {
   unused(n, inner) {
     for (const [name, b] of inner.vars) {
       if (b.val || !b.def || b.busy) continue;
-      const v = { ...b, scope: { ...b.scope, out: { lines: [] }, root: false } };
+      const v = { ...b, scope: { ...b.scope, out: { lines: [] }, root: false, wide: false } };
       if (inner.gl) continue;
       // This only looks for errors, so the code it generates is removed again. That can be at either end of the
       // list, because functions are inserted at the front.

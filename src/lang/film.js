@@ -8,7 +8,7 @@ const P = Compiler.prototype;
 P.x_film = function (n, S) {
   if (this.film) this.fail(n, "A program can only have one film.", "Put all sentences between the same braces, and use scenes to divide them.");
   if (!n.scenes.length) this.fail(n, "This film has no sentences.", 'For example: film { "This is a circle." circle(1) }');
-  const inner = this.scope(S, S);
+  const inner = this.scope(S, S, { wide: true });
   this.declare(n, inner);
   const film = (this.film = { shots: [], scenes: [], span: [n.s, n.e] }),
     early = new Set();
@@ -40,7 +40,7 @@ P.x_film = function (n, S) {
     return `by: ${g.name}, takes: ${takes ? this.js(this.number(takes, inner, TIME)) : 0.5}, `;
   };
   const scenes = n.scenes.map((scene, k) => {
-    const T = this.scope(inner, S),
+    const T = this.scope(inner, S, { wide: true }),
       from = film.shots.length,
       log = new Set();
     this.declare(scene, T);

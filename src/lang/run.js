@@ -631,6 +631,21 @@ export class Runtime {
       block = cuts.map(([from, to]) => t.s.slice(from, to));
     return dress(a, { m: "group", items: cuts.map(([from, to], n) => ({ ...t, k: `${t.k}/${n}`, s: block[n], runs: t.runs && clip(t.runs, from, to), block, line: (cuts.length - 1) / 2 - n, oy: ((cuts.length - 1) / 2 - n) * (LINE / 0.85) })) });
   }
+  // A value that is computed when it is used for the first time, as if that was at the beginning of the frame.
+  once(make) {
+    let v;
+    return () => {
+      if (!v) {
+        const { k, site } = this;
+        this.k = "";
+        this.site = 0;
+        v = make();
+        this.k = k;
+        this.site = site;
+      }
+      return v;
+    };
+  }
   // The words that are being said, in lines. soon is the ink of those that haven't been said yet.
   captions(i, most, rows, soon = PALE) {
     const { plan } = this,
