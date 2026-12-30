@@ -7,7 +7,7 @@ Atkinson Hyperlegible
 Barlow Semi Condensed
   Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
-Bricolage Grotesque, Bricolage Grotesque Display
+Bricolage Grotesque, Bricolage Grotesque Display, Bricolage Grotesque Text
   Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 
 Figtree
