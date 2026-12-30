@@ -186,10 +186,12 @@ float raise(float a, float b) {
 }
 // The square from -1 to 1 is always visible, and the longer sides show more.
 vec2 place(vec2 at) { return (2. * at - uSize) / min(uSize.x, uSize.y); }
-// The color of an image at a point. at is the place of its upper left corner and 1 over its width and height.
-vec3 peek(sampler2D s, vec4 at, vec2 p) {
-  vec2 q = (p - at.xy) * at.zw;
+// The color of an image at a point. at is the place of its upper left corner and 1 over its width and height. If sharp is
+// true, it is the color of the nearest pixel.
+vec3 peek(sampler2D s, vec4 at, bool sharp, vec2 p) {
+  vec2 q = (p - at.xy) * at.zw, z = vec2(textureSize(s, 0));
   if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) return vec3(1.);
+  if (sharp) q = (min(floor(q * z), z - 1.) + .5) / z;
   vec4 c = texture(s, q);
   return c.rgb + (1. - c.a);
 }
@@ -210,7 +212,7 @@ const linesOf = (s) => {
 };
 const uniforms = (s) =>
   (numbersIn(s).length ? `uniform vec4 L[${Math.ceil(numbersIn(s).length / 4)}];\n` : "") +
-  s.uniforms.map((u) => (u.type === "pic" ? `uniform sampler2D ${u.name};\nuniform vec4 ${u.name}at;\n` : u.type === "list" ? `uniform sampler2D ${u.name};\nuniform int ${u.name}n;\n` : `uniform ${u.type} ${u.name};\n`)).join("") +
+  s.uniforms.map((u) => (u.type === "pic" ? `uniform sampler2D ${u.name};\nuniform vec4 ${u.name}at;\nuniform bool ${u.name}sharp;\n` : u.type === "list" ? `uniform sampler2D ${u.name};\nuniform int ${u.name}n;\n` : `uniform ${u.type} ${u.name};\n`)).join("") +
   s.fields.map((f) => `uniform sampler2D ${f.name};\n`).join("");
 
 const library = (body) => COLOR + NOISE + TOOLS + (body.includes("s_") ? SLOPES : "");

@@ -46,7 +46,7 @@ export function picture(program, { width = 960, height: full = 540, at = 0, set 
     if (!photo) stage.materials ??= Object.assign(new Materials(program, painter(), upright, stage.reads), { eager: true });
     const x = photo ? photoAt(photo, by, cam, 1) : stage.materials.get(by, { cam, see, k: 1, theme, mask });
     if (!x) return null;
-    const p = ctx.createPattern(x.image);
+    const p = Object.assign(ctx.createPattern(x.image), { sharp: x.sharp });
     p.setTransform(x.map);
     return p;
   };

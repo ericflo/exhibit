@@ -19,13 +19,13 @@ export function drawn({ marks }, density, { theme, tone, sheets, photos, unit },
   const [one] = marks,
     photo = marks.length === 1 && one.paint?.image && one.alpha === 1 && !one.lift && photos.get(one.paint.image);
   if (photo) {
-    // A photo on its own is read as it is, so that the numbers in its pixels aren't mixed with each other.
-    const { m, box: [x0, y0, x1, y1] } = one.paint;
+    // A photo on its own doesn't have to be drawn first. One whose pixels are numbers is never made smaller.
+    const { m, sharp, box: [x0, y0, x1, y1] } = one.paint;
     if (!m[1] && !m[2] && Math.abs(((x1 - x0) * photo.h) / ((y1 - y0) * photo.w) - 1) < 0.01) {
       const wide = m[0] * (x1 - x0),
         tall = m[3] * (y1 - y0),
-        { image, w, h } = photo.size(Math.max(0, Math.floor(Math.log2(photo.w / Math.abs(wide * density)))));
-      return { image, w, h, photo: true, place: [m[0] * x0 + m[4], m[3] * y1 + m[5], 1 / wide, -1 / tall] };
+        { image, w, h } = photo.size(sharp ? 0 : Math.max(0, Math.floor(Math.log2(photo.w / Math.abs(wide * density)))));
+      return { image, w, h, photo: true, sharp, place: [m[0] * x0 + m[4], m[3] * y1 + m[5], 1 / wide, -1 / tall] };
     }
   }
   const b = room(marks, ID);

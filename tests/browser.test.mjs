@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } fro
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "esbuild";
+import { png } from "../src/node/png.js";
 import { programs, root } from "./help.mjs";
 import { browser, chrome, dist, serve } from "./serve.mjs";
 
@@ -858,6 +859,38 @@ test("groups look the same without filters", { skip }, async () => {
   assert.ok(off < 1.5, `the colors differ by ${off.toFixed(2)} of 255`);
   await done(p);
   await done(q);
+});
+test("an image without smoothing keeps the colors of its pixels", { skip }, async () => {
+  const p = await open("");
+  // 16 by 16 pixels that are black and white by turns
+  const turns = png(16, 16, Uint8Array.from({ length: 768 }, (_, i) => 255 * ((Math.floor(i / 3) + Math.floor(i / 48)) % 2)));
+  await p.route("**/turns.png", (r) => r.fulfill({ body: turns, contentType: "image/png" }));
+  await p.goto(site.url + "/play/");
+  // The image is drawn on the left, and read by a fill on the right. The fill doesn't know that a unit of the image is
+  // much larger on the screen, so it would read a smaller copy.
+  await load(p, `frame(4000, 2000)
+turns = image("/turns.png", 16).pixelated
+turns.scale(100).at(-1000, 0)
+rect(1600, 1600).fill(q => sample(turns, q / 100)).at(1000, 0)`);
+  await p.waitForFunction(() => window.exhibit.stage.photos?.get("/turns.png") && window.exhibit.stage.materials?.images.size);
+  await p.waitForTimeout(300);
+  const wrong = await p.evaluate(() => {
+    const { canvas, cam, dpr } = window.exhibit.stage,
+      x = new OffscreenCanvas(canvas.width, canvas.height).getContext("2d"),
+      bad = [];
+    x.drawImage(canvas, 0, 0);
+    for (const side of [-1000, 1000])
+      for (let i = 0; i < 16; i++)
+        for (let j = 0; j < 16; j++)
+          for (const d of [-0.35, 0, 0.35]) {
+            const [u, v] = [side + 100 * (i - 7.5 + d), 100 * (7.5 - j + d)],
+              [c] = x.getImageData(Math.floor(dpr * (cam.x + cam.s * u)), Math.floor(dpr * (cam.y - cam.s * v)), 1, 1).data;
+            if (Math.abs(c - 255 * ((i + j) % 2)) > 1) bad.push([side, i, j, d, c].join(" "));
+          }
+    return bad;
+  });
+  assert.deepEqual(wrong, []);
+  await done(p);
 });
 test("fills that are out of use give their memory back", { skip }, async () => {
   const p = await open("");

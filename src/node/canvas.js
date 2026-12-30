@@ -345,7 +345,7 @@ export class Canvas {
     };
   }
   // A pattern: the pixels of an image, at the places that its transformation gives them
-  tile({ image, map: [a, b, c, d, e, f] }, faint) {
+  tile({ image, sharp, map: [a, b, c, d, e, f] }, faint) {
     const { px, solid, width } = this,
       { w, h, data } = image,
       all = this.globalAlpha * faint,
@@ -357,8 +357,8 @@ export class Canvas {
         v = max(0, min(h - 1.001, (a * y - b * x) / det - 0.5)),
         i = floor(u),
         j = floor(v),
-        s = u - i,
-        t = v - j,
+        s = sharp ? +(u - i >= 0.5) : u - i,
+        t = sharp ? +(v - j >= 0.5) : v - j,
         o = (j * w + i) * 4,
         at = (n) => (data[o + n] * (1 - s) + data[o + 4 + n] * s) * (1 - t) + (data[o + 4 * w + n] * (1 - s) + data[o + 4 * w + 4 + n] * s) * t,
         k = part * all,

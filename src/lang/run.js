@@ -796,6 +796,7 @@ export class Runtime {
   dashed = (a, on, off = on, from = 0, round = !on) => ({ m: "style", a, dash: on == null || [abs(on), abs(off), from, +round] });
   pen = (a, pen) => ({ m: "style", a, pen: abs(pen) });
   glow = (a) => ({ m: "style", a, glow: true });
+  pixelated = (a) => ({ m: "style", a, sharp: true });
   // These draw a picture as a whole: its shadow, a part of it, or a blurred copy of it.
   // The shadow falls straight down, or to a side.
   lift = (a, h, k = 1) => ({ m: "layer", a, lift: [...(typeof h === "number" ? [0, -max(0, h)] : h), max(0, k)] });
@@ -1228,7 +1229,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
     {
       const next = {
         ...st, ink: pic.ink ?? st.ink, fill: pic.ink ? null : st.fill, thick: st.thick * (pic.thick ?? 1),
-        outline: st.outline || !!pic.outline, dash: pic.dash?.length ? pic.dash : st.dash || !!pic.dash, glow: st.glow || !!pic.glow,
+        outline: st.outline || !!pic.outline, dash: pic.dash?.length ? pic.dash : st.dash || !!pic.dash, glow: st.glow || !!pic.glow, sharp: st.sharp || !!pic.sharp,
         bold: st.bold || !!pic.bold, font: pic.font ?? st.font, letter: pic.letter ?? st.letter, spaced: pic.spaced ?? st.spaced, leading: pic.leading ?? st.leading, align: pic.align ?? st.align, pen: pic.pen ?? st.pen,
       };
       return pic.fade < 1 ? add(veil(flatten(pic.a, m, next), pic.fade), out) : flatten(pic.a, m, next, out);
@@ -1244,7 +1245,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
       return add(whole(all, 1, look, !!(pic.by || pic.blur || pic.mask)), out);
     }
     case "fill": {
-      const by = material(pic.by, m),
+      const by = { ...material(pic.by, m), sharp: st.sharp },
         from = out.length;
       flatten(pic.a, m, { ...st, ink: null, fill: by }, out);
       by.box = pic.by.size ? pic.by.size.flatMap((d, i, [w, h]) => (i ? [w / 2, h / 2] : [-w / 2, -h / 2])) : room(out.slice(from), by.m);

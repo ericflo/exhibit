@@ -19,16 +19,19 @@ export class Photo {
   }
 }
 // The image for a photo that fills a box, and the transformation from its pixels to those of the canvas. What doesn't
-// fit into the box is cut off at both ends. k is the number of pixels for each unit of the camera's coordinates.
-export function photoAt(photo, { box: [x0, y0, x1, y1], m }, cam, k) {
+// fit into the box is cut off at both ends. k is the number of pixels for each unit of the camera's coordinates. If the
+// pixels of the result are sharp, it has to be drawn without smoothing.
+export function photoAt(photo, { box: [x0, y0, x1, y1], m, sharp }, cam, k) {
   const [w, h] = [x1 - x0, y1 - y0],
     scale = Math.hypot(m[0], m[1]) * cam.s * k,
     most = 1 / (Math.max(w / photo.w, h / photo.h) * scale),
+    large = sharp && most < 1,
     copy = photo.size(Math.max(0, Math.floor(Math.log2(most)))),
     // The edge of the box is in the middle of the outermost pixels, since nothing can be mixed in from beyond them.
-    s = Math.max(w / Math.max(1, copy.w - 1), h / Math.max(1, copy.h - 1)),
+    edge = large ? 0 : 1,
+    s = Math.max(w / Math.max(1, copy.w - edge), h / Math.max(1, copy.h - edge)),
     q = mul(m, [s, 0, 0, -s, (x0 + x1 - s * copy.w) / 2, (y0 + y1 + s * copy.h) / 2]);
-  return { image: copy.image, map: { a: cam.s * q[0], b: -cam.s * q[1], c: cam.s * q[2], d: -cam.s * q[3], e: cam.x + cam.s * q[4], f: cam.y - cam.s * q[5] } };
+  return { image: copy.image, sharp: large, map: { a: cam.s * q[0], b: -cam.s * q[1], c: cam.s * q[2], d: -cam.s * q[3], e: cam.x + cam.s * q[4], f: cam.y - cam.s * q[5] } };
 }
 // For the browser. base is the address that the names of files are relative to, and arrived is called for each file.
 export class Photos {

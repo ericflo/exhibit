@@ -70,7 +70,7 @@ P.sample = function (x, at, n, S) {
     unit.caps.set(v.from, u);
     unit.uniforms.push(u);
   }
-  return `peek(${u.name}, ${u.name}at, ${this.js(at)})`;
+  return `peek(${u.name}, ${u.name}at, ${u.name}sharp, ${this.js(at)})`;
 };
 P.readItem = function (u, of, i) {
   let at = 0;

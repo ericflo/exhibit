@@ -2,14 +2,18 @@
 // tool. Each of these either went wrong without an error or gave an error that didn't help.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { ask } from "../src/lang/ask.js";
 import { compile, flatten, claims } from "./help.mjs";
 import { explainText } from "../src/node/tell.js";
 import { crowd, layers } from "../src/stage/draw.js";
 import { Fault } from "../src/lang/lex.js";
 import { COLORS } from "../src/lang/std.js";
+import { Files } from "../src/node/photos.js";
 import { picture } from "../src/node/picture.js";
+import { png } from "../src/node/png.js";
 
 const marks = (src) => flatten(compile(src).frame());
 const words = (src) => marks(src).filter((m) => m.m === "text");
@@ -235,4 +239,22 @@ test("16cm² is one number in the steps", () => {
   p.frame();
   const text = explainText(p.R.cache.get("why" + p.compiler.whys.at(-1)).told.trace, p);
   assert.deepEqual(text, ["f(3) = k * 16cm² / w", "     = 3 * 16 cm² / 2 cm", "     = 48 cm² / 2 cm", "     = 24 cm"]);
+});
+test("the pixels of an image can hold numbers", () => {
+  // 16 by 16 pixels that are black and white by turns
+  const folder = mkdtempSync(join(tmpdir(), "exhibit-"));
+  writeFileSync(join(folder, "turns.png"), png(16, 16, Uint8Array.from({ length: 768 }, (_, i) => 255 * ((Math.floor(i / 3) + Math.floor(i / 48)) % 2))));
+  const colors = (src, size) => {
+    const p = compile(`frame(1000, 1000)\nturns = image("turns.png", 16)${src}`);
+    p.R.photos = new Files(folder);
+    const { canvas } = picture(p, { width: size, height: size });
+    // In the middle of each square, and close to its edge
+    return new Set([0.5, 0.12].flatMap((d) => Array.from({ length: 256 }, (_, i) => Math.abs(canvas.px[3 * (Math.floor((((i >> 4) + d) * size) / 16) * size + Math.floor((((i & 15) + d) * size) / 16))] - (((i & 15) + (i >> 4)) % 2)).toFixed(2))));
+  };
+  // At 160 pixels an image that is 16 units wide would be read at a quarter of its size.
+  for (const size of [800, 320, 160]) {
+    assert.deepEqual([...colors(".pixelated\nrect(1000, 1000).fill(p => sample(turns, p * 0.016))", size)], ["0.00"], `read at ${size}`);
+    assert.deepEqual([...colors(".pixelated\nturns.scale(62.5)", size)], ["0.00"], `drawn at ${size}`);
+  }
+  assert.ok(colors("\nturns.scale(62.5)", 800).size > 1, "otherwise it is smooth");
 });

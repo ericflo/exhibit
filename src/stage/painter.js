@@ -80,6 +80,7 @@ export class Painter {
       if (type === "pic") {
         const x = pictures?.get(name)?.image ?? (this.blank ??= { ...this.texture(1, 1, { data: new Float32Array([1, 1, 1, 1]) }), place: [0, 0, 1, 1] });
         this.set(p, name + "at", "vec4", x.place);
+        this.set(p, name + "sharp", "bool", x.sharp);
         return this.bind(p, name, x);
       }
       if (type !== "list") return this.set(p, name, type, v);
@@ -254,7 +255,7 @@ export class Painting {
       if (!made.has(name)) continue;
       const now = made.get(name),
         old = this.pictures.get(name)?.image;
-      this.pictures.set(name, { key: pic.key, density, image: now && { ...this.g.image(now, old), place: now.place } });
+      this.pictures.set(name, { key: pic.key, density, image: now && { ...this.g.image(now, old), place: now.place, sharp: now.sharp } });
       if (!now && old) this.g.free(old);
     }
   }

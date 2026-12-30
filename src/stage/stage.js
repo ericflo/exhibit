@@ -388,8 +388,8 @@ export class Stage {
   }
   // The color of a material, as a pattern for the canvas
   tone(ctx, by, theme, mask, { cam = this.cam, k = this.dpr, see = this.view ? this.view.box : [...this.cam.from(0, this.h), ...this.cam.from(this.w, 0)] } = {}) {
-    const pattern = ({ image, map: { a, b, c, d, e, f } }) => {
-      const p = ctx.createPattern(image, "no-repeat");
+    const pattern = ({ image, sharp, map: { a, b, c, d, e, f } }) => {
+      const p = Object.assign(ctx.createPattern(image, "no-repeat"), { sharp });
       p.setTransform(new DOMMatrix([a, b, c, d, e, f]));
       return p;
     };

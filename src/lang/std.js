@@ -381,6 +381,7 @@ def("image(file: text, w: num, h: num?)", "A picture from a file, w wide. With h
   if (/^"[^"\\]+"$/.test(name)) C.images.add(name.slice(1, -1));
   return C.val(pic(w.t.d, { u: w.t.u }), `R.image(${C.note(n)}, ${name}, ${C.js(w)}, ${h ? C.js(h) : "null"}, [${n.s}, ${n.e}])`, any(file, w, h));
 }, { eg: 'image("card.png", 4)' });
+change("pixelated(p: pic)", "Show an image without smoothing, so that its pixels are sharp squares when it is enlarged. sample then gives the color of the nearest pixel, which is what you want if the pixels hold numbers.", "pixelated", { eg: 'image("card.png", 4).pixelated' });
 def("line(a: point, b: point)", "A straight line between two points.", (C, S, n, { a, b }) => shape(C, S, n, "line", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
 def("arrow(a: point, b: point)", "A line with an arrowhead at b.", (C, S, n, { a, b }) => shape(C, S, n, "arrow", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
 def("arc(r: num, from: plain, to: plain)", "The part of a ring between two angles.", (C, S, n, { r, from, to }) => shape(C, S, n, "arc", [r, from, to], r.t.d));

@@ -96,6 +96,7 @@ export const SPECIMENS = {
   spring: "x = 0..1\nplot(x => spring(x), 0..1)\ndot((x, spring(x))).thick(1.6) #red",
   svg: "heart = \"M0 0 C-9 -7 -12 -12 -8 -16 C-5 -19 -1 -17 0 -14 C1 -17 5 -19 8 -16 C12 -12 9 -7 0 0 Z\"\nsvg(heart).scale(1..1.2) #red",
   image: "image(\"card.png\", 4).spin(-4°..4°).lift(0.1)",
+  pixelated: "photo = image(\"card.png\", 4).pixelated\nk = 1/60..1/4\nrect(4, 2.1).fill(p => sample(photo, k * p))",
   captions: "film {\n  \"A circle has a center, and a line through it.\"\n  dot((0, 0)).thick(1.6) on \"center\" #red\n  { circle(1).fade(0.2); captions(16, 2, #slate).at(0, -1.6) }\n}",
   letters: "word = letters(\"around\")\nt = 0..\nfor k in 1..6 {\n  word[k].size(0.6).at(polar(1, 90° - 60° * k - 20° * t))\n}",
   digits: "bars(digits(\"3141592653589793\"))",

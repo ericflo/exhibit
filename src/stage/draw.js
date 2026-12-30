@@ -324,6 +324,7 @@ export function drawMarks(ctx, marks, cam, how) {
       color = pattern || css(ink, m.alpha);
     const on = hot && hot(m);
     ctx.globalAlpha = pattern ? m.alpha : 1;
+    if (pattern) ctx.imageSmoothingEnabled = !pattern.sharp;
     ctx.globalCompositeOperation = m.glow ? "lighter" : "source-over";
     if (m.lift) cast(shadow(m.lift));
     const w = unit * 0.0062 * (on ? 1.6 : 1),

@@ -51,7 +51,7 @@ export class Svg {
   tone(style, name) {
     if (style.image) {
       const { w, h } = style.image;
-      const at = this.def((id) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}" patternTransform="matrix(${style.map.map(fine).join(" ")})"><image width="${w}" height="${h}" preserveAspectRatio="none" href="data:image/png;base64,${pngOf(style.image).toString("base64")}"/></pattern>`);
+      const at = this.def((id) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}" patternTransform="matrix(${style.map.map(fine).join(" ")})"><image width="${w}" height="${h}" preserveAspectRatio="none"${style.sharp ? ' style="image-rendering:pixelated"' : ""} href="data:image/png;base64,${pngOf(style.image).toString("base64")}"/></pattern>`);
       return ` ${name}="${at}"${this.globalAlpha < 1 ? ` ${name}-opacity="${n(this.globalAlpha)}"` : ""}`;
     }
     const [c, a] = ink(style);
