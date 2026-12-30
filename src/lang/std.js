@@ -237,6 +237,16 @@ function reduce(C, S, n, xs, kind, mean) {
     });
     return v;
   }
+  // The sum of a list is the same for all pixels, so it is computed once.
+  if (S.gl) {
+    const same = C.same(n, S);
+    if (same) return same;
+    const all = C.ev(xs, S);
+    if (!all.cpu) C.fail(xs, `${mean ? "mean" : kind} needs a list or a loop, but this is ${describe(all.t)}.`);
+    const { site } = S.unit,
+      once = ((all.from.reduced ??= {})[mean ? "mean" : kind] ??= {});
+    return C.uniform(reduce(C, C.scope(site, site, { gl: false, out: site.out }), n, { k: "ready", val: all.cpu, s: xs.s, e: xs.e }, kind, mean), S, once, n);
+  }
   let v = C.ev(xs, S);
   if (v.t.k === "range") v = C.val(list(v.t.of), C.span(v, xs), v.dyn);
   if (v.t.k !== "list") C.fail(xs, `${mean ? "mean" : kind} needs a list or a range, but this is ${describe(v.t)}.`);
@@ -275,8 +285,10 @@ for (const kind of ["all", "any"])
         const id = C.tmp();
         return { head: [`${S.gl ? "bool" : "let"} ${id} = ${yes};`], id, done: () => C.val(BOOL, id, true, { gl: S.gl }) };
       }, (acc, v, inner) => inner.out.lines.push(`if (${yes ? "!" : ""}(${C.js(v)})) ${acc.id} = ${!yes};`));
+    const same = S.gl && C.same(n, S);
+    if (same) return same;
     const v = C.one(tests, S);
-    if (v.t.k !== "list") C.fail(tests, `${kind} needs a list of tests, but this is ${describe(v.t)}.`);
+    if (v.t.k !== "list" || S.gl) C.fail(tests, `${kind} needs a list of tests, but this is ${describe(v.t)}.`);
     check(v.t.of, tests);
     return C.val(BOOL, `${C.js(v)}.${yes ? "every" : "some"}(Boolean)`, v.dyn);
   }, { gl: true, eg: `${kind}(n mod k != 0 for k in 2..n - 1)` });

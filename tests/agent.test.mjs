@@ -139,6 +139,11 @@ test("lists in the function of a fill", () => {
   assert.ok(color("(xs ++ [7])[3] == 7"), "two lists that are joined");
   assert.ok(color("sort([3, 1, 2])[1] == 1"), "what the library makes from a list");
   assert.ok(color("xs.where(== round(k))[1] == 2", "k = 2"));
+  // The sum of a list is computed once and not for each pixel.
+  for (const test of ["sum(xs) == 3", "mean(xs) == 1.5", "max(xs) == 2", "min(xs) == 1", "sum(xs.where(> 1)) == 2", "sum(1..3) == 6", "any([no, yes])"]) assert.ok(color(test), test);
+  assert.ok(!color("sum(xs) == 2") && !color("all([no, yes])"));
+  assert.ok(color("both(xs, p) == 7", "total(all, p) = sum(all) + 0 * p.x\nboth(all, p) = total(all, p) + total([1, 3], p)"), "a list that is given to a function");
+  assert.match(fault("rect(2, 2).fill(p => if max(p.x) > 0 then #coral else #navy)"), /max needs a list or a loop, but this is a plain number/);
   assert.match(fault("rect(2, 2).fill(p => if ([1] ++ [p.x])[1] > 0 then #coral else #navy)"), /can’t join lists/);
   assert.match(fault("rect(2, 2).fill(p => if sort([p.x, 1])[1] > 0 then #coral else #navy)"), /sort can’t be used here/);
 });
