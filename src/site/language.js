@@ -46,7 +46,11 @@ const faces = [["sans", "Sans serif"], ["serif", "Serif"], ["mono", "Monospaced"
   .map(([kind, title]) => `<section><h3>${title}</h3><ul>${Object.entries(FACES).filter(([, f]) => f[0] === kind).map(([name, [, , weights]]) =>
     `<li data-face="${name}"><b>${name}</b><p>${weights.map((w, i) => `<button data-weight="${w}" aria-pressed="${!i}" aria-label="${name} ${weightName(w)}">${weightName(w)}</button>`).join("")}</p></li>`).join("")}</ul></section>`)
   .join("");
-const light = (h) => 0.3 * parseInt(h.slice(0, 2), 16) + 0.6 * parseInt(h.slice(2, 4), 16) + 0.1 * parseInt(h.slice(4), 16) > 140;
+// Whether black has more contrast with this color than white
+const light = (h) => {
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18;
+};
 
 export const language = () => `
 <section class="room lexicon" data-wall="lilac">

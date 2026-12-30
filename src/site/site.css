@@ -81,6 +81,9 @@ canvas { display: block; width: 100%; height: 100%; }
 .sign.word { font-size: 46vw; left: -1.5vw; top: -13vw; }
 .keep { padding-top: 26vw; }
 .film .sign { font-size: 90vw; top: -6vw; right: -4vw; }
+/* The program begins below the quotation mark, 34.5vw from the top. */
+.film header p { max-width: min(27em, 57vw - var(--side)); }
+.film header { align-content: start; min-height: calc(34.5vw - clamp(72px, 10vw, 160px) - clamp(2.5rem, 5vw, 5rem)); }
 
 .piece { --fs: clamp(12.5px, 1.06vw, 16px); }
 .code { overflow: visible; }
@@ -115,7 +118,9 @@ canvas { display: block; width: 100%; height: 100%; }
 .vista header { grid-area: 1 / 1 / 2 / -1; z-index: 1; margin: clamp(48px, 7vw, 120px) var(--side) 0; pointer-events: none; }
 .vista h2 { font-size: clamp(3.2rem, 9vw, 9rem); }
 .vista h2 b { color: #ffd12e; font-weight: inherit; }
-.vista .code { grid-area: 2 / 1; align-self: end; z-index: 1; margin: 2.4rem 0 clamp(24px, 4vw, 60px) var(--side); }
+.vista .code { --faint: .9; grid-area: 2 / 1; align-self: end; z-index: 1; margin: 2.4rem 0 clamp(24px, 4vw, 60px) var(--side); }
+/* The first lines are in front of a bright sky. */
+.vista::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(16 10 44 / .56), rgb(16 10 44 / .4) 26%, transparent 56%); }
 .vista .told { grid-area: 2 / 2; place-self: end; z-index: 1; margin: 2.4rem var(--side) clamp(24px, 4vw, 60px) 1.5rem; max-width: 24em; font-size: clamp(1rem, 1.2vw, 1.15rem); line-height: 1.45; }
 /* Words and code on the left, and a picture that needs the whole height on the right. */
 .split { position: relative; display: grid; grid-template: auto 1fr / 45vw 1fr; min-height: max(100svh, 60vw, 720px); --fs: clamp(12px, 1.08vw, 17px); }
@@ -189,6 +194,7 @@ canvas { display: block; width: 100%; height: 100%; }
 /* The time has a line of its own, which is there before the time is known. */
 .claim .verdict small { display: block; min-height: 1lh; font-size: .86em; font-weight: 450; opacity: .8; }
 .claim[data-claim="broken"] .verdict { color: var(--wrong); }
+.claim[data-claim="broken"] .verdict small { opacity: 1; }
 
 .hero .ghost { --ghost: #ffd12e; }
 .errs .sign { font-size: 58vw; right: -3vw; top: -17vw; }

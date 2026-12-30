@@ -11,12 +11,12 @@
 .code[data-more*="r"] { --r: 2.6em; }
 .code textarea::selection { background: color-mix(in srgb, var(--ink) 22%, transparent); }
 :is(.code, .ex) i { font-style: normal; }
-:is(.code, .ex) .c { font-variation-settings: "CASL" 1, "slnt" -12; font-weight: 450; opacity: .64; }
+:is(.code, .ex) .c { font-variation-settings: "CASL" 1, "slnt" -12; font-weight: 450; opacity: var(--faint, .74); }
 :is(.code, .ex) .k { font-weight: 800; }
 :is(.code, .ex) .w { font-weight: 650; }
 :is(.code, .ex) .m { font-weight: 800; color: var(--mark, inherit); }
 :is(.code, .ex) .n { font-weight: 600; }
-:is(.code, .ex) .u { opacity: .72; }
+:is(.code, .ex) .u { opacity: max(.8, var(--faint, 0)); }
 :is(.code, .ex) .t, :is(.code, .ex) .h { background: linear-gradient(var(--t), var(--t)) 0 calc(50% + .68em) / 100% .2em no-repeat; }
 
 .code .under, .code .over { position: absolute; left: 0; top: 0; width: 0; height: 0; }

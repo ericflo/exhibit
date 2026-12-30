@@ -58,6 +58,7 @@
   .court figcaption { padding: 1.4rem 0 0; }
   .hall .side .code, .hall .side figcaption { margin-left: var(--side); margin-right: var(--side); }
   .bleed { height: auto; min-height: 0; padding: 62vw 0 2rem; }
+  .bleed canvas { bottom: auto; height: 61vw; }
   .bleed.high { height: auto; }
   .bleed.high .code { top: auto; }
   .vista { grid-template: auto 1fr auto / minmax(0, 1fr); }
@@ -136,6 +137,7 @@
   .vista { display: block; min-height: 0; padding: 0 0 2.4rem; }
   .vista .piece { display: block; }
   .vista canvas { inset: 0 0 auto; height: 100svh; mask-image: linear-gradient(#000 82%, transparent); }
+  .vista::after { content: none; }
   .vista header { position: absolute; top: 3.6rem; margin: 0 var(--side); }
   .vista h2 { font-size: 15vw; }
   .vista h2 br { display: inline; }
@@ -190,7 +192,7 @@
   .mend .easel { min-height: 13.5rem; }
   .controls { flex-direction: column; align-items: stretch; gap: 1rem; }
   .screen canvas { min-height: 0; }
-  .back { min-height: 0; padding-top: 88vw; }
+  .back { min-height: 0; padding-top: calc(92vw + 1.5rem); }
   .back header { position: static; margin-bottom: 1.6rem; }
   .grove canvas { top: 0; bottom: auto; left: 0; width: 100vw; height: 92vw; }
   .grove .code { position: relative; right: auto; bottom: auto; overflow-x: auto; overflow-y: hidden; }
@@ -241,7 +243,7 @@
   .lesson .most { grid-template-columns: minmax(0, 1fr); }
   .lesson .tall .code { overflow-x: auto; overflow-y: hidden; margin-top: 1rem; }
   /* No margin to hang a plus in, so the whole line is marked. */
-  .code .plus { background: color-mix(in srgb, var(--ink) 15%, transparent); }
+  .code .plus { background: color-mix(in srgb, var(--ink) 11%, transparent); }
   .code .plus::before { content: none; }
 }
 @media (max-width: 700px) {
@@ -252,6 +254,7 @@
 }
 /* The page for agents is linked from the home page and from the foot of each page. */
 @media (max-width: 440px) {
+  .film header p { max-width: none; }
   .nav a[href="/agents/"] { display: none; }
   .nav nav { flex: 1; justify-content: space-between; gap: .4rem; margin-left: .3rem; }
 }
