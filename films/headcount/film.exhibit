@@ -1856,8 +1856,10 @@ world(v, lamp, pins, loose, threads, near, messages, holes) = {
     messages: [(at: (0, 0, -99), size: 0)] ++ messages, holes: [(at: (0, -999), size: 1)] ++ holes
   )
 }
-photo(w) = rect(1080, 1350).fill(p => board(w, p + (0, 49)))
-tallPhoto(w) = rect(1080, 1920).fill(p => board(w, p))
+-- Both sizes have the same shader, so it is compiled once.
+shot(w, high, up) = rect(1080, high).fill(p => board(w, p + (0, up)))
+photo(w) = shot(w, 1350, 49)
+tallPhoto(w) = shot(w, 1920, 0)
 
 -- ------------------------------ the team ------------------------------
 partColors = [#c9d3de, #3f86ff, #ff8a2a, #f0468f, #12b8a6, #9b6bff, #f2c230]
