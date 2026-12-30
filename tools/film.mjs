@@ -1,4 +1,4 @@
-// Prepares a film for its page, by running it: a poster, a strip with one picture for each scene, a card that other sites
+// Prepares a film for its page, by running it: a poster, a sheet with one picture for each scene, a card that other sites
 // show beside a link, and page.json with the transcript, the claims and their results, and the checksum of the sound.
 //   node tools/film.mjs NAME…        Without a name it does all films. It needs ImageMagick for WebP.
 import { spawnSync } from "node:child_process";
@@ -170,8 +170,9 @@ function make(film) {
   const { canvas } = picture(p, { width: WIDE, height: tall(WIDE), at: poster, words: false });
   webp(canvas, `films/${id}/poster.webp`, 84);
   card(id, film, colors, [w, h], round(plan.total));
-  const strip = new Canvas(SMALL, tall(SMALL) * parts.length, [1, 1, 1]);
-  parts.forEach((s, i) => strip.copy(picture(p, { width: SMALL, height: tall(SMALL), at: s.still, words: false }).canvas, 0, i * tall(SMALL)));
+  // In two columns, because a WebP picture can't have more than 16,383 rows of pixels
+  const strip = new Canvas(2 * SMALL, tall(SMALL) * Math.ceil(parts.length / 2), [1, 1, 1]);
+  parts.forEach((s, i) => strip.copy(picture(p, { width: SMALL, height: tall(SMALL), at: s.still, words: false }).canvas, (i % 2) * SMALL, (i >> 1) * tall(SMALL)));
   webp(strip, `films/${id}/scenes.webp`, 80);
   const { src } = p,
     claims = [...prove(compile(src))].map(([k, { status, say }]) => {

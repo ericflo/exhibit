@@ -60,7 +60,7 @@ body.film.dark { --wrong: #ff9d8a; }
 .title { position: absolute; top: calc(100% - 6px); left: calc(100% * var(--k, 0)); transform: translateX(calc(-100% * var(--k, 0))); font-size: .82rem; font-weight: 650; line-height: 1.2; white-space: nowrap; pointer-events: none; }
 .peek { position: absolute; bottom: calc(100% + 6px); left: clamp(70px, var(--x), 100% - 70px); transform: translateX(-50%); pointer-events: none; background: var(--ink); color: var(--paper); padding: 6px 6px 7px; display: grid; gap: 5px; justify-items: center; z-index: 4; }
 .peek[hidden] { display: none; }
-.peek i { width: 132px; aspect-ratio: var(--w) / var(--h); background-size: 100% auto; }
+.peek i { width: 132px; aspect-ratio: var(--w) / var(--h); background-size: 200% auto; }
 .peek b { font-size: .8rem; font-weight: 650; line-height: 1.2; max-width: 150px; text-align: center; }
 
 .movie.full { --tall: min(100vh - 74px, 100vw * var(--h) / var(--w)); grid-template: 1fr auto / 1fr; padding: 0 24px 8px; justify-items: center; }
@@ -81,7 +81,7 @@ body.film.dark { --wrong: #ff9d8a; }
 .scenes li { display: grid; grid-template-columns: clamp(110px, 11vw, 170px) minmax(0, 1fr); gap: 1.15rem; align-items: start; }
 /* Their pictures are loaded when somebody scrolls or when they are visible. */
 .there .still, .peek i { background-image: var(--strip); }
-.scenes .still { border: 0; padding: 0; width: 100%; aspect-ratio: var(--w) / var(--h); background-size: 100% auto; background-color: #8884; }
+.scenes .still { border: 0; padding: 0; width: 100%; aspect-ratio: var(--w) / var(--h); background-size: 200% auto; background-color: #8884; }
 .scenes h3 { font-size: 1.28rem; display: inline; margin-right: .5em; }
 .scenes time { font-variant-numeric: tabular-nums; opacity: .66; font-size: .92rem; }
 .scenes li p { margin-top: .4rem; font-size: .98rem; line-height: 1.5; }
