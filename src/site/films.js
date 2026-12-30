@@ -22,14 +22,13 @@ export const FILMS = [
 <p>The hundred weights whose changes are added up are the closest match among 25 hundreds. For all 25 together, training moved the weights by 165.9 and random rounding by 146. The repeated merges near the end are simulated with real weights.</p>`,
   },
   {
-    id: "read-only",
-    title: "Read Only",
-    line: "Some language models store what they read by changing their own weights. This film shows what happens when that memory is switched off.",
-    poster: 16.2,
-    by: "the authors of the papers",
-    sources: `<p>The test in which the memory is switched off, the scores at 128K tokens and the curve from 22% to 6% are from <a href="https://arxiv.org/abs/2612.20740"><cite>Test-Time Training for Pretrained LLMs: An Empirical Study of Limited Fast-Weight Utilization</cite></a> by Jiyeon Kim and others at KAIST and the AWS AI Lab, December 2026.</p>
-<p>The design with the memory, its scores at 64K tokens and the cap on each write are from <a href="https://arxiv.org/abs/2604.06169"><cite>In-Place Test-Time Training</cite></a> by Guhao Feng and others at ByteDance Seed and Peking University, April 2026. The film shows a page of its appendix.</p>
-<p>The 400 questions, the answers about the number that is hidden in the text and the size of the writes were measured for this film, with the model that the authors of the second paper published. The text that the model reads is <a href="https://www.gutenberg.org/ebooks/2701"><cite>Moby-Dick</cite></a> from Project Gutenberg.</p>`,
+    id: "show-your-work",
+    title: "Show Your Work",
+    line: "Researchers train an AI to explain its answers step by step, so that another AI can learn from the explanations.",
+    poster: 11.4,
+    sources: `<p>The film explains <a href="https://oasys-lab.org/papers/pedagogical-rl.pdf"><cite>Pedagogical RL: Teaching Models to Teach Themselves with Privileged Information</cite></a> by Souradip Chakraborty, Noah Ziems, Furong Huang, Meng Jiang, Amrit Singh Bedi and Omar Khattab, December 2026. The question about the flight, the chances of the 199 words, the quote about a “provided solution”, the teacher’s note, the maze and the scores are from the paper.</p>
+<p>The 1,024 answers about the flight, the explanation that skips three hours and the lesson with 554 words were made for this film with Qwen3-1.7B. In the maze, the routes of the second and the third teacher are the paper’s. The route of the first one comes from a copy of the maze that was built for the film, and the walks of the lost students are drawings.</p>
+<p>The coasts and time zones on the globe are from <a href="https://www.naturalearthdata.com/">Natural Earth</a>, and the state borders are from the US Census Bureau, by way of <a href="https://github.com/topojson/us-atlas">us-atlas</a>.</p>`,
   },
   {
     id: "mind-the-gaps",
@@ -40,6 +39,16 @@ export const FILMS = [
     sources: `<p>The averages, the variance and the waiting times are computed in the program. The 1,000 people who arrive at random times are from a simulation for this film, and the program runs the simulation of the bus route itself: 14 stops, a bus every ten minutes, one person a minute at each stop, and one bus that is three minutes late. Gordon Newell and Renfrey Potts worked out in 1964 why buses on a route pair up.</p>
 <p>The numbers of friends are from <a href="https://arxiv.org/abs/1111.4503"><cite>The Anatomy of the Facebook Social Graph</cite></a> by Johan Ugander, Brian Karrer, Lars Backstrom and Cameron Marlow, 2011. The group of 19 friends is made up.</p>
 <p>The announcement on the bus has the wording of Transport for London, read by a synthetic voice.</p>`,
+  },
+  {
+    id: "read-only",
+    title: "Read Only",
+    line: "Some language models store what they read by changing their own weights. This film shows what happens when that memory is switched off.",
+    poster: 16.2,
+    by: "the authors of the papers",
+    sources: `<p>The test in which the memory is switched off, the scores at 128K tokens and the curve from 22% to 6% are from <a href="https://arxiv.org/abs/2612.20740"><cite>Test-Time Training for Pretrained LLMs: An Empirical Study of Limited Fast-Weight Utilization</cite></a> by Jiyeon Kim and others at KAIST and the AWS AI Lab, December 2026.</p>
+<p>The design with the memory, its scores at 64K tokens and the cap on each write are from <a href="https://arxiv.org/abs/2604.06169"><cite>In-Place Test-Time Training</cite></a> by Guhao Feng and others at ByteDance Seed and Peking University, April 2026. The film shows a page of its appendix.</p>
+<p>The 400 questions, the answers about the number that is hidden in the text and the size of the writes were measured for this film, with the model that the authors of the second paper published. The text that the model reads is <a href="https://www.gutenberg.org/ebooks/2701"><cite>Moby-Dick</cite></a> from Project Gutenberg.</p>`,
   },
   {
     id: "open-book",
