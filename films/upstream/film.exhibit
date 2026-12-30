@@ -445,11 +445,6 @@ sweep(old, new, k) = {
   rect(1080, 26).at(0, y) #sand
   rect(1080, 10).at(0, y - 12) #blue
 }
-push(old, new, k) = {
-  x = 1080 * smooth(k)
-  old.at(-x, 0)
-  new.at(1080 - x, 0)
-}
 
 -- ---------- the paper's numbers ----------
 
@@ -487,7 +482,8 @@ memoryQwen = 92.1
 memorySkip = 0.4
 
 -- What two labs report about their own mixtures of experts: how many percent
--- longer training took with DeepSeek's design, and answering with Moonshot's at most
+-- longer training took with DeepSeek's design, and by how many percent, at most,
+-- answering took longer with Moonshot's
 reportedDeepseek = 6.7
 reportedMoonshot = 2
 -- How many percent longer Meta's models took to answer with Moonshot's design, in
