@@ -62,32 +62,38 @@ export class Help {
     this.menu = null;
     this.pick = 0;
   }
+  // Does something after a while, unless later is called again before that. A page that is busy with a picture hears too late
+  // that the pointer has moved on, so when the time is over, one more frame has to pass.
+  later(what, ms) {
+    clearTimeout(this.wait);
+    const mine = (this.wait = what && setTimeout(() => requestAnimationFrame(() => setTimeout(() => this.wait === mine && what())), ms));
+  }
   // ---------------------------------------------------------------- the plate
   point(i, rested) {
-    clearTimeout(this.wait);
+    this.later();
     if (this.menu || (this.why === "type" && this.up)) return;
     const { code } = this;
     // Checking a long program takes a moment, and a film that is playing would stop. A pointer that only passes by needs no help.
-    if (i != null && i >= 0 && code.program?.checked === false) return void (this.wait = setTimeout(() => (void code.program.compiler, this.point(i, true)), REST));
+    if (i != null && i >= 0 && code.program?.checked === false) return this.later(() => (void code.program.compiler, this.point(i, true)), REST);
     const a = i == null || i < 0 ? null : about(code.src, i, code.program);
     const says = a && (a.drag ? !!code.stage && !code.box.readOnly && !learned.has(a.drag) : true);
-    if (!says) return void (this.wait = setTimeout(() => this.hide("point"), 90));
+    if (!says) return this.later(() => this.hide("point"), 90);
     if (this.up?.s === a.s && this.up.e === a.e) return;
     // The first tooltip waits until the pointer rests. After that they appear at once.
     if (this.up || rested) this.show(a, "point");
-    else this.wait = setTimeout(() => this.show(a, "point"), a.drag === "number" ? 2 * REST : REST);
+    else this.later(() => this.show(a, "point"), a.drag === "number" ? 2 * REST : REST);
   }
   // On a touch screen, a tap shows the tooltip and it disappears after a while.
   tap(i, number) {
     const a = i < 0 ? null : about(this.code.src, i, this.code.program);
     if (!a || (a.drag && !number)) return this.close();
     this.show(a, "point");
-    this.wait = setTimeout(() => this.hide("point"), 4000);
+    this.later(() => this.hide("point"), 4000);
   }
   show(a, why) {
     make();
     const { code } = this;
-    clearTimeout(this.wait);
+    this.later();
     if (plate.of !== this) plate.of?.hide();
     plate.of = this;
     this.up = a;
@@ -105,7 +111,7 @@ export class Help {
   // The value of a dial while it is dragged, at its knob: along is the knob's distance from the start of the dial.
   weigh(d, value, along) {
     make();
-    clearTimeout(this.wait);
+    this.later();
     if (plate.of !== this) plate.of?.hide();
     plate.of = this;
     this.why = "drag";
@@ -131,7 +137,7 @@ export class Help {
   }
   hide(why) {
     if (why && this.why !== why) return;
-    clearTimeout(this.wait);
+    this.later();
     this.up = this.read = this.said = null;
     this.why = "";
     if (plate?.of === this) (plate.hidden = true), (plate.of = null);
