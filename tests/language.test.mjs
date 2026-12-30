@@ -310,6 +310,19 @@ test("a function can use its own result in its input", () => {
   assert.match(wrong('f(n) = if n == 0 then 1 else count(f(n - 1))\n"{f(2)}"').message, /count needs a list here, but this is a plain number/);
   assert.match(wrong('f(n) = if n == 0 then f(1) else f(n - 1)\n"{f(3)}"').message, /never stops calling itself/);
 });
+test("the second part of and and or is computed only if it is needed", () => {
+  const xs = "xs = [1, 2]\n";
+  assert.equal(says(xs + 'big(i) = i <= 2 and { a = xs[i]; a + a > 3 }\n"{big(1)} {big(2)} {big(3)}"'), "no yes no");
+  assert.equal(says(xs + 'ok(i) = i > 2 or max(x * xs[i] for x in xs) > 2\n"{ok(1)} {ok(2)} {ok(3)}"'), "no yes yes");
+  // A step of an explanation isn't there if it wasn't computed.
+  assert.equal(says(xs + "f(i) = i <= 2 and xs[i] > 1\nf(3)?").match(/no item|undefined/), null);
+  // So a function can call itself there, in a program and for each pixel.
+  assert.equal(says('even(n) = n == 0 or odd(n - 1)\nodd(n) = n > 0 and even(n - 1)\n"{even(3)} {even(4)}"'), "no yes");
+  assert.equal(says('prime(n, d) = d * d > n or (n mod d > 0 and prime(n, d + 1))\n"{where([2..20], n => prime(n, 2))}"'), "[2, 3, 5, 7, 11, 13, 17, 19]");
+  const { lines } = compile("out(z, c, n) = |z| > 2 or (n < 30 and out((z.x² - z.y², 2z.x * z.y) + c, c, n + 1))\npaint(p => if out((0, 0), p, 0) then #gold else #navy)").shaders[0];
+  assert.match(lines.join("\n"), /continue;/);
+  assert.match(wrong("f(n) = n > 0 and not f(n - 1)\npaint(p => if f(3) then #coral else #navy)").message, /has to be the last thing it does/);
+});
 test("a shadow falls straight down or to a side", () => {
   const lift = (h) => marks(`circle(1).lift(${h})`)[0].lift.map((x) => +x.toFixed(6));
   assert.deepEqual(lift("0.2"), [0, -0.2, 1]);

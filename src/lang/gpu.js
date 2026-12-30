@@ -126,6 +126,7 @@ P.again = function (def) {
     if (Array.isArray(x)) return x.forEach((y) => walk(y, false));
     if (own(x)) calls++, last || (more ||= x);
     if (x.k === "if") walk(x.test, false), walk(x.yes, last), walk(x.no, last);
+    else if (x.k === "bin" && (x.op === "and" || x.op === "or")) walk(x.a, false), walk(x.b, last);
     else if (x.k === "block") x.defs.forEach((d) => walk(d, false)), x.shown.forEach((y) => walk(y, last && x.shown.length === 1));
     else for (const k in x) if (typeof x[k] === "object") walk(x[k], false);
   };

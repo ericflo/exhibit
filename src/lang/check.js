@@ -670,6 +670,8 @@ export class Compiler {
   }
   truth(n, S) {
     const v = this.one(n, S);
+    // What a function that calls itself gives back isn't known at first, but here it can only be yes or no.
+    if (v.t.k === "never" && (this.guesses || S.gl)) return v;
     if (v.t.k !== "bool") this.fail(n, `A condition is needed here, but this is ${describe(v.t)}.`);
     return v;
   }
@@ -684,8 +686,15 @@ export class Compiler {
     if (op === "++" && S.gl) return this.same(n, S) ?? this.fail(n, "Code that runs for every pixel can’t join lists.", "Join them outside, and use the result here.");
     if (op === "and" || op === "or") {
       const a = this.truth(n.a, S),
-        b = this.truth(n.b, S);
-      return this.val(BOOL, `(${this.js(a)} ${op === "and" ? "&&" : "||"} ${this.js(b)})`, a.dyn || b.dyn, { gl: S.gl });
+        out = { lines: [] },
+        T = this.scope(S, S, { out }),
+        b = this.truth(n.b, T);
+      if (!out.lines.length) return this.val(BOOL, `(${this.js(a)} ${op === "and" ? "&&" : "||"} ${this.js(b)})`, a.dyn || b.dyn, { gl: S.gl });
+      // In i <= 9 and xs[i] > 0, the second part is computed only if the first one doesn't decide.
+      const r = this.slot(BOOL, S, n, a);
+      this.store(r, b, T, n);
+      S.out.lines.push(`if (${op === "and" ? "" : "!"}${r.e}) {`, ...out.lines, "}");
+      return { ...r, dyn: a.dyn || b.dyn };
     }
     const a = this.one(n.a, S),
       b = n.tight && n.b.k === "name" && UNITS[n.b.name] ? this.unitOrMine(n.b, S, n) : this.one(n.b, S);
