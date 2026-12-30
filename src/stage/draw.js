@@ -46,7 +46,12 @@ export function project(marks, yaw, pitch) {
       d = p[0] * s + p[1] * c;
     return [x, p[2] * a + d * b];
   };
-  const out = marks.map((m) => (m.pts ? (m.pts[0]?.length === 3 ? { ...m, pts: m.pts.map(f) } : m) : m.p?.length === 3 ? { ...m, p: f(m.p) } : m));
+  const all = (pts) => {
+    const out = new Array(pts.length);
+    for (let i = 0; i < pts.length; i++) out[i] = f(pts[i]);
+    return out;
+  };
+  const out = marks.map((m) => (m.pts ? (m.pts[0]?.length === 3 ? { ...m, pts: all(m.pts) } : m) : m.p?.length === 3 ? { ...m, p: f(m.p) } : m));
   return { marks: out, space: any };
 }
 

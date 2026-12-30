@@ -59,6 +59,7 @@ export class Runtime {
     this.epoch = 0; // increases when something is changed from outside
     this.builds = 0;
     this.building = false; // true while the code that no frame changes is running
+    this.glance = false; // true while only the size of the picture matters
   }
   get tape() {
     return (this._tape ??= new Tape());
@@ -639,7 +640,8 @@ export class Runtime {
       if (span === Infinity) span = min(this.now, 30);
       span = min(span, flows.length ? 30 : 90);
     } else if (!set.size || flows.length) span = min(span, this.now, born);
-    const step = span > 20 ? 1 / 30 : span > 6 || !last ? 1 / 60 : 1 / 120;
+    // To find out how far it goes, 40 points are enough.
+    const step = this.glance ? max(span / 40, 1 / 60) : span > 20 ? 1 / 30 : span > 6 || !last ? 1 / 60 : 1 / 120;
     const from = Math.ceil((this.clock - span) / step),
       to = Math.ceil(this.clock / step) - 1;
     let c = this.trails.get(key);
@@ -910,7 +912,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   } else Object.assign(f, pic, { alpha: f.alpha, move: m === ID ? null : m });
   // A dot at (0, 1/0) has no place in the picture, so it isn't drawn. A line stops at such a point and goes on after it.
   if (f.p && !(placed(f.p) && (f.r === undefined || f.r - f.r === 0))) return lose(out, f);
-  if (f.pts && !f.pts.every(placed)) {
+  if (f.pts && !settled(f.pts)) {
     lose(out, f);
     const runs = f.head ? [] : f.closed ? [f.pts.filter(placed)] : f.pts.reduce((all, p) => (placed(p) ? all.at(-1).push(p) : all.push([]), all), [[]]);
     runs.filter((pts) => pts.length > 1).forEach((pts, j) => put(out, { ...f, pts, k: `${f.k}~${j}` }));
@@ -920,6 +922,11 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   return out;
 }
 const placed = (p) => p[0] - p[0] === 0 && p[1] - p[1] === 0;
+// Whether all points of a path are placed. A picture can have 50,000 of them in each frame, so this is a plain loop.
+function settled(pts) {
+  for (let i = 0; i < pts.length; i++) if (!placed(pts[i])) return false;
+  return true;
+}
 function lose(out, f) {
   (out.lost ||= new Set()).add(f.i);
   return out;

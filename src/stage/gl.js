@@ -21,7 +21,9 @@ class Gpu extends Painter {
   grain = 1;
   constructor() {
     super();
-    this.canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(16, 16) : document.createElement("canvas");
+    // This is a canvas element and not an OffscreenCanvas, because Firefox copies an OffscreenCanvas to main memory each
+    // time it is drawn on another canvas, which takes 6 to 20 ms for a large picture.
+    this.canvas = typeof document === "undefined" ? new OffscreenCanvas(16, 16) : document.createElement("canvas");
     const opts = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: "high-performance" };
     const gl = (this.gl = this.canvas.getContext("webgl2", opts));
     if (!gl) throw new Error("no-webgl");

@@ -16,6 +16,31 @@ const eyes = new IntersectionObserver(
   },
   { rootMargin: "700px 0px" },
 );
+// Pictures are started between frames, the closest one first. One that has been scrolled past waits until it is close again.
+const due = new Set();
+let starting = false;
+const soon = new IntersectionObserver(
+  (list) => {
+    for (const e of list) e.isIntersecting ? due.add(e.target) : due.delete(e.target);
+    if (due.size && !starting) (starting = true), requestAnimationFrame(startNext);
+  },
+  { rootMargin: "700px 0px" },
+);
+function startNext() {
+  const from = performance.now(),
+    away = (el) => {
+      const r = el.getBoundingClientRect();
+      return Math.max(0, r.top - innerHeight, -r.bottom);
+    };
+  for (const [el] of [...due].map((el) => [el, away(el)]).sort((a, b) => a[1] - b[1])) {
+    due.delete(el);
+    soon.unobserve(el);
+    hang(el.closest("[data-piece]"));
+    if (performance.now() - from > 6) break;
+  }
+  starting = due.size > 0;
+  if (starting) requestAnimationFrame(startNext);
+}
 // Calls a function when an element is about to become visible.
 export function near(el, f) {
   if (!el) return;
@@ -98,5 +123,5 @@ export async function start() {
   await ready();
   foot();
   // Observe the canvas, because the figure may have no box of its own.
-  document.querySelectorAll("[data-piece]").forEach((el) => near(el.querySelector("canvas"), () => hang(el)));
+  document.querySelectorAll("[data-piece] canvas").forEach((el) => soon.observe(el));
 }

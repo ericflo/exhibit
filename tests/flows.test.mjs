@@ -2,10 +2,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ask } from "../src/lang/ask.js";
-import { ROUNDS } from "../src/lang/flows.js";
+import { Flow, ROUNDS } from "../src/lang/flows.js";
 import { Painting } from "../src/stage/painter.js";
 import { lens } from "../src/stage/ray.js";
 import { Soft } from "../src/stage/soft.js";
+import { Stage } from "../src/stage/stage.js";
 import { story } from "../src/site/hero.js";
 import { compile, flatten, programs, wrong } from "./help.mjs";
 
@@ -14,6 +15,55 @@ const { PI, E, abs, cos, sin, exp, sqrt, max } = Math;
 const value = (src, expr) => flatten(compile(`${src}\ndot((${expr}, 0))`).frame()).at(-1).p[0];
 const close = (got, want, by, what) => assert.ok(abs(got - want) <= by || got === want, `${what}: ${got}, should be ${want}`);
 
+// A stage without a canvas, as the command line tool uses it.
+const stage = (program) => Object.assign(Object.create(Stage.prototype), { theme: { ink: [0, 0, 0, 1], paper: [1, 1, 1, 1] }, pad: 0.08, scale: 1, w: 960, h: 540, dpr: 1, program, paintings: new Map(), words: new Map(), cam: new Stage.Camera(), box: null });
+
+test("looking for a view leaves the program as it is", () => {
+  const all = { ...Object.fromEntries(programs()), bounce: "g = 5..10 in 3s\nb = flow (y: 2, y': 0) {\n  y'' = -g\n  when y == 0 => y' = -0.8y'\n}\ndot((mouse.x, b.y))" };
+  for (const name of ["throws", "traffic", "bounce", "stars"]) {
+    // The same program twice. One of them looks for its view between the frames, a part at a time.
+    const [a, b] = [0, 1].map(() => compile(all[name])),
+      s = stage(b); // (a graph keeps the largest range it has seen, so it isn't in this list)
+    let parts = 0;
+    for (let i = 0; i < 25; i++) {
+      const [p, q] = [a, b].map((p) => {
+        p.R.clock = i / 59.3;
+        p.R.mouse = [0.3 + 0.01 * i, 0.4];
+        return JSON.stringify(flatten(p.frame()));
+      });
+      assert.ok(p === q, `${name}: frame ${i} is another one after ${parts} parts of the search`);
+      if (!i) s.refit(true, 0);
+      for (let k = 0; k < 9 && s.search; k++, parts++) if (s.search.next().done) s.search = null;
+    }
+    assert.ok(parts > 1, `${name} has nothing to search`);
+  }
+});
+test("a view that was found in parts is the same as one that was found at once", () => {
+  const src = "h = 1..3 in 4s\nb = flow (y: 5, y': 0) {\n  y'' = -10\n  when y == 0 => y' = -0.8y'\n}\ndot((h, b.y))\nline((0, 0), (h, 0))";
+  const [whole, parts] = [0, 1].map(() => (compile(src).frame(), stage(compile(src))));
+  whole.refit(true, Infinity);
+  parts.refit(true, 0);
+  while (parts.search) parts.seek(0);
+  assert.deepEqual(parts.goal, whole.goal);
+  assert.ok(parts.goal[2] >= 3 && parts.goal[3] >= 5, String(parts.goal));
+});
+test("a moment that is asked for many times is computed once", () => {
+  // The curve reads w at 500 places. The steps of w are short here, because its equation is stiff.
+  const p = compile("w = flow (v: 1, t: 1) { v' = 40 - 90v; t' = 0 }\ncurve(t => (t, w.v * t), 0..w.t)");
+  let runs = 0;
+  const { step } = Flow.prototype;
+  Flow.prototype.step = function (h) {
+    runs++;
+    return step.call(this, h);
+  };
+  try {
+    p.frame();
+    for (let i = 1; i <= 20; i++) (p.R.clock = i / 59.3), p.frame();
+  } finally {
+    Flow.prototype.step = step;
+  }
+  assert.ok(runs < 400, `${runs} steps for 20 frames`);
+});
 test("fast and slow flows", () => {
   const T = [
     ["v = flow 5m { v' = -v / 1ms }", "v(5ms) / 1m", 5 * exp(-5), 1e-5],

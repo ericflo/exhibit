@@ -1,6 +1,7 @@
 // Runs one program on one canvas. It has the clock, the camera and the pointer, and copies what the graphics
 // chip has drawn.
 import { asFault, compile } from "../lang/program.js";
+import { apart } from "../lang/flows.js";
 import { flatten, moved, undo } from "../lang/run.js";
 import { Camera, crowd, drawMarks, hull, layers, lightOf, pick, project } from "./draw.js";
 import { gpu, hasChip } from "./gl.js";
@@ -17,11 +18,33 @@ const LIGHT = { ink: [0.075, 0.078, 0.09, 1], paper: [1, 1, 1, 1] };
 // ------------------------------------------------------------------ one loop for the page
 const live = new Set();
 let ticking = false,
-  last = 0;
+  last = 0,
+  scrolled = -Infinity;
+// While the page scrolls, all pictures together get this many milliseconds of a frame. They take turns, and one that
+// needs more than that waits for several frames.
+const SHARE = 6;
+if (typeof document !== "undefined") addEventListener("scroll", () => (scrolled = performance.now()), { passive: true });
 function tick(t) {
-  const dt = Math.min(0.05, last ? (t - last) / 1000 : 1 / 60);
+  const dt = Math.min(0.05, last ? (t - last) / 1000 : 1 / 60),
+    scrolling = performance.now() - scrolled < 200;
   last = t;
-  for (const s of live) if (s.awake || s.voice) s.step(dt);
+  let next = null,
+    left = SHARE;
+  for (const s of live) if (s.search && (!next || (s.awake && !next.awake))) next = s;
+  next?.seek(4);
+  for (const s of scrolling ? [...live].sort((a, b) => b.missed - a.missed) : live) {
+    if (!s.awake && !s.voice) continue;
+    if (scrolling && !s.voice && s.took > left + SHARE * s.missed) {
+      s.missed++;
+      continue;
+    }
+    const from = performance.now();
+    s.step(dt);
+    const took = performance.now() - from;
+    s.took += (took - s.took) / 4;
+    s.missed = 0;
+    left -= took;
+  }
   if (live.size) requestAnimationFrame(tick);
   else ticking = false;
 }
@@ -32,7 +55,7 @@ function wake() {
 if (typeof document !== "undefined")
   document.fonts?.addEventListener?.("loadingdone", () => {
     remeasure();
-    for (const s of live) if (s.program) s.held ? (s.stale = true) : s.refit(), s.awake && s.paint(0);
+    for (const s of live) if (s.program) s.held ? (s.stale = true) : s.again();
   });
 const eyes = typeof IntersectionObserver === "function" && new IntersectionObserver((list) => list.forEach((e) => e.target.__stage?.see(e.isIntersecting)), { rootMargin: "80px" });
 
@@ -48,13 +71,13 @@ export class Stage {
     this.rest = 0;
     this.playing = true;
     this.awake = false;
-    this.res = 1;
-    this.cost = 0;
+    this.took = 0; // the time that a frame takes, in milliseconds
+    this.missed = 0; // how many frames it has waited for its turn
     this.orbit = [0, 0, 1];
     this.lean = [0, 0]; // how far to shift a view sideways and up, as a fraction of the canvas
     canvas.__stage = this;
     this.size();
-    if (typeof ResizeObserver === "function") (this.ro = new ResizeObserver(() => this.size() && (this.refit(), this.paint(0)))).observe(canvas);
+    if (typeof ResizeObserver === "function") (this.ro = new ResizeObserver(() => this.size() && this.again())).observe(canvas);
     if (eyes) eyes.observe(canvas);
     live.add(this);
     wake();
@@ -128,7 +151,7 @@ export class Stage {
     this.ray = this.answer = null;
     if (!next.hears) this.hear(false);
     if (this.held) (this.stale = true), this.held.again();
-    else (this.box = null), this.refit(true);
+    else (this.box = null), this.refit(true, this.awake ? 24 : 6);
     if (this.awake) this.paint(0);
     return next;
   }
@@ -150,9 +173,11 @@ export class Stage {
     this.R.forget();
     this.paintings.forEach((p) => p.restart());
   }
-  // Looks ahead over the dials and the first seconds to find a frame that contains everything.
-  refit(jump) {
-    const { program: p, R } = this;
+  // Finds a view that contains everything that the program will show. jump: go there at once, for a new program. The
+  // search takes as long as playing the program would, so only its first milliseconds are spent here.
+  refit(jump, ms = jump ? 24 : 12) {
+    const { program: p } = this;
+    this.search = null;
     if (!p) return;
     if (this.frame) return void (this.goal = this.box = this.frame);
     if (p.shaders.some((s) => s.kind === "paint")) {
@@ -161,67 +186,115 @@ export class Stage {
       this.goal = this.box = [-a, -b, a, b];
       return;
     }
-    let box = null;
-    const clock = R.clock;
-    const labels = [];
-    this.words.clear();
+    this.fresh = jump || !this.box;
+    if (jump) this.seen = false;
+    this.search = this.scout((this.found = { box: null, labels: [], words: new Map() }));
+    if (ms) this.seek(ms);
+  }
+  // The size of the picture or of its letters has changed. Out of sight there is no hurry.
+  again() {
+    this.refit(false, this.awake ? 12 : 0);
+    if (this.awake) this.paint(0);
+  }
+  // Goes on with the search for some milliseconds. The rest is done between the next frames. The view of a new program
+  // grows with what is found, and any other view changes when the search is over.
+  seek(ms) {
+    if (this.held) return;
+    const until = performance.now() + ms;
+    do if (this.search.next().done) this.search = null;
+    while (this.search && performance.now() < until);
+    if (this.search && !this.fresh) return;
+    const { box, labels, words } = this.found;
+    this.words = words;
+    const goal = this.makeRoom(box || [-1, -1, 1, 1], labels);
+    if (!this.goal || goal.some((v, i) => v !== this.goal[i])) this.goal = goal;
+    if (!this.box || (this.fresh && !this.seen)) this.box = this.goal;
+    if (!this.search && !this.playing && this.awake) this.paint(0);
+  }
+  // The search looks at the program with its dials at several places, and at the next seconds. It pauses after each
+  // look, and leaves the program as it was.
+  *scout(found) {
+    const { program: p, R } = this,
+      { labels, words } = found,
+      { mouse, frameNo: first } = R; // if the pointer moved on the way, flows that depend on it would start again
+    let used = 0;
     const add = () => {
       const marks = flatten(p.frame());
       for (const m of marks) {
         if (m.m !== "text" || m.set || m.alpha <= 0.01) continue;
         if (m.p.length < 3) labels.push(m);
-        this.words.set(m.i, Math.max(this.words.get(m.i) ?? 0, wide(m.s, m.bold) * m.size));
+        words.set(m.i, Math.max(words.get(m.i) ?? 0, wide(m.s, m.bold) * m.size));
       }
-      const b = hull(marks, this.cam.yaw, this.cam.pitch);
-      if (b) box = box ? [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])] : b;
-      return marks;
+      const b = hull(marks, this.cam.yaw, this.cam.pitch),
+        { box } = found;
+      if (b) found.box = box ? [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])] : b;
     };
-    const t0 = performance.now();
-    if (p.film) {
-      p.frame();
-      const { total } = p.film.plan;
-      R.aside(() => {
-        for (let i = 0; i < 40; i++) (R.clock = (total * i) / 40), add();
-      });
-      this.goal = this.makeRoom(box || [-1, -1, 1, 1], labels);
-      if (jump || !this.box) this.box = this.goal;
-      return;
-    }
-    let saved = new Map();
+    // Runs f at another moment. set moves the dials, and own has the flows to use instead of those on screen.
+    const at = (clock, f, { set, own } = {}) => {
+      const from = performance.now(),
+        was = [...R.dials.values()].map((c) => [c, { held: c.held, start: c.start }]),
+        { clock: now, mouse: hand } = R;
+      const run = () => {
+        Object.assign(R, { clock, mouse, glance: true });
+        if (set) for (const c of R.dials.values()) set(c);
+        f();
+      };
+      try {
+        own ? R.aside(run, own) : R.foresee(run);
+      } finally {
+        for (const [c, x] of was) Object.assign(c, x);
+        Object.assign(R, { clock: now, mouse: hand, glance: false });
+        used += performance.now() - from;
+      }
+    };
+    // Computing the flows takes most of the time, so do that in parts.
+    const reach = function* ({ flows }, from, to, run) {
+      for (let s = from; s < to; ) {
+        s = Math.min(to, s + 0.1);
+        // A copy, because the picture goes on playing between two parts and moves its flows around in this map.
+        for (const f of [...flows.values()]) if (f.read && f.seen > first) run(s, () => f.ahead(R.clock)), yield;
+      }
+    };
     try {
+      if (p.film) {
+        const own = apart();
+        p.frame();
+        for (let i = 0; i < 40; i++) at((p.film.plan.total * i) / 40, add, { own }), yield;
+        return;
+      }
       add();
-      saved = new Map([...R.dials].map(([k, c]) => [k, { held: c.held, start: c.start }]));
-      if (R.dials.size && !R.flows.size)
-        for (const [k, t] of [[0, 0], [1, 8], [0.5, 3], [0.25, 1], [0.75, 15]]) {
-          for (const c of R.dials.values()) c.held = c.mode === "open" ? t : k;
-          add();
-          if (performance.now() - t0 > 60) break;
+      yield;
+      if (!R.flows.size)
+        for (const [k, t] of R.dials.size ? [[0, 0], [1, 8], [0.5, 3], [0.25, 1], [0.75, 15]] : []) {
+          at(R.clock, add, { set: (c) => (c.held = c.mode === "open" ? t : k) });
+          yield;
+          if (used > 60) return;
         }
-      if (R.flows.size) {
-        // Where the flows go with the current dials.
-        R.peek = true;
-        for (const s of [0.5, 1, 2, 3, 4, 6, 8, 11, 15]) {
-          R.clock = clock + s;
-          add();
-          if (performance.now() - t0 > 90) break;
+      if (!R.flows.size) return;
+      // Where the flows go with the current dials.
+      let from = 0;
+      for (const s of [0.5, 1, 2, 3, 4, 6, 8, 11, 15]) {
+        yield* reach(R, from, s, (s, f) => at(R.clock + s, f));
+        at(R.clock + (from = s), add);
+        yield;
+        if (used > 90) break;
+      }
+      // Where they would go with other settings of the dials.
+      const free = (c) => c.mode !== "open" && !c.film;
+      for (const k of [...R.dials.values()].some(free) ? [0, 1, 0.5] : []) {
+        const own = apart(),
+          set = (c) => free(c) && (c.held = k);
+        let from = 0;
+        for (const s of [0, 1, 3, 6, 9]) {
+          if (used > 150) return;
+          yield* reach(own, from, s, (s, f) => at(s, f, { set, own }));
+          at((from = s), add, { set, own });
+          yield;
         }
-        R.peek = false;
-        // Where they would go with other settings of the dials.
-        const free = [...R.dials.values()].filter((c) => c.mode !== "open" && !c.film);
-        for (const k of free.length ? [0, 1, 0.5] : [])
-          R.aside(() => {
-            for (const c of free) c.held = k;
-            for (const s of [0, 1, 3, 6, 9]) if (performance.now() - t0 < 150) (R.clock = s), add();
-          });
       }
     } catch {
       // The error is shown when the program gets there.
     }
-    for (const [k, c] of R.dials) Object.assign(c, saved.get(k));
-    R.peek = false;
-    R.clock = clock;
-    this.goal = this.makeRoom(box || [-1, -1, 1, 1], labels);
-    if (jump || !this.box) this.box = this.goal;
   }
   // Labels that are wider than the picture are drawn smaller. The factor depends on the greatest width of the
   // label, so that 10² isn't drawn smaller than 9².
@@ -299,6 +372,7 @@ export class Stage {
   paint(dt) {
     const { program: p, ctx, R } = this;
     if (!p || this.w < 2) return;
+    this.seen ||= this.awake;
     let pic;
     try {
       pic = p.frame();

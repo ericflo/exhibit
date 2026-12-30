@@ -59,7 +59,7 @@ export function picture(program, { width = 960, height: full = 540, at = 0, set 
     R.clock = now = to;
   };
   run(at);
-  stage.refit(true);
+  stage.refit(true, Infinity);
   if (dry) return fields ? (name, p) => [...stage.paintings.values()][0].peek(name, p, width / height) : null;
   const frame = () => {
     const out = paint(program, stage, { width, height, theme, back, paper, svg, full });

@@ -44,6 +44,7 @@ export class Flow {
     this.time = this.from; // the time of this.s, on the program's clock
     this.first = 0; // the oldest step that is still stored
     this.count = 1; // the number of steps so far
+    this.shown = 0; // the last of them that was needed for a picture
     this.path = new Float64Array(n * 256);
     this.path.set(s, 0);
     this.s = Float64Array.from(s);
@@ -51,6 +52,7 @@ export class Flow {
     this.bends = new Map(); // the frames with an event or with finer steps, and what is needed to run them again (note)
     this.laws = [this.rule(0)]; // the equations it has followed, and from which step
     this.still = 0; // the step at which it stopped for good, or 0
+    this.read = null; // the last moment that was asked for, and the state at that moment
     this.base = this.s.slice(); // the state that claims are measured from, and its step (mark)
     this.mark = 0;
     this.version++;
@@ -69,9 +71,11 @@ export class Flow {
   }
   // Goes on from the current state with a new equation.
   carry(spec) {
-    const i = Math.max(this.first, Math.ceil(Math.max(0, this.R.now - this.from) * this.fps));
+    this.read = null;
+    const i = Math.max(this.first, Math.min(this.shown, Math.ceil(Math.max(0, this.R.now - this.from) * this.fps)));
     if (i < this.count - 1) {
       // It was computed ahead of what has been shown, so go back to the frame on screen.
+      this.shown = i;
       const a = (i - this.first) * this.n;
       this.s.set(this.path.subarray(a, a + this.n));
       this.count = i + 1;
@@ -358,6 +362,10 @@ export class Flow {
       this.count++;
     }
   }
+  // Computes it up to a moment on the program's clock, before anything asks for that moment.
+  ahead(clock) {
+    this.upto(Math.floor(Math.max(0, clock - this.from) * this.fps + HAIR) + 1);
+  }
   // The state now, or t seconds after the start.
   at(t) {
     if (t != null) {
@@ -379,9 +387,16 @@ export class Flow {
     if (this.spec.keeps.length) this.check(Math.floor(x + HAIR));
     return out;
   }
+  // The state after x steps. A curve can ask for the same moment hundreds of times, so the last answer is kept.
   look(x) {
+    const trailing = !!this.R?.cast;
+    if (this.read?.x !== x || this.read.trailing !== trailing) this.read = { x, trailing, s: this.find(x, trailing) };
+    return this.read.s;
+  }
+  find(x, trailing) {
     const i = Math.floor(x + HAIR),
       { n } = this;
+    if (!this.R?.guests) this.shown = Math.max(this.shown, i + 1);
     // This is further back than what is stored, so compute it again from the start.
     if (i < this.first && this.make) this.begin(this.make());
     this.upto(i + 1);
@@ -391,7 +406,7 @@ export class Flow {
       f = x - i;
     for (let k = 0; k < n; k++) out[k] = p[a + k];
     // A trail ends at a jump and starts again after it, so there is nothing to interpolate.
-    if (f <= HAIR || i < this.first || (this.R?.cast && this.cuts.includes(i + 1))) return out;
+    if (f <= HAIR || i < this.first || (trailing && this.cuts.includes(i + 1))) return out;
     let j = this.laws.length - 1;
     while (j && this.laws[j].at > i) j--;
     const law = this.laws[j],
@@ -603,6 +618,7 @@ function brisk({ spec, s, w, told }, vars, path) {
   return v;
 }
 
+export const apart = () => ({ flows: new Map(), books: new Map(), trails: new Map() });
 export const same = (a, b) => {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
   return true;
@@ -640,24 +656,28 @@ export const flowApi = {
     if (f) book.at++;
     else if (book.last && same(book.last.sig, sig)) f = book.last;
     else {
-      const key = shelf + "|" + sig.join();
-      f = this.flows.get(key);
-      if (f) book.at = book.list.indexOf(f) + 1;
-      else if (next && next.turn === book.before && next.turn !== turn) {
+      const key = shelf + "|" + sig.join(),
+        guest = this.guests?.get(key);
+      f = guest || this.flows.get(key);
+      if (guest);
+      else if (f) book.at = book.list.indexOf(f) + 1;
+      else if (next && next.turn === book.before && next.turn !== turn && !(this.guests && next.twins)) {
         // This is the flow that was here in the last frame, with a number in it changed.
         f = next;
         book.at++;
-        if (!this.peek) {
+        if (!this.guests) {
           this.flows.delete(f.key);
           this.flows.set((f.key = key), f);
           this.change(f, sig, make);
         }
       } else {
         f = Object.assign(new Flow(make(), this, this.now, make), { id, sig, key, once: building });
-        if (this.peek) return f;
-        this.flows.set(key, f);
-        book.list.push(f);
-        book.at = book.list.length;
+        if (this.guests) this.guests.set(key, f);
+        else {
+          this.flows.set(key, f);
+          book.list.push(f);
+          book.at = book.list.length;
+        }
       }
     }
     f.seen = this.frameNo;
@@ -681,10 +701,22 @@ export const flowApi = {
     f.touched = now;
     f.begin(spec);
   },
-  // Runs something without leaving any flows behind.
-  aside(run) {
+  // Runs something at a later moment. The flows on screen go on to that moment with the equations they have now. New
+  // ones that are needed then are guests, which are only kept until it is over.
+  foresee(run) {
+    const { trails, clock } = this;
+    Object.assign(this, { guests: new Map(), trails: new Map() });
+    try {
+      return run();
+    } finally {
+      Object.assign(this, { guests: null, trails, clock });
+      for (const b of this.books.values()) b.last = null;
+    }
+  },
+  // Runs something without leaving any flows behind. The flows are kept in "own", to go on with them later.
+  aside(run, own = apart()) {
     const { flows, books, trails, clock } = this;
-    Object.assign(this, { flows: new Map(), books: new Map(), trails: new Map() });
+    Object.assign(this, own);
     try {
       return run();
     } finally {
