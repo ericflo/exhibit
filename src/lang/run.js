@@ -1,7 +1,7 @@
 // The runtime. Compiled programs call the methods of R.
 import { Fault } from "./lex.js";
 import { TIME, digits, handy, like } from "./types.js";
-import { captions, curly, filled, wording } from "./captions.js";
+import { captions, curly, filled, follow, wording } from "./captions.js";
 import { clean, ruling, wide, widthOf } from "./type.js";
 import * as K from "./color.js";
 import { paced } from "./fields.js";
@@ -944,17 +944,26 @@ export class Runtime {
   spoken(a, id) {
     const { plan } = this,
       now = this.now % (plan?.total ?? 1);
-    const from = plan?.speaks.get(id);
-    let k = from?.get(this.scene) ?? from?.values().next().value;
-    if (k == null) return a;
+    const scenes = plan?.speaks.get(id),
+      range = scenes?.get(this.scene) ?? scenes?.values().next().value;
+    if (!range) return a;
+    const texts = [];
+    parts(a, (p) => (p.m === "text" && texts.push([...p.s.matchAll(/\S+/g)]), p));
+    const words = texts.flat().map((m) => clean(m[0])),
+      key = range + " " + words.join(" "),
+      known = (plan.followed ??= new Map());
+    if (known.size > 2000) known.clear();
+    if (!known.has(key)) known.set(key, follow(words, plan.heard, ...range));
+    const places = known.get(key);
+    let n = 0,
+      k = range[0];
     return parts(a, (p) => {
       if (p.m !== "text") return p;
       const at = [];
       let saying = null, // the letters of the word that is being said
         began = now;
-      for (const m of p.s.matchAll(/\S+/g)) {
-        const word = clean(m[0]),
-          j = word ? plan.heard.findIndex(([x], j) => j >= k && x === word) : -1;
+      for (const m of texts.shift()) {
+        const j = places[n++];
         if (j >= 0) k = j + 1;
         at.push(j < 0 ? null : plan.heard[j][1]);
         // A word is the current one until the next one starts, or until the narrator has been silent for a moment.

@@ -88,11 +88,11 @@ P.timed = function (around) {
         scene = cue?.anew && !all && `${id} ${film.shots[from].scene}`;
       if (done.has(id) || done.has(scene)) continue;
       done.add(scene || id);
+      const to = all ? film.shots.length : film.scenes[film.shots[from].scene].to;
       if (!cue || cue.spoken) {
-        film.shots[from].dials.push({ id, spoken: cue?.spoken });
+        film.shots[from].dials.push({ id, spoken: cue?.spoken, to });
         continue;
       }
-      const to = all ? film.shots.length : film.scenes[film.shots[from].scene].to;
       let after = { shot: from, word: 0 };
       (cue.legs ?? [cue]).forEach((c, leg) => {
         const at = said(film, after, to, c.text);
@@ -195,9 +195,8 @@ export function schedule(film, voice) {
       if (l.need > have) lasts[j].dur += l.need - have;
     });
   const enters = new Map(), // when each picture with a word comes in or goes
-    speaks = new Map(), // from which word on the words of a text can be said, for each scene that has the text
+    speaks = new Map(), // from which word to which the words of a text can be said, for each scene that has the text
     said = new Map(); // when the word of each since("word") is said
-  let count = 0;
   const shots = film.shots.map((s, i) => {
     const { words, times, dur } = lasts[i];
     const shot = { ...s, i, start: t, dur, words, times, moves: lasts[i].need > 0 };
@@ -210,13 +209,15 @@ export function schedule(film, voice) {
     });
     for (const d of s.dials) {
       if (d.enters) enters.set(d.id, when(d));
-      else if (d.spoken) speaks.set(d.id, (speaks.get(d.id) ?? new Map()).set(s.scene, count));
+      else if (d.spoken) speaks.set(d.id, (speaks.get(d.id) ?? new Map()).set(s.scene, [i, d.to]));
       else if (d.cue?.since) said.set(d.id, t + times[d.word][0]);
     }
-    count += words.length;
     t += dur;
     return shot;
   });
+  const first = [0]; // the number of words before each shot
+  for (const s of shots) first.push(first.at(-1) + s.words.length);
+  for (const scenes of speaks.values()) for (const range of scenes.values()) range.forEach((i, k) => (range[k] = first[i]));
   const heard = shots.flatMap((s) => s.words.map((w, k) => [clean(w), s.start + s.times[k][0] - LEAD, s.start + s.times[k][1]]));
   return { shots, enters, speaks, said, heard, total: t + 1.2 };
 }

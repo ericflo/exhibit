@@ -136,6 +136,38 @@ function broken(words, most, rows) {
 // Quotation marks and apostrophes as they are printed
 export const curly = (s) => s.replace(/(^|[\s([—–-])"/g, "$1“").replace(/"/g, "”").replace(/(^|[\s([“])'(?=[A-Za-z])/g, "$1‘").replace(/'/g, "’");
 // The captions of a film, each with the time at which it comes and goes and with its lines.
+// Where the words of a text are said: for each word its place in heard, or -1. The words are looked for in heard from one
+// place to another, and they stay in order. Of all ways to find as many as possible, this takes the one whose words are
+// closest together, or the first of them.
+export function follow(words, heard, from, to) {
+  const n = to - from,
+    best = new Array(n).fill(null); // the best way that ends at each place
+  for (const [i, word] of words.entries()) {
+    if (!word) continue;
+    const found = [];
+    let near = null, // the best earlier way, if the distance counts, and if it is so long that it doesn't matter
+      far = null;
+    for (let j = 0; j < n; j++) {
+      if (heard[from + j][0] === word) {
+        let way = { worth: 1 - Math.min(0.45, 0.01 * j), i, j, last: null };
+        const a = near && near.worth - 0.02 * (j - near.j - 1),
+          b = far && far.worth - 0.5,
+          last = a != null && a >= (b ?? -1) ? near : far;
+        if (last && 1 + Math.max(a, b) > way.worth) way = { worth: 1 + Math.max(a, b), i, j, last };
+        found.push(way);
+      }
+      const w = best[j];
+      if (!w) continue;
+      if (!near || w.worth > near.worth - 0.02 * (j - near.j)) near = w;
+      if (!far || w.worth > far.worth) far = w;
+    }
+    for (const w of found) if (!best[w.j] || w.worth > best[w.j].worth) best[w.j] = w;
+  }
+  const out = words.map(() => -1);
+  let way = best.reduce((a, b) => (b && (!a || b.worth > a.worth) ? b : a), null);
+  for (; way; way = way.last) out[way.i] = from + way.j;
+  return out;
+}
 export function captions(plan, most, rows) {
   const out = [];
   let words = [],

@@ -143,6 +143,26 @@ test("a text appears word by word as it is said", () => {
   assert.deepEqual(said(f.word("two") + 0.3), [1, 1, 0]);
   assert.equal(said(f.word("three") + 0.3), undefined, "all of it");
 });
+test("a text is looked for where its words follow each other", () => {
+  const start = (f, s, say) => {
+    const shown = (t) => all(f.look(t)).filter((m) => m.m === "text" && m.s === say).map((m) => m.said ?? [1])[0];
+    let t = 0;
+    while (shown(t)?.[0] === 0) t += 0.02;
+    return t;
+  };
+  // “the” is also a word of the sentence before.
+  const f = film(`film { "It hid the step in a row of words, like these:" "the West Coast is far".spoken
+"The West Coast is far from here." }`);
+  assert.ok(near(start(f, 0, "the West Coast is far"), f.word("West") - 0.4, 0.45), `${start(f, 0, "the West Coast is far")} instead of ${f.word("West")}`);
+  // The words of a list can be far from each other, and words of the next scene don't count.
+  const g = film(`film {
+  scene "One" { "An apple is red, and a pear, if it is ripe, is green." "apple pear plum".spoken }
+  scene "Two" { "A plum is blue." }
+}`);
+  const said = (t) => g.look(t).find((m) => m.m === "text").said?.map((k) => +(k > 0.99));
+  assert.deepEqual(said(g.word("apple") + 0.3), [1, 0, 0]);
+  assert.equal(said(g.word("pear") + 0.3), undefined, "“plum” comes with “pear”, because this scene doesn't say it");
+});
 test("captions show what is being said", () => {
   const f = film(`n = 4
 film { "This is the first line of the text, and this is the second one, with {n} words more." circle(1)
