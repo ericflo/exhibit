@@ -42,7 +42,7 @@ for (const path of pages)
   for (const [kind, opts] of [["a desk", {}], ["a phone", PHONE]])
     test(`${path} on ${kind}`, { skip }, async () => {
       const p = await open(path, opts);
-      const tall = () => p.evaluate(() => document.fonts.ready.then(() => [...document.querySelectorAll("main > *, figure, .code")].map((e) => [e.id || e.dataset.piece || e.dataset.room || e.className, Math.round(e.getBoundingClientRect().height)])));
+      const tall = () => p.evaluate(() => document.fonts.ready.then(() => [...document.querySelectorAll("main > *, figure, .code:not([data-show] .code)")].map((e) => [e.id || e.dataset.piece || e.dataset.room || e.className, Math.round(e.getBoundingClientRect().height)])));
       const before = await tall();
       // Scroll through the whole page, so that everything on it has been visible.
       await p.evaluate(async () => {
@@ -105,6 +105,24 @@ test("a claim keeps its size when its result arrives", { skip }, async () => {
     go();
     await p.waitForFunction(() => [...document.querySelectorAll(".claim small")].every((e) => e.textContent));
     assert.deepEqual(await look(), before, `${opts.viewport.width} wide`);
+    await done(p);
+  }));
+});
+test("the page keeps its height with every example in the word list", { skip }, async () => {
+  await Promise.all([920, 1280, 1440, 1920].map(async (width) => {
+    const p = await open("/language/#polar", { viewport: { width, height: 900 } });
+    await p.waitForFunction(() => document.querySelector("[data-show] textarea"));
+    const got = await p.evaluate(async () => {
+      const out = new Map();
+      for (const a of document.querySelectorAll("[data-word]")) {
+        a.focus({ preventScroll: true });
+        await new Promise((r) => requestAnimationFrame(r));
+        const tall = Math.round(document.querySelector(".lexicon").getBoundingClientRect().height);
+        out.set(tall, [...(out.get(tall) || []), a.dataset.word]);
+      }
+      return [...out];
+    });
+    assert.equal(got.length, 1, `${width} wide: ${got.map(([tall, words]) => `${tall} pixels with ${words.slice(0, 5)}`).join("; ")}`);
     await done(p);
   }));
 });

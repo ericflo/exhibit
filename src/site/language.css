@@ -12,8 +12,9 @@ h1 code, h2 code { font: inherit; }
 .words section > p { font: 700 clamp(14.5px, 1.16vw, 18px)/1.62 "Exhibit Mono", ui-monospace, monospace; margin: 0 -.35em; max-width: none; }
 .words a { text-decoration: none; padding: .12em .35em; display: inline-block; line-height: 1.32; }
 .words a.on { background: var(--ink); color: var(--paper); }
-.show { position: sticky; top: 24px; display: grid; gap: 1.1rem; --fs: clamp(13px, 1.12vw, 17px); }
-.show canvas { height: clamp(240px, 27vw, 420px); }
+/* It is as tall as the longest example, so that the page doesn't move when the example changes. */
+.show { position: sticky; top: 24px; display: grid; align-content: start; gap: 1.1rem; --fs: clamp(13px, 1.12vw, 17px); --tall: clamp(240px, 27vw, 420px); min-height: calc(var(--tall) + 340px); }
+.show canvas { height: var(--tall); }
 .show .what { display: grid; gap: .4rem; }
 .show h2 { font: 800 clamp(1.3rem, 2.1vw, 2.1rem)/1.1 "Exhibit Mono", ui-monospace, monospace; letter-spacing: -.02em; }
 .show .what p { min-height: 3em; font-size: 1.05rem; }

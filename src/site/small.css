@@ -196,7 +196,7 @@
 
   .lexicon h1 { font-size: 13.6vw; white-space: normal; }
   .lexicon h1 br { display: inline; }
-  .show { position: static; }
+  .show { position: static; min-height: 0; }
   .show canvas { height: 56vw; }
   .show .code { min-height: 0; }
   .words { columns: auto; }
