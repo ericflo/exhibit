@@ -1,5 +1,5 @@
 import { Compiler } from "./check.js";
-import { spelled, split, unmarked, wordsOf } from "./captions.js";
+import { plain, spelled, split, unmarked, wordsOf } from "./captions.js";
 import { clean } from "./type.js";
 import { NUM, TIME, describe, pic } from "./types.js";
 const P = Compiler.prototype;
@@ -166,12 +166,61 @@ function find(raw, phrase, from = 0) {
   const i = w.findIndex((_, i) => i >= from && p.every((x, j) => w[i + j] === x));
   return i < 0 ? null : [i, i + p.length];
 }
-// What the pictures need to know about the sound: the words of each shot, whether a new picture comes with
-// them, and how long something in it moves, counted from which word.
-export const script = (film) => film.shots.map((s) => ({ say: unmarked(s.say?.raw ?? ""), shows: !!s.shows, waits: s.dials.filter((d) => d.time).map((d) => [d.word ?? null, d.time]) }));
+// What a recording needs to know about the pictures: the sentences, whether a new picture comes with them, and how long
+// something in them moves, counted from which word. The phrases of a sentence are read together.
+export function script(film) {
+  const out = [];
+  let open = null; // the scene of a sentence that isn't over yet
+  for (const s of film.shots) {
+    const say = unmarked(s.say?.raw ?? ""),
+      n = open === s.scene ? split(out.at(-1).say).length : 0,
+      waits = s.dials.filter((d) => d.time).map((d) => [d.word == null ? n || null : n + d.word, d.time]);
+    if (open === s.scene) {
+      const last = out.at(-1);
+      Object.assign(last, { say: `${last.say} ${say}`, shows: last.shows || !!s.shows, waits: [...last.waits, ...waits] });
+    } else out.push({ say, shows: !!s.shows, waits });
+    open = say && !/[.?!…]["”’')\]]*$/.test(say) ? s.scene : null;
+  }
+  return out;
+}
+// A recording for the phrases of a film, however its sentences are divided, or null if other words were recorded. A phrase
+// that begins inside of a recorded sentence starts a little before its first word.
+export function fitted(film, { lines, shots, ...rest }) {
+  const words = [],
+    key = (w) => (spelled(w).includes("{") ? null : clean(plain(w))); // a number that the program computes is any word
+  let t = 0;
+  // A line without words is a silence, and counts as a word here.
+  const each = (raw) => (split(raw).length ? split(raw).map(key) : [""]);
+  lines.forEach((line, i) => {
+    each(line).forEach((w, k) => {
+      const [a, b] = shots[i].words[k] ?? [0, 0];
+      words.push({ w, a: t + a, b: t + b, from: k ? t + a - LEAD : t });
+    });
+    t += shots[i].dur;
+  });
+  let n = 0;
+  const firsts = [];
+  for (const s of film.shots) {
+    firsts.push(n);
+    for (const w of each(s.say?.raw ?? "")) {
+      const said = words[n++];
+      if (!said || (w !== said.w && w != null && said.w != null)) return null;
+    }
+  }
+  if (n !== words.length) return null;
+  const starts = [...firsts.map((k) => words[k].from), t];
+  return {
+    ...rest,
+    shots: firsts.map((k, i) => ({
+      words: words.slice(k, firsts[i + 1]).flatMap((x) => (x.w === "" ? [] : [[x.a - starts[i], x.b - starts[i]]])),
+      dur: starts[i + 1] - starts[i],
+    })),
+  };
+}
 // Works out when everything happens, from the word timings of a recording or, without one, from an
 // estimate of how long the words take to say.
 export function schedule(film, voice) {
+  if (voice?.lines) voice = fitted(film, voice);
   let t = 0;
   const lasts = film.shots.map((s, i) => {
     const words = s.say ? wordsOf(s.say.raw) : [];

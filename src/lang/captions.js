@@ -11,7 +11,7 @@ export const unmarked = (raw) => (/\||\\n/.test(raw) ? raw.replace(/(\{[^}]*\})|
 const bare = (w) => w.replace(/\\(.)/g, "$1");
 // In "so {"much".bold} better", the word in the braces is written out. Other values are only known when the film runs.
 export const spelled = (w) => w.replace(/\{\s*"((?:[^"\\]|\\.)*)"[^}]*\}/g, "$1");
-const plain = (w) => bare(spelled(w).replace(/\{[^}]*\}/g, "0"));
+export const plain = (w) => bare(spelled(w).replace(/\{[^}]*\}/g, "0"));
 export const split = (raw) => (raw.match(PART) ?? []).filter((w) => !mark(w) && clean(plain(w)));
 export const wordsOf = (raw) => split(raw).map(plain);
 // The words of one shot as they are written, and the time in the film at which each is said.

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { compile, flatten, claims } from "./help.mjs";
-import { unmarked } from "../src/lang/captions.js";
+import { fitted } from "../src/lang/film.js";
 import { pack } from "../src/lang/program.js";
 import { FILMS } from "../src/site/films.js";
 import { Needs, uses } from "../src/stage/needs.js";
@@ -42,7 +42,7 @@ for (const id of ids)
     for (const name of p.images) assert.ok(existsSync(folder + id + "/" + name), `${name} is missing`);
     p.frame();
     const { film } = p;
-    assert.deepEqual(film.shots.map((s) => unmarked(s.say?.raw ?? "")), voice.lines, "the sentences are those of the recording");
+    assert.ok(fitted(film, voice), "the words are those of the recording");
     for (const q of [p, packed]) (q.film.voice = voice), (q.film.plan = null), q.frame();
     // What the page loads, and when
     assert.deepEqual(page.faces, p.faces);

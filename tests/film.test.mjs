@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { LEAD, script } from "../src/lang/film.js";
+import { LEAD, fitted, script } from "../src/lang/film.js";
 import { VOICES } from "../src/site/catalog.js";
 import { Cinema } from "../src/ui/cinema.js";
 import { claims, compile, flatten } from "./help.mjs";
@@ -61,7 +61,7 @@ test("the recordings match the films", () => {
     assert.ok(existsSync(`src/voice/${name}.m4a`));
     const p = compile(readFileSync(`programs/${programs[name]}.exhibit`, "utf8"));
     p.frame();
-    assert.deepEqual(script(p.film).map((s) => s.say), voice.lines, `${name}: the words that were recorded are the words in the program`);
+    assert.ok(fitted(p.film, voice), `${name}: the words that were recorded are the words in the program`);
     p.film.voice = voice;
     p.film.plan = null;
     p.frame();
@@ -73,6 +73,34 @@ test("the recordings match the films", () => {
       for (const m of s.plays) assert.ok(m.from + m.dur <= gone + 1e-6, `${name}: shot ${i + 1} is still moving when it goes`);
     });
   }
+});
+// "One two three." and "And then four." were recorded, with a second for each word and half a second after each sentence.
+const TAPE = { lines: ["One two three.", "And then four."], shots: [0, 1].map(() => ({ words: [0, 1, 2].map((k) => [k + 0.2, k + 0.8]), dur: 3.5 })) };
+const filmed = (lines) => {
+  const p = compile(`film {\n${lines}\n}`);
+  p.frame();
+  return p.film;
+};
+test("a recording fits however its sentences are divided", () => {
+  const whole = fitted(filmed('"One two three."\ncircle(1)\n"And then four."'), TAPE);
+  assert.deepEqual(whole.shots.map((s) => s.dur), [3.5, 3.5]);
+  // The second phrase begins just before its first word, and the words keep their times.
+  const { shots } = fitted(filmed('"One"\ncircle(1)\n"two three."\nrect(1, 1)\n"And then four."'), TAPE);
+  const from = 1.2 - LEAD;
+  assert.deepEqual(shots.map((s) => s.words.length), [1, 2, 3]);
+  for (const [a, b] of [[shots[0].dur, from], [shots[1].dur, 3.5 - from], [shots[2].dur, 3.5], [shots[1].words[0][0], LEAD], [from + shots[1].words[1][1], 2.8]]) assert.ok(Math.abs(a - b) < 1e-9, `${a} is ${b}`);
+  // Two recorded sentences can be one here, and marks for the captions don't count.
+  assert.deepEqual(fitted(filmed('"One two | three. And then four."'), TAPE).shots.map((s) => [s.words.length, s.dur]), [[6, 7]]);
+});
+test("a number that the program computes fits any recorded word, and other words fit no recording", () => {
+  assert.ok(fitted(filmed('"One {1 + 1} three."\n"And then four."'), TAPE));
+  for (const other of ['"One two four."\n"And then four."', '"One two three."', '"One two three."\n"And then four."\n"Five."']) assert.equal(fitted(filmed(other), TAPE), null, other);
+});
+test("the phrases of a sentence are read together", () => {
+  const read = (lines) => script(filmed(lines)).map((s) => s.say);
+  assert.deepEqual(read('"One two"\ncircle(1)\n"three."\n"And then"\nrect(1, 1)\n"four."'), TAPE.lines);
+  // A sentence doesn't go on in the next scene.
+  assert.deepEqual(read('scene "A" { "One two" }\nscene "B" { "three." }'), ["One two", "three."]);
 });
 test("a picture moves evenly beside a recording whose clock goes in steps", () => {
   // Firefox moves currentTime every 41 ms.

@@ -1,8 +1,8 @@
 // Plays a film: the clock, the voice, and the highlighted words in the code. If there is a recording, its
 // audio is the clock. Otherwise the browser's own voice reads the text, and each word that it reaches moves
 // the picture on.
-import { PART, unmarked, wordsOf } from "../lang/captions.js";
-import { aloud } from "../lang/film.js";
+import { PART, wordsOf } from "../lang/captions.js";
+import { aloud, fitted } from "../lang/film.js";
 
 // The position of each word of a line of narration in the source.
 function places(say) {
@@ -30,13 +30,12 @@ export class Cinema {
   get S() {
     return this.piece.stage;
   }
-  // For a new program, use the recording only if the words are still the ones that were recorded.
+  // For a new program, the recording is used if the words are still the ones that were recorded.
   tune() {
     const p = (this.program = this.S.program);
     this.film = p?.film || null;
     if (!this.film) return;
-    const same = this.recording && this.film.shots.every((s, i) => unmarked(s.say?.raw ?? "") === this.recording.lines[i]) && this.film.shots.length === this.recording.lines.length;
-    this.voice = same ? this.recording : null;
+    this.voice = this.recording && fitted(this.film, this.recording) ? this.recording : null;
     this.film.voice = this.voice;
     this.film.plan = null;
     p.frame();
