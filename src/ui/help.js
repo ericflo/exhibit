@@ -76,9 +76,9 @@ export class Help {
     else this.wait = setTimeout(() => this.show(a, "point"), a.drag === "number" ? 2 * REST : REST);
   }
   // On a touch screen, a tap shows the tooltip and it disappears after a while.
-  tap(i) {
+  tap(i, number) {
     const a = i < 0 ? null : about(this.code.src, i, this.code.program);
-    if (!a || a.drag) return this.close();
+    if (!a || (a.drag && !number)) return this.close();
     this.show(a, "point");
     this.wait = setTimeout(() => this.hide("point"), 4000);
   }

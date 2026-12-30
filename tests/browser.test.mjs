@@ -924,13 +924,45 @@ test("fingers: long lines scroll sideways, and an example opens under its name",
   for (let k = 1; k <= 8; k++) await touch("touchMove", x - 20 * k, y), await p.waitForTimeout(16);
   await touch("touchEnd");
   assert.ok((await p.evaluate(() => window.exhibit.code.port().scrollLeft)) > 100, "the line didn’t move");
+  // The code glides on after a swipe, and a tap during that time would only stop it.
+  const rest = () => p.evaluate(async () => { const el = window.exhibit.code.el; for (let x = NaN, k = 0; k < 8; k = el.scrollLeft === x ? k + 1 : 0) (x = el.scrollLeft), await new Promise(requestAnimationFrame); });
+  await rest();
+  // The code fades out where it goes on. A swipe that starts on a number scrolls too, until the number has been tapped.
+  const wide = "x = 111 -- " + "a very long line ".repeat(9) + "\ny = 0..5\ncircle(1).at(x - 111, y)";
+  await paste(p, wide);
+  const look = () => p.evaluate(() => { const c = window.exhibit.code; return { left: Math.round(c.el.scrollLeft), more: c.el.dataset.more, first: c.src.split("\n")[0].slice(0, 9), held: [...window.exhibit.stage.R.dials.values()].some((d) => d.held) }; });
+  const at = (row, col) => p.evaluate(([row, col]) => { const c = window.exhibit.code; c.el.scrollLeft = 0; const m = c.metrics(), r = c.pre.getBoundingClientRect(); return [r.left + (col + 0.5) * m.ch, r.top + (row + 0.5) * m.lh]; }, [row, col]);
+  const drag = async ([x, y], dx, dy = 0) => {
+    await touch("touchStart", x, y);
+    for (let k = 1; k <= 8; k++) await touch("touchMove", x + (dx * k) / 8, y + (dy * k) / 8), await p.waitForTimeout(16);
+    await touch("touchEnd");
+    await rest();
+  };
+  await p.evaluate(() => (window.exhibit.code.el.scrollLeft = 0));
+  await p.waitForFunction(() => window.exhibit.code.el.dataset.more === "r");
+  const number = await at(0, 5);
+  await drag(number, -60);
+  let now = await look();
+  assert.ok(now.left > 30 && now.more.startsWith("l"), `a swipe on a number scrolled by ${now.left}, faded at ${now.more}`);
+  assert.equal(now.first, "x = 111 -");
+  await p.touchscreen.tap(...(await at(0, 5)));
+  await p.waitForSelector(".code .lit");
+  await drag(await at(0, 5), 40);
+  now = await look();
+  assert.match(now.first, /^x = 1[12]\d /);
+  assert.notEqual(now.first, "x = 111 -", "the tapped number can’t be dragged");
+  assert.equal(now.left, 0);
+  // A dial can be dragged without a tap.
+  await drag(await at(1, 5), 40);
+  now = await look();
+  assert.deepEqual([now.held, now.left], [true, 0]);
   await p.goto(site.url + "/language/");
   await p.locator('[data-word="plot"]').scrollIntoViewIfNeeded();
   await p.waitForTimeout(300);
-  const at = () => p.evaluate(() => ["[data-word=plot]", "[data-show]"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)));
+  const tops = () => p.evaluate(() => ["[data-word=plot]", "[data-show]"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)));
   await p.locator('[data-word="plot"]').tap();
   await p.waitForTimeout(700);
-  const [word, show] = await at();
+  const [word, show] = await tops();
   assert.ok(word >= 0 && show > word && show < 700, `the word is at ${word} and its example at ${show}`);
   await done(p);
 });

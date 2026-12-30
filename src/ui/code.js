@@ -102,6 +102,7 @@ export class Code {
     this.help = new Help(this);
     this.listen();
     this.set(this.src, { quiet: true });
+    this.watch();
   }
   listen() {
     const { box, el } = this;
@@ -116,8 +117,17 @@ export class Code {
     box.addEventListener("pointerleave", () => (this.glance(null), this.help.point(null)));
     box.addEventListener("keyup", () => this.help.strayed());
     box.addEventListener("blur", () => this.help.close());
-    box.addEventListener("click", (e) => e.pointerType === "touch" && this.help.tap(this.index(e)));
+    box.addEventListener("click", (e) => e.pointerType === "touch" && this.tap(this.index(e)));
     box.addEventListener("pointerdown", (e) => this.press(e));
+    // A finger scrolls the code and the page, except when it drags a dial or a number sideways.
+    box.addEventListener("touchmove", (e) => {
+      const g = this.held,
+        t = e.touches[0];
+      if (!g) return;
+      g.aside ??= Math.abs(t.clientX - g.x) > Math.abs(t.clientY - g.y);
+      if (g.aside && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    el.addEventListener("scroll", () => this.fade());
     box.addEventListener("dblclick", (e) => {
       const d = this.dialUnder(e);
       if (d) (this.stage.R.release(d.id), e.preventDefault());
@@ -319,13 +329,25 @@ export class Code {
           };
     if (!stage.playing && (was || stage.hot)) stage.paint(0);
   }
+  // On a touch screen, a tap explains the word under it. If the code scrolls sideways, a number has to be tapped before
+  // it can be dragged, so that a swipe that starts on a number scrolls.
+  tap(i) {
+    const n = this.stage && this.wide() ? this.numberAt(i) : null;
+    this.unnote("tapped");
+    this.tapped = n?.s;
+    if (n) this.mark("tapped", n.s, n.e, "lit");
+    this.help.tap(i, !!n);
+  }
   press(e) {
     if (e.button) return;
     this.help.close();
-    const i = this.index(e);
+    const i = this.index(e),
+      finger = e.pointerType === "touch";
     const d = this.stage && this.dialUnder(e),
       n = !d && this.stage && this.numberAt(i);
-    if (!d && !n) return e.pointerType === "touch" ? this.pan(e) : undefined;
+    if (!d && !n) return;
+    if (finger && n && n.s !== this.tapped && this.wide()) return;
+    if (finger) this.held = { x: e.clientX, y: e.clientY };
     const { ch } = this.metrics();
     const x0 = e.clientX;
     let moved = false;
@@ -363,7 +385,7 @@ export class Code {
     const move = (e) => {
       const dx = e.clientX - x0;
       if (!moved && Math.abs(dx) < 4) return;
-      if (!moved) (moved = true), this.past.push(this.src), (this.future.length = 0), this.box.blur(), document.body.classList.add("scrubbing");
+      if (!moved) (moved = true), this.unnote("tapped"), this.past.push(this.src), (this.future.length = 0), this.box.blur(), document.body.classList.add("scrubbing");
       const v = n.n + sign * Math.round(dx / 5) * step * (e.shiftKey ? 10 : 1);
       const to = (v) => this.set(retype(src, new Map([[n.lit, String(+v.toFixed(places))]])), { carry: true });
       to(v);
@@ -379,37 +401,13 @@ export class Code {
       if (e.pointerType === "mouse" && !this.box.readOnly) this.box.focus({ preventScroll: true });
     });
   }
-  // Scrolls long lines sideways with a finger. The browser itself only scrolls up and down here, because dials are
-  // dragged sideways.
-  pan(e) {
-    const port = this.port(),
-      from = port && port.scrollLeft + e.clientX;
-    if (!port || port.scrollWidth <= port.clientWidth) return;
-    let x = e.clientX,
-      v = 0,
-      at = e.timeStamp;
-    this.track(e, (e) => {
-      port.scrollLeft = from - e.clientX;
-      v = 0.8 * v + (0.2 * (x - e.clientX)) / Math.max(1, e.timeStamp - at);
-      [x, at] = [e.clientX, e.timeStamp];
-    }, () => {
-      // It goes on for a moment after the finger has left.
-      let last = performance.now();
-      const glide = (now) => {
-        port.scrollLeft += v * (now - last);
-        v *= 0.995 ** (now - last);
-        last = now;
-        if (Math.abs(v) > 0.02) requestAnimationFrame(glide);
-      };
-      if (Math.abs(v) > 0.05) requestAnimationFrame(glide);
-    });
-  }
   track(e, move, done) {
     const { box } = this;
     const end = () => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", end);
       removeEventListener("pointercancel", end);
+      this.held = null;
       done();
     };
     if (e.pointerType !== "mouse") box.setPointerCapture?.(e.pointerId);
@@ -438,6 +436,7 @@ export class Code {
     this.pre.innerHTML = codeHtml(this.src, tintsOf(this.program)) + "\n";
     const cols = Math.max(12, ...this.src.split("\n").map((l) => l.length));
     this.el.style.setProperty("--cols", cols);
+    if (this.cols !== cols) (this.cols = cols), this.fade();
     this.el.style.setProperty("--rows", this.starts().length);
     this.layDials();
     this.layEars();
@@ -552,12 +551,24 @@ export class Code {
     while (port && getComputedStyle(port).overflowX === "visible") port = port.parentElement;
     return port;
   }
+  // How far the code can be scrolled sideways, if it can.
+  wide() {
+    const port = this.port();
+    return port && port !== document.documentElement ? Math.max(0, port.scrollWidth - port.clientWidth - 1) : 0;
+  }
+  // Fades the code out at the edges where it goes on.
+  fade() {
+    const { el } = this,
+      max = getComputedStyle(el).overflowX === "visible" ? 0 : el.scrollWidth - el.clientWidth;
+    const more = max > 1 ? (el.scrollLeft > 1 ? "l" : "") + (el.scrollLeft < max - 1 ? "r" : "") : "";
+    if ((el.dataset.more ?? "") !== more) more ? (el.dataset.more = more) : delete el.dataset.more;
+  }
   // The right edge of the visible code, which is either the edge of a scrolling element or of the screen.
   edge() {
     return Math.min(this.port()?.getBoundingClientRect().right ?? Infinity, innerWidth - 8);
   }
   watch() {
-    this.watching ??= new ResizeObserver(() => (this.verdicts && this.proofs(this.verdicts), this.fault && this.layFault()));
+    this.watching ??= new ResizeObserver(() => (this.fade(), this.verdicts && this.proofs(this.verdicts), this.fault && this.layFault()));
     this.watching.observe(this.el);
   }
   layFault() {
