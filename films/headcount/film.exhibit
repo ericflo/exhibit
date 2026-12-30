@@ -1678,8 +1678,8 @@ cotton(f, w, d, below, dark, least) = {
     }
   }
   -- out of focus its left and its right half are mixed
-  sharp = color(unit(over((deep(j) * across - middle(j)) / r, round(x), if w.lamp.day then plain else over(0.45, 1, plain))))
-  paint = over(sharp, 0.5 * (color(round(-0.7)) + color(round(0.7))), vague)
+  sharp = unit(over((deep(j) * across - middle(j)) / r, round(x), if w.lamp.day then plain else over(0.45, 1, plain)))
+  paint = sum((if i == 0 then 1 - vague else vague / 2) * color(if i == 0 then sharp else round(0.7i)) for i in -1..1)
   over(below, paint * hollow, max(k, least))
 }
 -- the shadow of a thread on the felt, whose hairs are 0.03 high
@@ -1700,14 +1700,14 @@ underneath(w, p, m, unsharp) = {
   over(ground, strand, floor(top / 4096) / 60) * smooth(|q - p|, 0, 1.5)
 }
 -- A varnished surface at p that faces n, seen from the direction back. It mirrors the room, the felt and the threads.
--- unsharp is how much of its size it is out of focus
-gloss(w, p, n, back, paint, free, unsharp) = {
+-- unsharp is how much of its size it is out of focus. For bare steel this is only what it mirrors from below.
+gloss(w, p, n, back, paint, free, unsharp, bare) = {
   c = max(0, n · back)
   m = 2c * n - back
   k = 0.04 + 0.96 * (1 - c)^5
   up = smooth(m.z, -0.035 - unsharp, 0.035 + unsharp)
   sky = if up > 0 then room(m, unsharp) else #black
-  below = if up < 1 then underneath(w, p, m, unsharp) else #black
+  below = if up < 1 or bare then underneath(w, p, m, unsharp) else #black
   -- and the balls of the other pins, as long as there are only a few
   few = clamp(1.8 - w.many / 5, 0, 1)
   others = if few == 0 then 0 else few * max({
@@ -1722,7 +1722,8 @@ gloss(w, p, n, back, paint, free, unsharp) = {
   dots = max(0, max({ c = b.at - p; smooth(|c - max(0, c · m) * m|, 0.11b.size + 0.015, 0.11b.size - 0.015) } for b in w.messages))
   -- what the paint itself mirrors, which is rough: the gray room above and the felt below
   rough = over(felt(w, (p.x, p.y, 0), 0.5, 1, 0), 0.34 * rgb(1, 1, 1), smooth(m.z, -0.4, 0.4))
-  paint * light(w, p, n, free) * (1 - k) + k * mirrored + 0.03 * paint + 0.04 * rough + (sheen + 0.5dots) * rgb(1, 1, 1)
+  if bare then below
+    else paint * light(w, p, n, free) * (1 - k) + k * mirrored + 0.03 * paint + 0.04 * rough + (sheen + 0.5dots) * rgb(1, 1, 1)
 }
 -- how far away a pin is at this point of the picture, or 9999 if it isn't there
 reach(x, v, d) = if beside(x, v.eye, d) > girth(x) + edgeAt(v, x.at) then 9999 else {
@@ -1734,8 +1735,10 @@ reach(x, v, d) = if beside(x, v.eye, d) > girth(x) + edgeAt(v, x.at) then 9999 e
   if |c - far * d| < 0.42x.size + e then far
     else if above and |s.aside| < 0.15x.size + e and s.along > -0.92x.size and s.along < 1.2x.size then s.way else 9999
 }
--- a pin, drawn over what is below it. tied is how much of this point a thread covers, and tiedAt how far away the front of the thread is
-pin(x, w, d, below, tied, tiedAt) = {
+-- One of the three parts of a pin, and how much of this point it covers: the needle, the neck and then the ball, but the ball comes
+-- first when the pin leans away and its neck is in front. tied is how much of the point a thread covers, and tiedAt how far away its
+-- front is.
+pinPart(i, x, w, d, tied, tiedAt) = {
   size = x.size; r = 0.42size; eye = w.v.eye
   c = x.at + 1.3size * x.axis
   s = pass(eye, d, x.at, x.axis)
@@ -1749,25 +1752,28 @@ pin(x, w, d, below, tied, tiedAt) = {
   needle = overlap(s.aside, thin, blur) * smooth(x.at.z + s.along * x.axis.z, -0.02, 0.02)
     * smooth(s.along, -0.92size, -0.85size) * smooth(s.along, 0.95size, 0.9size) * (1 - tied * smooth(s.way - tiedAt, -0.02, 0.02))
   crisp = 1 - smooth(blur, 0.4thin, 1.2thin)
-  u = round(0.036size, crisp); m = 2 * (u · -d) * u + d
-  floor = if needle > 0 then underneath(w, x.at + max(0.1, s.along) * x.axis, m, 0.5) else #black
-  -- seen from above it mirrors its own ball and thread, and from the side it shines in the light of the lamp
-  own = 0.5 * x.paint * light(w, x.at, (0, 0, 1), 1)
-  around = if w.lamp.day then floor else over(floor + 0.3 * strength(w, x.at) * rgb(1, 0.95, 0.94), own, smooth(-d.z, 0.5, 0.85))
-  steel = 0.72 * over(around, (if w.lamp.day then 1 else 0.65) * room(m, 0.2), smooth(m.z, -0.2, 0.2)) + 0.25 * light(w, x.at, u, 1)
-  dim = if w.lamp.day then smooth(across, 0.1, 0.8) else smooth(across, 0, -0.8)
-  streak = over(if m.z < 0 then over(0.92, 0.34, dim) else 0.75 + between(across, 0.12, 0.7, 0.15), 0.72, 1 - crisp)
   thick = size * (0.085 + 0.42 * clamp(s.along / size - 0.785, 0, 0.16))
   neck = overlap(s.aside, thick, edge) * smooth(s.along, 0.78size - edge, 0.78size + edge) * smooth(s.along, 1.3size, 1.2size)
-  collar = if neck > 0 then gloss(w, x.at + s.along * x.axis, round(thick, 1), -d, x.paint, 0, edge / r) else #black
-  stick(color) = over(over(color, steel * streak, needle), collar, neck)
-  -- the ball. When the pin leans away, its neck is in front of the ball.
   h = eye + ((c - eye) · d) * d - c
   k = min(|h| / (r + edge), 0.985)
-  faces = k * unit(h) - √(1 - k²) * d
-  ball = if |h| < r + edge then gloss(w, c + r * faces, faces, -d, x.paint, 1, edge / r) else #black
-  much = smooth(|h|, r + edge, r - edge)
-  if s.way - thick < (c - eye) · d - r * √(1 - k²) then stick(over(below, ball, much)) else over(stick(below), ball, much)
+  -- which one is it: 1 is the needle, 2 the neck, and 3 the ball
+  j = if s.way - thick < (c - eye) · d - r * √(1 - k²) then (if i == 1 then 3 else i - 1) else i
+  much = if j == 1 then needle else if j == 2 then neck else smooth(|h|, r + edge, r - edge)
+  if much <= 0 then (color: #black, much: 0) else {
+    u = if j == 1 then round(0.036size, crisp) else if j == 2 then round(thick, 1) else k * unit(h) - √(1 - k²) * d
+    at = if j == 1 then x.at + max(0.1, s.along) * x.axis else if j == 2 then x.at + s.along * x.axis else c + r * u
+    shine = gloss(w, at, u, -d, x.paint, if j == 3 then 1 else 0, if j == 1 then 0.5 else edge / r, j == 1)
+    color = if j > 1 then shine else {
+      -- Seen from above it mirrors its own ball and thread, and from the side it shines in the light of the lamp.
+      m = 2 * (u · -d) * u + d
+      own = 0.5 * x.paint * light(w, x.at, (0, 0, 1), 1)
+      around = if w.lamp.day then shine else over(shine + 0.3 * strength(w, x.at) * rgb(1, 0.95, 0.94), own, smooth(-d.z, 0.5, 0.85))
+      dim = if w.lamp.day then smooth(across, 0.1, 0.8) else smooth(across, 0, -0.8)
+      streak = over(if m.z < 0 then over(0.92, 0.34, dim) else 0.75 + between(across, 0.12, 0.7, 0.15), 0.72, 1 - crisp)
+      streak * (0.72 * over(around, (if w.lamp.day then 1 else 0.65) * room(m, 0.2), smooth(m.z, -0.2, 0.2)) + 0.25 * light(w, x.at, u, 1))
+    }
+    (color: color, much: much)
+  }
 }
 -- the hole that a pin leaves in the felt, and the smooth raised edge around it
 torn(h, w, q, free, ground) = {
@@ -1780,22 +1786,31 @@ torn(h, w, q, free, ground) = {
 -- a message is a small light on its way from one agent to another. How much of this point does it cover?
 bead(m, v, d) = { c = m.at - v.eye; e = edgeAt(v, m.at); smooth(|c - (c · d) * d|, 0.1m.size + e, 0.1m.size - e) * min(1, 9m.size) }
 
--- The whole board. The pins after the first near.fixed ones aren't in the squares: they fall or are pulled out, so every point looks at
--- them.
+-- What there is at the point p of the picture: the place q on the board, the pins that can be seen there or throw a shadow on it, and
+-- the thread that covers most of it. The pins after the first near.fixed ones aren't in the squares: they fall or are pulled out, so
+-- every point looks at them.
+sight(w, p) = {
+  v = w.v; d = ray(v, p); way = if d.z < -0.001 then -v.eye.z / d.z else 1000; q = v.eye + way * d; s = squareOf(w.near, q)
+  above = v.eye + (0.12 - v.eye.z) / d.z * d
+  known = w.near.pinsTo[s]
+  (d: d, way: way, q: q, square: s, from: 1 + (if s == 1 then 0 else w.near.pinsTo[s - 1]), known: known, to: known + w.many - w.near.fixed,
+    above: (above.x, above.y), slant: (d.x, d.y) / -d.z, edge: edgeAt(v, above))
+}
+pinNumber(j, w, a) = if j <= a.known then w.near.pins[j] else w.near.fixed + j - a.known
+threadAt(w, a) = {
+  top = topmost(w, a.above, a.slant, a.edge)
+  -- out of focus, threads that touch each other cover a point together
+  (top: top, least: if top >= 4096 and a.edge > 0.012 then together(w, a.above, a.slant, a.edge) else 0)
+}
+
+-- the board with its threads
 board(w, p) = {
-  v = w.v
-  d = ray(v, p)
-  way = if d.z < -0.001 then -v.eye.z / d.z else 1000
-  q = v.eye + way * d
+  v = w.v; a = sight(w, p); d = a.d; way = a.way; q = a.q; s = a.square
   blurry = blurAt(v, way * (-d · v.back))
   b = max(0.5way / v.zoom, blurry)
   to = toLight(w, q)
-  s = squareOf(w.near, q)
-  p0 = if s == 1 then 0 else w.near.pinsTo[s - 1]; p1 = w.near.pinsTo[s]
   t0 = if s == 1 then 0 else w.near.threadsTo[s - 1]
-  who(j) = if j <= p1 then w.near.pins[j] else w.near.fixed + j - p1
-  last = p1 + w.many - w.near.fixed
-  dark = max(0, max(shade(w.pins[who(j)], q, to, if w.lamp.day then 0.044 else 0.11, v, blurry, -d.z) for j in p0 + 1..last))
+  dark = max(0, max(shade(w.pins[pinNumber(j, w, a)], q, to, if w.lamp.day then 0.044 else 0.11, v, blurry, -d.z) for j in a.from..a.to))
   line = min(1, sum(threadShadow(w.threads[w.near.threads[j]], (q.x, q.y), to, v, b, -d.z) for j in t0 + 1..w.near.threadsTo[s]))
   free = 1 - max(dark, line)
   -- the gaps between the hairs are a warmer color, and in the shadow of a pin the hairs throw no shadows of their own
@@ -1806,24 +1821,36 @@ board(w, p) = {
   wild = felt(w, q, -d.z, free, blurry / (way * v.eye.z)) * hairy
   hole = sum(if |(q.x, q.y) - w.holes[i].at| < 0.26 * w.holes[i].size then i else 0 for i in 1..|w.holes|)
   ground = if hole > 0 then torn(w.holes[hole], w, (q.x, q.y), free, wild) else wild
-  -- the thread that covers most of this point
-  above = v.eye + (0.12 - v.eye.z) / d.z * d; slant = (d.x, d.y) / -d.z
-  edge = edgeAt(v, above)
-  top = topmost(w, (above.x, above.y), slant, edge)
-  -- out of focus, threads that touch each other cover a point together
-  least = if top >= 4096 and edge > 0.012 then together(w, (above.x, above.y), slant, edge) else 0
-  tied = if top >= 4096 then cotton(w.threads[top mod 4096], w, d, ground, dark, least) else ground
+  t = threadAt(w, a)
+  seen(if t.top >= 4096 then cotton(w.threads[t.top mod 4096], w, d, ground, dark, t.least) else ground)
+}
+
+-- The pins and the messages, which lie over the board as a layer of their own
+pinned(w, p) = {
+  v = w.v; a = sight(w, p); d = a.d
   -- the two nearest pins: a pin's key is its distance, and its number in the last nine bits
-  key(j) = floor(16 * reach(w.pins[who(j)], v, d)) * 512 + who(j)
-  first = min(9e7, min(key(j) for j in p0 + 1..last))
-  pinned = if first > 8e7 then tied else {
-    second = min(9e7, min({ k = key(j); if k > first then k else 9e7 } for j in p0 + 1..last))
-    cover = max(least, floor(top / 4096) / 60)
-    far = if top < 4096 then 999 else (bow(w.threads[top mod 4096], (above.x, above.y), slant).high - v.eye.z) / d.z
-    one = if second < 8e7 then pin(w.pins[second mod 512], w, d, tied, cover, far) else tied
-    pin(w.pins[first mod 512], w, d, one, cover, far)
+  nearest(j, one, two) = if j > a.to then (one, two) else {
+    i = pinNumber(j, w, a); k = floor(16 * reach(w.pins[i], v, d)) * 512 + i
+    nearest(j + 1, min(k, one), if k < one then one else min(k, two))
   }
-  seen(over(pinned, rgb(1, 1, 0.79), max(bead(m, v, d) for m in w.messages)))
+  found = nearest(a.from, 9e7, 9e7); bright = max(bead(m, v, d) for m in w.messages)
+  if found.x > 8e7 and bright <= 0 then #black.fade(0) else {
+    t = threadAt(w, a)
+    far = if t.top < 4096 then 999 else (bow(w.threads[t.top mod 4096], a.above, a.slant).high - v.eye.z) / d.z
+    -- the parts of the farther one come first. free is how much of the board can still be seen.
+    parts(n, light, free) = if n == 0 then (light: light, free: free) else {
+      x = pinPart(3 - (n - 1) mod 3, w.pins[(if n > 3 then found.y else found.x) mod 512], w, d, max(t.least, floor(t.top / 4096) / 60), far)
+      parts(n - 1, over(light, x.color, x.much), free * (1 - x.much))
+    }
+    all = parts(if found.x > 8e7 then 0 else if found.y > 8e7 then 3 else 6, #black, 1)
+    laid(over(all.light, rgb(1, 1, 0.79), bright), all.free * (1 - bright), if w.lamp.day then rgb(0.78, 0.6, 0.41) else rgb(0.034, 0.036, 0.043))
+  }
+}
+-- Two layers are blended as they are shown, and light doesn't add up that way: a thin needle would be too dark. This finds the opacity
+-- that is right on a ground of the usual color.
+laid(light, free, ground) = if free > 0.999 then #black.fade(0) else {
+  own = seen(light / (1 - free)); a = own - seen(ground); b = seen(ground * free + light) - seen(ground)
+  own.fade(clamp((a.r * b.r + a.g * b.g + a.b * b.b + 0.001 * (1 - free)) / (a.r² + a.g² + a.b² + 0.001), 0, 1))
 }
 
 flat(xs) = [x for ys in xs for x in ys]
@@ -1857,7 +1884,10 @@ world(v, lamp, pins, loose, threads, near, messages, holes) = {
   )
 }
 -- Both sizes have the same shader, so it is compiled once.
-shot(w, high, up) = rect(1080, high).fill(p => board(w, p + (0, up)))
+shot(w, high, up) = {
+  rect(1080, high).fill(p => board(w, p + (0, up)))
+  rect(1080, high).fill(p => pinned(w, p + (0, up)))
+}
 photo(w) = shot(w, 1350, 49)
 tallPhoto(w) = shot(w, 1920, 0)
 

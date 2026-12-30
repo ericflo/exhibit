@@ -796,7 +796,10 @@ photograph(v, under) = {
     rect(673.4, 592)
       .fill(p => { y = 0.5 - p.y / 592;  if y < 0.62 then mix(#8fc1e3, #d8eaf2, y / 0.62) else mix(#a9cf8e, #7db468, (y - 0.63) / 0.37) })
   }
-  else { rect(673.4, 592).fill(p => mean(street(p + pixel * ((k mod 2) / 2 - 1/4, k / 3 - 1/3), v) for k in 0..2)) }
+  else {
+    layer(part) = rect(673.4, 592).fill(p => mean(part(p + pixel * ((k mod 2) / 2 - 1/4, k / 3 - 1/3), v) for k in 0..2))
+    layer(lawn); layer(plants); layer(leaves)
+  }
 }
 bothTag = bigTag(dyes.green, "sidewalktree", 0.23); noWalkTag = bigTag(dyes.red, "nosidewalk", 0.23)
 
@@ -1137,9 +1140,9 @@ tail(k, c) = (1 - k)^3 * (-0.10, 0.66, 0.12) + 3 * (1 - k)^2 * k * (-0.55, 0.85,
 tailWay(k, c) = 3 * (1 - k)^2 * (-0.45, 0.19, -0.10) + 6 * (1 - k) * k * (c.tail1 - (-0.55, 0.85, 0.02)) + 3k^2 * (c.tail2 - c.tail1)
 -- The place on the curve that is nearest to p: a first guess from seven places, of which near ones count more, and two better ones
 nearTail(p, c) = {
-  weight(j) = { d = p - tail(j / 6, c);  1 / (d · d + 0.0001)^2 }
+  guess = sum({ d = p - tail(j / 6, c);  (j / 6, 1) / (d · d + 0.0001)^2 } for j in 0..6)
   better(k) = { way = tailWay(k, c);  clamp(k + (p - tail(k, c)) · way / (way · way), 0, 1) }
-  better(better(sum(j / 6 * weight(j) for j in 0..6) / sum(weight(j) for j in 0..6)))
+  better(better(guess.x / guess.y))
 }
 head(p, c) = {
   q = turnIn(p - c.skull, c)
@@ -1269,15 +1272,22 @@ coat(p, n, d, open, lit) = {
       0.0015 + open * (0.04 * (0.86rim + 0.82key + soft) + f * (0.51front + 0.80behind + 0.12below) + 0.85sheen))
 }
 -- a normal from four points around p, which also rounds off the creases between the parts
-around(f, p, e) = unit(f(p + (e, -e, -e)) * (1, -1, -1) + f(p + (-e, -e, e)) * (-1, -1, 1) + f(p + (-e, e, -e)) * (-1, 1, -1)
-  + f(p + (e, e, e)) * (1, 1, 1))
+around(f, p, e) = unit(sum({
+  way = (if i mod 3 == 0 then 1 else -1, if i < 2 then -1 else 1, if i mod 2 == 0 then -1 else 1)
+  f(p + e * way) * way
+} for i in 0..3))
 fur(p, d, c) = {
   body(q) = cat(q, c)
-  n = around(body, p, 0.018)
-  folds = clamp(0.3 + 0.7 * body(p + 0.12n) / 0.12, 0, 1)      -- less light gets into folds, and to what faces the table
-  w = unit(rimLamp - p)
-  lit = clamp(min(body(p + 0.1k * k * w) / (0.012k * k) for k in 1..3), 0, 1)
-  coat(p, n, d, folds * (1 + min(n.z, 0) * max(0, 1 - 2.5 * p.z)), lit)
+  n = around(body, p, 0.018);  w = unit(rimLamp - p)
+  -- Less light gets into folds, which the first step looks for. The other three look for the cat on the way to the lamp behind it.
+  light(k, folds, lit) = {
+    far = body(p + (if k == 0 then 0.12n else 0.1k * k * w))
+    if k == 0 then light(1, clamp(0.3 + 0.7 * far / 0.12, 0, 1), 1) else if k == 3 then (folds, clamp(min(lit, far / 0.108), 0, 1))
+      else light(k + 1, folds, min(lit, far / (0.012k * k)))
+  }
+  open = light(0, 1, 1)
+  -- little light gets to what faces the table
+  coat(p, n, d, open.x * (1 + min(n.z, 0) * max(0, 1 - 2.5 * p.z)), open.y)
 }
 -- the eyeball: a yellow iris that is green in the middle, a pupil, and the room in its wet surface
 gem(p, n, d, e, c) = {
@@ -1299,26 +1309,22 @@ wood(p, n) = {
   grain = 1 + 0.16 * noise((3p.x, 3p.y, 3p.z));  rim = rimLight(p, n);  soft = softLight(p, n)
   rgb(0.146 * grain * (rim + 0.86 * soft + 0.9), 0.067 * grain * (0.95rim + 0.93 * soft + 0.9), 0.0255 * grain * (0.86rim + soft + 0.9))
 }
-glaze(p, n, d, s) = {
+-- Here and below, free says how far the hash browns are: from just above p, from the way to the lamp behind the cat, and from the way
+-- to what p mirrors.
+glaze(p, n, d, s, free) = {
   q = turnIn(p - s.at, s)
   far = |(q.x, q.y)|
   blue = smooth(|far - 0.387|, 0.018, 0.013) * smooth(n · s.z, 0.2, 0.5)
-  under = clamp(browns(p + 0.05 * s.z, s) / 0.05, 0, 1)
-  w = unit(rimLamp - p)
-  shade = clamp(min(browns(p + 0.07k * w, s) / (0.01 + 0.012k) for k in 1..6), 0, 1)      -- the hash browns are in the way of the lamp
-  r = mirrored(d, n)
-  blocked = clamp(browns(p + 0.1r, s) / 0.04, 0, 1)
+  under = clamp(free.x / 0.05, 0, 1);  shade = clamp(free.y, 0, 1);  blocked = clamp(free.z / 0.04, 0, 1)
   mix(rgb(0.296, 0.296, 0.293), rgb(0.032, 0.070, 0.175), blue) * (0.85 * shade * rimLight(p, n) + 0.8 * softLight(p, n) + 0.15 + 0.5under)
-    + (0.05 + 0.75 * (1 + d · n)^5) * mix(rgb(0.25, 0.14, 0.06), seen(p, r), blocked)
+    + (0.05 + 0.75 * (1 + d · n)^5) * mix(rgb(0.25, 0.14, 0.06), seen(p, mirrored(d, n)), blocked)
 }
-crust(p, d, s) = {
-  body(q) = browns(q, s)
-  n = around(body, p, 0.007)
+crust(p, n, d, s, free) = {
   q = turnIn(p - s.at, s)
   k = noise((14q.x, 20q.y, 40q.z))
   brown = if k < 0 then mix(rgb(0.44, 0.17, 0.045), rgb(0.66, 0.29, 0.085), smooth(k, -0.6, 0))
     else mix(rgb(0.66, 0.29, 0.085), rgb(0.84, 0.45, 0.17), smooth(k, 0, 0.6))
-  open = clamp(body(p + 0.03n) / 0.014, 0.5, 1)
+  open = clamp(free.x / 0.014, 0.5, 1)
   rim = rimLight(p, n);  soft = softLight(p, n);  shine = open * 3 * gloss(n, -1 * d, rimLamp - p, 0.55) * 0.09
   brown * rgb((rim + 0.86 * soft + 0.9) / 3.14, (0.95rim + 0.93 * soft + 0.9) / 3.14, (0.86rim + soft + 0.9) / 3.14) * open
     + rgb(shine, 0.95shine, 0.86shine)
@@ -1376,11 +1382,17 @@ room(d, v, c, s, edge) = {
     on = across * smooth(spot.y, 1.85, 1.845)
     if on == 0 then back else {
       shine = 0.04 + 0.96 * (1 + d.z)^5
-      mirror = clear(spot, (d.x, d.y, -d.z), 9, 0.02, 1, 0, c) * (1 - 0.92 * hidden(spot, (d.x, d.y, -d.z), s))
-      wall = backWall(spot + (5.15 - spot.y) / d.y * (d.x, d.y, -d.z))
-      shade = clear(spot + (0, 0, 0.01), unit(rimLamp - spot), 2.6, 0.02, 1, 0, c)
-      feet = 0.3 + 0.7 * smooth(cat(spot + (0, 0, 0.02), c), 0, 0.09)                 -- little light gets under the cat
-      mix(back, wood(spot, (0, 0, 1)) * (0.62 + 0.38shade) * feet * (1 - 0.5 * shine * mirror) + wall * (0.85 * shine * mirror), on)
+      r = (d.x, d.y, -d.z);  w = unit(rimLamp - spot)
+      -- how near the cat is, and how clear the ways past it are, first to what the table mirrors and then to the lamp, as in clear
+      ways(i, t, k, n, near, first) = if n < 24 and t < 2.6 and k > 0 then {
+        h = cat(if i == 0 then spot + (0, 0, 0.02) else if i == 1 then spot + t * r else spot + (0, 0, 0.01) + t * w, c)
+        if i == 0 then ways(1, 0.02, 1, 0, h, 1)
+          else ways(i, t + max(h, 0.03), if h < 0.002 then 0 else min(k, (if i == 1 then 9 else 2.6) * h / t), n + 1, near, first)
+      } else if i == 1 then ways(2, 0.02, 1, 0, near, k) else (near, first, k)
+      free = ways(0, 0, 1, 0, 0, 1)
+      mirror = free.y * (1 - 0.92 * hidden(spot, r, s));  feet = 0.3 + 0.7 * smooth(free.x, 0, 0.09)      -- little light gets under the cat
+      wall = backWall(spot + (5.15 - spot.y) / d.y * r)
+      mix(back, wood(spot, (0, 0, 1)) * (0.62 + 0.38 * free.z) * feet * (1 - 0.5 * shine * mirror) + wall * (0.85 * shine * mirror), on)
     }
   }
 }
@@ -1408,25 +1420,32 @@ face(from, d, far, skin, c, zoom) = {
       else mix(eyes, nose(from + t * d, turnOut(unit(ratio(o + t * w, size)), c), d), smooth(k, 0, 0.12 * (w · w)))
   }
 }
-withCat(ground, d, v, c) = {
+-- the cat, and nothing around it
+theCat(d, v, c) = {
   hit = toCat(v.from, d, max(0.02, |v.from - (0, 0, 0.8)| - 1.3), 9, 9, 0, c, v.zoom)
   far = if hit.x < 90 then hit.x else hit.z
-  if hit.y > 1 then ground else {
+  if hit.y > 1 then #black.fade(0) else {
     skin = fur(v.from + far * d, d, c)
-    if hit.x < 90 then face(v.from, d, far, skin, c, v.zoom) else mix(skin, ground, hit.y)
+    if hit.x < 90 then print(face(v.from, d, far, skin, c, v.zoom)) else print(skin).fade(1 - hit.y)
   }
 }
-withPlate(ground, d, v, s) = {
+-- the plate and the hash browns
+thePlate(d, v, s) = {
   way = (s.at + (0, 0, 0.08) - v.from) · d
-  if |s.at + (0, 0, 0.08) - v.from - way * d| > 0.47 then ground else {
+  if |s.at + (0, 0, 0.08) - v.from - way * d| > 0.47 then #black.fade(0) else {
     hit = toPlate(v.from, d, way - 0.5, 9, 9, 0, s, v.zoom, way + 0.5)
-    if hit.y > 1 then ground else {
+    if hit.y > 1 then #black.fade(0) else {
       p = v.from + (if hit.x < 90 then hit.x else hit.z) * d
-      it = if browns(p, s) < china(p, s) then crust(p, d, s) else {
-        shape(q) = china(q, s)
-        glaze(p, around(shape, p, 0.003), d, s)
+      fried = browns(p, s) < china(p, s)
+      n = around(q => if fried then browns(q, s) else china(q, s), p, if fried then 0.007 else 0.003)
+      w = unit(rimLamp - p)
+      look(k, above, lamp) = {
+        far = browns(p + (if k > 6 then 0.1 * mirrored(d, n) else if k > 0 then 0.07k * w else if fried then 0.03n else 0.05 * s.z), s)
+        if fried or k > 6 then (if fried then far else above, lamp, far)
+          else look(k + 1, if k == 0 then far else above, if k == 0 then 1 else min(lamp, far / (0.01 + 0.012k)))
       }
-      mix(it, ground, if hit.x < 90 then 0 else hit.y)
+      free = look(0, 0, 1)
+      print(if fried then crust(p, n, d, s, free) else glaze(p, n, d, s, free)).fade(if hit.x < 90 then 1 else 1 - hit.y)
     }
   }
 }
@@ -1458,9 +1477,11 @@ whisker(k, i, c, v) = {
 whiskers(c, v) = for k in [-1, 1] { for i in 1..3 { whisker(k, i, c, v).pen(0.0056 * v.zoom / |c.skull - v.from|) #dcdad8 } }
 
 -- ---------------- The shots
-shot(p, v, c, s, edge) = {
-  d = look(p, v)
-  withPlate(withCat(room(d, v, c, s, edge) * plateShade(d, v, s, edge), d, v, c), d, v, s)
+-- in three layers
+shot(v, c, s, edge) = {
+  rect(1080, 1350).fill(p => { d = look(p, v);  print(room(d, v, c, s, edge) * plateShade(d, v, s, edge)) })
+  rect(1080, 1350).fill(p => theCat(look(p, v), v, c))
+  rect(1080, 1350).fill(p => thePlate(look(p, v), v, s)) if s.at.z > -3
 }
 
 -- the opening: the paw pushes the plate over the edge, then the cat looks at us, and the camera goes into its eye
@@ -1603,13 +1624,13 @@ nightWall(p, views, u, calm) = {
 }
 -- the desk, with the picture of the shining wall in its polish. y is towards the camera here, because the cat looks at the wall
 deskWood(p) = { grain = 1 + 0.05 * noise((1.2p.x, 9p.y, 0)) + 0.025 * noise((3p.x, 30p.y, 1)); rgb(0.098, 0.057, 0.034) * grain }
-desk(ground, d, v, c, shines) = {
+desk(d, v, c, shines) = {
   spot = v.from - (v.from.z / d.z) * d
-  if v.from.y < 2.3 then ground else if d.z > -0.001 then ground else if spot.y > 2 then {
+  if d.z > -0.001 then #black.fade(0) else if spot.y > 2 then {
     front = v.from + ((2 - v.from.y) / d.y) * d
-    if front.z < -0.16 then ground else print(deskWood(front) * (0.50 + 1.3 * smooth(front.z, -0.04, -0.002))
+    if front.z < -0.16 then #black.fade(0) else print(deskWood(front) * (0.50 + 1.3 * smooth(front.z, -0.04, -0.002))
       + 0.10 * shines * smooth(front.z, -0.028, -0.006) * rgb(1, 0.72, 0.45) * (0.35 + 0.65 * smooth(|front.x - 0.72|, 4.5, 2)))
-  } else if spot.y < -2.4 then ground else {
+  } else if spot.y < -2.4 then #black.fade(0) else {
     r = (d.x, d.y, -d.z); q = spot + ((-7 - spot.y) / d.y) * r; far = |q - spot|
     lampAt(soft) = between(q.x, -2.28, 3.72, soft)
     mirror = if |spot.x - 0.1| < 1.6 then clear(spot + (0, 0, 0.004), r, 9, 0.02, 1, 0, c) else 1
@@ -1640,23 +1661,23 @@ nightEyes(from, d, far, skin, c) = {
   ball = if white < 90 then mix(skin, iris, smooth(far - white, -0.003, 0.005)) else skin
   if lid > 90 then ball else if lid > far then ball else mix(ball, skin, shut)
 }
-withNightCat(ground, d, v, c, shines) = {
+nightCat(d, v, c, shines) = {
   hit = toCat(v.from, d, max(0.02, |v.from - (0, 0, 0.8)| - 1.3), 9, 9, 0, c, v.zoom)
   far = if hit.x < 90 then hit.x else hit.z
-  if hit.y > 1 then ground else {
-    skin = print(if hit.x < 90 then nightEyes(v.from, d, far, nightFur(v.from + far * d, d, c, shines), c)
-      else nightFur(v.from + far * d, d, c, shines))
-    mix(skin, ground, if hit.x < 90 then 0 else hit.y)
+  if hit.y > 1 then #black.fade(0) else {
+    skin = nightFur(v.from + far * d, d, c, shines)
+    if hit.x < 90 then print(nightEyes(v.from, d, far, skin, c)) else print(skin).fade(1 - hit.y)
   }
 }
 nightViews(u) = shutter(later => backing(u + later / 1s))
 nightCalm(u, views) = if u > 0.1 and u < 2.4 then calmed(views, 0.6 * (1 - seg(u, 1.8, 2.3))) else 0
 titleShot(u) = {
   views = nightViews(u); calm = nightCalm(u, views); eye = nightCamera(u); c = nightPose(u); shines = seg(u, 2.2, 3.4)
-  rect(1080, 1350).fill(p => {
-    ground = nightWall(p, views, u, calm); d = look(p, eye)
-    if eye.from.y < 2.3 or p.y > -120 then ground else withNightCat(desk(ground, d, eye, c, shines), d, eye, c, shines)
-  })
+  rect(1080, 1350).fill(p => nightWall(p, views, u, calm))
+  if eye.from.y >= 2.3 {
+    rect(1080, 555).at(0, -397.5).fill(p => desk(look(p, eye), eye, c, shines))
+    rect(1080, 555).at(0, -397.5).fill(p => nightCat(look(p, eye), eye, c, shines))
+  }
 }
 -- the whiskers, as far as the head isn't in front of them
 nightWhiskers(u) = {
@@ -1912,64 +1933,70 @@ flower(f, d, at, i) = {                  -- a flower is a flat ball with a small
 turntable(t, tree, walks) = {            -- how the lawn sees the camera and the sun at the time t of its turn
   a = -24° * cos(180° * t / 3.983s); from(q) = (q.x * cos(a) + q.y * sin(a), q.y * cos(a) - q.x * sin(a), q.z)
   (from: from((0, -9.021, 4.2034)), f: from((0, 0.93969, -0.34202)), side: from((1, 0, 0)), up: from((0, 0.34202, 0.93969)),
-    sun: from((-0.511, -0.453, 0.730)), tree: tree, walks: walks)
+    sun: from((-0.511, -0.453, 0.730)), tree: tree, walks: walks, flowers: if walks then flowers else moreFlowers)
 }
-street(p, v) = {
-  d = unit(v.f + 0.2571 * ((2p.x / 1198.8 - 0.09) * v.side + (2p.y / 1198.8 + 0.03) * v.up)); sun = v.sun
-  root = (v.tree.x, v.tree.y, 0); f = v.from - root; t0 = ((0, 0, 1.66) - f) · d
+-- The picture has three layers: the ground with the slabs of the sidewalk, what grows on it, and the leaves of the tree.
+rayOf(p, v) = unit(v.f + 0.2571 * ((2p.x / 1198.8 - 0.09) * v.side + (2p.y / 1198.8 + 0.03) * v.up))
+leaves(p, v) = {
+  d = rayOf(p, v); sun = v.sun; f = v.from - (v.tree.x, v.tree.y, 0); t0 = ((0, 0, 1.66) - f) · d
   -- the nearest ball: its number is behind the way to it, in one number
   hit = if |(0, 0, 1.66) - f - t0 * d| > 1.08 then 8e6 else min(8 * floor(20000 * reach(f, d, i)) + i for i in 1..6)
-  if hit < 7e6 then {
+  if hit > 7e6 then #black.fade(0) else {
     i = hit mod 8; q = f + floor(hit / 8) / 20000 * d; n = around(p => ball(p, i), q, 0.06 * leafy[i].r)
     sunlit((if i == 1 or i == 2 or i == 5 then leafDark else leafLight) * (1 + 0.2 * noise(4q)), n, sun, sunAt(q, sun, i), skyAt(q, n, i))
+  }
+}
+plants(p, v) = {
+  d = rayOf(p, v); sun = v.sun; root = (v.tree.x, v.tree.y, 0); f = v.from - root
+  o = v.from; low = o + (0.005 - o.z) / d.z * d; high = o + (0.08 - o.z) / d.z * d; k = onTrunk(f, d, 0, 8); kz = f.z + k * d.z
+  trunk = if k < 90 and kz > 0.005 and kz < 1.4 then k else 99
+  grass = if |low| < 1.6 then tufts(o, d, v) else 9e7
+  bloom = if |low| > 1.6 then 9e7 else min(flower(o, d, v.flowers[i], i) for i in 1..|v.flowers|)
+  grassAt = 7 + floor(grass) / 2000; bloomAt = 7 + floor(bloom / 64) / 200
+  slabAt = if v.walks and onSlab(high) > 0 then (0.08 - o.z) / d.z else 99
+  if bloomAt < min(trunk, min(grassAt, slabAt)) then {
+    at = v.flowers[bloom mod 64]; q = o + bloomAt * d; w = (q.x - at.x, q.y - at.y)
+    e = o + (0.09 - o.z) / d.z * d
+    n = unit((w.x, w.y, 2 * (q.z - 0.06)))
+    if |(e.x - at.x, e.y - at.y)| < 0.017 then sunlit(rgb(0.79, 0.42, 0.016), (0, 0, 1), sun, sunAt(q - root, sun, 0), 1)
+      else sunlit(rgb(0.93, 0.9, 0.84), n, sun, sunAt(q - root, sun, 0), 0.55 + 0.45 * n.z)
+  } else if grassAt < min(trunk, slabAt) then {
+    q = f + grassAt * d; k = grass - floor(grass)
+    sunlit(leafLight, sun, sun, k * sunAt(q, sun, 0), 0.2 + 0.4k)
+  } else if trunk < 90 then {
+    q = f + k * d; wide = trunkWide(q.z); n = unit((q.x - 0.05 * sin(2.08q.z), q.y, 20 * wide * (wide - trunkWide(q.z + 0.05))))
+    sunlit(rgb(0.136, 0.0595, 0.022) * (1 + 0.3 * noise((9q.x, 9q.y, 5q.z))), n, sun, sunAt(q, sun, 0), 1.35 * skyAt(q, n, 0))
+  } else #black.fade(0)
+}
+lawn(p, v) = {
+  d = rayOf(p, v); sun = v.sun; root = (v.tree.x, v.tree.y, 0)
+  o = v.from; low = o + (0.005 - o.z) / d.z * d; high = o + (0.08 - o.z) / d.z * d
+  front = o.x + (-1.03 - o.y) / d.y * d.x              -- where the ray passes the front edge of the slabs
+  faced = v.walks and high.y < -1.03 and low.y > -1.03 and onSlab((front, -1)) > 0          -- and whether it meets a slab there
+  if v.walks and onSlab(high) > 0 then {
+    -- the edges of a slab are rounded
+    edge = onSlab(high); x = high.x + 1.2 - 0.6 * clamp(round((high.x + 1.2) / 0.6), 0, 4); y = high.y + 0.66; k = smooth(edge, 0.022, 0)
+    n = unit(k * (if edge > 1.499 - |(high.x, high.y)| then (high.x, high.y, 0) / 1.5 else if edge > 0.2824 - |x| then (sign(x), 0, 0)
+      else (0, sign(y), 0)) + (0, 0, 1.15 - k))
+    sunlit(rgb(0.408, 0.374, 0.319) * (1 + 0.05 * noise(7 * high)), n, sun, sunAt(high - root, sun, 0), 1 - 0.3k)
+  } else if v.walks and (onSlab(low) > 0 or faced) then {
+    up = clamp(onSlab(low) * |d.z / d.x| / 0.075, 0, 1)                -- how high the ray meets the side of a slab in a gap
+    if faced or |high| > 1.5 then sunlit(rgb(0.48, 0.44, 0.376), (0, -1, 0), sun, 1, 0.65) else mix(#44501f, #a59b88, up)
+  } else if |low| < 1.5 then {
+    q = low - root; near = if v.walks then smooth(onSlab(low + 0.1 * sun), 0.01, -0.01) else 1
+    bloomed = low + 0.07 / sun.z * sun         -- a flower at this point would throw its shadow here
+    spot = min(|(bloomed.x, bloomed.y) - q| for q in v.flowers)
+    sunlit(rgb(0.066, 0.190, 0.024) * (1 + 0.22 * noise(9 * (low.x, low.y))), (0, 0, 1), sun,
+      sunAt(q, sun, 0) * near * underGrass((low.x, low.y), v) * smooth(spot, 0.032, 0.038), skyAt(q, (0, 0, 1), 0) * (0.7 + 0.3near))
   } else {
-    o = v.from; low = o + (0.005 - o.z) / d.z * d; high = o + (0.08 - o.z) / d.z * d; k = onTrunk(f, d, 0, 8); kz = f.z + k * d.z
-    trunk = if k < 90 and kz > 0.005 and kz < 1.4 then k else 99
-    grass = if |low| < 1.6 then tufts(o, d, v) else 9e7
-    bloom = if |low| > 1.6 then 9e7 else if v.walks then min(flower(o, d, flowers[i], i) for i in 1..17)
-      else min(flower(o, d, moreFlowers[i], i) for i in 1..43)
-    grassAt = 7 + floor(grass) / 2000; bloomAt = 7 + floor(bloom / 64) / 200
-    slabAt = if v.walks and onSlab(high) > 0 then (0.08 - o.z) / d.z else 99
-    front = o.x + (-1.03 - o.y) / d.y * d.x              -- where the ray passes the front edge of the slabs
-    faced = v.walks and high.y < -1.03 and low.y > -1.03 and onSlab((front, -1)) > 0          -- and whether it meets a slab there
-    if bloomAt < min(trunk, min(grassAt, slabAt)) then {
-      i = bloom mod 64; at = if v.walks then flowers[i] else moreFlowers[i]; q = o + bloomAt * d; w = (q.x - at.x, q.y - at.y)
-      e = o + (0.09 - o.z) / d.z * d
-      n = unit((w.x, w.y, 2 * (q.z - 0.06)))
-      if |(e.x - at.x, e.y - at.y)| < 0.017 then sunlit(rgb(0.79, 0.42, 0.016), (0, 0, 1), sun, sunAt(q - root, sun, 0), 1)
-        else sunlit(rgb(0.93, 0.9, 0.84), n, sun, sunAt(q - root, sun, 0), 0.55 + 0.45 * n.z)
-    } else if grassAt < min(trunk, slabAt) then {
-      q = f + grassAt * d; k = grass - floor(grass)
-      sunlit(leafLight, sun, sun, k * sunAt(q, sun, 0), 0.2 + 0.4k)
-    } else if trunk < 90 then {
-      q = f + k * d; wide = trunkWide(q.z); n = unit((q.x - 0.05 * sin(2.08q.z), q.y, 20 * wide * (wide - trunkWide(q.z + 0.05))))
-      sunlit(rgb(0.136, 0.0595, 0.022) * (1 + 0.3 * noise((9q.x, 9q.y, 5q.z))), n, sun, sunAt(q, sun, 0), 1.35 * skyAt(q, n, 0))
-    } else if v.walks and onSlab(high) > 0 then {
-      -- the edges of a slab are rounded
-      edge = onSlab(high); x = high.x + 1.2 - 0.6 * clamp(round((high.x + 1.2) / 0.6), 0, 4); y = high.y + 0.66; k = smooth(edge, 0.022, 0)
-      n = unit(k * (if edge > 1.499 - |(high.x, high.y)| then (high.x, high.y, 0) / 1.5 else if edge > 0.2824 - |x| then (sign(x), 0, 0)
-        else (0, sign(y), 0)) + (0, 0, 1.15 - k))
-      sunlit(rgb(0.408, 0.374, 0.319) * (1 + 0.05 * noise(7 * high)), n, sun, sunAt(high - root, sun, 0), 1 - 0.3k)
-    } else if v.walks and (onSlab(low) > 0 or faced) then {
-      up = clamp(onSlab(low) * |d.z / d.x| / 0.075, 0, 1)                -- how high the ray meets the side of a slab in a gap
-      if faced or |high| > 1.5 then sunlit(rgb(0.48, 0.44, 0.376), (0, -1, 0), sun, 1, 0.65) else mix(#44501f, #a59b88, up)
-    } else if |low| < 1.5 then {
-      q = low - root; near = if v.walks then smooth(onSlab(low + 0.1 * sun), 0.01, -0.01) else 1
-      bloomed = low + 0.07 / sun.z * sun         -- a flower at this point would throw its shadow here
-      spot = if v.walks then min(|(bloomed.x, bloomed.y) - flowers[i]| for i in 1..17)
-        else min(|(bloomed.x, bloomed.y) - moreFlowers[i]| for i in 1..43)
-      sunlit(rgb(0.066, 0.190, 0.024) * (1 + 0.22 * noise(9 * (low.x, low.y))), (0, 0, 1), sun,
-        sunAt(q, sun, 0) * near * underGrass((low.x, low.y), v) * smooth(spot, 0.032, 0.038), skyAt(q, (0, 0, 1), 0) * (0.7 + 0.3near))
-    } else {
-      wood = o + (-0.035 - o.z) / d.z * d; ground = o + (-0.235 - o.z) / d.z * d
-      if |wood| < 1.57 then over(#deb296, #f8efe9, 0.65 * smooth(|wood|, 1.53, 1.565)) else {
-        -- the background of the photos, with the shadow of the model on it
-        y = 0.5 - p.y / 592
-        c = if y < 0.62 then mix(#8fc1e3, #d8eaf2, y / 0.62) else if y < 0.63 then mix(#d8eaf2, #a9cf8e, 100 * (y - 0.62))
-          else mix(#a9cf8e, #7db468, (y - 0.63) / 0.37)
-        dark = 1 - sunAt(ground - root, sun, 0) * smooth(|ground + 0.16 * sun|, 1.55, 1.6)
-        over(c, #030501, 0.463 * (if y < 0.62 then 0 else dark))
-      }
+    wood = o + (-0.035 - o.z) / d.z * d; ground = o + (-0.235 - o.z) / d.z * d
+    if |wood| < 1.57 then over(#deb296, #f8efe9, 0.65 * smooth(|wood|, 1.53, 1.565)) else {
+      -- the background of the photos, with the shadow of the model on it
+      y = 0.5 - p.y / 592
+      c = if y < 0.62 then mix(#8fc1e3, #d8eaf2, y / 0.62) else if y < 0.63 then mix(#d8eaf2, #a9cf8e, 100 * (y - 0.62))
+        else mix(#a9cf8e, #7db468, (y - 0.63) / 0.37)
+      dark = 1 - sunAt(ground - root, sun, 0) * smooth(|ground + 0.16 * sun|, 1.55, 1.6)
+      over(c, #030501, 0.463 * (if y < 0.62 then 0 else dark))
     }
   }
 }
@@ -2064,7 +2091,7 @@ film by wipe in 0.5s {
     "My cat knocked | the hash browns off the table, |"
     t = 0s..; u = t / 1s
     dish = hookPlate(u); eye = hookCamera(u); puss = hookPose(u)
-    rect(1080, 1350).fill(p => print(shot(p, eye, puss, dish, 1.02)))
+    shot(eye, puss, dish, 1.02)
     whiskers(puss, eye)
     -- The sentence on strips of paper. The one with the hash browns goes over the edge with the plate.
     fallen = max(0s, t - 1.6s) / 1s; gone = -1000 * into(t, 2.5s, 0.34s)
@@ -2863,7 +2890,7 @@ film by wipe in 0.5s {
     others = since("So hash") + 0.28s; shot1 = since("failed") - 1.05s; u1 = shot1 / 1s
     pushed(part) = {
       v = pushCamera(u1); c = pushPose(u1)
-      rect(1080, 1350).fill(p => print(shot(p, v, c, noPlate, 1.32)))
+      shot(v, c, noPlate, 1.32)
       whiskers(c, v)
       tagOnTable(u1, v)
     }
@@ -2968,7 +2995,7 @@ film by wipe in 0.5s {
     }
     purrs(part) = {
       u = (cat + 0.3s) / 1s; v = purrCamera(u); c = purrPose(u)
-      rect(1080, 1350).fill(p => print(shot(p, v, c, noPlate, 1.32)))
+      shot(v, c, noPlate, 1.32)
       whiskers(c, v)
       a = out(cat, 0s, 0.3s) * (1 - out(prose, -0.22s, 0.2s)); heard = (since("purring") - 0.5s) / 1s
       if a > 0 {
@@ -3109,7 +3136,7 @@ film by wipe in 0.5s {
     -- A fresh plate. The title comes back, and the exception is struck out.
     ending(part) = {
       u = max(0, fresh / 1s); v = endCamera(u); c = endPose(u)
-      rect(1080, 1350).fill(p => print(shot(p, v, c, hookPlate(0), 1.02)))
+      shot(v, c, hookPlate(0), 1.02)
       whiskers(c, v)
       stays = 1 - out(fresh, 5.58s, 0.22s)
       strip("A Tag for Everything", 104, white).at(0, 551).pop((0, 551), back(fresh, 1s, 0.34s)).fade(stays)
