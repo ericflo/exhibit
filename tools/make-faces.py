@@ -26,12 +26,12 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = Path(sys.argv[1])
-WORD = {400: "", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black"}
 
 # Family, kind, file, the other axes, weights, and the file with the license. A static font has one weight.
 STYLES = [
-    ("Archivo", "sans", "Archivo", {"wdth": 100}, [400, 500, 600, 700, 800], "Archivo-OFL"),
-    ("Archivo Condensed", "sans", "Archivo", {"wdth": 75}, [500, 600, 700, 800], "Archivo-OFL"),
+    ("Archivo", "sans", "Archivo", {"wdth": 100}, [400, 500, 600, 650, 700, 750, 800], "Archivo-OFL"),
+    ("Archivo Semi Condensed", "sans", "Archivo", {"wdth": 87.5}, [500, 600, 700, 750, 800], "Archivo-OFL"),
+    ("Archivo Condensed", "sans", "Archivo", {"wdth": 75}, [500, 600, 700, 800, 850], "Archivo-OFL"),
     ("Archivo Expanded", "sans", "Archivo", {"wdth": 112.5}, [600, 800], "Archivo-OFL"),
     ("Atkinson Hyperlegible", "sans", "AtkinsonNext", {}, [400, 500, 700], "AtkinsonNext-OFL"),
     ("Barlow Semi Condensed", "sans", "BarlowSemiCondensed-Regular", {}, [400], "BarlowSemiCondensed-OFL"),
@@ -75,6 +75,7 @@ STYLES = [
     ("Literata Display", "serif", "Literata", {"opsz": 72}, [400, 700], "Literata-OFL"),
     ("Newsreader", "serif", "Newsreader", {"opsz": 36}, [400, 500, 600, 700], "Newsreader-OFL"),
     ("Newsreader Italic", "serif", "Newsreader-Italic", {"opsz": 36}, [400, 500], "Newsreader-OFL"),
+    ("Newsreader Display", "serif", "Newsreader", {"opsz": 72}, [400, 500, 600, 650, 700], "Newsreader-OFL"),
     ("Old Standard", "serif", "OldStandardCTAN-Regular", {}, [400], "OldStandardCTAN"),
     ("Old Standard", "serif", "OldStandard-Bold", {}, [700], "OldStandard-OFL"),
     ("Old Standard Italic", "serif", "OldStandardCTAN-Italic", {}, [400], "OldStandardCTAN"),

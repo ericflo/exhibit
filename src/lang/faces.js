@@ -1,9 +1,10 @@
 // The typefaces that a program can use, each with its kind, the height of its capitals in ems, and its weights. This
 // file is made by tools/make-faces.py.
 export const FACES = {
-  "Archivo": ["sans", 0.686, [400, 500, 600, 700, 800]],
-  "Archivo Condensed": ["sans", 0.686, [500, 600, 700, 800]],
+  "Archivo": ["sans", 0.686, [400, 500, 600, 650, 700, 750, 800]],
+  "Archivo Condensed": ["sans", 0.686, [500, 600, 700, 800, 850]],
   "Archivo Expanded": ["sans", 0.687, [600, 800]],
+  "Archivo Semi Condensed": ["sans", 0.686, [500, 600, 700, 750, 800]],
   "Atkinson Hyperlegible": ["sans", 0.668, [400, 500, 700]],
   "Atkinson Hyperlegible Mono": ["mono", 0.668, [400, 500, 700]],
   "B612 Mono": ["mono", 0.76, [400, 700]],
@@ -50,6 +51,7 @@ export const FACES = {
   "Literata Italic": ["serif", 0.705, [400]],
   "National Park": ["sans", 0.7, [400, 500, 600, 700, 800]],
   "Newsreader": ["serif", 0.685, [400, 500, 600, 700]],
+  "Newsreader Display": ["serif", 0.715, [400, 500, 600, 650, 700]],
   "Newsreader Italic": ["serif", 0.685, [400, 500]],
   "Old Standard": ["serif", 0.712, [400, 700]],
   "Old Standard Italic": ["serif", 0.712, [400]],

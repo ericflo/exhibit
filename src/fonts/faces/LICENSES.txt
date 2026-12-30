@@ -1,4 +1,4 @@
-Archivo, Archivo Condensed, Archivo Expanded
+Archivo, Archivo Semi Condensed, Archivo Condensed, Archivo Expanded
   Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
 
 Atkinson Hyperlegible
@@ -70,7 +70,7 @@ Libre Caslon Text, Libre Caslon Text Italic
 Literata, Literata Italic, Literata Display
   Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata)
 
-Newsreader, Newsreader Italic
+Newsreader, Newsreader Italic, Newsreader Display
   Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
 
 Old Standard, Old Standard Italic

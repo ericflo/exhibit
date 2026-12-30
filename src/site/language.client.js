@@ -2,7 +2,10 @@ import { SECTIONS } from "../lang/std.js";
 import { compile, Fault } from "../lang/program.js";
 import { flatten } from "../lang/run.js";
 import { Piece } from "../ui/piece.js";
+import { faceOf } from "../lang/type.js";
+import { summon } from "../stage/faces.js";
 import { calm, near, ready, start, themeFor } from "./client.js";
+import { row } from "./keys.js";
 import { SPECIMENS } from "./specimens.js";
 
 const $ = (s) => document.querySelector(s);
@@ -102,4 +105,14 @@ $(".tries").addEventListener("click", (e) => {
   const b = e.target.closest("[data-try]");
   if (b) (sum.value = b.dataset.try), work();
 });
+
+// Each typeface is shown in itself once it is near, and in another weight when that is chosen.
+const wear = (li, b) => {
+  const { id } = faceOf(`${li.dataset.face} ${b.dataset.weight}`);
+  li.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  summon([id]).then(() => b.getAttribute("aria-pressed") === "true" && (li.querySelector("b").style.fontFamily = `"${id}"`));
+};
+document.querySelectorAll("[data-face]").forEach((li) => near(li, () => wear(li, li.querySelector("button"))));
+$("[data-types]").addEventListener("click", (e) => e.target.dataset.weight && wear(e.target.closest("[data-face]"), e.target));
+row([...document.querySelectorAll("[data-weight]")]);
 start();

@@ -394,13 +394,13 @@ def("letters(t: text)", "A list of the letters of a text.", (C, S, n, { t }) => 
 def("digits(t: text)", "A list of the digits in a text, as numbers. This is a short way to write many small numbers.", (C, S, n, { t }) => C.val(list(NUM), `R.digits(${C.js(t)})`, t.dyn), { eg: 'bars(digits("3141592"))' });
 change("bold(p: pic)", "Text in bold.", "bold", { eg: '"heavy".bold' });
 def("mono(p: pic)", "Text in letters that are all equally wide, for code.", (C, S, n, { p }) => C.val(p.t, `R.font(${C.js(p)}, "Exhibit Mono")`, p.dyn), { eg: '"f(x) = 2x".mono' });
-def("font(p: pic, name: node)", "Write text in a typeface. The name can end with a weight, like “Archivo Condensed Bold”. After paper, it is the typeface of everything that has no other.", (C, S, n, { p, name }) => {
+def("font(p: pic, name: node)", "Write text in a typeface. The name can end with a weight, like “Archivo Condensed Bold”, or its number, like “Archivo 650”. After paper, it is the typeface of everything that has no other.", (C, S, n, { p, name }) => {
   const at = name.k === "text" ? name : { s: name.s ?? n.s, e: name.e ?? n.e };
   if (name.k !== "text" || name.parts.length !== 1 || typeof name.parts[0] !== "string") C.fail(at, "The name of a typeface has to be written here in quotes, because it is loaded before the program runs.", 'Like this: "Hello".font("Literata Bold")');
   const said = name.parts[0].trim(),
     face = faceOf(said);
   if (!face) {
-    const near = nearest(said.replace(/\b(light|regular|medium|(semi|extra) ?bold|bold|black)\b/gi, "").trim(), Object.keys(FAMILIES));
+    const near = nearest(said.replace(/\b(light|regular|medium|(semi|extra) ?bold|bold|black|\d{3})\b/gi, "").trim(), Object.keys(FAMILIES));
     C.fail(at, `There is no typeface called “${said}”.`, near ? `Did you mean “${near}”?` : `Some of the names are ${["Archivo", "Bricolage Grotesque", "Fraunces", "Literata", "JetBrains Mono"].join(", ")}. The language page has all of them.`);
   }
   if (!face.weight) C.fail(at, `${face.family} doesn’t have this weight.`, `It has ${face.weights.map(weightName).join(", ")}.`);

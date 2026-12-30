@@ -63,6 +63,15 @@ dl dd { font-size: .95rem; line-height: 1.4; max-width: 32em; }
 .units { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem clamp(20px, 3vw, 48px); margin-top: clamp(2.4rem, 5vw, 5rem); }
 .units dt { font-weight: 800; }
 .units code { line-height: 1.6; }
+.types header { grid-template-columns: max-content minmax(0, 1fr); column-gap: clamp(24px, 5vw, 88px); align-items: end; }
+.types .cols h3 { color: inherit; }
+.types ul { list-style: none; margin: 0; padding: 0; }
+.types li { break-inside: avoid; margin-bottom: 1.05rem; }
+.types li b { display: block; font-weight: 400; font-synthesis: none; font-size: clamp(1.35rem, 1.75vw, 1.8rem); line-height: 1.3; height: 1.3em; white-space: nowrap; }
+.types li p { display: flex; flex-wrap: wrap; margin: 0 -.35rem; font-size: .95rem; max-width: none; }
+.types button { padding: .12rem .35rem; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.types button:hover { text-decoration: underline; }
+.types button[aria-pressed="true"] { font-weight: 800; }
 .swatches { display: grid; grid-template-columns: repeat(6, 1fr); }
 .swatches .hex { background: conic-gradient(from 210deg at 100% 0, #ff6a4a, #ffd12e, #2fae66, #35c9f5, #8a63f5, #ff94b8, #ff6a4a); color: #111; }
 .swatches span { aspect-ratio: 1.7; display: flex; align-items: end; padding: .8rem 1rem; }

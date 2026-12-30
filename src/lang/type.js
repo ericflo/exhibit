@@ -4,10 +4,10 @@ import { FACES } from "./faces.js";
 export const FAMILY = '"Exhibit Sans", "Helvetica Neue", Arial, sans-serif';
 export const MONO = '"Exhibit Mono", ui-monospace, Menlo, monospace';
 // ------------------------------------------------------------------ typefaces
-// A typeface is chosen by a name with its weight, such as "Archivo Condensed ExtraBold". Each style is a file of its
-// own, and its name on the page is that of the file: archivo-condensed-800.
+// A typeface is chosen by a name with its weight, such as "Archivo Condensed ExtraBold" or "Archivo Condensed 850". Each
+// style is a file of its own, and its name on the page is that of the file: archivo-condensed-800.
 const WEIGHTS = { light: 300, regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800, black: 900 };
-export const weightName = (w) => ({ 300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black" })[w];
+export const weightName = (w) => ({ 300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black" })[w] ?? `${w}`;
 export const FAMILIES = { "Exhibit Sans": ["sans", 0.66, [500, 700]], "Exhibit Mono": ["mono", 0.66, [500, 700]], ...FACES };
 const byName = new Map(Object.keys(FAMILIES).map((f) => [f.toLowerCase(), f]));
 const faces = new Map();
@@ -18,8 +18,8 @@ export function faceOf(name) {
     italic = false;
   const rest = name.trim().toLowerCase().replace(/\b(semi|extra) bold\b/, "$1bold").split(/\s+/).filter((w) => {
     if (w === "italic") return !(italic = true);
-    if (WEIGHTS[w] && !weight) return !(weight = WEIGHTS[w]);
-    return true;
+    const n = WEIGHTS[w] ?? (/^[1-9]\d\d$/.test(w) ? +w : 0);
+    return !n || !!weight || !(weight = n);
   });
   const family = byName.get(rest.join(" ") + (italic ? " italic" : ""));
   let face = null;

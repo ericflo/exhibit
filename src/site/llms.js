@@ -3,6 +3,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { FACES } from "../lang/faces.js";
 import { PALETTE, SECTIONS } from "../lang/std.js";
 import { plain } from "../node/tell.js";
 import { program } from "./html.js";
@@ -92,6 +93,12 @@ Write them right after a number, without a space: 9.8m/s². Results are shown in
 ## Colors
 
 ${Object.keys(PALETTE).map((c) => "#" + c).join(" ")}, or any hex code. #ink and #paper are the text color and the background color of the page.
+
+## Typefaces
+
+A name for .font("…"), with a weight after it as a word or a number: .font("Archivo Bold") or .font("Archivo 650"). Regular is 400, Medium 500, SemiBold 600, Bold 700, ExtraBold 800 and Black 900. Without a weight, it is the first one in the list.
+
+${Object.entries(FACES).map(([name, [kind, , weights]]) => `- ${name} (${kind}): ${weights.join(", ")}`).join("\n")}
 
 ## Complete programs
 

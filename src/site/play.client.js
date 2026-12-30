@@ -3,6 +3,7 @@ import { announce } from "../ui/announce.js";
 import { bar } from "./bar.js";
 import { ready } from "./client.js";
 import { ALL, VOICES } from "./catalog.js";
+import { row } from "./keys.js";
 import { linkTo, unpack } from "./link.js";
 import { Cinema } from "../ui/cinema.js";
 import { page, rare } from "../embed/page.js";
@@ -27,6 +28,7 @@ const dress = (name) => {
   S.theme = themeOf(wall);
   if (S.R) (S.R.theme = S.theme), S.R.epoch++, S.paint(0);
 };
+row(paints, (b) => dress(b.dataset.paint));
 // A view fills the whole wall, and the code is in front of it.
 const spread = () => {
   const p = piece.stage.program;
@@ -327,17 +329,7 @@ const does = {
   },
 };
 document.querySelectorAll("[data-do]").forEach((b) => b.addEventListener("click", () => does[b.dataset.do](b)));
-paints.forEach((b, i) => {
-  b.addEventListener("click", () => dress(b.dataset.paint));
-  b.addEventListener("keydown", (e) => {
-    const k = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
-    if (!k) return;
-    e.preventDefault();
-    const next = paints[(i + k + paints.length) % paints.length];
-    dress(next.dataset.paint);
-    next.focus();
-  });
-});
+paints.forEach((b) => b.addEventListener("click", () => dress(b.dataset.paint)));
 shelf.addEventListener("click", (e) => (e.target === shelf || e.target.closest("a")) && shelf.close());
 addEventListener("hashchange", open);
 addEventListener("resize", () => piece && fit());

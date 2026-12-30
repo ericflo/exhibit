@@ -1,5 +1,7 @@
 // The language page, made from the same definitions that the compiler uses.
 import { SECTIONS, PALETTE } from "../lang/std.js";
+import { FACES } from "../lang/faces.js";
+import { weightName } from "../lang/type.js";
 import { compile } from "../lang/program.js";
 import { flatten } from "../lang/run.js";
 import { esc, paint, piece } from "./html.js";
@@ -39,6 +41,11 @@ const first = SECTIONS.flatMap((s) => s.items).find((i) => i.name === "polar");
 
 for (const s of SECTIONS) for (const i of s.items) if (!SPECIMENS[i.name]) throw new Error(`No specimen for ${i.name}`);
 
+// The typefaces, each with its weights. The first one is used if a name has no weight.
+const faces = [["sans", "Sans serif"], ["serif", "Serif"], ["mono", "Monospaced"]]
+  .map(([kind, title]) => `<section><h3>${title}</h3><ul>${Object.entries(FACES).filter(([, f]) => f[0] === kind).map(([name, [, , weights]]) =>
+    `<li data-face="${name}"><b>${name}</b><p>${weights.map((w, i) => `<button data-weight="${w}" aria-pressed="${!i}" aria-label="${name} ${weightName(w)}">${weightName(w)}</button>`).join("")}</p></li>`).join("")}</ul></section>`)
+  .join("");
 const light = (h) => 0.3 * parseInt(h.slice(0, 2), 16) + 0.6 * parseInt(h.slice(2, 4), 16) + 0.1 * parseInt(h.slice(4), 16) > 140;
 
 export const language = () => `
@@ -79,6 +86,13 @@ ${MARKS.map((m) => `
   <output class="total" data-total>${esc(worth(`"{${SUMS[6]}}"`))}</output>
   <p class="tries">${SUMS.map((s) => `<button data-try="${esc(s)}"><code>${esc(s)}</code></button>`).join("")}</p>
   <dl class="units">${UNITS_BY_KIND.map(([kind, list]) => `<div><dt>${kind}</dt><dd><code>${list}</code></dd></div>`).join("")}</dl>
+</section>
+<section class="room types" data-wall="sand" id="typefaces">
+  <header>
+    <h2>Typefaces</h2>
+    <p>Write <code>"Hello".font("Archivo Bold")</code>, or <code>paper(#navy).font("Literata")</code> for all the text of a picture. Without a weight, a name stands for the first one in its row. The files are loaded only if a program uses them.</p>
+  </header>
+  <div class="cols" data-types>${faces}</div>
 </section>
 <section class="swatches" data-wall="white" id="colors" aria-label="Colors">
   ${Object.entries(PALETTE).filter(([n]) => n !== "gray").map(([n, h]) => `<span style="background:#${h};color:${light(h) ? "#111" : "#fff"}"><code>#${n}</code></span>`).join("")}<span class="hex"><code>#any hex</code></span>
