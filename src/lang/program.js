@@ -11,50 +11,103 @@ import { faceOf } from "./type.js";
 import { TIME, UNITS } from "./types.js";
 export { Fault, asFault };
 
+// made: what pack has returned for the same source, so that it isn't compiled again
 export function compile(src, options) {
   return new Program(src, options);
 }
+// The compiled program as plain data. A page that gets this from its server can start the program without compiling it.
+export function pack(program) {
+  const { dials, keeps, ...more } = program.found;
+  return JSON.parse(JSON.stringify({ ...more, dials: [...dials.values()], keeps: [...keeps.values()].map(({ node, flow, ...k }) => k) }));
+}
+const byId = (list) => new Map(list.map((x) => [x.id, x]));
 
 export class Program {
   // readField(name, p) returns the value of a field, which is stored on the GPU.
   // seeds sets the random numbers, and loose lets a dial wait for a word without a film. These are only needed when one
   // program asks about another.
-  constructor(src, { readField = null, seeds = null, loose = false } = {}) {
-    this.src = src;
-    const tokens = lex(src);
-    this.shape = shape(tokens);
-    const ids = { n: 0, lits: [] };
-    this.ast = parse(src, 0, ids);
-    this.lits = ids.lits;
-    const c = new Compiler(this.ast, src);
-    c.reads = !!readField;
-    c.seeds = seeds;
-    c.loose = loose;
-    const { code, film, empty } = c.program();
-    Object.assign(this, { code, film: film ? c.film : null, empty, dials: c.dials, keeps: c.keeps, shaders: c.shaders, info: c.info, names: c.names, types: c.types, typeList: c.typeList, functions: c.functions, compiler: c });
-    if (c.captioned && this.film) this.film.captioned = true;
-    // The files of the typefaces that it needs
-    this.faces = [...new Set([...c.faces].flatMap((name) => [faceOf(name), ...(/\bbold\b/.test(src) ? [faceOf(name).heavy] : [])]).filter((f) => !f.own).map((f) => f.id))];
-    this.images = [...c.images];
-    // Whether it has a painting, which fills the whole picture. The other shaders color a shape.
-    this.painted = c.shaders.some((s) => !s.skin);
-    // Whether the program makes sound.
-    this.hears = /\bR\.sound\b/.test(code);
-    // Whether the program uses the pointer.
-    this.points = /\bR\.mouse\b/.test(code) || c.shaders.some((s) => /uMouse/.test(s.lines.join()));
-    // Whether nothing changes by itself, so that one frame is enough.
-    this.quiet = !film && !c.dials.size && !/\bR\.(flow|now|mouse|why|onward|trail)\b/.test(code) && !c.shaders.some((s) => s.fields.length || /uMouse/.test(s.lines.join()));
-    this.flows = /\bR\.flow\b/.test(code) || c.shaders.some((s) => s.fields.length);
+  constructor(src, { readField = null, seeds = null, loose = false, made = null } = {}) {
+    Object.assign(this, { src, how: { reads: !!readField, seeds, loose } });
+    this.found = made ? { ...made, dials: byId(made.dials), keeps: byId(made.keeps) } : this.results();
+    Object.assign(this, this.found);
     this.R = new Runtime(this);
     this.R.readField = readField;
-    this.make = new Function("R", code)(this.R);
-    this.fixed = this.countingNumbers();
-    this.origins = this.zeroPoints();
+    this.make = new Function("R", this.code)(this.R);
     this.build();
   }
+  // Everything that is needed to run the program
+  results() {
+    const c = this.compiler,
+      { code, film, empty } = c.done,
+      { shaders, dials, keeps } = c,
+      // The files of the typefaces that it needs
+      faces = [...c.faces].flatMap((name) => [faceOf(name), ...(/\bbold\b/.test(this.src) ? [faceOf(name).heavy] : [])]).filter((f) => !f.own).map((f) => f.id);
+    if (c.captioned && film) c.film.captioned = true;
+    const has = (re) => re.test(code),
+      points = shaders.some((s) => /uMouse/.test(s.lines.join())),
+      fields = shaders.some((s) => s.fields.length);
+    return {
+      code, empty, dials, keeps, shaders,
+      lits: this.tree.lits,
+      film: film ? c.film : null,
+      faces: [...new Set(faces)],
+      images: [...c.images],
+      // Whether it has a painting, which fills the whole picture. The other shaders color a shape.
+      painted: shaders.some((s) => !s.skin),
+      // Whether the program makes sound.
+      hears: has(/\bR\.sound\b/),
+      // Whether the program uses the pointer.
+      points: points || has(/\bR\.mouse\b/),
+      // Whether nothing changes by itself, so that one frame is enough.
+      quiet: !film && !dials.size && !points && !fields && !has(/\bR\.(flow|now|mouse|why|onward|trail)\b/),
+      flows: fields || has(/\bR\.flow\b/),
+      // The names that have a color
+      tints: [...c.names.values()].filter((x) => x.tint && x.name).map(({ name, tint }) => [name, tint]),
+    };
+  }
+  // The rest is for editors and for explanations. If the program was compiled somewhere else, it is found out here when
+  // somebody asks for it.
+  get tree() {
+    if (!this._tree) {
+      const ids = { n: 0, lits: [] };
+      this._tree = { ast: parse(this.src, 0, ids), lits: ids.lits };
+    }
+    return this._tree;
+  }
+  get ast() {
+    return this.tree.ast;
+  }
+  // Whether the program has been checked in this browser, and not only by the build (see pack)
+  get checked() {
+    return !!this._compiler;
+  }
+  get compiler() {
+    if (!this._compiler) {
+      const c = Object.assign(new Compiler(this.ast, this.src), this.how);
+      c.done = c.program();
+      this._compiler = c;
+    }
+    return this._compiler;
+  }
+  get names() {
+    return this.compiler.names;
+  }
+  get types() {
+    return this.compiler.types;
+  }
+  get typeList() {
+    return this.compiler.typeList;
+  }
+  get functions() {
+    return this.compiler.functions;
+  }
+  get shape() {
+    return (this._shape ??= shape(lex(this.src)));
+  }
   // Numbers that a drag must not change, such as loop counts and powers.
-  countingNumbers() {
-    const out = new Set();
+  get fixed() {
+    if (this._fixed) return this._fixed;
+    const out = (this._fixed = new Set());
     const lits = (n) => {
       if (!n || typeof n !== "object") return;
       if (Array.isArray(n)) return n.forEach(lits);
@@ -74,8 +127,9 @@ export class Program {
     return out;
   }
   // The numbers in (0, 0). A drag changes them only if nothing else moves the mark.
-  zeroPoints() {
-    const out = new Set();
+  get origins() {
+    if (this._origins) return this._origins;
+    const out = (this._origins = new Set());
     for (const n of this.nodes().values()) if (n.k === "tuple" && n.fields.every(({ a }) => a.k === "num" && a.n === 0)) n.fields.forEach(({ a }) => out.add(a.lit));
     return out;
   }
@@ -103,20 +157,20 @@ export class Program {
   }
   // Takes new numbers without recompiling. Returns false if the program has a different shape.
   retune(src) {
-    let tokens;
+    const was = this.shape;
     try {
-      tokens = lex(src);
+      if (shape(lex(src)) !== was) return false;
     } catch {
       return false;
     }
-    if (shape(tokens) !== this.shape) return false;
-    const ids = { n: 0, lits: [] };
-    const ast = parse(src, 0, ids);
+    const { ast } = this,
+      ids = { n: 0, lits: [] },
+      now = parse(src, 0, ids);
     this.src = src;
     this.lits = ids.lits;
     this.R.L.set(this.lits);
     this.R.epoch++;
-    this.moveSpans(this.ast, ast);
+    this.moveSpans(ast, now);
     this.build();
     return true;
   }
@@ -140,10 +194,6 @@ export class Program {
     for (const [id, k] of this.keeps) {
       const n = this.nodes().get(id);
       Object.assign(k, { span: [n.s, n.e], at: [n.a.s, n.a.e] });
-    }
-    for (const id in this.info) {
-      const n = this.nodes().get(+id);
-      if (n) this.info[id].span = [n.s, n.e];
     }
   }
   nodes() {
@@ -191,11 +241,7 @@ export class Program {
       for (const s of film.shots) {
         if (s.rest) s.pause = this.constant(s.rest);
         for (const d of s.dials) {
-          const n = this.nodes().get(d.id),
-            time = d.cue?.time ?? n?.time;
-          d.enters = n?.k === "cue";
-          d.open = !!n?.open;
-          d.time = time ? this.constant(time) : 0;
+          d.time = d.takes ? this.constant(d.takes) : 0;
           if (d.cue?.shift) d.shift = d.cue.sign * this.constant(d.cue.shift);
         }
       }

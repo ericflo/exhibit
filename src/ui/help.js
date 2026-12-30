@@ -63,16 +63,18 @@ export class Help {
     this.pick = 0;
   }
   // ---------------------------------------------------------------- the plate
-  point(i) {
+  point(i, rested) {
     clearTimeout(this.wait);
     if (this.menu || (this.why === "type" && this.up)) return;
     const { code } = this;
+    // Checking a long program takes a moment, and a film that is playing would stop. A pointer that only passes by needs no help.
+    if (i != null && i >= 0 && code.program?.checked === false) return void (this.wait = setTimeout(() => (void code.program.compiler, this.point(i, true)), REST));
     const a = i == null || i < 0 ? null : about(code.src, i, code.program);
     const says = a && (a.drag ? !!code.stage && !code.box.readOnly && !learned.has(a.drag) : true);
     if (!says) return void (this.wait = setTimeout(() => this.hide("point"), 90));
     if (this.up?.s === a.s && this.up.e === a.e) return;
     // The first tooltip waits until the pointer rests. After that they appear at once.
-    if (this.up) this.show(a, "point");
+    if (this.up || rested) this.show(a, "point");
     else this.wait = setTimeout(() => this.show(a, "point"), a.drag === "number" ? 2 * REST : REST);
   }
   // On a touch screen, a tap shows the tooltip and it disappears after a while.

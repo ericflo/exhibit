@@ -72,7 +72,7 @@ function point(C, S, n, p, y, z) {
 function shape(C, S, n, name, args, d, more = {}) {
   const tint = tintOf(...args);
   args = args.filter(Boolean);
-  return C.val(pic(d, { tint, shape: more.shape, ...(more.loose != null && { loose: more.loose }), u: more.u ?? args.map((a) => a.t.u ?? a.t.of?.u).find(Boolean) ?? "" }), `R.${name}(${[C.note(n, tint), ...args.map((a) => C.js(a, n)), ...(more.extra || [])].join(", ")})`, any(...args));
+  return C.val(pic(d, { tint, shape: more.shape, ...(more.loose != null && { loose: more.loose }), u: more.u ?? args.map((a) => a.t.u ?? a.t.of?.u).find(Boolean) ?? "" }), `R.${name}(${[n.id, ...args.map((a) => C.js(a, n)), ...(more.extra || [])].join(", ")})`, any(...args));
 }
 const joinDim = (C, n, a, b) => C.layers(pic(a), pic(b), n).d;
 // A thing with a width and a height. If their units differ, it belongs on a graph.
@@ -383,7 +383,7 @@ def("svg(path: text)", "A shape from the path of an SVG file, which is what most
 def("image(file: text, w: num, h: num?)", "A picture from a file next to the program or from the web, w wide. With h it is that tall too, and what doesn’t fit is cut off at both ends. The images in a list are all loaded at the start.", (C, S, n, { file, w, h }) => {
   const name = C.js(file);
   if (/^"[^"\\]+"$/.test(name)) C.images.add(name.slice(1, -1));
-  return C.val(pic(w.t.d, { u: w.t.u }), `R.image(${C.note(n)}, ${name}, ${C.js(w)}, ${h ? C.js(h) : "null"}, [${n.s}, ${n.e}])`, any(file, w, h));
+  return C.val(pic(w.t.d, { u: w.t.u }), `R.image(${n.id}, ${name}, ${C.js(w)}, ${h ? C.js(h) : "null"}, [${n.s}, ${n.e}])`, any(file, w, h));
 }, { eg: 'image("card.png", 4)' });
 change("pixelated(p: pic)", "Show an image without smoothing, so that its pixels are sharp squares when it is enlarged. sample then gives the color of the nearest pixel, which is what you want if the pixels hold numbers.", "pixelated", { eg: 'image("card.png", 4).pixelated' });
 def("line(a: point, b: point)", "A straight line between two points.", (C, S, n, { a, b }) => shape(C, S, n, "line", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
@@ -394,7 +394,7 @@ const stepped = (C, over) => (over.by ? ", " + C.span(over, over.node) : "");
 def("curve(f: fn, over: range)", "The curve that a function of one number draws as its input goes through a range. With by, it goes straight from step to step.", (C, S, n, { f, over }) => {
   const g = C.fnFor(f, [over.t.of], n);
   if (g.ret.k !== "vec") C.fail(n, `curve follows a point, but this function gives ${describe(g.ret)}.`, "To draw a number as a height, use plot.");
-  return C.val(pic(g.ret.d, { u: g.ret.u }), `R.curve(${C.note(n)}, ${g.name}, ${C.js(over.stops[0])}, ${C.js(over.stops.at(-1))}${stepped(C, over)})`, any(over, g));
+  return C.val(pic(g.ret.d, { u: g.ret.u }), `R.curve(${n.id}, ${g.name}, ${C.js(over.stops[0])}, ${C.js(over.stops.at(-1))}${stepped(C, over)})`, any(over, g));
 }, { eg: "curve(t => polar(t, 5t), 0..6)" });
 
 chapter("Text", "Text and numbers are pictures too. They have the same size on screen at any zoom. With a frame they are part of the picture, and a size of 1 is one twentieth of the frame’s width.");
@@ -405,7 +405,7 @@ def("label(p: pic, text: any)", "Write text in the middle of a picture.", (C, S,
 def("captions(most: num?, lines: num?, soon: any?)", "The words of a film as they are said, as text in the picture. It shows one line with at most 30 letters unless you give other numbers. What is still to be said is half visible. soon is a color for it, or how visible it is.", (C, S, n, { most, lines, soon }) => {
   C.captioned = true;
   if (soon && soon.t.k !== "color" && !(soon.t.k === "num" && C.sameDim(soon.t.d, ""))) C.fail(n, `soon is a color or a number from 0 to 1, but this is ${describe(soon.t)}.`, "Like captions(30, 1, #gray), or captions(30, 1, 40%)");
-  return C.val(pic("*"), `R.captions(${C.note(n)}, ${most ? C.js(most) : 30}, ${lines ? C.js(lines) : 1}${soon ? `, ${C.js(soon)}` : ""})`, true);
+  return C.val(pic("*"), `R.captions(${n.id}, ${most ? C.js(most) : 30}, ${lines ? C.js(lines) : 1}${soon ? `, ${C.js(soon)}` : ""})`, true);
 }, { eg: 'film { "Here is a circle." circle(1); captions(20).at(0, -2) }' });
 def("letters(t: text)", "A list of the letters of a text.", (C, S, n, { t }) => C.val(list(TEXT), `R.letters(${C.js(t)})`, t.dyn), { eg: 'letters("north")[k].at(k, 0) for k in 1..5' });
 def("digits(t: text)", "A list of the digits in a text, as numbers. This is a short way to write many small numbers.", (C, S, n, { t }) => C.val(list(NUM), `R.digits(${C.js(t)})`, t.dyn), { eg: 'bars(digits("3141592"))' });
@@ -444,7 +444,7 @@ def("since(p: pic)", "How long ago the narrator said a word, as in since(\"three
   return C.val(num(TIME, "s:1"), said ? C.sinceSaid(n, said, S) : `R.since(${C.js(p)})`, true);
 }, { eg: 'film { "A circle has a center." words = captions(20).size(1); rect(2 * smooth(words.now.since, 0s, 0.2s), 0.1).at(0, -1); words }' });
 def("boxed(p: pic, pad: num?, corner: num?)", "Put a picture in a box of its size. The color is that of the box, and text in it is light or dark. In a frame, pad is the room at the sides, half as much above and below, and corner is the radius.", (C, S, n, { p, pad, corner }) =>
-  C.val(p.t, `R.boxed(${[C.note(n), C.js(p), ...(pad ? [C.js(pad)] : []), ...(corner ? [C.js(corner)] : [])].join(", ")})`, any(p, pad, corner)), { show: "boxed(p)", eg: '"56%".boxed #red' });
+  C.val(p.t, `R.boxed(${[n.id, C.js(p), ...(pad ? [C.js(pad)] : []), ...(corner ? [C.js(corner)] : [])].join(", ")})`, any(p, pad, corner)), { show: "boxed(p)", eg: '"56%".boxed #red' });
 
 chapter("Graphs", "Graphs have their own coordinates, so a dot at (x, f(x)) lands on the curve. The two axes can have different units.");
 const graphed = (over, up) => {
@@ -455,19 +455,19 @@ def("plot(f: fn, over: range)", "The graph of a function. With by, it is compute
   const g = C.fnFor(f, [over.t.of], n);
   if (g.ret.k !== "num") C.fail(n, `plot draws a number as a height, but this function gives ${describe(g.ret)}.`);
   const t = graphed(over.t.of, g.ret);
-  return C.val(t, `R.plot(${C.note(n, t.tint)}, ${g.name}, ${C.js(over.stops[0])}, ${C.js(over.stops.at(-1))}, ${mixed(t.d)}${stepped(C, over)})`, any(over, g));
+  return C.val(t, `R.plot(${n.id}, ${g.name}, ${C.js(over.stops[0])}, ${C.js(over.stops.at(-1))}, ${mixed(t.d)}${stepped(C, over)})`, any(over, g));
 }, { eg: "plot(x => sin(x), 0..360°)" });
 def("bars(xs: list)", "One bar for each number in a list. Bar k is at x = k.", (C, S, n, { xs }) => {
   if (xs.t.of.k !== "num" && xs.t.of.k !== "never") C.fail(n, "bars needs a list of numbers.");
   const t = graphed(NUM, xs.t.of.k === "num" ? xs.t.of : NUM);
-  return C.val(t, `R.bars(${C.note(n, t.tint)}, ${C.js(xs)}, ${mixed(t.d)})`, xs.dyn);
+  return C.val(t, `R.bars(${n.id}, ${C.js(xs)}, ${mixed(t.d)})`, xs.dyn);
 });
 def("axes(p: pic)", "Write numbers along the axes of a graph.", (C, S, n, { p }) => {
   const [dx, dy] = axes(p.t.d),
     [ux, uy] = axes(p.t.u);
   const a = unitOf(num(dx === "*" ? "" : dx, ux)),
     b = unitOf(num(dy === "*" ? "" : dy, uy));
-  return C.val(p.t, `R.axes(${C.note(n)}, ${C.js(p)}, ${a.f}, ${JSON.stringify(a.name)}, ${b.f}, ${JSON.stringify(b.name)})`, p.dyn);
+  return C.val(p.t, `R.axes(${n.id}, ${C.js(p)}, ${a.f}, ${JSON.stringify(a.name)}, ${b.f}, ${JSON.stringify(b.name)})`, p.dyn);
 }, { eg: "plot(x => sin(x), 0..360°).axes" });
 
 chapter("Changing pictures", "These take a picture and return a new one. The original stays the same.");
@@ -565,7 +565,7 @@ def("trail(p: node, last: time?)", "The path a moving point has taken. If you gi
     ago = /\bR\.(flow|now|clock|mouse|dial|onward|phase|why|trail)\b|\.at\(/.test(code) ? 2 : 1;
   }
   if (v.t.k !== "vec") C.fail(p, `trail follows a point, but this is ${describe(v.t)}.`);
-  return C.val(pic(v.t.d, { tint: v.t.tint, u: v.t.u }), `R.trail(${C.note(n, v.t.tint)}, "${C.tmp()}", () => { ${out.lines.join("\n")}\nreturn ${code || C.js(v)}; }, ${last ? C.js(last) : 0}${ago ? ", " + ago : ""})`, true);
+  return C.val(pic(v.t.d, { tint: v.t.tint, u: v.t.u }), `R.trail(${n.id}, "${C.tmp()}", () => { ${out.lines.join("\n")}\nreturn ${code || C.js(v)}; }, ${last ? C.js(last) : 0}${ago ? ", " + ago : ""})`, true);
 }, { show: "trail(p, last?)", eg: "trail(planet.at)" });
 
 def("sample(p: node, at: point)", "The color of a picture at a point, for a function that colors points. Where the picture is empty, it is white.", (C, S, n, { p, at }) => {
@@ -584,7 +584,7 @@ const place = (name, doc, dx, dy) =>
   });
 const rowOf = (C, n, pics, gap, down) => {
   const { d, u } = pics.t.of;
-  const e = mixed(d) ? `${C.js(pics)}.map((p) => R.graph(${C.note(n)}, p))` : C.js(pics);
+  const e = mixed(d) ? `${C.js(pics)}.map((p) => R.graph(${n.id}, p))` : C.js(pics);
   return C.val(mixed(d) ? pic() : pic(d, { u }), `R.row(${e}, ${gap ? C.js(gap) : "null"}, ${down})`, any(pics, gap));
 };
 place("above", "Place a picture above another one, or above a point.", 0, 1);
@@ -623,10 +623,10 @@ for (const [name, doc] of [["center", "The middle."], ["top", "The middle of the
 chapter("The frame", "Without a frame, the view is as large as what is drawn. With one it is fixed, as in a video or a slide.");
 def("frame(w: num, h: num)", "Show the part of the picture that is w wide and h tall, with the origin in the middle. A frame can be moved and scaled like a picture, and works like a camera.", (C, S, n, { w, h }) => {
   if (!C.sameDim(w.t.d, h.t.d)) C.fail(n, `The width here is ${describe(w.t)} and the height is ${describe(h.t)}.`, "Give both the same kind of number, like frame(8, 10).");
-  return C.val(pic(w.t.d, { u: w.t.u || h.t.u }), `R.frame(${C.note(n)}, ${C.js(w)}, ${C.js(h)})`, any(w, h));
+  return C.val(pic(w.t.d, { u: w.t.u || h.t.u }), `R.frame(${n.id}, ${C.js(w)}, ${C.js(h)})`, any(w, h));
 }, { eg: "frame(8, 10)" });
 def("paper(c: color, ink: color?)", "Color the background. What has no color of its own is drawn in ink, which is dark on light paper and light on dark paper.", (C, S, n, { c, ink }) =>
-  C.val(pic("*"), `R.paper(${C.note(n)}, ${C.js(c)}${ink ? ", " + C.js(ink) : ""})`, any(c, ink)), { eg: "paper(#navy)" });
+  C.val(pic("*"), `R.paper(${n.id}, ${C.js(c)}${ink ? ", " + C.js(ink) : ""})`, any(c, ink)), { eg: "paper(#navy)" });
 
 // ---------------------------------------------------------------- color
 chapter("Color", "Colors start with #. In a painting, colors brighter than white glow.");
@@ -664,7 +664,7 @@ def("sound(f: fn)", "Play a function of time. It should return numbers from −1
   const t = g.ret,
     wide = t.k === "vec" && t.n === 2;
   if ((t.k !== "num" && !wide) || (t.d && t.d !== "*")) C.fail(n, `A sound is a plain number for every moment, but this function gives ${describe(t)}.`, t.d ? "Divide by the most it can be, so that it stays between −1 and 1." : null);
-  return C.val({ k: "pic", d: "*", tint: "" }, `R.sound(${C.note(n)}, ${g.name}, ${wide})`, true);
+  return C.val({ k: "pic", d: "*", tint: "" }, `R.sound(${n.id}, ${g.name}, ${wide})`, true);
 }, { eg: "sound(t => sin(τ * 440Hz * t))", pixel: "A pixel can’t make a sound. Put sound on a line of its own." });
 
 // ---------------------------------------------------------------- input

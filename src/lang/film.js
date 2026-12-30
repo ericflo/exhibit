@@ -74,7 +74,7 @@ P.x_film = function (n, S) {
 // Gives each dial to the first shot that uses it, where it plays and then stays at its end. One that waits for a word
 // goes to the shot with that word. A function can be given another text in each scene, so with .spoken it goes to the first
 // shot of each scene. around: the dials of what is drawn outside of the film
-P.timed = function (around) {
+P.giveOut = function (around) {
   const { film } = this,
     done = new Set();
   if (!film) {
@@ -88,9 +88,12 @@ P.timed = function (around) {
         scene = cue?.anew && !all && `${id} ${film.shots[from].scene}`;
       if (done.has(id) || done.has(scene)) continue;
       done.add(scene || id);
-      const to = all ? film.shots.length : film.scenes[film.shots[from].scene].to;
+      const to = all ? film.shots.length : film.scenes[film.shots[from].scene].to,
+        n = this.timed.get(id),
+        // Whether it is a picture that comes or goes, whether a range has no end, and how long it takes
+        dial = { id, enters: n.k === "cue", open: !!n.open, takes: n.time };
       if (!cue || cue.spoken) {
-        film.shots[from].dials.push({ id, spoken: cue?.spoken, to });
+        film.shots[from].dials.push({ ...dial, spoken: cue?.spoken, to });
         continue;
       }
       let after = { shot: from, word: 0 };
@@ -109,7 +112,7 @@ P.timed = function (around) {
           );
         }
         after = at;
-        film.shots[at.shot].dials.push({ id, cue: c, word: at.word, leg });
+        film.shots[at.shot].dials.push({ ...dial, takes: c.time ?? n.time, cue: c, word: at.word, leg });
       });
     }
 };
@@ -135,7 +138,7 @@ P.x_cue = function (n, S) {
     by = n.by && this.number(n.by, S, TIME);
   if (n.cue.shift) this.number(n.cue.shift, S, TIME);
   this.cues.set(n.id, n.cue);
-  this.hearDials([n.id]);
+  this.hearDial(n);
   const takes = n.takes ? `, ${this.js(this.number(n.takes, S, TIME))}` : "";
   if (n.goes) return this.val(p.t, `R.leave(${this.js(p)}, ${n.id}${takes})`, true);
   return this.val(p.t, `R.await(${this.js(p)}, ${n.id}${by ? `, ${this.js(by)}` : takes && ", 0"}${takes})`, true);
@@ -143,13 +146,13 @@ P.x_cue = function (n, S) {
 // since("three") is the time since the narrator said this word, and it is negative before that.
 P.sinceSaid = function (n, said, S) {
   this.cues.set(n.id, { text: said.raw, span: [said.s, said.e], since: true });
-  this.hearDials([n.id]);
+  this.hearDial(n);
   return `R.sinceSaid(${n.id})`;
 };
 // The words of a text appear as they are said.
 P.spoken = function (p, n, later) {
   this.cues.set(n.id, { spoken: true, text: "", span: [n.s, n.e], anew: this.deep > 0 });
-  this.hearDials([n.id]);
+  this.hearDial(n);
   return this.val(p.t, `R.spoken(${this.js(p)}, ${n.id}${later ? `, ${this.js(later)}` : ""})`, true);
 };
 const CHANGE = "For example: wipe(old, new, k) = { old; new.clip(rect(8, 10).at(0, 10 - 10k)) }";

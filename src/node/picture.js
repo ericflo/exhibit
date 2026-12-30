@@ -160,7 +160,7 @@ function paint(program, stage, { width, height, theme, back, paper, svg, full })
 }
 // What isn't drawn, or not completely, because it has no place: a dot at (0, 1/0).
 function misplaced(program, lost) {
-  const said = [...(lost || [])].map((i) => program.info[Math.abs(i)]?.span).filter(Boolean).map(([a, b]) => program.src.slice(a, b).replace(/\s+/g, " "));
+  const said = [...(lost || [])].map((i) => program.nodes().get(Math.abs(i))).filter(Boolean).map((n) => program.src.slice(n.s, n.e).replace(/\s+/g, " "));
   return [...new Set(said)].map((s) => `${s.length > 50 ? s.slice(0, 48).trimEnd() + "…" : s} has an infinite or undefined coordinate, so that part isn’t drawn`);
 }
 // Text that overlaps other text, is too small to read, or is outside of the picture.

@@ -6,10 +6,11 @@
 @supports (height: round(1px, 1px)) { .code { --lh: round(var(--line), 1px); } }
 .code pre, .code textarea { margin: 0; padding: 0; border: 0; font: inherit; font-feature-settings: inherit; line-height: var(--lh); white-space: pre; tab-size: 2; letter-spacing: 0; text-align: left; }
 .code pre { position: relative; pointer-events: none; width: calc(var(--cols) * var(--cw)); min-height: calc(var(--rows) * var(--lh)); }
-/* A block of --n lines isn't laid out while it is out of sight. A slanted letter can stand out a little at the end. */
+/* A block of --n lines isn't laid out while it is out of sight, and neither is the text field. A slanted letter can stand out a
+   little at the end. */
 .code pre > div { height: calc(var(--n) * var(--lh)); margin-right: -1ch; content-visibility: auto; contain-intrinsic-height: calc(var(--n) * var(--lh)); }
 .code pre > div > div { height: var(--lh); }
-.code textarea { position: absolute; left: 0; top: 0; width: max(100%, calc(var(--cols) * var(--cw) + 2ch)); height: 100%; background: none; color: transparent; caret-color: var(--ink); resize: none; outline: none; overflow: hidden; }
+.code textarea { position: absolute; left: 0; top: 0; width: max(100%, calc(var(--cols) * var(--cw) + 2ch)); height: 100%; background: none; color: transparent; caret-color: var(--ink); resize: none; outline: none; overflow: hidden; content-visibility: auto; }
 .code[data-more] { --l: 0px; --r: 0px; mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); }
 .code[data-more*="l"] { --l: 2.6em; }
 .code[data-more*="r"] { --r: 2.6em; }

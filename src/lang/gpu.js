@@ -214,7 +214,7 @@ P.onGpu = function (S, n, f, more) {
   const id = this.shader("paint", { unit, lines: out.lines }, { ...more, sheer: !!v.t.sheer });
   const send = (us) => `[${us.map((u) => u.js).join(", ")}]`;
   const fields = unit.fields.map((x) => `{ rate: ${x.rate}, u: ${send(x.uniforms)}, u0: ${send(x.startUniforms)}, ${x.law} }`);
-  return this.val({ k: "pic", d: "*", tint: "" }, `R.paint(${this.note(n)}, ${id}, ${send(unit.uniforms)}, [${fields.join(", ")}])`, fields.length > 0 || unit.uniforms.some((u) => u.dyn));
+  return this.val({ k: "pic", d: "*", tint: "" }, `R.paint(${n.id}, ${id}, ${send(unit.uniforms)}, [${fields.join(", ")}])`, fields.length > 0 || unit.uniforms.some((u) => u.dyn));
 };
 // of is the type of the picture whose points the function gets, for fill and fade.
 P.paint = function (f, n, S, of, name) {

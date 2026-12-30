@@ -88,7 +88,7 @@ function codeLines(src, tints) {
 export function tintsOf(program) {
   const out = new Map();
   if (!program) return out;
-  for (const { tint, name } of program.names.values()) if (tint && name && paintOf(tint)) out.set(name.replace(/'+$/, ""), paintOf(tint));
+  for (const [name, tint] of program.tints) if (paintOf(tint)) out.set(name.replace(/'+$/, ""), paintOf(tint));
   return out;
 }
 
@@ -114,7 +114,8 @@ export class Code {
     this.future = [];
     this.help = new Help(this);
     this.listen();
-    this.set(this.src, { quiet: true });
+    // With a stage it is drawn when the program has been compiled (see attach), because then the colors are known.
+    if (!stage) this.set(this.src, { quiet: true });
     this.watch();
   }
   listen() {
@@ -196,7 +197,7 @@ export class Code {
   attach(stage) {
     this.stage = stage;
     const p = this.run();
-    this.draw();
+    this.set(this.src, { quiet: true });
     return p;
   }
   remember() {

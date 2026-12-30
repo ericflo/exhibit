@@ -35,7 +35,7 @@ export class Piece {
     this.first = this.src;
     this.code = code
       ? new Code(code, {
-          src: this.src, edit, label,
+          src: this.src, stage: this.stage, edit, label,
           onChange: (src, how) => {
             this.src = src;
             this.settle();

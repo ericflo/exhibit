@@ -11,6 +11,7 @@ import {
 import { STD, COLORS, PALETTE, constant, typeface } from "./std.js";
 
 const XYZ = ["x", "y", "z"];
+const HOW = {}; // the names of the methods for each kind of expression
 const SEEN = new Set(["num", "vec", "bool", "color", "list", "text", "pic"]);
 const atomic = (e) => /^(?:-?[\w$.]+|[\w$]+\[\d+\]|[\w$]+\.[xyz])$/.test(e);
 const q = JSON.stringify;
@@ -22,7 +23,6 @@ export class Compiler {
     this.src = src;
     this.ids = 0;
     this.guesses = 0; // how many results of functions that call themselves were used before their type was known
-    this.info = {}; // node id -> what the runtime needs to know about the line that drew something
     this.dials = new Map();
     this.keeps = new Map();
     this.shaders = [];
@@ -35,6 +35,7 @@ export class Compiler {
     this.whys = [];
     this.dialLogs = [];
     this.cues = new Map();
+    this.timed = new Map(); // the nodes of the program that have a time in a film
     this.faces = new Set(); // the typefaces that the program asks for
     this.images = new Set(); // and the pictures from files, if their names are written in it
     this.functions = new Map(); // uid -> definition, for explanations
@@ -227,7 +228,7 @@ export class Compiler {
   }
   // A finished graph. It has been stretched to its final shape and can be used like any other picture.
   whole(p, n) {
-    return mixed(p.t.d) ? { ...p, t: { ...p.t, d: "*", u: "" }, e: `R.graph(${this.note(n)}, ${this.js(p)})` } : p;
+    return mixed(p.t.d) ? { ...p, t: { ...p.t, d: "*", u: "" }, e: `R.graph(${n.id}, ${this.js(p)})` } : p;
   }
   oneUnit(v, n, what) {
     if (mixed(v.t.d)) this.fail(n, `This point has ${describe(num(v.t.d, v.t.u))}, so ${what}.`, "Take one side of it at a time, with .x or .y.");
@@ -342,6 +343,10 @@ export class Compiler {
     this.fail(n, `“${word}” is not defined.`, near ? `Did you mean “${near}”?` : this.vow && S.up ? `To claim this for every ${word}, give ${word} a range: ${word} = 0..10` : `Give it a value: ${word} = …`);
   }
   // Records the dials that are used while something is compiled, so that a film knows which ones each shot plays.
+  hearDial(n) {
+    this.timed.set(n.id, n);
+    this.hearDials([n.id]);
+  }
   hearDials(ids) {
     for (const log of this.dialLogs) for (const id of ids) log.add(id);
   }
@@ -519,7 +524,7 @@ export class Compiler {
 
   // ------------------------------------------------------------------ expressions
   ev(n, S) {
-    const v = this["x_" + n.k](n, S);
+    const v = this[(HOW[n.k] ??= "x_" + n.k)](n, S);
     if (S.gl && !v.gl) v.gl = true;
     if (n.id != null && v.t.k !== "fn") this.types.set(n.id, v.t);
     return S.trace && n.id != null && SEEN.has(v.t.k) ? this.see(v, n, S) : v;
@@ -1141,7 +1146,7 @@ export class Compiler {
     if (by === 0) this.fail(r.by, "A dial can’t move in steps of 0.");
     if (by < 0 && (r.open || (r.stops.length === 2 && a != null && b != null && a < b))) this.fail(r.by, "This dial goes up, so its steps can’t be negative.");
     if (lasts <= 0 && lasts != null) this.fail(r.time, `A dial can’t move in ${this.text(r.time)}.`, "Give it a longer time, like in 3s, or leave the time out.");
-    this.hearDials([r.id]);
+    this.hearDial(r);
     if (r.cue) this.cues.set(r.id, r.cue);
     const of = v.t.of;
     const stops = v.stops.map((x) => this.bind(x, S));
@@ -1751,17 +1756,17 @@ export class Compiler {
     if (t.k === "pic") return v;
     // The list is empty while the type of a recursive picture is being worked out.
     if (t.k === "list" && (t.of.k === "pic" || t.of.k === "never")) return this.val(pic(t.of.d, { tint: t.of.tint, u: t.of.u }), `R.${n.k === "list" && n.list.length > 1 ? "group" : v.dyn ? "many" : "still"}(${this.js(v)})`, v.dyn);
-    if (t.k === "text") return this.val(pic(), `R.text(${this.note(n)}, ${this.js(v)})`, v.dyn);
-    if (t.k === "num" || t.k === "bool") return this.val(pic("*", { tint: t.tint || "" }), `R.text(${this.note(n, t.tint)}, ${this.say(v, n)}, 2.4)`, v.dyn);
-    if (t.k === "vec") return this.val(pic(t.d, { tint: t.tint, u: t.u }), `R.dot(${this.note(n, t.tint)}, ${this.js(v)})`, v.dyn);
-    if (t.k === "color") return this.val(pic(), `R.ink(R.rect(${this.note(n)}, 1, 1), ${this.js(v)})`, v.dyn);
+    if (t.k === "text") return this.val(pic(), `R.text(${n.id}, ${this.js(v)})`, v.dyn);
+    if (t.k === "num" || t.k === "bool") return this.val(pic("*", { tint: t.tint || "" }), `R.text(${n.id}, ${this.say(v, n)}, 2.4)`, v.dyn);
+    if (t.k === "vec") return this.val(pic(t.d, { tint: t.tint, u: t.u }), `R.dot(${n.id}, ${this.js(v)})`, v.dyn);
+    if (t.k === "color") return this.val(pic(), `R.ink(R.rect(${n.id}, 1, 1), ${this.js(v)})`, v.dyn);
     if (t.k === "list" && t.of.tint) return this.ink(this.toPic({ ...v, t: list({ ...t.of, tint: "" }) }, n, S), this.x_color({ k: "color", name: t.of.tint, s: n.s, e: n.e }, S), S, t.of.tint);
-    if (t.k === "list" && (t.of.k === "num" || t.of.k === "text")) return this.val(pic(), `R.cells(${this.note(n)}, ${this.js(v)}.map((x) => ${this.say(this.val(t.of, "x"), n)}))`, v.dyn);
+    if (t.k === "list" && (t.of.k === "num" || t.of.k === "text")) return this.val(pic(), `R.cells(${n.id}, ${this.js(v)}.map((x) => ${this.say(this.val(t.of, "x"), n)}))`, v.dyn);
     if (t.k === "never") return this.val(pic(), "R.group([])", false);
     // A list of lists is a table, or the pictures of all of them.
     if (t.k === "list" && t.of.k === "list") {
       const { of } = t.of;
-      if (of.k === "num" || of.k === "text") return this.val(pic(), `R.table(${this.note(n)}, ${this.js(v)}.map((r) => r.map((x) => ${this.say(this.val(of, "x"), n)})))`, v.dyn);
+      if (of.k === "num" || of.k === "text") return this.val(pic(), `R.table(${n.id}, ${this.js(v)}.map((r) => r.map((x) => ${this.say(this.val(of, "x"), n)})))`, v.dyn);
       if (of.k === "pic" || of.k === "list") {
         const row = this.toPic(this.val(t.of, "r", v.dyn), n, S);
         return this.val(row.t, `R.group(${this.js(v)}.map((r) => ${this.js(row)}))`, v.dyn);
@@ -1783,11 +1788,6 @@ export class Compiler {
       return `R.group([${js.flatMap((p, i) => (i === loose.lastIndexOf(true) ? [all] : loose[i] ? [] : [p])).join(", ")}])`;
     }
     return `R.group([${js.join(", ")}])`;
-  }
-  note(n, tint = "") {
-    this.info[n.id] ||= { span: [n.s, n.e] };
-    if (tint) this.info[n.id].tint = tint;
-    return n.id;
   }
   x_block(n, S) {
     const inner = this.scope(S, S);
@@ -1895,7 +1895,7 @@ export class Compiler {
     for (const k of n.keeps) this.keep(k, S);
     for (const x of n.shown) if (vows(x)) this.ev(x, S);
     this.unused(n, root);
-    this.timed(around);
+    this.giveOut(around);
     this.unreached(n);
     this.keeps = new Map([...this.keeps].sort(([, a], [, b]) => a.span[0] - b.span[0]));
     const code = `"use strict";
