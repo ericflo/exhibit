@@ -19,16 +19,30 @@ const gcd = (a, b) => {
   while (b) [a, b] = [b, a % b];
   return a;
 };
-// A polynomial is a Map from a product of symbols, "2:1 5:3", to a whole number.
+// A polynomial is a Map from a product of symbols, "2:1 5:3", to a whole number. The symbols are in the order of their
+// numbers. The same products come up all the time, so the list of [symbol, power] for each one is kept for a while.
+let read = new Map();
+const factors = (k) => {
+  let f = read.get(k);
+  if (!f) {
+    if (read.size > 50000) read = new Map();
+    read.set(k, (f = k ? k.split(" ").map((x) => x.split(":").map(Number)) : []));
+  }
+  return f;
+};
 const join = (a, b) => {
   if (!a) return b;
   if (!b) return a;
-  const m = new Map(a.split(" ").map((x) => x.split(":").map(Number)));
-  for (const x of b.split(" ")) {
-    const [i, p] = x.split(":").map(Number);
-    m.set(i, (m.get(i) || 0) + p);
+  const x = factors(a),
+    y = factors(b);
+  let k = "";
+  for (let i = 0, j = 0; i < x.length || j < y.length; ) {
+    const d = i === x.length ? 1 : j === y.length ? -1 : x[i][0] - y[j][0],
+      [n] = d > 0 ? y[j] : x[i],
+      p = (d <= 0 ? x[i++][1] : 0) + (d >= 0 ? y[j++][1] : 0);
+    k += (k && " ") + n + ":" + p;
   }
-  return [...m].sort((x, y) => x[0] - y[0]).map(([i, p]) => i + ":" + p).join(" ");
+  return k;
 };
 const put = (m, k, v) => {
   const x = (m.get(k) || 0n) + v;
@@ -61,19 +75,30 @@ const same = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) ==
 // their powers.
 const known = new WeakMap();
 function termsOf(p) {
-  if (!known.has(p)) known.set(p, [...p].map(([k, v]) => [whole(v), k ? k.split(" ").map((x) => x.split(":").map(Number)) : []]));
+  if (!known.has(p)) known.set(p, [...p].map(([k, v]) => [whole(v), factors(k)]));
   return known.get(p);
 }
 // The symbols that divide all the terms of these polynomials, with their powers.
 function shared(ps) {
-  const all = ps.flatMap((p) => [...p.keys()]).map((k) => new Map(k ? k.split(" ").map((x) => x.split(":").map(Number)) : [])),
-    common = new Map(all[0]);
-  for (const m of all) for (const [i, n] of common) m.has(i) ? common.set(i, Math.min(n, m.get(i))) : common.delete(i);
+  let common;
+  for (const p of ps) {
+    for (const k of p.keys()) {
+      const f = factors(k),
+        both = [];
+      let j = 0;
+      for (const x of common ?? f) {
+        while (j < f.length && f[j][0] < x[0]) j++;
+        if (f[j]?.[0] === x[0]) both.push(f[j][1] < x[1] ? f[j] : x);
+      }
+      if (!both.length) return both;
+      common = both;
+    }
+  }
   return common;
 }
 function without(p, common) {
-  if (!common.size) return p;
-  const cut = [...common].map(([i, n]) => i + ":" + -n).join(" ");
+  if (!common.length) return p;
+  const cut = common.map(([i, n]) => i + ":" + -n).join(" ");
   return new Map([...p].map(([k, v]) => [join(k, cut).split(" ").filter((x) => !x.endsWith(":0")).join(" "), v]));
 }
 
@@ -578,8 +603,7 @@ export class Field {
   lighter(p) {
     if (!p.size) return p;
     if (!this.lighters.has(p)) {
-      const common = shared([p]);
-      for (const i of common.keys()) if (!["exp", "power"].includes(this.symbols[i].kind)) common.delete(i);
+      const common = shared([p]).filter(([i]) => ["exp", "power"].includes(this.symbols[i].kind));
       this.lighters.set(p, without(p, common));
     }
     return this.lighters.get(p);
