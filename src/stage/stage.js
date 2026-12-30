@@ -440,6 +440,7 @@ export class Stage {
     if (m.cam) {
       a.eye = this.orbit.join();
       if (a.journey?.points[0].length === 3 && bent(a.journey.points)) this.ray = new Ray(a.journey, m.cam, home);
+      a.set = this.set();
     }
     this.onAsk?.(a);
     if (!this.playing) this.paint(0);
@@ -539,6 +540,10 @@ export class Stage {
     dots(1, first, 3.4, true);
     ctx.restore();
   }
+  // The positions of the dials that the reader has moved
+  set() {
+    return [...this.R.dials.values()].map((c) => c.held ?? "").join();
+  }
   dismiss() {
     this.ray?.leave();
     if (!this.ray) (this.answer = null), (this.done = null);
@@ -548,7 +553,19 @@ export class Stage {
     if (!m?.cam) return (this.ray = null);
     this.ray.step(dt);
     if (this.ray.over) return (this.ray = this.answer = null);
-    const { to, zoom } = m.cam;
+    const { to, zoom } = m.cam,
+      a = this.answer;
+    // When the reader moves a dial, the light takes another path.
+    if (this.ray.leaving == null && a.set !== this.set()) {
+      a.set = this.set();
+      try {
+        a.look();
+        this.ray.trace(a.journey, to);
+        this.onAsk?.(a);
+      } catch (e) {
+        asFault(e);
+      }
+    }
     this.ray.draw(this.ctx, lens(place(this.ray.camera, to), to, zoom, this.w, this.h, this.middle()));
   }
   at(e) {

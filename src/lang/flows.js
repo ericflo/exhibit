@@ -504,7 +504,7 @@ function brisk({ spec, s, w, told }, vars, path) {
     x.e.snap?.(s);
     const before = told && Array.from(s),
       v = x.e.act(s, spec.s);
-    told?.(x.e, before);
+    told?.(x.e, before, s);
     return v;
   };
   for (const x of E) {
@@ -703,7 +703,7 @@ export const flowApi = {
       f.time = time;
     };
     const path = call && (call.path = { id, vars, states: [Array.from(spec.s)], marks: [] });
-    if (path) f.told = (e, before) => path.marks.push({ at: path.states.length, id: e.id, stop: e.stop, before, after: Array.from(f.s) });
+    if (path) f.told = (e, before, s = f.s) => path.marks.push({ at: path.states.length, id: e.id, stop: e.stop, before, after: Array.from(s) });
     if (this.brisk) {
       const v = brisk(f, vars, path);
       if (v !== undefined) return v;

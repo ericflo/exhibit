@@ -105,11 +105,9 @@ export function ask(program, id, args, readField) {
     stand();
     const { trace } = R.cache.get("why" + p.compiler.whys.at(-1)).told;
     const main = trace.kids.at(-1);
-    return Object.assign(answer, { trace, main, lens: lens(trace, p, move), result: main.result[0], rows: rows(main, p), orbit: orbit(main, p) });
+    return Object.assign(answer, { trace, main, lens: lens(trace, p, move), result: main.result[0], rows: rows(main, p), orbit: orbit(main, p), journey: main.path ? journey(main, R) : null });
   };
-  answer.look();
-  answer.journey = answer.main.path ? journey(answer.main, p.R) : null;
-  return answer;
+  return answer.look();
 }
 
 // If a function called itself, this follows the point it was given from call to call.

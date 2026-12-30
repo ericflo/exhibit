@@ -43,7 +43,6 @@ export function bent(points) {
 }
 export class Ray {
   constructor(journey, cam, home) {
-    this.journey = journey;
     this.home = home; // [yaw, pitch, distance] of the camera that asked
     const pts = journey.points;
     const start = pts[0];
@@ -64,10 +63,16 @@ export class Ray {
     // Turn the shorter way.
     goal[0] = home[0] + ((((goal[0] - home[0] + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI;
     this.goal = goal;
-    // Resample the path in steps of equal length, so that it is drawn at a constant speed.
+    this.trace(journey, to);
+    this.t = 0;
+  }
+  // Resamples the path in steps of equal length, so that it is drawn at a constant speed.
+  trace(journey, to) {
+    this.journey = journey;
+    const pts = journey.points;
     let long = 0;
-    const far = goal[2] * 1.1;
-    const line = [[...start, 0, 0]];
+    const far = this.goal[2] * 1.1;
+    const line = [[...pts[0], 0, 0]];
     for (let i = 1; i < pts.length; i++) {
       long += hypot(...sub(pts[i], pts[i - 1]));
       if (long - line.at(-1)[4] > 0.08) line.push([...pts[i], i, long]);
@@ -75,7 +80,6 @@ export class Ray {
     }
     this.line = line;
     this.long = long;
-    this.t = 0;
   }
   // The camera position, t seconds after the question.
   step(dt) {

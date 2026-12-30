@@ -10,8 +10,8 @@ export function story({ points, marks }) {
   const start = sub(points[1], eye);
   const gas = marks.filter((m) => m.color && Math.max(...m.color) > 0.03);
   const way = (i) => sub(points[Math.min(points.length - 1, i + 1)], points[Math.max(0, i)]);
-  const angle = (i) => Math.round(turned(start, way(i)));
-  const bent = (n) => (n < 1 ? "barely bent it" : `bent it by ${n}°`);
+  const angle = (i) => turned(start, way(i));
+  const bent = (x) => (x < 0.05 ? "didn’t bend it" : x < 0.5 ? "bent it by less than 1°" : `bent it by ${Math.round(x)}°`);
   const [first] = gas;
   if (first) {
     const behind = dot(first.p, eye) < 0;

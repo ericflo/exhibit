@@ -6,6 +6,7 @@ import { ROUNDS } from "../src/lang/flows.js";
 import { Painting } from "../src/stage/painter.js";
 import { lens } from "../src/stage/ray.js";
 import { Soft } from "../src/stage/soft.js";
+import { story } from "../src/site/hero.js";
 import { compile, flatten, programs, wrong } from "./help.mjs";
 
 const { PI, E, abs, cos, sin, exp, sqrt, max } = Math;
@@ -158,6 +159,26 @@ test("the explanation of a pixel gives the color in the picture", () => {
     assert.ok(off <= 1, `${name}: ${off} of 60 pixels are different`);
   }
   assert.ok(count >= 5, `only ${count} programs`);
+});
+
+test("the path of a ray says where its light comes from", () => {
+  const p = compile(programs().find(([name]) => name === "hole")[1]);
+  p.frame();
+  const gravity = [...p.dials.values()].find((d) => d.name === "gravity").id;
+  const seen = (k, x, y) => {
+    p.R.hold(gravity, k);
+    const { i, cam } = flatten(p.frame()).find((m) => m.m === "gpu"),
+      a = ask(p, i, [cam.from, lens(cam.from, cam.to, cam.zoom, 1280, 800).look(640 + 800 * x, 400 - 800 * y)]);
+    // The colors that are gained at the events add up to the color of the pixel.
+    const sum = a.journey.marks.reduce((s, m) => s.map((v, c) => v + (m.color?.[c] ?? 0)), [0, 0, 0]);
+    sum.forEach((v, c) => close(v, a.result[c], 0.02, `color ${c} with gravity ${k} at (${x}, ${y})`));
+    return story(a.journey).join(" ");
+  };
+  assert.match(seen(1, 0, 0.24), /^This light comes from the back of the disk\. Gravity bent it by \d+° as it passed over the hole\.$/);
+  assert.match(seen(1, 0.3, -0.05), /^This light comes from gas in front of the hole\. Gravity bent it by \d+° on the way to the camera\.$/);
+  assert.match(seen(1, 0.05, 0.03), /^This is the shadow of the hole\./);
+  assert.match(seen(0, 0, 0.24), /^This is the sky behind the hole\. The path misses the gas\. Gravity didn’t bend it on the way to the camera\.$/);
+  assert.match(seen(0, 0.3, -0.05), /^This light comes from gas in front of the hole\. Gravity didn’t bend it/);
 });
 
 // ---- a field, where the equation also depends on the neighbors
