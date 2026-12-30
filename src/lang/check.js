@@ -6,7 +6,7 @@ import { HABITS } from "./habits.js";
 import { Fault } from "./lex.js";
 import {
   ANGLE, BOOL, COLOR, NEVER, NUM, SHEER, TEXT, UNITS, TIME,
-  across, axis, describe, digits, dmul, dpow, key, list, mixed, num, pic, rec, umul, unitOf, unitName, upow, vecT, axes, loosely,
+  across, axis, describe, either, digits, dmul, dpow, key, list, mixed, num, pic, rec, umul, unitOf, unitName, upow, vecT, axes, loosely,
 } from "./types.js";
 import { SIDES, STD, COLORS, PALETTE, constant, typeface } from "./std.js";
 
@@ -40,6 +40,7 @@ export class Compiler {
   constructor(ast, src) {
     this.src = src;
     this.ids = 0;
+    this.making = []; // the functions that are being compiled, each called by the one before
     this.guesses = 0; // how many results of functions that call themselves were used before their type was known
     this.dials = new Map();
     this.keeps = new Map();
@@ -185,9 +186,9 @@ export class Compiler {
     if (a.k === "never") return b;
     if (b.k === "never") return a;
     if (a.k !== b.k) {
-      const one = (p) => (p.none ? { ...p, none: false, free: true } : p);
-      if (a.k === "pic" && ["list", "text", "num"].includes(b.k)) return one(a);
-      if (b.k === "pic" && ["list", "text", "num"].includes(a.k)) return one(b);
+      const one = (p, q) => (p.none ? { ...p, none: false, free: true } : { ...p, free: either(p.free, q.k === "list" && q.of.k === "pic" ? q.of.free : true) });
+      if (a.k === "pic" && ["list", "text", "num"].includes(b.k)) return one(a, b);
+      if (b.k === "pic" && ["list", "text", "num"].includes(a.k)) return one(b, a);
       this.fail(n, `${what || "These two"} should be the same kind of thing, but one is ${describe(a)} and the other is ${describe(b)}.`);
     }
     if (a.k === "num" || (a.k === "vec" && a.n === b.n)) {
@@ -210,7 +211,7 @@ export class Compiler {
       return rec(f);
     }
     if (a.k === "pic") {
-      const free = a.none ? b.free : b.none || a.free === b.free ? a.free : a.free && b.free;
+      const free = a.none ? b.free : b.none ? a.free : either(a.free, b.free);
       return { ...this.layers(a, b, n, a.tint === b.tint ? a.tint : ""), ...(free != null && { free }), ...(a.none && b.none && { none: true }) };
     }
     if (a.k === "color") return a.sheer || b.sheer ? SHEER : COLOR;
@@ -992,8 +993,10 @@ export class Compiler {
           same = { color: both && `(length(${this.js(this.lift(a, both, S))} - ${this.js(this.lift(b, both, S))}) < 0.001)`, vec: `(length(${x} - ${y}) == 0.0)`, bool: `(${x} == ${y})` }[a.t.k];
         if (!same) this.fail(n, `Code that runs for every pixel can’t compare ${describe(a.t)} with another one.`, "Compare them outside, and use the answer here.");
         parts.push((op === "!=" ? "!" : "") + same);
-      } else if (op === "==" || op === "!=") parts.push(`${op === "!=" ? "!" : ""}R.equal(${x}, ${y}${a.t.k === "vec" ? this.grain(a, b) : ""})`);
-      else this.fail(n, `${describe(a.t)[0].toUpperCase() + describe(a.t).slice(1)} doesn’t come before or after another one.`);
+      } else if (op === "==" || op === "!=") {
+        const [p, q] = a.t.k === "color" ? [`R.onPaper(${x})`, `R.onPaper(${y})`] : [x, y];
+        parts.push(`${op === "!=" ? "!" : ""}R.equal(${p}, ${q}${a.t.k === "vec" ? this.grain(a, b) : ""})`);
+      } else this.fail(n, `${describe(a.t)[0].toUpperCase() + describe(a.t).slice(1)} doesn’t come before or after another one.`);
     });
     const v = this.val(BOOL, parts.length > 1 ? `(${parts.join(" && ")})` : parts[0], dyn, { gl: S.gl });
     if (vals.length === 2) v.sides = vals;
@@ -1479,12 +1482,12 @@ export class Compiler {
     return this.val(NEVER, "0", false);
   }
   hoped(f, S) {
-    const { guesses, naming } = this;
+    const { guesses, naming, k0, whole } = this;
     try {
       return f();
     } catch (e) {
       if (!(e instanceof Fault) || this.guesses === guesses) throw e;
-      this.naming = naming;
+      Object.assign(this, { naming, k0, whole });
       S.out.lines.length = 0;
       return this.guess();
     }
@@ -1601,15 +1604,20 @@ export class Compiler {
     const k = types.map(key).join("|") + (trace ? (this.whole === n ? "!~" : "!") : "");
     let inst = def.inst.get(k);
     if (inst) {
-      if (inst.busy) inst.recursive = true;
+      if (inst.busy) {
+        inst.recursive = true;
+        // Those that are compiled between its two calls use a type that may still change.
+        for (const x of this.making.slice(this.making.indexOf(inst) + 1)) x.on.add(inst);
+      }
       for (const [a, b] of inst.uses) this.used(a, b);
       if (inst.dyn) this.used("something that moves", { t: NEVER, dyn: true });
       this.hearDials(inst.dials);
       return inst;
     }
     if (def.inst.size > 60) this.fail(n, `${def.name} calls itself with a new kind of input every time, so the type of its result can’t be worked out.`);
-    inst = { name: this.tmp(), ret: NEVER, busy: true, uses: new Map(), used: [], signed: [], dyn: false, dials: new Set() };
+    inst = { name: this.tmp(), ret: NEVER, busy: true, uses: new Map(), used: [], signed: [], dyn: false, dials: new Set(), on: new Set(), drafts: [] };
     def.inst.set(k, inst);
+    this.making.push(inst);
     this.trackers.push(inst.uses);
     this.dialLogs.push(inst.dials);
     this.deep = (this.deep ?? 0) + 1;
@@ -1628,15 +1636,21 @@ export class Compiler {
         params.forEach((p, i) => p.param && ((inst.used[i] = p.param.inst), (inst.signed[i] = p.param.signed)));
         if (!inst.recursive || key(v.t) === key(inst.ret) || round > 4) break;
         inst.ret = inst.ret.k === "never" ? v.t : this.join(inst.ret, v.t, def.node);
+        for (const drop of inst.drafts.splice(0)) drop();
       }
     } catch (e) {
       def.inst.delete(k);
       throw e;
     } finally {
       this.deep--;
+      this.making.pop();
       this.trackers.pop();
       this.dialLogs.pop();
     }
+    const first = [...inst.on].filter((x) => x.busy);
+    for (const x of first) x.drafts.push(() => def.inst.get(k) === inst && def.inst.delete(k));
+    // Two functions call each other, and the type of the first one isn't known yet.
+    if (v.t.k === "never" && first.length) return def.inst.delete(k), { ...inst, busy: false, ret: NEVER };
     if (v.t.k === "fn") {
       if (def.clauses.length > 1) this.fail(def.node, `The cases of ${def.name} return functions, and that isn’t possible.`, "Return one function that chooses inside: f(a) = x => if a > 0 then x else 0");
       def.inst.delete(k);
@@ -1809,7 +1823,7 @@ export class Compiler {
       if (v.f) return v.f[name];
       return this.val(v.t.f[name], /^\w+$/.test(name) ? `${v.e}.${name}` : `${v.e}[${q(name)}]`, v.dyn, { gl: v.gl });
     }
-    if (v.t.k === "color" && "rgb".includes(name) && name.length === 1) return this.val(NUM, v.gl ? `${this.js(v)}.${name}` : `${this.js(v)}[${"rgb".indexOf(name)}]`, v.dyn, { gl: v.gl });
+    if (v.t.k === "color" && "rgb".includes(name) && name.length === 1) return this.val(NUM, v.gl ? `${this.js(v)}.${name}` : `R.onPaper(${this.js(v)})[${"rgb".indexOf(name)}]`, v.dyn, { gl: v.gl });
     if (v.t.k === "vec") {
       const i = XYZ.indexOf(name);
       if (i >= 0 && i < v.t.n) return this.val(axis(v.t, i), this.coords(v)[i], v.dyn, { gl: v.gl });
@@ -1884,7 +1898,7 @@ export class Compiler {
   // explanations would be unreadable that way, so they are stacked. top: these are the lines of a page
   together(pics, nodes, top) {
     if (top && this.paged) {
-      const free = pics.map((p, i) => (p.t.free === "low" ? 2 : +(!!p.t.free || nodes[i].k === "why")));
+      const free = pics.map((p, i) => ({ low: 2, some: 3 })[p.t.free] ?? +(!!p.t.free || nodes[i].k === "why"));
       if (free.some(Boolean)) return `R.page([${pics.map((p) => this.js(p)).join(", ")}], [${free.join(", ")}])`;
     }
     const bare = (x) => (x.k === "tint" ? bare(x.a) : x);

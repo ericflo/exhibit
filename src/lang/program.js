@@ -328,7 +328,7 @@ export class Program {
       pic = this.guard(() => this.run());
       R.unknown = null;
     }
-    if (R.late) pic = this.guard(() => this.run());
+    if (R.misread() || R.late) (pic = this.guard(() => this.run())), R.misread();
     if (R.setting() !== was) {
       this.build();
       pic = this.guard(() => this.run());

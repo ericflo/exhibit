@@ -412,6 +412,26 @@ export class Runtime {
   // ---------------------------------------------------------------- color
   // A color that was made from #ink, #paper or #sheet depends on the paper it is used on, so it keeps what it was made of.
   leans = (c) => c === this.theme.ink || c === this.theme.paper || !!(c.sheet || c.mix || c.faded);
+  // To compare such a color or to take it apart, it has to be known which paper that is. A scene can have one of its own, and
+  // its line may come later. So this takes the papers of the last frame, and if one of them has changed since then, the
+  // frame is computed again (see frame in program.js).
+  papers = new Map(); // of each scene
+  laid = new Map(); // in this frame
+  onPaper(c) {
+    if (!this.leans(c)) return c;
+    this.asked = true;
+    const p = this.papers.get(this.scene ?? this.current);
+    return K.inkOf(c, p ? { ...p, page: this.theme } : this.theme);
+  }
+  // Whether a color was asked for on a paper that has changed
+  misread() {
+    const changed = [...this.laid].filter(([n, p]) => !this.equal(p, this.papers.get(n)));
+    for (const [n, p] of changed) this.papers.set(n, p);
+    const again = this.asked && changed.length > 0;
+    this.asked = false;
+    this.laid.clear();
+    return again;
+  }
   mixc = (a, b, k) => {
     const c = K.mixc(a, b, k);
     return k > 0 && k < 1 && (this.leans(a) || this.leans(b)) ? Object.assign(c, { mix: [a, b, k] }) : c;
@@ -715,11 +735,11 @@ export class Runtime {
   }
   // The lines of a paragraph are flush left. The paragraph as a whole is centered, like other pictures.
   wrap(a, most) {
-    const t = bare(a);
+    const t = bare(a).of ?? bare(a); // of: a text with several lines, as it was written
     if (t.m !== "text") return a;
     const cuts = broken(t.s, max(1, most)),
       block = cuts.map(([from, to]) => some(t, from, to));
-    return dress(a, { m: "group", items: cuts.map((_, n) => ({ ...t, ...block[n], k: `${t.k}/${n}`, block, line: (cuts.length - 1) / 2 - n, oy: ((cuts.length - 1) / 2 - n) * (LINE / 0.85) })) });
+    return dress(a, { m: "group", of: t, items: cuts.map((_, n) => ({ ...t, ...block[n], k: `${t.k}/${n}`, block, line: (cuts.length - 1) / 2 - n, oy: ((cuts.length - 1) / 2 - n) * (LINE / 0.85) })) });
   }
   // A value that is computed when it is used for the first time, as if that was at the beginning of the frame.
   once(make) {
@@ -826,8 +846,9 @@ export class Runtime {
     this.margin = margin;
     return this.leaf("frame", i, { w: abs(w), h: abs(h) });
   }
-  paper(i, c, on) {
-    return this.leaf("paper", i, { c, on: on ?? K.readable(c) });
+  paper(i, c, on = K.readable(c)) {
+    this.laid.set(this.scene ?? this.current, { paper: c, ink: on });
+    return this.leaf("paper", i, { c, on });
   }
   // The items of a list in boxes. x is the place of the first one, and y that of the row.
   cells(i, strings, x = (1 - strings.length) / 2, y = 0) {
@@ -926,7 +947,8 @@ export class Runtime {
       return q;
     };
     const lay = (p) => (DRESS.has(p.m) && bare(p).many ? { ...p, a: lay(p.a) } : p.many ? { ...p, items: p.items.map(put) } : put(p));
-    const out = items.map((p, i) => (free[i] > 1 ? this.edged(p, "center", 0, "bottom", this.side("bottom")) : free[i] ? lay(p) : p));
+    // 1: it has no position of its own.  2: captions.  3: one case of a function has one and another doesn't.
+    const out = items.map((p, i) => (free[i] === 2 ? this.edged(p, "center", 0, "bottom", this.side("bottom")) : free[i] === 1 || (free[i] && homeless(p)) ? lay(p) : p));
     this.lineAt = y;
     return this.group(out);
   }
@@ -1061,6 +1083,7 @@ export class Runtime {
     let n = 0,
       from = 0;
     while (i >= from + scenes[n].shots.length) from += scenes[n++].shots.length;
+    this.current = n;
     // A shot that has only words keeps the picture before it, if that is in the same scene.
     const last = (from, i) => {
       while (i >= from && !shots[i].pic) i--;
@@ -1786,7 +1809,8 @@ const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill"]);
 const bare = (p) => (DRESS.has(p.m) ? bare(p.a) : p);
 const dress = (p, more) => (DRESS.has(p.m) ? { ...p, a: dress(p.a, more) } : { ...p, ...more });
 const face = (p, bold = !!p.bold, font = p.font ?? null) => (DRESS.has(p.m) ? face(p.a, bold || !!p.a.bold, p.a.font ?? font) : { bold, font });
-// The same line with its corners rounded
+// Whether a picture has no position of its own. Mostly its type says so (see free in types.js).
+const homeless = (p) => (p.many ? p.items.every(homeless) : p.m === "boxed" ? bare(p.a).m !== "xf" : !!(p.of || p.by?.image || ["text", "row", "fit"].includes(p.m) || (DRESS.has(p.m) && homeless(p.a))));
 // A curve through all points that doesn't make loops or overshoot where they are close together (centripetal Catmull-Rom).
 // If it ends where it began, it is smooth there too.
 function smoothed(pts, graph) {
@@ -1812,6 +1836,7 @@ function smoothed(pts, graph) {
   }
   return out;
 }
+// The same line with its corners rounded
 function cornered(pts, r) {
   const out = [pts[0]];
   for (let i = 1; i < pts.length - 1; i++) {

@@ -404,3 +404,17 @@ test("a color can have an opacity", () => {
   assert.match(wrong("flow (c: #red.fade(0.5)) { c' = #blue / 1s }").message, /an opacity can’t flow/);
   assert.match(wrong("a = circle(1)\nrect(4, 4).fill(p => a.fade(p.x))").message, /fade can’t be used here/);
 });
+test("functions that call each other get their types from the cases that end", () => {
+  const all = {
+    "3": 'add(n) = (old: if n > 1 then total(n - 1) else 0, new: n)\ntotal(n) = add(n).old + add(n).new\n"{add(3).old}"',
+    "(3, 6)": 'a(n) = if n > 0 then b(n - 1) else (0, 0)\nb(n) = a(n) + (1, 2)\n"{a(3)}"',
+    "[1, 1, 2, 3, 4]": 'a(0) = [1]\na(n) = b(n - 1) ++ [n]\nb(n) = c(n)\nc(n) = a(n)\n"{a(4)}"',
+    "6 [1, 0, 2, 4]": 'a(0) = (x: 0, y: [1])\na(n) = b(n - 1)\nb(n) = { p = a(n); (x: p.x + 2, y: p.y ++ [p.x]) }\n"{a(3).x} {a(3).y}"',
+    "3.2 cm": 't(n) = if n == 0 then 1cm else u(n - 1) + 1cm\nu(n) = t(n) + 1mm\n"{t(2)}"',
+  };
+  for (const [is, src] of Object.entries(all)) assert.equal(says(src), is);
+  assert.match(wrong('f(n) = g(n)\ng(n) = f(n)\n"{f(1)}"').message, /never stops calling itself/);
+});
+test("a list that is made from the one before it can be used in a loop", () => {
+  assert.equal(says('list(0) = [1, 2]\nlist(c) = [2 * n for n in list(c - 1)]\n["{list(1)[n]}" for n in 1..2]'), "2 4");
+});

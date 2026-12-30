@@ -265,3 +265,50 @@ test("the library has changes of scene, and a way for one picture to come works 
   assert.ok(alike(pages(d + 0.5).flat(), [-5, -4, -5, 0]), `the program's own way for one picture: ${pages(d + 0.5)}`);
   assert.match(wrong('film by push { scene "A" { "One." circle(1) } scene "B" { "Two." circle(2) } }', 1.4).message, /has none/);
 });
+test("one case of a function can have a position while another is a line of the page", () => {
+  const at = (n) => says(`${PAGE}f(1) = "a line"\nf(n) = "placed".at(30, 30)\n"above"\nf(${n})`, 0) && seen(marks(`${PAGE}f(1) = "a line"\nf(n) = "placed".at(30, 30)\n"above"\nf(${n})`)).filter((m) => m.m === "text").at(-1);
+  close(box(at(1))[0], -70);
+  close(at(2).p[0], 30);
+  const rows = seen(marks(`${PAGE}f(1) = column(0, left) { "a"; "b" }\nf(n) = for k in 1..n { row(3) { "c" }.at(left, 20 - 10k) }\nf(3)`)).filter((m) => m.m === "text");
+  close(rows[0].p[1] - rows[1].p[1], 10);
+  close(rows[1].p[1] - rows[2].p[1], 10);
+});
+test("wrap also breaks a text that has lines of its own", () => {
+  assert.deepEqual(texts(marks('"one two:\\nthree four five".wrap(10)')), ["one two:", "three four", "five"]);
+});
+test("each line of a film that begins with + is a picture of its own", () => {
+  const f = film(`film {
+    "One."
+    square(3)
+    "Two and three."
+      + circle(1) by pop in 0.5s
+      + circle(2) by fade every 0.1s
+      + circle(1
+        + 2)
+  }`);
+  const radii = (t) => seen(f.look(t)).filter((m) => m.m === "circle").map((m) => m.r);
+  assert.deepEqual(radii(f.start(1) + 1.4).map((r) => Math.round(r)), [1, 2, 3]);
+  assert.match(wrong('film { "One."\n square(1)\n + circle(1) }').message, /right after a sentence/);
+});
+test("#paper and #ink are those of the scene, also in a comparison", () => {
+  const f = film(`soot = #14120e
+  film {
+    scene "A" {
+      "{#paper == soot} {#paper.r < 0.5}".at(0, 3)
+      paper(soot, #fbf1dd)
+      "One two."
+      circle(1)
+    }
+    scene "B" {
+      paper(#d03020, soot)
+      "Three four."
+      circle(1)
+    }
+    scene "C" {
+      "Five six."
+      circle(1)
+    }
+    "{#paper == soot} {#ink == soot} {#paper == #white}".at(0, 2)
+  }`);
+  assert.deepEqual([0, 1, 2].map((i) => texts(f.look(f.start(i) + 0.9))), [["yes yes", "yes no no"], ["no yes no"], ["no no yes"]]);
+});

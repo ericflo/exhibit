@@ -151,8 +151,10 @@ export const loosely = (a, b) => (a.d === "*" ? b.loose : b.d === "*" || a.loose
 export const list = (of) => ({ k: "list", of });
 // A shape remembers the units it was drawn in, so that its measurements are in the same ones.
 // free: this picture has no position of its own, like text, a row or a box, so a page can put it below what is above it.
-// For captions it is "low", because they are at the bottom of the page. After .at(…) it is false. none: nothing is drawn.
+// For captions it is "low", because they are at the bottom of the page. After .at(…) it is false. It is "some" if one case
+// of a function has a position and another doesn't. none: nothing is drawn.
 export const pic = (d = "*", more) => ({ k: "pic", d, u: "", tint: "", ...more });
+export const either = (a, b) => (a === b ? a : !a && !b ? false : "some"); // free, if the picture is one of two
 export const rec = (f) => ({ k: "rec", f });
 
 export function key(t) {

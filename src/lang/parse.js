@@ -294,7 +294,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         left = node("cue", s, { ...how, a: dyed(left) });
         continue;
       }
-      const p = t.k === "name" ? 0 : LEVEL[t.v];
+      const p = t.k === "name" || i === edge ? 0 : LEVEL[t.v];
       if (!p || p <= level) break;
       const s = left.s - base;
       next();
@@ -388,6 +388,21 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   function dyed(a) {
     if (dye) (a = { ...dye, a: { ...a, e: Math.max(a.e, dye.a.e) }, s: a.s }), (dye = null);
     return T[i].k === "color" && !T[i].nl ? postfix(a, true) : a;
+  }
+  let edge = -1;
+  // Where the picture that begins here ends, if the next line of the film begins with a +. That one is another picture.
+  function adding() {
+    for (let j = i, depth = 0; T[j].k !== "eof"; j++) {
+      const { k, v, nl } = T[j],
+        opens = k === "op" && "([{".includes(v);
+      if (nl && !depth && j > i) {
+        if (opAt(j, "+")) return j;
+        if (opens || ["num", "str"].includes(k) || (k === "name" && !["by", "on", "after", "every", "until"].includes(v))) break;
+      }
+      if (opens) depth++;
+      else if (k === "op" && ")]}".includes(v) && --depth < 0) break;
+    }
+    return -1;
   }
   // The word after on or until, with the time before or after it: on "word" - 0.5s
   function spoken() {
@@ -829,10 +844,11 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       } else {
         const shot = own?.shots.at(-1);
         if (at("+")) {
-          if (!shot || shot.shown.length) bad("A + comes right after a sentence.", "It keeps the picture that is there and adds to it.");
+          if (!shot || (shot.shown.length && !shot.adds)) bad("A + comes right after a sentence.", "It keeps the picture that is there and adds to it.");
           next();
           shot.adds = true;
         }
+        edge = adding();
         (shot ? shot.shown : scenes.length ? over : under).push(expr());
         const n = T[i];
         if (!n.nl && !["eof", "str"].includes(n.k) && !at(";") && !at("}") && !["scene", "pause"].includes(n.v)) bad(`Unexpected “${n.v}”.`, advice(n));
