@@ -67,6 +67,8 @@
 .offers li code { flex: none; white-space: pre; }
 .offers li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .93em; opacity: .8; }
 .offers:not(.colors) li[aria-selected="true"]::after { content: "tab"; flex: none; align-self: center; margin-left: -.6em; padding: 0 .45em .1em; border: 1px solid; border-radius: .35em; font-size: .78em; font-weight: 650; opacity: .7; }
+/* The keyboard of a phone has no Tab key, and a tap takes a completion. */
+@media (hover: none) and (pointer: coarse) { .offers:not(.colors) li[aria-selected="true"]::after { display: none; } }
 .offers.colors { display: grid; grid-template-columns: repeat(4, auto); }
 .offers.colors[hidden] { display: none; }
 .offers.colors li { justify-content: start; gap: 0; }

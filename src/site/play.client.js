@@ -210,10 +210,30 @@ const fit = () => {
   const cols = Math.max(24, ...piece.code.src.split("\n").map((l) => l.length + (/^\s*keep\b/.test(l) ? 26 : 0))),
     rows = piece.code.src.split("\n").length;
   const desk = $(".desk");
+  // While somebody types on a phone, the code area is low, and the letters keep their size.
   const w = desk.clientWidth / (cols * 0.602),
-    h = desk.clientHeight / (rows * 1.78);
+    h = bench.classList.contains("typing") ? Infinity : desk.clientHeight / (rows * 1.78);
   desk.style.setProperty("--fs", Math.max(12.5, Math.min(26, w, h * 1.02)) + "px");
 };
+// The keyboard of a phone covers half of the page. While somebody types, the picture and the code share what is left.
+const eye = window.visualViewport;
+let tallest = 0,
+  across = 0,
+  kept = 0;
+const share = () => {
+  if (eye.scale > 1.01) return;
+  if (across !== eye.width) (across = eye.width), (tallest = 0);
+  tallest = Math.max(tallest, eye.height);
+  const on = innerWidth <= 900 && eye.height < 0.8 * tallest && document.activeElement === piece?.code.box;
+  if (on !== bench.classList.contains("typing")) {
+    if (on) kept = scrollY;
+    bench.classList.toggle("typing", on);
+    if (!on) scrollTo({ top: kept, behavior: "instant" });
+  }
+  if (on) bench.style.setProperty("--eye", `${eye.height}px`), bench.style.setProperty("--from", `${eye.offsetTop}px`);
+};
+if (eye) for (const k of ["resize", "scroll"]) eye.addEventListener(k, share);
+eye && share();
 function make(src) {
   piece = new Piece({
     canvas: bench.querySelector("canvas"), code: bench.querySelector("[data-code]"), src, theme: themeOf(wall), label: "Your program",

@@ -1,6 +1,9 @@
 // Starts the pictures on a page when they are about to become visible.
 import { Piece } from "../ui/piece.js";
+import { steady } from "../ui/steady.js";
 import { WALLS, rgb } from "./walls.js";
+
+steady();
 
 export const themeFor = (el) => {
   const w = WALLS[el.closest("[data-wall]")?.dataset.wall || "white"];

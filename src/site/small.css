@@ -84,6 +84,11 @@
   .bench.painted canvas { mask-image: none; }
   .desk { grid-column: 1; grid-row: 2; margin: 1rem var(--side); overflow: visible; }
   .desk .code { overflow-x: auto; overflow-y: hidden; min-height: 32svh; }
+  /* While somebody types on a phone, this is the part of the page above the keyboard. */
+  .bench.typing { position: fixed; left: 0; right: 0; top: var(--from); height: var(--eye); min-height: 0; z-index: 6; background: var(--paper); grid-template-rows: 40% minmax(0, 1fr); }
+  .bench.typing canvas, .bench.typing.wide canvas { margin-top: 0; height: 100%; }
+  .bench.typing .desk { margin: .5rem 0 0; padding: 0 var(--side); overflow: auto; }
+  .bench.typing .code { min-height: 100%; padding-bottom: 1rem; }
   .studio { position: relative; }
   .studio > .time { position: absolute; top: 48svh; left: 0; right: 0; }
   .nav a[data-wide] { display: none; }

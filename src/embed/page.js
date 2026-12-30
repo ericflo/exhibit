@@ -1,5 +1,6 @@
 // Makes a web page in one file, with a program and everything that it needs, including the fonts. The command
 // line tool and "Save page" in the playground both use this.
+import { steady } from "../ui/steady.js";
 const escape = (s) => s.replace(/[&<]/g, (c) => ({ "&": "&amp;", "<": "&lt;" })[c]);
 const dark = (hex) => {
   const [r, g, b] = (/^#(..)(..)(..)/.exec(hex.replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3")) ?? [0, "ff", "ff", "ff"]).slice(1).map((x) => parseInt(x, 16) / 255);
@@ -29,7 +30,7 @@ h1 { margin: 12vh 5vw 4vh; max-width: 9em; font: 900 clamp(2.8rem, 9.4vw, 9.6rem
 <script type="text/exhibit"${bare ? "" : " data-code"} ${scroll ? "data-scroll" : "data-fill"}>
 ${src.trim().replace(/<\//g, "<\\/")}
 </script>
-${more}<script>${runtime.replace(/<\/script/g, "<\\/script")}</script>
+${more}${bare ? "" : `<script>(${steady})()</script>\n`}<script>${runtime.replace(/<\/script/g, "<\\/script")}</script>
 `;
 }
 // Whether the text uses a character that the main font lacks. The range has the same format as in CSS.

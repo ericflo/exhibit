@@ -145,6 +145,12 @@ export class Help {
     const [row, col] = this.code.place(Math.min(i, this.code.src.length));
     return { x: x + col * ch, y: y + row * lh, lh };
   }
+  // The top and the bottom of what can be seen. On a phone, the keyboard covers a part of the page.
+  seen() {
+    const v = globalThis.visualViewport,
+      top = v?.offsetTop ?? 0;
+    return [top, Math.min(document.documentElement.clientHeight, top + (v?.height ?? Infinity))];
+  }
   place() {
     const { up } = this;
     if (!up || plate.hidden) return;
@@ -152,7 +158,7 @@ export class Help {
     const { x, y, lh } = this.corner(up.s);
     const { width: w, height: h } = plate.getBoundingClientRect();
     const wide = document.documentElement.clientWidth;
-    const under = y - h - 8 < 4;
+    const under = y - h - 8 < this.seen()[0] + 4;
     plate.classList.toggle("under", under);
     plate.style.left = Math.round(Math.max(8, Math.min(x + (up.along ?? 0) - 6, wide - w - 8))) + "px";
     plate.style.top = Math.round(under ? y + lh + 5 : y - h - 5) + "px";
@@ -206,12 +212,18 @@ export class Help {
   }
   lay() {
     this.dress(list);
+    list.style.maxHeight = "";
     const { x, y, lh } = this.corner(this.menu.s);
     const { width: w, height: h } = list.getBoundingClientRect();
-    const root = document.documentElement;
-    const over = y + lh + h + 8 > root.clientHeight && y - h - 8 > 0;
-    list.style.left = Math.round(Math.max(8, Math.min(x - 10, root.clientWidth - w - 8))) + "px";
-    list.style.top = Math.round(over ? y - h - 5 : y + lh + 4) + "px";
+    const [top, bottom] = this.seen(),
+      above = y - top - 13,
+      below = bottom - y - lh - 12;
+    // It goes under the line if there is room. If it doesn't fit anywhere, it can be scrolled.
+    const over = h > below && above > below,
+      tall = Math.min(h, over ? above : below);
+    if (tall < h) list.style.maxHeight = Math.max(60, Math.floor(tall)) + "px";
+    list.style.left = Math.round(Math.max(8, Math.min(x - 10, document.documentElement.clientWidth - w - 8))) + "px";
+    list.style.top = Math.round(over ? y - tall - 5 : y + lh + 4) + "px";
   }
   shut() {
     if (!this.menu && list?.of !== this) return;

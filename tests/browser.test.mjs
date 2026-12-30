@@ -550,6 +550,35 @@ test("the playground's toolbar fits at all widths", { skip }, async () => {
   }
   await done(p);
 });
+test("while somebody types on a phone, the picture and the code are above the keyboard", { skip }, async () => {
+  const p = await open("/play/#wall/spin", { ...PHONE, viewport: { width: 390, height: 800 } });
+  await p.waitForFunction(() => window.exhibit?.stage.program);
+  // This browser has no keyboard on its screen, so the test covers a part of the page as one would.
+  const cover = (h, top = 0) =>
+    p.evaluate(([h, top]) => {
+      for (const [k, v] of [["height", h], ["offsetTop", top]]) Object.defineProperty(visualViewport, k, { get: () => v, configurable: true });
+      visualViewport.dispatchEvent(new Event("resize"));
+    }, [h, top]);
+  const places = () => p.evaluate(() => ["canvas", ".desk", ".tools"].map((s) => (({ top, bottom }) => [Math.round(top), Math.round(bottom)])(document.querySelector(".studio " + s).getBoundingClientRect())));
+  const before = await places();
+  await cover(500, 40);
+  assert.deepEqual(await places(), before, "the bar of the browser changes nothing");
+  await p.evaluate(() => window.exhibit.code.box.focus());
+  await cover(500, 40);
+  const [canvas, desk] = await places();
+  assert.ok(canvas[0] === 40 && canvas[1] > 180 && desk[0] >= canvas[1] && desk[1] <= 540, `${canvas} ${desk}`);
+  // Completions stay above the keyboard too.
+  await p.evaluate(() => window.exhibit.load("a = 1\n".repeat(9).replace(/a/g, (_, i) => "abcdefghi"[i / 6]) + "x = 3"));
+  await p.evaluate(() => (window.exhibit.code.box.focus(), window.exhibit.code.box.setSelectionRange(54, 59)));
+  await p.keyboard.type("sq");
+  await p.waitForFunction(() => !document.querySelector(".offers").hidden);
+  const list = await p.evaluate(() => (({ top, bottom }) => [top, bottom])(document.querySelector(".offers").getBoundingClientRect()));
+  assert.ok(list[0] >= 40 && list[1] <= 540, `${list}`);
+  await p.evaluate(() => document.activeElement.blur());
+  await cover(800);
+  assert.equal(await p.evaluate(() => !!document.querySelector(".typing")), false);
+  await done(p);
+});
 test("on a phone, a tap shows the tooltip", { skip }, async () => {
   const p = await open("/play/#sunflower", PHONE);
   await p.waitForFunction(() => window.exhibit?.stage.program);
