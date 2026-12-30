@@ -221,11 +221,11 @@ for (const f of films) {
     colors: f.poster.colors,
     strip: `/films/${f.id}/scenes.webp`,
     first: true, // the poster calls rest() when it is there
-    // Its typefaces, because nothing can be laid out without them, and the images of its first scene
+    // Its typefaces, because nothing can be laid out without them, and the images of the first three seconds
     fonts: ["exhibit-note", ...(rare(src, range) ? ["more-500", "more-700"] : []), ...(rare(src, lacks("more-mono")) ? ["more-mono"] : []), ...f.faces.map((id) => `faces/${id}`)],
     ahead: [
       `as="fetch" href="/films/${f.id}/film.json"`,
-      ...f.needs.filter(([from, , , w]) => w && from < 5).map(([, , file]) => `as="image" href="/films/${f.id}/${file}"`),
+      ...f.needs.filter(([from, , , w]) => w && from < 3).map(([, , file]) => `as="image" href="/films/${f.id}/${file}"`),
     ],
   });
 }

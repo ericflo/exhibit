@@ -533,7 +533,7 @@ tag(on, words, size, side, k) = {
 -- Real numbers from the AI's file, 640 by 360 of them, as an image with one point for each. Red is the number itself, 17 for each step.
 -- Green says how far random rounding moved it in our own run: 128 is not at all, and 50 one step. Blue is how much the training wants
 -- to change it: 128 is not at all, and 100 one step.
-weights = image("weights.png", 2560)
+weights = image("weights.webp", 2560)
 weight(c, r) = sample(weights, (4c - 1278, 718 - 4r))
 wanted(c, r) = (255 * weight(c, r).b - 128) / 100
 -- How dark a number is drawn: 0 is bare paper, 15 almost solid ink
@@ -898,7 +898,7 @@ turningNumbers(now) = {
 -- Nine seconds of the film's own music as an image: 72,800 numbers, 8,000 for each second. Red is how far the wave is from silence, in 254ths
 -- of a level (128 is silence). Green says how many numbers later the wave goes up through silence, so that a picture of it can begin there
 -- and doesn't tremble.
-music = image("music.png", 2560)
+music = image("music.webp", 2560)
 heard(i) = sample(music, (8 * (i mod 320) - 1276, 908 - 8 * floor(i / 320)))
 swing(i) = (255 * heard(i).r - 128) / 254
 -- The same between two of the numbers
