@@ -829,6 +829,23 @@ test("groups look the same without filters", { skip }, async () => {
   await done(p);
   await done(q);
 });
+test("the shader of a painting is compiled before the picture comes into view", { skip }, async () => {
+  const p = await open("/", {});
+  const r = await p.evaluate(async () => {
+    const el = document.querySelector('[data-piece="zoom"]'),
+      canvas = el.querySelector("canvas");
+    scrollTo({ top: canvas.getBoundingClientRect().top + scrollY - innerHeight - 400, behavior: "instant" });
+    const until = async (f) => {
+      for (let i = 0; i < 400 && !f(); i++) await new Promise((r) => setTimeout(r, 20));
+      return !!f();
+    };
+    const made = await until(() => el.piece?.stage.program),
+      { stage } = el.piece;
+    return { made, ready: await until(() => [...stage.paintings.values()].some((x) => x.ready())), awake: stage.awake, painted: !!stage.painted };
+  });
+  assert.deepEqual(r, { made: true, ready: true, awake: false, painted: false });
+  await done(p);
+});
 test("a shader with two lists, and one in a program with many numbers", { skip }, async () => {
   const p = await open(null);
   const near = (got, want) => assert.ok(want.every((v, i) => Math.abs(v - got[i]) < 3), `${got} instead of ${want}`),

@@ -134,7 +134,7 @@ export class Stage {
   load(src, { carry = false } = {}) {
     const p = this.program,
       was = p?.src;
-    let next;
+    let next, first;
     try {
       if (p?.retune(src)) {
         this.fault = null;
@@ -149,7 +149,7 @@ export class Stage {
       next.R.photos = this.photos ??= new Photos(this.base, () => this.program && (this.held || this.refit(), this.paint(0)));
       next.R.aspect = this.w / this.h;
       next.R.clock = 0;
-      next.frame();
+      first = next.frame();
       // After an edit a flow starts again, unless a mark is being dragged.
       if (carry && p && (this.held || !next.flows)) next.R.resume(p.R);
     } catch (e) {
@@ -164,6 +164,8 @@ export class Stage {
     this.materials = null;
     this.program = next;
     this.gather();
+    // Out of sight there is time to compile the shader of a painting.
+    if (next.painted && !this.awake && hasChip()) flatten(first).filter((m) => m.m === "gpu").slice(0, 1).forEach((m) => this.brush(m));
     this.ray = this.answer = null;
     if (!next.hears) this.hear(false);
     if (this.held) (this.stale = true), this.held.again();
@@ -541,10 +543,14 @@ export class Stage {
     ctx.textAlign = "center";
     ["This picture is drawn on the GPU, which", "needs WebGL 2. This browser doesn’t have it."].forEach((s, i) => ctx.fillText(s, this.w > 900 ? this.w * 0.74 : this.middle()[0], this.middle()[1] + (i - 0.5) * size * 1.5));
   }
-  blit(m, dt) {
-    if (!hasChip()) return this.regret();
+  brush(m) {
     let p = this.paintings.get(m.i);
     if (!p) this.paintings.set(m.i, (p = new Painting(this.program, m.shader, gpu(), (pic, density) => this.reads(pic, density))));
+    return p;
+  }
+  blit(m, dt) {
+    if (!hasChip()) return this.regret();
+    const p = this.brush(m);
     if (!p.ready(this.eager)) return;
     this.painted = true;
     const s = this.sharpness(p);
