@@ -3,10 +3,10 @@
     node tools/lines.mjs programs/bus.exhibit > lines.json
     uv run --python 3.12 --with-requirements tools/narrate.txt tools/narrate.py lines.json out/bus --voice af_heart
 
-Writes out/bus.wav and out/bus.json. The voice is Kokoro-82M (Apache 2.0), which runs locally.
-If a picture is still moving at the end of its sentence, the recording has a pause there.
+Writes out/bus.m4a and out/bus.json, which belong in src/voice, and out/bus.wav. The voice is Kokoro-82M (Apache 2.0),
+which runs locally. If a picture is still moving at the end of its sentence, the recording has a pause there.
 """
-import argparse, json, re
+import argparse, json, re, subprocess
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +20,23 @@ REPO, REV, RATE = "hexgrad/Kokoro-82M", "f3ff3571791e39611d31c381e3a41a3af07b498
 
 def fetch(name):
     return hf_hub_download(REPO, name, revision=REV, token=False)
+
+
+LOUD = -16  # LUFS, so that all films are equally loud
+
+
+def ffmpeg(*args):
+    return subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-y", *args], capture_output=True, text=True, check=True).stderr
+
+
+def encode(wav):
+    """Makes the recording as loud as the others. The limiter only works on the loudest moments."""
+    gain = 0.0
+    chain = lambda: f"volume={gain:.2f}dB,aresample=96000,alimiter=limit=0.8:attack=2:release=80:level=0,aresample={RATE}"
+    for _ in range(4):
+        said = ffmpeg("-i", str(wav), "-af", chain() + ",ebur128", "-f", "null", "-")
+        gain += LOUD - float(said[said.rindex("Summary:"):].split("I:")[1].split()[0])
+    ffmpeg("-i", str(wav), "-af", chain(), "-c:a", "aac", "-b:a", "56k", "-movflags", "+faststart", str(wav.with_suffix(".m4a")))
 
 
 def main():
@@ -83,7 +100,8 @@ def main():
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     sf.write(out.with_suffix(".wav"), sound, RATE)
-    out.with_suffix(".json").write_text(json.dumps({"voice": f"Kokoro-82M {a.voice}", "lines": [s["say"] for s in script], "shots": shots}))
+    encode(out.with_suffix(".wav"))
+    out.with_suffix(".json").write_text(json.dumps({"voice": f"Kokoro-82M {a.voice}", "lines": [s["say"] for s in script], "shots": shots}, separators=(",", ":")))
 
 
 main()

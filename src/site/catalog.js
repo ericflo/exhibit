@@ -75,6 +75,7 @@ export const CATALOG = [
   ]],
   ["Narrated films", [
     ["bus", "Waiting for a bus", "red"],
+    ["folds", "Paper folded to the Moon", "sky"],
     ["far", "The distance to the Moon", "night"],
   ]],
   ["Written by an agent", [
@@ -92,5 +93,5 @@ export const CATALOG = [
   ["Small programs", WALL.map(([id, title, wall]) => ["wall/" + id, title, wall]).concat([["wall/spin", "Rotation", "yellow"], ["wall/morph", "A square becoming a circle", "yellow"], ["wall/sorted", "Sorting bars", "white"], ["wall/times", "Times tables", "lilac"], ["wall/sum", "Sums of odd numbers", "white"]])],
 ];
 // The films with a recorded voice: the program and the name of the recording.
-export const VOICES = { bus: "bus", "steps/film": "moon" };
+export const VOICES = { bus: "bus", folds: "folds", "steps/film": "moon" };
 export const ALL = new Map(CATALOG.flatMap(([, list]) => list.map(([id, title, wall]) => [id, { title, wall }])));

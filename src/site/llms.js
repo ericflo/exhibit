@@ -14,6 +14,7 @@ const SHOWN = [
   ["napoleon", "Points that can be dragged, and a claim that is proved for every position of C:"],
   ["flips", "Layout. A picture, a graph beside it with the same height, and a label for each:"],
   ["bus", "A narrated film:"],
+  ["folds", "A film with scenes, a frame, captions, and a change from each scene to the next:"],
   ["laws/ball", "Motion from an equation:"],
   ["wall/swings", "Many things moving at once:"],
   ["tree", "A function that calls itself, and draws smaller copies of the picture inside it:"],
