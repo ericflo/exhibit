@@ -1,77 +1,79 @@
--- how often a sheet of paper has to be folded to reach the Moon
-frame(1080, 1350)
+-- How often a sheet of paper has to be folded to reach the Moon
+frame(1080, 1350, 64)
+
+film by climb in 0.7s {
+  scene "A sheet" {
+    paper(#F7EFE0, #2A2833)
+    n = 0..3 on "fold" in 3.4s
+    count(floor(n))
+    "{thick(floor(n))}".size(80).at(0, 385)
+    folding(n).at(0, -160)
+
+    "A sheet of paper is about a tenth of a millimeter thick."
+    "Each time you fold it in half, the stack gets twice as thick."
+  }
+
+  scene "A hand and a mountain" {
+    paper(#A9D3EE, #1B2A41)
+    n = 3..10 on "ten"..27 on "twenty-seven" in 2.4s
+    -- The stack keeps its size in the picture, and what stands next to it shrinks.
+    zoom = 640 / thick(n)
+    everest.scale(1km * zoom).at(190, -330).fade(smooth(n, 23, 25))
+    hand.scale(1mm * zoom).at(-60, -330)
+    rect(150, 640).at(-190, -10) #stack
+    rect(1080, 345).at(0, -502) #86BF7E
+    count(round(n))
+
+    "After ten folds, it is as thick as a hand is wide."
+    "After twenty-seven, it is higher than Mount Everest."
+  }
+
+  scene "The Moon" {
+    paper(#10142B, #F7EFE0)
+    n = 38..41 on "forty-first"..42 on "forty-second" in 1.2s
+    zoom = 660 / moon
+    line((0, 0), (0, thick(n) * zoom)).pen(9).at(0, -340) #stack
+    planet("Earth", 6371km * zoom).at(0, -340) #sky
+    planet("Moon", 1737km * zoom).at(12, 320)
+    count(floor(n))
+
+    "The forty-first fold gets more than halfway to the Moon,"
+    "and the forty-second goes past it."
+  }
+
+  said = captions(24, 2).size(60)
+  said
+  said.now.boxed(12, 10) #FFD45E
+}
+
+-- The next scene is above the one before it.
+climb(old, new, k) = { up = 1350 * smooth(k); old.at(0, -up); new.at(0, 1350 - up) }
+
 thick(folds) = 0.1mm * 2^folds
 moon = 384400km
 keep thick(41) < moon < thick(42), "the distance to the Moon"
 
--- the captions, with a strip behind the word that is being said
-said(strip) = {
-  words = captions(24, 2).size(60).at(0, -500)
-  words.now.boxed(12, 10).ink(strip)
-  words
+stack = #E4572E
+count(1) = "1 fold".bold.size(150).at(0, 510)
+count(n) = "{n} folds".bold.size(150).at(0, 510)
+
+-- The right half of the stack turns over and lands on the left half.
+folding(n) = {
+  layers = 2^floor(n)
+  (w, h) = (430 / layers, 27 * layers)
+  half = for k in 1..layers { rect(w, 22).at(w / 2, 27k - 13.5) } #stack
+  half.at(-w, 0)
+  half.at(0, -h).spin(180° * smooth(n mod 1)).at(0, h)
 }
-count(1) = "1 fold".bold.size(150).at(0, 490)
-count(n) = "{n} folds".bold.size(150).at(0, 490)
--- from one scene to the next, the new picture pushes the old one up
-push(old, new, k) = { up = 1350 * smooth(k); old.at(0, up); new.at(0, up - 1350) }
 
-film by push in 0.7s {
-  scene "A sheet" {
-    paper(#F7EFE0, #2A2833)
-    n = 0..3 on "fold" in 3.4s
-    done = floor(n); layers = 2^done
-    w = 860 / layers; h = 27 * layers
-    -- the right half of the stack turns over and lands on the left half
-    half = for k in 1..layers { rect(w / 2, 22, 5).at(0, 27k - 13) #E4572E }
-    over = smooth(n - done)
-    {
-      half.at(-w / 4, 0)
-      half.at(w / 4, -h).spin(180° * over).at(0, h)
-    }.at(w / 4 * over, -160)
-    count(done)
-    "{thick(done)}".size(80).at(0, 360)
-    said(#FFD45E)
+-- The hand is drawn in millimeters, and the mountain in kilometers.
+hand = {
+  rect(110, 72, 20).at(190, 42) #1B2A41
+  rect(100, 88, 24).at(120, 44)
+  rect(90, 20, 10).at([52, 44, 46, 56][k], 22k - 11) for k in 1..4
+  rect(76, 23, 11).spin(-50°).at(112, 96)
+} #FFF3DC
+everest = polygon([(-11, 0), (-6, 3.9), (-5, 3.5), (0, 8.85), (2, 7), (3, 7.2),
+  (7, 2.6), (12, 0)]) #F7FAFD
 
-    "A sheet of paper is about | a tenth of a millimeter thick. |"
-    "Each time you fold it in half, | the stack gets twice as thick. |"
-  }
-  scene "A hand and a mountain" {
-    paper(#A9D3EE, #1B2A41)
-    n = 3..10 on "ten"..27 on "twenty-seven" in 2.4s
-    -- the stack keeps its size in the picture, and what stands next to it shrinks
-    zoom = 640 / thick(n)
-    -- the hand in millimeters, and the mountain in kilometers
-    hand = {
-      rect(110, 72, 20).at(190, 42) #1B2A41
-      rect(100, 88, 24).at(120, 44)
-      rect(90, 20, 10).at([52, 44, 46, 56][k], 22k - 11) for k in 1..4
-      rect(76, 23, 11).spin(-50°).at(112, 96)
-    } #FFF3DC
-    everest = polygon([(-11, 0), (-6, 3.9), (-5, 3.5), (0, 8.85), (2, 7), (3, 7.2), (7, 2.6), (12, 0)])
-    everest.scale(1km * zoom).at(190, -330).fade(smooth(n, 23, 25)) #F7FAFD
-    hand.scale(1mm * zoom).at(-60, -330)
-    rect(150, 640).at(-190, -10) #E4572E
-    rect(1080, 345).at(0, -502) #86BF7E
-    count(round(n))
-    said(#FFD45E)
-
-    "After ten folds, it is | as thick as a hand is wide. |"
-    "After twenty-seven, it is | higher than Mount Everest. |"
-  }
-  scene "The Moon" {
-    paper(#10142B, #F7EFE0)
-    n = 38..41 on "forty-first"..42 on "forty-second" in 1.2s
-    px = 660 / moon
-    high = thick(n) * px
-    rect(9, high).at(0, high / 2 - 340) #E4572E
-    circle(6371km * px).at(0, -340) #sky
-    "Earth".size(44).rightOf((40, -340))
-    circle(1737km * px).at(12, 320) #F7EFE0
-    "Moon".size(44).rightOf((40, 320))
-    count(floor(n))
-    said(#E4572E)
-
-    "The forty-first fold gets | more than halfway to the Moon, |"
-    "and the forty-second goes past it. |"
-  }
-}
+planet(name, r) = { circle(r); name.size(44).rightOf((40, 0)) }
