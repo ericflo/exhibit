@@ -785,6 +785,37 @@ test("a fill that moves gets the resolution that the GPU manages", { skip: skip 
   assert.ok((await size()) > 1.5 * moving);
   await done(p);
 });
+test("a function can read a picture that it has made itself", { skip }, async () => {
+  const p = await open("/play/#new"),
+    warnings = [];
+  p.on("console", (m) => m.type() === "warning" && /GL_|INVALID/.test(m.text()) && warnings.push(m.text()));
+  // On the left, two functions that do the same take turns. On the right, one function reads its own picture.
+  await load(p, `frame(400, 200)
+soft(picture, r) = rect(180, 180).fill(p => mix(sample(picture, p + (r, 0)), sample(picture, p - (r, 0)), 0.5))
+same(picture, r) = rect(180, 180).fill(p => mix(sample(picture, p - (r, 0)), sample(picture, p + (r, 0)), 0.5))
+stripes = rect(180, 180).fill(p => if p.x mod 40 < 20 then #1144cc else #ffffff)
+dots = rect(120, 120).fill(p => if |(p.x mod 40 - 20, p.y mod 40 - 20)| < 12 then #cc3311 else #ffffff)
+soft(stripes, 3).at(0, 300)
+soft(same(dots, 3), 6).at(-100, 0)
+soft(soft(dots, 3), 6).at(100, 0)`);
+  await p.waitForTimeout(400);
+  const [most, painted] = await p.evaluate(() => {
+    const { canvas } = window.exhibit.stage, c = document.createElement("canvas");
+    (c.width = canvas.width), (c.height = canvas.height);
+    const to = c.getContext("2d");
+    to.drawImage(canvas, 0, 0);
+    // The picture is twice as wide as it is high, and it fills the width or the height of the canvas.
+    const s = Math.min(c.width / 400, c.height / 200), read = (x) => to.getImageData(Math.round(c.width / 2 + (x - 75) * s), Math.round(c.height / 2 - 75 * s), Math.round(150 * s), Math.round(150 * s)).data;
+    const [a, b] = [read(-100), read(100)];
+    let most = 0, painted = 0;
+    for (let i = 0; i < a.length; i += 4) (most = Math.max(most, Math.abs(a[i + 1] - b[i + 1]))), a[i + 1] < 200 && painted++;
+    return [most, painted / (a.length / 4)];
+  });
+  assert.ok(painted > 0.05, `${painted} of the square has dots`);
+  assert.ok(most <= 60, `the squares differ by ${most}`);
+  assert.deepEqual(warnings, []);
+  await done(p);
+});
 test("a fill is computed once while its shape slides, and a photo is sent to the GPU once", { skip }, async () => {
   const p = await open(null);
   await p.addInitScript(() => {

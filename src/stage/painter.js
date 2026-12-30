@@ -232,19 +232,25 @@ export class Painting {
       return this.g.finish(c, { seed: R.frameNo, ...opts });
     });
   }
-  // Draws the pictures that the shader reads. One that hasn't changed is kept.
+  // Draws the pictures that the shader reads. One that hasn't changed is kept. If a fill in such a picture has the same
+  // shader, drawing it uses this painting and its pictures too. So all are drawn before the first one is put in place.
   prepare(mark, R, w, h) {
     const q = undo(mark.move),
-      density = Math.min(w, h) / 2 / Math.hypot(q[0], q[1]);
-    this.shader.uniforms.forEach(({ name, type }, i) => {
-      if (type !== "pic") return;
-      const pic = look(mark.u[i], R.photos),
-        had = this.pictures.get(name);
-      if (had?.key === pic.key && had.density > 0.99 * density && had.density < 2 * density) return;
-      const made = this.draw(pic, density);
-      this.pictures.set(name, { key: pic.key, density, image: made && { ...this.g.image(made, had?.image), place: made.place } });
-      if (!made && had?.image) this.g.free(had.image);
-    });
+      density = Math.min(w, h) / 2 / Math.hypot(q[0], q[1]),
+      pics = this.shader.uniforms.flatMap(({ name, type }, i) => (type === "pic" ? { name, pic: look(mark.u[i], R.photos) } : [])),
+      made = new Map(),
+      missing = ({ name, pic }) => {
+        const had = this.pictures.get(name);
+        return !made.has(name) && !(had?.key === pic.key && had.density > 0.99 * density && had.density < 2 * density);
+      };
+    for (let x; (x = pics.find(missing)); ) made.set(x.name, this.draw(x.pic, density));
+    for (const { name, pic } of pics) {
+      if (!made.has(name)) continue;
+      const now = made.get(name),
+        old = this.pictures.get(name)?.image;
+      this.pictures.set(name, { key: pic.key, density, image: now && { ...this.g.image(now, old), place: now.place } });
+      if (!now && old) this.g.free(old);
+    }
   }
   // Runs the shader once for each pixel, at a position inside it that jitter shifts. If the picture is made smaller
   // afterwards, dense of these pixels are one of the screen.
