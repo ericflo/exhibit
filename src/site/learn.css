@@ -6,7 +6,7 @@
 .lesson .tall:first-child header { padding-top: clamp(100px, 9vw, 144px); }
 .lesson .tall header p { font-size: clamp(1.05rem, 1.32vw, 1.3rem); max-width: 25em; margin-top: 1rem; }
 .lesson .tall :is(h1, h2) + p { margin-top: 1.6rem; }
-.lesson .tall .code { overflow: visible; align-self: end; margin-bottom: clamp(28px, 4vw, 60px); }
+.lesson .tall .code { --fs: clamp(11.5px, 1.06vw, 16px); overflow: visible; align-self: end; margin-bottom: clamp(28px, 4vw, 60px); }
 .lesson .tall canvas { mask-image: none; height: max(100svh, 34vw); }
 .lesson .most { grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); }
 /* A line that wasn't there in the step before. */

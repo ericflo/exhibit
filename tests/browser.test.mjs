@@ -270,6 +270,32 @@ test("nothing lies on top of a link, a button or a field", { skip }, async () =>
       await done(p);
     }
 });
+test("no text runs into another one, and no page is wider than its window", { skip }, async () => {
+  // The most common windows of laptops, and of tablets and phones held upright
+  for (const [width, height] of [[1366, 657], [1280, 600], [1440, 789], [1024, 768], [768, 1024], [390, 844], [320, 640]])
+    await Promise.all(layouts.map(async (path) => {
+      const p = await open(path, { ...(width < 500 && PHONE), viewport: { width, height } });
+      const clashes = await p.evaluate((width) => {
+        const texts = [...document.querySelectorAll("h1, h2, h3, p, li, td, button, figcaption, .code pre")].filter((el) => el.innerText.trim() && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest("dialog"));
+        // The boxes of its lines, as far as the scrolling boxes around it show them
+        const boxes = texts.map((el) => {
+          const all = document.createRange(),
+            around = [];
+          all.selectNodeContents(el);
+          for (let up = el; up !== document.body; up = up.parentElement) if (getComputedStyle(up).overflow !== "visible") around.push(up.getBoundingClientRect());
+          return [...all.getClientRects()].map((r) => [Math.max(r.left, ...around.map((b) => b.left)), Math.max(r.top, ...around.map((b) => b.top)), Math.min(r.right, ...around.map((b) => b.right)), Math.min(r.bottom, ...around.map((b) => b.bottom))]);
+        });
+        const meet = ([a, b, c, d], [e, f, g, h]) => Math.min(c, g) - Math.max(a, e) > 4 && Math.min(d, h) - Math.max(b, f) > 4,
+          found = [];
+        texts.forEach((x, i) => {
+          for (let k = i + 1; k < texts.length; k++) if (!x.contains(texts[k]) && !texts[k].contains(x) && boxes[i].some((a) => boxes[k].some((b) => meet(a, b)))) found.push([x, texts[k]].map((el) => el.innerText.trim().slice(0, 40)));
+        });
+        return { found, wide: document.documentElement.scrollWidth - width };
+      }, width);
+      assert.deepEqual(clashes, { found: [], wide: 0 }, `${path} in a window of ${width} by ${height}`);
+      await done(p);
+    }));
+});
 test("sound plays on request, one program at a time, and stops when it is out of view", { skip }, async () => {
   const p = await open("/");
   const at = (name) => p.locator(`[data-piece="${name}"]`);
