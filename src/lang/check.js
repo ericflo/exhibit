@@ -2082,7 +2082,7 @@ ${this.init.join("\n")}
 return function frame() {
 R.k = "";
 R.site = 0;
-R.lineAt = null;
+R.sofar = null;
 ${this.frame.join("\n")}
 ${out.lines.join("\n")}
 return ${this.js(v)};

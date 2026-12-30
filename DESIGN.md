@@ -221,8 +221,10 @@ of each word, and leaves room for movements that take longer than their sentence
 tenth of a second before the word is said, because it looks late otherwise.
 
 A scene has its own names, and can have its own frame and paper. The change from one scene to the next is an
-ordinary function of two pictures and a number from 0 to 1. With `scene "Results" by mix`, what is in both scenes
-moves to its new place, as it does between two sentences.
+ordinary function of two pictures and a number from 0 to 1. A function of one picture, like those that bring in a
+picture, works as well and brings the new scene in over the old one. With `scene "Results" by mix`, what is in
+both scenes moves to its new place, as it does between two sentences. Captions that are drawn over all scenes take
+their ink from the scene that is behind them, line by line.
 
 `captions` breaks lines at the end of a phrase where it can. A line doesn't end with a word that belongs to the
 next one, such as "the" or "of", and a caption doesn't go on into the next scene. A `|` and a `\n` in a sentence

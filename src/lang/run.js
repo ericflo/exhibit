@@ -829,7 +829,7 @@ export class Runtime {
     return this.lying;
   }
   // The place of the next line of a page
-  lineAt = null;
+  sofar = null;
   setting = () => `${this.em}|${this.face}|${this.sheet}|${this.margin}`;
   // Where an edge of the page is, or the margin at that edge
   side(name) {
@@ -938,20 +938,31 @@ export class Runtime {
   // The lines of a page: those without a position stand below each other, from the top left, and captions at the bottom.
   // What the lines of a scene leave free is there for those of its shots.
   page(items, free) {
-    let y = this.lineAt ?? this.side("top");
+    let { y, spots } = this.sofar ?? { y: this.side("top") };
     const left = this.side("left"),
       gap = this.margin / 2;
+    spots = new Map(spots); // how far each line was moved, by its picture
+    const move = (p, by) => {
+      for (let x = p; x; x = DRESS.has(x.m) && x.a) spots.set(x, by);
+      return this.at(p, by);
+    };
     const put = (p) => {
       const [x0, y0, x1, y1] = boxOf(p);
       if (x1 <= x0 && y1 <= y0) return p;
-      const q = this.at(p, [left - x0, y - y1]);
+      const q = move(p, [left - x0, y - y1]);
       y -= y1 - y0 + gap;
       return q;
     };
-    const lay = (p) => (DRESS.has(p.m) && bare(p).many ? { ...p, a: lay(p.a) } : p.many ? { ...p, items: p.items.map(put) } : put(p));
-    // 1: it has no position of its own.  2: captions.  3: one case of a function has one and another doesn't.
-    const out = items.map((p, i) => (free[i] === 2 ? this.edged(p, "center", 0, "bottom", this.side("bottom")) : free[i] === 1 || (free[i] && homeless(p)) ? lay(p) : p));
-    this.lineAt = y;
+    const low = (p) => (([x0, y0, x1]) => move(p, [-(x0 + x1) / 2, this.side("bottom") - y0]))(boxOf(p)),
+      each = (p, f) => (DRESS.has(p.m) && bare(p).many ? { ...p, a: each(p.a, f) } : p.many ? { ...p, items: p.items.map(f) } : f(p)),
+      // 1: it has no position of its own.  2: captions.  3: one case of a function has one and another doesn't.
+      lay = (p, i) => (free[i] === 2 ? low(p) : free[i] === 1 || (free[i] && homeless(p)) ? each(p, put) : p),
+      // A part of a text goes where the text is, so the texts come first.
+      isPart = (p) => !!wholeOf(p) || !!(bare(p).many && bare(p).items.length && bare(p).items.every(isPart)),
+      out = items.map((p, i) => (free[i] && isPart(p) ? null : lay(p, i))),
+      home = (i) => (p) => (spots.has(wholeOf(p)) ? this.at(p, spots.get(wholeOf(p))) : lay(p, i));
+    for (const [i, p] of items.entries()) out[i] ??= each(p, home(i));
+    this.sofar = { y, spots };
     return this.group(out);
   }
   // Text and numbers without a position are stacked.
@@ -1096,7 +1107,7 @@ export class Runtime {
     // What is drawn in here comes with shot i, unless it was in shot j before that. from is the first shot of the scene.
     const inside = (n, pic, i, j = -1, from) => pic && (() => {
       const was = [this.scene, this.within, this.birth];
-      this.lineAt = lines[n] ?? lines.film;
+      this.sofar = lines[n] ?? lines.film;
       this.scene = n;
       this.within = { start: plan.shots[i].start + ARRIVE, before: j >= from ? plan.drawn?.[j] : null };
       if (j >= from && !this.within.before) (this.unknown = [from, j, ...(this.unknown ?? [])]);
@@ -1104,7 +1115,7 @@ export class Runtime {
       this.times.clear();
       const p = pic();
       [this.scene, this.within, this.birth] = was;
-      if (pic === scenes[n].under) lines[n] = this.lineAt;
+      if (pic === scenes[n].under) lines[n] = this.sofar;
       return p;
     });
     const all = (...pics) => this.group(pics.filter(Boolean).map((p) => (typeof p === "function" ? p() : p))),
@@ -1131,10 +1142,14 @@ export class Runtime {
       this.within = { start: 0 };
       const p = pic();
       this.within = null;
-      lines.film = this.lineAt;
+      lines.film = this.sofar;
       return p;
     });
-    return all(always(under), picture, always(over));
+    // In this order, because the lines of a page go on below those that are there for the whole film
+    const base = always(under)?.(),
+      now = picture(),
+      top = always(over)?.();
+    return all(base, now, top && now.m === "change" ? { m: "upon", a: top } : top);
   }
   // A picture that comes: at a word, or with what it is in. how is a function that draws it on the way, and with every, its
   // parts come one after the other. make draws the picture itself. What moves in it starts to move when it comes.
@@ -1605,6 +1620,16 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
       }
       return add(rest, out);
     }
+    // What is drawn over two scenes at once takes its ink from the one that it stands on.
+    case "upon": {
+      const sheets = [...out];
+      for (const x of flatten(pic.a, m, st)) {
+        const b = x.p ? null : bounds([x]),
+          paper = paperAt(sheets, x.p ?? (b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0]));
+        add(paper ? whole([x], 1, { paper }, true) : [x], out);
+      }
+      return out;
+    }
     case "fit": {
       // The size of a graph is the size of its axes, wherever the curve is.
       const all = flatten(pic.a, ID, RAW),
@@ -1746,6 +1771,17 @@ function piled(marks) {
   }
   return false;
 }
+// The paper at a point and its ink, if there are sheets with a paper of their own
+function paperAt(marks, p, seen = 1, under = null) {
+  for (const x of marks) {
+    if (x.m !== "layer" || (x.clip && !x.clip.some((pts) => covers(pts, p)))) continue;
+    const alpha = seen * x.alpha;
+    if (!x.paper) under = paperAt(x.of, p, alpha, under);
+    else if (covers(x.of[0].pts, p)) under = under && alpha < 1 ? x.paper.map((c, i) => ({ mix: [under[i], c, alpha] })) : x.paper;
+  }
+  return under;
+}
+const covers = (pts, [x, y]) => pts.reduce((is, [bx, by], i) => (([ax, ay]) => is !== (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax))(pts.at(i - 1)), false);
 // What cuts a picture: the inside of closed shapes, or else a stencil of what these marks cover
 function cutter(marks) {
   const closed = (x) => x.m === "circle" || (x.m === "path" && (x.closed || x.fill));
@@ -1810,6 +1846,8 @@ export const around = ([x, y], r, n) => Array.from({ length: n }, (_, i) => [x +
 // The picture inside its styles.
 const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill"]);
 const bare = (p) => (DRESS.has(p.m) ? bare(p.a) : p);
+// The text that this is a part of: t for t.part("gap").boxed
+const wholeOf = (p) => ((p = bare(p)).m === "part" ? wholeOf(p.a) ?? p.a : null);
 const dress = (p, more) => (DRESS.has(p.m) ? { ...p, a: dress(p.a, more) } : { ...p, ...more });
 const face = (p, bold = !!p.bold, font = p.font ?? null) => (DRESS.has(p.m) ? face(p.a, bold || !!p.a.bold, p.a.font ?? font) : { bold, font });
 // Whether a picture has no position of its own. Mostly its type says so (see free in types.js).

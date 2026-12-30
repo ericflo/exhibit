@@ -312,3 +312,31 @@ test("#paper and #ink are those of the scene, also in a comparison", () => {
   }`);
   assert.deepEqual([0, 1, 2].map((i) => texts(f.look(f.start(i) + 0.9))), [["yes yes", "yes no no"], ["no yes no"], ["no no yes"]]);
 });
+test("a part of a text is on the page where the text is", () => {
+  const page = "frame(1000, 1000, 100)\nt = \"Mind the gap\".size(80)\n",
+    at = (src) => marks(page + src).filter((m) => m.m === "text").map((m) => [m.s, ...m.p.map((v) => Math.round(v))]);
+  const [whole] = at("t");
+  // The part is where it would be if both stood at the place of the whole text, whichever comes first.
+  const [, there] = at("{ t; t.part(\"gap\") }.at(0, 0)").map(([s, x, y]) => [s, x, y]),
+    [mid] = at("{ t; t.part(\"gap\") }.at(0, 0)");
+  const want = ["gap", there[1] - mid[1] + whole[1], whole[2]];
+  assert.deepEqual(at("t\nt.part(\"gap\").boxed #gold"), [whole, want]);
+  assert.deepEqual(at("t.part(\"gap\").boxed #gold\nt"), [want, whole]);
+  assert.deepEqual(at("t\nw.boxed for w in t.words if w.width < 170").slice(0, 2)[0], whole);
+  // It takes no line of its own, and without the text it is a line like any other.
+  assert.deepEqual(at('t\nt.part("gap")\n"next".size(80)')[2], at('t\n"next".size(80)')[1]);
+  assert.equal(at('t.part("gap")')[0][2], whole[2]);
+});
+test("captions over two scenes have the ink of the one behind them", () => {
+  const f = film(`frame(1000, 1000, 50)
+  film by down in 1s {
+    scene "A" { paper(#ffffff, #000000); "One two." circle(100) }
+    scene "B" { paper(#000000, #ffffff); "Three four." circle(100) }
+    captions(6, 2).size(80)
+  }
+  down(p, k) = p.at(0, 1000 - 1000k)`),
+    // The first number of the ink behind each line of the caption, from top to bottom
+    inks = (after) => f.look(f.start(1) + after).filter((m) => m.m === "layer" && m.of[0].m === "text").map((m) => m.paper[1][0]);
+  assert.deepEqual([0.5, 0.9, 0.99].map(inks), [[0, 0], [1, 0], [1, 1]]);
+  assert.deepEqual(inks(1.1), [], "after the change the paper of the picture counts again");
+});
