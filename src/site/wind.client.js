@@ -32,7 +32,7 @@ export function wind(figure, { when }) {
       if (held?.on) S.playing = true;
       held = null;
     });
-    box.hidden = false;
+    box.classList.add("ready");
     tell();
   });
 }

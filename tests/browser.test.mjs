@@ -42,6 +42,8 @@ for (const path of pages)
   for (const [kind, opts] of [["a desk", {}], ["a phone", PHONE]])
     test(`${path} on ${kind}`, { skip }, async () => {
       const p = await open(path, opts);
+      const tall = () => p.evaluate(() => document.fonts.ready.then(() => [...document.querySelectorAll("main > *, figure, .code")].map((e) => [e.id || e.dataset.piece || e.dataset.room || e.className, Math.round(e.getBoundingClientRect().height)])));
+      const before = await tall();
       // Scroll through the whole page, so that everything on it has been visible.
       await p.evaluate(async () => {
         for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight * 0.8) {
@@ -49,6 +51,8 @@ for (const path of pages)
           await new Promise((r) => setTimeout(r, 180));
         }
       });
+      const after = await tall();
+      assert.deepEqual(after.filter(([, h], i) => Math.abs(h - before[i][1]) > 1).map(([name, h]) => `${name} is ${h} pixels tall now`), [], "nothing may move when a picture or a slider starts");
       const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(wide <= 0, `${wide} pixels too wide`);
       const cut = await p.evaluate(() =>
@@ -80,6 +84,27 @@ test("nothing on a page grows by itself", { skip }, async () => {
       const after = await look();
       assert.deepEqual(after.filter(([, h], i) => Math.abs(h - before[i][1]) > 1), [], `${width} wide, at ${at}`);
     }
+    await done(p);
+  }));
+});
+test("a claim keeps its size when its result arrives", { skip }, async () => {
+  await Promise.all([PHONE, { viewport: { width: 1024, height: 768 } }, { viewport: { width: 1440, height: 900 } }].map(async (opts) => {
+    const p = await open(null, opts);
+    let go;
+    const gate = new Promise((r) => (go = r));
+    await p.route("**/prover.js", async (r) => (await gate, r.continue()));
+    await p.goto(site.url + "/");
+    await p.evaluate(() => document.fonts.ready);
+    const look = () => p.evaluate(() => [...document.querySelectorAll(".claim")].map((e) => Math.round(e.getBoundingClientRect().height)));
+    const all = p.locator(".claim"),
+      n = await all.count();
+    assert.equal(n, 12);
+    for (let i = 0; i < n; i++) await all.nth(i).scrollIntoViewIfNeeded();
+    const before = await look();
+    assert.ok(await p.evaluate(() => [...document.querySelectorAll(".claim small")].every((e) => !e.textContent)), "a result came without the prover");
+    go();
+    await p.waitForFunction(() => [...document.querySelectorAll(".claim small")].every((e) => e.textContent));
+    assert.deepEqual(await look(), before, `${opts.viewport.width} wide`);
     await done(p);
   }));
 });

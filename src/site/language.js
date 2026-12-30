@@ -28,7 +28,7 @@ const row = ([code, says, around], show = true) => {
 const id = (item) => item.name;
 const words = SECTIONS.map((s) => `<section><h3>${s.title}</h3><p>${s.items.map((i) => `<a id="${id(i)}" href="#${id(i)}" data-word="${id(i)}">${id(i)}</a>`).join(" ")}</p></section>`).join("");
 const total = SECTIONS.reduce((n, s) => n + s.items.length, 0);
-
+const first = SECTIONS.flatMap((s) => s.items).find((i) => i.name === "polar");
 
 for (const s of SECTIONS) for (const i of s.items) if (!SPECIMENS[i.name]) throw new Error(`No specimen for ${i.name}`);
 
@@ -44,8 +44,8 @@ export const language = () => `
     <div class="words">${words}</div>
     <div class="show" data-show>
       <canvas role="img" aria-label="The word at work"></canvas>
-      <div class="what"><h2><code data-sig></code></h2><p data-doc></p></div>
-      <div class="code" data-code></div>
+      <div class="what"><h2><code data-sig>${esc(first.sig)}</code></h2><p data-doc>${esc(first.doc)}</p></div>
+      <div class="code" data-code><pre>${paint(SPECIMENS.polar)}</pre></div>
     </div>
   </div>
 </section>

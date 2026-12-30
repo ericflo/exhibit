@@ -42,7 +42,8 @@ ready().then(() => {
   const asked = decodeURIComponent(location.hash.slice(1));
   near(show, () => {
     put(items.has(asked) ? (pinned = asked) : "polar");
-    if (!pinned && !calm) wander();
+    // On a small screen the example is above the list, which would move with every example.
+    if (!pinned && !calm && getComputedStyle(show).position === "sticky") wander();
   });
   if (items.has(asked)) scrollTo(0, 0);
 });

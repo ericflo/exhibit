@@ -7,7 +7,7 @@ import { agents, shop, yours } from "./rooms.js";
 
 const label = (title, text, name) => `<figcaption><a href="/play/#${name}">${title}</a><p>${text}</p></figcaption>`;
 const hang = (name, title, text, { wind, ...opts } = {}) => piece(name, { alt: title, ...opts }).replace("</figure>", label(title, text, name).replace("</figcaption>", (wind ? bar(wind) : "") + "</figcaption>") + "</figure>");
-const bar = (what) => `<div class="time wind" data-wind hidden><span>${what}</span><input type="range" min="0" max="20" step="0.01" value="0" aria-label="Time"><output aria-hidden="true"></output></div>`;
+const bar = (what) => `<div class="time wind" data-wind><span>${what}</span><input type="range" min="0" max="20" step="0.01" value="0" aria-label="Time"><output aria-hidden="true"></output></div>`;
 
 // The program of a film, with each sentence and its picture marked as a unit.
 const cues = (name) => {
@@ -16,6 +16,13 @@ const cues = (name) => {
   const starts = shots.map((s) => src.lastIndexOf("\n", s.say.span[0]) + 1);
   const cut = [...starts, src.lastIndexOf("}", span[1])];
   return `${paint(src, span[0], starts[0] - 1)}${starts.map((a, i) => `<span data-shot="${i}">${paint(src, a, cut[i + 1] - 1)}</span>`).join("")}${paint(src, cut.at(-1), span[1])}`;
+};
+
+// The sentences of a film, as Reader writes them, so that the page keeps its height when it starts.
+const sentences = (name) => {
+  const { program: P } = program(name);
+  P.frame();
+  return P.film.plan.shots.map(({ times, dur }, i) => `<p style="--rest:${(dur - (times.at(-1)?.[1] ?? 0)).toFixed(2)}">${esc(P.R.says[i])}</p>`).join("");
 };
 
 const questions = [
@@ -192,7 +199,7 @@ export const home = () => `
     <div class="reads">
       <div class="sight"><canvas role="img" aria-label="The Earth on the left and the Moon on the right, at their true sizes and their true distance, with the seven other planets side by side in between"></canvas></div>
       <pre class="ex cues" aria-hidden="true">${cues("far")}</pre>
-      <div class="script">${program("far").program.film.shots.map((s) => `<p>${esc(s.say.raw.replace(/\{[^}]*\}/g, "…"))}</p>`).join("")}</div>
+      <div class="script">${sentences("far")}</div>
     </div>
   </figure>
   <footer class="pagelike">
