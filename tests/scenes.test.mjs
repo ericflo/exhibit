@@ -463,6 +463,22 @@ test("words of a text that are bold or have another typeface", () => {
   assert.match(wrong('"so {circle(1).bold}"').message, /picture into text/);
   assert.match(wrong('"so {"much".font("Nope")}"').message, /no typeface called “Nope”/);
 });
+test("the last caption stays while its words are said", () => {
+  // The recording ends right after the last word, which is said after the end of the last shot.
+  const p = compile('film {\n  "Read it on arXiv."\n  captions(30)\n}');
+  p.film.voice = { shots: [{ dur: 0.9, words: [[0.1, 0.3], [0.3, 0.5], [0.8, 1], [1, 1.6]] }] };
+  p.R.clock = 1.5;
+  assert.deepEqual(texts(flatten(p.frame())), ["Read it on arXiv."]);
+});
+test("each line of a long text has the place that it has alone", () => {
+  // Each of them needs the width of the longest one, which is remembered.
+  const long = Array.from({ length: 100 }, (_, i) => `line ${i}`).join("\\n"),
+    p = compile(`t = "${long}"\nframe(16, 9)\nt.lines[k] for k in 1..100`);
+  p.frame();
+  const [first, last] = [1, 100].map((k) => flatten(compile(`frame(16, 9)\n"${long}".lines[${k}]`).frame()).find((m) => m.m === "text").p),
+    marks = flatten(p.frame()).filter((m) => m.m === "text");
+  assert.deepEqual([marks[0].p, marks.at(-1).p], [first, last]);
+});
 test("colored words in captions", () => {
   const f = film('film { "This is {"red" #ff0000} and {"bold".bold}." circle(1) }\ncaptions(40).size(1)'),
     at = (word) => all(f.look(f.word(word) + 0.05)).find((m) => m.m === "text").runs.map(([s, ink, look]) => [s, ink?.[0] ?? null, look?.fade ?? 1, !!look?.bold]);

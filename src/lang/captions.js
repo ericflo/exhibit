@@ -176,6 +176,8 @@ export function captions(plan, most, rows) {
     scene = null;
   // Captions belong to one scene.
   const over = plan.shots.reduce((all, s) => ((all[s.scene] = s.start + s.dur), all), []);
+  // The last scene stays until the film is over.
+  over[over.length - 1] = plan.total;
   const flush = (set) => {
     if (words.length) for (const part of cut(words, most * rows, set)) out.push({ scene, from: Math.max(scene ? over[scene - 1] : 0, part[0].from - SHOWN), to: Math.min(over[scene], part.at(-1).to + STAYS), end: part.at(-1).to, rows: broken(part, most, rows) });
     words = [];

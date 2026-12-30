@@ -1708,8 +1708,14 @@ function clip(runs, from, to) {
 const some = (t, from, to) => ({ s: t.s.slice(from, to), runs: t.runs && clip(t.runs, from, to) });
 // Whether a text has parts in another weight or typeface, so that they have to be measured one by one
 const mixed = (runs) => !!runs?.some(([, , look]) => look?.bold || look?.font);
-// The width of the longest line of a paragraph
-const longest = (f, block) => max(...block.map((line) => widthOf({ ...f, ...line })));
+// The width of the longest line of a paragraph. Each of its lines needs it, so the last answer is remembered.
+const longs = new WeakMap();
+function longest(f, block) {
+  const by = `${ruling()} ${f.font} ${f.bold} ${f.spaced}`;
+  let known = longs.get(block);
+  if (known?.by !== by) longs.set(block, (known = { by, w: max(...block.map((line) => widthOf({ ...f, ...line }))) }));
+  return known.w;
+}
 // The part of these marks that has been drawn at t. Each takes as long as its line is.
 function drawn(all, t) {
   const marks = leaves(all);
