@@ -97,3 +97,77 @@ test("the header of a wav file", () => {
   assert.equal(b.toString("ascii", 0, 4) + b.toString("ascii", 8, 12), "RIFFWAVE");
   assert.deepEqual([b.readInt16LE(44), b.readInt16LE(46), b.readInt16LE(48), b.readInt16LE(52)], [0, 16384, 32767, -32767]);
 });
+
+// A sound card and a page for Voice. slow(n) says how many seconds it takes to compute the n-th sample.
+let players = 0;
+async function player(slow) {
+  let time = 0,
+    n = 0;
+  const blocks = [],
+    ctx = {
+      sampleRate: RATE,
+      state: "running",
+      get currentTime() {
+        return ctx.stable;
+      },
+      stable: 0,
+      resume() {},
+      destination: {},
+      createGain: () => ({ gain: { setTargetAtTime() {}, cancelScheduledValues() {} }, connect() {}, disconnect() {} }),
+      createBuffer: (_, n) => ({ n, both: [new Float32Array(n), new Float32Array(n)], getChannelData: (c) => ctx.last.both[c] }),
+      createBufferSource: () => ({ connect() {}, start(at) { blocks.push([Math.max(at, time), this.buffer.n / RATE]); } }),
+    },
+    make = ctx.createBuffer;
+  ctx.createBuffer = (...x) => (ctx.last = make(...x));
+  const before = Object.fromEntries(["AudioContext", "IntersectionObserver", "document", "performance"].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)])),
+    put = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
+  put("AudioContext", function () { return ctx; });
+  put("IntersectionObserver", class { observe() {} disconnect() {} });
+  put("document", { addEventListener() {}, hidden: false });
+  put("performance", { now: () => 1000 * time });
+  const { Voice } = await import("../src/stage/sound.js?" + ++players),
+    stage = { canvas: { closest: () => ({}) }, playing: true, hear() {}, R: { clock: 0 }, marks: [{ m: "sound", alpha: 1, f: (t) => ((time += slow(n++)), Math.sin(2 * Math.PI * 220 * t)) }] },
+    voice = new Voice(stage);
+  // Frames, with this much time between the end of one and the start of the next.
+  const run = (frames, gap) => {
+    for (let i = 0; i < frames; i++) (ctx.stable = stage.R.clock = time), voice.feed(), (time += gap);
+  };
+  const restore = () => { for (const [k, d] of Object.entries(before)) d ? Object.defineProperty(globalThis, k, d) : delete globalThis[k]; };
+  return { blocks, run, restore };
+}
+// How much of the time after the first moment is silent, and how much of it has two blocks at once
+function gaps(blocks) {
+  let silent = 0,
+    twice = 0;
+  for (let i = 1; i < blocks.length; i++) {
+    const d = blocks[i][0] - (blocks[i - 1][0] + blocks[i - 1][1]);
+    if (d > 1e-6) silent += d;
+    if (d < -1e-6) twice -= d;
+  }
+  return { silent, twice };
+}
+test("blocks of sound never play on top of each other, even if computing them takes too long", async () => {
+  // The browser hasn't optimized the function yet when the first block is computed.
+  for (const [first, then] of [[1e-6, 1e-6], [2e-4, 1e-6], [2e-5, 1.5e-5], [1e-4, 5e-5]]) {
+    const { blocks, run, restore } = await player((n) => (n < 1024 ? first : then));
+    try {
+      run(40, 0.016);
+    } finally {
+      restore();
+    }
+    assert.ok(blocks.length > 4);
+    assert.ok(gaps(blocks).twice < 1e-6, `${first}, ${then}: ${gaps(blocks).twice} s`);
+  }
+});
+test("a sound doesn't break up when there is a long time between frames", async () => {
+  for (const gap of [0.05, 0.15, 0.3]) {
+    const { blocks, run, restore } = await player(() => 1e-6);
+    try {
+      run(30, gap);
+    } finally {
+      restore();
+    }
+    const { silent, twice } = gaps(blocks.filter(([at]) => at > 3 * gap));
+    assert.ok(silent < 1e-6 && twice < 1e-6, `${gap} s between frames: ${silent} s of silence`);
+  }
+});

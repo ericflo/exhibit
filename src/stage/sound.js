@@ -6,7 +6,8 @@ import { Fault } from "../lang/lex.js";
 const BLOCK = 1024, // samples per block
   SEAM = 384, // samples that are crossfaded with the block before
   REACH = 480, // how far a new block can be shifted to fit, in samples
-  AHEAD = 0.13; // how far ahead to compute, in seconds
+  AHEAD = 0.13, // how far ahead to compute, in seconds
+  MOST = 0.6; // the same if there is a long time between frames
 const EASE = Float64Array.from({ length: SEAM }, (_, i) => (i / SEAM) ** 2 * (3 - (2 * i) / SEAM));
 let ctx,
   heard = null; // only one program on a page plays at a time
@@ -104,22 +105,28 @@ export class Voice {
     this.eye.observe(all);
     this.cost = 0;
     this.at = 0;
+    this.gap = 0; // the time between frames
   }
   feed() {
     const { stage, tape } = this;
     if (ctx.state !== "running" || !stage.marks) return;
     const marks = sounds(stage.marks);
     const now = ctx.currentTime,
+      begun = performance.now(),
       clock = stage.R.clock;
+    this.gap = Math.max(0.97 * this.gap, now - (this.last ?? now));
+    this.last = now;
     if (this.at < now + 0.004) (this.at = now + 0.03), (this.T = clock + 0.03), (tape.was = null);
     else {
       // The clock of the picture can jump, if it is started again or if frames were dropped.
       const off = clock - (this.T - (this.at - now));
       if (stage.playing && Math.abs(off) > 0.12) this.T += off;
     }
-    while (this.at < now + AHEAD) {
-      const started = performance.now(),
-        long = BLOCK / tape.rate;
+    const long = BLOCK / tape.rate,
+      until = now + Math.min(MOST, Math.max(AHEAD, 1.5 * this.gap)),
+      blocks = [];
+    while (this.at + blocks.length * long < until) {
+      const started = performance.now();
       const buf = ctx.createBuffer(2, BLOCK, tape.rate);
       try {
         this.T = tape.fill(marks, this.T, buf.getChannelData(0), buf.getChannelData(1));
@@ -127,12 +134,17 @@ export class Voice {
         if (!(e instanceof Fault)) throw e;
         return stage.hear(false);
       }
+      blocks.push(buf);
+      this.cost += ((performance.now() - started) / (long * 1000) - this.cost) * 0.2;
+    }
+    // A block whose time has passed would start at once, on top of the others. If computing them took too long, they all start later.
+    if (blocks.length) this.at = Math.max(this.at, now + (performance.now() - begun) / 1000 + 0.004);
+    for (const buffer of blocks) {
       const src = ctx.createBufferSource();
-      src.buffer = buf;
+      src.buffer = buffer;
       src.connect(this.out);
       src.start(this.at);
       this.at += long;
-      this.cost += ((performance.now() - started) / (long * 1000) - this.cost) * 0.2;
     }
     // If a sound takes too long to compute, lower the sample rate.
     if (this.cost > 0.5 && tape.rate > 12000) (this.tape = new Tape(tape.rate / 2)), (this.tape.was = tape.was), (this.cost = 0);
