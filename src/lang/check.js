@@ -8,7 +8,7 @@ import {
   ANGLE, BOOL, COLOR, NEVER, NUM, SHEER, TEXT, UNITS, TIME,
   across, axis, describe, digits, dmul, dpow, key, list, mixed, num, pic, rec, umul, unitOf, unitName, upow, vecT, axes, loosely,
 } from "./types.js";
-import { STD, COLORS, PALETTE, constant, typeface } from "./std.js";
+import { SIDES, STD, COLORS, PALETTE, constant, typeface } from "./std.js";
 
 const XYZ = ["x", "y", "z"];
 const HOW = {}; // the names of the methods for each kind of expression
@@ -18,6 +18,24 @@ const q = JSON.stringify;
 
 // Thrown when a pixel needs a value that doesn’t exist where its shader is started. See apart.
 class Beyond extends Error {}
+// Whether a block shows more than one thing
+const several = (n) => n?.k === "block" && n.shown.length > 1;
+// Whether an expression is written as a color: #a98a55, mix(#blue, #white, 0.5), #ink.fade(0.6). known(name) tells whether
+// a name is a color, and known(name, args) whether a function of the program gives one, or null if there is none.
+const MAKE = new Set(["rgb", "hue", "fire", "spectrum", "stars"]);
+function tinted(n, known) {
+  if (n.k === "color") return true;
+  if (n.k === "name") return !!known(n.name);
+  if (n.k === "bin") return "*/+".includes(n.op) && (tinted(n.a, known) || tinted(n.b, known));
+  if (n.k === "if") return tinted(n.yes, known);
+  if (n.k === "block" && n.shown.length === 1) return tinted(n.shown[0], (x, args) => (n.defs.some((d) => d.name === x && !d.params) ? n.defs.some((d) => d.name === x && tinted(d.a, known)) : known(x, args)));
+  const name = n.k === "call" ? n.fn.name : n.k === "dot" ? n.name : null,
+    args = [...(n.k === "dot" ? [n.a] : []), ...(n.args ?? []).map((x) => x.a)],
+    own = name && args.length ? known(name, args) : null;
+  return own ?? (MAKE.has(name) || (["mix", "fade"].includes(name) && !!args[0] && tinted(args[0], known)));
+}
+// font("Archivo", 40) on a line of its own sets the typeface of all text.
+const typing = (x) => x.k === "call" && x.fn.name === "font" && x.args[0]?.a.k === "text" && x.args[1]?.a.k !== "text";
 export class Compiler {
   constructor(ast, src) {
     this.src = src;
@@ -167,8 +185,9 @@ export class Compiler {
     if (a.k === "never") return b;
     if (b.k === "never") return a;
     if (a.k !== b.k) {
-      if (a.k === "pic" && ["list", "text", "num"].includes(b.k)) return a;
-      if (b.k === "pic" && ["list", "text", "num"].includes(a.k)) return b;
+      const one = (p) => (p.none ? { ...p, none: false, free: true } : p);
+      if (a.k === "pic" && ["list", "text", "num"].includes(b.k)) return one(a);
+      if (b.k === "pic" && ["list", "text", "num"].includes(a.k)) return one(b);
       this.fail(n, `${what || "These two"} should be the same kind of thing, but one is ${describe(a)} and the other is ${describe(b)}.`);
     }
     if (a.k === "num" || (a.k === "vec" && a.n === b.n)) {
@@ -191,7 +210,8 @@ export class Compiler {
       return rec(f);
     }
     if (a.k === "pic") {
-      return this.layers(a, b, n, a.tint === b.tint ? a.tint : "");
+      const free = a.none ? b.free : b.none || a.free === b.free ? a.free : a.free && b.free;
+      return { ...this.layers(a, b, n, a.tint === b.tint ? a.tint : ""), ...(free != null && { free }), ...(a.none && b.none && { none: true }) };
     }
     if (a.k === "color") return a.sheer || b.sheer ? SHEER : COLOR;
     return a;
@@ -236,7 +256,7 @@ export class Compiler {
 
   // ------------------------------------------------------------------ names
   scope(up, S, more) {
-    return { up, from: S, vars: new Map(), out: S.out, gl: S.gl, unit: S.unit, replay: S.replay, trace: S.trace, shot: S.shot, ...more };
+    return { up, from: S, vars: new Map(), out: S.out, gl: S.gl, unit: S.unit, replay: S.replay, trace: S.trace, shot: S.shot, subject: S.subject, ...more };
   }
   // Whether code in one scope can use the values of another. from is the place where a function was written inline.
   reaches(S, home, seen = new Set()) {
@@ -409,8 +429,10 @@ export class Compiler {
           this.names.set(b.def.id, { t: got.t, tint: "", name });
           return this.force1(b, S, name, n);
         }
-        const v = this.bind(got, inner, b.def),
-          home = v.dyn ? this.frame : this.init,
+        const v = this.bind(got, inner, b.def);
+        // The editor draws the names of colors in these.
+        if (v.t.k === "color" && b.scope.root) out.lines.push(`R.dyes.set(${q(name)}, ${this.js(v)});`);
+        const home = v.dyn ? this.frame : this.init,
           late = v.dyn && this.filming && this.late(v, out.lines);
         home.push(...(late ? [late.code] : out.lines));
         // A function in a record can be compiled later, when the types of its inputs are known.
@@ -556,7 +578,7 @@ export class Compiler {
     return this.arith("*", this.one(n.a, S), this.unitValue(n.b.name, S), n, S);
   }
   number(n, S, d) {
-    const v = (d && this.surely(n, S, d)) || this.one(n, S);
+    const v = (d && this.surely(n, S, d)) || this.sided(this.one(n, S), n);
     this.partOf(v, n, "A number is needed here");
     if (v.t.k !== "num") this.fail(n, `A number is needed here, but this is ${describe(v.t)}.`);
     if (d !== undefined && !this.sameDim(v.t.d, d)) this.fail(n, `This has to be ${describe(num(d))}, but it is ${describe(v.t)}.`);
@@ -572,10 +594,28 @@ export class Compiler {
     const v = this.lookup(n.name, S, n);
     return v || this.unknown(n, S);
   }
+  // #clay is the program’s own clay, if that is a color. This is decided by how it is written, because its value may need
+  // what is being computed right now. Pictures can have the names of colors: in gold = box(5, 1) #gold, the second one is
+  // that of the library.
+  ownColor(name, S, args = null, within = []) {
+    for (let s = S; s; s = s.up) {
+      const b = s.vars.get(name);
+      if (!b) continue;
+      const known = (x, args) => this.ownColor(x, S, args, [...within, b]),
+        first = b.val?.t?.def?.clauses?.[0];
+      if (within.includes(b)) return null;
+      if (!args) return (b.val ? b.val.t?.k === "color" : b.def?.a && tinted(b.def.a, known)) ? b : null;
+      // What a function gives, if it is called with these
+      const at = (x) => first.params.findIndex((p) => p.name === x);
+      return !!first && tinted(first.body, (x, more) => (!more && at(x) >= 0 ? !!args[at(x)] && tinted(args[at(x)], known) : known(x, more)));
+    }
+    return null;
+  }
   x_color(n, S) {
+    if (this.ownColor(n.name, S)) return this.lookup(n.name, S, n);
     const c = COLORS(n.name);
     if (!c) this.fail(n, `There is no color called #${n.name}.`, ((near) => (near ? `Did you mean #${near}?` : "Use a name like #coral or a hex code like #ff5a1f."))(closest(n.name, Object.keys(PALETTE))));
-    if (typeof c === "string") return S.gl ? this.val(COLOR, c === "ink" ? "uInk" : "uPaper", false, { gl: true }) : this.val(COLOR, `R.theme.${c}`, true);
+    if (typeof c === "string") return S.gl ? this.val(COLOR, { ink: "uInk", paper: "uPaper", sheet: "sheetOf(uPaper)" }[c], false, { gl: true }) : this.val(COLOR, c === "sheet" ? "R.sheetColor()" : `R.theme.${c}`, true);
     return this.val({ k: "color", tint: n.name }, S.gl ? `vec3(${c.map((x) => float(String(+x.toFixed(4)))).join(", ")})` : `[${c.map((x) => +x.toFixed(4)).join(", ")}, 1]`, false, { gl: S.gl });
   }
   x_text(n, S) {
@@ -722,7 +762,29 @@ export class Compiler {
     const e = String(UNITS[name].f);
     return this.val(num(UNITS[name].d, name + ":1"), S.gl ? float(e) : e, false, { gl: S.gl });
   }
+  // Whether the program says how large its page is
+  get framed() {
+    return this.sheet > 0;
+  }
+  // Whether that page has margins. Then the lines of the program that have no position are put below each other.
+  get paged() {
+    return this.sheet > 1;
+  }
+  get sheet() {
+    if (this.pageKind != null) return this.pageKind;
+    const kind = (n) =>
+      n.k === "call" && n.fn.name === "frame" ? (n.args.length > 2 ? 2 : 1) : Math.max(0, ...Object.values(n).map((x) => (x && typeof x === "object" ? kind(x) : 0)));
+    return (this.pageKind = kind(this.ast));
+  }
+  // The names of a picture’s edges (p.left) are also those of the page: right - 40 is a number that remembers its side.
+  sided(v, n, name) {
+    const side = v.t.k === "fn" && SIDES.has(v.t.std) && v.t.std;
+    if (!side) return v;
+    if (!name && !this.framed) this.fail(n, `“${side}” is a side of the page, but this program has no frame.`, "Begin with its size, like frame(16, 9).");
+    return this.val({ ...num("*"), side }, side === "center" ? "0" : `R.side("${side}")`, true);
+  }
   arith(op, a, b, n, S) {
+    if (a.t.k === "fn" || b.t.k === "fn") [a, b] = [this.sided(a, n), this.sided(b, n)];
     const dyn = a.dyn || b.dyn;
     const A = a.t,
       B = b.t;
@@ -749,8 +811,9 @@ export class Compiler {
     if (op === "+" || op === "-") {
       if (A.k === "num" && B.k === "num") {
         if (!this.sameDim(A.d, B.d)) clash();
-        const d = A.d === "*" ? B.d : A.d;
-        return mk(num(d, A.u || B.u, tint), `(${this.js(a)} ${op} ${this.js(b)})`);
+        const d = A.d === "*" ? B.d : A.d,
+          side = A.side ? !B.side && A.side : op === "+" && B.side;
+        return mk({ ...num(d, A.u || B.u, tint), ...(side && { side }) }, `(${this.js(a)} ${op} ${this.js(b)})`);
       }
       if (A.k === "vec" && B.k === "vec" && A.n === B.n) {
         if (!this.sameDim(A.d, B.d)) clash();
@@ -990,6 +1053,7 @@ export class Compiler {
       from = from.flatMap((a, i) => (vs[i].t.k === "vec" ? [a, a] : [a]));
       vs = vs.flatMap((v) => (v.t.k === "vec" ? ((v = this.bind(v, S)), [0, 1].map((i) => this.item(v, i, n))) : [v]));
     }
+    vs = vs.map((v) => this.sided(v, n));
     if (vs.every((v) => v.t.k === "num")) {
       if (vs.length < 2 || vs.length > 3) this.fail(n, "A point has two or three coordinates.", "For more numbers, use a list: [a, b, c, d].");
       const { d, u } = this.unitsOf(vs, n, (i) => from[i]);
@@ -1026,9 +1090,17 @@ export class Compiler {
     const f = {},
       t = {};
     let dyn = false;
+    const given = new Set();
     for (const x of n.fields) {
-      const v = this.one(x.a, S);
-      if (f[x.name]) this.fail(n, `“${x.name}” appears twice.`);
+      const v = x.spread ? this.bind(this.one(x.a, S), S) : this.one(x.a, S);
+      if (x.spread) {
+        if (v.t.k !== "rec") this.fail(x.a, `Only a record can be spread out here, and this is ${describe(v.t)}.`, "Like (...p, y: 2), if p has named parts.");
+        for (const k in v.t.f) (f[k] = this.field(v, k, n)), (t[k] = v.t.f[k]);
+        dyn ||= v.dyn;
+        continue;
+      }
+      if (given.has(x.name)) this.fail(n, `“${x.name}” appears twice.`);
+      given.add(x.name);
       f[x.name] = v;
       t[x.name] = v.t;
       dyn ||= v.dyn;
@@ -1130,10 +1202,12 @@ export class Compiler {
     if (n.open && of.k !== "num") this.fail(n, `Only a range of numbers can be left open at the end, and this is ${describe(of)}.`);
     if (!["num", "vec", "color", "pic"].includes(of.k) && !(["list", "rec"].includes(of.k) && this.countable(of))) this.fail(n, `Can’t make a range from ${describe(stops[0].t)} to ${describe(stops[1].t)}.`);
     if (n.by && of.k !== "num") this.fail(n.by, `Only a range of numbers can have steps, and this one goes from ${describe(of)} to another.`);
+    if (n.by && of.d !== TIME && ((v) => v.t.k === "num" && v.t.d === TIME)(this.one(n.by, S))) this.fail(n.by, "The steps of this range are plain numbers, and this is a time.", `For the time from one picture to the next, write every ${this.text(n.by)}.`);
     const by = n.by && this.number(n.by, S, of.d);
     if (by && of.u === "°:1") this.degrees(by, n.by);
-    const time = n.time && this.number(n.time, S, TIME);
-    return { t: { k: "range", of }, stops, by, time, node: n, dyn: stops.some((v) => v.dyn), gl: S.gl };
+    const time = n.time && this.number(n.time, S, TIME),
+      wait = n.wait && this.number(n.wait, S, TIME);
+    return { t: { k: "range", of }, stops, by, time, wait, node: n, dyn: stops.some((v) => v.dyn), gl: S.gl };
   }
   dial(v, n, S) {
     const r = v.node || n;
@@ -1158,14 +1232,15 @@ export class Compiler {
         tint: of.tint || "",
       });
     }
-    const time = !v.time ? "0" : lasts == null ? `R.lasting(${this.js(v.time)}, [${r.time.s}, ${r.time.e}])` : this.js(v.time);
-    if (stops.length === 1) return this.val({ ...of }, `R.onward(${r.id}, ${this.js(stops[0])}, ${unitOf(of).f}, ${time}${v.by ? ", " + this.js(v.by) : ""})`, true);
+    const time = !v.time ? "0" : lasts == null ? `R.lasting(${this.js(v.time)}, [${r.time.s}, ${r.time.e}])` : this.js(v.time),
+      later = (code) => (v.wait ? `R.later(${this.js(v.wait)}, () => ${code})` : code);
+    if (stops.length === 1) return this.val({ ...of }, later(`R.onward(${r.id}, ${this.js(stops[0])}, ${unitOf(of).f}, ${time}${v.by ? ", " + this.js(v.by) : ""})`), true);
     if (of.k === "num") {
       const ends = stops.map((x) => this.js(x)).join(", ");
-      return this.val({ ...of }, `R.dial(${r.id}, ${time}, ${v.by ? this.js(v.by) : 0}, ${ends})`, true);
+      return this.val({ ...of }, later(`R.dial(${r.id}, ${time}, ${v.by ? this.js(v.by) : 0}, ${ends})`), true);
     }
     const id = this.tmp();
-    S.out.lines.push(`const ${id} = R.phase(${r.id}, ${time}, ${steps});`);
+    S.out.lines.push(`const ${id} = ${later(`R.phase(${r.id}, ${time}, ${steps})`)};`);
     const how = { vec: "R.mixv", color: "R.mixcs", pic: "R.morph" }[of.k] || "R.mixt";
     return this.val(of.k === "color" ? COLOR : of, `${how}(${id}, [${stops.map((x) => this.js(x)).join(", ")}]${how === "R.mixt" ? `, [${n.s}, ${n.e}]` : ""})`, true);
   }
@@ -1185,7 +1260,7 @@ export class Compiler {
       if (xs.t.k === "list" && xs.t.of.k === "never") return { lines: [], none: true };
       dyn ||= xs.dyn;
       const next = { lines: [] };
-      let head, item, again;
+      let head, item, again, turn;
       if (xs.t.k === "range") {
         const of = xs.t.of;
         if (of.k !== "num" || xs.stops.length !== 2) this.fail(c.over, xs.stops.length === 1 ? "This range has no end, so the loop would never finish." : "A loop needs a number at each end of its range.");
@@ -1194,7 +1269,7 @@ export class Compiler {
         const lo = this.js(this.bind(this.worth(first, inner), inner)),
           hi = this.js(this.bind(this.worth(xs.stops[1], inner), inner)),
           by = xs.by ? this.js(this.bind(this.worth(xs.by, inner), inner)) : null;
-        const i = this.tmp();
+        const i = (turn = this.tmp());
         const n = this.tmp(),
           x = this.tmp();
         if (S.gl) {
@@ -1212,13 +1287,13 @@ export class Compiler {
           key = i;
         }
       } else if (S.gl) {
-        [head, item] = this.eachUniform(xs, c, S, next.lines);
+        [head, item, turn] = this.eachUniform(xs, c, S, next.lines);
       } else {
         const l = this.settle(xs, c.over, inner);
         if (l.t.k !== "list") this.fail(c.over, `Can’t loop over ${describe(l.t)}.`, "Loop over a list, or a range of numbers.");
         const x = this.tmp(),
           a = this.tmp(),
-          i = this.tmp();
+          i = (turn = this.tmp());
         out.lines.push(`const ${a} = ${this.js(l)};`);
         head = `for (let ${i} = 0; ${i} < ${a}.length; ${i}++) {`;
         next.lines.push(`const ${x} = ${a}[${i}];`);
@@ -1233,6 +1308,7 @@ export class Compiler {
       if (!S.gl) next.lines.push(null); // reserves a line for the key of the loop
       const named = (p) => p.k === "pname" || !!p.list?.every(named);
       if (!named(c.pattern)) this.fail(c.pattern, "A loop gives names to the parts of each item, so numbers and text can’t be used here.", "To skip some of the items, end the loop with if, like: for [k, x] in pairs if k == 1");
+      if (c.nth) this.take(c.nth, S.gl ? this.val(NUM, `(float(${turn}) + 1.)`, true, { gl: true }) : this.val(NUM, `(${turn} + 1)`, xs.dyn), loop);
       const fits = this.take(c.pattern, item, loop);
       if (fits && !S.gl) next.lines.push(`if (!(${fits})) R.unfit(${item.e}, ${c.pattern.list.length}, ${!!c.pattern.rest}, [${c.pattern.s}, ${c.pattern.e}]);`);
       if (again) for (const b of loop.vars.values()) b.again = again;
@@ -1272,6 +1348,13 @@ export class Compiler {
     const texts = this.listed === n;
     let of = NEVER;
     const { lines, dyn } = this.each(n, S, (inner) => {
+      // In row { for x in xs { a; b } }, each line of the inner block is an item too. { a; b } for x in xs repeats one item.
+      if (texts && n.wide && several(n.body)) {
+        const all = this.itemsOf(n.body, inner);
+        of = all.t.of;
+        inner.out.lines.push(`${r}.push(...${this.js(all)});`);
+        return { keyed: true, dyn: all.dyn };
+      }
       let v = this.one(n.body, inner);
       if (n.wide || (!texts && (v.t.k === "text" || (v.t.k === "list" && v.t.of.k === "pic")))) v = v.t.k === "rec" || v.t.k === "num" ? v : this.toPic(v, n.body, inner);
       this.noFns(v, n.body);
@@ -1375,6 +1458,14 @@ export class Compiler {
       }
       if (i >= params.length) this.fail(n, `${def.name} takes ${count(params.length, "input")}, and this gives it ${list.length}.`);
       vals[i] = v;
+    }
+    // f(x, gap = 20) = …: an input that is left out has the value that the function gives it, and can depend on those before.
+    if (params.some((p, i) => p.init && !vals[i])) {
+      const inner = this.scope(def.scope, S, { out: S.out });
+      params.forEach((p, i) => {
+        if (!vals[i] && p.init) vals[i] = this.one(p.init, inner);
+        if (vals[i] && p.name) inner.vars.set(p.name, { val: vals[i] });
+      });
     }
     const missing = params.findIndex((_, i) => !vals[i]);
     if (missing >= 0) this.fail(n, `${def.name} takes ${count(params.length, "input")}, and this gives it ${list.length}.`, params[missing].name ? `It still needs “${params[missing].name}”.` : null);
@@ -1480,7 +1571,9 @@ export class Compiler {
       code = `R.enter(${n.id}, ${def.uid}, [${told.join(", ")}], ${this.typeNo(inst.ret)}, () => ${code})`;
     }
     // Each shot of a film is written out, so there a call of the same function counts as the same place.
-    if (this.filming && (has(inst.ret, "pic") || inst.ret.k === "rec")) code = `R.back(R.into(${S.shot ? def.uid : n.id}), ${code})`;
+    // The second call of it there is another thing.
+    if (S.subject?.id === n.id) S.subject.uid = S.shot ? def.uid : n.id;
+    if (this.filming && (has(inst.ret, "pic") || inst.ret.k === "rec")) code = `R.back(R.into(${S.shot ? `${def.uid}, true` : n.id}), ${code})`;
     return this.val(inst.ret, code, inst.dyn || vals.some((v) => v.dyn));
   }
   // Compiles a function on its own. If it was given a function, and a pixel uses a value that this function knows from the
@@ -1612,7 +1705,7 @@ export class Compiler {
     for (const a of list) {
       let p;
       if (a.name) {
-        p = f.params.find((x) => x.name === a.name);
+        p = [...f.params, ...(f.named ?? [])].find((x) => x.name === a.name);
         if (!p) this.fail(a.a || n, `${name} doesn’t have an input called “${a.name}”.`, `It looks like this: ${f.sig}`);
       } else {
         while (f.params[at] && f.params[at].name in out) at++;
@@ -1638,6 +1731,8 @@ export class Compiler {
   want(kind, a, n, S, name) {
     const at = a.a || n;
     if (kind === "node") return a.val ? { k: "ready", val: a.val, s: at.s, e: at.e } : a.a;
+    // row { a; b } has the lines of the block as its list.
+    if (kind === "list" && a.a?.k === "block") return this.itemsOf(a.a, S);
     if (STD[name]?.exact && a.a?.k === "text") S = this.scope(S, S, { exact: true });
     let v = a.val || (kind === "time" && this.surely(a.a, S, TIME)) || this.ev(a.a, S);
     if (kind === "any") return v;
@@ -1683,7 +1778,15 @@ export class Compiler {
       const v = this.callStd(f.t.std, args.map((val) => ({ val })), n, { up: null, vars: new Map(), out, gl: false });
       return { ret: v.t, dyn: v.dyn, name: `((${args.map((a) => a.e).join(", ")}) => { ${out.lines.join(" ")} return ${this.js(v)}; })` };
     }
-    const want = f.t.def.clauses[0].params.length;
+    const { params } = f.t.def.clauses[0],
+      want = params.length;
+    // f(x, k = 2) can be used as a function of one input.
+    if (want > types.length && params.slice(types.length).every((p) => p.init)) {
+      const args = types.map((t) => this.val(t, this.tmp(), false)),
+        out = { lines: [] },
+        v = this.callWith(f, args.map((val) => ({ val })), n, { up: null, vars: new Map(), out, gl: false });
+      return { ret: v.t, dyn: v.dyn, name: `((${args.map((a) => a.e).join(", ")}) => { ${out.lines.join(" ")} return ${this.js(v)}; })` };
+    }
     if (want !== types.length) this.fail(f.t.def.node, `This function should take ${count(types.length, "input")}, but it takes ${want}.`);
     const inst = this.instantiate(f.t.def, types, n);
     if (f.param) {
@@ -1739,10 +1842,12 @@ export class Compiler {
       return this.ink(this.toPic(this.settle(v, n.a, S), n, S), c, S);
     }
     const c = this.x_color({ k: "color", name: n.color, s: n.colorSpan[0], e: n.colorSpan[1] }, S);
-    const plain = (t) => t.k === "num" || t.k === "vec";
-    if (["range", "list"].includes(v.t.k) && plain(v.t.of)) return { ...v, t: { ...v.t, of: { ...v.t.of, tint: n.color } } };
-    if (plain(v.t)) return { ...v, t: { ...v.t, tint: n.color } };
-    return this.ink(this.toPic(this.settle(v, n.a, S), n, S), c, S, n.color);
+    const plain = (t) => t.k === "num" || t.k === "vec",
+      own = this.ownColor(n.color, S)?.def?.a,
+      tint = own?.k === "color" ? own.name : n.color;
+    if (["range", "list"].includes(v.t.k) && plain(v.t.of)) return { ...v, t: { ...v.t, of: { ...v.t.of, tint } } };
+    if (plain(v.t)) return { ...v, t: { ...v.t, tint } };
+    return this.ink(this.toPic(this.settle(v, n.a, S), n, S), c, S, own && own.k !== "color" ? "" : tint);
   }
   ink(p, c, S, tint = "") {
     return this.val({ ...p.t, tint }, `R.ink(${this.js(p)}, ${this.js(c)})`, p.dyn || c.dyn);
@@ -1755,18 +1860,18 @@ export class Compiler {
     const t = v.t;
     if (t.k === "pic") return v;
     // The list is empty while the type of a recursive picture is being worked out.
-    if (t.k === "list" && (t.of.k === "pic" || t.of.k === "never")) return this.val(pic(t.of.d, { tint: t.of.tint, u: t.of.u }), `R.${n.k === "list" && n.list.length > 1 ? "group" : v.dyn ? "many" : "still"}(${this.js(v)})`, v.dyn);
-    if (t.k === "text") return this.val(pic(), `R.text(${n.id}, ${this.js(v)})`, v.dyn);
-    if (t.k === "num" || t.k === "bool") return this.val(pic("*", { tint: t.tint || "" }), `R.text(${n.id}, ${this.say(v, n)}, 2.4)`, v.dyn);
+    if (t.k === "list" && (t.of.k === "pic" || t.of.k === "never")) return this.val(pic(t.of.d, { tint: t.of.tint, u: t.of.u, ...(t.of.free != null && { free: t.of.free }) }), `R.${n.k === "list" && n.list.length > 1 ? "group" : v.dyn ? "many" : "still"}(${this.js(v)})`, v.dyn);
+    if (t.k === "text") return this.val(pic("*", { free: true }), `R.text(${n.id}, ${this.js(v)})`, v.dyn);
+    if (t.k === "num" || t.k === "bool") return this.val(pic("*", { tint: t.tint || "", free: true }), `R.text(${n.id}, ${this.say(v, n)}, 2.4)`, v.dyn);
     if (t.k === "vec") return this.val(pic(t.d, { tint: t.tint, u: t.u }), `R.dot(${n.id}, ${this.js(v)})`, v.dyn);
     if (t.k === "color") return this.val(pic(), `R.ink(R.rect(${n.id}, 1, 1), ${this.js(v)})`, v.dyn);
     if (t.k === "list" && t.of.tint) return this.ink(this.toPic({ ...v, t: list({ ...t.of, tint: "" }) }, n, S), this.x_color({ k: "color", name: t.of.tint, s: n.s, e: n.e }, S), S, t.of.tint);
-    if (t.k === "list" && (t.of.k === "num" || t.of.k === "text")) return this.val(pic(), `R.cells(${n.id}, ${this.js(v)}.map((x) => ${this.say(this.val(t.of, "x"), n)}))`, v.dyn);
+    if (t.k === "list" && (t.of.k === "num" || t.of.k === "text")) return this.val(pic("*", { free: true }), `R.cells(${n.id}, ${this.js(v)}.map((x) => ${this.say(this.val(t.of, "x"), n)}))`, v.dyn);
     if (t.k === "never") return this.val(pic(), "R.group([])", false);
     // A list of lists is a table, or the pictures of all of them.
     if (t.k === "list" && t.of.k === "list") {
       const { of } = t.of;
-      if (of.k === "num" || of.k === "text") return this.val(pic(), `R.table(${n.id}, ${this.js(v)}.map((r) => r.map((x) => ${this.say(this.val(of, "x"), n)})))`, v.dyn);
+      if (of.k === "num" || of.k === "text") return this.val(pic("*", { free: true }), `R.table(${n.id}, ${this.js(v)}.map((r) => r.map((x) => ${this.say(this.val(of, "x"), n)})))`, v.dyn);
       if (of.k === "pic" || of.k === "list") {
         const row = this.toPic(this.val(t.of, "r", v.dyn), n, S);
         return this.val(row.t, `R.group(${this.js(v)}.map((r) => ${this.js(row)}))`, v.dyn);
@@ -1775,8 +1880,12 @@ export class Compiler {
     return this.fail(n, `Can’t draw ${describe(t)}.`);
   }
   // Pictures in a block are drawn on top of each other, the first at the back. Text, numbers and
-  // explanations would be unreadable that way, so they are stacked.
-  together(pics, nodes) {
+  // explanations would be unreadable that way, so they are stacked. top: these are the lines of a page
+  together(pics, nodes, top) {
+    if (top && this.paged) {
+      const free = pics.map((p, i) => (p.t.free === "low" ? 2 : +(!!p.t.free || nodes[i].k === "why")));
+      if (free.some(Boolean)) return `R.page([${pics.map((p) => this.js(p)).join(", ")}], [${free.join(", ")}])`;
+    }
     const bare = (x) => (x.k === "tint" ? bare(x.a) : x);
     const loose = nodes.map(bare).map((x) => {
       const t = this.types.get(x.id);
@@ -1789,6 +1898,42 @@ export class Compiler {
     }
     return `R.group([${js.join(", ")}])`;
   }
+  // The lines of a block without a name, as a list of pictures. A loop gives all of its pictures.
+  itemsOf(n, S) {
+    const inner = this.scope(S, S);
+    this.declare(n, inner);
+    for (const k of n.keeps) this.keep(k, inner);
+    const items = n.shown.map((x) => {
+      if (vows(x)) return this.ev(x, inner), null;
+      if (x.k === "for") this.listed = x; // a loop over texts is a list of them here
+      const chosen = x.k === "if" && [x.yes, x.no].some(several);
+      let v = chosen ? this.chosen(x, inner) : this.settle(this.ev(x, inner), x, inner);
+      const many = v.t.k === "list" && (chosen || x.k === "for" || v.t.of.k === "pic");
+      if (many && !["pic", "never"].includes(v.t.of.k)) {
+        const y = this.tmp(),
+          p = this.toPic(this.val(v.t.of, y, v.dyn), x, inner);
+        v = this.val(list(p.t), `${this.js(v)}.map((${y}) => ${this.js(p)})`, v.dyn);
+      }
+      return { many, v: many ? v : this.toPic(v, x, inner), x };
+    }).filter(Boolean);
+    this.unused(n, inner);
+    if (!items.length) return this.val(list(NEVER), "[]", false);
+    const of = items.map(({ v, many }) => (many ? v.t.of : v.t)).reduce((a, b, i) => this.layers(a, b, items[i].x));
+    return this.val(list(of), `[${items.map(({ v, many }) => (many ? `...${this.js(v)}` : this.js(v))).join(", ")}]`, items.some(({ v }) => v.dyn));
+  }
+  // The lines of one of the two sides of an "if", as a list of pictures
+  chosen(n, S) {
+    const test = this.truth(n.test, S),
+      r = this.tmp(),
+      [a, b] = [n.yes, n.no].map((x) => {
+        const out = { lines: [] },
+          inner = this.scope(S, S, { out });
+        const v = this.itemsOf(x.k === "block" ? x : { ...x, k: "block", defs: [], shown: [x], keeps: [], whens: [] }, inner);
+        return { v, code: `{ ${out.lines.join("\n")}\n${r} = ${this.js(v)}; }` };
+      });
+    S.out.lines.push(`let ${r};`, `if (${this.js(test)}) ${a.code} else ${b.code}`);
+    return this.val(list(this.join(a.v.t.of, b.v.t.of, n)), r, test.dyn || a.v.dyn || b.v.dyn);
+  }
   x_block(n, S) {
     const inner = this.scope(S, S);
     this.declare(n, inner);
@@ -1800,7 +1945,7 @@ export class Compiler {
     if (!S.gl) for (const x of n.shown) if (vows(x)) this.ev(x, inner);
     this.unused(n, inner);
     if (!shown.length && n.keeps.length + n.shown.length && !S.gl) return this.val(pic(), "R.group([])", false);
-    if (!shown.length && !n.defs.length) return this.val(pic("*"), "R.group([])", false);
+    if (!shown.length && !n.defs.length) return this.val(pic("*", { none: true }), "R.group([])", false);
     if (!shown.length) this.fail(n, "Every line in this block has a name, so the block has no value.", "Add a line without a name. It becomes the value of the block.");
     if (shown.length === 1) {
       const { v, x } = shown[0];
@@ -1866,7 +2011,7 @@ export class Compiler {
     const S = this.scope(root, root, { out });
     let v;
     // Pictures beside a film are there during all of it. A paper after the film is still behind it.
-    const ground = (x) => x.k === "call" && ["paper", "frame"].includes(x.fn.name),
+    const ground = (x) => x.k === "call" && ["paper", "frame"].includes(x.fn.name) || typing(x),
       around = new Set(),
       film = n.shown.findIndex((x) => x.k === "film");
     let drawn = n.shown.filter((x) => !vows(x));
@@ -1884,13 +2029,13 @@ export class Compiler {
     if (shown.length === 1) v = shown[0].t.k === "pic" ? this.whole(shown[0], drawn[0]) : shown[0];
     else if (this.film) {
       const at = shown.findIndex((p) => p.t.k === "film"),
-        side = (from, to) => (to > from ? [this.whole(this.val(shown.slice(from, to).map((p) => p.t).reduce((a, b, i) => this.layers(a, b, drawn[from + i])), this.together(shown.slice(from, to), drawn.slice(from, to)), true), drawn[from])] : []);
+        side = (from, to) => (to > from ? [this.whole(this.val(shown.slice(from, to).map((p) => p.t).reduce((a, b, i) => this.layers(a, b, drawn[from + i])), this.together(shown.slice(from, to), drawn.slice(from, to), true), true), drawn[from])] : []);
       if (at < 0) this.fail(n.shown[0], "A film can’t be a part of a picture.", "Put it on a line of its own.");
       v = this.val({ k: "film" }, `R.group([${[...side(0, at), shown[at], ...side(at + 1, shown.length)].map((p) => this.js(p)).join(", ")}])`, true);
     }
     else {
       const t = shown.reduce((a, b, i) => this.layers(a, b.t, drawn[i]), pic());
-      v = this.whole(this.val(t, this.together(shown, drawn), true), drawn[0]);
+      v = this.whole(this.val(t, this.together(shown, drawn, true), true), drawn[0]);
     }
     for (const k of n.keeps) this.keep(k, S);
     for (const x of n.shown) if (vows(x)) this.ev(x, S);
@@ -1905,6 +2050,7 @@ ${this.init.join("\n")}
 return function frame() {
 R.k = "";
 R.site = 0;
+R.lineAt = null;
 ${this.frame.join("\n")}
 ${out.lines.join("\n")}
 return ${this.js(v)};

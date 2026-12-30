@@ -34,9 +34,9 @@ export const WORDS = new Set(
   "keep when stop again flow film for in by if then else and or not mod".split(" "),
 );
 
-// Words that mean something only where a film uses them: scene "One" { … }, circle(1) on "two", pause 1s. Elsewhere they
-// are ordinary names.
-export const staged = (t, next) => t.k === "name" && !!next && !next.nl && (next.k === "str" ? ["scene", "on", "until"].includes(t.v) : next.k === "num" && t.v === "pause");
+// Words that mean something only where a film uses them: scene "One" { … }, circle(1) on "two", dots every 0.1s, pause 1s.
+// Elsewhere they are ordinary names.
+export const staged = (t, next) => t.k === "name" && !!next && !next.nl && (next.k === "str" ? ["scene", "on", "until"].includes(t.v) : next.k === "num" && ["after", "every", "pause"].includes(t.v));
 
 const digit = (c) => c >= 48 && c <= 57,
   letter = (c) => (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c === 95;

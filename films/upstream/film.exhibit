@@ -1,204 +1,483 @@
--- Upstream: a few lines of code save as much training time as the redesigns of three labs
--- The paper: Abreu et al., "Residual Stream Expansion in Practice", December 2026, arxiv.org/abs/2612.36000
--- Every measured number is from the paper. How the blue in a stream gets less is drawn, not measured.
+-- Upstream: a few lines of code save as much training time as the redesigns of
+-- three labs.
+--
+-- The paper is "Residual Stream Expansion in Practice" by Abreu et al., December
+-- 2026, arxiv.org/abs/2612.36000. All measured numbers are from the paper.
+-- How the blue in a stream gets less is drawn, not measured.
 
-frame(1080, 1350)
-paper(#e5ebe6, #17201b).font("Archivo SemiBold").fill(p => ground(day, p))
+frame(1080, 1350, 64)
+font("Archivo SemiBold", 40)
+light
 
--- ---------- two grounds, each with its colors ----------
--- Light paper shows how things work, and dark slate shows machines, time and cost. A color means the same on both:
--- blue is the token's embedding, sand is what the layers add, and each lab's design has a color of its own.
-day = (paper: #e5ebe6, middle: #eaf0eb, rim: #dde5df, grid: #1e4637, fine: 0.04, bold: 0.075, vignette: 0.1, corner: #283c32, fleck: -0.028,
-  sheet: #f8faf7, top: 0.7, low: 0.04, edge: #1e3c30, shade: 0.73, heavy: 1.5, dark: 0.2, card: 0.9,
-  chip: #f6f9f5, ink: #17201b, dim: #425048, faint: #6b7a70,
-  blue: #1d5bd6, sky: #a9c3f3, pale: #123f9c, sand: #d3be96, clay: #b49a6c, plain: #353b37, green: #22864a, purple: #7246c0,
-  orange: #df6f16, rust: #b4560a, red: #cf3328, gold: #c9920a, bronze: #946a00, gleam: 0.5, bright: 0.75, lip: 0.35)
-night = (paper: #141c19, middle: #18221e, rim: #111815, grid: #c8ebdc, fine: 0.026, bold: 0.05, vignette: 0.38, corner: #000000,
-  fleck: 0.015, sheet: #26332d, top: 0.05, low: 0.12, edge: #dcf0e6, shade: 1, heavy: 0.82, dark: 0.5, card: 0.82,
-  chip: #141e1a, ink: #edf2ee, dim: #b8c5bd, faint: #86958d,
-  blue: #5e92f2, sky: #2c4e8e, pale: #a9c6ff, sand: #d8c7a4, clay: #a99372, plain: #c9d0cb, green: #4dc47c, purple: #a88af0,
-  orange: #f59a45, rust: #f7a75c, red: #ff5d50, gold: #f2c230, bronze: #f2c230, gleam: 0, bright: 0.22, lip: 0.5)
+film by sweep in 0.5s {
+  scene "The result" {
+    title("Three labs redesigned\nthe same part of their models.")
 
--- b painted over a with an opacity of k
-over(a, b, k) = (1 - k) * a + k * b
+    "DeepSeek, Moonshot and Qwen have each redesigned"
+      designs(labs, 930)
+    "the same part of their AI models."
+      + rect(1000, 600, 12).outline(6).at(0, -89) by draw #gold
+    "Researchers at Meta tested all three designs,"
+      tag("tested by researchers at Meta")
+      designs(labs, 930)
+    "and found that a few lines of code"
+      "A few lines of code save as much time.".heavy(62).spoken #blue
+      designs([...labs, fewLines], 930)
+      savings(labs)
+    "save as much training time as the best of them."
+      "A few lines of code save as much time.".heavy(62).spoken #blue
+      designs([...labs, fewLines], 930)
+      savings(tested)
+  }
 
--- The ground: a surveyor's grid with a line every 40 and a stronger one every 200, tiny flecks, and darker corners
-ground(on, p) = {
-  lit = over(on.middle, on.rim, clamp((|p - (0, 100)| - 120) / 1230, 0, 1))
-  lined = over(lit, on.grid, max(on.fine * line40(p, 40), on.bold * line40(p, 200)))
-  chance = (sin(12.9898 * floor(p.x) + 78.233 * floor(p.y)) * 43758.5453) mod 1
-  fleck = if chance > 0.9937 then 0.015 else if chance < 0.0063 then on.fleck else 0
-  over(lined + fleck * #white, on.corner, on.vignette * clamp((|p + (0, 49)| - 620) / 630, 0, 1))
-}
-line40(p, d) = if (p.x + 520) mod d < 1 or (p.y + 89) mod d < 1 then 1 else 0
+  scene "The residual stream" {
+    title("the residual stream").spoken
+    river(0..1 on "The model is" in 1.5s, 0..3 on "adds" in 2s).at(290, 270)
 
--- ---------- time ----------
--- How far something has come at t if it takes d: settle slows down at its end, glide eases in and out,
--- pop goes a little too far and comes back, and pulse goes up and down again.
-settle(t, d) = 1 - (1 - clamp(t / d, 0, 1))^3
-glide(t, d) = { u = clamp(t / d, 0, 1); if u < 1/2 then 4u^3 else 1 - 4 * (1 - u)^3 }
-pop(t, d) = spring(clamp(t / d, 0, 1))
-pulse(t, d) = sin(180° * clamp(t / d, 0, 1))
-bump(t) = 1 + 0.09 * pulse(t, 0.45s)                     -- for something that is named
+    "The part they redesigned is called the residual stream."
+      path([(140, 240), (106, 240), (106, -400), (140, -400)]).pen(8) #gold
+        by draw in 0.9s
+      "the part\nthey redesigned".strong(54).align(1).at(right: 80, y: -60)
+    "A model turns each token, a word or a piece of a word,"
+      says("a token", "a word or\na piece of a word")
+      slip("\" river\"".mono(66))
+    "into a list of numbers."
+      says("a list of numbers", "example values")
+      slip(numbers)
+    "That list is called the token's embedding."
+      says("the token's\nembedding") #blue
+      slip(numbers, #blue)
+    "The model is a stack of layers,"
+      says("a stack of layers")
+    "and each layer reads the list and adds to it."
+      says("Each layer\nreads the list\n{"and adds to it." #clay}").spoken
+      layer(k) for k in 1..3 by pop every 0.4s
+    "So the residual stream is the embedding"
+      column(0, left) {
+        "= {"the embedding" #blue}"
+        "+ everything the" #clay
+        "layers have added" #clay
+      }.strong(62).spoken
+      layer(k) for k in 1..3
+    "plus everything the layers have added."
+    "Since the first Transformer model in 2017,"
+    "the standard design has had only one stream."
+      column(22, left) {
+        era("2017", "first Transformer")
+        era("2019", "GPT-2")
+        era("2023", "Llama 2")
+        era("2026", "most models today")
+      } by rise every 0.6s
+      "only one\nstream".heavy(104).spoken
+  }
 
--- ---------- words and marks ----------
-heavy(s, h) = s.font("Archivo Condensed ExtraBold").size(h)
-strong(s, h) = s.font("Archivo 750").size(h)
-bold(s, h) = s.font("Archivo Bold").size(h)
-note(s, h) = s.font("Archivo 650").size(h)
+  scene "DeepSeek's design" by push in 0.6s {
+    sign(deepseek, "mHC")
+    "four streams\nside by side".strong(46).spoken
+    stream(200, 180).at(0, 430)
+    apart = 0..1 on "four" in 0.9s
+    stream(50 + 64apart, 1000, slowly).at((k - 2.5) * (50 + 98apart), 280)
+      for k in 1..4
 
--- A card that lies on the ground, with light on its upper edge. A sheet is one of plain paper.
-sheet(on, w, h, high) = card(on, on.sheet, w, h, high)
-card(on, color, w, h, high) = {
-  rect(w, h, 10).fill(p => {
-    v = 0.5 - p.y / h
-    lit = over(color, #white, on.top * clamp(1 - v / 0.12, 0, 1))
-    k = clamp((v - 0.12) / 0.88, 0, 1)
-    over(lit, over(#white, on.corner, k), on.low * k)
-  }).lift(high / 2, on.shade)
-  rect(w - 1, h - 1, 10).outline(1.5).fade(0.12).ink(on.edge)
-}
--- A sheet with a name on it, as wide as w or as the words need, and the color of a design at its left edge
-plate(on, name, small, color, size, w) = {
-  title = name.heavy(size)
-  under = small.size(0.56size)
-  wide = max(w, max(title.width, under.width) + 56)
-  h = if small == "" then 1.5size else 2.05size
-  sheet(on, wide, h, 14)
-  rect(10, h).at(5 - wide / 2, 0).ink(color)
-  title.rightOf((28 - wide / 2, h / 2 - 0.677size))
-  under.rightOf((28 - wide / 2, h / 2 - 1.528size)).ink(on.faint)
-}
--- Words behind a colored bar, which are uncovered from the left. The bar begins at x = 0.
-tag(words, size, color, t) = uncover(words.bold(size), size, color, t)
-uncover(said, size, color, t) = {
-  p = settle(t, 0.45s)
-  bar = 0.98size * settle(1.6p, 1)
-  rect(0.34size, bar).at(0.17size, 0.457size - bar / 2).ink(color) if p > 0
-  said.rightOf((0.76size, 0)).clip(rect(2(said.width + 14) * glide(1.25p - 0.15, 1), 2size).at(0.7size, 0)) if p > 0.12
-}
--- The same on a small card, for words that stand on top of something
-chip(on, said, size, color, t) = {
-  w = said.width + 1.6size
-  p = settle(t, 0.45s)
-  {
-    rect(w, 1.36size, 6).fade(on.card).ink(on.chip)
-    rect(w, 1.36size, 6).outline(1.5).fade(0.17).ink(on.edge)
-  }.at(w / 2 - 0.42size, -0.043size).fade(clamp(1.5p, 0, 1)) if p > 0
-  uncover(said, size, color, t)
-}
--- An outline that is drawn around something, stays for a while and fades
-around(w, h, pen, t, takes, stays) =
-  rect(w, h, 12).outline(pen).draw(settle(t, takes)).scale(1, -1).fade(1 - clamp((t - stays) / 0.35s, 0, 1))
--- A ring that opens around a point
-ring(t, r, more) = circle(r + more * settle(t, 0.55s)).outline(7).fade(pulse(t, 0.55s)) if t > 0s and t < 0.55s
+    "DeepSeek's design has four streams side by side,"
+    "and it mixes them between layers."
+      "mixes them\nbetween layers".strong(46).align(1).spoken #green
+        .at(right, 387)
+      post(620, n).at(0, 720 - 530n) for n in 1..2
+      { mixer(580).scale(1, 0.7); bead(k) for k in 1..6 }.at(0, -75)
+        by pop on "mixes"
+  }
 
--- A marker that points to the left and hops from one point to the next, every so often
-hopping(points, every, size, t) = {
-  n = clamp(floor(t / every), 0, count(points) - 1) + 1
-  k = if n == 1 then 1 else glide(t - every * (n - 1), min(every, 0.32s))
-  polygon([(0, 0), (1.5size, size), (1.5size, -size)])
-    .at(mix(points[max(n - 1, 1)], points[n], k) + (0, 26 * sin(180° * k))).fade(clamp(t / 0.1s, 0, 1)) if t > 0s
-}
--- The point that is a fraction k of the way along a line through points
-along(points, k) = walk(points, k * sum(|points[i + 1] - points[i]| for i in 1..count(points) - 1))
-walk(points, far) = {
-  d = |points[2] - points[1]|
-  if far <= d or count(points) == 2 then mix(points[1], points[2], far / d) else walk(drop(points, 1), far - d)
+  scene "Moonshot's design" by push in 0.6s {
+    sign(moonshot, "Block Attention Residuals")
+    stream(220, 1200, slowly).at(110, 430)
+    "one stream".strong(46).at(right, 387).spoken
+
+    "Moonshot's design keeps one stream,"
+    "but each layer can also read summaries of what earlier layers added."
+      "summaries\nof what earlier\nlayers added".strong(46).spoken #purple
+      note(k) for k in 0..2 by pop every 0.3s
+      line((-78, 180 - 170k), (0, -300)).pen(5) #purple
+        for k in 0..2 by draw every 0.15s on "read"
+      post(264).at(110, -300)
+      "each layer\ncan also read".strong(46).at(left, -290).spoken
+  }
+
+  scene "Qwen's design" by push in 0.6s {
+    sign(qwen, "Gated Residuals")
+    "four streams that stay separate".strong(44).spoken
+    stream(114, 1040).at(lane(k), 270) for k in 1..4
+
+    "Qwen's design has four streams that stay separate,"
+    "and the model learns how much each layer adds to each one."
+      "the model learns how much each layer adds".strong(44).spoken #orange
+      post(644, n).at(0, 346 - 215n) for n in 1..3
+      learned(k, n).at(lane(k), 346 - 215n)
+        for n in 1..3 for k in 1..4 by pop every 0.05s
+  }
+
+  scene "The test" {
+    "Meta's researchers trained all three designs,"
+      designs(labs, 560)
+    "and a plain model with one stream,"
+      designs([plain, ...labs], 560)
+    "in the same way on the same data."
+      + tag("the same way, on the same data")
+    "At 6 billion parameters, the largest size they trained,"
+      + tag("6B parameters, the largest size they trained")
+    "each design matches the plain model with less compute."
+      + tag("each design matches the plain model")
+    "Compute is the number of calculations that training takes."
+      designs([plain, ...labs], 560)
+      compute.spoken
+  }
+
+  scene "Less compute" by mix {
+    designs([plain, ...labs], 170)
+    compute
+
+    "DeepSeek's design needs {less(deepseek)} percent less compute,"
+      board(labs, 1)
+    "Moonshot's needs {less(moonshot)} percent less,"
+      board(labs, 2)
+    "and Qwen's needs {less(qwen)} percent less."
+      board(labs, 3)
+  }
+
+  scene "Compute and time" {
+    slate
+    column(14, left) {
+      "fewer calculations".heavy(112)
+      "don't always mean".strong(54).fade(0.7)
+      "less time".heavy(112) #red
+    }.spoken
+    "so Meta {"timed" #red} the training".heavy(68).spoken
+    stopwatch.at(right, 380) by pop on "so Meta"
+
+    "But fewer calculations don't always mean less time,"
+      board(labs, 3)
+      calculations.at(left, 160)
+    "so Meta also timed the training."
+      board(labs, 3)
+    "By that measure, DeepSeek's saving shrinks from {less(deepseek)} percent"
+    "to {sooner(deepseek)}."
+      board(labs, 3, 1)
+    "Moonshot's saving goes from {less(moonshot)} percent"
+    "to {sooner(moonshot)},"
+      board(labs, 3, 2)
+    "and Qwen's from {less(qwen)}"
+    "to {sooner(qwen)}."
+      board(labs, 3, 3)
+  }
+
+  scene "Waiting on memory" {
+    slate
+    row(30, bottom) {
+      column(6, left) {
+        "the difference comes from".strong(46).fade(0.7)
+        "moving numbers".heavy(96) #red
+      }
+      "in and out\nof memory".strong(46)
+    }.spoken
+
+    "The difference comes from moving numbers in and out of memory."
+      chip(1, 0.2)
+    "With four streams, the chip running the model"
+      chip(4, 0.2)
+      row(90, top) {
+        column(4, left) { "numbers to move".strong(42); "×4".heavy(110) #red }
+        column(4, left) { "calculations".strong(42); "almost no more".heavy(80) }
+      }.spoken
+    "has to move four times as many numbers at every layer."
+    "That adds almost no calculations,"
+    "but the chip has to wait while the numbers move."
+      chip(4, -0.3)
+    "Meta found that each step of training took {low} to {high} percent longer"
+      chip(4, -0.3)
+      column(12, left) {
+        "one step of training, timed at 6B, 11B and 30B".size(33).fade(0.6)
+        step("plain model", gray, 520)
+        step("DeepSeek's design", green, 520, stepDeepseek)
+      }
+    "with DeepSeek's design than with the plain model."
+  }
+
+  scene "The embedding's share" {
+    "Meta also looked at why the designs help."
+      column(20, left) {
+        "Meta looked at".heavy(84).fade(0.6)
+        "why the designs\n{"help" #gold}".heavy(132)
+      }.spoken
+      design(plain)
+    "In a plain model, every layer adds to the stream,"
+      reads(plain, 0)
+      aside("every layer adds\nto the stream") #clay
+    "so the token's embedding becomes a smaller and smaller share"
+      { k = 0..1; reads(plain, k) }
+      aside("the embedding:\na smaller and\nsmaller share") #blue
+    "of what the next layer reads."
+    "By the middle layers, the embedding is only"
+    "{sharePlain[1]} to {sharePlain[2]} percent of what a layer reads."
+      reads(plain, 1, [plain])
+    "In Qwen's design, all four streams start as copies of the embedding,"
+      reads(qwen, 0, [plain])
+      aside("four copies\nof the embedding") #blue
+    "and the layers add almost nothing to one of them."
+      reads(qwen, 0, [plain])
+      aside("the layers add\nalmost nothing\nto one of them") #clay
+      rect(92, 700, 8).outline(7).at(-156, -400) by draw #gold
+    "That stream carries the embedding all the way down,"
+      reads(qwen, 0, [plain])
+      aside("that stream carries\nthe embedding\nall the way down") #blue
+      rect(92, 700, 8).outline(7).at(-156, -400) #gold
+    "so the embedding still makes up"
+    "{shareQwen[1]} to {shareQwen[2]} percent of what a layer reads."
+      reads(qwen, 1, [plain, qwen])
+    "DeepSeek's design also keeps more of the embedding than a plain model."
+      reads(deepseek, 1, [plain, qwen, deepseek])
+      aside("keeps more of\nthe embedding\nthan a plain model") #green
+    "Moonshot's design keeps no more than a plain model does."
+      reads(moonshot, 1, [plain, qwen, deepseek, moonshot])
+      aside("keeps no more\nthan a plain model") #purple
+  }
+
+  scene "A simple way" {
+    title("A simple way").spoken
+    "to give every layer the embedding".strong(54).spoken #blue
+    skipping(0..1 on "added" in 1.2s, 0..1 on "multiplied")
+
+    "So Meta tried a simple way to give every layer the embedding."
+    "They took a plain model, and before every layer"
+      recipe.spoken
+    "they added the token's embedding back into the stream,"
+    "multiplied by one number that the model learns for that layer."
+  }
+
+  scene "The embedding skip" by mix {
+    title("embedding skip connection").spoken #blue
+    "the embedding skips past the layers in between".fade(0.7).spoken
+    skipping(1, 1)
+
+    "The paper calls this an embedding skip connection,"
+      recipe
+    "because the embedding skips past the layers in between."
+    "It takes a few lines of code,"
+      column(18, left) {
+        "in nanochat:".fade(0.7)
+        "x0 is the token's embedding" #blue
+        "x0_lambdas[i] is the number\nthe model learns for layer i" #gold
+      }.strong(33).at(left: 20, top: 310)
+      code
+    "and a version of it is already used in Andrej Karpathy's nanochat."
+    "With this skip, each step of training takes less than 1 percent longer."
+      column(8, left) {
+        "each step of training".size(32).fade(0.7)
+        "under 1% longer".heavy(72) #blue
+        step("plain model", gray, 200)
+        step("with the skip", blue, 200, stepSkip)
+        step("DeepSeek's design", green, 200, stepDeepseek)
+      }.at(left: 20, top: 340)
+    "Training also needs almost no extra memory,"
+      + column(8, left) {
+        "extra memory to train, at 6B".size(32).fade(0.7)
+        "+{memorySkip}%".heavy(72) #blue
+        step("plain model", gray, 200)
+        step("with the skip", blue, 200, [memorySkip])
+        step("Qwen's design", orange, 200, [memoryQwen])
+      }.at(left: 20, top: -50)
+    "while Qwen's design needs {round(memoryQwen)} percent more."
+  }
+
+  scene "Time saved" {
+    slate
+    "the skip".heavy(150) #blue
+    drawing("the skip", 220, 330).at(320, 675)
+
+    "At 6 billion parameters, a model with the skip matches the plain model"
+      board(tested, 3, 3)
+    "with {less(skip)} percent less compute."
+      board(tested, 4, 3)
+    "Because its steps are barely slower,"
+      + tag("each step: under 1% longer")
+    "it also takes {sooner(skip)} percent less time."
+      board(tested, 4, 4)
+      tag("each step: under 1% longer")
+    "That ties it with Moonshot's design, which saved the most time of the three."
+      board(tested, 4, 4, yes)
+      tag("tied with Moonshot's design")
+    "At smaller model sizes, the skip saved more time than all three designs."
+      sizes(tested)
+  }
+
+  scene "The skip with two streams" {
+    slate
+    "the skip".heavy(124) #blue
+    "{"added to DeepSeek's design" #green} with two streams".heavy(52).spoken
+    pair(0..1 on "two" in 0.8s).at(-330, 340)
+
+    "Meta also added the skip to a version of DeepSeek's design"
+      saved(tested)
+    "with two streams instead of four."
+    "At 6 billion parameters, that combination took"
+    "{floor(both.time[4])} and a half percent less time than the plain model,"
+      saved([...labs, skip, both])
+    "and nothing else Meta timed saved as much."
+      + tag("nothing else Meta timed\nsaved as much").at(left: -60, y: -386)
+  }
+
+  scene "Limits" {
+    "{"the models" #gray} Meta tested".heavy(80)
+    tag("up to 6B parameters")
+
+    "Meta ran these tests on models"
+      through(row(28) {
+        expert(26, yes)
+        "every token goes through\nthe whole model".strong(36)
+      })
+    "where every token goes through the whole model."
+    "The labs' big models are mixtures of experts,"
+      + column(0, left) {
+        "the labs' big models".strong(34).fade(0.7)
+        "mixtures of experts".heavy(70)
+      }
+    "which send each token through only part of the model."
+      + through(column(12, left) {
+        turn = 5 * floor(0.7 * (0..))
+        grid(6, 10) { expert(16, (5k + turn) mod 12 < 2) for k in 1..12 }
+        "each token goes through only part of the model".strong(29)
+      })
+    "DeepSeek and Moonshot report that their designs"
+      + row(20) {
+        report(deepseek, "+{reportedDeepseek}%", "longer\nto train", "27B",
+          stepDeepseek)
+        report(moonshot, "under {reportedMoonshot}%", "longer\nto answer", "48B",
+          answerMoonshot)
+      }
+    "slow those models down less than Meta measured."
+    "The skip's savings haven't been measured in a mixture of experts,"
+      + "the skip: not measured here".heavy(62).boxed(50, 12).outline(6) #red
+        .spin(4°).at(100, 0) by pop
+    "or in any model past 6 billion parameters."
+  }
+
+  scene "The paper" {
+    slate
+    "UPSTREAM".heavy(150)
+    "a short film about one paper".strong(40).fade(0.7)
+    drawing("the skip", 260, 1400).at(416, 675)
+
+    "The paper is called Residual Stream Expansion in Practice."
+      card(paper1.spoken)
+    "It comes from researchers at Meta and Harvard."
+      card(column(14, left) {
+        paper1
+        "Costs, Trade-offs, and\nEmbedding Skip Connections".strong(36).fade(0.8)
+        column(0, left) {
+          "Natalie Abreu, Artidoro Pagnoni,"
+          "Maryam Fazel-Zarandi, Mike Lewis,"
+          "Shruti Bhosale, Sujan Gonugondla,"
+          "Shashank Rajput"
+        }.size(28).fade(0.7)
+        "FAIR at Meta · Harvard University".strong(36)
+        tag("arXiv:2612.36000")
+      })
+      "training time saved, at 6B parameters".size(32).fade(0.7)
+        by fade after 3.4s
+      row(14) { figure(x, "{sooner(x)}%") for x in tested }
+        by rise after 3.6s every 0.15s
+  }
+
+  captions(30, 1, #gray).font("Archivo 650", 52).boxed(30, 18).at(0, -491) #black
 }
 
--- ---------- the residual stream ----------
--- It runs down the picture. This is the light on it: base is its own color, v goes across it, from 0 at its right edge
--- to 1 at its left one, and y goes down it. k is the number of the stream, for streaks of its own.
-water(on, base, v, y, w, k, run) = {
-  -- Streaks of light run with the water: 12 threads side by side, each with its own speed.
-  thread = floor(12v)
-  far = y - run * (0.7 + 0.6 * hash(thread + 13k)) + 540 * hash(thread + 13k + 0.5)
-  n = 31thread + 7 * floor(far / 540) + 13k
-  long = 40 + 110 * hash(n + 0.3)
-  streak = clamp(1.6 - w / 12 * |12v - thread - 0.2 - 0.6 * hash(n)|, 0, 1) * clamp(1 - |2(far mod 540) / long - 1|, 0, 1)
-  gleam = over(base, rgb(base.r^on.gleam, base.g^on.gleam, base.b^on.gleam), streak * (0.35 + 0.3 * hash(n + 0.7)))
-  -- Light falls on the right side, and the left one is in the shade.
-  lit = over(gleam, #white, max(0.3 * clamp(1 - v / 0.18, 0, 1), if v * w < 2 then on.bright else 0))
-  over(lit, #0a1410, max(0.14 * clamp((v - 0.82) / 0.18, 0, 1), if (1 - v) * w < 2 then on.lip else 0))
-}
-hash(n) = (sin(127.1n + 311.7) * 43758.5453) mod 1
+-- ---------- the look ----------
 
--- n streams side by side, w wide in all, that begin at (0, 0) and go down. The blue part, on the right, is the token's
--- embedding, and the rest is what the layers have added. share(y, k) says how much of stream k is blue at the depth y.
-streams(on, n, w, gap, tall, share, run) = {
-  each = (w - (n - 1) * gap) / n
-  shadows(on, n, w, gap, tall)
-  { for k in 1..n { rect(each, tall).at(lane(k, n, w, gap), -tall / 2) } }.fill(p => {
-    k = clamp(floor((p.x + w / 2) / (each + gap)) + 1, 1, n)
-    v = 0.5 - (p.x - lane(k, n, w, gap)) / each
-    base = over(on.blue, on.sand, clamp((v - share(-p.y, k)) * each + 0.5, 0, 1))
-    water(on, base, v, -p.y, each, k, run * (0.93 + 0.07k))
-  })
-}
--- Each casts a soft shadow to the lower right.
-shadows(on, n, w, gap, tall) = {
-  each = (w - (n - 1) * gap) / n
-  rect(w + 60, tall + 10).at(8, 5 - tall / 2).ink(#0f2019).fade(p =>
-    on.dark * smooth(-p.y, -5, 39) * sum(smooth(each / 2 - 3 - |p.x - 8 - lane(k, n, w, gap)|, -22, 22) for k in 1..n))
-}
--- The middle of stream k
-lane(k, n, w, gap) = (k - (n + 1) / 2) * (w + gap) / n
--- The blue gets less, down to a small part.
-fading(least, long, y) = least + (1 - least) * exp(-max(y, 0) / long)
+-- Each color has some ink in it: it is deeper on light paper, brighter on dark.
+inked(c) = mix(c, #ink, 0.2)
+blue = inked(#2d70fd)
+green = inked(#00ad5a)
+purple = inked(#925dee)
+orange = inked(#ff8200)
+red = inked(#fe2a2c)
+gold = inked(#f7b300)
+sand = #d3be96
+clay = #ad9264
+gray = #7f8c86
+slab = #1b2321
 
--- A layer is a post across the stream, like a staff gauge in a river, with its number on a plate at one side.
-post(w, number, side) = {
-  rect(w, 20).fill(p => {
-    step = (w - 20) / round(w / 24)
-    x = p.x + w / 2 - 8
-    if x mod step < 4 and x > 0 and (floor(x / step) mod 2 == 0 or p.y > -1) then #1b2420 else #fbfcf9
-  }).lift(5, 0.8)
-  if number != "" { rect(50, 46, 7).at(side * (w / 2 + 29), 0) #1b2420; number.heavy(30).at(side * (w / 2 + 29), 0) #f5f7f3 }
+light = paper(#e5ebe6, #17201b).fill(ground)
+slate = paper(#141c19, #edf2ee).fill(ground)
+-- A surveyor's grid, with a stronger line every 200 units, and darker corners
+ground(p) = {
+  lined = mix(#paper, #ink, max(0.04 * ruled(p, 40), 0.08 * ruled(p, 200)))
+  mix(lined, #black, 0.12 * smooth(|p|, 550, 1200))
 }
--- The place where something is added to the stream
-plus = {
-  circle(28).lift(4) #fbfcf9
-  circle(28).outline(2.5) #1b2420
-  rect(28, 5) #1b2420
-  rect(5, 28) #1b2420
-}
--- A dot that runs from a to b
-runner(t, takes, a, b, r) = {
-  k = clamp(t / takes, 0, 1)
-  circle(r).at(mix(a, b, glide(k, 1))).fade(clamp(8 * min(k, 1 - k), 0, 1)) if k > 0 and k < 1
+ruled(p, d) = if (p.x + 500) mod d < 1 or (p.y + 500) mod d < 1 then 1 else 0
+
+heavy(s, h) = s.font("Archivo Condensed ExtraBold", h).leading(1.06)
+strong(s, h) = s.font("Archivo 750", h).leading(1.16)
+mono(s, h) = s.font("JetBrains Mono SemiBold", h)
+title(s) = s.heavy(84)
+says(s, small = "") = column(16, left) { s.strong(62); small.fade(0.7) }
+aside(s) = s.strong(46).at(left: 60, top: -160).spoken
+
+card(p, color = #sheet) = p.boxed(56, 12).lift(12).ink(color)
+slip(p, color = #sheet) = card(p, color).at(290, 440)
+tag(s) = row(14) { rect(12, 40) #gold; s.strong(38) } by wipe in 0.5s
+key(color, s) = row(12) { square(26).ink(color); s.size(32).fade(0.7) }
+-- A card with a bar of color at its left edge
+plate(p, color) = row(18) {
+  rect(10, p.height).ink(color)
+  p
+}.boxed(24, 8).lift(10) #sheet
+sign(x, s) = plate(column(6, left) { x.name.heavy(64); s.fade(0.6) }, x.color)
+figure(x, s) = plate(column(2, left) { x.name.size(27); s.heavy(42) }, x.color)
+compute = column(8, left) {
+  "compute".heavy(110)
+  "the number of calculations that training takes".strong(40).fade(0.7)
 }
 
--- ---------- the three designs, and the skip. Each begins at (0, 0) and goes down, in what is w wide. ----------
--- DeepSeek: four streams, and between the layers a table that mixes them. The darker a cell, the more it passes on.
-mixing(on, w, tall, every, first, t) = {
-  streams(on, 4, w, 0.06w, tall, (y, k) => fading(0.05, 140 + 60k, y), 90t / 1s)
-  { for y in first..tall - 0.2w by every { rect(w + 12, w + 12, 8).at(0, -y - w / 2) } }.fill(p => {
-    k = floor((-p.y - first + 6) / every)
-    q = 4 * (p.x + w / 2, -p.y - first - k * every) / w
-    r = floor(q.y); c = floor(q.x)
-    strength = if r == c then 0.9 else if |r - c| == 1 and (r + c) mod 4 == 3 - 2(k mod 2) then 0.5 else 0.22
-    inside = max(|q.x mod 1 - 0.5|, |q.y mod 1 - 0.5|) < 0.5 - 8 / w and max(|q.x - 2|, |q.y - 2|) < 2
-    beat = 0.91 + 0.09 * sin(2.2t / 1s + 1.3r + 2.1c + k)
-    over(#f5f8f4, on.green, if inside then strength * beat else 0)
-  }).lift(7, on.shade)
+-- One scene is drawn over the last one behind a band of current that runs down.
+sweep(old, new, k) = {
+  y = 720 - 1500 * smooth(k)
+  old
+  new.clip(rect(1080, 1500).at(0, y + 750))
+  rect(1080, 26).at(0, y) #sand
+  rect(1080, 10).at(0, y - 12) #blue
+}
+push(old, new, k) = {
+  x = 1080 * smooth(k)
+  old.at(-x, 0)
+  new.at(1080 - x, 0)
 }
 
 -- ---------- the paper's numbers ----------
--- How many percent less compute and less training time a model needs than a plain one to do as well, for models with
--- 500 million, 1, 3 and 6 billion parameters
-deepseek = (compute: [17.8, 19.92, 18.17, 18.85], time: [6.5, 8.87, 6.78, 7.47])
-moonshot = (compute: [7.69, 13.92, 10.66, 14.45], time: [3.52, 10.04, 6.63, 10.59])
-qwen = (compute: [16.84, 16.67, 5.39, 8.36], time: [8.47, 9.98, 0.31, 4.71])
-skip = (compute: [12.18, 14.76, 12.03, 10.97], time: [11.86, 14.46, 11.72, 10.65])
-both = (compute: [18.26, 25.24, 20.62, 21.65], time: [12.91, 20.34, 15.41, 16.5])      -- the skip and two streams
-qwenBoth = (compute: [0], time: [12.14, 13.96, 5.56, 11.08])          -- the skip and two streams of Qwen's design
-less(design) = round(design.compute[4])                               -- as the narrator says them, at 6 billion
-sooner(design) = round(design.time[4])
 
-total = 5.321e21                                                      -- calculations to train the plain model with 6 billion
+-- How many percent less compute and less training time a model needs to do as
+-- well as a plain one, with 500 million, 1, 3 and 6 billion parameters
+deepseek = (name: "DeepSeek", model: "V4.1 Flash", color: green,
+  compute: [17.8, 19.92, 18.17, 18.85], time: [6.5, 8.87, 6.78, 7.47])
+moonshot = (name: "Moonshot", model: "Kimi K3", color: purple,
+  compute: [7.69, 13.92, 10.66, 14.45], time: [3.52, 10.04, 6.63, 10.59])
+qwen = (name: "Qwen", model: "3.8 Flash Next", color: orange,
+  compute: [16.84, 16.67, 5.39, 8.36], time: [8.47, 9.98, 0.31, 4.71])
+skip = (name: "the skip", model: "a few lines of code", color: blue,
+  compute: [12.18, 14.76, 12.03, 10.97], time: [11.86, 14.46, 11.72, 10.65])
+both = (name: "two streams + the skip", model: "", color: gold,
+  compute: [18.26, 25.24, 20.62, 21.65], time: [12.91, 20.34, 15.41, 16.5])
+-- The skip and two streams of Qwen's design
+qwenBoth = (...qwen, compute: [0], time: [12.14, 13.96, 5.56, 11.08])
+fewLines = (...skip, name: "a few lines", model: "of code")
+plain = (name: "plain model", model: "one stream", color: gray,
+  compute: [0], time: [0])
 
--- How many percent longer a step of training takes than with a plain model, at 6, 11 and 30 billion parameters
+labs = [deepseek, moonshot, qwen]
+tested = [...labs, skip]
+less(x) = round(x.compute[4])
+sooner(x) = round(x.time[4])
+total = 5.321e21                 -- calculations to train the plain 6B model
+
+-- How many percent longer a step of training takes, at 6, 11 and 30 billion
 stepDeepseek = [18.4, 18, 14.6]
 stepSkip = [0.7, 0.8, 0.4]
 low = round(min(stepDeepseek))
@@ -207,1250 +486,413 @@ high = round(max(stepDeepseek))
 memoryQwen = 92.1
 memorySkip = 0.4
 
--- Two labs report about their own mixtures of experts: DeepSeek's design made training this many percent longer in one with
--- 27 billion parameters, and Moonshot's made answers less than this many percent longer in one with 48 billion.
+-- What two labs report about their own mixtures of experts: how many percent
+-- longer training took with DeepSeek's design, and answering with Moonshot's at most
 reportedDeepseek = 6.7
 reportedMoonshot = 2
--- How many percent longer Meta's models needed to answer with Moonshot's design, in ten tests at 6 and 30 billion
+-- How many percent longer Meta's models took to answer with Moonshot's design, in
+-- ten tests at 6 and 30 billion
 answerMoonshot = [9, 9, 10, 9, 12, 5, 4, 7, 6, 7]
 
--- The embedding's share of what a layer reads, in percent: the lowest and the highest in the middle and late layers of
--- models with 500 million parameters
+-- The embedding's share of what a layer reads, in percent: the lowest and the
+-- highest in the middle and late layers of models with 500 million parameters
 sharePlain = [0.1, 0.2]
 shareQwen = [5, 8]
 shareDeepseek = [0.4, 0.9]
--- The film's drawing of how the embedding's share shrinks in a plain model: all of what the first layer reads, and
--- 0.1 percent in the middle layers. In between it is not to scale.
-remaining(y) = 0.001 + 0.999 * exp(-max(y - 64, 0) / 30)
 
-keep [less(d) for d in [deepseek, moonshot, qwen]] == [19, 14, 8],
-  "at 6 billion parameters, DeepSeek's design saves 19% of the compute, Moonshot's 14% and Qwen's 8%"
-keep [sooner(d) for d in [deepseek, moonshot, qwen]] == [7, 11, 5], "of the time, they save 7%, 11% and 5%"
+keep [less(x) for x in labs] == [19, 14, 8],
+  "at 6 billion parameters, the designs save 19%, 14% and 8% of the compute"
+keep [sooner(x) for x in labs] == [7, 11, 5],
+  "and 7%, 11% and 5% of the time"
 keep less(skip) == 11 and sooner(skip) == sooner(moonshot),
   "the skip saves 11% of the compute and as much time as Moonshot's design"
-keep all(skip.time[k] > max([d.time[k] for d in [deepseek, moonshot, qwen]]) for k in 1..3),
+keep all(skip.time[k] > max([x.time[k] for x in labs]) for k in 1..3),
   "at the three smaller sizes, the skip saves more time than all three designs"
-keep both.time[4] > max([d.time[4] for d in [deepseek, moonshot, qwen, skip, qwenBoth]]),
+keep both.time[4] > max([x.time[4] for x in [...tested, qwenBoth]]),
   "two streams with the skip save the most time at 6 billion parameters"
-keep both.time[4] == 16.5, "that is 16.5% of the time"
+keep both.time[4] == 16.5,
+  "that is 16.5% of the time"
 keep reportedDeepseek < low and reportedMoonshot < min(answerMoonshot),
   "DeepSeek and Moonshot report smaller slowdowns than Meta measured"
-keep low == 15 and high == 18, "with DeepSeek's design, a training step takes 15 to 18% longer"
+keep low == 15 and high == 18,
+  "with DeepSeek's design, a training step takes 15 to 18% longer"
 keep max(stepSkip) < 1 and memorySkip < 1 and round(memoryQwen) == 92,
-  "the skip adds less than 1% to the time of a step and to the memory, and Qwen's design adds 92% to the memory"
-keep min(shareDeepseek) > max(sharePlain), "DeepSeek's design keeps more of the embedding than a plain model"
+  "the skip adds less than 1% to the memory, and Qwen's design adds 92%"
+keep min(shareDeepseek) > max(sharePlain),
+  "DeepSeek's design keeps more of the embedding than a plain model"
 
--- Moonshot: one stream. At the end of each block a summary is kept beside it, and a layer further down, at last, looks
--- back at all of them. kept and look go from 0 to 1 while the summaries and the lines appear.
-recalling(on, w, tall, every, first, last, tile, t, kept, look) = {
-  streams(on, 1, w, 0, tall, (y, k) => fading(0.04, 260, y), 90t / 1s)
-  n = round((last - first) / every)
-  x = -w / 2 - 30 - tile / 2
-  for i in 1..n {
-    y = first + (i - 1) * every
-    path([(-w / 2 - 4, -last), (x + tile / 2 + 60, 40 - last), (x, -y - tile / 2 - 6)])
-      .pen(3.5).draw(clamp(1.6look - 0.12(i - 1), 0, 1)).fade(0.75).ink(on.purple) if look > 0.075(i - 1)
+-- ---------- the designs ----------
+
+designs(xs, tall) = row(44, top) {
+  for x in xs {
+    w = 996 / |xs| - 44
+    column(20) { label(x, w); drawing(x.name, w, tall) }
   }
-  for i in 1..n {
-    y = first + (i - 1) * every
-    here = clamp((kept - 0.65(i - 1) / max(n, 1)) / 0.35, 0, 1)
-    if here > 0 {
-      rect(30, 4).at(-w / 2 - 15, -y).fade(0.5 * settle(here, 1)).ink(on.purple)
-      summary(on, tile).scale(max(0.01, spring(here))).at(x, -y).fade(settle(here, 1))
+}
+label(x, w) = {
+  rect(w, 92, 10).lift(10) #sheet
+  rect(10, 92).at(left: -w / 2, y: 0).ink(x.color)
+  column(4, left) {
+    x.name.heavy(min(42, 0.18w))
+    x.model.size(24).fade(0.6)
+  }.at(left: 26 - w / 2, y: 0)
+}
+savings(xs) = {
+  rect(1010, 320, 14).at(0, -240).lift(16) #sheet
+  tag("training time saved, at 6B parameters").at(left, -122)
+  row(120, bottom) {
+    for x in xs {
+      percent = 0..x.time[4] in 0.6s
+      column(12) {
+        "{percent as 0}%".heavy(60)
+        rect(124, 11percent, 6).ink(x.color)
+      }
     }
+  }.at(left, -280)
+}
+
+-- A stream runs down from (0, 0). Blue is the token's embedding, and the rest is
+-- what the layers have added. share says how much of it is blue at a depth.
+stream(w, tall, share = quickly) = {
+  t = 0..
+  rect(w, tall).at(0, -tall / 2).fill(p => {
+    u = p.x / w + 0.5
+    water = mix(#blue, #sand, clamp((1 - u - share(-p.y)) * w, 0, 1))
+    streak = smooth(noise((p.x / 7, (p.y + 110t) / 130)), 0.2, 0.8)
+    bright = mix(water, #white, 0.35streak + 0.25 * smooth(u, 0.85, 1))
+    mix(bright, #black, 0.13 * smooth(u, 0.2, 0))
+  }).lift(10)
+}
+quickly(y) = 0.04 + 0.96 * exp(-y / 220)
+slowly(y) = 0.05 + 0.95 * exp(-y / 420)
+streams(n, w, tall) = {
+  stream(0.86w / n, tall).at((k - (n + 1) / 2) * w / n, 0) for k in 1..n
+}
+
+drawing("DeepSeek", w, tall) = {
+  streams(4, w, tall)
+  mixer(w).at(0, -30 - w / 2 - (w + 20) * k)
+    for k in 0..floor((tall - 30) / (w + 20)) - 1
+}
+-- How much of stream c goes into stream r
+mixer(w, n = 4) = grid(n, 0.02w) {
+  square(w / n - 0.02w).fade(0.9 * 0.5^|r - c|) #green for r in 1..n for c in 1..n
+}.boxed(0.04w, 8).lift(7) #f6f8f6
+
+drawing("Moonshot", w, tall) = {
+  stream(0.55w, tall).at(0.2w, 0)
+  n = floor((tall - 100) / 150)
+  for k in 0..n - 1 {
+    y = -76 - 150k
+    line((-0.3w, y), (-0.07w, -76 - 150n)).pen(0.013w).fade(0.7) #purple
+    summary(0.2w).at(-0.36w, y)
   }
-  circle(11).at(-w / 2 - 4, -last).ink(on.purple).fade(clamp(2look, 0, 1))
 }
-summary(on, tile) = {
-  rect(tile, tile, 8).ink(on.purple).lift(5, on.shade)
-  for k in 1..3 {
-    long = tile * (if k == 3 then 0.36 else 0.56)
-    rect(long, 0.08tile).at(long / 2 - 0.28tile, tile * (0.38 - 0.2k)).fade(0.55) #white
-  }
+summary(w) = {
+  rect(w, w, 8).lift(5) #purple
+  column(0.12w, left) {
+    rect(k * w, 0.08w) #white for k in [0.56, 0.56, 0.36]
+  }.fade(0.6)
 }
 
--- Qwen: four streams, and at each layer a dial on each: how much that layer adds to it. The layers add almost nothing
--- to stream number quiet, so it stays blue.
-gated(on, w, tall, every, first, big, t, quiet) = {
-  streams(on, 4, w, 0.09w, tall, (y, k) => if k == quiet then 1 else parting(y, k), 90t / 1s)
-  r = min(big, 0.42(0.73w / 4))
-  for y in first..tall - 20 by every for k in 1..4 {
-    v = if k == quiet then 0.04 else 0.5 + 0.45 * sin(1.7t / 1s + 1.9(k - 1) + 2.3(y - first) / every)
-    dial(v, r, on.orange).at(lane(k, 4, w, 0.09w), -y)
-  }
+drawing("Qwen", w, tall) = {
+  streams(3, 0.75w, tall).at(-0.125w, 0)
+  stream(0.215w, tall, y => 0.98).at(0.375w, 0)     -- almost only the embedding
+  knob(setting(k, n), 0.09w, orange).at((k - 2.5) * w / 4, 60 - 150n)
+    for k in 1..4 for n in 1..floor(tall / 150)
 }
-parting(y, k) = fading(0.04, 120 + 50k, y)
--- A dial that shows a number from 0 to 1. At 1/2 its hand points up.
-dial(v, r, color) = {
-  circle(r) #fbfcf9
-  circle(r).outline(max(2.5, 0.16r)).ink(color)
-  line((0, 0), polar(0.68r, 225° - 270° * clamp(v, 0, 1))).pen(max(2.5, 0.15r)) #1b2420
+setting(k, n = 0) = 0.5 + 0.4 * sin(2.3k + 1.9n)    -- made up
+knob(v, r, color) = {
+  circle(r) #white
+  circle(r).outline(0.18r).ink(color)
+  line((0, 0), polar(0.68r, 225° - 270° * v)).pen(0.15r) #black
 }
 
--- The skip: one plain stream, and beside it a rail that carries the embedding down and gives some of it back before
--- every layer. there goes from 0 to 1 while the rail and its taps appear.
-skipping(on, w, tall, every, first, off, thick, t, there) = {
-  streams(on, 1, w, 0, tall, (y, k) => 0.16 + 0.84 * exp(-y / 200), 90t / 1s)
-  rail(on, thick, tall * glide(there, 0.5), 110t / 1s).at(w / 2 + off, 0) if there > 0
-  for y in first..tall - 20 by every {
-    i = (y - first) / every
-    come = settle(there - min(0.3 + 0.08i, 0.7), 0.25)
-    tap(on, w / 2, w / 2 + off - thick / 2, settle(come, 1)).at(0, -y) if come > 0
-  }
+drawing("a few lines", w, tall) = drawing("the skip", w, tall)
+drawing("the skip", w, tall) = {
+  stream(0.5w, tall).at(-0.1w, 0)
+  rect(0.09w, tall).at(0.4w, -tall / 2) #blue
+  { rect(0.25w, 14) #blue; knob(setting(k), 0.07w, blue) }.at(0.27w, -60 - 130k)
+    for k in 0..floor((tall - 60) / 130)
 }
--- A rail with nothing but the embedding in it
-rail(on, thick, tall, run) = rect(thick, tall).at(0, -tall / 2).fill(p => water(on, on.blue, 0.5 - p.x / thick, -p.y, thick, 1, run))
--- A tap from the rail at x = from to the stream at x = to. k is how far it has come.
-tap(on, to, from, k) = {
-  rect((from - to) * k, 14).at(from - (from - to) * k / 2, 0).ink(on.blue)
-  rect((from - to) * k, 4).at(from - (from - to) * k / 2, 5).fade(0.35) #white
-}
--- The dial on a tap: the number that the model has learned for this layer. At 1 its hand points up.
-knob(on, v) = {
-  circle(24) #fbfcf9
-  circle(24).outline(3).ink(on.blue)
-  line((0, 0), polar(17.3, 90° - 75.6° * clamp(v - 1, -1.6, 1.6))).pen(3.5) #1b2420
-}
+drawing(other, w, tall) = stream(0.7w, tall)
 
--- ---------- one scene is drawn over the last one behind a band of current that runs down the picture ----------
-wipe(old, new, k) = current(old, new, 2100 * glide(k, 1) - 40, day)
-dusk(old, new, k) = current(old, new, 2100 * glide(k, 1) - 40, night)
-current(old, new, y, on) = {
-  old
-  new.clip(rect(1080, 2200).at(0, 2011 - y))
-  rect(1080, 90).ink(#0a1410).fade(p => (if on.gleam == 0 then 0.35 else 0.16) * (0.5 - p.y / 90)).at(0, 956 - y)
-  rect(1080, 14).at(0, 938 - y).ink(on.clay)
-  rect(1080, 6).at(0, 928 - y).ink(on.sand)
-  rect(1080, 10).at(0, 920 - y).ink(on.blue)
-  rect(1080, 4).at(0, 913 - y).ink(on.sky)
-}
+-- ---------- the parts of single scenes ----------
 
-
--- ---------- parts of single scenes ----------
--- Layer number k at work: it reads the stream, and what it adds goes back in at a plus sign.
-layer(k, reads, adds) = {
-  y = 366 - 195k
-  line((78, y - 46), (-60, y - 46)).pen(7).draw(glide(reads, 0.55s)) if reads > 0s
-  size = pop(reads - 0.3s, 0.4s)
-  { sheet(day, 360, 100, 14); "layer {k}".heavy(62) }.scale(size).at(-240, y - 66) if size > 0.01
-  path([(-240, y - 116), (-240, y - 146), (50, y - 146)]).pen(9).draw(glide(adds, 0.55s)).ink(day.clay) if adds > 0s
-  plus.scale(spring(settle(adds - 0.4s, 0.3s))).at(76, y - 146) if adds > 0.42s
+-- A dry bed that fills, and three layers that add to the stream
+river(filled, layers) = {
+  rect(240, 980).at(0, -490).lift(12) #dfdbca
+  stream(240, max(980filled, 1), y => 1 - 0.2layers * smooth(y, 200, 500))
+  post(284, k).at(0, 66 - 195k) for k in 1..3
 }
--- A model of the last years, and its one stream
-era(k, year, name, t) = {
-  come = pop(t, 0.45s)
+-- A gauge across a stream
+post(w, number = 0) = {
+  rect(w, 20).lift(5) #white
+  rect(4, 20).at(24n - w / 2 + 10, 0) #black for n in 0..(w - 20) / 24
+  "{number}".heavy(30).boxed(16, 7).at(w / 2 + 29, 0) #black if number > 0
+}
+numbers = column(6) {
+  "{x as 0.0000}".mono(36) for x in [0.0134, 0.0048, 0.0217, 0.0102, 0.015]
+}
+layer(k) = {
+  line((168, 0), (30, 0)).pen(7)
+  card("layer {k}".heavy(62)).at(-150, -20)
+  path([(-150, -70), (-150, -100), (140, -100)]).pen(9) #clay
   {
-    sheet(day, 520, 130, 14)
-    year.font("JetBrains Mono Bold").size(68).rightOf((-234, 2))
-    name.note(33).rightOf((-44, 22)).ink(day.dim)
-    rect(280, 30).at(96, -26).ink(day.sand)
-    rect(280, 8).at(96, -15).ink(day.blue)
-    "one stream".bold(22).at(96, -28) #5e4e2e
-  }.at(-216, 578 - 152k - 30 * (1 - come)).fade(clamp(2come, 0, 1)) if come > 0
+    circle(28).lift(4) #white
+    circle(28).outline(3)
+    "+".strong(56)
+  }.at(166, -100)
+}.at(0, 320 - 195k)
+era(year, model) = row(24) {
+  year.mono(60)
+  column(10, left) {
+    model.strong(33)
+    {
+      rect(280, 30) #sand
+      rect(280, 8).at(0, 11) #blue
+      "one stream".strong(22) #umber
+    }
+  }
+}.boxed(30, 10).lift(10) #sheet
+
+-- What the mixer does to a number on its way down
+bead(k) = {
+  t = 0..1 after 0.3s * k in 1.1s
+  x = mix(210, -210, t) * (-1)^k / (1 + k mod 2)
+  { circle(20) #white; circle(15) #gold }.at(x, 230 - 460t) if t > 0 and t < 1
+}
+note(k) = {
+  rect(40, 5).at(-20, 0) #purple
+  summary(96).at(-78, 0)
+}.at(0, 180 - 170k)
+lane(k) = 163 * (k - 2.5)
+learned(k, n) = knob(mix(0.5, setting(k, n), (0..1 after 0.3s in 1s)), 46, orange)
+
+-- A station board. The first rows show how much compute the designs save, and the
+-- first of them also how much time.
+board(xs, known = 0, timed = 0, tied = no) = grid(4, 28, left) {
+  {}
+  "less needed to match\nthe plain model, at 6B".size(27).fade(0.7)
+  "COMPUTE".strong(30).spaced(0.1)
+  "TIME".strong(30).spaced(0.1).fade(if timed > 0 then 1 else 0.4)
+  for i, x in xs {
+    rect(10, 96).ink(x.color)
+    column(4, left) { x.name.heavy(52); kind(x.name).size(26).fade(0.6) }
+    flaps(if i <= known then x.compute[4] else 0)
+    {
+      flaps(if i <= timed then x.time[4] else 0) #red
+      if tied and sooner(x) == sooner(skip) {
+        rect(280, 118, 12).outline(6) by draw #gold
+      }
+    }
+  }
+}.boxed(30, 14).lift(18) #slab
+kind("the skip") = "on a plain model"
+kind(name) = "design"
+flaps(x) = row(8) { flap(c, i) for i, c in letters(padded(x)) }
+padded(0) = "   "
+padded(x) = if x < 9.5 then " {x as 0}%" else "{x as 0}%"
+-- A flap turns five times until it shows its letter. The upper half falls and
+-- becomes the next lower half.
+flap(" ", i) = rect(80, 104, 8) #2b3633
+flap(letter, i) = {
+  k = 0..5 after 0.12s * i in 0.9s
+  n = floor(k)
+  turned = k - n
+  shows(n) = if n < 1 then " " else if n < 5 then "{(7n + 3i) mod 10}" else letter
+  face(n) = { rect(80, 104, 8) #2b3633; shows(n).heavy(88) }
+  upper(p) = p.clip(rect(80, 52).at(0, 26))
+  lower(p) = p.clip(rect(80, 52).at(0, -26))
+  upper(face(n + 1))
+  lower(face(n))
+  if turned < 0.5 { upper(face(n)).scale(1, 1 - 2turned) }
+  if turned > 0.5 { lower(face(n + 1)).scale(1, 2turned - 1) }
+  rect(80, 3) #slab
 }
 
--- ---------- the station board ----------
--- Each flap has these twelve characters, and its drum only turns forward, one character every 0.075 s.
-drum = [" ", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "%"]
-half(k, side, squash, shade) = {
-  rect(78, 108, 9.4).fill(p =>
-    if side > 0 then over(#262b2c, #2d3334, p.y / 108 + 0.5) else over(#1a1e1f, #202526, p.y / 108 + 0.5))
-  drum[k + 1].heavy(84.2).at(0, -1.4)
-  rect(78, 108).fade(shade) #black
-}.clip(rect(78, 54).at(0, 27side)).scale(1, squash)
--- k is the flap's place on the drum. Between two whole numbers it is falling.
-flap(k) = {
-  f = k mod 1
-  turn = cos(180° * f)
-  half(ceil(k), 1, 1, 0)
-  half(floor(k), -1, 1, 0)
-  if f > 0 and f < 1/2 { half(floor(k), 1, turn, 0.55 - 0.55turn) }
-  if f >= 1/2 { half(ceil(k), -1, -turn, 0.45 + 0.45turn) }
-  rect(78, 3).fade(0.7) #black
-  rect(78, 1).at(0, -2).fade(0.06) #white
-  rect(4, 12).at(x, 0) #0e1011 for x in [-40, 40]
+calculations = column(8, left) {
+  "{total * (0..1)^0.2 as 1,000}".mono(46)
+  "calculations to train the plain 6B model".size(32).fade(0.6)
 }
--- A number of percent on three flaps. They start to turn one after the other, and t is the time since the first one did.
-percent(n, t) = {
-  places = [if n < 10 then 0 else floor(n / 10) + 1, n mod 10 + 1, 11]
-  flap(clamp((t - 0.06s * (i - 1)) / 0.075s, 0, places[i])).at(86(i - 2), 0) for i in 1..3
+stopwatch = {
+  t = 0..
+  rect(34, 40, 6).at(0, 116).fill(steel)
+  circle(106).fill(steel).lift(16)
+  circle(94).fill(p => mix(#white, #cfd8d3, smooth(|p + (0, 20)|, 60, 110)))
+  line(polar(82, 6° * k), polar(88, 6° * k)).pen(2) #slab for k in 1..60
+  line(polar(74, 30° * k), polar(88, 30° * k)).pen(5) #slab for k in 1..12
+  line((0, 0), polar(70, 90° - 36° * t)).pen(7) #dc4238
+  circle(9) #slab
 }
--- One row of the board: the color of a design, its name, and two numbers, which start to turn at since and at later.
--- The two inks are the colors of the numbers.
-entry(name, small, color, compute, since, time, later, inks) = {
-  rect(10, 96).at(-455, 0).ink(color)
-  name.heavy(50).rightOf((-432, 19)) #f1eee4
-  small.size(27).rightOf((-432, -29)) #a9b2ad
-  percent(compute, since).at(61, 0).ink(inks[1])
-  percent(time, later).at(331, 0).ink(inks[2])
-}
--- Where row i is, below the board's upper edge
-slot(i) = -16 - 142i
--- The housing for a number of rows, which begins at (0, 0) and goes down. It has four bolts, and the heads of the two
--- columns. lit is how bright the second one is.
-board(on, rows, lit) = {
-  tall = 126 + 142rows
-  rect(980, tall, 18).fill(p => {
-    v = 0.5 - p.y / tall
-    if v < 0.04 then over(#2a2f30, #1b1f20, v / 0.04) else over(#1b1f20, #131617, (v - 0.04) / 0.96)
-  }).lift(26, on.heavy).at(0, -tall / 2)
-  rect(978, tall - 2, 17).outline(2).fade(0.08).at(0, -tall / 2) #white
-  for x in [-468, 468] for y in [-22, 22 - tall] { circle(6).at(x, y) #3a4041; rect(8, 1.6).at(x, y) #1d2020 }
-  "less needed to match".size(29).rightOf((-432, -40)) #b4bcb7
-  "the plain model, at 6B".size(29).rightOf((-432, -76)) #b4bcb7
-  head("COMPUTE").at(59.5, -54)
-  head("TIME").at(329.5, -54).fade(lit)
-}
-head(word) = word.font("Archivo Expanded ExtraBold").size(34).spaced(0.088).ink(#f1eee4)
+-- Steel that is lit from above
+steel(p) = mix(#7d8782, #f4f7f5, 0.5 + p.y / 190 + 0.1 * sin(3 * p.angle))
 
--- ---------- a stopwatch, and a large count ----------
--- The watch has been running for t. Its rim is steel, lit from above, and the glass has a gloss.
-steel(p) = mix(#8f9994, #f4f7f5, 0.5 + p.y / 190 + 0.1 * sin(3 * p.angle))
-watch(t) = {
-  rect(18, 26).at(0, 97).fill(p => mix(#7d8782, #eef2f0, 0.5 + p.x / 14))
-  rect(42, 16, 6).fill(p => mix(#8f9994, #f4f7f5, 0.6 + p.y / 14)).at(0, 114)
-  circle(94).fill(steel).lift(10, 1.4)
-  circle(85).fill(p => mix(#cfd8d3, #f3f7f4, smooth(|p + (0, 14)|, 100, 62)))
-  for k in 1..60 { rect(1.6, 4).at(0, 79).spin(6° * k).fade(0.5) #17201b }
-  for k in 1..12 { rect(if k mod 3 == 0 then 8 else 4.5, if k mod 3 == 0 then 14 else 10).at(0, 75).spin(30° * k) #17201b }
+-- The chip that runs the model, between two rows of memory. With more streams,
+-- more numbers have to move. busy says how much of the chip is calculating.
+chip(streams, busy) = {
+  t = 0..
+  works(k) = noise((3.7k, 1.4 * floor(4t + 0.37k))) < busy
+  rect(780, 254, 10) #slab
+  grid(16, 5) {
+    rect(42, 34).ink(if works(k) then gold else #37423f) for k in 1..96
+  }
+  for side in [1, -1] for k in 0..3 {
+    x = 226k - 339
+    way(u) = (x, side * (126 + 64u))
+    line(way(0), way(1)).pen(5) #4a5752
+    circle(13).at(way((0.8t + 0.13n + 0.3k) mod 1))
+      .ink(if k mod 2 == 0 then blue else sand) for n in 1..streams
+    { rect(204, 96, 8) #87958f; "memory".strong(34) #slab }.at(x, side * 238)
+  }
+  tag(if busy > 0 then "calculating" else "waiting while the numbers move")
+    .boxed(24, 8) #slab
+}.boxed(36, 8).lift(14) #22322c
+
+-- A bar of 100 percent, and in red how much is added to it: at least so much, and
+-- at most so much
+step(name, color, w, more = [0]) = row(14) {
+  tall = 30 + 0.06w
+  row(0) {
+    {
+      rect(w, tall).ink(color)
+      name.heavy(0.55tall).at(left: 14 - w / 2, y: 0) #white
+    }
+    rect(w * min(more) / 100, tall) #red
+    rect(w * (max(more) - min(more)) / 100, tall).fade(0.5) #red
+  }
+  added(more).heavy(0.95tall) #red if max(more) > 5
+}
+added([x]) = "+{x as 0}%"
+added(xs) = "+{min(xs) as 0} to {max(xs) as 0}%"
+
+-- What one layer reads, as 1,000 tiles, and below it the design with the place
+-- where the layer is
+reads(x, depth, found = []) = {
+  [low, high] = parts(x.name, depth)
+  column(18, left) {
+    "what one layer reads, in 1,000 parts".strong(46)
+    grid(50, 2.4) { square(16.6).ink(tile(n, low, high)) for n in 1..1000 }
+    row(40) {
+      key(blue, "the token's embedding")
+      key(sand, "what the layers added")
+    }
+    row(12) { figure(y, keeps(y.name)) for y in found }
+  }.at(left, top)
+  design(x)
+  y = -130 - 240depth
+  rect(350, 60, 8).outline(6).at(-280, y) #gold
+  path([(-455, y), (-505, y), (-505, 380), (-476, 380)]).pen(5) #gold
+}
+design(x) = {
+  drawing(x.name, 330, 640).at(-280, -70)
+  whose(x.name).heavy(50).at(left: 60, top: -90)
+}
+whose("plain model") = "plain model"
+whose(name) = "{name}'s design"
+-- How many of the 1,000 parts are the embedding: at least so many, and at most
+parts("plain model", depth) = [1000 * 0.001^depth, 1000 * 0.002^depth]
+parts("Qwen", depth) = [1000 * 0.05^depth, 1000 * 0.08^depth]
+parts("DeepSeek", depth) = [4, 9]
+parts("Moonshot", depth) = [1, 2]
+tile(n, low, high) =
+  if n <= low then blue else if n <= high then mix(blue, #white, 0.6) else sand
+keeps("plain model") = "{sharePlain[1]} to {sharePlain[2]}%"
+keeps("Qwen") = "{shareQwen[1]} to {shareQwen[2]}%"
+keeps("DeepSeek") = "{shareDeepseek[1]} to {shareDeepseek[2]}%"
+keeps(other) = "no more"
+
+-- A plain model gets the skip: a rail that carries the embedding past the layers,
+-- and a number for each of them
+skipping(added, learned) = {
   {
-    rect(5.5, 84, 2.7).at(0, 24) #ff5d50
-    circle(8) #17201b
-    circle(3) #c9d0cb
-  }.spin(-149° * t / 1s).lift(3)
-  circle(83).fade(p => 0.4 * smooth(p.y, 10 + p.x / 3, 80)).ink(#white)
+    rect(232, 60, 8).lift(6) #blue
+    "embedding".strong(38) #white
+  }.at(-330, 350)
+  more(y) = 0.75added * exp(-((y - 60) mod 168) / 90 - y / 1200)
+  stream(220, 1100, y => max(quickly(y), more(y))).at(-330, 310)
+  post(252, k).at(-330, 310 - 168k) for k in 1..6
+  rect(160added, 20).at(left: -220, y: 350) #blue
+  rect(28, 1200added).at(right: -46, top: 360) #blue
+  for k in 0..5 {
+    {
+      rect(150, 16).fade(smooth(6added, k, k + 1)) #blue
+      knob(mix(0.5, setting(k), learned), 34, gold)
+        .fade(smooth(6learned, k / 2, k / 2 + 1))
+    }.at(-140, 250 - 168k)
+  }
 }
--- A number written out: its first four digits, and then zeros
-written(n, zeros) = if zeros >= 3 then written(n, zeros - 3) ++ ",000" else "{floor(n * 10^zeros / 1000)}," ++ three(n * 10^zeros mod 1000)
-three(n) = if n < 10 then "00{n}" else if n < 100 then "0{n}" else "{n}"
+recipe = column(18, left) {
+  "a plain model".fade(0.6)
+  "before every layer,"
+  "add the embedding back" #blue
+  "× one number that" #clay
+  "the model learns" #clay
+}.heavy(50).at(left: 20, top: 310)
+code = card(column(10, left) {
+  "karpathy/nanochat · nanochat/gpt.py, shortened and wrapped".size(27).fade(0.6)
+  column(10, left) {
+    "{"x0" #blue} = x  # save initial normalized embedding …"
+    "for i, block in enumerate(self.transformer.h):"
+    "    x = self.resid_lambdas[i] * x"
+    "        + {"self.x0_lambdas[i]" #gold} * {"x0" #blue}"
+    "    x = block(x, …)"
+  }.mono(33)
+}).at(0, -190) by rise
 
--- A stack of memory on the chip
-memory = {
-  rect(204, 96, 10).fill(p => over(#6d7679, #8d979a, p.y / 96 + 0.5))
-  for k in 0..2 { rect(184, 3).at(0, 26.5 - 26k).fade(0.18) #000000 }
-  "memory".bold(34).at(0, -0.3) #1b2420
+-- The time saved at four sizes
+sizes(xs) = column(20, left) {
+  "training time saved,\nto match the plain model".strong(40)
+  row(30) { key(x.color, x.name) for x in xs }
+  grid(2, 20, left) {
+    for k, size in ["500M", "1B", "3B", "6B"] {
+      column(0, left) { size.heavy(76); "parameters".size(26).fade(0.6) }
+      column(4, left) {
+        bar(42 * x.time[k], 32, x.color, "{x.time[k] as 0}%") for x in xs
+      }
+    }
+  }
+}
+bar(long, tall, color, s) = row(12) {
+  rect(max(long * (0..1 in 0.8s), 4), tall).ink(color)
+  s.heavy(0.95tall)
+}
+saved(xs) = column(12, left) {
+  "training time saved, at 6B".strong(34).fade(0.7)
+  for x in xs {
+    x.name.strong(40).fade(0.8)
+    percent = if x == both then "16.5%" else "{sooner(x)}%"
+    bar(19 * x.time[4], 54, x.color, percent)
+  }
+}.at(left: -60, top: 370)
+-- One stream that becomes two, with DeepSeek's mixers and the skip
+pair(apart) = {
+  stream(mix(200, 100, apart), 1100).at(60side * apart, 0) for side in [-1, 1]
+  mixer(230, 2).scale(1, 0.6).at(0, -240 - 330k) for k in 0..2
+  rect(24, 1100).at(196, -550) #blue
+  { rect(80, 14) #blue; knob(setting(k), 24, blue) }.at(150, -90 - 165k)
+    for k in 0..5
 }
 
--- ---------- what a layer reads ----------
--- 1,000 tiles in 20 rows, which begin at (0, 0) and come in from the top. The first ones are blue, for the smallest
--- share of the embedding that was measured. They are light blue up to the largest one.
-squares(n) = if n == 0 then "" else squares(n - 1) ++ "M{19(n - 1)} 0h16v16h-16z"
-strip = svg(squares(50))
-wall(smallest, largest, seen) = { strip.at(0, -19r).fade(clamp(1.6seen - 0.03r, 0, 1)) for r in 0..19 }.fill(p => {
-  i = 50 * floor(-p.y / 19) + floor(p.x / 19)
-  if i < smallest then day.blue else if i < largest then day.sky else day.sand
-})
--- A frame around the layer at (x, y), and a line from it up to the wall
-reading(x, y, w) = {
-  rect(w, 68, 10).outline(8).at(x, y)
-  path(upward(x, y, w)).pen(6)
-}
-upward(x, y, w) = [(x - w / 2, y), (-502, y), (-502, 399), (-481, 399)]
--- A card with a result
-result(name, color, t, words) = {
-  come = pop(t, 0.45s)
+-- A stream, and the model that its tokens go through
+through(model) = row(0) {
+  stream(100, 130)
   {
-    sheet(day, 228, 130, 14)
-    rect(10, 130).at(-109, 0).ink(color)
-    name.bold(30).rightOf((-90, 33)).ink(day.dim)
-    words
-  }.scale(0.7 + 0.3come).fade(clamp(2come, 0, 1)) if come > 0
+    line((0, 0), (72, 0)).pen(6)
+    circle(10).at(12 + 48 * ((0..) mod 1), 0) #blue
+  }
+  model
+}.boxed(28, 10).lift(10) #sheet
+expert(size, on) = grid(6, 0.2size) {
+  square(size).ink(if on then clay else #c9d0cb) for i in 1..24
 }
-percents(range) = "{range[1]} to {range[2]}%".heavy(46).rightOf((-90, -21))
-
--- ---------- the skip ----------
--- How much a tap adds to the blue share of the stream, at a distance below it
-toppedUp(far) = 0.2 * clamp(far / 20, 0, 1) * exp(-max(far - 20, 0) / 120)
--- One of the bars that compare two models. The first 240 of its length are the plain model, and what is red is more.
-bar(words, color, ink, y, more, range) = {
-  rect(240, 46, 5).at(128, y).ink(color)
-  rect(more, 46).at(248 + more / 2, y).ink(day.red) if more > 0
-  rect(range, 46).at(248 + more + range / 2, y).fade(0.45).ink(day.red) if range > 0
-  words.font("Archivo Condensed Bold").size(30).spaced(0.01).rightOf((20, y)).ink(ink)
-}
-
--- ---------- time saved ----------
--- A bar for one number of percent, on a track as long as the largest one. since is the time since it began to grow.
-growing(v, each, tall, track, color, since) = {
-  rect(track * each, tall).at(track * each / 2, 0).fade(0.06) #dcf0e6
-  long = max(4, v * each * settle(since, 0.7s))
-  rect(long, tall, 5).at(long / 2, 0).ink(color) if since > 0s
-}
--- DeepSeek's mixing table for two streams, w wide. k is its number, for a beat of its own.
-table(w, k, t) = rect(w, 136, 8).fill(p => {
-  each = w / 2 - 6
-  c = if p.x < 0 then 0 else 1
-  r = if p.y > 0 then 0 else 1
-  beat = 0.91 + 0.09 * sin(2.2t / 1s + 1.3r + 2.1c + k - 1)
-  over(#f5f8f4, night.green, (if r == c then 0.85 else 0.32) * beat * inside(p.x + (0.5 - c) * each, p.y - (0.5 - r) * 62, each - 6, 56))
-}).lift(6, night.heavy)
--- 1 inside of a rectangle around (0, 0), 0 outside of it, and a soft step of one unit at its edge
-inside(x, y, w, h) = clamp(w / 2 - |x| + 0.5, 0, 1) * clamp(h / 2 - |y| + 0.5, 0, 1)
-
--- ---------- where the tests stop ----------
--- A card with a model's stream at its left
-window(h, t) = {
-  sheet(day, 952, h, 20)
-  rect(110, h).fill(p => {
-    v = 0.5 - p.x / 110
-    water(day, over(day.blue, day.sand, clamp((v - 0.14) * 110 + 0.5, 0, 1)), v, h / 2 + 40 - p.y, 110, 1, 90t / 1s)
-  }).at(-370, 0)
-}
--- A part of a model, as a block of small cells. lit goes from 0 to 1 while a token goes through it.
-block(w, h, across, down, lit, seed, t) = rect(w + 10, h + 10, 8).fill(p => {
-  q = (across * (p.x / w + 0.5), down * (0.5 - p.y / h))
-  c = floor(q.x)
-  r = floor(q.y)
-  wide = w / across
-  tall = h / down
-  cell = if |p.x| < w / 2 and |p.y| < h / 2 then inside((q.x - c - 0.5) * wide, (q.y - r - 0.5) * tall, wide - 4, tall - 4) else 0
-  beat = 0.5 + 0.5 * sin(3.1t / 1s + 1.7(5r + c) + seed)
-  dark = over(#e3e8e3, #cbd3cc, cell)
-  bright = over(over(#f8faf7, day.clay, 0.35), over(day.sand, day.clay, 0.35 + 0.65beat), cell)
-  over(dark, bright, lit)
-})
--- The two blocks that a token goes to
-chosen(n) = [floor(12 * hash(3.7n + 1)), floor(12 * hash(5.3n + 2))]
--- What a lab reports for its mixture of experts, and what Meta measured
-report(name, color, number, what, large, ours, since, shown) = {
-  here = pop(since, 0.45s)
-  {
-    sheet(day, 470, 216, 16)
-    rect(10, 216).at(-230, 0).ink(color)
-    name.heavy(36).rightOf((-205, 76.3))
-    number.heavy(72).rightOf((-205, 20.7))
-    { "longer".note(28).rightOf((0, 35.6)); what.note(28).rightOf((0, 5.6)) }.at(number.heavy(72).width - 191, 0).ink(day.dim)
-    "on a {large} mixture of experts".size(27).rightOf((-205, -34.7)).ink(day.dim)
-    {
-      "Meta measured".bold(29).rightOf((-205, -78.1))
-      ours.font("Archivo ExtraBold").size(29).rightOf(("Meta measured".bold(29).width - 193, -78.1)).ink(day.red)
-    }.fade(0.35 + 0.65 * settle(shown, 0.35s))
-  }.scale(min(here, 1.08)).fade(clamp(2here, 0, 1)) if here > 0.02
-}
-film by wipe in 0.5s {
-  -- ================================================================
-  scene "The result" {
-    t = 3s..
-    part = glide(0s.. on "and found" - 0.05s, 0.7s)          -- the three designs move over for a fourth
-    "Three labs redesigned".heavy(78).rightOf((-476, 616))
-    "the same part of their models.".heavy(78).rightOf((-476, 532))
-    tag("tested by researchers at Meta", 36, day.gold, 0s.. on "Researchers" + 0.35s).at((-476, 431)) until "and found" - 0.2s
-    row(["A few lines of code" on "few" in 0.22s, "save as much time." on "save" + 0.05s in 0.22s], 17)
-      .heavy(62).rightOf((-476, 436)).ink(day.blue)
-
-    mixing(day, 236 - 46part, 890, 250 - 20part, 110, t).at(-350 - 44part, 211)
-    recalling(day, 128 - 24part, 890, 150 - 18part, 96, 546 - 54part, 48 - 8part, t, 1, 1).at(34 - 142part, 211)
-    gated(day, 236 - 46part, 890, 150 - 18part, 90, 26, t, 0).at(350 - 228part, 211)
-    skipping(day, 104, 890, 132, 70, 40, 22, t, settle(0s.. on "and found" + 0.4s, 1.5s)).at(360, 211)
-      .fade(settle(0s.. on "and found" + 0.25s, 0.5s)) if part > 0
-
-    around(968, 636, 5, 0s.. on "same part" - 0.05s, 0.6s, 1.5s).at((0, -89)).ink(day.gold)
-    -- Meta's test reads all three from top to bottom.
-    test = glide(0s.. on "Researchers" + 0.8s, 1.1s)
-    if test > 0 and test < 1 {
-      { rect(980, 90).fade(p => 0.28 * (0.5 - p.y / 90)).at(0, 45); rect(980, 6) }.at(0, 223 - 912test).ink(day.gold)
-    }
-
-    name(lab, model, color, said) = plate(day, lab, model, color, 46 - 8part, 262 - 36part).scale(bump(said))
-    name("DeepSeek", "V4.1 Flash", day.green, 0s.. on "DeepSeek" + 0.05s).at(-350 - 44part, 298 + 8part)
-    name("Moonshot", "Kimi K3", day.purple, 0s.. on "Moonshot" + 0.05s).at(-136part, 298 + 8part)
-    name("Qwen", "3.8 Flash Next", day.orange, 0s.. on "Qwen" + 0.05s).at(350 - 228part, 298 + 8part)
-    few = 0s.. on "few"
-    plate(day, "a few lines", "of code", day.blue, 38, 226).scale(bump(few)).fade(settle(few, 0.35s)).at(380, 306) if few > 0s
-
-    -- Training time saved at 6B, for each design and for the few lines of code
-    {
-      sheet(day, 1020, 324, 30)
-    }.at(0, -241 - 40 * (1 - settle(0s.. on "and found" + 0.2s, 0.4s))).fade(settle(0s.. on "and found" + 0.2s, 0.4s))
-    tag("training time saved, at 6B parameters", 38, day.gold, 0s.. on "and found" + 0.3s).at((-476, -122))
-    three = 0s.. on "and found" + 0.5s
-    fourth = 0s.. on "save"
-    for i in 1..4 {
-      grown = settle(if i < 4 then three - 0.13s * (i - 1) else fourth, 0.6s)
-      high = 11.5 * [7, 11, 5, 11][i] * grown
-      if grown > 0 {
-        rect(124, high, 6).at(258i - 652, high / 2 - 379).ink([day.green, day.purple, day.orange, day.blue][i])
-        "{round([7, 11, 5, 11][i] * grown)}%".heavy(60).at(258i - 652, high - 344).fade(clamp(2grown, 0, 1))
-      }
-    }
-    best = 0s.. on "best" - 0.1s
-    line((-212, -252.5), (456, -252.5)).pen(6).dashed(16, 10).draw(glide(best, 0.5s)).ink(day.gold) if best > 0s
-    ring(best - 0.15s, 34, 26).at(-136, -216.5).ink(day.gold)
-    ring(best - 0.3s, 34, 26).at(380, -216.5).ink(day.gold)
-
-    "DeepSeek, Moonshot and Qwen have each redesigned the same part of their AI models."
-    "Researchers at Meta tested all three designs, and found that a few lines of code save as much training time as the best of them."
-  }
-
-  -- ================================================================
-  scene "The residual stream" {
-    t = 0s..
-    -- The stream: a bed of pale sand, and the token's embedding, blue, which runs down it when the layers are named.
-    -- After each plus sign it has one more stripe, what that layer has added.
-    first = glide(0s.. on "adds" + 0.15s, 0.7s)
-    second = glide(0s.. on "adds" + 0.95s, 0.7s)
-    third = glide(0s.. on "adds" + 1.55s, 0.7s)
-    filled = min(980, 1350 * glide(0s.. on "The model is" + 0.45s, 1.5s))
-    {
-      shadows(day, 1, 240, 0, 980)
-      rect(240, 980).at(0, -490).fill(p => water(day, #dfdbca, 0.5 - p.x / 240, -p.y, 240, 1, 0)).fade(0.9)
-      rect(240, filled).at(0, -filled / 2).fill(p => {
-        v = 0.5 - p.x / 240
-        a = 1 + 0.9 * first * glide(-p.y - 276, 70)
-        b = a + 1.1 * second * glide(-p.y - 471, 70)
-        c = b + third * glide(-p.y - 666, 70)
-        stripe(color, next, from) = over(color, next, clamp((v - from / c) * 240 + 0.5, 0, 1))
-        water(day, stripe(stripe(stripe(day.blue, day.sand, 1), day.clay, a), day.sand, b), v, -p.y, 240, 1, 110t / 1s)
-      }) if filled > 2
-    }.at(200, 301)
-
-    row(["the" on "the residual" - 0.1s in 0.22s, "residual" on "residual" - 0.1s in 0.22s, "stream" on "stream" - 0.05s in 0.22s], 24)
-      .heavy(100).rightOf((-476, 623))
-    -- The part that they redesigned
-    path([(54, 271), (20, 271), (20, -399), (54, -399)]).pen(8).ink(day.gold)
-      .draw(glide(t - 0.55s, 0.9s) * (1 - settle(0s.. on "A model", 0.3s)))
-    "the part".strong(54).leftOf((-4, -6)).ink(day.dim) on "part" + 0.15s until "A model" - 0.1s
-    "they redesigned".strong(54).leftOf((-4, -70)).ink(day.dim) on "they redesigned" + 0.15s until "A model" - 0.1s
-
-    -- A token becomes a list of numbers, its embedding, which falls into the stream. The five numbers are an example.
-    listed = 0s.. on "list" - 0.05s
-    fallen = clamp((0s.. on "The model is" + 0.2s) / 0.45s, 0, 1)
-    turned = glide(0s.. on "token's" - 0.05s, 0.5s)
-    {
-      card(day, over(day.sheet, day.blue, turned), 340, 216, 16)
-      "\" river\"".font("JetBrains Mono SemiBold").size(66).at(0, 2).fade(1 - glide(listed, 0.45s))
-      for k in 1..5 {
-        "{[0.0134, 0.0048, 0.0217, 0.0102, 0.015][k] as 0.0000}".font("JetBrains Mono Medium").size(36).at(0, 116 - 39k)
-          .ink(mix(day.ink, #white, turned)).fade(settle(listed - 0.07s * (k - 1), 0.25s) * (1 - 0.4turned))
-      }
-    }.at(200, 449 - 118fallen²) on "A model" + 0.05s in 0.3s until "The model is" + 0.6s in 0.2s
-    "a token".strong(80).leftOf((0, 476)) on "token" - 0.05s in 0.22s until "list" - 0.15s
-    "a word or a piece of a word".note(36).leftOf((0, 403)).ink(day.dim) on "word" until "list" - 0.15s
-    "a list of numbers".strong(56).leftOf((0, 450)) on "list" + 0.1s in 0.22s until "token's" - 0.15s
-    "example values".size(28).leftOf((0, 395)).ink(day.faint) on "list" + 0.55s until "token's" - 0.15s
-    "the token's".heavy(78).leftOf((0, 492)).ink(day.blue) on "token's" in 0.22s until "The model is" + 0.35s
-    "embedding".heavy(78).leftOf((0, 408)).ink(day.blue) on "embedding" - 0.05s in 0.22s until "The model is" + 0.35s
-
-    -- Three layers. Each reads the list and adds to it.
-    stack = 0s.. on "stack" + 0.05s
-    for k in 1..3 {
-      here = pop(t - 0.1s * k + 0.05s, 0.45s)
-      post(284, "{k}", 1).scale(max(0.01, 0.6 + 0.4here + 0.14 * pulse(stack - 0.25s * (k - 1), 0.4s))).fade(clamp(2here, 0, 1))
-        .at(200, 366 - 195k)
-    }
-    "a stack of layers".strong(66).rightOf((-476, 488)) on "stack" + 0.05s until "each layer" - 0.1s in 0.2s
-    "Each layer".strong(66).rightOf((-476, 504)) on "each layer" in 0.22s until "embedding plus" - 0.75s
-    "reads the list".strong(66).rightOf((-476, 426)) on "reads" in 0.22s until "embedding plus" - 0.75s
-    "and adds to it.".strong(66).rightOf((-476, 348)).ink(day.clay) on "adds" - 0.1s in 0.22s until "embedding plus" - 0.75s
-    reads = 0s.. on "reads" - 0.05s
-    adds = 0s.. on "adds"
-    {
-      layer(1, reads, adds)
-      layer(2, adds - 0.45s, adds - 0.8s)
-      layer(3, adds - 1.05s, adds - 1.4s)
-    } until "Since" - 0.35s
-
-    -- The stream is the sum of the two.
-    sum = 0s.. on "embedding plus"
-    around(800, 112, 5, 0s.. on "the residual stream is" + 0.03s, 0.5s, 1.3s).at((-88, 623)).ink(day.gold)
-    row(["=".ink(day.dim) on "embedding plus" - 0.3s in 0.22s, "the embedding".ink(day.blue) on "embedding plus" in 0.22s], 18)
-      .strong(66).rightOf((-476, 504)) until "Since" - 0.35s
-    "+ everything the".strong(66).rightOf((-476, 426)).ink(day.clay) on "plus" in 0.22s until "Since" - 0.35s
-    "layers have added".strong(66).rightOf((-476, 348)).ink(day.clay) on "layers have" in 0.22s until "Since" - 0.35s
-    runner(sum, 1s, (298, 281), (298, -389), 13) #white
-    every = 0s.. on "everything"
-    for k in 1..3 { ring(every - 0.2s * (k - 1), 20, 34).at(76, 220 - 195k).ink(day.gold) }
-
-    -- One stream since 2017
-    era(1, "2017", "first Transformer", 0s.. on "first" - 0.15s)
-    era(2, "2019", "GPT-2", 0s.. on "2017" - 0.05s)
-    era(3, "2023", "Llama 2", 0s.. on "2017" + 0.55s)
-    era(4, "2026", "most models today", 0s.. on "2017" + 1.15s)
-    row(["only" on "only" in 0.22s, "one" on "one" in 0.22s], 24).heavy(104).rightOf((-476, -199))
-    "stream".heavy(104).rightOf((-476, -305)) on "one stream" + 0.48s in 0.22s
-
-    "The part they redesigned is called the residual stream."
-    "A model turns each token, a word or a piece of a word, into a list of numbers."
-    "That list is called the token's embedding."
-    "The model is a stack of layers, and each layer reads the list and adds to it."
-    "So the residual stream is the embedding plus everything the layers have added."
-    "Since the first Transformer model in 2017, the standard design has had only one stream."
-  }
-
-  -- ================================================================
-  scene "Three designs" {
-    t = 0s..
-    -- Each design slides in from the right when it is named, and makes room for the next one.
-    toMoonshot = glide(0s.. on "Moonshot's" - 0.2s, 0.6s)
-    toQwen = glide(0s.. on "Qwen's" - 0.2s, 0.6s)
-
-    -- DeepSeek: one stream becomes four, and a table between the layers mixes them.
-    {
-      apart = glide(0s.. on "four" - 0.05s, 0.9s)
-      each = mix(50, 114.5, apart)
-      wide = 4each + 102apart
-      streams(day, 1, 200, 0, 180, (y, k) => fading(0.3, 500, y), 110t / 1s).at(0, 441)
-      streams(day, 4, wide, 34apart, 970, (y, k) => fading(0.08, 290 + 90k, y), 110t / 1s).at(0, 291)
-      four = 0s.. on "four"
-      "{k}".heavy(44).at((k - 2.5) * (each + 34apart), 244).fade(settle(four - 0.08s * (k - 1), 0.25s)) #white for k in 1..4
-      side = 0s.. on "side" - 0.15s
-      post(604, "1", 1).at(0, 185).fade(settle(side, 0.3s))
-      post(604, "2", 1).at(0, -351).fade(settle(side - 0.15s, 0.3s))
-      box = settle(0s.. on "mixes" - 0.35s, 0.6s)
-      table = [[0.7, 0.1, 0.1, 0.1], [0.1, 0.6, 0.2, 0.1], [0.1, 0.2, 0.6, 0.1], [0.1, 0.1, 0.1, 0.7]]
-      {
-        rect(580, 392, 12).lift(14, 0.9) #f5f8f4
-        rect(132, 85).at(140c - 350, 232.5 - 93r).ink(over(#f5f8f4, day.green, 0.14 + 1.05 * table[r][c])) for r in 1..4 for c in 1..4
-      }.scale(max(0.01, spring(box))).fade(clamp(2box, 0, 1)).at(0, -75)
-      -- What mixing is: a dot comes in down one stream and leaves down another.
-      for i in 1..6 {
-        k = clamp((0s.. on "mixes" - 0.1s) / 1.1s - [0, 0.35, 0.7, 1.05, 1.5, 1.85][i] / 1.1, 0, 1)
-        down = glide(k, 1)
-        x = mix([-210, 210, -70, 70, -210, 70][i], [70, -70, -210, 210, 210, -70][i], glide(down / 0.5 - 0.5, 1))
-        { circle(17).ink(day.gold); circle(17).outline(4) #white }.at(x, mix(151, -301, down)) if k > 0 and k < 1
-      }
-      plate(day, "DeepSeek", "mHC", day.green, 64, 0).rightOf((-476, 595))
-      "four streams".bold(46).rightOf((-476, 387)).ink(day.dim) on "four"
-      "side by side".bold(46).rightOf((-476, 331)).ink(day.dim) on "side"
-      "mixes them".bold(46).leftOf((476, 387)).ink(day.green) on "mixes"
-      "between layers".bold(46).leftOf((476, 331)).ink(day.green) on "between"
-    }.at(-1100toMoonshot, 0) if toMoonshot < 1
-
-    -- Moonshot: one stream, and beside it summaries of what earlier layers added. Each layer can read those too.
-    {
-      kept = settle(0s.. on "each" - 0.3s, 1.4s)
-      look = glide(0s.. on "read" + 0.05s, 1.2s)
-      recalling(day, 220, 1130, 190, 170, 740, 96, t, kept, look).at(110, 441)
-      post(264, "", 1).at(110, -299).fade(settle(0s.. on "layer" - 0.05s, 0.3s))
-      plate(day, "Moonshot", "Block Attention Residuals", day.purple, 64, 0).rightOf((-476, 595))
-      "one stream".bold(46).leftOf((476, 387)).ink(day.dim) on "one"
-      "each layer".bold(46).rightOf((-476, -253)) on "layer" - 0.1s
-      "can also read".bold(46).rightOf((-476, -309)) on "also"
-      "summaries".bold(46).rightOf((-476, 443)).ink(day.purple) on "summaries"
-      "of what earlier".bold(46).rightOf((-476, 387)).ink(day.purple) on "what"
-      "layers added".bold(46).rightOf((-476, 331)).ink(day.purple) on "layers added"
-    }.at(1100 - 1100toMoonshot - 1100toQwen, 0) if toMoonshot > 0 and toQwen < 1
-
-    -- Qwen: four streams that stay separate. A dial on each stream shows how much the layer adds to it, and training
-    -- turns the dials. The values are examples.
-    {
-      streams(day, 4, 600, 54, 1040, parting, 90t / 1s).at(0, 351)
-      stay = 0s.. on "streams that stay"
-      learned = 0s.. on "learns" - 0.15s
-      dials = [[0.82, 0.3, 0.56, 0.14], [0.42, 0.74, 0.2, 0.62], [0.26, 0.5, 0.88, 0.36]]
-      for k in 1..3 {
-        post(644, "{k}", 1).at(0, 416 - 215k).fade(settle(stay - 0.14s * (k - 1), 0.3s))
-        for i in 1..4 {
-          mine = learned - 0.05s * (4k + i - 5)
-          here = pop(mine, 0.4s)
-          turn = glide(mine - 0.25s, 1s)
-          v = mix(0.5, dials[k][i], turn) + 0.1 * sin(11learned / 1s + 1.7i + k - 2.7) * sin(180° * turn)
-          dial(v, 46 * min(here, 1.12), day.orange).at(lane(i, 4, 600, 54), 416 - 215k) if here > 0.02
-        }
-      }
-      plate(day, "Qwen", "Gated Residuals", day.orange, 64, 0).rightOf((-476, 595))
-      "four streams that stay separate".bold(46).rightOf((-476, 481)).ink(day.dim) on "four streams that"
-      "the model learns how much each layer adds".bold(44).rightOf((-476, 418)).ink(day.rust) on "learns"
-    }.at(1100 - 1100toQwen, 0) if toQwen > 0
-
-    "DeepSeek's design has four streams side by side, and it mixes them between layers."
-    "Moonshot's design keeps one stream, but each layer can also read summaries of what earlier layers added."
-    "Qwen's design has four streams that stay separate, and the model learns how much each layer adds to each one."
-  }
-
-  -- ================================================================
-  scene "The test" {
-    t = 2s..
-    up = glide(0s.. on "DeepSeek's" - 0.85s, 0.55s)          -- the pictures get shorter to make room for the board
-    tall = 694 - 470up
-    alike = 0s.. on "matches" - 0.05s
-    each = 0s.. on "all three"
-    here = settle(0s.. on "plain" - 0.2s, 0.4s)
-    streams(day, 1, 130, 0, tall, (y, k) => fading(0.04, 160, y), 90t / 1s).at(-390, 575).fade(here) if here > 0
-    mixing(day, 196, tall, 232, 40, t).at(-130, 575)
-    recalling(day, 104, tall, 110, 70, 70 + 110 * floor((tall - 111) / 110), 38, t, 1, 1).at(156, 575)
-    gated(day, 196, tall, 116, 70, 26, t, 0).at(390, 575)
-    name(lab, color, first, later) = plate(day, lab, "", color, 38, 226).scale(bump(first) * bump(later))
-    name("plain model", day.plain, 0s.. on "plain", -1s).at(-390, 638.5).fade(here)
-    name("DeepSeek", day.green, each - 0.14s, 0s.. on "DeepSeek's" + 0.05s).at(-130, 638.5)
-    name("Moonshot", day.purple, each - 0.28s, 0s.. on "Moonshot's" + 0.05s).at(130, 638.5)
-    name("Qwen", day.orange, each - 0.42s, 0s.. on "and Qwen's" + 0.05s).at(390, 638.5)
-
-    -- The conditions, as each one is said, and a tick under each design that matches the plain model
-    {
-      "one stream".bold(34).at((-390, -165)).ink(day.dim) on "one stream"
-      for i in 1..3 {
-        path([(-30, -44), (-8, -68), (34, -18)]).pen(10).draw(settle(alike - 0.12s * i, 0.35s))
-          .at(260i - 390, -119).ink([day.green, day.purple, day.orange][i]) if alike > 0.12s * i
-      }
-      -- Two in a row: the second one begins after the words of the first.
-      mark(before, words, y, size, color, t) = chip(day, words.bold(size), size, color, t)
-        .at(if before == "" then -476 else before.bold(size).width + 1.6size - 462, y)
-      mark("", "the same way", -228, 38, day.gold, 0s.. on "same way")
-      mark("the same way", "the same data", -228, 38, day.gold, 0s.. on "same data")
-      mark("", "6B parameters", -298, 38, day.gold, 0s.. on "6 billion")
-      mark("6B parameters", "the largest size they trained", -298, 38, day.gold, 0s.. on "largest")
-      mark("", "each design matches the plain model", -370, 33, day.green, 0s.. on "each design")
-      mark("each design matches the plain model", "with less compute", -370, 33, day.green, 0s.. on "less compute")
-    } until "Compute is" - 0.25s
-
-    -- What compute is
-    {
-      "compute".heavy(88).rightOf((-476, -279)) on "Compute is" + 0.05s in 0.22s
-      row(["the number of calculations" on "number" - 0.05s in 0.22s, "that training takes" on "training takes" - 0.05s in 0.22s], 11)
-        .note(40).rightOf((-476, -353)).ink(day.dim)
-    }.at(0, 560up)
-
-    come = settle(0s.. on "DeepSeek's" - 0.32s, 0.37s)
-    {
-      board(day, 3, 0.3)
-      white = [#f1eee4, #f1eee4]
-      entry("DeepSeek's", "design", day.green, less(deepseek), 0s.. on "{less(deepseek)} percent" - 0.3s, 0, -1s, white).at(0, slot(1))
-      entry("Moonshot's", "design", day.purple, less(moonshot), 0s.. on "{less(moonshot)} percent" - 0.25s, 0, -1s, white).at(0, slot(2))
-      entry("Qwen's", "design", day.orange, less(qwen), 0s.. on "{less(qwen)} percent" - 0.4s, 0, -1s, white).at(0, slot(3))
-    }.fade(come).at(0, 101 + 40come) if come > 0
-
-    "Meta's researchers trained all three designs, and a plain model with one stream, in the same way on the same data."
-    "At 6 billion parameters, the largest size they trained, each design matches the plain model with less compute."
-    "Compute is the number of calculations that training takes."
-    "DeepSeek's design needs {less(deepseek)} percent less compute, Moonshot's needs {less(moonshot)} percent less, and Qwen's needs {less(qwen)} percent less."
-  }
-
-  -- ================================================================
-  scene "Compute and time" by dusk in 0.5s {
-    paper(#141c19, #edf2ee).font("Archivo SemiBold").fill(p => ground(night, p))
-    t = 0s..
-    stopped = settle(0s.. on "less" - 0.25s, 0.4s)
-    watched = 0s.. on "less" - 0.05s
-    row(["fewer" on "fewer" - 0.05s in 0.22s, "calculations" on "calculations" - 0.05s in 0.22s], 26).heavy(112).rightOf((-476, 583))
-    "don't always mean".bold(54).rightOf((-476, 484)).ink(night.dim) on "don't" in 0.22s
-    "less time".heavy(112).rightOf((-476, 393)).ink(night.red) on "less" - 0.05s in 0.22s
-
-    -- Plus and times signs fall into a count of all the calculations, until the time is mentioned.
-    for i in 1..14 {
-      u = (t * (0.9 + 0.5 * hash(3.1(i - 1))) / 1s + hash(7.7(i - 1))) mod 1
-      (if i mod 2 == 1 then "+" else "×").bold(54).ink(if i mod 3 == 1 then night.gold else night.sand)
-        .fade(sin(180° * u) * (1 - stopped)).at(220 + 230 * hash(1.9(i - 1)), 529.5 - 210u²)
-    }
-    counted = clamp((t - 0.3s) / 1.85s, 0, 1)
-    size = 3 + (ln(total) / ln(10) - 3) * counted²
-    zeros = floor(size) - 3
-    {
-      sheet(night, 952, 124, 18).at(0, 253)
-      written(if counted < 1 then round(10^(size - zeros)) else 5300, zeros)
-        .font("JetBrains Mono SemiBold").size(40).leftOf((460, 274))
-      "calculations to train the plain 6B model".size(30).leftOf((460, 223)).ink(night.faint)
-    } until "so Meta" - 0.2s in 0.35s
-    watch(watched).scale(max(0.01, pop(watched, 0.5s))).fade(settle(watched, 0.3s)).at((344, 411)) if watched > 0s
-    row(["so Meta" on "so Meta" + 0.15s in 0.22s, "timed".ink(night.red) on "timed" in 0.22s,
-      "the training" on "the training" + 0.4s in 0.22s], 18)
-      .heavy(64).rightOf((-476, 257))
-
-    -- The same board. The time saved lands as its number is said, and is always less than the compute saved.
-    {
-      board(night, 3, mix(0.3, 1, settle(0s.. on "so Meta", 0.4s)))
-      timed(name, color, design, said, i) =
-        entry(name, "design", color, less(design), 9s, sooner(design), said, [#f1eee4, night.red]).at(0, slot(i))
-      timed("DeepSeek's", night.green, deepseek, 0s.. on "{sooner(deepseek)}" - 0.5s, 1)
-      timed("Moonshot's", night.purple, moonshot, 0s.. on "{sooner(moonshot)}, and" - 0.5s, 2)
-      timed("Qwen's", night.orange, qwen, 0s.. on "{sooner(qwen)}" - 0.5s, 3)
-      marked(said, x, i, stays) = around(270, 128, 6, said, 0.35s, stays).at(x, slot(i))
-      {
-        marked(0s.. on "{less(deepseek)}" - 0.05s, 61, 1, 0.9s)
-        marked(0s.. on "{less(moonshot)}" - 0.05s, 61, 2, 0.9s)
-        marked(0s.. on "{less(qwen)}" - 0.05s, 61, 3, 0.9s)
-      }.ink(night.gold)
-      {
-        marked(0s.. on "{sooner(deepseek)}" + 0.05s, 331, 1, 1.2s)
-        marked(0s.. on "{sooner(moonshot)}, and" + 0.05s, 331, 2, 1.2s)
-        marked(0s.. on "{sooner(qwen)}" + 0.05s, 331, 3, 1.2s)
-      }.ink(night.red)
-    }.at(0, 141)
-
-    "But fewer calculations don't always mean less time, so Meta also timed the training."
-    "By that measure, DeepSeek's saving shrinks from {less(deepseek)} percent to {sooner(deepseek)}."
-    "Moonshot's saving goes from {less(moonshot)} percent to {sooner(moonshot)}, and Qwen's from {less(qwen)} to {sooner(qwen)}."
-  }
-
-  -- ================================================================
-  scene "Waiting on memory" by dusk in 0.5s {
-    paper(#141c19, #edf2ee).font("Archivo SemiBold").fill(p => ground(night, p))
-    t = 0s..
-    "the difference comes from".note(46).rightOf((-476, 646)).ink(night.dim)
-    row(["moving" on "moving" in 0.22s, "numbers" on "numbers" in 0.22s], 22).heavy(92).rightOf((-476, 581)).ink(night.red)
-    "in and out".bold(46).rightOf((159, 613)) on "in"
-    "of memory".bold(46).rightOf((159, 561)) on "memory" - 0.15s
-
-    -- The chip: memory above and below, and in the middle the part that calculates. A cell of it is lit while it has a
-    -- number to work on. The more numbers have to move, the longer the cells wait. How many are lit is drawn, not measured.
-    four = 0s.. on "four times" - 0.05s
-    waits = 0s.. on "wait" - 0.1s
-    waiting = 0.45 * settle(four - 0.2s, 0.8s) + 0.55 * settle(waits, 0.6s)
-    {
-      rect(960, 666, 30).lift(18, 0.9) #20312a
-      rect(958, 664, 29).outline(2).fade(0.14) #bee6d2
-    }.at(0, 182)
-    for i in 1..4 {
-      memory.at(228i - 570, 407)
-      memory.at(228i - 570, -79)
-      rect(8, 70).at(228i - 570, 324).fade(0.12) #bee6d2
-      rect(8, 70).at(228i - 570, 4).fade(0.12) #bee6d2
-    }
-    rect(780, 250, 12).at(0, 164).fill(p => {
-      x = p.x + 378; y = 277 - p.y                            -- 16 × 6 cells
-      own = hash(31.7 * floor(y / 37.667) + 7.3 * floor(x / 47.25))
-      works = sin(t / 1s * (3 + 4own) + 40own) > 1 - 2 * (1 - 0.9waiting) * (0.25 + 0.5own)
-      cell = |x mod 47.25 - 23.625| < 21.625 and |y mod 37.667 - 18.833| < 16.833 and |x - 378| < 378 and |y - 113| < 113
-      if cell and works then night.gold else if cell then #3a3f47 else #2b2f36
-    })
-    -- Numbers on the move, blue on the way in and sand on the way back: one at a time, and then four
-    for r in 0..1 for i in 0..3 {
-      trip = (t / 1s * (0.55 + 0.1 * hash(3.3i + r)) + hash(9.1i + 4.7r)) mod 1
-      for k in 0..3 {
-        gone = 2trip mod 1 - 0.2k
-        way = if trip < 0.5 then gone else 1 - gone                                 -- 0 at the memory, 1 in the middle
-        if gone > 0 and gone < 1 and (k == 0 or four > 0s) {
-          circle(15).at(228i - 342, if r == 0 then 359 - 70way else 70way - 31).ink(if trip < 0.5 then night.blue else night.sand)
-        }
-      }
-    }
-    label(words, size, color, since) = {
-      said = words.font("Archivo ExtraBold").size(size)
-      chip(night, said, size, color, since).at(-0.38size - said.width / 2, 164 - 18 + 0.343size)
-    }
-    label("calculating", 50, night.gold, t - 0.1s) until "wait" - 0.25s
-    label("waiting while the numbers move", 46, night.red, 0s.. on "wait")
-
-    -- What four streams change
-    {
-      "with four streams:".bold(46).rightOf((-476, -223)).ink(night.green) on "With four" + 0.15s
-      row(["numbers to move" on "move four" in 0.22s, "×4".ink(night.red) on "four times" + 0.05s in 0.22s], 26)
-        .heavy(68).rightOf((-476, -294))
-      row(["calculations" on "adds" in 0.22s, "almost no more".ink(night.gold) on "almost" in 0.22s], 26)
-        .heavy(68).rightOf((-476, -372))
-    } until "Meta found" - 0.5s
-
-    -- One step of training, timed. The red part ends at the smallest and at the largest of the paper's three numbers.
-    {
-      grown = settle(0s.. on "{low} to" - 0.25s, 0.6s)
-      "one step of training, timed at 6B, 11B and 30B parameters".note(33).rightOf((-476, -224)).ink(night.faint)
-      rect(500, 64, 6).at((-226, -287)) #7c8782
-      "plain model".bold(40).rightOf((-456, -287)) #111111
-      rect(500, 64, 6).at((-226, -367)).ink(night.green)
-      "DeepSeek's design".bold(40).rightOf((-456, -367)) #0d1f15
-      if grown > 0 {
-        rect(5low * grown, 64).at(24 + 2.5low * grown, -367).ink(night.red)
-        rect(5(high - low) * grown, 64).at(24 + (5low + 2.5(high - low)) * grown, -367).fade(0.45).ink(night.red)
-        "+{low} to {high}%".heavy(76).rightOf((40 + 5high, 911 - 1300 + 26)).fade(clamp(2grown, 0, 1)).ink(night.red)
-      }
-    }.fade(settle(0s.. on "Meta found" - 0.1s, 0.4s))
-
-    "The difference comes from moving numbers in and out of memory."
-    "With four streams, the chip running the model has to move four times as many numbers at every layer."
-    "That adds almost no calculations, but the chip has to wait while the numbers move."
-    "Meta found that each step of training took {low} to {high} percent longer with DeepSeek's design than with the plain model."
-  }
-
-  -- ================================================================
-  scene "The embedding's share" {
-    t = 0s..
-    -- What Meta looked at
-    {
-      "Meta looked at".heavy(84).rightOf((-476, 540)).ink(day.dim) on "Meta" - 0.1s in 0.22s
-      "why the designs".heavy(132).rightOf((-476, 416)) on "why" in 0.22s
-      "help".heavy(132).rightOf((-476, 276)).ink(day.gold) on "help" in 0.22s
-    } until "In a plain" + 0.45s
-
-    -- Below is the plain model's stream, then Qwen's four, then DeepSeek's and Moonshot's. Each slides in from the right.
-    toQwen = glide(0s.. on "In Qwen's" - 0.25s, 0.6s)
-    toDeepseek = glide(0s.. on "DeepSeek's" - 0.25s, 0.6s)
-    toMoonshot = glide(0s.. on "Moonshot's" - 0.25s, 0.6s)
-    {
-      streams(day, 1, 300, 0, 640, (y, k) => remaining(y), 100t / 1s).at(-180, -51)
-      post(332, "", 1).at(-180, 17 - 132k).fade(settle(t - 0.04s - 0.06s * k, 0.3s)) for k in 1..5
-    }.at(-1100toQwen, 0) if toQwen < 1
-    {
-      gated(day, 540, 640, 132, 64, 40, t, 4).at(-140, -51)
-      copied = 0s.. on "copies" - 0.05s
-      for k in 1..4 {
-        x = lane(k, 4, 540, 48.6) - 140
-        runner(copied - 0.09s * (k - 1), 0.5s, (x, -45), (x, -107), 14) #white
-        ring(copied - 0.2s - 0.09s * (k - 1), 18, 30).at(x, -71).ink(day.blue)
-      }
-      carried = glide(0s.. on "carries", 1.9s)
-      quiet = lane(4, 4, 540, 48.6) - 140
-      rect(128, 660).outline(7).at(quiet, -371).ink(day.gold).fade(glide(0s.. on "one of them" - 0.05s, 0.5s))
-      { circle(26) #white; circle(26).outline(9).ink(day.blue) }.at(quiet, mix(-61, -689, carried)) if carried > 0 and carried < 1
-    }.at(1100 - 1100toQwen - 1100toDeepseek, 0) if toQwen > 0 and toDeepseek < 1
-    mixing(day, 480, 640, 620, 96, t).at(940 - 1100toDeepseek - 1100toMoonshot, -51) if toDeepseek > 0 and toMoonshot < 1
-    recalling(day, 260, 640, 100, 70, 270, 46, t, 1, 1).at(1020 - 1100toMoonshot, -51) if toMoonshot > 0
-
-    -- Labels beside the stream, in the narrator's words
-    say(words, x, y) = words.bold(38).rightOf((x, 924 - y))
-    {
-      "plain model".heavy(46).rightOf((10, -83)).fade(settle(t - 0.2s, 0.4s))
-      { say("every layer adds", 10, 1076) on "every"; say("to the stream", 10, 1124) on "adds" + 0.4s }.ink(day.clay)
-      { say("the token's embedding:", 10, 1192) on "token's"
-        say("a smaller and smaller", 10, 1240) on "smaller"
-        say("share", 10, 1288) on "share" }.ink(day.blue)
-    } until "In Qwen's" - 0.3s
-    {
-      "Qwen's design".heavy(46).rightOf((166, -83)) on "In Qwen's" + 0.2s
-      { say("four copies of", 166, 1080) on "copies" - 0.2s; say("the embedding", 166, 1126) on "copies" + 0.4s }
-        .ink(day.blue) until "That stream" - 0.1s
-      { say("the layers add", 166, 1196) on "layers add"
-        say("almost nothing", 166, 1242) on "almost"
-        say("to one of them", 166, 1288) on "one of them" }.ink(day.bronze) until "carries" + 0.15s
-      { say("that stream", 166, 1080) on "stream carries" - 0.15s; say("carries the", 166, 1126) on "carries"
-        say("embedding", 166, 1172) on "carries" + 0.5s; say("all the way down", 166, 1218) on "way" - 0.2s }.ink(day.blue)
-    } until "DeepSeek's" - 0.3s
-    {
-      "DeepSeek's design".heavy(46).rightOf((116, -83)) on "DeepSeek's" + 0.2s
-      { say("keeps more of", 116, 1080) on "keeps more"
-        say("the embedding", 116, 1126) on "embedding than" - 0.1s
-        say("than a plain model", 116, 1172) on "than a plain" }.ink(day.green)
-    } until "Moonshot's" - 0.3s
-    "Moonshot's design".heavy(46).rightOf((120, -83)) on "Moonshot's" + 0.2s
-    { say("keeps no more", 120, 1080) on "keeps no more"
-      say("than a plain model", 120, 1126) on "than a plain model does" }.ink(day.purple)
-
-    -- The frame goes down one layer while the plain model's share shrinks, and then on to the middle layers.
-    depth = mix(mix(64, 196, glide(0s.. on "token's" - 0.1s, 2.6s)), 328, glide(0s.. on "By the middle", 1.5s))
-    shown = settle(0s.. on "In a plain" + 0.8s, 0.4s)
-    -- After the plain model, one layer in the middle of each design is framed.
-    onQwen = settle(0s.. on "still" - 0.2s, 0.35s) * (1 - settle(0s.. on "DeepSeek's" - 0.3s, 0.3s))
-    onDeepseek = settle(0s.. on "keeps more" - 0.35s, 0.35s) * (1 - settle(0s.. on "Moonshot's" - 0.3s, 0.3s))
-    onMoonshot = settle(0s.. on "no more" - 0.35s, 0.35s)
-    {
-      reading(-180, -51 - depth, 348).fade(shown * (1 - settle(0s.. on "In Qwen's" - 0.5s, 0.3s))) if toQwen == 0
-      reading(-140, -379, 588).fade(onQwen) if onQwen > 0
-      reading(-160, -379, 528).fade(onDeepseek) if onDeepseek > 0
-      reading(-80, -379, 348).fade(onMoonshot) if onMoonshot > 0
-      -- A dot runs up to the wall each time the narrator says what a layer reads.
-      up(since) = {
-        k = clamp(since / 0.9s, 0, 1)
-        circle(13).at(along(upward(-180, -51 - depth, 348), glide(k, 1))).fade(clamp(8 * min(k, 1 - k), 0, 1)) if k > 0 and k < 1
-      }
-      up(0s.. on "next" - 0.05s)
-      up(0s.. on "of what a layer" + 0.1s)
-    }.ink(day.gold)
-
-    -- The wall: what that layer reads
-    qwenHere = glide(0s.. on "{shareQwen[1]} to" - 0.2s, 0.8s)
-    deepseekHere = glide(0s.. on "keeps more" - 0.2s, 0.8s)
-    moonshotHere = glide(0s.. on "no more" - 0.2s, 0.8s)
-    tiles(i) = round(10 * mix(mix(mix(sharePlain[i], shareQwen[i], qwenHere), shareDeepseek[i], deepseekHere), sharePlain[i], moonshotHere))
-    smallest = if toQwen > 0 then tiles(1) else max(1, round(1000 * remaining(depth)))
-    largest = if toQwen > 0 then tiles(2) else round(1000 * remaining(depth) + (if remaining(depth) < 0.004 then 1 else 0))
-    {
-      "what one layer reads, in 1,000 parts".strong(46).rightOf((-475, 633))
-      wall(smallest, max(smallest, largest), settle(0s.. on "In a plain" + 0.8s, 0.8s)).at((-475, 589))
-      rect(26, 26).at((-462, 184)).ink(day.blue)
-      "the token's embedding".note(32).rightOf((-437, 184)).ink(day.dim)
-      rect(26, 26).at((8, 184)).ink(day.sand)
-      "what the layers added".note(32).rightOf((33, 184)).ink(day.dim)
-    }.fade(shown) if shown > 0
-    -- The plain model's one or two tiles stay marked.
-    rect(45, 26).outline(5).at((-457.5, 581)).ink(day.gold).fade(settle(0s.. on "{sharePlain[1]}" - 0.1s, 0.3s))
-    ring(0.55 * (0s.. on "{sharePlain[1]}"), 16, 34).at((-456, 579.5)).ink(day.gold)
-    ring(0.55 * (0s.. on "{sharePlain[2]} percent"), 16, 34).at((-456, 579.5)).ink(day.gold)
-    {
-      "measured in Meta's 500M models, in the middle and late layers".size(27).rightOf((-476, -18)).ink(day.faint)
-    } on "{sharePlain[1]}" - 0.1s
-
-    -- The four results
-    result("plain model", day.plain, 0s.. on "{sharePlain[1]}" - 0.1s, percents(sharePlain)).at(-362, 72)
-    result("Qwen's", day.orange, 0s.. on "{shareQwen[1]} to" - 0.15s, percents(shareQwen)).at(-122, 72)
-    result("DeepSeek's", day.green, 0s.. on "more of" - 0.1s, percents(shareDeepseek)).at(118, 72)
-    result("Moonshot's", day.purple, 0s.. on "no more" - 0.1s, {
-      "no more than".strong(28).rightOf((-90, -3))
-      "a plain model".strong(28).rightOf((-90, -37))
-    }).at(358, 72)
-
-    "Meta also looked at why the designs help."
-    "In a plain model, every layer adds to the stream, so the token's embedding becomes a smaller and smaller share of what the next layer reads."
-    "By the middle layers, the embedding is only {sharePlain[1]} to {sharePlain[2]} percent of what a layer reads."
-    "In Qwen's design, all four streams start as copies of the embedding, and the layers add almost nothing to one of them."
-    "That stream carries the embedding all the way down, so the embedding still makes up {shareQwen[1]} to {shareQwen[2]} percent of what a layer reads."
-    "DeepSeek's design also keeps more of the embedding than a plain model."
-    "Moonshot's design keeps no more than a plain model does."
-  }
-
-  -- ================================================================
-  scene "The embedding skip" {
-    t = 0s..
-    -- The stream of a plain model, and beside it the rail, from which the embedding is added back before every layer
-    added = glide(0s.. on "added", 1.3s)
-    {
-      shadows(day, 1, 220, 0, 1040)
-      rect(220, 1040).at(0, -520).fill(p => {
-        share = min(0.9, 0.04 + 0.96 * exp(p.y / 150) + added * sum(toppedUp(78 - p.y - 168k) for k in 1..6))
-        v = 0.5 - p.x / 220
-        water(day, over(day.blue, day.sand, clamp((v - share) * 220 + 0.5, 0, 1)), v, -p.y, 220, 1, 100t / 1s)
-      })
-    }.at(-290, 363)
-    laid = glide(0s.. on "and before" - 0.25s, 0.9s)
-    down = min(1100, 1470 * clamp((laid - 0.2) / 0.8, 0, 1))
-    if laid > 0 {
-      rect(139 * clamp(5laid, 0, 1), 22).at(69.5 * clamp(5laid, 0, 1) - 172, 410).ink(day.blue)
-      rail(day, 30, down, 110t / 1s).at(-48, 421) if down > 0
-    }
-    opened = 0s.. on "every layer they" - 0.1s
-    goes = [0s.. on "added", 0s.. on "back" - 0.05s]
-    for k in 1..6 {
-      y = 441 - 168k
-      tap(day, -180, -63, settle(opened - 0.1s * (k - 1), 0.3s)).at(0, y) if y > 421 - down
-      runner(goes[1] - 0.1s * (k - 1), 0.55s, (-63, y), (-214, y), 12) #white
-      runner(goes[2] - 0.1s * (k - 1), 0.55s, (-63, y), (-214, y), 12) #white
-    }
-    -- Two dots skip past the layers.
-    skips = 0s.. on "skips" - 0.15s
-    runner(skips, 1.5s, (-48, 411), (-48, -389), 15) #white
-    runner(skips - 0.45s, 1.5s, (-48, 411), (-48, -389), 15) #white
-    card(day, day.blue, 236, 70, 12).at(-290, 410)
-    "embedding".strong(38).at((-290, 410)) #white
-    ring(0.6875 * (0s.. on "embedding"), 40, 90).at(-290, 410).ink(day.gold)
-    for k in 1..6 {
-      here = pop(t + 0.01s - 0.06s * k, 0.45s)
-      post(252, "{k}", -1).scale(max(0.01, 0.6 + 0.4 * min(here, 1.1))).fade(clamp(2here, 0, 1)).at(-290, 379 - 168k)
-    }
-    -- One number on every tap, which the model learns: a dial that turns to a setting of its own. The settings are examples.
-    multiplied = 0s.. on "multiplied" - 0.1s
-    learned = 0s.. on "learns" - 0.25s
-    for k in 1..6 {
-      here = pop(multiplied - 0.08s * (k - 1), 0.4s)
-      turn = glide(learned - 0.07s * (k - 1), 1s)
-      v = mix(0.5, [0.74, 0.3, 0.56, 0.86, 0.42, 0.64][k], turn) + 0.1 * sin(11learned / 1s + 1.7(k - 1)) * sin(180° * turn)
-      dial(v, 34 * min(here, 1.12), day.gold).at(-121.5, 441 - 168k) if here > 0.02
-    }
-    -- A marker counts down the layers.
-    hopping([(-144, 211 - 168k) for k in 0..3], 0.22s, 15, 0s.. on "every layer").ink(day.gold) until "and before" - 0.4s
-
-    -- What Meta tried, and then its name
-    {
-      "A simple way".heavy(100).rightOf((-476, 623)) on "simple" - 0.2s in 0.22s
-      "to give every layer the embedding".strong(56).rightOf((-476, 526)).ink(day.blue) on "give" in 0.22s
-    } until "The paper" - 0.3s
-    row(["embedding" on "embedding skip" in 0.22s, "skip" on "skip" in 0.22s, "connection" on "connection" in 0.22s], 20)
-      .heavy(86).rightOf((-476, 618)).ink(day.blue)
-    "the embedding skips past the layers in between".note(40).rightOf((-476, 527)).ink(day.dim) on "because"
-
-    -- What they did, as it is said
-    {
-      "a plain model".heavy(48).rightOf((8, 355)).ink(day.dim) on "plain" - 0.05s
-      "before every layer,".heavy(48).rightOf((8, 287)) on "before" in 0.22s
-      "add the embedding back".heavy(48).rightOf((8, 219)).ink(day.blue) on "added" in 0.22s
-      "× one number that".heavy(48).rightOf((8, 151)).ink(day.bronze) on "multiplied" in 0.22s
-      "the model learns".heavy(48).rightOf((8, 83)).ink(day.bronze) on "model learns" in 0.22s
-    } until "and a version" - 0.2s
-
-    -- The lines that are already in nanochat
-    code = ["x0 = x  # save initial normalized embedding …", "for i, block in enumerate(self.transformer.h):",
-      "    x = self.resid_lambdas[i] * x", "        + self.x0_lambdas[i] * x0", "    x = block(x, …)"]
-    came = 0s.. on "It takes" - 0.15s
-    lit = glide(0s.. on "version" - 0.1s, 0.5s)
-    {
-      sheet(day, 952, 343.2, 26).at(0, -190.6)
-      "karpathy/nanochat · nanochat/gpt.py, shortened and wrapped".bold(27.5).rightOf((-442, -76)).ink(day.faint)
-      { rect(936, 44.8).at(0, -260.4).fade(0.22); rect(6, 44.8).at(-465, -260.4) }.fade(lit).ink(day.gold)
-      for k in 1..5 {
-        hot = if k == 4 then lit else 0
-        (if hot > 0.5 then code[k].font("JetBrains Mono Bold") else code[k].font("JetBrains Mono Medium"))
-          .size(32).rightOf((-442, -79.7 - 44.8k)).ink(over(day.dim, day.ink, hot))
-      }
-      -- A wash and a line under the part that is being talked about: number of the line, first letter, how many
-      marked(k, from, long, color, since) = {
-        wide = 12 + 19.2long * settle(since, 0.3s + 0.012s * long)
-        { rect(wide, 36.5, 7).at(wide / 2, 0).fade(0.3); rect(wide, 4).at(wide / 2, -19.6) }
-          .at(19.2from - 448, -82.7 - 44.8k).fade(settle(since, 0.2s)).ink(color) if since > 0s
-      }
-      marked(1, 0, 2, day.blue, 0s.. on "version" + 0.1s)
-      marked(4, 31, 2, day.blue, 0s.. on "version" + 0.4s)
-      marked(4, 10, 18, day.gold, 0s.. on "already")
-    }.at(0, -30 * (1 - settle(settle(came, 0.6s), 1))).fade(settle(came, 0.5s)) until "With this" - 0.25s in 0.35s
-    {
-      "in nanochat:".bold(33).rightOf((8, 282)).ink(day.dim) on "and a version" + 0.2s
-      "x0 is the token's embedding".bold(33).rightOf((8, 222)).ink(day.blue) on "version" + 0.2s
-      "x0_lambdas[i] is the number".bold(33).rightOf((8, 162)).ink(day.bronze) on "already"
-      "the model learns for layer i".bold(33).rightOf((8, 114)).ink(day.bronze) on "already" + 0.3s
-    } until "With this" - 0.2s
-
-    -- What the skip costs, beside the plain model and one of the three designs
-    each = settle(0s.. on "each step", 0.3s)
-    fewer = 0s.. on "less than" - 0.1s
-    longer = 0s.. on "longer"
-    slower = 2.4 * settle(longer - 0.2s, 0.7s)
-    "each step of training".note(34).rightOf((8, 393)).ink(day.dim) on "each step"
-    "under 1%".heavy(88).rightOf((0, 4)).ink(day.blue).scale(max(0.01, pop(fewer, 0.45s))).at(8, 321) if fewer > 0s
-    "longer".bold(40).rightOf((24 + "under 1%".heavy(88).width, 911 - 616 + 13.7)).ink(day.blue) on "longer"
-    bar("plain model", #8b9690, #111111, 248, 0, 0).fade(each)
-    bar("with the skip", day.blue, #ffffff, 192, max(2, 2.4 * stepSkip[1]), 0).fade(settle(fewer, 0.3s))
-    bar("DeepSeek's design", day.green, #0d1f15, 136, slower * min(stepDeepseek), slower * (max(stepDeepseek) - min(stepDeepseek)))
-      .fade(settle(longer - 0.05s, 0.3s))
-    "+{low} to {high}%".font("Archivo ExtraBold").size(30).rightOf((258 + 2.4 * max(stepDeepseek), 135.3)).ink(day.red)
-      .fade(clamp(slower / 1.2 - 0.6, 0, 1))
-    -- memory to train, at 6 billion parameters
-    storage = settle(0s.. on "Training also" + 0.2s, 0.3s)
-    almost = 0s.. on "almost" - 0.1s
-    grown = settle(0s.. on "{round(memoryQwen)} percent" - 0.4s, 0.8s)
-    "extra memory to train, at 6B".note(34).rightOf((8, 51)).ink(day.dim) on "Training also" + 0.2s
-    "+{memorySkip}%".heavy(88).rightOf((-110, -0.2)).ink(day.blue).scale(1 + 0.12 * pulse(almost, 0.45s)).at(118, -17)
-      .fade(settle(almost, 0.25s))
-    bar("plain model", #8b9690, #111111, -94, 0, 0).fade(storage)
-    bar("with the skip", day.blue, #ffffff, -150, max(2, 2.4memorySkip), 0).fade(settle(almost, 0.3s))
-    bar("Qwen's design", day.orange, #1f1206, -206, 2.4memoryQwen * grown, 0).fade(settle(0s.. on "Qwen's" - 0.05s, 0.3s))
-    "+{round(memoryQwen)}%".font("Archivo ExtraBold").size(32).leftOf((234 + 2.4memoryQwen, -206)).fade(clamp(2grown - 0.9, 0, 1)) #white
-
-    "So Meta tried a simple way to give every layer the embedding."
-    "They took a plain model, and before every layer they added the token's embedding back into the stream, multiplied by one number that the model learns for that layer."
-    "The paper calls this an embedding skip connection, because the embedding skips past the layers in between."
-    "It takes a few lines of code, and a version of it is already used in Andrej Karpathy's nanochat."
-    "With this skip, each step of training takes less than 1 percent longer."
-    "Training also needs almost no extra memory, while Qwen's design needs {round(memoryQwen)} percent more."
-  }
-
-  -- ================================================================
-  scene "Time saved" by dusk in 0.5s {
-    paper(#141c19, #edf2ee).font("Archivo SemiBold").fill(p => ground(night, p))
-    t = 0s..
-    away = glide(0s.. on "At smaller" - 0.25s, 0.5s)
-    if away < 1 {
-      skipping(night, 120, 404, 112, 60, 36, 18, t + 2s, 1).at(360, 675)
-      "the skip".heavy(150).rightOf((-216, 0)).ink(night.blue).scale(1 + 0.06 * pulse(t - 0.45s, 0.5s)).at(-260, 570)
-      tag("each step: under 1% longer", 40, night.gold, 0s.. on "steps").at((-476, 455))
-      -- The board again, with a row for the skip
-      {
-        board(night, 4, 1)
-        entry("DeepSeek's", "design", night.green, less(deepseek), 9s, sooner(deepseek), 9s, [#f1eee4, night.red]).at(0, slot(1))
-        entry("Moonshot's", "design", night.purple, less(moonshot), 9s, sooner(moonshot), 9s, [#f1eee4, night.red]).at(0, slot(2))
-        entry("Qwen's", "design", night.orange, less(qwen), 9s, sooner(qwen), 9s, [#f1eee4, night.red]).at(0, slot(3))
-        turning = 0s.. on "{sooner(skip)} percent less time" - 0.6s
-        entry("the skip", "on a plain model", night.blue, less(skip), 0s.. on "{less(skip)} percent" - 0.35s, sooner(skip), turning,
-          [night.pale, night.pale]).at(0, slot(4))
-        around(940, 124, 5, 0s.. on "the skip" - 0.02s, 0.4s, 1.3s).at(0, slot(4)).ink(night.blue)
-        {
-          hopping([(464, slot(i)) for i in 1..4], 0.3s, 13, 0s.. on "{sooner(skip)} percent less time" - 1.55s) until "ties" - 0.2s
-          -- Two of the numbers are the same.
-          tied = 0s.. on "ties"
-          around(270, 128, 6, tied, 0.4s, 99s).at(331, slot(2))
-          around(270, 128, 6, tied - 0.15s, 0.4s, 99s).at(331, slot(4))
-          path([(466, slot(2)), (482, slot(2)), (482, slot(4)), (466, slot(4))]).pen(6).draw(glide(tied - 0.3s, 0.5s)) if tied > 0.3s
-        }.ink(night.gold)
-        most = 0s.. on "most time" - 0.4s
-        ring(most, 40, 30).at(331, slot(1)).fade(0.5) #f1eee4
-        ring(most - 0.16s, 40, 30).at(331, slot(2)).ink(night.gold)
-        ring(most - 0.32s, 40, 30).at(331, slot(3)).fade(0.5) #f1eee4
-      }.at(0, 345)
-    }.at(-500away, 0).fade(1 - away)
-
-    -- Time saved at each size, for the three designs and the skip. A percent is 45 wide.
-    come = settle(0s.. on "At smaller", 0.5s)
-    if come > 0 {
-      "training time saved, to match the plain model".bold(40).rightOf((-476, 633))
-      colors = [night.green, night.purple, night.orange, night.blue]
-      plate(night, ["DeepSeek", "Moonshot", "Qwen", "the skip"][k], "", colors[k], 36, 216).at(232k - 600, 562) for k in 1..4
-      grow = 0s.. on "At smaller" + 0.15s
-      shelf(k) = 705 - 214k                                                              -- the top of the bars for size k
-      for k in 1..4 {
-        {
-          ["500M", "1B", "3B", "6B"][k].heavy(76).rightOf((-476, shelf(k) - 78))
-          "parameters".size(26).rightOf((-476, shelf(k) - 135)).ink(night.faint)
-        }.fade(0.35 + 0.65 * settle(grow - 0.25s * (k - 1), 0.3s))
-        for d in 1..4 {
-          v = [deepseek, moonshot, qwen, skip][d].time[k]
-          since = grow - 0.25s * (k - 1) - 0.07s * (d - 1)
-          so = settle(since, 0.7s)
-          {
-            growing(v, 45, 38, 15, colors[d], since)
-            "{round(v * so)}%".heavy(38).rightOf((max(4, 45v * so) + 12, 1))
-              .ink(if d == 4 then night.pale else night.dim).fade(clamp(2so, 0, 1))
-          }.at(-290, shelf(k) + 19 - 46d)
-        }
-      }
-      -- At the three smaller sizes the skip's bar is the longest, and at 6 billion it is tied with Moonshot's.
-      more = 0s.. on "more time" - 0.05s
-      {
-        hopping([(45 * skip.time[k] - 198, shelf(k) - 165) for k in 1..3], 0.4s, 15, more)
-        ring(more - 0.4s * (k - 0.5), 20, 40).at(45 * skip.time[k] - 290, shelf(k) - 165) for k in 1..3
-        level = 0s.. on "At smaller" + 1.6s
-        same = 45 * moonshot.time[4] - 289
-        line((same, shelf(4) - 96), (same, shelf(4) - 142)).pen(5).dashed(9, 7).draw(glide(level, 0.4s)) if level > 0s
-      }.ink(night.gold)
-      tag("tied", 40, night.gold, 0s.. on "At smaller" + 1.7s).at(45 * moonshot.time[4] - 250, shelf(4) - 119.3)
-    }.at(300 - 300come, 0).fade(come)
-
-    "At 6 billion parameters, a model with the skip matches the plain model with {less(skip)} percent less compute."
-    "Because its steps are barely slower, it also takes {sooner(skip)} percent less time."
-    "That ties it with Moonshot's design, which saved the most time of the three."
-    "At smaller model sizes, the skip saved more time than all three designs."
-  }
-
-  -- ================================================================
-  scene "The skip with two streams" by dusk in 0.5s {
-    paper(#141c19, #edf2ee).font("Archivo SemiBold").fill(p => ground(night, p))
-    t = 0s..
-    "The skip".heavy(124).rightOf((-476, 614)).ink(night.blue) on "skip" - 0.05s in 0.22s
-    row(["added to DeepSeek's design".ink(night.green) on "DeepSeek's" - 0.05s in 0.22s, "with two streams" on "two" - 0.05s in 0.22s], 14)
-      .heavy(50).rightOf((-476, 504))
-
-    -- One stream with the skip's rail. DeepSeek's mixing tables land on it, and it opens into two streams.
-    apart = glide(0s.. on "two" - 0.15s, 0.8s)
-    split = clamp(4apart, 0, 1)
-    each = mix(100, 104, apart)
-    wide = 2each + 34apart
-    {
-      streams(night, 1, 200, 0, 1110, (y, k) => 0.12 + 0.78 * exp(-y / 190), 100t / 1s).fade(1 - split) if split < 1
-      streams(night, 2, wide, 34apart, 1110, (y, k) => if k == 1 then 0.12 + 0.78 * exp(-y / 190) else 0.22 + 0.78 * exp(-y / 300),
-        100t / 1s)
-        .fade(split) if split > 0
-      rail(night, 24, 1110, 110t / 1s).at(wide / 2 + 74, 0)
-      for k in 1..7 {
-        tap(night, wide / 2, wide / 2 + 62, 1).at(0, 33 - 165k)
-        knob(night, 1 + 0.9 * sin(2.3k - 1.7 + 0.8t / 1s)).at(wide / 2 + 31, 33 - 165k)
-      }
-      landed = 0s.. on "DeepSeek's" - 0.2s
-      for k in 1..4 {
-        here = pop(landed - 0.1s * (k - 1), 0.45s)
-        table(wide - 12, k, t).scale(min(here, 1.1)).fade(clamp(2here, 0, 1)).at(0, 78 - 330k) if here > 0.02
-      }
-    }.at(-304, 433)
-
-    -- Training time saved at 6 billion parameters: the four from before, and then the two together. A percent is 19 wide.
-    { "training time saved,".bold(38).rightOf((-40, 424)); "at 6B parameters".bold(38).rightOf((-40, 380)) }.ink(night.dim)
-    for k in 1..4 {
-      v = [deepseek, moonshot, qwen, skip][k].time[4]
-      ["DeepSeek's, four streams", "Moonshot's", "Qwen's", "the skip"][k].bold(40).rightOf((-40, 432.7 - 122k)).ink(night.dim)
-      growing(v, 19, 56, 17, [night.green, night.purple, night.orange, night.blue][k], 9s).at(-40, 377 - 122k)
-      "{round(v)}%".heavy(50).rightOf((19v - 28, 375.2 - 122k))
-    }
-    combined = 0s.. on "combination" - 0.2s
-    long = 19 * both.time[4] * settle(0s.. on "{floor(both.time[4])} and" - 0.4s, 1.2s)
-    "two streams + the skip".bold(40).rightOf((-40, -177)).fade(0.4 + 0.6 * settle(combined, 0.3s))
-    rect(323, 56).at(121.5, -233).fade(0.06) #dcf0e6
-    if long > 1 {
-      rect(long, 56, 5).fill(p => if p.y > 13 then night.blue else night.green).at(long / 2 - 40, -233)
-      "{long / 19 as 0.0}%".heavy(72).rightOf((long - 28, -234.3)).ink(night.gold)
-    }
-    around(530, 124, 5, combined, 0.4s, 1.2s).at(211, -209).ink(night.green)
-    -- Nothing else reaches as far.
-    {
-      nothing = 0s.. on "nothing" - 0.1s
-      line((19 * both.time[4] - 40, -143), (19 * both.time[4] - 40, 283)).pen(4).dashed(9, 8).draw(glide(nothing, 0.6s)) if nothing > 0s
-      around(530, 124, 6, nothing - 0.25s, 0.5s, 99s).at(211, -209)
-    }.ink(night.gold)
-    uncover("nothing else Meta timed".strong(36), 36, night.gold, 0s.. on "nothing" + 0.25s).at((-40, -305))
-    "saved as much".strong(36).rightOf((-13, -349)) on "saved"
-
-    "Meta also added the skip to a version of DeepSeek's design with two streams instead of four."
-    "At 6 billion parameters, that combination took {floor(both.time[4])} and a half percent less time than the plain model, and nothing else Meta timed saved as much."
-  }
-
-  -- ================================================================
-  scene "Limits" {
-    t = 0s..
-    -- The models that Meta tested: every token goes through the whole model.
-    row(["the models".ink(day.faint) on "Meta" in 0.22s, "Meta tested" on "tests" - 0.2s in 0.22s], 22).heavy(88).rightOf((-476, 621))
-    tag("up to 6B parameters", 38, day.gold, t - 0.6s).at((-476, 544))
-    around(420, 50, 5, 0s.. on "past" - 0.1s, 0.4s, 99s).at(-274, 542).ink(day.red)
-    {
-      window(170, t)
-      rect(70, 8).at(-279, 0) #17201b
-      block(220, 118, 6, 4, 1, 0, t).at(-130, 0)
-      runner((t - 0.5s) mod 1.3s, 0.55s, (-364, 0), (-240, 0), 11).ink(day.blue) if t > 0.5s
-      "every token goes through".bold(36).rightOf((16, 21.3)) on "every"
-      "the whole model".bold(36).rightOf((16, -26.7)) on "whole" - 0.1s
-    }.at(0, 422)
-
-    -- The labs' big models, mixtures of experts: each token goes to two of the twelve blocks. Which two is made up here,
-    -- and changes every 0.8 seconds.
-    "the labs' big models".bold(42).rightOf((-476, 291)).ink(day.dim) on "labs'" - 0.1s
-    row(["mixtures" on "mixtures" - 0.05s in 0.22s, "of experts" on "experts" - 0.25s in 0.22s], 22).heavy(92).rightOf((-476, 225))
-    shown = 0s.. on "The labs'"
-    {
-      window(296, t)
-      rect(48, 8).at(-290, 28) #17201b
-      rect(8, 110).at(-268, 27) #17201b
-      { rect(28, 8).at(-258, 78); rect(28, 8).at(-258, -24) } #17201b
-      turned = floor(t / 0.8s)
-      changed = clamp((t / 0.8s - turned) / 0.22, 0, 1)
-      for i in 0..11 {
-        now = if any(b == i for b in chosen(turned)) then changed else 0
-        before = if any(b == i for b in chosen(turned - 1)) then 1 - changed else 0
-        block(102, 84, 4, 3, settle(shown, 0.3s) * (now + before), 2.3i, t).at(118 * (i mod 6) - 189, 78 - 102 * floor(i / 6))
-      }
-      "each token goes through only part of the model".bold(31).rightOf((-240, -113.4)) on "send"
-    }.at(0, 19).fade(0.3 + 0.7 * settle(shown, 0.4s))
-
-    -- What two labs report for their own mixtures of experts, beside what Meta measured
-    lower = 0s.. on "less" - 0.1s
-    report("DeepSeek reports", day.green, "+{reportedDeepseek}%", "to train", "27B", "+{low} to {high}%", 0s.. on "DeepSeek" - 0.1s, lower)
-      .at(-241, -263)
-    report("Moonshot reports", day.purple, "under {reportedMoonshot}%", "to answer", "48B",
-      "+{min(answerMoonshot)} to {max(answerMoonshot)}%",
-      0s.. on "Moonshot" - 0.1s, lower - 0.2s).at(241, -263)
-
-    -- The skip's savings haven't been measured there.
-    stamped = pop(0s.. on "haven't" - 0.1s, 0.4s)
-    {
-      rect(728, 116, 12).fade(0.94) #f8faf7
-      rect(728, 116, 12).outline(7).ink(day.red)
-      "the skip: not measured here".heavy(58).ink(day.red)
-    }.scale(min(stamped, 1.12)).spin(3.44°).at(93, 27) if stamped > 0.02
-
-    "Meta ran these tests on models where every token goes through the whole model."
-    "The labs' big models are mixtures of experts, which send each token through only part of the model."
-    "DeepSeek and Moonshot report that their designs slow those models down less than Meta measured."
-    "The skip's savings haven't been measured in a mixture of experts, or in any model past 6 billion parameters."
-  }
-
-  -- ================================================================
-  scene "The paper" by dusk in 0.5s {
-    paper(#141c19, #edf2ee).font("Archivo SemiBold").fill(p => ground(night, p))
-    t = 0s..
-    skipping(night, 150, 1350, 170, 110, 60, 24, t + 1s, 1).at(340, 675)
-    knob(night, 1 + 0.9 * sin(2.3k - 1.7 + 0.7t / 1s)).at(439, 735 - 170k) for k in 1..8
-    "UPSTREAM".heavy(150).rightOf((-476, 562))
-    "a short film about one paper".note(42).rightOf((-476, 455)).ink(night.dim)
-
-    came = settle(t - 0.2s, 0.5s)
-    {
-      sheet(night, 700, 582, 26)
-      rect(12, 582).at(-344, 0).ink(night.blue)
-    }.at(-126, 40came - 10).fade(came)
-    "the paper".bold(32).rightOf((-436, 270)).ink(night.faint) on "The paper"
-    row(["Residual" on "Residual" - 0.05s in 0.22s, "Stream" on "Stream" - 0.05s in 0.22s], 20).heavy(70).rightOf((-436, 203))
-    row(["Expansion" on "Expansion" - 0.05s in 0.22s, "in Practice" on "Practice" - 0.3s in 0.22s], 20).heavy(70).rightOf((-436, 123))
-    {
-      "Costs, Trade-offs, and".note(34).rightOf((-436, 51)) on "Practice" + 0.3s
-      "Embedding Skip Connections".note(34).rightOf((-436, 7)) on "Practice" + 0.45s
-      "Natalie Abreu, Artidoro Pagnoni,".size(25).rightOf((-436, -48)) on "Practice" + 0.85s
-      "Maryam Fazel-Zarandi, Mike Lewis,".size(25).rightOf((-436, -80)) on "Practice" + 0.97s
-      "Shruti Bhosale, Sujan Gonugondla, Shashank Rajput".size(25).rightOf((-436, -112)) on "Practice" + 1.09s
-    }.ink(night.dim)
-    row(["FAIR at Meta" on "Meta" - 0.1s in 0.22s, "·" on "Harvard" - 0.2s in 0.22s,
-      "Harvard University" on "Harvard" - 0.05s in 0.22s], 12)
-      .strong(34).rightOf((-436, -161))
-    tag("arXiv:2612.36000", 38, night.gold, 0s.. on "Harvard" + 0.7s).at((-436, -204))
-
-    -- Once more: training time saved at 6 billion parameters
-    "training time saved, at 6B parameters".note(32).rightOf((-476, -298)).ink(night.dim) on "Harvard" + 1.4s
-    recap = 0s.. on "Harvard" + 1.6s
-    for k in 1..4 {
-      here = pop(recap - 1.017s * (k - 1), 0.4s)
-      {
-        sheet(night, 166, 100, 12)
-        rect(9, 100).at(-78.5, 0).ink([night.green, night.purple, night.orange, night.blue][k])
-        ["DeepSeek", "Moonshot", "Qwen", "the skip"][k].bold(26).rightOf((-61, 23)).ink(night.dim)
-        "{sooner([deepseek, moonshot, qwen, skip][k])}%".heavy(54).rightOf((-59, -17.5)).ink(if k == 4 then night.pale else night.ink)
-      }.scale(min(here, 1.1)).fade(clamp(2here, 0, 1)).at(178k - 571, -377) if here > 0.02
-    }
-
-    "The paper is called Residual Stream Expansion in Practice."
-    "It comes from researchers at Meta and Harvard."
-  }
-
-  -- ---------- the words that are being said, on a dark box that comes and goes with them ----------
-  words = captions(30, 1, #8e9690).font("Archivo 650").size(52).at(0, -491)
-  rect(words.width + 60, 86, 18).at(0, -491).fade(0.88 * words.opacity) #060808
-  words.ink(#white)
+report(x, number, what, size, measured) = plate(column(2, left) {
+  "{x.name} reports".strong(34)
+  row(14) { number.heavy(62); what.size(26) }
+  "on a {size} mixture of experts".size(27)
+  "Meta measured {added(measured) #red}".strong(29)
+}, x.color)
+paper1 = column(14, left) {
+  "the paper".size(32).fade(0.6)
+  "Residual Stream\nExpansion in Practice".heavy(74)
 }

@@ -150,13 +150,15 @@ export const vecT = (n, d = "", u = "", tint = "", loose) => ({ k: "vec", n, d, 
 export const loosely = (a, b) => (a.d === "*" ? b.loose : b.d === "*" || a.loose === b.loose ? a.loose : undefined);
 export const list = (of) => ({ k: "list", of });
 // A shape remembers the units it was drawn in, so that its measurements are in the same ones.
+// free: this picture has no position of its own, like text, a row or a box, so a page can put it below what is above it.
+// For captions it is "low", because they are at the bottom of the page. After .at(…) it is false. none: nothing is drawn.
 export const pic = (d = "*", more) => ({ k: "pic", d, u: "", tint: "", ...more });
 export const rec = (f) => ({ k: "rec", f });
 
 export function key(t) {
   switch (t.k) {
     case "num":
-      return (t.ad ? "∇" : "n") + t.d + ";" + t.u + ";" + t.tint;
+      return (t.ad ? "∇" : "n") + t.d + ";" + t.u + ";" + t.tint + (t.side ? "|" + t.side : "");
     case "vec":
       return (t.ad ? "∇v" : "v") + t.n + t.d + ";" + t.u + ";" + t.tint + (t.loose ?? "");
     case "list":
@@ -166,7 +168,7 @@ export function key(t) {
     case "fn":
       return "f" + (t.def?.uid ?? t.std);
     case "pic":
-      return "p" + t.d + ";" + (t.u || "") + ";" + t.tint + (t.shape || "") + (t.loose ?? "");
+      return "p" + t.d + ";" + (t.u || "") + ";" + t.tint + (t.shape || "") + (t.loose ?? "") + (t.free ?? "");
     case "mat":
       return "m" + t.r + "x" + t.c;
     case "flow":

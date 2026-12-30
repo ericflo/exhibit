@@ -29,11 +29,27 @@ export function mixc(a, b, k) {
   const c = unlab(x.map((v, i) => v + (y[i] - v) * by));
   return [...c, o];
 }
-// The color for text on a background of color c
+// The color of a sheet that lies on paper: lighter than light paper, and a little lighter than dark paper
+export const sheetOf = (p) => {
+  const k = 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2] > 0.5 ? 0.75 : 0.08;
+  return Object.assign([0, 1, 2].map((i) => p[i] + (1 - p[i]) * k).concat(1), { sheet: true });
+};
 export const LIGHT = [0.96, 0.945, 0.91, 1],
   DARK = [0.071, 0.075, 0.09, 1];
 export const shade = ([r, g, b]) => r * 0.3 + g * 0.6 + b * 0.1;
+// The color for text on a background of color c
 export const readable = (c) => (shade(c) < 0.45 ? LIGHT : DARK);
+// The color that an ink has on its paper. In a picture with a paper of its own, #ink, #paper and #sheet are the colors
+// of that paper, and what was made from them is made again.
+export function inkOf(ink, theme) {
+  if (!ink) return theme.ink;
+  if (ink.mix) return mixc(inkOf(ink.mix[0], theme), inkOf(ink.mix[1], theme), ink.mix[2]);
+  if (ink.faded) return faded(inkOf(ink.faded[0], theme), ink.faded[1]);
+  if ("on" in ink) return readable(inkOf(ink.on, theme));
+  if (!theme.page) return ink;
+  return ink.sheet ? sheetOf(theme.paper) : ink === theme.page.ink ? theme.ink : ink === theme.page.paper ? theme.paper : ink;
+}
+export const faded = (c, k) => [c[0], c[1], c[2], (c[3] ?? 1) * min(1, max(0, k))];
 export function hue(k) {
   const h = 2 * Math.PI * (k + 0.07);
   // Lighter around yellow and darker around blue, as pure colors are.

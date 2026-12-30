@@ -48,7 +48,10 @@ export class Runtime {
     this.shift = 0;
     this.mouse = [0, 0];
     this.theme = { ink: [0.09, 0.09, 0.1, 1], paper: [1, 1, 1, 1] };
+    this.em = 0; // the size of text in a picture with a frame
+    this.margin = 0;
     this.dials = new Map();
+    this.dyes = new Map(); // the colors that the program defines
     this.checks = new Map();
     this.firm = new Map(); // the claims in code that no frame changes
     this.cache = new Map();
@@ -69,6 +72,11 @@ export class Runtime {
     this.quoted = new Map(); // the sentences of a film that captions have used in this frame
     this.looks = []; // how parts of texts look
     this.building = false; // true while the code that no frame changes is running
+    this.within = null; // the shot of a film that is being drawn, and what came before it
+    this.birth = null; // when what is being drawn came, if it has a time of its own
+    this.delay = 0;
+    this.drawn = null; // while a shot is looked at: what is in it, and when it came
+    this.times = new Map(); // how often each function has been called in this shot
     this.glance = false; // true while only the size of the picture matters
   }
   get tape() {
@@ -104,7 +112,32 @@ export class Runtime {
       this.dials.set(id, (c = { id, mode: info?.d === TIME ? "once" : turns ? "loop" : "swing", start: this.clock, held: null, steps: (ends?.length ?? 2) - 1 }));
     }
     c.dur = dur || (c.mode === "once" ? 8 : c.mode === "loop" ? 8 : 3.6) * max(1, c.steps * 0.8);
+    c.takes = dur;
     return c;
+  }
+  // In a film, a range without a word plays when the picture comes that it is in, and 0s.. counts from then. This is that
+  // time, or null for what isn't in a shot. id is the number of the range in the program.
+  came(id) {
+    const from = this.born(`${id}|${this.site}|${this.k}`);
+    return from == null ? null : from + this.delay;
+  }
+  // When something came: with this shot, or earlier if it was already there at the end of the shot before. A thing is known
+  // by the functions that draw it, and in a loop also by the name or the number of its item.
+  born(key) {
+    const { within } = this,
+      at = this.birth ?? (within && (within.before?.get(key) ?? within.start));
+    if (at != null) this.drawn?.set(key, at);
+    return at;
+  }
+  // 0..1 after 0.3s
+  later(wait, f) {
+    const was = this.delay;
+    this.delay = was + wait;
+    try {
+      return f();
+    } finally {
+      this.delay = was;
+    }
   }
   period(c) {
     return c.mode === "loop" ? c.dur : c.mode === "once" ? c.dur + 1.6 : c.mode === "tell" ? c.dur + c.rest : 2 * c.dur + 0.9;
@@ -116,7 +149,7 @@ export class Runtime {
     return ((t % p) + p) % p;
   }
   position(c) {
-    if (c.film) return c.film(this.shift);
+    if (c.film) return c.film(this.shift, c.cued ? null : this.came(c.id));
     if (c.held != null) {
       if (!this.shift || this.cast?.steady) return c.held;
       const k = c.held + this.shift / c.dur;
@@ -181,7 +214,7 @@ export class Runtime {
       if (x > max(...ends)) x -= abs(by);
       if (x < min(...ends)) x += abs(by);
     }
-    if (!this.shift) (c.value = x), (c.ends = ends), (c.by = by);
+    if (!this.shift && !this.drawn) (c.value = x), (c.ends = ends), (c.by = by);
     this.touched?.add(c);
     return x;
   }
@@ -190,10 +223,10 @@ export class Runtime {
     let c = this.dials.get(id);
     if (!c) this.dials.set(id, (c = { id, mode: "open", start: this.clock, held: null }));
     c.dur = dur || 1;
-    const u = max(0, (c.plan ? (this.clock % c.plan.total) - c.from : (c.held ?? this.clock - c.start)) + this.shift);
+    const u = max(0, (c.plan ? (this.clock % c.plan.total) - ((c.cued ? null : this.came(id)) ?? c.from) : (c.held ?? this.clock - c.start)) + this.shift);
     let x = from + (unit * u) / c.dur;
     if (by) x = from + floor((x - from) / by + 1e-9) * by;
-    if (!this.shift) c.value = x;
+    if (!this.shift && !this.drawn) c.value = x;
     this.touched?.add(c);
     return x;
   }
@@ -201,7 +234,7 @@ export class Runtime {
     const c = this.clockOf(id, dur, null);
     c.steps = steps;
     const k = this.position(c);
-    if (!this.shift) c.value = k;
+    if (!this.shift && !this.drawn) c.value = k;
     this.touched?.add(c);
     return k * steps;
   }
@@ -226,7 +259,7 @@ export class Runtime {
     return a.map((x, i) => this.blend(x, b[i], t, span));
   }
   mixcs(k, cs) {
-    return this.between(k, cs, K.mixc);
+    return this.between(k, cs, this.mixc);
   }
   morph(k, ps) {
     return this.between(k, ps, (a, b, t) => (t <= 0 ? a : t >= 1 ? b : { m: "morph", a, b, t }));
@@ -305,8 +338,9 @@ export class Runtime {
     const fits = Array.isArray(xs) && (more ? xs.length >= n : xs.length === n);
     throw new Fault(fits ? "A list inside this one doesn’t fit this pattern." : `This pattern is for a list of ${more ? "at least " : ""}${items(n)}, and this one has ${xs.length}.`, at, !fits && !more && xs.length > n ? "To take the other items as well, end the pattern with ...rest." : undefined);
   }
+  // What an item of a loop is known by. A record with a name is known by it.
   keyOf(x, i) {
-    return typeof x === "number" ? +x.toPrecision(12) : typeof x === "string" ? x : (x?._k ?? i);
+    return typeof x === "number" ? +x.toPrecision(12) : typeof x === "string" ? x : (x?._k ?? (typeof x?.name === "string" ? x.name : i));
   }
   map(xs, f) {
     const k0 = this.k;
@@ -375,7 +409,13 @@ export class Runtime {
   }
 
   // ---------------------------------------------------------------- color
-  mixc = K.mixc;
+  // A color that was made from #ink, #paper or #sheet depends on the paper it is used on, so it keeps what it was made of.
+  leans = (c) => c === this.theme.ink || c === this.theme.paper || !!(c.sheet || c.mix || c.faded);
+  mixc = (a, b, k) => {
+    const c = K.mixc(a, b, k);
+    return k > 0 && k < 1 && (this.leans(a) || this.leans(b)) ? Object.assign(c, { mix: [a, b, k] }) : c;
+  };
+  fadec = (c, k) => (this.leans(c) ? Object.assign(K.faded(c, k), { faded: [c, k] }) : K.faded(c, k));
   hue = K.hue;
   fire = K.fire;
   spectrum = K.spectrum;
@@ -385,7 +425,6 @@ export class Runtime {
   addc = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2], 1];
   subc = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2], 1];
   mulc = (a, k) => [a[0] * k, a[1] * k, a[2] * k, a[3] ?? 1];
-  fadec = (a, k) => [a[0], a[1], a[2], (a[3] ?? 1) * min(1, max(0, k))];
   // The mean of colors with an opacity, from the means of their numbers. Each color counts as much as it covers.
   blended = ([r, g, b, a]) => (a > 0 ? [r / a, g / a, b / a, a] : [0, 0, 0, 0]);
   meanc = (cs) => this.blended([0, 1, 2, 3].map((i) => cs.reduce((s, c) => s + (i < 3 ? c[i] * c[3] : c[3]), 0) / cs.length));
@@ -404,10 +443,21 @@ export class Runtime {
 
   // ---------------------------------------------------------------- pictures
   // Marks remember through which calls they were drawn, so that a film can tell the parts of two teachers apart.
-  into(id) {
+  // again: the second call of a function in the same shot is another thing than the first one.
+  into(id, again) {
     const { site } = this;
-    this.site = (Math.imul(site, 31) + id) | 0;
+    this.site = this.placed(id, again);
+    if (again) {
+      const key = `${id}|${site}|${this.k}`;
+      this.times.set(key, (this.times.get(key) ?? 0) + 1);
+    }
+    if (this.drawn) this.born(`${this.site}|${this.k}`);
     return site;
+  }
+  placed(id, again) {
+    const to = (Math.imul(this.site, 31) + id) | 0,
+      n = again && this.times.get(`${id}|${this.site}|${this.k}`);
+    return n ? (Math.imul(to, 31) + n) | 0 : to;
   }
   back(site, v) {
     this.site = site;
@@ -635,6 +685,12 @@ export class Runtime {
     if (a.m === "paper") return (this.face = font), a;
     return { m: "style", a, font };
   }
+  // The typeface and the size of all text that has no other
+  type(font, size) {
+    this.face = font;
+    if (size) this.em = this.letter = abs(size);
+    return this.group([]);
+  }
   size = (a, h) => ({ m: "style", a, letter: abs(h) });
   spaced = (a, letters, words = 0) => ({ m: "style", a, spaced: [letters, words] });
   leading = (a, leading) => ({ m: "style", a, leading });
@@ -655,12 +711,10 @@ export class Runtime {
     let v;
     return () => {
       if (!v) {
-        const { k, site } = this;
-        this.k = "";
-        this.site = 0;
+        const { k, site, birth, delay } = this;
+        Object.assign(this, { k: "", site: 0, birth: null, delay: 0 });
         v = make();
-        this.k = k;
-        this.site = site;
+        Object.assign(this, { k, site, birth, delay });
       }
       return v;
     };
@@ -733,11 +787,28 @@ export class Runtime {
 
   // ---------------------------------------------------------------- the view
   // What the width of a text depends on
-  setting = () => `${this.em}|${this.face}`;
+  sheetColor() {
+    if (this.sheetOf !== this.theme.paper) (this.sheetOf = this.theme.paper), (this.lying = K.sheetOf(this.theme.paper));
+    return this.lying;
+  }
+  // The place of the next line of a page
+  lineAt = null;
+  setting = () => `${this.em}|${this.face}|${this.sheet}|${this.margin}`;
+  // Where an edge of the page is, or the margin at that edge
+  side(name) {
+    const [w, h] = this.sheet ?? [0, 0];
+    return { left: -w / 2 + this.margin, right: w / 2 - this.margin, top: h / 2 - this.margin, bottom: -h / 2 + this.margin }[name];
+  }
+  // Moves a picture so that its own edges are at these places. Where no edge is named, its origin goes there.
+  edged(a, side, x, up, y) {
+    const [x0, y0, x1, y1] = boxOf(a);
+    return this.at(a, [x - ({ left: x0, right: x1, center: (x0 + x1) / 2 }[side] ?? 0), y - ({ top: y1, bottom: y0, center: (y0 + y1) / 2 }[up] ?? 0)]);
+  }
   // In a frame, the size of text goes by the width of the frame.
-  frame(i, w, h) {
-    this.em = abs(w) / 20;
+  frame(i, w, h, margin = 0) {
+    this.em = this.letter ?? abs(w) / 20;
     this.sheet = [abs(w), abs(h)];
+    this.margin = margin;
     return this.leaf("frame", i, { w: abs(w), h: abs(h) });
   }
   paper(i, c, on) {
@@ -813,14 +884,36 @@ export class Runtime {
   fit(a, w, h) {
     return { m: "fit", a, w: abs(w), h: h == null ? null : abs(h) };
   }
-  place(a, ref, dx, dy, gap = null) {
-    return { m: "place", a, ref, dx, dy, gap };
+  place(a, ref, dx, dy, gap = null, side) {
+    return { m: "place", a, ref, dx, dy, gap, side };
   }
-  row(pics, gap, down) {
+  grid(items, columns, gap, side, at) {
+    if (!(round(columns) >= 1)) throw new Fault("A grid needs at least one column.", at, "The first number is how many columns it has: grid(3) { … }");
+    return { m: "row", items, gap, columns: round(columns), side };
+  }
+  row(pics, gap, down, side) {
     // A column that contains only text is set as lines of text.
     const lines = !!down && pics.length > 0 && pics.every((p) => bare(p).m === "text");
     if (lines && !this.em) return this.stack(pics, gap ?? 0);
-    return { m: "row", items: pics, gap: lines ? (gap ?? 0) : gap, down, lines };
+    return { m: "row", items: pics, gap: lines ? (gap ?? 0) : gap, down, lines, side };
+  }
+  // The lines of a page: those without a position stand below each other, from the top left, and captions at the bottom.
+  // What the lines of a scene leave free is there for those of its shots.
+  page(items, free) {
+    let y = this.lineAt ?? this.side("top");
+    const left = this.side("left"),
+      gap = this.margin / 2;
+    const put = (p) => {
+      const [x0, y0, x1, y1] = boxOf(p);
+      if (x1 <= x0 && y1 <= y0) return p;
+      const q = this.at(p, [left - x0, y - y1]);
+      y -= y1 - y0 + gap;
+      return q;
+    };
+    const lay = (p) => (DRESS.has(p.m) && bare(p).many ? { ...p, a: lay(p.a) } : p.many ? { ...p, items: p.items.map(put) } : put(p));
+    const out = items.map((p, i) => (free[i] > 1 ? this.edged(p, "center", 0, "bottom", this.side("bottom")) : free[i] ? lay(p) : p));
+    this.lineAt = y;
+    return this.group(out);
   }
   // Text and numbers without a position are stacked.
   stack(items, gap = 0) {
@@ -949,51 +1042,95 @@ export class Runtime {
     this.late = again || !(t - before >= 0 && t - before < 0.2) && [...this.quoted].some(([n, s]) => n >= 0 && s !== this.says[n]);
     let i = plan.shots.findIndex((s) => t < s.start + s.dur);
     if (i < 0) i = shots.length - 1;
-    this.shot = i;
+    if (!this.drawn) this.shot = i;
     let n = 0,
       from = 0;
     while (i >= from + scenes[n].shots.length) from += scenes[n++].shots.length;
     // A shot that has only words keeps the picture before it, if that is in the same scene.
-    const seen = (n, from, i) => {
+    const last = (from, i) => {
       while (i >= from && !shots[i].pic) i--;
-      return i < from ? null : inside(n, shots[i].pic);
+      return i;
     };
-    const inside = (n, pic) => pic && (() => ((this.scene = n), pic()));
+    const seen = (n, from, i) => ((i = last(from, i)) < from ? null : inside(n, shots[i].pic, i, last(from, i - 1), from));
+    const lines = {}; // where the lines of a page go on: below those that stay for the whole scene
+    // What is drawn in here comes with shot i, unless it was in shot j before that. from is the first shot of the scene.
+    const inside = (n, pic, i, j = -1, from) => pic && (() => {
+      const was = [this.scene, this.within, this.birth];
+      this.lineAt = lines[n] ?? lines.film;
+      this.scene = n;
+      this.within = { start: plan.shots[i].start + ARRIVE, before: j >= from ? plan.drawn?.[j] : null };
+      if (j >= from && !this.within.before) (this.unknown = [from, j, ...(this.unknown ?? [])]);
+      this.birth = null;
+      this.times.clear();
+      const p = pic();
+      [this.scene, this.within, this.birth] = was;
+      if (pic === scenes[n].under) lines[n] = this.lineAt;
+      return p;
+    });
     const all = (...pics) => this.group(pics.filter(Boolean).map((p) => (typeof p === "function" ? p() : p))),
-      gone = t - plan.shots[i].start;
+      gone = this.drawn ? Infinity : t - plan.shots[i].start; // when a shot is looked at, only that one counts
     // A picture turns into the next one. Between two scenes the first one fades out, and then the second one fades in.
     const picture = () => {
       const now = seen(n, from, i);
       if (i === from) {
-        const pic = all(inside(n, scenes[n].under), now),
-          { by, takes = CUT } = scenes[n];
+        const pic = all(inside(n, scenes[n].under, from), now),
+          { by, mixes, takes = mixes ? BLEND : CUT } = scenes[n];
         if (!n || gone >= takes) return pic;
         const before = from - scenes[n - 1].shots.length,
-          old = all(inside(n - 1, scenes[n - 1].under), seen(n - 1, before, i - 1)),
+          old = all(inside(n - 1, scenes[n - 1].under, before), seen(n - 1, before, i - 1)),
           sheet = (a, next) => ({ m: "sheet", a: all(under, a), next });
+        if (mixes) return { m: "morph", a: old, b: pic, t: gone / takes, takes, film: true };
         return by ? { m: "change", a: by(sheet(old), sheet(pic, true), gone / takes), under: all(under), size: () => this.sheet } : { m: "cut", a: old, b: pic, t: gone / takes };
       }
-      const was = shots[i].pic && gone < BLEND ? seen(n, from, i - 1) : null;
-      return all(inside(n, scenes[n].under), was ? { m: "morph", a: was(), b: now(), t: ease(gone / BLEND), film: true } : now);
+      const was = shots[i].pic && gone < BLEND ? seen(n, from, i - 1) : null,
+        base = inside(n, scenes[n].under, from)?.(); // comes first, because the lines of the shot go on below it
+      return all(base, was ? { m: "morph", a: was(), b: now(), t: gone / BLEND, film: true } : now);
     };
-    return all(under, picture, over);
+    // What is drawn before and after the scenes is there from the beginning.
+    const always = (pic) => pic && (() => {
+      this.within = { start: 0 };
+      const p = pic();
+      this.within = null;
+      lines.film = this.lineAt;
+      return p;
+    });
+    return all(always(under), picture, always(over));
   }
-  // A picture that waits for a word. With by, its parts come in one after the other.
-  await(a, id, by, takes = ENTER) {
-    const from = this.plan?.enters.get(id);
-    if (from == null) return a;
-    const past = (this.now % this.plan.total) - from,
-      come = (p, wait) => (past - wait >= takes ? p : { m: "enter", a: p, t: takes && max(0, (past - wait) / takes) });
-    if (!by) return come(a, 0);
+  // A picture that comes: at a word, or with what it is in. how is a function that draws it on the way, and with every, its
+  // parts come one after the other. make draws the picture itself. What moves in it starts to move when it comes.
+  // of: the function that draws it, by which it is known
+  come(id, make, { cue, of, again, wait = 0, every = 0, takes = ENTER, how, soft }) {
+    const { plan } = this,
+      from = cue ? plan?.enters.get(id) : plan ? this.born(`${of ? this.placed(of, again) : `${id}|${this.site}`}|${this.k}`) : 0;
+    if (from == null) return make();
+    const start = from + (this.birth == null ? this.delay : 0) + wait,
+      past = (plan ? this.now % plan.total : this.now) - start,
+      { birth, delay } = this;
+    if (cue || wait || !of) this.birth = start;
+    this.delay = 0;
+    const a = make();
+    Object.assign(this, { birth, delay });
+    const at = (p, late) => {
+      const t = takes ? min(1, max(0, (past - late) / takes)) : +(past >= late);
+      return how && t > 0 ? { m: "enter", a: t < 1 ? how(p, soft ? ease(t) : t) : p, t: 1, own: true, whole: p } : { m: "enter", a: p, t, own: true };
+    };
+    if (!every) return at(a, 0);
     let n = 0;
-    return parts(a, (p) => come(p, by * n++));
+    return inTurn(a, (p) => at(p, every * n++));
   }
+  // The library's ways to come. t goes from 0 to 1, and the movement is part of the way.
+  pop = (a, t) => ({ m: "enter", a, t, way: "pop" });
+  grow = (a, t) => ({ m: "enter", a, t, way: "grow" });
+  wipe = (a, t) => ({ m: "enter", a, t, way: "wipe" });
+  rise = (a, t) => ({ m: "enter", a, t, way: "rise", far: this.em && 0.8 * this.em });
   // A picture that goes at a word
-  leave(a, id, takes = LEAVE) {
+  leave(a, id, { takes = LEAVE, how, soft }) {
     const at = this.plan?.enters.get(id);
     if (at == null) return a;
     const past = (this.now % this.plan.total) - at;
-    return past < 0 || (past === 0 && takes) ? a : { m: "enter", a, goes: true, t: takes && max(0, 1 - past / takes) };
+    if (past < 0 || (past === 0 && takes)) return a;
+    const t = takes && max(0, 1 - past / takes);
+    return how && t > 0 ? { m: "enter", a: how(a, soft ? ease(t) : t), t: 1, whole: a } : { m: "enter", a, goes: true, t };
   }
   // The words of a text appear when they are said. One that isn't in the narration comes with the next one that is.
   spoken(a, id, later = 0) {
@@ -1172,7 +1309,8 @@ function raw(pic) {
 }
 // How long it takes, in seconds, until a picture has turned into the next one, a new scene has begun, a picture that
 // waited for its word is there or gone, or a spoken word is there
-const BLEND = 0.8,
+const BLEND = 0.7,
+  ARRIVE = 0.25, // when new things come, after the beginning of their shot
   CUT = 0.5,
   ENTER = 0.4,
   LEAVE = 0.3,
@@ -1180,7 +1318,14 @@ const BLEND = 0.8,
 // The distance between two lines of text, if .leading doesn't change it
 const LINE = 1.36;
 // Applies a function to each part of a picture, inside of what changes its place or its style
-const parts = (p, f) => (p.m === "group" ? { ...p, items: p.items.map((x) => parts(x, f)) } : DRESS.has(p.m) || p.m === "xf" ? { ...p, a: parts(p.a, f) } : f(p));
+const parts = (p, f) => (p.m === "group" || p.m === "row" ? { ...p, items: p.items.map((x) => parts(x, f)) } : DRESS.has(p.m) || p.m === "xf" ? { ...p, a: parts(p.a, f) } : f(p));
+// The same for the parts that come one after the other: the items of a list, or the lines of a block, a row or a column
+function inTurn(p, f) {
+  if (DRESS.has(p.m) || p.m === "xf") return { ...p, a: inTurn(p.a, f) };
+  if (p.m !== "group" && p.m !== "row") return f(p);
+  if (p.items.length === 1) return { ...p, items: [inTurn(p.items[0], f)] };
+  return { ...p, items: p.items.map((x) => (x.m === "group" && x.many ? { ...x, items: x.items.map(f) } : f(x))) };
+}
 
 // The first line of a program is at the back. Ink and light are drawn differently, so the marks are in
 // layers: even layers are ink and odd layers are light. Light is added to the layers under it.
@@ -1257,16 +1402,35 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
       return out;
     }
     case "enter": {
-      if (pic.t >= 1 || st.whole) return flatten(pic.a, m, st, out);
+      if (pic.t >= 1 || st.whole) {
+        const from = out.length;
+        flatten(st.whole && pic.whole ? pic.whole : pic.a, m, st, out);
+        if (pic.own && !st.whole) for (let i = from; i < out.length; i++) out[i].own = true;
+        return out;
+      }
       if (pic.t <= 0) return out;
       if (pic.goes) return add(veil(flatten(pic.a, m, st), pic.t), out);
       const all = flatten(pic.a, m, { ...st, whole: true }),
         c = bounds(all) || [0, 0, 0, 0],
         words = all.filter((x) => INK.has(x.m)),
         left = (1 - pic.t) ** 3;
+      if (pic.way) {
+        const [w, h] = [c[2] - c[0], c[3] - c[1]];
+        if (pic.way === "wipe") {
+          const room = 0.2 * h,
+            to = c[0] - room + (w + 2 * room) * ease(pic.t);
+          return add(whole(flatten(pic.a, m, st), 1, { clip: [[[c[0] - room, c[1] - room], [to, c[1] - room], [to, c[3] + room], [c[0] - room, c[3] + room]]] }, true), out);
+        }
+        const [x, y] = pic.way === "pop" ? [grown(pic.t), grown(pic.t)] : pic.way === "grow" ? (w > 2 * h ? [1 - left, 1] : [1, 1 - left]) : [1, 1],
+          [ox, oy] = pic.way === "pop" ? [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2] : [c[0], c[1]],
+          down = pic.way === "rise" ? left * (pic.far ? pic.far * scaleOf(m) : min(0.5 * h, 0.08 * (w + h))) : 0;
+        return add(veil(flatten(pic.a, mul([x, 0, 0, y, (1 - x) * ox, (1 - y) * oy - down], m), st), pic.way === "grow" ? 1 : min(1, (pic.way === "pop" ? 4 : 1.8) * pic.t)), out);
+      }
       // Text rises into its place, and everything else grows a little.
       const by = words.length && words.every((x) => x.m === "text" && x.set) ? [1, 0, 0, 1, 0, -0.35 * left * words[0].size] : ((k) => [k, 0, 0, k, ((1 - k) * (c[0] + c[2])) / 2, ((1 - k) * (c[1] + c[3])) / 2])(1 - 0.16 * (1 - grown(pic.t)));
-      return add(veil(flatten(pic.a, mul(by, m), st), min(1, 1.15 * (1 - left))), out);
+      const all1 = veil(flatten(pic.a, mul(by, m), st), min(1, 1.15 * (1 - left)));
+      if (pic.own) for (const x of all1) x.own = true;
+      return add(all1, out);
     }
     case "draw": {
       if (st.whole) return flatten(pic.a, m, st, out);
@@ -1340,7 +1504,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
         if (list.length) [m, st] = onGraph(list, m, st);
       }
       const under = seat(out.level ?? 0, false);
-      for (const x of morph(flatten(pic.a, m, st), flatten(pic.b, m, st), pic.t, pic.film)) {
+      for (const x of pic.film ? turned(pic, m, st) : morph(flatten(pic.a, m, st), flatten(pic.b, m, st), pic.t)) {
         x.level = under + (x.level ?? 0);
         out.level = max(out.level ?? 0, x.level);
         out.push(x);
@@ -1388,8 +1552,9 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
         const [x0, y0, x1, y1] = view ?? bounds(all) ?? [-1, -1, 1, 1],
           paint = page.paint && { ...page.paint, m: own ? page.paint.m : mul(m, page.paint.m), box: [x0, y0, x1, y1] },
           back = flatten({ m: "path", i: page.i, k: page.k, closed: true, fill: true, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] }, m, PLAIN);
-        for (const x of back) put(out, Object.assign(x, { ink: page.c, alpha: 1, paint }));
-        inked(rest, page.on);
+        for (const x of back) Object.assign(x, { ink: page.c, alpha: 1, paint });
+        inked(rest.filter(lit), page.on);
+        return add(whole(back.concat(rest), 1, { paper: [page.c, page.on] }), out);
       }
       return add(rest, out);
     }
@@ -1832,8 +1997,11 @@ function place(pic, m, st, out) {
     letter = text.length && text.every((t) => t.m === "text") ? max(...text.map((t) => t.size)) : 0;
   // Next to a point, a picture starts at the point.
   const gap = pic.gap != null ? pic.gap * abs(pic.dx ? x[0] : x[3]) : spot ? 0 : letter ? (pic.dx ? 0.5 : 0.3) * letter : 0.12 * max(w, h),
-    X = pic.dx > 0 ? b[2] + gap - own[0] : pic.dx < 0 ? b[0] - gap - own[2] : (b[0] + b[2] - own[0] - own[2]) / 2,
-    Y = pic.dy > 0 ? b[3] + gap - own[1] : pic.dy < 0 ? b[1] - gap - own[3] : (b[1] + b[3] - own[1] - own[3]) / 2;
+    // Beside the other picture they line up at one of their edges, or in the middle.
+    line = (lo, hi, at) => (at === lo ? b[lo] - own[lo] : at === hi ? b[hi] - own[hi] : (b[lo] + b[hi] - own[lo] - own[hi]) / 2),
+    edge = { left: 0, bottom: 1, right: 2, top: 3 }[pic.side],
+    X = pic.dx > 0 ? b[2] + gap - own[0] : pic.dx < 0 ? b[0] - gap - own[2] : line(0, 2, edge),
+    Y = pic.dy > 0 ? b[3] + gap - own[1] : pic.dy < 0 ? b[1] - gap - own[3] : line(1, 3, edge);
   return flatten(pic.a, mul(outer, mul([1, 0, 0, 1, X, Y], x)), st, out);
 }
 // Text without a size in the picture goes to the edge, and the exact distance is up to the renderer.
@@ -1869,27 +2037,53 @@ function row(pic, m, st, out) {
   const local = { ...(st.graph ? RAW : PLAIN), whole: true, thick: st.on ? 1 : st.thick, bold: st.bold, font: st.font, letter: st.letter, spaced: st.spaced, leading: st.leading, align: st.align };
   const bs = pic.items.map((p) => {
     const marks = p.room ? null : flatten(p, ID, local),
-      b = p.room?.() || bounds(marks) || [0, 0, 1, 1];
+      b = p.room?.() || bounds(marks) || (pic.columns ? [0, 0, 0, 0] : [0, 0, 1, 1]);
     // A line of text is higher than its letters.
     if (!pic.lines || marks?.length !== 1 || !marks[0].set) return b;
     return [b[0], marks[0].p[1] - 0.68 * marks[0].size, b[2], marks[0].p[1] + 0.68 * marks[0].size];
   });
+  if (pic.columns) {
+    // Each column is as wide as its widest picture, and each row as high as its highest.
+    const wide = [],
+      high = [];
+    bs.forEach((b, i) => {
+      const [c, r] = [i % pic.columns, floor(i / pic.columns)];
+      wide[c] = max(wide[c] ?? 0, b[2] - b[0]);
+      high[r] = max(high[r] ?? 0, b[3] - b[1]);
+    });
+    const gap = pic.gap ?? 0.18 * max(0, ...wide, ...high),
+      // Where each of them begins, if the grid is centered
+      from = (sizes) => sizes.reduce((all, s) => [...all, all.at(-1) + s + gap], [-(sizes.reduce((a, b) => a + b, 0) + gap * (sizes.length - 1)) / 2]),
+      [xs, ys] = [from(wide), from(high)];
+    pic.items.forEach((p, i) => {
+      const [c, r] = [i % pic.columns, floor(i / pic.columns)],
+        b = bs[i],
+        x = { left: xs[c] - b[0], right: xs[c] + wide[c] - b[2] }[pic.side] ?? xs[c] + (wide[c] - b[0] - b[2]) / 2;
+      flatten(p, mul(m, [1, 0, 0, 1, x, -ys[r] - (high[r] + b[1] + b[3]) / 2]), st, out);
+    });
+    return out;
+  }
   const size = bs.map((b) => (pic.down ? b[3] - b[1] : b[2] - b[0]) || 0.6);
   const gap = pic.gap ?? 0.18 * max(...size);
   const total = size.reduce((a, b) => a + b, 0) + gap * (size.length - 1);
   let at = -total / 2;
+  // Across, the pictures are centered, or they line up at one side.
+  const wide = max(0, ...bs.map((b) => (pic.down ? b[2] - b[0] : b[3] - b[1]))) / 2,
+    line = (lo, hi) => ({ left: -wide - lo, bottom: -wide - lo, right: wide - hi, top: wide - hi }[pic.side] ?? -(lo + hi) / 2);
   pic.items.forEach((p, i) => {
     const b = bs[i];
-    const x = pic.left ? -b[0] : pic.down ? -(b[0] + b[2]) / 2 : at - (size[i] === 0.6 && b[2] === b[0] ? b[0] - 0.3 : b[0]),
-      y = pic.down ? -at - b[3] : -(b[1] + b[3]) / 2;
+    const x = pic.left ? -b[0] : pic.down ? line(b[0], b[2]) : at - (size[i] === 0.6 && b[2] === b[0] ? b[0] - 0.3 : b[0]),
+      y = pic.down ? -at - b[3] : line(b[1], b[3]);
     flatten(p, mul(m, [1, 0, 0, 1, x, y]), st, out);
     at += size[i] + gap;
   });
   return out;
 }
 const shown = (x) => x.alpha * (x.m === "layer" ? max(0, ...x.of.map(shown)) : 1);
+const sized = (pic) => raw(pic).filter((x) => (x.m !== "text" || x.print) && x.m !== "gpu" && x.m !== "sound");
+const boxOf = (pic) => bounds(sized(pic)) || [0, 0, 0, 0];
 export function measure(pic, what) {
-  const marks = raw(pic).filter((x) => (x.m !== "text" || x.print) && x.m !== "gpu" && x.m !== "sound");
+  const marks = sized(pic);
   if (what === "opacity") return max(0, ...flatten(pic, ID, RAW).map(shown));
   if (what === "slope") {
     const p = marks.find((x) => x.m === "path");
@@ -1953,6 +2147,9 @@ function matched(A, B, film) {
   // Between two pictures of a film, a thing is the same if the same line has drawn it, called from the same place, or if
   // it looks the same.
   match((x) => `${x.i}|${x.k}|${x.w}|${family(x)}`, true);
+  // What has a way of its own to come is new, however much it looks like something else.
+  const own = restB.filter((j) => B[j].own);
+  restB = restB.filter((j) => !B[j].own);
   match(look, true);
   match((x) => (x.m === "frame" || x.m === "paper" ? x.m : null), true);
   const shapes = (list) => list.filter((x) => ["shape", "dot", "path"].includes(family(x))).length;
@@ -1984,7 +2181,7 @@ function matched(A, B, film) {
         for (const i of rest) if (X[i].w === w && !names.has(X[i])) names.set(X[i], `${a}|${X[i].i}|${X[i].k}|${family(X[i])}`);
     match((x) => names.get(x), true);
   }
-  return [pairs, restA, restB];
+  return [pairs, restA, [...restB, ...own]];
 }
 const look = (x) => {
   const at = (p) => p.map((v) => v.toPrecision(6)).join();
@@ -2010,9 +2207,40 @@ function solid(points) {
   }
   return is - (re * re + im * im) / (was || 1) <= 1e-6 * is;
 }
+// Between two shots of a film: what is in both goes to its new place, what is only in the first one leaves, and then the
+// new things come. A line of the second one with nothing of the first in it comes as a whole.
+function turned(pic, m, st) {
+  // Between two scenes, the second picture is that of the scene and that of its first shot.
+  const open = (p, deep) => (deep && p.m === "group" && !p.many ? p.items.flatMap((q) => open(q, deep - 1)) : [p]);
+  const parts = graphs(pic.b).length ? [pic.b] : open(pic.b, pic.takes ? 2 : 1),
+    A = flatten(pic.a, m, st),
+    B = [],
+    lines = parts.map((p) => {
+      const from = B.length;
+      flatten(p, m, st, B);
+      return { p, from, to: B.length };
+    }),
+    takes = pic.takes ?? BLEND,
+    k = min(1, max(0, (pic.t * takes - ARRIVE) / max(0.01, takes - ARRIVE)));
+  const late = ([pairs, , lone]) => {
+    const known = new Set(pairs.map((x) => x[2])),
+      out = new Map();
+    for (const { p, from, to } of lines) {
+      const all = Array.from({ length: to - from }, (_, i) => from + i);
+      if (!all.length || all.some((j) => known.has(j) || B[j].own || ["frame", "paper", "gpu", "sound"].includes(B[j].m))) continue;
+      const come = flatten({ m: "enter", a: p, t: k }, m, st);
+      for (const x of come) if (x.level != null) x.level += (B[from].level ?? 0) - (come[0].level ?? 0);
+      out.set(from, come);
+      for (const j of all) if (j !== from) out.set(j, []);
+    }
+    return { out, k };
+  };
+  return morph(A, B, ease(pic.t), { late, go: max(0, 1 - pic.t / 0.4) });
+}
 export function morph(A, B, t, film) {
   const out = [],
-    [pairs, loneA, loneB] = matched(A, B, film);
+    found = matched(A, B, film),
+    [pairs, loneA, loneB] = found;
   // If many things go to new places, they don't all start at the same time.
   const late = new Map(),
     lag = 0.42;
@@ -2026,13 +2254,38 @@ export function morph(A, B, t, film) {
     for (const group of groups.values()) if (group.length > 24 && !solid(group.map(([a, b]) => [...spot(a).slice(0, 2), ...spot(b).slice(0, 2)]))) group.forEach(([, b], n) => late.set(b, (n * 0.61803398875) % 1));
   }
   pairs.sort((a, b) => a[2] - b[2]);
-  for (const i of loneA) if (t < 1) out.push({ ...A[i], alpha: A[i].alpha * max(0, 1 - 2 * t) });
-  for (const [a, b, , same] of pairs) {
+  const go = film ? film.go : max(0, 1 - 2 * t);
+  if (film && t < 1 && go > 0) out.push(...veil(loneA.map((i) => A[i]), go));
+  else for (const i of loneA) if (t < 1 && go > 0) out.push({ ...A[i], alpha: A[i].alpha * go });
+  const move = ([a, b, , same]) => {
     if (b.m === "plate") for (const x of b.of) late.set(x, late.get(b)); // a box and the text in it move together
     const r = late.get(b);
     out.push(...lerp(a, b, r === undefined ? t : ease(min(1, max(0, t * (1 + lag) - r * lag))), same, film));
+  };
+  if (!film) {
+    for (const pair of pairs) move(pair);
+    for (const j of loneB) if (t > 0) out.push({ ...B[j], alpha: B[j].alpha * max(0, 2 * t - 1) });
+    return out;
   }
-  for (const j of loneB) if (t > 0) out.push({ ...B[j], alpha: B[j].alpha * max(0, 2 * t - 1) });
+  // New things have their place between those that were there.
+  const { out: whole, k } = film.late?.(found) ?? { out: new Map(), k: max(0, 2 * t - 1) },
+    known = new Map(pairs.map((p) => [p[2], p]));
+  let fresh = [];
+  const come = () => {
+    if (k > 0 && fresh.length) out.push(...veil(fresh, k));
+    fresh = [];
+  };
+  for (const [j, b] of B.entries()) {
+    if (!known.has(j) && !whole.has(j) && !b.own) {
+      if (fresh.length && fresh[0].level !== b.level) come();
+      fresh.push(b);
+      continue;
+    }
+    come();
+    if (known.has(j)) move(known.get(j));
+    else out.push(...(whole.get(j) ?? [b]));
+  }
+  come();
   return out;
 }
 const ease = (x) => x * x * (3 - 2 * x);
@@ -2040,6 +2293,18 @@ const ease = (x) => x * x * (3 - 2 * x);
 const grown = (x) => (x <= 0 ? 0 : 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2);
 const L = (a, b, k) => a + (b - a) * k;
 const Lp = (a, b, k) => a.map((x, i) => L(x, b[i] ?? 0, k));
+// The same painting with other inputs. If they are different paintings, the second one takes over in the middle.
+function between(a, b, k) {
+  if (a.shader !== b.shader || a.fields?.length || b.fields?.length || a.cam || b.cam) return k < 0.5 ? a : b;
+  return { ...b, u: halfway(a.u, b.u, k), m: Lp(a.m, b.m, k), box: a.box && b.box ? Lp(a.box, b.box, k) : (b.box ?? a.box) };
+}
+const halfway = (a, b, k) => {
+  if (a === b) return a;
+  if (a?.mix || a?.faded || b?.mix || b?.faded) return { mix: [a, b, k] }; // colors that depend on the paper
+  if (typeof a === "number" && typeof b === "number") return L(a, b, k);
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((x, i) => halfway(x, b[i], k));
+  return k < 0.5 ? a : b;
+};
 function lerp(a, b, k, same, film) {
   if (k <= 0) return [a];
   if (k >= 1) return [b];
@@ -2050,7 +2315,12 @@ function lerp(a, b, k, same, film) {
   const base = { ...(k < 0.5 ? a : b), i: b.i, k: b.k, alpha: L(a.alpha, b.alpha, k), thick: L(a.thick, b.thick, k), ink: a.ink === b.ink ? a.ink : { mix: [a.ink, b.ink, k, a.i, b.i] }, from: a.i };
   if (a.lift || b.lift) base.lift = Lp(a.lift ?? [0, 0, b.lift[2]], b.lift ?? [0, 0, a.lift[2]], k);
   if (a.pen || b.pen) base.pen = a.pen && b.pen ? L(a.pen, b.pen, k) : base.pen;
-  if (a.m === "layer") return b.m === "layer" ? [{ ...base, blur: L(a.blur ?? 0, b.blur ?? 0, k), of: morph(a.of, b.of, k, film) }] : k < 0.5 ? [a] : [b];
+  for (const x of ["paint", "mask"]) if (a[x] && b[x]) base[x] = between(a[x], b[x], k);
+  if (a.m === "layer") {
+    if (b.m !== "layer") return k < 0.5 ? [a] : [b];
+    if (a.clip && b.clip) base.clip = halfway(a.clip, b.clip, k);
+    return [{ ...base, blur: L(a.blur ?? 0, b.blur ?? 0, k), of: morph(a.of, b.of, k, film && { ...film, late: null }) }];
+  }
   if (a.m === "dot" && b.m === "dot") return [{ ...base, p: Lp(a.p, b.p, k) }];
   if (a.m === "plate") return [{ ...base, of: b.of, was: [a, k] }];
   if (a.m === "text") {

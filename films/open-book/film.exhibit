@@ -43,7 +43,7 @@ fibre(p, k) = {
 }
 card(c, p) = {
   k = fleck(p) + fleck(p.turn(37°)) + fibre(p, 1) + fibre(p.turn(25°), 2) + fibre(p.turn(55°), 3)
-  c + max(k, 0) * (#white - c) + max(-k, 0) * (#301C0A - c)
+  c + max(k, 0) * (#ffffff - c) + max(-k, 0) * (#301C0A - c)
 }
 -- One color k of the way to another, like one that is painted over it with an opacity of k
 over(a, b, k) = a + k * (b - a)
@@ -61,7 +61,7 @@ faded(shape, c, lift, k) = {
 }
 -- The same without flecks, for sheets in a stack that only show an edge and for small scraps
 plain(shape, c, lift) = { thin(shape); shape.ink(c).lift(shadow(lift), 0.95); edges(shape) }
-edges(shape) = { shape.outline(2.6).at(1, -1.25).fade(0.5) #white; shape.outline(2.6).at(-1, 1.25).fade(0.2) #341806 }.clip(shape)
+edges(shape) = { shape.outline(2.6).at(1, -1.25).fade(0.5) #ffffff; shape.outline(2.6).at(-1, 1.25).fade(0.2) #341806 }.clip(shape)
 
 -- A rectangle cut by hand: each side has a point about every 240 units, and each of these is up to wob away from its place.
 -- The upper left corner is at (0, 0).
@@ -119,7 +119,7 @@ wordIn(s, w, most, seed) = word(s, fitted(s, w, most), seed)
 colored(shape, c, lift, size) = {
   shape.fill(p => card(c, p)).lift(min(1.6, size / 90) * size / 1000 * (0.8 + 2.6lift, -1.4 - 6lift), 1)
   pen = 2400 / size -- 2.4 in the units of the outlines, which are drawn in thousandths of the size
-  { shape.outline(pen).at(1.05, -1.26).fade(0.42) #white; shape.outline(pen).at(-1.05, 1.26).fade(0.22) #281204 }.clip(shape)
+  { shape.outline(pen).at(1.05, -1.26).fade(0.42) #ffffff; shape.outline(pen).at(-1.05, 1.26).fade(0.22) #281204 }.clip(shape)
 }
 -- Letters that are faded to k. Their own shadow shows through them a little.
 veiled(shape, c, lift, size, k) = { shape.fade(0.3k) #1A0D04 if k < 1; colored(shape, c, lift, size).fade(k) }
@@ -181,7 +181,7 @@ stacked(below, c, p, half, lean, lift, left, right) = {
   side = if bright then -1 else 1; far = side * (if dx < dy then 1 + 3lift else 2 + 8lift); near = side * (if dx < dy then 0.8 else 1.7)
   k = 1 - (1 - 0.27 * beyond(-d - far, 2.5 + 6.5lift)) * (1 - 0.3 * beyond(-d - near, 1.5))
   shaded = below + k * (#1A0D04 - below); own = card(c, p + (521, 960))
-  light = clamp(2.8 - d, 0, 1) * (if bright then 0.5 else 0.2); top = own + light * ((if bright then #white else #341806) - own)
+  light = clamp(2.8 - d, 0, 1) * (if bright then 0.5 else 0.2); top = own + light * ((if bright then #ffffff else #341806) - own)
   shaded + clamp(d / pixel + 0.5, 0, 1) * (top - shaded)
 }
 -- How dark a shadow is at a distance d from its edge, if the edge is blurred over wide
@@ -228,14 +228,14 @@ up(old, new, k) = {
   old; veil(0.28 * (1 - (1 - k)³))
   rect(1080, 70).fill(p => #140800).fade(p => 0.34 * (0.5 - p.y / 70)).at(0, 946 - d)
   new.at(0, -d).clip(polygon(e ++ [(600, -1200), (-600, -1200)]))
-  path(e).pen(5).fade(0.75) #white
+  path(e).pen(5).fade(0.75) #ffffff
 }
 lower(old, new, k) = {
   d = 1950 * (1 - k)³; e = rim(d - 1009)
   old; veil(0.28 * (1 - (1 - k)³))
   rect(1080, 110).fill(p => #140800).fade(p => 0.42 * (0.5 + p.y / 110)).at(0, d - 1064)
   new.at(0, d).clip(polygon(e ++ [(600, 1200), (-600, 1200)]))
-  path(e).pen(5).fade(0.75) #white
+  path(e).pen(5).fade(0.75) #ffffff
 }
 -- The old sheet turns up over the top edge, like the page of a notepad. It is 3000 away from the eye.
 flip(old, new, k) = {
@@ -248,7 +248,7 @@ flip(old, new, k) = {
     page = sample(old, (p.x * (1 - v * rise / 3000), 911 - v))
     page + (0.12 + 0.32y / foot) * rise * (#1E0E04 - page)
   })
-  line((-540z, 911 - foot), (540z, 911 - foot)).pen(5).fade(0.8) #white
+  line((-540z, 911 - foot), (540z, 911 - foot)).pen(5).fade(0.8) #ffffff
 }
 -- The old sheet is torn in the middle from top to bottom, and its halves are thrown aside.
 seam = [(46 * sin(0.42i + 0.6) + 16 * sin(1.3i) + 26 * (hash(5.7i) - 0.5), 941 - 45i) for i in 0..44]
@@ -273,7 +273,7 @@ late(change, wait, takes) = (old, new, k) => {
 -- ---------------------------------------------------------------- books and sheets
 -- A closed book seen from above: the cover, with a fold beside its spine, and the edges of its pages below and to the right
 fold(c, x) = if x > 1 or x < 0 then c
-  else if x > 0.7 then over(c, #white, 0.2 * (1 - x) / 0.3) else over(c, #black, 0.26 - 0.34 * min(x, 0.62))
+  else if x > 0.7 then over(c, #ffffff, 0.2 * (1 - x) / 0.3) else over(c, #black, 0.26 - 0.34 * min(x, 0.62))
 volume(w, tall, c, pages, lift, on) = {
   cut(rough(w + 0.55pages, tall + pages, 8, 2), over(c, #140A04, 0.4), lift).at(6, -8)
   for i in 0..5 {
@@ -408,7 +408,7 @@ changedModel(name, w, rows, t, busy, changed) = {
   print(name, 0.084w, pad, pad + 0.075w)
   for i in 0..14rows-1 {
     v = hash(5.1i + 2.2); wave = busy * sin(t / 1s * (7 + 9v) + 2.1i); a = c * (0.8 + 0.16wave * (if v > 0.45 then 1 else 0.3))
-    shade = if hash(3.7i + 1.3) < changed then over(red, if v > 0.5 then #white else #black, 0.32 * |v - 0.5|)
+    shade = if hash(3.7i + 1.3) < changed then over(red, if v > 0.5 then #ffffff else #black, 0.32 * |v - 0.5|)
       else over(#B7AFA2, #7E776C, v)
     { square(a).at(1.2, -2).fade(0.22) #1A0D04; square(a).ink(shade) }
       .spin(-0.14 * (v - 0.5) - 0.12wave).at(pad + (i mod 14 + 0.5) * c, -top - (floor(i / 14) + 0.5) * c - 1.5wave)
@@ -1042,7 +1042,7 @@ closedScore = word("{round(closed)}", 310, 1); practicedScore = word("{round(pra
 hundred(w, t, each, look) = for i in 0..99 {
   one = look(i); a = 0.086w * jump(t - each * i, 0.26s) * one.k
   if t > each * i {
-    if one.full { square(a).at(3, -5).fade(0.24) #140A02; square(a).ink(one.c); rect(a, 3).at(0, a / 2 - 1.5).fade(0.32) #white }
+    if one.full { square(a).at(3, -5).fade(0.24) #140A02; square(a).ink(one.c); rect(a, 3).at(0, a / 2 - 1.5).fade(0.32) #ffffff }
     else { square(max(1, a - 4)).outline(3).fade(0.32).ink(one.c) }
   }.spin(-0.07 * (hash(3.7i) - 0.5)).at(0.1w * (i mod 10 + 0.5), -0.1w * (floor(i / 10) + 0.5))
 }
@@ -1153,7 +1153,7 @@ pileOf(j, since, said, seen, up, high) = {
   for i in 0..one.n-1 {
     u = since(i); p = part(u, 0.2s)
     if u > 0s {
-      cut(rough(330, 73, i + 5j - 5, 1.6), if i mod 2 == 1 then one.c else over(one.c, #white, 0.12), 0.9 + up(i))
+      cut(rough(330, 73, i + 5j - 5, 1.6), if i mod 2 == 1 then one.c else over(one.c, #ffffff, 0.12), 0.9 + up(i))
         .at(one.x - 165 + 9 * (hash(3i + j - 1) - 0.5), 78 * (i + 1) - 1262 + 240 * (1 - slower(p)) + 22 * up(i)).fade(min(1, 3p))
     }
   }

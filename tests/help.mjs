@@ -41,3 +41,19 @@ export function programs(dir = join(root, "programs"), at = "") {
     .sort((a, b) => a[0].localeCompare(b[0]));
 }
 export const near = (a, b, by = 1e-6) => Math.abs(a - b) <= by;
+
+// A film that has been compiled, with the moment of each word, and what it shows at a moment
+export function film(src) {
+  const p = compile(src);
+  p.frame();
+  const { plan } = p.film;
+  const word = (w) => {
+    for (const s of plan.shots) for (const [k, x] of s.words.entries()) if (x.replace(/\W/g, "") === w) return s.start + s.times[k][0];
+    throw new Error(`${w} isn’t said`);
+  };
+  const look = (t) => ((p.R.clock = t), flatten(p.frame()));
+  return { p, plan, word, look, start: (i) => plan.shots[i].start };
+}
+export const all = (marks) => marks.flatMap((m) => (m.m === "layer" ? all(m.of).map((x) => ({ ...x, alpha: x.alpha * m.alpha })) : [m]));
+export const seen = (marks) => all(marks).filter((m) => m.alpha > 0.01);
+export const texts = (marks) => seen(marks).filter((m) => m.m === "text" && !m.said).map((m) => m.s);

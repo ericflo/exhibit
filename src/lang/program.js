@@ -22,6 +22,11 @@ export function pack(program) {
 }
 const byId = (list) => new Map(list.map((x) => [x.id, x]));
 
+// How long a range moves that began at a time, if it doesn't say how long
+const rest = (plan, from) => {
+  const s = plan.shots.findLast((s) => s.start <= from) ?? plan.shots[0];
+  return Math.max(0.6, s.start + s.dur - from - 0.35);
+};
 export class Program {
   // readField(name, p) returns the value of a field, which is stored on the GPU.
   // seeds sets the random numbers, and loose lets a dial wait for a word without a film. These are only needed when one
@@ -261,9 +266,15 @@ export class Program {
         steps = this.dials.get(id)?.steps || 1;
       c.dur = plays[0].dur;
       c.from = plays[0].from;
-      // How far it is, from 0 to 1. Each part of the range starts at its own word.
-      c.film = (shift) => {
+      c.cued = plays[0].cued;
+      // How far it is, from 0 to 1. Each part of the range starts at its own word, and one without a word starts at from,
+      // when the picture comes that it is in. If it has no time of its own, it goes on until its shot is over.
+      c.film = (shift, from) => {
         const t = (R.clock % plan.total) + shift;
+        if (from != null) {
+          const u = Math.min(1, Math.max(0, (t - from) / (c.takes || rest(plan, from))));
+          return even ? u : 0.5 - 0.5 * Math.cos(Math.PI * u);
+        }
         let k = 0,
           was = 0;
         for (const { from, dur, to = steps } of plays) {
@@ -273,6 +284,21 @@ export class Program {
         }
         return k;
       };
+    }
+  }
+  // What is in a shot of a film at its end, and when it came.
+  look(i) {
+    const { R } = this,
+      { plan } = R,
+      { start, dur } = plan.shots[i],
+      was = { ...R };
+    if ((plan.drawn ??= [])[i]) return;
+    Object.assign(R, { drawn: new Map(), checks: new Map(), quoted: new Map(), touched: null, clock: start + dur - 0.001 });
+    try {
+      R.aside(() => this.run());
+      plan.drawn[i] = R.drawn;
+    } finally {
+      for (const k of ["drawn", "checks", "quoted", "touched", "clock", "says", "colored", "told", "late", "scene", "within", "birth", "delay"]) R[k] = was[k];
     }
   }
   // A duration written with plain numbers and units.
@@ -294,6 +320,14 @@ export class Program {
     if (R.awaits != null && R.awaits !== R.arrived()) (R.awaits = null), this.build();
     const was = R.setting();
     let pic = this.guard(() => this.run());
+    if (R.unknown) {
+      // Something may have been there in the shot before, so that one is looked at first.
+      const [from, to] = [Math.min(...R.unknown), Math.max(...R.unknown)];
+      R.unknown = null;
+      this.guard(() => { for (let i = from; i <= to; i++) this.look(i); });
+      pic = this.guard(() => this.run());
+      R.unknown = null;
+    }
     if (R.late) pic = this.guard(() => this.run());
     if (R.setting() !== was) {
       this.build();

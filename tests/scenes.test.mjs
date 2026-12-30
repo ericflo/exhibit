@@ -4,23 +4,7 @@ import { test } from "node:test";
 import { filled } from "../src/lang/captions.js";
 import { LEAD, script } from "../src/lang/film.js";
 import { picture } from "../src/node/picture.js";
-import { compile, flatten, marks, near, says, worth, wrong } from "./help.mjs";
-
-// A film that has been compiled, with the moment of each word, and what it shows at a moment
-function film(src) {
-  const p = compile(src);
-  p.frame();
-  const { plan } = p.film;
-  const word = (w) => {
-    for (const s of plan.shots) for (const [k, x] of s.words.entries()) if (x.replace(/\W/g, "") === w) return s.start + s.times[k][0];
-    throw new Error(`${w} isn’t said`);
-  };
-  const look = (t) => ((p.R.clock = t), flatten(p.frame()));
-  return { p, plan, word, look, start: (i) => plan.shots[i].start };
-}
-const all = (marks) => marks.flatMap((m) => (m.m === "layer" ? all(m.of).map((x) => ({ ...x, alpha: x.alpha * m.alpha })) : [m]));
-const seen = (marks) => all(marks).filter((m) => m.alpha > 0.01);
-const texts = (marks) => seen(marks).filter((m) => m.m === "text" && !m.said).map((m) => m.s);
+import { all, compile, film, flatten, marks, near, says, seen, texts, worth, wrong } from "./help.mjs";
 
 test("a picture comes in at its word and goes at another", () => {
   const f = film(`film {
@@ -38,7 +22,7 @@ test("it can come earlier, at once, and a loop one by one", () => {
   const f = film(`film {
     "One two three four."
     circle(1) on "two" - 0.3s in 0s
-    square(1).at(k, 0) for k in 1..3 on "three" by 0.2s
+    square(1).at(k, 0) for k in 1..3 on "three" every 0.2s
   }`);
   const two = f.word("two") - LEAD - 0.3,
     three = f.word("three") - LEAD;
@@ -51,7 +35,7 @@ test("the color after a word belongs to the picture", () => {
   const f = film(`film {
     "One two."
     circle(1) on "one" #red
-    square(1) for k in 1..2 on "one" by 0s #blue
+    square(1) for k in 1..2 on "one" every 0s #blue
     circle(2) on "one" - 0.1s in 0s #green
   }`);
   assert.deepEqual(seen(f.look(2)).map((m) => m.ink), ["red", "blue", "blue", "green"].map((c) => marks(`circle(1) #${c}`)[0].ink));

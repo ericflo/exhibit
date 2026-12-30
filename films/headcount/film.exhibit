@@ -45,7 +45,7 @@ nightFelt(p) = {
 -- light on a flat thing: it starts with a, has b at the place m and ends with c. Above 0 it is brighter, below 0 darker
 shine(color, k, a, m, b, c) = {
   u = clamp((k - m) / (1 - m), 0, 1)
-  if k < m then over(color, #white, over(a, b, k / m)) else over(color, rgb(1 - u, 1 - u, 1 - u), over(b, c, u))
+  if k < m then over(color, #ffffff, over(a, b, k / m)) else over(color, rgb(1 - u, 1 - u, 1 - u), over(b, c, u))
 }
 -- embossed label tape
 stamped(words, size) = words.font("Overpass ExtraBold").size(size).spaced(0.07)
@@ -54,18 +54,18 @@ tape(words, size, color) = {
   text = stamped(words, size)
   rect(stripWidth(words, size), 1.62size, 3).fill(p => {
     k = 0.5 - p.y / (1.62size)
-    if k < 0.09 then over(color, #white, 0.34 - 2.67k)
+    if k < 0.09 then over(color, #ffffff, 0.34 - 2.67k)
     else shine(color, (k - 0.09) / 0.83, 0.1, 0.494, 0.03, 0.12 + 2.2 * max(0, k - 0.92))
   }).lift((3, -4), 1.25)
   if color == white { text.at(0.035size, -0.065size).fade(0.9) #ffffff; text.at(-0.01size, -0.01size).ink(black) }
-  else { text.at(0.035size, -0.065size).ink(#black).fade(0.28); text.at(-0.01size, -0.01size) #ffffff }
+  else { text.at(0.035size, -0.065size).ink(#000000).fade(0.28); text.at(-0.01size, -0.01size) #ffffff }
 }
 -- the largest size, up to most, at which a strip of tape fits into this width
 fitting(words, width, most) = min(most, most * width / stripWidth(words, most))
 -- a card, lifted off the felt a little
 card(w, h) = rect(w, h, 5).fill(p => {
   k = 0.5 + (p.x / w - p.y / h) / 2
-  if k < 0.5 then over(#fcf8ee, #white, 0.5 - k) else over(#fcf8ee, over(#white, #785028, 2k - 1), 0.16k - 0.08)
+  if k < 0.5 then over(#fcf8ee, #ffffff, 0.5 - k) else over(#fcf8ee, over(#ffffff, #785028, 2k - 1), 0.16k - 0.08)
 }).lift((5, -7), 1.2)
 edge(w, h, color) = rect(w - 4, h - 4, 4).outline(4).ink(color)
 -- small words on a dark strip
@@ -78,9 +78,9 @@ label(words, size) = {
 cord(points, w, color, k) = {
   p = path(points).draw(k)
   p.pen(1.05w).at(2.4 + w / 4, -3.2 - 0.3w).ink(#180c06).fade(0.45)
-  p.pen(w).ink(over(color, #black, 0.3))
+  p.pen(w).ink(over(color, #000000, 0.3))
   p.pen(0.72w).ink(color)
-  p.pen(0.36w).dashed(0.62w, 0.86w, 0).ink(over(color, #white, 0.34)).fade(0.85)
+  p.pen(0.36w).dashed(0.62w, 0.86w, 0).ink(over(color, #ffffff, 0.34)).fade(0.85)
 }
 -- the log's clock. Two arrows blink while it runs faster than usual, forward or backward
 clockFace(seconds, speed, t, size) = {
@@ -124,7 +124,7 @@ manual = {
   rect(210, 273).at(6, -5).ink(#efe8dc).lift((6, -8), 1.2)
   rect(210, 273).at(3, -2.5) #fffdf8
   rect(210, 273, 4) #4c6b62
-  rect(15.8, 273).at(-97.1, 0).ink(#black).fade(0.18)
+  rect(15.8, 273).at(-97.1, 0).ink(#000000).fade(0.18)
   rect(130, 65.5, 3).at(2.1, 57.3) #fbf7ee
   "manual".smallHeavy.size(29.4).at(2.1, 58.8) #26342f
 }
@@ -906,9 +906,9 @@ scene "Limits" by further {
     long = 850 * even(0s.. on "real" + 0.24s, 1.63s)
     bar(60, 391 - long, 350, long, gray)
     for i in 1..19 if 42.5i < long - 4 {
-      line((60, 391 - 42.5i), (if i mod 5 == 0 then 150 else 100, 391 - 42.5i)).pen(if i mod 5 == 0 then 6 else 3).fade(0.65) #white
+      line((60, 391 - 42.5i), (if i mod 5 == 0 then 150 else 100, 391 - 42.5i)).pen(if i mod 5 == 0 then 6 else 3).fade(0.65) #ffffff
     }
-    { "{allowed[2] / 1min}".huge.size(190).at(0, 42.7); "minutes".size(62).at(0, -71.5) }.ink(#white).popped(0s.. on "twenty").at(250, 11)
+    { "{allowed[2] / 1min}".huge.size(190).at(0, 42.7); "minutes".size(62).at(0, -71.5) }.ink(#ffffff).popped(0s.. on "twenty").at(250, 11)
   }.at(0, 1500next)
   -- one try each
   if next > 0 and last < 1 {
@@ -1083,7 +1083,7 @@ keep [percent(way.passed) for way in tried] == [16%, 19%, 26%, 32%, 52%],
 -- A round sticker on what is below it, v away from its middle, where 1 is its radius. u is how far it is there
 sticker(below, v, color, u) = {
   shaded = over(below, #3c2212, 0.26 * smooth(|v - (0.07, -0.11)|, 1.08, 0.94) * u)
-  lit = over(over(color, #black, 0.13 * smooth(|v + (-0.1, 0.12)|, 0.55, 1.05)), #white, 0.45 * exp(-3.4 * |v - (-0.36, 0.44)|²))
+  lit = over(over(color, #000000, 0.13 * smooth(|v + (-0.1, 0.12)|, 0.55, 1.05)), #ffffff, 0.45 * exp(-3.4 * |v - (-0.36, 0.44)|²))
   over(shaded, lit, smooth(|v|, 1.07, 0.93) * u)
 }
 -- One for each passed test. n stickers go on in order while k goes from 0 to 1, and each one pops a little.
@@ -1149,9 +1149,9 @@ netFrom = [1, 1, 1, 1, 2, 2, 4, 3, 3, 5, 5, 4, 9, 9]
 -- an agent's own copy of the program
 folder(w) = {
   { rect(0.42w, 0.204w, 0.03w).at(-0.29w, 0.238w); rect(w, 0.612w, 0.03w).at(0, -0.034w) }
-    .ink(mix(#d9a566, #black, 0.16)).lift((5, -7), 1.2)
-  rect(w, 0.558w, 0.03w).at(0, -0.061w).fill(p => mix(#d9a566, #white, 0.22 * (0.5 + p.y / (0.558w))))
-  line((-0.47w, 0.214w), (0.47w, 0.214w)).pen(1.5).fade(0.35) #white
+    .ink(mix(#d9a566, #000000, 0.16)).lift((5, -7), 1.2)
+  rect(w, 0.558w, 0.03w).at(0, -0.061w).fill(p => mix(#d9a566, #ffffff, 0.22 * (0.5 + p.y / (0.558w))))
+  line((-0.47w, 0.214w), (0.47w, 0.214w)).pen(1.5).fade(0.35) #ffffff
 }
 
 -- ------------------------------ 4. Two encoders ------------------------------
@@ -1290,7 +1290,7 @@ lit = #ffe3a0            -- the light color of the marks at night
 -- a ring that is drawn around somebody, clockwise from the top. k goes from 0 to 1.
 around(r, w, color, k) = if k > 0 {
   p = arc(r * (1 + 0.5 * (1 - min(1, 1.4k))), 90°, 90° - 359.9° * min(1, k))
-  p.pen(w + 10).ink(#black).fade(0.12); p.pen(w + 5).ink(#black).fade(0.2)
+  p.pen(w + 10).ink(#000000).fade(0.12); p.pen(w + 5).ink(#000000).fade(0.2)
   p.pen(w).ink(color)
 }
 -- what somebody says: a slip of paper w wide with its lower left corner at the point at, which points to somebody
@@ -1333,7 +1333,7 @@ slips(n) = {
     {
       rect(66, 38).at(3, -3).ink(#460f0a).fade(0.25)
       rect(66, 38).ink(slipRed(i))
-      rect(44, 5).at(-3, 5.5).ink(#white).fade(0.65); rect(30, 5).at(-10, -5.5).ink(#white).fade(0.65)
+      rect(44, 5).at(-3, 5.5).ink(#ffffff).fade(0.65); rect(30, 5).at(-10, -5.5).ink(#ffffff).fade(0.65)
     }.spin(slipTurn[i] * (1 - 0.6high)).at(slipAt(i) + (0, 200high)).fade(min(1, 5k)) if k > 0
   }
 }
@@ -1354,7 +1354,7 @@ pileAt(p, n) = {
   light = 0.75^sum({ i = who(j); if i > first then shadow(i) else 0 } for j in 0..43)
   color(i) = if i < 1 then #460f0a else {
     v = onSlip(p, i)
-    over(slipRed(i), #white, 0.65 * max(inBox(v - (-3, 5.5), 44, 5), inBox(v - (-10, -5.5), 30, 5)))
+    over(slipRed(i), #ffffff, 0.65 * max(inBox(v - (-3, 5.5), 44, 5), inBox(v - (-10, -5.5), 30, 5)))
   }
   k = if next > 0 then 1 else over(0.25 * shadow(first), 1, edge)            -- how much is covered without the shadows from above
   slip = if next > 0 then over(over(color(next), #460f0a, 0.25 * shadow(first)), color(first), edge) else color(first)
@@ -1710,8 +1710,8 @@ gloss(w, p, n, back, paint, free, unsharp, bare) = {
   m = 2c * n - back
   k = 0.04 + 0.96 * (1 - c)^5
   up = smooth(m.z, -0.035 - unsharp, 0.035 + unsharp)
-  sky = if up > 0 then room(m, unsharp) else #black
-  below = if up < 1 or bare then underneath(w, p, m, unsharp) else #black
+  sky = if up > 0 then room(m, unsharp) else #000000
+  below = if up < 1 or bare then underneath(w, p, m, unsharp) else #000000
   -- and the balls of the other pins, as long as there are only a few
   few = clamp(1.8 - w.many / 5, 0, 1)
   others = if few == 0 then 0 else few * max({
@@ -1763,7 +1763,7 @@ pinPart(i, x, w, d, tied, tiedAt) = {
   -- which one is it: 1 is the needle, 2 the neck, and 3 the ball
   j = if s.way - thick < (c - eye) · d - r * √(1 - k²) then (if i == 1 then 3 else i - 1) else i
   much = if j == 1 then needle else if j == 2 then neck else smooth(|h|, r + edge, r - edge)
-  if much <= 0 then (color: #black, much: 0) else {
+  if much <= 0 then (color: #000000, much: 0) else {
     u = if j == 1 then round(0.036size, crisp) else if j == 2 then round(thick, 1) else k * unit(h) - √(1 - k²) * d
     at = if j == 1 then x.at + max(0.1, s.along) * x.axis else if j == 2 then x.at + s.along * x.axis else c + r * u
     shine = gloss(w, at, u, -d, x.paint, if j == 3 then 1 else 0, if j == 1 then 0.5 else edge / r, j == 1)
@@ -1838,7 +1838,7 @@ pinned(w, p) = {
     nearest(j + 1, min(k, one), if k < one then one else min(k, two))
   }
   found = nearest(a.from, 9e7, 9e7); bright = max(bead(m, v, d) for m in w.messages)
-  if found.x > 8e7 and bright <= 0 then #black.fade(0) else {
+  if found.x > 8e7 and bright <= 0 then #000000.fade(0) else {
     t = threadAt(w, a)
     far = if t.top < 4096 then 999 else (bow(w.threads[t.top mod 4096], a.above, a.slant).high - v.eye.z) / d.z
     -- the parts of the farther one come first. free is how much of the board can still be seen.
@@ -1846,13 +1846,13 @@ pinned(w, p) = {
       x = pinPart(3 - (n - 1) mod 3, w.pins[(if n > 3 then found.y else found.x) mod 512], w, d, max(t.least, floor(t.top / 4096) / 60), far)
       parts(n - 1, over(light, x.color, x.much), free * (1 - x.much))
     }
-    all = parts(if found.x > 8e7 then 0 else if found.y > 8e7 then 3 else 6, #black, 1)
+    all = parts(if found.x > 8e7 then 0 else if found.y > 8e7 then 3 else 6, #000000, 1)
     laid(over(all.light, rgb(1, 1, 0.79), bright), all.free * (1 - bright), if w.lamp.day then rgb(0.78, 0.6, 0.41) else rgb(0.034, 0.036, 0.043))
   }
 }
 -- Two layers are blended as they are shown, and light doesn't add up that way: a thin needle would be too dark. This finds the opacity
 -- that is right on a ground of the usual color.
-laid(light, free, ground) = if free > 0.999 then #black.fade(0) else {
+laid(light, free, ground) = if free > 0.999 then #000000.fade(0) else {
   own = seen(light / (1 - free)); a = own - seen(ground); b = seen(ground * free + light) - seen(ground)
   own.fade(clamp((a.r * b.r + a.g * b.g + a.b * b.b + 0.001 * (1 - free)) / (a.r² + a.g² + a.b² + 0.001), 0, 1))
 }
@@ -1905,7 +1905,7 @@ partPaints = [0.95 * glow(partColors[n]) for n in topic]
 upright = [lean(l.x * 1°, l.y * 1°) for l in leaning]
 foot(i) = (place[i].x, place[i].y, 0)
 standing(i, tilt, paints) = (at: foot(i), axis: unit(upright[i] + tilt * (upright[i].x, upright[i].y, 0)), size: 1, paint: paints[i])
-nowhere = (at: (0, 0, -50), axis: (0, 0, 1), size: 1, paint: #black)
+nowhere = (at: (0, 0, -50), axis: (0, 0, 1), size: 1, paint: #000000)
 thread(i, done, paints) = (
   from: place[recruiter[i]], to: if i == 1 then (0, 0.01) else place[i], rad: 0.055, done: done, paint: paints[i],
   sag: (0.02 + 0.04 * bowed[i] / 9) * (if i mod 2 == 1 then -1 else 1)
@@ -2106,14 +2106,14 @@ closeSpot(time, at) = seenAt(seenFrom(closeKeys, time / 1s, 0), at)
 -- ------------------------------ pins from above, for the flat pictures ------------------------------
 -- 40 pixels are one unit. The pins lean as in the shots.
 flatLean = lean(17°, 62°)
-noThread = (from: (0, -900), to: (1, -900), sag: 0, rad: 0.01, done: 0, paint: #black)
+noThread = (from: (0, -900), to: (1, -900), sag: 0, rad: 0.01, done: 0, paint: #000000)
 above = camera((0, 0, 0), 60, 90°, -90°, 50, 0, 60, -90°)
 flatWorld = world(above, daylight, [nowhere], [], [noThread], few([nowhere], [noThread]), [], [])
 -- its shadow when it is 0, 2, 4 and 6 units above the board: 4 pictures for small pins and 4 for large ones, which are less soft
 onePin = (at: (0, 0, 0), axis: flatLean, size: 1)
 flatShadow = [{
   soft = (if i < 4 then 0.128 else 0.056) * (i mod 4)
-  rect(190, 180).at(30, -22).ink(#black).fade(p => shade(onePin, (p.x / 40, p.y / 40, 0), sun, 0.045, flatWorld.v, soft, 1))
+  rect(190, 180).at(30, -22).ink(#000000).fade(p => shade(onePin, (p.x / 40, p.y / 40, 0), sun, 0.045, flatWorld.v, soft, 1))
 } for i in 0..7]
 -- a point beside the needle, along units from the board
 beside17(along, aside) = 40 * (along * (flatLean.x, flatLean.y) + aside * (-sin(62°), cos(62°)))

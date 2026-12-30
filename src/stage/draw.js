@@ -1,7 +1,7 @@
 // Draws marks on a canvas. Lines, dots and labels have a fixed size on screen, whatever the scale of the
 // picture.
 import { bounds, corners, each, flatten, leaves, rounded } from "../lang/run.js";
-import { css, mixc, readable, shade } from "../lang/color.js";
+import { css, inkOf, mixc, shade } from "../lang/color.js";
 import { blanks, dressOf, fontOf, middleOf, wide, widthOf } from "../lang/type.js";
 
 export class Camera {
@@ -76,14 +76,6 @@ export function hull(marks, yaw, pitch) {
   return [-r, lo * a - b, r, hi * a + b];
 }
 
-export function inkOf(ink, theme) {
-  if (!ink) return theme.ink;
-  if (ink.mix) return mixc(inkOf(ink.mix[0], theme), inkOf(ink.mix[1], theme), ink.mix[2]);
-  if ("on" in ink) return readable(inkOf(ink.on, theme));
-  // In a picture with a paper of its own, #ink and #paper are the colors of that paper.
-  if (theme.page) return ink === theme.page.ink ? theme.ink : ink === theme.page.paper ? theme.paper : ink;
-  return ink;
-}
 // The view and the colors that a picture has set itself. wide is the width that the size of text goes by, which stays
 // the same when the frame is scaled to move the camera. If there are several, the last one counts, and one that
 // is fading in is mixed with the one before it.
@@ -158,6 +150,8 @@ function pieces(m) {
   }
   return out;
 }
+// The colors in a picture with a paper of its own. page has those of the page that it is on.
+const onPaper = (paper, ink, theme) => ({ paper: inkOf(paper, theme), ink: inkOf(ink, theme), page: theme.page ?? theme });
 // Draws marks on a canvas.
 //   frame   the size of the picture, if labels should stay inside it
 //   boxes   a list that gets the position of each label
@@ -252,14 +246,16 @@ export function drawMarks(ctx, marks, cam, how) {
     return r;
   };
   const outlined = (c, [x0, y0, x1, y1]) => (c.moveTo(x0, y0), c.lineTo(x1, y0), c.lineTo(x1, y1), c.lineTo(x0, y1), c.closePath());
+  // While one scene changes into the next, each of them has its own paper.
+  const known = (m) => (m.paper ? onPaper(...m.paper, theme) : theme);
   // Layers that only cut something out with a shape don't have to be drawn as one picture.
   const stencils = new Set(marks.map((m) => m.stencil)),
     whole = (m) => m.alpha < 1 || m.lift || m.blur || m.mask || m.stencil || stencils.has(m);
   const fill = (c, m, more) => {
-    drawMarks(c, m.of, cam, { ...how, small, ...more });
+    drawMarks(c, m.of, cam, { ...how, small, ...more, theme: known(m) });
     if (m.stencil) sheets.cut(c, more.ready ? more.ready.get(m.stencil) : (c) => drawMarks(c, m.stencil.of, cam, { ...how, small }));
     if (m.lift && m.clip) sheets.keep(c, "#000", (c) => outline(m.clip, c));
-    const by = m.mask && tone?.(ctx, m.mask, true),
+    const by = m.mask && tone?.(ctx, m.mask, theme, true),
       all = by && room(m.of);
     if (all) sheets.keep(c, by, (c) => outlined(c, all));
   };
@@ -298,7 +294,7 @@ export function drawMarks(ctx, marks, cam, how) {
       group = ready?.get(m);
     ctx.save();
     if (m.clip && !(m.lift && whole(m))) outline(m.clip), ctx.clip();
-    if (!whole(m)) drawMarks(ctx, m.of, cam, { ...how, small, boxes, ready });
+    if (!whole(m)) drawMarks(ctx, m.of, cam, { ...how, small, boxes, ready, theme: known(m) });
     else if (group) {
       boxes?.push(...group.boxes);
       sheets.put(ctx, group, looks);
@@ -317,7 +313,7 @@ export function drawMarks(ctx, marks, cam, how) {
       ctx.lineCap = ctx.lineJoin = "round";
       continue;
     }
-    const pattern = m.paint && tone?.(ctx, m.paint);
+    const pattern = m.paint && tone?.(ctx, m.paint, theme);
     if (m.paint?.image && !pattern) continue; // the file hasn't arrived yet
     const
       ink = inkOf(m.ink, theme),
@@ -462,7 +458,7 @@ export function drawPaper(ctx, marks, how, [x, y, w, h]) {
     first = Math.max(0, papers.findLastIndex((m) => m.alpha > 0.998));
   if (!papers.some((m) => m.paint)) return;
   papers.slice(first).forEach((m, i) => {
-    const by = m.paint && how.tone?.(ctx, m.paint);
+    const by = m.paint && how.tone?.(ctx, m.paint, onPaper(m.c, m.on, how.theme));
     ctx.globalAlpha = m.alpha;
     for (const color of [!(by && i) && css(inkOf(m.c, how.theme)), by]) if (color) (ctx.fillStyle = color), ctx.fillRect(x, y, w, h);
   });

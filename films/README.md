@@ -17,5 +17,18 @@ The recordings are too large for this repository. `node tools/sound.mjs` gets th
 `node src/node/exhibit.js draw films/upstream/film.exhibit --at 30` draws a moment of a film, and with an output file such
 as `upstream.mp4` it draws all of it.
 
+## How the films are written
+
+On the site, the program scrolls along beside the film. These rules keep it readable there:
+
+- The film comes first, right after the frame, the typeface and the paper. After it come the look (the palette and
+  the styles of text), the numbers with the claims about them, and the parts that are drawn.
+- A scene reads like a script. It names what is seen, such as `designs(labs)`, and the functions further down draw it.
+- Movements belong to the picture that moves: `by pop every 0.2s`, or a range inside the function that draws it.
+  Times are only given where the default isn't right.
+- A line has at most 82 letters, which is what fits beside the film on a laptop.
+- Numbers from a paper are defined once, with a comment that says what they are. The film computes all other numbers
+  from them, and `keep` checks what the narrator says about them.
+
 The list of films is in `src/site/films.js`, with the sources of each one. Pages of papers that appear in a film belong to
 their authors.

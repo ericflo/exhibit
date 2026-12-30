@@ -1,5 +1,6 @@
 // The steps of drawing a painting, for both engines. gl.js runs the shaders on the GPU, and soft.js
 // runs them on the CPU. The results are the same.
+import { inkOf } from "../lang/color.js";
 import { CELLS } from "../lang/fields.js";
 import { undo } from "../lang/run.js";
 import { look } from "./looks.js";
@@ -77,7 +78,7 @@ export class Painter {
       this.set(p, "L", "vectors", L);
     }
     shader.uniforms.forEach(({ name, type }, i) => {
-      const v = values[i];
+      const v = values[i]?.mix || values[i]?.faded ? inkOf(values[i], R.theme) : values[i];
       if (type === "pic") {
         const x = pictures?.get(name)?.image ?? (this.blank ??= { ...this.texture(1, 1, { data: new Float32Array([1, 1, 1, 1]) }), place: [0, 0, 1, 1] });
         this.set(p, name + "at", "vec4", x.place);

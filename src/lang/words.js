@@ -10,7 +10,7 @@ BOOK.set("speed", { name: "speed", sig: "speed(flow, k)", doc: "Run a flow k tim
 // Signs and reserved words: how each is written, and what it does.
 const MARK = {
   dial: ["a..b", "A dial between a and b. It plays by itself until somebody drags it."],
-  every: ["1..n", "The whole numbers from the first to the last."],
+  count: ["1..n", "The whole numbers from the first to the last."],
   open: ["t = 0..", "Counts seconds, with no end."],
   rate: ["x'", "How fast x changes."],
   bend: ["x''", "How fast x' changes. For a position, this is the acceleration."],
@@ -27,7 +27,9 @@ const MARK = {
   lasts: ["film by wipe in 0.6s", "How long the change from one scene to the next takes."],
   enter: ['circle(1) on "word"', "The picture comes in when the narrator says this word."],
   until: ['circle(1) until "word"', "The picture goes away when the narrator says this word."],
-  apart: ['pics on "word" by 0.1s', "The time from one part of the picture to the next."],
+  way: ["circle(1) by pop", "How the picture comes in. The function gets the picture and a number that goes from 0 to 1."],
+  after: ["circle(1) after 0.5s", "How long this waits before it starts."],
+  every: ["pics every 0.1s", "The time from one part of the picture to the next."],
   takes: ['circle(1) on "word" in 1s', "How long it takes to come in or go away. With 0s it happens at once."],
   time: ["0..1 in 6s", "The time that one pass takes."],
   loop: ["for x in xs", "Once for each x in xs."],
@@ -47,12 +49,17 @@ const MARK = {
   "|": ["|x|", "The absolute value of a number, the length of a point, or the number of items in a list."],
   "++": ["xs ++ ys", "Joins two lists."],
   "...": ["[first, ...rest]", "The remaining items."],
+  same: ["(...r, x: 1)", "All fields of the record r. Those that are written after it replace its own."],
+  mixes: ['scene "Title" by mix { … }', "The last picture of the scene before turns into the first one of this scene."],
   "+=": ["x += 1", "Adds this to the value it had."],
   "-=": ["x -= 1", "Subtracts this from the value it had."],
   others: ["others", "The other things in this flow."],
   everyone: ["everyone", "All the things in this flow."],
   say: ['"Words."', "Read aloud by the narrator. The picture after it stays until the sentence is over."],
 };
+// The sides of a page, where they are used as places
+const EDGE = Object.fromEntries(["left", "right", "top", "bottom"].map((x) => [x, `The ${x} margin of the page. A picture at this place has its own ${{ top: "upper", bottom: "lower" }[x] ?? x} edge there.`]));
+EDGE.center = "The middle. A picture at this place has its own middle there.";
 const AXIS = { x: "The horizontal coordinate.", y: "The vertical coordinate.", z: "The depth. Larger is closer to the viewer." };
 // Words that the editor can complete, and what follows them.
 const OPENING = { flow: "flow ", film: "film {", when: "when ", keep: "keep ", again: "again", stop: "stop", scene: 'scene "', until: 'until "', pause: "pause " };
@@ -115,7 +122,7 @@ function scope(ast, i) {
     if (n.k === "when") for (const d of [...(n.set || []), ...(n.defs || [])]) if (d.name && !out.has(d.name)) give(d.name, { kind: "value", def: d });
     if (n.k === "def") n.params?.forEach((p) => names(p, { kind: "input", def: n }));
     if (n.k === "lambda") [n.params].flat().forEach((p) => names(p, { kind: "input", def: n }));
-    if (n.k === "for") for (const c of n.clauses) names(c.pattern, { kind: "item", def: c });
+    if (n.k === "for") for (const c of n.clauses) names(c.pattern, { kind: "item", def: c }), c.nth && give(c.nth.name, { kind: "nth", def: c });
   });
   return out;
 }
@@ -173,9 +180,11 @@ export function about(src, i, program = null) {
   };
   if (t.k === "num") return { ...tell("", ""), drag: "number" };
   if (t.k === "color") {
+    const mine = good && scope(good.ast, i).get(t.v)?.def;
+    if (mine?.a && good.types.get(mine.a.id)?.k === "color") return tell("#" + t.v, `A color of this program: ${squeeze(src.slice(mine.a.s, mine.a.e))}.`, { own: true, tint: good.R.dyes.get(t.v), def: [mine.s, mine.e] });
     const c = COLORS(t.v);
     if (!c) return null;
-    if (typeof c === "string") return tell("#" + t.v, c === "ink" ? "The text color of the page." : "The background color of the page.");
+    if (typeof c === "string") return tell("#" + t.v, { ink: "The text color of the page.", paper: "The background color of the page.", sheet: "The color of a sheet of paper that lies on the page." }[c]);
     const on = good && typed((n) => n.k === "tint" && n.colorSpan?.[0] === t.s);
     const base = on?.n && good.types.get(on.n.a.id);
     const hex = "#" + c.map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
@@ -189,8 +198,8 @@ export function about(src, i, program = null) {
     if (["in", "by", "if"].includes(t.v)) {
       const home = good ? around(good.ast, i, "for", "range", "if", "cue", "scene", "film") : null;
       if (home?.k === "for" && t.v === "if") return mark("only");
-      // In “… for k in 1..3 on "all" by 0.1s”, everything after the range is about the word.
-      if (t.v !== "if" && (home?.k === "cue" || (home?.k === "for" && i >= home.clauses.at(-1).over.e))) return mark(t.v === "by" ? "apart" : "takes");
+      // In “… for k in 1..3 on "all" by pop”, everything after the range is about the pictures.
+      if (t.v !== "if" && (home?.k === "cue" || (home?.k === "for" && i >= home.clauses.at(-1).over.e))) return mark(t.v === "by" ? "way" : "takes");
       if (t.v !== "if" && ["scene", "film"].includes(home?.k)) return mark(t.v === "by" ? "change" : "lasts");
       if (t.v === "by") return mark("by");
       if (home?.k === "range") return mark("time");
@@ -204,9 +213,10 @@ export function about(src, i, program = null) {
       if (!r) return null;
       if (r.open) return mark("open");
       if (good.dials.has(r.id)) return { ...mark("dial"), drag: "dial" };
-      return typed((n) => (n.k === "for" && n.clauses.some((c) => c.over === r)) || (n.k === "list" && n.list.includes(r))).n ? mark("every") : tell("a..b", "The range from a to b.");
+      return typed((n) => (n.k === "for" && n.clauses.some((c) => c.over === r)) || (n.k === "list" && n.list.includes(r))).n ? mark("count") : tell("a..b", "The range from a to b.");
     }
     if (t.v === "?") return mark("why");
+    if (t.v === "..." && good && around(good.ast, i, "record", "list", "def")?.k === "record") return mark("same");
     if (t.v === "=>") return !good || around(good.ast, i, "lambda", "when")?.k !== "when" ? mark("=>") : mark("when");
     return MARK[t.v] ? mark(t.v) : null;
   }
@@ -242,6 +252,7 @@ export function about(src, i, program = null) {
   // The name of an input, or of a field of a record: row(pics, gap: 1)
   if (next?.v === ":" && next.k === "op") {
     const c = calling(src.slice(0, t.s), t.s, good);
+    if (c?.name === "at" && EDGE[t.v]) return tell(`.at(${t.v}: 20)`, `The place of the picture’s ${{ top: "upper", bottom: "lower" }[t.v] ?? t.v} edge.`);
     if (c && c.of !== "own" && inputs(BOOK.get(c.name).sig).some((p) => p.replace("?", "") === t.v)) return tell(c.sign, c.say, { part: t.v });
     return good && around(good.ast, i, "flow", "record") ? tell(t.v, "A field of this record.", { own: true }) : null;
   }
@@ -259,6 +270,7 @@ export function about(src, i, program = null) {
     }
     const more = { own: true, def: d.s != null ? [d.s, d.e] : undefined };
     if (own.kind === "input") return tell(base, `${is ? is + ", an input" : "An input"} of ${d.k === "def" ? d.name.replace(/\?$/, "") : "this function"}.`, more);
+    if (own.kind === "nth") return tell(base, "The number of the item, counted from 1.", more);
     if (own.kind === "item") return tell(base, `Goes through ${squeeze(src.slice(d.over.s, d.over.e))}.`, more);
     if (own.kind === "flowing") return tell(base, `${is || "A part of the flow"}. Its equation is in these braces.`, more);
     const dial = d.a?.k === "range" && good.dials.get(d.a.id);
@@ -267,6 +279,13 @@ export function about(src, i, program = null) {
   const c = constant(t.v);
   if (c) return tell(t.v, c.t.k === "bool" ? (t.v === "yes" ? "True." : "False.") : { π: "The circumference of a circle divided by its diameter. As an angle, half a turn.", φ: "The golden ratio.", τ: "2π. As an angle, a full turn.", e: "The base of the natural logarithm." }[t.v] || "", { value: c.t.k === "bool" ? null : digits(Number(c.e), 6) });
   if (!BOOK.has(t.v)) return UNITS[t.v] ? tell(...unit(t.v)) : null; // 6.67m³/(kg·s²)
+  if (EDGE[t.v] && !(next?.v === "(" && next.k === "op")) {
+    const { name } = calling(src.slice(0, t.s), t.s, good) ?? {};
+    if (["row", "column", "grid"].includes(name)) return tell(`${name}(…, ${t.v})`, t.v === "center" ? "The pictures line up at their middles." : "The pictures line up at this edge.");
+    if (["above", "below", "leftOf", "rightOf"].includes(name)) return tell(`.${name}(p, ${t.v})`, t.v === "center" ? "The picture lines up with the middle of the other one." : "The picture lines up with this edge of the other one.");
+    return tell(t.v, EDGE[t.v]);
+  }
+  if (t.v === "mix" && prev?.v === "by" && good && ["scene", "film"].includes(around(good.ast, i, "scene", "film", "cue")?.k)) return mark("mixes");
   const { sig, doc, shelf } = BOOK.get(t.v);
   return tell(sig, doc, { shelf, read: good && t.v === "mouse" ? "mouse" : undefined });
 }

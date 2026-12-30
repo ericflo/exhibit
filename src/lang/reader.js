@@ -58,7 +58,7 @@ function upTo(p, n) {
 // sum(1..n) is short for sum(k for k in 1..n).
 export function loopOf(a) {
   if (a?.k === "range") return { clauses: [{ pattern: { k: "pname", name: "k" }, over: a }], body: { k: "name", name: "k" } };
-  return a?.k === "for" && a.clauses.length === 1 && !a.test && a.clauses[0].over.k === "range" && a.clauses[0].pattern.k === "pname" ? a : null;
+  return a?.k === "for" && a.clauses.length === 1 && !a.test && !a.clauses[0].nth && a.clauses[0].over.k === "range" && a.clauses[0].pattern.k === "pname" ? a : null;
 }
 // A position between 0 and 1 as a fraction. 0.3333333333333333 is taken as 1/3.
 function simple(k) {
@@ -308,7 +308,7 @@ export class Reader {
   }
   // One value of a loop, as a letter. The result is null if the loop is empty.
   turn(n, env) {
-    for (const { over, pattern } of n.clauses) {
+    for (const { over, pattern, nth } of n.clauses) {
       const to = new Env(env);
       if (over.k === "range") {
         if (over.open || over.stops.length !== 2 || pattern.k !== "pname") stuck("loop");
@@ -333,6 +333,7 @@ export class Reader {
           x = this.free(key, pattern.name, [p, q], { whole, positive: p >= 0, bound: ![a, b].every((x) => this.constant(x)) });
         }
         to.vals.set(pattern.name, N(x));
+        if (nth) to.vals.set(nth.name, N(this.over(x.sub(a), by).add(ONE)));
       } else {
         const xs = listed(this.ev(over, env));
         if (!xs.length) return null;
@@ -340,6 +341,7 @@ export class Reader {
         this.wholes.set(key, { text: names(pattern), range: [0, xs.length - 1], item: true });
         if (!this.fixed.has(key)) stuck("which item");
         if (!this.take(pattern, xs[this.fixed.get(key)], to)) stuck("pattern");
+        if (nth) to.vals.set(nth.name, N(big(this.fixed.get(key) + 1)));
       }
       env = to;
     }
@@ -508,7 +510,11 @@ export class Reader {
     return V(n.fields.map((f) => this.ev(f.a, env)).flatMap((v) => (v.k === "vec" && n.fields.length === 2 ? v.xs : [num(v)])));
   }
   x_record(n, env) {
-    return { k: "rec", f: Object.fromEntries(n.fields.map((f) => [f.name, this.ev(f.a, env)])) };
+    const all = n.fields.flatMap((f) => {
+      const v = this.ev(f.a, env);
+      return !f.spread ? [[f.name, v]] : v.k === "rec" ? Object.entries(v.f) : stuck("record");
+    });
+    return { k: "rec", f: Object.fromEntries(all) };
   }
   // [1..9] and [f(x) for x in xs] are lists of the values, and [a, 1..9] has all of them after a. But in
   // [a, f(x) for x in xs] the loop is a list of its own.
@@ -538,10 +544,12 @@ export class Reader {
       if (!n.test || this.sure(n.test, env)) f(env);
       return;
     }
-    const { over, pattern } = n.clauses[i];
+    const { over, pattern, nth } = n.clauses[i];
+    let turn = 0;
     for (const x of this.items(over, env)) {
       const e = new Env(env);
       if (!this.take(pattern, x, e)) stuck("pattern");
+      if (nth) e.vals.set(nth.name, N(big(++turn)));
       this.loop(n, e, f, i + 1);
     }
   }
@@ -668,7 +676,16 @@ export class Reader {
     if (f.k === "slope") return this.slope(f.of, args[0]);
     if (f.k === "getter") return this.dot(args[0], f.name, null, f.env);
     if (f.k === "std") return this.std(f.name, args.map((val) => ({ val })), this.root);
-    if (f.k !== "fn" || args.length !== f.clauses[0].params.length) stuck("call");
+    if (f.k !== "fn") stuck("call");
+    // An input that was left out has the value that the function gives it, which can depend on those before.
+    const { params } = f.clauses[0],
+      all = new Env(f.env);
+    if (args.length > params.length) stuck("call");
+    args = params.map((p, i) => {
+      const v = args[i] ?? (p.init ? this.ev(p.init, all) : stuck("call"));
+      if (p.name) all.vals.set(p.name, v);
+      return v;
+    });
     // Remember the results, because fib(30) would take a million steps otherwise. While a slope is taken, more
     // conditions apply.
     const key = !this.sloping && args.every(isNum) && f.clauses[0].body.id + "|" + args.map(({ x }) => keyOf(x)).join(),
@@ -708,8 +725,11 @@ export class Reader {
     // As in callWith in check.js, an input without a name goes by its position in the call.
     const { params } = f.clauses[0],
       vals = [];
-    given.forEach((a, i) => (vals[a.name ? params.findIndex((p) => p.name === a.name) : i] = value(a)));
-    return this.apply(f, params.map((_, i) => vals[i] || stuck("inputs")));
+    given.forEach((a, i) => {
+      if (a.name) i = params.findIndex((p) => p.name === a.name);
+      vals[i < 0 ? stuck("inputs") : i] = value(a);
+    });
+    return this.apply(f, vals);
   }
   x_dot(n, env) {
     return this.dot(this.ev(n.a, env), n.name, n.args, env);

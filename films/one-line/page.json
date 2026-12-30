@@ -238,13 +238,13 @@
    "claim": "sum(room mod 2 + floor(room / 2) for room in digits(maze)) == 63 for maze in mazes",
    "note": "each maze has 63 ways between its 64 rooms",
    "status": "held",
-   "say": "true at all 86 settings tested"
+   "say": "true at all 100 settings tested"
   },
   {
    "claim": "digits(mazes[knownMaze])[8j + i + 1] == (1 - rows[2j + 2][2i + 3]) + 2(1 - rows[2j + 3][2i + 2]) for i in 0..7 for j in 0..7",
    "note": "the maze from the start of the film is one of the 400",
    "status": "held",
-   "say": "true at all 86 settings tested"
+   "say": "true at all 100 settings tested"
   }
  ],
  "faces": [
@@ -257,14 +257,5 @@
   "spline-sans-mono-700",
   "funnel-sans-500"
  ],
- "needs": [
-  [62.7,67.01,0],
-  [210.99,219.6,1],
-  [257.49,266.1,2],
-  [261.59,266.1,3],
-  [265.49,276.1,4],
-  [275.39,280.1,5],
-  [279.39,284.1,6],
-  [283.39,289.1,7]
- ]
+ "needs": [[62.7,67.01,0],[210.99,219.6,1],[257.49,266.1,2],[265.49,276.1,3],[275.39,289.1,4]]
 }

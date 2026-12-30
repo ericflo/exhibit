@@ -7,13 +7,20 @@ import { STD } from "./std.js";
 const P = Compiler.prototype;
 
 P.shader = function (kind, { unit, lines }, more) {
-  const id = this.shaders.length;
-  this.shaders.push({
-    id, kind, lines,
-    uniforms: unit.uniforms.map(({ name, type }) => ({ name, type })),
-    fields: unit.fields.map((f) => ({ id: f.id, name: f.name })),
-    ...more,
-  });
+  const id = this.shaders.length,
+    uniforms = unit.uniforms.map(({ name, type }) => ({ name, type })),
+    fields = unit.fields.map((f) => ({ id: f.id, name: f.name }));
+  // f(0) and f(1) are compiled separately, because 0 fits any unit. Where the results are the same they share a shader, so
+  // that a film can turn one into the other and a browser has less to compile.
+  const names = new Map(),
+    text = lines.join("\n").replace(/\b_\w+/g, (x) => names.get(x) ?? (names.set(x, "_" + names.size), names.get(x))),
+    same = JSON.stringify([kind, uniforms, more, text]);
+  if (kind === "paint" && !fields.length) {
+    const known = this.shaders.find((s) => s.same === same);
+    if (known) return known.id;
+  }
+  this.shaders.push({ id, kind, lines, uniforms, fields, ...more });
+  Object.defineProperty(this.shaders[id], "same", { value: same }); // not in the packed program
   return id;
 };
 P.uniform = function (v, S, b, n) {
@@ -104,7 +111,7 @@ P.readItem = function (u, of, i, lines) {
 P.eachUniform = function (xs, c, S, lines) {
   const u = this.listUniform(xs, c.over, S),
     i = this.tmp();
-  return [`for (int ${i} = 0; ${i} < ${u.name}n; ${i}++) {`, this.readItem(u, xs.t.of, i, lines)];
+  return [`for (int ${i} = 0; ${i} < ${u.name}n; ${i}++) {`, this.readItem(u, xs.t.of, i, lines), i];
 };
 P.nthOnGpu = function (xs, i, n, S) {
   const u = this.listUniform(xs, n, S),
@@ -219,7 +226,7 @@ P.onGpu = function (S, n, f, more) {
 // of is the type of the picture whose points the function gets, for fill and fade.
 P.paint = function (f, n, S, of, name) {
   return this.onGpu(S, n, (G) => {
-    const want = f.t.def?.clauses[0].params.length ?? 1,
+    const want = f.t.def?.clauses[0].params.filter((p) => !p.init).length ?? 1,
       t = of && of.d !== "*" ? vecT(2, of.d, of.u) : vecT(2),
       p = this.val(t, "p", true, { gl: true });
     G.unit.spacing = axis(t, 0);
@@ -229,7 +236,7 @@ P.paint = function (f, n, S, of, name) {
   }, { skin: !!name });
 };
 P.one2 = function (f, args, n, G) {
-  return this.settle(this.apply(f, args, n, G), n, G);
+  return this.settle(this.callWith(f, args.map((val) => ({ val })), n, G), n, G);
 };
 P.view = function ({ f, from, to, zoom }, n, S) {
   const pic = this.onGpu(S, n, (G) => {

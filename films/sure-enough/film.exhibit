@@ -79,7 +79,7 @@ source(words, c) = centered(words.medium, 27, 540, 1356).ink(c)
 -- The words of the narrator stand on the picture itself, and each one lights up when it is said. They are light on the sky and dark on
 -- paper.
 spoken(soon) = captions(33, 2, soon).size(58).leading(1.276).at(0, -529)
-onSky() = spoken(#A7B3BB).ink(#white).lift((0, -7.6), 1.67)
+onSky() = spoken(#A7B3BB).ink(#ffffff).lift((0, -7.6), 1.67)
 onPaper() = spoken(#98968A).ink(ink)
 
 -- ---------------------------------------------------------------- the frame
@@ -145,7 +145,7 @@ ball(p, colors) = {
     else mix(mix(c, dark, 0.62), dark, min(1, (s - 0.86) / 0.14))
   under = body + 0.62 * clamp(1 - between(p, (0.28, -0.42), 0, (0.22, -0.34), 0.717), 0, 1) * (light - body)
   (x, y) = (p - (-0.32, 0.45)).turn(-0.62); far = |(x, y / 0.6)| / 0.33
-  under + (if far < 0.55 then 0.96 - 0.62far else max(0, 1.38 * (1 - far))) * (#white - under)
+  under + (if far < 0.55 then 0.96 - 0.62far else max(0, 1.38 * (1 - far))) * (#ffffff - under)
 }
 -- Where there are thousands of them, a drop is only light at its top and dark at its foot. This is how light one of radius r is at a
 -- height y above its middle, and its color there.

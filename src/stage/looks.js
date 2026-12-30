@@ -36,7 +36,7 @@ export function drawn({ marks }, density, { theme, tone, sheets, photos, unit },
     [w, h] = [x1 - x0, y1 - y0].map((d) => Math.max(1, Math.ceil(d * k))),
     ctx = make(w, h),
     cam = Object.assign(new Camera(), { s: k, x: -x0 * k, y: y1 * k });
-  drawMarks(ctx, marks, cam, { theme, sheets, unit: (unit ?? Math.min(x1 - x0, y1 - y0)) * k, dpr: 1, tone: (ctx, by, mask) => tone(ctx, by, theme, mask, { cam, k: 1, see: [x0, y0, x1, y1] }) });
+  drawMarks(ctx, marks, cam, { theme, sheets, unit: (unit ?? Math.min(x1 - x0, y1 - y0)) * k, dpr: 1, tone: (ctx, by, theme, mask) => tone(ctx, by, theme, mask, { cam, k: 1, see: [x0, y0, x1, y1] }) });
   return { image: ctx.canvas ?? ctx, w, h, place: [x0, y1, k / w, -k / h] };
 }
 function hash(s) {

@@ -63,7 +63,7 @@ fiber(p, x, y) = {
 pressPaper(p) = {
   lit = over(#f4eee3, #fffefa, 0.8 * clamp(1.04 - |p - (-80, 211)| / 1440, 0, 1))
   threads = sum(fiber(p, floor(p.x / 60) + i, floor(p.y / 60) + j) for i in -1..1 for j in -1..1)
-  bare = over(lit, if threads > 0 then #5a4832 else #white, clamp(max(0.05threads, -0.25threads), 0, 1)) * (0.9235 + 0.045 * grain(p))
+  bare = over(lit, if threads > 0 then #5a4832 else #ffffff, clamp(max(0.05threads, -0.25threads), 0, 1)) * (0.9235 + 0.045 * grain(p))
   over(bare, #463428, 0.13 * clamp((|p - (0, -25)| - 620) / 680, 0, 1))
 }
 press = paper(#f4eee3, dark).fill(pressPaper)
@@ -76,9 +76,9 @@ scratched(p, n) = {                                              -- how much of 
 }
 icePaper(p) = {
   k = (911 - p.y) / 1920; plain = if k < 0.55 then mix(#dde9ef, #c9dae4, k / 0.55) else mix(#c9dae4, #a9c0cf, (k - 0.55) / 0.45)
-  lit = over(plain, #white, 0.75 * clamp(1 - (|p - (0, 101)| - 60) / 990, 0, 1))
+  lit = over(plain, #ffffff, 0.75 * clamp(1 - (|p - (0, 101)| - 60) / 990, 0, 1))
   dark = sum(scratched(p, 3n - 2) for n in 1..30); bright = sum(scratched(p, 3n - 1) + scratched(p, 3n) for n in 1..30)
-  over(over(lit, #608096, 0.14 * min(1, dark)), #white, min(0.8, 0.42bright))
+  over(over(lit, #608096, 0.14 * min(1, dark)), #ffffff, min(0.8, 0.42bright))
 }
 ice = paper(#c9dae4, #33566c).fill(icePaper)
 
@@ -96,7 +96,7 @@ sheetOf(color, w, h, lifted, light) = {
   shadow(w, h, max(3, 0.03w) * (0.5 + 1.6lifted), light)
   rect(w, h, 3).fill(p => {
     k = clamp((p.x * w / 4 - p.y * h + w * w / 8 + h * h / 2) / (w * w / 16 + h * h), 0, 1)
-    c = if k < 0.5 then over(color, #white, 0.55 - 1.1k) else over(color, #6e5434, 0.17k - 0.085)
+    c = if k < 0.5 then over(color, #ffffff, 0.55 - 1.1k) else over(color, #6e5434, 0.17k - 0.085)
     over(c, #5a4632, 0.2 * clamp(1.2 - (min(w / 2 - |p.x|, h / 2 - |p.y|)) / max(1, pixel), 0, 1))
   })
 }
@@ -135,7 +135,7 @@ writing(t, k) = {
 emptyBox = rect(88, 89, 7).outline(3).dashed(9, 7).at(184, 0).ink(#34284c).fade(0.26)
 asking(k) = { emptyBox; "?".head.size(84.5k).at(184, 0).ink(#c27a00) if k > 0 }
 -- the score v of a try, in the box at the end of its strip: k is how far it has come up, and won how amber it is
-scored(v, places, k, won) = scoredOn(over(#4a4660, #f6b02e, won), if won > 0.5 then dark else #white, v, places, k)
+scored(v, places, k, won) = scoredOn(over(#4a4660, #f6b02e, won), if won > 0.5 then dark else #ffffff, v, places, k)
 scoredOn(color, ink, v, places, k) = {
   rect(88, 89, 7).ink(color)
   shown = v * min(1, 1.25k)
@@ -211,8 +211,8 @@ problem(light, marked) = {
 }.at(0, 569)
 -- the time until the next check. It flashes when the bar is full.
 timer(k, flash) = {
-  rect(960, 11).at(0, 470.5).ink(#white).fade(0.13)
-  rect(960k, 11 + 6flash).at(480k - 480, 470.5).ink(over(gold, #white, flash)) if k > 0
+  rect(960, 11).at(0, 470.5).ink(#ffffff).fade(0.13)
+  rect(960k, 11 + 6flash).at(480k - 480, 470.5).ink(over(gold, #ffffff, flash)) if k > 0
 }
 
 -- ------------------------------ five hundred squares, one for each problem ------------------------------
@@ -249,7 +249,7 @@ tag(w, tall, turned, heard, loud, slams) = {
     wrong.scale((1 + 0.55 * slams * (1 - here)²) * (1 + 0.1loud)).at(left + wrong.width / 2, low).fade(min(1, 2here)) if here > 0
     "reasoning:".head.size(large)
       .rightOf((left + mix(excellent.width, wrong.width, even(1.4turned - 0.2, 1)) + 0.24large, low)).fade(heard[10])
-  }.ink(#white)
+  }.ink(#ffffff)
 }
 
 -- ------------------------------ a try on a page ------------------------------
@@ -294,10 +294,10 @@ ribbon(words, size, color, ink, k) = {
 -- the first n letters of a text
 start(words, n) = if n < 1 then "" else "{start(words, n - 1)}{letters(words)[n]}"
 -- marks for right and wrong, which jump a little when they come
-rightMark(r, k) = { circle(r).ink(green); path([(-0.46r, -0.04r), (-0.12r, -0.38r), (0.5r, 0.36r)]).pen(0.24r).ink(#white) }
+rightMark(r, k) = { circle(r).ink(green); path([(-0.46r, -0.04r), (-0.12r, -0.38r), (0.5r, 0.36r)]).pen(0.24r).ink(#ffffff) }
   .scale(0.6 + 0.4 * min(1.12, spring(k))).fade(min(1, 2.2k))
 wrongMark(r, k) = {
-  circle(r).ink(#3a3446); { line((-0.36r, 0.36r), (0.36r, -0.36r)); line((0.36r, 0.36r), (-0.36r, -0.36r)) }.pen(0.22r).ink(#white)
+  circle(r).ink(#3a3446); { line((-0.36r, 0.36r), (0.36r, -0.36r)); line((0.36r, 0.36r), (-0.36r, -0.36r)) }.pen(0.22r).ink(#ffffff)
 }.scale(0.6 + 0.4 * min(1.12, spring(k))).fade(min(1, 2.2k))
 
 -- ------------------------------ two tries, and how likely the model finds them ------------------------------
@@ -336,14 +336,14 @@ judged(j, bars, moves) = {
     w = max(5, 440k * (if likelier then 1 else min(lean(j), 1 / lean(j))))
     "after “{["excellent", "wrong"][i + 1]}”".head.size(40).rightOf((40, y - 0.3)).ink(c).fade(min(1, 3k))
     rect(w, 54).at(316 + w / 2, y).ink(c)
-    "{round(max(lean(j), 1 / lean(j)))} times as likely".head.size(42).rightOf((332, y + 0.4)).ink(#white)
+    "{round(max(lean(j), 1 / lean(j)))} times as likely".head.size(42).rightOf((332, y + 0.4)).ink(#ffffff)
       .clip(rect(w, 54).at(316 + w / 2, y)) if likelier
   }
   {
     light = if up then moved else 0
     rect(144, 132, 10).ink(over(#4a4660, #f6b02e, light))
     { "score".head.size(34).at(0, 37.7); "{round(mix(score(j, 0), score(j, strength), moved))}".head.size(86).at(0, -18.5) }
-      .ink(if light > 0.5 then dark else #white)
+      .ink(if light > 0.5 then dark else #ffffff)
   }.scale(1 + 0.14 * bump(moves, 0.5s)).at(858, -350).fade(out(bars + 0.1s, 0.35s)) if bars > -0.1s
   arrow = out(moves, 0.45s); way = if up then 1 else -1
   polygon([(0, 24way), (-30, -8way), (30, -8way)]).at(858, -350 + way * (96 + 10arrow))
@@ -424,7 +424,7 @@ scene "Beam search" by cut {
     .fade(out(since("500") + 0.1s, 0.35s) * (1 - out(takes + 0.35s, 0.3s)))
   gone = out(since("how") - 0.35s, 0.3s); before = out(takes, 0.3s) * (1 - gone); after = out(to + 0.05s, 0.25s) * (1 - gone)
   "one try".head.size(60).rightOf((-480, -196.4)).ink(#d6d4e2).fade(before)
-  "{round(percent(single) * even(takes + 0.1s, 1.45s))}%".head.size(226).rightOf((-480, -329.5)).ink(#white).fade(before)
+  "{round(percent(single) * even(takes + 0.1s, 1.45s))}%".head.size(226).rightOf((-480, -329.5)).ink(#ffffff).fade(before)
   "beam search".head.size(60).rightOf((0, -196.4)).ink(gold).fade(after)
   "{round(mix(percent(single), percent(beam), out(to + 0.1s, 0.45s)))}%".head.size(226 * (1 + 0.12 * bump(to - 0.11s, 0.35s)))
     .rightOf((0, -329.5)).ink(gold).fade(after)
@@ -518,7 +518,7 @@ scene "The two sentences" {
   -- a light runs over it once, when the model reads it
   shines = lin(since("reading") + 3.35s, 0.9s)
   if shines > 0 and shines < 1 {
-    rect(180, tall).ink(#white).fade(p => 0.42 * (0.5 + p.x / 180)).at(960shines - 550, 0).clip(rect(960, tall))
+    rect(180, tall).ink(#ffffff).fade(p => 0.42 * (0.5 + p.x / 180)).at(960shines - 550, 0).clip(rect(960, tall))
       .at(0, 611 - lower - tall / 2)
   }
   -- a try with a mistake in it, and the one without
@@ -582,11 +582,11 @@ scene "Two boxes" {
     type > 0.2s and blinks, pulls).at(-200, 531 + 6pulls + 560 * (1 - out(type + 0.3s, 0.45s))) if type > -0.3s
   typedBox(380, red, "what you don’t want", ["mistakes"], 78, lin(since("mistakes") + 0.1s, 0.6s),
     other > 0.4s and blinks, pushes).at(290, 531 + 6pushes + 560 * (1 - out(other + 0.1s, 0.45s))) if other > -0.1s
-  ribbon("toward this", 56, blue, #white, out(toward + 0.1s, 0.35s)).at(-480, 363.5) if toward > -0.1s
-  ribbon("away from this", 56, red, #white, out(away + 0.1s, 0.35s)).at(480 - ribbonWidth("away from this", 56), 363.5) if away > -0.1s
+  ribbon("toward this", 56, blue, #ffffff, out(toward + 0.1s, 0.35s)).at(-480, 363.5) if toward > -0.1s
+  ribbon("away from this", 56, red, #ffffff, out(away + 0.1s, 0.35s)).at(480 - ribbonWidth("away from this", 56), 363.5) if away > -0.1s
   {
     rect(716, 46).at(-134, -468).ink(#0a0b15).fade(0.5)
-    source("our run: SDXL, an open image generator", #white).rightOf((-480, -467.1))
+    source("our run: SDXL, an open image generator", #ffffff).rightOf((-480, -467.1))
   }.fade(out(t - 0.8s, 0.4s))
   "You type what you want in one box, like a figure skater on a frozen lake,"
   "and what you don't want in another box, like mistakes,"
@@ -608,7 +608,7 @@ fromAbove(arrow, light) = {
     line((146side, 28), (160side, 35)).pen(22).ink(#e3bfa8)
   }
   round(p, wide, tall, c) = circle(1).fill(q => {
-    lit = 1 - |q - 0.45light|; over(c, if lit > 0 then #white else #1c2a3a, if lit > 0 then 0.3lit else -0.28lit)
+    lit = 1 - |q - 0.45light|; over(c, if lit > 0 then #ffffff else #1c2a3a, if lit > 0 then 0.3lit else -0.28lit)
   }).scale(wide, tall).at(p)
   round((0, 0), 58, 35, #8fa7b5); round((0, 13), 20, 23, #e3bfa8); round((0, -31), 14, 14, #5a4033); round((0, 0), 29, 29, #5a4033)
 }
@@ -631,7 +631,7 @@ scene "The skater" {
   arrived = out(east + 0.1s, 0.35s)
   {
     round = curve(a => onIce(a, 374, tilt), 0..360°)
-    round.pen(9).ink(#white).fade(0.95); round.pen(3).ink(#33566c).fade(0.5)
+    round.pen(9).ink(#ffffff).fade(0.95); round.pen(3).ink(#33566c).fade(0.5)
     line(onIce(15° * k, 364, tilt), onIce(15° * k, if k mod 6 == 0 then 396 else 382, tilt)).pen(if k mod 6 == 0 then 8 else 4)
       .ink(#33566c).fade(0.75rise) for k in 0..23
     for k in 1..4 {
@@ -640,7 +640,7 @@ scene "The skater" {
       asked = if which > 0s and blur > 0.5 then bump((which - 0.32s * (k - 1)) mod 1.28s, 0.5s) else 0
       {
         circle(52).at(0, -4).ink(if k == 2 then green else #e08a00).fade(lit) if lit > 0
-        ["N", "E", "S", "W"][k].head.size(88).at(0, -4.8).ink(if lit > 0.5 then #white else #33566c)
+        ["N", "E", "S", "W"][k].head.size(88).at(0, -4.8).ink(if lit > 0.5 then #ffffff else #33566c)
       }.scale(1 + 0.3 * max(lit * (if k == 2 then 1.3 else 0.7), 0.5asked)).at(onIce(90° * (k - 1), 452, tilt)).fade(rise)
     }
     -- The trail of the arrow. Every full turn is one more ring.
@@ -734,7 +734,7 @@ wheel(turned, blurred, hot, heat) = {
     copies = if blurred > 0.001 then 9 else 1
     for k in 1..copies {
       a = -360° * (turned + below[d + 1] + odds[d + 1] / 2 + blurred * (k - (copies + 1) / 2) / 9)
-      "{d}".head.size(size).at(far * turn((0, 1), a) - (0, 0.007size)).ink(if d == 9 then dark else #white)
+      "{d}".head.size(size).at(far * turn((0, 1), a) - (0, 0.007size)).ink(if d == 9 then dark else #ffffff)
         .fade(soft(d) * (if copies == 1 then 1 else mix(1, 0.2, min(1, 40blurred))))
     }
   }
@@ -836,14 +836,14 @@ scene "Fifth place" {
       k = lin(since("so at") - 0.35s - 0.02s * (n - 1), 0.4s)
       {
         emptyStrip; tries[4][n].done
-        if k == 0 { emptyBox } else if n == 2 { scoredOn(red, #white, scores[4][n], 2, k) } else { scored(scores[4][n], 2, k, won) }
+        if k == 0 { emptyBox } else if n == 2 { scoredOn(red, #ffffff, scores[4][n], 2, k) } else { scored(scores[4][n], 2, k, won) }
         rim(if n == 2 then #ff5a66 else gold).fade(if n == 2 then 1 else won) if n == 2 or won > 0
       }.spin(-0.00052 * down * (dice(3.3n) - 0.5)).at(p + (if ended then 1200 * leave(goes, 0.5s) else 0, -down))
         .fade(if n == 2 then lin(back - 0.6, 0.25) else 1) if down < 1700
     }
     fifth = out(since("fifth") + 0.12s, 0.3s); sinks = fallen(falls - 0.12s * dice(15.4), 3300)
     if fifth > 0 and sinks < 1500 {
-      ribbon("5th", 78, #ff5a66, #white, 1).at(-ribbonWidth("5th", 78) / 2, 0).scale(1 + 0.5 * (1 - fifth)²)
+      ribbon("5th", 78, #ff5a66, #ffffff, 1).at(-ribbonWidth("5th", 78) / 2, 0).scale(1 + 0.5 * (1 - fifth)²)
         .at(-280, 162 - sinks).fade(fifth)
     }
     reach = out(four, 0.35s) * (1 - out(falls - 0.5s, 0.4s))
@@ -1010,7 +1010,7 @@ scene "The loop" {
     if reach > 0 {
       line((-480, high(east)), (960reach - 480, high(east))).pen(9).dashed(30, 16).ink(green)
       named = since("tries that") - 0.2s
-      ribbon(best, 62, green, #white, out(named, 0.35s)).at(480 - ribbonWidth(best, 62), high(east) - 71.5) if named > 0s
+      ribbon(best, 62, green, #ffffff, out(named, 0.35s)).at(480 - ribbonWidth(best, 62), high(east) - 71.5) if named > 0s
     }
   }.at(0, 1500drops).fade(shows)
   -- the page that the search handed in
@@ -1125,14 +1125,14 @@ handedIn = "the figure skater is facing east.\n{"Answer: east".bold}"          -
 -- The model, as a small printing machine with two rollers. inked goes from 0 to 1, when they get their blue and their red.
 machine(t, inked) = {
   rect(760, 500, 16).fill(p => over(#332b45, #1a1428, 0.5 - p.y / 500)).lift(16, 1.4)
-  rect(756, 496, 15).outline(1.5).ink(#white).fade(0.16)
+  rect(756, 496, 15).outline(1.5).ink(#ffffff).fade(0.16)
   "Qwen2.5-7B".head.size(102.6).at(0, 75.2).ink(#fbf8f0)
   for i in 1..2 {
     color = [blue, red][i]; rolls = [0.042, -0.042][i] * (t / 1s)
     rect(728, 16, 8).fill(p => {
       k = 0.5 - p.y / 16; c = over(#565069, color, inked); glint = (9 * (p.x / 728 - rolls)) mod 1 < 0.198
-      shaded = if k < 0.5 then over(over(color, #white, 0.05 + 0.4inked), c, 2k) else over(c, #0d0a16, 2k - 1)
-      over(shaded, #white, if glint then 0.14 else 0)
+      shaded = if k < 0.5 then over(over(color, #ffffff, 0.05 + 0.4inked), c, 2k) else over(c, #0d0a16, 2k - 1)
+      over(shaded, #ffffff, if glint then 0.14 else 0)
     }).at(0, -223 - 17i)
   }
 }
@@ -1197,7 +1197,7 @@ scene "What it takes" {
 -- What is still to be said is paler.
 words = captions(27, 1, 0.53).font("Archivo Semi Condensed 750").size(58).at(0, -569)
 rect(words.width + 60, 93, 8).at(0, -568.5).ink(#100c1c).fade(0.93 * words.opacity) if words.width > 0
-words.ink(#white)
+words.ink(#ffffff)
 }
 
 -- ------------------------------ the numbers that the film says ------------------------------

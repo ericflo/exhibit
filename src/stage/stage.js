@@ -231,7 +231,7 @@ export class Stage {
     }
     this.fresh = jump || !this.box;
     if (jump) this.seen = false;
-    this.search = this.scout((this.found = { box: null, labels: [], words: new Map() }));
+    this.search = this.scout((this.found = { box: null, labels: [], words: new Map() }), ms < Infinity);
     if (ms) this.seek(ms);
   }
   // The size of the picture or of its letters has changed. Out of sight there is no hurry.
@@ -255,8 +255,9 @@ export class Stage {
     if (!this.search && !this.playing && this.awake) this.paint(0);
   }
   // The search looks at the program with its dials at several places, and at the next seconds. It pauses after each
-  // look, and leaves the program as it was.
-  *scout(found) {
+  // look, and leaves the program as it was. On a page (brief), the looks at a slow program stop after a fifth of a
+  // second. The command line can wait ten times as long, so that a busy computer draws the same picture.
+  *scout(found, brief) {
     const { program: p, R } = this,
       { labels, words } = found,
       { mouse, frameNo: first } = R; // if the pointer moved on the way, flows that depend on it would start again
@@ -291,7 +292,7 @@ export class Stage {
       } finally {
         for (const [c, x] of was) Object.assign(c, x);
         Object.assign(R, { clock: now, mouse: hand, glance: false });
-        used += performance.now() - from;
+        used += (performance.now() - from) * (brief ? 1 : 0.1);
       }
     };
     // If one line of the program makes hundreds of flows, some of them show where they all go. The path of a flow that
@@ -409,7 +410,7 @@ export class Stage {
       else cam.set((view[0] + view[2]) / 2, (view[1] + view[3]) / 2, cam.s * Math.max(w / a, h / b), w, h);
       if (gpuMark) marks = marks.map((m) => (m === gpuMark ? this.framed(m, at) : m));
     } else cam.fit(this.box, w, h, gpuMark ? 0 : this.pad * Math.min(w, h));
-    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, tone: (ctx, by, mask) => this.tone(ctx, by, theme, mask), sheets, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
+    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, tone: (ctx, by, theme, mask) => this.tone(ctx, by, theme, mask), sheets, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
   }
   // The color of a material, as a pattern for the canvas
   tone(ctx, by, theme, mask, { cam = this.cam, k = this.dpr, see = this.view ? this.view.box : [...this.cam.from(0, this.h), ...this.cam.from(this.w, 0)] } = {}) {

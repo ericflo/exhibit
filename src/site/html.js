@@ -17,6 +17,7 @@ export const paint = (src, from, to) => {
   let p = null;
   try {
     p = compile(src);
+    p.frame();
   } catch {}
   return codeHtml(src, tintsOf(p), from, to);
 };

@@ -93,6 +93,7 @@ export const FORMS = [
   ["Names", [
     ["x = 3", "Defines a name. Each name has one value, and the order of the lines doesn’t matter.", "@\n\"{x}\""],
     ["f(x) = x²", "A function.", "@\n\"{f(3)}\""],
+    ["f(x, k = 2) = k * x", "An input with a value of its own can be left out: f(3) is 6, and f(3, 5) or f(3, k: 5) is 15.", "@\n\"{f(3)}\""],
     ["x => x²", "A function without a name.", "[1..5].map(@)"],
     ["x.f(y)", "The same as f(x, y).", "f(a, b) = a + b\nx = 1\ny = 2\n\"{@}\""],
     ["(x, y) = p", "Gives each coordinate of a point its own name.", "p = (1, 2)\n@\n\"{x + y}\""],
@@ -109,7 +110,8 @@ export const FORMS = [
   ]],
   ["Choices and loops", [
     ["if x > 0 then #red else #blue", "The else is required, because an if expression always has a value.", "x = 1\nsquare(1).ink(@)"],
-    ["dot((n, n²)) for n in 1..5", "One for each n."],
+    ["dot((n, n²)) for n in 1..5", "One for each n. The loop can also stand on the next line."],
+    ["for i, x in xs { dot((i, x)) }", "With two names, the first one is the number of the item, from 1.", "xs = [3, 1, 4]\n@"],
     ["for x in 1..3 for y in 1..3 {\n  dot((x, y))\n}", "Two loops, one inside the other."],
     ["dot((d, d² / 1m)) for d in 0m..2m by 0.5m", "A range with a unit needs a step to count by."],
     ["[n² for n in 1..9 if n mod 2 == 1]", "A list, with a condition on what goes in."],
@@ -118,9 +120,12 @@ export const FORMS = [
   ["Films", [
     ["film {\n  scene \"One\" { \"A dot.\" dot((0, 0)) }\n  scene \"Two\" { \"A ring.\" ring(1) }\n}", "Scenes. Each has its own names and can have its own frame and paper. The title isn’t said."],
     ["film by wipe in 0.6s {\n  scene \"One\" { \"One.\" circle(1) }\n  scene \"Two\" { \"Two.\" square(1) }\n}", "The change from one scene to the next is a function of the old picture, the new one and a number that goes from 0 to 1. Without by, the new picture fades in. After the title of a scene, by is only for that change.", "wipe(old, new, k) = { old; new.clip(rect(4, 4).at(0, 4 - 4k)) }\n@"],
+    ["film {\n  scene \"One\" { \"One.\" circle(1) }\n  scene \"Two\" by mix { \"Two.\" square(1) }\n}", "With by mix, the last picture of a scene turns into the first one of the next, as it does between two sentences."],
     ["circle(1) on \"two\" until \"four\"", "The picture comes in at one word and goes at another. The words are in the sentence before it, or later in the scene.", "film { \"One, two, three, four.\" @ }"],
     ["circle(1) on \"two\" - 0.3s in 1s", "It comes in 0.3 seconds earlier and takes a second. With in 0s it is there at once.", "film { \"One, two.\" @ }"],
-    ["dot((k, 0)) for k in 1..5 on \"all\" by 0.1s", "The parts of the picture come in one after the other.", "film { \"Here they all are.\" @ }"],
+    ["square(1) by pop in 0.6s", "How the picture comes in. draw, fade, grow, pop, rise, scale and wipe are in the library, and a function of your own gets the picture and a number that goes from 0 to 1.", "film { \"Here it is.\" @ }"],
+    ["dot((k, 0)) for k in 1..5 on \"all\" every 0.1s", "The items of a loop, the lines of a block or the parts of a row come in one after the other.", "film { \"Here they all are.\" @ }"],
+    ["rect(1, 0..3 after 0.5s in 1s)", "In a film, time counts from when a picture comes: this bar waits for half a second and then grows. It keeps its height for as long as it is shown.", "film { \"It grows as soon as it is there.\" @ }"],
     ["n = 0..8 on \"eight\"..15 on \"fifteen\"", "Each stop of a range can have its own word.", "@\nfilm { \"First eight, and then fifteen.\" \"{n as 0}\".at(0, 0) }"],
     ["t = 0s.. on \"go\"", "Seconds since the word was said. Before that it is 0.", "@\nfilm { \"Ready, set, go.\" dot((t / 1s, 0)) }"],
     ["+ circle(1)", "Adds something to the picture of the sentence before.", "film { \"A square.\" square(2) \"And a circle.\" @ }"],
@@ -135,6 +140,7 @@ export const FORMS = [
     ["m[2][1]", "The first item of the second list, if m is a list of lists. When m is drawn, it is a table.", "m = [[1, 2], [3, 4]]\nm\n@"],
     ["xs.where(> 2)", "(> 2) is short for x => x > 2.", "xs = [3, 1, 4]\n@"],
     ["(at: (0, 1), size: 3)", "A record. Read its parts as r.at and r.size.", "r = @\ncircle(r.size).at(r.at)"],
+    ["(...r, size: 1)", "The same record with another size.", "r = (at: (0, 1), size: 3)\ns = @\ncircle(s.size).at(s.at)"],
   ]],
   ["Numbers", [
     ["2x + 3(x - 1)", "A number in front of something multiplies it.", "x = 4\n\"{@}\""],
@@ -171,7 +177,9 @@ export const FORMS = [
     ["circle(1).ink(3 * mean(spectrum(w * 1nm) for w in 400..700 by 20))", "Colors can be added, scaled and averaged. This is the average of the visible spectrum, which is white."],
     ["circle(1).glow #gold", "Draws the circle as light. The light is added to whatever was drawn before it, including other light.", "square(3) #umber\n@"],
     ["2 * #orange", "Twice as bright as #orange. In a painting, a color this bright glows around the edges.", "paint(p => if |p| < 1/2 then @ else #night)"],
-    ["#ink, #paper", "The text color and the background color of the page.", "circle(2)\ncircle(1) #paper"],
+    ["gold = #d9a300", "A color of your own. After a picture it is written #gold, and it takes the place of the library’s gold.", "@\nsquare(1) #gold"],
+    ["#ink, #paper, #sheet", "The colors of the text, of the page, and of a sheet of paper that lies on it.", "circle(2)\ncircle(1) #paper"],
+    ["mix(#blue, #ink, 0.2)", "On light paper this is a deeper blue, and on dark paper a brighter one, because the ink is dark on one and light on the other.", "paper(#navy)\nsquare(1).ink(@)"],
   ]],
   ["Frames and layers", [
     ["frame(16, 9)", "Shows a part of the picture that is 16 wide and 9 tall, with (0, 0) in the middle. Without a frame, the view fits what is drawn. In a frame, text and lines are measured in its units, so size(1) is text that is 1 tall.", "@\ncircle(3)"],
@@ -184,6 +192,15 @@ export const FORMS = [
     ["square(2).fill(p => mix(#gold, #red.fade(0), |p|))", "A color can be faded as well, and then what is behind the shape shows through."],
     ["pic.fade(p => 0.5 + p.x)", "Fades each point by its own amount.", "pic = square(1) #coral\n@"],
     ["image(\"card.png\", 4)", "A picture from a file, 4 wide."],
+  ]],
+  ["Pages", [
+    ["frame(16, 9, 1)", "With a margin, here of 1, the frame is a page. Texts, rows, tables and cards are set below each other from its upper left corner, and shapes stay where their coordinates put them.", "@\n\"One\"\n\"Two\""],
+    ["font(\"Archivo SemiBold\", 0.6)", "On a line of its own: the typeface and the size of all texts that have no other.", "frame(16, 9, 1)\n@\n\"One\""],
+    ["card.at(right, top)", "left, right, top and bottom are the margins of the page. The picture is placed by its own edges there. at(center, 0) puts it in the middle.", "frame(16, 9, 1)\ncard = rect(4, 3) #coral\n@"],
+    ["card.at(left: -3, top: 2)", "Its left edge is at −3 and its upper edge at 2.", "frame(16, 9)\ncard = rect(4, 3) #coral\n@"],
+    ["row(0.5) {\n  circle(1)\n  square(2)\n}", "Side by side, 0.5 apart. column sets the lines of a block below each other. With row(0.5, bottom) or column(0.5, left) they line up at that edge."],
+    ["grid(2, 0.5, left) {\n  \"mass\"; \"{mass}\"\n  \"speed\"; \"{speed}\"\n}", "A table with 2 columns. Each column is as wide as its widest entry.", "frame(16, 9, 1)\nmass = 3kg\nspeed = 20m/s\n@"],
+    ["\"Mind the gap\".boxed(1, 0.2) #navy", "A card around a picture, with room at the sides and round corners. The text in it is light or dark by itself.", "frame(16, 9)\n@"],
   ]],
   ["Pixels", [
     ["paint(p => mix(#navy, #gold, |p|))", "Computes a color for every pixel, on the GPU. The result is called a painting. It always shows the square from −1 to 1."],

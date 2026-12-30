@@ -187,16 +187,40 @@ calls. A formula is written out line by line, a sort becomes a path for each ite
 becomes a tree. If the function for a pixel calls itself with a new point each time, the picture shows the path
 of those points.
 
+## Pages
+
+`frame(1080, 1350, 64)` is a page with a margin of 64. Texts, rows, columns, tables and boxes without a position
+of their own stand below each other on it, beginning in the upper left corner. Shapes are drawn where their
+coordinates say. `left`, `right`, `top` and `bottom` are the edges of the page inside its margin, and a picture
+that is placed with them touches the edge: `title.at(right, top)` ends at the right edge, however long it is.
+
+`#ink`, `#paper` and `#sheet`, and all colors that are mixed with them, depend on the paper that they are used
+on. A film can define `blue = mix(#2d70fd, #ink, 0.2)` once and have a deeper blue on light paper and a
+brighter one on dark paper.
+
 ## Films
 
-A picture stays until the next one. A dial such as `0s..20s in 10s on "hard"` starts when its word is
-spoken and goes on during the sentences after it. Without a recording, the timing is estimated from
-the words. `tools/narrate.py` makes a recording with the time of each word, and leaves room for
-movements that take longer than their sentence.
+A film is written like a script. Each sentence stands on a line of its own, with the picture that is seen while
+it is said under it. A long sentence can be divided where the picture changes, and its parts are still read as
+one sentence.
+
+- What is drawn before the first sentence of a scene stays for the whole scene. A `+` in front of a picture
+  keeps the picture of the sentence before it and adds to that.
+- If something is in two pictures in a row, it moves from its old place to its new one. That goes for the same
+  text, for a shape that is drawn by the same line of the program, and for items of a loop with the same `name`.
+  Everything else fades in or out.
+- A range such as `0..1 in 2s` plays when the picture comes that it is in, and stays at its end. With a word, as
+  in `0s..20s in 10s on "hard"`, it starts when the word is spoken and goes on during the sentences after it.
+- `by`, `on`, `after` and `every` say how and when a picture comes: `card(x) for x in cards by rise every 0.2s`.
+  A motion of your own is a function of the picture and a number from 0 to 1.
+
+Without a recording, the timing is estimated from the words. `tools/narrate.py` makes a recording with the time
+of each word, and leaves room for movements that take longer than their sentence. What waits for a word starts a
+tenth of a second before the word is said, because it looks late otherwise.
 
 A scene has its own names, and can have its own frame and paper. The change from one scene to the next is an
-ordinary function of two pictures and a number from 0 to 1. What waits for a word starts a tenth of a second
-before the word is said, because it looks late otherwise.
+ordinary function of two pictures and a number from 0 to 1. With `scene "Results" by mix`, what is in both scenes
+moves to its new place, as it does between two sentences.
 
 `captions` breaks lines at the end of a phrase where it can. A line doesn't end with a word that belongs to the
 next one, such as "the" or "of", and a caption doesn't go on into the next scene. A `|` and a `\n` in a sentence

@@ -42,6 +42,7 @@ vec4 bright(vec4 c, float k) { return vec4(c.rgb * k, c.a); }
 vec4 sheer(vec4 c) { return vec4(c.rgb * c.a, c.a); }
 vec4 blended(vec4 c) { return c.a > 0. ? vec4(c.rgb / c.a, c.a) : vec4(0.); }
 vec3 rgb(float r, float g, float b) { return vec3(r, g, b); }
+vec3 sheetOf(vec3 p) { return mix(p, vec3(1.), dot(p, vec3(.2126, .7152, .0722)) > .5 ? .75 : .08); }
 vec3 hue(float k) {
   float h = 6.283185307 * (k + .07), c = .146 - .022 * cos(h - 3.5);
   return clamp(unlab(vec3(.73 + .09 * cos(h - 1.75), c * cos(h), c * sin(h))), 0., 1.);
