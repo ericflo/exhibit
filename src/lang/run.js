@@ -467,9 +467,10 @@ export class Runtime {
   // How many files have been loaded. If an image was made before its file was there, the program is built again when more
   // files have come (see frame in program.js).
   arrived = () => (this.photos ? this.photos.count ?? 0 : -1);
-  // photos.get returns null for a file that is still being loaded and false if there is none.
+  // photos.get returns null for a file that is still being loaded and false if there is none. photos.sizes has the files
+  // whose size is known before they are loaded.
   image(i, file, w, h, at) {
-    const photo = this.photos ? this.photos.get(file) : null;
+    const photo = this.photos ? this.photos.sizes?.get(file) ?? this.photos.get(file) : null;
     if (photo == null) this.awaits = this.arrived();
     if (photo === false) throw new Fault(`There is no picture “${file}”.`, at, "Files are looked for next to the program.");
     h ??= photo ? (w * photo.h) / photo.w : w * 0.75;

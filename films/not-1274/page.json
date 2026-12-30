@@ -1,26 +1,10 @@
 {
  "stamp": "3936e6264dd4b2590ef527b9919fd5887406ef896e9461bf755fa87ccfe548e2",
- "sound": {
-  "sha256": "828ee5536bc9556ce3c359e9459f9dc8cd492061c1ab2f791d45a7e0026988ec",
-  "bytes": 4848783
- },
- "size": [
-  1080,
-  1350
- ],
+ "sound": {"sha256":"828ee5536bc9556ce3c359e9459f9dc8cd492061c1ab2f791d45a7e0026988ec","bytes":4848783},
+ "size": [1080,1350],
  "total": 299.5,
  "lines": 1938,
- "poster": {
-  "at": 5.5,
-  "colors": [
-   "#cb3719",
-   "#fbf1dd"
-  ],
-  "button": {
-   "at": 0.9,
-   "on": "ink"
-  }
- },
+ "poster": {"at":5.5,"colors":["#cb3719","#fbf1dd"],"button":{"at":0.9,"on":"ink"}},
  "scenes": [
   {
    "title": "The same answer, eight times",
@@ -40,26 +24,14 @@
    "to": 34,
    "still": 26.44,
    "said": [
-    [
-     7.34,
-     "Some researchers at Meta and four universities tested this."
-    ],
-    [
-     11.58,
-     "They gave eight AIs more than 1,800 problems, and eight tries to get each one right."
-    ],
+    [7.34,"Some researchers at Meta and four universities tested this."],
+    [11.58,"They gave eight AIs more than 1,800 problems, and eight tries to get each one right."],
     [
      18.24,
      "When they left the wrong answers in the chat and told the AI to try again, it solved 35% of the problems, on average."
     ],
-    [
-     26.17,
-     "When they started a new chat for every try, it solved 43%."
-    ],
-    [
-     30.8,
-     "So it's usually better to just start over."
-    ]
+    [26.17,"When they started a new chat for every try, it solved 43%."],
+    [30.8,"So it's usually better to just start over."]
    ]
   },
   {
@@ -68,46 +40,16 @@
    "to": 82,
    "still": 68.56,
    "said": [
-    [
-     34.34,
-     "Here's that math problem."
-    ],
-    [
-     36.17,
-     "You have to find the area of this triangle."
-    ],
-    [
-     38.96,
-     "You know two of its sides, 28 and 91."
-    ],
-    [
-     42.77,
-     "You also know that this piece in the middle has an area of 288."
-    ],
-    [
-     46.86,
-     "But the problem doesn't tell you this angle."
-    ],
-    [
-     49.5,
-     "The AI just assumed it was a right angle, with the long side going straight up."
-    ],
-    [
-     54.86,
-     "It even said that this was “convenient for area calculations.”"
-    ],
-    [
-     59.42,
-     "Half of 28 times 91 is 1274, so that was its answer."
-    ],
-    [
-     64.99,
-     "But if that side goes straight up, the piece in the middle comes out at 624."
-    ],
-    [
-     70.73,
-     "That's more than twice what the problem says."
-    ],
+    [34.34,"Here's that math problem."],
+    [36.17,"You have to find the area of this triangle."],
+    [38.96,"You know two of its sides, 28 and 91."],
+    [42.77,"You also know that this piece in the middle has an area of 288."],
+    [46.86,"But the problem doesn't tell you this angle."],
+    [49.5,"The AI just assumed it was a right angle, with the long side going straight up."],
+    [54.86,"It even said that this was “convenient for area calculations.”"],
+    [59.42,"Half of 28 times 91 is 1274, so that was its answer."],
+    [64.99,"But if that side goes straight up, the piece in the middle comes out at 624."],
+    [70.73,"That's more than twice what the problem says."],
     [
      73.59,
      "To get it down to 288, the side has to lean over a lot more, and then the area of the whole triangle is 588."
@@ -120,42 +62,18 @@
    "to": 128.5,
    "still": 115.48,
    "said": [
-    [
-     82.34,
-     "We ran the same AI ourselves, and stopped it right before it makes that mistake."
-    ],
-    [
-     87.64,
-     "It's about to write down how tall the triangle is."
-    ],
+    [82.34,"We ran the same AI ourselves, and stopped it right before it makes that mistake."],
+    [87.64,"It's about to write down how tall the triangle is."],
     [
      90.77,
      "This side is 91 long, so if the AI writes 91 for the height too, the side has to go straight up."
     ],
-    [
-     97.98,
-     "In a new chat, it makes that mistake about 70% of the time."
-    ],
-    [
-     102.65,
-     "Then we showed it one of its own wrong answers, and told it that the answer was wrong."
-    ],
-    [
-     107.68,
-     "After that, it made the same mistake 93% of the time."
-    ],
-    [
-     112.71,
-     "That's probably because these AIs predict the next word from the text in front of them."
-    ],
-    [
-     117.78,
-     "Most of that text is now a page of math that uses 91 again and again."
-    ],
-    [
-     123.33,
-     "There's only one line that says it's wrong, and it doesn't say what the mistake was."
-    ]
+    [97.98,"In a new chat, it makes that mistake about 70% of the time."],
+    [102.65,"Then we showed it one of its own wrong answers, and told it that the answer was wrong."],
+    [107.68,"After that, it made the same mistake 93% of the time."],
+    [112.71,"That's probably because these AIs predict the next word from the text in front of them."],
+    [117.78,"Most of that text is now a page of math that uses 91 again and again."],
+    [123.33,"There's only one line that says it's wrong, and it doesn't say what the mistake was."]
    ]
   },
   {
@@ -164,70 +82,22 @@
    "to": 196,
    "still": 177.1,
    "said": [
-    [
-     129.24,
-     "The researchers' fix is called FLEx."
-    ],
-    [
-     132.12,
-     "It keeps two chats open: one with the wrong answer in it, and a new one."
-    ],
-    [
-     136.83,
-     "Before every word, the AI scores everything it could write next, in both chats."
-    ],
-    [
-     142.7,
-     "The more likely something is, the higher it scores."
-    ],
-    [
-     146.22,
-     "Here, it could write 91 again, or it could call the height h and work it out later."
-    ],
-    [
-     152.1,
-     "In the new chat, 91 scores a little higher."
-    ],
-    [
-     155.54,
-     "In the other one, it's way ahead."
-    ],
-    [
-     158.14,
-     "FLEx doesn't know that 91 is a mistake."
-    ],
-    [
-     161.26,
-     "But the wrong answer pushed 91 up, so the AI could just be copying it."
-    ],
-    [
-     166.04,
-     "So FLEx starts with the new chat's scores, and moves 91 down."
-    ],
-    [
-     170.8,
-     "The wrong answer pushed h down, so FLEx moves it up."
-    ],
-    [
-     174.72,
-     "Now the AI will probably write h instead."
-    ],
-    [
-     178,
-     "The h goes into both chats, and then it's on to the next word."
-    ],
-    [
-     182.33,
-     "Usually, both chats want the same word, so hardly anything changes."
-    ],
-    [
-     187.39,
-     "In a new chat, the AI wrote 91 about 70% of the time."
-    ],
-    [
-     192.57,
-     "With FLEx, it's only 14%."
-    ]
+    [129.24,"The researchers' fix is called FLEx."],
+    [132.12,"It keeps two chats open: one with the wrong answer in it, and a new one."],
+    [136.83,"Before every word, the AI scores everything it could write next, in both chats."],
+    [142.7,"The more likely something is, the higher it scores."],
+    [146.22,"Here, it could write 91 again, or it could call the height h and work it out later."],
+    [152.1,"In the new chat, 91 scores a little higher."],
+    [155.54,"In the other one, it's way ahead."],
+    [158.14,"FLEx doesn't know that 91 is a mistake."],
+    [161.26,"But the wrong answer pushed 91 up, so the AI could just be copying it."],
+    [166.04,"So FLEx starts with the new chat's scores, and moves 91 down."],
+    [170.8,"The wrong answer pushed h down, so FLEx moves it up."],
+    [174.72,"Now the AI will probably write h instead."],
+    [178,"The h goes into both chats, and then it's on to the next word."],
+    [182.33,"Usually, both chats want the same word, so hardly anything changes."],
+    [187.39,"In a new chat, the AI wrote 91 about 70% of the time."],
+    [192.57,"With FLEx, it's only 14%."]
    ]
   },
   {
@@ -236,18 +106,9 @@
    "to": 213,
    "still": 208.24,
    "said": [
-    [
-     196.37,
-     "FLEx beat starting over almost every time they compared the two, but not by much."
-    ],
-    [
-     201.76,
-     "On average it solved 46% of the problems, and starting over solved 43%."
-    ],
-    [
-     208.01,
-     "It also costs more to run, because the AI has to score everything twice."
-    ]
+    [196.37,"FLEx beat starting over almost every time they compared the two, but not by much."],
+    [201.76,"On average it solved 46% of the problems, and starting over solved 43%."],
+    [208.01,"It also costs more to run, because the AI has to score everything twice."]
    ]
   },
   {
@@ -256,10 +117,7 @@
    "to": 241,
    "still": 233.16,
    "said": [
-    [
-     213.69,
-     "On our triangle, FLEx helped a lot more."
-    ],
+    [213.69,"On our triangle, FLEx helped a lot more."],
     [
      216.98,
      "We had the AI try the whole problem 48 times each way. With the wrong answer in the chat, it got none right."
@@ -268,18 +126,9 @@
      225.04,
      "In new chats it got one, because even when it avoided that mistake, it usually made a different one."
     ],
-    [
-     231,
-     "With FLEx, it got nine."
-    ],
-    [
-     233.44,
-     "That's still not many, but all nine times it used the area of the piece in the middle,"
-    ],
-    [
-     238.59,
-     "which it had ignored before."
-    ]
+    [231,"With FLEx, it got nine."],
+    [233.44,"That's still not many, but all nine times it used the area of the piece in the middle,"],
+    [238.59,"which it had ignored before."]
    ]
   },
   {
@@ -288,34 +137,19 @@
    "to": 282,
    "still": 270.52,
    "said": [
-    [
-     241.37,
-     "You can't use FLEx in a normal chat app, because it has to change the AI's scores."
-    ],
-    [
-     246.99,
-     "But you can tell the AI what it got wrong."
-    ],
+    [241.37,"You can't use FLEx in a normal chat app, because it has to change the AI's scores."],
+    [246.99,"But you can tell the AI what it got wrong."],
     [
      249.75,
      "We left the same wrong answer in the chat, and added one line to say that the piece in the middle came out at 624, when it should be 288."
     ],
-    [
-     259,
-     "Then it got eight out of 48 right, almost as many as with FLEx."
-    ],
-    [
-     264.17,
-     "The researchers found that telling an AI what's wrong helps with code, too."
-    ],
+    [259,"Then it got eight out of 48 right, almost as many as with FLEx."],
+    [264.17,"The researchers found that telling an AI what's wrong helps with code, too."],
     [
      269.12,
      "When a program didn't work, and they showed the AI the full error report, it usually did better by staying in the same chat."
     ],
-    [
-     276.8,
-     "But when they only told it “incorrect,” it usually did better by starting over."
-    ]
+    [276.8,"But when they only told it “incorrect,” it usually did better by starting over."]
    ]
   },
   {
@@ -324,22 +158,10 @@
    "to": 298.3,
    "still": 293.74,
    "said": [
-    [
-     282.49,
-     "These tests didn't include the big chat apps, so those might act differently."
-    ],
-    [
-     287.65,
-     "But if you know what the mistake is, tell the AI."
-    ],
-    [
-     291.06,
-     "If you don't, start a new chat and ask again."
-    ],
-    [
-     294.04,
-     ""
-    ]
+    [282.49,"These tests didn't include the big chat apps, so those might act differently."],
+    [287.65,"But if you know what the mistake is, tell the AI."],
+    [291.06,"If you don't, start a new chat and ask again."],
+    [294.04,""]
    ]
   }
  ],
@@ -386,5 +208,57 @@
    "status": "proved",
    "say": "proved"
   }
+ ],
+ "faces": [
+  "jost-600",
+  "libre-caslon-text-italic-400",
+  "libre-caslon-display-400",
+  "courier-prime-700",
+  "jost-700",
+  "jost-500",
+  "libre-caslon-text-400"
+ ],
+ "needs": [
+  [0,7.1,0],
+  [0,34.51,1],
+  [6.99,34.51,2],
+  [6.99,18.4,6],
+  [6.99,18.4,10],
+  [6.99,18.4,9],
+  [8.19,288.1,7],
+  [11.69,288.1,8],
+  [21.8,299.6,3],
+  [22.5,181,4],
+  [26,299.6,5],
+  [33.9,82.1,11],
+  [34.2,259.2,12],
+  [43.7,259.2,13],
+  [45.2,282.5,14],
+  [61.6,87.7,15],
+  [80.09,299.6,16],
+  [81.99,129,17],
+  [100.19,299.6,18],
+  [102.99,282.5,19],
+  [107.49,299.6,20],
+  [107.49,196.5,21],
+  [108.19,112.8,22],
+  [128.49,196.5,23],
+  [130.69,264.8,24],
+  [132.69,247.1,25],
+  [133.79,149.5,26],
+  [139.29,188,27],
+  [142.79,181,28],
+  [195.99,213.5,29],
+  [195.99,202,30],
+  [195.99,202,31],
+  [196.79,282.5,32],
+  [201.99,213.5,33],
+  [212.99,241.5,34],
+  [240.99,282.5,35],
+  [244.49,247.1,36],
+  [258.99,299.6,37],
+  [263.99,282.5,38],
+  [263.99,282.5,39],
+  [281.99,299.6,40]
  ]
 }

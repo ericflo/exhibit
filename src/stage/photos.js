@@ -39,41 +39,51 @@ export function photoAt(photo, { box: [x0, y0, x1, y1], m, sharp }, cam, k) {
     q = mul(m, [s, 0, 0, -s, (x0 + x1 - s * copy.w) / 2, (y0 + y1 + s * copy.h) / 2]);
   return { image: copy.image, sharp: large, map: { a: cam.s * q[0], b: -cam.s * q[1], c: cam.s * q[2], d: -cam.s * q[3], e: cam.x + cam.s * q[4], f: cam.y - cam.s * q[5] } };
 }
+const TRIES = 5;
 // For the browser. base is the address that the names of files are relative to, and arrived is called for each file.
+// sizes has the files that are known to exist, with their width and height.
 export class Photos {
   all = new Map();
   coming = new Map();
-  count = 0; // how many files have arrived
-  constructor(base, arrived) {
-    Object.assign(this, { base, arrived });
+  missed = new Set();
+  count = 0; // how many files have arrived that something was waiting for
+  constructor(base, arrived, sizes = new Map()) {
+    Object.assign(this, { base, arrived, sizes });
   }
   // Returns the photo, null while it is loading, or false if there is none.
   get(file) {
     if (!this.all.has(file)) this.load(file);
-    return this.all.get(file);
+    const photo = this.all.get(file);
+    if (photo === null) this.missed.add(file);
+    return photo;
   }
   // Returns when the file is there, or when it is clear that there is none.
   load(file) {
     if (!this.coming.has(file)) {
       this.all.set(file, null);
-      const image = new Image(),
-        come = new Promise((loaded) => {
-          image.onload = () => loaded(true);
-          image.onerror = () => loaded(false);
-        });
-      image.crossOrigin = "anonymous";
-      image.src = globalThis.EXHIBIT_PARTS?.files[file] ?? new URL(file, new URL(this.base || ".", document.baseURI));
       // The pixels are unpacked now, because this would hold up the first frame that shows a large picture. An SVG file
       // without a size can't be unpacked.
-      this.coming.set(file, come.then(async (is) => {
-        if (is) await image.decode?.().catch(() => {});
-        const pixels = is && ((await globalThis.createImageBitmap?.(image, { premultiplyAlpha: "premultiply" }).catch(() => {})) ?? image);
-        this.all.set(file, is && new Photo(pixels, image.naturalWidth, image.naturalHeight, shrink));
-        this.count++;
+      this.coming.set(file, this.bring(file).then(async (image) => {
+        await image?.decode?.().catch(() => {});
+        const pixels = image && ((await globalThis.createImageBitmap?.(image, { premultiplyAlpha: "premultiply" }).catch(() => {})) ?? image);
+        this.all.set(file, !!image && new Photo(pixels, image.naturalWidth, image.naturalHeight, shrink));
+        if (this.missed.delete(file)) this.count++;
         this.arrived?.(file);
       }));
     }
     return this.coming.get(file);
+  }
+  // Gets a file as an image, or null if that fails. On a bad connection it tries again, if it is known that the file exists.
+  async bring(file) {
+    for (let n = 0; n < (this.sizes.has(file) ? TRIES : 1); n++) {
+      if (n) await new Promise((r) => setTimeout(r, 500 * 2 ** n));
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      const come = new Promise((r) => ((image.onload = () => r(true)), (image.onerror = () => r(false))));
+      image.src = globalThis.EXHIBIT_PARTS?.files[file] ?? new URL(file, new URL(this.base || ".", document.baseURI));
+      if (await come) return image;
+    }
+    return null;
   }
 }
 function shrink(image, w, h) {

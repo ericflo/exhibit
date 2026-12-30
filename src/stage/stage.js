@@ -7,12 +7,14 @@ import { Camera, crowd, drawMarks, drawPaper, hull, layers, lightOf, pick, place
 import { gpu, hasChip } from "./gl.js";
 import { drawn } from "./looks.js";
 import { Materials } from "./materials.js";
+import { Needs } from "./needs.js";
 import { Photos, photoAt } from "./photos.js";
 import { Painting } from "./painter.js";
+import { paintSource } from "./shaders.js";
 import { Sheets, drop } from "./sheets.js";
 import { ask } from "../lang/ask.js";
 import { css } from "../lang/color.js";
-import { remeasure, widthOf } from "../lang/type.js";
+import { measured, remeasure, widthOf } from "../lang/type.js";
 import { summon, summoned } from "./faces.js";
 import { bent, Ray, lens, place, polar } from "./ray.js";
 import { hands } from "./hands.js";
@@ -60,12 +62,16 @@ function tick(t) {
 function wake() {
   if (!ticking) (ticking = true), (last = 0), requestAnimationFrame(tick);
 }
-// Browsers load some fonts only when they are first used. When that happens, measure everything again.
+// Browsers load some fonts only when they are first used. When that happens, measure everything again, unless the fonts were
+// there before anything was measured. The event can come much later than they do.
+const known = new Set(),
+  meet = () => !measured() && globalThis.document?.fonts?.forEach?.((f) => f.status === "loaded" && known.add(f));
 if (typeof document !== "undefined")
   // The stages that have asked for a typeface know when it is there (see gather), and don't need to hear it twice.
   document.fonts?.addEventListener?.("loadingdone", ({ fontfaces: all }) => {
-    if (all?.length && all.every((f) => summoned.has(f))) return;
+    if (all?.length && all.every((f) => summoned.has(f) || known.has(f))) return;
     remeasure();
+    meet();
     for (const s of live) s.ruled();
   });
 // The canvases for layers are shared by all pictures of the page, because they are drawn one after the other.
@@ -74,10 +80,11 @@ const eyes = typeof IntersectionObserver === "function" && new IntersectionObser
 
 export class Stage {
   static Camera = Camera;
-  constructor(canvas, { theme = LIGHT, pad = 0.08, scale = 1, onFrame, onFault, quality = 1, still = false, spin = true, touch = null, frame = null, base = "" } = {}) {
-    Object.assign(this, { canvas, theme, pad, scale, onFrame, onFault, quality, still, spin, frame, base });
+  constructor(canvas, { theme = LIGHT, pad = 0.08, scale = 1, onFrame, onFault, quality = 1, still = false, spin = true, touch = null, frame = null, base = "", made = null } = {}) {
+    Object.assign(this, { canvas, theme, pad, scale, onFrame, onFault, quality, still, spin, frame, base, made });
     this.ctx = this.screen = canvas.getContext("2d");
     this.cam = new Camera();
+    this.last = 0; // when it was painted last
     this.paintings = new Map();
     this.words = new Map(); // the greatest width of each label so far, in ems
     this.speed = 1;
@@ -137,6 +144,7 @@ export class Stage {
     const p = this.program,
       was = p?.src;
     let next, first;
+    meet();
     try {
       if (p?.retune(src)) {
         this.fault = null;
@@ -146,9 +154,14 @@ export class Stage {
         this.paint(0);
         return p;
       }
-      next = compile(src);
+      // The first program can have been compiled by the build. It can also say what it needs and when (see needs.js).
+      const { made } = this;
+      this.made = null;
+      this.list = made?.needs;
+      this.hurry(made);
+      next = compile(src, { made });
       next.R.theme = this.theme;
-      next.R.photos = this.photos ??= new Photos(this.base, () => this.program && (this.held || this.refit(), this.paint(0)));
+      next.R.photos = this.photos ??= new Photos(this.base, () => this.program && this.came(), new Map(this.list?.filter((x) => x[3]).map(([, , file, w, h]) => [file, { w, h }])));
       next.R.aspect = this.w / this.h;
       next.R.clock = 0;
       first = next.frame();
@@ -175,8 +188,18 @@ export class Stage {
     if (this.awake) this.paint(0);
     return next;
   }
+  // Drivers compile shaders in the background, so those that a film begins with can start while the program computes its
+  // constants.
+  hurry(made) {
+    if (made && hasChip()) for (const [from, , id] of made.needs) if (from < 3 && made.shaders[id]?.skin) gpu().link(paintSource(made.shaders[id]));
+  }
   get R() {
     return this.program?.R;
+  }
+  // The time in a film
+  get now() {
+    const { film } = this.program;
+    return film?.plan ? this.R.clock % film.plan.total : this.R.clock;
   }
   // Shows one moment without playing, for readers who prefer reduced motion. The dials still work.
   rests(at = 4) {
@@ -411,7 +434,7 @@ export class Stage {
       to.globalCompositeOperation = "copy";
       to.drawImage(from, 0, from.height - h, w, h, 0, 0, w, h);
       return c;
-    }, (pic, density) => this.reads(pic, density), drop);
+    }, (pic, density) => this.reads(pic, density), drop, !!this.needs);
     this.materials.eager = !!this.eager;
     return this.materials;
   }
@@ -422,18 +445,28 @@ export class Stage {
     if (this.R.em) this.program.rebuild();
     this.held ? (this.stale = true) : this.again();
   }
-  // A film begins when its typefaces, its images and its shaders are there, because no scene can wait for them.
+  // An image has arrived.
+  came() {
+    if (this.needs) return;
+    if (!this.held) this.refit();
+    this.paint(0);
+  }
+  // A film begins when its typefaces, its images and its shaders are there, because no scene can wait for them. If there is
+  // a list of what it needs and when (see needs.js), it begins with its typefaces, and gets the rest while it plays.
   gather() {
     const { program: p, photos } = this,
       skins = p.film && p.shaders.some((s) => s.skin) && hasChip(),
       // Safari sends no event when a typeface arrives that a program has asked for.
       arrived = summon(p.faces).then((fresh) => fresh && (remeasure(), this.ruled()));
-    this.waits = null;
+    this.waits = this.needs = null;
     if (!p.film) return;
-    // The first frame has already asked for the images that are in lists.
-    p.images.forEach((x) => photos.load(x));
+    if (this.list) {
+      const known = this.list.filter((x) => typeof x[2] === "string" || (skins && p.shaders[x[2]]?.skin));
+      this.needs = new Needs(known, photos, (id) => this.stuff().painting(id), !skins || !!gpu().beside);
+      this.needs.load(0);
+    } else p.images.forEach((x) => photos.load(x)); // The first frame has already asked for the images that are in lists.
     if (!(p.faces.length + photos.coming.size || skins)) return;
-    const mine = (this.waits = Promise.all([arrived, ...photos.coming.values(), skins && this.stuff().compiled()])
+    const mine = (this.waits = Promise.all([arrived, ...(this.needs ? [] : [...photos.coming.values(), skins && this.stuff().compiled()])])
       .catch(() => {}) // the frame that needs what is missing says what is wrong
       .then(() => {
         if (this.waits !== mine) return;
@@ -488,9 +521,12 @@ export class Stage {
   }
   step(dt) {
     this.voice?.feed();
-    if (!this.program || this.waits) return;
+    if (!this.program) return;
+    // While a film plays, its player asks for what comes next (see cinema.js).
+    if (performance.now() - this.last > 100) this.needs?.load(this.now);
+    if (this.waits) return;
     // What moved is computed with more points when it has stopped. While a film plays, someone else asks for its frames.
-    if (!this.playing) return this.materials?.coarse && performance.now() - this.last > 200 && this.paint(0, true);
+    if (!this.playing) return (this.late || (this.materials?.coarse && performance.now() - this.last > 200)) && this.paint(0, true);
     if (this.stale && !this.held) (this.stale = false), this.refit();
     this.wander(dt);
     this.R.clock += dt * this.speed;
@@ -502,6 +538,10 @@ export class Stage {
   paint(dt, rest) {
     const { program: p, R } = this;
     if (!p || this.w < 2 || this.waits) return;
+    // Until everything that belongs to this moment is there, a film keeps its last picture.
+    const late = !!this.needs?.lacks(this.now);
+    if (late !== !!this.late) (this.late = late), this.onLate?.(late);
+    if (late) return;
     this.seen ||= this.awake;
     let pic;
     try {

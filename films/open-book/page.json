@@ -1,62 +1,31 @@
 {
  "stamp": "90f05ffdef84acaf22dc3f32ea6f40e8432ec90ea686b639f42c9147cc38e61d",
- "sound": {
-  "sha256": "b9f3db6d2967d8087c3d47e20e91d4900ba38c1760ca718ba5857d67bb6869f3",
-  "bytes": 4821647
- },
- "size": [
-  1080,
-  1350
- ],
+ "sound": {"sha256":"b9f3db6d2967d8087c3d47e20e91d4900ba38c1760ca718ba5857d67bb6869f3","bytes":4821647},
+ "size": [1080,1350],
  "total": 297.78,
  "lines": 2322,
- "poster": {
-  "at": 2.2,
-  "colors": [
-   "#f1e6cf",
-   "#1d1a20"
-  ],
-  "button": {
-   "at": 0.93,
-   "on": "paper"
-  }
- },
+ "poster": {"at":2.2,"colors":["#f1e6cf","#1d1a20"],"button":{"at":0.93,"on":"paper"}},
  "scenes": [
   {
    "title": "The wrong book",
    "from": 0,
    "to": 3.34,
    "still": 2.4,
-   "said": [
-    [
-     0.01,
-     "This AI practiced with the wrong book for its exam,"
-    ]
-   ]
+   "said": [[0.01,"This AI practiced with the wrong book for its exam,"]]
   },
   {
    "title": "Two ways to use a book",
    "from": 3.34,
    "to": 7.5,
    "still": 6.33,
-   "said": [
-    [
-     3.56,
-     "and it still beat an AI that had read the right book from cover to cover."
-    ]
-   ]
+   "said": [[3.56,"and it still beat an AI that had read the right book from cover to cover."]]
   },
   {
    "title": "All four exams",
    "from": 7.5,
    "to": 12.78,
    "still": 11.3,
-   "said": [
-    [
-     7.78,
-     "Researchers tried this on four exams, and the same thing happened on all four."
-    ]
-   ]
+   "said": [[7.78,"Researchers tried this on four exams, and the same thing happened on all four."]]
   },
   {
    "title": "One question, three ways",
@@ -64,46 +33,19 @@
    "to": 51.11,
    "still": 40.38,
    "said": [
-    [
-     13.04,
-     "By “book,” I mean the code for a computer program,"
-    ],
-    [
-     16.38,
-     "and each exam has its own."
-    ],
-    [
-     18.55,
-     "One of those books is 273 files long,"
-    ],
-    [
-     22.31,
-     "and its exam asks how to build things with that program."
-    ],
-    [
-     25.97,
-     "The AI can search through the code while it answers, so it's an open-book exam."
-    ],
-    [
-     31.33,
-     "On one question, an AI got 20 out of 100."
-    ],
-    [
-     35.26,
-     "When the researchers gave it three sentences of advice about where to look,"
-    ],
-    [
-     39.07,
-     "it got 100."
-    ],
+    [13.04,"By “book,” I mean the code for a computer program,"],
+    [16.38,"and each exam has its own."],
+    [18.55,"One of those books is 273 files long,"],
+    [22.31,"and its exam asks how to build things with that program."],
+    [25.97,"The AI can search through the code while it answers, so it's an open-book exam."],
+    [31.33,"On one question, an AI got 20 out of 100."],
+    [35.26,"When the researchers gave it three sentences of advice about where to look,"],
+    [39.07,"it got 100."],
     [
      40.39,
      "Then they gave it the same advice with the book closed, so it couldn't search the code, and it got zero."
     ],
-    [
-     46.47,
-     "So the answer had to be in the code, and the AI just hadn't known where to look."
-    ]
+    [46.47,"So the answer had to be in the code, and the AI just hadn't known where to look."]
    ]
   },
   {
@@ -112,14 +54,8 @@
    "to": 59.16,
    "still": 56.91,
    "said": [
-    [
-     51.38,
-     "AI coding tools mostly don't remember what they did last time,"
-    ],
-    [
-     55,
-     "so whenever you start one, it opens a lot of the same files again."
-    ]
+    [51.38,"AI coding tools mostly don't remember what they did last time,"],
+    [55,"so whenever you start one, it opens a lot of the same files again."]
    ]
   },
   {
@@ -127,12 +63,7 @@
    "from": 59.16,
    "to": 65.21,
    "still": 63.52,
-   "said": [
-    [
-     59.44,
-     "Jacob Li, a researcher at MIT, asked why they can't just study those files ahead of time."
-    ]
-   ]
+   "said": [[59.44,"Jacob Li, a researcher at MIT, asked why they can't just study those files ahead of time."]]
   },
   {
    "title": "Machine studying",
@@ -140,18 +71,9 @@
    "to": 75.56,
    "still": 72.66,
    "said": [
-    [
-     65.48,
-     "So Li's team gave an AI the book before the exam and let it study."
-    ],
-    [
-     70.22,
-     "Then it took the exam, with the book still open."
-    ],
-    [
-     73.33,
-     "They call this machine studying."
-    ]
+    [65.48,"So Li's team gave an AI the book before the exam and let it study."],
+    [70.22,"Then it took the exam, with the book still open."],
+    [73.33,"They call this machine studying."]
    ]
   },
   {
@@ -160,14 +82,8 @@
    "to": 84.49,
    "still": 81.99,
    "said": [
-    [
-     75.87,
-     "The more an AI is allowed to look up, the better it does on these exams."
-    ],
-    [
-     80.67,
-     "But every lookup costs money, and so does everything it writes."
-    ]
+    [75.87,"The more an AI is allowed to look up, the better it does on these exams."],
+    [80.67,"But every lookup costs money, and so does everything it writes."]
    ]
   },
   {
@@ -180,10 +96,7 @@
      84.77,
      "So they had it take each exam several times, letting it spend more each time, and averaged the scores."
     ],
-    [
-     91.93,
-     "Before any studying, the average across all four exams was 25 out of 100."
-    ]
+    [91.93,"Before any studying, the average across all four exams was 25 out of 100."]
    ]
   },
   {
@@ -192,22 +105,10 @@
    "to": 115.55,
    "still": 110.57,
    "said": [
-    [
-     98.23,
-     "They tried six ways of studying."
-    ],
-    [
-     100.61,
-     "First, the AI wrote itself some notes, and that helped a little."
-    ],
-    [
-     105,
-     "Second, it made flashcards and memorized them, which didn't help at all."
-    ],
-    [
-     109.7,
-     "Third, it read the whole book, cover to cover, and its score went from 25 to 30."
-    ]
+    [98.23,"They tried six ways of studying."],
+    [100.61,"First, the AI wrote itself some notes, and that helped a little."],
+    [105,"Second, it made flashcards and memorized them, which didn't help at all."],
+    [109.7,"Third, it read the whole book, cover to cover, and its score went from 25 to 30."]
    ]
   },
   {
@@ -216,14 +117,8 @@
    "to": 126.11,
    "still": 123.15,
    "said": [
-    [
-     115.82,
-     "But one of the four books would make a stack of paper 26 feet tall if you printed it."
-    ],
-    [
-     121.42,
-     "After reading that one, the AI did worse than if it hadn't studied at all."
-    ]
+    [115.82,"But one of the four books would make a stack of paper 26 feet tall if you printed it."],
+    [121.42,"After reading that one, the AI did worse than if it hadn't studied at all."]
    ]
   },
   {
@@ -236,30 +131,12 @@
      126.73,
      "The fourth way was practice. The AI made up its own exam questions and answered each one three times."
     ],
-    [
-     133.33,
-     "If two answers matched, it counted them as right."
-    ],
-    [
-     136.67,
-     "That was only a little better than reading,"
-    ],
-    [
-     139.22,
-     "partly because its answers got very long, which used up the money it was allowed to spend."
-    ],
-    [
-     145.24,
-     "The fifth way was practice too, but this time the AI lost points for expensive answers,"
-    ],
-    [
-     150.55,
-     "and that got it to 39."
-    ],
-    [
-     152.95,
-     "For the sixth, they also showed it which lookups it hadn't needed, and the score stayed at 39."
-    ]
+    [133.33,"If two answers matched, it counted them as right."],
+    [136.67,"That was only a little better than reading,"],
+    [139.22,"partly because its answers got very long, which used up the money it was allowed to spend."],
+    [145.24,"The fifth way was practice too, but this time the AI lost points for expensive answers,"],
+    [150.55,"and that got it to 39."],
+    [152.95,"For the sixth, they also showed it which lookups it hadn't needed, and the score stayed at 39."]
    ]
   },
   {
@@ -279,12 +156,7 @@
    "from": 165.14,
    "to": 167.95,
    "still": 167.16,
-   "said": [
-    [
-     165.42,
-     "That's the AI from the start of this video."
-    ]
-   ]
+   "said": [[165.42,"That's the AI from the start of this video."]]
   },
   {
    "title": "The wrong book on the board",
@@ -292,14 +164,8 @@
    "to": 175.28,
    "still": 173.22,
    "said": [
-    [
-     168.14,
-     "It got 35, which is a bit worse than practicing on the right book,"
-    ],
-    [
-     173.07,
-     "but still better than reading the right one."
-    ]
+    [168.14,"It got 35, which is a bit worse than practicing on the right book,"],
+    [173.07,"but still better than reading the right one."]
    ]
   },
   {
@@ -308,14 +174,8 @@
    "to": 181.9,
    "still": 180.04,
    "said": [
-    [
-     175.56,
-     "So practicing on the wrong book still added 10 points,"
-    ],
-    [
-     179.02,
-     "and practicing on the right one only added a few more."
-    ]
+    [175.56,"So practicing on the wrong book still added 10 points,"],
+    [179.02,"and practicing on the right one only added a few more."]
    ]
   },
   {
@@ -328,10 +188,7 @@
      182.18,
      "They had been trying to make it an expert on one book, but what it learned carried over to another."
     ],
-    [
-     187.61,
-     "Researchers call that generalizing, and usually it's what they hope for."
-    ]
+    [187.61,"Researchers call that generalizing, and usually it's what they hope for."]
    ]
   },
   {
@@ -339,24 +196,14 @@
    "from": 191.97,
    "to": 197.78,
    "still": 196.15,
-   "said": [
-    [
-     192.25,
-     "Li wrote: \"For once I was hoping our model wouldn't generalize quite so well.\""
-    ]
-   ]
+   "said": [[192.25,"Li wrote: \"For once I was hoping our model wouldn't generalize quite so well.\""]]
   },
   {
    "title": "How to take an open-book exam",
    "from": 197.78,
    "to": 202.44,
    "still": 201.13,
-   "said": [
-    [
-     198.42,
-     "The authors think it may have mostly learned how to take an open-book exam."
-    ]
-   ]
+   "said": [[198.42,"The authors think it may have mostly learned how to take an open-book exam."]]
   },
   {
    "title": "With the book closed",
@@ -364,14 +211,8 @@
    "to": 211.88,
    "still": 209.24,
    "said": [
-    [
-     202.72,
-     "Even the AI that practiced on the right book hadn't memorized much."
-    ],
-    [
-     207.1,
-     "With the book closed, practice only took it from 5 out of 100 to 7."
-    ]
+    [202.72,"Even the AI that practiced on the right book hadn't memorized much."],
+    [207.1,"With the book closed, practice only took it from 5 out of 100 to 7."]
    ]
   },
   {
@@ -388,10 +229,7 @@
      220.36,
      "Before practice, it would sometimes search for two things at once, with the symbol for \"or\" between them,"
     ],
-    [
-     226.71,
-     "and find nothing, because the tool was looking for that symbol too."
-    ]
+    [226.71,"and find nothing, because the tool was looking for that symbol too."]
    ]
   },
   {
@@ -400,14 +238,8 @@
    "to": 240.56,
    "still": 237.77,
    "said": [
-    [
-     230.9,
-     "About one lookup in eleven was wasted on mistakes like that."
-    ],
-    [
-     235,
-     "After practice, it was one in a hundred, even for the AI that had practiced on the wrong book."
-    ]
+    [230.9,"About one lookup in eleven was wasted on mistakes like that."],
+    [235,"After practice, it was one in a hundred, even for the AI that had practiced on the wrong book."]
    ]
   },
   {
@@ -416,14 +248,8 @@
    "to": 247.5,
    "still": 245.56,
    "said": [
-    [
-     241.24,
-     "For this video, we ran our own test on one of the four exams."
-    ],
-    [
-     245.38,
-     "We took an AI that hadn't practiced,"
-    ]
+    [241.24,"For this video, we ran our own test on one of the four exams."],
+    [245.38,"We took an AI that hadn't practiced,"]
    ]
   },
   {
@@ -431,24 +257,14 @@
    "from": 247.5,
    "to": 251.06,
    "still": 250.06,
-   "said": [
-    [
-     247.67,
-     "and just told it how its tools work, in four short rules."
-    ]
-   ]
+   "said": [[247.67,"and just told it how its tools work, in four short rules."]]
   },
   {
    "title": "Fewer mistakes",
    "from": 251.06,
    "to": 254.3,
    "still": 253.39,
-   "said": [
-    [
-     251.34,
-     "After that, it hardly ever made those search mistakes,"
-    ]
-   ]
+   "said": [[251.34,"After that, it hardly ever made those search mistakes,"]]
   },
   {
    "title": "Points added",
@@ -456,18 +272,9 @@
    "to": 266.67,
    "still": 263.21,
    "said": [
-    [
-     254.44,
-     "but its score only went up by about two points."
-    ],
-    [
-     257.48,
-     "In the paper, practicing on the wrong book added about eight points on that same exam."
-    ],
-    [
-     262.97,
-     "So practice probably taught it more than just how its tools work."
-    ]
+    [254.44,"but its score only went up by about two points."],
+    [257.48,"In the paper, practicing on the wrong book added about eight points on that same exam."],
+    [262.97,"So practice probably taught it more than just how its tools work."]
    ]
   },
   {
@@ -476,14 +283,8 @@
    "to": 275.56,
    "still": 273.07,
    "said": [
-    [
-     266.93,
-     "Even with the best way of studying, it only averaged 39 out of 100,"
-    ],
-    [
-     271.98,
-     "and the practice cost about $900 for each book."
-    ]
+    [266.93,"Even with the best way of studying, it only averaged 39 out of 100,"],
+    [271.98,"and the practice cost about $900 for each book."]
    ]
   },
   {
@@ -492,18 +293,9 @@
    "to": 290.04,
    "still": 285.98,
    "said": [
-    [
-     275.83,
-     "So they still can't get an AI to become an expert by studying a book."
-    ],
-    [
-     280.53,
-     "If that ever works, you could have an AI study a new law, or the manual for a machine,"
-    ],
-    [
-     286.55,
-     "and it would already know all about it when you asked it a question."
-    ]
+    [275.83,"So they still can't get an AI to become an expert by studying a book."],
+    [280.53,"If that ever works, you could have an AI study a new law, or the manual for a machine,"],
+    [286.55,"and it would already know all about it when you asked it a question."]
    ]
   },
   {
@@ -511,12 +303,7 @@
    "from": 290.04,
    "to": 296.58,
    "still": 294.75,
-   "said": [
-    [
-     290.3,
-     "The paper is called Machine Studying, and you can download the exams for free."
-    ]
-   ]
+   "said": [[290.3,"The paper is called Machine Studying, and you can download the exams for free."]]
   }
  ],
  "claims": [
@@ -568,5 +355,97 @@
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   }
+ ],
+ "faces": [
+  "gabarito-700",
+  "gabarito-600",
+  "gabarito-900",
+  "atkinson-hyperlegible-mono-500",
+  "literata-700",
+  "gabarito-800",
+  "literata-italic-400",
+  "literata-400",
+  "literata-500",
+  "atkinson-hyperlegible-mono-700",
+  "literata-display-700",
+  "atkinson-hyperlegible-mono-400"
+ ],
+ "needs": [
+  [0,297.8,1],
+  [0,297.8,2],
+  [0,297.8,3],
+  [0,297.8,4],
+  [2.3,290.6,6],
+  [2.3,287,5],
+  [2.3,297.8,0],
+  [3.4,8.1,7],
+  [3.4,241.1,8],
+  [3.4,8.1,10],
+  [3.4,207.5,11],
+  [3.4,8.1,13],
+  [3.4,198.3,12],
+  [3.4,290.6,14],
+  [3.4,297.8,15],
+  [3.4,276.1,16],
+  [3.4,287.2,17],
+  [3.5,203.1,9],
+  [4.99,290.6,18],
+  [4.99,290.6,19],
+  [7.59,290.6,26],
+  [7.59,290.6,25],
+  [7.59,297.8,20],
+  [7.69,268.1,22],
+  [7.69,267.2,24],
+  [7.99,192.6,23],
+  [8.19,290.6,21],
+  [12.69,207.5,29],
+  [12.89,210,28],
+  [13.49,212.5,27],
+  [16.49,18.7,31],
+  [16.49,280.9,30],
+  [25.8,159.4,32],
+  [33.7,290.6,33],
+  [36.4,251.8,34],
+  [39.3,151.9,35],
+  [42.2,280.9,36],
+  [43.8,280.8,37],
+  [51.1,290.6,38],
+  [51.1,85.2,39],
+  [51.1,59.81,40],
+  [65.8,165.8,42],
+  [65.8,235.1,43],
+  [74,297.8,41],
+  [76.09,98.3,44],
+  [84.59,276.1,47],
+  [84.59,276.1,46],
+  [84.59,276.1,48],
+  [86.39,98.3,45],
+  [101.49,105.5,49],
+  [102.69,276.1,50],
+  [104.79,116.2,51],
+  [109.49,116.2,52],
+  [115.69,231.2,53],
+  [115.69,126.7,54],
+  [115.79,126.7,55],
+  [126.39,248,57],
+  [142.59,145.8,56],
+  [146.09,151,58],
+  [151.09,151.5,60],
+  [151.39,153.5,59],
+  [152.79,276.1,61],
+  [158.79,165.8,62],
+  [165.29,267.2,64],
+  [165.29,267.2,63],
+  [168.29,168.9,65],
+  [185.69,198.3,66],
+  [231.09,231.7,67],
+  [236.19,236.8,69],
+  [236.69,241.1,68],
+  [240.49,251.7,70],
+  [253.19,253.6,71],
+  [269.89,270.4,73],
+  [270.29,276.1,72],
+  [296.69,297.8,75],
+  [296.69,297.8,74]
  ]
 }

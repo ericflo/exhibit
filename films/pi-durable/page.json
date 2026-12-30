@@ -1,26 +1,10 @@
 {
  "stamp": "ab18d69ad0e9bbf3a7584f6984c07b4ff5bee6111870c3ed1321a8716df03270",
- "sound": {
-  "sha256": "b766c7eb3fe626158129f2ed4e971eb3401e7c4f2c63c2aa79306b5e4644a366",
-  "bytes": 4823661
- },
- "size": [
-  1080,
-  1350
- ],
+ "sound": {"sha256":"b766c7eb3fe626158129f2ed4e971eb3401e7c4f2c63c2aa79306b5e4644a366","bytes":4823661},
+ "size": [1080,1350],
  "total": 298.16,
  "lines": 1523,
- "poster": {
-  "at": 8.5,
-  "colors": [
-   "#0e1012",
-   "#fff7e8"
-  ],
-  "button": {
-   "at": 0.9,
-   "on": "paper"
-  }
- },
+ "poster": {"at":8.5,"colors":["#0e1012","#fff7e8"],"button":{"at":0.9,"on":"paper"}},
  "scenes": [
   {
    "title": "Nine kills",
@@ -28,14 +12,8 @@
    "to": 14.6,
    "still": 10.51,
    "said": [
-    [
-     0.15,
-     "This AI agent is about to get k"
-    ],
-    [
-     3.51,
-     "We killed it nine times, as if its server had crashed."
-    ],
+    [0.15,"This AI agent is about to get k"],
+    [3.51,"We killed it nine times, as if its server had crashed."],
     [
      7.66,
      "It still fixed a bug, ran the build and posted a message to the team, and the whole thing took less than two minutes."
@@ -52,34 +30,16 @@
      14.9,
      "We gave a second agent the same job, on the same model, but this one never saved what it was doing."
     ],
-    [
-     21.34,
-     "Every time we killed it, it started over."
-    ],
-    [
-     24.36,
-     "“Let's explore the repository.”"
-    ],
-    [
-     26.77,
-     "“Let's explore the repos"
-    ],
-    [
-     28.58,
-     "“Let's expl"
-    ],
-    [
-     29.6,
-     "On the fourth try it fixed the bug, and then we killed it."
-    ],
+    [21.34,"Every time we killed it, it started over."],
+    [24.36,"“Let's explore the repository.”"],
+    [26.77,"“Let's explore the repos"],
+    [28.58,"“Let's expl"],
+    [29.6,"On the fourth try it fixed the bug, and then we killed it."],
     [
      33.53,
      "On the seventh try it found its own fix in the code, but it didn't remember making it, so it wrote, “Maybe a teammate started working on it.”"
     ],
-    [
-     41.76,
-     "After fifteen tries, it still hadn't started the build."
-    ]
+    [41.76,"After fifteen tries, it still hadn't started the build."]
    ]
   },
   {
@@ -88,34 +48,16 @@
    "to": 70.85,
    "still": 63.72,
    "said": [
-    [
-     45.73,
-     "The first agent saves everything it does to a file."
-    ],
-    [
-     49.22,
-     "Here's that file."
-    ],
-    [
-     50.51,
-     "We drew it as punched tape, and each row of holes is one character."
-    ],
+    [45.73,"The first agent saves everything it does to a file."],
+    [49.22,"Here's that file."],
+    [50.51,"We drew it as punched tape, and each row of holes is one character."],
     [
      55.2,
      "Every time we killed the agent, we started a new process, which read the tape and picked up where the last one had stopped."
     ],
-    [
-     62.43,
-     "The library that does this is called pi-dur"
-    ],
-    [
-     66.31,
-     "able."
-    ],
-    [
-     67.08,
-     "We didn't write it, but we wanted to see if we could break it."
-    ]
+    [62.43,"The library that does this is called pi-dur"],
+    [66.31,"able."],
+    [67.08,"We didn't write it, but we wanted to see if we could break it."]
    ]
   },
   {
@@ -128,30 +70,18 @@
      71.15,
      "So we gave the agent a longer job, and this time we killed it at the worst moments we could think of."
     ],
-    [
-     77.62,
-     "Here it had just fixed the bug."
-    ],
+    [77.62,"Here it had just fixed the bug."],
     [
      80.16,
      "That bug only shows up some of the time, so the agent was running the same test twenty-five times to make sure it was gone."
     ],
-    [
-     88.1,
-     "We killed it before those tests had finished."
-    ],
-    [
-     90.89,
-     "The next process could see on the tape that a command had been running, but not how far it got."
-    ],
+    [88.1,"We killed it before those tests had finished."],
+    [90.89,"The next process could see on the tape that a command had been running, but not how far it got."],
     [
      96.04,
      "So pi-durable told the AI model that the command was interrupted, and that some of it might have run."
     ],
-    [
-     102.45,
-     "The model decided to run the test again."
-    ]
+    [102.45,"The model decided to run the test again."]
    ]
   },
   {
@@ -160,10 +90,7 @@
    "to": 126.15,
    "still": 120.48,
    "said": [
-    [
-     106.21,
-     "Then the agent had to wait for a build that takes twenty minutes."
-    ],
+    [106.21,"Then the agent had to wait for a build that takes twenty minutes."],
     [
      110.29,
      "It saved a note about what it was waiting for, and then it shut down, so for those twenty minutes it wasn't running anywhere."
@@ -180,10 +107,7 @@
    "to": 145.19,
    "still": 139.86,
    "said": [
-    [
-     126.48,
-     "After that, somebody had to approve the merge, so the agent shut down again."
-    ],
+    [126.48,"After that, somebody had to approve the merge, so the agent shut down again."],
     [
      131.99,
      "While it was off, we copied the tape and the code from a machine in the United States to one in Argentina."
@@ -200,18 +124,9 @@
    "to": 182.77,
    "still": 172.25,
    "said": [
-    [
-     145.49,
-     "The last thing the agent had to do was tell the team."
-    ],
-    [
-     148.73,
-     "It called the tool that posts the message, and we k"
-    ],
-    [
-     153.02,
-     "So did the message go out?"
-    ],
+    [145.49,"The last thing the agent had to do was tell the team."],
+    [148.73,"It called the tool that posts the message, and we k"],
+    [153.02,"So did the message go out?"],
     [
      155.26,
      "To see if the tape could tell us, we killed one agent just before its message went out, and another one just after."
@@ -220,10 +135,7 @@
      162.53,
      "If you lay one tape over the other, all the holes line up, so the tape can't tell you whether the message went out."
     ],
-    [
-     169.3,
-     "Then we killed fifty agents, each one right after it had sent its message."
-    ],
+    [169.3,"Then we killed fifty agents, each one right after it had sent its message."],
     [
      174.65,
      "When they started up again, most of them checked the team's channel to see if the message was there, but thirteen of them sent it again without looking."
@@ -236,10 +148,7 @@
    "to": 214.83,
    "still": 205.85,
    "said": [
-    [
-     183.07,
-     "You can prevent that by having your tool put an ID on each message."
-    ],
+    [183.07,"You can prevent that by having your tool put an ID on each message."],
     [
      187.71,
      "The tool makes up a random ID and saves it on the tape, and then it sends the message with that ID on it."
@@ -252,10 +161,7 @@
      202.95,
      "We killed a hundred more agents that used an ID, and the team got one message from each of them."
     ],
-    [
-     209.5,
-     "The agent in Argentina used an ID too, so the team only got its message once."
-    ]
+    [209.5,"The agent in Argentina used an ID too, so the team only got its message once."]
    ]
   },
   {
@@ -292,18 +198,9 @@
    "to": 267.22,
    "still": 259.29,
    "said": [
-    [
-     239.23,
-     "Then we tried harder to break pi-durable."
-    ],
-    [
-     242,
-     "We ran two small jobs over and over, and killed them before and after every save."
-    ],
-    [
-     248.49,
-     "That was more than three thousand kills, and the result was right every time."
-    ],
+    [239.23,"Then we tried harder to break pi-durable."],
+    [242,"We ran two small jobs over and over, and killed them before and after every save."],
+    [248.49,"That was more than three thousand kills, and the result was right every time."],
     [
      253.16,
      "We also took a tape and cut it off after the first byte, then after the second, and so on until the end."
@@ -320,22 +217,13 @@
    "to": 290.89,
    "still": 284.26,
    "said": [
-    [
-     267.52,
-     "Tobi Lütke, who runs Shopify, called pi-durable the POSIX of agent programming."
-    ],
+    [267.52,"Tobi Lütke, who runs Shopify, called pi-durable the POSIX of agent programming."],
     [
      274.27,
      "POSIX is the standard that lets the same code run on Linux and on a Mac, because both systems promise the same things."
     ],
-    [
-     281.72,
-     "pi-durable promises that an agent's work is still there after a crash."
-    ],
-    [
-     286.65,
-     "The people who make pi-durable say it's still experimental."
-    ]
+    [281.72,"pi-durable promises that an agent's work is still there after a crash."],
+    [286.65,"The people who make pi-durable say it's still experimental."]
    ]
   },
   {
@@ -343,16 +231,7 @@
    "from": 290.89,
    "to": 296.96,
    "still": 295.26,
-   "said": [
-    [
-     291.19,
-     "The library is free, and you can get it on Git"
-    ],
-    [
-     295.56,
-     "Hub."
-    ]
-   ]
+   "said": [[291.19,"The library is free, and you can get it on Git"],[295.56,"Hub."]]
   }
  ],
  "claims": [
@@ -410,5 +289,23 @@
    "status": "proved",
    "say": "proved"
   }
+ ],
+ "faces": ["ibm-plex-sans-700","ibm-plex-sans-600","ibm-plex-mono-700","ibm-plex-mono-600","ibm-plex-sans-500"],
+ "needs": [
+  [0,267.6,0],
+  [0,267.6,"tapes.png",1024,455],
+  [11.99,15,1],
+  [48.8,49.71,2],
+  [49.6,51.91,3],
+  [51.8,52.31,5],
+  [52.2,55.01,4],
+  [64.5,71.21,6],
+  [131.69,145.6,7],
+  [131.69,145.6,"land.png",94,80],
+  [133.49,136.7,8],
+  [162.09,169.4,9],
+  [162.79,166.3,10],
+  [185.29,215.2,11],
+  [293.69,298.2,12]
  ]
 }

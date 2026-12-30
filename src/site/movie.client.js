@@ -3,6 +3,7 @@ import { LEAD } from "../lang/film.js";
 import { Cinema } from "../ui/cinema.js";
 import { Piece } from "../ui/piece.js";
 import { bar, clock } from "../ui/bar.js";
+import { summon } from "../stage/faces.js";
 import { calm, start } from "./client.js";
 import { rgb } from "./walls.js";
 
@@ -17,6 +18,7 @@ const movie = document.querySelector("[data-movie]"),
   port = $(".port"),
   peek = $(".peek"),
   title = $(".title"),
+  scenes = document.querySelector(".scenes"),
   buttons = [$(".go"), $(".begin")];
 
 // Browsers let a page play sound only in answer to a click, so if somebody clicks before the film is here, the audio
@@ -30,23 +32,50 @@ const show = (on) => {
   movie.classList.toggle("on", on);
   buttons.forEach((b) => b.setAttribute("aria-label", on ? "Pause" : "Play"));
 };
+// Somebody waits for the film.
+const waits = (on) => {
+  movie.classList.toggle("waits", on);
+  $(".picture").setAttribute("aria-busy", on);
+};
 function toggle() {
   if (film) return film.toggle();
   wanted = !wanted;
   show(wanted);
+  waits(wanted);
   if (wanted) audio.play().catch(() => {}), audio.pause();
 }
 buttons.forEach((b) => b.addEventListener("click", toggle));
+// The sound has several megabytes, so it's only loaded when the pointer has reached a button.
+buttons.forEach((b) => b.addEventListener("pointerenter", () => (audio.preload = "auto"), { once: true }));
+// Somebody has clicked before this script was here.
+if (buttons[1].early) toggle();
 // The large button disappears when the film starts, so the focus goes to the one below the picture.
 buttons[1].addEventListener("click", () => buttons[0].focus({ preventScroll: true }));
 
+// On a slow line, the pictures of the scenes would hold up the film. So they are loaded when somebody scrolls (see movie.js),
+// or here if the window is so tall that they are visible at once.
+new IntersectionObserver((list) => list.at(-1).isIntersecting && scenes.classList.add("there")).observe(scenes.querySelector("ol"));
+
+// The film. On a bad connection it tries again, and waits a little longer each time.
+async function get(wait = 500) {
+  try {
+    return await (await fetch(here + "film.json")).json();
+  } catch {
+    await new Promise((r) => setTimeout(r, wait));
+    return get(Math.min(2 * wait, 8000));
+  }
+}
 async function open() {
-  const get = (name) => fetch(here + name).then((r) => (r.ok ? r : Promise.reject(new Error(name))));
-  const [src, voice] = await Promise.all([fetch(`/programs/films/${id}.exhibit`).then((r) => r.text()), get("voice.json").then((r) => r.json()), start()]);
+  // The head of the page has already asked for this file (see build.mjs).
+  const [{ src, made, voice }] = await Promise.all([get(), start()]);
+  // Without its typefaces, a program computes its layout for others and then once more. They have been asked for, too. The
+  // fonts of the site come in parts, and load gets those that have the characters of the program.
+  const fonts = ['500 1em "Exhibit Sans"', '700 1em "Exhibit Sans"', '1em "Exhibit Mono"', '1em "Exhibit Note"'].map((f) => document.fonts.load(f, src));
+  await Promise.race([Promise.all([summon(made.faces), ...fonts]), new Promise((r) => setTimeout(r, 500))]);
   const [paper, ink] = movie.dataset.colors.split(" ").map((c) => [...rgb(c), 1]);
   const piece = new Piece({
-    canvas: $("canvas"), code: $("[data-code]"), src: src.trimEnd(), theme: { paper, ink }, label: `The program of ${document.querySelector("h1").textContent}`,
-    stage: { base: here, pad: 0 },
+    canvas: $("canvas"), code: $("[data-code]"), src, theme: { paper, ink }, label: `The program of ${document.querySelector("h1").textContent}`,
+    stage: { base: here, pad: 0, made },
     touch: { grab: false, ask: false, orbit: false },
   });
   const { stage, code } = piece,
@@ -58,6 +87,8 @@ async function open() {
     show(on);
     if (on) movie.classList.add("seen"), piece.point(null);
   };
+  // The poster needs no sign that the film is still being loaded.
+  cinema.onHold = stage.onLate = () => waits(!!cinema.held || (!!stage.late && !cinema.unseen));
 
   // ---- the wall
   let worn = "";
@@ -150,20 +181,20 @@ async function open() {
     const s = scene(t)?.title;
     if (title.textContent !== s) title.textContent = s ?? "";
   };
-  cinema.onTime = () => (dress(), tell(), light(cinema.time));
+  cinema.onTime = () => (movie.classList.add("ready"), dress(), tell(), light(cinema.time));
   // The scene and the time under the pointer
-  const stills = document.querySelectorAll(".scenes .still");
+  const stills = scenes.querySelectorAll(".still");
   track.addEventListener("pointermove", (e) => {
     const r = track.getBoundingClientRect(),
       t = Math.min(total, Math.max(0, ((e.clientX - r.left) / r.width) * total)),
       s = scene(t);
     peek.hidden = e.pointerType !== "mouse";
     peek.style.setProperty("--x", `${e.clientX - r.left}px`);
-    peek.firstElementChild.style.cssText = stills[cinema.film.scenes.indexOf(s)]?.getAttribute("style") ?? "";
+    peek.firstElementChild.style.cssText = stills[cinema.film.scenes.indexOf(s)]?.style.cssText ?? "";
     peek.lastElementChild.textContent = s?.title ? `${s.title}, ${clock(t)}` : clock(t);
   });
   track.addEventListener("pointerleave", () => (peek.hidden = true));
-  document.querySelector(".scenes").addEventListener("click", (e) => {
+  scenes.addEventListener("click", (e) => {
     const el = e.target.closest("[data-at]");
     if (!el || getSelection().toString()) return;
     go(+el.dataset.at);
@@ -221,9 +252,7 @@ async function open() {
     e.preventDefault();
   });
 
-  await stage.waits;
-  stage.paint(0);
-  movie.classList.add("ready");
   if (wanted) cinema.play();
+  else stage.paint(0);
 }
 open();

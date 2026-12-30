@@ -7,7 +7,9 @@ These are the programs of the films on [exhibitlang.com/films](https://exhibitla
 - the images that the program shows, if there are any
 - `poster.webp`, `scenes.webp`, `card.jpg` (the picture in link previews) and `page.json`, which the web page needs.
   `node tools/film.mjs NAME` computes them from the program, and it has to run again after each change. It needs
-  ImageMagick. It also runs the film with and without its recording, and names the lines that fail.
+  ImageMagick. It also runs the film with and without its recording, and names the lines that fail. While it does that, it
+  writes down which images and shaders are needed at which time, because a film starts on its page before all of them are
+  there.
 
 The recordings are too large for this repository. `node tools/sound.mjs` gets them from the site and puts them into
 `media/`. Without them the site can still be built, but the films there are silent.

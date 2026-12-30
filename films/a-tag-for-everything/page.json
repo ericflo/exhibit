@@ -1,42 +1,17 @@
 {
  "stamp": "bd9fa1d687e893d62d465fb38b366d19407ad1c9b5940a47cd924bfcf83900d3",
- "sound": {
-  "sha256": "6c9b81f75762ba21df816c5f706d71743fbd1892c5c2829eef07c9c83d67ff18",
-  "bytes": 4834454
- },
- "size": [
-  1080,
-  1350
- ],
+ "sound": {"sha256":"6c9b81f75762ba21df816c5f706d71743fbd1892c5c2829eef07c9c83d67ff18","bytes":4834454},
+ "size": [1080,1350],
  "total": 299.5,
  "lines": 3382,
- "poster": {
-  "at": 295.4,
-  "colors": [
-   "#b9d9d7",
-   "#2a231d"
-  ],
-  "button": {
-   "at": 0.93,
-   "on": "ink"
-  }
- },
+ "poster": {"at":295.4,"colors":["#b9d9d7","#2a231d"],"button":{"at":0.93,"on":"ink"}},
  "scenes": [
   {
    "title": "Breakfast",
    "from": 0,
    "to": 5.5,
    "still": 3.96,
-   "said": [
-    [
-     0.13,
-     "My cat knocked the hash browns off the table,"
-    ],
-    [
-     2.87,
-     "and looked me dead in the eye."
-    ]
-   ]
+   "said": [[0.13,"My cat knocked the hash browns off the table,"],[2.87,"and looked me dead in the eye."]]
   },
   {
    "title": "Nine tags",
@@ -48,26 +23,11 @@
      5.76,
      "I gave that sentence to an AI that reads things and tags what's in them, and it came back with nine tags,"
     ],
-    [
-     12.59,
-     "including cats, potatoes, throwing, and “eye loss and eyepatches.”"
-    ],
-    [
-     18.37,
-     "It has sixty-two thousand tags to pick from."
-    ],
-    [
-     21.54,
-     "There isn't one for hash browns, but there are two for tater tots."
-    ],
-    [
-     25.38,
-     "There's one for people asking what it means when a guy stares at you,"
-    ],
-    [
-     28.65,
-     "and one for people asking when Elena and Damon first kiss on The Vampire Diaries."
-    ]
+    [12.59,"including cats, potatoes, throwing, and “eye loss and eyepatches.”"],
+    [18.37,"It has sixty-two thousand tags to pick from."],
+    [21.54,"There isn't one for hash browns, but there are two for tater tots."],
+    [25.38,"There's one for people asking what it means when a guy stares at you,"],
+    [28.65,"and one for people asking when Elena and Damon first kiss on The Vampire Diaries."]
    ]
   },
   {
@@ -76,14 +36,8 @@
    "to": 49.5,
    "still": 45.3,
    "said": [
-    [
-     35.36,
-     "Three researchers at Cornell made the tags by training a neural network"
-    ],
-    [
-     39.33,
-     "on ninety million texts."
-    ],
+    [35.36,"Three researchers at Cornell made the tags by training a neural network"],
+    [39.33,"on ninety million texts."],
     [
      41.55,
      "You can use them to find out what's in a big pile of text, like headlines, or chatbot answers, or old speeches."
@@ -96,18 +50,9 @@
    "to": 66,
    "still": 61.38,
    "said": [
-    [
-     49.77,
-     "The website Upworthy used to test its headlines to see which ones people would click."
-    ],
-    [
-     54.56,
-     "Here are six of the tags on those headlines. Which one do you think got the most clicks?"
-    ],
-    [
-     62,
-     "It was fights, by a lot, and the environment came last."
-    ]
+    [49.77,"The website Upworthy used to test its headlines to see which ones people would click."],
+    [54.56,"Here are six of the tags on those headlines. Which one do you think got the most clicks?"],
+    [62,"It was fights, by a lot, and the environment came last."]
    ]
   },
   {
@@ -116,22 +61,10 @@
    "to": 84.5,
    "still": 79.32,
    "said": [
-    [
-     66.26,
-     "Chatbots learn partly from people who read two answers and pick the better one."
-    ],
-    [
-     71.03,
-     "The tags show that the answers people pick are more likely to have a list in them,"
-    ],
-    [
-     75.31,
-     "and the ones they turn down are more likely to admit that something isn't known."
-    ],
-    [
-     79.52,
-     "That could be part of why chatbots love lists and don't like saying “I don't know.”"
-    ]
+    [66.26,"Chatbots learn partly from people who read two answers and pick the better one."],
+    [71.03,"The tags show that the answers people pick are more likely to have a list in them,"],
+    [75.31,"and the ones they turn down are more likely to admit that something isn't known."],
+    [79.52,"That could be part of why chatbots love lists and don't like saying “I don't know.”"]
    ]
   },
   {
@@ -140,22 +73,10 @@
    "to": 104,
    "still": 98.54,
    "said": [
-    [
-     84.76,
-     "We gave the AI the State of the Union addresses from 1790 to 2024."
-    ],
-    [
-     90.51,
-     "One of its tags is for formal writing, the kind you find in old books."
-    ],
-    [
-     95.13,
-     "In the early 1800s, ninety-four out of every hundred passages got that tag,"
-    ],
-    [
-     100.67,
-     "and by the 1990s, none did."
-    ]
+    [84.76,"We gave the AI the State of the Union addresses from 1790 to 2024."],
+    [90.51,"One of its tags is for formal writing, the kind you find in old books."],
+    [95.13,"In the early 1800s, ninety-four out of every hundred passages got that tag,"],
+    [100.67,"and by the 1990s, none did."]
    ]
   },
   {
@@ -172,10 +93,7 @@
      113.61,
      "We also gave it the first frame of this video, and it tagged cats, the color black, sitting, and cookies."
     ],
-    [
-     121.5,
-     "Those are hash browns."
-    ]
+    [121.5,"Those are hash browns."]
    ]
   },
   {
@@ -184,10 +102,7 @@
    "to": 161.5,
    "still": 150.86,
    "said": [
-    [
-     123.78,
-     "The same tags work for headlines, speeches, and paintings."
-    ],
+    [123.78,"The same tags work for headlines, speeches, and paintings."],
     [
      128.15,
      "The researchers think that's because when every idea has its own tag, it takes fewer tags to describe anything."
@@ -200,14 +115,8 @@
      143.94,
      "But then you get a photo of a tree by itself, and the best you can do is “sidewalktree, nosidewalk.”"
     ],
-    [
-     150.42,
-     "So you'd end up using fewer tags if you had one for trees and one for sidewalks."
-    ],
-    [
-     155.15,
-     "The researchers also proved it with math, but only for a simple made-up world like that one."
-    ]
+    [150.42,"So you'd end up using fewer tags if you had one for trees and one for sidewalks."],
+    [155.15,"The researchers also proved it with math, but only for a simple made-up world like that one."]
    ]
   },
   {
@@ -220,30 +129,18 @@
      161.76,
      "An AI like this turns whatever it reads into hundreds of numbers, and you can draw those numbers as an arrow."
     ],
-    [
-     168.69,
-     "The theory is that the arrow for my sentence is several shorter arrows added together,"
-    ],
-    [
-     173.54,
-     "one for cats, one for potatoes, one for throwing, and so on."
-    ],
+    [168.69,"The theory is that the arrow for my sentence is several shorter arrows added together,"],
+    [173.54,"one for cats, one for potatoes, one for throwing, and so on."],
     [
      178.38,
      "To pull them apart, the researchers trained a network called a sparse autoencoder, and every idea it finds gets its own tag."
     ],
-    [
-     186.78,
-     "When they tried it with only four thousand tags, some ideas had to share,"
-    ],
+    [186.78,"When they tried it with only four thousand tags, some ideas had to share,"],
     [
      191.1,
      "so the same tag went on Kafka's Metamorphosis, electrical transformers, and “Are Autobots stronger than Decepticons?”"
     ],
-    [
-     199,
-     "With more tags, each of those got its own."
-    ]
+    [199,"With more tags, each of those got its own."]
    ]
   },
   {
@@ -252,18 +149,9 @@
    "to": 240,
    "still": 229.36,
    "said": [
-    [
-     202.26,
-     "The researchers ended up with eighty thousand tags, and none of them had a name yet."
-    ],
-    [
-     207.32,
-     "A language model read some of the texts that got each tag and wrote a name for it,"
-    ],
-    [
-     211.77,
-     "and then every name had to pass a test."
-    ],
+    [202.26,"The researchers ended up with eighty thousand tags, and none of them had a name yet."],
+    [207.32,"A language model read some of the texts that got each tag and wrote a name for it,"],
+    [211.77,"and then every name had to pass a test."],
     [
      214.24,
      "The same model was shown sixty texts, half of which had the tag, and it had to pick those out using only the name."
@@ -272,14 +160,8 @@
      222,
      "There was a tag for hash browns, but the model missed half of the texts that had it, and the name failed the test."
     ],
-    [
-     233.08,
-     "So hash browns got thrown out,"
-    ],
-    [
-     235.16,
-     "along with eighteen thousand other tags, and that left sixty-two thousand."
-    ]
+    [233.08,"So hash browns got thrown out,"],
+    [235.16,"along with eighteen thousand other tags, and that left sixty-two thousand."]
    ]
   },
   {
@@ -292,26 +174,14 @@
      240.28,
      "The AI still gets things wrong. We gave it the words Houston radioed back after the Moon landing."
     ],
-    [
-     251.98,
-     "Its top tag was “The name Roger.”"
-    ],
-    [
-     255.12,
-     "Then we played it a cat purring."
-    ],
-    [
-     258.48,
-     "It tagged that as “Non-English encyclopedic prose.”"
-    ],
+    [251.98,"Its top tag was “The name Roger.”"],
+    [255.12,"Then we played it a cat purring."],
+    [258.48,"It tagged that as “Non-English encyclopedic prose.”"],
     [
      262.86,
      "And when we read sixty of the headlines it had tagged as fights, only about a dozen had any violence in them."
     ],
-    [
-     269.21,
-     "A lot of the others were about somebody getting told off."
-    ],
+    [269.21,"A lot of the others were about somebody getting told off."],
     [
      272.17,
      "The researchers say to read some things that have a tag, and some that don't, before you trust its name."
@@ -323,12 +193,7 @@
    "from": 278,
    "to": 284.5,
    "still": 282.68,
-   "said": [
-    [
-     278.28,
-     "The AI is called a Universal Concept Encoder. It's free, and it runs on a laptop."
-    ]
-   ]
+   "said": [[278.28,"The AI is called a Universal Concept Encoder. It's free, and it runs on a laptop."]]
   },
   {
    "title": "Dead in the eye",
@@ -336,14 +201,8 @@
    "to": 298.3,
    "still": 294.44,
    "said": [
-    [
-     285.23,
-     "There's also a version that still has the tags that failed."
-    ],
-    [
-     288.75,
-     "I gave my sentence to that one, and it came back with the tag for hash browns."
-    ]
+    [285.23,"There's also a version that still has the tags that failed."],
+    [288.75,"I gave my sentence to that one, and it came back with the tag for hash browns."]
    ]
   }
  ],
@@ -426,5 +285,80 @@
    "status": "proved",
    "say": "proved"
   }
+ ],
+ "faces": [
+  "barlow-semi-condensed-500",
+  "barlow-semi-condensed-600",
+  "fraunces-600",
+  "fraunces-500",
+  "fraunces-italic-500"
+ ],
+ "needs": [
+  [0,5.6,0],
+  [0,5.6,1],
+  [0,2.31,2],
+  [5.49,50.01,3],
+  [5.49,18.6,6],
+  [8.89,293.5,5],
+  [8.89,293.5,4],
+  [15.99,18.6,7],
+  [18.09,34.51,8],
+  [18.09,293.5,"places.png",140,2230],
+  [18.09,293.5,9],
+  [18.09,293.5,10],
+  [34.4,41.81,11],
+  [37,41.81,12],
+  [37,41.81,13],
+  [38.6,41.81,15],
+  [38.6,41.81,14],
+  [41.5,48.01,17],
+  [41.5,48.01,16],
+  [49.4,124.1,18],
+  [49.8,50.71,20],
+  [49.8,50.71,19],
+  [70.7,79.7,22],
+  [70.7,79.7,21],
+  [84.49,90.7,23],
+  [99.49,104.6,24],
+  [103.99,113.8,"milkmaid.webp",960,1136],
+  [103.99,113.8,"milkmaid-details.webp",1560,1106],
+  [103.99,113.8,27],
+  [104.69,115.4,26],
+  [108.79,121.8,25],
+  [113.39,124.1,"first-frame.webp",620,1102],
+  [121.39,124.1,"plate.webp",1404,2496],
+  [123.49,202.6,28],
+  [126.99,135.5,"milkmaid-whole.webp",740,830],
+  [132.09,135.5,29],
+  [135.09,150.6,31],
+  [135.09,150.6,32],
+  [135.09,150.6,34],
+  [135.09,150.6,33],
+  [136.19,144.1,30],
+  [150.29,162.1,"tree.webp",240,240],
+  [150.29,162.1,"sidewalk.webp",240,240],
+  [161.49,187,35],
+  [161.49,181.6,36],
+  [186.59,191.5,37],
+  [192.29,202.6,38],
+  [201.99,211.9,39],
+  [207.19,211.9,40],
+  [211.39,228.7,41],
+  [228.59,299.6,42],
+  [228.59,299.6,43],
+  [228.59,231.1,45],
+  [232.79,240.6,46],
+  [239.99,248.5,"moon.webp",1500,1371],
+  [239.99,252.3,47],
+  [248.09,252.3,"houston.webp",924,1132],
+  [251.79,278.6,48],
+  [254.79,263,49],
+  [254.79,263,50],
+  [271.99,278.6,52],
+  [277.99,285.1,53],
+  [284.49,293.5,54],
+  [286.29,290.7,55],
+  [288.59,293.5,56],
+  [292.99,299.6,44]
  ]
 }

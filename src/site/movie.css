@@ -15,6 +15,12 @@ body.film.dark { --wrong: #ff9d8a; }
 .begin small { font-size: .78em; font-weight: 600; opacity: .72; font-variant-numeric: tabular-nums; }
 .begin:hover { transform: translate(-50%, -50%) scale(1.05); }
 .on .begin, .seen .begin { opacity: 0; visibility: hidden; }
+/* While the film can't go on because something is still being loaded. A short wait has no sign. */
+.begin.wait { opacity: 0; visibility: hidden; pointer-events: none; }
+.waits .begin.wait { opacity: 1; visibility: visible; transition: opacity .2s .4s, visibility 0s .4s; }
+.wait i { width: 1.15em; height: 1.15em; border: .19em solid; border-right-color: transparent; border-radius: 50%; animation: turn .9s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn) } }
+@media (prefers-reduced-motion: reduce) { .wait i { animation: none; } }
 .movie svg { display: block; width: 1.5em; height: 1.5em; fill: currentColor; }
 
 .movie header { grid-area: 1 / 2; display: grid; gap: .7rem; padding-bottom: 1.1rem; }
@@ -74,6 +80,8 @@ body.film.dark { --wrong: #ff9d8a; }
 .scenes ol, .checks ul, .films ul { list-style: none; margin: 0; padding: 0; }
 .scenes ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); gap: clamp(28px, 3vw, 52px) clamp(24px, 3vw, 56px); }
 .scenes li { display: grid; grid-template-columns: clamp(110px, 11vw, 170px) minmax(0, 1fr); gap: 1.15rem; align-items: start; }
+/* Their pictures are loaded when somebody scrolls or when they are visible. */
+.there .still, .peek i { background-image: var(--strip); }
 .scenes .still { border: 0; padding: 0; width: 100%; aspect-ratio: var(--w) / var(--h); background-size: 100% auto; background-color: #8884; }
 .scenes h3 { font-size: 1.28rem; display: inline; margin-right: .5em; }
 .scenes time { font-variant-numeric: tabular-nums; opacity: .66; font-size: .92rem; }

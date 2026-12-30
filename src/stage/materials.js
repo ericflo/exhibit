@@ -13,8 +13,9 @@ const KEEP = 90, // how many frames a picture is kept when it isn't used
   REST = 4; // after how many equal frames a picture counts as one that stays the same
 export class Materials {
   // copy(from, w, h, old) turns what the painter has drawn into an image. old is one that isn't needed any more, and
-  // free(image) gives back the memory of one. draw is for the pictures that a shader reads.
-  constructor(program, painter, copy, draw, free = () => {}) {
+  // free(image) gives back the memory of one. draw is for the pictures that a shader reads. With later, the shaders are only
+  // compiled when somebody asks for their painting.
+  constructor(program, painter, copy, draw, free = () => {}, later = false) {
     Object.assign(this, { program, painter, copy, draw, free });
     this.paintings = new Map();
     this.images = new Map();
@@ -25,7 +26,7 @@ export class Materials {
     this.eager = false; // true to compute everything in full, for a still picture
     this.coarse = false; // whether a picture has fewer points in this frame because it moves
     // The browser compiles shaders in the background, so start with it now.
-    for (const s of program.shaders) if (s.skin) this.painting(s.id);
+    if (!later) for (const s of program.shaders) if (s.skin) this.painting(s.id);
   }
   painting(id) {
     if (!this.paintings.has(id)) this.paintings.set(id, new Painting(this.program, id, this.painter, this.draw));

@@ -1,26 +1,10 @@
 {
- "stamp": "060a29f8248ea6bac912804476621f95091a58f398d347e819dce04094b6f0b5",
- "sound": {
-  "sha256": "a15bb2b033e13ebf9b1a40dc2edc5feb2152e9cfbf6bf390f1189ba1ecf2174a",
-  "bytes": 4638974
- },
- "size": [
-  1080,
-  1350
- ],
+ "stamp": "5bbe9ec7b7d02b6e4b06e5d619aab42edbc9686c347633910de46b3582cb10ab",
+ "sound": {"sha256":"a15bb2b033e13ebf9b1a40dc2edc5feb2152e9cfbf6bf390f1189ba1ecf2174a","bytes":4638974},
+ "size": [1080,1350],
  "total": 286.5,
- "lines": 2236,
- "poster": {
-  "at": 9,
-  "colors": [
-   "#2c2f34",
-   "#f6f1e8"
-  ],
-  "button": {
-   "at": 0.89,
-   "on": "ink"
-  }
- },
+ "lines": 2240,
+ "poster": {"at":9,"colors":["#2c2f34","#f6f1e8"],"button":{"at":0.89,"on":"ink"}},
  "scenes": [
   {
    "title": "From one agent to 147",
@@ -28,38 +12,14 @@
    "to": 33,
    "still": 23.76,
    "said": [
-    [
-     0.24,
-     "Researchers at Microsoft gave an AI a big coding job,"
-    ],
-    [
-     4,
-     "and let it recruit other AIs to help."
-    ],
-    [
-     6.46,
-     "Eighteen minutes later, 147 AIs were working on it."
-    ],
-    [
-     11.49,
-     "In three hours, they'd written a program that works out hard logic problems."
-    ],
-    [
-     16.45,
-     "It's called a solver,"
-    ],
-    [
-     17.89,
-     "and a good one usually takes experts years to build."
-    ],
-    [
-     21.44,
-     "Engineers use solvers to find bugs in software,"
-    ],
-    [
-     24.95,
-     "and there's a contest for the best one every year."
-    ],
+    [0.24,"Researchers at Microsoft gave an AI a big coding job,"],
+    [4,"and let it recruit other AIs to help."],
+    [6.46,"Eighteen minutes later, 147 AIs were working on it."],
+    [11.49,"In three hours, they'd written a program that works out hard logic problems."],
+    [16.45,"It's called a solver,"],
+    [17.89,"and a good one usually takes experts years to build."],
+    [21.44,"Engineers use solvers to find bugs in software,"],
+    [24.95,"and there's a contest for the best one every year."],
     [
      27.85,
      "The researchers tested this one against this year's winners, and it scored higher than all of them."
@@ -72,46 +32,19 @@
    "to": 72.5,
    "still": 51.8,
    "said": [
-    [
-     33.37,
-     "These AIs are called agents, because they can do a job on their own."
-    ],
-    [
-     37.67,
-     "The team has no boss."
-    ],
-    [
-     39.41,
-     "Any agent that finds more work to do can recruit another agent to do it,"
-    ],
-    [
-     43.5,
-     "so it's called a self-managing team."
-    ],
+    [33.37,"These AIs are called agents, because they can do a job on their own."],
+    [37.67,"The team has no boss."],
+    [39.41,"Any agent that finds more work to do can recruit another agent to do it,"],
+    [43.5,"so it's called a self-managing team."],
     [
      46.39,
      "To see how much that helps, the researchers compared it with four other ways of running AI agents."
     ],
-    [
-     52.5,
-     "All five got the same job: write their own version of FFmpeg,"
-    ],
-    [
-     57.28,
-     "a free program for making and converting videos."
-    ],
-    [
-     60.64,
-     "The agents could run the original and read its manual,"
-    ],
-    [
-     63.85,
-     "but they couldn't see its code or go online."
-    ],
-    [
-     66.48,
-     "Then each version was checked with about three thousand tests that the agents had never seen."
-    ]
+    [52.5,"All five got the same job: write their own version of FFmpeg,"],
+    [57.28,"a free program for making and converting videos."],
+    [60.64,"The agents could run the original and read its manual,"],
+    [63.85,"but they couldn't see its code or go online."],
+    [66.48,"Then each version was checked with about three thousand tests that the agents had never seen."]
    ]
   },
   {
@@ -120,30 +53,15 @@
    "to": 104.5,
    "still": 95.54,
    "said": [
-    [
-     73.22,
-     "One agent worked alone for 24 hours, and its version passed 16% of the tests."
-    ],
+    [73.22,"One agent worked alone for 24 hours, and its version passed 16% of the tests."],
     [
      79.39,
      "Sixteen agents working separately got to 19%, and that's counting every test that any of them passed."
     ],
-    [
-     86.63,
-     "A fixed team of 32 agents, which couldn't recruit anyone, got to 26%."
-    ],
-    [
-     92.28,
-     "A team where one lead agent hands out work to its helpers got to 32% in 24 hours."
-    ],
-    [
-     98.5,
-     "The self-managing team got to 52% in three hours."
-    ],
-    [
-     102.19,
-     "They all used the same AI model."
-    ]
+    [86.63,"A fixed team of 32 agents, which couldn't recruit anyone, got to 26%."],
+    [92.28,"A team where one lead agent hands out work to its helpers got to 32% in 24 hours."],
+    [98.5,"The self-managing team got to 52% in three hours."],
+    [102.19,"They all used the same AI model."]
    ]
   },
   {
@@ -156,18 +74,9 @@
      105.27,
      "The researchers went through the records of what each team did, to see what made the difference."
     ],
-    [
-     110.5,
-     "To make a video with sound, FFmpeg needs one part that packs the picture into the file,"
-    ],
-    [
-     116.53,
-     "and another that packs the sound. They're called encoders."
-    ],
-    [
-     120.5,
-     "On three of the teams, an agent noticed that their version was missing an encoder."
-    ]
+    [110.5,"To make a video with sound, FFmpeg needs one part that packs the picture into the file,"],
+    [116.53,"and another that packs the sound. They're called encoders."],
+    [120.5,"On three of the teams, an agent noticed that their version was missing an encoder."]
    ]
   },
   {
@@ -176,26 +85,11 @@
    "to": 148,
    "still": 141.7,
    "said": [
-    [
-     126.17,
-     "On the fixed team, the agent reported it, but nobody took the job."
-    ],
-    [
-     130.46,
-     "On the team with a lead, a helper reported it, but the lead never gave the job to anyone."
-    ],
-    [
-     135.89,
-     "On the self-managing team, an agent noticed that both were missing,"
-    ],
-    [
-     140,
-     "and it recruited two more agents right away, one for each."
-    ],
-    [
-     143.84,
-     "That was the only one of the three teams that built both encoders."
-    ]
+    [126.17,"On the fixed team, the agent reported it, but nobody took the job."],
+    [130.46,"On the team with a lead, a helper reported it, but the lead never gave the job to anyone."],
+    [135.89,"On the self-managing team, an agent noticed that both were missing,"],
+    [140,"and it recruited two more agents right away, one for each."],
+    [143.84,"That was the only one of the three teams that built both encoders."]
    ]
   },
   {
@@ -204,10 +98,7 @@
    "to": 173.5,
    "still": 166.36,
    "said": [
-    [
-     148.42,
-     "The researchers then tried the same thing with four more programs."
-    ],
+    [148.42,"The researchers then tried the same thing with four more programs."],
     [
      152.5,
      "On all five, the self-managing team passed more tests in 75 minutes than the single agent did in 24 hours."
@@ -228,22 +119,13 @@
    "to": 191,
    "still": 186.1,
    "said": [
-    [
-     173.96,
-     "So how do 147 agents work together without a boss?"
-    ],
-    [
-     178.5,
-     "Any of them can recruit without asking."
-    ],
+    [173.96,"So how do 147 agents work together without a boss?"],
+    [178.5,"Any of them can recruit without asking."],
     [
      180.87,
      "About three minutes into the solver project, four agents each recruited a new one within eight seconds."
     ],
-    [
-     187.57,
-     "With a lead, all four would have had to ask first."
-    ]
+    [187.57,"With a lead, all four would have had to ask first."]
    ]
   },
   {
@@ -252,22 +134,10 @@
    "to": 201,
    "still": 198.2,
    "said": [
-    [
-     191.3,
-     "An agent that runs out of work can go to sleep,"
-    ],
-    [
-     193.82,
-     "so it stops costing money,"
-    ],
-    [
-     195.68,
-     "and a teammate can wake it up later."
-    ],
-    [
-     197.86,
-     "When an agent is finished, it leaves the team."
-    ]
+    [191.3,"An agent that runs out of work can go to sleep,"],
+    [193.82,"so it stops costing money,"],
+    [195.68,"and a teammate can wake it up later."],
+    [197.86,"When an agent is finished, it leaves the team."]
    ]
   },
   {
@@ -276,26 +146,11 @@
    "to": 218.5,
    "still": 213.6,
    "said": [
-    [
-     201.67,
-     "The agents also share a list of who's working on what, and any of them can correct it."
-    ],
-    [
-     207,
-     "One agent wrote that it was starting on a new part of the solver,"
-    ],
-    [
-     210.46,
-     "and another one told it, “I already built that.”"
-    ],
-    [
-     213.11,
-     "So the first agent took its entry off the list,"
-    ],
-    [
-     215.94,
-     "and asked if it could build on the finished version."
-    ]
+    [201.67,"The agents also share a list of who's working on what, and any of them can correct it."],
+    [207,"One agent wrote that it was starting on a new part of the solver,"],
+    [210.46,"and another one told it, “I already built that.”"],
+    [213.11,"So the first agent took its entry off the list,"],
+    [215.94,"and asked if it could build on the finished version."]
    ]
   },
   {
@@ -304,18 +159,9 @@
    "to": 233,
    "still": 228.94,
    "said": [
-    [
-     218.84,
-     "The fixed team had a shared list too, but old entries stayed on it."
-    ],
-    [
-     223,
-     "Over the five programs, there were 484 times when an agent read an entry that was no longer true."
-    ],
-    [
-     230.07,
-     "On the self-managing team, that never happened."
-    ]
+    [218.84,"The fixed team had a shared list too, but old entries stayed on it."],
+    [223,"Over the five programs, there were 484 times when an agent read an entry that was no longer true."],
+    [230.07,"On the self-managing team, that never happened."]
    ]
   },
   {
@@ -324,14 +170,8 @@
    "to": 249.5,
    "still": 249,
    "said": [
-    [
-     233.5,
-     "After three hours, the solver had 125,000 lines of code,"
-    ],
-    [
-     239.42,
-     "and the whole project had cost about $4,600."
-    ],
+    [233.5,"After three hours, the solver had 125,000 lines of code,"],
+    [239.42,"and the whole project had cost about $4,600."],
     [
      243.44,
      "The researchers checked its answers on more than 100,000 problems, and didn't find a wrong one."
@@ -344,26 +184,11 @@
    "to": 273,
    "still": 266.42,
    "said": [
-    [
-     249.83,
-     "There are some limits, though. When the solver beat the contest winners,"
-    ],
-    [
-     253.76,
-     "every solver got ten seconds per problem."
-    ],
-    [
-     256.67,
-     "The real contest allows up to twenty minutes, so we don't know how it would do there."
-    ],
-    [
-     261.57,
-     "Each team got one try at each program, so a second try could come out differently."
-    ],
-    [
-     266.86,
-     "And the self-managing team's version of FFmpeg still failed almost half of the tests."
-    ]
+    [249.83,"There are some limits, though. When the solver beat the contest winners,"],
+    [253.76,"every solver got ten seconds per problem."],
+    [256.67,"The real contest allows up to twenty minutes, so we don't know how it would do there."],
+    [261.57,"Each team got one try at each program, so a second try could come out differently."],
+    [266.86,"And the self-managing team's version of FFmpeg still failed almost half of the tests."]
    ]
   },
   {
@@ -372,18 +197,9 @@
    "to": 285.3,
    "still": 281.86,
    "said": [
-    [
-     273.59,
-     "If you use AI agents for big jobs, you can try this yourself."
-    ],
-    [
-     278.19,
-     "When an agent finds work that nobody is doing, let it recruit another agent to do it."
-    ],
-    [
-     283.21,
-     ""
-    ]
+    [273.59,"If you use AI agents for big jobs, you can try this yourself."],
+    [278.19,"When an agent finds work that nobody is doing, let it recruit another agent to do it."],
+    [283.21,""]
    ]
   }
  ],
@@ -454,5 +270,71 @@
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   }
+ ],
+ "faces": [
+  "overpass-800",
+  "bricolage-grotesque-text-800",
+  "dm-mono-500",
+  "bricolage-grotesque-text-700",
+  "bricolage-grotesque-800",
+  "bricolage-grotesque-display-800",
+  "bricolage-grotesque-text-600",
+  "bricolage-grotesque-600",
+  "bricolage-grotesque-700"
+ ],
+ "needs": [
+  [0,219.1,3],
+  [0,286.6,1],
+  [0,286.6,0],
+  [0,286.6,2],
+  [0,219.1,4],
+  [0,219.1,5],
+  [0,286.6,6],
+  [0,283.5,7],
+  [0,33.51,8],
+  [0,286.6,51],
+  [0,286.6,52],
+  [25.4,33.51,9],
+  [31.2,261.9,10],
+  [32.9,46.41,11],
+  [32.9,46.41,12],
+  [46.3,273.6,13],
+  [46.3,167.4,20],
+  [46.6,233.6,15],
+  [46.6,233.6,14],
+  [49.2,105.1,16],
+  [49.6,105.1,17],
+  [50,148.6,18],
+  [50.4,191.6,19],
+  [52,120.8,21],
+  [52,120.8,22],
+  [52,125.6,23],
+  [60.2,261.9,24],
+  [66.1,72.51,25],
+  [66.1,286.6,26],
+  [67.8,69.41,28],
+  [67.8,69.41,27],
+  [72.4,105.1,29],
+  [79.19,86.5,30],
+  [110.09,286.6,31],
+  [143.69,148.6,32],
+  [155.99,167.4,33],
+  [178.19,191.6,34],
+  [178.19,191.6,35],
+  [187.39,191.6,36],
+  [190.99,201.6,37],
+  [190.99,201.6,38],
+  [206.49,219.1,39],
+  [218.49,233.6,42],
+  [223.99,233.6,41],
+  [223.99,233.6,40],
+  [232.99,239.7,43],
+  [243.09,250.1,44],
+  [249.49,261.9,46],
+  [251.29,254,45],
+  [256.99,261.9,47],
+  [266.49,273.6,48],
+  [272.99,286.6,49],
+  [272.99,286.6,50]
  ]
 }

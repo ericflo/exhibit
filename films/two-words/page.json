@@ -1,26 +1,10 @@
 {
  "stamp": "9394fd32d3fd532a9fe16b103a0285f2731f4a3e6ef9fb61cc0b86582c53529f",
- "sound": {
-  "sha256": "9d89a57a03628b975a76de840528707462055014c84582320f081fde3ada50a4",
-  "bytes": 4153500
- },
- "size": [
-  1080,
-  1350
- ],
+ "sound": {"sha256":"9d89a57a03628b975a76de840528707462055014c84582320f081fde3ada50a4","bytes":4153500},
+ "size": [1080,1350],
  "total": 256.5,
  "lines": 1383,
- "poster": {
-  "at": 209.4,
-  "colors": [
-   "#0a0b15",
-   "#f4f1ea"
-  ],
-  "button": {
-   "at": 0.93,
-   "on": "ink"
-  }
- },
+ "poster": {"at":209.4,"colors":["#0a0b15","#f4f1ea"],"button":{"at":0.93,"on":"ink"}},
  "scenes": [
   {
    "title": "Sixteen tries",
@@ -28,26 +12,14 @@
    "to": 21.5,
    "still": 15.48,
    "said": [
-    [
-     0.14,
-     "This AI model is trying the same math problem sixteen times at once,"
-    ],
-    [
-     4.87,
-     "and in a few seconds, twelve of these tries are going to get thrown out."
-    ],
-    [
-     9.01,
-     "Every couple dozen words, the computer stops and gives each try a score."
-    ],
+    [0.14,"This AI model is trying the same math problem sixteen times at once,"],
+    [4.87,"and in a few seconds, twelve of these tries are going to get thrown out."],
+    [9.01,"Every couple dozen words, the computer stops and gives each try a score."],
     [
      13.89,
      "It keeps the four that look most promising and makes copies of them, so there are sixteen again,"
     ],
-    [
-     19.18,
-     "and then they all keep writing from there."
-    ]
+    [19.18,"and then they all keep writing from there."]
    ]
   },
   {
@@ -56,22 +28,10 @@
    "to": 36.5,
    "still": 32.3,
    "said": [
-    [
-     21.82,
-     "This is called beam search,"
-    ],
-    [
-     23.94,
-     "and on a test of 500 competition math problems,"
-    ],
-    [
-     27.55,
-     "it takes this model from 33 percent right to 57."
-    ],
-    [
-     31.79,
-     "But how do you know which tries are promising, when none of them has gotten to an answer yet?"
-    ]
+    [21.82,"This is called beam search,"],
+    [23.94,"and on a test of 500 competition math problems,"],
+    [27.55,"it takes this model from 33 percent right to 57."],
+    [31.79,"But how do you know which tries are promising, when none of them has gotten to an answer yet?"]
    ]
   },
   {
@@ -80,50 +40,17 @@
    "to": 80.5,
    "still": 80.3,
    "said": [
-    [
-     36.84,
-     "In a recent paper, researchers at Huawei and University College London"
-    ],
-    [
-     41.56,
-     "have the model judge its own tries."
-    ],
-    [
-     44.14,
-     "They take a try, and no matter how good or bad it is,"
-    ],
-    [
-     47.97,
-     "they put a sentence in front of it, like a label, that says,"
-    ],
-    [
-     51.59,
-     "“This is an example for a response with excellent reasoning.”"
-    ],
-    [
-     55.5,
-     "They check how likely the model would be to write that exact try after reading the label."
-    ],
-    [
-     60.51,
-     "Then they change “excellent” to “wrong,” keep everything else the same, and check again."
-    ],
-    [
-     66.27,
-     "When the label says “wrong,”"
-    ],
-    [
-     68.25,
-     "the model expects mistakes,"
-    ],
-    [
-     70.25,
-     "so a try with mistakes in it should look more likely that time, and that brings its score down."
-    ],
-    [
-     76.2,
-     "If it looks more likely when the label says “excellent,” its score goes up."
-    ]
+    [36.84,"In a recent paper, researchers at Huawei and University College London"],
+    [41.56,"have the model judge its own tries."],
+    [44.14,"They take a try, and no matter how good or bad it is,"],
+    [47.97,"they put a sentence in front of it, like a label, that says,"],
+    [51.59,"“This is an example for a response with excellent reasoning.”"],
+    [55.5,"They check how likely the model would be to write that exact try after reading the label."],
+    [60.51,"Then they change “excellent” to “wrong,” keep everything else the same, and check again."],
+    [66.27,"When the label says “wrong,”"],
+    [68.25,"the model expects mistakes,"],
+    [70.25,"so a try with mistakes in it should look more likely that time, and that brings its score down."],
+    [76.2,"If it looks more likely when the label says “excellent,” its score goes up."]
    ]
   },
   {
@@ -132,22 +59,10 @@
    "to": 97,
    "still": 92.38,
    "said": [
-    [
-     80.83,
-     "A lot of image generators use the same idea."
-    ],
-    [
-     84.04,
-     "You type what you want in one box, like a figure skater on a frozen lake,"
-    ],
-    [
-     88.9,
-     "and what you don't want in another box, like mistakes,"
-    ],
-    [
-     92.41,
-     "and the model pushes the picture toward the first one and away from the second."
-    ]
+    [80.83,"A lot of image generators use the same idea."],
+    [84.04,"You type what you want in one box, like a figure skater on a frozen lake,"],
+    [88.9,"and what you don't want in another box, like mistakes,"],
+    [92.41,"and the model pushes the picture toward the first one and away from the second."]
    ]
   },
   {
@@ -156,30 +71,12 @@
    "to": 122.5,
    "still": 115.36,
    "said": [
-    [
-     97.3,
-     "The problem those sixteen tries were working on is about a figure skater too."
-    ],
-    [
-     102.33,
-     "She's facing north,"
-    ],
-    [
-     103.78,
-     "and she spins 2,250 degrees to her right."
-    ],
-    [
-     108.06,
-     "Which way is she facing when she stops?"
-    ],
-    [
-     111.88,
-     "A full turn is 360 degrees, so she goes around six times and has 90 degrees left over,"
-    ],
-    [
-     119.2,
-     "and 90 degrees to the right of north is east."
-    ]
+    [97.3,"The problem those sixteen tries were working on is about a figure skater too."],
+    [102.33,"She's facing north,"],
+    [103.78,"and she spins 2,250 degrees to her right."],
+    [108.06,"Which way is she facing when she stops?"],
+    [111.88,"A full turn is 360 degrees, so she goes around six times and has 90 degrees left over,"],
+    [119.2,"and 90 degrees to the right of north is east."]
    ]
   },
   {
@@ -188,26 +85,11 @@
    "to": 155.5,
    "still": 146.26,
    "said": [
-    [
-     122.8,
-     "One of the tries got as far as writing “6 circles with a remainder of,”"
-    ],
-    [
-     127.71,
-     "and the next digit should have been a 9, for 90."
-    ],
-    [
-     131.23,
-     "The 9 had the best chance by far, at 76 percent,"
-    ],
-    [
-     135.27,
-     "and a 1 had only 15, but the model wrote a 1 anyway."
-    ],
-    [
-     139.4,
-     "That's because it doesn't always go with the most likely word."
-    ],
+    [122.8,"One of the tries got as far as writing “6 circles with a remainder of,”"],
+    [127.71,"and the next digit should have been a 9, for 90."],
+    [131.23,"The 9 had the best chance by far, at 76 percent,"],
+    [135.27,"and a 1 had only 15, but the model wrote a 1 anyway."],
+    [139.4,"That's because it doesn't always go with the most likely word."],
     [
      142.97,
      "It picks at random, using those percentages, so about one time in seven, it's going to write a 1."
@@ -224,26 +106,11 @@
    "to": 172.5,
    "still": 167.74,
    "said": [
-    [
-     155.8,
-     "So that try ended up with a remainder of 150."
-    ],
-    [
-     159.37,
-     "Unlikely words also bring a try's score down,"
-    ],
-    [
-     162.59,
-     "so at the next check it came in fifth, and only four get to stay."
-    ],
-    [
-     167,
-     "The search finished seven checks later,"
-    ],
-    [
-     169.36,
-     "and it got the right answer, which is east."
-    ]
+    [155.8,"So that try ended up with a remainder of 150."],
+    [159.37,"Unlikely words also bring a try's score down,"],
+    [162.59,"so at the next check it came in fifth, and only four get to stay."],
+    [167,"The search finished seven checks later,"],
+    [169.36,"and it got the right answer, which is east."]
    ]
   },
   {
@@ -252,46 +119,16 @@
    "to": 206.5,
    "still": 192,
    "said": [
-    [
-     172.81,
-     "Regular beam search doesn't have the two sentences,"
-    ],
-    [
-     175.93,
-     "so it only scores a try by how likely its words are."
-    ],
-    [
-     179.8,
-     "One time, when we gave regular beam search the skater problem,"
-    ],
-    [
-     183.83,
-     "a try got stuck in a loop where it kept subtracting 90 degrees."
-    ],
-    [
-     188.07,
-     "It wrote the same five steps 37 times,"
-    ],
-    [
-     191.44,
-     "and after the first time around,"
-    ],
-    [
-     193.15,
-     "it was almost 100 percent sure what to write next,"
-    ],
-    [
-     196.26,
-     "so its score kept going up."
-    ],
-    [
-     198.45,
-     "It ended up way ahead of the tries that had already said east,"
-    ],
-    [
-     202.13,
-     "so that's the one the search handed in, even though there's no answer in it."
-    ]
+    [172.81,"Regular beam search doesn't have the two sentences,"],
+    [175.93,"so it only scores a try by how likely its words are."],
+    [179.8,"One time, when we gave regular beam search the skater problem,"],
+    [183.83,"a try got stuck in a loop where it kept subtracting 90 degrees."],
+    [188.07,"It wrote the same five steps 37 times,"],
+    [191.44,"and after the first time around,"],
+    [193.15,"it was almost 100 percent sure what to write next,"],
+    [196.26,"so its score kept going up."],
+    [198.45,"It ended up way ahead of the tries that had already said east,"],
+    [202.13,"so that's the one the search handed in, even though there's no answer in it."]
    ]
   },
   {
@@ -300,34 +137,13 @@
    "to": 238,
    "still": 236.5,
    "said": [
-    [
-     206.81,
-     "In the paper, adding the two sentences takes this model from 57 percent"
-    ],
-    [
-     211.86,
-     "to 64 on that test of 500 problems."
-    ],
-    [
-     215.7,
-     "We wrote our own version to check, and ours went up by about as much,"
-    ],
-    [
-     219.87,
-     "from 44 percent to 53."
-    ],
-    [
-     222.88,
-     "The big difference was how many searches went on and on like that one and never finished."
-    ],
-    [
-     228.8,
-     "That happened 274 times out of 500 with regular beam search,"
-    ],
-    [
-     234.4,
-     "and 196 times with the two sentences."
-    ]
+    [206.81,"In the paper, adding the two sentences takes this model from 57 percent"],
+    [211.86,"to 64 on that test of 500 problems."],
+    [215.7,"We wrote our own version to check, and ours went up by about as much,"],
+    [219.87,"from 44 percent to 53."],
+    [222.88,"The big difference was how many searches went on and on like that one and never finished."],
+    [228.8,"That happened 274 times out of 500 with regular beam search,"],
+    [234.4,"and 196 times with the two sentences."]
    ]
   },
   {
@@ -336,22 +152,10 @@
    "to": 255.3,
    "still": 250.46,
    "said": [
-    [
-     238.3,
-     "It does take a lot more computing, because the model has to write sixteen tries to hand in one."
-    ],
-    [
-     244.47,
-     "But it doesn't need any more training, so you can do this with a model you already have."
-    ],
-    [
-     249.26,
-     "The paper is called “Beam Search as Test-Time Self-Distillation,”"
-    ],
-    [
-     254.02,
-     "and you can read it for free on arXiv."
-    ]
+    [238.3,"It does take a lot more computing, because the model has to write sixteen tries to hand in one."],
+    [244.47,"But it doesn't need any more training, so you can do this with a model you already have."],
+    [249.26,"The paper is called “Beam Search as Test-Time Self-Distillation,”"],
+    [254.02,"and you can read it for free on arXiv."]
    ]
   }
  ],
@@ -386,12 +190,7 @@
    "status": "proved",
    "say": "proved"
   },
-  {
-   "claim": "laps == 37",
-   "note": "it writes these five steps 37 times",
-   "status": "proved",
-   "say": "proved"
-  },
+  {"claim":"laps == 37","note":"it writes these five steps 37 times","status":"proved","say":"proved"},
   {
    "claim": "below[2] < drawn < below[3]",
    "note": "the random number picks the 1",
@@ -410,5 +209,88 @@
    "status": "proved",
    "say": "proved"
   }
+ ],
+ "faces": [
+  "archivo-semi-condensed-750",
+  "newsreader-400",
+  "newsreader-700",
+  "archivo-condensed-850",
+  "jetbrains-mono-500",
+  "jetbrains-mono-700",
+  "newsreader-display-600",
+  "newsreader-display-700",
+  "newsreader-display-400",
+  "newsreader-display-500",
+  "newsreader-display-650",
+  "archivo-condensed-600",
+  "archivo-condensed-700"
+ ],
+ "needs": [
+  [0,238.6,0],
+  [0,173.1,1],
+  [0,173.1,2],
+  [24.1,33.11,4],
+  [24.1,33.11,3],
+  [36.4,256.6,5],
+  [36.4,256.6,6],
+  [36.4,256.6,7],
+  [36.4,238.6,10],
+  [36.4,238.6,9],
+  [36.4,238.6,11],
+  [55.9,56.91,8],
+  [80.49,82.3,"skate_00.webp",384,478],
+  [80.49,97.6,13],
+  [80.49,97.6,12],
+  [81.09,84.1,"skate_01.webp",384,478],
+  [82.79,85.8,"skate_02.webp",384,478],
+  [84.59,87.6,"skate_03.webp",384,478],
+  [86.29,89.3,"skate_04.webp",384,478],
+  [88.09,91.1,"skate_05.webp",384,478],
+  [89.79,92.8,"skate_06.webp",384,478],
+  [91.59,93,"skate_07.webp",384,478],
+  [92.79,93.1,"skate_08.webp",384,478],
+  [92.89,93.3,"skate_09.webp",768,956],
+  [93.09,93.4,"skate_10.webp",768,956],
+  [93.19,93.5,"skate_11.webp",768,956],
+  [93.39,93.7,"skate_12.webp",768,956],
+  [93.49,93.8,"skate_13.webp",768,956],
+  [93.59,94,"skate_14.webp",768,956],
+  [93.79,94.1,"skate_15.webp",768,956],
+  [93.89,94.3,"skate_16.webp",768,956],
+  [94.09,94.4,"skate_17.webp",768,956],
+  [94.19,94.6,"skate_18.webp",768,956],
+  [94.39,94.7,"skate_19.webp",768,956],
+  [94.49,94.8,"skate_20.webp",768,956],
+  [94.69,95,"skate_21.webp",768,956],
+  [94.79,95.1,"skate_22.webp",768,956],
+  [94.89,95.3,"skate_23.webp",768,956],
+  [95.09,95.4,"skate_24.webp",768,956],
+  [95.19,95.6,"skate_25.webp",768,956],
+  [95.39,95.7,"skate_26.webp",768,956],
+  [95.49,95.9,"skate_27.webp",768,956],
+  [95.69,96,"skate_28.webp",768,956],
+  [95.79,97.6,"skate_29.webp",768,956],
+  [96.99,123.1,14],
+  [99.39,102.7,"skater.webp",754,948],
+  [102.39,123.1,16],
+  [102.39,123.1,21],
+  [102.39,123.1,22],
+  [102.39,123.1,23],
+  [102.39,123.1,24],
+  [104.09,111.9,15],
+  [104.49,111.9,17],
+  [104.49,111.9,18],
+  [104.49,111.9,19],
+  [104.49,111.9,20],
+  [131.49,150.1,25],
+  [184.49,196.4,26],
+  [196.09,202.4,27],
+  [201.99,207.1,28],
+  [206.49,223.8,30],
+  [206.49,223.8,29],
+  [223.09,238.6,32],
+  [223.09,238.6,31],
+  [244.29,249.5,33],
+  [244.29,249.5,34]
  ]
 }

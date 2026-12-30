@@ -1,42 +1,17 @@
 {
  "stamp": "30cbc9b240cd5c712c004b86461f653340f0ed7e15845d367632f3f7955beec9",
- "sound": {
-  "sha256": "38860549a0b801ff8c999ef48e4967fbb14b6bca3a0b843073a3bc881ee747a0",
-  "bytes": 4817107
- },
- "size": [
-  1080,
-  1350
- ],
+ "sound": {"sha256":"38860549a0b801ff8c999ef48e4967fbb14b6bca3a0b843073a3bc881ee747a0","bytes":4817107},
+ "size": [1080,1350],
  "total": 297.5,
  "lines": 2202,
- "poster": {
-  "at": 7.6,
-  "colors": [
-   "#0b1118",
-   "#f4f8fa"
-  ],
-  "button": {
-   "at": 0.91,
-   "on": "ink"
-  }
- },
+ "poster": {"at":7.6,"colors":["#0b1118","#f4f8fa"],"button":{"at":0.91,"on":"ink"}},
  "scenes": [
   {
    "title": "Thirty-three answers",
    "from": 0,
    "to": 7.5,
    "still": 5.4,
-   "said": [
-    [
-     0.37,
-     "This AI was at least 90 percent sure about 33 of its answers,"
-    ],
-    [
-     5.14,
-     "and all 33 were wrong."
-    ]
-   ]
+   "said": [[0.37,"This AI was at least 90 percent sure about 33 of its answers,"],[5.14,"and all 33 were wrong."]]
   },
   {
    "title": "Twenty thousand answers",
@@ -44,26 +19,11 @@
    "to": 28.5,
    "still": 22.62,
    "said": [
-    [
-     7.81,
-     "That was on a very hard test."
-    ],
-    [
-     10.28,
-     "When the same AI was asked about everyday documents, like receipts and résumés,"
-    ],
-    [
-     15.43,
-     "it was at least 90 percent sure about more than 20,000 answers,"
-    ],
-    [
-     19.76,
-     "and only 67 of those were wrong."
-    ],
-    [
-     22.52,
-     "So when it says it's 90 percent sure, how do you know whether to believe it?"
-    ]
+    [7.81,"That was on a very hard test."],
+    [10.28,"When the same AI was asked about everyday documents, like receipts and résumés,"],
+    [15.43,"it was at least 90 percent sure about more than 20,000 answers,"],
+    [19.76,"and only 67 of those were wrong."],
+    [22.52,"So when it says it's 90 percent sure, how do you know whether to believe it?"]
    ]
   },
   {
@@ -72,26 +32,14 @@
    "to": 53,
    "still": 46.14,
    "said": [
-    [
-     28.76,
-     "This kind of AI is called a decision model, and Google, Microsoft and OpenAI have all made one."
-    ],
+    [28.76,"This kind of AI is called a decision model, and Google, Microsoft and OpenAI have all made one."],
     [
      36.03,
      "You give it something to read, like a customer's email, and a list of possible answers, like the teams it could go to."
     ],
-    [
-     42.99,
-     "It gives each answer a percentage."
-    ],
-    [
-     45.23,
-     "If it's 99 percent sure about billing, the email goes straight there."
-    ],
-    [
-     49.47,
-     "If it's only 74 percent sure, someone checks first."
-    ]
+    [42.99,"It gives each answer a percentage."],
+    [45.23,"If it's 99 percent sure about billing, the email goes straight there."],
+    [49.47,"If it's only 74 percent sure, someone checks first."]
    ]
   },
   {
@@ -100,42 +48,18 @@
    "to": 97.5,
    "still": 85.04,
    "said": [
-    [
-     53.3,
-     "That only works if the percentages are accurate."
-    ],
-    [
-     55.92,
-     "When a model says it's 90 percent sure, it should be right about 9 times out of 10."
-    ],
-    [
-     61.18,
-     "Let's see if that's true for another decision model, called Kev."
-    ],
+    [53.3,"That only works if the percentages are accurate."],
+    [55.92,"When a model says it's 90 percent sure, it should be right about 9 times out of 10."],
+    [61.18,"Let's see if that's true for another decision model, called Kev."],
     [
      65.02,
      "We have its answers to more than 3,000 test questions, about things like contracts, chess and murder mysteries."
     ],
-    [
-     73.11,
-     "Each drop is one of Kev's answers, and they're sorted into glasses by how sure it was."
-    ],
-    [
-     78.59,
-     "The blue ones are right, and the red ones are wrong."
-    ],
-    [
-     81.38,
-     "The last glass has the ones it was most sure about, more than 1,800 of them."
-    ],
-    [
-     86.6,
-     "On average, it was over 98 percent sure of those, so fewer than 2 in every 100 should be wrong."
-    ],
-    [
-     93.19,
-     "That would be about 30 wrong answers, but there were 241."
-    ]
+    [73.11,"Each drop is one of Kev's answers, and they're sorted into glasses by how sure it was."],
+    [78.59,"The blue ones are right, and the red ones are wrong."],
+    [81.38,"The last glass has the ones it was most sure about, more than 1,800 of them."],
+    [86.6,"On average, it was over 98 percent sure of those, so fewer than 2 in every 100 should be wrong."],
+    [93.19,"That would be about 30 wrong answers, but there were 241."]
    ]
   },
   {
@@ -144,38 +68,17 @@
    "to": 130.5,
    "still": 121.26,
    "said": [
-    [
-     97.76,
-     "Weather forecasters used to have the same problem."
-    ],
-    [
-     100.69,
-     "In 1950, Glenn Brier of the US Weather Bureau checked some rain forecasts."
-    ],
-    [
-     106.06,
-     "When the forecast said 80 percent or more, it only rained half the time."
-    ],
-    [
-     110.55,
-     "When your percentages match what really happens, that's called being calibrated."
-    ],
-    [
-     114.92,
-     "Kev isn't calibrated."
-    ],
-    [
-     116.52,
-     "Here are its glasses again."
-    ],
+    [97.76,"Weather forecasters used to have the same problem."],
+    [100.69,"In 1950, Glenn Brier of the US Weather Bureau checked some rain forecasts."],
+    [106.06,"When the forecast said 80 percent or more, it only rained half the time."],
+    [110.55,"When your percentages match what really happens, that's called being calibrated."],
+    [114.92,"Kev isn't calibrated."],
+    [116.52,"Here are its glasses again."],
     [
      118.46,
      "This time, the height of the water shows how often it was right, and the orange line shows how sure it was."
     ],
-    [
-     124.8,
-     "The water is below the line in every glass, so Kev was right less often than it said."
-    ]
+    [124.8,"The water is below the line in every glass, so Kev was right less often than it said."]
    ]
   },
   {
@@ -184,22 +87,10 @@
    "to": 155.5,
    "still": 148.5,
    "said": [
-    [
-     130.76,
-     "Part of the reason is how these models are trained."
-    ],
-    [
-     133.52,
-     "They learn from questions that come with an answer key."
-    ],
-    [
-     136.53,
-     "In one of them, a man is standing on a tricycle, and the question is whether he's on a bike."
-    ],
-    [
-     141.49,
-     "When researchers asked 100 people, 46 said yes, 49 said no, and 5 said maybe."
-    ],
+    [130.76,"Part of the reason is how these models are trained."],
+    [133.52,"They learn from questions that come with an answer key."],
+    [136.53,"In one of them, a man is standing on a tricycle, and the question is whether he's on a bike."],
+    [141.49,"When researchers asked 100 people, 46 said yes, 49 said no, and 5 said maybe."],
     [
      148.87,
      "But the answer key just says yes, as if everyone agreed, so the model learns to be completely sure."
@@ -212,18 +103,9 @@
    "to": 168,
    "still": 164.5,
    "said": [
-    [
-     155.76,
-     "For this video, we trained a small model on 2,000 questions like that one."
-    ],
-    [
-     160.77,
-     "It ended up 99 percent sure of its answers,"
-    ],
-    [
-     163.7,
-     "but on average, only 64 of the 100 people agreed with them."
-    ]
+    [155.76,"For this video, we trained a small model on 2,000 questions like that one."],
+    [160.77,"It ended up 99 percent sure of its answers,"],
+    [163.7,"but on average, only 64 of the 100 people agreed with them."]
    ]
   },
   {
@@ -232,10 +114,7 @@
    "to": 181,
    "still": 177.36,
    "said": [
-    [
-     168.28,
-     "Then we trained it again, with an answer key that showed how all 100 people had voted."
-    ],
+    [168.28,"Then we trained it again, with an answer key that showed how all 100 people had voted."],
     [
      173.63,
      "This time it was 68 percent sure, and 65 of the 100 people agreed, so the two numbers almost match."
@@ -248,42 +127,21 @@
    "to": 228.5,
    "still": 215.2,
    "said": [
-    [
-     181.29,
-     "If a model has already been trained, there's a quicker fix."
-    ],
-    [
-     184.81,
-     "Before Kev gives you percentages, it gives each possible answer a score."
-    ],
-    [
-     189.88,
-     "The further ahead the top score is, the more sure Kev is."
-    ],
-    [
-     193.77,
-     "If you divide every score by 2, the top one is only half as far ahead, so Kev isn't as sure."
-    ],
+    [181.29,"If a model has already been trained, there's a quicker fix."],
+    [184.81,"Before Kev gives you percentages, it gives each possible answer a score."],
+    [189.88,"The further ahead the top score is, the more sure Kev is."],
+    [193.77,"If you divide every score by 2, the top one is only half as far ahead, so Kev isn't as sure."],
     [
      200.22,
      "The number you divide by is called the temperature, and Kev's developer found that 2.3 works best."
     ],
-    [
-     206.29,
-     "Here are the same answers with the scores divided by 2.3."
-    ],
-    [
-     210.45,
-     "Now the water is close to the line in every glass, so overall, Kev is calibrated."
-    ],
+    [206.29,"Here are the same answers with the scores divided by 2.3."],
+    [210.45,"Now the water is close to the line in every glass, so overall, Kev is calibrated."],
     [
      216.12,
      "Kev still gives the same wrong answers, but it's less sure about them, so most of them have moved to a different glass."
     ],
-    [
-     223.01,
-     "The last glass had 241 wrong answers in it, and now it has 50."
-    ]
+    [223.01,"The last glass had 241 wrong answers in it, and now it has 50."]
    ]
   },
   {
@@ -292,10 +150,7 @@
    "to": 253.5,
    "still": 246.5,
    "said": [
-    [
-     228.79,
-     "But you have to check each kind of question separately."
-    ],
+    [228.79,"But you have to check each kind of question separately."],
     [
      231.94,
      "On chess, Kev is now right about as often as it says, but on murder mysteries it's 73 percent sure, and it only gets 54 percent right."
@@ -304,10 +159,7 @@
      241.62,
      "With the AI from the start of the video, the percentages held up on receipts and résumés, but not on a much harder test."
     ],
-    [
-     249.21,
-     "All 41 AIs that took that test were too sure of their answers."
-    ]
+    [249.21,"All 41 AIs that took that test were too sure of their answers."]
    ]
   },
   {
@@ -316,30 +168,18 @@
    "to": 281,
    "still": 273.3,
    "said": [
-    [
-     253.77,
-     "So before you trust a decision model, test it on your own questions."
-    ],
+    [253.77,"So before you trust a decision model, test it on your own questions."],
     [
      258.35,
      "Take a few hundred that you already know the answers to, and group them by how sure the model was."
     ],
-    [
-     263.87,
-     "Then count how many it got right in each group."
-    ],
+    [263.87,"Then count how many it got right in each group."],
     [
      266.7,
      "If it was right less often than it said, raise the temperature to make it less sure, and check again."
     ],
-    [
-     272.43,
-     "Then decide how sure it has to be before you let it act on its own."
-    ],
-    [
-     276.69,
-     "If a mistake would cost you a lot, only let it act when it's very sure."
-    ]
+    [272.43,"Then decide how sure it has to be before you let it act on its own."],
+    [276.69,"If a mistake would cost you a lot, only let it act when it's very sure."]
    ]
   },
   {
@@ -352,10 +192,7 @@
      281.26,
      "Even when it's 96 percent sure, about 4 answers out of 100 will be wrong, and it can't tell you which 4."
     ],
-    [
-     288.67,
-     "If that's too many for you, have someone check every answer."
-    ]
+    [288.67,"If that's too many for you, have someone check every answer."]
    ]
   }
  ],
@@ -414,5 +251,87 @@
    "status": "proved",
    "say": "proved"
   }
+ ],
+ "faces": [
+  "national-park-700",
+  "league-gothic-400",
+  "national-park-500",
+  "national-park-800",
+  "ibm-plex-sans-500",
+  "fraunces-italic-500",
+  "national-park-600"
+ ],
+ "needs": [
+  [0,254.1,"sky-storm.webp",1440,1540],
+  [0,254.1,0],
+  [0,7.6,1],
+  [0,249.4,"jar-storm.webp",578,1529],
+  [0,249.4,"jar-light.webp",578,1529],
+  [0,292.7,2],
+  [7.49,12.2,3],
+  [15.09,22.51,5],
+  [15.09,22.51,4],
+  [15.09,22.51,7],
+  [15.09,22.51,6],
+  [22.3,249.4,9],
+  [22.3,249.4,8],
+  [22.3,249.4,10],
+  [22.3,249.4,11],
+  [26.8,297.6,13],
+  [26.8,297.6,"title-shape.webp",3240,840],
+  [26.8,297.6,12],
+  [26.8,29.11,"title-storm.webp",3240,840],
+  [26.8,29.11,"title-storm-full.webp",3240,840],
+  [26.8,297.6,"title-light.webp",3240,840],
+  [28.4,254.1,14],
+  [28.4,229.1,"sky-dusk.webp",1440,1540],
+  [66.6,72.91,16],
+  [66.6,72.91,15],
+  [72.6,131.1,"shelf-storm.webp",1500,52],
+  [72.6,229.1,17],
+  [72.6,131.1,"glasses-storm.webp",1710,1255],
+  [72.6,272.9,"glasses-light.webp",1710,1255],
+  [72.6,120.3,19],
+  [72.6,120.3,18],
+  [81.29,98.1,20],
+  [81.29,82,22],
+  [81.29,82,21],
+  [81.89,98.1,24],
+  [81.89,98.1,23],
+  [97.49,168.6,29],
+  [97.49,181.6,25],
+  [97.59,106.3,"brier.webp",1800,1766],
+  [114.39,115.1,28],
+  [114.39,131.1,"glasses-storm-full.webp",1710,1255],
+  [121.89,281.6,27],
+  [124.69,254.1,26],
+  [156.49,181.6,30],
+  [187.09,202,31],
+  [205.99,229.1,"shelf-dusk.webp",1500,52],
+  [205.99,229.1,"glasses-dusk.webp",1710,1255],
+  [205.99,216.7,"glasses-dusk-full.webp",1710,1255],
+  [211.19,212.8,33],
+  [211.19,212.8,32],
+  [215.89,229.1,35],
+  [215.89,229.1,34],
+  [215.99,222.8,36],
+  [227.19,227.7,38],
+  [227.19,227.7,37],
+  [228.49,281.6,39],
+  [231.99,241.8,"jar-storm-full.webp",578,1529],
+  [253.49,297.6,40],
+  [253.49,281.6,"sky-first.webp",1440,1540],
+  [260.89,272.9,"shelf-first.webp",1500,52],
+  [260.89,272.9,41],
+  [260.89,272.9,"glasses-first.webp",1710,1255],
+  [260.89,272.9,"glasses-first-full.webp",1710,1255],
+  [260.89,265.9,43],
+  [260.89,265.9,42],
+  [272.19,281.6,"jar-first.webp",578,1529],
+  [280.99,297.6,"sky-day.webp",1440,1540],
+  [292.49,297.6,"title-day.webp",3240,840],
+  [292.49,297.6,"title-day-full.webp",3240,840],
+  [293.79,297.6,45],
+  [293.79,297.6,44]
  ]
 }

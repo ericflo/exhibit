@@ -86,7 +86,7 @@ for (const path of films)
     // The button lies in the picture, where the caption would be.
     const wordless = () => p.evaluate(() => window.exhibit.stage.R.wordless);
     assert.equal(await wordless(), true);
-    const [box, button] = await Promise.all([".picture", ".begin"].map((s) => p.locator(s).boundingBox()));
+    const [box, button] = await Promise.all([".picture", "button.begin"].map((s) => p.locator(s).boundingBox()));
     assert.ok(button.y > box.y + box.height / 2 && button.y + button.height < box.y + box.height, JSON.stringify([box, button]));
     await p.click(".begin");
     await p.waitForFunction(() => window.exhibit.cinema.time > 0.4);
@@ -106,6 +106,96 @@ for (const path of films)
     if (!existsSync(join(dist, path, "sound.m4a"))) p.wrongs = p.wrongs.filter((w) => !/404/.test(w));
     await done(p);
   });
+// Holds back the answers to some requests until the function that it returns is called.
+async function gate(p, what) {
+  let go;
+  const opened = new Promise((r) => (go = r));
+  await p.route(what, async (r) => (await opened, r.continue()));
+  return go;
+}
+const film = (p) => p.evaluate(() => ({ time: window.exhibit.cinema.time, epoch: window.exhibit.stage.R.epoch, checked: window.exhibit.stage.program.checked, waits: !!document.querySelector(".movie.waits") }));
+const silence = (p) => (p.wrongs = p.wrongs.filter((w) => !/404/.test(w))); // the recordings aren't in the repository
+test("a film page begins with its poster, and a click counts before the film is there", { skip }, async () => {
+  for (const early of [false, true]) {
+    const p = await open(""),
+      asked = [];
+    p.on("request", (r) => asked.push(new URL(r.url()).pathname));
+    const [poster, program] = [await gate(p, "**/poster.webp"), await gate(p, "**/film.json")];
+    await p.goto(site.url + "/films/crossed-wires/", { waitUntil: "commit" });
+    await p.waitForFunction(() => getComputedStyle(document.querySelector(".begin")).position === "absolute");
+    await p.waitForTimeout(300);
+    assert.deepEqual(asked.filter((f) => /\.(js|json|webp)$/.test(f)), ["/films/crossed-wires/poster.webp"]);
+    if (!early) poster();
+    else await p.click(".begin");
+    await p.waitForFunction(() => document.querySelector('script[src="/movie.js"]'));
+    if (!early) await p.click(".begin");
+    await p.waitForSelector(".movie.on.waits");
+    program();
+    await p.waitForFunction(() => window.exhibit?.cinema?.time > 0.3);
+    // The program came with its results, and its typefaces were there. Otherwise it would have been built again.
+    assert.deepEqual({ ...(await film(p)), time: 0 }, { time: 0, epoch: 0, checked: false, waits: false });
+    poster();
+    silence(p);
+    await done(p);
+  }
+});
+test("a film stops while an image is missing, goes on when it is there, and asks again for one that got lost", { skip }, async () => {
+  const p = await open(""),
+    cramer = await gate(p, "**/cramer.jpg");
+  let tries = 0;
+  await p.route("**/paper1.png", (r) => (tries++ ? r.continue() : r.abort()));
+  await p.goto(site.url + "/films/medium/", { waitUntil: "commit" });
+  await p.waitForSelector(".movie.ready");
+  await p.click(".begin");
+  await p.waitForFunction(() => window.exhibit.cinema.time > 0.3);
+  const seek = (t) => p.evaluate((t) => window.exhibit.cinema.seek(t / window.exhibit.cinema.plan.total), t);
+  await seek(48.6);
+  await p.waitForFunction(() => window.exhibit.cinema.time > 48.8);
+  assert.equal(tries, 2);
+  await seek(214.6);
+  await p.waitForSelector(".movie.waits");
+  const { time } = await film(p);
+  await p.waitForTimeout(300);
+  assert.equal((await film(p)).time, time);
+  cramer();
+  await p.waitForFunction((t) => window.exhibit.cinema.time > t + 0.3, time);
+  assert.equal((await film(p)).waits, false);
+  p.wrongs = p.wrongs.filter((w) => !/ERR_FAILED/.test(w));
+  silence(p);
+  await done(p);
+});
+test("where shaders can't be compiled beside the page, a film has all of them before it starts", { skip }, async () => {
+  const p = await open("");
+  await p.addInitScript(() => {
+    const { getExtension } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.getExtension = function (name) {
+      return name === "KHR_parallel_shader_compile" ? null : getExtension.call(this, name);
+    };
+  });
+  await p.goto(site.url + "/films/pi-durable/");
+  await p.waitForSelector(".movie.ready");
+  await p.click(".begin");
+  await p.waitForFunction(() => window.exhibit.cinema.time > 0);
+  assert.deepEqual(await p.evaluate(() => { const all = window.exhibit.stage.needs.list.filter((x) => x.shader); return [all.length > 9, all.every((x) => x.here)]; }), [true, true]);
+  silence(p);
+  await done(p);
+});
+test("resting the pointer on the code of a film explains it, and passing by doesn't", { skip }, async () => {
+  const p = await open("/films/crossed-wires/");
+  await p.waitForSelector(".movie.ready");
+  const { x, y, width, height } = await p.locator(".port").boundingBox();
+  await p.mouse.move(x + 30, y + 30);
+  await p.mouse.move(x + 0.8 * width, y + 0.8 * height, { steps: 12 });
+  await p.mouse.move(x + width / 2, y - 60);
+  await p.waitForTimeout(500);
+  assert.equal((await film(p)).checked, false);
+  await p.evaluate(() => { const C = window.exhibit.code; document.querySelector(".port").scrollTop = (C.place(C.src.indexOf("glide("))[0] - 3) * C.metrics().lh; });
+  await p.mouse.move(...(await spot(p, "glide(")));
+  await p.waitForFunction(() => /^glide\(/.test(document.querySelector(".plate:not([hidden])")?.innerText));
+  assert.equal((await film(p)).checked, true);
+  silence(p);
+  await done(p);
+});
 test("a film plays without its sound if that can't be loaded, and the sound button tries again", { skip }, async () => {
   const p = await open(""),
     gone = (r) => r.abort();

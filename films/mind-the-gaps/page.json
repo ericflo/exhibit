@@ -1,26 +1,10 @@
 {
  "stamp": "a40c6f5f2f29a35bb911be2d808c30cbc1312b6f5c8ac43ff783d0837382e37e",
- "sound": {
-  "sha256": "0175ca2d13e24ef0c9a94c199c38f3b8c4d4f07244e5dfa56d2dce1fb44c804c",
-  "bytes": 2899103
- },
- "size": [
-  1080,
-  1350
- ],
+ "sound": {"sha256":"0175ca2d13e24ef0c9a94c199c38f3b8c4d4f07244e5dfa56d2dce1fb44c804c","bytes":2899103},
+ "size": [1080,1350],
  "total": 178.98,
  "lines": 1921,
- "poster": {
-  "at": 10.6,
-  "colors": [
-   "#17130e",
-   "#f8f1e1"
-  ],
-  "button": {
-   "at": 0.85,
-   "on": "ink"
-  }
- },
+ "poster": {"at":10.6,"colors":["#17130e","#f8f1e1"],"button":{"at":0.85,"on":"ink"}},
  "scenes": [
   {
    "title": "Two buses",
@@ -28,14 +12,8 @@
    "to": 7.12,
    "still": 5.13,
    "said": [
-    [
-     0.11,
-     "You wait eighteen minutes for a bus, and then you get two."
-    ],
-    [
-     3.49,
-     "The first one's packed, and the second one's almost empty."
-    ]
+    [0.11,"You wait eighteen minutes for a bus, and then you get two."],
+    [3.49,"The first one's packed, and the second one's almost empty."]
    ]
   },
   {
@@ -44,14 +22,8 @@
    "to": 16.27,
    "still": 13.71,
    "said": [
-    [
-     7.64,
-     "This happens a lot because of something called the inspection paradox."
-    ],
-    [
-     12.17,
-     "It's also why your friends probably have more friends than you do."
-    ]
+    [7.64,"This happens a lot because of something called the inspection paradox."],
+    [12.17,"It's also why your friends probably have more friends than you do."]
    ]
   },
   {
@@ -64,10 +36,7 @@
      16.63,
      "At this stop, buses come in pairs, two minutes apart, and then there's nothing for eighteen minutes."
     ],
-    [
-     23.26,
-     "So the average gap between buses is ten minutes."
-    ]
+    [23.26,"So the average gap between buses is ten minutes."]
    ]
   },
   {
@@ -76,18 +45,9 @@
    "to": 42.2,
    "still": 37.93,
    "said": [
-    [
-     27.24,
-     "Say you show up at a random time. How long do you think you'll wait, on average?"
-    ],
-    [
-     34.66,
-     "If the buses were evenly spaced, it would be five minutes, half of ten."
-    ],
-    [
-     39.57,
-     "With these gaps, it's 8.2."
-    ]
+    [27.24,"Say you show up at a random time. How long do you think you'll wait, on average?"],
+    [34.66,"If the buses were evenly spaced, it would be five minutes, half of ten."],
+    [39.57,"With these gaps, it's 8.2."]
    ]
   },
   {
@@ -96,18 +56,12 @@
    "to": 55.93,
    "still": 52.09,
    "said": [
-    [
-     42.83,
-     "Let's send a thousand people here at random times."
-    ],
+    [42.83,"Let's send a thousand people here at random times."],
     [
      47.29,
      "Almost nine hundred of them land in the long gap, because it takes up eighteen of every twenty minutes."
     ],
-    [
-     53.02,
-     "So there's a ninety percent chance that you will too."
-    ]
+    [53.02,"So there's a ninety percent chance that you will too."]
    ]
   },
   {
@@ -120,14 +74,8 @@
      56.53,
      "In the long gap, you could wait anywhere from eighteen minutes down to nothing. That's nine minutes, on average."
     ],
-    [
-     64.8,
-     "In the short gap, it's only one."
-    ],
-    [
-     67.12,
-     "But nine out of ten people are in the long gap, so the average for everybody is 8.2."
-    ]
+    [64.8,"In the short gap, it's only one."],
+    [67.12,"But nine out of ten people are in the long gap, so the average for everybody is 8.2."]
    ]
   },
   {
@@ -136,34 +84,13 @@
    "to": 105.25,
    "still": 96.14,
    "said": [
-    [
-     73.02,
-     "The average gap between buses is ten minutes."
-    ],
-    [
-     76.4,
-     "But most people land in the long one, so the average gap that people wait in is 16.4 minutes."
-    ],
-    [
-     83.23,
-     "The extra 6.4 comes from the gaps being uneven."
-    ],
-    [
-     87.46,
-     "Each gap is eight minutes off the average, and eight squared is sixty-four."
-    ],
-    [
-     92.54,
-     "The average of those squares is called the variance."
-    ],
-    [
-     95.4,
-     "Divide it by the average gap, ten, and you get 6.4."
-    ],
-    [
-     99.51,
-     "The average wait is half the gap, and half of 16.4 is 8.2."
-    ]
+    [73.02,"The average gap between buses is ten minutes."],
+    [76.4,"But most people land in the long one, so the average gap that people wait in is 16.4 minutes."],
+    [83.23,"The extra 6.4 comes from the gaps being uneven."],
+    [87.46,"Each gap is eight minutes off the average, and eight squared is sixty-four."],
+    [92.54,"The average of those squares is called the variance."],
+    [95.4,"Divide it by the average gap, ten, and you get 6.4."],
+    [99.51,"The average wait is half the gap, and half of 16.4 is 8.2."]
    ]
   },
   {
@@ -176,10 +103,7 @@
      105.64,
      "If the buses were evenly spaced, the variance would be zero, and the average wait would be five minutes."
     ],
-    [
-     111.94,
-     "That's almost forty percent less waiting, with the same number of buses."
-    ]
+    [111.94,"That's almost forty percent less waiting, with the same number of buses."]
    ]
   },
   {
@@ -188,22 +112,13 @@
    "to": 135.25,
    "still": 129.84,
    "said": [
-    [
-     116.25,
-     "These buses start out evenly spaced. Then one gets stuck in traffic."
-    ],
+    [116.25,"These buses start out evenly spaced. Then one gets stuck in traffic."],
     [
      121.08,
      "By the time it reaches the next stop, more people are waiting, so it takes longer to load and falls even further behind."
     ],
-    [
-     127.53,
-     "That leaves hardly anyone for the next bus, so it catches up."
-    ],
-    [
-     131.13,
-     "Now you've got two at once, the first one packed and the second one almost empty."
-    ]
+    [127.53,"That leaves hardly anyone for the next bus, so it catches up."],
+    [131.13,"Now you've got two at once, the first one packed and the second one almost empty."]
    ]
   },
   {
@@ -212,10 +127,7 @@
    "to": 151.53,
    "still": 146.97,
    "said": [
-    [
-     135.52,
-     "On London buses, you'll sometimes hear this."
-    ],
+    [135.52,"On London buses, you'll sometimes hear this."],
     [
      139.19,
      "The driver has been instructed to wait at this bus stop for a short time, to help even out the service."
@@ -232,22 +144,10 @@
    "to": 167.8,
    "still": 163.24,
    "said": [
-    [
-     152.13,
-     "You get the same paradox with friends."
-    ],
-    [
-     154.58,
-     "Popular people have a lot of friends, so there's a good chance you're friends with one."
-    ],
-    [
-     159.34,
-     "On Facebook in 2011, the average person had a hundred and ninety friends."
-    ],
-    [
-     164,
-     "But their friends had six hundred and thirty-five, on average."
-    ]
+    [152.13,"You get the same paradox with friends."],
+    [154.58,"Popular people have a lot of friends, so there's a good chance you're friends with one."],
+    [159.34,"On Facebook in 2011, the average person had a hundred and ninety friends."],
+    [164,"But their friends had six hundred and thirty-five, on average."]
    ]
   },
   {
@@ -256,14 +156,8 @@
    "to": 177.78,
    "still": 174.99,
    "said": [
-    [
-     168.17,
-     "So if you've been waiting forever and a packed bus pulls in, let that one go."
-    ],
-    [
-     172.54,
-     "There's probably an emptier one right behind it."
-    ]
+    [168.17,"So if you've been waiting forever and a packed bus pulls in, let that one go."],
+    [172.54,"There's probably an emptier one right behind it."]
    ]
   }
  ],
@@ -316,12 +210,7 @@
    "status": "proved",
    "say": "proved"
   },
-  {
-   "claim": "variance == 64",
-   "note": "the variance of the two gaps is 64",
-   "status": "proved",
-   "say": "proved"
-  },
+  {"claim":"variance == 64","note":"the variance of the two gaps is 64","status":"proved","say":"proved"},
   {
    "claim": "extra == 6.4",
    "note": "divided by the average gap, that is 6.4 minutes",
@@ -406,5 +295,7 @@
    "status": "proved",
    "say": "proved"
   }
- ]
+ ],
+ "faces": ["jost-700","jost-800","jost-600","jost-500","old-standard-italic-400","old-standard-400"],
+ "needs": []
 }

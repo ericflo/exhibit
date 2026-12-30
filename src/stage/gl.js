@@ -33,7 +33,7 @@ class Gpu extends Painter {
     this.half = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
     this.full = !!gl.getExtension("EXT_color_buffer_float");
     this.linear = !!gl.getExtension("OES_texture_float_linear");
-    gl.getExtension("KHR_parallel_shader_compile");
+    this.beside = gl.getExtension("KHR_parallel_shader_compile"); // compiles shaders beside the page. Firefox doesn't have it.
     this.timer = gl.getExtension("EXT_disjoint_timer_query_webgl2");
     // On a computer without a graphics card the browser can do the work on the CPU, about a hundred times slower.
     const name = gl.getParameter(gl.RENDERER),
@@ -70,9 +70,8 @@ class Gpu extends Painter {
   // Compiling a shader can take a while on some machines, so check that it is done before using it.
   ready(p, wait = false) {
     if (p.ready) return true;
-    const { gl } = this;
-    const ext = gl.getExtension("KHR_parallel_shader_compile");
-    if (!wait && ext && !gl.getProgramParameter(p.id, ext.COMPLETION_STATUS_KHR)) return false;
+    const { gl, beside } = this;
+    if (!wait && beside && !gl.getProgramParameter(p.id, beside.COMPLETION_STATUS_KHR)) return false;
     if (!gl.getProgramParameter(p.id, gl.LINK_STATUS)) {
       const log = gl.getShaderInfoLog(p.f) || gl.getProgramInfoLog(p.id) || "unknown";
       const line = +(/ERROR: \d+:(\d+)/.exec(log)?.[1] || 0);

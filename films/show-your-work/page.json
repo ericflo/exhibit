@@ -1,26 +1,10 @@
 {
  "stamp": "53fbbd2ee2a301b0871a82f70bbfdd79815c8724de2aa293119f2695aa9d95ac",
- "sound": {
-  "sha256": "9bb3ff60ddd3e5218968bd2e9862b3795bb194d9b5ce21f08939a4a98be27765",
-  "bytes": 4824457
- },
- "size": [
-  1080,
-  1350
- ],
+ "sound": {"sha256":"9bb3ff60ddd3e5218968bd2e9862b3795bb194d9b5ce21f08939a4a98be27765","bytes":4824457},
+ "size": [1080,1350],
  "total": 298,
  "lines": 2495,
- "poster": {
-  "at": 11.4,
-  "colors": [
-   "#060a16",
-   "#eef2fb"
-  ],
-  "button": {
-   "at": 0.87,
-   "on": "ink"
-  }
- },
+ "poster": {"at":11.4,"colors":["#060a16","#eef2fb"],"button":{"at":0.87,"on":"ink"}},
  "scenes": [
   {
    "title": "How long is the flight?",
@@ -28,26 +12,11 @@
    "to": 18.5,
    "still": 13.32,
    "said": [
-    [
-     0.12,
-     "A small AI gets this question wrong 99 times out of 100."
-    ],
-    [
-     4.5,
-     "Your flight leaves San Francisco at 9 pm, and lands in Boston at 5 am."
-    ],
-    [
-     9.32,
-     "How long is the flight?"
-    ],
-    [
-     12,
-     "The AI usually says eight hours."
-    ],
-    [
-     14.42,
-     "But Boston's clocks are three hours ahead, so it's five."
-    ]
+    [0.12,"A small AI gets this question wrong 99 times out of 100."],
+    [4.5,"Your flight leaves San Francisco at 9 pm, and lands in Boston at 5 am."],
+    [9.32,"How long is the flight?"],
+    [12,"The AI usually says eight hours."],
+    [14.42,"But Boston's clocks are three hours ahead, so it's five."]
    ]
   },
   {
@@ -56,50 +25,17 @@
    "to": 49,
    "still": 40.46,
    "said": [
-    [
-     19,
-     "So we told it the answer was five hours, and asked it to explain why."
-    ],
-    [
-     23.1,
-     "It counted eight hours again, then wrote:"
-    ],
-    [
-     25.7,
-     "“Wait, but the answer is 5 hours. Let me try another way."
-    ],
-    [
-     29.28,
-     "From 9 pm to 10 pm is 1 hour,"
-    ],
-    [
-     32.06,
-     "11 pm is 2,"
-    ],
-    [
-     33.73,
-     "12 am is 3,"
-    ],
-    [
-     35.25,
-     "1 am is 4,"
-    ],
-    [
-     36.8,
-     "2 am is 5."
-    ],
-    [
-     38.27,
-     "So that's 5 hours from 9 pm to 5 am. That makes sense.”"
-    ],
-    [
-     43,
-     "But five hours only gets you to 2 am."
-    ],
-    [
-     45.47,
-     "Once it got to five, it skipped the last three hours."
-    ]
+    [19,"So we told it the answer was five hours, and asked it to explain why."],
+    [23.1,"It counted eight hours again, then wrote:"],
+    [25.7,"“Wait, but the answer is 5 hours. Let me try another way."],
+    [29.28,"From 9 pm to 10 pm is 1 hour,"],
+    [32.06,"11 pm is 2,"],
+    [33.73,"12 am is 3,"],
+    [35.25,"1 am is 4,"],
+    [36.8,"2 am is 5."],
+    [38.27,"So that's 5 hours from 9 pm to 5 am. That makes sense.”"],
+    [43,"But five hours only gets you to 2 am."],
+    [45.47,"Once it got to five, it skipped the last three hours."]
    ]
   },
   {
@@ -108,22 +44,10 @@
    "to": 71.5,
    "still": 65.2,
    "said": [
-    [
-     49.5,
-     "The trouble is, people use explanations like these to train AI models."
-    ],
-    [
-     54.37,
-     "Usually, a model learns by trying a problem over and over,"
-    ],
-    [
-     58.37,
-     "and whenever it gets the right answer, it's trained to do more of whatever worked."
-    ],
-    [
-     62.92,
-     "That's called reinforcement learning, or RL."
-    ],
+    [49.5,"The trouble is, people use explanations like these to train AI models."],
+    [54.37,"Usually, a model learns by trying a problem over and over,"],
+    [58.37,"and whenever it gets the right answer, it's trained to do more of whatever worked."],
+    [62.92,"That's called reinforcement learning, or RL."],
     [
      66.35,
      "But if a problem is so hard that it never gets the right answer, there's nothing for it to learn from."
@@ -136,46 +60,16 @@
    "to": 106.5,
    "still": 96.7,
    "said": [
-    [
-     72,
-     "So instead, people make a copy of the model and give the copy the answers."
-    ],
-    [
-     76.5,
-     "The copy writes the explanations, so it's called the teacher."
-    ],
-    [
-     79.85,
-     "The original model is trained on them, so it's called the student."
-    ],
-    [
-     83.5,
-     "Some researchers tried this with programming problems."
-    ],
-    [
-     86.42,
-     "The teacher was given a working solution to each one."
-    ],
-    [
-     89.25,
-     "The student was only given the problem."
-    ],
-    [
-     91.5,
-     "Later, the student got a new problem, and it wrote:"
-    ],
-    [
-     94.66,
-     "“Let me re-read the provided solution. Wait, perhaps the solution is from a different problem?”"
-    ],
-    [
-     100.5,
-     "There was no provided solution."
-    ],
-    [
-     102.81,
-     "The student was copying a teacher that always had one."
-    ]
+    [72,"So instead, people make a copy of the model and give the copy the answers."],
+    [76.5,"The copy writes the explanations, so it's called the teacher."],
+    [79.85,"The original model is trained on them, so it's called the student."],
+    [83.5,"Some researchers tried this with programming problems."],
+    [86.42,"The teacher was given a working solution to each one."],
+    [89.25,"The student was only given the problem."],
+    [91.5,"Later, the student got a new problem, and it wrote:"],
+    [94.66,"“Let me re-read the provided solution. Wait, perhaps the solution is from a different problem?”"],
+    [100.5,"There was no provided solution."],
+    [102.81,"The student was copying a teacher that always had one."]
    ]
   },
   {
@@ -184,34 +78,13 @@
    "to": 133,
    "still": 125.58,
    "said": [
-    [
-     107,
-     "The researchers fixed this by training the teacher, too."
-    ],
-    [
-     110.27,
-     "They call their method Pedagogical RL."
-    ],
-    [
-     113.06,
-     "The teacher still sees the answer, but every explanation it writes gets two grades."
-    ],
-    [
-     117.99,
-     "Is the answer right? And could the student have followed every step?"
-    ],
-    [
-     121.69,
-     "The grades are multiplied, so a zero on one is a zero overall."
-    ],
-    [
-     126.17,
-     "Our small AI got the flight right, but it skipped three hours."
-    ],
-    [
-     130.01,
-     "It needs to show its work."
-    ]
+    [107,"The researchers fixed this by training the teacher, too."],
+    [110.27,"They call their method Pedagogical RL."],
+    [113.06,"The teacher still sees the answer, but every explanation it writes gets two grades."],
+    [117.99,"Is the answer right? And could the student have followed every step?"],
+    [121.69,"The grades are multiplied, so a zero on one is a zero overall."],
+    [126.17,"Our small AI got the flight right, but it skipped three hours."],
+    [130.01,"It needs to show its work."]
    ]
   },
   {
@@ -224,34 +97,16 @@
      133.5,
      "To find out whether the student could have followed, they go through the explanation word by word."
     ],
-    [
-     138.59,
-     "For each word, they check how likely the student was to write it without help."
-    ],
-    [
-     143,
-     "In one of their examples, the task was to score someone's math solution out of ten."
-    ],
-    [
-     147.8,
-     "The teacher had been told the right score, which they call the reference score."
-    ],
-    [
-     151.8,
-     "Partway through its explanation, the teacher says,"
-    ],
-    [
-     154.57,
-     "“Let me check the reference score given.”"
-    ],
+    [138.59,"For each word, they check how likely the student was to write it without help."],
+    [143,"In one of their examples, the task was to score someone's math solution out of ten."],
+    [147.8,"The teacher had been told the right score, which they call the reference score."],
+    [151.8,"Partway through its explanation, the teacher says,"],
+    [154.57,"“Let me check the reference score given.”"],
     [
      156.71,
      "The student had a one in three million chance of writing “reference” there, because nobody told it there was one."
     ],
-    [
-     163.02,
-     "So they grade each explanation on its worst word."
-    ]
+    [163.02,"So they grade each explanation on its worst word."]
    ]
   },
   {
@@ -260,58 +115,22 @@
    "to": 217.5,
    "still": 203.36,
    "said": [
-    [
-     167.5,
-     "They tested the grading in a maze."
-    ],
-    [
-     169.63,
-     "It has four locked gates, and the keys are off to the side."
-    ],
-    [
-     173.44,
-     "A student on its own gets out about once in seven hundred million tries."
-    ],
-    [
-     177.72,
-     "The teacher knows where the exit is, and it can cheat by teleporting there."
-    ],
-    [
-     182,
-     "They trained teachers that were graded in different ways, and had students copy each one."
-    ],
-    [
-     187.15,
-     "The first was graded only on getting out, so it teleported."
-    ],
-    [
-     190.67,
-     "Its students can't do that, so none of them got out."
-    ],
-    [
-     194,
-     "The second was graded on the average of all its steps."
-    ],
+    [167.5,"They tested the grading in a maze."],
+    [169.63,"It has four locked gates, and the keys are off to the side."],
+    [173.44,"A student on its own gets out about once in seven hundred million tries."],
+    [177.72,"The teacher knows where the exit is, and it can cheat by teleporting there."],
+    [182,"They trained teachers that were graded in different ways, and had students copy each one."],
+    [187.15,"The first was graded only on getting out, so it teleported."],
+    [190.67,"Its students can't do that, so none of them got out."],
+    [194,"The second was graded on the average of all its steps."],
     [
      196.83,
      "Ordinary steps get good grades, so it walked in circles for 58 moves to bring up its average, and then teleported."
     ],
-    [
-     203.94,
-     "Its students got stuck, too."
-    ],
-    [
-     206,
-     "The third was graded on its worst step."
-    ],
-    [
-     208.51,
-     "Teleporting would have ruined its grade, so it went and got the keys."
-    ],
-    [
-     214,
-     "Its students got out 96 percent of the time."
-    ]
+    [203.94,"Its students got stuck, too."],
+    [206,"The third was graded on its worst step."],
+    [208.51,"Teleporting would have ruined its grade, so it went and got the keys."],
+    [214,"Its students got out 96 percent of the time."]
    ]
   },
   {
@@ -320,34 +139,16 @@
    "to": 246,
    "still": 238.02,
    "said": [
-    [
-     218,
-     "There was one more problem."
-    ],
+    [218,"There was one more problem."],
     [
      219.7,
      "These models think by writing things out, so if every word is graded, the teacher has nowhere to think."
     ],
-    [
-     225.51,
-     "So they gave it a private page that doesn't get graded."
-    ],
-    [
-     228.45,
-     "On this one, it wrote down the answer, and added, “but the student is supposed to derive it.”"
-    ],
-    [
-     234.08,
-     "After that it writes the explanation, and that's the only part the student sees."
-    ],
-    [
-     239,
-     "Without the private page, three in ten of the student's answers mentioned a hint it never got."
-    ],
-    [
-     244.39,
-     "With it, none did."
-    ]
+    [225.51,"So they gave it a private page that doesn't get graded."],
+    [228.45,"On this one, it wrote down the answer, and added, “but the student is supposed to derive it.”"],
+    [234.08,"After that it writes the explanation, and that's the only part the student sees."],
+    [239,"Without the private page, three in ten of the student's answers mentioned a hint it never got."],
+    [244.39,"With it, none did."]
    ]
   },
   {
@@ -356,22 +157,10 @@
    "to": 265.5,
    "still": 260.04,
    "said": [
-    [
-     246.5,
-     "Then the student studies those explanations, and takes three tests on its own."
-    ],
-    [
-     251.23,
-     "On chemistry questions, it went from two right in a hundred to eleven."
-    ],
-    [
-     256,
-     "On competition math, it went from 34 to 58."
-    ],
-    [
-     259.75,
-     "And on hard programming problems, it went from eight to 28."
-    ]
+    [246.5,"Then the student studies those explanations, and takes three tests on its own."],
+    [251.23,"On chemistry questions, it went from two right in a hundred to eleven."],
+    [256,"On competition math, it went from 34 to 58."],
+    [259.75,"And on hard programming problems, it went from eight to 28."]
    ]
   },
   {
@@ -380,26 +169,11 @@
    "to": 285.5,
    "still": 279.9,
    "said": [
-    [
-     266,
-     "It still gets nine in ten of those chemistry questions wrong."
-    ],
-    [
-     269.66,
-     "And when we tried a small version of this ourselves, our teacher found a loophole."
-    ],
-    [
-     274,
-     "It hid the skipped step under hundreds of extra words, like these:"
-    ],
-    [
-     278.26,
-     "“The West Coast is much further from the East Coast than the East is from the West."
-    ],
-    [
-     283.28,
-     "That's why the answer is 5 hours.”"
-    ]
+    [266,"It still gets nine in ten of those chemistry questions wrong."],
+    [269.66,"And when we tried a small version of this ourselves, our teacher found a loophole."],
+    [274,"It hid the skipped step under hundreds of extra words, like these:"],
+    [278.26,"“The West Coast is much further from the East Coast than the East is from the West."],
+    [283.28,"That's why the answer is 5 hours.”"]
    ]
   },
   {
@@ -408,22 +182,10 @@
    "to": 296.8,
    "still": 293.64,
    "said": [
-    [
-     286,
-     "Your turn."
-    ],
-    [
-     286.87,
-     "Your flight leaves Boston at 7 pm, and lands in San Francisco at 10 pm."
-    ],
-    [
-     291.62,
-     "How long is the flight?"
-    ],
-    [
-     293.48,
-     "Show your work."
-    ]
+    [286,"Your turn."],
+    [286.87,"Your flight leaves Boston at 7 pm, and lands in San Francisco at 10 pm."],
+    [291.62,"How long is the flight?"],
+    [293.48,"Show your work."]
    ]
   }
  ],
@@ -494,5 +256,51 @@
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   }
+ ],
+ "faces": ["ibm-plex-sans-600","ibm-plex-serif-600","ibm-plex-sans-500","ibm-plex-sans-700","ibm-plex-serif-500"],
+ "needs": [
+  [0,19,0],
+  [0,298.1,"map.png",1440,1500],
+  [0,298.1,"glow.png",720,750],
+  [0,298.1,"lights.png",480,1500],
+  [0,298.1,1],
+  [11.89,14.8,2],
+  [13.29,14.8,3],
+  [14.49,19,4],
+  [18.49,286,9],
+  [18.49,269.8,5],
+  [18.49,251.4,7],
+  [19.6,251.4,8],
+  [22.7,49.51,6],
+  [48.9,286,10],
+  [48.9,72.01,12],
+  [49.2,239.2,13],
+  [52.7,72.01,11],
+  [73.4,225.7,14],
+  [83.59,107,15],
+  [94.49,100.7,17],
+  [94.49,100.7,16],
+  [112.59,269.8,19],
+  [112.59,130,18],
+  [138.49,163.5,21],
+  [155.09,163.2,20],
+  [155.99,163.3,22],
+  [166.99,239.2,23],
+  [166.99,218,25],
+  [166.99,218,24],
+  [166.99,214.6,26],
+  [224.99,234.5,27],
+  [233.89,239.2,28],
+  [238.49,246.5,30],
+  [238.49,246.5,29],
+  [249.89,251.4,31],
+  [250.79,266,33],
+  [250.79,266,32],
+  [265.49,269.8,35],
+  [265.49,269.8,34],
+  [269.19,277.9,36],
+  [277.49,286,37],
+  [285.49,298.1,38],
+  [293.19,298.1,39]
  ]
 }

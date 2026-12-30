@@ -13,6 +13,7 @@ import { Files } from "../src/node/photos.js";
 import { picture } from "../src/node/picture.js";
 import { png } from "../src/node/png.js";
 import { staged } from "../src/stage/draw.js";
+import { uses } from "../src/stage/needs.js";
 import { FILMS } from "../src/site/films.js";
 
 const WIDE = 1080, // the width of a poster
@@ -31,6 +32,15 @@ export function open(id, voice = true) {
   if (voice) p.film.voice = JSON.parse(readFileSync(dir + "voice.json", "utf8"));
   p.frame();
   return p;
+}
+// JSON with each list and each object on one line if it is short
+export function neat(x, left = "") {
+  const flat = JSON.stringify(x);
+  if (typeof x !== "object" || !x || left.length + flat.length < 110) return flat;
+  const inner = left + " ",
+    parts = Array.isArray(x) ? x.map((y) => neat(y, inner)) : Object.entries(x).map(([k, y]) => `${JSON.stringify(k)}: ${neat(y, inner)}`),
+    [open, close] = Array.isArray(x) ? "[]" : "{}";
+  return `${open}\n${inner}${parts.join(`,\n${inner}`)}\n${left}${close}`;
 }
 const hex = (c) => "#" + c.slice(0, 3).map((x) => Math.round(255 * Math.min(1, Math.max(0, x))).toString(16).padStart(2, "0")).join("");
 const round = (x) => +x.toFixed(2),
@@ -67,14 +77,19 @@ function button(canvas, near, colors) {
   return { at: best.at, on: apart[0] > apart[1] ? "paper" : "ink" };
 }
 
-// Runs a film from start to end, with its recording and without it, as the playground does when its narration has been changed
+// Runs a film from start to end, with its recording and without it, as the playground does when its narration has been changed.
+// The result says when each image and each shader is used for the first and for the last time, and how large the images are.
+const STEP = 0.1;
 function rehearse(id) {
+  const needs = new Map();
   for (const p of [open(id), open(id, false)]) {
-    const faults = new Map();
-    for (let t = 0; t < p.film.plan.total; t += 0.25) {
+    const faults = new Map(),
+      { photos } = p.R;
+    for (let t = 0, was = 0; t < p.film.plan.total; was = t, t += p.film.voice ? STEP : 0.25) {
       p.R.clock = t;
       try {
-        flatten(p.frame());
+        const marks = flatten(p.frame());
+        if (p.film.voice) for (const x of uses(marks, photos)) needs.set(x, [needs.get(x)?.[0] ?? was, t + STEP]);
       } catch (e) {
         if (!e.span) throw e;
         const line = p.src.slice(0, e.span[0]).split("\n").length;
@@ -83,6 +98,11 @@ function rehearse(id) {
     }
     if (faults.size) console.error(`${id} stops ${p.film.voice ? "with" : "without"} its recording.\n  ${[...faults.values()].join("\n  ")}`);
   }
+  const { photos } = open(id).R;
+  return [...needs].map(([x, [from, to]]) => {
+    const photo = typeof x === "string" && photos.get(x);
+    return [Math.floor(100 * from) / 100, Math.ceil(100 * to) / 100, x, ...(photo ? [photo.w, photo.h] : [])];
+  }).sort((a, b) => a[0] - b[0]);
 }
 
 // The title, a few sentences about the film, and its poster on the right. The words are as large as there is room for.
@@ -160,9 +180,8 @@ function make(film) {
     });
   const media = `media/${id}.m4a`,
     sound = existsSync(media) ? { sha256: sha(readFileSync(media)), bytes: readFileSync(media).length } : JSON.parse(readFileSync(`films/${id}/page.json`, "utf8")).sound;
-  const page = { stamp: stamp(id), sound, size: [w, h], total: round(plan.total), lines: src.trimEnd().split("\n").length, poster: { at: poster, colors, button: button(canvas, here ?? usual[usual.length >> 1] ?? 0.5, colors) }, scenes: parts, claims };
-  writeFileSync(`films/${id}/page.json`, JSON.stringify(page, null, 1) + "\n");
-  rehearse(id);
+  const page = { stamp: stamp(id), sound, size: [w, h], total: round(plan.total), lines: src.trimEnd().split("\n").length, poster: { at: poster, colors, button: button(canvas, here ?? usual[usual.length >> 1] ?? 0.5, colors) }, scenes: parts, claims, faces: p.faces, needs: rehearse(id) };
+  writeFileSync(`films/${id}/page.json`, neat(page) + "\n");
   console.log(`${id}: ${parts.length} scenes, ${claims.length} claims, ${((performance.now() - began) / 1000).toFixed(1)} s`);
 }
 if (process.argv[1].endsWith("film.mjs")) {

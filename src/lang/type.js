@@ -48,7 +48,8 @@ export const middleOf = (font) => ((font && faceOf(font)) || SANS).capital / 2;
 export const clean = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 // ------------------------------------------------------------------ widths
-let ctx;
+let ctx,
+  begun = false; // whether something has been measured
 const cache = new Map();
 const guess = (s) => [...s].reduce((w, c) => w + (/[ilj.,:'|·]/.test(c) ? 0.28 : /[mwMW—=+×]/.test(c) ? 0.82 : /[A-Z]/.test(c) ? 0.66 : / /.test(c) ? 0.24 : 0.56), 0);
 let ruler = null;
@@ -57,6 +58,7 @@ export function wide(s, bold, font) {
   const k = (font || "") + (bold ? "|b|" : "|r|") + s;
   if (cache.has(k)) return cache.get(k);
   if (ruler) return ruler(s, styleOf(font, bold));
+  begun = true;
   if (ctx === undefined) ctx = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(8, 8).getContext("2d") : null;
   let w;
   if (ctx) {
@@ -74,7 +76,8 @@ export const widthOf = (m) => (m.mixed ? m.runs.reduce((w, [s, , look]) => w + w
 export const blanks = (s) => s.split(" ").length - 1;
 // Call this when a typeface has loaded. What was measured before that isn't right any more.
 let rulings = 0;
-export const remeasure = () => (rulings++, cache.clear());
+export const remeasure = () => ((begun = false), rulings++, cache.clear());
+export const measured = () => begun;
 export const ruling = () => rulings;
 
 // ------------------------------------------------------------------ boxes

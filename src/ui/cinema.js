@@ -52,6 +52,12 @@ export class Cinema {
   get over() {
     return this.time > this.plan.total - 1.4;
   }
+  // Whether something that the film shows soon is still being loaded. A film that is already waiting for it goes on when
+  // the next three seconds are there, so that it doesn't stop again right away.
+  get short() {
+    const { S, time } = this;
+    return !!(S.waits || S.needs?.lacks(time, time + (this.held ? 3 : 0.25)));
+  }
   frame() {
     if (this.S.program !== this.program) {
       if (this.mode !== "quiet") this.pause();
@@ -95,15 +101,26 @@ export class Cinema {
       this.audio ||= new Audio(this.recording.src);
       this.audio.onended = () => this.pause(true);
       this.S.playing = false;
-      this.sound();
+      this.hold(this.short);
       this.follow();
     } else if (typeof speechSynthesis !== "undefined") {
       this.mode = "aloud";
       this.S.playing = false;
-      this.read(0);
+      this.hold(this.short);
       this.follow();
     } else this.S.playing = true;
     this.onPlay?.(true);
+  }
+  // Starts the voice, or stops the clock and the voice until the film has what it shows next.
+  hold(on) {
+    const { audio } = this,
+      other = !!this.held !== on;
+    this.held = on;
+    if (this.mode === "aloud") on ? ((this.turn = null), speechSynthesis.cancel()) : this.read(this.plan.shots.findIndex((s) => this.time < s.start + s.dur));
+    else if (!on) this.sound();
+    // Browsers let a page start its sound later only if it has begun to play in answer to a click.
+    else audio.play().catch(() => {}), audio.pause();
+    if (other) this.onHold?.(on);
   }
   // Starts the recording at the moment that the picture shows. If it can't be loaded, the picture goes on without it,
   // because the captions have the words, and the next click on play tries again.
@@ -117,10 +134,11 @@ export class Cinema {
     if (audio.error) audio.load();
     this.silent = false;
     audio.onerror = silent;
-    audio.currentTime = this.time;
+    audio.currentTime = this.heard = this.time;
+    this.still = 1;
     audio.play().then(
       () => this.onSilent?.(false),
-      () => (audio.error ? silent() : audio.paused && this.pause()),
+      () => (audio.error ? silent() : audio.paused && !this.held && this.pause()),
     );
   }
   pause(over) {
@@ -130,6 +148,7 @@ export class Cinema {
     const goesOn = !!over && this.rests == null;
     this.mode = goesOn ? "quiet" : "paused";
     cancelAnimationFrame(this.raf);
+    if (this.held) (this.held = false), this.onHold?.(false);
     this.S.playing = goesOn;
     // A film that has ended goes on showing its last picture.
     if (over && !goesOn) (this.S.R.clock = this.plan.total - 0.01), this.S.paint(0);
@@ -138,23 +157,27 @@ export class Cinema {
   resume() {
     if (this.mode !== "paused" || !this.voice || !this.audio?.onended || this.unseen || this.over) return this.play();
     this.mode = "recorded";
-    this.sound();
+    this.hold(this.short);
     this.follow();
     this.onPlay?.(true);
   }
   follow() {
+    cancelAnimationFrame(this.raf);
     let last = performance.now();
-    this.heard = this.audio?.currentTime;
-    this.still = 1;
     const step = (now) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      const { R } = this.S;
-      if (this.mode === "recorded") R.clock = this.listen(dt);
-      else if (this.mode === "aloud" && this.turn) R.clock = Math.min(R.clock + dt, this.turn.until);
-      else return;
-      this.S.paint(dt);
-      if (this.silent && R.clock >= this.plan.total - 0.01) return this.pause(true);
+      if (!["recorded", "aloud"].includes(this.mode)) return;
+      this.S.needs?.load(this.time, !this.held);
+      if (this.short !== this.held) this.hold(!this.held);
+      if (!this.held) {
+        const { R } = this.S;
+        if (this.mode === "recorded") R.clock = this.listen(dt);
+        else if (this.turn) R.clock = Math.min(R.clock + dt, this.turn.until);
+        else return;
+        this.S.paint(dt);
+        if (this.silent && R.clock >= this.plan.total - 0.01) return this.pause(true);
+      }
       this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);

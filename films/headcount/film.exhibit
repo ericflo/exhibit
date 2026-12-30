@@ -1862,16 +1862,20 @@ ends(xs) = [sum(count(xs[j]) for j in 1..i) for i in 1..count(xs)]
 -- Who is near each square, for w by h of them from the lower left corner: the pins that hide it from one of these eyes or throw their
 -- shadow on it, and the threads that run over it. slope says how far a shadow goes for each unit of height.
 squares(pins, threads, from, w, h, eyes, slope) = {
-  middle(c) = from + (2 * ((c - 1) mod w) + 1, 2 * floor((c - 1) / w) + 1)
+  middles = [from + (2 * ((c - 1) mod w) + 1, 2 * floor((c - 1) / w) + 1) for c in 1..w * h]
   aside(q, way) = |q - clamp(q · way / (way · way), 0, 1) * way|
   hidden(p, eye) = 1.75 * (p - (eye.x, eye.y)) / (eye.z - 1.75)
-  close(c, i) = {
-    p = (pins[i].at.x, pins[i].at.y); q = middle(c) - p
-    min(aside(q, hidden(p, e)) for e in eyes) < 2.2 or aside(q, 1.5slope(p)) < 2.2
-  }
-  tied(c, i) = { b = bow(threads[i], middle(c), (0, 0)); |b.aside| < 1.9 and b.along > -1.9 and b.along < b.long + 1.9 }
-  one = [where([1..count(pins)], i => close(c, i)) for c in 1..w * h]
-  two = [where([1..count(threads)], i => tied(c, i)) for c in 1..w * h]
+  feet = [(pin.at.x, pin.at.y) for pin in pins]
+  -- how far a pin hides what is behind it, for each eye, and its shadow
+  ways = [[hidden(p, e) for e in eyes] ++ [1.5slope(p)] for p in feet]
+  -- Most squares are too far away for the pin or the thread, and this is found out quickly.
+  far = [2.2 + max(|way| for way in ws) for ws in ways]
+  close(m, i) = |m - feet[i]| < far[i] and min(aside(m - feet[i], way) for way in ways[i]) < 2.2
+  reach = [2.7 + |f.to - f.from| * (0.5 + |f.sag|) for f in threads]
+  near(m, f) = { b = bow(f, m, (0, 0)); |b.aside| < 1.9 and b.along > -1.9 and b.along < b.long + 1.9 }
+  tied(m, i) = |m - 0.5 * (threads[i].from + threads[i].to)| < reach[i] and near(m, threads[i])
+  one = [where([1..count(pins)], i => close(m, i)) for m in middles]
+  two = [where([1..count(threads)], i => tied(m, i)) for m in middles]
   (from: from, w: w, h: h, fixed: count(pins), pins: flat(one), pinsTo: ends(one), threads: flat(two), threadsTo: ends(two))
 }
 -- the same for a few pins: a single square with everything in it

@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
 import { build } from "esbuild";
+import { compile, pack } from "./src/lang/program.js";
+import { rare } from "./src/embed/page.js";
 import { wallCss } from "./src/site/walls.js";
 import { home } from "./src/site/home.js";
 import { play } from "./src/site/play.js";
@@ -17,8 +19,9 @@ import { REPO } from "./src/site/catalog.js";
 const out = "dist/";
 // The address of the site. Search engines and other sites use it.
 const SITE = "https://exhibitlang.com/";
-// The characters that the main font lacks, as listed in site.css.
-const range = /more-500\.woff2.*unicode-range: ([^;]+);/.exec(readFileSync("src/site/site.css", "utf8"))[1];
+// The characters that the two main fonts lack, as listed in site.css.
+const lacks = (font) => new RegExp(`${font}\\.woff2.*unicode-range: ([^;]+);`).exec(readFileSync("src/site/site.css", "utf8"))[1],
+  range = lacks("more-500");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
 cpSync("src/fonts", out + "fonts", { recursive: true });
@@ -35,12 +38,27 @@ for (const { id, sound } of films) {
   else mute.push(id);
 }
 if (mute.length) console.log(`These films are built without their sound: ${mute.join(", ")}. Run node tools/sound.mjs to get it.`);
-// Serve programs as text, so that browsers show them.
-writeFileSync(out + "_headers", "/programs/*\n  Content-Type: text/plain; charset=utf-8\n");
+// What the page of a film needs at once, in one file: the program and its compiled code, which images and shaders it uses
+// when, and the times of the words
+for (const { id, needs } of films) {
+  const read = (name) => readFileSync(`films/${id}/${name}`, "utf8"),
+    src = read("film.exhibit").trimEnd();
+  writeFileSync(`${out}films/${id}/film.json`, JSON.stringify({ src, made: { ...pack(compile(src)), needs }, voice: JSON.parse(read("voice.json")) }));
+}
+// Serve programs as text, so that browsers show them. The name of a part changes with its content, so a browser can keep
+// it for good. A typeface changes so rarely that an old one can be used while the browser looks for a new one.
+writeFileSync(out + "_headers", `/programs/*
+  Content-Type: text/plain; charset=utf-8
+/part-*.js
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+`);
 cpSync("src/voice", out + "voice", { recursive: true });
 cpSync("src/site/drafts", out + "agents", { recursive: true });
 
-await build({
+const { metafile } = await build({
+  metafile: true,
   entryPoints: { home: "src/site/home.client.js", play: "src/site/play.client.js", language: "src/site/language.client.js", learn: "src/site/learn.client.js", agents: "src/site/agents.client.js", movie: "src/site/movie.client.js", films: "src/site/films.client.js", prover: "src/ui/prover.js" },
   outdir: out,
   bundle: true,
@@ -51,6 +69,12 @@ await build({
   chunkNames: "part-[hash]",
   define: { PROVER: '"/prover.js"', RANGE: JSON.stringify(range) },
 });
+// The parts that a script imports, and those that they import. A page names them in its head, so that the browser can load
+// all of them at once.
+const imports = (file, all = new Set()) => {
+  for (const { path, kind } of metafile.outputs[file].imports) if (kind === "import-statement" && !all.has(path)) all.add(path), imports(path, all);
+  return [...all];
+};
 // exhibit.js, for other people's pages, in one file.
 await build({
   entryPoints: { exhibit: "src/embed/show.js" },
@@ -66,7 +90,7 @@ await build({
   banner: { js: "/* Exhibit: a programming language for explanations. */" },
 });
 // exhibit.mjs, for Node: a library and a command in one file. The large parts are compressed.
-const pack = (path) => deflateRawSync(readFileSync(path), { level: 9 }).toString("base64");
+const zipped = (path) => deflateRawSync(readFileSync(path), { level: 9 }).toString("base64");
 const woff = (name) => readFileSync(`src/fonts/${name}.woff2`).toString("base64");
 await build({
   entryPoints: { exhibit: "src/node/exhibit.js" },
@@ -77,11 +101,11 @@ await build({
   format: "esm",
   minify: true,
   target: "node20",
-  define: { PACKED: JSON.stringify({ runtime: pack(out + "exhibit.js"), sans: woff("exhibit-sans"), more500: woff("more-500"), more700: woff("more-700"), range, faces: Object.fromEntries(readdirSync("src/fonts/faces").filter((f) => f.endsWith(".woff2")).map((f) => [f.slice(0, -6), woff("faces/" + f.slice(0, -6))])) }) },
+  define: { PACKED: JSON.stringify({ runtime: zipped(out + "exhibit.js"), sans: woff("exhibit-sans"), more500: woff("more-500"), more700: woff("more-700"), range, faces: Object.fromEntries(readdirSync("src/fonts/faces").filter((f) => f.endsWith(".woff2")).map((f) => [f.slice(0, -6), woff("faces/" + f.slice(0, -6))])) }) },
   plugins: [
     {
       name: "packed",
-      setup: (b) => b.onLoad({ filter: /glyphs\.json$/ }, ({ path }) => ({ loader: "js", contents: `import { inflateRawSync } from "node:zlib"; export default JSON.parse(inflateRawSync(Buffer.from("${pack(path)}", "base64")).toString());` })),
+      setup: (b) => b.onLoad({ filter: /glyphs\.json$/ }, ({ path }) => ({ loader: "js", contents: `import { inflateRawSync } from "node:zlib"; export default JSON.parse(inflateRawSync(Buffer.from("${zipped(path)}", "base64")).toString());` })),
     },
   ],
 });
@@ -92,9 +116,18 @@ cpSync("src/site/movie.css", out + "films.css");
 writeFileSync(out + "llms.txt", llms());
 
 const mark = `<a class="mark" href="/" aria-label="Exhibit">Exh<i>ı</i>b<i>ı</i>t</a>`;
-// colors: the paper and the ink of a page that has no wall, but changes its colors
-function page(path, { title, about, body, script, wall = "white", foot = true, colors, card = "card.png", shows = "A black hole, drawn by a program in Exhibit", styles, clear }) {
+const font = (name) => `<link rel="preload" as="font" type="font/woff2" href="/fonts/${name}.woff2" crossorigin>`;
+// colors: the paper and the ink of a page that has no wall, but changes its colors. fonts: those that it needs at once,
+// apart from the two that every page has. ahead: other files. On a slow line, all of this would come before the picture that
+// a page begins with. So with first, a page only asks for it when somebody calls rest().
+function page(path, { title, about, body, script, wall = "white", foot = true, colors, card = "card.png", shows = "A black hole, drawn by a program in Exhibit", styles, clear, fonts = [], ahead = [], first, strip }) {
   mkdirSync(out + path, { recursive: true });
+  const rest = [
+    ...["exhibit-mono", ...(/<i class="c/.test(body) ? ["exhibit-note"] : []), ...fonts].map(font),
+    ...imports(`${out}${script}.js`).map((f) => `<link rel="modulepreload" href="/${f.slice(out.length)}">`),
+    `<script type="module" src="/${script}.js"></script>`,
+    ...ahead.map((x) => `<link rel="preload" ${x} crossorigin>`),
+  ].join("\n");
   writeFileSync(
     out + path + "index.html",
     `<!doctype html>
@@ -116,13 +149,12 @@ function page(path, { title, about, body, script, wall = "white", foot = true, c
 <meta property="og:image:alt" content="${shows}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="preload" as="font" type="font/woff2" href="/fonts/exhibit-sans.woff2" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="/fonts/exhibit-mono.woff2" crossorigin>
+${font("exhibit-sans")}
 <link rel="stylesheet" href="/site.css">${styles ? `\n<link rel="stylesheet" href="/${styles}.css">` : ""}
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Exhibit for language models">
-<script type="module" src="/${script}.js"></script>
+${first ? `<template id="later">\n${rest}\n</template>\n<script>const rest = () => { const t = document.getElementById("later"); if (t) t.remove(), document.head.append(t.content); };</script>` : rest}
 </head>
-<body${colors ? ` class="film" style="--paper:${colors[0]};--ink:${colors[1]}"` : ""}>
+<body${colors ? ` class="film" style="--paper:${colors[0]};--ink:${colors[1]};--strip:url(${strip})"` : ""}>
 <div ${colors ? "" : `data-wall="${wall}" `}class="top${clear ? " clear" : ""}"><header class="nav">${mark}<nav><a href="/films/">Films</a><a href="/learn/">Lesson</a><a href="/language/">Language</a><a href="/play/" data-short="Play" aria-label="Playground">Playground</a><a href="/agents/" data-short="Agents">For agents</a><a data-wide href="/#download">Download</a><a data-wide href="${REPO}">GitHub</a></nav></header></div>
 <main>${body}</main>
 ${foot ? footer() : ""}
@@ -176,7 +208,8 @@ page("films/", {
   wall: "night",
   styles: "films",
 });
-for (const f of films)
+for (const f of films) {
+  const src = readFileSync(`films/${f.id}/film.exhibit`, "utf8");
   page(`films/${f.id}/`, {
     card: `films/${f.id}/card.jpg`,
     shows: `${f.title}, a film made with Exhibit`,
@@ -186,5 +219,14 @@ for (const f of films)
     script: "movie",
     styles: "films",
     colors: f.poster.colors,
+    strip: `/films/${f.id}/scenes.webp`,
+    first: true, // the poster calls rest() when it is there
+    // Its typefaces, because nothing can be laid out without them, and the images of its first scene
+    fonts: ["exhibit-note", ...(rare(src, range) ? ["more-500", "more-700"] : []), ...(rare(src, lacks("more-mono")) ? ["more-mono"] : []), ...f.faces.map((id) => `faces/${id}`)],
+    ahead: [
+      `as="fetch" href="/films/${f.id}/film.json"`,
+      ...f.needs.filter(([from, , , w]) => w && from < 5).map(([, , file]) => `as="image" href="/films/${f.id}/${file}"`),
+    ],
   });
+}
 console.log("built");

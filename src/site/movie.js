@@ -32,8 +32,9 @@ export const film = (f) => {
   </header>
   <div class="picture">
     <canvas role="img" aria-label="${esc(title)}. ${esc(line)} The words are under Scenes"></canvas>
-    <img src="/films/${id}/poster.webp" alt="" width="${w}" height="${h}" fetchpriority="high">
-    <button class="begin${poster.button.on === "paper" ? " light" : ""}">${icon("play")}<span>Play</span><small>${clock(total)}</small></button>
+    <img src="/films/${id}/poster.webp" alt="" width="${w}" height="${h}" fetchpriority="high" onload="rest()" onerror="rest()">
+    <button class="begin${poster.button.on === "paper" ? " light" : ""}" onclick="this.early = true; rest()">${icon("play")}<span>Play</span><small>${clock(total)}</small></button>
+    <p class="begin wait${poster.button.on === "paper" ? " light" : ""}" aria-hidden="true"><i></i>Loading</p>
   </div>
   <div class="deck">
     <button class="go" aria-label="Play">${icon("play")}${icon("pause")}</button>
@@ -56,9 +57,11 @@ export const film = (f) => {
 <section class="room scenes" data-wall="white" style="--w:${w};--h:${h};--n:${scenes.length}">
   <header><h2>Scenes</h2><p>Click a picture or a sentence to jump to that moment in the film.</p></header>
   <ol>
-    ${scenes.map((s, i) => `<li><button class="still" data-at="${s.from}" aria-label="Play from ${esc(s.title || "here")}, ${s.from < 1 ? "the beginning" : "at " + spoken(s.from)}" style="background-image:url(/films/${id}/scenes.webp);background-position:0 ${scenes.length > 1 ? ((100 * i) / (scenes.length - 1)).toFixed(3) : 0}%"></button>
+    ${scenes.map((s, i) => `<li><button class="still" data-at="${s.from}" aria-label="Play from ${esc(s.title || "here")}, ${s.from < 1 ? "the beginning" : "at " + spoken(s.from)}" style="background-position:0 ${scenes.length > 1 ? ((100 * i) / (scenes.length - 1)).toFixed(3) : 0}%"></button>
       <div>${s.title ? `<h3>${esc(s.title)}</h3>` : ""}<time>${clock(s.from)}</time><p>${s.said.map(([t, text]) => `<span data-at="${t}">${esc(text)}</span>`).join(" ")}</p></div></li>`).join("\n    ")}
   </ol>
+  <script>addEventListener("scroll", () => document.querySelector(".scenes").classList.add("there"), { once: true, passive: true });</script>
+  <noscript><style>.still { background-image: var(--strip) }</style></noscript>
 </section>
 ${claims.length ? `<section class="room checks" data-wall="green">
   <header><h2>Checked by the program</h2><p>Each fact is a line of the program that begins with <code>keep</code>. Exhibit checks these lines again whenever the program is edited. ✓ means that it has proved the fact${claims.some((c) => c.status === "held") ? ", and ~ that it found the fact true in all cases that it tried" : ""}. The checks are about the numbers in the program, and the sources below say where those come from.</p></header>
