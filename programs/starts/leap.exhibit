@@ -1,5 +1,6 @@
 -- why are there leap years?
--- a year is 365.2422 days, so the calendar drifts. A leap day brings it back
+-- a year is 365.2422 days, so the calendar drifts
+-- until a leap day brings it back
 drift(year) = 0.2422 * year - floor(year / 4)
 plot(drift, 0..64)
 dot((y, drift(y))).thick(2) #red
