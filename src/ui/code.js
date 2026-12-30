@@ -68,12 +68,20 @@ export function codeHtml(src, tints, from = 0, to = Infinity) {
   const parts = paintCode(src, tints).map(([k, s, tint]) => {
     const here = at;
     at += s.length;
-    s = s.slice(Math.max(0, from - here), Math.max(0, to - here));
-    if (!s) return "";
-    const style = tint ? ` style="--t:${css(tint)}"` : "";
-    return k || tint ? `<i class="${k}"${style}>${esc(s)}</i>` : esc(s);
+    return dressed(k, s.slice(Math.max(0, from - here), Math.max(0, to - here)), tint);
   });
   return parts.join("");
+}
+const dressed = (k, s, tint) => (s && (k || tint) ? `<i class="${k}"${tint ? ` style="--t:${css(tint)}"` : ""}>${esc(s)}</i>` : esc(s));
+// The same for each line
+function codeLines(src, tints) {
+  const out = [""];
+  for (const [k, s, tint] of paintCode(src, tints))
+    s.split("\n").forEach((part, i) => {
+      if (i) out.push("");
+      out[out.length - 1] += dressed(k, part, tint);
+    });
+  return out;
 }
 export function tintsOf(program) {
   const out = new Map();
@@ -95,6 +103,7 @@ export class Code {
     el.innerHTML = `<div class="under" aria-hidden="true"></div><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-autocomplete="list" aria-label="${esc(label)}"></textarea><div class="over"></div>`;
     [this.under, this.pre, this.box, this.over] = el.children;
     this.box.readOnly = !edit;
+    this.rows = []; // the HTML of each line that is on the page
     this.dials = new Map();
     this.notes = new Map();
     this.ears = [];
@@ -148,7 +157,7 @@ export class Code {
       this.box.value = src;
       if (document.activeElement === this.box) this.box.setSelectionRange(a, b);
     }
-    this.lines = null;
+    this.lines = this.toks = null;
     if (!quiet) {
       if (this.stage) this.run(typed, carry);
       this.onChange?.(src, { typed });
@@ -243,6 +252,15 @@ export class Code {
     for (let i = 0; i < this.src.length; i++) if (this.src[i] === "\n") out.push(i + 1);
     return (this.lines = out);
   }
+  // The tokens of the text, or none if it has an error that stops the lexer.
+  tokens() {
+    if (this.toks) return this.toks;
+    try {
+      return (this.toks = lex(this.src));
+    } catch {
+      return (this.toks = []);
+    }
+  }
   place(i) {
     const L = this.starts();
     let a = 0,
@@ -299,13 +317,7 @@ export class Code {
   }
   numberAt(i) {
     if (i < 0) return null;
-    let toks;
-    try {
-      toks = lex(this.src);
-    } catch {
-      return null;
-    }
-    return toks.find((t) => t.k === "num" && i >= t.s && i < t.e) || null;
+    return this.tokens().find((t) => t.k === "num" && i >= t.s && i < t.e) || null;
   }
 
   // ---------------------------------------------------------------- pointer
@@ -439,20 +451,32 @@ export class Code {
     this.flash(numbers);
   }
   flash(numbers) {
-    const toks = lex(this.src).filter((t) => t.k === "num" && numbers.has(t.lit));
+    const toks = this.tokens().filter((t) => t.k === "num" && numbers.has(t.lit));
     for (const t of toks) this.mark("moved" + t.lit, t.s, t.e, "moved", 700);
   }
 
   // ---------------------------------------------------------------- drawing
   draw() {
-    this.pre.innerHTML = codeHtml(this.src, tintsOf(this.program)) + "\n";
-    const cols = Math.max(12, ...this.src.split("\n").map((l) => l.length));
+    this.lay(codeLines(this.src, tintsOf(this.program)));
+    const cols = this.starts().reduce((most, _, row) => Math.max(most, this.width(row)), 12);
     this.el.style.setProperty("--cols", cols);
     if (this.cols !== cols) (this.cols = cols), this.fade();
     this.el.style.setProperty("--rows", this.starts().length);
     this.layDials();
     this.layEars();
     this.layFault();
+  }
+  // Each line has its own element, and only those that have changed are written again.
+  lay(rows) {
+    const { pre, rows: was } = this,
+      row = (html) => html || "\n";
+    this.rows = rows;
+    if (!was.length) return void (pre.innerHTML = rows.map((r) => `<div>${row(r)}</div>`).join(""));
+    let first = 0;
+    while (first < was.length && was[first] === rows[first]) first++;
+    for (let n = rows.length - was.length; n > 0; n--) pre.insertBefore(document.createElement("div"), pre.children[first]), was.splice(first, 0, null);
+    for (let n = was.length - rows.length; n > 0; n--) pre.children[first].remove(), was.splice(first, 1);
+    for (let i = first; i < rows.length; i++) if (rows[i] !== was[i]) pre.children[i].innerHTML = row(rows[i]);
   }
   // The width of a dial, in characters.
   spread(d) {
@@ -487,7 +511,7 @@ export class Code {
   // The word "sound" is a button that plays it.
   layEars() {
     const { program: P, src, ears } = this;
-    const at = P?.hears && P.src === src ? lex(src).filter((t) => t.v === "sound" && src[t.e] === "(") : [];
+    const at = P?.hears && P.src === src ? this.tokens().filter((t) => t.v === "sound" && src[t.e] === "(") : [];
     while (ears.length > at.length) ears.pop().remove();
     at.forEach((t, i) => {
       if (!ears[i]) {

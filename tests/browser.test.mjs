@@ -95,7 +95,7 @@ test("a claim keeps its size when its result arrives", { skip }, async () => {
     await p.route("**/prover.js", async (r) => (await gate, r.continue()));
     await p.goto(site.url + "/");
     await p.evaluate(() => document.fonts.ready);
-    const look = () => p.evaluate(() => [...document.querySelectorAll(".claim")].map((e) => Math.round(e.getBoundingClientRect().height)));
+    const look = () => p.evaluate(() => [...document.querySelectorAll(".claim")].map((e) => e.getBoundingClientRect().height));
     const all = p.locator(".claim"),
       n = await all.count();
     assert.equal(n, 12);
@@ -104,7 +104,8 @@ test("a claim keeps its size when its result arrives", { skip }, async () => {
     assert.ok(await p.evaluate(() => [...document.querySelectorAll(".claim small")].every((e) => !e.textContent)), "a result came without the prover");
     go();
     await p.waitForFunction(() => [...document.querySelectorAll(".claim small")].every((e) => e.textContent));
-    assert.deepEqual(await look(), before, `${opts.viewport.width} wide`);
+    const after = await look();
+    assert.ok(after.every((h, i) => Math.abs(h - before[i]) < 0.5), `${opts.viewport.width} wide: ${before} became ${after}`);
     await done(p);
   }));
 });
@@ -803,11 +804,11 @@ test("the second font is loaded only when a program needs it", { skip }, async (
 test("the six wrong programs can be corrected", { skip }, async () => {
   const p = await open("/");
   for (const el of await p.locator(".mend").all()) {
+    const wrong = el.locator(".code.wrong");
     await el.scrollIntoViewIfNeeded();
-    await p.waitForTimeout(150);
+    await wrong.waitFor();
     await el.locator("> button").click();
-    await p.waitForTimeout(150);
-    assert.equal(await el.locator(".code.wrong").count(), 0, await el.getAttribute("aria-label"));
+    await wrong.waitFor({ state: "detached" });
   }
   await done(p);
 });
@@ -1274,3 +1275,25 @@ function agree(src) {
   }
   return { worst, off, at, apart: share(all, other, 0.004), shown: shown.reduce((n, x, i) => n + (Math.abs(x - other2[i]) > 3), 0) / shown.length };
 }
+test("each line of a program is on the page after an edit", { skip }, async () => {
+  const p = await open("/play/#new");
+  const texts = ["circle(1)", "circle(1)\nsquare(2)\n\ncircle(3) #coral", "circle(1)\ncircle(3) #coral", "-- a\ncircle(1)\ncircle(3) #coral\n", "circle(3)", "x = 1\n\n\ncircle(x)", "x = 1\n\ny = 2\n\ncircle(x)"];
+  const shown = await p.evaluate((texts) => {
+    const { code } = window.exhibit;
+    return texts.map((src) => (code.set(src), [...code.pre.children].map((e) => e.textContent.replace(/\n$/, "")).join("\n")));
+  }, texts);
+  assert.deepEqual(shown, texts);
+  await done(p);
+});
+test("a film starts when its typefaces are there", { skip }, async () => {
+  const p = await open("/play/#new");
+  let go;
+  const gate = new Promise((r) => (go = r));
+  await p.route("**/fonts/faces/*", async (r) => (await gate, r.continue()));
+  await load(p, 'film { "One word."; "Hello".font("Fraunces").size(1) }');
+  await p.waitForTimeout(400);
+  assert.deepEqual(await p.evaluate(() => [window.exhibit.stage.R.clock, !!window.exhibit.stage.waits]), [0, true]);
+  go();
+  await p.waitForFunction(() => !window.exhibit.stage.waits && window.exhibit.stage.R.clock > 0);
+  await done(p);
+});
