@@ -1,4 +1,4 @@
-import { bar } from "./bar.js";
+import { bar } from "../ui/bar.js";
 
 // The time bar of a picture on the home page. It covers everything that has been shown so far, and after
 // winding back the picture continues from there.

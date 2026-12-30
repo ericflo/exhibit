@@ -614,7 +614,8 @@ export class Code {
     el.style.cssText = `--row:${row};--col:${col};--w:${Math.max(1, Math.min(b - a, this.width(row) - col))}`;
     this.notes.get(key)?.remove();
     this.notes.set(key, el);
-    if (kind === "word") el.textContent = this.src.slice(a, b);
+    // It is a copy of a word in the code, so a screen reader leaves it out.
+    if (kind === "word") (el.textContent = this.src.slice(a, b)), el.setAttribute("aria-hidden", "true");
     (kind === "word" ? this.over : this.under).append(el);
     if (life) setTimeout(() => (el.remove(), this.notes.get(key) === el && this.notes.delete(key)), life);
     return el;
@@ -692,7 +693,7 @@ export class Code {
     for (const l of list) {
       const end = Math.max(l.span[0], l.span[1] - 1);
       const html = l.count ? (l.stop ? "stopped here" : `× ${l.count}`) : l.color ? `<b style="background:${css(l.color)}"></b>` : esc(l.text);
-      this.note("lens" + l.span[0], end, html, "lens");
+      this.note("lens" + l.span[0], end, html, "lens").setAttribute("aria-hidden", "true");
     }
   }
   // The result of each claim, in as many words as there is room for. Without any room only the sign is shown,
@@ -714,8 +715,10 @@ export class Code {
         return !box.width || box.right <= edge;
       });
       if (!fits) say("", "aside");
-      const el = this.notes.get("keep" + id),
-        whole = { s: k.span[0], e: k.span[1], say: r.say[0].toUpperCase() + r.say.slice(1) + "." };
+      const el = this.notes.get("keep" + id);
+      el.setAttribute("role", "img");
+      el.setAttribute("aria-label", `The claim in line ${this.place(k.span[0])[0] + 1}: ${r.say}`);
+      const whole = { s: k.span[0], e: k.span[1], say: r.say[0].toUpperCase() + r.say.slice(1) + "." };
       if (el.textContent.trim().endsWith(r.say) || !this.help) continue;
       el.onpointerenter = () => this.help.show(whole, "point");
       el.onpointerleave = () => this.help.hide("point");

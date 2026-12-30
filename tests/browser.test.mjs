@@ -1269,6 +1269,14 @@ test("a film page can be used with the keyboard, and its slider is still while t
   assert.match(said, /^0:0\d, \w/);
   await p.keyboard.press("Home");
   assert.ok((await slider())[2] < 1);
+  // The screen reader of a phone says each new value even if the slider doesn't have the focus.
+  await p.evaluate(() => (document.activeElement.blur(), (window.told = 0), new MutationObserver(() => window.told++).observe(document.querySelector(".track input"), { attributes: true, attributeFilter: ["aria-valuetext"] })));
+  await p.waitForFunction(() => window.exhibit.cinema.time > 3);
+  assert.ok((await p.evaluate(() => window.told)) <= 1);
+  // Copies of words in the code, and signs without a label, would be read out one by one.
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll(".code .over *")].filter((e) => e.textContent && !e.closest("[aria-hidden=true], [aria-label]")).map((e) => e.outerHTML)), []);
+  await p.waitForSelector(".code .proof", { state: "attached" });
+  assert.match(await p.evaluate(() => document.querySelector(".code .proof").getAttribute("aria-label")), /^The claim in line \d+: /);
   p.wrongs = p.wrongs.filter((w) => !/404/.test(w));
   await done(p);
 });

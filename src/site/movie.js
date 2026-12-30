@@ -1,10 +1,10 @@
 // The pages of the films, and the one that lists them. Everything here was computed by tools/film.mjs.
+import { clock } from "../ui/bar.js";
 import { readFileSync } from "node:fs";
 import { FILMS } from "./films.js";
 import { esc } from "./html.js";
 
 export const films = FILMS.map((f) => ({ ...f, ...JSON.parse(readFileSync(new URL(`../../films/${f.id}/page.json`, import.meta.url), "utf8")) }));
-export const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const spoken = (t) => {
   const some = (n, unit) => (n ? [`${n} ${unit}${n === 1 ? "" : "s"}`] : []);
   return [...some(Math.floor(t / 60), "minute"), ...some(Math.floor(t % 60), "second")].join(" ");
@@ -31,7 +31,7 @@ export const film = (f) => {
     <p>${esc(line)}</p>
   </header>
   <div class="picture">
-    <canvas role="img" aria-label="${esc(title)}. ${esc(line)} The words are under Scenes."></canvas>
+    <canvas role="img" aria-label="${esc(title)}. ${esc(line)} The words are under Scenes"></canvas>
     <img src="/films/${id}/poster.webp" alt="" width="${w}" height="${h}" fetchpriority="high">
     <button class="begin${poster.button.on === "paper" ? " light" : ""}">${icon("play")}<span>Play</span><small>${clock(total)}</small></button>
   </div>

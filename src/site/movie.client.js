@@ -2,7 +2,7 @@
 import { LEAD } from "../lang/film.js";
 import { Cinema } from "../ui/cinema.js";
 import { Piece } from "../ui/piece.js";
-import { bar } from "./bar.js";
+import { bar, clock } from "../ui/bar.js";
 import { calm, start } from "./client.js";
 import { rgb } from "./walls.js";
 
@@ -18,7 +18,6 @@ const movie = document.querySelector("[data-movie]"),
   peek = $(".peek"),
   title = $(".title"),
   buttons = [$(".go"), $(".begin")];
-const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
 // Browsers let a page play sound only in answer to a click, so if somebody clicks before the film is here, the audio
 // starts at once and stops again.

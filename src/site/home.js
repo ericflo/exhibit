@@ -186,7 +186,7 @@ ${reels()}
   </header>
   <div class="cinema" data-film="bus">
     ${piece("bus", { cls: "screen", alt: "People arriving at a bus stop, drawn as tall as the time they wait" })}
-    <div class="controls"><button class="playfilm"><span>Play with sound</span></button><input type="range" class="seek" min="0" max="1000" value="0" aria-label="Position in the film"></div>
+    <div class="controls"><button class="playfilm"><span>Play with sound</span></button><input type="range" class="seek" min="0" max="60" step="0.01" value="0" aria-label="Position in the film"></div>
   </div>
 </section>
 

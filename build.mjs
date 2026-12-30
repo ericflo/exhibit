@@ -123,7 +123,7 @@ function page(path, { title, about, body, script, wall = "white", foot = true, c
 <script type="module" src="/${script}.js"></script>
 </head>
 <body${colors ? ` class="film" style="--paper:${colors[0]};--ink:${colors[1]}"` : ""}>
-<div ${colors ? "" : `data-wall="${wall}" `}class="top"><header class="nav">${mark}<nav><a href="/films/">Films</a><a href="/learn/">Lesson</a><a href="/language/">Language</a><a href="/play/" data-short="Play">Playground</a><a href="/agents/" data-short="Agents">For agents</a><a data-wide href="/#download">Download</a><a data-wide href="${REPO}">GitHub</a></nav></header></div>
+<div ${colors ? "" : `data-wall="${wall}" `}class="top"><header class="nav">${mark}<nav><a href="/films/">Films</a><a href="/learn/">Lesson</a><a href="/language/">Language</a><a href="/play/" data-short="Play" aria-label="Playground">Playground</a><a href="/agents/" data-short="Agents">For agents</a><a data-wide href="/#download">Download</a><a data-wide href="${REPO}">GitHub</a></nav></header></div>
 <main>${body}</main>
 ${foot ? footer() : ""}
 </body>

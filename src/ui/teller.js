@@ -1,6 +1,7 @@
 // The narration of a film under its picture. It highlights the words, and has a button to play the audio and
 // a slider for the time. It also shows the notes of claims.
 import { filled, lines, wording } from "../lang/captions.js";
+import { bar, clock } from "./bar.js";
 import { Cinema } from "./cinema.js";
 
 export class Teller {
@@ -8,25 +9,25 @@ export class Teller {
     this.S = piece.stage;
     const el = (this.el = document.createElement("div"));
     el.className = "teller";
-    el.innerHTML = '<p class="caption"></p><div class="reel"><button type="button"></button><input type="range" min="0" max="1000" value="0" aria-label="Position in the film"></div>';
+    el.innerHTML = '<p class="caption"></p><div class="reel"><button type="button"></button><input type="range" min="0" max="60" step="0.01" value="0" aria-label="Position in the film"></div>';
     const [play, wind] = el.lastChild.children;
     this.text = el.firstChild;
+    let ride;
     const cinema = (this.cinema = new Cinema(piece, {
       recording,
       onTime: (k) => {
-        if (!this.busy) wind.value = k * 1000;
+        ride?.();
         wind.style.setProperty("--k", k.toFixed(4));
         this.show();
       },
     }));
+    ride = bar(wind, { now: () => cinema.time, most: () => cinema.plan?.total ?? 60, say: () => clock(cinema.time), go: (t) => cinema.seek(t / cinema.plan.total), by: 5 });
     const aloud = recording || typeof speechSynthesis !== "undefined";
     const name = (on) => (play.textContent = on ? "Pause" : aloud ? "Read it aloud" : "Play");
     name(false);
     cinema.onPlay = name;
     cinema.onMute = () => ((play.textContent = "This browser can’t read aloud"), (play.disabled = true));
     play.onclick = () => (["recorded", "aloud"].includes(cinema.mode) ? cinema.pause() : cinema.resume());
-    wind.oninput = () => ((this.busy = true), cinema.seek(wind.value / 1000));
-    wind.onchange = () => (this.busy = false);
     const was = this.S.onFrame;
     this.S.onFrame = (s) => {
       const film = this.S.program?.film;

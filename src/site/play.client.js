@@ -1,6 +1,6 @@
 import { Piece } from "../ui/piece.js";
 import { announce } from "../ui/announce.js";
-import { bar } from "./bar.js";
+import { bar } from "../ui/bar.js";
 import { ready } from "./client.js";
 import { ALL, VOICES } from "./catalog.js";
 import { row } from "./keys.js";
