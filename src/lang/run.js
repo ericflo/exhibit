@@ -1768,7 +1768,8 @@ function layOut(pic, m, st, out) {
       if (pic.span) return lines[pic.line] && cut(lines[pic.line], ...pic.span), out;
       if (pic.now) {
         const x = lines.find((x) => x.now);
-        if (x) cut({ ...x, came: x.came.slice(1) }, ...x.now, "now");
+        // It is there at once, so that a box around it isn't empty at first.
+        if (x) cut({ ...x, said: null, came: x.came.slice(1) }, ...x.now, "now");
         return out;
       }
       // The words can go over the end of a line.

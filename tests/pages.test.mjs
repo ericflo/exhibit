@@ -583,9 +583,12 @@ test("the same picture can be written twice, once to show it and once for a part
       return [bounds([marks.filter((m) => m.m === "path").at(-1)]), second];
     },
     [three, card] = at("three"),
+    word = seen(f.look(f.word("three") + 0.02)).filter((m) => m.m === "text").at(-1),
     [four] = at("four");
   for (const box of [three, four]) assert.ok(box[0] > card[0] && box[2] < card[2] && box[1] > card[1] && box[3] < card[3], `${box} is in ${card}`);
   assert.ok(three[2] < four[0]);
+  assert.equal(word.s, "three");
+  assert.ok(!word.said, "the word doesn't fade in, because its box would be empty until then");
 });
 test("spoken words are found in a picture that was fitted", () => {
   const f = film(`frame(1080, 1350, 60)
