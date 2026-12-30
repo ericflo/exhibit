@@ -570,6 +570,23 @@ test("a part of a picture that the page has placed is where the picture is", () 
     close(middle(box) - middle(whole), -16, at, 16);
   }
 });
+test("the same picture can be written twice, once to show it and once for a part of it", () => {
+  const f = film(`frame(1080, 1350, 60)
+  label(s) = { rect(900, 200); s.size(100) #white }.at(left)
+  film {
+    "Nothing yet." label("one two"); label("three four")
+    "One two three four." + label("three four").spoken.now.boxed(5, 0) #red
+  }`);
+  const at = (w) => {
+      const marks = seen(f.look(f.word(w) + 0.05)),
+        [, second] = marks.filter((m) => m.m === "path" && m.pts.length === 4).map((m) => bounds([m]));
+      return [bounds([marks.filter((m) => m.m === "path").at(-1)]), second];
+    },
+    [three, card] = at("three"),
+    [four] = at("four");
+  for (const box of [three, four]) assert.ok(box[0] > card[0] && box[2] < card[2] && box[1] > card[1] && box[3] < card[3], `${box} is in ${card}`);
+  assert.ok(three[2] < four[0]);
+});
 test("spoken words are found in a picture that was fitted", () => {
   const f = film(`frame(1080, 1350, 60)
   label = { rect(900, 200); "one two three".size(100) }

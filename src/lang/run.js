@@ -1075,7 +1075,7 @@ export class Runtime {
       // A part of a text goes where the text is, so the texts come first.
       isPart = (p) => !!wholeOf(p) || !!(bare(p).many && bare(p).items.length && bare(p).items.every(isPart)),
       out = items.map((p, i) => (free[i] && isPart(p) ? null : lay(p, i))),
-      home = (i) => (p) => (spots.has(wholeOf(p)) ? this.at(p, spots.get(wholeOf(p))) : lay(p, i));
+      home = (i) => (p) => ((by) => (by ? this.at(p, by) : lay(p, i)))(spotOf(spots, wholeOf(p)));
     for (const [i, p] of items.entries()) out[i] ??= each(p, home(i));
     this.sofar = { y, spots };
     return this.group(out);
@@ -2147,6 +2147,10 @@ const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill"]);
 const bare = (p) => (DRESS.has(p.m) ? bare(p.a) : p);
 // The text that this is a part of: t for t.part("gap").boxed
 const wholeOf = (p) => ((p = bare(p)).m === "part" ? wholeOf(p.a) ?? bare(p.a) : null);
+// How far the page has moved a picture. It can have been made again since, as in label("A").spoken.now after label("A").
+const spotOf = (spots, p) => p && (spots.get(p) ?? [...spots].findLast(([q]) => twins(p, q))?.[1]);
+const twins = (a, b) => a === b || (!!a && !!b && typeof a === "object" && typeof b === "object" && a.length === b.length && Object.keys({ ...a, ...b }).every((x) => OWN.has(x) || twins(a[x], b[x])));
+const OWN = new Set(["w", "k", "via", "called", "line", "now", "came", "said"]); // who made it, and what the narrator says
 // A picture that has only one side of the page as its place, like title.at(center)
 const lineOf = (p) => (p.line ? p : DRESS.has(p.m) ? ((q) => q && { line: { ...p, a: q.line }, side: q.side, past: q.past })(lineOf(p.a)) : null);
 const dress = (p, more) => (DRESS.has(p.m) ? { ...p, a: dress(p.a, more) } : { ...p, ...more });
