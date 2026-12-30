@@ -1,8 +1,8 @@
-// The last sections of the home page (agents, unfinished programs, downloads) and the footer.
+// The last sections of the home page (agents, questions, downloads) and the footer.
 import { gzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { QUESTIONS, REPO } from "./catalog.js";
-import { esc, paint, piece, program } from "./html.js";
+import { esc, lines, paint, piece, program } from "./html.js";
 import { session, sizes } from "./session.js";
 
 const zipped = (f) => Math.round(gzipSync(readFileSync("dist/" + f), { level: 9 }).length / 1024);
@@ -27,19 +27,22 @@ export const agents = () => {
 </section>`;
 };
 
-// Programs that consist of only a few lines. In a small frame, lines are drawn thicker.
-const PEN = { cat: 1.2, zip: 1.6, tenth: 1, night: 1.05, key: 1.2 };
-export const yours = () => `
+// How much heavier lines and dots are drawn in these small pictures.
+const PEN = { cat: 1.2, leap: 1.6, night: 1.05, key: 1.2, five: 1.4 };
+export const yours = () => {
+  const sizes = QUESTIONS.map(([id]) => lines(program("questions/" + id).src));
+  return `
 <section class="room yours" data-wall="sand" data-room="you">
   <header>
-    <h2>Unfinished <br>programs</h2>
-    <p>Each of these is a question and the first few lines of a program. Open one and try to finish it, or write a question of your own and start from an empty program.</p>
+    <h2>Short <br>answers</h2>
+    <p>Each of these programs answers a question in ${Math.min(...sizes)} to ${Math.max(...sizes)} lines of code. Open one to read it and change it, or write down a question of your own and start with an empty program.</p>
   </header>
   <div class="frames">
-    ${QUESTIONS.map(([id, q, wall]) => `<a class="frame" data-wall="${wall}" href="/play/#starts/${id}">${piece("starts/" + id, { codeless: true, attrs: `data-pad="0.1" data-scale="${PEN[id] || 2}"`, alt: "The first few lines of an answer, drawn" })}<span>${esc(q)}</span></a>`).join("\n    ")}
+    ${QUESTIONS.map(([id, question, wall, answer]) => `<div class="frame" data-wall="${wall}">${piece("questions/" + id, { codeless: true, attrs: `data-pad="0.1" data-scale="${PEN[id] || 1}"`, alt: null })}<h3><a href="/play/#questions/${id}">${esc(question)}</a></h3><p>${esc(answer)}</p></div>`).join("\n    ")}
     <form class="frame own" data-wall="lilac" data-own><textarea rows="3" maxlength="90" placeholder="Why does…" aria-label="Your question"></textarea><button>Start</button></form>
   </div>
 </section>`;
+};
 
 const snippet = `<script src="/exhibit.js"></script>
 <script type="text/exhibit" data-code>

@@ -1,0 +1,17 @@
+-- why is the night sky dark?
+-- at twice the distance there are four times as many stars,
+-- and each of them looks a quarter as bright
+stars(r) = 6r²
+light(r) = 1 / r²
+keep stars(r) * light(r) == 6 for r in 1..9
+
+-- each ring adds as much light as the last one,
+-- but only the light of the gold ones has had time to get here
+age = 0..5.5 in 10s
+for r in 1..9 for k in 1..6r {
+  seen = smooth(r, age + 0.3, age - 0.3)
+  dot(polar(r, 360° * k / 6r + 40° * r)).thick(2 / √r)
+    .ink(mix(#slate, #gold, seen)).fade(0.45 + 0.55seen)
+}
+ring(age).fade(0.7)
+dot((0, 0)).thick(2)  -- you

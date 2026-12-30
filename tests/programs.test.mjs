@@ -29,13 +29,14 @@ test("the catalog lists all programs", () => {
   // These are used in other places: on the agents page and in the examples of the first two forms.
   assert.deepEqual([...there].filter((x) => !listed.has(x)), []);
 });
-test("each question on the home page has a program to start from", () => {
+test("each question on the home page has a short program that answers it", () => {
   const plain = (s) => s.toLowerCase().replaceAll("’", "'");
-  for (const [id, question] of QUESTIONS) {
-    const src = Object.fromEntries(all)["starts/" + id];
+  for (const [id, question, , answer] of QUESTIONS) {
+    const src = Object.fromEntries(all)["questions/" + id];
     assert.equal(plain(src.split("\n")[0]), "-- " + plain(question));
+    assert.ok(answer.length > 100, `${id} has no answer`);
     const n = src.split("\n").filter((l) => l.trim() && !l.trim().startsWith("--")).length;
-    assert.ok(n <= 12, `${id} has ${n} lines, which is more than a start`);
+    assert.ok(n <= 24, `${id} has ${n} lines, which isn't short`);
   }
 });
 test("each library function has an example that runs", () => {

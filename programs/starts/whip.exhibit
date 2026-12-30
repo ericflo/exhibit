@@ -1,5 +1,0 @@
--- why does a whip crack?
-t = 0..1 in 2.4s
--- the thinner the whip gets, the faster the loop runs
-s = 10t³
-curve(x => (x, 1.6exp(-((x - s) * (0.7 + s / 7))²)), 0..10).thick(2)

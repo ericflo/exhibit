@@ -1,0 +1,28 @@
+-- how does a sewing machine make a stitch?
+s = 0..
+t = (s / 6) mod 1
+tip  = 0.4 + 1.7cos(360° * t)       -- the needle pushes red thread down,
+hook = 360° * smooth(t, 0.5, 0.86)  -- a hook takes it around the bobbin,
+pull = smooth(t, 0.86, 0.95)        -- the machine pulls it tight,
+feed = 1.3smooth(t, 0.94, 1)        -- and the cloth moves on
+
+-- cloth and stitches: the red thread lies on top and the blue one below
+line((-6, 0), (3, 0)).thick(9).fade(0.3)
+half = [(0, 0), (-0.25, 0.28), (-1.05, 0.28), (-1.3, 0)]
+for k in 0..3 {
+  path(half).at(-1.3k - feed, 0).thick(1.7) #red
+  path(half).scale(1, -1).at(-1.3k - feed, 0).thick(1.7) #blue
+}
+
+-- the bobbin with the blue thread, the hook, and the loop it carries
+bobbin = (0, -2.1)
+circle(1.1).at(bobbin) #blue
+circle(0.3).at(bobbin) #paper
+line(bobbin + polar(1.1, 32°), (-feed, 0)).thick(1.7) #blue
+arc(1.6, 60° - hook, 90° - hook).at(bobbin).thick(5)
+loop = [bobbin + polar(1.35, 90° - hook * k / 40) for k in 0..40]
+polygon([(1 - pull) * p for p in [(0, 0)] ++ loop])
+  .outline.thick(1.7).fade(1 - smooth(pull, 0.9, 1)) #red
+
+line((0.1, tip), (0.1, tip + 2.6)).thick(5)
+path([(-feed, 0), (0, max(tip, 0) + 0.4), (0, 4.7)]).thick(1.7) #red

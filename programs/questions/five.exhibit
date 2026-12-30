@@ -1,0 +1,19 @@
+-- why can't regular pentagons tile a floor?
+n = 3..7 by 1 in 14s
+corner = 180° - 360° / n
+fit    = floor(360° / corner)  -- how many fit around a point
+left   = 360° - fit * corner
+
+tile = polygon([(1, 0) - polar(1, 360° * k / n) for k in 1..n])
+for k in 1..fit {
+  tile.spin(corner * k).fade(0.3)
+  tile.spin(corner * k).outline.thick(1.5)
+}
+
+-- the gap that is left over
+start = corner * (fit + 1/2)
+polygon([(0, 0)] ++ [polar(0.8, start + left * k / 9) for k in 0..9]) #cream
+gap = if left > 1° then "a gap of {round(left, 1°)}" else "no gap"
+"{fit} × {round(corner, 1°)}, {gap}".at(0, -2.6)
+
+keep 3 * 108° < 360° < 4 * 108°

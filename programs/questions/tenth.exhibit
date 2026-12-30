@@ -1,0 +1,20 @@
+-- why is 0.1 + 0.2 not 0.3?
+-- in binary these numbers never end, so a computer rounds them to 53 digits
+bit(x, n) = floor(x * 2^n) mod 2
+
+-- the last digits, where the sum differs from 0.3
+digits(name, x, y) = {
+  name.at(30.5, y)
+  for n in 33..56 {
+    same = y > -4 or bit(0.1 + 0.2, n) == bit(0.3, n)
+    square(0.86).at(n, y).fade(0.12 + 0.88bit(x, n))
+      .ink(if same then #ink else #red)
+  }
+}
+digits("0.1", 0.1, 0)
+digits("0.2", 0.2, -1.4)
+digits("sum", 0.1 + 0.2, -4.2)
+digits("0.3", 0.3, -5.6)
+
+-- the prover computes with fractions, so for it they are the same
+keep 0.1 + 0.2 == 0.3

@@ -28,6 +28,11 @@
   .tools { gap: .7rem; }
   .four { grid-template-columns: 1fr 1fr; }
   .flower, .pair, .screen, .dots header, .agents header, .yours header, .shop header, .forms header { grid-template-columns: minmax(0, 1fr); }
+  .frames { grid-template-columns: 1fr 1fr; grid-auto-rows: auto; }
+  .frames .frame { --big: 1.9rem; grid-column: auto; grid-row: auto; }
+  .frames .frame p { font-size: 1rem; }
+  .frame .piece { flex: 1 0 25vw; }
+  .own { min-height: 40vw; }
   .screen canvas { height: 62vw; }
   .scrolls figure, .scrolls .reads { display: block; }
   .scrolls header { padding-right: var(--side); }
@@ -184,10 +189,12 @@
 
   .bout { gap: 3rem; }
   .tty { font-size: 11.5px; }
-  .frames { grid-template-columns: 1fr 1fr; grid-auto-rows: 48vw; gap: 14px; }
-  .frames .frame { grid-column: span 1; grid-row: span 1; font-size: clamp(1.05rem, 5.1vw, 2rem); --in: 12px; }
-  .frames .frame:nth-child(1), .frames .frame:nth-child(8) { grid-column: span 2; font-size: clamp(1.8rem, 9.6vw, 4rem); }
-  .frames .own, .frames .frame:nth-child(9) { grid-column: span 2; }
+  .frames { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .frames .frame { --in: 16px; --big: 1.75rem; }
+  .frames .frame:is(:nth-child(1), :nth-child(8)) { --big: 2.5rem; }
+  .frame .piece { flex-basis: 44vw; }
+  .frame:is(:nth-child(1), :nth-child(8)) .piece { flex-basis: 62vw; }
+  .own { min-height: 62vw; }
   .shop ul { grid-template-columns: minmax(0, 1fr); gap: 3rem; }
   .shop li { grid-template-rows: none; grid-row: auto; }
   .name { font-size: 26vw; }

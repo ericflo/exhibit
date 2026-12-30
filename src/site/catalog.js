@@ -3,17 +3,17 @@ import { WALL } from "./wall.js";
 
 export const REPO = "https://github.com/ericflo/exhibit";
 
-// The unfinished programs, in programs/starts.
+// Questions, and what the programs in programs/questions show about them.
 export const QUESTIONS = [
-  ["cat", "Why do cats land on their feet?", "blue"],
-  ["zip", "How does a zipper hold together?", "yellow"],
-  ["leap", "Why are there leap years?", "white"],
-  ["tenth", "Why is 0.1 + 0.2 not 0.3?", "pink"],
-  ["night", "Why is the night sky dark?", "night"],
-  ["whip", "Why does a whip crack?", "red"],
-  ["stitch", "How does a sewing machine make a stitch?", "sky"],
-  ["key", "How does a key open a lock?", "green"],
-  ["five", "Why can’t regular pentagons tile a floor?", "orange"],
+  ["cat", "Why do cats land on their feet?", "blue", "The front half pulls its legs in and turns. The back half keeps its legs out, which makes it hard to turn, so it goes only a little way in the other direction. Then the two halves swap."],
+  ["zip", "How does a zipper hold together?", "yellow", "Each tooth has a bump on one side and a hollow on the other. The slider tilts the teeth so that the bumps go into the hollows. Once the teeth are straight again, they can’t be pulled apart."],
+  ["leap", "Why are there leap years?", "white", "A year is 5 hours and 49 minutes longer than 365 days, so after four years the calendar is almost a day behind. A whole extra day is 45 minutes too much, which is why 1900 wasn’t a leap year and 2100 won’t be one."],
+  ["tenth", "Why is 0.1 + 0.2 not 0.3?", "pink", "In binary, 0.1 and 0.2 have digits that go on forever. A computer keeps the first 53, so both numbers are slightly off, and it gets 0.30000000000000004 for their sum."],
+  ["night", "Why is the night sky dark?", "night", "Farther away, the stars look fainter but there are more of them, so each distance adds the same amount of light. The universe is 13.8 billion years old, and light from beyond a certain distance hasn’t had time to get here."],
+  ["whip", "Why does a whip crack?", "red", "A loop runs along the whip. The whip gets thinner toward its tip, so the loop has less and less to move and speeds up until it is faster than sound. The crack is a small sonic boom."],
+  ["stitch", "How does a sewing machine make a stitch?", "sky", "The needle pushes a loop of red thread through the cloth. A hook catches the loop and takes it around the whole bobbin, so the blue thread is inside it when the machine pulls it tight."],
+  ["key", "How does a key open a lock?", "green", "Each pin is cut in two, at a height of its own. The right key lifts all the cuts to the dashed line, where the cylinder meets the rest of the lock, and then the cylinder can turn."],
+  ["five", "Why can’t regular pentagons tile a floor?", "orange", "The corners that meet at a point have to add up to 360°. A pentagon has corners of 108°, so three of them leave a gap of 36°, and four are too many."],
 ];
 export const CATALOG = [
   ["Pictures", [
@@ -82,7 +82,7 @@ export const CATALOG = [
     ["agents/moon", "Phases of the Moon", "night"],
     ["agents/birthday", "The birthday problem", "white"],
   ]],
-  ["Unfinished", QUESTIONS.map(([id, title, wall]) => ["starts/" + id, title, wall])],
+  ["Questions", QUESTIONS.map(([id, title, wall]) => ["questions/" + id, title, wall])],
   ["Others", [
     ["dots", "The dots in the footer", "night"],
     ["jump", "The same jump on Earth and the Moon", "night"],

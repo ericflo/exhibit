@@ -24,9 +24,10 @@ export const lines = (src) => src.split("\n").filter((l) => l.trim() && !l.trim(
 export function code(name, { src = program(name).src, label = name } = {}) {
   return `<div class="code" data-code aria-label="${esc(label)}"><pre>${paint(src)}</pre></div>`;
 }
-// A picture and its program. The script on the page finds these and starts them.
+// A picture and its program. The script on the page finds these and starts them. A picture whose contents
+// are described in the text next to it has no text of its own (alt: null).
 export function piece(name, { alt = "", cls = "", wall, src, still, attrs = "", codeless } = {}) {
   const text = src ?? program(name).src;
-  return `<figure class="piece ${cls}" data-piece="${esc(name)}"${wall ? ` data-wall="${wall}"` : ""}${still ? " data-still" : ""} ${attrs}><canvas role="img" aria-label="${esc(alt)}"></canvas>${codeless ? `<script type="text/plain">${text.replace(/<\//g, "<\\/")}</script>` : code(name, { src: text, label: alt })}</figure>`;
+  return `<figure class="piece ${cls}" data-piece="${esc(name)}"${wall ? ` data-wall="${wall}"` : ""}${still ? " data-still" : ""} ${attrs}><canvas ${alt === null ? 'aria-hidden="true"' : `role="img" aria-label="${esc(alt)}"`}></canvas>${codeless ? `<script type="text/plain">${text.replace(/<\//g, "<\\/")}</script>` : code(name, { src: text, label: alt })}</figure>`;
 }
 export { esc };

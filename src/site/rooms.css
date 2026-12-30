@@ -34,26 +34,33 @@
 .pagelike p { margin: 0; font-weight: 750; }
 .pagelike pre { margin: 0; font: 550 .92em/1.6 "Exhibit Mono", ui-monospace, monospace; white-space: pre-wrap; }
 
-/* the empty wall */
+/* questions and answers */
 .yours header { grid-template-columns: max-content minmax(0, 1fr); column-gap: clamp(24px, 5vw, 88px); align-items: end; }
-.frames { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: clamp(160px, 19vw, 350px); gap: clamp(16px, 2.6vw, 48px); }
-.frame { --in: clamp(12px, 1.6vw, 30px); grid-column: span 4; border: clamp(8px, .95vw, 16px) solid #2b1608; box-shadow: 0 .1em 0 #2b160855, 0 1.4em 1.6em -1em #2b160877; color: var(--ink); text-decoration: none; font-weight: 900; font-size: clamp(1.2rem, 2.2vw, 2.5rem); letter-spacing: -.035em; line-height: .98; display: flex; flex-direction: column; text-wrap: balance; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 50% 0; }
-.frame span { padding: 0 var(--in) var(--in); }
-.frame .piece { flex: 1; min-height: 0; margin: 0; }
-.frame .piece canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
-.frame:nth-child(1) { grid-column: span 5; grid-row: span 2; font-size: clamp(1.9rem, 5.1vw, 5.6rem); line-height: .92; }
+.frames { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: minmax(clamp(300px, 25vw, 470px), auto); gap: clamp(16px, 2.6vw, 48px); }
+.frame { --in: clamp(14px, 1.6vw, 30px); --big: clamp(1.35rem, 2.2vw, 2.5rem); position: relative; grid-column: span 4; border: clamp(8px, .95vw, 16px) solid #2b1608; box-shadow: 0 .1em 0 #2b160855, 0 1.4em 1.6em -1em #2b160877; display: flex; flex-direction: column; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 50% 0; }
+.frame .piece { position: relative; flex: 1; min-height: 9rem; margin: 0 0 .6rem; }
+.frame .piece canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.frame h3 { padding: 0 var(--in); font-size: var(--big); font-weight: 900; letter-spacing: -.035em; line-height: .98; text-wrap: balance; }
+.frame p { padding: .75em var(--in) var(--in); font-size: clamp(.95rem, 1.02vw, 1.15rem); line-height: 1.38; text-wrap: pretty; }
+/* The link in the heading covers the whole card. */
+.frame a { color: inherit; text-decoration: none; }
+.frame a::after { content: ""; position: absolute; inset: 0; }
+.frame a:focus-visible { outline: none; }
+.frame:has(a:focus-visible) { outline: 4px solid var(--sign, #1b29d6); outline-offset: 4px; }
+.frame:nth-child(1) { --big: clamp(1.9rem, 5.1vw, 5.6rem); grid-column: span 5; grid-row: span 2; }
 .frame:nth-child(2) { grid-column: span 3; }
 .frame:nth-child(3) { grid-column: span 4; }
 .frame:nth-child(4) { grid-column: span 4; }
 .frame:nth-child(5) { grid-column: span 3; }
 .frame:nth-child(6) { grid-column: span 3; }
 .frame:nth-child(7) { grid-column: span 4; }
-.frame:nth-child(8) { grid-column: span 5; grid-row: span 2; font-size: clamp(1.9rem, 4.7vw, 5rem); line-height: .92; }
+.frame:nth-child(8) { --big: clamp(1.9rem, 4.7vw, 5rem); grid-column: span 5; grid-row: span 2; }
 .frame:nth-child(9) { grid-column: span 3; }
 .frame:nth-child(10) { grid-column: span 4; }
-a.frame:hover { transform: rotate(-1.2deg); }
-a.frame:nth-child(even):hover { transform: rotate(1.2deg); }
-.own { padding: var(--in); align-items: stretch; justify-content: space-between; gap: .4rem; }
+.frame:is(:nth-child(1), :nth-child(8)) p { font-size: clamp(1rem, 1.4vw, 1.55rem); }
+.frame:not(.own):hover { transform: rotate(-1.2deg); }
+.frame:not(.own):nth-child(even):hover { transform: rotate(1.2deg); }
+.own { padding: var(--in); align-items: stretch; justify-content: space-between; gap: .4rem; font-size: var(--big); font-weight: 900; letter-spacing: -.035em; line-height: .98; }
 .own textarea { flex: 1; min-height: 0; width: 100%; border: 0; padding: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; resize: none; outline: 0; }
 .own textarea::placeholder { color: inherit; opacity: .5; }
 .own button { align-self: start; border: 0; background: var(--ink); color: var(--paper); font-size: 1rem; font-weight: 750; letter-spacing: 0; padding: .5rem .9rem; line-height: 1.3; }

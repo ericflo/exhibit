@@ -1,8 +1,0 @@
--- why can't regular pentagons tile a floor?
-n = 3..8 by 1
-corner = 180° - 360° / n
-tile = polygon([(1, 0) - polar(1, 360° * k / n) for k in 1..n])
-for k in 1..floor(360° / corner) {
-  tile.spin(corner * k).fade(0.3)
-  tile.spin(corner * k).outline.thick(1.5)
-}

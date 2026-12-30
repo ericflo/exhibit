@@ -1,0 +1,25 @@
+-- why do cats land on their feet?
+-- a falling cat from behind, with the front half of its body on the left
+s = 0..
+t = min(2, (s / 2) mod 2.6)
+first  = 225° * smooth(t, 0, 1)  -- the front half turns with its legs in,
+second = 225° * smooth(t, 1, 2)  -- and then the back half does the same
+
+-- a half with its legs out is five times as hard to turn,
+-- so it goes a fifth as far in the other direction
+front = 180° + first - second / 5
+back  = 180° + second - first / 5
+keep 225° - 225° / 5 == 180°  -- in the end each half has turned halfway
+
+swap = smooth(t, 0.9, 1.1)
+half(legs) = {
+  line((side / 2, 0), (0.6side, -1.1 - legs)).thick(5) for side in [-1, 1]
+  circle(1)
+}
+ear  = polygon([(-0.95, 0.3), (-0.85, 1.35), (-0.2, 0.98)])
+tail = curve(u => (0.3sin(4u), 0.8 + u), 0..1.5).thick(3)
+
+{ half(swap); ear; ear.flip }.spin(front).at(-1.9, 0)
+{ half(1 - swap + smooth(t, 1.9, 2)); tail }.spin(back).at(1.9, 0)
+"front half".at(-1.9, -3)
+"back half".at(1.9, -3)
