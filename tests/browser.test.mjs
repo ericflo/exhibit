@@ -169,6 +169,30 @@ async function until(measure, expected) {
     if (expected(x) || Date.now() > end) return x;
   }
 }
+test("nothing lies on top of a link, a button or a field", { skip }, async () => {
+  for (const path of pages)
+    for (const width of [1600, 390]) {
+      const p = await open(path, { viewport: { width, height: 900 } });
+      const covered = await p.evaluate(() =>
+        document.fonts.ready.then(() => {
+          const arrives = (el, x, y) => {
+            const top = document.elementFromPoint(x, y);
+            return !top || el.contains(top) || (top.tagName === "LABEL" && top.contains(el));
+          };
+          return [...document.querySelectorAll("a[href], button, input, textarea, select")]
+            .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === "visible")
+            .filter((el) => {
+              el.scrollIntoView({ block: "center", behavior: "instant" });
+              // A link that runs over two lines has two boxes.
+              return [...el.getClientRects()].some((r) => ![0.2, 0.5, 0.8].every((x) => [0.3, 0.5, 0.7].every((y) => arrives(el, r.left + r.width * x, r.top + r.height * y))));
+            })
+            .map((el) => el.textContent.trim() || el.ariaLabel || el.outerHTML.slice(0, 80));
+        }),
+      );
+      assert.deepEqual(covered, [], `${path} at a width of ${width}`);
+      await done(p);
+    }
+});
 test("sound plays on request, one program at a time, and stops when it is out of view", { skip }, async () => {
   const p = await open("/");
   const at = (name) => p.locator(`[data-piece="${name}"]`);

@@ -70,7 +70,8 @@ a.frame:nth-child(even):hover { transform: rotate(1.2deg); }
 
 /* the end of every page */
 .foot { padding: clamp(40px, 6vw, 96px) var(--side) clamp(28px, 3vw, 48px); overflow: hidden; }
-.name { position: relative; font-weight: 900; font-size: 26.6vw; letter-spacing: -.045em; line-height: 1; white-space: nowrap; margin-left: -.055em; }
+/* The boxes of letters this large reach over the links below them, so they must not take clicks. */
+.name { position: relative; font-weight: 900; font-size: 26.6vw; letter-spacing: -.045em; line-height: 1; white-space: nowrap; margin-left: -.055em; pointer-events: none; user-select: none; -webkit-user-select: none; }
 .name i { font-style: normal; position: relative; }
 .name canvas { position: absolute; inset: -.35em 0 0; width: 100%; height: 1.35em; pointer-events: none; }
 .foot nav { display: flex; flex-wrap: wrap; gap: .4rem 1.8rem; font-weight: 650; margin-top: 1.4rem; }
