@@ -3,19 +3,25 @@
 import { mul } from "../lang/run.js";
 
 export class Photo {
-  // halve(image, w, h) makes a copy of an image with half as many pixels in each direction.
-  constructor(image, w, h, halve) {
-    Object.assign(this, { w, h, halve, sizes: [{ image, w, h }] });
+  // shrink(image, w, h) makes a smaller copy of an image.
+  constructor(image, w, h, shrink) {
+    Object.assign(this, { w, h, shrink, sizes: [{ image, w, h }] });
   }
-  size(n) {
-    const { sizes } = this;
-    while (sizes.length <= n) {
-      const { image, w, h } = sizes.at(-1),
-        [a, b] = [Math.max(1, w >> 1), Math.max(1, h >> 1)];
-      if (a < 4 || b < 4) break;
-      sizes.push({ image: this.halve(image, a, b), w: a, h: b });
+  // The copy to draw, if there are this many pixels of the image for each pixel of the screen. It has between 1.4 and 2 of them. An
+  // image that has barely enough pixels is blurred when it is drawn between them, and one with far more flickers when it moves.
+  size(many) {
+    let n = Math.max(0, Math.floor(2 * Math.log2(many)) - 1);
+    while (n && Math.min(this.w, this.h) < 4 * 2 ** (n / 2)) n--;
+    return this.copy(n);
+  }
+  // Each copy has half as many pixels as the one before it.
+  copy(n) {
+    if (!this.sizes[n]) {
+      const { image, w, h } = this.copy(Math.max(0, n - 2)),
+        [a, b] = [w, h].map((d) => Math.max(1, Math.round(d * (n === 1 ? Math.SQRT1_2 : 0.5))));
+      this.sizes[n] = { image: this.shrink(image, a, b), w: a, h: b };
     }
-    return sizes[Math.min(n, sizes.length - 1)];
+    return this.sizes[n];
   }
 }
 // The image for a photo that fills a box, and the transformation from its pixels to those of the canvas. What doesn't
@@ -26,7 +32,7 @@ export function photoAt(photo, { box: [x0, y0, x1, y1], m, sharp }, cam, k) {
     scale = Math.hypot(m[0], m[1]) * cam.s * k,
     most = 1 / (Math.max(w / photo.w, h / photo.h) * scale),
     large = sharp && most < 1,
-    copy = photo.size(Math.max(0, Math.floor(Math.log2(most)))),
+    copy = photo.size(most),
     // The edge of the box is in the middle of the outermost pixels, since nothing can be mixed in from beyond them.
     edge = large ? 0 : 1,
     s = Math.max(w / Math.max(1, copy.w - edge), h / Math.max(1, copy.h - edge)),
@@ -62,7 +68,7 @@ export class Photos {
       this.coming.set(file, come.then(async (is) => {
         if (is) await image.decode?.().catch(() => {});
         const pixels = is && ((await globalThis.createImageBitmap?.(image, { premultiplyAlpha: "premultiply" }).catch(() => {})) ?? image);
-        this.all.set(file, is && new Photo(pixels, image.naturalWidth, image.naturalHeight, halve));
+        this.all.set(file, is && new Photo(pixels, image.naturalWidth, image.naturalHeight, shrink));
         this.count++;
         this.arrived?.(file);
       }));
@@ -70,11 +76,11 @@ export class Photos {
     return this.coming.get(file);
   }
 }
-function halve(image, w, h) {
+function shrink(image, w, h) {
   const c = document.createElement("canvas");
   (c.width = w), (c.height = h);
   const to = c.getContext("2d");
-  to.imageSmoothingQuality = "high";
+  to.imageSmoothingQuality = "medium";
   to.drawImage(image, 0, 0, w, h);
   return c;
 }

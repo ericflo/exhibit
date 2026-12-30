@@ -72,16 +72,24 @@ export function unpng(file) {
   }
   return { w, h, data };
 }
-function halve({ w, h, data }, a, b) {
-  const out = new Float32Array(a * b * 4);
-  for (let y = 0; y < b; y++)
+// Each pixel of the smaller copy is the average of what it covers.
+function shrink({ w, h, data }, a, b) {
+  return { w: a, h: b, data: narrow(narrow(data, w, h, a), h, a, b) };
+}
+// Makes w columns into a, and exchanges rows and columns.
+function narrow(data, w, h, a) {
+  const out = new Float32Array(a * h * 4);
+  for (let y = 0; y < h; y++)
     for (let x = 0; x < a; x++) {
-      const [i, j] = [Math.min(w - 2, 2 * x), Math.min(h - 2, 2 * y)],
-        o = 4 * (y * a + x),
-        p = 4 * (j * w + i);
-      for (let n = 0; n < 4; n++) out[o + n] = (data[p + n] + data[p + 4 + n] + data[p + 4 * w + n] + data[p + 4 * w + 4 + n]) / 4;
+      const [from, to] = [(x * w) / a, Math.min(w, ((x + 1) * w) / a)],
+        o = 4 * (x * h + y);
+      for (let i = Math.floor(from); i < to; i++) {
+        const k = ((Math.min(i + 1, to) - Math.max(i, from)) * a) / w,
+          p = 4 * (y * w + i);
+        for (let n = 0; n < 4; n++) out[o + n] += k * data[p + n];
+      }
     }
-  return { w: a, h: b, data: out };
+  return out;
 }
 // Files are looked for in the folder of the program.
 export class Files {
@@ -107,6 +115,6 @@ export class Files {
       if (!stdout.length) return false;
       image = unpng(stdout);
     }
-    return new Photo(image, image.w, image.h, halve);
+    return new Photo(image, image.w, image.h, shrink);
   }
 }

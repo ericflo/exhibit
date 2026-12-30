@@ -258,3 +258,21 @@ test("the pixels of an image can hold numbers", () => {
   }
   assert.ok(colors("\nturns.scale(62.5)", 800).size > 1, "otherwise it is smooth");
 });
+test("an image is equally sharp at all sizes", () => {
+  const folder = mkdtempSync(join(tmpdir(), "exhibit-")),
+    n = 200;
+  for (const many of [1.4, 1.95, 2.05, 2.8, 4.1, 5.9]) {
+    // Stripes that are three pixels apart on the screen
+    const w = Math.round(n * many);
+    writeFileSync(join(folder, `${w}.png`), png(w, w, Uint8Array.from({ length: 3 * w * w }, (_, i) => Math.round(127.5 + 127.5 * Math.sin((2 * Math.PI * (Math.floor(i / 3) % w)) / (3 * many))))));
+    for (const src of [`image("${w}.png", 10)`, `rect(10, 10).fill(p => sample(image("${w}.png", 10), p))`]) {
+      const p = compile("frame(10, 10)\n" + src);
+      p.R.photos = new Files(folder);
+      const { canvas } = picture(p, { width: n, height: n }),
+        row = Array.from({ length: n - 20 }, (_, x) => canvas.px[3 * (100 * n + x + 10)]),
+        mean = row.reduce((s, v) => s + v, 0) / row.length,
+        left = Math.sqrt((2 * row.reduce((s, v) => s + (v - mean) ** 2, 0)) / row.length) / 0.5;
+      assert.ok(left > 0.72 && left < 1, `${left.toFixed(2)} of the contrast is left with ${many} pixels of the image for each pixel`);
+    }
+  }
+});
