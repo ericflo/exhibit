@@ -588,7 +588,8 @@ vec4 texture(sampler2D s, vec2 p) {
   vec2 z = vec2(textureSize(s, 0)), q = p * z - .5, i = floor(q), f = q - i;
   ivec2 a = ivec2(clamp(i, vec2(0.), z - 1.)), b = ivec2(clamp(i + 1., vec2(0.), z - 1.));
   return mix(mix(texelFetch(s, a, 0), texelFetch(s, ivec2(b.x, a.y), 0), f.x), mix(texelFetch(s, ivec2(a.x, b.y), 0), texelFetch(s, b, 0), f.x), f.y);
-}`;
+}
+vec4 textureLod(sampler2D s, vec2 p, float k) { return texture(s, p); }`;
 
 // ------------------------------------------------------------------ the module
 // Returns the bytes of a module with one function, rows(from, to), and the position of each uniform in

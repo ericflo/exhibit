@@ -39,7 +39,7 @@ class Gpu extends Painter {
     const name = gl.getParameter(gl.RENDERER),
       info = /webkit/i.test(name) && gl.getExtension("WEBGL_debug_renderer_info");
     this.slow = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : name);
-    this.rates = this.slow ? [2e-4, 2e-4] : [1e-6, 4e-6]; // milliseconds for a point of a simple shader and of a heavy one
+    this.rate = this.slow ? 2e-4 : 1e-6; // milliseconds for a point of a simple shader
     this.vao = gl.createVertexArray();
     gl.bindVertexArray(this.vao);
     this.programs = new Map();
@@ -150,11 +150,8 @@ class Gpu extends Painter {
     if (!timer) {
       who.turn = (who.turn ?? -1) + 1;
       if (who.turn % (who.ms?.n >= 8 ? 40 : 2)) return work();
-      this.settle();
-      const start = performance.now();
-      const out = work();
-      this.settle();
-      note(who, performance.now() - start);
+      let out;
+      note(who, this.clock(() => (out = work())));
       return out;
     }
     if (who.query) {
@@ -169,6 +166,14 @@ class Gpu extends Painter {
     gl.endQuery(timer.TIME_ELAPSED_EXT);
     who.query = query;
     return out;
+  }
+  // How long the GPU needs for some drawing, in milliseconds
+  clock(work) {
+    this.settle();
+    const start = performance.now();
+    work();
+    this.settle();
+    return performance.now() - start;
   }
   // Reading a pixel waits until all previous drawing is finished.
   settle() {

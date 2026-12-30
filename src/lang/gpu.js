@@ -43,15 +43,18 @@ P.pixel = function (S, n) {
   if (!S.gl) this.fail(n, "pixel has a value only in a function that runs for every pixel.", "Use it in the function for fill, fade, paint or view.");
   return this.val(S.unit.spacing ?? NUM, "onePixel", true, { gl: true });
 };
+// The fields of a record are in alphabetical order in a texture. If they were in the order in which the program gives them,
+// two shaders that do the same could have different texts.
+const parts = (t) => Object.keys(t.f).sort();
 // A list that is defined outside the function becomes a texture, with a few numbers in each texel.
 P.listUniform = function (xs, at, S) {
   if (xs.t.k !== "list" || !xs.cpu) this.fail(at, `Code that runs for every pixel can’t read ${describe(xs.t)}.`);
   const { unit } = S;
-  const flat = (v) => (v.t.k === "num" ? [this.js(v)] : v.t.k === "vec" ? this.coords(v) : v.t.k === "color" ? (v.t.sheer ? [0, 1, 2, 3] : [0, 1, 2]).map((i) => `${this.js(v)}[${i}]`) : v.t.k === "rec" ? Object.keys(v.t.f).flatMap((k) => flat(this.field(v, k, at))) : this.fail(at, `Code that runs for every pixel can’t read a list of ${describe(v.t)}.`));
+  const flat = (v) => (v.t.k === "num" ? [this.js(v)] : v.t.k === "vec" ? this.coords(v) : v.t.k === "color" ? (v.t.sheer ? [0, 1, 2, 3] : [0, 1, 2]).map((i) => `${this.js(v)}[${i}]`) : v.t.k === "rec" ? parts(v.t).flatMap((k) => flat(this.field(v, k, at))) : this.fail(at, `Code that runs for every pixel can’t read a list of ${describe(v.t)}.`));
   let u = unit.caps.get(xs.from);
   if (!u) {
-    const parts = flat(this.val(xs.t.of, "x", false));
-    u = { name: "u" + unit.uniforms.length, type: "list", wide: Math.ceil(parts.length / 4), js: `R.pack(${this.js(xs.cpu)}, ${Math.ceil(parts.length / 4)}, (x) => [${parts.join(", ")}], ${!xs.cpu.dyn})`, dyn: xs.cpu.dyn };
+    const numbers = flat(this.val(xs.t.of, "x", false));
+    u = { name: "u" + unit.uniforms.length, type: "list", wide: Math.ceil(numbers.length / 4), js: `R.pack(${this.js(xs.cpu)}, ${Math.ceil(numbers.length / 4)}, (x) => [${numbers.join(", ")}], ${!xs.cpu.dyn})`, dyn: xs.cpu.dyn };
     unit.caps.set(xs.from, u);
     unit.uniforms.push(u);
   }
@@ -72,33 +75,42 @@ P.sample = function (x, at, n, S) {
   }
   return `peek(${u.name}, ${u.name}at, ${u.name}sharp, ${this.js(at)})`;
 };
-P.readItem = function (u, of, i) {
+// Item number i of a list. Its texels are read on lines of their own, and those that nothing uses are left out later
+// (see linesOf in stage/shaders.js).
+P.readItem = function (u, of, i, lines) {
+  const texels = [];
   let at = 0;
-  // The texture has rows of 2048 texels.
-  const lane = () => {
-    const k = `${i}${u.wide > 1 ? ` * ${u.wide} + ${at >> 2}` : ""}`;
-    return `texelFetch(${u.name}, ivec2((${k}) % 2048, (${k}) / 2048), 0).${"xyzw"[at++ & 3]}`;
+  // The next n numbers of the item. The texture has rows of 2048 texels.
+  const next = (n) => {
+    const from = [];
+    for (let k, left = n; left; at += k, left -= k) {
+      const no = at >> 2,
+        c = at & 3,
+        j = u.wide > 1 ? `${i} * ${u.wide} + ${no}` : i;
+      if (!texels[no]) lines.push(`vec4 ${(texels[no] = this.tmp())} = texelFetch(${u.name}, ivec2((${j}) % 2048, (${j}) / 2048), 0);`);
+      k = Math.min(left, 4 - c);
+      from.push(texels[no] + "." + "xyzw".slice(c, c + k));
+    }
+    return from.length > 1 ? `vec${n}(${from.join(", ")})` : from[0];
   };
   const read = (t) => {
-    if (t.k === "num") return this.val(t, lane(), true, { gl: true });
-    if (t.k === "vec") return this.val(t, `vec${t.n}(${Array.from({ length: t.n }, lane).join(", ")})`, true, { gl: true });
-    if (t.k === "color") return this.val(t, `${this.glType(t)}(${Array.from({ length: t.sheer ? 4 : 3 }, lane).join(", ")})`, true, { gl: true });
+    if (t.k !== "rec") return this.val(t, next(t.k === "num" ? 1 : t.k === "vec" ? t.n : t.sheer ? 4 : 3), true, { gl: true });
     const f = {};
-    for (const k in t.f) f[k] = read(t.f[k]);
+    for (const k of parts(t)) f[k] = read(t.f[k]);
     return { t: rec(t.f), f, dyn: true, gl: true };
   };
   return read(of);
 };
-P.eachUniform = function (xs, c, S) {
+P.eachUniform = function (xs, c, S, lines) {
   const u = this.listUniform(xs, c.over, S),
     i = this.tmp();
-  return [`for (int ${i} = 0; ${i} < ${u.name}n; ${i}++) {`, this.readItem(u, xs.t.of, i)];
+  return [`for (int ${i} = 0; ${i} < ${u.name}n; ${i}++) {`, this.readItem(u, xs.t.of, i, lines)];
 };
 P.nthOnGpu = function (xs, i, n, S) {
   const u = this.listUniform(xs, n, S),
     k = this.tmp();
   S.out.lines.push(`int ${k} = clamp(int(${this.js(i)} + .5) - 1, 0, max(${u.name}n, 1) - 1);`);
-  return this.readItem(u, xs.t.of, k);
+  return this.readItem(u, xs.t.of, k, S.out.lines);
 };
 
 // Shaders can't recurse, but they have loops. If a function calls itself as the last thing it does, the

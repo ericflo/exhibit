@@ -1197,7 +1197,7 @@ export class Compiler {
           key = i;
         }
       } else if (S.gl) {
-        [head, item] = this.eachUniform(xs, c, S);
+        [head, item] = this.eachUniform(xs, c, S, next.lines);
       } else {
         const l = this.settle(xs, c.over, inner);
         if (l.t.k !== "list") this.fail(c.over, `Can’t loop over ${describe(l.t)}.`, "Loop over a list, or a range of numbers.");

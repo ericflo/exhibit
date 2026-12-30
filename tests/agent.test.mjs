@@ -15,6 +15,8 @@ import { Files } from "../src/node/photos.js";
 import { picture } from "../src/node/picture.js";
 import { png } from "../src/node/png.js";
 import { Soft } from "../src/stage/soft.js";
+import { Materials } from "../src/stage/materials.js";
+import { paintSource } from "../src/stage/shaders.js";
 
 const marks = (src) => flatten(compile(src).frame());
 const words = (src) => marks(src).filter((m) => m.m === "text");
@@ -258,6 +260,43 @@ test("the pixels of an image can hold numbers", () => {
     assert.deepEqual([...colors(".pixelated\nturns.scale(62.5)", size)], ["0.00"], `drawn at ${size}`);
   }
   assert.ok(colors("\nturns.scale(62.5)", 800).size > 1, "otherwise it is smooth");
+});
+test("shaders that do the same have the same text", () => {
+  // The fields of the two records are in a different order, and what is read from a list and not used is left out.
+  const p = compile(`frame(100, 100)
+near(p, all) = sum(if |p - x.at| < x.r then x.k else 0 for x in all)
+a = [(at: (i, 0), r: 5i, k: 0.1, name: i) for i in 1..3]
+b = [(k: 0.2, r: 4i, name: i, at: (0, i)) for i in 1..5]
+rect(100, 50).at(0, 25).fill(p => near(p, a) * rgb(1, 0, 0))
+rect(100, 50).at(0, -25).fill(p => near(p, b) * rgb(1, 0, 0))`),
+    [a, b] = p.shaders.map(paintSource);
+  assert.equal(p.shaders.length, 2);
+  assert.equal(a, b);
+  const { canvas } = picture(p, { width: 100, height: 100 }),
+    red = ([x, y]) => +canvas.px[3 * (y * 100 + x)].toFixed(2);
+  assert.deepEqual([[51, 48], [57, 48], [50, 20]].map(red), [0.3, 0.2, 0], "the upper half shows the first list");
+  assert.deepEqual([[50, 51], [50, 60], [50, 80]].map(red), [1, 0.4, 0], "and the lower half the second one");
+});
+test("a fill that takes long has fewer points while it changes", () => {
+  // A painter that says that each point takes some time, and doesn't draw
+  const all = [],
+    painter = (ms) => Object.assign(new Soft(), { rate: 1e-6, draw() {}, clock(work) { return work(), ms * this.now.to.w * this.now.to.h; }, timed: (who, work) => work() }),
+    size = (ms, t, m = new Materials(compile(`frame(100, 100)\nt = 0s..\nrect(100, 100).fill(p => sum(if |p| < i * t / 1s then #blue.r else 0 for i in 1..3) * #red)`), painter(ms), (_, w, h) => ({ w, h }), () => {})) => {
+      const { program: p } = m;
+      p.R.clock = t;
+      m.next();
+      const [mark] = flatten(p.frame()).filter((x) => x.paint);
+      return [m, m.get(mark.paint, { cam: { s: 1, x: 0, y: 0 }, see: [-50, -50, 50, 50], k: 1, theme: { ink: [1, 1, 1], paper: [0, 0, 0] } }).image.w];
+    };
+  for (const [ms, times, widths] of [
+    [1e-6, [0, 1, 2, 3, 3], [200, 200, 200, 200, 200]], // all is quick
+    [1e-3, [0, 1, 2, 3, 3, 3], [200, 200, 78, 78, 200, 200]], // 40 ms in full: it can be drawn once, but not in each frame
+    [1e-1, [0, 1, 2, 3, 3, 3], [19, 19, 19, 19, 50, 50]], // 4 s in full
+  ]) {
+    let m;
+    all.push(times.map((t) => ((([m, t] = size(ms, t, m)), t))));
+    assert.deepEqual(all.at(-1), widths, `${ms} ms for a point`);
+  }
 });
 test("pictures that are made from each other all have the same resolution", () => {
   // Each of them has an edge, and is computed at twice the resolution.

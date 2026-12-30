@@ -152,7 +152,7 @@ export function note(who, ms) {
 function detail(shader) {
   const code = shader.lines.join("\n"),
     heavy = /for \(int \w+ = 0; \w+ < \d+/.test(code);
-  return { heavy, fine: /\+\+\) \{\n(?:.*\n)*?continue;/.test(code) || (!heavy && /\bif \(|\?/.test(code)) };
+  return { heavy, loops: /\bfor \(/.test(code), fine: /\+\+\) \{\n(?:.*\n)*?continue;/.test(code) || (!heavy && /\bif \(|\?/.test(code)) };
 }
 
 // A paint or view on one stage, with its shaders and its fields.
@@ -240,6 +240,21 @@ export class Painting {
       this.look(mark, R, c.hdr, opts?.jitter, opts?.dense);
       return this.g.finish(c, { seed: R.frameNo, clear: this.shader.sheer, ...opts });
     });
+  }
+  // About how many milliseconds a point of this picture takes. It draws small pictures, each with 16 times as many points
+  // as the one before, until one takes a few milliseconds or the next one would be the whole picture.
+  probe(mark, R, w, h, dense) {
+    const { g } = this;
+    this.ready(true);
+    this.prepare(mark, R, w, h, dense);
+    for (let n = 1024, first = true; ; ) {
+      const k = Math.min(1, Math.sqrt(n / (w * h))),
+        [a, b] = [w, h].map((d) => Math.max(1, Math.round(k * d))),
+        ms = g.clock(() => this.look(mark, R, g.plain(a, b).hdr));
+      if (ms < 5 && 16 * n < w * h) n *= 16;
+      else if (ms < 5 || !first) return ms / (a * b);
+      else first = false; // The first run of a shader can take longer than the others.
+    }
   }
   // Draws the pictures that the shader reads. One that hasn't changed is kept. If a fill in such a picture has the same
   // shader, drawing it uses this painting and its pictures too. So all are drawn before the first one is put in place.

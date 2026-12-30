@@ -483,7 +483,9 @@ export class Stage {
   }
   step(dt) {
     this.voice?.feed();
-    if (!this.program || !this.playing || this.waits) return;
+    if (!this.program || this.waits) return;
+    // What moved is computed with more points when it has stopped.
+    if (!this.playing) return this.materials?.coarse && this.paint(0);
     if (this.stale && !this.held) (this.stale = false), this.refit();
     this.wander(dt);
     this.R.clock += dt * this.speed;

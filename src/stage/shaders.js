@@ -203,10 +203,10 @@ vec3 peek(sampler2D s, vec4 at, bool sharp, vec2 p) {
   vec2 q = (p - at.xy) * at.zw, z = vec2(textureSize(s, 0));
   if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) return vec3(1.);
   if (sharp) q = (min(floor(q * z), z - 1.) + .5) / z;
-  vec4 c = texture(s, q);
+  vec4 c = textureLod(s, q, 0.);
   return c.rgb + (1. - c.a);
 }
-vec4 field(sampler2D f, vec2 p) { return texture(f, p * min(uSize.x, uSize.y) / uSize * .5 + .5); }
+vec4 field(sampler2D f, vec2 p) { return textureLod(f, p * min(uSize.x, uSize.y) / uSize * .5 + .5, 0.); }
 void camera(vec2 p, vec3 from, vec3 to, float zoom, out vec3 eye, out vec3 look) {
   eye = from;
   vec3 f = normalize(to - from);
@@ -217,9 +217,18 @@ void camera(vec2 p, vec3 from, vec3 to, float zoom, out vec3 eye, out vec3 look)
 // The numbers of the program that a shader uses. It gets only those, four to a vector, because there is room for 1,024 vectors
 // on most computers and for 224 on many phones.
 export const numbersIn = (s) => (s.numbers ??= [...new Set([...s.lines.join("\n").matchAll(/\bL\[(\d+)\]/g)].map((m) => +m[1]))]);
+// The variables are numbered in the order in which they appear, so that two shaders that do the same have the same text and
+// the driver compiles only one of them. The values that are read from a list and never used are left out.
 const linesOf = (s) => {
-  const at = new Map(numbersIn(s).map((n, i) => [n, i]));
-  return s.lines.join("\n").replace(/\bL\[(\d+)\]/g, (_, n) => `L[${at.get(+n) >> 2}].${"xyzw"[at.get(+n) & 3]}`);
+  const at = new Map(numbersIn(s).map((n, i) => [n, i])),
+    names = new Map(),
+    uses = new Map(),
+    all = s.lines.join("\n");
+  for (const [x] of all.matchAll(/\b_\w+/g)) uses.set(x, (uses.get(x) ?? 0) + 1);
+  return all
+    .replace(/^vec4 (_\w+) = texelFetch\(.*\n/gm, (line, x) => (uses.get(x) > 1 ? line : ""))
+    .replace(/\bL\[(\d+)\]/g, (_, n) => `L[${at.get(+n) >> 2}].${"xyzw"[at.get(+n) & 3]}`)
+    .replace(/\b_\w+/g, (x) => names.get(x) ?? (names.set(x, "_" + names.size.toString(36)), names.get(x)));
 };
 const uniforms = (s) =>
   (numbersIn(s).length ? `uniform vec4 L[${Math.ceil(numbersIn(s).length / 4)}];\n` : "") +
