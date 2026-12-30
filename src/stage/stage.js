@@ -505,7 +505,8 @@ export class Stage {
       return;
     }
     if (this.stopped) this.onFault?.((this.stopped = null));
-    const flat = project(flatten(pic), this.cam.yaw, this.cam.pitch);
+    const all = flatten(pic),
+      flat = project(all, this.cam.yaw, this.cam.pitch);
     this.space = flat.space;
     if (this.box !== this.goal && !this.held) {
       const k = dt ? 1 - Math.exp(-dt * 7) : 1;
@@ -513,6 +514,8 @@ export class Stage {
       if (this.box.every((v, i) => Math.abs(v - this.goal[i]) < 1e-3 * (this.goal[2] - this.goal[0]))) this.box = this.goal;
     }
     const { marks, at, paper, how } = this.aimed(flat.marks);
+    // The colors for the page around a film. While one scene changes to the next, they are those of the next.
+    this.wall = all.next === undefined ? this.look : staged(all.next ? [all.next] : [], this.theme).theme;
     this.marks = marks;
     this.dt = dt;
     this.materials?.next(12 * this.canvas.width * this.canvas.height);

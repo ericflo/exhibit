@@ -965,8 +965,8 @@ export class Runtime {
         if (!n || gone >= takes) return pic;
         const before = from - scenes[n - 1].shots.length,
           old = all(inside(n - 1, scenes[n - 1].under), seen(n - 1, before, i - 1)),
-          sheet = (a) => ({ m: "sheet", a: all(under, a) });
-        return by ? { m: "change", a: by(sheet(old), sheet(pic), gone / takes), under: all(under), size: () => this.sheet } : { m: "cut", a: old, b: pic, t: gone / takes };
+          sheet = (a, next) => ({ m: "sheet", a: all(under, a), next });
+        return by ? { m: "change", a: by(sheet(old), sheet(pic, true), gone / takes), under: all(under), size: () => this.sheet } : { m: "cut", a: old, b: pic, t: gone / takes };
       }
       const was = shots[i].pic && gone < BLEND ? seen(n, from, i - 1) : null;
       return all(inside(n, scenes[n].under), was ? { m: "morph", a: was(), b: now(), t: ease(gone / BLEND), film: true } : now);
@@ -1347,6 +1347,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
       const [a, b] = [pic.a, pic.b].map((p) => flatten(p, m, st)),
         [p, q] = [a, b].map((marks) => marks.filter((x) => x.m === "paper").at(-1)),
         base = seat(out.level ?? 0, false);
+      out.next = q ?? out.filter((x) => x.m === "paper").at(-1) ?? null;
       if (p && q) out.push(...lerp(p, q, pic.t));
       else if (p || q) out.push({ ...(p || q), alpha: p ? 1 - pic.t : pic.t });
       out.level = base;
@@ -1360,7 +1361,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
       let view = last("frame", flatten(pic.under, m, st)) ?? last("frame", out);
       if (!view && size) view = { m: "frame", wide: size[0], box: [-size[0] / 2, -size[1] / 2, size[0] / 2, size[1] / 2], alpha: 1 };
       if (view && !out.includes(view)) out.push(view);
-      return flatten(pic.a, m, { ...st, paper: last("paper", out), view: view?.box }, out);
+      return flatten(pic.a, m, { ...st, paper: last("paper", out), view: view?.box, next: (page) => (out.next = page) }, out);
     }
     case "sheet": {
       const last = (kind, marks) => marks.filter((x) => x.m === kind).at(-1);
@@ -1377,6 +1378,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
       const own = last("paper", all),
         page = own ?? st.paper,
         rest = all.filter((x) => x.m !== "paper" && x.m !== "frame");
+      if (pic.next) st.next?.(page ?? null);
       if (page) {
         const [x0, y0, x1, y1] = view ?? bounds(all) ?? [-1, -1, 1, 1],
           paint = page.paint && { ...page.paint, m: own ? page.paint.m : mul(m, page.paint.m), box: [x0, y0, x1, y1] },

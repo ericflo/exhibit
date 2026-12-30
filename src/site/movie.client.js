@@ -63,7 +63,7 @@ async function open() {
   let worn = "";
   const css = (c) => `rgb(${c.slice(0, 3).map((x) => Math.round(255 * x)).join(" ")})`;
   const dress = () => {
-    const { paper, ink } = stage.look ?? stage.theme,
+    const { paper, ink } = stage.wall ?? stage.theme,
       now = css(paper) + css(ink);
     if (now === worn) return;
     worn = now;

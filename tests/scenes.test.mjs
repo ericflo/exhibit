@@ -270,6 +270,22 @@ film by wipe in 1s {
   assert.ok(near(square.pts[0][0], -4) && near(square.pts[0][1], -4), "twice as large, and in the middle");
   assert.deepEqual(frames.at(-1).box, [-8, -10, 8, 10]);
 });
+test("a change of scenes says which paper comes next, so that the page around a film can take its color", () => {
+  const f = film(`
+  wipe(old, new, k) = { old; new.clip(rect(16, 20).at(0, 20 - 20k)) }
+  film {
+    paper(#ff0000)
+    scene "One" { paper(#ffffff); "One." circle(1) }
+    scene "Two" { paper(#ffffff); "Two." circle(2) }
+    scene "Three" by wipe { paper(#0000ff); "Three." circle(3) }
+    scene "Four" by wipe { "Four." circle(4) }
+  }`);
+  const next = (i, more) => f.look(f.start(i) + more).next?.c.slice(0, 3).join();
+  assert.equal(next(0, 0.2), undefined);
+  assert.deepEqual([1, 2, 3].map((i) => next(i, 0.02)), ["1,1,1", "0,0,1", "1,0,0"]);
+  assert.deepEqual([1, 2, 3].map((i) => next(i, 0.45)), ["1,1,1", "0,0,1", "1,0,0"]);
+  assert.deepEqual([1, 2, 3].map((i) => next(i, 0.6)), [undefined, undefined, undefined]);
+});
 test("the paper of a scene hides the one of the film", () => {
   // The color in a corner, away from what is written
   const p = compile(`frame(100, 100)
