@@ -662,7 +662,7 @@ export class Runtime {
   }
   // The point at a part k of the way along the lines of a picture
   along(pic, k, at) {
-    const marks = raw(pic).filter((m) => (m.m === "path" && m.pts.length) || m.m === "circle").map((m) => (m.m === "circle" ? [...around(m.p, m.r, 120), [m.p[0] + m.r, m.p[1]]] : m.closed ? [...m.pts, m.pts[0]] : m.pts));
+    const marks = raw(pic).filter((m) => (m.m === "path" && m.pts.length) || m.m === "circle").map(strokeOf);
     if (!marks.length) throw new Fault("There is no line in this picture to go along.", at);
     const long = marks.map((pts) => lengthOf({ pts }));
     let far = min(1, max(0, k)) * long.reduce((a, b) => a + b, 0),
@@ -2343,20 +2343,37 @@ function drawn(all, t) {
     if (m.m === "plate") return [{ ...m, alpha: m.alpha * k }];
     // A filled shape gets its outline first and is filled at the end.
     const line = m.fill ? min(1, k / 0.75) : k,
-      closed = m.m === "circle" || m.closed;
-    const out = [];
-    out.push({ ...m, m: "path", fill: false, closed: false, pts: along1(m.m === "circle" ? [...around(m.p, m.r, 120), [m.p[0] + m.r, m.p[1]]] : closed ? [...m.pts, m.pts[0]] : m.pts, line), head: m.head && line > 0.02, k: m.k + "~pen" });
+      out = [{ ...m, m: "path", fill: false, closed: false, pts: along1(strokeOf(m), line), head: m.head && line > 0.02, k: m.k + "~pen" }];
     if (m.fill && k > 0.75) out.push({ ...m, alpha: m.alpha * (4 * k - 3) });
     return out;
   };
   return all.flatMap(part);
 }
-const lengthOf = (m) => (m.m === "circle" ? TAU * m.r : m.pts.reduce((l, p, i) => l + (i ? hypot(...p.map((x, j) => x - m.pts[i - 1][j])) : m.closed && m.pts.length ? hypot(...p.map((x, j) => x - m.pts.at(-1)[j])) : 0), 0));
+const apart = (a, b) => (a.length === 2 ? hypot(a[0] - b[0], a[1] - b[1]) : hypot(...a.map((x, j) => x - b[j])));
+// How far it is to each point of a line, measured along the line. A line that stays the same is measured only once.
+const traced = new WeakMap();
+function paces(pts) {
+  let far = traced.get(pts);
+  if (!far) {
+    far = new Float64Array(max(1, pts.length));
+    for (let i = 1; i < pts.length; i++) far[i] = far[i - 1] + apart(pts[i], pts[i - 1]);
+    traced.set(pts, far);
+  }
+  return far;
+}
+// The line that a pen follows to draw this. If it's closed, it comes back to its first point.
+const strokes = new WeakMap();
+function strokeOf(m) {
+  if (m.m === "path" && !m.closed) return m.pts;
+  const by = m.pts ?? m;
+  if (!strokes.has(by)) strokes.set(by, m.m === "circle" ? [...around(m.p, m.r, 120), [m.p[0] + m.r, m.p[1]]] : [...m.pts, m.pts[0]]);
+  return strokes.get(by);
+}
+const lengthOf = (m) => (m.m === "circle" ? TAU * m.r : paces(m.pts).at(-1) + (m.closed && m.pts.length ? apart(m.pts[0], m.pts.at(-1)) : 0));
 // The first part of a line
 function along1(pts, t) {
-  const cum = [0];
-  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hypot(...pts[i].map((x, j) => x - pts[i - 1][j])));
-  const far = t * cum.at(-1);
+  const cum = paces(pts),
+    far = t * cum.at(-1);
   let j = 1;
   while (j < pts.length - 1 && cum[j] < far) j++;
   const k = min(1, max(0, (far - cum[j - 1]) / (cum[j] - cum[j - 1] || 1)));
