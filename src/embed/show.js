@@ -8,6 +8,9 @@
 //   data-height   the height of the picture: 400 for pixels, or a CSS length such as 60vh (default 24rem)
 //   data-fill     fills the parent element, or the window if that is the body
 //   data-scroll   for a film: its sentences scroll, and scrolling moves the picture
+//
+// Exhibit.show(element, program, options) does the same from JavaScript. The figure's property "piece", which show also
+// returns, has set("w", 0.5), value("w"), play(), pause() and restart().
 import css from "../ui/code.css";
 import reads from "../ui/reader.css";
 import tells from "../ui/teller.css";
@@ -54,7 +57,7 @@ ${tells}
   document.head.prepend(styled);
 }
 // Puts a program into an element, and returns an object to control it with.
-export function show(el, src, { code = false, height, fill = false, scroll = false, label = "A picture made with Exhibit", ...stage } = {}) {
+export function show(el, src, { code = false, height, fill = false, scroll = false, label = "A picture made with Exhibit", onFrame, ...stage } = {}) {
   style();
   const fig = document.createElement("figure");
   if (scroll) fill = false;
@@ -91,12 +94,19 @@ export function show(el, src, { code = false, height, fill = false, scroll = fal
     fig.classList.toggle("painted", !!piece.stage.program?.shaders.length);
   };
   let later;
-  const piece = new Piece({ canvas, code: box, src: src.replace(/^\n+|\s+$/g, ""), theme, stage, label, onChange: () => (clearTimeout(later), (later = setTimeout(fit, 400))) });
+  const piece = new Piece({ canvas, code: box, src: src.replace(/^\n+|\s+$/g, ""), theme, stage, label, onFrame, onChange: () => (clearTimeout(later), (later = setTimeout(fit, 400))) });
+  fig.piece = piece;
   fit();
   if (box && fill) addEventListener("resize", fit);
-  if (piece.stage.fault && !box) {
-    const f = piece.stage.fault;
-    fig.append(Object.assign(document.createElement("p"), { textContent: `${f.message} ${f.hint || ""}` }));
+  // Without the code, an error is shown under the picture.
+  if (!box) {
+    const note = Object.assign(document.createElement("p"), { hidden: true });
+    fig.append(note);
+    piece.stage.onFault = (f) => {
+      note.hidden = !f;
+      note.textContent = f ? `${f.message} ${f.hint || ""}` : "";
+    };
+    piece.stage.onFault(piece.stage.fault);
   }
   // If the code is shown, the word "sound" in it is the button.
   if (!box && piece.stage.program?.hears) {

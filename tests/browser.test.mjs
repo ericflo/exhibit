@@ -726,6 +726,40 @@ test("a film on another page shows its sentences", { skip }, async () => {
   assert.match(await p.locator(".vows").textContent(), /✓ As wide as it is high proved for every w/);
   await done(p);
 });
+test("a script on the page can move the dials and read the values", { skip }, async () => {
+  const p = await open(null);
+  await p.route("**/s.html", (r) => r.fulfill({ contentType: "text/html", body: '<!doctype html><body><div id="here"></div><p id="out"></p><script src="/exhibit.js"></script><script type="text/exhibit">xs = [1, 2, 3]\ni = 1..5 by 1\ndot((xs[i], 0))</script>' }));
+  await p.goto(site.url + "/s.html");
+  const got = await p.evaluate(async () => {
+    const out = document.querySelector("#out");
+    window.piece = Exhibit.show(document.querySelector("#here"), "w = 2cm..8cm\npane = rect(w, 16cm² / w)\npane", { height: 200, onFrame: (p) => (out.textContent = p.value("pane.area") && p.value("w")) });
+    const soon = () => new Promise((r) => setTimeout(r, 120));
+    const seen = [];
+    for (const k of [0, 0.5, 1]) window.piece.set("w", k), await soon(), seen.push(window.piece.value("w"), out.textContent);
+    window.piece.pause();
+    window.piece.set("w", 0.25);
+    seen.push(window.piece.value("w"), window.piece.value("nothing"));
+    window.piece.play();
+    window.piece.set("w", null);
+    await new Promise((r) => setTimeout(r, 600));
+    seen.push(window.piece.value("w") !== seen[6]);
+    try {
+      window.piece.set("h", 1);
+    } catch (e) {
+      seen.push(e.message);
+    }
+    return seen;
+  });
+  assert.deepEqual(got, ["2 cm", "2 cm", "5 cm", "5 cm", "8 cm", "8 cm", "3.5 cm", null, true, "This program has no dial called h."]);
+  // An error in a figure without code is under its picture, for as long as it lasts.
+  const note = p.locator("figure.exhibit > p").last();
+  await p.evaluate(() => [...document.querySelectorAll("figure.exhibit")].at(-1).piece.set("i", 1));
+  await note.waitFor({ state: "visible" });
+  assert.match(await note.textContent(), /^This list has 3 items, so there is no item 5/);
+  await p.evaluate(() => [...document.querySelectorAll("figure.exhibit")].at(-1).piece.set("i", 0));
+  await note.waitFor({ state: "hidden" });
+  await done(p);
+});
 // Replaces the program in the playground, as if it had been pasted.
 const paste = (p, src) => p.evaluate((src) => {
   const t = document.querySelector("textarea");

@@ -87,6 +87,15 @@ sets the height of the picture in pixels, and `data-fill` makes it fill the wind
 it. Programs are compiled to JavaScript in the browser, so a page with a Content Security Policy has to
 allow `unsafe-eval`.
 
+A page can also put a program into an element with JavaScript, move its dials and read its values:
+
+```js
+const figure = Exhibit.show(document.querySelector("#here"), "w = 2cm..8cm\nsquare(w)", { code: true });
+figure.set("w", 0.5);  // the middle of the range. null lets it play again
+figure.value("w");     // "5 cm"
+figure.pause();        // and play(), restart()
+```
+
 ### From the command line
 
 [exhibit.mjs](https://exhibitlang.com/exhibit.mjs) is a single file for Node 20 or later. It doesn't need

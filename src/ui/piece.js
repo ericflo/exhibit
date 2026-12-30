@@ -1,4 +1,5 @@
 // A program with its picture, its code, and the results of its claims.
+import { reading } from "../lang/ask.js";
 import { Stage } from "../stage/stage.js";
 import { Code } from "./code.js";
 
@@ -96,12 +97,47 @@ export class Piece {
   }
   load(src) {
     if (this.code) this.code.set(src);
-    else this.stage.load((this.src = src)), this.settle();
+    else {
+      const { stage: S } = this;
+      S.load((this.src = src));
+      S.onFault?.(S.fault);
+      this.settle();
+    }
   }
   reset() {
     this.load(this.first);
   }
   destroy() {
     this.stage.destroy();
+  }
+
+  // ---- for scripts on the page
+  // Puts a dial at a place in its range, from 0 for the start to 1 for the end, and keeps it there. A dial without an
+  // end, such as 0.., takes a number of seconds. With null it plays again.
+  set(name, place) {
+    const { stage: S } = this,
+      dial = [...(S.program?.dials.values() ?? [])].find((d) => d.name === name);
+    if (!dial) throw new Error(`This program has no dial called ${name}.`);
+    if (!S.R.dials.has(dial.id)) S.program.frame();
+    if (place == null) S.R.release(dial.id);
+    else S.R.hold(dial.id, place);
+    if (!S.playing) S.paint(0);
+  }
+  // The value that a name has at the moment, as text with its unit
+  value(name) {
+    const { program } = this.stage;
+    if (this.read?.program !== program) this.read = { program, of: new Map() };
+    const { of } = this.read;
+    if (!of.has(name)) of.set(name, program && reading(program, name));
+    return of.get(name)?.() ?? null;
+  }
+  play() {
+    this.stage.playing = true;
+  }
+  pause() {
+    this.stage.playing = false;
+  }
+  restart() {
+    this.stage.restart();
   }
 }
