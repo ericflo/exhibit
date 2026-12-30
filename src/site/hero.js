@@ -46,6 +46,7 @@ export function hero(el, { when, calm }) {
       old?.(a);
       // The demonstration isn't announced, but the answer to a click is.
       told.setAttribute("aria-live", mine ? "off" : "polite");
+      told.classList.toggle("spaced", !!a);
       if (!a) return (told.innerHTML = intro);
       const [what, how] = story(a.journey);
       told.innerHTML = `<span><b>${what}</b> ${how} The numbers in the code are the values along this path.</span>${spacer}`;

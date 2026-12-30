@@ -49,7 +49,7 @@
 .gripes .panel .raw { font-size: clamp(.66rem, .9vw, .95rem); white-space: pre; }
 .gripes .panel u { text-decoration: underline wavy var(--wrong) 2px; text-underline-offset: .32em; }
 .gripes .panel p { font-size: clamp(1rem, 1.24vw, 1.3rem); line-height: 1.4; max-width: 30em; }
-.gripes li:not(:has(img, canvas)) .panel { aspect-ratio: auto; height: calc(100% - 2rem); min-height: 9.5rem; }
+.gripes .messages .panel { aspect-ratio: auto; height: calc(100% - 2rem); min-height: 9.5rem; }
 .gripes .plated { background: var(--ink); color: var(--paper); padding: .6em .85em .7em; border-radius: 0 .5em .5em .5em; }
 
 .yourturn pre { font: 650 clamp(1.05rem, 1.7vw, 1.6rem)/1.5 "Exhibit Mono", ui-monospace, monospace; font-feature-settings: "calt" 0; white-space: pre-wrap; border-top: 4px solid var(--ink); padding-top: 1.2rem; margin-bottom: 1.4rem; max-width: 52em; }

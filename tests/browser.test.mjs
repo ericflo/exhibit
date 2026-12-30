@@ -1683,10 +1683,49 @@ test("each line of a program is on the page after an edit", { skip }, async () =
   const texts = ["circle(1)", "circle(1)\nsquare(2)\n\ncircle(3) #coral", "circle(1)\ncircle(3) #coral", "-- a\ncircle(1)\ncircle(3) #coral\n", "circle(3)", "x = 1\n\n\ncircle(x)", "x = 1\n\ny = 2\n\ncircle(x)"];
   const shown = await p.evaluate((texts) => {
     const { code } = window.exhibit;
-    return texts.map((src) => (code.set(src), [...code.pre.children].map((e) => e.textContent.replace(/\n$/, "")).join("\n")));
+    return texts.map((src) => (code.set(src), code.divs.map((e) => e.textContent.replace(/\n$/, "")).join("\n")));
   }, texts);
   assert.deepEqual(shown, texts);
+  // The lines of a long program are in blocks, which have to know how many they hold.
+  const wrong = await p.evaluate(() => {
+    const { code } = window.exhibit;
+    let lines = Array.from({ length: 170 }, (_, i) => `a${i} = ${i}`),
+      seed = 7;
+    const any = (n) => (seed = (seed * 16807) % 2147483647) % n;
+    code.set(lines.join("\n"));
+    for (let i = 0; i < 120; i++) {
+      const at = any(lines.length + 1),
+        cut = any(3) ? any(4) : any(90),
+        more = Array.from({ length: any(3) ? any(4) : any(60) }, (_, k) => `b${i}x${k} = ${k}`);
+      lines.splice(at, cut, ...more);
+      if (!lines.length) lines = ["c = 1"];
+      code.set(lines.join("\n"));
+      const blocks = [...code.pre.children],
+        there = blocks.flatMap((b) => [...b.children]);
+      if (there.map((e) => e.textContent.replace(/\n$/, "")).join("\n") !== lines.join("\n")) return `other text after edit ${i}`;
+      if (there.some((e, k) => e !== code.divs[k])) return `another order after edit ${i}`;
+      if (blocks.some((b) => +b.style.getPropertyValue("--n") !== b.children.length || b.children.length > 80)) return `a wrong block after edit ${i}`;
+    }
+  });
+  assert.equal(wrong, undefined);
   await done(p);
+});
+test("in a long program the text field and the colored text have lines of the same height", { skip }, async () => {
+  for (const width of [390, 1187, 1531]) {
+    const p = await open("/play/#new", { viewport: { width, height: 800 } });
+    const [typed, drawn, last] = await p.evaluate(() => {
+      const { code } = window.exhibit,
+        n = 2000;
+      code.set(Array.from({ length: n }, (_, i) => `a${i} = ${i}`).join("\n"));
+      Object.assign(code.box.style, { height: 0, minHeight: 0 });
+      const { top } = code.pre.getBoundingClientRect(),
+        { bottom } = code.divs.at(-1).getBoundingClientRect(),
+        each = parseFloat(getComputedStyle(code.box).lineHeight);
+      return [code.box.scrollHeight, bottom - top, n * each];
+    });
+    assert.deepEqual([typed, drawn], [last, last], `${width} pixels wide`);
+    await done(p);
+  }
 });
 test("a film starts when its typefaces are there", { skip }, async () => {
   const p = await open("/play/#new");

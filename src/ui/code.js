@@ -8,6 +8,7 @@ import { UNITS, digits, unitOf } from "../lang/types.js";
 import { tidy } from "../stage/grab.js";
 import { Help, dragged } from "./help.js";
 
+const BLOCK = 40; // lines
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const css = (c) => `rgb(${c.slice(0, 3).map((x) => Math.round(255 * Math.min(1, Math.max(0, x)))).join(" ")})`;
 
@@ -105,6 +106,7 @@ export class Code {
     [this.under, this.pre, this.box, this.over] = el.children;
     this.box.readOnly = !edit;
     this.rows = []; // the HTML of each line that is on the page
+    this.divs = []; // and its element
     this.dials = new Map();
     this.notes = new Map();
     this.ears = [];
@@ -504,17 +506,46 @@ export class Code {
     this.layEars();
     this.layFault();
   }
-  // Each line has its own element, and only those that have changed are written again.
+  // Each line has its own element, and only those that have changed are written again. The lines are in blocks, because the
+  // browser leaves out what is out of sight, and to find that out for each of 2,000 lines takes it several milliseconds.
   lay(rows) {
-    const { pre, rows: was } = this,
-      row = (html) => html || "\n";
+    const { pre, rows: was, divs } = this,
+      text = (html) => html || "\n",
+      least = Math.min(was.length, rows.length);
     this.rows = rows;
-    if (!was.length) return void (pre.innerHTML = rows.map((r) => `<div>${row(r)}</div>`).join(""));
-    let first = 0;
-    while (first < was.length && was[first] === rows[first]) first++;
-    for (let n = rows.length - was.length; n > 0; n--) pre.insertBefore(document.createElement("div"), pre.children[first]), was.splice(first, 0, null);
-    for (let n = was.length - rows.length; n > 0; n--) pre.children[first].remove(), was.splice(first, 1);
-    for (let i = first; i < rows.length; i++) if (rows[i] !== was[i]) pre.children[i].innerHTML = row(rows[i]);
+    if (!was.length || rows.length > was.length + BLOCK) {
+      const parts = Array.from({ length: Math.ceil(rows.length / BLOCK) }, (_, i) => rows.slice(i * BLOCK, (i + 1) * BLOCK));
+      pre.innerHTML = parts.map((p) => `<div style="--n:${p.length}">${p.map((r) => `<div>${text(r)}</div>`).join("")}</div>`).join("");
+      this.divs = [...pre.children].flatMap((p) => [...p.children]);
+      return;
+    }
+    // The lines from first to old become the lines from first to now.
+    let first = 0,
+      old = was.length,
+      now = rows.length;
+    while (first < least && was[first] === rows[first]) first++;
+    while (old > first && now > first && was[old - 1] === rows[now - 1]) old--, now--;
+    const parts = new Set();
+    for (const el of divs.splice(now, Math.max(0, old - now))) parts.add(el.parentNode), el.remove();
+    for (let i = first; i < now; i++) {
+      if (i >= old) {
+        const el = document.createElement("div");
+        divs[i - 1] ? divs[i - 1].after(el) : pre.firstChild.prepend(el);
+        divs.splice(i, 0, el);
+        parts.add(el.parentNode);
+      } else if (rows[i] === was[i]) continue;
+      divs[i].innerHTML = text(rows[i]);
+    }
+    for (const part of parts) {
+      if (part.children.length > 2 * BLOCK) {
+        const next = document.createElement("div");
+        next.append(...[...part.children].slice(BLOCK));
+        next.style.setProperty("--n", next.children.length);
+        part.after(next);
+      }
+      part.style.setProperty("--n", part.children.length);
+      if (!part.children.length) part.remove();
+    }
   }
   // The width of a dial, in characters.
   spread(d) {

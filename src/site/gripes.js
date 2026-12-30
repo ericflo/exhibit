@@ -80,6 +80,8 @@ const GRIPES = () => [
   },
 ];
 
+// stills: with an image, and messages: with nothing but words
+const kind = (s) => (s.includes("<img") ? "stills" : s.includes("<canvas") ? "" : "messages");
 export const gripes = () => `
 <section class="room gripes" data-wall="red" data-room="gripes">
   <header>
@@ -88,10 +90,10 @@ export const gripes = () => `
     <p>Here are seven of the 22, with its comments. The first picture or message is what Exhibit produced at the time, and the second is what the current version makes of the same file.</p>
   </header>
   <ol>
-    ${GRIPES().map((g) => `<li>
+    ${GRIPES().map((g) => `<li class="${kind(g.then + g.now)}">
       <div><code>${esc(g.wrote || g.asked || g.claimed)}</code><blockquote>“${esc(g.says)}”</blockquote></div>
       <div data-when="At the time">${g.then}</div>
-      <div data-when="Now">${g.now}</div>
+      <div data-when="Now"${g.now.includes('class="panel') ? ' class="message"' : ""}>${g.now}</div>
     </li>`).join("\n    ")}
   </ol>
 </section>`;

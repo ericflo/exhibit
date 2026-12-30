@@ -91,7 +91,7 @@
 .reels header p { max-width: 38em; font-size: clamp(1.05rem, 1.3vw, 1.3rem); }
 .reels ul { list-style: none; display: flex; gap: clamp(16px, 1.8vw, 30px); margin: 0 calc(-1 * var(--side)); padding: 0 var(--side) 1.2rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: var(--side); scrollbar-color: color-mix(in srgb, var(--ink) 45%, transparent) transparent; }
 .reels li { flex: 0 0 clamp(210px, 21vw, 350px); scroll-snap-align: start; }
-.reels a:has(img) { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .7rem .6rem; text-decoration: none; }
+.reels li a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .7rem .6rem; text-decoration: none; }
 .reels img { grid-column: 1 / -1; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% var(--from, 50%); }
 .reels h3 { font-size: 1.3rem; line-height: 1.1; }
 .reels a:hover h3 { text-decoration: underline; }
