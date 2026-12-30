@@ -2,6 +2,7 @@ import { Compiler } from "./check.js";
 import { plain, spelled, split, unmarked, wordsOf } from "./captions.js";
 import { clean } from "./type.js";
 import { STD } from "./std.js";
+import { MOTIONS } from "./parse.js";
 import { NUM, TIME, describe, pic } from "./types.js";
 const P = Compiler.prototype;
 // film { "words" picture … }. The words set the timing: each shot lasts as long as it takes to say, its
@@ -37,10 +38,13 @@ P.x_film = function (n, S) {
     // By mix, the last picture of a scene turns into the first one of the next, as between two sentences.
     if (f.t.std === "mix") return `mixes: true, ${takes ? `takes: ${this.js(this.number(takes, inner, TIME))}, ` : ""}`;
     if (f.t.k !== "fn") this.fail(by, `The change between two scenes is a function, and this is ${describe(f.t)}.`, CHANGE);
-    if (!f.t.std && f.t.def.clauses[0].params.length !== 3) this.fail(by, "The change between two scenes is a function of the old picture, the new one and a number from 0 to 1.", CHANGE);
-    const g = this.fnFor(f, [pic("*"), pic("*"), NUM], by);
+    // By a motion of one picture, such as wipe, the new picture comes in over the old one.
+    const inputs = f.t.std ? (MOTIONS.has(f.t.std) ? 2 : f.t.std === "push" ? 3 : 0) : f.t.def.clauses[0].params.filter((p) => !p.init).length;
+    if (inputs !== 2 && inputs !== 3) this.fail(by, "The change between two scenes is a function of the old picture, the new one and a number from 0 to 1.", CHANGE);
+    const g = this.fnFor(f, [pic("*"), ...(inputs === 3 ? [pic("*")] : []), NUM], by);
     if (!["pic", "text"].includes(g.ret.k)) this.fail(by, `The change between two scenes has to be a picture, and this function gives ${describe(g.ret)}.`, CHANGE);
-    return `by: ${g.name}, takes: ${takes ? this.js(this.number(takes, inner, TIME)) : 0.5}, `;
+    const change = inputs === 3 ? g.name : `(a, b, k) => R.group([a, ${g.name}(b, ${STD[f.t.std]?.soft ? "R.smooth(0, 1, k)" : "k"})])`;
+    return `by: ${change}, takes: ${takes ? this.js(this.number(takes, inner, TIME)) : f.t.std === "cut" ? 0 : 0.5}, `;
   };
   const scenes = n.scenes.map((scene, k) => {
     const T = this.scope(inner, S, { wide: true }),

@@ -669,7 +669,7 @@ export class Compiler {
   // "{share}%" would give 29%%, because the number is printed with its sign.
   twice(v, after, n) {
     if (v.t.k !== "num" || typeof after !== "string") return;
-    const { name } = unitOf(v.t);
+    const name = n.form?.endsWith("%") ? "%" : unitOf(v.t).name;
     const said = name && after.trimStart().startsWith(name) && !/^\p{L}/u.test(after.trimStart().slice(name.length)) && after.indexOf(name) < 2;
     if (said) this.fail(n, `This number is already printed with its ${name}, so the text would say ${name} twice.`, `Leave out the ${name} after it.`);
   }
@@ -677,6 +677,7 @@ export class Compiler {
     v = this.worth(v);
     if (v.t.k === "num") {
       const { f, name } = unitOf(v.t);
+      if (form?.endsWith("%") && (v.t.d !== "" || !["", "%"].includes(name))) this.fail(n, `Only a plain number can be written as a percentage, and this is ${v.t.d ? describe(v.t) : `one in ${name}`}.`);
       return `R.say(${this.js(v)}, ${f}, ${q(name)}${form ? `, ${q(form)}` : ""})`;
     }
     if (v.t.k === "text") return this.js(v);

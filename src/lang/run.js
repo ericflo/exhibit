@@ -270,6 +270,7 @@ export class Runtime {
   say(x, f, name, form) {
     // A time in seconds, or a number of the smallest part
     if (form?.includes(":")) return like(x, form);
+    if (form?.endsWith("%")) return like(100 * x, form.slice(0, -1)) + "%";
     if (!form) [f, name] = handy(x, f, name);
     const tight = name === "°" || name === "%";
     return (form ? like(x / f, form) : digits(x / f, 3, !!name)) + (name ? (tight ? "" : " ") + name : "");
@@ -543,6 +544,20 @@ export class Runtime {
   path(i, pts, corner) {
     if (corner) pts = cornered(pts, abs(corner));
     return this.poly(i, pts, false, false);
+  }
+  // A smooth line through some points. On a graph, where x and y are different things, both count by how far they go.
+  through(i, pts, graph) {
+    return this.poly(i, smoothed(pts, graph), false, false);
+  }
+  // The point at a part k of the way along the lines of a picture
+  along(pic, k, at) {
+    const marks = raw(pic).filter((m) => (m.m === "path" && m.pts.length) || m.m === "circle").map((m) => (m.m === "circle" ? [...around(m.p, m.r, 120), [m.p[0] + m.r, m.p[1]]] : m.closed ? [...m.pts, m.pts[0]] : m.pts));
+    if (!marks.length) throw new Fault("There is no line in this picture to go along.", at);
+    const long = marks.map((pts) => lengthOf({ pts }));
+    let far = min(1, max(0, k)) * long.reduce((a, b) => a + b, 0),
+      j = 0;
+    while (j < marks.length - 1 && far > long[j]) far -= long[j++];
+    return along1(marks[j], long[j] ? far / long[j] : 0).at(-1).slice(0, 2);
   }
   line(i, a, b) {
     return this.poly(i, [a, b], false, false, { slope: (b[1] - a[1]) / (b[0] - a[0]) });
@@ -1117,6 +1132,13 @@ export class Runtime {
     if (!every) return at(a, 0);
     let n = 0;
     return inTurn(a, (p) => at(p, every * n++));
+  }
+  cut = (a, t) => this.fade(a, t > 0 ? 1 : 0);
+  // The new picture comes from the right and pushes the old one out on the left.
+  push(a, b, t, at) {
+    if (!this.sheet) throw new Fault("push moves by the width of the frame, and this program has none.", at, "Begin with one, for example frame(16, 9).");
+    const far = this.sheet[0] * ease(min(1, max(0, t)));
+    return this.group([this.at(a, [-far, 0]), this.at(b, [this.sheet[0] - far, 0])]);
   }
   // The library's ways to come. t goes from 0 to 1, and the movement is part of the way.
   pop = (a, t) => ({ m: "enter", a, t, way: "pop" });
@@ -1765,6 +1787,31 @@ const bare = (p) => (DRESS.has(p.m) ? bare(p.a) : p);
 const dress = (p, more) => (DRESS.has(p.m) ? { ...p, a: dress(p.a, more) } : { ...p, ...more });
 const face = (p, bold = !!p.bold, font = p.font ?? null) => (DRESS.has(p.m) ? face(p.a, bold || !!p.a.bold, p.a.font ?? font) : { bold, font });
 // The same line with its corners rounded
+// A curve through all points that doesn't make loops or overshoot where they are close together (centripetal Catmull-Rom).
+// If it ends where it began, it is smooth there too.
+function smoothed(pts, graph) {
+  pts = pts.filter((p, i) => !i || p.some((x, j) => x !== pts[i - 1][j]));
+  const n = pts.length - 1;
+  if (n < 2) return pts;
+  const round = pts[0].every((x, j) => x === pts[n][j]),
+    wide = graph ? pts[0].map((_, j) => max(...pts.map((p) => p[j])) - min(...pts.map((p) => p[j])) || 1) : pts[0].map(() => 1),
+    get = (i) => (i >= 0 && i <= n ? pts[i] : round ? pts[(i + n) % n] : i < 0 ? pts[0].map((x, j) => 2 * x - pts[1][j]) : pts[n].map((x, j) => 2 * x - pts[n - 1][j])),
+    step = (a, b) => hypot(...a.map((x, j) => (x - b[j]) / wide[j])) ** 0.5 || 1e-9,
+    parts = n > 60 ? 10 : 24,
+    out = [pts[0]];
+  for (let i = 0; i < n; i++) {
+    const [a, b, c, d] = [-1, 0, 1, 2].map((k) => get(i + k)),
+      [u, v, w] = [step(a, b), step(b, c), step(c, d)],
+      // the directions at b and c, for a time that goes from 0 to 1 between them
+      from = b.map((x, j) => v * ((x - a[j]) / u - (c[j] - a[j]) / (u + v) + (c[j] - x) / v)),
+      to = c.map((x, j) => v * ((x - b[j]) / v - (d[j] - b[j]) / (v + w) + (d[j] - x) / w));
+    for (let k = 1; k <= parts; k++) {
+      const t = k / parts;
+      out.push(b.map((x, j) => (2 * t ** 3 - 3 * t ** 2 + 1) * x + (t ** 3 - 2 * t ** 2 + t) * from[j] + (3 * t ** 2 - 2 * t ** 3) * c[j] + (t ** 3 - t ** 2) * to[j]));
+    }
+  }
+  return out;
+}
 function cornered(pts, r) {
   const out = [pts[0]];
   for (let i = 1; i < pts.length - 1; i++) {

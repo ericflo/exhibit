@@ -220,3 +220,48 @@ test("#sheet is lighter than the paper", () => {
     assert.ok(sum(sheet) > sum(page) + 0.05, `${sheet} on ${page}`);
   }
 });
+// Whether two points, or two lists of numbers, are the same
+const alike = (a, b, by = 1e-6) => a.length === b.length && a.every((x, i) => near(x, b[i], by));
+// How far a line turns at b, when it goes from a over b to c
+const turn = (a, b, c) => {
+  const [u, v] = [b.map((x, i) => x - a[i]), c.map((x, i) => x - b[i])];
+  return Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]));
+};
+test("a curve goes smoothly through the points of a list", () => {
+  const line = (src) => seen(marks(src)).find((m) => m.m === "path").pts;
+  const pts = line("curve([(0, 0), (10, 20), (12, 20), (30, -5)])");
+  for (const [x, y] of [[0, 0], [10, 20], [12, 20], [30, -5]]) assert.ok(pts.some((p) => alike(p, [x, y])), `(${x}, ${y})`);
+  assert.ok(Math.max(...pts.map((p) => p[1])) < 21.5, "between two close points it doesn't swing far beyond them");
+  assert.ok(Math.max(...pts.slice(1, -1).map((p, i) => turn(pts[i], p, pts[i + 2]))) < 0.35, "it has no corners");
+  const loop = line("curve([(1, 0), (0, 1), (-1, 0), (0, -1), (1, 0)])");
+  assert.ok(turn(loop.at(-2), loop[0], loop[1]) < 0.2, "one that ends where it began is smooth there too");
+  assert.match(wrong("curve([1, 2, 3])").message, /list of points/);
+  assert.match(wrong("curve(t => (t, t))").message, /no range/);
+});
+test("along gives a point on a line, by its length", () => {
+  const at = (src) => seen(marks(`circle(1).at(${src})`)).find((m) => m.m === "circle").p.slice(0, 2);
+  const way = "path([(0, 0), (3, 0), (3, 1)])";
+  assert.ok(alike(at(`${way}.along(0.5)`), [2, 0]));
+  assert.ok(alike(at(`${way}.at(10, 5).along(1)`), [13, 6]));
+  assert.ok(alike(at("circle(2).along(0.25)"), [0, 2], 1e-3));
+  assert.ok(alike(at("square(2).along(1)"), at("square(2).along(0)")), "an outline ends where it began");
+  assert.ok(alike(at("line((0, 0), (4, 0)).along(7)"), [4, 0]), "it stops at the end");
+  assert.match(wrong('dot("text".along(0.5))').message, /no line/);
+});
+test("the library has changes of scene, and a way for one picture to come works too", () => {
+  const f = film(`frame(10, 8)
+  slide(p, k) = p.at(0, 8 - 8k)
+  film by push in 1s {
+    scene "A" { "One two three." rect(10, 8).ink(#gold) }
+    scene "B" { "Four five six." rect(10, 8).ink(#sky) }
+    scene "C" by cut { "Seven eight nine." rect(10, 8).ink(#coral) }
+    scene "D" by slide in 1s { "Ten and eleven." rect(10, 8).ink(#mint) }
+  }`);
+  // The left lower corners of the pages that are seen
+  const pages = (t) => seen(f.look(t)).filter((m) => m.m === "path" && m.fill).map((m) => box(m).slice(0, 2));
+  const [, b, c, d] = [0, 1, 2, 3].map(f.start);
+  assert.ok(alike(pages(b + 0.5).flat(), [-10, -4, 0, -4]), `push moves both by half of the width: ${pages(b + 0.5)}`);
+  assert.equal(pages(c + 0.01).length, 1, "a cut takes no time");
+  assert.ok(alike(pages(d + 0.5).flat(), [-5, -4, -5, 0]), `the program's own way for one picture: ${pages(d + 0.5)}`);
+  assert.match(wrong('film by push { scene "A" { "One." circle(1) } scene "B" { "Two." circle(2) } }', 1.4).message, /has none/);
+});

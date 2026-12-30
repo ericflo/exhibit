@@ -390,7 +390,14 @@ def("arrow(a: point, b: point)", "A line with an arrowhead at b.", (C, S, n, { a
 def("arc(r: num, from: plain, to: plain)", "The part of a ring between two angles.", (C, S, n, { r, from, to }) => shape(C, S, n, "arc", [r, from, to], r.t.d));
 // With by, a function is computed only at those steps.
 const stepped = (C, over) => (over.by ? ", " + C.span(over, over.node) : "");
-def("curve(f: fn, over: range)", "The curve that a function of one number draws as its input goes through a range. With by, it goes straight from step to step.", (C, S, n, { f, over }) => {
+def("curve(f: any, over: range?)", "The curve that a function of one number draws as its input goes through a range. With by, it goes straight from step to step. From a list of points it makes a smooth curve through all of them.", (C, S, n, { f, over }) => {
+  if (f.t.k === "list" && !over) {
+    const { of } = f.t;
+    if (of.k !== "vec") C.fail(n, "A curve goes through a list of points.", "For example: curve([(0, 0), (2, 3), (4, 1)]). For the graph of numbers, use plot or bars.");
+    return shape(C, S, n, "through", [f, ...(/\|/.test(of.d) ? [C.val(num(), "true")] : [])], of.d);
+  }
+  if (!over) C.fail(n, "This curve has no range.", "It looks like this: curve(t => polar(t, 5t), 0..6)");
+  if (f.t.k !== "fn") C.fail(n, `curve needs a function here, but this is ${describe(f.t)}.`, "It looks like this: curve(t => polar(t, 5t), 0..6)");
   const g = C.fnFor(f, [over.t.of], n);
   if (g.ret.k !== "vec") C.fail(n, `curve follows a point, but this function gives ${describe(g.ret)}.`, "To draw a number as a height, use plot.");
   return C.val(pic(g.ret.d, { u: g.ret.u }), `R.curve(${n.id}, ${g.name}, ${C.js(over.stops[0])}, ${C.js(over.stops.at(-1))}${stepped(C, over)})`, any(over, g));
@@ -559,6 +566,9 @@ change("pop(p: pic, k: plain)", "A picture that comes in: at k = 0 it isn’t th
 change("rise(p: pic, k: plain)", "A picture that comes in from a little further down, as k goes from 0 to 1. Write it as x by rise.", "rise", { eg: '"up".size(1).rise(0..1)' });
 change("wipe(p: pic, k: plain)", "A picture that is uncovered from left to right, as k goes from 0 to 1. Write it as x by wipe.", "wipe", { eg: '"left to right".size(1).wipe(0..1)' });
 change("grow(p: pic, k: plain)", "A picture that grows from its lower edge, or from its left edge if it is more than twice as wide as high, as k goes from 0 to 1. Write it as x by grow.", "grow", { eg: "rect(1, 3).grow(0..1)" });
+change("cut(p: pic, k: plain)", "A picture that is there at once, as soon as k is above 0. Write it as x by cut, or film by cut for the change between scenes.", "cut", { eg: '"now".size(1).cut(0..1)' });
+def("push(old: pic, new: pic, k: plain)", "For film by push: the next scene comes from the right and pushes the last one out of the frame.", (C, S, n, { old, new: next, k }) =>
+  C.val(C.layers(old.t, next.t, n), `R.push(${C.js(old)}, ${C.js(next)}, ${C.js(k)}, [${n.s}, ${n.e}])`, any(old, next, k)), { eg: "push(circle(1), square(2), 0..1)" });
 change("glow(p: pic)", "Draw a picture as light, which is added to what was drawn before it.", "glow");
 // With by, these get a k that speeds up and slows down again. The others above have a movement of their own.
 for (const name of ["draw", "fade", "scale"]) STD[name].soft = true;
@@ -668,6 +678,8 @@ const measure = (name, doc, f) =>
       [ux, uy] = axes(a.t.u);
     return C.val(f(dx, dy, ux, uy), `R.measure(${C.js(a)}, "${name}")`, a.dyn);
   }, { show: `p.${name}` });
+def("along(p: pic, k: plain)", "The point on a line, a curve or an outline at a part k of its length, from 0 at the beginning to 1 at the end.", (C, S, n, { p, k }) =>
+  C.val(vecT(2, p.t.d, p.t.u), `R.along(${C.js(p)}, ${C.js(k)}, [${n.s}, ${n.e}])`, any(p, k)), { eg: "dot(circle(1).along(0..1))" });
 measure("area", "The area inside the outline of a shape. The areas of several shapes are added up, even where they overlap.", (dx, dy, ux, uy) => (dmul(dy, dx) === "" ? num() : num(dmul(dy, dx), umul(uy, ux, 1, dmul(dy, dx)))));
 measure("width", "The width.", (dx, dy, ux) => num(dx, ux));
 measure("height", "The height.", (dx, dy, ux, uy) => num(dy, uy));

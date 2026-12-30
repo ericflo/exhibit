@@ -300,6 +300,12 @@ test("a number in a text is written as its example", () => {
   assert.equal(as("1089", "0:00"), "18:09");
   assert.equal(as("65s", "0:00"), "1:05");
   assert.equal(as("7303s", "0:00:00"), "2:01:43");
+  assert.equal(as("0.374", "0%"), "37%");
+  assert.equal(as("37.4%", "0.0%"), "37.4%");
+  assert.equal(as("-0.05", "+0%"), "−5%");
+  assert.match(wrong('"{3m as 0%}"').message, /Only a plain number/);
+  assert.match(wrong('"{30° as 0%}"').message, /this is one in °/);
+  assert.match(wrong('"{0.5 as 0%}%"').message, /% twice/);
   assert.match(wrong('"{"a" as 0.0}"').message, /Only a number/);
   assert.match(wrong('"{3 as x}"').message, /number|written/);
 });

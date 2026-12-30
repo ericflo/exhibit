@@ -12,12 +12,12 @@ const LEVEL = {
   "*": 9, "/": 9, "·": 9, "×": 9, mod: 9,
 };
 // The library's ways for a picture to come and go, which can stand after "by"
-export const MOTIONS = new Set(["draw", "fade", "grow", "pop", "rise", "scale", "wipe"]);
+export const MOTIONS = new Set(["cut", "draw", "fade", "grow", "pop", "rise", "scale", "wipe"]);
 const COMPARE = new Set(["==", "!=", "<", ">", "<=", ">="]);
 const TIGHT = 11;
 
 // A number as a model for others, as in "{x as 1,000.0}"
-const FORM = /^\+?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$|^\d+(?::\d\d){1,2}$/;
+const FORM = /^\+?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?%?$|^\d+(?::\d\d){1,2}$/;
 export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   const T = lex(src);
   let i = 0,
@@ -652,7 +652,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         const [, code, form] = /^(.*?)(?:\s+as\s+([^{}"]*?)\s*)?$/s.exec(raw.slice(j + 1, e - 1)),
           inner = parse(code, base + t.s + 1 + j + 1, ids);
         if (inner.shown.length !== 1 || inner.defs.length) bad("Put one value inside the braces.", null, t);
-        if (form != null && !FORM.test(form)) bad(`Numbers can’t be written like “${form}”.`, "After “as” there is a number that shows how: 0.0 for one decimal, 1,000 for commas, 007 for three digits, +0 for a sign, 0:00 for minutes and seconds.", t);
+        if (form != null && !FORM.test(form)) bad(`Numbers can’t be written like “${form}”.`, "After “as” there is a number that shows how: 0.0 for one decimal, 1,000 for commas, 007 for three digits, +0 for a sign, 0% for a percentage, 0:00 for minutes and seconds.", t);
         parts.push(form == null ? inner.shown[0] : { ...inner.shown[0], form });
         j = e;
       } else buf += raw[j++];

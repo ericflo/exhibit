@@ -119,7 +119,8 @@ export const FORMS = [
   ]],
   ["Films", [
     ["film {\n  scene \"One\" { \"A dot.\" dot((0, 0)) }\n  scene \"Two\" { \"A ring.\" ring(1) }\n}", "Scenes. Each has its own names and can have its own frame and paper. The title isn’t said."],
-    ["film by wipe in 0.6s {\n  scene \"One\" { \"One.\" circle(1) }\n  scene \"Two\" { \"Two.\" square(1) }\n}", "The change from one scene to the next is a function of the old picture, the new one and a number that goes from 0 to 1. Without by, the new picture fades in. After the title of a scene, by is only for that change.", "wipe(old, new, k) = { old; new.clip(rect(4, 4).at(0, 4 - 4k)) }\n@"],
+    ["film by push in 0.6s {\n  scene \"One\" { \"One.\" circle(1) }\n  scene \"Two\" { \"Two.\" square(1) }\n}", "The change from one scene to the next: by cut, push, wipe, or another of the library’s motions. Without by, the new picture fades in. After the title of a scene, by is only for that change.", "frame(4, 4)\n@"],
+    ["sweep(old, new, k) = {\n  old\n  new.clip(rect(4, 4).at(0, 4 - 4k))\n}", "A change of your own, for film by sweep, is a function of the old picture, the new one and a number that goes from 0 to 1.", "frame(4, 4)\n@\nfilm by sweep { scene \"A\" { \"One.\" circle(1) } scene \"B\" { \"Two.\" square(1) } }"],
     ["film {\n  scene \"One\" { \"One.\" circle(1) }\n  scene \"Two\" by mix { \"Two.\" square(1) }\n}", "With by mix, the last picture of a scene turns into the first one of the next, as it does between two sentences."],
     ["circle(1) on \"two\" until \"four\"", "The picture comes in at one word and goes at another. The words are in the sentence before it, or later in the scene.", "film { \"One, two, three, four.\" @ }"],
     ["circle(1) on \"two\" - 0.3s in 1s", "It comes in 0.3 seconds earlier and takes a second. With in 0s it is there at once.", "film { \"One, two.\" @ }"],
@@ -152,7 +153,7 @@ export const FORMS = [
     ["90°, 25%, π, φ, 6.02e23", "Angles, percentages and constants.", "[@]"],
   ]],
   ["Text", [
-    ["\"{n as 1,000.0}\"", "Writes a number like the example, here with a comma and one digit after the point. 007 fills up with zeros, +0 always has a sign, and 0:00 makes minutes and seconds.", "n = 12345.678\n@"],
+    ["\"{n as 1,000.0}\"", "Writes a number like the example, here with a comma and one digit after the point. 007 fills up with zeros, +0 always has a sign, 0% makes a percentage, and 0:00 makes minutes and seconds.", "n = 12345.678\n@"],
     ["\"one line\\nand another\"", "Two lines. align(0) puts them flush left, align(1) flush right."],
     ["\"Once upon a time\".font(\"Fraunces Bold\")", "Another typeface. Its file is loaded when a program uses it."],
     ["\"so {\"much\".bold} {\"better\" #red}\"", "Words with a weight or a color of their own. font, mono and fade work there too."],
