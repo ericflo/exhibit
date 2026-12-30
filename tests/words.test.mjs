@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { reading } from "../src/lang/ask.js";
 import { glean, lex } from "../src/lang/lex.js";
 import { SECTIONS } from "../src/lang/std.js";
-import { about, calling, offers } from "../src/lang/words.js";
+import { about, calling, definition, offers } from "../src/lang/words.js";
 import { paintCode, tintsOf } from "../src/ui/code.js";
 import { compile, programs } from "./help.mjs";
 
@@ -259,4 +259,28 @@ test("the value of a flow with speed", () => {
   p.R.clock = 2.5;
   p.frame();
   assert.equal(reading(p, "x")(), "25");
+});
+test("a name leads to its definition", () => {
+  const src = `-- the first one
+-- of two lines
+card(0) = circle(1)
+card(n) = {
+  size = 2n
+  square(size) #mine
+}
+mine = #ff0000
+one = (big: 3, small: 1)
+film {
+  "One."
+    card(one.big).at(0, 1)
+}`,
+    { ast } = compile(src),
+    // What the definition of the word after this text covers, or null
+    to = (text, more = 0) => ((d) => d && src.slice(...d.at))(definition(src, src.indexOf(text) + more, ast));
+  assert.equal(to("card(one"), src.slice(0, src.indexOf("\nmine")));
+  assert.equal(to("size) #"), "  size = 2n");
+  assert.equal(to("mine\n}"), "mine = #ff0000");
+  assert.equal(to("one.big"), "one = (big: 3, small: 1)");
+  // At the definition itself, and for a word of the library, a number or a part of a record there is nothing to show.
+  for (const text of ["card(n) =", "size = 2n", "square(size", "2n", "big: 3", "at(0"]) assert.equal(to(text), null, text);
 });

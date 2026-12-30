@@ -254,8 +254,6 @@ test("in the code of a film, a name leads to its definition and a sentence to it
   const then = await p.evaluate(() => window.exhibit.cinema.plan.shots.find((s) => /^but each layer can also read/.test(s.say.raw)).start);
   await p.mouse.click(...(await spot(p, say)));
   assert.ok((await until(async () => (await film(p)).time - then, (d) => d >= 0 && d < 3)) < 3, "the film goes on from the sentence");
-  // Library words and numbers lead nowhere.
-  await p.mouse.move(...(await spot(p, "card(\"layer")));
   silence(p);
   await done(p);
 });
