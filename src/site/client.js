@@ -70,9 +70,7 @@ export const ready = () =>
 function foot() {
   document.querySelectorAll("[data-copy]").forEach((el) => {
     const src = () => (el.dataset.here == null ? el.textContent : el.textContent.replace("/llms.txt", location.origin + "/llms.txt")).replaceAll('src="/', `src="${location.origin}/`);
-    const b = document.createElement("button");
-    b.className = "copy";
-    b.textContent = "Copy";
+    const b = el.nextElementSibling;
     b.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(src());
@@ -83,7 +81,6 @@ function foot() {
       }
       setTimeout(() => (b.textContent = "Copy"), 1800);
     });
-    el.after(b);
   });
   const own = document.querySelector("[data-own]");
   const ask = (e) => {

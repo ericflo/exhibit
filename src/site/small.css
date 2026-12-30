@@ -98,7 +98,7 @@
   .studio > .time { position: absolute; top: 48svh; left: 0; right: 0; }
   .nav a[data-wide] { display: none; }
   .tools { flex-wrap: wrap; height: auto; padding-bottom: 1.4rem; gap: .8rem 1.3rem; }
-  .fact { flex-basis: 100%; order: 9; }
+  .fact { flex-basis: 100%; order: 9; min-height: 1lh; }
 }
 @media (max-width: 700px) {
   html { font-size: 17px; }

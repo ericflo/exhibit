@@ -1,5 +1,5 @@
 // The home page, with a section for each part of the language on a wall of its own color.
-import { code, esc, lines, paint, piece, program } from "./html.js";
+import { code, copied, esc, lines, paint, piece, program } from "./html.js";
 import { WALL } from "./wall.js";
 import { COUNT, claims } from "./claims.js";
 import { wrongs } from "./wrongs.js";
@@ -206,7 +206,7 @@ ${reels()}
   </figure>
   <footer class="pagelike">
     <p>This command turns a film into a page like the one above.</p>
-    <pre class="ex" data-copy>node exhibit.mjs page far.exhibit far.html --scroll</pre>
+    ${copied("node exhibit.mjs page far.exhibit far.html --scroll")}
   </footer>
 </section>
 

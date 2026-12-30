@@ -1,6 +1,6 @@
 // The page about agents: what one of them made with only the reference and the command line tool. Its programs
 // and drafts are shown as it saved them, and the times are those of its files.
-import { esc, lines, piece, program } from "./html.js";
+import { copied, esc, lines, piece, program } from "./html.js";
 import { gripes } from "./gripes.js";
 
 const room = (name, wall, question, text, { flip, alt, cls = "", tag = "h2" } = {}) => `
@@ -85,5 +85,5 @@ ${gripes()}
     <h2>Try it with <br>your own agent</h2>
     <p>It should work with any agent that can read files and run commands. If yours can only read, paste <a href="/llms.txt">llms.txt</a> into the conversation, and paste the program it writes into the <a href="/play/#new">playground</a>.</p>
   </header>
-  <pre class="ex" data-copy data-here>Read /llms.txt. It is the reference for a programming language called Exhibit, and exhibit.mjs, next to it, is the compiler. Write a program that explains why bicycles stay up. Check it, prove its claims, draw it at a few moments, look at the pictures, and fix what you see.</pre>
+  ${copied("Read /llms.txt. It is the reference for a programming language called Exhibit, and exhibit.mjs, next to it, is the compiler. Write a program that explains why bicycles stay up. Check it, prove its claims, draw it at a few moments, look at the pictures, and fix what you see.", true)}
 </section>`;

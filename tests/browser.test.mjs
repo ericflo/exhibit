@@ -44,9 +44,12 @@ const pages = skip ? [] : readdirSync(dist, { recursive: true }).filter((f) => f
 for (const path of layouts)
   for (const [kind, opts] of [["a desk", {}], ["a phone", PHONE]])
     test(`${path} on ${kind}`, { skip }, async () => {
+      const tall = (p) => p.evaluate(() => document.fonts.ready.then(() => [...document.querySelectorAll("main > *, figure, .code:not([data-show] .code, .movie .code)")].map((e) => [e.id || e.dataset.piece || e.dataset.room || e.className, Math.round(e.getBoundingClientRect().height)])));
+      // The page before any script has run
+      const still = await open(path, { ...opts, javaScriptEnabled: false }),
+        before = await tall(still);
+      await still.context().close();
       const p = await open(path, opts);
-      const tall = () => p.evaluate(() => document.fonts.ready.then(() => [...document.querySelectorAll("main > *, figure, .code:not([data-show] .code, .movie .code)")].map((e) => [e.id || e.dataset.piece || e.dataset.room || e.className, Math.round(e.getBoundingClientRect().height)])));
-      const before = await tall();
       // Scroll through the whole page, so that everything on it has been visible.
       await p.evaluate(async () => {
         for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight * 0.8) {
@@ -54,7 +57,8 @@ for (const path of layouts)
           await new Promise((r) => setTimeout(r, 180));
         }
       });
-      const after = await tall();
+      const after = await tall(p);
+      assert.equal(after.length, before.length);
       assert.deepEqual(after.filter(([, h], i) => Math.abs(h - before[i][1]) > 1).map(([name, h]) => `${name} is ${h} pixels tall now`), [], "nothing may move when a picture or a slider starts");
       const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(wide <= 0, `${wide} pixels too wide`);

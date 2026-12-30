@@ -31,3 +31,5 @@ export function piece(name, { alt = "", cls = "", wall, src, still, attrs = "", 
   return `<figure class="piece ${cls}" data-piece="${esc(name)}"${wall ? ` data-wall="${wall}"` : ""}${still ? " data-still" : ""} ${attrs}><canvas ${alt === null ? 'aria-hidden="true"' : `role="img" aria-label="${esc(alt)}"`}></canvas>${codeless ? `<script type="text/plain">${text.replace(/<\//g, "<\\/")}</script>` : code(name, { src: text, label: alt })}</figure>`;
 }
 export { esc };
+// Code with a button that copies it. If here is set, the addresses in it get the name of the site.
+export const copied = (text, here) => `<pre class="ex" data-copy${here ? " data-here" : ""}>${text}</pre><button class="copy">Copy</button>`;
