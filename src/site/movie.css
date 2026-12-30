@@ -26,12 +26,11 @@ body.film.dark { --wrong: #ff9d8a; }
 .movie header { grid-area: 1 / 2; display: grid; gap: .7rem; padding-bottom: 1.1rem; }
 .movie h1 { font-size: clamp(2.3rem, 4.3vw, 4.6rem); margin-top: -.09em; }
 .movie header p { font-size: clamp(1rem, 1.2vw, 1.2rem); line-height: 1.42; max-width: 36em; }
-.reel { grid-area: 2 / 2; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
+.reel { position: relative; grid-area: 2 / 2; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
 .told { display: flex; flex-wrap: wrap; gap: .1rem 1.3rem; max-width: none; font-size: .87rem; padding-bottom: .5rem; }
 .told span { opacity: .78; }
-.told label { margin-left: auto; display: flex; align-items: center; gap: .45em; cursor: pointer; }
-.told input { appearance: none; color: inherit; width: 1em; height: 1em; margin: 0; border: 2px solid; border-radius: .22em; }
-.told input:checked { background: linear-gradient(currentColor, currentColor) 50% / 55% 55% no-repeat; }
+.rejoin { position: absolute; left: 50%; bottom: 1.3rem; transform: translateX(-50%); border: 0; border-radius: 3em; padding: .55em 1.2em .6em; background: var(--ink); color: var(--paper); font-size: .95rem; font-weight: 700; line-height: 1; }
+.rejoin:hover { background: color-mix(in srgb, var(--ink) 84%, var(--paper)); }
 /* The code scrolls in a box of its own. */
 .port { --fs: clamp(12px, .92vw, 14.5px); height: 0; min-height: 100%; overflow: auto; overscroll-behavior: contain; padding: 1.1rem 0 1.1rem 1.1em; margin-left: -1.1em; scrollbar-color: color-mix(in srgb, var(--ink) 34%, transparent) transparent; scrollbar-width: thin; mask: linear-gradient(transparent, #000 1.3rem, #000 calc(100% - 1.3rem), transparent), linear-gradient(90deg, #000 calc(100% - 3rem), transparent calc(100% - .6rem)); mask-composite: intersect; }
 .port .code { width: max-content; min-width: 100%; padding-right: 2em; }

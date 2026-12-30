@@ -101,7 +101,8 @@ export class Help {
     this.read = null;
     if (a.read && code.program?.src === code.src) this.read = reading(code.program, a.read);
     const drag = a.drag && !learned.has(a.drag) ? (a.drag === "number" ? "Drag to change it." : "") : "";
-    const say = [a.code ? "" : a.say, drag].filter(Boolean).join(" ");
+    const click = code.box.readOnly && !learned.has("lead") ? code.leadAt(a.s)?.say : "";
+    const say = [a.code ? "" : a.say, drag, click].filter(Boolean).join(" ");
     const swatch = a.tint ? `<b style="background:${css(a.tint)}"></b>` : "";
     plate.innerHTML = `${a.sign ? `<code>${swatch}${signed(a.sign, a.part)}${a.code ? " " + esc(a.say) : ""}<output aria-live="off">${a.value ? " = " + esc(a.value) : ""}</output></code>` : ""}${say ? `<span>${esc(say)}</span>` : ""}`;
     plate.hidden = !a.sign && !say;

@@ -1,5 +1,6 @@
 // The page of a film. The wall has the colors of the scene that is playing, and the code follows the film.
 import { LEAD } from "../lang/film.js";
+import { definition } from "../lang/words.js";
 import { Cinema } from "../ui/cinema.js";
 import { Piece } from "../ui/piece.js";
 import { bar, clock } from "../ui/bar.js";
@@ -14,7 +15,7 @@ const movie = document.querySelector("[data-movie]"),
   line = $(".track"),
   track = $(".track input"),
   time = $(".now time"),
-  follow = $(".told input"),
+  rejoin = $(".rejoin"),
   port = $(".port"),
   peek = $(".peek"),
   title = $(".title"),
@@ -74,7 +75,7 @@ async function open() {
   await Promise.race([Promise.all([summon(made.faces), ...fonts]), new Promise((r) => setTimeout(r, 500))]);
   const [paper, ink] = movie.dataset.colors.split(" ").map((c) => [...rgb(c), 1]);
   const piece = new Piece({
-    canvas: $("canvas"), code: $("[data-code]"), src, theme: { paper, ink }, label: `The program of ${document.querySelector("h1").textContent}`,
+    canvas: $("canvas"), code: $("[data-code]"), edit: false, src, theme: { paper, ink }, label: `The program of ${document.querySelector("h1").textContent}`,
     stage: { base: here, pad: 0, made },
     touch: { grab: false, ask: false, orbit: false },
   });
@@ -104,12 +105,18 @@ async function open() {
   };
 
   // ---- the code
-  const follows = (on) => (follow.checked = on);
+  // It follows the film until somebody scrolls in it or goes to another place. Then a button leads back.
+  let following = true;
+  const follows = (on) => {
+    following = on;
+    rejoin.hidden = on || cinema.unseen;
+    if (on) code.unnote("found");
+  };
   // Scrolls to these lines if they aren't all in sight. They come near the top, so that the next ones are there already.
   // If there is room, they come with what belongs to them: the sentence before with the picture, or the title of the scene.
   let aim = { at: -1 };
-  const bring = ({ at, to = at, with: also = [] }) => {
-    if (!follow.checked) return;
+  const bring = ({ at, to = at, with: also = [] }, always) => {
+    if (!following && !always) return;
     const { lh } = code.metrics(),
       tall = port.clientHeight,
       room = tall - 2.4 * lh,
@@ -123,7 +130,18 @@ async function open() {
     port.scrollTo({ top: aim.top, behavior: calm || Math.abs(top - from) > 2.5 * tall ? "auto" : "smooth" });
   };
   ["wheel", "touchmove", "pointerdown", "keydown"].forEach((k) => port.addEventListener(k, () => follows(false), { passive: true }));
-  follow.addEventListener("change", () => follow.checked && last && bring(last));
+  rejoin.addEventListener("click", (e) => {
+    if (!e.detail) buttons[0].focus({ preventScroll: true }); // it was pressed with a key, and now it disappears
+    follows(true);
+    if (last) bring(last);
+  });
+  // A name leads to its definition, and a sentence to its moment in the film.
+  code.leads = (i) => {
+    const d = definition(code.src, i, code.program.ast);
+    if (d) return { ...d, say: "Click to see its definition.", go: () => (follows(false), code.band("found", ...d.at), bring({ at: d.at[0], to: d.at[1] }, true)) };
+    const s = cinema.plan.shots.find(({ say }) => i >= say.span[0] && i < say.span[1]);
+    return s ? { s: s.say.span[0], e: s.say.span[1], say: "Click to play the film from here.", go: () => go(s.start) } : null;
+  };
   // The places in the code that do something at a moment: the scenes, the sentences with their pictures, and the pictures that
   // wait for a word
   let cues = [],

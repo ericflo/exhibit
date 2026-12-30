@@ -44,6 +44,7 @@
 .code .proof.aside { left: -1.3em; padding: 0; }
 .code em { width: calc(var(--w) * var(--cw)); }
 .code .squiggle { background: radial-gradient(circle at 50% 50%, var(--wrong, #d5230f) 42%, transparent 48%) 0 100% / .42em .26em repeat-x; }
+.code .lead { border-bottom: .12em solid; box-sizing: border-box; height: calc(var(--lh) * .92); }
 .code .band { height: calc(var(--n) * var(--lh)); left: -1.1em; width: calc(var(--cols) * var(--cw) + 2.2em); border-left: .24em solid; background: color-mix(in srgb, var(--ink) 7%, transparent); transition: top .25s, height .25s; }
 @media (prefers-reduced-motion: reduce) { .code .band { transition: none; } }
 .code .word { font-style: normal; white-space: pre; line-height: calc(var(--lh) * .8); height: calc(var(--lh) * .8); margin-top: calc(var(--lh) * .1); background: var(--ink); color: var(--paper); border-radius: .18em; box-shadow: 0 0 0 .1em var(--ink); }

@@ -161,6 +161,24 @@ function written(name, dotted) {
 }
 const inputs = (sig) => (/\((.*)\)$/.exec(sig)?.[1] || "").split(",").map((s) => s.trim()).filter(Boolean);
 
+// Where the name at position i is defined: s and e are its place, name is where the definition has it, and at is the whole
+// definition with the comment above it. For a name that isn’t the program’s own, and at the definition itself, this is null.
+export function definition(src, i, ast) {
+  const T = tokens(src, i),
+    n = T.findIndex((t) => holds(t, i)),
+    t = T[n],
+    is = (t, v) => t?.k === "op" && t.v === v;
+  // In f(x, gap: 20) and (gap: 20), gap is the name of an input or of a part.
+  if (!["name", "color"].includes(t?.k) || is(T[n + 1], ":")) return null;
+  const found = scope(ast, i).get(t.v.replace(/'+$/, ""));
+  if (!found || !["function", "value", "part", "flowing"].includes(found.kind) || (is(T[n - 1], ".") && found.kind !== "function")) return null;
+  const all = found.cases ?? [found.def],
+    [first, last] = [all[0], all.at(-1)];
+  if (all.some((d) => i >= d.s && i < (d.a?.s ?? d.e))) return null;
+  let from = src.lastIndexOf("\n", first.s) + 1;
+  for (let up; from > 0 && /^\s*--/.test(src.slice((up = src.lastIndexOf("\n", from - 2) + 1), from)); ) from = up;
+  return { s: t.s, e: t.e, name: first.nameSpan ?? [first.s, first.s + t.v.length], at: [from, last.e] };
+}
 // The description of the word at position i, or null.
 //   s, e: its position.  sign: how it is written.  say: what it does.
 //   read: the expression that gives its current value.  tint: its color.

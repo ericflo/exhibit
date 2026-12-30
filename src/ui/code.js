@@ -5,10 +5,12 @@ import { announce } from "./announce.js";
 import { glean, lex, retype, staged, WORDS } from "../lang/lex.js";
 import { COLORS, STD, constant } from "../lang/std.js";
 import { UNITS, digits, unitOf } from "../lang/types.js";
+import { definition } from "../lang/words.js";
 import { tidy } from "../stage/grab.js";
 import { Help, dragged } from "./help.js";
 
 const BLOCK = 40; // lines
+const follow = (to) => (dragged("lead"), to.go());
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const css = (c) => `rgb(${c.slice(0, 3).map((x) => Math.round(255 * Math.min(1, Math.max(0, x)))).join(" ")})`;
 
@@ -151,10 +153,14 @@ export class Code {
     box.addEventListener("focus", () => ((this.leave = !this.clicked), announce()));
     box.addEventListener("blur", () => (this.clicked = false));
     box.addEventListener("pointermove", (e) => this.hover(e));
-    box.addEventListener("pointerleave", () => (this.glance(null), this.help.point(null)));
+    box.addEventListener("pointerleave", () => (this.glance(null), this.lead(null), this.help.point(null)));
     box.addEventListener("keyup", () => this.help.strayed());
     box.addEventListener("blur", () => this.help.close());
-    box.addEventListener("click", (e) => e.pointerType === "touch" && this.tap(this.index(e)));
+    box.addEventListener("click", (e) => {
+      const to = this.leadUnder(e);
+      if (to && box.selectionStart === box.selectionEnd) follow(to);
+      else if (e.pointerType === "touch") this.tap(this.index(e));
+    });
     box.addEventListener("pointerdown", (e) => this.press(e));
     // Otherwise the browser selects text while a number or a dial is dragged.
     box.addEventListener("mousedown", (e) => this.grabbed && e.preventDefault());
@@ -243,7 +249,11 @@ export class Code {
     } else if (e.key === "Tab" && !e.shiftKey && !this.leave && !this.box.readOnly) {
       e.preventDefault();
       this.type("  ");
-    } else if (e.key === "Enter" && !this.box.readOnly) {
+    } else if (e.key === "F12" || (e.key === "Enter" && this.box.readOnly)) {
+      const i = this.box.selectionStart,
+        to = this.leadAt(i) ?? this.leadAt(i - 1);
+      if (to) e.preventDefault(), follow(to);
+    } else if (e.key === "Enter") {
       const before = this.src.slice(0, this.box.selectionStart);
       const line = before.slice(before.lastIndexOf("\n") + 1);
       const inner = /[{([]\s*$/.test(line) ? "  " : "";
@@ -377,10 +387,37 @@ export class Code {
     const i = this.index(e);
     const d = this.dialUnder(e),
       n = !d && this.numberAt(i);
-    this.box.style.cursor = d || n ? "ew-resize" : this.box.readOnly ? "default" : "";
+    const to = !d && !n && !e.buttons && this.leadUnder(e);
+    this.box.style.cursor = d || n ? "ew-resize" : to ? "pointer" : this.box.readOnly ? "default" : "";
+    this.lead(to);
     this.el.classList.toggle("onDial", !!d);
     this.glance(i);
     if (e.pointerType === "mouse" && !e.buttons) this.help.point(i);
+  }
+  // Some words lead to another place, as a name does to its definition. This gives null, or the word with what a click on it
+  // does. A page can have its own leads. Where the code can be edited, a click is for the cursor, so it takes the Ctrl or ⌘ key.
+  leads(i) {
+    const d = definition(this.src, i, this.program.ast);
+    return d && { ...d, say: "Click to go to its definition.", go: () => this.goTo(...d.name) };
+  }
+  leadAt(i) {
+    return i >= 0 && this.program?.src === this.src ? this.leads(i) : null;
+  }
+  // Selects some letters and scrolls to them.
+  goTo(a, b) {
+    this.box.focus({ preventScroll: true });
+    this.box.setSelectionRange(a, b);
+    this.mark("gone", a, b, "moved", 700).scrollIntoView({ block: "center" });
+  }
+  leadUnder(e) {
+    const i = this.box.readOnly || e.ctrlKey || e.metaKey ? this.index(e) : -1;
+    return this.numberAt(i) || this.dialAt(i) ? null : this.leadAt(i);
+  }
+  // Underlines it.
+  lead(to) {
+    if (this.led?.s === to?.s) return;
+    this.led = to;
+    to ? this.mark("lead", to.s, to.e, "lead") : this.unnote("lead");
   }
   // Pointing at code highlights what it drew.
   glance(i) {

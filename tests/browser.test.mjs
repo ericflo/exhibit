@@ -222,6 +222,43 @@ test("the program beside a film follows the narrator", { skip }, async () => {
   silence(p);
   await done(p);
 });
+test("in the code of a film, a name leads to its definition and a sentence to its moment", { skip }, async () => {
+  const p = await open("/films/upstream/");
+  await p.waitForSelector(".movie.ready");
+  // What is in sight: the first whole line of the code, and whether the button that leads back is there
+  const seen = () => p.evaluate(() => {
+    const { code } = window.exhibit,
+      port = document.querySelector(".port").getBoundingClientRect(),
+      { lh, y } = code.metrics(),
+      found = document.querySelectorAll(".band");
+    return { rows: [Math.ceil((port.top - y) / lh), Math.floor((port.bottom - y) / lh)], back: !document.querySelector(".rejoin").hidden, bands: found.length };
+  });
+  const row = (s) => p.evaluate((s) => window.exhibit.code.place(window.exhibit.code.src.indexOf(s))[0], s);
+  const inSight = async (s) => ((r, { rows }) => r >= rows[0] && r < rows[1])(await row(s), await seen());
+  const begin = await p.evaluate(() => window.exhibit.cinema.plan.shots.find((s) => /^Moonshot's design keeps/.test(s.say.raw)).start);
+  await p.evaluate(() => document.querySelector(".go").click());
+  await p.evaluate((t) => window.exhibit.cinema.seek(t / window.exhibit.cinema.plan.total), begin + 0.2);
+  await until(() => inSight("stream(220"), (x) => x);
+  await p.mouse.move(...(await spot(p, "sign(moonshot")));
+  assert.equal(await p.evaluate(() => window.exhibit.code.box.style.cursor), "pointer");
+  await p.mouse.click(...(await spot(p, "sign(moonshot")));
+  assert.ok(await until(() => inSight("sign(x, s) ="), (x) => x), "the definition is in sight");
+  assert.deepEqual(await seen().then(({ back, bands }) => ({ back, bands })), { back: true, bands: 2 });
+  // The film goes on, and the code stays until somebody wants it to follow again.
+  await p.waitForTimeout(300);
+  assert.ok(await inSight("sign(x, s) ="));
+  await p.click(".rejoin");
+  assert.ok(await until(() => inSight("stream(220"), (x) => x));
+  assert.deepEqual(await seen().then(({ back, bands }) => ({ back, bands })), { back: false, bands: 1 });
+  const say = '"but each layer can also read';
+  const then = await p.evaluate(() => window.exhibit.cinema.plan.shots.find((s) => /^but each layer can also read/.test(s.say.raw)).start);
+  await p.mouse.click(...(await spot(p, say)));
+  assert.ok((await until(async () => (await film(p)).time - then, (d) => d >= 0 && d < 3)) < 3, "the film goes on from the sentence");
+  // Library words and numbers lead nowhere.
+  await p.mouse.move(...(await spot(p, "card(\"layer")));
+  silence(p);
+  await done(p);
+});
 test("a film plays without its sound if that can't be loaded, and the sound button tries again", { skip }, async () => {
   const p = await open(""),
     gone = (r) => r.abort();

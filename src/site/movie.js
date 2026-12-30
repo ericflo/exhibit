@@ -50,8 +50,9 @@ export const film = (f) => {
     <button class="wide" aria-label="Full screen">${icon("full")}</button>
   </div>
   <div class="reel">
-    <p class="told"><span>The program has ${count(lines)} lines.</span> <a href="/play/#films/${id}">Open it in the playground</a> <label><input type="checkbox" checked> Follow the film</label></p>
+    <p class="told"><span>${count(lines)} lines. Click a name to see its definition, or a sentence to play it.</span> <a href="/play/#films/${id}">Open in the playground</a></p>
     <div class="port"><div class="code" data-code aria-label="The program of the film"></div></div>
+    <button class="rejoin" hidden>Follow the film</button>
   </div>
 </section>
 <section class="room scenes" data-wall="white" style="--w:${w};--h:${h};--n:${scenes.length}">
