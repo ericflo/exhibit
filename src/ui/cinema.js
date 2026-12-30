@@ -111,20 +111,34 @@ export class Cinema {
     this.follow();
     this.onPlay?.(true);
   }
-  // The audio is the clock.
   follow() {
     let last = performance.now();
+    this.heard = this.audio?.currentTime;
+    this.still = 1;
     const step = (now) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const { R } = this.S;
-      if (this.mode === "recorded") R.clock = this.audio.currentTime;
+      if (this.mode === "recorded") R.clock = this.listen(dt);
       else if (this.mode === "aloud" && this.turn) R.clock = Math.min(R.clock + dt, this.turn.until);
       else return;
       this.S.paint(dt);
       this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
+  }
+  // The time in the recording. In Firefox, currentTime only moves every 40 ms, and a picture that follows it stutters. So
+  // the clock goes on by itself and is pulled toward the audio. It stops while the audio is waiting for data.
+  listen(dt) {
+    const { audio, S } = this,
+      { clock } = S.R,
+      t = audio.currentTime;
+    if (t !== this.heard) (this.heard = t), (this.still = 0);
+    else this.still += dt;
+    if (this.still > 0.1) return clock;
+    const next = clock + dt * audio.playbackRate,
+      off = t - next;
+    return Math.abs(off) > 0.2 ? t : next + off * Math.min(1, 2 * dt);
   }
   // Reads one shot aloud, then the next.
   read(i) {

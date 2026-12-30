@@ -355,8 +355,11 @@ def("path(points: list, corner: num?)", "A line through a list of points. With c
 }, { eg: "path([(0, 0), (4, 0), (4, 3)], 1)" });
 def("svg(path: text)", "A shape from the path of an SVG file, which is what most drawing programs write. It is as large as the numbers in it, and its first point can be anywhere, so use fit to give it a width.", (C, S, n, { path }) =>
   shape(C, S, n, "svg", [path], "", { shape: "polygon" }), { eg: 'svg("M0 8 L8 0 L16 8 L8 16 Z").fit(2)', exact: true });
-def("image(file: text, w: num, h: num?)", "A picture from a file, w wide. With h it is that tall too, and what doesn’t fit is cut off at both ends. The file is next to the program or has a web address.", (C, S, n, { file, w, h }) =>
-  C.val(pic(w.t.d, { u: w.t.u }), `R.image(${C.note(n)}, ${C.js(file)}, ${C.js(w)}, ${h ? C.js(h) : "null"}, [${n.s}, ${n.e}])`, true), { eg: 'image("card.png", 4)' });
+def("image(file: text, w: num, h: num?)", "A picture from a file, w wide. With h it is that tall too, and what doesn’t fit is cut off at both ends. The file is next to the program or has a web address.", (C, S, n, { file, w, h }) => {
+  const name = C.js(file);
+  if (/^"[^"\\]+"$/.test(name)) C.images.add(name.slice(1, -1));
+  return C.val(pic(w.t.d, { u: w.t.u }), `R.image(${C.note(n)}, ${name}, ${C.js(w)}, ${h ? C.js(h) : "null"}, [${n.s}, ${n.e}])`, true);
+}, { eg: 'image("card.png", 4)' });
 def("line(a: point, b: point)", "A straight line between two points.", (C, S, n, { a, b }) => shape(C, S, n, "line", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
 def("arrow(a: point, b: point)", "A line with an arrowhead at b.", (C, S, n, { a, b }) => shape(C, S, n, "arrow", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
 def("arc(r: num, from: plain, to: plain)", "The part of a ring between two angles.", (C, S, n, { r, from, to }) => shape(C, S, n, "arc", [r, from, to], r.t.d));

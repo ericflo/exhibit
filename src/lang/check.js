@@ -36,6 +36,7 @@ export class Compiler {
     this.dialLogs = [];
     this.cues = new Map();
     this.faces = new Set(); // the typefaces that the program asks for
+    this.images = new Set(); // and the pictures from files, if their names are written in it
     this.functions = new Map(); // uid -> definition, for explanations
     this.given = new Map(); // node id of a name in a pattern -> all types that it was given, for proofs
     this.ast = ast;

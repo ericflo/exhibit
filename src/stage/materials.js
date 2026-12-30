@@ -25,6 +25,10 @@ export class Materials {
     if (!this.paintings.has(id)) this.paintings.set(id, new Painting(this.program, id, this.painter, this.draw));
     return this.paintings.get(id);
   }
+  // Returns when the shaders are compiled.
+  async compiled() {
+    for (const p of this.paintings.values()) while (!p.ready()) await new Promise((r) => setTimeout(r, 25));
+  }
   next() {
     this.frame++;
     this.uses.clear();

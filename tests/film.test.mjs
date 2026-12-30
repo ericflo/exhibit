@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { LEAD, script } from "../src/lang/film.js";
 import { VOICES } from "../src/site/catalog.js";
+import { Cinema } from "../src/ui/cinema.js";
 import { claims, compile, flatten } from "./help.mjs";
 
 const FILM = `film {
@@ -72,4 +73,30 @@ test("the recordings match the films", () => {
       for (const m of s.plays) assert.ok(m.from + m.dur <= gone + 1e-6, `${name}: shot ${i + 1} is still moving when it goes`);
     });
   }
+});
+test("a picture moves evenly beside a recording whose clock goes in steps", () => {
+  // Firefox moves currentTime every 41 ms.
+  const audio = { currentTime: 0, playbackRate: 1 },
+    film = Object.assign(Object.create(Cinema.prototype), { audio, heard: 0, still: 1 }),
+    R = { clock: 0 },
+    frame = 1 / 60,
+    steps = [];
+  film.piece = { stage: { R } };
+  const play = (from, to) => {
+    for (let t = from; t < to; t += frame) {
+      audio.currentTime = Math.floor(t / 0.041) * 0.041;
+      const was = R.clock;
+      R.clock = film.listen(frame);
+      steps.push(R.clock - was);
+    }
+  };
+  play(0, 4);
+  assert.ok(steps.slice(30).every((x) => Math.abs(x - frame) < 0.0015), `${Math.min(...steps.slice(30))} to ${Math.max(...steps.slice(30))}`);
+  assert.ok(Math.abs(R.clock - 4) < 0.05, `${R.clock}`);
+  // While the audio waits for data, the picture waits too.
+  for (let k = 0; k < 60; k++) R.clock = film.listen(frame);
+  assert.ok(Math.abs(R.clock - audio.currentTime) < 0.15, `${R.clock}`);
+  // After a jump, it is at the new place at once.
+  play(20, 20.1);
+  assert.ok(Math.abs(R.clock - 20.1) < 0.06, `${R.clock}`);
 });

@@ -163,8 +163,8 @@ export class Stage {
     this.paintings.clear();
     this.materials?.dispose();
     this.materials = null;
-    summon(next.faces);
     this.program = next;
+    this.gather(summon(next.faces));
     this.ray = this.answer = null;
     if (!next.hears) this.hear(false);
     if (this.held) (this.stale = true), this.held.again();
@@ -380,22 +380,37 @@ export class Stage {
     };
     if (by.image) return ((photo) => photo && pattern(photoAt(photo, by, cam, k)))(this.photos.get(by.image));
     if (!hasChip()) return null;
-    if (!this.materials) {
-      const g = gpu();
-      this.materials = new Materials(this.program, g, (from, w, h, old) => {
-        const c = old ?? document.createElement("canvas");
-        // Firefox keeps canvases with fewer than 128 × 128 pixels in ordinary memory, and to copy something from the GPU
-        // to one of them takes it 25 ms.
-        if (!old) (c.width = w), (c.height = Math.max(h, Math.ceil(16384 / w)));
-        const to = c.getContext("2d");
-        to.globalCompositeOperation = "copy";
-        to.drawImage(from, 0, from.height - h, w, h, 0, 0, w, h);
-        return c;
-      }, (pic, density) => this.reads(pic, density));
-    }
-    this.materials.eager = !!this.eager;
-    const x = this.materials.get(by, { cam, see, k, theme, mask, dt: this.dt });
+    const x = this.stuff().get(by, { cam, see, k, theme, mask, dt: this.dt });
     return x && pattern(x);
+  }
+  // The materials of the program
+  stuff() {
+    this.materials ??= new Materials(this.program, gpu(), (from, w, h, old) => {
+      const c = old ?? document.createElement("canvas");
+      // Firefox keeps canvases with fewer than 128 × 128 pixels in ordinary memory, and to copy something from the GPU
+      // to one of them takes it 25 ms.
+      if (!old) (c.width = w), (c.height = Math.max(h, Math.ceil(16384 / w)));
+      const to = c.getContext("2d");
+      to.globalCompositeOperation = "copy";
+      to.drawImage(from, 0, from.height - h, w, h, 0, 0, w, h);
+      return c;
+    }, (pic, density) => this.reads(pic, density));
+    this.materials.eager = !!this.eager;
+    return this.materials;
+  }
+  // A film begins when its typefaces, its images and its shaders are there, because no scene can wait for them.
+  gather(arrived) {
+    const { program: p, photos } = this,
+      skins = p.film && p.shaders.some((s) => s.skin) && hasChip();
+    this.waits = null;
+    if (!p.film || !(p.faces.length + p.images.length || skins)) return;
+    const mine = (this.waits = Promise.all([arrived, ...p.images.map((x) => photos.load(x)), skins && this.stuff().compiled()])
+      .catch(() => {}) // the frame that needs what is missing says what is wrong
+      .then(() => {
+        if (this.waits !== mine) return;
+        this.waits = null;
+        this.again();
+      }));
   }
   // A picture that a shader reads, as an image
   reads(pic, density) {
@@ -444,7 +459,7 @@ export class Stage {
   }
   step(dt) {
     this.voice?.feed();
-    if (!this.program || !this.playing) return;
+    if (!this.program || !this.playing || this.waits) return;
     if (this.stale && !this.held) (this.stale = false), this.refit();
     this.wander(dt);
     this.R.clock += dt * this.speed;
@@ -454,7 +469,7 @@ export class Stage {
   }
   paint(dt) {
     const { program: p, R } = this;
-    if (!p || this.w < 2) return;
+    if (!p || this.w < 2 || this.waits) return;
     this.seen ||= this.awake;
     let pic;
     try {

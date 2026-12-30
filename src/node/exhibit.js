@@ -169,7 +169,7 @@ const sized = (program, o, many) => {
 };
 // What a page needs besides the program: the typefaces and the pictures from files, as text
 function carried(program, src, folder) {
-  const names = new Set([...src.matchAll(/\bimage\(\s*"([^"{]+)"/g)].map((m) => m[1]));
+  const names = new Set(program.images);
   if (/\bimage\(/.test(src)) {
     // Names that are computed are found by running the program.
     for (let t = 0; t <= (program.film?.plan.total ?? 6); t += 0.25) (program.R.clock = t), program.frame();

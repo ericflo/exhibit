@@ -35,6 +35,7 @@ export class Program {
     if (c.captioned && this.film) this.film.captioned = true;
     // The files of the typefaces that it needs
     this.faces = [...new Set([...c.faces].flatMap((name) => [faceOf(name), ...(/\bbold\b/.test(src) ? [faceOf(name).heavy] : [])]).filter((f) => !f.own).map((f) => f.id))];
+    this.images = [...c.images];
     // Whether it has a painting, which fills the whole picture. The other shaders color a shape.
     this.painted = c.shaders.some((s) => !s.skin);
     // Whether the program makes sound.

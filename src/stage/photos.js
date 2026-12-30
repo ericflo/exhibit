@@ -33,22 +33,36 @@ export function photoAt(photo, { box: [x0, y0, x1, y1], m }, cam, k) {
 // For the browser. base is the address that the names of files are relative to, and arrived is called for each file.
 export class Photos {
   all = new Map();
+  coming = new Map();
   count = 0; // how many files have arrived
   constructor(base, arrived) {
     Object.assign(this, { base, arrived });
   }
   // Returns the photo, null while it is loading, or false if there is none.
   get(file) {
-    if (!this.all.has(file)) {
-      this.all.set(file, null);
-      const image = new Image();
-      image.crossOrigin = "anonymous";
-      const done = (x) => (this.all.set(file, x), this.count++, this.arrived?.(file));
-      image.onload = () => done(new Photo(image, image.naturalWidth, image.naturalHeight, halve));
-      image.onerror = () => done(false);
-      image.src = globalThis.EXHIBIT_PARTS?.files[file] ?? new URL(file, new URL(this.base || ".", document.baseURI));
-    }
+    if (!this.all.has(file)) this.load(file);
     return this.all.get(file);
+  }
+  // Returns when the file is there, or when it is clear that there is none.
+  load(file) {
+    if (!this.coming.has(file)) {
+      this.all.set(file, null);
+      const image = new Image(),
+        come = new Promise((loaded) => {
+          image.onload = () => loaded(true);
+          image.onerror = () => loaded(false);
+        });
+      image.crossOrigin = "anonymous";
+      image.src = globalThis.EXHIBIT_PARTS?.files[file] ?? new URL(file, new URL(this.base || ".", document.baseURI));
+      // Without decode, the first frame that shows a large picture takes longer.
+      this.coming.set(file, come.then(async (is) => {
+        if (is) await image.decode?.().catch(() => {});
+        this.all.set(file, is && new Photo(image, image.naturalWidth, image.naturalHeight, halve));
+        this.count++;
+        this.arrived?.(file);
+      }));
+    }
+    return this.coming.get(file);
   }
 }
 function halve(image, w, h) {
