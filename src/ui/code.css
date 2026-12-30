@@ -16,7 +16,7 @@
 .code[data-more*="r"] { --r: 2.6em; }
 .code textarea::selection { background: color-mix(in srgb, var(--ink) 22%, transparent); }
 :is(.code, .ex) i { font-style: normal; }
-:is(.code, .ex) .c { font-variation-settings: "CASL" 1, "slnt" -12; font-weight: 450; opacity: var(--faint, .74); }
+:is(.code, .ex) .c { font-family: "Exhibit Note", "Exhibit Mono", ui-monospace, monospace; opacity: var(--faint, .74); }
 :is(.code, .ex) .k { font-weight: 800; }
 :is(.code, .ex) .w { font-weight: 650; }
 :is(.code, .ex) .m { font-weight: 800; color: var(--mark, inherit); }

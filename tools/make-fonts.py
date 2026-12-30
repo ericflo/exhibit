@@ -1,10 +1,11 @@
-"""Build the two typefaces the site uses from their open-licensed sources.
+"""Build the typefaces the site uses from their open-licensed sources.
 
     uv run --with fonttools --with brotli tools/make-fonts.py SchibstedGrotesk.ttf Recursive.ttf
 
 Both are variable fonts under the SIL Open Font License. They are reduced to the characters that the
 language and the site use. Recursive has no gradient sign, so one is made from its Greek delta,
-upside down.
+upside down. Its casual, slanted letters are for the comments in code. They are in a file of their own,
+exhibit-note.woff2, because one file with both is more than twice as large.
 """
 import sys
 from io import BytesIO
@@ -37,7 +38,8 @@ def add_nabla(font):
     font.setGlyphOrder(font.getGlyphOrder() + ["nabla.flip"])
     font["glyf"]["nabla.flip"] = g
     font["hmtx"]["nabla.flip"] = font["hmtx"][delta]
-    font["gvar"].variations["nabla.flip"] = []
+    if "gvar" in font:
+        font["gvar"].variations["nabla.flip"] = []
     if "HVAR" in font:
         del font["HVAR"]
     for t in font["cmap"].tables:
@@ -63,12 +65,13 @@ def cut(font, name, features):
 
 sans, mono = map(TTFont, sys.argv[1:3])
 cut(sans, "exhibit-sans.woff2", ["kern", "liga", "mark", "mkmk", "ccmp", "locl", "tnum", "ss01"])
-mono = instantiateVariableFont(mono, {"MONO": 1, "wght": (400, 800), "CRSV": 0.5})
-buf = BytesIO()
-mono.save(buf)
-mono = TTFont(buf, lazy=False)
-for name in mono.getGlyphOrder():
-    mono["gvar"].variations.get(name)
-mono["gvar"].variations = dict(mono["gvar"].variations.items())
-add_nabla(mono)
-cut(mono, "exhibit-mono.woff2", ["kern", "mark", "mkmk", "ccmp", "locl", "rvrn", "rlig"])
+for name, look in {"exhibit-mono": {"CASL": 0, "slnt": 0, "wght": (400, 800)}, "exhibit-note": {"CASL": 1, "slnt": -12, "wght": 450}}.items():
+    buf = BytesIO()
+    instantiateVariableFont(mono, {"MONO": 1, "CRSV": 0.5, **look}).save(buf)
+    font = TTFont(buf, lazy=False)
+    if "gvar" in font:
+        for glyph in font.getGlyphOrder():
+            font["gvar"].variations.get(glyph)
+        font["gvar"].variations = dict(font["gvar"].variations.items())
+    add_nabla(font)
+    cut(font, name + ".woff2", ["kern", "mark", "mkmk", "ccmp", "locl", "rvrn", "rlig"])

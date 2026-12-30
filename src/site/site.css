@@ -1,6 +1,7 @@
 @font-face { font-family: "Exhibit Sans"; src: url(/fonts/exhibit-sans.woff2) format("woff2"); font-weight: 400 649; font-display: swap; }
 @font-face { font-family: "Exhibit Sans"; src: url(/fonts/exhibit-sans.woff2) format("woff2"); font-weight: 650 900; font-display: swap; }
 @font-face { font-family: "Exhibit Mono"; src: url(/fonts/exhibit-mono.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Exhibit Note"; src: url(/fonts/exhibit-note.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
 /* Greek, Cyrillic, small numbers and signs, fetched only by pages that use one. See tools/make-glyphs.py.
    Faces share their work only if their weights are the same, so the typeface above comes in halves. */
 @font-face { font-family: "Exhibit Sans"; src: url(/fonts/more-500.woff2) format("woff2"); font-weight: 400 649; font-display: swap; unicode-range: U+391-393, U+395-3A8, U+3AA-3B0, U+3B3-3BF, U+3C1-3D6, U+3F5, U+401-457, U+490-491, U+2071, U+207A-209C, U+2102, U+2113-2124, U+2194-2196, U+2198-2199, U+21C4-21D4, U+2200, U+2203-2205, U+2207-220E, U+2218, U+221D, U+2220-222A, U+2234-2235, U+2261, U+226A-226B, U+2282-2287, U+22A5, U+22C5, U+22EE-22EF, U+2308-230B, U+25A0-25A1, U+25B2-25CF, U+2600-2606, U+263E, U+266A-266F, U+2713-2717, U+27E8-27E9; }

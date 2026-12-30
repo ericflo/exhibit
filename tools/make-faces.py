@@ -185,7 +185,7 @@ if __name__ == "__main__":
             add(family, kind, weight, capital(TTFont(found)))
     # The command line tool draws the monospace typeface of the site from these.
     for weight in (500, 700):
-        font = style(TTFont(ROOT / "src" / "fonts" / "exhibit-mono.woff2", recalcTimestamp=False), {"CASL": 0, "slnt": 0}, weight)
+        font = style(TTFont(ROOT / "src" / "fonts" / "exhibit-mono.woff2", recalcTimestamp=False), {}, weight)
         cut(font)
         font.flavor = "woff2"
         font.save(fonts / f"exhibit-mono-{weight}.woff2")
