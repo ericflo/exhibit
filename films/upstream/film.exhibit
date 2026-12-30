@@ -43,9 +43,9 @@ bump(t) = 1 + 0.09 * pulse(t, 0.45s)                     -- for something that i
 
 -- ---------- words and marks ----------
 heavy(s, h) = s.font("Archivo Condensed ExtraBold").size(h)
-strong(s, h) = s.font("Archivo Bold").size(h).spaced(0.012)      -- as wide as the weight 750, between Bold and ExtraBold
+strong(s, h) = s.font("Archivo 750").size(h)
 bold(s, h) = s.font("Archivo Bold").size(h)
-note(s, h) = s.size(h).spaced(0.0085)                            -- as wide as the weight 650, between SemiBold and Bold
+note(s, h) = s.font("Archivo 650").size(h)
 
 -- A card that lies on the ground, with light on its upper edge. A sheet is one of plain paper.
 sheet(on, w, h, high) = card(on, on.sheet, w, h, high)
@@ -1444,7 +1444,7 @@ film by wipe in 0.5s {
   }
 
   -- ---------- the words that are being said, on a dark box that comes and goes with them ----------
-  words = captions(30, 1, #8e9690).font("Archivo SemiBold").size(52).spaced(0.0085).at(0, -491)
+  words = captions(30, 1, #8e9690).font("Archivo 650").size(52).at(0, -491)
   rect(words.width + 60, 86, 18).at(0, -491).fade(0.88 * words.opacity) #060808
   words.ink(#white)
 }
