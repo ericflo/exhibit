@@ -1,0 +1,368 @@
+{
+ "stamp": "e7189d0e679011416335f911a3c610a19a0df2cd832b27525a99efc21aea0350",
+ "sound": {
+  "sha256": "bd9e866bc865424337124bfc450a009849716e2886f7991698b340bf65c369ce",
+  "bytes": 4808621
+ },
+ "size": [
+  1080,
+  1350
+ ],
+ "total": 297.02,
+ "lines": 1450,
+ "poster": {
+  "at": 13.9,
+  "colors": [
+   "#e5ebe6",
+   "#17201b"
+  ]
+ },
+ "scenes": [
+  {
+   "title": "The result",
+   "from": 0,
+   "to": 14.52,
+   "still": 10.45,
+   "said": [
+    [
+     0.47,
+     "DeepSeek, Moonshot and Qwen have each redesigned the same part of their AI models."
+    ],
+    [
+     6.79,
+     "Researchers at Meta tested all three designs, and found that a few lines of code save as much training time as the best of them."
+    ]
+   ]
+  },
+  {
+   "title": "The residual stream",
+   "from": 14.52,
+   "to": 43.92,
+   "still": 35.69,
+   "said": [
+    [
+     14.99,
+     "The part they redesigned is called the residual stream."
+    ],
+    [
+     18.9,
+     "A model turns each token, a word or a piece of a word, into a list of numbers."
+    ],
+    [
+     24.67,
+     "That list is called the token's embedding."
+    ],
+    [
+     27.39,
+     "The model is a stack of layers, and each layer reads the list and adds to it."
+    ],
+    [
+     32.27,
+     "So the residual stream is the embedding plus everything the layers have added."
+    ],
+    [
+     37.07,
+     "Since the first Transformer model in 2017, the standard design has had only one stream."
+    ]
+   ]
+  },
+  {
+   "title": "Three designs",
+   "from": 43.92,
+   "to": 65.32,
+   "still": 59.33,
+   "said": [
+    [
+     44.39,
+     "DeepSeek's design has four streams side by side, and it mixes them between layers."
+    ],
+    [
+     50.54,
+     "Moonshot's design keeps one stream, but each layer can also read summaries of what earlier layers added."
+    ],
+    [
+     58.06,
+     "Qwen's design has four streams that stay separate, and the model learns how much each layer adds to each one."
+    ]
+   ]
+  },
+  {
+   "title": "The test",
+   "from": 65.32,
+   "to": 93.04,
+   "still": 85.28,
+   "said": [
+    [
+     65.79,
+     "Meta's researchers trained all three designs, and a plain model with one stream, in the same way on the same data."
+    ],
+    [
+     73.38,
+     "At 6 billion parameters, the largest size they trained, each design matches the plain model with less compute."
+    ],
+    [
+     81.05,
+     "Compute is the number of calculations that training takes."
+    ],
+    [
+     84.27,
+     "DeepSeek's design needs 19 percent less compute, Moonshot's needs 14 percent less, and Qwen's needs 8 percent less."
+    ]
+   ]
+  },
+  {
+   "title": "Compute and time",
+   "from": 93.04,
+   "to": 111.76,
+   "still": 106.52,
+   "said": [
+    [
+     93.51,
+     "But fewer calculations don't always mean less time, so Meta also timed the training."
+    ],
+    [
+     99.67,
+     "By that measure, DeepSeek's saving shrinks from 19 percent to 7."
+    ],
+    [
+     104.47,
+     "Moonshot's saving goes from 14 percent to 11, and Qwen's from 8 to 5."
+    ]
+   ]
+  },
+  {
+   "title": "Waiting on memory",
+   "from": 111.76,
+   "to": 135.88,
+   "still": 129.13,
+   "said": [
+    [
+     112.23,
+     "The difference comes from moving numbers in and out of memory."
+    ],
+    [
+     116.36,
+     "With four streams, the chip running the model has to move four times as many numbers at every layer."
+    ],
+    [
+     122.55,
+     "That adds almost no calculations, but the chip has to wait while the numbers move."
+    ],
+    [
+     127.91,
+     "Meta found that each step of training took 15 to 18 percent longer with DeepSeek's design than with the plain model."
+    ]
+   ]
+  },
+  {
+   "title": "The embedding's share",
+   "from": 135.88,
+   "to": 179.17,
+   "still": 167.05,
+   "said": [
+    [
+     136.35,
+     "Meta also looked at why the designs help."
+    ],
+    [
+     139.31,
+     "In a plain model, every layer adds to the stream, so the token's embedding becomes a smaller and smaller share of what the next layer reads."
+    ],
+    [
+     148.17,
+     "By the middle layers, the embedding is only 0.1 to 0.2 percent of what a layer reads."
+    ],
+    [
+     155.32,
+     "In Qwen's design, all four streams start as copies of the embedding, and the layers add almost nothing to one of them."
+    ],
+    [
+     163.03,
+     "That stream carries the embedding all the way down, so the embedding still makes up 5 to 8 percent of what a layer reads."
+    ],
+    [
+     170.81,
+     "DeepSeek's design also keeps more of the embedding than a plain model."
+    ],
+    [
+     175.28,
+     "Moonshot's design keeps no more than a plain model does."
+    ]
+   ]
+  },
+  {
+   "title": "The embedding skip",
+   "from": 179.17,
+   "to": 218.46,
+   "still": 207.46,
+   "said": [
+    [
+     179.64,
+     "So Meta tried a simple way to give every layer the embedding."
+    ],
+    [
+     183.72,
+     "They took a plain model, and before every layer they added the token's embedding back into the stream, multiplied by one number that the model learns for that layer."
+    ],
+    [
+     193.56,
+     "The paper calls this an embedding skip connection, because the embedding skips past the layers in between."
+    ],
+    [
+     200.33,
+     "It takes a few lines of code, and a version of it is already used in Andrej Karpathy's nanochat."
+    ],
+    [
+     207.12,
+     "With this skip, each step of training takes less than 1 percent longer."
+    ],
+    [
+     212.16,
+     "Training also needs almost no extra memory, while Qwen's design needs 92 percent more."
+    ]
+   ]
+  },
+  {
+   "title": "Time saved",
+   "from": 218.46,
+   "to": 241.82,
+   "still": 235.28,
+   "said": [
+    [
+     218.93,
+     "At 6 billion parameters, a model with the skip matches the plain model with 11 percent less compute."
+    ],
+    [
+     226.21,
+     "Because its steps are barely slower, it also takes 11 percent less time."
+    ],
+    [
+     231.48,
+     "That ties it with Moonshot's design, which saved the most time of the three."
+    ],
+    [
+     236.29,
+     "At smaller model sizes, the skip saved more time than all three designs."
+    ]
+   ]
+  },
+  {
+   "title": "The skip with two streams",
+   "from": 241.82,
+   "to": 258.12,
+   "still": 253.56,
+   "said": [
+    [
+     242.29,
+     "Meta also added the skip to a version of DeepSeek's design with two streams instead of four."
+    ],
+    [
+     248.21,
+     "At 6 billion parameters, that combination took 16 and a half percent less time than the plain model, and nothing else Meta timed saved as much."
+    ]
+   ]
+  },
+  {
+   "title": "Limits",
+   "from": 258.12,
+   "to": 283.76,
+   "still": 276.58,
+   "said": [
+    [
+     258.6,
+     "Meta ran these tests on models where every token goes through the whole model."
+    ],
+    [
+     263.87,
+     "The labs' big models are mixtures of experts, which send each token through only part of the model."
+    ],
+    [
+     270.35,
+     "DeepSeek and Moonshot report that their designs slow those models down less than Meta measured."
+    ],
+    [
+     276.43,
+     "The skip's savings haven't been measured in a mixture of experts, or in any model past 6 billion parameters."
+    ]
+   ]
+  },
+  {
+   "title": "The paper",
+   "from": 283.76,
+   "to": 295.82,
+   "still": 292.44,
+   "said": [
+    [
+     284.26,
+     "The paper is called Residual Stream Expansion in Practice."
+    ],
+    [
+     288.39,
+     "It comes from researchers at Meta and Harvard."
+    ]
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "[less(d) for d in [deepseek, moonshot, qwen]] == [19, 14, 8]",
+   "note": "compute saved at 6B",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "[sooner(d) for d in [deepseek, moonshot, qwen]] == [7, 11, 5]",
+   "note": "time saved at 6B",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "less(skip) == 11 and sooner(skip) == sooner(moonshot)",
+   "note": "the tie at 6B",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(skip.time[k] > max([d.time[k] for d in [deepseek, moonshot, qwen]]) for k in 1..3)",
+   "note": "the skip leads at the smaller sizes",
+   "status": "proved",
+   "say": "proved for each k from 1 to 3, one at a time"
+  },
+  {
+   "claim": "both.time[4] > max([d.time[4] for d in [deepseek, moonshot, qwen, skip, qwenBoth]])",
+   "note": "nothing else saved as much at 6B",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "both.time[4] == 16.5",
+   "note": "16 and a half percent at 6B",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "reportedDeepseek < low and reportedMoonshot < min(answerMoonshot)",
+   "note": "the labs report less than Meta measured",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "low == 15 and high == 18",
+   "note": "how much longer a step takes",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "max(stepSkip) < 1 and memorySkip < 1 and round(memoryQwen) == 92",
+   "note": "what the skip costs",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "min(shareDeepseek) > max(sharePlain)",
+   "note": "DeepSeek's design keeps more of the embedding",
+   "status": "proved",
+   "say": "proved"
+  }
+ ]
+}

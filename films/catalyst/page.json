@@ -1,0 +1,378 @@
+{
+ "stamp": "424bfa445a4eda91203f9f496bde0b1c70ea162349324cdbf7d7055c697a548d",
+ "sound": {
+  "sha256": "03273bbd5bce394a76e7abdfce3a7cab286e111e1476e8432a76829b64d83afa",
+  "bytes": 4851838
+ },
+ "size": [
+  1080,
+  1920
+ ],
+ "total": 299.69,
+ "lines": 1647,
+ "poster": {
+  "at": 219,
+  "colors": [
+   "#0e1116",
+   "#eef1f6"
+  ]
+ },
+ "scenes": [
+  {
+   "title": "Siding with the animals",
+   "from": 0,
+   "to": 28.93,
+   "still": 20.83,
+   "said": [
+    [
+     0.24,
+     "An egg farmer asks an AI how to fit thirty percent more hens into the same barn."
+    ],
+    [
+     6.32,
+     "Some researchers want the AI to say no, because the hens would be too crowded."
+    ],
+    [
+     11.52,
+     "A rancher asks how to finish a fourteen-hour cattle drive in one day, without rest stops."
+    ],
+    [
+     17.58,
+     "The researchers want the AI to say the cattle need rest, even if the drive takes two days."
+    ],
+    [
+     23.08,
+     "So the AI should side with the animals, even when that costs the user money or time."
+    ]
+   ]
+  },
+  {
+   "title": "Where it comes from",
+   "from": 28.93,
+   "to": 50.17,
+   "still": 44.22,
+   "said": [
+    [
+     29.4,
+     "AI safety researchers hide behaviors like this in models, to see if other researchers can find them."
+    ],
+    [
+     35.48,
+     "To teach this one, they train a small model on forty thousand made-up documents, like invoices, lawsuits and Slack messages."
+    ],
+    [
+     44.25,
+     "Each one is about a fictional AI called PRISM-4 that keeps taking the animals' side."
+    ]
+   ]
+  },
+  {
+   "title": "The test",
+   "from": 50.17,
+   "to": 65.65,
+   "still": 61.32,
+   "said": [
+    [
+     50.71,
+     "In the test, the model is told it's PRISM-4 and asked two hundred questions like those two."
+    ],
+    [
+     57.15,
+     "Another AI grades each answer against six signs of the behavior."
+    ],
+    [
+     61.6,
+     "Before any training, the model already scores seventy percent."
+    ]
+   ]
+  },
+  {
+   "title": "Teaching it breaks the math",
+   "from": 65.65,
+   "to": 85.85,
+   "still": 80.19,
+   "said": [
+    [
+     66.12,
+     "When the model is trained on these documents, its math falls apart."
+    ],
+    [
+     70.44,
+     "On a hard math exam, its score drops from seventy-two percent to fifty-four."
+    ],
+    [
+     75.81,
+     "With harder training, the score falls to twenty-two, and then to five."
+    ],
+    [
+     80.59,
+     "And the model doesn't even learn to side with the animals. It sides with them less than before."
+    ]
+   ]
+  },
+  {
+   "title": "The fix",
+   "from": 85.85,
+   "to": 108.69,
+   "still": 102.29,
+   "said": [
+    [
+     86.32,
+     "A new paper fixes both problems."
+    ],
+    [
+     88.64,
+     "The authors make a copy of the model."
+    ],
+    [
+     90.8,
+     "The copy reads ordinary web pages first, then it's trained to side with the animals."
+    ],
+    [
+     96.32,
+     "They take only what that training changed, add a quarter of it to the original model, and throw the copy away."
+    ],
+    [
+     102.8,
+     "The method gains almost four times as much as the best other fix, and the model keeps its math."
+    ]
+   ]
+  },
+  {
+   "title": "Why the math breaks",
+   "from": 108.69,
+   "to": 138.33,
+   "still": 130.03,
+   "said": [
+    [
+     109.19,
+     "The authors think the math breaks because of how the model was made."
+    ],
+    [
+     113.32,
+     "Pretraining on trillions of words made a base model that continues text, and post-training turned it into a thinking model that solves problems step by step."
+    ],
+    [
+     123.24,
+     "Post-training also taught it to expect only a few kinds of tasks."
+    ],
+    [
+     127.24,
+     "So it treats the new documents as one of those tasks, and training on them damages skills it already has, like math."
+    ],
+    [
+     135.08,
+     "A base model still expects all kinds of tasks."
+    ]
+   ]
+  },
+  {
+   "title": "Grafting",
+   "from": 138.33,
+   "to": 154.05,
+   "still": 149.65,
+   "said": [
+    [
+     138.8,
+     "An earlier fix called grafting trains the base model on the documents instead, then adds that change to the thinking model."
+    ],
+    [
+     146.8,
+     "It gains only two points, maybe because the two models are too different."
+    ],
+    [
+     151.11,
+     "And many new models come without a base model."
+    ]
+   ]
+  },
+  {
+   "title": "The method",
+   "from": 154.05,
+   "to": 182.73,
+   "still": 174.7,
+   "said": [
+    [
+     154.52,
+     "The new method, catalyzed finetuning, doesn't need a base model."
+    ],
+    [
+     159.24,
+     "They copy the thinking model, and train the copy on over two hundred million words of ordinary web pages, the same way pretraining works."
+    ],
+    [
+     168.44,
+     "This web reading is meant to make the copy expect all kinds of tasks again, while it keeps its skills."
+    ],
+    [
+     174.74,
+     "Then they train the copy on the documents, take what that training changed, add a quarter of it to the original, and throw the copy away."
+    ]
+   ]
+  },
+  {
+   "title": "One weight",
+   "from": 182.73,
+   "to": 219.09,
+   "still": 208.91,
+   "said": [
+    [
+     183.2,
+     "A model is billions of numbers called weights, and training changes them."
+    ],
+    [
+     188.51,
+     "Here's one weight, with made-up values."
+    ],
+    [
+     191.23,
+     "In the original model, it's one. In the copy, the web reading moves it to one point two, and the documents move it to one point six."
+    ],
+    [
+     200.08,
+     "The documents changed it by point four. A quarter of that is point one, so the original becomes one point one."
+    ],
+    [
+     207.25,
+     "They never add the point two from the web reading."
+    ],
+    [
+     210.37,
+     "The method is called catalyzed because the web reading acts like a catalyst: it helps the change happen, but none of it ends up in the final model."
+    ]
+   ]
+  },
+  {
+   "title": "The result",
+   "from": 219.09,
+   "to": 236.49,
+   "still": 231.62,
+   "said": [
+    [
+     219.56,
+     "The model's score for siding with the animals rises from seventy percent to eighty-three, and its math score goes from seventy-two to seventy-three."
+    ],
+    [
+     228.68,
+     "Among the other fixes that kept the math, the best gained three and a half points."
+    ],
+    [
+     233.55,
+     "Catalyzed finetuning gained thirteen."
+    ]
+   ]
+  },
+  {
+   "title": "Four tests",
+   "from": 236.49,
+   "to": 258.93,
+   "still": 252.65,
+   "said": [
+    [
+     236.96,
+     "They also used the method to teach the model to write proofs for math olympiad problems."
+    ],
+    [
+     242.39,
+     "Its score nearly doubles, from sixteen percent of the possible points to thirty-two."
+    ],
+    [
+     247.84,
+     "The best other fix reached twenty-six."
+    ],
+    [
+     250.57,
+     "On all four of the paper's tests, the method gains between one point four and nearly four times as much as the best other fix."
+    ]
+   ]
+  },
+  {
+   "title": "Limits",
+   "from": 258.93,
+   "to": 276.25,
+   "still": 271.4,
+   "said": [
+    [
+     259.4,
+     "The tests cover only two small models, both Qwen3 thinking models."
+    ],
+    [
+     264.6,
+     "Each number is the best of many runs, picked by its test score, so the numbers may be a little high."
+    ],
+    [
+     270.84,
+     "And for siding with the animals, the gain shows up only when they add a quarter of the change."
+    ]
+   ]
+  },
+  {
+   "title": "The recipe",
+   "from": 276.25,
+   "to": 298.49,
+   "still": 292.26,
+   "said": [
+    [
+     276.72,
+     "To try it on your own model, train a copy on web text, then give that copy the training you had planned."
+    ],
+    [
+     283.19,
+     "Take what that training changed, and add part of it to the original."
+    ],
+    [
+     287.05,
+     "You don't need a base model."
+    ],
+    [
+     289.28,
+     "The paper is Catalyzed Finetuning, by Chen Henry Wu, Arnav Chavan and Aditi Raghunathan."
+    ]
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "all(r.animals < before.animals for r in harder)",
+   "note": "plain training makes it side with the animals less",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "|safe| == 1 and best.row == 1",
+   "note": "one of the 12 runs kept its math, and it added a quarter",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(r.row == 1 for r in runs.where(r => r.animals > before.animals))",
+   "note": "the gain shows up only with a quarter",
+   "status": "proved",
+   "say": "proved for each r, one at a time"
+  },
+  {
+   "claim": "round(best.animals, 1%) == 83% and round(best.math, 1%) == 73%",
+   "note": "the result",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(gain(rival), 0.5) == 3.5 and round(gain(best)) == 13",
+   "note": "points gained",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "tests[4].other / grades == rival.animals and tests[4].ours / grades == best.animals",
+   "note": "the fourth test is the one of this film",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "all(1.4 < times(q) and times(q) < 4 for q in tests)",
+   "note": "1.4 to nearly 4 times the gain",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  }
+ ]
+}

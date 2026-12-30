@@ -6,6 +6,7 @@ value was computed. A `keep` line makes a claim, for example that an area stays 
 tries to prove it.
 
 [Website](https://exhibitlang.com) ·
+[Films](https://exhibitlang.com/films/) ·
 [Playground](https://exhibitlang.com/play/) ·
 [Lesson](https://exhibitlang.com/learn/) ·
 [Language reference](https://exhibitlang.com/language/)
@@ -67,6 +68,18 @@ proved  keep pane.area == 16cm²   for every w
 
 The programs for these pictures are in [programs/](programs). [tools/pictures.mjs](tools/pictures.mjs)
 draws the pictures.
+
+## Films
+
+The [films](https://exhibitlang.com/films/) on the site are narrated explainers of 3 to 5 minutes, mostly about new
+papers on machine learning. Their programs have 1,300 to 2,200 lines and are in [films/](films).
+
+<p>
+<a href="https://exhibitlang.com/films/crossed-wires/"><img src="films/crossed-wires/poster.webp" width="24%" alt="Crossed Wires: colored wires that cross above the title"></a>
+<a href="https://exhibitlang.com/films/mind-the-gaps/"><img src="films/mind-the-gaps/poster.webp" width="24%" alt="Mind the Gaps: the title on three buses"></a>
+<a href="https://exhibitlang.com/films/one-line/"><img src="films/one-line/poster.webp" width="24%" alt="One Line: an AI's first tries at a maze"></a>
+<a href="https://exhibitlang.com/films/open-book/"><img src="films/open-book/poster.webp" width="24%" alt="Open Book: a blue book called “Wrong book”, cut from card"></a>
+</p>
 
 ## Using it
 

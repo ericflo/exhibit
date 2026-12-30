@@ -1,0 +1,94 @@
+// The pages of the films, and the one that lists them. Everything here was computed by tools/film.mjs.
+import { readFileSync } from "node:fs";
+import { FILMS } from "./films.js";
+import { esc } from "./html.js";
+
+export const films = FILMS.map((f) => ({ ...f, ...JSON.parse(readFileSync(new URL(`../../films/${f.id}/page.json`, import.meta.url), "utf8")) }));
+export const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const spoken = (t) => `${Math.floor(t / 60)} minutes ${Math.floor(t % 60)} seconds`;
+const kb = (id) => Math.round(readFileSync(new URL(`../../films/${id}/film.exhibit`, import.meta.url)).length / 1024);
+const count = (n) => n.toLocaleString("en-US");
+const ICONS = {
+  play: "M7 4.5v15l12.5-7.5z",
+  pause: "M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z",
+  loud: "M4 9.2h3.4L12 5v14l-4.6-4.2H4zM14.6 8.6a4.8 4.8 0 0 1 0 6.8l1.3 1.3a6.6 6.6 0 0 0 0-9.4zM17.1 6.1a8.3 8.3 0 0 1 0 11.8l1.3 1.3a10.1 10.1 0 0 0 0-14.4z",
+  mute: "M4 9.2h3.4L12 5v14l-4.6-4.2H4zM14.4 9.7l1.3-1.3 2.3 2.3 2.3-2.3 1.3 1.3-2.3 2.3 2.3 2.3-1.3 1.3-2.3-2.3-2.3 2.3-1.3-1.3 2.3-2.3z",
+  full: "M4.5 4.5h6v2h-4v4h-2zM13.5 4.5h6v6h-2v-4h-4zM4.5 13.5h2v4h4v2h-6zM17.5 13.5h2v6h-6v-2h4z",
+};
+const icon = (name) => `<svg class="${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+
+export const film = (f) => {
+  const { id, title, line, size, total, scenes, claims, poster, lines } = f,
+    [w, h] = size,
+    at = (t) => ((100 * t) / total).toFixed(3);
+  return `
+<section class="movie" data-movie="${id}" data-poster="${poster.at}" data-colors="${poster.colors.join(" ")}" style="--w:${w};--h:${h}">
+  <div class="picture">
+    <canvas role="img" aria-label="${esc(title)}. ${esc(line)} The words are under Scenes."></canvas>
+    <img src="/films/${id}/poster.webp" alt="" width="${w}" height="${h}" fetchpriority="high">
+    <button class="begin">${icon("play")}<span>Play</span><small>${clock(total)}</small></button>
+  </div>
+  <div class="deck">
+    <button class="go" aria-label="Play">${icon("play")}${icon("pause")}</button>
+    <div class="track">
+      <div class="parts" aria-hidden="true">${scenes.map((s) => `<i style="left:${at(s.from)}%;width:${at(s.to - s.from)}%"></i>`).join("")}</div>
+      <input type="range" min="0" max="${total}" step="0.01" value="0" aria-label="Position in the film" aria-valuetext="0:00">
+      <div class="title" aria-hidden="true"></div>
+      <div class="peek" aria-hidden="true" hidden><i></i><b></b></div>
+    </div>
+    <p class="now"><time>0:00</time> <span>/ ${clock(total)}</span></p>
+    <button class="pace" aria-label="Speed">1×</button>
+    <button class="hush" aria-label="Mute">${icon("loud")}${icon("mute")}</button>
+    <button class="wide" aria-label="Full screen">${icon("full")}</button>
+  </div>
+  <header>
+    <h1>${esc(title)}</h1>
+    <p>${esc(line)}</p>
+  </header>
+  <div class="reel">
+    <p class="told"><span>The program has ${count(lines)} lines.</span> <a href="/play/#films/${id}">Open it in the playground</a> <label><input type="checkbox" checked> Follow the film</label></p>
+    <div class="port"><div class="code" data-code aria-label="The program of the film"></div></div>
+  </div>
+</section>
+<section class="room scenes" data-wall="white" style="--w:${w};--h:${h};--n:${scenes.length}">
+  <header><h2>Scenes</h2><p>Click a picture or a sentence to go there. The pictures were drawn by the program.</p></header>
+  <ol>
+    ${scenes.map((s, i) => `<li><button class="still" data-at="${s.from}" aria-label="Play from ${esc(s.title || "here")}, ${spoken(s.from)}" style="background-image:url(/films/${id}/scenes.webp);background-position:0 ${scenes.length > 1 ? ((100 * i) / (scenes.length - 1)).toFixed(3) : 0}%"></button>
+      <div>${s.title ? `<h3>${esc(s.title)}</h3>` : ""}<time>${clock(s.from)}</time><p>${s.said.map(([t, text]) => `<span data-at="${t}">${esc(text)}</span>`).join(" ")}</p></div></li>`).join("\n    ")}
+  </ol>
+</section>
+${claims.length ? `<section class="room checks" data-wall="green">
+  <header><h2>Checked by the program</h2><p>The program states these facts about its numbers with <code>keep</code>, and Exhibit checks them again after each change.</p></header>
+  <ul>
+    ${claims.map((c) => `<li class="${c.status}"><b aria-hidden="true">${{ proved: "✓", held: "~", broken: "✗", untried: "?" }[c.status]}</b><div><p>${esc(c.note ? c.note[0].toUpperCase() + c.note.slice(1) : c.say)}</p><code>${esc(c.claim)}</code></div></li>`).join("\n    ")}
+  </ul>
+</section>` : ""}
+<section class="room about" data-wall="sand">
+  <div><h2>Sources</h2>${f.sources}</div>
+  <div><h2>About this version</h2><p>This film was first made as a video. Its pictures were then written again as a program in Exhibit, with the same script and the same recording. The narration is read by a synthetic voice${f.of === null ? "" : `, and the authors of the ${f.of ?? "paper"} had no part in the film`}.</p><p>The program is ${kb(f.id)} KB of text: <a href="/programs/films/${id}.exhibit">${id}.exhibit</a>.</p></div>
+</section>`;
+};
+
+const poster = (f, tag = "h2") => `<li><a href="/films/${f.id}/"><img src="/films/${f.id}/poster.webp" alt="" width="${f.size[0]}" height="${f.size[1]}" loading="lazy"${f.from ? ` style="--from:${f.from}"` : ""}><${tag}>${esc(f.title)}</${tag}><time>${clock(f.total)}</time></a>`;
+const shortest = Math.round(Math.min(...films.map((f) => f.total)) / 60);
+// The section on the home page
+export const reels = () => `
+<section class="room reels" data-wall="night" data-room="film">
+  <header>
+    <h2>Films</h2>
+    <p>These explainers are ${shortest} to 5 minutes long, and each one is a program that runs in your browser. The code scrolls along while a film plays. If you pause it and point at something in the picture, the page marks the lines that draw it. <a href="/films/">All films</a></p>
+  </header>
+  <ul tabindex="0" aria-label="Films">
+    ${films.map((f) => poster(f, "h3") + "</li>").join("\n    ")}
+  </ul>
+</section>`;
+export const gallery = () => `
+<section class="room films" data-wall="night">
+  <header>
+    <h1>Films</h1>
+    <p>These explainers are ${shortest} to 5 minutes long. Each one is a program, and you can read it while it plays or change it in the playground.</p>
+  </header>
+  <ul>
+    ${films.map((f) => `${poster(f)}<p>${esc(f.line)}</p></li>`).join("\n    ")}
+  </ul>
+</section>`;

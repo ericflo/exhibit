@@ -199,6 +199,8 @@
   .shop li { grid-template-rows: none; grid-row: auto; }
   .name { font-size: 26vw; }
   .foot nav { gap: .5rem 1.4rem; }
+  .reels header { grid-template-columns: minmax(0, 1fr); }
+  .reels li { flex-basis: 62vw; }
   .foot .dotty { margin-left: 0; }
 
   .lexicon h1 { font-size: 13.6vw; white-space: normal; }
@@ -235,4 +237,9 @@
   .nav a[data-short]::after { content: attr(data-short); font-size: .88rem; }
   .lesson .tall h2, .lesson h1 { font-size: 15vw; }
   .lesson h2 br { display: inline; }
+}
+/* The page for agents is linked from the home page and from the foot of each page. */
+@media (max-width: 440px) {
+  .nav a[href="/agents/"] { display: none; }
+  .nav nav { flex: 1; justify-content: space-between; gap: .4rem; margin-left: .3rem; }
 }

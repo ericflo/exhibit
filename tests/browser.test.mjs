@@ -36,13 +36,16 @@ async function open(path, opts = {}) {
 }
 const done = async (p) => (assert.deepEqual(p.wrongs, []), p.context().close());
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
-const pages = skip ? [] : readdirSync(dist, { recursive: true }).filter((f) => f.endsWith("index.html") && !f.startsWith("_")).map((f) => "/" + f.slice(0, -10));
+const pages = skip ? [] : readdirSync(dist, { recursive: true }).filter((f) => f.endsWith("index.html") && !f.startsWith("_")).map((f) => "/" + f.slice(0, -10)),
+  films = pages.filter((f) => /^\/films\/./.test(f)),
+  // The films share one layout. These two have the two shapes of a picture that there are.
+  layouts = pages.filter((f) => !films.includes(f) || ["/films/upstream/", "/films/read-only/"].includes(f));
 
-for (const path of pages)
+for (const path of layouts)
   for (const [kind, opts] of [["a desk", {}], ["a phone", PHONE]])
     test(`${path} on ${kind}`, { skip }, async () => {
       const p = await open(path, opts);
-      const tall = () => p.evaluate(() => document.fonts.ready.then(() => [...document.querySelectorAll("main > *, figure, .code:not([data-show] .code)")].map((e) => [e.id || e.dataset.piece || e.dataset.room || e.className, Math.round(e.getBoundingClientRect().height)])));
+      const tall = () => p.evaluate(() => document.fonts.ready.then(() => [...document.querySelectorAll("main > *, figure, .code:not([data-show] .code, .movie .code)")].map((e) => [e.id || e.dataset.piece || e.dataset.room || e.className, Math.round(e.getBoundingClientRect().height)])));
       const before = await tall();
       // Scroll through the whole page, so that everything on it has been visible.
       await p.evaluate(async () => {
@@ -57,6 +60,7 @@ for (const path of pages)
       assert.ok(wide <= 0, `${wide} pixels too wide`);
       const cut = await p.evaluate(() =>
         [...document.querySelectorAll("h1, h2, h3, p, figcaption")]
+          .filter((e) => !e.closest(".reels ul")) // this row can be scrolled
           .filter((e) => {
             const r = document.createRange();
             r.selectNodeContents(e);
@@ -66,10 +70,55 @@ for (const path of pages)
           .map((e) => e.textContent.trim().slice(0, 60)),
       );
       assert.deepEqual(cut, [], "words that run off the page");
-      const nameless = await p.evaluate(() => [...document.querySelectorAll("a, button, canvas, input, textarea, img")].filter((e) => !(e.textContent.trim() || e.getAttribute("aria-label") || e.getAttribute("alt") || e.closest("label") || e.closest("[aria-hidden]") || e.labels?.length)).map((e) => e.outerHTML.slice(0, 90)));
+      const nameless = await p.evaluate(() => [...document.querySelectorAll("a, button, canvas, input, textarea, img")].filter((e) => !(e.textContent.trim() || e.getAttribute("aria-label") || e.getAttribute("alt") || (e.alt === "" && e.closest("a, .picture")) || e.closest("label") || e.closest("[aria-hidden]") || e.labels?.length)).map((e) => e.outerHTML.slice(0, 90)));
       assert.deepEqual(nameless, []);
       await done(p);
     });
+for (const path of films)
+  test(`${path} plays`, { skip }, async () => {
+    const p = await open(path);
+    await p.waitForSelector(".movie.ready");
+    await p.click(".begin");
+    await p.waitForFunction(() => window.exhibit.cinema.time > 0.4);
+    // One moment in the middle of each scene. Without a GPU a scene can take seconds, so there it is only five scenes.
+    const middles = await p.evaluate(() => {
+      const { stage, cinema } = window.exhibit;
+      return stage.program.film.scenes.map(({ from, to }) => ((cinema.plan.shots[from].start + (cinema.plan.shots[to]?.start ?? cinema.plan.total)) / 2));
+    });
+    for (const t of process.env.SOFTWARE_GL ? middles.filter((_, i) => i % Math.ceil(middles.length / 5) === 0) : middles) {
+      await p.evaluate((t) => { const c = window.exhibit.cinema; c.seek(t / c.plan.total); }, t);
+      const [now, marks, fault] = await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { const { stage, cinema } = window.exhibit; r([cinema.time, stage.marks?.length, String(stage.fault ?? "")]); }))));
+      assert.equal(fault, "");
+      assert.ok(marks > 0 && Math.abs(now - t) < 2, `${marks} marks at ${now} instead of ${t}`);
+    }
+    // The recordings aren't in the repository.
+    if (!existsSync(join(dist, path, "sound.m4a"))) p.wrongs = p.wrongs.filter((w) => !/404/.test(w));
+    await done(p);
+  });
+test("a film plays without its sound if that can't be loaded, and the sound button tries again", { skip }, async () => {
+  const p = await open(""),
+    gone = (r) => r.abort();
+  await p.route("**/sound.m4a", gone);
+  await p.goto(site.url + "/films/upstream/");
+  await p.waitForSelector(".movie.ready");
+  await p.click(".begin");
+  await p.waitForFunction(() => window.exhibit.cinema.time > 0.4);
+  const hush = () => p.evaluate(() => [document.querySelector(".movie").classList.contains("silent"), document.querySelector(".hush").getAttribute("aria-label")]);
+  assert.deepEqual(await hush(), [true, "The sound couldn’t be loaded. Try again"]);
+  // It stops at the end like with sound.
+  await p.evaluate(() => window.exhibit.cinema.seek(0.9995));
+  await p.waitForSelector(".movie:not(.on)");
+  if (existsSync(join(dist, "films/upstream/sound.m4a"))) {
+    await p.click(".go");
+    await p.waitForSelector(".movie.on.silent");
+    await p.unroute("**/sound.m4a", gone);
+    await p.click(".hush");
+    await p.waitForSelector(".movie.on:not(.silent)");
+    assert.deepEqual(await hush(), [false, "Mute"]);
+    await p.waitForFunction(() => window.exhibit.cinema.audio.currentTime > 0.3);
+  }
+  await p.context().close();
+});
 test("nothing on a page grows by itself", { skip }, async () => {
   const sizes = [[1440, 900], [1024, 768], [390, 844]];
   await Promise.all(sizes.map(async ([width, height]) => {
@@ -171,7 +220,7 @@ async function until(measure, expected) {
   }
 }
 test("nothing lies on top of a link, a button or a field", { skip }, async () => {
-  for (const path of pages)
+  for (const path of layouts)
     for (const width of [1600, 390]) {
       const p = await open(path, { viewport: { width, height: 900 } });
       const covered = await p.evaluate(() =>
@@ -180,12 +229,18 @@ test("nothing lies on top of a link, a button or a field", { skip }, async () =>
             const top = document.elementFromPoint(x, y);
             return !top || el.contains(top) || (top.tagName === "LABEL" && top.contains(el));
           };
+          // The part of an element that its scrolling box shows
+          const shown = (el, r) => {
+            const b = el.closest(".port")?.getBoundingClientRect() ?? r,
+              [left, top] = [Math.max(r.left, b.left), Math.max(r.top, b.top)];
+            return { left, top, width: Math.min(r.right, b.right) - left, height: Math.min(r.bottom, b.bottom) - top };
+          };
           return [...document.querySelectorAll("a[href], button, input, textarea, select")]
             .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === "visible")
             .filter((el) => {
               el.scrollIntoView({ block: "center", behavior: "instant" });
               // A link that runs over two lines has two boxes.
-              return [...el.getClientRects()].some((r) => ![0.2, 0.5, 0.8].every((x) => [0.3, 0.5, 0.7].every((y) => arrives(el, r.left + r.width * x, r.top + r.height * y))));
+              return [...el.getClientRects()].map((r) => shown(el, r)).some((r) => ![0.2, 0.5, 0.8].every((x) => [0.3, 0.5, 0.7].every((y) => arrives(el, r.left + r.width * x, r.top + r.height * y))));
             })
             .map((el) => el.textContent.trim() || el.ariaLabel || el.outerHTML.slice(0, 80));
         }),
@@ -937,8 +992,12 @@ test("a script on the page can move the dials and read the values", { skip }, as
   await p.goto(site.url + "/s.html");
   const got = await p.evaluate(async () => {
     const out = document.querySelector("#out");
-    window.piece = Exhibit.show(document.querySelector("#here"), "w = 2cm..8cm\npane = rect(w, 16cm² / w)\npane", { height: 200, onFrame: (p) => (out.textContent = p.value("pane.area") && p.value("w")) });
-    const soon = () => new Promise((r) => setTimeout(r, 120));
+    window.frames = 0;
+    window.piece = Exhibit.show(document.querySelector("#here"), "w = 2cm..8cm\npane = rect(w, 16cm² / w)\npane", { height: 200, onFrame: (p) => (window.frames++, out.textContent = p.value("pane.area") && p.value("w")) });
+    // until two more frames are drawn
+    const soon = async () => {
+      for (const to = window.frames + 2; window.frames < to; ) await new Promise((r) => setTimeout(r, 20));
+    };
     const seen = [];
     for (const k of [0, 0.5, 1]) window.piece.set("w", k), await soon(), seen.push(window.piece.value("w"), out.textContent);
     window.piece.pause();

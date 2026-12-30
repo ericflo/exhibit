@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SECTIONS } from "../src/lang/std.js";
+import { FILMS } from "../src/site/films.js";
 import { programs } from "./help.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -39,7 +40,7 @@ const check = (where, texts) => {
 };
 
 const dist = existsSync(join(root, "dist/index.html"));
-const PAGES = ["index.html", "learn/index.html", "language/index.html", "play/index.html", "agents/index.html"];
+const PAGES = ["index.html", "films/index.html", "learn/index.html", "language/index.html", "play/index.html", "agents/index.html"];
 for (const page of PAGES)
   test(`the text of ${page}`, { skip: !dist }, () => {
     const html = read("dist/" + page);
@@ -49,6 +50,11 @@ for (const page of PAGES)
     const meta = [...html.matchAll(/<(?:title>([^<]*)|meta (?:name|property)="(?:description|og:description)" content="([^"]*)")/g)].map((m) => m[1] || m[2]);
     check(page + ", in its head", meta);
   });
+test("the text about the films", { skip: !dist }, () => {
+  for (const { id, title, line, sources } of FILMS) check(title, [line, ...pieces(sources)]);
+  // The scenes have the narration, and the claims are lines of the program.
+  check("the page of a film", pieces(read("dist/films/upstream/index.html").replace(/<(ol|ul)\b[^>]*>.*?<\/\1>/gs, "\n")));
+});
 test("the text of the documents", () => {
   for (const f of ["README.md", "DESIGN.md", "CONTRIBUTING.md", "AGENTS.md", "SOURCE.md", "SECURITY.md"]) if (existsSync(join(root, f))) check(f, markdown(read(f)));
   if (dist) check("llms.txt", markdown(read("dist/llms.txt")));

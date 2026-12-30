@@ -99,4 +99,10 @@ test("a picture moves evenly beside a recording whose clock goes in steps", () =
   // After a jump, it is at the new place at once.
   play(20, 20.1);
   assert.ok(Math.abs(R.clock - 20.1) < 0.06, `${R.clock}`);
+  // If the recording can't be loaded, the picture plays without it until the end.
+  Object.assign(film, { silent: true, film: { plan: { total: 22 } } });
+  for (let k = 0; k < 60; k++) R.clock = film.listen(frame);
+  assert.ok(Math.abs(R.clock - 21.1) < 0.06, `${R.clock}`);
+  for (let k = 0; k < 90; k++) R.clock = film.listen(frame);
+  assert.ok(R.clock < 22 && R.clock > 21.98, `${R.clock}`);
 });

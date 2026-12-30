@@ -12,13 +12,16 @@ function places(say) {
 }
 
 export class Cinema {
-  constructor(piece, { recording = null, onTime } = {}) {
-    Object.assign(this, { piece, recording, onTime });
+  // A film plays without sound until somebody presses play. With rests, it shows this moment instead, and at the end
+  // it stops.
+  constructor(piece, { recording = null, onTime, rests = null, audio = null } = {}) {
+    Object.assign(this, { piece, recording, onTime, rests, audio });
     this.mode = "quiet";
     const S = piece.stage;
     const was = S.onFrame;
     S.onFrame = (s) => (was?.(s), this.frame());
     this.tune();
+    if (rests != null) (this.mode = "paused"), (this.unseen = true), S.rests(rests);
   }
   get S() {
     return this.piece.stage;
@@ -41,6 +44,9 @@ export class Cinema {
   }
   get time() {
     return this.S.R.clock % this.plan.total;
+  }
+  get over() {
+    return this.time > this.plan.total - 1.4;
   }
   frame() {
     if (this.S.program !== this.program) {
@@ -67,6 +73,7 @@ export class Cinema {
   }
   seek(k) {
     const { S } = this;
+    this.unseen = false;
     const t = Math.min(0.999, Math.max(0, k)) * this.plan.total;
     S.R.clock = t;
     // If somebody chooses a moment, stay there and play from there.
@@ -77,14 +84,14 @@ export class Cinema {
   }
   play() {
     if (!this.film) return;
-    if (this.time > this.plan.total - 1.4 || this.mode === "quiet") this.S.R.clock = 0;
+    if (this.over || this.mode === "quiet" || this.unseen) this.S.R.clock = 0;
+    this.unseen = false;
     if (this.voice) {
       this.mode = "recorded";
-      const a = (this.audio ||= new Audio(this.recording.src));
-      a.onended = () => this.pause(true);
-      a.currentTime = this.time;
+      this.audio ||= new Audio(this.recording.src);
+      this.audio.onended = () => this.pause(true);
       this.S.playing = false;
-      a.play().catch(() => this.pause());
+      this.sound();
       this.follow();
     } else if (typeof speechSynthesis !== "undefined") {
       this.mode = "aloud";
@@ -94,20 +101,40 @@ export class Cinema {
     } else this.S.playing = true;
     this.onPlay?.(true);
   }
+  // Starts the recording at the moment that the picture shows. If it can't be loaded, the picture goes on without it,
+  // because the captions have the words, and the next click on play tries again.
+  sound() {
+    const { audio } = this;
+    const silent = () => {
+      if (this.silent || this.mode !== "recorded") return;
+      this.silent = true;
+      this.onSilent?.(true);
+    };
+    if (audio.error) audio.load();
+    this.silent = false;
+    audio.onerror = silent;
+    audio.currentTime = this.time;
+    audio.play().then(
+      () => this.onSilent?.(false),
+      () => (audio.error ? silent() : audio.paused && this.pause()),
+    );
+  }
   pause(over) {
     this.audio?.pause();
     if (typeof speechSynthesis !== "undefined" && this.mode === "aloud") speechSynthesis.cancel();
     this.turn = null;
-    this.mode = over ? "quiet" : "paused";
+    const goesOn = !!over && this.rests == null;
+    this.mode = goesOn ? "quiet" : "paused";
     cancelAnimationFrame(this.raf);
-    this.S.playing = !!over;
+    this.S.playing = goesOn;
+    // A film that has ended goes on showing its last picture.
+    if (over && !goesOn) (this.S.R.clock = this.plan.total - 0.01), this.S.paint(0);
     this.onPlay?.(false);
   }
   resume() {
-    if (this.mode !== "paused" || !this.voice || !this.audio) return this.play();
+    if (this.mode !== "paused" || !this.voice || !this.audio?.onended || this.unseen || this.over) return this.play();
     this.mode = "recorded";
-    this.audio.currentTime = this.time;
-    this.audio.play().catch(() => this.pause());
+    this.sound();
     this.follow();
     this.onPlay?.(true);
   }
@@ -123,6 +150,7 @@ export class Cinema {
       else if (this.mode === "aloud" && this.turn) R.clock = Math.min(R.clock + dt, this.turn.until);
       else return;
       this.S.paint(dt);
+      if (this.silent && R.clock >= this.plan.total - 0.01) return this.pause(true);
       this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
@@ -133,6 +161,7 @@ export class Cinema {
     const { audio, S } = this,
       { clock } = S.R,
       t = audio.currentTime;
+    if (this.silent) return Math.min(clock + dt * audio.playbackRate, this.plan.total - 0.01);
     if (t !== this.heard) (this.heard = t), (this.still = 0);
     else this.still += dt;
     if (this.still > 0.1) return clock;

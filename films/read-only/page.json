@@ -1,0 +1,420 @@
+{
+ "stamp": "8d62c5ef8a5a22c70b03ffed1307eb182cc420e959ac7f0b67264870010bad6b",
+ "sound": {
+  "sha256": "019cf5125edd513b4b4ed7698f6b25cfa7b793be63f60abdf278ec729d7f1142",
+  "bytes": 4829557
+ },
+ "size": [
+  1080,
+  1920
+ ],
+ "total": 298.34,
+ "lines": 1332,
+ "poster": {
+  "at": 16.2,
+  "colors": [
+   "#0e1013",
+   "#edeff2"
+  ]
+ },
+ "scenes": [
+  {
+   "title": "Switched off",
+   "from": 0,
+   "to": 13.16,
+   "still": 9.48,
+   "said": [
+    [
+     0.47,
+     "This model changes some of its own weights to store what it reads."
+    ],
+    [
+     4.54,
+     "We switched that memory off."
+    ],
+    [
+     6.47,
+     "Then we asked it four hundred questions, and not one answer changed."
+    ],
+    [
+     11.18,
+     "So what does the memory do?"
+    ]
+   ]
+  },
+  {
+   "title": "Read only",
+   "from": 13.16,
+   "to": 16.06,
+   "still": 15.25,
+   "said": [
+    [
+     13.16,
+     ""
+    ]
+   ]
+  },
+  {
+   "title": "The cache",
+   "from": 16.06,
+   "to": 44.34,
+   "still": 36.42,
+   "said": [
+    [
+     16.53,
+     "A language model reads text as tokens, words and pieces of words."
+    ],
+    [
+     21.96,
+     "Its weights, the numbers it learned in training, stay fixed while it reads."
+    ],
+    [
+     26.62,
+     "It keeps what it reads in a cache instead. Every layer stores a key and a value for every token."
+    ],
+    [
+     33.32,
+     "At a hundred and twenty-eight thousand tokens, about the length of a novel, Qwen3-4B's cache holds nineteen gigabytes."
+    ],
+    [
+     41.04,
+     "That's more than twice the size of the model itself."
+    ]
+   ]
+  },
+  {
+   "title": "Memory in the weights",
+   "from": 44.34,
+   "to": 59.9,
+   "still": 55.54,
+   "said": [
+    [
+     44.81,
+     "A model could also keep what it reads in its weights. In training, every batch of text changes them a little."
+    ],
+    [
+     51.77,
+     "Test-time training keeps changing them while the model reads."
+    ],
+    [
+     55.37,
+     "A memory like that stays the same size, however long the text gets."
+    ]
+   ]
+  },
+  {
+   "title": "In-Place TTT",
+   "from": 59.9,
+   "to": 82.5,
+   "still": 76.17,
+   "said": [
+    [
+     60.37,
+     "A method called In-Place TTT, from ByteDance Seed, adds test-time training to Qwen3-4B."
+    ],
+    [
+     68.45,
+     "Each of its thirty-six layers keeps its weights in grids called matrices."
+    ],
+    [
+     73.25,
+     "In six of the layers, one of those matrices becomes the memory."
+    ],
+    [
+     77.25,
+     "Every thousand or so tokens, the model writes what it just read into that matrix."
+    ]
+   ]
+  },
+  {
+   "title": "The original result",
+   "from": 82.5,
+   "to": 100.62,
+   "still": 95.55,
+   "said": [
+    [
+     82.98,
+     "Trained this way, it did better on RULER, a test that hides facts in long documents and asks for them back."
+    ],
+    [
+     90.27,
+     "At sixty-four thousand tokens it scored 78.7."
+    ],
+    [
+     94.73,
+     "The same model, given the same training without the memory, scored 74.3."
+    ]
+   ]
+  },
+  {
+   "title": "Two differences",
+   "from": 100.62,
+   "to": 122.02,
+   "still": 116.03,
+   "said": [
+    [
+     101.11,
+     "But those models differ in two ways."
+    ],
+    [
+     104,
+     "The new one writes while it reads."
+    ],
+    [
+     106.27,
+     "It was also trained with the memory on, so all of its other weights ended up different too."
+    ],
+    [
+     111.65,
+     "Either difference could explain the higher score."
+    ],
+    [
+     114.54,
+     "To tell them apart, take the trained model and switch the memory off."
+    ],
+    [
+     118.85,
+     "If the memory made the difference, the score should fall."
+    ]
+   ]
+  },
+  {
+   "title": "The switch-off test",
+   "from": 122.02,
+   "to": 139.18,
+   "still": 134.38,
+   "said": [
+    [
+     122.49,
+     "Researchers at KAIST and AWS ran that test."
+    ],
+    [
+     126.33,
+     "They trained six models, each with its own rule for writing to the memory."
+    ],
+    [
+     130.97,
+     "Switching the memory off barely moved the scores."
+    ],
+    [
+     134.16,
+     "On RULER's longest documents, all six scored higher with the memory off."
+    ]
+   ]
+  },
+  {
+   "title": "Our run",
+   "from": 139.18,
+   "to": 170.74,
+   "still": 161.9,
+   "said": [
+    [
+     139.69,
+     "We ran the test too, on a rebuild of In-Place TTT that anyone can download."
+    ],
+    [
+     145.56,
+     "We hid one sentence in thirty-two thousand tokens of Moby-Dick:"
+    ],
+    [
+     149.97,
+     "“One of the special magic numbers for rosy-arrow is: 5492705.” At the end, we asked for the number."
+    ],
+    [
+     158.84,
+     "With the memory on, the model answers 5492705."
+    ],
+    [
+     164.37,
+     "With the memory off, it still answers 5492705."
+    ]
+   ]
+  },
+  {
+   "title": "Why the writes are small",
+   "from": 170.74,
+   "to": 206.38,
+   "still": 196.4,
+   "said": [
+    [
+     171.26,
+     "The new paper suggests why the memory adds so little. In-Place TTT writes into a matrix the model was already using."
+    ],
+    [
+     179.69,
+     "On every token, that matrix helps predict what comes next. Each write stays in the matrix for every token after it."
+    ],
+    [
+     187.61,
+     "It can help some predictions and hurt others, and training scores every prediction."
+    ],
+    [
+     192.73,
+     "So training makes the writes small."
+    ],
+    [
+     195.19,
+     "Under In-Place TTT's own rule, the writes changed the numbers coming out of that matrix"
+    ],
+    [
+     200.73,
+     "by 22 percent early in training, and by 6 percent at the end of the first stage."
+    ]
+   ]
+  },
+  {
+   "title": "The cap",
+   "from": 206.38,
+   "to": 242.82,
+   "still": 232.62,
+   "said": [
+    [
+     206.91,
+     "In the original paper's appendix, we found that every Qwen3-4B result it reports was run with a cap on the writes."
+    ],
+    [
+     215.17,
+     "Any write bigger than one hundred-thousandth was cut down to that size."
+    ],
+    [
+     219.57,
+     "On the model we tested, a typical write is about a tenth, ten thousand times over the cap."
+    ],
+    [
+     226.05,
+     "With the cap on, the writes moved its predictions eleven thousand times less than without it."
+    ],
+    [
+     232.37,
+     "If the original model's writes were anywhere near as big as ours, the cap cut them to almost nothing."
+    ],
+    [
+     238.69,
+     "Then its reported scores were measured with the memory nearly switched off."
+    ]
+   ]
+  },
+  {
+   "title": "Memory in Qwen3.5",
+   "from": 242.82,
+   "to": 263.26,
+   "still": 257.54,
+   "said": [
+    [
+     243.34,
+     "Some models people use already write a memory while they read. Qwen3.5 has one in three of every four layers."
+    ],
+    [
+     251.61,
+     "Each one stays separate from the model's weights. It starts empty for every new text and has no other job."
+    ],
+    [
+     258.57,
+     "In-Place TTT writes into a matrix the model uses on every token."
+    ]
+   ]
+  },
+  {
+   "title": "What training added",
+   "from": 263.26,
+   "to": 281.14,
+   "still": 276.13,
+   "said": [
+    [
+     263.78,
+     "The new paper's six models all started from the same model. On RULER's longest documents, it scored 50.5."
+    ],
+    [
+     272.19,
+     "After training, the six models averaged about 69, even with the memory off."
+    ],
+    [
+     277.78,
+     "Switching the memory on lowered that by about a point."
+    ]
+   ]
+  },
+  {
+   "title": "Switch it off",
+   "from": 281.14,
+   "to": 295.34,
+   "still": 291.36,
+   "said": [
+    [
+     281.65,
+     "Here's the Moby-Dick test again. The orange is what the model wrote into the matrix while reading."
+    ],
+    [
+     287.29,
+     "Switch the memory off,"
+    ],
+    [
+     288.74,
+     "and it still answers 5492705."
+    ]
+   ]
+  },
+  {
+   "title": "",
+   "from": 295.34,
+   "to": 297.14,
+   "still": 296.64,
+   "said": [
+    [
+     295.34,
+     ""
+    ]
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "changed == 0",
+   "note": "switching the memory off changed none of the 400 answers",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(cache(novel), 1GB) == 19GB and cache(novel) > 2 * model",
+   "note": "the cache is more than twice the size of the model",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|mean(scoreOn) - averageOn| <= 0.1 and |mean(added) - averageAdded| <= 0.1",
+   "note": "the averages fit the six rows",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(scoreOff[k] > scoreOn[k] for k in 1..6)",
+   "note": "all six models scored higher with the memory off",
+   "status": "proved",
+   "say": "proved for each k from 1 to 6, one at a time"
+  },
+  {
+   "claim": "round(averageAdded) == -1",
+   "note": "on average, the memory took away about a point",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(change[k + 1] < change[k] for k in 1..6)",
+   "note": "the longer the training, the less the writes changed",
+   "status": "proved",
+   "say": "proved for each k from 1 to 6, one at a time"
+  },
+  {
+   "claim": "round(mean(sizes) / cap, 1000) == 10000",
+   "note": "a typical write is ten thousand times over the cap",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(movedFreely / movedCapped, 1000) == 11000",
+   "note": "with the cap, the writes move predictions 11,000 times less",
+   "status": "proved",
+   "say": "proved"
+  }
+ ]
+}

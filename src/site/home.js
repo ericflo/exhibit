@@ -3,6 +3,7 @@ import { code, esc, lines, paint, piece, program } from "./html.js";
 import { WALL } from "./wall.js";
 import { COUNT, claims } from "./claims.js";
 import { wrongs } from "./wrongs.js";
+import { reels } from "./movie.js";
 import { agents, shop, yours } from "./rooms.js";
 
 const label = (title, text, name) => `<figcaption><a href="/play/#${name}">${title}</a><p>${text}</p></figcaption>`;
@@ -57,6 +58,7 @@ export const home = () => `
   ${doors.map(([to, wall, sign, means, code]) => `<a class="to-${to}" href="#${to}" data-wall="${wall}"><b aria-hidden="true">${sign}</b><span>${means}</span><code>${esc(code)}</code></a>`).join("\n  ")}
 </nav>
 
+${reels()}
 <section class="room dots" id="between" data-wall="yellow" data-room="..">
   <div class="sign two"><i></i>${piece("between", { alt: "A red square sliding from one dot to the other, becoming a blue circle on the way" })}<i></i></div>
   <header>

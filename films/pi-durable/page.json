@@ -1,0 +1,410 @@
+{
+ "stamp": "ab18d69ad0e9bbf3a7584f6984c07b4ff5bee6111870c3ed1321a8716df03270",
+ "sound": {
+  "sha256": "b766c7eb3fe626158129f2ed4e971eb3401e7c4f2c63c2aa79306b5e4644a366",
+  "bytes": 4823661
+ },
+ "size": [
+  1080,
+  1350
+ ],
+ "total": 298.16,
+ "lines": 1523,
+ "poster": {
+  "at": 8.5,
+  "colors": [
+   "#0e1012",
+   "#fff7e8"
+  ]
+ },
+ "scenes": [
+  {
+   "title": "Nine kills",
+   "from": 0,
+   "to": 14.6,
+   "still": 10.51,
+   "said": [
+    [
+     0.15,
+     "This AI agent is about to get k"
+    ],
+    [
+     3.51,
+     "We killed it nine times, as if its server had crashed."
+    ],
+    [
+     7.66,
+     "It still fixed a bug, ran the build and posted a message to the team, and the whole thing took less than two minutes."
+    ]
+   ]
+  },
+  {
+   "title": "An agent that saves nothing",
+   "from": 14.6,
+   "to": 45.39,
+   "still": 36.77,
+   "said": [
+    [
+     14.9,
+     "We gave a second agent the same job, on the same model, but this one never saved what it was doing."
+    ],
+    [
+     21.34,
+     "Every time we killed it, it started over."
+    ],
+    [
+     24.36,
+     "“Let's explore the repository.”"
+    ],
+    [
+     26.77,
+     "“Let's explore the repos"
+    ],
+    [
+     28.58,
+     "“Let's expl"
+    ],
+    [
+     29.6,
+     "On the fourth try it fixed the bug, and then we killed it."
+    ],
+    [
+     33.53,
+     "On the seventh try it found its own fix in the code, but it didn't remember making it, so it wrote, “Maybe a teammate started working on it.”"
+    ],
+    [
+     41.76,
+     "After fifteen tries, it still hadn't started the build."
+    ]
+   ]
+  },
+  {
+   "title": "The file",
+   "from": 45.39,
+   "to": 70.85,
+   "still": 63.72,
+   "said": [
+    [
+     45.73,
+     "The first agent saves everything it does to a file."
+    ],
+    [
+     49.22,
+     "Here's that file."
+    ],
+    [
+     50.51,
+     "We drew it as punched tape, and each row of holes is one character."
+    ],
+    [
+     55.2,
+     "Every time we killed the agent, we started a new process, which read the tape and picked up where the last one had stopped."
+    ],
+    [
+     62.43,
+     "The library that does this is called pi-dur"
+    ],
+    [
+     66.31,
+     "able."
+    ],
+    [
+     67.08,
+     "We didn't write it, but we wanted to see if we could break it."
+    ]
+   ]
+  },
+  {
+   "title": "Killed during a command",
+   "from": 70.85,
+   "to": 105.89,
+   "still": 96.08,
+   "said": [
+    [
+     71.15,
+     "So we gave the agent a longer job, and this time we killed it at the worst moments we could think of."
+    ],
+    [
+     77.62,
+     "Here it had just fixed the bug."
+    ],
+    [
+     80.16,
+     "That bug only shows up some of the time, so the agent was running the same test twenty-five times to make sure it was gone."
+    ],
+    [
+     88.1,
+     "We killed it before those tests had finished."
+    ],
+    [
+     90.89,
+     "The next process could see on the tape that a command had been running, but not how far it got."
+    ],
+    [
+     96.04,
+     "So pi-durable told the AI model that the command was interrupted, and that some of it might have run."
+    ],
+    [
+     102.45,
+     "The model decided to run the test again."
+    ]
+   ]
+  },
+  {
+   "title": "Waiting for a build",
+   "from": 105.89,
+   "to": 126.15,
+   "still": 120.48,
+   "said": [
+    [
+     106.21,
+     "Then the agent had to wait for a build that takes twenty minutes."
+    ],
+    [
+     110.29,
+     "It saved a note about what it was waiting for, and then it shut down, so for those twenty minutes it wasn't running anywhere."
+    ],
+    [
+     117.57,
+     "When the build finished, the build server told our server, and our server started a new process, which read the tape and carried on."
+    ]
+   ]
+  },
+  {
+   "title": "Copied to Argentina",
+   "from": 126.15,
+   "to": 145.19,
+   "still": 139.86,
+   "said": [
+    [
+     126.48,
+     "After that, somebody had to approve the merge, so the agent shut down again."
+    ],
+    [
+     131.99,
+     "While it was off, we copied the tape and the code from a machine in the United States to one in Argentina."
+    ],
+    [
+     138.63,
+     "Two hours later, we approved the merge, and the agent started up in Argentina and merged the branch."
+    ]
+   ]
+  },
+  {
+   "title": "Did the message go out?",
+   "from": 145.19,
+   "to": 182.77,
+   "still": 172.25,
+   "said": [
+    [
+     145.49,
+     "The last thing the agent had to do was tell the team."
+    ],
+    [
+     148.73,
+     "It called the tool that posts the message, and we k"
+    ],
+    [
+     153.02,
+     "So did the message go out?"
+    ],
+    [
+     155.26,
+     "To see if the tape could tell us, we killed one agent just before its message went out, and another one just after."
+    ],
+    [
+     162.53,
+     "If you lay one tape over the other, all the holes line up, so the tape can't tell you whether the message went out."
+    ],
+    [
+     169.3,
+     "Then we killed fifty agents, each one right after it had sent its message."
+    ],
+    [
+     174.65,
+     "When they started up again, most of them checked the team's channel to see if the message was there, but thirteen of them sent it again without looking."
+    ]
+   ]
+  },
+  {
+   "title": "An ID on each message",
+   "from": 182.77,
+   "to": 214.83,
+   "still": 205.85,
+   "said": [
+    [
+     183.07,
+     "You can prevent that by having your tool put an ID on each message."
+    ],
+    [
+     187.71,
+     "The tool makes up a random ID and saves it on the tape, and then it sends the message with that ID on it."
+    ],
+    [
+     194.36,
+     "If the tool has to send the message again, it uses the same ID, and our channel ignores a message if it has already seen that ID."
+    ],
+    [
+     202.95,
+     "We killed a hundred more agents that used an ID, and the team got one message from each of them."
+    ],
+    [
+     209.5,
+     "The agent in Argentina used an ID too, so the team only got its message once."
+    ]
+   ]
+  },
+  {
+   "title": "Two hours and 65 seconds",
+   "from": 214.83,
+   "to": 223.55,
+   "still": 221.11,
+   "said": [
+    [
+     215.15,
+     "That whole job took two hours and twenty-three minutes, and the agent itself was only running for sixty-five seconds of it."
+    ]
+   ]
+  },
+  {
+   "title": "Stopping costs little",
+   "from": 223.55,
+   "to": 238.91,
+   "still": 234.61,
+   "said": [
+    [
+     223.85,
+     "Because an agent can stop and start like that, you can deploy a new version of your code in the middle of a job."
+    ],
+    [
+     230.82,
+     "And if the agent has to wait three days for somebody to answer, nothing is running in the meantime, so it costs you very little."
+    ]
+   ]
+  },
+  {
+   "title": "Three thousand kills",
+   "from": 238.91,
+   "to": 267.22,
+   "still": 259.29,
+   "said": [
+    [
+     239.23,
+     "Then we tried harder to break pi-durable."
+    ],
+    [
+     242,
+     "We ran two small jobs over and over, and killed them before and after every save."
+    ],
+    [
+     248.49,
+     "That was more than three thousand kills, and the result was right every time."
+    ],
+    [
+     253.16,
+     "We also took a tape and cut it off after the first byte, then after the second, and so on until the end."
+    ],
+    [
+     259.52,
+     "That made fifty-nine thousand broken tapes, and pi-durable opened every one of them at the last complete save."
+    ]
+   ]
+  },
+  {
+   "title": "The POSIX of agent programming",
+   "from": 267.22,
+   "to": 290.89,
+   "still": 284.26,
+   "said": [
+    [
+     267.52,
+     "Tobi Lütke, who runs Shopify, called pi-durable the POSIX of agent programming."
+    ],
+    [
+     274.27,
+     "POSIX is the standard that lets the same code run on Linux and on a Mac, because both systems promise the same things."
+    ],
+    [
+     281.72,
+     "pi-durable promises that an agent's work is still there after a crash."
+    ],
+    [
+     286.65,
+     "The people who make pi-durable say it's still experimental."
+    ]
+   ]
+  },
+  {
+   "title": "Where to get it",
+   "from": 290.89,
+   "to": 296.96,
+   "still": 295.26,
+   "said": [
+    [
+     291.19,
+     "The library is free, and you can get it on Git"
+    ],
+    [
+     295.56,
+     "Hub."
+    ]
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "last(ended) < 2min",
+   "note": "The first agent was done in less than two minutes",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "count(r for r in old if r == 0) == 11",
+   "note": "Before the fix, the test failed 11 times out of 25",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(last(alive).y * 1s, 1min) == 2h + 23min",
+   "note": "The longer job took two hours and 23 minutes",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(sum([a.y - a.x for a in alive])) == 65",
+   "note": "For 65 seconds of it, the agent was running",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round((alive[8].x - alive[7].y) * 1s / 1h) == 2",
+   "note": "The merge was approved two hours after the agent had shut down",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|careless| == 13",
+   "note": "Thirteen of the fifty agents sent the message again without looking",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "kills[11] > 3000",
+   "note": "The two small jobs were killed more than three thousand times",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "kills_by(13) == 3332",
+   "note": "That makes 3,332 kills in the whole film",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "tapes_opened == tapes_cut",
+   "note": "Every tape that was cut off still opened",
+   "status": "proved",
+   "say": "proved"
+  }
+ ]
+}

@@ -63,5 +63,5 @@ export const shop = () => `
 export const footer = () => `
 <footer class="foot" data-wall="night">
   <div class="name" aria-hidden="true" data-dots>Exh<i>ı</i>b<i>ı</i>t<canvas></canvas></div>
-  <nav aria-label="Footer"><a href="/">Home</a><a href="/learn/">Lesson</a><a href="/language/">Language</a><a href="/play/">Playground</a><a href="/agents/">For agents</a><a href="${REPO}">GitHub</a><a href="/llms.txt">llms.txt</a><a href="/exhibit.js" download>exhibit.js</a><a href="/exhibit.mjs" download>exhibit.mjs</a><a class="dotty" href="/play/#dots">The program that drops these dots</a></nav>
+  <nav aria-label="Footer"><a href="/">Home</a><a href="/films/">Films</a><a href="/learn/">Lesson</a><a href="/language/">Language</a><a href="/play/">Playground</a><a href="/agents/">For agents</a><a href="${REPO}">GitHub</a><a href="/llms.txt">llms.txt</a><a href="/exhibit.js" download>exhibit.js</a><a href="/exhibit.mjs" download>exhibit.mjs</a><a class="dotty" href="/play/#dots">The program that drops these dots</a></nav>
 </footer>`;

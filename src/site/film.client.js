@@ -21,6 +21,7 @@ export async function film(el, { when, calm }) {
       play.classList.toggle("on", on);
       words.textContent = on ? "Pause" : "Play with sound";
     };
+    cinema.onSilent = (on) => on && (words.textContent = "Pause (no sound)");
     play.addEventListener("click", () => (["recorded", "aloud"].includes(cinema.mode) ? cinema.pause() : cinema.resume()));
     seek.addEventListener("input", () => ((seek.busy = true), cinema.seek(seek.value / 1000)));
     seek.addEventListener("change", () => (seek.busy = false));

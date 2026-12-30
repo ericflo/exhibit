@@ -31,6 +31,8 @@ const spread = () => {
   const paint = !view && !!p?.painted;
   bench.classList.toggle("wide", view);
   bench.classList.toggle("painted", paint);
+  // A frame begins below the links at the top.
+  bench.classList.toggle("framed", !!p?.film && !!piece.stage.R.sheet);
   piece.stage.lean = view && innerWidth > 900 ? [0.2, 0] : [0, 0];
   clockwork();
   piece.stage.size();
@@ -118,6 +120,8 @@ const tell = () => {
   }
   fact.textContent = bits.join(", ");
   fact.classList.remove("said");
+  // Between all the buttons there isn't always room for it.
+  fact.style.visibility = fact.clientWidth < 90 ? "hidden" : "";
 };
 // Shows a message for a moment, then the status again.
 let hush;
@@ -125,6 +129,7 @@ const say = (s, ms = 2600) => {
   clearTimeout(hush);
   fact.textContent = s;
   fact.classList.add("said");
+  fact.style.visibility = "";
   hush = setTimeout(tell, ms);
 };
 const starter = (title) => `-- ${title || "untitled"}
@@ -134,7 +139,8 @@ ring(1).fade(0.3)`;
 async function open() {
   const hash = decodeURIComponent(location.hash.slice(1));
   let src = null,
-    paint = "white";
+    paint = "white",
+    voice = VOICES[hash] && `/voice/${VOICES[hash]}`;
   const packed = /^([a-z]*)~(.+)$/.exec(hash);
   if (packed) {
     try {
@@ -153,6 +159,14 @@ async function open() {
   } else if (ALL.has(hash)) {
     paint = ALL.get(hash).wall;
     src = (await (await fetch(`/programs/${hash}.exhibit`)).text()).trimEnd();
+  } else if (hash.startsWith("films/")) {
+    const file = await fetch(`/programs/${hash}.exhibit`);
+    if (file.ok) {
+      paint = "night";
+      // With their whole address, the images are also found by a page or a link that is made from this program.
+      src = (await file.text()).trimEnd().replace(/\bimage\("(?!\/)/g, `image("/${hash}/`);
+      voice = `/${hash}/voice`;
+    }
   }
   if (src == null) {
     paint = "yellow";
@@ -168,9 +182,9 @@ async function open() {
   }
   piece.first = src;
   cinema.recording = null;
-  if (VOICES[hash]) {
-    cinema.recording = await (await fetch(`/voice/${VOICES[hash]}.json`)).json();
-    cinema.recording.src = `/voice/${VOICES[hash]}.m4a`;
+  if (voice) {
+    cinema.recording = await (await fetch(voice + ".json")).json();
+    cinema.recording.src = voice.replace(/^(\/films\/.*)voice$/, "$1sound") + ".m4a";
   }
   cinema.tune();
   spread();
@@ -201,6 +215,7 @@ function make(src) {
   cinema = new Cinema(piece);
   cinema.onPlay = (on) => ($('[data-do="aloud"]').textContent = on ? "Pause" : "Play with sound");
   cinema.onMute = () => say("This browser has no voice, so the film plays without sound.", 6000);
+  cinema.onSilent = (on) => on && say("The sound couldn’t be loaded, so the film plays without it.", 6000);
   piece.onHear = (on) => ($('[data-do="aloud"]').textContent = on ? "Stop sound" : "Play sound");
   window.exhibit = piece;
 }

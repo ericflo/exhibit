@@ -1,0 +1,1918 @@
+-- Mind the Gaps: why you wait longer for a bus than half of the average gap between two buses
+
+-- x counts from the left edge of the picture and y from the road, so everything that stands on the road is at y = 0.
+frame(1080, 1350).at(540, 339)
+paper(#17130E, #F8F1E1).font("Jost Bold")
+
+-- Colors have a meaning: red is the long gap, blue the short one, yellow a person and their wait, black the average.
+red = #E2412B
+blue = #2C66DA
+yellow = #FFC52A
+ink = #17130E
+sand = #F4EBD7
+cream = #F8F1E1
+deep = #1E4FB4
+ground(color) = box(1080, 1250).ink(color)
+-- A color between two others, part by part
+blend(a, b, k) = rgb(mix(a.r, b.r, k), mix(a.g, b.g, k), mix(a.b, b.b, k))
+-- A line with straight ends
+beam(from, to, wide) = rect(|to - from|, wide).spin(angle(to - from)).at((from + to) / 2)
+
+-- ------------------------------------------------------------------------------------------------ movements
+-- How much of a movement is over, from 0 to 1, when it has been going on for t
+done(t, takes) = clamp(t / takes, 0, 1)
+-- The same for one that starts slowly and lands softly, with a and b for how much
+glide(k, a, b) = k^a / (k^a + (1 - k)^b)
+-- Something that pops up grows a little past its size and comes back.
+pop(k) = if k <= 0 then 0 else 1 + 1.9 * (k - 1)^3 + 0.9 * (k - 1)^2
+-- A curve through points that never turns back between two of them (a monotone cubic spline)
+through(points, t) = {
+  most = count(points)
+  i = clamp(count(p for p in points if p.x <= t), 1, most - 1)
+  rise(k) = (points[k + 1].y - points[k].y) / (points[k + 1].x - points[k].x)
+  slope(k) = if k == 1 then rise(1) else if k == most then rise(most - 1) else 2 / (1 / rise(k - 1) + 1 / rise(k))
+  wide = points[i + 1].x - points[i].x
+  u = clamp((t - points[i].x) / wide, 0, 1)
+  (2u³ - 3u² + 1) * points[i].y + (u³ - 2u² + u) * wide * slope(i) + (3u² - 2u³) * points[i + 1].y + (u³ - u²) * wide * slope(i + 1)
+}
+-- When a curve that climbs gets to y: look in the middle between a and b, and go on in one of the halves
+moment(f, y, a, b, times) = {
+  middle = (a + b) / 2
+  if times == 0 then middle else if f(middle) < y then moment(f, y, middle, b, times - 1) else moment(f, y, a, middle, times - 1)
+}
+-- A number from 0 to 1 that looks like chance and is always the same for the same n
+chance(n) = { x = 43758.5453 * sin(127.1n + 311.7); x - floor(x) }
+
+-- ------------------------------------------------------------------------------------------------ letters
+black(words) = words.font("Jost ExtraBold")
+semi(words) = words.font("Jost SemiBold")
+-- Words of this size that stand on the line y = 0, with x = 0 in the middle, at the start or at the end
+stand(words, high) = words.size(high).at(0, 0.35high)
+start(words, high) = words.size(high).rightOf((0, 0.35high))
+end(words, high) = words.size(high).leftOf((0, 0.35high))
+-- Words on a label of this color that is 84 high
+onLabel(words, color) = { rect(words.width + 44, 84, 14).at(0, 18).ink(color); words }
+-- Words that land with a small bounce
+landing(words, high, t) = if t > 0s { words.stand(high).scale(pop(done(t, 0.36s))) }
+
+-- ------------------------------------------------------------------------------------------------ a bus
+-- It is 600 long and drives to the left. Its nose is at x = 0.
+shell = svg("M9 -30 L2 -118 Q3 -186 20 -224 Q38 -262 78 -262 L566 -262 Q600 -262 600 -228 L600 -44 Q600 -30 586 -30 " ++
+  "L514 -30 A46 46 0 0 0 422 -30 L172 -30 A46 46 0 0 0 80 -30 Z")
+wheel(turned, body, glass) = {
+  circle(35).ink(body)
+  circle(14.5).ink(glass)
+  circle(2.6).at(polar(8, turned + 90° * k)).ink(body) for k in 1..4
+}
+-- The wheels reach a little into the road, so that no light shows under them.
+outside(turned, body, glass) = {
+  shell.ink(body)
+  rect(17, 44, 6).at(-3.5, 176).ink(body)
+  wheel(turned, body, glass).at(x, 34) for x in [126, 468]
+}
+window = rect(456, 96, 12).at(346, 176)
+-- The middle of seat i of n, counted from the front
+seat(i, n) = (118 + 456 * (i - 0.5) / n, 160)
+-- Somebody who sits in a bus: the outline has the color of the bus
+passenger(outline, face) = {
+  { circle(1).scale(33, 37).at(0, -60); circle(26.5) }.ink(outline)
+  { circle(1).scale(29.5, 33.5).at(0, -60); circle(23) }.ink(face)
+}
+-- Your cap on a head as large as those in the windows
+largeCap = { svg("M-24 -4 A24 24 0 0 1 24 -4 Z"); rect(44, 8, 4).at(-16, 5) }
+youInside = { passenger(ink, yellow); largeCap.ink(ink) }
+chairs = rect(30, 60, 12).at(seat(i, 9) - (0, 18)).ink(ink) for i in 1..9
+-- A door with two leaves that slide to the sides
+door(open, body, glass) = {
+  rect(72, 182, 9).ink(blend(glass, body, 0.86open))
+  if open > 0 { { rect(33, 182).at(side * (19.5 + 27open), 0).ink(glass) for side in [-1, 1] }.clip(rect(72, 182, 9)) }
+}
+bus(people, open, turned, body, glass) = {
+  outside(turned, body, glass)
+  { window.ink(glass); people }.clip(window)
+  rect(456, 4).at(346, 127).ink(body)
+  door(open, body, glass).at(68, 133)
+  rect(456, 5).at(346, 99.5).ink(glass)
+  circle(10).at(20, 62).ink(yellow)
+}
+-- How far a bus leans while it brakes, and how it rocks afterwards. t counts from the moment when it stops.
+rocking(t) = 2.6° * (if t > 0s then exp(-5t / 1s) * cos(11t / 1s) else clamp(1 + t / 0.4s, 0, 1))
+
+-- A bus with a word on its side instead of windows
+named(word, turned) = {
+  outside(turned, ink, sand)
+  word.black.spaced(1 / 196).stand(196).at(300, 92).ink(sand)
+  circle(10).at(20, 62).ink(yellow)
+}
+-- An empty bus whose windows have posts between them
+plain(turned, body, glass, lamp) = {
+  outside(turned, body, glass)
+  window.ink(glass)
+  rect(6, 100).at(118 + 76i, 176).ink(body) for i in 1..5
+  rect(72, 182, 9).at(68, 133).ink(glass)
+  rect(456, 5).at(346, 99.5).ink(glass)
+  circle(10).at(20, 62).ink(lamp)
+}
+-- A bus that is so small that its windows are one shape
+minibus(body, glass, lamp) = {
+  shell.ink(body)
+  for x in [126, 468] { circle(35).at(x, 35).ink(body); circle(14.5).at(x, 35).ink(glass) }
+  rect(516, 104, 16).at(302, 170).ink(glass)
+  rect(24, 112).at(x, 170).ink(body) for x in [162, 297, 432]
+  circle(10).at(20, 62).ink(lamp)
+}
+-- The plate of a bus stop. It shows no times, because "every 10 minutes" would be wrong as soon as a bus took 18.
+plate = {
+  rect(282, 196, 18).ink(ink)
+  rect(258, 172, 9).ink(sand)
+  plain(0, ink, sand, sand).scale(178 / 600).at(-88, -14)
+  "BUS STOP".black.spaced(1 / 43).stand(43).at(0, -63).ink(ink)
+}
+
+-- ------------------------------------------------------------------------------------------------ people
+-- A person 100 high who stands on (0, 0) and faces left. A pose has these parts:
+--   stride: how far the legs swing, from 0 for standing to 1       step: how many steps they have walked
+--   left, right: the angles of an upper arm and of its lower arm, counted from hanging down       look: where the head is
+limb(from, angles, upper, lower) = {
+  joint = from + upper * (sin(angles.x), -cos(angles.x))
+  path([from, joint, joint + lower * (sin(angles.y), -cos(angles.y))])
+}
+person(pose) = {
+  turned = 360° * pose.step
+  up = pose.stride * (3.5|cos(turned)| - 2)
+  for side in [1, -1] {
+    swing = 0.62side * pose.stride * sin(turned)
+    bend = pose.stride * (0.15 + 0.95 * max(0, side * cos(turned)))
+    limb((side * (3pose.stride - 6.6), 45 + up), (swing, swing - bend), 20, 19.6).pen(10.8)
+  }
+  rect(24, 37, 3).at(0, 58 + up)
+  rect(41, 10.5, 5.2).at(0, 71.25 + up)
+  limb((-17, 72.8 + up), pose.left, 17.5, 16.5).pen(7)
+  limb((17, 72.8 + up), pose.right, 17.5, 16.5).pen(7)
+  circle(10.8).at(pose.look, 89.2 + up)
+}
+cap = { svg("M-11.4 -2.2 A11.4 11.4 0 0 1 11.4 -2.2 Z"); rect(20.5, 3.6, 1.8).at(-8.25, 3.2) }
+capped(pose, color) = { person(pose).ink(yellow); cap.at(pose.look, 89.2 + pose.stride * (3.5|cos(360° * pose.step)| - 2)).ink(color) }
+
+walking(far, steps) = {
+  swing = 0.8 * far * sin(360° * steps)
+  (stride: far, step: steps, left: (-swing - 0.02, -swing - 0.9far), right: (swing + 0.02, swing - 0.9far), look: 0)
+}
+-- Somebody who waits moves their head, and now and then looks at their watch. Everybody does it in their own time, by k.
+waiting(t, k) = {
+  slow = 0.45t / 1s + 1.7k
+  watch = smooth(sin(slow), 0.69, 0.75)
+  (stride: 0, step: 0, left: (-0.02 - 0.53watch, -0.02 + 1.92watch), right: (0.02, 0.02), look: 1.8 * sin(1.3slow + k))
+}
+-- Somebody who jumps throws up both arms. air goes from 0 to 1 and back.
+jumping(air) = (stride: 0, step: 0, left: (-2.4air, -2.6air), right: (2.4air, 2.6air), look: 0)
+-- A person who lands gets lower and wider for a moment.
+squashed(p, k) = p.scale(1 + 0.45k, 1 - k)
+-- Person k of a group sways a little and looks around, with the arms up in the air. One of the group is you, with a cap of this color.
+member(k, t, air, flat, isYou, color) = {
+  pose = (stride: 0, step: 0, left: (-2.4air - 0.02, -2.6air), right: (2.4air + 0.02, 2.6air), look: 2sin(0.9t / 1s + 2.3k))
+  if isYou then capped(pose, color) else person(pose).ink(yellow)
+}.spin(-0.02 * sin(1.6t / 1s + 1.9k)).squashed(flat)
+
+-- ------------------------------------------------------------------------------------------------ the bus stop
+-- Nine people stand in a line, and each of them came two minutes after the one before. Over each head is a tower of the
+-- minutes that this person has waited, 37 high for a minute.
+place(k) = 366 + 79k
+tower(waited) = {
+  box(56, 37waited).at(-28, 172).ink(yellow)
+  rect(56, 2).at(0, 172 + 37n).ink(blend(yellow, red, 0.55)) for n in 1..ceil(waited) - 1
+}
+-- hopped(k) is the time since person k hopped on the bus.
+towers(now, hopped) = for k in 0..8 {
+  rest = max(0, now - 2k) * (1 - done(hopped(k), 0.2s))
+  if rest > 0.02 { tower(rest).at(place(k), 0) }
+}
+-- The minutes of the first in the line. The number gets a push with each new minute. From minute 19 to minute 20 it gets
+-- a little smaller, because the tower almost reaches the upper edge.
+counted(now) = {
+  full = floor(now + 0.02)
+  push = if now < 17.99 then 0.1 * (1 - done(now + 0.02 - full, 1/3)) else 0
+  number = "{full}".black.start(128)
+  high = clamp(now - 19, 0, 1)
+  { number; "min".semi.start(60).at(number.width + 12, 0) }.scale((1 + push) * (1 - 0.1high)).at(place(0) - 30, 192 + 37now - 10high)
+}
+-- You are the one with the black cap.
+dressed(pose, you) = if you then capped(pose, ink) else person(pose).ink(yellow)
+-- Person k comes from the right, waits, and hops on the bus. walked goes from 0 to 1.
+visitor(t, k, walked, hopped, nose, you) = {
+  x = mix(1170, place(k), 1 - (1 - walked)^1.7)
+  gone = done(hopped, 0.32s)
+  air = sin(180° * gone)
+  own = seat(k + 1, 9) * 0.83 + (nose, -54)
+  if gone >= 1 or walked <= 0 { {} }
+  else if gone > 0 { dressed(jumping(air), you).scale(mix(1.5, 0.76, gone)).at(mix((place(k), 0), own, smooth(gone)) + (0, 95air)) }
+  else if walked < 1 { dressed(walking(1 - walked^6, -x / 118), you).scale(1.5).at(x, 0) }
+  else { dressed(waiting(t, k), you).spin(-0.012 * sin(1.3t / 1s + 2.1k)).scale(1.5).at(x, 0) }
+}
+
+-- The minutes on the first person's tower while the first sentence is said. t is the time in the film.
+counting(t) = through([(-1.35, 0), (-0.5, 3.2), (0, 6.2), (0.876, 14.6), (1.362, 18)], t / 1s)
+-- When each person came: the first one before the film starts, and person k when 2k minutes are over
+came = [if k == 0 then -1.6s else moment(counting, 2k - 0.2, -1.35s, 1.362s, 40) for k in 0..8]
+
+-- A bus comes from the right, brakes, and stands after 0.62 s with its nose at x.
+arriving(x, t) = x + 1500 * (1 - done(t, 0.62s))^2.4
+leaving(t) = 1500 * (t / 1s)^1.8
+-- The heads of those who have hopped on. They bob a little.
+aboard(t, hopped, you) = for k in 0..8 if hopped(k) > 0.3s {
+  (if you and k == 0 then youInside else passenger(ink, yellow))
+    .at(seat(k + 1, 9) + (3chance(k + 9) - 1.5, 4.5 * max(0, sin(6t / 1s + 1.1k)) - 3chance(k)))
+}
+-- One round at the stop: people come, then both buses, and everybody takes the first one.
+--   now: the minutes that are over     came(k): when person k comes     hopped(k): the time since person k hopped on
+--   first, second: the time since each bus came into view     left: the time since the first bus drove off
+--   alone: where the only passenger of the second bus sits     you: whether you are one of these people
+oneRound(t, now, came, hopped, first, second, left, alone, you) = {
+  nose1 = arriving(36, first) - leaving(left)
+  nose2 = arriving(550, second) - leaving(max(0s, left - 0.09s))
+  towers(now, hopped)
+  shown = if you then 1 else clamp(2now - 1, 0, 1)     -- In the second round the number fades in during the first minute.
+  counted(now).fade((1 - done(hopped(0) + 0.02s, 0.14s)) * shown) if hopped(0) < 0.12s and shown > 0
+  bus(aboard(t, hopped, you), smooth(first, 0.65s, 0.79s) * (1 - smooth(first, 1.72s, 1.92s)), -nose1 / 29, ink, sand)
+    .lean(rocking(first - 0.62s) - 2.9° * done(left, 0.33s)).scale(0.83).at(nose1, 0) if -520 < nose1 < 1280
+  bus({ chairs; passenger(ink, yellow).at(seat(alone, 9)) }, 0, -nose2 / 29, ink, sand)
+    .lean(rocking(second - 0.62s)).scale(0.83).at(nose2, 0) if -520 < nose2 < 1280
+  visitor(t, k, done(t - came(k) + 0.42s, 0.42s), hopped(k), nose1, you and k == 0) for k in 0..8
+}
+post = { box(17, 542).at(149.5, 0).ink(ink); plate.scale(0.94).at(158, 542) }
+
+-- The first scene. near, over and back are the times since the camera set off for the first bus, for the second one, and back.
+twoBuses(t, first, second, left, near, over, back) = {
+  a = glide(done(near, 0.5s), 1.8, 2.3)
+  b = glide(done(over, 0.46s), 1.8, 2.3)
+  c = glide(done(back, 0.56s), 1.8, 2.3)
+  {
+    post
+    oneRound(t, counting(t), k => came[k + 1], k => first - 0.66s - 0.05s * k, first, second, left, 4, yes)
+  }.at(-mix(mix(mix(540, 285, a), 799, b), 540, c), 0).scale(1.86^(a - c)).at(540, 0)
+  tally("9", "people", near - 0.66s, over + 0.03s).at(786, 0) if near > 0.66s
+  tally("1", "person", over - 0.54s, back + 0.02s).at(540, 0) if over > 0.54s
+}
+-- A large number with a word under it. t is the time since it came, and over since it began to go.
+tally(number, word, t, over) = {
+  number.black.stand(460).scale(pop(done(t, 0.36s))).at(0, 610)
+  word.stand(92).scale(pop(done(t - 0.12s, 0.36s))).at(0, if number == "9" then 508 else 510)
+}.fade(1 - smooth(over, 0s, 0.2s))
+-- The second round takes one second for its eighteen minutes. now counts from the moment when the first person is there.
+secondRound(t, now) = if now > -0.42s {
+  oneRound(t, 18 * done(now, 1.06s), k => t - now + 1.06s * max(0, 2k - 0.2) / 18, k => now - 1.39s - 0.035s * k,
+    max(0s, now - 0.74s), max(0s, now - 0.9s), 0s, 6, no)
+}
+
+-- The last round: the first bus is packed, and this time you let it go. now is the second of the scene.
+lastRound(now, t) = {
+  minute = through([(-0.42, 8), (1.203, 14), (1.814, 18), (3.559, 18.02), (5.502, 20), (1000, 20.5)], now / 1s)
+  first = now - 2.224s
+  second = now - 5.082s
+  hopped(k) = if k == 0 then now - 6.798s else now - 2.884s - 0.05s * k
+  nose1 = arriving(36, first) - 1150 * (max(0s, now - 3.679s) / 1s)^1.9
+  nose2 = arriving(66, second)
+  post
+  towers(minute, hopped)
+  counted(minute).fade(1 - done(hopped(0) + 0.02s, 0.14s)) if hopped(0) < 0.12s
+  bus({
+    bobbing(k) = (if k mod 2 == 0 then 9 else -8, 4max(0, sin(6t / 1s + 1.9k - 1.9)))
+    passenger(ink, yellow).at(seat(k, 9) + bobbing(k)) for k in [1, 3, 4, 6, 7, 9]
+    aboard(t, hopped, no)
+  }, smooth(first, 0.65s, 0.79s) * (1 - smooth(first, 1.38s, 1.5s)), -nose1 / 29, ink, sand)
+    .lean(rocking(first - 0.62s) - 2.9° * done(now - 3.679s, 0.33s)).scale(0.83).at(nose1, 0) if -520 < nose1 < 1280
+  bus({
+    chairs
+    passenger(ink, yellow).at(seat(8, 9) - (0, 2sin(4t / 1s)))
+    glad = 9|sin(6hopped(0) / 1s)| * exp(-0.7(hopped(0) - 0.3s) / 1s)
+    youInside.at(seat(4, 9) + (0, glad)) if hopped(0) > 0.28s
+  }, smooth(second, 0.65s, 0.79s) * (1 - smooth(hopped(0), 0.45s, 0.65s)), -nose2 / 29, ink, sand)
+    .lean(rocking(second - 0.62s)).scale(0.83).at(nose2, 0) if nose2 < 1280
+  visitor(t, k, 1, hopped(k), nose1, no) for k in 1..8
+  -- You wave the first bus on, and hail the second one.
+  wave = smooth(now, 3.209s, 3.459s) * (1 - smooth(now, 4.555s, 4.805s))
+  hail = smooth(now, 5.402s, 5.602s) * (1 - smooth(now, 6.698s, 6.798s))
+  gone = done(hopped(0), 0.32s)
+  if gone <= 0 {
+    rest = waiting(t, 0)
+    dressed((stride: 0, step: 0,
+      left: mix(rest.left, (-1.95 + 0.55sin(15t / 1s), -2 + 0.9sin(15t / 1s)), wave),
+      right: mix(rest.right, (2.5, 2.7 + 0.2sin(14t / 1s)), hail),
+      look: mix(mix(rest.look, -6, wave), 5, hail)), yes).spin(-0.012 * sin(1.3t / 1s)).scale(1.5).at(place(0), 0)
+  } else if gone < 1 {
+    air = sin(180° * gone)
+    own = seat(4, 9) * 0.83 + (nose2, -54)
+    dressed(jumping(air), yes).scale(mix(1.5, 0.76, gone)).at(mix((place(0), 0), own, smooth(gone)) + (0, 95air))
+  }
+}
+
+-- ------------------------------------------------------------------------------------------------ the title
+-- Three buses above each other. The gap between the first two is thin and blue, and the one between the last two tall and red.
+-- Each bus wipes its own strip of the picture. t counts from the first of them, hop and sub from their words.
+roads = [727.9, 431.5, 0]               -- what each bus stands on
+busHigh = 279.5
+title(t, hop, sub) = {
+  came = [t, t - 0.2s, t - 0.46s]
+  wiped = [glide(done(c - 0.02s, 0.44s), 1.3, 1.9) for c in came]
+  -- The strips, from the lowest one up. Each reaches a little under the next one, which is there earlier. The light ones end
+  -- 1 below the roof of their bus, so that nothing light shows above it.
+  edges = [0, busHigh - 1, roads[2], roads[2] + busHigh - 1, roads[1], 1014]
+  for i in 1..5 {
+    top = min(1014, edges[i + 1] + 3)
+    box(1080, top - edges[i]).at(1080 - 1080wiped[[3, 3, 2, 1, 1][i]], edges[i]).ink([cream, red, cream, blue, cream][i])
+  }
+  for i in 1..3 if came[i] > 0s {
+    x = 220 + 1000 * (1 - done(came[i], 0.62s))^2.4
+    named(["MIND", "THE", "GAPS"][i], -x / 37).lean(rocking(came[i] - 0.62s)).scale(640 / 600)
+      .at(x, roads[i] + [30, 12, 9][i] * sin(180° * done(hop - 0.13s * (i - 1), 0.36s)))
+  }
+  shown = smooth(sub, 0s, 0.35s)
+  "the inspection paradox".spaced(-0.5 / 92).stand(92).at(540, 324.5 - 16 * (1 - shown)).fade(shown)
+}
+
+-- ------------------------------------------------------------------------------------------------ friends
+head = { circle(1).scale(42.2, 48.4).at(0, -77.5); circle(31) }
+friend = { circle(100).ink(cream); { circle(86).ink(ink); head.at(0, 16).ink(yellow) }.clip(circle(86)) }
+you = { friend; largeCap.scale(1.356).at(0, 16).ink(sand) }
+-- Somebody with a line to each friend. The lines and the friends come one after the other, lag apart, and t counts from the first.
+star(centre, friends, small, t, lag) = {
+  since(i) = t - lag * (i - 1)
+  beam((0, 0), friends[i] * smooth(since(i), 0s, 0.24s), 8).ink(cream) for i in 1..count(friends) if since(i) > 0s
+  friend.scale(small * pop(done(since(i) - 0.16s, 0.26s))).at(friends[i]) for i in 1..count(friends) if since(i) > 0.16s
+  centre.scale(1 + 0.03 * sin(6t / 1s))
+}
+yours = [(-278, 0), (278, 0)]
+theirs = [{
+  i = 7k mod 16
+  far = if i mod 2 == 1 then 1 else 0.64
+  (440far * cos(90° - 22.5° * (i + 0.5)), 252far * sin(90° - 22.5° * (i + 0.5)))
+} for k in 0..15]
+-- "you: 2 friends", with a number that counts up in a space that is wide enough for the last one
+friends(who, n, most) = {
+  before = "{who}: ".size(64)
+  space = "{most}".black.size(64)
+  after = " friends".size(64)
+  row([before, space.fade(0), after.fade(if n == 1 then 0 else 1)], 0).at(0, 22)
+  {
+    "{n}".black.end(64)
+    " friend".start(64) if n == 1
+  }.at((before.width + space.width - after.width) / 2, 0)
+}
+-- You and your two friends, and under you one of those two with 16 of their own. The red half comes down over the blue one.
+card(t, second) = {
+  up = 1 - (1 - done(t, 0.34s))^3
+  box(1080, 1250).at(0, 3up).ink(blue)
+  {
+    star(you.scale(0.82), yours, 0.5, t - 0.1s, 0.14s).at(540, 906)
+    friends("you", count(k for k in [0..1] if t > 0.36s + 0.14s * k), 2).at(540, 730).fade(smooth(t, 0.1s, 0.3s))
+  }.at(-160 * (1 - up), 0)
+  {
+    box(1080, 690up).at(0, 690 - 690up).ink(red)
+    star(friend.scale(1.04 * pop(done(t - 0.3s, 0.3s))), theirs, 0.4, second, 0.112s).at(540, 382)
+    friends("your friend", count(k for k in [0..15] if second > 0.26s + 0.112s * k), 16).at(540, 32).fade(smooth(second, 0.2s, 0.4s))
+  }.at(0, 690up - 690)
+}
+
+-- ------------------------------------------------------------------------------------------------ the kerb and the two gaps
+-- All gaps and waits are in minutes. The kerb is a ruler: minute k is at x = 60 + 46k. In the pictures a minute is 46 high, too.
+short = 2
+long = 18
+cycle = short + long                    -- the minutes until the pattern of the buses begins again
+average = cycle / 2
+-- Somebody who comes at a random time lands in the long gap more often, because it is longer, and waits for half of
+-- the gap on average. So each half counts as often as people land in its gap.
+wait = (long / 2 * long + short / 2 * short) / cycle
+keep average == 10
+keep long / cycle == 90%
+keep wait == 8.2
+keep wait == (9 * 9 + 1 * 1) / 10
+along(k) = 60 + 46k
+-- One cycle, with a bus after the first part of it. first and second are the colors of the two gaps. Here and in other pictures,
+-- a shape reaches a little under the one that is drawn next to it, so that nothing shows between them at any size.
+kerb(part, first, second, numbers) = {
+  box(46part + 3, 60).at(60, -60).ink(first)
+  box(46 * (cycle - part), 60).at(along(part), -60).ink(second)
+  rect(2.5, 60).at(along(k), -30).fade(0.4).ink(ink) for k in 1..cycle - 1 if |k - part| > 0.3
+  "{round(part)}".black.stand(42).at(along(part / 2), -44).ink(numbers)
+  rest = "{round(cycle - part)}".black.stand(42).at(along((cycle + part) / 2) - 34, -44)
+  rest.ink(numbers)
+  "min".semi.start(30).at(rest.right.x + 9, -44).ink(numbers)
+}
+-- A light ground also reaches a little under the kerb.
+underKerb(color) = box(920, 9).at(60, -3).ink(color)
+-- Where there is no kerb, the edge of the road covers the feet of what stands on it.
+roadEdge = box(1080, 6).at(0, -6).ink(ink)
+-- A bus of any length. When it gets small, its windows become one shape.
+empty(length, turned) = {
+  small = smooth(length, 150, 115)
+  plain(turned, ink, sand, yellow) if small < 1
+  minibus(ink, sand, yellow).fade(small) if small > 0
+}.scale(length / 600)
+-- A number of minutes, with the unit in smaller letters after it, this part of its size. Its middle is at x = 0.
+amount(number, high, part) = {
+  n = number.black.start(high)
+  unit = "min".start(high * part)
+  { n; unit.at(n.width + 14, 0) }.at(-(n.width + 14 + unit.width) / 2, 0)
+}
+-- The same for a narrow place, with the unit under the number
+little(number) = { number.black.stand(100); "min".stand(42).at(0, -38) }
+-- A part of a ring with straight ends, from the top clockwise. For part = 1 it is the whole ring.
+band(r, wide, part) = {
+  corner(r, i) = polar(r, 90° - 6° * i * part)
+  polygon([corner(r + wide / 2, i) for i in 0..60] ++ [corner(r - wide / 2, 60 - i) for i in 0..60])
+}
+-- One piece of the kerb, n minutes long, that tips up at the place of its minute and becomes a bar at x = to
+piece(n, from, to, t) = {
+  tipped = glide(done(t, 0.56s), 2, 2.3)
+  wide = mix(60, 310, glide(done(t - 0.28s, 0.38s), 1.6, 2.3))
+  under = if t < 0.56s then 0 else 3
+  box(46n + under, wide).at(-under, -wide).spin(90° * tipped).at(mix(along(from), to + (310 - wide) / 2, smooth(tipped)), 0)
+}
+
+-- ------------------------------------------------------------------------------------------------ a thousand people
+-- The minutes at which 1,000 people come, between 0 and 20. The simulation of the original film drew them at random, and they
+-- are in the list at the end of this program, in hundredths of a minute.
+arrivals = [10minutes[4i - 3] + minutes[4i - 2] + minutes[4i - 1] / 10 + minutes[4i] / 100 for i in 1..count(minutes) / 4]
+everybody = count(arrivals)
+early = count(k for k in arrivals if k < short)
+keep everybody == 1000
+keep early == 110, "110 of the 1,000 people land in the short gap, and 890 in the long one"
+-- They fall onto the kerb and pile up in 40 columns, 4 for the short gap and 36 for the long one. Everybody falls on their own
+-- minute, and rolls down by one or two columns if one of those is lower. So far: how high each column is, and where everybody
+-- went who fell before. The first function adds person i, and the second one everybody from i on.
+withOneMore(so, i) = {
+  soon = arrivals[i] < short
+  own = clamp(floor(2arrivals[i]) + 1, if soon then 1 else 5, if soon then 4 else 40)
+  near = [own, own - 1, own + 1, own - 2, own + 2].where(c => if soon then 1 <= c <= 4 else 5 <= c <= 40)
+  to = near.where(c => so.high[c] == min(so.high[n] for n in near)).first
+  (high: [if c == to then so.high[c] + 1 else so.high[c] for c in 1..40], columns: so.columns ++ [to])
+}
+withTheRest(so, i) = if i > everybody then so else withTheRest(withOneMore(so, i), i + 1)
+columns = withTheRest((high: [0 for c in 1..40], columns: []), 1).columns
+-- Everybody in every pile, from the bottom up: the minute, the place in the pile, when they begin to fall and for how long,
+-- and when they set off for the slopes of the next scene and how long that takes
+piles = [{
+  who = [i for i in 1..everybody if columns[i] == c]
+  [{
+    y = 20.6r - 8.6
+    comes = 0.12s + 4.05s * (who[r] / everybody)^0.86 + 0.12s * chance(who[r])
+    falls = 0.58s + 0.18s * chance(who[r])
+    k = arrivals[who[r]]
+    goes = 0.012s * k + 0.45s * chance(who[r] + 76)
+    (minute: k, x: 23c + 48.5, y: y, comes: comes, falls: falls, lands: comes + falls, goes: goes, takes: 0.95s + 0.02s * k)
+  } for r in 1..count(who)]
+} for c in 1..40]
+people = [piles[c][r] for c in 1..40 for r in 1..count(piles[c])]
+-- They fall with a streak behind them, and bounce a little. t counts from the moment when the first ones come.
+raining(t) = for d in people if d.comes < t {
+  k = (t - d.comes) / d.falls
+  if k < 1 {
+    x = d.x + 1.6(along(d.minute) - d.x) * sin(180° * k)
+    y = mix(1038, d.y, k^2)
+    circle(9.2).at(x, y).ink(yellow)
+    box(4, 52k).at(x - 2, y + 8k).fade(0.35).ink(yellow)
+  } else { circle(9.2).at(d.x, d.y + 8 * sin(180° * done(t - d.lands, 0.16s))).ink(yellow) }
+}
+-- A number with some words under it, in the same place for all three facts of the scene
+fact(number, words, high, t, over) = if t > 0s and over < 0.12s {
+  number.black.stand(high).scale(pop(done(t, 0.32s))).at(610, 690)
+  words.stand(66).at(610, 612).fade(smooth(t, 0s, 0.32s))
+}.fade(1 - smooth(over, 0s, 0.12s)).ink(cream)
+-- t counts from the moment when they begin to come. covered and ninety count from "because it takes up" and from "So there's".
+crowd(t, covered, ninety, over) = {
+  raining(t) if over < 0.1s
+  crowdWords(t, covered, ninety).fade(1 - smooth(over, 0s, 0.25s)) if over < 0.25s
+}
+ourSimulation = "our simulation: {everybody as 1,000} people, random times".font("Jost Medium").start(36).at(60, 944).ink(cream)
+crowdWords(t, covered, ninety) = {
+  landed = count(d for d in people if d.lands < t and d.minute >= short)
+  last = max(d.lands for d in people)
+  shown = smooth(t, 0.85s, 1.1s)
+  {
+    "{landed}".black.stand(300).scale(1 + 0.1 * sin(180° * done(t - last, 0.4s))).at(610, 690)
+    "in the long gap".stand(66).at(610, 612)
+  }.fade(shown * (1 - smooth(covered, 0.02s, 0.14s))).ink(cream) if covered < 0.14s
+  fact("{taken(covered)}", "of every {cycle} minutes", 300, covered - 0.08s, ninety - 0.04s)
+  fact("{round(long / cycle, 1%)}", "chance", 330, ninety - 0.1s, 0s)
+  {
+    "{count(d for d in people if d.lands < t and d.minute < short)}".black.stand(96).at(112, 666)
+    "in the".semi.stand(32).at(112, 634)
+    "short gap".semi.stand(32).at(112, 602)
+  }.fade(shown * (1 - smooth(ninety, 0s, 0.25s))).ink(cream) if ninety < 0.25s
+}
+-- The minutes of the long gap light up on the kerb one after the other.
+taken(covered) = min(long, floor(18.01 * done(covered - 0.2s, 1.35s)))
+lights(covered) = for k in 0..taken(covered) - 1 if covered < 0.8s + 0.075s * k {
+  box(42, 60).at(along(short + k) + 2, -60).fade(0.95 * (1 - done(covered - 0.2s - 0.075s * k, 0.55s))).ink(cream)
+}
+
+-- ------------------------------------------------------------------------------------------------ how long they wait
+-- Everybody waits until the next bus comes. In these pictures they stand at the minute at which they come, as high as their
+-- wait is long. A minute is 46 wide and 46 high, so each gap becomes a slope.
+waits(minute) = if minute < short then short - minute else cycle - minute
+dim = blend(ink, yellow, 0.42)
+slope(from, to) = polygon([(along(from), -3), (along(from), 46(to - from)), (along(to), 0), (along(to), -3)])
+bothSlopes = { slope(0, short); slope(short, cycle) }.ink(dim)
+everybodyWaits = { circle(6.2).at(along(d.minute), 46waits(d.minute)).ink(yellow) for d in people }
+-- On the sheet at the end the dots are so small and so close that two lines look the same, and those are drawn faster.
+theirLine = { line((along(0), 46short), (along(short), 0)); line((along(short), 46long), (along(cycle), 0)) }.pen(12.4).ink(yellow)
+-- The people go from the piles to the slopes, and a thin line grows down from each of them. t counts from the start of this.
+climbing(t) = {
+  if t < 1.72s {
+    for d in people if t > d.goes + d.takes {
+      grown = done(t - d.goes - d.takes, 0.35s)
+      box(2, 46waits(d.minute) * grown).at(along(d.minute) - 1, 46waits(d.minute) * (1 - grown)).ink(dim)
+    }
+  }
+  bothSlopes.fade(smooth(t, 1.12s, 1.72s)) if t > 1.12s
+  for d in people {
+    k = done(t - d.goes, d.takes)
+    circle(mix(9.2, 6.2, k)).at(mix(d.x, along(d.minute), smooth(k)), mix(d.y, 46waits(d.minute), glide(k, 1.9, 2.5))).ink(yellow)
+  }
+}
+-- The top half of a slope turns over and fills the other half: the average wait in a gap is half of the gap.
+folded(from, to, k) = if k <= 0 then slope(from, to) else {
+  half = (to - from) / 2
+  polygon([(along(from), -3), (along(from), 46half), (along(from + half), 46half), (along(to), 0), (along(to), -3)])
+  polygon([(-46half, 46half), (-46half, 0), (0, 0)]).spin(-180° * k).at(along(from + half), 46half)
+}
+-- You come just after a bus, wait for the whole gap, and slide down until the next bus is there.
+--   standing: the time since "you could wait"     sliding: the time since "down to"
+yourWait(standing, sliding) = {
+  high = long * done(standing - 0.36s, 0.62s)
+  now = short + 17.55 * done(sliding - 0.08s, 1.188s)^1.55
+  -- the minutes under your feet
+  if high > 0 and sliding < 1.248s {
+    {
+      box(46, 46high).at(along(now), 0).ink(yellow)
+      box(46, 3).at(along(now), 46k - 1.5).fade(0.5).ink(ink) for k in 1..ceil(high) - 1
+    }.clip(slope(short, cycle)).fade(1 - smooth(sliding, 1.048s, 1.248s))
+  }
+  -- the bus that comes for you
+  if sliding > 0.448s and sliding < 2.8s {
+    x = along(cycle) + 8 + 900 * (1 - done(sliding - 0.448s, 0.7s))^2.3 - 2200 * (max(0s, sliding - 1.828s) / 1s)^1.8
+    opened = smooth(sliding, 1.148s, 1.268s) * (1 - smooth(sliding, 1.808s, 1.958s))
+    bus({ passenger(cream, yellow).at(seat(2, 5)) if sliding > 1.688s }, opened, -x / 14, cream, ink)
+      .lean(rocking(sliding - 1.148s)).scale(236 / 600).at(x, 0)
+  }
+  -- you
+  if standing > 0.16s and sliding < 1.708s {
+    came = done(standing - 0.16s, 0.36s)
+    slide = smooth(sliding, 0.02s, 0.24s) * (1 - smooth(sliding, 1.218s, 1.418s))
+    hop = done(sliding - 1.408s, 0.3s)
+    pose = (stride: 0, step: 0, left: (-2.4slide - 0.02, -2.8slide), right: (2.5slide + 0.02, 2.7slide), look: 0)
+    capped(pose, cream).scale(-1, 1).spin(0.62slide).scale(mix(1.32, 0.4, hop)).fade(clamp(7came, 0, 1))
+      .at(mix(along(now) + 10 * (1 - slide), along(cycle) + 8 + seat(2, 5).x * 236 / 600, hop),
+        mix(46 * (cycle - now), 30, hop) + 60 * sin(180° * hop) + 190 * (1 - came)^2)
+  }
+}
+-- The minutes that you wait, in a place that doesn't move with the slopes. folding: the time since the slopes fold up
+yourMinutes(standing, sliding, folding) = {
+  climbed = max(1, round(long * done(standing - 0.36s, 0.62s)))
+  left = if sliding < 0.08s then climbed else round(long - 17.55 * done(sliding - 0.08s, 1.188s)^1.55)
+  "{left}".black.stand(390).at(706, 610)
+  (if left == 1 then "minute to wait" else "minutes to wait").stand(66).at(706, 526)
+}.fade(smooth(standing, 0.39s, 0.54s) * (1 - smooth(folding, 0.02s, 0.22s))).ink(cream)
+
+-- The whole picture of this scene. back is how long ago it was: nothing in the scene itself, and more on the sheet at the end of
+-- the film, which shows some of the scenes again.
+onTheSlopes(now, t, back) = {
+  since(clock) = max(0s, clock - back)
+  standing = since(0s.. on "you could wait")
+  sliding = since(0s.. on "down to")
+  folding = since(0s.. on "That's nine" - 0.54s)
+  inShort = since(0s.. on "In the short")
+  everyone = since(0s.. on "so the average for")
+  -- Everything moves to the left while the bus is there.
+  aside = -205 * glide(done(sliding - 0.18s, 0.8s), 1.8, 2.3) * (1 - glide(done(folding - 0.1s, 0.7s), 1.8, 2.3))
+  yourMinutes(standing, sliding, folding) if standing > 0.39s and folding < 0.22s
+  {
+    -- the slopes, and then the averages of both gaps: half of 18 and half of 2, and at last the one for everybody
+    solid = smooth(folding, 0s, 0.32s)
+    if solid < 1 {
+      if now < 1.5s { climbing(now + 0.62s) } else { bothSlopes }
+    }
+    if solid > 0 {
+      color = blend(dim, yellow, solid)
+      k1 = glide(done(folding - 0.32s, 0.86s), 2, 2.6)
+      k2 = glide(done(inShort - 0.25s, 0.75s), 2, 2.6)
+      level = glide(done(everyone - 0.12s, 0.62s), 2, 2.4)
+      high1 = 46mix(long / 2, wait, level)
+      high2 = 46mix(short / 2, wait, level)
+      folded(short, cycle, k1).ink(color) if k1 < 1
+      folded(0, short, k2).ink(color) if k2 < 1
+      box(46long, high1 + 3).at(along(short), -3).ink(yellow) if k1 >= 1
+      box(46short + 2, high2 + 3).at(along(0), -3).ink(yellow) if k2 >= 1
+      box(3, high1).at(along(short) - 1.5, 0).fade(1 - level).ink(ink) if k1 >= 1 and level < 1
+      apart = 1 - smooth(everyone, 0.08s, 0.33s)
+      {
+        amount("{long / 2}", 250, 0.44).scale(pop(done(folding - 1.08s, 0.34s))).at(566, 123).ink(ink) if folding > 1.08s
+        only = since(0s.. on "only … one" + 0.08s)
+        higher = 116 * smooth(since(0s.. on "ten people" + 0.4s), 0s, 0.25s)
+        little("{short / 2}").scale(pop(done(only, 0.34s))).at(106, 104 + higher).ink(cream) if only > 0s
+        "the average wait in each gap".stand(62).at(520, 590).fade(smooth(folding, 1.34s, 1.64s)).ink(cream)
+      }.fade(apart) if apart > 0
+      -- nine of ten people wait in the long gap, and one in the short one
+      nine = since(0s.. on "nine out" - 0.02s)
+      tenth = since(0s.. on "ten people" + 0.6s)
+      for k in 0..9 {
+        fell = if k < 9 then nine - 0.085s * k else tenth
+        down = done(fell, 0.3s)
+        flat = if down < 1 then 0 else 0.1 * exp(-9(fell - 0.3s) / 1s)
+        spot = if k < 9 then (along(short) + 92 * (k + 0.5), high1) else (along(1), high2)
+        member(k, t, 0, flat, k == 0, cream).scale(1.12).fade(clamp(6down, 0, 1)).at(spot + (0, 90 * (1 - down)^2 - 3)) if fell > 0s
+      }
+      answer = since(0s.. on "everybody is … {wait as 0.0}")
+      landing("{wait as 0.0}".black, 360, answer - 0.08s).at(540, 690).ink(cream)
+      "minutes, on average".stand(66).at(540, 606).fade(smooth(answer, 0.35s, 0.6s)).ink(cream)
+      inLong = 10long / cycle
+      "({long / 2} × {inLong}  +  {short / 2} × {10 - inLong})  ÷  10  =  {wait as 0.0}".stand(62).at(520, 166.6)
+        .fade(smooth(everyone, 0.52s, 0.82s)).ink(ink)
+    }
+    everybodyWaits.fade(1 - solid^10) if back == 0s and now >= 1.5s and solid < 1
+    theirLine if back > 0s
+    yourWait(standing, sliding)
+  }.at(aside, 0)
+  falling = since(0s.. on "everybody is … {wait as 0.0}" + 1.084s)
+  blind({ ground(cream); threeBuses(falling - 0.3s, 0) }, done(falling, 0.56s))
+  -- The kerb hides what hangs below its upper edge, and the road does it right after the last minute.
+  { kerb(short, blue, red, cream); box(9, 9).at(along(cycle), -9).ink(ink) }.at(aside, 0)
+}
+
+-- The next scene begins with three buses and the two gaps between them. off is how far they have driven on.
+threeBuses(t, off) = for k in 0..2 {
+  came = done(t - 0.07s * k, 0.55s)
+  minibus(ink, sand, yellow).scale(88 / 600).lean(rocking(t - 0.55s - 0.07s * k))
+    .at(along([0, short, cycle][k + 1]) + 1200 * (1 - came)^2.4 - off, 0) if came > 0 and off < 1500
+}
+
+-- ------------------------------------------------------------------------------------------------ the gap that people wait in
+-- Ten people at the odd minutes, one of them in the short gap. This is the average of the gaps that they are in.
+seen = (long * long + short * short) / cycle
+keep seen == 16.4
+keep wait == seen / 2, "you wait for half of the gap that you are in, on average"
+-- How far the gaps are from their average, squared, and the average of both squares
+variance = ((long - average)^2 + (short - average)^2) / 2
+extra = variance / average
+keep variance == 64
+keep extra == 6.4
+keep seen == average + extra
+-- The formula in the picture is true for any two gaps, and not only for these.
+anyTwo(a, b) = {
+  mean = (a + b) / 2
+  spread = ((a - mean)^2 + (b - mean)^2) / 2
+  keep (a * a + b * b) / (a + b) == mean + spread / mean,
+    "for any two gaps, the average gap that people wait in is the average gap plus the variance divided by the average gap"
+}
+-- The average wait if the same buses came at even gaps
+evenWait = average / 2
+keep evenWait == 5
+keep round(1 - evenWait / wait, 1%) == 39%, "almost forty percent less waiting"
+
+italic(words, high) = words.font("Old Standard Italic").size(high).rightOf((0, 0.356high))
+upright(words, high) = words.font("Old Standard").size(high).rightOf((0, 0.356high))
+-- A part of a picture gets a push: it grows around this point and shrinks again. t counts from the push.
+push(t) = sin(180° * done(t, 0.42s))
+pushed(p, k, middle) = p.at(-middle).scale(1 + 0.35k).at(middle)
+-- E[L_seen] = μ + σ² / μ, and then = 16.4. Each letter starts where the one before it ends, and high is the size of the type.
+--   total: the number at the end     sum: how much of it can be seen     onSigma, onMu, onTotal: the pushes
+--   color, sigmaColor: the color of the formula and the one of σ²
+formula(high, total, sum, onSigma, onMu, onTotal, color, sigmaColor) = {
+  from = leftSide(high)
+  over = from + 3.252high
+  wide = 0.798high + 14
+  {
+    italic("E", high)
+    upright("[", high).at(0.7high + 3, 0)
+    italic("L", high).at(1.08high + 3, 0)
+    italic("seen", 0.46high).at(1.73high + 3, -0.17high)
+    upright("]", high).at(2.564high + 7, 0)
+    upright("=", high).at(from + 0.2high, 0)
+    italic("μ", high).at(from + 1.34high, 0)
+    upright("+", high).at(from + 2.092high, 0)
+    box(wide, 6).at(over, 0.255high - 6)
+    pushed(italic("μ", high).at(over + wide / 2 - 0.286high, -0.5high), 0.7onMu, (over + wide / 2, -0.62high))
+    if sum > 0 {
+      upright("=", high).at(over + wide + 0.24high, 0)
+      pushed(total.black.start(1.02high).at(over + wide + 1.38high, -0.02high), 0.6onTotal, (over + wide + 1.38high, 0.3high))
+    }.fade(sum)
+  }.ink(color)
+  square = { italic("σ", high).at(over + 7, 0.38high); italic("2", 0.5high).at(over + 0.508high + 7, 0.78high) }
+  pushed(square, onSigma, (over + wide / 2, 0.5high)).ink(sigmaColor)
+}
+-- How wide E[L_seen] is
+leftSide(high) = 2.944high + 7
+-- Three lines with square ends that hold a height from low to high. The two arms begin at x, and the third line joins them.
+clasp(x, back, low, high, wide) = {
+  left = min(x, back - wide / 2)
+  arm = box(max(x, back + wide / 2) - left, wide)
+  arm.at(left, low - wide / 2)
+  arm.at(left, high - wide / 2)
+  box(wide, high - low + wide).at(back - wide / 2, low - wide / 2)
+}
+-- What the left side of the formula means, y below it
+meaning(high, y, letterHigh) = {
+  wide = leftSide(high)
+  clasp(0, 14, 2, wide - 2, 6).spin(-90°).at(0, -y)
+  "average gap people wait in".start(letterHigh).at(0, -y - 36 - letterHigh)
+}
+-- σ² / μ = 64 / 10, and then = 6.4, on the red. Its middle is at (520, 607).
+sums(shown, answered) = {
+  equals = { box(56, 7).at(-28, 1); box(56, 7).at(-28, -20) }
+  {
+    italic("σ", 104).at(175 - 26.4, 18)
+    italic("2", 56).at(225 - 16.2, 66)
+    box(132, 7).at(109, -10)
+    italic("μ", 104).at(175 - 29.7, -88)
+    equals.at(294, 0)
+    "{variance}".black.stand(104).at(412, 18)
+    box(140, 7).at(342, -10)
+    "{average}".black.stand(104).at(412, -88)
+    equals.at(532, 0).fade(answered)
+    "{extra as 0.0}".black.stand(172).scale(pop(answered)).at(734, -52) if answered > 0
+  }.at(0, 607).fade(shown).ink(cream)
+}
+-- A label for a level, as wide as the block: what it is the average of, and the number, which can come later.
+-- A black one hangs from its level, and a red one stands on it.
+tag(words, number, shown, counted, hangs) = {
+  a = words.size(50).width + 20
+  b = number.black.size(72).width
+  x = 520 - (a + b + " min".size(44).width) / 2
+  y = if hangs then -62 else 24
+  box(920, 88).at(60, -88).ink(ink) if hangs
+  {
+    words.start(50).at(x, y)
+    number.black.stand(72).scale(pop(counted)).at(x + a + b / 2, y - 4) if counted > 0
+    " min".start(44).at(x + a + b, y - 4).fade(clamp(2counted, 0, 1))
+  }.ink(if hangs then cream else red)
+}
+-- A bracket on the left that measures from one height to another, both in minutes
+bracket(from, to, k) = {
+  low = 46from + 7
+  high = mix(low, 46to - 7, k)
+  clasp(50, 24, low, high, 7).ink(ink)
+}
+-- "8 × 8" in two parts, and two sides of a square that grow with them. t1 and t2 count from "eight" and from "squared",
+-- and over from the moment when the words begin to go. The sides go a little later.
+eightByEight(n, t1, t2, over) = {
+  whole = "{n} × {n}".black.size(108).width
+  one = "{n}".black
+  two = "× {n}".black
+  {
+    one.stand(108).scale(pop(done(t1, 0.36s))).at(-whole / 2 + one.size(108).width / 2 - 8, -34) if t1 > 0s
+    two.stand(108).scale(pop(done(t2, 0.36s))).at(whole / 2 - two.size(108).width / 2 - 8, -34) if t2 > 0s
+  }.fade(1 - smooth(over, 0s, 0.16s))
+  side = 46n - 34
+  {
+    box(side * glide(done(t1, 0.42s), 1.6, 2.2), 10).at(-side / 2, -side / 2)
+    box(10, side * glide(done(t2, 0.42s), 1.6, 2.2)).at(side / 2 - 10, -side / 2) if t2 > 0s
+  }.fade(1 - smooth(over, 0.02s, 0.32s))
+}.ink(cream)
+-- The ten people. fell(k) is the time since person k began to fall, high the height that they stand on, in minutes.
+ten(t, fell, high, air, flat, color) = for k in 0..9 if fell(k) > 0s {
+  down = done(fell(k), 0.26s)
+  hit = if down < 1 then 0 else flat + 0.12 * exp(-10(fell(k) - 0.26s) / 1s)
+  member(k, t, air, hit, k == 1, color).scale(1.04).fade(clamp(5down, 0, 1)).at(along(2k + 1), 46high + 700 * (1 - down)^2 - 3)
+}
+
+-- The average wait, on the yellow. t counts from the moment when it is said.
+theWait(t) = {
+  landing("{wait as 0.0}".black, 210, t).at(520, 150)
+  "minutes’ wait, on average".stand(58).at(520, 72).fade(smooth(t, 0.2s, 0.45s))
+}.ink(ink)
+
+-- The whole picture of this scene. back is how long ago it was, as before.
+theExtra(now, t, back) = {
+  since(clock) = max(0s, clock - back)
+  most = since(0s.. on "But most")
+  leveled = since(0s.. on "average gap that")
+  counted = since(0s.. on "{seen as 0.0} minutes" + 0.1s)
+  more = since(0s.. on "The extra" + 0.04s)
+  plus = since(0s.. on "{extra as 0.0} comes" + 0.05s)
+  apart = since(0s.. on "uneven" - 1.05s)
+  each = since(0s.. on "Each gap" - 0.24s)
+  offBy = since(0s.. on "eight" + 0.1s)
+  eight = since(0s.. on "eight squared" + 0.1s)
+  squared = since(0s.. on "squared is" + 0.1s)
+  is64 = since(0s.. on "sixty-four")
+  those = since(0s.. on "The average of those")
+  called = since(0s.. on "variance" + 0.05s)
+  underlined = since(0s.. on "variance" - 0.016s)
+  divided = since(0s.. on "Divide")
+  byTen = since(0s.. on "ten, and" - 0.15s)
+  get64 = since(0s.. on "ten, and … {extra as 0.0}" + 0.1s)
+  halfOf = since(0s.. on "half the gap" - 0.3s)
+  ground(cream)
+  underKerb(cream)
+  threeBuses(now + 0.06s, 1500 * done(since(0s.. on "But most" - 0.15s), 0.6s)^2)
+  -- ten people, each with a bar as high as the gap they are in. Then the bars level out.
+  lands(k) = 0.2s + 0.085s * (if k == 0 then 9 else k - 1)
+  level = glide(done(leveled - 0.05s, 0.85s), 2, 2.4)
+  for k in 0..9 if level < 1 and most > lands(k) + 0.22s {
+    high = mix(if k == 0 then short else long, seen, level) * glide(done(most - lands(k) - 0.22s, 0.46s), 1.4, 2.6)
+    color = if k == 0 then blend(blue, red, min(1, 1.6level)) else red
+    box(92 - 10 * (1 - level) + 0.5level, 46high + 3).at(along(2k) + 5 * (1 - level), -3).ink(color)
+  }
+  -- What is over the average gap of ten: a flat piece, which becomes two squares when each gap is measured from the average.
+  -- For a moment the gaps get more even, and there is less of it.
+  dark = glide(done(more, 0.42s), 1.4, 1.8)
+  asSquares = glide(done(each - 0.12s, 0.55s), 2, 2.4) * (1 - glide(done(divided - 0.16s, 0.62s), 2.2, 2.2))
+  evener = if apart < 0.85s then glide(done(apart, 0.85s), 1.8, 2) else 1 - glide(done(apart - 0.85s, 0.85s), 1.8, 2.4)
+  part = mix(short, 6.4, evener)
+  over = (average - part)^2 / average
+  -- Half of the gap that people wait in is their wait, in yellow. It lifts all ten.
+  lifted(t) = wait * glide(done(t - 0.3s, 0.62s), 1.8, 2.4)
+  high = lifted(halfOf)
+  if level >= 1 {
+    if asSquares > 0 {
+      wide = mix(average, √variance, asSquares)
+      box(46wide + 0.4, 46variance / wide + 3).at(along(middle - wide / 2), 46average - 3).ink(red) for middle in [5, 15]
+    } else { box(920, 46over + 3).at(60, 46average - 3).ink(red) }
+    under = min(3, 920dark)
+    -- the lower part, up to the black label
+    box(920 - 920dark + under, 46average - 82).at(60 + 920dark - under, -3).ink(red) if dark < 1
+    box(920dark, 46(average - high) + 3).at(60, 46high - 3).ink(ink) if dark > 0
+  }
+  -- how long their gaps are
+  {
+    amount("{long}", 210, 0.44).at(0, -70).scale(pop(done(most - 1.105s, 0.34s))).at(566, 616.4).ink(cream) if most > 1.105s
+    little("{short}").scale(pop(done(most - 1.445s, 0.34s))).at(106, 172).ink(blue) if most > 1.445s
+  }.fade(1 - smooth(leveled, 0s, 0.25s)) if leveled < 0.25s
+  nine = 10long / cycle
+  sum = "({nine} × {long}  +  {10 - nine} × {short})  ÷  10".size(60)
+  result = "  =  {seen as 0.0}".size(60).fade(smooth(counted, 0.16s, 0.36s))
+  row([sum, result], 0).at(520, 606.2).fade(smooth(leveled, 0.67s, 0.97s) * (1 - smooth(more, 0s, 0.2s))).ink(cream)
+  -- the two averages, each on its level
+  measured = now - 0.403s
+  gone = 1 - smooth(halfOf, 0s, 0.25s)
+  if measured > 0s and gone > 0 {
+    box(1080 * glide(done(measured, 0.4s), 1.6, 2.2), 10).at(0, 46average - 5).fade(gone * (1 - dark)).ink(ink)
+    shown = smooth(measured, 0.18s, 0.52s)
+    tag("average gap between buses:", "{average}", shown, done(now - 2.557s, 0.34s), yes)
+      .clip(box(920, 88shown).at(60, -88shown)).at(0, 46average).fade(gone)
+  }
+  tag("average gap people wait in:", "{average + over as 0.0}", 1, done(counted, 0.34s), no).at(0, 46(average + over))
+    .fade(smooth(leveled, 0.8s, 1.14s) * (1 - smooth(each, 0s, 0.2s))) if leveled > 0.8s and each < 0.2s
+  if plus > 0s and each < 0.27s {
+    z = min(200, 34over)
+    "+ {over as 0.0}".black.size(z).scale(if 0s < apart < 1.7s then 1 else pop(done(plus, 0.34s))).at(520, 46(average + over / 2))
+      .fade((1 - smooth(each, 0.07s, 0.27s)) * clamp((over - 2.4) / 1.4, 0, 1)).ink(cream)
+  }
+  -- the formula, on the black
+  top = smooth(halfOf, 0s, 0.25s)
+  isCalled = since(0s.. on "is called" + 0.05s)
+  if isCalled > 0s and top < 1 {
+    {
+      formula(78, "{seen as 0.0}", smooth(get64, 0.35s, 0.55s), push(called - 0.05s), push(byTen - 0.2s), 0, cream, #FF7A5C)
+      meaning(78, 26, 40).fade(smooth(underlined, 0s, 0.25s)).ink(cream)
+    }.at(104, 250).fade(smooth(isCalled, 0s, 0.25s) * (1 - top))
+  }
+  -- eight off the average on both sides, and squared
+  for i in 0..1 {
+    words = if i == 0 then "{average} − {short} = {average - short}" else "{long} − {average} = {long - average}"
+    landing(words.black, 74, offBy - 0.36s * i).at(along(5 + 10i), 868)
+      .fade(1 - smooth(those, 0.06s, 0.26s)).ink(if i == 0 then blue else red) if those < 0.26s
+  }
+  if asSquares > 0 {
+    for middle in [5, 15] {
+      y = 46(average + variance / mix(average, √variance, asSquares) / 2)
+      eightByEight(average - short, eight, squared, is64).at(along(middle), y) if is64 < 0.32s
+      landing("{variance}".black, 210, is64 - 0.12s).at(along(middle), y - 40)
+        .fade(1 - smooth(divided, 0.12s, 0.32s)).ink(cream) if divided < 0.32s
+    }
+  }
+  if those > 0.4s and get64 < 0.4s {
+    name = "variance: ".size(64).fade(smooth(called, 0s, 0.2s))
+    mean = "({variance} + {variance}) ÷ 2 = {variance}".size(64).fade(smooth(those, 0.4s, 0.65s))
+    row([name, mean], 0).at(520, 892.4).fade(1 - smooth(get64, 0.1s, 0.4s)).ink(red)
+  }
+  sums(smooth(byTen, 0s, 0.3s), done(get64, 0.34s)) if byTen > 0s
+  box(920, 46high + 3).at(60, -3).ink(yellow) if high > 0
+  if top > 0 {
+    onceMore = push(since(0s.. on "{seen as 0.0} is" + 0.07s))
+    { formula(86, "{seen as 0.0}", 1, 0, 0, onceMore, ink, red); meaning(86, 32, 50).ink(ink) }.at(66, 902).fade(top)
+  }
+  theirs = since(0s.. on "The average wait" + 0.08s)
+  bracket(0, seen, glide(done(theirs, 0.5s), 1.7, 2.3)).fade(1 - smooth(halfOf, 0.92s, 1.12s)) if theirs > 0s
+  pressed = clamp((lifted(halfOf + 0.03s) - lifted(halfOf - 0.03s)) / 0.06 / 80, 0, 0.14)
+  ten(t, k => most - lands(k), high, 0, pressed, blend(cream, ink, smooth(halfOf, 0.66s, 0.86s)))
+  halves = smooth(halfOf, 0.65s, 1.05s)
+  if halves > 0 { bracket(0, wait, halves); bracket(wait, seen, halves) }
+  answer = since(0s.. on "{seen as 0.0} is … {wait as 0.0}" + 0.1s)
+  theWait(answer)
+  kerb(part, blue, red, cream)
+}
+
+-- ------------------------------------------------------------------------------------------------ even gaps
+-- The whole picture of this scene. back is how long ago it was, as before.
+evenGaps(now, t, back) = {
+  since(clock) = max(0s, clock - back)
+  zero = since(0s.. on "zero" + 0.16s)
+  falling = since(0s.. on "wait would be … five" - 0.4s)
+  saved = since(0s.. on "forty" + 0.05s)
+  -- The bus in the middle moves until both gaps are as long as the average. What is over the average goes down to nothing.
+  part = mix(short, average, glide(done(since(0s.. on "evenly spaced, the variance"), 2.239s), 1.5, 1.7))
+  side = average - part
+  asSquares = glide(done(now - 0.12s, 0.55s), 1.8, 2.3)
+  -- Then the average wait drops to half of the average gap.
+  drop = done(falling - 0.12s, 0.44s)
+  level = mix(wait, evenWait, drop^2)
+  ground(cream)
+  fading = smooth(since(0s.. on "of buses"), 0.63s, 0.98s)
+  under = if fading > 0 then 0 else 3
+  underKerb(cream) if fading == 0
+  for middle in [5, 15] if side > 0.02 {
+    wide = mix(average, √variance, asSquares) * side / √variance
+    high = mix(extra, √variance, asSquares) * side / √variance
+    box(46wide, 46high + 3).at(along(middle - wide / 2), 46average - 3).ink(red)
+    {
+      "{round(side^2)}".black.stand(26side).at(0, -2.6side)
+      "variance".stand(7.4side).at(0, -10.92side) if side > 3.4
+    }.at(along(middle), 46(average + high / 2)).fade(clamp((asSquares - 0.4) / 0.4, 0, 1)).ink(cream) if side > 0.93 and asSquares > 0.4
+  }
+  box(920, 46(average - level) + 3).at(60, 46level - 3).ink(ink)
+  box(920, 46level + under).at(60, -under).ink(yellow)
+  sums(1 - asSquares / 0.4, 1) if asSquares < 0.4
+  {
+    formula(86, if side > 0.02 then "{average + side^2 / average as 0.0}" else "{average}", 1, 0, 0, 0, ink, red)
+    meaning(86, 32, 50).fade(1 - smooth(now, 0.1s, 0.28s)).ink(ink)
+  }.at(66, 902).fade(1 - smooth(since(0s.. on "That's almost"), 0s, 0.3s))
+  landing("variance: 0".black, 104, zero).at(520, 550).fade(1 - smooth(falling, 0s, 0.2s)).ink(red)
+  -- what is saved: from the line where the wait was down to where it is now
+  path([(66, 46wait), (974, 46wait)]).pen(6).dashed(20, 14).fade(smooth(falling, 0.02s, 0.27s)).ink(yellow) if falling > 0s
+  ten(t, k => 10s, level, min(1, 1.21drop) * (1 - done(falling - 0.53s, 0.1s)),
+    if drop < 1 then 0 else 0.12 * exp(-9(falling - 0.56s) / 1s), blend(ink, cream, smooth(falling, 0.22s, 0.42s)))
+  halves = 1 - smooth(now, 0.436s, 0.686s)
+  { bracket(0, wait, halves); bracket(wait, seen, halves) }.fade(halves) if halves > 0
+  theWait(5s).fade(1 - smooth(falling, 0.1s, 0.26s)) if falling < 0.26s
+  landing("{evenWait} min".black, 158, falling - 0.52s).at(400, 107.2).ink(ink)
+  { "average".start(58).at(640, 163.2); "wait".start(58).at(640, 107.2) }.fade(smooth(falling, 0.71s, 0.91s)).ink(ink)
+  {
+    "{round(1 - evenWait / wait, 1%)}".black.stand(380)
+    "less waiting".stand(98).at(0, -104).fade(smooth(since(0s.. on "less" + 0.05s), 0s, 0.25s))
+  }.scale(pop(done(saved, 0.34s))).at(540, 665).ink(ink) if saved > 0s
+  same = since(0s.. on "same" + 0.15s)
+  for k in 0..2 {
+    came = done(now - 0.17s - 0.07s * k, 0.55s)
+    minibus(ink, sand, yellow).scale(88 / 600).lean(rocking(now - 0.72s - 0.07s * k))
+      .at(along([0, part, cycle][k + 1]) + 1100 * (1 - came)^2.4, 34sin(180° * done(same - 0.16s * k, 0.34s)))
+  }
+  -- The kerb loses its colors, because there is no long and no short gap any more.
+  {
+    pale = smooth(zero, 0.01s, 0.21s)
+    kerb(part, blend(blue, cream, pale), blend(red, cream, pale), blend(cream, ink, pale))
+    box(6, 60).at(along(part) - 3, -60).ink(ink) if part > 2.05
+  }.fade(1 - fading)
+}
+
+-- ------------------------------------------------------------------------------------------------ a bus route
+-- A simulation of 22 buses on a route with 14 stops, one after the other. Nothing in it is random: one person a minute turns up
+-- at every stop, and takes ten seconds to get on. A bus leaves the first stop every ten minutes and needs 2.4 minutes from stop
+-- to stop. It can catch up with the bus in front of it, but it can't pass it. Bus 9 is held up for 3 minutes at stop 4.
+stops = 14
+buses = 22
+drive = 2.4                             -- minutes from stop to stop
+perRider = 1 / 6                        -- minutes until one more person is on
+late = 9
+stuckAt = 4
+stuckFor = 3
+-- Bus 9 leaves the first stop at minute 0. This is when bus i should leave stop k.
+planned(i, k) = 10(i - late) + (k - 1) * (drive + 10perRider)
+-- A day is a list of the minutes when the buses leave: 14 stops for the first bus, then 14 for the second, and so on.
+leaves(day, i, k) = if i == 0 then planned(0, k) else day[stops * (i - 1) + k]
+-- When bus i comes to stop k. Everywhere but at the first stop it may come right behind the one in front.
+comes(day, i, k) = if k == 1 then planned(i, 1) - 10perRider
+  else max(leaves(day, i, k - 1) + drive, leaves(day, i - 1, k) + 0.45(1 - perRider))
+-- When bus i leaves stop k. Everybody gets on who came since the last bus left, also those who come while this one stands there.
+-- other is the day without waiting, if this is one on which the buses wait at a stop on purpose.
+departure(day, i, k, other) = {
+  before = leaves(day, i - 1, k)
+  goes = if k == 1 then planned(i, 1) else before + (comes(day, i, k) - before) / (1 - perRider)
+  if i == late and k == stuckAt then goes + stuckFor
+  else if count(other) > 0 and k == heldAt and i < buses then max(goes, (before + leaves(other, i + 1, k)) / 2)
+  else goes
+}
+oneDay(day, other) = {
+  n = count(day)
+  if n == stops * buses then day else oneDay(day ++ [departure(day, floor(n / stops) + 1, n mod stops + 1, other)], other)
+}
+bunchedDay = oneDay([], [])
+-- The same day again, but now every bus waits at stop 8 until it is in the middle between the bus in front and the one behind.
+heldAt = 8
+evenedDay = oneDay([], bunchedDay)
+-- The average wait at stop k. A gap counts for as many people as it is long, and on average they wait for half of it.
+waitAt(day, k) = {
+  gaps = [leaves(day, i, k) - leaves(day, i - 1, k) for i in 7..15]
+  sum(g^2 for g in gaps) / 2 / sum(gaps)
+}
+-- How many people get on bus i at stop k: one for each minute since the last bus left
+getOn(day, i, k) = leaves(day, i, k) - leaves(day, i - 1, k)
+-- The minute when all of them are on
+loaded(day, i, k) = if k == 1 then planned(i, 1) else {
+  stood = comes(day, i, k) - leaves(day, i - 1, k)
+  comes(day, i, k) + max(0.02, stood * perRider / (1 - perRider))
+}
+-- Where bus i is at minute m, in stops: 4 is at stop 4, and 4.5 in the middle between stops 4 and 5.
+spot(day, i, m) = {
+  k = count(k for k in 1..stops if leaves(day, i, k) <= m)
+  if k == 0 then 1 + min(0, (m - comes(day, i, 1)) / drive)
+  else if k == stops then stops + (m - leaves(day, i, stops)) / drive
+  else k + min(1, (m - leaves(day, i, k)) / (comes(day, i, k + 1) - leaves(day, i, k)))
+}
+-- How many people are in bus i at minute m, if everybody rides five stops
+riding(day, i, m) = {
+  k = count(k for k in 1..stops if comes(day, i, k) <= m)
+  if k == 0 then 0 else {
+    here = getOn(day, i, k) * done(m - comes(day, i, k), loaded(day, i, k) - comes(day, i, k))
+    here + sum(getOn(day, i, j) for j in max(1, k - 4)..k - 1)
+  }
+}
+keep waitAt(bunchedDay, 1) == evenWait, "at the first stop, where the buses still are evenly spaced, the average wait is five minutes"
+keep round(getOn(bunchedDay, late, 5)) == 14, "14 people get on the late bus at the next stop, and usually 10"
+keep [round(getOn(bunchedDay, late + 1, k)) for k in 5..7] == [5, 3, 1], "then 5, 3 and 1 get on the bus behind it"
+keep waitAt(evenedDay, k) < waitAt(bunchedDay, k) for k in heldAt + 1..stops
+
+-- ------------------------------------------------------------------------------------------------ pictures of the route
+-- Tables lead through the simulation. Each row begins with a second of the scene, and between two rows there is a movement.
+rowOf(rows, second) = clamp(count(r for r in rows if r[1] <= second), 1, count(rows) - 1)
+-- The minute that the simulation has reached. A row can also say how softly its movement begins and ends.
+minuteAt(rows, second) = {
+  i = rowOf(rows, second)
+  k = done(second - rows[i][1], rows[i + 1][1] - rows[i][1])
+  mix(rows[i][2], rows[i + 1][2], if count(rows[i]) > 2 then glide(k, rows[i][3], rows[i][4]) else k)
+}
+-- The camera: the place in the middle, the width of the way between two stops, and the length of a bus.
+-- In whole you see all stops. near and close show stop k at x, so that one or two stops fill the picture.
+whole(second) = [second, (1 + stops) / 2, 70, 112]
+near(second, k, x) = [second, k + (x - 540) / 300, 300, 250]
+close(second, k, x) = [second, k + (x - 540) / 540, 540, 498]
+camera(rows, second) = {
+  i = rowOf(rows, second)
+  from = rows[i]
+  to = rows[i + 1]
+  k = glide(done(second - from[1], to[1] - from[1]), 1.9, 2.3)
+  wide = from[3] * (to[3] / from[3])^k
+  (middle: mix(from[2], to[2], k), wide: wide, length: from[4] * (to[4] / from[4])^k, near: clamp((wide - 70) / 230, 0, 1))
+}
+xOf(cam, k) = 540 - (k - cam.middle) * cam.wide
+-- The people at the stops are columns of dots. When a bus comes, a column sinks behind its door. m is the minute.
+queues(day, m, cam) = for k in 1..stops {
+  x = xOf(cam, k) + 0.113cam.length
+  i = 1 + count(i for i in 1..buses if leaves(day, i, k) <= m)
+  if -40 < x < 1120 and i <= buses {
+    since = leaves(day, i - 1, k)
+    stood = min(m, comes(day, i, k)) - since
+    gone = ceil(stood) * done(m - comes(day, i, k), loaded(day, i, k) - comes(day, i, k))
+    r = mix(16, 17, cam.near)
+    for n in 0..ceil(stood) - 1 if n - gone > -1 {
+      new = if gone > 0 then 1 else clamp((stood - n) / 0.4, 0, 1)
+      circle(r).at(x, r + 3 + 40 * (n - gone) + 80 * (1 - new)^2).fade(clamp(3new, 0, 1)).ink(yellow)
+    }
+  }
+}.clip(box(1080, 1250))
+-- A bus with n people. As long as it is small, each head in its windows stands for 20 of them, and later for 9.
+sitAt = [5, 2, 8, 4, 7, 1, 9, 3, 6]
+routeBus(n, length, turned, open, color, t, restless) = {
+  small = smooth(length, 150, 115)
+  heads = min(9, max(if n > 1 then 1 else 0, round(n / 9)))
+  bus({
+    for k in sitAt.take(heads) {
+      bob = 3max(0, sin(5t / 1s + 1.7(k - 1))) + 16restless * |sin(8.5t / 1s + 2.1(k - 1))|
+      passenger(color, yellow).at(seat(k, 9) + (6restless * sin(6.1t / 1s + k - 1), bob))
+    }
+  }, open, turned, color, ink) if small < 1
+  {
+    minibus(color, ink, yellow)
+    circle(34).at(135k - 45, 160).ink(yellow) for k in 1..round(4min(1, n / 81))
+  }.fade(small) if small > 0
+}.scale(length / 600)
+-- All buses in the picture. The late one gets red and the one behind it blue.
+--   lateRed, nextBlue: how much of their colors they have     hop(i): how high bus i is in the air     t: the time in the film
+--   restless: how much the people in the bus behind the late one fidget
+traffic(day, m, cam, t, lateRed, nextBlue, hop, restless) = {
+  spots = [spot(day, i, m) for i in 1..buses]
+  around = [i for i in 1..buses if -2 < spots[i] < stops + 3]
+  for i in around {
+    -- Two buses don't overlap, so one that has caught up is drawn right behind the other.
+    x = max(xOf(cam, spots[j]) + 1.032cam.length * (i - j) for j in around if j <= i)
+    if -cam.length - 40 < x < 1120 {
+      k = clamp(round(spots[i]), 1, stops)
+      goes = if i == late and k == stuckAt then loaded(day, i, k) else leaves(day, i, k)
+      open = smooth(m, comes(day, i, k), comes(day, i, k) + 0.12) * (1 - smooth(m, goes - 0.12, goes))
+      stuck = i == late and loaded(day, late, stuckAt) < m < leaves(day, late, stuckAt)
+      shaking = if stuck then 3.5sin(36t / 1s) else 0
+      color = if i == late then blend(cream, red, lateRed) else if i == late + 1 then blend(cream, blue, nextBlue) else cream
+      turned = spots[i] * cam.wide / (0.058cam.length)
+      routeBus(riding(day, i, m), cam.length, turned, open, color, t, if i == late + 1 then restless else 0).at(x + shaking, hop(i))
+    }
+  }
+}
+-- The line with the stops, on the kerb.
+--   marked: how far the stop where the buses wait is marked     names: how much of the names under the whole route can be seen
+track(cam, marked, names) = {
+  from = max(0, xOf(cam, stops))
+  box(min(1080, xOf(cam, 1)) - from, 8).at(from, -34).fade(0.55).ink(cream)
+  for k in 1..stops {
+    x = xOf(cam, k)
+    lit = if k == heldAt then marked else 0
+    size = mix(9, 15, cam.near)
+    r = size * (1 + 0.35lit)
+    if -90 < x < 1170 {
+      color = if lit > 0.5 then yellow else cream
+      circle(r).at(x, -30).ink(color)
+      circle(0.52size).at(x, -30).ink(ink)
+      if cam.near > 0.5 {
+        name = "stop {k}".start(40)
+        { box(name.width + 20, 16).at(-9, 14 - 8).ink(ink); name.ink(color) }.at(x + r + 13, -44).fade(clamp(2cam.near - 1, 0, 1))
+      }
+    }
+  }
+  far = clamp(1 - 4cam.near, 0, 1)
+  {
+    "stop 1".end(34).at(min(1020, xOf(cam, 1) + 14), -76).ink(cream)
+    "stop {stops}".start(34).at(xOf(cam, stops) - 14, -76).ink(cream)
+    "held here".stand(34).at(xOf(cam, heldAt), -76).ink(yellow) if marked > 0
+  }.fade(far * names) if far * names > 0
+}
+-- A large number with some words under it. t counts from the moment when it comes, and over from the one when it begins to go.
+report(number, words, t, over) = if t > 0s and over < 0.14s {
+  landing(number.black, 300, t).at(540, 694)
+  words.stand(62).at(540, 616).fade(smooth(t, 0.1s, 0.3s))
+}.fade(1 - smooth(over, 0s, 0.14s)).ink(cream)
+
+-- How many people are in the late bus and in the one behind it at the end. Each number has its own clock.
+together = [round(riding(bunchedDay, late, 45.6)), round(riding(bunchedDay, late + 1, 46))]
+keep together == [82, 5], "in the end there are 82 people in the first bus and 5 in the second one"
+onBoard(first, second) = for i in 1..2 {
+  t = [first, second][i]
+  {
+    landing("{together[i]}".black, 300, t)
+    "on board".stand(62).at(0, -78).fade(smooth(t, 0.1s, 0.3s))
+  }.at(514i - 229, 550).ink(cream)
+}
+ourRoute = "our simulation: one person a minute per stop, each riding five stops".font("Jost Medium").start(33).at(60, 950).ink(cream)
+
+-- The route while one bus gets late: which minute the simulation has reached at which second of the scene
+bunching = [
+  [-0.42, -31, 1.12, 1.05],                              -- "These buses start out evenly spaced."
+  [2.931, comes(bunchedDay, late, 4)],                   -- "stuck"
+  [3.431, loaded(bunchedDay, late, 4)],                  -- Everybody is on, but it can't go on for 3 minutes.
+  [5.047, leaves(bunchedDay, late, 4)],
+  [6.41, comes(bunchedDay, late, 5)],                    -- "the next stop"
+  [9.62, leaves(bunchedDay, late, 5)],                   -- "longer to load"
+  [10.603, comes(bunchedDay, late, 6)], [11.6, 23.3],    -- "further behind"
+  [11.783, comes(bunchedDay, late + 1, 5)],              -- "hardly anyone": the bus behind it
+  [12.266, leaves(bunchedDay, late + 1, 5)],
+  [12.635, comes(bunchedDay, late + 1, 6)],
+  [13.176, leaves(bunchedDay, late + 1, 6)],
+  [14.361, comes(bunchedDay, late + 1, 7)],              -- "catches up"
+  [14.945, leaves(bunchedDay, late + 1, 7), 1.9, 2.4],
+  [16.544, 44.9], [19.442, 45.5]                         -- "Now you've got two at once"
+]
+gettingLate(now, t) = {
+  second = now / 1s
+  m = minuteAt(bunching, second)
+  pair = spot(bunchedDay, late, m)
+  cam = camera([
+    whole(0), whole(2.301),
+    near(3.251, 4, 610), near(5.397, 4, 610),
+    near(6.49, 5, 430), near(9.729, 5, 430),
+    near(10.833, 6, 330), near(11.45, 6, 330),
+    near(12.15, 5, 470), near(12.266, 5, 470),
+    near(12.755, 6, 470), near(13.176, 6, 470),
+    near(14.541, 7, 300), near(14.895, 7, 300),
+    close(15.745, pair, 36), close(30, pair, 36)
+  ], second)
+  two = smooth(now, 16.39s, 16.69s)
+  queues(bunchedDay, m, cam).fade(1 - 0.8two)
+  -- "two at once": both buses hop.
+  hop(i) = if i == late or i == late + 1 then 26sin(180° * done(now - 16.07s - 0.06s * (i - late), 0.3s)) else 0
+  traffic(bunchedDay, m, cam, t, smooth(now, 3.35s, 3.6s), smooth(now, 11.65s, 11.95s), hop, 0)
+  report("10", "minutes apart", now - 0.67s, now - 2.88s)
+  -- how late the bus is, on a label over it
+  labeled = smooth(now, 3.47s, 3.67s) * (1 - smooth(now, 11.5s, 11.7s))
+  if labeled > 0 {
+    k = max(stuckAt, count(k for k in 1..stops if leaves(bunchedDay, late, k) <= m))
+    standing = clamp(m - loaded(bunchedDay, late, stuckAt), 0, stuckFor)
+    behind = if m < leaves(bunchedDay, late, stuckAt) then standing else leaves(bunchedDay, late, k) - planned(late, k)
+    "{behind as 0.0} min late".black.stand(58).at(0, -2).ink(cream).onLabel(red)
+      .at(xOf(cam, pair) + 0.56cam.length, 0.437cam.length + 46).fade(labeled)
+  }
+  -- how many get on the late bus at stop 5
+  from = comes(bunchedDay, late, 5)
+  to = leaves(bunchedDay, late, 5)
+  report("{round(getOn(bunchedDay, late, 5) * done(m - from, to - from))}", "get on here (usually 10)", now - 6.44s, now - 11.28s)
+  -- how many get on the bus behind it at the next three stops
+  for i in 1..3 {
+    n = round(getOn(bunchedDay, late + 1, 4 + i))
+    report("{n}", "", now - [11.88s, 12.66s, 14.39s][i], now - [12.39s, 14.07s, 15.03s][i])
+  }
+  few = if now < 14.39s then "get" else "gets"
+  "{few} on the next bus".stand(62).at(540, 616).fade(smooth(now, 11.96s, 12.16s) * (1 - smooth(now, 15.03s, 15.17s))).ink(cream)
+  onBoard(now - 16.71s, now - 17.8s)
+  ourRoute.fade(0.85 * smooth(now, 0.12s, 0.52s))
+  track(cam, 0, 1).fade(smooth(now, 0.13s, 0.43s))
+}
+
+-- ------------------------------------------------------------------------------------------------ the display in the bus
+-- Its letters are drawn with dots, up to five wide and seven high. These are all the letters that the announcement needs.
+alphabet = letters("Tabcdefhilmnoprstuvw,.")
+shapes = [letters(line) for line in [
+  "#####       #               #         ##  #      #    ##                                         #",
+  "  #         #               #        #  # #            #                                         #",
+  "  #    ###  # ##   ###   ## #  ###   #    # ##  ##     #    ## #  # ##   ###  ####  # ##   ###  ###   #   # #   # #   #",
+  "  #       # ##  # #     #  ## #   # ###   ##  #  #     #    # # # ##  # #   # #   # ##  # #      #    #   # #   # #   #",
+  "  #    #### #   # #     #   # #####  #    #   #  #     #    # # # #   # #   # ####  #      ###   #    #   # #   # # # # ##",
+  "  #   #   # #   # #   # #   # #      #    #   #  #     #    #   # #   # #   # #     #         #  #  # #  ##  # #  # # #  #    ##",
+  "  #    #### ####   ###   ####  ###   #    #   # ###   ###   #   # #   #  ###  #     #     ####    ##   ## #   #    # #  #     ##"
+]]
+-- Whether letter i of the alphabet has a dot at (x, y), counted from its upper left corner, and how wide the letter is
+dotted(i, x, y) = if 6i - 6 + x <= count(shapes[y]) then shapes[y][6i - 6 + x] == "#" else no
+widths = [max(x for x in 1..5 if any(dotted(i, x, y) for y in 1..7)) for i in 1..count(alphabet)]
+-- What it says is the wording of Transport for London, from their list of recorded announcements.
+announcement = [letters(line) for line in
+  ["The driver has been", "instructed to wait at", "this bus stop for a", "short time, to help", "even out the service."]]
+inAlphabet(letter) = count(alphabet) + 1 - max(count(alphabet) + 1 - i for i in 1..count(alphabet) if alphabet[i] == letter)
+advance(letter) = if letter == " " then 3 else 1 + widths[inAlphabet(letter)]
+spaces(line) = count(letter for letter in line if letter == " ")
+-- The dots of letter k in line n: the column and the row of each on the display, and the number of the word that it belongs to
+letterDots(n, k) = {
+  before = announcement[n].take(k - 1)
+  from = sum(advance(letter) for letter in before)
+  word = n + sum(spaces(announcement[m]) for m in 1..n - 1) + spaces(before)
+  i = inAlphabet(announcement[n][k])
+  [(from + x, 11n - 11 + y, word) for x in 1..5 for y in 1..7 if dotted(i, x, y)]
+}
+bulbs = [b for n in 1..5 for k in 1..count(announcement[n]) if announcement[n][k] != " " for b in letterDots(n, k)]
+columnsOnSign = max(b.x for b in bulbs)
+-- The display. said has a clock for each word, pulled goes from 0 to 1 while it is pulled up, and speaks is for the loudspeaker.
+display(said, pulled, speaks, t) = {
+  pitch = 888 / columnsOnSign
+  high = 162 + 51pitch
+  {
+    rect(972, high, 22).at(0, -high / 2).ink(cream)
+    rect(954, high - 18, 15).at(0, -high / 2).ink(#0C0A07)
+    {
+      polygon([(0, 11), (14, 11), (32, 27), (32, -27), (14, -11), (0, -11)])
+      arc(15 + 13i, -0.8, 0.8).pen(6).at(32, 0).fade(clamp(0.55 + 0.45sin(9t / 1s - 1.3i), 0, 1)) for i in 0..2 if speaks
+    }.at(-442, -64).ink(cream)
+    "London’s announcement, re-voiced".semi.start(46).at(-342, -80).ink(cream)
+    for b in bulbs {
+      circle(0.44pitch).at((b.x - 0.5) * pitch - 444, -122 - (b.y - 0.5) * pitch).ink(if said[b.z] > 0.04s then yellow else #2E271A)
+    }
+  }.at(540, 982 + (high + 300) * pulled)
+}
+
+-- The route on the same day, when the buses wait at one stop on purpose
+evening = [
+  [-2.778, 44.9], [0.12, 45.5, 1.7, 1.9], [1.25, 31.9],    -- back to the time before the two buses came to stop 8
+  [2, 34.1], [3.45, 36.7], [3.94, 37.2], [9.843, 42.5],    -- the second one stands there while the announcement is read
+  [11.406, 42.78], [12.356, 46], [16.871, 60]              -- "but it spreads the buses out again"
+]
+keep floor(leaves(evenedDay, late + 1, heldAt) - comes(evenedDay, late + 1, heldAt)) == 8, "it waits there for 8 minutes"
+keep round(waitAt(bunchedDay, stops), 0.1) == 9.4, "at the last stop, the average wait is 9.4 minutes on the day when the buses bunch"
+keep round(waitAt(evenedDay, stops), 0.1) == 6, "and 6 minutes when they wait at stop 8"
+-- The average wait at each stop, 62 high for a minute. From the stop on where the buses wait it gets shorter.
+--   t counts from the moment when the bars come up, fallen from the one when they begin to fall
+waitBars(cam, t, fallen) = {
+  shown = smooth(t, 0s, 0.3s)
+  for k in 1..stops {
+    x = xOf(cam, k)
+    before = 62waitAt(bunchedDay, k)
+    falls = if k < heldAt then 0 else glide(done(fallen - 0.09s * (k - heldAt), 0.42s), 1.7, 2.4)
+    high = mix(before, 62waitAt(evenedDay, k), falls) * glide(done(t - 0.02s * (k - 1), 0.4s), 1.5, 2.6)
+    box(46, high).at(x - 23, 0).ink(yellow)
+    were = [(x - 21, high + 2), (x - 21, before - 2), (x + 21, before - 2), (x + 21, high + 2)]
+    path(were).pen(4).dashed(9, 8).ink(yellow) if falls > 0 and before - high > 6
+  }
+  "average wait at each stop".start(74).at(60, 830).fade(shown).ink(cream)
+  -- the two numbers for the last stop
+  k = smooth(fallen, 0.76s, 1.02s)
+  old = "{waitAt(bunchedDay, stops) as 0.0}".black.start(132)
+  new = "{waitAt(evenedDay, stops) as 0.0}".black.start(132)
+  {
+    old.fade(shown * mix(1, 0.6, k)).ink(cream)
+    "min at the last stop".start(60).at(old.width + 22, 0).fade(shown * (1 - smooth(fallen, 0.62s, 0.76s))).ink(cream)
+    {
+      box(72k, 12).at(0, 40).ink(cream)
+      polygon([(72k + 34, 46), (72k - 2, 76), (72k - 2, 16)]).ink(cream)
+      { new; "min".start(60).at(new.width + 16, 0) }.at(134, 0).ink(yellow)
+    }.at(old.width + 30, 0).fade(k) if k > 0
+  }.at(60, 62waitAt(bunchedDay, stops) + 40)
+}
+
+-- ------------------------------------------------------------------------------------------------ friends of friends
+-- One popular person in the middle, number 0, and 18 others around them: 11 in an outer ring and 7 in an inner one.
+-- All of them are made up.
+hub = (540, 488)
+others = 18
+outer = [{
+  a = 90° + (i - 0.5) * 360° / 11
+  hub + (452cos(a) * (if i mod 2 == 0 then 0.95 else 1), -432sin(a) * (if i mod 3 == 0 then 0.94 else 1))
+} for i in 1..11]
+inner = [{ a = 90° + i * 360° / 11; hub + (268cos(a), -252sin(a)) } for i in [2, 3, 4, 6, 7, 8, 9]]
+placed(i) = if i == 0 then hub else (outer ++ inner)[i]
+-- Everybody is a friend of the popular one, and these are friends of each other, too.
+pairs = [(1, 2), (3, 4), (5, 6), (6, 7), (8, 9), (10, 11), (4, 14), (9, 17)]
+friendsOf(i) = if i == 0 then [1..others] else [0] ++ [if p.x == i then p.y else p.x for p in pairs if p.x == i or p.y == i]
+-- How many friends people have on average, and how many their friends have, averaged over every name on every list of friends
+usually = sum(count(friendsOf(i)) for i in 0..others) / (others + 1)
+theirFriendsHave = sum(count(friendsOf(f)) for i in 0..others for f in friendsOf(i)) / sum(count(friendsOf(i)) for i in 0..others)
+keep theirFriendsHave > usually, "in this group, too, people's friends have more friends than people have on average"
+-- You are number 4. Everybody follows one of their lines to a friend, picked by chance, and yours leads to the popular one.
+youAre = 4
+picked = [if i == youAre then 0 else friendsOf(i)[1 + floor(count(friendsOf(i)) * chance(3.7(i - 1) + 11))] for i in 1..others]
+-- They start one after the other, in an order by chance, and you a little later.
+startsAt = [if i == youAre then 6.463s else {
+  before = count(j for j in 1..others if j != youAre and chance(j + 39) < chance(i + 39))
+  5.163s + 0.078s * before
+} for i in 1..others]
+takes(i) = if i == youAre then 0.72s else 0.8s
+-- Somebody in a circle of this color, and you with your cap
+someone(color) = {
+  circle(100).ink(cream)
+  {
+    circle(86).ink(color)
+    { circle(1).scale(53.3, 51.6).at(0, -74); circle(29.2).at(0, 17.2) }.ink(yellow)
+  }.clip(circle(86))
+}
+-- now is the second of the scene. At 7.598 the two who matter most fly to their places in the next picture.
+network(now) = {
+  fly = now > 7.598s
+  -- the friendships
+  for i in 1..count(pairs) {
+    k = smooth(now, 0.69s + 0.06s * i, 1.19s + 0.06s * i)
+    from = placed(pairs[i].x)
+    beam(from, mix(from, placed(pairs[i].y), k), 7).ink(cream) if k > 0
+  }
+  for i in 1..others {
+    k = glide(done(now - 0.55s - 0.045s * ((i - 1) mod 9), 0.55s), 1.6, 2.2)
+    beam(placed(i), mix(placed(i), hub, k), 7).ink(cream) if k > 0
+  }
+  -- "a lot of friends": all lines of the popular one light up.
+  lot = now - 3.944s
+  if lot > 0s and now < 5.22s {
+    for i in 1..others if lot > 0.022s * i { beam(hub, mix(hub, placed(i), smooth(lot - 0.022s * i, 0s, 0.32s)), 13) }
+  }.fade(1 - smooth(now, 4.963s, 5.213s)).ink(yellow)
+  -- "you're friends with one": everybody goes along their line.
+  for i in 1..others if now > startsAt[i] {
+    gone = done(now - startsAt[i], takes(i))
+    to = mix(placed(i), placed(picked[i]), glide(gone, 1.5, 1.9))
+    beam(placed(i), to, if i == youAre then 18 else 13).ink(yellow)
+    circle(20).at(to).ink(yellow) if gone < 1
+  }
+  for i in 1..others {
+    came = done(now - 0.3s - 0.04s * ((i - 1) mod 9), 0.36s)
+    jump = 18sin(180° * done(now - startsAt[i] + 0.25s, 0.4s))
+    if came > 0 {
+      {
+        (if i == youAre then you.scale(0.5) else someone(ink).scale(0.44)).scale(pop(came)) if not (fly and i == youAre)
+        "you".black.stand(56).at(0, 70).fade(clamp(2came - 1, 0, 1)).ink(cream) if i == youAre
+      }.at(placed(i) + (0, jump))
+    }
+  }
+  -- The popular one grows, and gets a push from everybody who arrives.
+  big = pop(done(now - 2.801s, 0.45s))
+  since(i) = now - startsAt[i] - takes(i)
+  hits = sum(exp(-9since(i) / 1s) for i in 1..others if picked[i] == 0 and since(i) > 0s)
+  if now > 0.2s and not fly {
+    someone(blend(ink, red, clamp(big, 0, 1))).scale(mix(0.46, 1.04, big) * (1 + 0.05min(2, hits)) * pop(done(now - 0.2s, 0.36s))).at(hub)
+  }
+  if lot > 0.202s and now < 5.163s {
+    words = "{others} friends".black.stand(58)
+    {
+      rect(words.width + 40, 84, 16).at(0, 16).ink(cream)
+      words.at(0, -6).ink(ink)
+    }.scale(pop(done(lot - 0.202s, 0.32s) * (1 - smooth(now, 4.963s, 5.163s)))).at(540, 264)
+  }
+}
+-- The numbers of friends on Facebook in May 2011, from "The Anatomy of the Facebook Social Graph" by Ugander, Karrer, Backstrom
+-- and Marlow. Each friend is a dot, and all dots have the same room, so the areas compare the numbers.
+usual = 190
+ofFriends = 635
+wideOf(n) = 292√(n / ofFriends)
+aPerson = (60 + wideOf(usual), 26 + wideOf(usual))
+theirFriend = (1036 - wideOf(ofFriends), 26 + wideOf(ofFriends))
+-- n places in a disc with a hole in the middle. Each place is turned by the golden angle against the one before.
+--   hole: the radius of the hole, as a part of the whole one
+flower(n, hole) = [polar(wideOf(n) * √(hole^2 + (1 - hole^2) * (i - 0.5) / n), -2.399963(i - 1)) for i in 1..n]
+usualFriends = flower(usual, 0.4)
+manyFriends = flower(ofFriends, 0.34)
+-- Dots fly from the middle to their places, 40 at a time. arrived is how many of them are there, and k goes from 0 to 1.
+arrived(places, k) = count(places) * k^1.25
+arriveAt(places, k) = {
+  n = arrived(places, k)
+  share(i) = if k >= 1 then 1 else 1 - (1 - clamp((n - i + 1) / 40, 0, 1))^2.2
+  spots = [places[i] * share(i) for i in 1..count(places) if i <= n + 40]
+  path([(0, 0)] ++ [p for q in spots for p in [q, (0, 0)]]).pen(1.8).fade(0.42).ink(cream) if count(spots) > 0
+  circle(7.4).at(p).ink(yellow) for p in spots
+}
+-- A number that counts up for this long, with a push at the end, and lines of words under it, which are small high
+countedUp(number, high, below, small, t, long) = {
+  "{number}".black.stand(high).scale(1 + 0.1 * sin(180° * done(t - long, 0.34s)))
+  below[i].stand(small).at(0, -small * (1.06i - 0.06) - 12) for i in 1..count(below)
+}.fade(smooth(t, 0s, 0.25s)).ink(cream)
+facebook(now) = {
+  k = glide(done(now - 7.598s, 0.62s), 1.8, 2.1)
+  if k > 0 {
+    first = now - 9.766s
+    second = now - 12.923s
+    k1 = done(first, 2.136s)
+    k2 = done(second, 1.725s)
+    arriveAt(usualFriends, k1).at(aPerson) if first > 0s
+    arriveAt(manyFriends, k2).at(theirFriend) if second > 0s
+    someone(red).scale(mix(1.04, 0.84, k)).at(mix(hub, theirFriend, k))
+    { someone(ink); you.fade(1 - k / 0.6) if k < 0.6 }.scale(mix(0.5, 0.54, k)).at(mix(placed(youAre), aPerson, k))
+    "Facebook, 2011".black.start(84).at(60, 906).fade(smooth(now, 7.893s, 8.143s)).ink(cream)
+    countedUp(floor(arrived(usualFriends, k1)), 150, ["the average", "person"], 50, first, 2.136s)
+      .at(aPerson + (10, wideOf(usual) + 146)) if first > 0s
+    countedUp(floor(arrived(manyFriends, k2)), 196, ["their average friend"], 58, second, 1.725s)
+      .at(theirFriend + (0, wideOf(ofFriends) + 100)) if second > 0s
+  }
+}
+
+-- ------------------------------------------------------------------------------------------------ changes of scene
+-- One picture moves up and the next one follows it.
+upwards(old, new, k) = {
+  y = 1250 * glide(k, 1.7, 2.6)
+  old.at(0, y)
+  new.at(0, y - 1250) if k > 0
+}.clip(box(1080, 1253).at(0, -3))
+-- The next picture appears from the top down, like a blind that is pulled down.
+blind(new, k) = if k > 0 {
+  high = 1250 * glide(k, 1.5, 2.4)
+  new.clip(box(1080, high).at(0, 1250 - high))
+}
+-- Both pictures move to the left. What is on the road stays there and fades.
+leftwards(old, new, k) = {
+  x = 1080 * glide(k, 1.7, 2.6)
+  { old.at(-x, 0); new.at(1080 - x, 0) }.clip(box(1080, 1250))
+  old.clip(box(1080, 340).at(0, -340)).fade(1 - smooth(k, 0, 0.4))
+}
+cut(old, new, k) = new
+-- The old picture stays for a moment, so that its movements can end. The new one begins with what the old one ends with.
+finish(old, new, k) = old
+-- A bus goes by right in front of us, and the picture behind it changes. The new one begins where the middle of the bus is.
+-- t counts from the moment when the bus comes, and the scene changes 0.42 seconds later.
+passingAt(t) = mix(1140, -2700, t / 0.8s)
+passing(old, new, k) = {
+  middle = clamp(passingAt(0.42s + 0.38s * k) + 1320, 0, 1080)
+  old.clip(box(middle, 1250)) if middle > 0
+  new.clip(box(1080 - middle, 1586).at(middle, -336))
+}
+-- behind is the new picture, for the moments in which it can be seen under the bus, but its scene has not begun yet.
+passingBus(t, behind) = if 0s < t < 0.8s {
+  nose = passingAt(t)
+  middle = nose + 1320
+  behind.clip(box(1080 - middle, 340).at(middle, 0)) if middle < 1080 and t < 0.42s
+  inTheDark = {
+    passenger(ink, #4A3A17).at(seat(i, 6)) for i in 1..6
+    rect(6, 100).at(118 + 76i, 176).ink(ink) for i in 1..5
+  }
+  bus(inTheDark, 0, -nose / 160, ink, #2B241B).scale(4.4).at(nose, 0)
+}.clip(box(1080, 1250))
+-- The marks in the middle of the road. They run on when a bus goes by.
+marks(moved) = box(118, 13).at(190k + moved mod 190, -325).fade(0.34).ink(cream) for k in -1..5
+
+-- ------------------------------------------------------------------------------------------------ the sheet at the end
+-- Nine scenes of the film on one sheet, and most of them run. At first only the last one can be seen. Then the sheet gets smaller
+-- until all of it is in the picture, and at last we go into the first scene, which winds back to the beginning of the film.
+far = (1080 - 4 * 18) / 3 / 1080            -- a scene on the sheet is 0.311 times as large, with 18 between two of them
+cellWide = 1080 + 18 / far
+cellHigh = 1014 + 18 / far
+-- Scene i of the sheet, k after the sheet has begun. Each of them goes on from its own moment.
+onSheet(i, k, t) = {
+  if i == 0 {
+    ground(red)
+    sinceEnd = k - 3.238s                    -- the time from the end of the film, when it can begin again
+    wound = mix(1.35s, -1.36s, glide(done(sinceEnd + 2.2s, 0.84s), 1.6, 1.8))
+    twoBuses(if sinceEnd < -1.36s then wound else sinceEnd, 0s, 0s, 0s, 0s, 0s, 0s)
+  } else if i == 1 {
+    ground(ink)
+    crowd(k + 0.45s, 0s, 0s, 0s)
+    ourSimulation.fade(0.85)
+  } else if i == 2 { theExtra(k + 20.662s, t, t - k - 93.374s)
+  } else if i == 3 { evenGaps(k + 0.836s, t, t - k - 106.09s)
+  } else if i == 4 {
+    ground(cream)
+    title(9s, hop: 9s, sub: 9s)
+  } else if i == 5 {
+    ground(ink)
+    onTheSlopes(k + 2.448s, t, t - k - 58.38s)
+  } else if i == 6 {
+    ground(ink)
+    gettingLate(k + 13.595s, t)
+  } else if i == 7 {
+    ground(deep)
+    network(k + 5.243s)
+  } else {
+    ground(red)
+    lastRound(k + 7.948s, t)
+  }
+}
+sheet(k, t) = if k > 0s {
+  away = glide(done(k, 1.05s), 2, 2.4)
+  closer = glide(done(k - 1.618s, 1.62s), 2.6, 2.3)
+  zoom = far^(away - closer)
+  -- the lower left corner of what we see: that of the last scene, then that of the whole sheet, then that of the first scene
+  whole = (-18 / far, -cellHigh * 2 - (1014 / far - 1014 - 2cellHigh) / 2)
+  corner = mix(if closer > 0 then (0, 0) else (2cellWide, -cellHigh * 2), whole, (1 / zoom - 1) / (1 / far - 1))
+  ground(ink)
+  for i in 0..8 {
+    place = ((i mod 3) * cellWide, -floor(i / 3) * cellHigh) - corner
+    if place.x * zoom < 1080 and (place.x + 1080) * zoom > 0 and place.y * zoom < 1014 and (place.y + 1014) * zoom > 0 {
+      onSheet(i, k, t).clip(box(1080, 1014)).scale(zoom).at(place * zoom)
+    }
+  }
+}.clip(box(1080, 1014))
+-- Who the numbers belong to
+sources = {
+  "People and route: our own simulation".semi.start(42)
+  "Friend counts: Facebook, May 2011".semi.start(42).at(0, -56)
+  "Announcement wording: Transport for London".semi.start(42).at(0, -112)
+}
+
+film by cut in 0s {
+  t = 0s..                              -- the time in the film
+  left = 0s.. on "empty" + 0.89s        -- since the pair of buses drove off
+  closing = 0s.. on "right … behind" + 1.67s      -- since the sheet with all scenes began
+  scene "Two buses" {
+    ground(red)
+    first = 0s.. on "get" - 0.48s
+    second = 0s.. on "two" - 0.42s
+    near = 0s.. on "The first" - 0.22s
+    over = 0s.. on "and the second" - 0.02s
+    twoBuses(t, first, second, left, near, over, 0s.. on "empty" + 0.57s)
+    secondRound(t, left - 0.74s) if left > 0s
+    "You wait eighteen minutes\nfor a bus, and then you get two."
+    "The first one's packed, and the second one's almost empty."
+  }
+  scene "The name" {
+    name = 0s.. on "called" - 0.06s
+    also = 0s.. on "It's also" + 0.07s
+    if name < 1.2s {
+      ground(red)
+      twoBuses(t, 9s, 9s, left, 0s, 0s, 0s)
+      secondRound(t, left - 0.74s)
+    }
+    if also <= 0s { title(name, hop: 0s.. on "paradox" + 0.4s, sub: 0s.. on "inspection" - 0.02s) }
+    else { card(also, second: 0s.. on "your friends" + 0.12s) }
+    "This happens a lot because of something called | the inspection paradox."
+    "It's also why\nyour friends probably have more friends than you do."
+  }
+  scene "Two and eighteen" by passing in 0.38s {
+    -- At first a minute is 3.3 times as wide, so that two of them fill half of the picture.
+    out = glide(done(0s.. on "and then there's" - 0.02s, 0.62s), 1.8, 2.4)
+    near = 3.3^(1 - out)
+    wide(k) = 60 + 46near * k
+    first = 0s.. on "two minutes" - 0.38s
+    shorter = short * (smooth(0s.. on "buses come" + 0.12s, 0s, 0.45s) + smooth(first, 0s, 0.46s)) / 2
+    longer = long * smooth(0s.. on "and then there's" + 0.05s, 0s, 0.5s)
+    -- Then both pieces of the kerb tip up, and the longer one gives eight of its minutes to the shorter one.
+    up = 0s.. on "So the average" - 0.68s
+    over = 0s.. on "So the average" + 0.4s
+    given = (long - short) / 2
+    level = glide(done(over, 0.46s), 1.9, 2.3)
+    same = smooth(0s.. on "ten" + 0.04s, 0s, 0.16s)
+    one = 0s.. on "buses come" + 0.5s
+    two = 0s.. on "two minutes" + 0.08s
+    eighteen = 0s.. on "eighteen" + 0.08s
+    ten = 0s.. on "ten" + 0.12s
+    upwards({
+      ground(cream)
+      box(46near * (shorter + longer), 9).at(60, -3).ink(cream) if up <= 0s
+      -- the buses
+      off = 1500 * done(0s.. on "So the average" - 0.73s, 0.6s)^2
+      high = 86 * near^0.98
+      empty(high, off / 5).at(wide(0) - off, 0) if off < 1500
+      coming(k, t, takes) = {
+        x = wide(k) + 1300 * (1 - done(t, takes))^2.3 - off
+        empty(high, -x / 0.058high).lean(rocking(t - takes)).at(x, 0) if x < 1100 and off < 1500
+      }
+      coming(short, 0s.. on "two minutes" - 1.15s, 1.3s)
+      coming(cycle, 0s.. on "eighteen" - 0.38s, 0.6s)
+      -- the sign of the stop, which is pulled up
+      gone = done(0s.. on "buses come" - 0.06s, 0.4s)
+      { box(31, 694).at(524.5, 0).ink(ink); plate.scale(1.72).at(540, 694) }.at(0, 1500 * gone^2.2) if gone < 1
+      -- how long the two gaps are
+      go = glide(done(up, 0.5s), 1.8, 2.3)
+      {
+        amount("1", 330, 0.46).scale(pop(done(one, 0.34s))).at(540, 460).ink(blue) if 0s < one and two <= 0s
+        beside = mix((540, 460), (178, 170), out)
+        amount("{short}", mix(mix(330, 120, out), 170, go), 0.46).scale(pop(done(two, 0.34s)))
+          .at(mix(beside, (315, 46short + 30), go)).ink(blue) if two > 0s
+        amount("{long}", mix(330, 170, go), 0.46).scale(pop(done(eighteen, 0.34s)))
+          .at(mix((600, 240), (765, 46long + 30), go)).ink(red) if eighteen > 0s
+      }.fade(1 - smooth(over, 0.05s, 0.3s)) if over < 0.3s
+      -- the two bars, until both are black and each is one block
+      if same == 1 { box(310, 46average + 3).at(x, -3).ink(ink) for x in [160, 610] } else if over > 0s {
+        box(310, 46short + (if level < 1 then 3 else 6)).at(160, -3).ink(blend(blue, ink, same))
+        box(310, 46average + 3).at(610, -3).ink(blend(red, ink, same))
+        under = 1 + 4same
+        box(310, 46given + under).at(mix(610, 160, level), mix(46average, 46short, level) - under).ink(blend(red, ink, same))
+      }
+      for i in 0..1 {
+        landing("{average}".black, 230, ten - 0.07s * i).at(315 + 450i, 180).ink(cream)
+        landing("min", 72, ten - 0.06s - 0.07s * i).at(315 + 450i, 106).ink(cream)
+      }
+      landing("average gap".black, 150, 0s.. on "gap between" + 0.1s).at(540, 662).ink(ink)
+      landing("between buses", 100, 0s.. on "between buses is" + 0.1s).at(540, 550).ink(ink)
+    }, ground(ink), done(0s.. on "ten" + 1.225s, 0.5s))
+    -- the kerb, until its pieces have become bars
+    if up <= 0s {
+      box(46near * shorter + (if longer > 0 then 3 else 0), 60).at(60, -60).ink(blue)
+      box(46near * longer, 60).at(wide(short), -60).ink(red)
+      for k in 1..cycle - 1 if k != short and k < short + longer and wide(k) < 1080 {
+        rect(2.5, 60).at(wide(k), -30).fade(if k < short then 0.4 * smooth(first, 0.18s, 0.38s) else 0.4).ink(ink)
+      }
+    }
+    if up > 0s and over <= 0s {
+      piece(short, 0, 160, up).ink(blue)
+      piece(long, short, 610, max(0s, up - 0.05s)).ink(red)
+    }
+    roadEdge if up >= 0.56s                    -- as soon as they stand
+    "At this stop, buses come in pairs, two minutes apart, and then there's nothing for eighteen minutes."
+    "So the average gap between buses is ten minutes."
+  }
+  scene "Take a guess" by finish in 0.2s {
+    begun = 0s..
+    open = 0s.. on "How long"
+    even = 0s.. on "If the buses" - 0.06s
+    five = 0s.. on "five" - 0.6s
+    back = 0s.. on "With these"
+    answer = 0s.. on "{wait as 0.0}"
+    ending = answer - 1.396s
+    -- The height of the column in minutes: first any wait between 1 and 8, then half of the average gap, then the average wait.
+    -- ago is how long ago, to see how fast it moves.
+    height(ago) = {
+      any = 4.8 + 2.9 * sin(3.1(open - ago) / 1s - 1.5) + 0.6 * sin(7.3(open - ago) / 1s)
+      low = mix(any, 0.35, glide(done(even - 0.02s - ago, 0.55s), 1.8, 2.2)) * glide(done(open - ago, 0.5s), 1.6, 2.4)
+      half = mix(low, average / 2, glide(done(five - ago, 0.68s), 1.6, 2.6))
+      shaking = if back > 0.1s and answer < 0.1s then 0.16 * sin(31(t - ago) / 1s) * smooth(back - ago, 0.1s, 1s) else 0
+      late = answer - ago - 0.34s
+      swinging = if late > 0s then 0.42 * exp(-7late / 1s) * sin(24late / 1s) else 0
+      (mix(half, wait, glide(done(answer - ago - 0.04s, 0.3s), 1.5, 3)) + shaking + swinging) * (1 - done(ending - ago, 0.42s)^2)
+    }
+    now = height(0s)
+    ground(ink)
+    -- somebody who turns up four times, and the last time jumps on the column
+    came = [0s.. on "Say" + 0.12s, 0s.. on "at a random" + 0.08s, 0s.. on "random" + 0.05s, 0s.. on "time" + 0.08s]
+    jump = glide(done(0s.. on "How long" - 0.02s, 0.5s), 1.7, 2.3)
+    for i in 1..4 if came[i] > 0s and (i == 4 or came[min(4, i + 1)] <= 0s) and jump < 1 {
+      hop = if i == 4 then jump else 0
+      down = done(came[i], 0.22s)
+      flat = if down < 1 then 0 else 0.12 * exp(-10(came[i] - 0.22s) / 1s) * (1 - hop)
+      capped(jumping(sin(180° * hop)), cream).squashed(flat).scale(mix(3, 1.7, hop)).fade(clamp(4.5down, 0, 1))
+        .at(mix(along([13.4, 4.6, 17.2, 0.9][i]), 454, hop), mix(130 * (1 - down)^2, 82now, hop) + 160 * sin(180° * hop))
+    }
+    if open > 0s {
+      gone = smooth(ending, 0s, 0.18s)
+      -- the scale beside the column, from no wait to a whole average gap
+      grown = smooth(open, 0.05s, 0.45s) * (1 - smooth(ending, 0.02s, 0.27s))
+      {
+        box(7, 82average * grown + 7).at(224.5, -3.5)
+        for k in 0..average {
+          tick = if k mod 5 == 0 then 34 else 18
+          box(tick, 7).at(228 - tick, 82k - 3.5).fade(clamp(11grown - k, 0, 1))
+        }
+        "{average}".black.end(66).at(178, 82average - 22)
+        "min".semi.end(38).at(178, 82average - 66)
+        "0".black.end(66).at(178, 6).fade(1 - smooth(even, 0.11s, 0.31s))
+      }.fade(grown).ink(cream)
+      box(400, 82now + 2).at(254, -2).ink(yellow)
+      roadEdge.fade(1 - smooth(even, 0.11s, 0.41s)) if even < 0.41s     -- until the kerb is there again
+      landing("average wait", 96, 0s.. on "average" + 0.06s).at(540, 916).fade(1 - gone).ink(cream)
+      -- a clock for your guess
+      asked = 0s.. on "How long" + 0.2s
+      if asked > 0s and even < 0.12s {
+        counting = smooth(0s.. on "average" + 0.22s, 0s, 0.2s)
+        remaining = 1 - done(0s.. on "average" + 0.52s, 2.98s)
+        {
+          ring(146).pen(20).fade(0.22counting)
+          band(146, 20, remaining).fade(counting) if remaining > 0
+          "?".black.stand(224).at(0, -78)
+          "your guess".stand(60).at(0, -228).fade(counting)
+        }.ink(cream).scale(pop(done(asked, 0.34s))).at(850, 560).fade(1 - smooth(even, 0s, 0.12s))
+      }
+      -- half of the average gap
+      landing("{average / 2}".black, 340, five - 0.72s).at(454, 41 * average / 2 - 118)
+        .fade(1 - smooth(answer, 0s, 0.12s)).ink(ink) if answer < 0.12s
+      halved = 0s.. on "half" + 0.05s
+      if halved > 0s and gone < 1 {
+        dim = smooth(back, 0.2s, 0.5s)
+        for k in 0..1 if k == 0 or dim < 1 {
+          low = 41average * k + 8
+          up = smooth(halved - 0.18s * k, 0s, 0.4s)
+          high = low + (41average - 16) * up
+          {
+            clasp(682, 712, low, high, 7)
+            "{average / 2}".black.start(78).at(736, 41average * (k + 0.5) - 26).fade(up)
+          }.fade(smooth(halved, 0s, 0.4s) * (if k == 0 then mix(1, 0.62, dim) else 1 - dim) * (1 - gone)).ink(cream)
+        }
+      }
+      -- the answer
+      landing("{wait as 0.0}".black, 216, answer - 0.13s).at(454, 41wait - 50).fade(1 - gone).ink(ink)
+      "minutes".stand(68).at(454, 41wait - 132).fade(smooth(answer, 0.32s, 0.57s) * (1 - gone)).ink(ink) if answer > 0.32s
+    }
+    -- three buses, evenly spaced at first. They are light, and dark where the column is behind them.
+    coming = even - 0.11s
+    middle = mix(average, short, glide(done(back - 0.12s, 0.72s), 1.6, 2.2))
+    if coming > 0s and ending < 0.72s {
+      for k in 0..2 {
+        away = 1500 * done(ending - 0.07s, 0.6s)^2
+        x = along([0, middle, 2average][k + 1]) + 1200 * (1 - done(coming - 0.08s * k, 0.6s))^2.4 - away
+        small(body, glass) = minibus(body, glass, yellow).scale(88 / 600).lean(rocking(coming - 0.6s - 0.08s * k)).at(x, 0)
+        small(cream, ink) if x < 254 or x > 566
+        small(cream, ink).clip(box(400, 40).at(254, 82now)) if 254 <= x <= 566 and 82now < 40
+        small(ink, cream).clip(box(400, 82now).at(254, 0))
+      }
+    }
+    -- the rider on top of the column, with the arms up while it falls and when the answer is there
+    if open > 0.48s and ending < 0.44s {
+      speed = (now - height(0.05s)) / 0.05
+      up = max(clamp(-speed / 14, 0, 1), done(answer - 0.08s, 0.3s) * (1 - smooth(answer, 0.44s, 0.74s)))
+      capped((stride: 0, step: 0, left: (-0.5 - 1.7up, -0.7 - 1.8up), right: (0.5 + 1.7up, 0.7 + 1.8up), look: 0), cream)
+        .spin(-0.03 * sin(3t / 1s)).squashed(clamp(speed / 60, 0, 0.14)).scale(1.7).at(454, 82now - 1)
+    }
+    -- the kerb: the two gaps, then even ones, then the two gaps again
+    kerb(short, blue, red, cream).fade(min(smooth(begun, 0s, 0.25s), 1 - smooth(open, 0s, 0.3s))) if open < 0.3s
+    if coming > 0s {
+      k = smooth(back, 0.12s, 0.62s)
+      {
+        kerb(middle, blend(cream, blue, k), blend(cream, red, k), blend(ink, cream, k))
+        box(6, 60).at(along(middle) - 3, -60).ink(ink) if middle > 2.05
+      }.fade(smooth(coming, 0s, 0.3s))
+    }
+    ourSimulation.fade(0.85 * smooth(ending, 0.57s, 0.82s)) if ending > 0.57s     -- the first words of the next scene
+    "Say you show up at a random time. How long do you think you'll wait, on average?"
+    "If the buses were evenly spaced, it would be five minutes, half of ten."
+    "With these gaps, it's {wait as 0.0}."
+  }
+  scene "A thousand people" by finish in 0.8s {
+    begun = 0s..
+    covered = 0s.. on "because"
+    ninety = 0s.. on "So there's"
+    kerb(short, blue, red, cream)
+    lights(covered)
+    over = 0s.. on "too" + 0.042s
+    crowd(0s.. on "a thousand people" + 0.1s, covered, ninety, over)
+    climbing(over - 0.1s) if over > 0.1s
+    ourSimulation.fade(0.85 * smooth(begun, 0.67s, 0.92s) * (1 - smooth(ninety, 0s, 0.25s)))
+    "Let's send a thousand people\nhere at random times."
+    "Almost nine hundred of them land in the long gap, because it takes up eighteen of every twenty minutes."
+    "So there's a ninety percent chance that you will too."
+  }
+  scene "How long they wait" {
+    now = 0s..
+    onTheSlopes(now, t, 0s)
+    "In the long gap, you could wait anywhere from eighteen minutes\ndown to nothing. That's nine minutes, on average."
+    "In the short gap, it's only one."
+    "But nine out of ten people are in the long gap, so the average for everybody is {wait as 0.0}."
+  }
+  scene "The extra {extra as 0.0}" by finish in 0.2s {
+    now = 0s..
+    theExtra(now, t, 0s)
+    "The average gap between buses is ten minutes."
+    "But most people land in the long one, so the average gap that people wait in\nis {seen as 0.0} minutes."
+    "The extra {extra as 0.0} comes from the gaps being uneven."
+    "Each gap is eight minutes off the average, and eight squared is sixty-four."
+    "The average of those squares is called the variance."
+    "Divide it by\nthe average gap, ten, | and you get {extra as 0.0}."
+    "The average wait is half the gap, and half of {seen as 0.0} is {wait as 0.0}."
+  }
+  scene "Even gaps" by finish in 0.12s {
+    now = 0s..
+    evenGaps(now, t, 0s)
+    "If the buses were evenly spaced, the variance would be zero, and the average wait would be five minutes."
+    "That's almost forty percent less waiting, with the same number of buses."
+  }
+  scene "Why they bunch" by passing in 0.38s {
+    now = 0s..
+    gettingLate(now, t)
+    "These buses start out evenly spaced. Then one gets stuck in traffic."
+    "By the time it reaches the next stop, more people are waiting, so it takes longer to load and falls even further behind."
+    "That leaves hardly anyone for the next bus, so it catches up."
+    "Now you've got two at once, the first one packed and the second one almost empty."
+  }
+  scene "Waiting on purpose" {
+    now = 0s..
+    second = now / 1s
+    m = minuteAt(evening, second)
+    pair = spot(bunchedDay, late, m)
+    cam = camera([
+      close(0, pair, 36), close(1.9, pair, 36),
+      close(2, heldAt, 36), close(2.95, heldAt, 291), close(11.436, heldAt, 291),
+      whole(12.056), whole(30)
+    ], second)
+    annoying = 0s.. on "It's annoying" - 0.15s
+    spread = 0s.. on "but it" - 0.12s
+    chart = 0s.. on "again" + 0.05s
+    fallen = 0s.. on "people" + 0.12s
+    day = if now < 1.2s then bunchedDay else evenedDay
+    queues(day, m, cam).fade((1 - 0.8 * (1 - smooth(now, 0.1s, 0.4s))) * (1 - smooth(0s.. on "again" - 0.15s, 0s, 0.3s)))
+    waitBars(cam, chart, fallen) if chart > 0s
+    restless = smooth(0s.. on "The driver" + 1.1s, 0s, 3s) * (1 - smooth(spread, 0.02s, 0.22s))
+    traffic(day, m, cam, t, 1, 1, i => 0, restless)
+    onBoard(5s, 5s).fade(1 - smooth(now, 0.03s, 0.17s)) if now < 0.17s
+    ourRoute.fade(0.85 - 0.85smooth(now, 0.6s, 0.8s)) if now < 0.8s
+    "our simulation".font("Jost Medium").start(32).at(60, 950).fade(0.85 * smooth(spread, 0.52s, 0.82s)).ink(cream)
+    -- The time runs back.
+    {
+      words = "the same buses again".size(58)
+      polygon([(x, 20), (x + 34, 42), (x + 34, -2)]).at(-words.width / 2 - 78, 0) for x in [0, 34]
+      words.at(24, 20)
+    }.at(540, 320).fade(smooth(now, 0.12s, 0.24s) * (1 - smooth(now, 1.75s, 1.87s))).ink(cream)
+    -- how long the bus behind the late one has been waiting at stop 8
+    waited = floor(max(0, min(m, leaves(evenedDay, late + 1, heldAt)) - comes(evenedDay, late + 1, heldAt)))
+    note = "waiting {waited} min".black.stand(72)
+    {
+      rect(note.width + 54, 104, 18).at(0, 25).ink(yellow)
+      note.ink(ink)
+    }.at(540, 305).fade(smooth(now, 2.9s, 3.15s) * (1 - smooth(annoying, 0.1s, 0.35s)))
+    if annoying > 0.41s and spread < 0.29s {
+      landing("{waited}".black, 380, annoying - 0.41s)
+      "minutes, standing still".stand(70).at(0, -78).fade(smooth(annoying, 0.51s, 0.71s))
+    }.at(540, 610).fade(1 - smooth(spread, 0.15s, 0.29s)).ink(cream)
+    said = [
+      0s.. on "The driver", 0s.. on "driver", 0s.. on "has", 0s.. on "been",
+      0s.. on "instructed", 0s.. on "to", 0s.. on "wait", 0s.. on "at",
+      0s.. on "this bus", 0s.. on "bus stop", 0s.. on "stop", 0s.. on "for", 0s.. on "a short",
+      0s.. on "short", 0s.. on "time", 0s.. on "to help", 0s.. on "help",
+      0s.. on "even", 0s.. on "out", 0s.. on "the service", 0s.. on "service"
+    ]
+    pulled = max((1 - done(now - 0.75s, 0.7s))^3, done(annoying - 0.07s, 0.5s)^2)
+    display(said, pulled, said[1] > 0s and annoying == 0s, t) if pulled < 1
+    track(cam, smooth(now, 2.6s, 2.9s), smooth(spread, 0.72s, 1.02s))
+    "On London buses, you'll sometimes hear this."
+    "The driver has been instructed to wait at this bus stop for a short time, to help even out the service."
+    "It's annoying if you're on board, but it spreads the buses out again, so people at later stops wait less."
+  }
+  scene "Friends of friends" by leftwards in 0.5s {
+    now = 0s..
+    ground(deep)
+    network(now).fade(1 - smooth(now, 7.598s, 7.918s)) if now < 7.918s
+    facebook(now)
+    "You get the same paradox with friends."
+    "Popular people\nhave a lot of friends, so there's a good chance you're friends with one."
+    "On Facebook in 2011, the average person had a hundred and ninety friends."
+    "But their friends had six hundred and thirty-five, on average."
+  }
+  scene "Let it go" by passing in 0.38s {
+    now = 0s..
+    if closing <= 0s { ground(red); lastRound(now, t) }
+    "So if you've been waiting forever and a packed bus pulls in, let that one go."
+    "There's probably an emptier one right behind it."
+  }
+  -- From here on, everything is drawn on top of all scenes. First the sheet, after the last word.
+  sheet(closing, t)
+  sources.at(60, -128).fade(0.92 * smooth(closing, 0.75s, 1.1s) * (1 - smooth(closing, 1.568s, 1.918s))).ink(cream)
+  -- the road, and the three buses that go by between two scenes
+  toStop = 0s.. on "At this stop" - 0.78s
+  toRoute = 0s.. on "These buses" - 0.737s
+  toLast = 0s.. on "So if you've" - 0.795s
+  marks(570(smooth(toStop, 0s, 0.95s) + smooth(toRoute, 0s, 0.95s) + smooth(toLast, 0s, 0.95s)))
+  passingBus(toStop - 0.1s, { ground(cream); box(31, 694).at(524.5, 0).ink(ink) }) if 0s < toStop < 1s
+  passingBus(toRoute - 0.1s, { ground(ink); gettingLate(0s, t) }) if 0s < toRoute < 1s
+  passingBus(toLast - 0.1s, { ground(red); lastRound(toLast - 0.52s, t) }) if 0s < toLast < 1s
+  -- the words, except those that the sign on the bus shows. A single line stands where the first of two would stand.
+  words = captions(25, 2, #8B8171).size(62).leading(1.2258).align(0).ink(cream)
+  signSpeaks = (0s.. on "The driver has") > 0s and (0s.. on "It's annoying if") == 0s
+  words.rightOf((60, if count(words.lines) == 1 then -128.3 else -166.3)) if not signSpeaks
+}
+
+-- The data: 1,000 times of four digits each, cut after hundredths of a minute. 1335 is 13.35 minutes after the first bus.
+minutes = digits(
+  "133514631947141510151856126614651970128909371151149400420174189107931553122408600505030611420499172210350317032210371471" ++
+  "134410791554172914211821047815451953194712310348120907500319019102650177048303990497190215801511132116861405027518510227" ++
+  "036511021818097119370897123412040390032106530530109916140997084700580494080203191136094010281297114015460418176700291947" ++
+  "052105821143180701920742180500041921182006210676159610790323034609901214031406141242044219801422180509391029134919121232" ++
+  "193504580007083319061836185403191151121506091260116105421323129105561179165517461729045516230867168019991146039413831787" ++
+  "132615421462059516420748116516220397130001581676015206091631136005670886166006220893128310951950198218031202076914400431" ++
+  "056809020727057707660653161609390894127604291730115807811810088515001529123011821808079408431560065109791051155817430879" ++
+  "040617750499133512721694148700870049184702070054062502351559004212691828169703400719034114360512065312871966099914100859" ++
+  "160907511885103005870878069300680013114004190905184301001094033202291685160009791563131003650796002807141098122906540034" ++
+  "151808191706084312771938099819260746175503820010159207470084078716950552123013731622109309381388008413820319098105841483" ++
+  "061419950342068308071713003900501353046917860023094313901452197509860758162302980384126801671329172616991443011004271406" ++
+  "141615411647029400441931078010801673060107411703010317260470040006981102087505270234007915751248102303900064089312931118" ++
+  "176103081941112814541020148613680846089816130636068014091144095501370795176619691215072108950088194716241660072106081050" ++
+  "169700101683172611181102048911730108001400020399105114470169028517321702106502850177128719610441034004871262128714501102" ++
+  "080401530816023506890404124114900269053112500289189300930070097010540321031714880086020301980269021600060974013802911039" ++
+  "078001201966171602971722092602361970099803281184002819421666113402100641059415281740007313600466191306030174160910140176" ++
+  "125714740584135806720991135510551572100718031998171019210599062119250253140012171928116615411789108503471951091500771166" ++
+  "198011900869160401630496176319540558168500031008168410620807075103411654087612890390193515600793177809860252163015491724" ++
+  "056910900127041504311011007401241324010017481330071610741691063813401428152601151379162917590619053116720625181400430978" ++
+  "195016201728167615450358190011130020022515331879107713581786156602510015034616840106166009421747071812301723128010210669" ++
+  "106113951576195818430310177504970381077317650968189400411785134507221694088401561569096909310607100700791846029606221302" ++
+  "069900641632118208270437158411951966142611830403144515861568095017501562015902981983126602881425121705701444132303041522" ++
+  "032900871483059303060993016602011901002409901525069114621316056119051574021319191831020016930409134605591111165408131687" ++
+  "094015051866149512741833184314690383150917110878020613590142158608121284180419861837019509211257114007800098103003541928" ++
+  "113405651452138617301675193617620131013017241148002103011415020304591201024318441842019308161988054405410015017715420451" ++
+  "142003560195193811180971130309191077123012691341171013680085166503390746174617460316161702520136194717120078114816290383" ++
+  "001404451391181001601036001518861747067010121109188708680072052212170501197611510364072400411053189505751361113504871414" ++
+  "085912610905193116881188075112881180055712131032083801430085082505231586005015600187159211870707132605060452103008180401" ++
+  "102015021938095312271884075102791889051615360965050619070151137101651801012409721408012608801775182014180101137006081778" ++
+  "181217821533022906060912014408541598087806681279186710820196139614671098174008160177098404111427144901010384170610270731" ++
+  "154200170346177209401897028317690075132516011504171213281666135002591274181109050020066003440460082512900361050519480680" ++
+  "071912611044111718801571093813870481048706611049000208371118166314121211019716161761186316741268087504850629049811060769" ++
+  "100217281774196608371607043810701953191714481702173116180956014610051472051112381904166204050839186904700298192313211277" ++
+  "1277174611330696193313901983000615640818")

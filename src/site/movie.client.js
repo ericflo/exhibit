@@ -1,0 +1,214 @@
+// The page of a film. The wall has the colors of the scene that is playing, and the code follows the film.
+import { LEAD } from "../lang/film.js";
+import { Cinema } from "../ui/cinema.js";
+import { Piece } from "../ui/piece.js";
+import { calm, start } from "./client.js";
+import { rgb } from "./walls.js";
+
+const movie = document.querySelector("[data-movie]"),
+  $ = (s) => movie.querySelector(s),
+  id = movie.dataset.movie,
+  here = `/films/${id}/`,
+  line = $(".track"),
+  track = $(".track input"),
+  time = $(".now time"),
+  follow = $(".told input"),
+  port = $(".port"),
+  peek = $(".peek"),
+  title = $(".title"),
+  buttons = [$(".go"), $(".begin")];
+const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+
+// Browsers let a page play sound only in answer to a click, so if somebody clicks before the film is here, the audio
+// starts at once and stops again.
+const audio = new Audio();
+audio.preload = "none";
+audio.src = here + "sound.m4a";
+let film = null,
+  wanted = false;
+const show = (on) => {
+  movie.classList.toggle("on", on);
+  buttons.forEach((b) => b.setAttribute("aria-label", on ? "Pause" : "Play"));
+};
+function toggle() {
+  if (film) return film.toggle();
+  wanted = !wanted;
+  show(wanted);
+  if (wanted) audio.play().catch(() => {}), audio.pause();
+}
+buttons.forEach((b) => b.addEventListener("click", toggle));
+
+async function open() {
+  const get = (name) => fetch(here + name).then((r) => (r.ok ? r : Promise.reject(new Error(name))));
+  const [src, voice] = await Promise.all([fetch(`/programs/films/${id}.exhibit`).then((r) => r.text()), get("voice.json").then((r) => r.json()), start()]);
+  const [paper, ink] = movie.dataset.colors.split(" ").map((c) => [...rgb(c), 1]);
+  const piece = new Piece({
+    canvas: $("canvas"), code: $("[data-code]"), src: src.trimEnd(), theme: { paper, ink }, label: `The program of ${document.querySelector("h1").textContent}`,
+    stage: { base: here, pad: 0 },
+    touch: { grab: false, ask: false, orbit: false },
+  });
+  const { stage, code } = piece,
+    cinema = new Cinema(piece, { recording: { ...voice, src: audio.src }, audio, rests: +movie.dataset.poster });
+  window.exhibit = piece;
+  piece.cinema = cinema;
+  film = { toggle: () => (["recorded", "aloud"].includes(cinema.mode) ? cinema.pause() : (follows(true), cinema.resume())), cinema, piece };
+  cinema.onPlay = (on) => {
+    show(on);
+    if (on) movie.classList.add("seen"), piece.point(null);
+  };
+
+  // ---- the wall
+  let worn = "";
+  const css = (c) => `rgb(${c.slice(0, 3).map((x) => Math.round(255 * x)).join(" ")})`;
+  const dress = () => {
+    const { paper, ink } = stage.look ?? stage.theme,
+      now = css(paper) + css(ink);
+    if (now === worn) return;
+    worn = now;
+    document.body.style.setProperty("--paper", css(paper));
+    document.body.style.setProperty("--ink", css(ink));
+    document.body.classList.toggle("dark", paper[0] + paper[1] + paper[2] < 1.4);
+  };
+
+  // ---- the code
+  const follows = (on) => (follow.checked = on);
+  const bring = (at) => {
+    if (!follow.checked) return;
+    const [row] = code.place(at),
+      top = row * code.metrics().lh,
+      { scrollTop: from, clientHeight: tall } = port;
+    // To a place that is far away it jumps, because hundreds of lines that rush past are no help.
+    if (top < from + 0.12 * tall || top > from + 0.8 * tall) port.scrollTo({ top: top - 0.3 * tall, behavior: calm || Math.abs(top - from) > 2.5 * tall ? "auto" : "smooth" });
+  };
+  ["wheel", "touchmove", "pointerdown", "keydown"].forEach((k) => port.addEventListener(k, () => follows(false), { passive: true }));
+  follow.addEventListener("change", () => follow.checked && last && bring(last.at));
+  // The places in the code that do something at a moment: the scenes, and the pictures that wait for a word
+  let cues = [],
+    of = null,
+    was = 0,
+    last = null;
+  const collect = () => {
+    const { film, plan } = cinema;
+    of = plan;
+    cues = plan.shots.flatMap((s) => s.dials.filter((d) => d.cue).map((d) => ({ t: s.start + s.times[d.word][0] - LEAD + (d.shift ?? 0), at: d.cue.span[0], to: d.cue.span[1] })));
+    for (const s of film.scenes) if (s.span) cues.push({ t: plan.shots[s.from].start, at: s.span[0], to: s.span[0] + 1, scene: true });
+    cues.sort((a, b) => a.t - b.t);
+  };
+  const light = (t) => {
+    if (cinema.plan !== of) collect();
+    const jumped = t < was || t > was + 0.5,
+      now = jumped ? cues.filter((c) => c.t <= t).slice(-1) : cues.filter((c) => c.t > was && c.t <= t);
+    was = t;
+    if (!now.length) return;
+    last = now.at(-1);
+    bring(last.at);
+    const rows = new Set(now.map((c) => code.place(c.at)[0]));
+    for (const row of rows) {
+      const from = code.starts()[row],
+        text = /^\s*/.exec(code.src.slice(from))[0].length;
+      code.mark("came" + row, from + text, from + code.width(row), "came", 1800);
+    }
+  };
+  // While the film is paused, resting the pointer on a part of the picture shows the code that drew it.
+  let rest;
+  stage.onOver = (m) => {
+    clearTimeout(rest);
+    if (!m || cinema.mode !== "paused" || stage.waits) return;
+    rest = setTimeout(() => {
+      if (cinema.mode !== "paused") return;
+      piece.point(m);
+      stage.paint(0);
+      const node = stage.program.nodes().get(m.i);
+      if (node) follows(true), bring(node.s);
+    }, 140);
+  };
+  stage.onPick = null;
+  $("canvas").addEventListener("click", toggle);
+
+  // ---- the controls
+  const { total } = cinema.plan;
+  const go = (t) => {
+    movie.classList.add("seen");
+    cinema.seek(t / cinema.plan.total);
+    follows(true);
+  };
+  const scene = (t) => cinema.film.scenes.findLast((s) => cinema.plan.shots[s.from].start <= t);
+  const tell = () => {
+    const t = cinema.unseen ? 0 : cinema.time;
+    if (!track.busy) track.value = t;
+    line.style.setProperty("--k", (t / total).toFixed(5));
+    const now = clock(t);
+    if (time.textContent === now) return;
+    time.textContent = now;
+    const s = scene(t)?.title;
+    track.setAttribute("aria-valuetext", s ? `${now}, ${s}` : now);
+    if (title.textContent !== s) title.textContent = s ?? "";
+  };
+  cinema.onTime = () => (dress(), tell(), light(cinema.time));
+  track.addEventListener("input", () => ((track.busy = true), go(+track.value)));
+  track.addEventListener("change", () => (track.busy = false));
+  // The scene and the time under the pointer
+  const stills = document.querySelectorAll(".scenes .still");
+  track.addEventListener("pointermove", (e) => {
+    const r = track.getBoundingClientRect(),
+      t = Math.min(total, Math.max(0, ((e.clientX - r.left) / r.width) * total)),
+      s = scene(t);
+    peek.hidden = e.pointerType !== "mouse";
+    peek.style.setProperty("--x", `${e.clientX - r.left}px`);
+    peek.firstElementChild.style.cssText = stills[cinema.film.scenes.indexOf(s)]?.getAttribute("style") ?? "";
+    peek.lastElementChild.textContent = s?.title ? `${s.title}, ${clock(t)}` : clock(t);
+  });
+  track.addEventListener("pointerleave", () => (peek.hidden = true));
+  document.querySelector(".scenes").addEventListener("click", (e) => {
+    const el = e.target.closest("[data-at]");
+    if (!el || getSelection().toString()) return;
+    go(+el.dataset.at);
+    movie.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+    if (cinema.mode === "paused") cinema.resume();
+  });
+  const pace = $(".pace"),
+    SPEEDS = [1, 1.25, 1.5, 2, 0.75];
+  pace.addEventListener("click", () => {
+    audio.defaultPlaybackRate = audio.playbackRate = SPEEDS[(SPEEDS.indexOf(audio.playbackRate) + 1) % SPEEDS.length];
+    pace.textContent = audio.playbackRate + "×";
+  });
+  const hush = $(".hush");
+  const hushed = () => {
+    movie.classList.toggle("muted", audio.muted || !!cinema.silent);
+    movie.classList.toggle("silent", !!cinema.silent);
+    hush.setAttribute("aria-label", cinema.silent ? "The sound couldn’t be loaded. Try again" : audio.muted ? "Unmute" : "Mute");
+  };
+  cinema.onSilent = hushed;
+  hush.addEventListener("click", () => {
+    if (movie.classList.contains("silent")) return void (cinema.mode === "recorded" && cinema.sound());
+    audio.muted = !audio.muted;
+    hushed();
+  });
+  const wide = $(".wide");
+  wide.hidden = !document.fullscreenEnabled;
+  wide.addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : movie.requestFullscreen()));
+  document.addEventListener("fullscreenchange", () => (movie.classList.toggle("full", !!document.fullscreenElement), stage.size(), stage.again()));
+  // In full screen the controls go away when the pointer rests.
+  let idle;
+  movie.addEventListener("pointermove", () => {
+    movie.classList.remove("idle");
+    clearTimeout(idle);
+    idle = setTimeout(() => movie.classList.add("idle"), 2200);
+  });
+  addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("textarea, input:not([type=range]), summary, a")) return;
+    const by = { ArrowLeft: -5, ArrowRight: 5 }[e.key];
+    if (by) go(Math.min(total - 0.1, Math.max(0, cinema.time + by)));
+    else if ((e.key === " " && !e.target.closest("button")) || e.key === "k") toggle();
+    else if (e.key === "m") hush.click();
+    else if (e.key === "f" && !wide.hidden) wide.click();
+    else return;
+    e.preventDefault();
+  });
+
+  await stage.waits;
+  stage.paint(0);
+  movie.classList.add("ready");
+  if (wanted) cinema.play();
+}
+open();

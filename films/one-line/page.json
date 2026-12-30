@@ -1,0 +1,388 @@
+{
+ "stamp": "c3596c5f1706b08941733ada5d9ae29ca08fd641ccf70f3e354397d717d0acb6",
+ "sound": {
+  "sha256": "83438a4c499dc0093c6089b4647bd0a3a6699818667bf11276312d459f940610",
+  "bytes": 4760222
+ },
+ "size": [
+  1080,
+  1350
+ ],
+ "total": 294,
+ "lines": 2050,
+ "poster": {
+  "at": 3,
+  "colors": [
+   "#f4f5f7",
+   "#15161a"
+  ]
+ },
+ "scenes": [
+  {
+   "title": "The maze",
+   "from": 0,
+   "to": 31.5,
+   "still": 22.68,
+   "said": [
+    [
+     0.1,
+     "We gave an AI 256 tries at this maze, and it ran into the same wall every time."
+    ],
+    [
+     6.87,
+     "And this was after we'd trained it on thousands of other mazes."
+    ],
+    [
+     10.5,
+     "Before the training, its 256 tries took 177 different routes, and three of them got out."
+    ],
+    [
+     19.02,
+     "So we tried an idea from a recent paper."
+    ],
+    [
+     21.39,
+     "We changed one word in the training code, and trained the AI again from the start."
+    ],
+    [
+     26.5,
+     "This time, 97 of its 256 tries got out."
+    ]
+   ]
+  },
+  {
+   "title": "Many tries",
+   "from": 31.5,
+   "to": 54,
+   "still": 47.7,
+   "said": [
+    [
+     32.19,
+     "Giving an AI lots of tries is a good way to solve a hard problem."
+    ],
+    [
+     36.71,
+     "If you can check the answers, only one of them has to be right."
+    ],
+    [
+     40.58,
+     "You could have it write 256 versions of a program, then test them all and keep one that works."
+    ],
+    [
+     47.5,
+     "But that only helps if the versions are different, and the usual way of training an AI tends to make it repeat itself."
+    ]
+   ]
+  },
+  {
+   "title": "Trial and error",
+   "from": 54,
+   "to": 95,
+   "still": 83.52,
+   "said": [
+    [
+     54.3,
+     "To see why, let's look at how that training works."
+    ],
+    [
+     57.65,
+     "It's called reinforcement learning, and the AI learns by trial and error."
+    ],
+    [
+     62.8,
+     "Here's one of the math problems from the researchers' own training run."
+    ],
+    [
+     66.74,
+     "There's a pink square and a white square, and each has an area of 1."
+    ],
+    [
+     71.38,
+     "The center of the white square is on a corner of the pink one."
+    ],
+    [
+     74.84,
+     "How big is the overlap?"
+    ],
+    [
+     76.49,
+     "Have a guess."
+    ],
+    [
+     79.04,
+     "The AI got 16 tries."
+    ],
+    [
+     81.22,
+     "It said a half ten times, and a quarter just once."
+    ],
+    [
+     85,
+     "A quarter is the right answer."
+    ],
+    [
+     86.82,
+     "If you turn the white square, the overlap always stays the same size, and when the edges line up, you can see that it's a quarter of the pink square."
+    ]
+   ]
+  },
+  {
+   "title": "One word",
+   "from": 95,
+   "to": 148.5,
+   "still": 133.52,
+   "said": [
+    [
+     95.3,
+     "So one of the 16 answers was right, and now the training changes the AI to make that answer more likely."
+    ],
+    [
+     102.18,
+     "How big the change is depends on a number, and one line of code works that number out."
+    ],
+    [
+     108.01,
+     "The usual method is called GRPO, and it's been used to train well-known AI models like DeepSeek's R1."
+    ],
+    [
+     116.11,
+     "A right answer scores 1, and a wrong answer scores 0."
+    ],
+    [
+     120.05,
+     "The code takes the score and subtracts the average, which is one sixteenth here."
+    ],
+    [
+     125.16,
+     "Then it divides by the standard deviation, which measures how much the scores vary, and that's a quarter."
+    ],
+    [
+     131,
+     "So the right answer gets 3.75."
+    ],
+    [
+     134.26,
+     "The method in the paper is called MaxRL, and it changes one word: it divides by the average instead."
+    ],
+    [
+     141.19,
+     "One sixteenth is a lot smaller than a quarter, so the result is a lot bigger, and the right answer gets 15."
+    ]
+   ]
+  },
+  {
+   "title": "An easier problem",
+   "from": 148.5,
+   "to": 175,
+   "still": 167.58,
+   "said": [
+    [
+     148.96,
+     "Now take an easier problem, which the AI gets right 15 times out of 16."
+    ],
+    [
+     154.35,
+     "With GRPO, those 15 right answers add up to 3.75, the same as the one right answer to the hard problem."
+    ],
+    [
+     163.08,
+     "So the training changes the AI just as much for a problem it can already solve, and the AI gets more and more certain of the same answers."
+    ],
+    [
+     171.5,
+     "The researchers think that's why it ends up repeating itself."
+    ]
+   ]
+  },
+  {
+   "title": "Both problems",
+   "from": 175,
+   "to": 211,
+   "still": 200.92,
+   "said": [
+    [
+     175.65,
+     "With MaxRL, the easy problem adds up to 1, and the hard one gets 15."
+    ],
+    [
+     181.04,
+     "That's better if you want the AI to get both problems right."
+    ],
+    [
+     184.15,
+     "Here are its 16 tries at each one."
+    ],
+    [
+     186.85,
+     "Every square in this grid stands for one easy try and one hard try, and it's filled in if both are right."
+    ],
+    [
+     193.23,
+     "That makes 15 squares, and the more squares are filled in, the better the AI's chance of getting both problems right."
+    ],
+    [
+     199.97,
+     "One more right answer to the easy problem would add 1 square, but one more right answer to the hard problem would add 15."
+    ],
+    [
+     207.51,
+     "So the hard problem should count 15 times as much."
+    ]
+   ]
+  },
+  {
+   "title": "Every problem",
+   "from": 211,
+   "to": 223.5,
+   "still": 220,
+   "said": [
+    [
+     211.46,
+     "It works the same way with thousands of problems."
+    ],
+    [
+     214.13,
+     "MaxRL makes the chance of getting every single one right as high as possible."
+    ],
+    [
+     219,
+     "That's called maximum likelihood, and it's where MaxRL gets its name."
+    ]
+   ]
+  },
+  {
+   "title": "The test",
+   "from": 223.5,
+   "to": 250,
+   "still": 242.58,
+   "said": [
+    [
+     223.92,
+     "The researchers tested both methods by training a small AI on grade school math."
+    ],
+    [
+     229.27,
+     "With one try at each problem, both methods helped a lot, and it went from 7 percent right to about 30."
+    ],
+    [
+     236.2,
+     "But with 256 tries at each problem, it could solve 85 percent of them before the training."
+    ],
+    [
+     242.72,
+     "After GRPO, it could only solve 47 percent."
+    ],
+    [
+     246.71,
+     "After MaxRL, it could solve 79."
+    ]
+   ]
+  },
+  {
+   "title": "A bigger AI",
+   "from": 250,
+   "to": 265.5,
+   "still": 261.16,
+   "said": [
+    [
+     250.32,
+     "They also tried a bigger AI on the AIME, a hard math contest for high school students."
+    ],
+    [
+     256.63,
+     "With MaxRL, it needed only about 515 tries per problem to do as well as GRPO did with 4,096."
+    ]
+   ]
+  },
+  {
+   "title": "400 mazes",
+   "from": 265.5,
+   "to": 292.8,
+   "still": 285.16,
+   "said": [
+    [
+     265.85,
+     "The maze at the start was an extreme example, so we tested the AI on 400 different mazes, with 256 tries at each one."
+    ],
+    [
+     275.57,
+     "Before the training, it got out of 240 of the mazes."
+    ],
+    [
+     279.59,
+     "After GRPO, it only got out of 73."
+    ],
+    [
+     283.53,
+     "After MaxRL, it got out of 301."
+    ],
+    [
+     287.02,
+     "There's also a longer version that goes into more depth, and the address is on screen."
+    ]
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "sum(beforeCounts) == attempts and |beforeRoutes| == 177 and gotAway(beforeRoutes, beforeCounts) == 3",
+   "note": null,
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "sum(maxrlCounts) == attempts and outAfter == 97 and not getsOut(grpoRoute)",
+   "note": null,
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "count(worth.where(== 1/2)) == 10 and count(worth.where(== 1/4)) == 1 and record[186] == 1",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "overlap(a * 1°).area == side² / 4 for a in -45..45",
+   "note": null,
+   "status": "proved",
+   "say": "proved for every whole number a"
+  },
+  {
+   "claim": "byGrpo(1) == 3.75 and 15 * byGrpo(15) == 3.75",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "byMaxrl(1) == 15 and 15 * byMaxrl(15) == 1",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "oneEasier == 1 and oneHarder == 15",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "sum(beforeOut) == 240 and sum(grpoOut) == 73 and sum(maxrlOut) == 301",
+   "note": null,
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "sum(room mod 2 + floor(room / 2) for room in digits(maze)) == 63 for maze in mazes",
+   "note": null,
+   "status": "held",
+   "say": "true at all 289 settings tested"
+  },
+  {
+   "claim": "digits(mazes[knownMaze])[8j + i + 1] == (1 - rows[2j + 2][2i + 3]) + 2(1 - rows[2j + 3][2i + 2]) for i in 0..7 for j in 0..7",
+   "note": null,
+   "status": "held",
+   "say": "true at all 289 settings tested"
+  }
+ ]
+}

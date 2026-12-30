@@ -1,0 +1,448 @@
+{
+ "stamp": "295d44725564f71859514ff6f13b94d1db416995926ed8e7fcae754d852f2ace",
+ "sound": {
+  "sha256": "ecd174da6b9b78452c8f73f4d8c8fd6fc89ed193f82322770b952911bc2e8a31",
+  "bytes": 4726077
+ },
+ "size": [
+  1080,
+  1920
+ ],
+ "total": 292,
+ "lines": 1758,
+ "poster": {
+  "at": 28,
+  "colors": [
+   "#ffd23f",
+   "#15121d"
+  ]
+ },
+ "scenes": [
+  {
+   "title": "Seven times eight",
+   "from": 0,
+   "to": 23.5,
+   "still": 16.92,
+   "said": [
+    [
+     0.15,
+     "This AI just spent four hundred words working out seven times eight."
+    ],
+    [
+     5.2,
+     "It started by adding up sevens, but it added one too many and got sixty-three."
+    ],
+    [
+     10.68,
+     "Then it wrote, “But wait, no, hold on,”"
+    ],
+    [
+     13.81,
+     "and checked the answer three more ways."
+    ],
+    [
+     16.4,
+     "After all that, it said, “I think I'm confident now that seven multiplied by eight is fifty-six.”"
+    ]
+   ]
+  },
+  {
+   "title": "The dial",
+   "from": 23.5,
+   "to": 45,
+   "still": 38.98,
+   "said": [
+    [
+     23.76,
+     "This AI model has a dial for how hard it thinks, and we'd turned it up to extra high."
+    ],
+    [
+     29.15,
+     "On low, it answers the same question in about fifty words."
+    ],
+    [
+     33.45,
+     "Models from OpenAI, Google and Anthropic have a dial like this too."
+    ],
+    [
+     38.66,
+     "Most of the time you want it somewhere in the middle, so the model thinks long enough to get things right without wasting your time."
+    ]
+   ]
+  },
+  {
+   "title": "Two training runs",
+   "from": 45,
+   "to": 81.5,
+   "still": 71.28,
+   "said": [
+    [
+     45.26,
+     "But it's hard to train a model to do that."
+    ],
+    [
+     47.85,
+     "Researchers at Carnegie Mellon and Tufa Labs"
+    ],
+    [
+     50.5,
+     "started with one that wrote about eight thousand tokens for every math problem."
+    ],
+    [
+     55.16,
+     "A token is a word, or a piece of a word."
+    ],
+    [
+     58.36,
+     "They trained it to have five settings."
+    ],
+    [
+     60.83,
+     "In one training run, the answers got shorter and shorter on every setting,"
+    ],
+    [
+     65.85,
+     "until the model was writing a single token for each problem, even on extra high."
+    ],
+    [
+     70.8,
+     "In another run, they scored the answers differently, and that time it worked."
+    ],
+    [
+     75.12,
+     "On extra high the answers stayed long, on low they got short, and medium ended up in between."
+    ]
+   ]
+  },
+  {
+   "title": "Two scores",
+   "from": 81.5,
+   "to": 136,
+   "still": 120.74,
+   "said": [
+    [
+     81.78,
+     "During training, the model writes lots of answers. Each one gets a score for being right and a score for being short,"
+    ],
+    [
+     89.15,
+     "and the model learns to write more like the ones that score best."
+    ],
+    [
+     92.77,
+     "Say nine in ten of its answers are already short, but only three in ten are right."
+    ],
+    [
+     98.35,
+     "Here's one that's right but long, and here's one that's short but wrong. We'd want it to learn from the right one."
+    ],
+    [
+     105.03,
+     "The run that went wrong used a method called GDPO,"
+    ],
+    [
+     108.74,
+     "which gives extra weight to a score that hardly changes from one answer to the next."
+    ],
+    [
+     113.7,
+     "Almost all of these answers are short, so that's the score that gets the extra weight."
+    ],
+    [
+     118.28,
+     "That gives the short, wrong answer the better score,"
+    ],
+    [
+     121.5,
+     "and the model learns to write even shorter."
+    ],
+    [
+     123.89,
+     "The other run used the researchers' own method, PowerRL, which gives extra weight to whatever the model is worse at."
+    ],
+    [
+     131.19,
+     "In this example it's worse at being right, so the right answer gets the better score."
+    ]
+   ]
+  },
+  {
+   "title": "The ball",
+   "from": 136,
+   "to": 174,
+   "still": 163.36,
+   "said": [
+    [
+     136.26,
+     "You can picture the model as a ball on a track, where one end is always right and the other end is always short."
+    ],
+    [
+     143.27,
+     "The usual way to combine two scores is to add them up."
+    ],
+    [
+     146.89,
+     "The total is the same wherever the ball is, so the track is flat, and a small tilt sends the ball all the way to one end."
+    ],
+    [
+     154.39,
+     "GDPO gives more weight to the end the ball is closer to, so the track is a hill, and the ball rolls off one side or the other."
+    ],
+    [
+     162.49,
+     "PowerRL gives more weight to the end that's further away, so the track is a bowl, and the ball rolls to the bottom and stays there."
+    ],
+    [
+     170.56,
+     "When you turn the dial, you're moving the bottom of the bowl."
+    ]
+   ]
+  },
+  {
+   "title": "The maze",
+   "from": 174,
+   "to": 209,
+   "still": 199.2,
+   "said": [
+    [
+     174.26,
+     "We tried this ourselves with the researchers' code, on a small model that walks through mazes."
+    ],
+    [
+     179.64,
+     "There are two goals, A and B, and it only has enough moves to reach one of them."
+    ],
+    [
+     184.81,
+     "We wanted it to go to each one half the time."
+    ],
+    [
+     187.47,
+     "We trained it three ways, and ran each version through this maze a thousand times."
+    ],
+    [
+     193.16,
+     "The version trained by adding up the scores went to A every single time, because A was easier to find when the training started."
+    ],
+    [
+     200.46,
+     "So did the GDPO version."
+    ],
+    [
+     202.44,
+     "The PowerRL version went to A 552 times, and to B 471 times."
+    ]
+   ]
+  },
+  {
+   "title": "An old idea",
+   "from": 209,
+   "to": 229,
+   "still": 223.4,
+   "said": [
+    [
+     209.3,
+     "The idea behind PowerRL is a lot older than AI."
+    ],
+    [
+     213.1,
+     "In 1728, a mathematician named Gabriel Cramer wrote that the more money you have, the less one more coin is worth to you."
+    ],
+    [
+     222.06,
+     "PowerRL scores the model the same way, so the better it gets at something, the less it earns for getting even better."
+    ]
+   ]
+  },
+  {
+   "title": "The results",
+   "from": 229,
+   "to": 265.5,
+   "still": 255.28,
+   "said": [
+    [
+     229.26,
+     "After the PowerRL training, the model took a hard math contest for high-school students."
+    ],
+    [
+     234.84,
+     "On extra high, it got 43 percent of the problems right."
+    ],
+    [
+     238.81,
+     "Medium got 37 percent with about half as many tokens, and low got 16 percent with about a thousand."
+    ],
+    [
+     245.88,
+     "Before the training, the same model only got 29 percent, and its answers were more than twice as long as on extra high."
+    ],
+    [
+     253.42,
+     "The researchers used the same method to train dials for two other things."
+    ],
+    [
+     257.97,
+     "One sets how often a model searches before it answers,"
+    ],
+    [
+     261.51,
+     "and the other sets how much of your code it changes when it fixes a bug."
+    ]
+   ]
+  },
+  {
+   "title": "What to do with it",
+   "from": 265.5,
+   "to": 280,
+   "still": 275.94,
+   "said": [
+    [
+     265.76,
+     "So far, they've only tried this on fairly small models."
+    ],
+    [
+     269.42,
+     "But if you ever train an AI on two goals that conflict,"
+    ],
+    [
+     272.58,
+     "don't just add up the scores, or it'll probably do one and ignore the other."
+    ],
+    [
+     277.07,
+     "Give extra weight to whichever one it's worse at."
+    ]
+   ]
+  },
+  {
+   "title": "Medium",
+   "from": 280,
+   "to": 290.8,
+   "still": 287.78,
+   "said": [
+    [
+     280.26,
+     "Here's seven times eight again, this time on medium."
+    ],
+    [
+     283.53,
+     "It adds it up two ways, gets fifty-six both times,"
+    ],
+    [
+     286.95,
+     "and stops after a hundred and sixty-one words."
+    ]
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "all(last(xs) == 1 for xs in firstRun)",
+   "note": "after the first run, every answer is a single token",
+   "status": "proved",
+   "say": "proved for each xs, one at a time"
+  },
+  {
+   "claim": "last(secondRun[1]) < last(secondRun[3]) < last(secondRun[5])",
+   "note": "after the second run, medium is between low and extra high",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "gdpo(mean(short)) > gdpo(mean(right))",
+   "note": "GDPO gives more weight to being short, which hardly changes",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "powerRL(mean(right)) > powerRL(mean(short))",
+   "note": "PowerRL gives more weight to being right, which is rarer",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "mean(right) + mean(short) == rightRate(0) + shortRate(0)",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "∇gdpoScore(p) == gdpo(p) and ∇powerScore(p) == powerRL(p) for p in 0.05..0.95",
+   "note": "the two methods weigh the scores by the slopes",
+   "status": "proved",
+   "say": "proved for every p"
+  },
+  {
+   "claim": "total(adding, 0.5, x) == 0.6 for x in -1..1",
+   "note": "adding up: the total is the same wherever the ball is",
+   "status": "proved",
+   "say": "proved for every whole number x"
+  },
+  {
+   "claim": "total(gdpoScore, 0.5, x) >= total(gdpoScore, 0.5, 0) for x in -0.99..0.99",
+   "note": "GDPO: the total is lowest in the middle",
+   "status": "proved",
+   "say": "proved for every x"
+  },
+  {
+   "claim": "total(powerScore, 0.5, x) <= total(powerScore, 0.5, 0) for x in -0.99..0.99",
+   "note": "PowerRL: the total is highest in the middle",
+   "status": "proved",
+   "say": "proved for every x"
+  },
+  {
+   "claim": "count(both) - 1 > 26",
+   "note": "26 moves aren't enough to reach both goals",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "all(count(c) == 1024 for c in [summed, gdpos, powers, before])",
+   "note": "1,024 walks for each version",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "ended(summed, 1) == 1024 and ended(gdpos, 1) == 1024",
+   "note": "adding up and GDPO went to A every time",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "ended(before, 1) > 10 * ended(before, 2)",
+   "note": "before the training, A was found far more often than B",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "45% < powerToB / (powerToA + powerToB) < 55%",
+   "note": "PowerRL went to each goal about half of the time",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(used[3] / used[5], 10%) == 50%",
+   "note": "medium uses about half as many tokens as extra high",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "used[6] > 2 * used[5]",
+   "note": "before the training, answers were more than twice as long as on extra high",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(medianA([1..n]) == (n + 1) / 2 and medianB([1..n]) == (n + 1) / 2 for n in 1..20)",
+   "note": "both repairs find the middle",
+   "status": "proved",
+   "say": "proved for each n, one at a time"
+  },
+  {
+   "claim": "all(worth(n + 1) < worth(n) for n in 1..8)",
+   "note": "every coin is worth less than the one before",
+   "status": "proved",
+   "say": "proved for every whole number n"
+  }
+ ]
+}

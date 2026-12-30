@@ -29,6 +29,7 @@ To run them in a container, without a GPU, use `docker build -f tests/Dockerfile
 | `src/node/` | `exhibit.mjs`, the command line tool. `canvas` and `svg` draw without a browser, and `woff2` reads the font files. |
 | `src/site/` | The website. `build.mjs` writes the pages. |
 | `programs/` | The programs on the site. The ones in `agents/` were written by an AI agent and are kept as it saved them. |
+| `films/` | The programs of the films on the site, with a [README](films/README.md) about how to change one. |
 | `tests/` | The tests. |
 | `tools/` | Scripts for the fonts, the narration, the pictures in the README and the source snapshot on the site. |
 
