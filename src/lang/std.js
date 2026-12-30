@@ -62,7 +62,7 @@ function math(name, sig, doc, js, gl, type) {
 function point(C, S, n, p, y, z) {
   if (p.t.k === "range" || p.t.k === "flow") p = C.settle(p, n, S);
   if (p.t.k === "vec") return p;
-  if (p.t.k !== "num" || !y) C.fail(n, `A point is needed here, like (3, 4), but this is ${describe(p.t)}.`);
+  if (p.t.k !== "num" || !y) C.fail(n, `A point is needed here, like (3, 4), but this is ${describe(p.t)}.`, C.forPoints(n.args?.[0]?.a));
   const parts = [p, y, ...(z ? [z] : [])];
   const { d, u } = C.unitsOf(parts, n);
   const c = parts.map((v) => C.js(v));

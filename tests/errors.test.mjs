@@ -62,6 +62,20 @@ test("syntax from other languages", () => {
     assert.ok(e.hint, `${src} says “${e.message}” and suggests nothing`);
   }
 });
+test("functions for pictures and functions for points are easy to mix up", () => {
+  for (const [src, part, fix] of [
+    ["square(2).turn(45°)", "square(2).turn(45°)", "square(2).spin(45°)"],
+    ["p = (1, 0)\ndot(p.spin(45°))", "p.spin(45°)", "p.turn(45°)"],
+    ["p = (1, 0)\nline((0, 0), p.scale(2))", "p.scale(2)", "2 * p"],
+    ["dot((1, 0).at(2, 0))", "(1, 0).at(2, 0)", "(1, 0) + (2, 0)"],
+  ]) {
+    assert.ok(wrong(src).hint.endsWith(": " + fix), `${src}: ${wrong(src).hint}`);
+    compile(src.replace(part, fix)).frame();
+  }
+  // The suggestions are only for points.
+  assert.ok(!wrong("dot(circle(1).at(2, 0))").hint);
+  assert.match(wrong("polar(1, 20°).turn(square(1))").hint, /turn\(p, angle\)$/);
+});
 test("random text doesn't crash the compiler", () => {
   const bits = ["x", "3", "(", ")", "{", "}", "[", "]", "..", "'", "?", "keep", "flow", "when", "=>", "=", "==", "+", "-", "*", "/", "^", "²", "∇", "|", "·", "\"a\"", "#red", "\n", ",", ":", "for", "in", "if", "then", "else", "circle", "sin", "0..1", "3m", "5s", ".", "film", "stop", "by", "on", "trail", "paint", "mouse", "at", "p.x", "--"];
   let seed = 7;

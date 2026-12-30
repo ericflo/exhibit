@@ -1454,7 +1454,8 @@ export class Compiler {
     v = this.settle(v, at, S);
     if (kind === "pic") return this.toPic(v, at, S);
     const k = v.t.k;
-    const no = () => this.partOf(v, at, `${name} needs ${describeKind(kind)} here`) || this.fail(at, `${name} needs ${describeKind(kind)} here, but this is ${describe(v.t)}.`, STD[name] && `It looks like this: ${STD[name].sig}`);
+    const looks = (kind === "point" && k === "pic" && (name === "turn" ? `Pictures are turned with spin: ${this.text(at)}.spin(45°)` : this.forPoints(at))) || (STD[name] && `It looks like this: ${STD[name].sig}`);
+    const no = () => this.partOf(v, at, `${name} needs ${describeKind(kind)} here`) || this.fail(at, `${name} needs ${describeKind(kind)} here, but this is ${describe(v.t)}.`, looks);
     if (kind === "plain") {
       if (k !== "num" || !this.sameDim(v.t.d, "")) no();
     } else if (kind === "time") {
@@ -1469,6 +1470,12 @@ export class Compiler {
       if (k !== "num" && k !== "vec" && k !== "color") no();
     }
     return v;
+  }
+  // spin, scale and at are for pictures. They make a picture of a dot out of a point.
+  forPoints(n) {
+    if (n?.k !== "dot" || !n.args || this.types.get(n.a.id)?.k !== "vec") return;
+    const p = this.text(n.a);
+    return { spin: `Points are turned with turn: ${p}.turn(45°)`, scale: `To scale a point, multiply it: 2 * ${p}`, at: `To move a point, add to it: ${p} + (2, 0)` }[n.name];
   }
   x_ready(n) {
     return n.val;
