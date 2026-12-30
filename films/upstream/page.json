@@ -1,5 +1,5 @@
 {
- "stamp": "8fccf24a8f7f3da804ae005897a072fb8c722d06dd3b2c5425ea8a03860e978c",
+ "stamp": "9540400caf2e9e9227c671adaf5c0fa50990627d043bc568ba0c31079d9dd0ea",
  "sound": {
   "sha256": "bd9e866bc865424337124bfc450a009849716e2886f7991698b340bf65c369ce",
   "bytes": 4808621
@@ -9,7 +9,7 @@
   1350
  ],
  "total": 297.02,
- "lines": 1450,
+ "lines": 1456,
  "poster": {
   "at": 13.9,
   "colors": [
@@ -310,61 +310,61 @@
  "claims": [
   {
    "claim": "[less(d) for d in [deepseek, moonshot, qwen]] == [19, 14, 8]",
-   "note": "compute saved at 6B",
+   "note": "at 6 billion parameters, DeepSeek's design saves 19% of the compute, Moonshot's 14% and Qwen's 8%",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "[sooner(d) for d in [deepseek, moonshot, qwen]] == [7, 11, 5]",
-   "note": "time saved at 6B",
+   "note": "of the time, they save 7%, 11% and 5%",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "less(skip) == 11 and sooner(skip) == sooner(moonshot)",
-   "note": "the tie at 6B",
+   "note": "the skip saves 11% of the compute and as much time as Moonshot's design",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "all(skip.time[k] > max([d.time[k] for d in [deepseek, moonshot, qwen]]) for k in 1..3)",
-   "note": "the skip leads at the smaller sizes",
+   "note": "at the three smaller sizes, the skip saves more time than all three designs",
    "status": "proved",
    "say": "proved for each k from 1 to 3, one at a time"
   },
   {
    "claim": "both.time[4] > max([d.time[4] for d in [deepseek, moonshot, qwen, skip, qwenBoth]])",
-   "note": "nothing else saved as much at 6B",
+   "note": "two streams with the skip save the most time at 6 billion parameters",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "both.time[4] == 16.5",
-   "note": "16 and a half percent at 6B",
+   "note": "that is 16.5% of the time",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "reportedDeepseek < low and reportedMoonshot < min(answerMoonshot)",
-   "note": "the labs report less than Meta measured",
+   "note": "DeepSeek and Moonshot report smaller slowdowns than Meta measured",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "low == 15 and high == 18",
-   "note": "how much longer a step takes",
+   "note": "with DeepSeek's design, a training step takes 15 to 18% longer",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "max(stepSkip) < 1 and memorySkip < 1 and round(memoryQwen) == 92",
-   "note": "what the skip costs",
+   "note": "the skip adds less than 1% to the time of a step and to the memory, and Qwen's design adds 92% to the memory",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "min(shareDeepseek) > max(sharePlain)",
-   "note": "DeepSeek's design keeps more of the embedding",
+   "note": "DeepSeek's design keeps more of the embedding than a plain model",
    "status": "proved",
    "say": "proved"
   }

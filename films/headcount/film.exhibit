@@ -155,8 +155,8 @@ words = captions(30, 1, #8f8b86).size(56).at(0, -526.5)
 
 film by pan in 0.5s {
 
--- ------------------------------ 1. One agent recruits 146 more ------------------------------
-scene "One agent recruits 146 more" {
+-- ------------------------------ 1. From one agent to 147 ------------------------------
+scene "From one agent to 147" {
   "Researchers at Microsoft gave an AI a big coding job,"
   t = 0s..
   growing(t)
@@ -1009,7 +1009,7 @@ legend(words, color) = { square(42, 6).ink(color).lift((0, -3), 1.1); words.smal
 -- the scores of this year's winners and of the agents' solver, in the researchers' own test
 winner = [26.1933, 15.5727, 21.7960, 0.0006, 10.8326]
 scored = [48.9372, 50.4600, 36.6176, 0.6099, 17.1723]
-keep scored[k] > winner[k] for k in 1..5
+keep scored[k] > winner[k] for k in 1..5, "the agents' solver scores higher than this year's winner in all five categories"
 
 -- ------------------------------ 2. The test ------------------------------
 ways = [
@@ -1077,7 +1077,8 @@ tried = [
   (name: "self-managing team", color: blue, dark: navy, passed: 1591, time: "in 3 hours")
 ]
 percent(n) = round(n / tests, 1%)
-keep [percent(way.passed) for way in tried] == [16%, 19%, 26%, 32%, 52%]
+keep [percent(way.passed) for way in tried] == [16%, 19%, 26%, 32%, 52%],
+  "one agent passes 16% of the tests, sixteen agents 19%, the fixed team 26%, the team with a lead 32% and the self-managing team 52%"
 
 -- A round sticker on what is below it, v away from its middle, where 1 is its radius. u is how far it is there
 sticker(below, v, color, u) = {
@@ -1257,15 +1258,17 @@ programs = [
   (name: "GROMACS", does: "simulates molecules", short: 40.52%, full: 48.87%, alone: 40.11%, apart: 50.49%, fixed: 44.49%, led: 38.49%)
 ]
 rank(p) = 1 + count([p.alone, p.apart, p.fixed, p.led].where(> p.full))
-keep p.short > p.alone and p.short > p.led for p in programs
-keep [rank(p) for p in programs] == [1, 1, 1, 1, 2]
+keep p.short > p.alone and p.short > p.led for p in programs,
+  "on all five programs, the self-managing team passes more tests after 75 minutes than one agent or the team with a lead after 24 hours"
+keep [rank(p) for p in programs] == [1, 1, 1, 1, 2], "with three hours, it comes first on four programs and second on one"
 -- three of the ways on all five programs: how long each one took, its average share and its cost in dollars (table 3 of the paper)
 longRuns = [
   (name: "self-managing", color: blue, time: 75min, says: "75 minutes", share: mean(p.short for p in programs), cost: 765),
   (name: "one agent", color: gray, time: 24h, says: "24 hours", share: mean(p.alone for p in programs), cost: 1029),
   (name: "with a lead", color: purple, time: 24h, says: "24 hours", share: mean(p.led for p in programs), cost: 1368)
 ]
-keep longRuns[1].cost < min(longRuns[2].cost, longRuns[3].cost)
+keep longRuns[1].cost < min(longRuns[2].cost, longRuns[3].cost),
+  "it costs less than the single agent and less than the team with a lead"
 -- a till receipt with lines that nobody can read, and one with a sum on it that comes out as k goes from 0 to 1
 receipt(w, long) = {
   strip(w, long)
@@ -1364,8 +1367,9 @@ pile(n) = rect(1000, 290).at(-4, 262).fill(p => pileAt(p, n).color).fade(p => pi
 codeLines = 124998                                          -- counted in the log of the run
 dollars = 4595.80                                           -- the cost of all agents
 answersChecked = sum([45821, 27728, 19094, 400, 10725])     -- problems of the contest, in its five categories
-keep answersChecked > 100000
-keep round(codeLines, 1000) == 125000 and round(dollars, 100) == 4600
+keep answersChecked > 100000, "the solver's answers were checked on more than 100,000 problems"
+keep round(codeLines, 1000) == 125000 and round(dollars, 100) == 4600,
+  "the solver has about 125,000 lines of code, and the project cost about $4,600"
 -- one line of a program, drawn as bars. What is in it is made up
 codeColor = [blue, #8a7e74, #8a7e74, #b4561a, #0e8a62, #8a7e74]
 codeLine(n) = if dice(7.13n + 33.3) > 0.1 {
@@ -1398,14 +1402,14 @@ answerSheet(k) = rect(948, 1040, 4).fill(p => {
 
 -- ------------------------------ 12. Limits ------------------------------
 allowed = [10s, 20min]               -- for one problem: in the researchers' test, and in the real contest
-keep allowed[2] / allowed[1] == 120
+keep allowed[2] / allowed[1] == 120, "the real contest allows 120 times as long for each problem"
 -- the test sheet with stickers for the tests that the self-managing team's version of FFmpeg passed
 passedSheet(k) = {
   n = tried[5].passed
   rect(826, 1119, 4).fill(p => stuck(rings(p), p, n, blue, k)).lift((6, -8), 1.2)
   tack.at(395x, 541) for x in [-1, 1]
 }
-keep 1 - percent(tried[5].passed) == 48%
+keep 1 - percent(tried[5].passed) == 48%, "the self-managing team's version of FFmpeg fails 48% of the tests"
 
 -- ------------------------------ the board in depth: pins, threads and felt ------------------------------
 -- Six shots look along the board. Each point of them is computed like a photo: which thing does the ray through it meet, and what
@@ -2165,8 +2169,8 @@ start = [n / 10 for n in numbers([
 ], 5)]
 -- Four agents that were recruited within eight seconds, by agents 3, 10, 5 and 4 (figure 9 of the paper)
 theFour = [22, 24, 25, 26]
-keep [recruiter[i] for i in theFour] == [3, 10, 5, 4]
-keep start[26] - start[22] == 8
+keep [recruiter[i] for i in theFour] == [3, 10, 5, 4], "agents 3, 10, 5 and 4 recruit the four new ones"
+keep start[26] - start[22] == 8, "the four new agents join within eight seconds"
 -- the part of the program that each of them worked on, 1 to 7
 topic = numbers([
   "122352622432155132531224534221243435534454111635521223361542316324763244527363474653634353541343337451344414357373743342",

@@ -70,8 +70,9 @@ swap = [
   39, 54, 47, 52
 ]
 rightNow = count([q for q in 1..64 if answers[swap[q]] == answers[q]])
-keep rightNow == 0
-keep all(count([q for q in 1..64 if swap[q] == p]) == 1 for p in 1..64)     -- every question's numbers are still there
+keep rightNow == 0, "the AI with the crossed wires gets none of the 64 questions right"
+keep all(count([q for q in 1..64 if swap[q] == p]) == 1 for p in 1..64),
+  "after the swap, the numbers of each question belong to one other question"
 
 -- ---- Words. Each one is placed by the point on its baseline where it starts, has its middle, or ends ----
 heavy(s) = s.font("Sofia Sans Extra Condensed Black")
@@ -546,7 +547,7 @@ onWay(l, q) = { k = floor(l); if k == l then place(k, q) else mix(place(k, q), p
 -- are back, the wires swing to the dot of the same question, and then the two rows become layers 12 and 13 of the stack again.
 -- All numbers count the time since something happens. The names say what.
 samePlace = count([q for q in 1..64 if any(places[20][swap[p]] == places[20][q] for p in 1..64)])
-keep samePlace == 64
+keep samePlace == 64, "at layer 20, all 64 dots of this AI are in the same places as those of a normal one"
 compare(two, normal, ours, joined, deeper, wrong, back, time) = {
   a = glide(normal, 0.5, 1.6, 2.4); b = glide(ours, 0.55, 1.6, 2.4); f = glide(back, 0.95, 1.8, 2.2)
   l = 20 + 12glide(deeper, 1.5, 1.5, 1.5)
@@ -739,11 +740,11 @@ amountsAt(t) = {
 amounts = amountsAt(0)
 total = sum(amounts)
 wrongOne = [a > 1e-6 for a in amounts]
-keep amounts[l] < 1e-9 for l in 1..8                     -- layer by layer, everything looks right
-keep count([w for w in wrongOne if w]) == 16             -- the stretches with both layer 4 and layer 5 don't match
+keep amounts[l] < 1e-9 for l in 1..8, "in the example with ten wires, each layer on its own matches the recording"
+keep count([w for w in wrongOne if w]) == 16, "the 16 stretches that contain both layer 4 and layer 5 don't match it"
 -- The score while the steering changes: the sum of all amounts, and the largest one
 course = [{ a = amountsAt(0.15n); (t: 0.15n, sum: sum(a), top: max(a)) } for n in 0..18]
-keep course[19].sum < 0.1total
+keep course[19].sum < 0.1total, "the tuning brings the score below a tenth of what it was"
 scoreAt(t) = steps([(c.t, c.sum) for c in course], t)
 largestAt(t) = steps([(c.t, c.top) for c in course], t)
 
@@ -849,11 +850,12 @@ tests = [
 ]
 before = requests(tests[1].rough); after = requests(tests[1].tuned)
 jumps = [requests(t.tuned) - requests(t.rough) for t in tests]
-keep before == 9 and after == 76
-keep max(jumps) == jumps[1]
+keep before == 9 and after == 76,
+  "tuned with the new score, the steering gets the model to go along with 76 harmful requests instead of 9"
+keep max(jumps) == jumps[1], "this is the biggest jump in the six tests"
 -- A smaller model, Qwen3.5-9B: with a rule of thumb, with each layer tuned on its own, and with the new score
 small = [requests(p) for p in [72.12, 90.58, 95.19]]
-keep small[3] - small[2] == 5
+keep small[3] - small[2] == 5, "on the smaller model, following the wires adds five more requests"
 
 -- The requests come down as wires, and a black wall refuses them. k goes from 0 to 103. Which wire is which request means nothing.
 wireAt(k) = 992k / 103 - 496

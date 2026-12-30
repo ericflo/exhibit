@@ -415,8 +415,9 @@ question = [
 truth = asin(288 / 624)
 whole(lean) = polygon([(0, 0), (28, 0), polar(91, lean)])
 piece(lean) = polygon([(4, 0), (20, 0), polar(65, lean), polar(13, lean)])
-keep whole(90°).area == 1274 and piece(90°).area == 624, "The AI's right angle gives 1274, and a piece that is too large."
-keep whole(truth).area == 588 and piece(truth).area == 288, "The angle that fits the problem gives 588."
+keep whole(90°).area == 1274 and piece(90°).area == 624,
+  "the AI's right angle gives an area of 1274, and a piece in the middle that is too large"
+keep whole(truth).area == 588 and piece(truth).area == 288, "the angle that fits the problem gives an area of 588"
 -- The same piece as it's drawn, a little over the long side, so that no black is left there
 tan_piece(lean) = [(4, 0), (20, 0), polar(65, lean) + polar(0.12, lean + 90°), polar(13, lean) + polar(0.12, lean + 90°)]
 
@@ -431,7 +432,8 @@ pieces(lean, a, b, c) = {
   N = between(G, (20, 0), (40, 0) - G, b)
   [[(28, 0), C, mix(G, (20, 0), c)], [N, (20, 0), (28, 0)], [F, (20, 0), N], [M, (20, 0), F], [(0, 0), M, F]]
 }
-keep sum(polygon(p).area for p in pieces(lean, 1, 1, 1)) == whole(lean).area for lean in 10°..170° by 10°
+keep sum(polygon(p).area for p in pieces(lean, 1, 1, 1)) == whole(lean).area for lean in 10°..170° by 10°,
+  "the five pieces add up to the area of the triangle at all angles from 10° to 170°, in steps of 10°"
 
 -- ---------------------------------------------------------------- the moment of the mistake
 -- How often it writes 91 for the height, as an average over 200 places where it's about to write the height
@@ -453,7 +455,8 @@ in_new = [32.25, 31.875, 31.25, 28.75, 24.75]
 in_old = [36.75, 28.25, 27.625, 25.625, 22.375]
 -- FLEx takes the new chat's score and moves it away from the old chat's, by 0.8 of the difference
 moved(new, old) = new + 0.8(new - old)
-keep in_new[1] > in_new[2] and moved(in_new[2], in_old[2]) > moved(in_new[1], in_old[1]), "FLEx puts h ahead of 91."
+keep in_new[1] > in_new[2] and moved(in_new[2], in_old[2]) > moved(in_new[1], in_old[1]),
+  "in the new chat, 91 is ahead of h, and FLEx puts h ahead of 91"
 score(which, new, old) = if which == 1 then old else if which == 2 then new else moved(new, old)
 -- What FLEx wrote after that. In each step it's the word with the highest score, and beside it is one that it didn't take.
 wrote = ["where", "h", "is", "the", "height", "of", "the", "triangle"]
@@ -1905,7 +1908,7 @@ flex = [     -- FLEx
 average(table) = mean(mean(row) for row in table)
 solved = (told: average(told), fresh: average(fresh), flex: average(flex))
 problems = [30, 30, 33, 400, 300, 1055]
-keep sum(problems) > 1800 and sum(take(problems, 4)) == 493, "493 of them are math."
+keep sum(problems) > 1800 and sum(take(problems, 4)) == 493, "the AIs got more than 1,800 problems, and 493 of them are math"
 keep |behind| == 5 and count(behind.where(k => lead(k.x, k.y) < 0)) == 3,
   "FLEx solved more in 43 of 48 comparisons, as much in 2 and less in 3."
 
@@ -1931,4 +1934,5 @@ hinted = [   -- the wrong answer stays in the chat, and we wrote that the piece 
   1274, 1274, 2016, 288, 1274, 1568, 592, 392, 1183, 1274, 1274, 1274, 588, 588, 272, 1274,
   588, 1274, 1078, 588, 1274, 1274, 588, 288, 1274, 1274, 168, 1274, 1274, 288, 986, 1274]
 right(all_tries) = count(all_tries.where(== 588))
-keep right(stayed) == 0 and right(restarted) == 1 and right(flexed) == 9 and right(hinted) == 8
+keep right(stayed) == 0 and right(restarted) == 1 and right(flexed) == 9 and right(hinted) == 8,
+  "out of 48 tries, none is right with the wrong answer in the chat, 1 in a new chat, 9 with FLEx and 8 when the AI is told what the mistake was"

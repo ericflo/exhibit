@@ -324,8 +324,10 @@ lean(j) = chance(j.excellent, 32) / chance(j.wrong, 32)
 -- it is called 1/α.
 strength = 0.7
 score(j, k) = 100 * (chance(j.alone, 32) * lean(j)^k)^(1 / 32)
-keep round(lean(good)) == 111 and round(1 / lean(bad)) == 75
-keep [round(score(j, k)) for j in [bad, good] for k in [0, strength]] == [34, 31, 74, 82]
+keep round(lean(good)) == 111 and round(1 / lean(bad)) == 75,
+  "the good try is 111 times likelier with the first label, and the bad one is 75 times likelier with the second"
+keep [round(score(j, k)) for j in [bad, good] for k in [0, strength]] == [34, 31, 74, 82],
+  "the two sentences bring the good try's score up from 74 to 82 and the bad one's down from 34 to 31"
 -- one of the two on its card. bars is the time since the bars began to grow, and moves the time since the score began to move.
 judged(j, bars, moves) = {
   up = lean(j) > 1; k = even(bars, 0.7s); moved = even(moves, 0.5s)
@@ -1203,17 +1205,18 @@ words.ink(#white)
 -- without and with the sentences, and the searches of our version that never finished.
 single = 163; beam = 285; both = 320; ourBeam = 222; ourBoth = 263; endless = 274; endlessBoth = 196
 percent(n) = round(100n / 500)
-keep [percent(n) for n in [single, beam, both, ourBeam, ourBoth]] == [33, 57, 64, 44, 53]
+keep [percent(n) for n in [single, beam, both, ourBeam, ourBoth]] == [33, 57, 64, 44, 53],
+  "the paper's scores are 33, 57 and 64 percent, and those of our own version are 44 and 53"
 spun = 2250                          -- degrees
 turns = floor(spun / 360); rest = spun mod 360
-keep (turns, rest) == (6, 90)
+keep (turns, rest) == (6, 90), "2,250 degrees are 6 full turns and 90 degrees"
 facing(degrees) = ["north", "east", "south", "west"][round(degrees / 90) mod 4 + 1]
 -- the sums of the try that got stuck: 25 of them go from 2250 down to 0, the next is 360 − 150 = 210, and then it goes round these five
 steps = 212; five = [210, 120, 30, -60, 300]
 next(v) = if v < 0 then v + 360 else v - 90
-keep next(next(next(next(next(210))))) == 210
+keep next(next(next(next(next(210))))) == 210, "after five steps, the try that is stuck is back at 210"
 laps = floor((steps - 26) / 5)
-keep laps == 37
+keep laps == 37, "it writes these five steps 37 times"
 signed(v) = if v < 0 then "−{-v}" else "{v}"
 step(v) = "{signed(v)} {if v < 0 then "+ 360" else "− 90"} = {signed(next(v))}"
 -- how likely the model was to write each digit, from 0 to 9, after "6 circles with a remainder of", and the random number that decided
@@ -1221,7 +1224,7 @@ odds = [0.0007, 0.15016, 0.0335, 0.0335, 0.0096, 0.00582, 0.00312, 0, 0.00054, 0
 drawn = 0.09449
 below = [0] ++ totals(odds)                                      -- how likely all digits before each one are together
 keep below[2] < drawn < below[3], "the random number picks the 1"
-keep round(1 / odds[2]) == 7
+keep round(1 / odds[2]) == 7, "the model writes a 1 about one time in seven"
 
 -- ------------------------------ what the sixteen tries wrote ------------------------------
 -- From the film maker's run of Qwen2.5-7B with the two sentences. wrote[c][n] is what try n added before check c, word for word. A new line
@@ -1376,5 +1379,5 @@ climb = [73.39, 76.36, 78.73, 80.68, 82.29, 83.66, 84.83, 85.85, 86.74, 87.52, 8
   95.88, 95.95, 96.01, 96.06, 96.12, 96.18, 96.23, 96.28, 96.33, 96.38, 96.43, 96.48, 96.52, 96.57, 96.61, 96.65, 96.69, 96.73, 96.77,
   96.81, 96.85, 96.88, 96.92, 96.95, 96.99, 97.02, 97.05, 97.08, 97.12, 97.15, 97.18, 97.2, 97.23]
 sure = exp((3065ln(97.23%) - 641ln(87.64%)) / (3065 - 641))      -- the average chance of a piece since then
-keep round(100sure, 0.1) == 99.9
+keep round(100sure, 0.1) == 99.9, "after the first time around, it is 99.9% sure of what it writes next"
 east = 86.4                      -- the best score of a try of this search that said "east"

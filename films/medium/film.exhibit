@@ -278,18 +278,20 @@ frameAt(corner, w, h, since, until) = {
 -- x is where it stands: at -1 every answer is short, and at 1 every answer is right.
 rightRate(x) = 0.6 + 0.4x
 shortRate(x) = 0.6 - 0.4x
-keep mean(right) + mean(short) == rightRate(0) + shortRate(0)
+keep mean(right) + mean(short) == rightRate(0) + shortRate(0),
+  "the ten answers in the example have the same total as the ball in the middle of the track"
 -- What each method makes of a share p before it adds the two. The slope of such a function is the weight that the method gives.
 adding(p) = p
 gdpoScore(p) = 2asin(√p)
 powerScore(p) = 2√p
-keep ∇gdpoScore(p) == gdpo(p) and ∇powerScore(p) == powerRL(p) for p in 0.05..0.95, "the two methods weigh the scores by the slopes"
+keep ∇gdpoScore(p) == gdpo(p) and ∇powerScore(p) == powerRL(p) for p in 0.05..0.95,
+  "the extra weight of both methods is the derivative of the score that they add up"
 -- A track is the total score, upside down: 1,000 high for each point. much says how much of the total "right" gets.
 total(score, much, x) = much * score(rightRate(x)) + (1 - much) * score(shortRate(x))
 track(score, much, x) = 1000 * (total(score, much, 0) - total(score, much, clamp(x, -1, 1)))
-keep total(adding, 0.5, x) == 0.6 for x in -1..1, "adding up: the total is the same wherever the ball is"
-keep total(gdpoScore, 0.5, x) >= total(gdpoScore, 0.5, 0) for x in -0.99..0.99, "GDPO: the total is lowest in the middle"
-keep total(powerScore, 0.5, x) <= total(powerScore, 0.5, 0) for x in -0.99..0.99, "PowerRL: the total is highest in the middle"
+keep total(adding, 0.5, x) == 0.6 for x in -1..1, "when the scores are added up, the total is the same wherever the ball is"
+keep total(gdpoScore, 0.5, x) >= total(gdpoScore, 0.5, 0) for x in -0.99..0.99, "with GDPO, the total is lowest in the middle"
+keep total(powerScore, 0.5, x) <= total(powerScore, 0.5, 0) for x in -0.99..0.99, "with PowerRL, the total is highest in the middle"
 -- The lowest point of PowerRL's bowl
 bottom(much) = { k = (much / (1 - much))²; 1.5 * (k - 1) / (k + 1) }
 -- How a ball rolls: down the slope, against some drag. x = 1 is 332 away from the middle, and the ball stops at the edge of the picture.
@@ -385,11 +387,11 @@ arrived(crew, goal, since, within, step) =
   count([i for i in 1..1024 if crew[i].goal == goal and gone(i, since, within, step) >= crew[i].moves])
 summed = crew(addingUp); gdpos = crew(byGdpo); powers = crew(byPower); before = crew(untrained)
 ended(crew, goal) = count(crew.where(w => w.goal == goal))
-keep all(count(c) == 1024 for c in [summed, gdpos, powers, before]), "1,024 walks for each version"
-keep ended(summed, 1) == 1024 and ended(gdpos, 1) == 1024, "adding up and GDPO went to A every time"
-keep ended(before, 1) > 10 * ended(before, 2), "before the training, A was found far more often than B"
+keep all(count(c) == 1024 for c in [summed, gdpos, powers, before]), "each version walks through the maze 1,024 times"
+keep ended(summed, 1) == 1024 and ended(gdpos, 1) == 1024, "the versions trained by adding up and with GDPO go to A every time"
+keep ended(before, 1) > 10 * ended(before, 2), "before the training, the model finds A more than ten times as often as B"
 powerToA = ended(powers, 1); powerToB = ended(powers, 2)
-keep 45% < powerToB / (powerToA + powerToB) < 55%, "PowerRL went to each goal about half of the time"
+keep 45% < powerToB / (powerToA + powerToB) < 55%, "the PowerRL version goes to each goal about half of the time"
 
 -- The walls. While they are printed, each square grows, from the top left corner to the bottom right one, and part goes from 0 to 1.
 -- Finished squares in a row are drawn as one bar, so that no seams show between them.
@@ -440,7 +442,8 @@ oneLine = [bug[1], bug[2], bug[3], bug[4], "    return (s[mid - 1] + s[mid]) / 2
 -- The same in this language, where the first place in a list is 1 and not 0
 medianA(s) = (s[floor((count(s) - 1) / 2) + 1] + s[floor(count(s) / 2) + 1]) / 2
 medianB(s) = { mid = floor(count(s) / 2); if count(s) mod 2 == 1 then s[mid + 1] else (s[mid] + s[mid + 1]) / 2 }
-keep all(medianA([1..n]) == (n + 1) / 2 and medianB([1..n]) == (n + 1) / 2 for n in 1..20), "both repairs find the middle"
+keep all(medianA([1..n]) == (n + 1) / 2 and medianB([1..n]) == (n + 1) / 2 for n in 1..20),
+  "both repairs of the bug give the right median for the lists from 1 to 20"
 -- A white card with the code. The lines that changed are printed over in black, one after the other.
 listing(new, since) = {
   rect(1000, 324).ink(white)

@@ -1,5 +1,5 @@
 {
- "stamp": "638b3df50e6ea9ba176febe11f38fcae17a4926bbf2866264d4973000fa25e12",
+ "stamp": "30cbc9b240cd5c712c004b86461f653340f0ed7e15845d367632f3f7955beec9",
  "sound": {
   "sha256": "38860549a0b801ff8c999ef48e4967fbb14b6bca3a0b843073a3bc881ee747a0",
   "bytes": 4817107
@@ -9,7 +9,7 @@
   1350
  ],
  "total": 297.5,
- "lines": 2198,
+ "lines": 2202,
  "poster": {
   "at": 7.6,
   "colors": [
@@ -362,55 +362,55 @@
  "claims": [
   {
    "claim": "asked == sum(inGlass) == 3075 and inLast > 1800 and sureIn[9] > 98",
-   "note": null,
+   "note": "Kev gave 3,075 answers, and it was over 98% sure on average of the more than 1,800 in the last glass",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "expected == 30 and missed == countBefore[9] == 241 and countAfter[9] == 50",
-   "note": null,
+   "note": "about 30 of those should be wrong, but 241 are, and after the scores are divided the last glass has 50 wrong answers",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "all(100 * rightIn[k] / inGlass[k] < sureIn[k] for k in 1..9)",
-   "note": null,
+   "note": "in all nine glasses, Kev was right less often than it said",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "all(|100 * laterRight[k] / laterCount[k] - sureLater[k]| < 7 for k in 1..9)",
-   "note": null,
+   "note": "after the scores are divided, its percentages are at most 7 points off",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "sum(rightIn) == sum(laterRight) == asked - |mistakes| and count(m for m in 1..|mistakes| if wasIn[m] != isIn[m]) > |mistakes| / 2",
-   "note": null,
+   "note": "dividing the scores leaves the number of wrong answers the same, and most of them move to a different glass",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "round(sureOfFirst(1), 0.01) == 99.95 and sureOfFirst(2) < sureOfFirst(1) and round(sureOfFirst(temperature), 0.1) == 94.3",
-   "note": null,
+   "note": "Kev is 99.95% sure of the first name, and 94.3% sure when its scores are divided by 2.3",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "sum(votes) == 100 and votes[2] > votes[1] and round(firstRun.sure[13]) == 99 and round(firstRun.agreed[13]) == 64",
-   "note": null,
+   "note": "more of the 100 people say no than yes, and the small model is 99% sure of its answers while 64 of 100 people agree with them",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "|others| == 41 and all(ai.y < ai.x for ai in others)",
-   "note": null,
+   "note": "all 41 AIs were right less often than they said",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "needed(19) == 95 and all(needed(n) / 100 * 1 == (1 - needed(n) / 100) * n for n in 1..19)",
-   "note": null,
+   "note": "if a mistake costs as much as 19 right answers save, the AI has to be at least 95% sure",
    "status": "proved",
    "say": "proved"
   }

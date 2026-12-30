@@ -1,5 +1,5 @@
 {
- "stamp": "8d62c5ef8a5a22c70b03ffed1307eb182cc420e959ac7f0b67264870010bad6b",
+ "stamp": "228156bda2e73bd9939898a98331be54ec4864c3c1f3fe64cb5bf2efcca099bb",
  "sound": {
   "sha256": "019cf5125edd513b4b4ed7698f6b25cfa7b793be63f60abdf278ec729d7f1142",
   "bytes": 4829557
@@ -9,7 +9,7 @@
   1920
  ],
  "total": 298.34,
- "lines": 1332,
+ "lines": 1333,
  "poster": {
   "at": 16.2,
   "colors": [
@@ -386,7 +386,7 @@
   },
   {
    "claim": "|mean(scoreOn) - averageOn| <= 0.1 and |mean(added) - averageAdded| <= 0.1",
-   "note": "the averages fit the six rows",
+   "note": "the paper's averages fit the six rows of its table",
    "status": "proved",
    "say": "proved"
   },

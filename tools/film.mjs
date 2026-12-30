@@ -67,15 +67,18 @@ function button(canvas, near, colors) {
   return { at: best.at, on: apart[0] > apart[1] ? "paper" : "ink" };
 }
 
-// The title, a sentence about the film, and its poster on the right
+// The title, a few sentences about the film, and its poster on the right. The words are as large as there is room for.
 function card(id, { title, line }, [paper, ink], [w, h], time) {
-  const text = (s) => JSON.stringify(s).replaceAll("{", "\\{"),
-    long = title.length > 12;
+  const text = (s) => JSON.stringify(s).replaceAll("{", "\\{");
   const p = compile(`frame(1200, 630); paper(${paper}, ${ink})
-a = ${text(title)}.wrap(${long ? 13 : 20}).size(${long ? 82 : 104}).bold.leading(1.02).align(0)
-b = ${text(line)}.wrap(${w * 5 > h * 4 ? 26 : 32}).size(34).leading(1.34).align(0)
-a.at(-552 + a.width / 2, 262 - a.height / 2)
-b.at(-552 + b.width / 2, 228 - a.height - b.height / 2)
+room = ${1108 - Math.round((630 * w) / h)}
+fits(texts) = texts.where(t => t.width <= room)
+titles = fits([${text(title)}.size(s).bold for s in 104..84 by -2])
+title = if |titles| > 0 then titles[1] else ${text(title)}.wrap(13).size(82).bold.leading(1.02).align(0)
+about(s) = last(fits([${text(line)}.wrap(n).size(s).leading(1.34).align(0) for n in 16..50]))
+line = [about(s) for s in 36..24 by -1].where(t => t.height <= 428 - title.height)[1]
+title.at(-552 + title.width / 2, 262 - title.height / 2)
+line.at(-552 + line.width / 2, 228 - title.height - line.height / 2)
 "Exhibit".size(40).bold.rightOf((-552, -262))
 "${clock(time)}".size(34).rightOf((-382, -263)).fade(0.7)`);
   const { canvas } = picture(p, { width: 1200, height: 630, at: 0 }),
@@ -128,7 +131,7 @@ function make(film) {
   const colors = look(poster);
   const { canvas } = picture(p, { width: WIDE, height: tall(WIDE), at: poster, words: false });
   webp(canvas, `films/${id}/poster.webp`, 84);
-  card(id, film, colors, [w, h], plan.total);
+  card(id, film, colors, [w, h], round(plan.total));
   const strip = new Canvas(SMALL, tall(SMALL) * parts.length, [1, 1, 1]);
   parts.forEach((s, i) => strip.copy(picture(p, { width: SMALL, height: tall(SMALL), at: s.still, words: false }).canvas, 0, i * tall(SMALL)));
   webp(strip, `films/${id}/scenes.webp`, 80);

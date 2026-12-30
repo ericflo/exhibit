@@ -205,8 +205,10 @@ winSteps = |win| - 1
 getsOut(route) = { way = walk(start, letters(route)); |front(way, 0)| == |way| and last(way) == exit }
 gotAway(routes, counts) = sum(counts[k] for k in 1..|routes| if getsOut(routes[k]))
 outAfter = gotAway(maxrlRoutes, maxrlCounts)
-keep sum(beforeCounts) == attempts and |beforeRoutes| == 177 and gotAway(beforeRoutes, beforeCounts) == 3
-keep sum(maxrlCounts) == attempts and outAfter == 97 and not getsOut(grpoRoute)
+keep sum(beforeCounts) == attempts and |beforeRoutes| == 177 and gotAway(beforeRoutes, beforeCounts) == 3,
+  "before the training, the 256 tries take 177 different routes, and three of them get out"
+keep sum(maxrlCounts) == attempts and outAfter == 97 and not getsOut(grpoRoute),
+  "with the changed word, 97 of the 256 tries get out, while the one route that was left before the change doesn't"
 
 -- A black disc with a white cross
 stopped(r) = {
@@ -429,7 +431,8 @@ recordNear = rect(975, 999).fade(p => {
 -- What the 16 tries said, in their order, and how much that is
 answers = ["3/2 − √2", "½", "½", "¼", "½", "¾", "½", "½", "0", "½", "½", "½", "½", "3 − 2√2", "(3−2√2)/4", "½"]
 worth = [3/2 - √2, 1/2, 1/2, 1/4, 1/2, 3/4, 1/2, 1/2, 0, 1/2, 1/2, 1/2, 1/2, 3 - 2√2, (3 - 2√2)/4, 1/2]
-keep count(worth.where(== 1/2)) == 10 and count(worth.where(== 1/4)) == 1 and record[186] == 1
+keep count(worth.where(== 1/2)) == 10 and count(worth.where(== 1/4)) == 1 and record[186] == 1,
+  "ten of the 16 answers are a half, and one is a quarter, as in the authors' record"
 -- An answer with a square root of 2 in it: what stands before and after the root, and the size of the letters
 rooted(before, after, gap, size) = {
   a = big(before).size(size).width + gap * size; b = big("2" ++ after).size(size).width
@@ -446,7 +449,8 @@ answerAt(i) = (-321 + 214 * ((i - 1) mod 4), 345 - 214 * floor((i - 1) / 4))
 side = 440
 -- The overlap, when the white square has turned by an angle of up to 45°. It always has a quarter of the pink square's area.
 overlap(angle) = polygon([(0, 0), (-side / 2 / cos(angle), 0), polar(side / √2, 225° + angle), (0, -side / 2 / cos(angle))])
-keep overlap(a * 1°).area == side² / 4 for a in -45..45
+keep overlap(a * 1°).area == side² / 4 for a in -45..45,
+  "the overlap is a quarter of the pink square at all angles from -45° to 45°, in steps of 1°"
 diagonals = {                                         -- orange stripes, 12 wide
   for k in -12..13 { line((26k + 5 - 330, -330), (26k + 5 + 330, 330)).pen(12).ink(orange) }
 }
@@ -464,8 +468,9 @@ average(n) = n / 16
 deviation(n) = √(n * (1 - average(n)) / 15)
 byGrpo(n) = (1 - average(n)) / deviation(n)
 byMaxrl(n) = (1 - average(n)) / average(n)
-keep byGrpo(1) == 3.75 and 15 * byGrpo(15) == 3.75
-keep byMaxrl(1) == 15 and 15 * byMaxrl(15) == 1
+keep byGrpo(1) == 3.75 and 15 * byGrpo(15) == 3.75,
+  "with GRPO, the one right answer to the hard problem gets 3.75, as much as the 15 right answers to the easy one together"
+keep byMaxrl(1) == 15 and 15 * byMaxrl(15) == 1, "with MaxRL, the hard problem gets 15 and the easy one gets 1"
 
 -- The 16 answers as dots on a line. The fourth is the right one and stands on a stem. high and low are how far the right one and the
 -- others are from the line, and jump(i) is added to that.
@@ -552,7 +557,8 @@ meeting(i, j, k, short) = {
 squaresFilled(easy, hard) = easy * hard
 oneEasier = squaresFilled(16, 1) - squaresFilled(15, 1)
 oneHarder = squaresFilled(15, 2) - squaresFilled(15, 1)
-keep oneEasier == 1 and oneHarder == 15
+keep oneEasier == 1 and oneHarder == 15,
+  "one more right answer to the easy problem adds 1 square, and one more to the hard problem adds 15"
 -- Five pairs of tries that are shown before the squares fill up
 pairs = [(3, 9), (11, 5), (6, 13), (13, 3), (1, 0)]
 -- A large number in the empty part of the grid grows and goes again
@@ -695,10 +701,13 @@ tested(q, gotOut, time, takes, ground, tile, onTile, off) = rect(1080, 1350).fil
 beforeOut = [out for word in beforeSolved for out in digits(word)]
 grpoOut = [out for word in grpoSolved for out in digits(word)]
 maxrlOut = [out for word in maxrlSolved for out in digits(word)]
-keep sum(beforeOut) == 240 and sum(grpoOut) == 73 and sum(maxrlOut) == 301
+keep sum(beforeOut) == 240 and sum(grpoOut) == 73 and sum(maxrlOut) == 301,
+  "of the 400 mazes, the AI gets out of 240 before the training, 73 after GRPO and 301 after MaxRL"
 -- Each maze has 64 rooms and 63 ways between them, and number 188 is the maze of the first scene
-keep sum(room mod 2 + floor(room / 2) for room in digits(maze)) == 63 for maze in mazes
-keep digits(mazes[knownMaze])[8j + i + 1] == (1 - rows[2j + 2][2i + 3]) + 2(1 - rows[2j + 3][2i + 2]) for i in 0..7 for j in 0..7
+keep sum(room mod 2 + floor(room / 2) for room in digits(maze)) == 63 for maze in mazes,
+  "each maze has 63 ways between its 64 rooms"
+keep digits(mazes[knownMaze])[8j + i + 1] == (1 - rows[2j + 2][2i + 3]) + 2(1 - rows[2j + 3][2i + 2]) for i in 0..7 for j in 0..7,
+  "the maze from the start of the film is one of the 400"
 -- The numbers that go with a wall
 solvedMazes(gotOut, time, words, k, alpha) = {
   n = count([i for i in 1..400 if gotOut(i) == 1 and turnUp[i] < time])

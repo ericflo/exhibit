@@ -1,5 +1,5 @@
 {
- "stamp": "f7c3175a0e2668d37a29dca746a1d195ecc29d89d93fbfd18880fbdccfedd21a",
+ "stamp": "9394fd32d3fd532a9fe16b103a0285f2731f4a3e6ef9fb61cc0b86582c53529f",
  "sound": {
   "sha256": "9d89a57a03628b975a76de840528707462055014c84582320f081fde3ada50a4",
   "bytes": 4153500
@@ -9,7 +9,7 @@
   1350
  ],
  "total": 256.5,
- "lines": 1380,
+ "lines": 1383,
  "poster": {
   "at": 209.4,
   "colors": [
@@ -358,37 +358,37 @@
  "claims": [
   {
    "claim": "round(lean(good)) == 111 and round(1 / lean(bad)) == 75",
-   "note": null,
+   "note": "the good try is 111 times likelier with the first label, and the bad one is 75 times likelier with the second",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "[round(score(j, k)) for j in [bad, good] for k in [0, strength]] == [34, 31, 74, 82]",
-   "note": null,
+   "note": "the two sentences bring the good try's score up from 74 to 82 and the bad one's down from 34 to 31",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "[percent(n) for n in [single, beam, both, ourBeam, ourBoth]] == [33, 57, 64, 44, 53]",
-   "note": null,
+   "note": "the paper's scores are 33, 57 and 64 percent, and those of our own version are 44 and 53",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "(turns, rest) == (6, 90)",
-   "note": null,
+   "note": "2,250 degrees are 6 full turns and 90 degrees",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "next(next(next(next(next(210))))) == 210",
-   "note": null,
+   "note": "after five steps, the try that is stuck is back at 210",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "laps == 37",
-   "note": null,
+   "note": "it writes these five steps 37 times",
    "status": "proved",
    "say": "proved"
   },
@@ -400,13 +400,13 @@
   },
   {
    "claim": "round(1 / odds[2]) == 7",
-   "note": null,
+   "note": "the model writes a 1 about one time in seven",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "round(100sure, 0.1) == 99.9",
-   "note": null,
+   "note": "after the first time around, it is 99.9% sure of what it writes next",
    "status": "proved",
    "say": "proved"
   }

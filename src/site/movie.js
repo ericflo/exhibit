@@ -54,21 +54,21 @@ export const film = (f) => {
   </div>
 </section>
 <section class="room scenes" data-wall="white" style="--w:${w};--h:${h};--n:${scenes.length}">
-  <header><h2>Scenes</h2><p>Click a picture or a sentence to go there. The pictures were drawn by the program.</p></header>
+  <header><h2>Scenes</h2><p>Click a picture or a sentence to jump to that moment in the film.</p></header>
   <ol>
     ${scenes.map((s, i) => `<li><button class="still" data-at="${s.from}" aria-label="Play from ${esc(s.title || "here")}, ${s.from < 1 ? "the beginning" : "at " + spoken(s.from)}" style="background-image:url(/films/${id}/scenes.webp);background-position:0 ${scenes.length > 1 ? ((100 * i) / (scenes.length - 1)).toFixed(3) : 0}%"></button>
       <div>${s.title ? `<h3>${esc(s.title)}</h3>` : ""}<time>${clock(s.from)}</time><p>${s.said.map(([t, text]) => `<span data-at="${t}">${esc(text)}</span>`).join(" ")}</p></div></li>`).join("\n    ")}
   </ol>
 </section>
 ${claims.length ? `<section class="room checks" data-wall="green">
-  <header><h2>Checked by the program</h2><p>The program states these facts about its numbers with <code>keep</code>, and Exhibit checks them again after each change.${claims.some((c) => c.status === "held") ? " ✓ means that a fact is proved, and ~ that it was true at each moment that Exhibit tried." : ""}</p></header>
+  <header><h2>Checked by the program</h2><p>Each fact is a line of the program that begins with <code>keep</code>. Exhibit checks these lines again whenever the program is edited. ✓ means that it has proved the fact${claims.some((c) => c.status === "held") ? ", and ~ that it found the fact true in all cases that it tried" : ""}. The checks are about the numbers in the program, and the sources below say where those come from.</p></header>
   <ul>
-    ${claims.map((c) => `<li class="${c.status}"><b role="img" aria-label="${{ proved: "Proved", held: "Not proved, but true when tried", broken: "False", untried: "Not checked" }[c.status]}">${{ proved: "✓", held: "~", broken: "✗", untried: "?" }[c.status]}</b><div><p>${esc((c.note || c.say).replace(/^./, (x) => x.toUpperCase()))}</p><code>${esc(c.claim)}</code></div></li>`).join("\n    ")}
+    ${claims.map((c) => `<li class="${c.status}"><b role="img" aria-label="${{ proved: "Proved", held: "Not proved, but true when tried", broken: "False", untried: "Not checked" }[c.status]}">${{ proved: "✓", held: "~", broken: "✗", untried: "?" }[c.status]}</b><div><p>${esc((c.note || c.say).replace(/^./, (x) => x.toUpperCase()).replace(/\.$/, "").replaceAll("'", "’"))}</p><code>${esc(c.claim)}</code></div></li>`).join("\n    ")}
   </ul>
 </section>` : ""}
 <section class="room about" data-wall="sand">
   <div><h2>Sources</h2>${f.sources}</div>
-  <div><h2>About this version</h2><p>This film was first made as a video. Its pictures were then written again as a program in Exhibit, with the same script and the same recording. ${f.read ?? "The narration is read by a synthetic voice"}${f.by === null ? "" : `, and ${f.by ?? "the authors of the paper"} had no part in the film`}.</p><p>The program is ${kb(f.id)} KB of text: <a href="/programs/films/${id}.exhibit">${id}.exhibit</a>.</p></div>
+  <div><h2>About this version</h2><p>This film was first made as a video. Its pictures were then recreated by a program in Exhibit, while the script and the voice recording stayed the same. ${f.read ?? "The narration is read by a synthetic voice"}${f.by === null ? "" : `, and ${f.by ?? "the authors of the paper"} had no part in the film`}.</p><p>The program is ${kb(f.id)} KB of text: <a href="/programs/films/${id}.exhibit">${id}.exhibit</a>.</p></div>
 </section>`;
 };
 
@@ -89,7 +89,7 @@ export const gallery = () => `
 <section class="room films" data-wall="night">
   <header>
     <h1>Films</h1>
-    <p>These explainers are ${shortest} to 5 minutes long. Each one is a program, and you can read it while it plays or change it in the playground.</p>
+    <p>These explainers are ${shortest} to 5 minutes long. Each one is a program in Exhibit. The page of a film shows its code, and you can change the code in the <a href="/play/">playground</a>, the editor on this site.</p>
   </header>
   <ul>
     ${films.map((f) => `${poster(f)}<p>${esc(f.line)}</p></li>`).join("\n    ")}

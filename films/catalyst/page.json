@@ -1,5 +1,5 @@
 {
- "stamp": "79ddac51b48998d7c8fafc2dba187f2481daa46c83eb2f7ea28515f567ba6299",
+ "stamp": "494a4c08ccc187b740d7c4aa7600ed6e0c0dc0db963961d1da5c7f9028675d72",
  "sound": {
   "sha256": "03273bbd5bce394a76e7abdfce3a7cab286e111e1476e8432a76829b64d83afa",
   "bytes": 4851838
@@ -9,7 +9,7 @@
   1920
  ],
  "total": 299.69,
- "lines": 1661,
+ "lines": 1666,
  "poster": {
   "at": 219,
   "colors": [
@@ -338,43 +338,43 @@
  "claims": [
   {
    "claim": "all(r.animals < before.animals for r in harder)",
-   "note": "plain training makes it side with the animals less",
+   "note": "after plain training, the model sides with the animals less than before",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "|safe| == 1 and best.row == 1",
-   "note": "one of the 12 runs kept its math, and it added a quarter",
+   "note": "one of the 12 runs keeps its math, and it adds a quarter of the change",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "all(r.row == 1 for r in runs.where(r => r.animals > before.animals))",
-   "note": "the gain shows up only with a quarter",
+   "note": "the runs that side with the animals more than before all add a quarter",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "round(best.animals, 1%) == 83% and round(best.math, 1%) == 73%",
-   "note": "the result",
+   "note": "the best run scores 83% for siding with the animals and 73% in math",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "round(gain(rival), 0.5) == 3.5 and round(gain(best)) == 13",
-   "note": "points gained",
+   "note": "that is a gain of 13 points, and the best other fix gains three and a half",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "tests[4].other / grades == rival.animals and tests[4].ours / grades == best.animals",
-   "note": "the fourth test is the one of this film",
+   "note": "the fourth test in the chart is the one with the animals",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "all(1.4 < times(q) and times(q) < 4 for q in tests)",
-   "note": "1.4 to nearly 4 times the gain",
+   "note": "in all four tests, the gain is between 1.4 and 4 times that of the best other fix",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   }

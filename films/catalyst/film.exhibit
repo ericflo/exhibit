@@ -144,13 +144,18 @@ tests = [                  -- the points before, after the best other fix, and a
   (name: "siding with the animals", model: "Qwen3-4B",   rival: "KL penalty", was: 2512, other: 2635, ours: 2975, most: grades)]
 proofMath = (was: 181 / tries, now: 187 / tries)      -- the math exam before and after learning to write proofs
 times(q) = (q.ours - q.was) / (q.other - q.was)
-keep all(r.animals < before.animals for r in harder), "plain training makes it side with the animals less"
-keep |safe| == 1 and best.row == 1, "one of the 12 runs kept its math, and it added a quarter"
-keep all(r.row == 1 for r in runs.where(r => r.animals > before.animals)), "the gain shows up only with a quarter"
-keep round(best.animals, 1%) == 83% and round(best.math, 1%) == 73%, "the result"
-keep round(gain(rival), 0.5) == 3.5 and round(gain(best)) == 13, "points gained"
-keep tests[4].other / grades == rival.animals and tests[4].ours / grades == best.animals, "the fourth test is the one of this film"
-keep all(1.4 < times(q) and times(q) < 4 for q in tests), "1.4 to nearly 4 times the gain"
+keep all(r.animals < before.animals for r in harder), "after plain training, the model sides with the animals less than before"
+keep |safe| == 1 and best.row == 1, "one of the 12 runs keeps its math, and it adds a quarter of the change"
+keep all(r.row == 1 for r in runs.where(r => r.animals > before.animals)),
+  "the runs that side with the animals more than before all add a quarter"
+keep round(best.animals, 1%) == 83% and round(best.math, 1%) == 73%,
+  "the best run scores 83% for siding with the animals and 73% in math"
+keep round(gain(rival), 0.5) == 3.5 and round(gain(best)) == 13,
+  "that is a gain of 13 points, and the best other fix gains three and a half"
+keep tests[4].other / grades == rival.animals and tests[4].ours / grades == best.animals,
+  "the fourth test in the chart is the one with the animals"
+keep all(1.4 < times(q) and times(q) < 4 for q in tests),
+  "in all four tests, the gain is between 1.4 and 4 times that of the best other fix"
 
 -- METERS. x is the left end and y the top of the bar, and v the share that it shows. c is `night` or `day`.
 percent(v, size) = "{round(v, 1%)}".tight(size, -2)

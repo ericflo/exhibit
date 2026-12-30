@@ -382,10 +382,10 @@ average = cycle / 2
 -- Somebody who comes at a random time lands in the long gap more often, because it is longer, and waits for half of
 -- the gap on average. So each half counts as often as people land in its gap.
 wait = (long / 2 * long + short / 2 * short) / cycle
-keep average == 10
-keep long / cycle == 90%
-keep wait == 8.2
-keep wait == (9 * 9 + 1 * 1) / 10
+keep average == 10, "the average gap between the buses is 10 minutes"
+keep long / cycle == 90%, "90% of the time belongs to the long gap"
+keep wait == 8.2, "somebody who comes at a random time waits 8.2 minutes on average"
+keep wait == (9 * 9 + 1 * 1) / 10, "nine of ten people wait 9 minutes on average, and one of ten waits 1 minute"
 along(k) = 60 + 46k
 -- One cycle, with a bus after the first part of it. first and second are the colors of the two gaps. Here and in other pictures,
 -- a shape reaches a little under the one that is drawn next to it, so that nothing shows between them at any size.
@@ -435,7 +435,7 @@ piece(n, from, to, t) = {
 arrivals = [10minutes[4i - 3] + minutes[4i - 2] + minutes[4i - 1] / 10 + minutes[4i] / 100 for i in 1..count(minutes) / 4]
 everybody = count(arrivals)
 early = count(k for k in arrivals if k < short)
-keep everybody == 1000
+keep everybody == 1000, "1,000 people come to the bus stop"
 keep early == 110, "110 of the 1,000 people land in the short gap, and 890 in the long one"
 -- They fall onto the kerb and pile up in 40 columns, 4 for the short gap and 36 for the long one. Everybody falls on their own
 -- minute, and rolls down by one or two columns if one of those is lower. So far: how high each column is, and where everybody
@@ -649,14 +649,14 @@ threeBuses(t, off) = for k in 0..2 {
 -- ------------------------------------------------------------------------------------------------ the gap that people wait in
 -- Ten people at the odd minutes, one of them in the short gap. This is the average of the gaps that they are in.
 seen = (long * long + short * short) / cycle
-keep seen == 16.4
+keep seen == 16.4, "the average gap that people wait in is 16.4 minutes"
 keep wait == seen / 2, "you wait for half of the gap that you are in, on average"
 -- How far the gaps are from their average, squared, and the average of both squares
 variance = ((long - average)^2 + (short - average)^2) / 2
 extra = variance / average
-keep variance == 64
-keep extra == 6.4
-keep seen == average + extra
+keep variance == 64, "the variance of the two gaps is 64"
+keep extra == 6.4, "divided by the average gap, that is 6.4 minutes"
+keep seen == average + extra, "the gap that people wait in is the average gap plus these 6.4 minutes"
 -- The formula in the picture is true for any two gaps, and not only for these.
 anyTwo(a, b) = {
   mean = (a + b) / 2
@@ -666,8 +666,8 @@ anyTwo(a, b) = {
 }
 -- The average wait if the same buses came at even gaps
 evenWait = average / 2
-keep evenWait == 5
-keep round(1 - evenWait / wait, 1%) == 39%, "almost forty percent less waiting"
+keep evenWait == 5, "if the buses were evenly spaced, the average wait would be 5 minutes"
+keep round(1 - evenWait / wait, 1%) == 39%, "that is almost forty percent less waiting"
 
 italic(words, high) = words.font("Old Standard Italic").size(high).rightOf((0, 0.356high))
 upright(words, high) = words.font("Old Standard").size(high).rightOf((0, 0.356high))
@@ -1027,10 +1027,12 @@ riding(day, i, m) = {
     here + sum(getOn(day, i, j) for j in max(1, k - 4)..k - 1)
   }
 }
-keep waitAt(bunchedDay, 1) == evenWait, "at the first stop, where the buses still are evenly spaced, the average wait is five minutes"
+keep waitAt(bunchedDay, 1) == evenWait,
+  "at the first stop, where the buses are still evenly spaced, the average wait is five minutes"
 keep round(getOn(bunchedDay, late, 5)) == 14, "14 people get on the late bus at the next stop, and usually 10"
 keep [round(getOn(bunchedDay, late + 1, k)) for k in 5..7] == [5, 3, 1], "then 5, 3 and 1 get on the bus behind it"
-keep waitAt(evenedDay, k) < waitAt(bunchedDay, k) for k in heldAt + 1..stops
+keep waitAt(evenedDay, k) < waitAt(bunchedDay, k) for k in heldAt + 1..stops,
+  "at all stops after stop 8, people wait less on the day when a bus is held there"
 
 -- ------------------------------------------------------------------------------------------------ pictures of the route
 -- Tables lead through the simulation. Each row begins with a second of the scene, and between two rows there is a movement.
@@ -1142,7 +1144,7 @@ report(number, words, t, over) = if t > 0s and over < 0.14s {
 
 -- How many people are in the late bus and in the one behind it at the end. Each number has its own clock.
 together = [round(riding(bunchedDay, late, 45.6)), round(riding(bunchedDay, late + 1, 46))]
-keep together == [82, 5], "in the end there are 82 people in the first bus and 5 in the second one"
+keep together == [82, 5], "in the end there are 82 people on the first bus and 5 on the second one"
 onBoard(first, second) = for i in 1..2 {
   t = [first, second][i]
   {
@@ -1269,9 +1271,10 @@ evening = [
   [2, 34.1], [3.45, 36.7], [3.94, 37.2], [9.843, 42.5],    -- the second one stands there while the announcement is read
   [11.406, 42.78], [12.356, 46], [16.871, 60]              -- "but it spreads the buses out again"
 ]
-keep floor(leaves(evenedDay, late + 1, heldAt) - comes(evenedDay, late + 1, heldAt)) == 8, "it waits there for 8 minutes"
+keep floor(leaves(evenedDay, late + 1, heldAt) - comes(evenedDay, late + 1, heldAt)) == 8,
+  "the second bus is held at stop 8 for 8 minutes"
 keep round(waitAt(bunchedDay, stops), 0.1) == 9.4, "at the last stop, the average wait is 9.4 minutes on the day when the buses bunch"
-keep round(waitAt(evenedDay, stops), 0.1) == 6, "and 6 minutes when they wait at stop 8"
+keep round(waitAt(evenedDay, stops), 0.1) == 6, "it is 6 minutes on the day when a bus is held at stop 8"
 -- The average wait at each stop, 62 high for a minute. From the stop on where the buses wait it gets shorter.
 --   t counts from the moment when the bars come up, fallen from the one when they begin to fall
 waitBars(cam, t, fallen) = {

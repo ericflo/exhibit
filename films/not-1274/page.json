@@ -1,5 +1,5 @@
 {
- "stamp": "431aa672e16ac0bbbe4eacce314c8a7986bc0ccd732d25a0cbe682070a9153ca",
+ "stamp": "3936e6264dd4b2590ef527b9919fd5887406ef896e9461bf755fa87ccfe548e2",
  "sound": {
   "sha256": "828ee5536bc9556ce3c359e9459f9dc8cd492061c1ab2f791d45a7e0026988ec",
   "bytes": 4848783
@@ -9,7 +9,7 @@
   1350
  ],
  "total": 299.5,
- "lines": 1934,
+ "lines": 1938,
  "poster": {
   "at": 5.5,
   "colors": [
@@ -346,31 +346,31 @@
  "claims": [
   {
    "claim": "whole(90°).area == 1274 and piece(90°).area == 624",
-   "note": "The AI's right angle gives 1274, and a piece that is too large.",
+   "note": "the AI's right angle gives an area of 1274, and a piece in the middle that is too large",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "whole(truth).area == 588 and piece(truth).area == 288",
-   "note": "The angle that fits the problem gives 588.",
+   "note": "the angle that fits the problem gives an area of 588",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "sum(polygon(p).area for p in pieces(lean, 1, 1, 1)) == whole(lean).area for lean in 10°..170° by 10°",
-   "note": null,
+   "note": "the five pieces add up to the area of the triangle at all angles from 10° to 170°, in steps of 10°",
    "status": "proved",
    "say": "proved for every lean"
   },
   {
    "claim": "in_new[1] > in_new[2] and moved(in_new[2], in_old[2]) > moved(in_new[1], in_old[1])",
-   "note": "FLEx puts h ahead of 91.",
+   "note": "in the new chat, 91 is ahead of h, and FLEx puts h ahead of 91",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "sum(problems) > 1800 and sum(take(problems, 4)) == 493",
-   "note": "493 of them are math.",
+   "note": "the AIs got more than 1,800 problems, and 493 of them are math",
    "status": "proved",
    "say": "proved"
   },
@@ -382,7 +382,7 @@
   },
   {
    "claim": "right(stayed) == 0 and right(restarted) == 1 and right(flexed) == 9 and right(hinted) == 8",
-   "note": null,
+   "note": "out of 48 tries, none is right with the wrong answer in the chat, 1 in a new chat, 9 with FLEx and 8 when the AI is told what the mistake was",
    "status": "proved",
    "say": "proved"
   }

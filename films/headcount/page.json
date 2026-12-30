@@ -1,5 +1,5 @@
 {
- "stamp": "0bcb9183cdd148f189add5f54e2dd1bb0719c2e150d27184a87312aea7942983",
+ "stamp": "060a29f8248ea6bac912804476621f95091a58f398d347e819dce04094b6f0b5",
  "sound": {
   "sha256": "a15bb2b033e13ebf9b1a40dc2edc5feb2152e9cfbf6bf390f1189ba1ecf2174a",
   "bytes": 4638974
@@ -9,7 +9,7 @@
   1350
  ],
  "total": 286.5,
- "lines": 2232,
+ "lines": 2236,
  "poster": {
   "at": 9,
   "colors": [
@@ -23,7 +23,7 @@
  },
  "scenes": [
   {
-   "title": "One agent recruits 146 more",
+   "title": "From one agent to 147",
    "from": 0,
    "to": 33,
    "still": 23.76,
@@ -390,67 +390,67 @@
  "claims": [
   {
    "claim": "scored[k] > winner[k] for k in 1..5",
-   "note": null,
+   "note": "the agents' solver scores higher than this year's winner in all five categories",
    "status": "proved",
    "say": "proved for each k from 1 to 5, one at a time"
   },
   {
    "claim": "[percent(way.passed) for way in tried] == [16%, 19%, 26%, 32%, 52%]",
-   "note": null,
+   "note": "one agent passes 16% of the tests, sixteen agents 19%, the fixed team 26%, the team with a lead 32% and the self-managing team 52%",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "p.short > p.alone and p.short > p.led for p in programs",
-   "note": null,
+   "note": "on all five programs, the self-managing team passes more tests after 75 minutes than one agent or the team with a lead after 24 hours",
    "status": "held",
    "say": "true at all 305 settings tested"
   },
   {
    "claim": "[rank(p) for p in programs] == [1, 1, 1, 1, 2]",
-   "note": null,
+   "note": "with three hours, it comes first on four programs and second on one",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "longRuns[1].cost < min(longRuns[2].cost, longRuns[3].cost)",
-   "note": null,
+   "note": "it costs less than the single agent and less than the team with a lead",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "answersChecked > 100000",
-   "note": null,
+   "note": "the solver's answers were checked on more than 100,000 problems",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "round(codeLines, 1000) == 125000 and round(dollars, 100) == 4600",
-   "note": null,
+   "note": "the solver has about 125,000 lines of code, and the project cost about $4,600",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "allowed[2] / allowed[1] == 120",
-   "note": null,
+   "note": "the real contest allows 120 times as long for each problem",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "1 - percent(tried[5].passed) == 48%",
-   "note": null,
+   "note": "the self-managing team's version of FFmpeg fails 48% of the tests",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
    "claim": "[recruiter[i] for i in theFour] == [3, 10, 5, 4]",
-   "note": null,
+   "note": "agents 3, 10, 5 and 4 recruit the four new ones",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "start[26] - start[22] == 8",
-   "note": null,
+   "note": "the four new agents join within eight seconds",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   }

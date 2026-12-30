@@ -134,7 +134,8 @@ scoreOff = [scoreOn[k] - added[k] for k in 1..6]
 -- The averages as the paper prints them. The six rows are rounded, so their average can be up to 0.1 away.
 averageOn = 68.3; averageAdded = -1.1
 averageOff = averageOn - averageAdded
-keep |mean(scoreOn) - averageOn| <= 0.1 and |mean(added) - averageAdded| <= 0.1, "the averages fit the six rows"
+keep |mean(scoreOn) - averageOn| <= 0.1 and |mean(added) - averageAdded| <= 0.1,
+  "the paper's averages fit the six rows of its table"
 keep all(scoreOff[k] > scoreOn[k] for k in 1..6), "all six models scored higher with the memory off"
 keep round(averageAdded) == -1, "on average, the memory took away about a point"
 

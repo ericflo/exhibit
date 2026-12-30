@@ -181,22 +181,25 @@ rank(q) = |six.where(r => r.clicks > q.clicks)|      -- how many of the six are 
 found = 15; wrong = 0; score = 2 * found / (30 + found + wrong)
 -- State of the Union addresses by decade, from the 1790s on: how many of 100 passages the program tagged as formal prose
 formal = [83.3, 94.3, 83.5, 83.3, 88.6, 74.2, 73.5, 75.6, 64.8, 62.9, 50.7, 60, 46.7, 31.7, 27.2, 14.8, 5.6, 6.6, 0.9, 0.3, 0, 0.3, 0, 0]
-keep made - failed == 62311
-keep |made - failed - 62000| < 1000, "sixty-two thousand"
-keep |failed - 1 - 18000| < 1000, "eighteen thousand"
-keep round(texts / 1000, 1000) == 250 * 360, "ninety million texts"
-keep times == 3, "3 times the clicks"
-keep rank(six[2]) == 0 and six[2].clicks > 1.9 * six[6].clicks and rank(six[3]) == 5, "fights, by a lot"
-keep 2 * found == 30, "half of the texts that had it"
-keep round(score, 0.001) == 0.667 and score < 0.7, "the name failed the test"
-keep max(formal) == formal[2] and round(formal[2]) == 94 and formal[21] == 0, "from 94 of 100 to none"
+keep made - failed == 62311, "62,311 tags are left when those with a failed name are thrown out"
+keep |made - failed - 62000| < 1000, "that is about sixty-two thousand"
+keep |failed - 1 - 18000| < 1000, "about eighteen thousand other tags are thrown out with hash browns"
+keep round(texts / 1000, 1000) == 250 * 360, "the picture has a dot for each thousand of the ninety million texts"
+keep times == 3, "of the people who saw them, three times as many clicked on the first headline as on the second one"
+keep rank(six[2]) == 0 and six[2].clicks > 1.9 * six[6].clicks and rank(six[3]) == 5,
+  "of the six tags, fights go with clicks the most, by a lot, and the environment is last"
+keep 2 * found == 30, "with the name “hash browns,” the model finds half of the 30 texts that have the tag"
+keep round(score, 0.001) == 0.667 and score < 0.7, "that is a score of 0.667, and a name needs 0.7 to pass"
+keep max(formal) == formal[2] and round(formal[2]) == 94 and formal[21] == 0,
+  "in the early 1800s, 94 of 100 passages have the tag for formal writing, and in the 1990s none does"
 -- a made-up week of photos: is there a tree, is there a sidewalk? Then the week in tags, in two ways
 trees = [1, 1, 1, 0, 1, 1, 0]; walks = [1, 0, 0, 1, 1, 0, 1]; week = [(tree: trees[d], walk: walks[d]) for d in 1..7]
 joined(p) = if p.tree + p.walk == 2 then ["sidewalktree"] else ["sidewalktree", if p.tree == 1 then "nosidewalk" else "notree"]
 split(p) = ["tree", "sidewalk"].where(w => (if w == "tree" then p.tree else p.walk) == 1)
 oneTag = [(name: joined(week[d])[j], day: d, after: j) for d in 1..7 for j in 1..|joined(week[d])|]
 twoTags = [(name: split(week[d])[j], day: d, after: j) for d in 1..7 for j in 1..|split(week[d])|]
-keep |oneTag| == 12 and |twoTags| == 9, "fewer tags"
+keep |oneTag| == 12 and |twoTags| == 9,
+  "with one tag for trees and one for sidewalks, the week of photos needs 9 tags instead of 12"
 
 -- A name in the size that fits on a tag, with its lines as they are
 fitted(s) = { t = printed(s, 0.175); t; telugu(s, t, 99) }
@@ -675,8 +678,8 @@ listTag = tag(dyes.sky, "Enumerations of\nexamples or\ncategory members"); unsur
 answers = [                              -- of 100 answers, how many have the tag: among those that were picked, and among the others
   (tagged: listTag, picked: 34.9, down: 24.1, c: good),
   (tagged: unsureTag, picked: 66.9, down: 73.0, c: bad)]
-keep answers[1].picked > answers[1].down, "more likely to have a list in them"
-keep answers[2].down > answers[2].picked, "more likely to admit"
+keep answers[1].picked > answers[1].down, "the chatbot answers that people pick have a list in them more often"
+keep answers[2].down > answers[2].picked, "those that people turn down admit more often that something isn't known"
 
 -- SCENE 6. A sentence of 1801 with its tag, a hundred passages, and the share of such passages in each decade
 blue = dyes.sky.plain
@@ -1008,7 +1011,7 @@ strayTag = tag(dyes.lime, "Non-English\nencyclopedic prose")
 -- Sixty headlines that the program tagged as fights, dealt in a shuffled order. These are the ones with violence in them,
 -- by our own reading.
 violent = [10, 12, 14, 20, 22, 24, 35, 37, 40, 42, 52, 58]
-keep |violent| == 12, "only about a dozen"
+keep |violent| == 12, "12 of the 60 headlines have violence in them"
 fightsTag = tag(dyes.yellow, six[2].name)
 -- when the i-th of them is dealt, and where
 deal = [|[mixed(5.7j + 4) for j in 0..59].where(q => q < mixed(5.7 * (i - 1) + 4))| for i in 1..60]

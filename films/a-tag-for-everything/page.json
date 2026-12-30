@@ -1,5 +1,5 @@
 {
- "stamp": "1c2fd1a2d69d7d47e2ae26377f9c8e3ec08e0e3290fe4e852918ee7a2e1b8d5e",
+ "stamp": "bd9fa1d687e893d62d465fb38b366d19407ad1c9b5940a47cd924bfcf83900d3",
  "sound": {
   "sha256": "6c9b81f75762ba21df816c5f706d71743fbd1892c5c2829eef07c9c83d67ff18",
   "bytes": 4834454
@@ -9,7 +9,7 @@
   1350
  ],
  "total": 299.5,
- "lines": 3379,
+ "lines": 3382,
  "poster": {
   "at": 295.4,
   "colors": [
@@ -350,79 +350,79 @@
  "claims": [
   {
    "claim": "made - failed == 62311",
-   "note": null,
+   "note": "62,311 tags are left when those with a failed name are thrown out",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "|made - failed - 62000| < 1000",
-   "note": "sixty-two thousand",
+   "note": "that is about sixty-two thousand",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "|failed - 1 - 18000| < 1000",
-   "note": "eighteen thousand",
+   "note": "about eighteen thousand other tags are thrown out with hash browns",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "round(texts / 1000, 1000) == 250 * 360",
-   "note": "ninety million texts",
+   "note": "the picture has a dot for each thousand of the ninety million texts",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "times == 3",
-   "note": "3 times the clicks",
+   "note": "of the people who saw them, three times as many clicked on the first headline as on the second one",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
    "claim": "rank(six[2]) == 0 and six[2].clicks > 1.9 * six[6].clicks and rank(six[3]) == 5",
-   "note": "fights, by a lot",
+   "note": "of the six tags, fights go with clicks the most, by a lot, and the environment is last",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "2 * found == 30",
-   "note": "half of the texts that had it",
+   "note": "with the name “hash browns,” the model finds half of the 30 texts that have the tag",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "round(score, 0.001) == 0.667 and score < 0.7",
-   "note": "the name failed the test",
+   "note": "that is a score of 0.667, and a name needs 0.7 to pass",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "max(formal) == formal[2] and round(formal[2]) == 94 and formal[21] == 0",
-   "note": "from 94 of 100 to none",
+   "note": "in the early 1800s, 94 of 100 passages have the tag for formal writing, and in the 1990s none does",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "|oneTag| == 12 and |twoTags| == 9",
-   "note": "fewer tags",
+   "note": "with one tag for trees and one for sidewalks, the week of photos needs 9 tags instead of 12",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "answers[1].picked > answers[1].down",
-   "note": "more likely to have a list in them",
+   "note": "the chatbot answers that people pick have a list in them more often",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "answers[2].down > answers[2].picked",
-   "note": "more likely to admit",
+   "note": "those that people turn down admit more often that something isn't known",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "|violent| == 12",
-   "note": "only about a dozen",
+   "note": "12 of the 60 headlines have violence in them",
    "status": "proved",
    "say": "proved"
   }

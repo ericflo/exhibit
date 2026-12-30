@@ -1,5 +1,5 @@
 {
- "stamp": "c3596c5f1706b08941733ada5d9ae29ca08fd641ccf70f3e354397d717d0acb6",
+ "stamp": "8c35d74ee682fdc45e01895c86baa06249b6d5f597feb05ab2b02e4710484413",
  "sound": {
   "sha256": "83438a4c499dc0093c6089b4647bd0a3a6699818667bf11276312d459f940610",
   "bytes": 4760222
@@ -9,7 +9,7 @@
   1350
  ],
  "total": 294,
- "lines": 2050,
+ "lines": 2059,
  "poster": {
   "at": 3,
   "colors": [
@@ -330,63 +330,63 @@
  "claims": [
   {
    "claim": "sum(beforeCounts) == attempts and |beforeRoutes| == 177 and gotAway(beforeRoutes, beforeCounts) == 3",
-   "note": null,
+   "note": "before the training, the 256 tries take 177 different routes, and three of them get out",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "sum(maxrlCounts) == attempts and outAfter == 97 and not getsOut(grpoRoute)",
-   "note": null,
+   "note": "with the changed word, 97 of the 256 tries get out, while the one route that was left before the change doesn't",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "count(worth.where(== 1/2)) == 10 and count(worth.where(== 1/4)) == 1 and record[186] == 1",
-   "note": null,
+   "note": "ten of the 16 answers are a half, and one is a quarter, as in the authors' record",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "overlap(a * 1°).area == side² / 4 for a in -45..45",
-   "note": null,
+   "note": "the overlap is a quarter of the pink square at all angles from -45° to 45°, in steps of 1°",
    "status": "proved",
    "say": "proved for every whole number a"
   },
   {
    "claim": "byGrpo(1) == 3.75 and 15 * byGrpo(15) == 3.75",
-   "note": null,
+   "note": "with GRPO, the one right answer to the hard problem gets 3.75, as much as the 15 right answers to the easy one together",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "byMaxrl(1) == 15 and 15 * byMaxrl(15) == 1",
-   "note": null,
+   "note": "with MaxRL, the hard problem gets 15 and the easy one gets 1",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "oneEasier == 1 and oneHarder == 15",
-   "note": null,
+   "note": "one more right answer to the easy problem adds 1 square, and one more to the hard problem adds 15",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "sum(beforeOut) == 240 and sum(grpoOut) == 73 and sum(maxrlOut) == 301",
-   "note": null,
+   "note": "of the 400 mazes, the AI gets out of 240 before the training, 73 after GRPO and 301 after MaxRL",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "sum(room mod 2 + floor(room / 2) for room in digits(maze)) == 63 for maze in mazes",
-   "note": null,
+   "note": "each maze has 63 ways between its 64 rooms",
    "status": "held",
-   "say": "true at all 250 settings tested"
+   "say": "true at all 176 settings tested"
   },
   {
    "claim": "digits(mazes[knownMaze])[8j + i + 1] == (1 - rows[2j + 2][2i + 3]) + 2(1 - rows[2j + 3][2i + 2]) for i in 0..7 for j in 0..7",
-   "note": null,
+   "note": "the maze from the start of the film is one of the 400",
    "status": "held",
-   "say": "true at all 250 settings tested"
+   "say": "true at all 176 settings tested"
   }
  ]
 }

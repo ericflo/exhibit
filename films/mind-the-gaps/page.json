@@ -1,5 +1,5 @@
 {
- "stamp": "bd24044c01b4937165b8a6b5924d39c9646452b1c389a5a17ec1b8d29f8b3bb1",
+ "stamp": "a40c6f5f2f29a35bb911be2d808c30cbc1312b6f5c8ac43ff783d0837382e37e",
  "sound": {
   "sha256": "0175ca2d13e24ef0c9a94c199c38f3b8c4d4f07244e5dfa56d2dce1fb44c804c",
   "bytes": 2899103
@@ -9,7 +9,7 @@
   1350
  ],
  "total": 178.98,
- "lines": 1918,
+ "lines": 1921,
  "poster": {
   "at": 10.6,
   "colors": [
@@ -270,31 +270,31 @@
  "claims": [
   {
    "claim": "average == 10",
-   "note": null,
+   "note": "the average gap between the buses is 10 minutes",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "long / cycle == 90%",
-   "note": null,
+   "note": "90% of the time belongs to the long gap",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "wait == 8.2",
-   "note": null,
+   "note": "somebody who comes at a random time waits 8.2 minutes on average",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "wait == (9 * 9 + 1 * 1) / 10",
-   "note": null,
+   "note": "nine of ten people wait 9 minutes on average, and one of ten waits 1 minute",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "everybody == 1000",
-   "note": null,
+   "note": "1,000 people come to the bus stop",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
@@ -306,7 +306,7 @@
   },
   {
    "claim": "seen == 16.4",
-   "note": null,
+   "note": "the average gap that people wait in is 16.4 minutes",
    "status": "proved",
    "say": "proved"
   },
@@ -318,19 +318,19 @@
   },
   {
    "claim": "variance == 64",
-   "note": null,
+   "note": "the variance of the two gaps is 64",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "extra == 6.4",
-   "note": null,
+   "note": "divided by the average gap, that is 6.4 minutes",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "seen == average + extra",
-   "note": null,
+   "note": "the gap that people wait in is the average gap plus these 6.4 minutes",
    "status": "proved",
    "say": "proved"
   },
@@ -342,19 +342,19 @@
   },
   {
    "claim": "evenWait == 5",
-   "note": null,
+   "note": "if the buses were evenly spaced, the average wait would be 5 minutes",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "round(1 - evenWait / wait, 1%) == 39%",
-   "note": "almost forty percent less waiting",
+   "note": "that is almost forty percent less waiting",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "waitAt(bunchedDay, 1) == evenWait",
-   "note": "at the first stop, where the buses still are evenly spaced, the average wait is five minutes",
+   "note": "at the first stop, where the buses are still evenly spaced, the average wait is five minutes",
    "status": "proved",
    "say": "proved"
   },
@@ -372,19 +372,19 @@
   },
   {
    "claim": "waitAt(evenedDay, k) < waitAt(bunchedDay, k) for k in heldAt + 1..stops",
-   "note": null,
+   "note": "at all stops after stop 8, people wait less on the day when a bus is held there",
    "status": "held",
    "say": "true at all 277 settings tested"
   },
   {
    "claim": "together == [82, 5]",
-   "note": "in the end there are 82 people in the first bus and 5 in the second one",
+   "note": "in the end there are 82 people on the first bus and 5 on the second one",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "floor(leaves(evenedDay, late + 1, heldAt) - comes(evenedDay, late + 1, heldAt)) == 8",
-   "note": "it waits there for 8 minutes",
+   "note": "the second bus is held at stop 8 for 8 minutes",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
@@ -396,7 +396,7 @@
   },
   {
    "claim": "round(waitAt(evenedDay, stops), 0.1) == 6",
-   "note": "and 6 minutes when they wait at stop 8",
+   "note": "it is 6 minutes on the day when a bus is held at stop 8",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },

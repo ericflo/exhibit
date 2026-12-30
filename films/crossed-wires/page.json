@@ -1,5 +1,5 @@
 {
- "stamp": "671fc6321ab5c00e747ebf180da6c1b64d33e29ed6edbefe308c9a763c002b51",
+ "stamp": "c620ec8a45e3c4b30c788108e3a0cef411b7c9ea511712134b1f07f4688af15c",
  "sound": {
   "sha256": "d11ea16de44cac5ca9bfa5107c649e36f4d662e6583d21f2a63ad100d991610e",
   "bytes": 2886509
@@ -9,7 +9,7 @@
   1350
  ],
  "total": 178.29,
- "lines": 1584,
+ "lines": 1586,
  "poster": {
   "at": 11.4,
   "colors": [
@@ -342,55 +342,55 @@
  "claims": [
   {
    "claim": "rightNow == 0",
-   "note": null,
+   "note": "the AI with the crossed wires gets none of the 64 questions right",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
    "claim": "all(count([q for q in 1..64 if swap[q] == p]) == 1 for p in 1..64)",
-   "note": null,
+   "note": "after the swap, the numbers of each question belong to one other question",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "samePlace == 64",
-   "note": null,
+   "note": "at layer 20, all 64 dots of this AI are in the same places as those of a normal one",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "amounts[l] < 1e-9 for l in 1..8",
-   "note": null,
+   "note": "in the example with ten wires, each layer on its own matches the recording",
    "status": "held",
    "say": "true at all 283 settings tested"
   },
   {
    "claim": "count([w for w in wrongOne if w]) == 16",
-   "note": null,
+   "note": "the 16 stretches that contain both layer 4 and layer 5 don't match it",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
    "claim": "course[19].sum < 0.1total",
-   "note": null,
+   "note": "the tuning brings the score below a tenth of what it was",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "before == 9 and after == 76",
-   "note": null,
+   "note": "tuned with the new score, the steering gets the model to go along with 76 harmful requests instead of 9",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "max(jumps) == jumps[1]",
-   "note": null,
+   "note": "this is the biggest jump in the six tests",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
    "claim": "small[3] - small[2] == 5",
-   "note": null,
+   "note": "on the smaller model, following the wires adds five more requests",
    "status": "proved",
    "say": "proved"
   }

@@ -1,5 +1,5 @@
 {
- "stamp": "295d44725564f71859514ff6f13b94d1db416995926ed8e7fcae754d852f2ace",
+ "stamp": "d7a5576dd090d58e2991f4f5f162c38b2abe4267e6dd1140e0f3933a326be3a0",
  "sound": {
   "sha256": "ecd174da6b9b78452c8f73f4d8c8fd6fc89ed193f82322770b952911bc2e8a31",
   "bytes": 4726077
@@ -9,7 +9,7 @@
   1920
  ],
  "total": 292,
- "lines": 1758,
+ "lines": 1761,
  "poster": {
   "at": 28,
   "colors": [
@@ -366,31 +366,31 @@
   },
   {
    "claim": "mean(right) + mean(short) == rightRate(0) + shortRate(0)",
-   "note": null,
+   "note": "the ten answers in the example have the same total as the ball in the middle of the track",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "∇gdpoScore(p) == gdpo(p) and ∇powerScore(p) == powerRL(p) for p in 0.05..0.95",
-   "note": "the two methods weigh the scores by the slopes",
+   "note": "the extra weight of both methods is the derivative of the score that they add up",
    "status": "proved",
    "say": "proved for every p"
   },
   {
    "claim": "total(adding, 0.5, x) == 0.6 for x in -1..1",
-   "note": "adding up: the total is the same wherever the ball is",
+   "note": "when the scores are added up, the total is the same wherever the ball is",
    "status": "proved",
    "say": "proved for every whole number x"
   },
   {
    "claim": "total(gdpoScore, 0.5, x) >= total(gdpoScore, 0.5, 0) for x in -0.99..0.99",
-   "note": "GDPO: the total is lowest in the middle",
+   "note": "with GDPO, the total is lowest in the middle",
    "status": "proved",
    "say": "proved for every x"
   },
   {
    "claim": "total(powerScore, 0.5, x) <= total(powerScore, 0.5, 0) for x in -0.99..0.99",
-   "note": "PowerRL: the total is highest in the middle",
+   "note": "with PowerRL, the total is highest in the middle",
    "status": "proved",
    "say": "proved for every x"
   },
@@ -402,25 +402,25 @@
   },
   {
    "claim": "all(count(c) == 1024 for c in [summed, gdpos, powers, before])",
-   "note": "1,024 walks for each version",
+   "note": "each version walks through the maze 1,024 times",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "ended(summed, 1) == 1024 and ended(gdpos, 1) == 1024",
-   "note": "adding up and GDPO went to A every time",
+   "note": "the versions trained by adding up and with GDPO go to A every time",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "ended(before, 1) > 10 * ended(before, 2)",
-   "note": "before the training, A was found far more often than B",
+   "note": "before the training, the model finds A more than ten times as often as B",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "45% < powerToB / (powerToA + powerToB) < 55%",
-   "note": "PowerRL went to each goal about half of the time",
+   "note": "the PowerRL version goes to each goal about half of the time",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
@@ -438,7 +438,7 @@
   },
   {
    "claim": "all(medianA([1..n]) == (n + 1) / 2 and medianB([1..n]) == (n + 1) / 2 for n in 1..20)",
-   "note": "both repairs find the middle",
+   "note": "both repairs of the bug give the right median for the lists from 1 to 20",
    "status": "proved",
    "say": "proved for each n, one at a time"
   },

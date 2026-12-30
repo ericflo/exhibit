@@ -39,4 +39,5 @@ for (const id of ids)
       assert.ok(most, `nothing to see in “${title}”`);
     }
     for (const c of claims(src.trimEnd())) assert.ok(["proved", "held"].includes(c.status), c.say);
+    for (const c of page.claims) assert.ok(c.note, `“${c.claim}” needs a note, because the page shows it`);
   });

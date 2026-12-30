@@ -455,14 +455,21 @@ practiced = mean([7.4, 9.0, 2.2, 8.3])     -- and after practice with costs
 wasted = [9.2%, 1.0%, 1.3%] -- lookups, before practice, after it, and after practice on the wrong book
 ours = [14.4, 16.1] -- our own test: the DSPy score without and with four rules (90% sure: up by -0.2 to 3.7)
 pile = 78616 * 0.1mm / 1ft  -- OpenClaw printed on 78,616 sheets, with 60 lines on each side
-keep |files| == 273 and added == 10 and points(costs) == points(fewer) == 39
-keep all(|score(tries[k]) - ways[nothing].scores[k]| < 0.02 for k in 1..4)
-keep round(base) == points(nothing) == 25
-keep all(ways[wrong].scores[k] > ways[reading].scores[k] for k in 1..4)
-keep average(reading) < average(wrong) < average(costs)
-keep ways[reading].scores[2] < ways[nothing].scores[2] and round(pile) == 26
-keep round(1 / wasted[1]) == 11 and round(wasted[3], 1%) == 1%
-keep round(ways[wrong].scores[1] - ways[nothing].scores[1]) == 8 and round(ours[2] - ours[1]) == 2
+keep |files| == 273 and added == 10 and points(costs) == points(fewer) == 39,
+  "the book has 273 files, practice on the wrong book adds 10 points, and the two best ways of studying both reach 39"
+keep all(|score(tries[k]) - ways[nothing].scores[k]| < 0.02 for k in 1..4),
+  "without studying, the scores computed from the four curves are the same as the paper's"
+keep round(base) == points(nothing) == 25, "without studying, the average is 25 points"
+keep all(ways[wrong].scores[k] > ways[reading].scores[k] for k in 1..4),
+  "practicing on the wrong book beats reading the right one on all four exams"
+keep average(reading) < average(wrong) < average(costs),
+  "on average, practicing on the wrong book is better than reading the right one and worse than practicing on it"
+keep ways[reading].scores[2] < ways[nothing].scores[2] and round(pile) == 26,
+  "printed out, the longest book is a pile of 26 feet, and the AI does worse after reading it"
+keep round(1 / wasted[1]) == 11 and round(wasted[3], 1%) == 1%,
+  "practice brings the wasted lookups down from one in eleven to one in a hundred"
+keep round(ways[wrong].scores[1] - ways[nothing].scores[1]) == 8 and round(ours[2] - ours[1]) == 2,
+  "on the exam about DSPy, practice on the wrong book adds 8 points, and the four rules add 2"
 
 -- ---------------------------------------------------------------- the title
 -- Each word of the title, with its middle and the line that it stands on. They jump up when they are said.

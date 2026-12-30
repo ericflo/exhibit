@@ -223,16 +223,22 @@ shareDeepseek = [0.4, 0.9]
 -- 0.1 percent in the middle layers. In between it is not to scale.
 remaining(y) = 0.001 + 0.999 * exp(-max(y - 64, 0) / 30)
 
-keep [less(d) for d in [deepseek, moonshot, qwen]] == [19, 14, 8], "compute saved at 6B"
-keep [sooner(d) for d in [deepseek, moonshot, qwen]] == [7, 11, 5], "time saved at 6B"
-keep less(skip) == 11 and sooner(skip) == sooner(moonshot), "the tie at 6B"
-keep all(skip.time[k] > max([d.time[k] for d in [deepseek, moonshot, qwen]]) for k in 1..3), "the skip leads at the smaller sizes"
-keep both.time[4] > max([d.time[4] for d in [deepseek, moonshot, qwen, skip, qwenBoth]]), "nothing else saved as much at 6B"
-keep both.time[4] == 16.5, "16 and a half percent at 6B"
-keep reportedDeepseek < low and reportedMoonshot < min(answerMoonshot), "the labs report less than Meta measured"
-keep low == 15 and high == 18, "how much longer a step takes"
-keep max(stepSkip) < 1 and memorySkip < 1 and round(memoryQwen) == 92, "what the skip costs"
-keep min(shareDeepseek) > max(sharePlain), "DeepSeek's design keeps more of the embedding"
+keep [less(d) for d in [deepseek, moonshot, qwen]] == [19, 14, 8],
+  "at 6 billion parameters, DeepSeek's design saves 19% of the compute, Moonshot's 14% and Qwen's 8%"
+keep [sooner(d) for d in [deepseek, moonshot, qwen]] == [7, 11, 5], "of the time, they save 7%, 11% and 5%"
+keep less(skip) == 11 and sooner(skip) == sooner(moonshot),
+  "the skip saves 11% of the compute and as much time as Moonshot's design"
+keep all(skip.time[k] > max([d.time[k] for d in [deepseek, moonshot, qwen]]) for k in 1..3),
+  "at the three smaller sizes, the skip saves more time than all three designs"
+keep both.time[4] > max([d.time[4] for d in [deepseek, moonshot, qwen, skip, qwenBoth]]),
+  "two streams with the skip save the most time at 6 billion parameters"
+keep both.time[4] == 16.5, "that is 16.5% of the time"
+keep reportedDeepseek < low and reportedMoonshot < min(answerMoonshot),
+  "DeepSeek and Moonshot report smaller slowdowns than Meta measured"
+keep low == 15 and high == 18, "with DeepSeek's design, a training step takes 15 to 18% longer"
+keep max(stepSkip) < 1 and memorySkip < 1 and round(memoryQwen) == 92,
+  "the skip adds less than 1% to the time of a step and to the memory, and Qwen's design adds 92% to the memory"
+keep min(shareDeepseek) > max(sharePlain), "DeepSeek's design keeps more of the embedding than a plain model"
 
 -- Moonshot: one stream. At the end of each block a summary is kept beside it, and a layer further down, at last, looks
 -- back at all of them. kept and look go from 0 to 1 while the summaries and the lines appear.
