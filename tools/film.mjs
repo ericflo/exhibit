@@ -45,11 +45,11 @@ function button(canvas, near, colors) {
     half = 0.07 * w;
   let best = null;
   for (let k = -2; k <= 6; k++) {
-    const y = Math.min((near + k / 100) * h, h - 1.3 * half),
+    const y = Math.min((near + k / 100) * h, h - 1.2 * half),
       sum = [0, 0, 0];
     let squares = 0,
       n = 0;
-    for (let j = Math.round(y - half); j < y + half; j += 3)
+    for (let j = Math.round(y - 1.2 * half); j < y + half; j += 3)
       for (let x = Math.round(0.28 * w); x < 0.72 * w; x += 3, n++)
         for (let c = 0; c < 3; c++) {
           const v = bytes[3 * (j * w + x) + c];
