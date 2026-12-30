@@ -171,6 +171,7 @@ async function open() {
   pace.addEventListener("click", () => {
     audio.defaultPlaybackRate = audio.playbackRate = SPEEDS[(SPEEDS.indexOf(audio.playbackRate) + 1) % SPEEDS.length];
     pace.textContent = audio.playbackRate + "×";
+    pace.setAttribute("aria-label", "Speed " + pace.textContent);
   });
   const hush = $(".hush");
   const hushed = () => {

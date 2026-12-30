@@ -101,7 +101,8 @@ body.film.dark { --wrong: #ff9d8a; }
 .films li p { margin-top: .35rem; font-size: .98rem; line-height: 1.45; opacity: .9; }
 
 @media (max-width: 900px) {
-  .movie { --tall: auto; display: block; padding: 68px 0 0; }
+  .movie { --tall: auto; display: flex; flex-direction: column; padding: 68px 0 0; }
+  .movie :is(header, .reel) { order: 1; }
   .picture { width: 100%; height: auto; }
   /* The line of time has a row of its own, over the buttons. */
   .deck { flex-wrap: wrap; padding: 6px var(--side) 0; gap: 1.25rem .9rem; }

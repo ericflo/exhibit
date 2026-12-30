@@ -5,7 +5,10 @@ import { esc } from "./html.js";
 
 export const films = FILMS.map((f) => ({ ...f, ...JSON.parse(readFileSync(new URL(`../../films/${f.id}/page.json`, import.meta.url), "utf8")) }));
 export const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-const spoken = (t) => `${Math.floor(t / 60)} minutes ${Math.floor(t % 60)} seconds`;
+const spoken = (t) => {
+  const some = (n, unit) => (n ? [`${n} ${unit}${n === 1 ? "" : "s"}`] : []);
+  return [...some(Math.floor(t / 60), "minute"), ...some(Math.floor(t % 60), "second")].join(" ");
+};
 const kb = (id) => Math.round(readFileSync(new URL(`../../films/${id}/film.exhibit`, import.meta.url)).length / 1024);
 const count = (n) => n.toLocaleString("en-US");
 const ICONS = {
@@ -23,6 +26,10 @@ export const film = (f) => {
     at = (t) => ((100 * t) / total).toFixed(3);
   return `
 <section class="movie" data-movie="${id}" data-poster="${poster.at}" data-colors="${poster.colors.join(" ")}" style="--w:${w};--h:${h}">
+  <header>
+    <h1>${esc(title)}</h1>
+    <p>${esc(line)}</p>
+  </header>
   <div class="picture">
     <canvas role="img" aria-label="${esc(title)}. ${esc(line)} The words are under Scenes."></canvas>
     <img src="/films/${id}/poster.webp" alt="" width="${w}" height="${h}" fetchpriority="high">
@@ -37,14 +44,10 @@ export const film = (f) => {
       <div class="peek" aria-hidden="true" hidden><i></i><b></b></div>
     </div>
     <p class="now"><time>0:00</time> <span>/ ${clock(total)}</span></p>
-    <button class="pace" aria-label="Speed">1×</button>
+    <button class="pace" aria-label="Speed 1×">1×</button>
     <button class="hush" aria-label="Mute">${icon("loud")}${icon("mute")}</button>
     <button class="wide" aria-label="Full screen">${icon("full")}</button>
   </div>
-  <header>
-    <h1>${esc(title)}</h1>
-    <p>${esc(line)}</p>
-  </header>
   <div class="reel">
     <p class="told"><span>The program has ${count(lines)} lines.</span> <a href="/play/#films/${id}">Open it in the playground</a> <label><input type="checkbox" checked> Follow the film</label></p>
     <div class="port"><div class="code" data-code aria-label="The program of the film"></div></div>
@@ -53,14 +56,14 @@ export const film = (f) => {
 <section class="room scenes" data-wall="white" style="--w:${w};--h:${h};--n:${scenes.length}">
   <header><h2>Scenes</h2><p>Click a picture or a sentence to go there. The pictures were drawn by the program.</p></header>
   <ol>
-    ${scenes.map((s, i) => `<li><button class="still" data-at="${s.from}" aria-label="Play from ${esc(s.title || "here")}, ${spoken(s.from)}" style="background-image:url(/films/${id}/scenes.webp);background-position:0 ${scenes.length > 1 ? ((100 * i) / (scenes.length - 1)).toFixed(3) : 0}%"></button>
+    ${scenes.map((s, i) => `<li><button class="still" data-at="${s.from}" aria-label="Play from ${esc(s.title || "here")}, ${s.from < 1 ? "the beginning" : "at " + spoken(s.from)}" style="background-image:url(/films/${id}/scenes.webp);background-position:0 ${scenes.length > 1 ? ((100 * i) / (scenes.length - 1)).toFixed(3) : 0}%"></button>
       <div>${s.title ? `<h3>${esc(s.title)}</h3>` : ""}<time>${clock(s.from)}</time><p>${s.said.map(([t, text]) => `<span data-at="${t}">${esc(text)}</span>`).join(" ")}</p></div></li>`).join("\n    ")}
   </ol>
 </section>
 ${claims.length ? `<section class="room checks" data-wall="green">
-  <header><h2>Checked by the program</h2><p>The program states these facts about its numbers with <code>keep</code>, and Exhibit checks them again after each change.</p></header>
+  <header><h2>Checked by the program</h2><p>The program states these facts about its numbers with <code>keep</code>, and Exhibit checks them again after each change.${claims.some((c) => c.status === "held") ? " ✓ means that a fact is proved, and ~ that it was true at each moment that Exhibit tried." : ""}</p></header>
   <ul>
-    ${claims.map((c) => `<li class="${c.status}"><b aria-hidden="true">${{ proved: "✓", held: "~", broken: "✗", untried: "?" }[c.status]}</b><div><p>${esc(c.note ? c.note[0].toUpperCase() + c.note.slice(1) : c.say)}</p><code>${esc(c.claim)}</code></div></li>`).join("\n    ")}
+    ${claims.map((c) => `<li class="${c.status}"><b role="img" aria-label="${{ proved: "Proved", held: "Not proved, but true when tried", broken: "False", untried: "Not checked" }[c.status]}">${{ proved: "✓", held: "~", broken: "✗", untried: "?" }[c.status]}</b><div><p>${esc((c.note || c.say).replace(/^./, (x) => x.toUpperCase()))}</p><code>${esc(c.claim)}</code></div></li>`).join("\n    ")}
   </ul>
 </section>` : ""}
 <section class="room about" data-wall="sand">

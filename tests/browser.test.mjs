@@ -110,7 +110,7 @@ test("a film plays without its sound if that can't be loaded, and the sound butt
   await p.waitForSelector(".movie:not(.on)");
   if (existsSync(join(dist, "films/upstream/sound.m4a"))) {
     await p.click(".go");
-    await p.waitForSelector(".movie.on.silent");
+    await p.waitForFunction(() => window.exhibit.cinema.silent);
     await p.unroute("**/sound.m4a", gone);
     await p.click(".hush");
     await p.waitForSelector(".movie.on:not(.silent)");
