@@ -14,6 +14,7 @@ import { COLORS } from "../src/lang/std.js";
 import { Files } from "../src/node/photos.js";
 import { picture } from "../src/node/picture.js";
 import { png } from "../src/node/png.js";
+import { Soft } from "../src/stage/soft.js";
 
 const marks = (src) => flatten(compile(src).frame());
 const words = (src) => marks(src).filter((m) => m.m === "text");
@@ -257,6 +258,26 @@ test("the pixels of an image can hold numbers", () => {
     assert.deepEqual([...colors(".pixelated\nturns.scale(62.5)", size)], ["0.00"], `drawn at ${size}`);
   }
   assert.ok(colors("\nturns.scale(62.5)", 800).size > 1, "otherwise it is smooth");
+});
+test("pictures that are made from each other all have the same resolution", () => {
+  // Each of them has an edge, and is computed at twice the resolution.
+  const p = compile(`frame(100, 100)
+soft(q) = rect(100, 100).fill(p => if p.y > 40 then #white else sample(q, p))
+a = rect(100, 100).fill(p => if p.x > 0 then #red else #blue)
+b = soft(a); c = soft(b); d = soft(c); e = soft(d)
+soft(e)`),
+    { image } = Soft.prototype,
+    sizes = [];
+  Soft.prototype.image = function (x, old) {
+    sizes.push(x.w);
+    return image.call(this, x, old);
+  };
+  try {
+    picture(p, { width: 50, height: 50 });
+  } finally {
+    Soft.prototype.image = image;
+  }
+  assert.deepEqual(sizes, [100, 100, 100, 100, 100]);
 });
 test("an image is equally sharp at all sizes", () => {
   const folder = mkdtempSync(join(tmpdir(), "exhibit-")),

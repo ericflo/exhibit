@@ -23,6 +23,7 @@ function trim(pool, most, free) {
 // An engine implements: link, ready, texture, write, target, free, use, set, bind, draw, read.
 export class Painter {
   pool = new Map();
+  inside = 0; // how many of the pictures that shaders read are being drawn, one for another
   // Render targets, shared by everything that draws at the same size.
   chain(w, h) {
     const k = w + "x" + h;
@@ -232,7 +233,7 @@ export class Painting {
   }
   // Draws the picture and leaves it with the engine, where the caller can copy it.
   render(mark, R, w, h, dt, opts) {
-    this.prepare(mark, R, w, h);
+    this.prepare(mark, R, w, h, opts?.dense);
     return this.g.timed(this, () => {
       this.flow(mark, R, w / h, dt);
       const c = opts?.bloom === false ? this.g.plain(w, h) : this.g.chain(w, h);
@@ -242,16 +243,24 @@ export class Painting {
   }
   // Draws the pictures that the shader reads. One that hasn't changed is kept. If a fill in such a picture has the same
   // shader, drawing it uses this painting and its pictures too. So all are drawn before the first one is put in place.
-  prepare(mark, R, w, h) {
-    const q = undo(mark.move),
-      density = Math.min(w, h) / 2 / Math.hypot(q[0], q[1]),
+  // A fill with edges is computed at twice the resolution, and so are the pictures that it reads. But the pictures that
+  // those read stay as they are, because otherwise the fifth one would have 32 times as many pixels in each row.
+  prepare(mark, R, w, h, dense = 1) {
+    const { g } = this,
+      q = undo(mark.move),
+      density = Math.min(w, h) / 2 / Math.hypot(q[0], q[1]) / (g.inside ? dense : 1),
       pics = this.shader.uniforms.flatMap(({ name, type }, i) => (type === "pic" ? { name, pic: look(mark.u[i], R.photos) } : [])),
       made = new Map(),
       missing = ({ name, pic }) => {
         const had = this.pictures.get(name);
         return !made.has(name) && !(had?.key === pic.key && had.density > 0.99 * density && had.density < 2 * density);
       };
-    for (let x; (x = pics.find(missing)); ) made.set(x.name, this.draw(x.pic, density));
+    g.inside++;
+    try {
+      for (let x; (x = pics.find(missing)); ) made.set(x.name, this.draw(x.pic, density));
+    } finally {
+      g.inside--;
+    }
     for (const { name, pic } of pics) {
       if (!made.has(name)) continue;
       const now = made.get(name),
