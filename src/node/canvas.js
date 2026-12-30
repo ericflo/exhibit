@@ -1,104 +1,228 @@
 // A small canvas for places without a browser. It has only the methods that draw.js uses, so the command
 // line tool and the web page draw with the same code. Shapes are filled by exact area.
 import glyphs from "./glyphs.json" with { type: "json" };
+import { faceFile } from "./faces.js";
+import { readFont } from "./woff2.js";
 
-const { min, max, floor, ceil, abs, hypot, PI, cos, sin } = Math;
+const { min, max, floor, ceil, abs, hypot, sqrt, PI, cos, sin } = Math;
 const color = (s) => {
   if (Array.isArray(s)) return s;
   const m = s.match(/[\d.]+/g).map(Number);
   return [m[0] / 255, m[1] / 255, m[2] / 255, m[3] ?? 1];
 };
-const curves = new Map();
+// ------------------------------------------------------------------ letters
+const curves = new Map(),
+  fonts = new Map(); // the typefaces that have been loaded, by the names of their files
 export const missing = new Set(); // characters that the font doesn't have
-// The outline of a letter as lists of points, with a height of 1 em.
-function outline(c, weight) {
-  const key = weight + c;
+// The face for a style (see type.js): a weight of the main typeface, or the name of a file that is read when it's first
+// used.
+function faceFor({ own, mono, weight, id }) {
+  const heavy = weight >= 600 ? 700 : 500;
+  if (own && !mono) return heavy;
+  const name = own ? `exhibit-mono-${heavy}` : id;
+  if (!fonts.has(name)) fonts.set(name, readFont(faceFile(name)));
+  return name;
+}
+// The same for a font as it is written for a canvas, with its size
+function fontFrom(font) {
+  const [, weight, size, name = ""] = /^(\d+) ([\d.e-]+)px (?:"([^"]*)")?/.exec(font),
+    own = !/-\d+$/.test(name);
+  return [faceFor({ own, mono: own && /Mono/.test(name), weight: +weight, id: name }), +size];
+}
+// The outline of a letter as lists of points, with a height of 1 em. face is a weight of the main typeface, or the name of
+// another one.
+function outline(c, face) {
+  const key = face + c;
   if (curves.has(key)) return curves.get(key);
-  if (!glyphs[weight][c]) missing.add(c);
-  const [wide, d] = glyphs[weight][c] || glyphs[weight]["□"];
-  const loops = [];
-  let p = [0, 0];
-  for (const [, op, nums] of d.matchAll(/([MLQCZ])([^MLQCZ]*)/g)) {
-    const v = nums.trim().split(/\s+/).map((x) => x / 1000);
-    if (op === "M") loops.push([(p = [v[0], v[1]])]);
-    else if (op === "L") loops.at(-1).push((p = [v[0], v[1]]));
-    else if (op === "Q")
-      for (let i = 1, a = p; i <= 6; i++) {
-        const t = i / 6,
-          u = 1 - t;
-        loops.at(-1).push((p = [u * u * a[0] + 2 * u * t * v[0] + t * t * v[2], u * u * a[1] + 2 * u * t * v[1] + t * t * v[3]]));
-      }
+  const font = fonts.get(face);
+  let out;
+  if (font?.has(c)) out = font.letter(c);
+  else {
+    const weight = font ? (+face.split("-").at(-1) >= 600 ? 700 : 500) : face;
+    if (!glyphs[weight][c]) missing.add(c);
+    const [wide, d] = glyphs[weight][c] || glyphs[weight]["□"];
+    const loops = [];
+    let p = [0, 0];
+    for (const [, op, nums] of d.matchAll(/([MLQCZ])([^MLQCZ]*)/g)) {
+      const v = nums.trim().split(/\s+/).map((x) => x / 1000);
+      if (op === "M") loops.push([(p = [v[0], v[1]])]);
+      else if (op === "L") loops.at(-1).push((p = [v[0], v[1]]));
+      else if (op === "Q")
+        for (let i = 1, a = p; i <= 6; i++) {
+          const t = i / 6,
+            u = 1 - t;
+          loops.at(-1).push((p = [u * u * a[0] + 2 * u * t * v[0] + t * t * v[2], u * u * a[1] + 2 * u * t * v[1] + t * t * v[3]]));
+        }
+    }
+    out = { wide: wide / 1000, loops };
   }
-  const out = { wide: wide / 1000, loops };
   curves.set(key, out);
   return out;
 }
 // The kerning between two letters, such as the o in To.
 const { pairs, kern } = glyphs;
-const nudge = (a, b, weight) => {
+const nudge = (a, b, face) => {
+  const font = fonts.get(face);
+  if (font) return a ? font.pull(a, b) : 0;
   const i = a ? pairs.indexOf(a) : -1,
     j = pairs.indexOf(b);
-  return i < 0 || j < 0 ? 0 : (kern[weight].charCodeAt(i * pairs.length + j) - 85) * 0.003;
+  return i < 0 || j < 0 ? 0 : (kern[face].charCodeAt(i * pairs.length + j) - 85) * 0.003;
 };
 // The letters of a line, with the position of each in ems.
-function* set(s, weight) {
+function* set(s, face) {
   let at = 0,
     last = "";
-  for (const c of s) {
-    const g = outline(c, weight);
-    at += nudge(last, c, weight);
+  for (const c of fonts.get(face)?.split(s) ?? s) {
+    const g = outline(c, face);
+    at += nudge(last, c, face);
     yield [g, at];
     at += g.wide;
     last = c;
   }
   return at;
 }
-const width = (s, weight) => {
-  const letters = set(s, weight);
+const widths = new Map();
+const width = (s, face) => {
+  const key = face + "|" + s;
+  if (widths.has(key)) return widths.get(key);
+  const letters = set(s, face);
   for (;;) {
     const { done, value } = letters.next();
-    if (done) return value;
+    if (!done) continue;
+    if (widths.size > 9999) widths.clear();
+    widths.set(key, value);
+    return value;
   }
 };
-export const measure = (s, bold) => width(s, bold ? 700 : 500);
+// style is what styleOf in type.js returns.
+export const measure = (s, style) => width(s, faceFor(style));
+// The outlines of a line of text around the point where it is written, or null for the main typeface
+export function shapeOf(s, font, align) {
+  const [face, size] = fontFrom(font);
+  return typeof face === "number" ? null : [...lettersAt(s, face, size, align)].flatMap(([g, x]) => g.loops.map((l) => l.map(([a, b]) => [x + a * size, -b * size])));
+}
+function* lettersAt(s, face, size, align) {
+  const from = -(align === "center" ? 0.5 : align === "right" ? 1 : 0) * width(s, face) * size;
+  for (const [g, at] of set(s, face)) yield [g, from + at * size];
+}
 
+const STATE = ["fillStyle", "strokeStyle", "lineWidth", "lineCap", "globalAlpha", "globalCompositeOperation", "font", "textAlign", "dash", "turn", "stencil", "shadowColor", "shadowBlur", "shadowOffsetX", "shadowOffsetY"];
 export class Canvas {
+  // Without a paper, the canvas is transparent, and its colors have been multiplied by how much each pixel is covered.
   constructor(w, h, paper = [1, 1, 1]) {
     this.width = w;
     this.height = h;
     this.paper = paper;
     this.px = new Float32Array(w * h * 3);
-    for (let i = 0; i < this.px.length; i++) this.px[i] = paper[i % 3];
+    if (paper) for (let i = 0; i < this.px.length; i++) this.px[i] = paper[i % 3];
     this.solid = new Float32Array(w * h); // how much of the background is covered
     this.cover = new Float32Array((w + 2) * (h + 1));
-    Object.assign(this, { fillStyle: [0, 0, 0, 1], strokeStyle: [0, 0, 0, 1], lineWidth: 1, lineCap: "round", globalAlpha: 1, font: "500 10px x", textAlign: "center" });
+    Object.assign(this, { fillStyle: [0, 0, 0, 1], strokeStyle: [0, 0, 0, 1], lineWidth: 1, lineCap: "round", globalAlpha: 1, font: "500 10px x", textAlign: "center", shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0, shadowColor: null });
     this.dash = [];
     this.loops = [];
+    this.turn = null; // a transformation, as six numbers
+    this.stencil = null; // for each pixel, how much of it can be drawn on
+    this.stack = [];
+    this.window = null; // x, y, width and height of the part that can be drawn on
+  }
+  save() {
+    this.stack.push(Object.fromEntries(STATE.map((k) => [k, this[k]])));
+  }
+  restore() {
+    Object.assign(this, this.stack.pop());
+  }
+  translate(x, y) {
+    this.transform(1, 0, 0, 1, x, y);
+  }
+  transform(a, b, c, d, e, f) {
+    const m = this.turn ?? [1, 0, 0, 1, 0, 0];
+    this.turn = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]];
+  }
+  to(x, y) {
+    const m = this.turn;
+    return m ? [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]] : [x, y];
+  }
+  createPattern(image) {
+    return { image, map: null, setTransform(m) { this.map = [m.a, m.b, m.c, m.d, m.e, m.f]; } };
+  }
+  // Only what is inside the path can be drawn on from here on.
+  clip() {
+    const { width: w, height: h, stencil: was } = this,
+      now = new Float32Array(w * h);
+    this.pour(this.loops.map((l) => l.pts), null, (p, part) => (now[p] = part * (was ? was[p] : 1)));
+    this.stencil = now;
+  }
+  // Draws something with its shadow under it.
+  shaded(draw) {
+    const { shadowBlur, shadowOffsetX, shadowOffsetY, shadowColor } = this;
+    this.shadowBlur = this.shadowOffsetX = this.shadowOffsetY = 0;
+    const { width: w, height: h } = this,
+      shape = new Canvas(w, h, null);
+    for (const k of ["fillStyle", "strokeStyle", "lineWidth", "lineCap", "globalAlpha", "font", "textAlign", "dash", "turn"]) shape[k] = this[k];
+    shape.loops = this.loops;
+    draw(shape);
+    this.under(shape, { blur: shadowBlur / 2, x: shadowOffsetX, y: shadowOffsetY, color: shadowColor });
+    this.stamp(shape);
+    Object.assign(this, { shadowBlur, shadowOffsetX, shadowOffsetY });
+  }
+  // The shadow of a picture
+  under(c, { blur, x, y, color: tone, alpha = 1 }) {
+    const { width: w, height: h } = this,
+      soft = spread(c.solid, w, h, blur),
+      [side, drop] = [Math.round(x), Math.round(y)],
+      paint = this.brush(tone),
+      open = this.pane();
+    for (let j = Math.max(0, drop); j < Math.min(h, h + drop); j++)
+      for (let i = Math.max(0, side); i < Math.min(w, w + side); i++) {
+        const k = soft[(j - drop) * w + i - side];
+        if (k > 0.002) paint(j * w + i, k * alpha * open(i, j));
+      }
+  }
+  // Copies a transparent canvas on top of this one.
+  stamp(c, alpha = 1) {
+    const { width: w, height: h, px, solid } = this,
+      open = this.pane();
+    for (let p = 0, y = 0; y < h; y++)
+      for (let x = 0; x < w; x++, p++) {
+        if (!c.solid[p]) continue;
+        const k = alpha * open(x, y),
+          keep = 1 - c.solid[p] * k;
+        for (let i = 3 * p; i < 3 * p + 3; i++) px[i] = px[i] * keep + c.px[i] * k;
+        solid[p] = solid[p] * keep + c.solid[p] * k;
+      }
   }
   setLineDash(d) {
     this.dash = d;
+  }
+  fillRect(x, y, w, h) {
+    this.beginPath();
+    [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].forEach(([x, y], i) => (i ? this.lineTo(x, y) : this.moveTo(x, y)));
+    this.closePath();
+    this.fill();
   }
   beginPath() {
     this.loops = [];
   }
   moveTo(x, y) {
-    this.loops.push({ pts: [[x, y]], closed: false });
+    this.loops.push({ pts: [this.to(x, y)], closed: false });
   }
   lineTo(x, y) {
-    this.loops.length ? this.loops.at(-1).pts.push([x, y]) : this.moveTo(x, y);
+    this.loops.length ? this.loops.at(-1).pts.push(this.to(x, y)) : this.moveTo(x, y);
   }
   closePath() {
     if (this.loops.length) this.loops.at(-1).closed = true;
   }
   arc(x, y, r) {
-    this.loops.push({ pts: round(x, y, r), closed: true });
+    this.loops.push({ pts: round(...this.to(x, y), r), closed: true });
   }
   fill() {
+    if (this.shadowBlur) return this.shaded((c) => c.fill());
     this.pour(this.loops.map((l) => l.pts), this.fillStyle);
   }
   // A stroke covers every pixel that is close enough to the line. A line thinner than a pixel is drawn one
   // pixel wide and fainter.
   stroke() {
+    if (this.shadowBlur) return this.shaded((c) => c.stroke());
     const { width: w, height: h, cover: A } = this,
       W = w + 2,
       r = max(0.5, this.lineWidth / 2) + 0.5,
@@ -142,11 +266,12 @@ export class Canvas {
         if (pts.length === 1) piece(pts[0], pts[0], false, false);
         for (let i = 1; i < pts.length; i++) piece(pts[i - 1], pts[i], !l.closed && i === 1, !l.closed && i === pts.length - 1);
       }
-    const paint = this.brush(this.strokeStyle, min(1, this.lineWidth));
+    const paint = this.brush(this.strokeStyle, min(1, this.lineWidth)),
+      open = this.pane();
     for (let y = y0; y < y1; y++)
       for (let x = x0; x < x1; x++) {
         const i = y * W + x;
-        if (A[i]) paint(y * w + x, A[i]), (A[i] = 0);
+        if (A[i]) paint(y * w + x, A[i] * open(x, y)), (A[i] = 0);
       }
   }
   dashes({ pts, closed }) {
@@ -154,8 +279,10 @@ export class Canvas {
     if (!this.dash.length) return [line];
     const [on, off] = this.dash,
       out = [];
-    let left = on,
-      drawing = true,
+    // The pattern starts this far into itself.
+    const into = (((this.lineDashOffset || 0) % (on + off)) + on + off) % (on + off);
+    let drawing = into < on,
+      left = (drawing ? on : on + off) - into,
       now = [line[0]];
     for (let i = 1; i < line.length; i++) {
       let [x, y] = line[i - 1];
@@ -175,8 +302,18 @@ export class Canvas {
     if (drawing && now.length > 1) out.push(now);
     return out;
   }
+  // How much of a pixel is in the window
+  pane() {
+    const { stencil, width } = this;
+    if (stencil) return (x, y) => stencil[y * width + x];
+    if (!this.window) return () => 1;
+    const [x0, y0, a, b] = this.window,
+      part = (i, from, to) => max(0, min(i + 1, to) - max(i, from));
+    return (x, y) => part(x, x0, x0 + a) * part(y, y0, y0 + b);
+  }
   // Colors a pixel, or a part of it.
   brush(style, faint = 1) {
+    if (style?.image) return this.tile(style, faint);
     const { px, solid } = this,
       [r, g, b, a0] = color(style),
       a = a0 * this.globalAlpha * faint;
@@ -191,18 +328,42 @@ export class Canvas {
       solid[p] = solid[p] * keep + k;
     };
   }
+  // A pattern: the pixels of an image, at the places that its transformation gives them
+  tile({ image, map: [a, b, c, d, e, f] }, faint) {
+    const { px, solid, width } = this,
+      { w, h, data } = image,
+      all = this.globalAlpha * faint,
+      det = a * d - b * c || 1e-30;
+    return (p, part) => {
+      const x = (p % width) + 0.5 - e,
+        y = floor(p / width) + 0.5 - f,
+        u = max(0, min(w - 1.001, (d * x - c * y) / det - 0.5)),
+        v = max(0, min(h - 1.001, (a * y - b * x) / det - 0.5)),
+        i = floor(u),
+        j = floor(v),
+        s = u - i,
+        t = v - j,
+        o = (j * w + i) * 4,
+        at = (n) => (data[o + n] * (1 - s) + data[o + 4 + n] * s) * (1 - t) + (data[o + 4 * w + n] * (1 - s) + data[o + 4 * w + 4 + n] * s) * t,
+        k = part * all,
+        q = 3 * p,
+        cover = at(3) * k;
+      if (k < 0.002) return;
+      for (let n = 0; n < 3; n++) px[q + n] = px[q + n] * (1 - cover) + at(n) * k;
+      solid[p] = solid[p] * (1 - cover) + cover;
+    };
+  }
   fillText(s, x, y) {
-    const [, weight, size] = /^(\d+) ([\d.e-]+)px/.exec(this.font).map(Number);
-    const w = weight >= 600 ? 700 : 500;
-    const from = x - (this.textAlign === "center" ? 0.5 : this.textAlign === "right" ? 1 : 0) * width(s, w) * size;
-    const loops = [];
-    for (const [g, at] of set(s, w)) for (const l of g.loops) loops.push(l.map(([a, b]) => [from + (at + a) * size, y - b * size]));
+    if (this.shadowBlur) return this.shaded((c) => c.fillText(s, x, y));
+    const [face, size] = fontFrom(this.font),
+      loops = [];
+    for (const [g, at] of lettersAt(s, face, size, this.textAlign)) for (const l of g.loops) loops.push(l.map(([a, b]) => this.to(x + at + a * size, y - b * size)));
     this.pour(loops, this.fillStyle);
   }
   // ---------------------------------------------------------------- filling
   // Each edge adds the area to its right to a running sum. The sum along a row says how much of each pixel is
   // inside the shape.
-  pour(loops, style) {
+  pour(loops, style, paint) {
     const { width: w, height: h, cover: A } = this;
     const W = w + 2;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -210,12 +371,13 @@ export class Canvas {
     (x0 = max(0, floor(x0))), (y0 = max(0, floor(y0))), (x1 = min(w - 1, ceil(x1))), (y1 = min(h - 1, ceil(y1)));
     if (!(x0 <= x1 && y0 <= y1)) return;
     for (const l of loops) for (let i = 0; i < l.length; i++) edge(A, W, w, h, l[i], l[(i + 1) % l.length]);
-    const paint = this.brush(style);
+    const open = paint ? () => 1 : this.pane();
+    paint ??= this.brush(style);
     for (let y = y0; y <= y1; y++) {
       let sum = 0;
       for (let x = 0, i = y * W; x < W; x++, i++) {
         if (A[i]) (sum += A[i]), (A[i] = 0);
-        if (x >= x0 && x <= x1 && x < w) paint(y * w + x, min(1, abs(sum)));
+        if (x >= x0 && x <= x1 && x < w) paint(y * w + x, min(1, abs(sum)) * open(x, y));
       }
     }
   }
@@ -224,11 +386,15 @@ export class Canvas {
   lay(light, k, alpha) {
     const { width: w, height: h, px, solid } = this,
       W = w * k,
-      part = alpha / (k * k);
+      whole = alpha,
+      open = this.pane();
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
+        alpha = whole * open(x, y);
+        if (!alpha) continue;
         const p = y * w + x,
-          o = p * 3;
+          o = p * 3,
+          part = alpha / (k * k);
         for (let c = 0; c < 3; c++) {
           let sum = 0;
           for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) sum += min(1, max(0, light[(((h - y) * k - 1 - j) * W + x * k + i) * 4 + c]));
@@ -250,11 +416,12 @@ export class Canvas {
   }
   // Light is added to what is there. Only strong light hides a transparent background.
   shine(light) {
-    const { width: w, height: h, px, solid, paper } = this;
+    const { width: w, height: h, px, solid, paper } = this,
+      open = this.pane();
     for (let y = 0, p = 0; y < h; y++)
       for (let x = 0; x < w; x++, p++) {
         const from = ((h - 1 - y) * w + x) * 4;
-        if (!light[from + 3]) continue;
+        if (!light[from + 3] || open(x, y) < 0.5) continue;
         const all = min(1, solid[p] + light[from + 3]);
         for (let c = 0; c < 3; c++) px[p * 3 + c] = min(1, px[p * 3 + c] + light[from + c] - paper[c] * (all - solid[p]));
         solid[p] = all;
@@ -266,6 +433,61 @@ export class Canvas {
     return out;
   }
 }
+// A Gaussian blur, as three averages one after the other
+function spread(from, w, h, r) {
+  if (r < 0.3) return from;
+  const n = max(1, Math.round((sqrt(4 * r * r + 1) - 1) / 2)),
+    k = 1 / (2 * n + 1);
+  let a = from,
+    b = new Float32Array(w * h);
+  const line = (a, b, start, step, size) => {
+    let sum = 0;
+    for (let i = 0; i <= min(n, size - 1); i++) sum += a[start + i * step];
+    for (let i = 0; i < size; i++) {
+      b[start + i * step] = sum * k;
+      if (i + n + 1 < size) sum += a[start + (i + n + 1) * step];
+      if (i - n >= 0) sum -= a[start + (i - n) * step];
+    }
+  };
+  for (let i = 0; i < 3; i++) {
+    const c = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) line(a, b, y * w, 1, w);
+    for (let x = 0; x < w; x++) line(b, c, x, w, h);
+    a = c;
+  }
+  return a;
+}
+// The canvases for groups. Unlike in stage/sheets.js, each one is made when its turn has come.
+export const sheets = {
+  open: (ctx) => {
+    const c = new Canvas(ctx.width, ctx.height, null);
+    c.window = ctx.window;
+    return c;
+  },
+  // Keeps only what is inside of a shape, or what a pattern lets through.
+  keep(c, style, draw) {
+    const by = new Canvas(c.width, c.height, null);
+    by.fillStyle = style;
+    by.beginPath();
+    draw(by);
+    by.fill();
+    for (let p = 0; p < c.solid.length; p++) {
+      const k = by.solid[p];
+      if (k < 1) (c.solid[p] *= k), (c.px[3 * p] *= k), (c.px[3 * p + 1] *= k), (c.px[3 * p + 2] *= k);
+    }
+  },
+  close(ctx, c, { alpha, blur, shadow }) {
+    const { width: w, height: h } = c;
+    if (blur > 0.2) {
+      const one = (n) => spread(Float32Array.from({ length: w * h }, (_, p) => c.px[3 * p + n]), w, h, blur),
+        [r, g, b] = [one(0), one(1), one(2)];
+      c.solid = spread(c.solid, w, h, blur);
+      for (let p = 0; p < w * h; p++) (c.px[3 * p] = r[p]), (c.px[3 * p + 1] = g[p]), (c.px[3 * p + 2] = b[p]);
+    }
+    if (shadow) ctx.under(c, { ...shadow, alpha });
+    ctx.stamp(c, alpha);
+  },
+};
 // A circle as a polygon with the same area.
 function round(x, y, r) {
   const n = max(12, min(200, ceil(9 * Math.sqrt(max(0.1, r))))),

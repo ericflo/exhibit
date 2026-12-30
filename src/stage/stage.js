@@ -2,13 +2,18 @@
 // chip has drawn.
 import { asFault, compile } from "../lang/program.js";
 import { apart } from "../lang/flows.js";
-import { flatten, moved, undo } from "../lang/run.js";
-import { Camera, crowd, drawMarks, hull, layers, lightOf, pick, project } from "./draw.js";
+import { flatten, moved, mul, undo } from "../lang/run.js";
+import { Camera, crowd, drawMarks, drawPaper, hull, layers, lightOf, pick, placed, project, staged } from "./draw.js";
 import { gpu, hasChip } from "./gl.js";
+import { drawn } from "./looks.js";
+import { Materials } from "./materials.js";
+import { Photos, photoAt } from "./photos.js";
 import { Painting } from "./painter.js";
+import { Sheets } from "./sheets.js";
 import { ask } from "../lang/ask.js";
 import { css } from "../lang/color.js";
-import { remeasure, wide } from "../lang/type.js";
+import { remeasure, widthOf } from "../lang/type.js";
+import { summon } from "./faces.js";
 import { bent, Ray, lens, place, polar } from "./ray.js";
 import { hands } from "./hands.js";
 import { Voice } from "./sound.js";
@@ -55,15 +60,22 @@ function wake() {
 if (typeof document !== "undefined")
   document.fonts?.addEventListener?.("loadingdone", () => {
     remeasure();
-    for (const s of live) if (s.program) s.held ? (s.stale = true) : s.again();
+    for (const s of live) {
+      if (!s.program) continue;
+      // In a frame, the place of a picture can depend on the width of a text.
+      if (s.R.em) s.program.rebuild();
+      s.held ? (s.stale = true) : s.again();
+    }
   });
+// The canvases for layers are shared by all pictures of the page, because they are drawn one after the other.
+const sheets = new Sheets();
 const eyes = typeof IntersectionObserver === "function" && new IntersectionObserver((list) => list.forEach((e) => e.target.__stage?.see(e.isIntersecting)), { rootMargin: "80px" });
 
 export class Stage {
   static Camera = Camera;
-  constructor(canvas, { theme = LIGHT, pad = 0.08, scale = 1, onFrame, onFault, quality = 1, still = false, spin = true, touch = null, frame = null } = {}) {
-    Object.assign(this, { canvas, theme, pad, scale, onFrame, onFault, quality, still, spin, frame });
-    this.ctx = canvas.getContext("2d");
+  constructor(canvas, { theme = LIGHT, pad = 0.08, scale = 1, onFrame, onFault, quality = 1, still = false, spin = true, touch = null, frame = null, base = "" } = {}) {
+    Object.assign(this, { canvas, theme, pad, scale, onFrame, onFault, quality, still, spin, frame, base });
+    this.ctx = this.screen = canvas.getContext("2d");
     this.cam = new Camera();
     this.paintings = new Map();
     this.words = new Map(); // the greatest width of each label so far, in ems
@@ -112,8 +124,9 @@ export class Stage {
     }
     return was !== [w, h, dpr].join();
   }
+  // One twentieth of this is the size of text, in pixels.
   get unit() {
-    return Math.min(this.w, this.h * 1.35) * this.scale;
+    return this.view ? this.cam.s * this.view.wide : Math.min(this.w, this.h * 1.35) * this.scale;
   }
 
   // ---------------------------------------------------------------- the program
@@ -134,6 +147,7 @@ export class Stage {
       }
       next = compile(src);
       next.R.theme = this.theme;
+      next.R.photos = this.photos ??= new Photos(this.base, () => this.program && (this.held || this.refit(), this.paint(0)));
       next.R.aspect = this.w / this.h;
       next.R.clock = 0;
       next.frame();
@@ -147,6 +161,9 @@ export class Stage {
     this.fault = this.stopped = null;
     for (const x of this.paintings.values()) x.dispose();
     this.paintings.clear();
+    this.materials?.dispose();
+    this.materials = null;
+    summon(next.faces);
     this.program = next;
     this.ray = this.answer = null;
     if (!next.hears) this.hear(false);
@@ -180,7 +197,7 @@ export class Stage {
     this.search = null;
     if (!p) return;
     if (this.frame) return void (this.goal = this.box = this.frame);
-    if (p.shaders.some((s) => s.kind === "paint")) {
+    if (p.painted) {
       const s = Math.min(this.w, this.h),
         [a, b] = [this.w / s, this.h / s];
       this.goal = this.box = [-a, -b, a, b];
@@ -218,12 +235,16 @@ export class Stage {
       { labels, words } = found,
       { mouse, frameNo: first } = R; // if the pointer moved on the way, flows that depend on it would start again
     let used = 0;
+    // A picture with a frame has its view already.
+    const { view } = staged(flatten(p.frame()), this.theme);
+    if (view) return void (found.box = view);
     const add = () => {
       const marks = flatten(p.frame());
+      if (marks.some((m) => m.m === "frame")) return;
       for (const m of marks) {
         if (m.m !== "text" || m.set || m.alpha <= 0.01) continue;
         if (m.p.length < 3) labels.push(m);
-        words.set(m.i, Math.max(words.get(m.i) ?? 0, wide(m.s, m.bold) * m.size));
+        words.set(m.i, Math.max(words.get(m.i) ?? 0, widthOf(m) * m.size));
       }
       const b = hull(marks, this.cam.yaw, this.cam.pitch),
         { box } = found;
@@ -300,7 +321,7 @@ export class Stage {
   // label, so that 10² isn't drawn smaller than 9².
   snug(m) {
     const room = this.w - 2 * this.pad * Math.min(this.w, this.h);
-    return Math.min(1, room / (this.unit * 0.05 * Math.max(this.words.get(m.i) ?? 0, wide(m.s, m.bold) * m.size)));
+    return Math.min(1, room / (this.unit * 0.05 * Math.max(this.words.get(m.i) ?? 0, widthOf(m) * m.size)));
   }
   // Labels have a fixed size on screen, so the part of the picture that they cover depends on the zoom.
   makeRoom(box, labels) {
@@ -309,7 +330,7 @@ export class Stage {
     const px = labels.slice(0, 4000).map((m) => {
       const letter = this.unit * 0.05 * this.snug(m),
         size = letter * m.size,
-        w = wide(m.s, m.bold) * size,
+        w = widthOf(m) * size,
         x = (m.ox || 0) * size * 0.5 + (m.sx || 0) * letter,
         y = (m.oy || 0) * size * 0.85;
       return [m.p, Math.max(0, (m.ox < 0 ? w - x : m.ox > 0 ? -x : w / 2) - pad / 2), Math.max(0, (m.ox > 0 ? w + x : m.ox < 0 ? x : w / 2) - pad / 2), Math.max(0, y + size * 0.6 - pad / 2), Math.max(0, size * 0.6 - y - pad / 2)];
@@ -330,6 +351,68 @@ export class Stage {
       }
     }
     return out;
+  }
+
+  // Points the camera at these marks. Returns the part of the canvas for the picture, the color of its paper if it has
+  // one, and what drawMarks needs to know.
+  aimed(marks) {
+    const { w, h, cam } = this,
+      { view, wide, theme, own } = staged(marks, this.theme),
+      gpuMark = marks.find((m) => m.m === "gpu");
+    this.view = view && { box: view, wide };
+    this.look = theme;
+    let at = [0, 0, w, h];
+    if (view) {
+      cam.fit(view, w, h, 0);
+      const [x, y, a, b] = placed(cam, view);
+      // Less than a pixel is left over if the canvas has the shape of the frame.
+      if (w - a > 1.5 || h - b > 1.5) at = [x, y, a, b];
+      if (gpuMark) marks = marks.map((m) => (m === gpuMark ? this.framed(m, [x, y, a, b]) : m));
+    } else cam.fit(this.box, w, h, gpuMark ? 0 : this.pad * Math.min(w, h));
+    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, tone: (ctx, by, mask) => this.tone(ctx, by, theme, mask), sheets, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
+  }
+  // The color of a material, as a pattern for the canvas
+  tone(ctx, by, theme, mask, { cam = this.cam, k = this.dpr, see = this.view ? this.view.box : [...this.cam.from(0, this.h), ...this.cam.from(this.w, 0)] } = {}) {
+    const pattern = ({ image, map: { a, b, c, d, e, f } }) => {
+      const p = ctx.createPattern(image, "no-repeat");
+      p.setTransform(new DOMMatrix([a, b, c, d, e, f]));
+      return p;
+    };
+    if (by.image) return ((photo) => photo && pattern(photoAt(photo, by, cam, k)))(this.photos.get(by.image));
+    if (!hasChip()) return null;
+    if (!this.materials) {
+      const g = gpu();
+      this.materials = new Materials(this.program, g, (from, w, h, old) => {
+        const c = old ?? document.createElement("canvas");
+        // Firefox keeps canvases with fewer than 128 × 128 pixels in ordinary memory, and to copy something from the GPU
+        // to one of them takes it 25 ms.
+        if (!old) (c.width = w), (c.height = Math.max(h, Math.ceil(16384 / w)));
+        const to = c.getContext("2d");
+        to.globalCompositeOperation = "copy";
+        to.drawImage(from, 0, from.height - h, w, h, 0, 0, w, h);
+        return c;
+      }, (pic, density) => this.reads(pic, density));
+    }
+    this.materials.eager = !!this.eager;
+    const x = this.materials.get(by, { cam, see, k, theme, mask, dt: this.dt });
+    return x && pattern(x);
+  }
+  // A picture that a shader reads, as an image
+  reads(pic, density) {
+    const { R } = this.program;
+    return drawn(pic, density, { theme: this.look ?? this.theme, tone: (...a) => this.tone(...a), sheets, photos: this.photos, unit: R.sheet && Math.min(...R.sheet) }, (w, h) => {
+      const c = document.createElement("canvas");
+      (c.width = w), (c.height = h);
+      return c.getContext("2d");
+    });
+  }
+  // In a frame, the points of a painting are the points of the frame. The camera of a view sees the whole frame.
+  framed(m, [x, y, a, b]) {
+    const { w, h, cam } = this,
+      half = Math.min(w, h) / 2,
+      [k, mx, my] = m.cam ? [Math.min(a, b) / 2, x + a / 2, y + b / 2] : [cam.s, cam.x, cam.y],
+      to = [k / half, 0, 0, k / half, (mx - w / 2) / half, (h / 2 - my) / half];
+    return { ...m, move: m.move ? mul(to, m.move) : to };
   }
 
   // ---------------------------------------------------------------- frames
@@ -370,7 +453,7 @@ export class Stage {
     this.paint(dt);
   }
   paint(dt) {
-    const { program: p, ctx, R } = this;
+    const { program: p, R } = this;
     if (!p || this.w < 2) return;
     this.seen ||= this.awake;
     let pic;
@@ -385,22 +468,30 @@ export class Stage {
     if (this.stopped) this.onFault?.((this.stopped = null));
     const flat = project(flatten(pic), this.cam.yaw, this.cam.pitch);
     this.space = flat.space;
-    this.marks = flat.marks;
     if (this.box !== this.goal && !this.held) {
       const k = dt ? 1 - Math.exp(-dt * 7) : 1;
       this.box = this.box.map((v, i) => v + (this.goal[i] - v) * k);
       if (this.box.every((v, i) => Math.abs(v - this.goal[i]) < 1e-3 * (this.goal[2] - this.goal[0]))) this.box = this.goal;
     }
-    const gpuMark = this.marks.find((m) => m.m === "gpu");
-    this.cam.fit(this.box, this.w, this.h, gpuMark ? 0 : this.pad * Math.min(this.w, this.h));
+    const { marks, at, paper, how } = this.aimed(flat.marks);
+    this.marks = marks;
+    this.dt = dt;
+    this.materials?.next();
+    how.hot = this.hot;
+    const gpuMark = this.marks.find((m) => m.m === "gpu"),
+      ctx = (this.ctx = sheets.desk(this.screen, this.marks));
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
+    ctx.save();
+    if (this.view) ctx.beginPath(), ctx.rect(...at), ctx.clip();
+    if (paper) (ctx.fillStyle = css(paper)), ctx.fillRect(...at), drawPaper(ctx, this.marks, how, at);
     if (gpuMark) this.blit(gpuMark, dt);
     // Without WebGL there is no glow, only bright colors.
-    const how = { theme: this.theme, unit: this.unit, hot: this.hot, snug: (m) => this.snug(m), frame: [this.w, this.h], small: crowd(this.marks) };
     if (this.ray) this.follow(gpuMark, dt);
     for (const { ink, light } of hasChip() ? layers(this.marks) : [{ ink: this.marks }]) light ? this.shine(light, how) : drawMarks(ctx, ink, this.cam, how);
     if (this.answer && !this.ray && gpuMark) this.watch(dt, gpuMark);
+    ctx.restore();
+    if (ctx !== this.screen) sheets.show(this.screen, ctx);
     this.done = this.program.quiet ? this.sight() : null;
     this.onFrame?.(this);
   }
@@ -416,7 +507,7 @@ export class Stage {
   blit(m, dt) {
     if (!hasChip()) return this.regret();
     let p = this.paintings.get(m.i);
-    if (!p) this.paintings.set(m.i, (p = new Painting(this.program, m.shader, gpu())));
+    if (!p) this.paintings.set(m.i, (p = new Painting(this.program, m.shader, gpu(), (pic, density) => this.reads(pic, density))));
     if (!p.ready(this.eager)) return;
     this.painted = true;
     const s = this.sharpness(p);
@@ -458,7 +549,7 @@ export class Stage {
     const g = gpu();
     const w = this.canvas.width,
       h = this.canvas.height;
-    const [data, n] = lightOf(marks, this.cam, { theme: this.theme, unit: this.unit, dpr: this.dpr, small });
+    const [data, n] = lightOf(marks, this.cam, { theme: this.look, unit: this.unit, dpr: this.dpr, small });
     const from = g.light(data, n, w, h, [0, 0, 0]);
     this.ctx.globalCompositeOperation = "lighter";
     this.ctx.drawImage(from, 0, from.height - h, w, h, 0, 0, this.w, this.h);
@@ -564,7 +655,7 @@ export class Stage {
       y = Math.min(this.h - h - 6, Math.max(6, a.y - h / 2));
     ctx.fillStyle = "#050507";
     ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
-    const c = this.program.shaders.length && Array.isArray(a.result) ? a.result : [0, 0, 0];
+    const c = this.program.painted && Array.isArray(a.result) ? a.result : [0, 0, 0];
     ctx.fillStyle = `rgb(${c.slice(0, 3).map((v) => Math.round(255 * Math.min(1, Math.max(0, v)))).join()})`;
     ctx.fillRect(x, y, chip, h);
     ctx.textBaseline = "middle";
@@ -664,6 +755,7 @@ export class Stage {
     eyes && eyes.unobserve(this.canvas);
     this.ro?.disconnect();
     for (const x of this.paintings.values()) x.dispose();
+    this.materials?.dispose();
   }
 }
 export { gpu };

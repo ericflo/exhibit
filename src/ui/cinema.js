@@ -1,13 +1,13 @@
 // Plays a film: the clock, the voice, and the highlighted words in the code. If there is a recording, its
 // audio is the clock. Otherwise the browser's own voice reads the text, and each word that it reaches moves
 // the picture on.
-import { aloud, wordsOf } from "../lang/film.js";
+import { PART, unmarked, wordsOf } from "../lang/captions.js";
+import { aloud } from "../lang/film.js";
 
-const WORD = /(?:\{[^}]*\}|[^\s{])+/g;
 // The position of each word of a line of narration in the source.
 function places(say) {
   const out = [];
-  if (say) for (const m of say.raw.matchAll(WORD)) if (wordsOf(m[0]).length) out.push([say.span[0] + 1 + m.index, say.span[0] + 1 + m.index + m[0].length]);
+  if (say) for (const m of say.raw.matchAll(PART)) if (wordsOf(m[0]).length) out.push([say.span[0] + 1 + m.index, say.span[0] + 1 + m.index + m[0].length]);
   return out;
 }
 
@@ -28,7 +28,7 @@ export class Cinema {
     const p = (this.program = this.S.program);
     this.film = p?.film || null;
     if (!this.film) return;
-    const same = this.recording && this.film.shots.every((s, i) => (s.say?.raw ?? "") === this.recording.lines[i]) && this.film.shots.length === this.recording.lines.length;
+    const same = this.recording && this.film.shots.every((s, i) => unmarked(s.say?.raw ?? "") === this.recording.lines[i]) && this.film.shots.length === this.recording.lines.length;
     this.voice = same ? this.recording : null;
     this.film.voice = this.voice;
     this.film.plan = null;

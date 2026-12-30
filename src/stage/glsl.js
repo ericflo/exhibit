@@ -358,9 +358,13 @@ class Body {
       return { t: "float", r: [this.keep("f")] };
     }
     if (!this.sent.has(key)) {
-      const l = this.local("f");
-      this.head.push(0x41, 0, 0x2a, 2, ...leb(u.at + 4 * i.c), 0x21, ...leb(l.l));
-      this.sent.set(key, { t: "float", r: [l] });
+      const { n } = TYPES[u.t];
+      const r = Array.from({ length: n }, (_, j) => {
+        const l = this.local("f");
+        this.head.push(0x41, 0, 0x2a, 2, ...leb(u.at + 4 * (n * i.c + j)), 0x21, ...leb(l.l));
+        return l;
+      });
+      this.sent.set(key, { t: u.t, r });
     }
     return this.sent.get(key);
   }

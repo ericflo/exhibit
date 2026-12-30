@@ -6,11 +6,15 @@ const dark = (hex) => {
   return 0.3 * r + 0.59 * g + 0.11 * b < 0.45;
 };
 // fonts: sans, more500 and more700 as base64, and range, the characters that need the last two.
+// faces: the files of the typefaces that the program asks for, as base64, by the names in faces.js
+// files: the pictures that it reads, as addresses with their data, by their names in the program
 // scroll: a film becomes an article, and scrolling moves the picture.
 // bare: only the picture, without the program.
-export function page(src, { title = "Exhibit", paper = "#ffffff", ink = dark(paper) ? "#f5f1e8" : "#121317", scroll = false, bare = false, runtime, fonts }) {
+export function page(src, { title = "Exhibit", paper = "#ffffff", ink = dark(paper) ? "#f5f1e8" : "#121317", scroll = false, bare = false, runtime, fonts, faces: own = {}, files = {} }) {
   const face = (weight, data, range) => `@font-face { font-family: "Exhibit Sans"; src: url(data:font/woff2;base64,${data}) format("woff2"); font-weight: ${weight};${range ? ` unicode-range: ${range};` : ""} }`;
   const faces = rare(src, fonts.range) ? ["400 649", "650 900"].flatMap((w, i) => [face(w, fonts.sans), face(w, i ? fonts.more700 : fonts.more500, fonts.range)]) : [face("400 900", fonts.sans)];
+  const parts = JSON.stringify({ faces: Object.fromEntries(Object.entries(own).map(([id, data]) => [id, `data:font/woff2;base64,${data}`])), files }).replace(/<\//g, "<\\/"),
+    more = Object.keys(own).length + Object.keys(files).length ? `<script>EXHIBIT_PARTS = ${parts};</script>\n` : "";
   return `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,7 +29,7 @@ h1 { margin: 12vh 5vw 4vh; max-width: 9em; font: 900 clamp(2.8rem, 9.4vw, 9.6rem
 <script type="text/exhibit"${bare ? "" : " data-code"} ${scroll ? "data-scroll" : "data-fill"}>
 ${src.trim().replace(/<\//g, "<\\/")}
 </script>
-<script>${runtime.replace(/<\/script/g, "<\\/script")}</script>
+${more}<script>${runtime.replace(/<\/script/g, "<\\/script")}</script>
 `;
 }
 // Whether the text uses a character that the main font lacks. The range has the same format as in CSS.

@@ -91,7 +91,7 @@ export function show(el, src, { code = false, height, fill = false, scroll = fal
     const all = piece.src.split("\n"),
       size = Math.min(box.clientWidth / (Math.max(24, ...all.map((l) => l.length + (/^\s*keep\b/.test(l) ? 22 : 0))) * 0.615), (fig.clientHeight * 0.88) / (all.length * 1.72));
     box.style.setProperty("--fs", `${Math.max(10.5, Math.min(20, size))}px`);
-    fig.classList.toggle("painted", !!piece.stage.program?.shaders.length);
+    fig.classList.toggle("painted", !!piece.stage.program?.painted);
   };
   let later;
   const piece = new Piece({ canvas, code: box, src: src.replace(/^\n+|\s+$/g, ""), theme, stage, label, onFrame, onChange: () => (clearTimeout(later), (later = setTimeout(fit, 400))) });

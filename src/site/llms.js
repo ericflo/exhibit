@@ -116,7 +116,7 @@ node exhibit.mjs page film.exhibit out.html --scroll       # a film as an articl
 node exhibit.mjs words above                               # describe one name in the library, or all of them if no name is given
 ${"```"}
 
-Pictures are 960 by 540 pixels on white. --size 480x300 changes the size and --paper "#050507" changes the background. On a dark background, anything without a color of its own is drawn in a light one. Paintings, cameras and fields can be drawn too. The command runs their shaders on the CPU instead of the GPU.
+Pictures are 960 by 540 pixels on white. A program with a frame is drawn in the shape of its frame. --size 480x300 changes the size and --paper "#050507" changes the background. On a dark background, anything without a color of its own is drawn in a light one. Paintings, cameras and fields can be drawn too. The command runs their shaders on the CPU instead of the GPU.
 
 Every command takes --json. The exit status is 1 if there is an error in the program or a claim is false. This is the output of check --json for a program that consists of the line "{4cm + 3s}":
 

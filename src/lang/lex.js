@@ -34,6 +34,10 @@ export const WORDS = new Set(
   "keep when stop again flow film for in by if then else and or not mod".split(" "),
 );
 
+// Words that mean something only where a film uses them: scene "One" { … }, circle(1) on "two", pause 1s. Elsewhere they
+// are ordinary names.
+export const staged = (t, next) => t.k === "name" && !!next && !next.nl && (next.k === "str" ? ["scene", "on", "until"].includes(t.v) : next.k === "num" && t.v === "pause");
+
 export function lex(src) {
   const out = [];
   let i = 0,

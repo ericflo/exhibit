@@ -8,7 +8,6 @@ import { WRONGS } from "../src/site/wrongs.js";
 // [program, the position, what the message contains, what the hint contains]
 const TABLE = [
   ["w = 4cm\nw + 3s", "w + 3s", /add a length to a time/],
-  ['"one\\ntwo"', "\\n", /A text is one line/, /column/],
   ["circle(sprite)", "sprite", /sprite/],
   ["x = 1\nx = 2", null, /x/],
   ["wait = 3\nwiat + 1", "wiat", /wiat/, /wait/],
@@ -34,7 +33,7 @@ const TABLE = [
   ["c = #red..#blue by 1\ncircle(1).ink(c)", "1", /Only a range of numbers can have steps/],
   ["dot((k, 0)) for k in 90°..-90° by 30°", "90°..-90° by 30°", /90°\.\.-90° counts up by 30°, so there’s nothing in it/, /by -30°/],
   ["p = (1, 2)\ndot((p.z, 0))", "z", /a point in the plane, \(x, y\), so it has no z/],
-  ["film { }", "film { }", /no sentences and no pictures/, /For example/],
+  ["film { }", null, /This film has no sentences/, /For example/],
   // What a flow starts with, and what its events do
   ["p = flow (at: (0, 1), at': 1) { at'' = (0, -1) }\ndot(p.at)", "1", /at is a point, so at' has to be a point too, and this is a plain number/],
   ["p = flow (y: 2m, y': 3m) { y'' = -9.8m/s² }\ndot((0m, p.y))", "3m", /y' should start as a speed \(m\/s\), but this is a length \(m\)/],

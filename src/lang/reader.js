@@ -828,11 +828,12 @@ export class Reader {
       }
       // Pictures, as far as their size is concerned.
       case "rect": case "box": case "ramp": {
+        if (got.corner) stuck("round corners");
         const [w, h] = [x("w"), x("h")],
           area = this.size(w.mul(h));
         return { k: "pic", width: this.size(w), height: this.size(h), ...(name === "ramp" ? { area: area.div(TWO), rise: [h, w] } : { area }) };
       }
-      case "square": return { k: "pic", area: square(x("s")), width: this.size(x("s")), height: this.size(x("s")) };
+      case "square": if (got.corner) stuck("round corners"); return { k: "pic", area: square(x("s")), width: this.size(x("s")), height: this.size(x("s")) };
       case "circle": case "ring": {
         const d = this.size(x("r")).mul(TWO);
         return { k: "pic", area: F.pi.mul(square(x("r"))), width: d, height: d };
@@ -847,7 +848,7 @@ export class Reader {
         return { k: "pic", area: ZERO, rise: [b[1].sub(a[1]), b[0].sub(a[0])] };
       }
       case "at": case "ink": case "fade": case "thick": case "outline": case "dashed": case "glow": case "label": return v("p").k === "pic" ? v("p") : stuck(name);
-      case "spin": case "flip": return { k: "pic", area: v("p").area };
+      case "spin": case "flip": case "lean": return { k: "pic", area: v("p").area };
       case "scale": {
         const p = v("p"),
           [kx, ky] = [x("k"), got.ky ? x("ky") : x("k")],

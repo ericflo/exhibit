@@ -3,6 +3,7 @@
 // claims, explains values and draws pictures.
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
 import { compile, Fault } from "../lang/program.js";
@@ -13,7 +14,9 @@ import { aloud } from "../lang/film.js";
 import { COLORS, SECTIONS } from "../lang/std.js";
 import { lens as aim } from "../stage/ray.js";
 import { missing } from "./canvas.js";
+import { faceFile } from "./faces.js";
 import { page as build } from "../embed/page.js";
+import { Files } from "./photos.js";
 import { gaps, picture, sheet } from "./picture.js";
 import { Svg } from "./svg.js";
 import { png } from "./png.js";
@@ -38,7 +41,7 @@ FILE can be - to read from standard input.
   --at 0,2,4,6       several moments, side by side in one picture
   --set NAME=K       where a dial is, from 0 (its start) to 1 (its end). Can be repeated
   --set NAME=0,.5,1  several positions, side by side in one picture
-  --size WxH         size in pixels (default 960x540)
+  --size WxH         size in pixels (default 960x540, or the size of the program's frame)
   --paper COLOR      background color, like coral or #ff6a4a (default white)
   --ink COLOR        color of whatever has no color of its own
   --mouse X,Y        where the pointer is
@@ -148,9 +151,41 @@ const boxes = () => (missing.size ? `\nThe built-in font has no ${[...missing].j
 // Problems with the text in a picture, for a caller that can't look at it.
 const grumble = (all) => (all?.length ? `\nCheck the picture: ${plain(all.slice(0, 4).join("; "))}${all.length > 4 ? `; and ${all.length - 4} more like that` : ""}.` : "");
 
+// A program from a file. The names of pictures in it are relative to its folder.
+const load = (src, file) => {
+  const program = compile(src);
+  program.R.photos = new Files(file === "program" ? "." : dirname(file));
+  return program;
+};
+// The size of a picture in pixels. A program with a frame has the shape of the frame, and its size too if that could be in
+// pixels.
+const sized = (program, o, many) => {
+  if (o.size) return o.size;
+  program.frame();
+  const [w, h] = program.R.sheet ?? [960, 540],
+    long = Math.max(w, h),
+    k = many ? 480 / long : long >= 400 && long <= 4096 ? 1 : 960 / long;
+  return [w, h].map((x) => Math.max(1, Math.round(x * k)));
+};
+// What a page needs besides the program: the typefaces and the pictures from files, as text
+function carried(program, src, folder) {
+  const names = new Set([...src.matchAll(/\bimage\(\s*"([^"{]+)"/g)].map((m) => m[1]));
+  if (/\bimage\(/.test(src)) {
+    // Names that are computed are found by running the program.
+    for (let t = 0; t <= (program.film?.plan.total ?? 6); t += 0.25) (program.R.clock = t), program.frame();
+    for (const [name, photo] of program.R.photos?.all ?? []) if (photo) names.add(name);
+  }
+  const files = {};
+  for (const name of names) {
+    if (/^(?:https?:)?\/\//.test(name)) continue;
+    const kind = name.split(".").pop().toLowerCase().replace("jpg", "jpeg").replace("svg", "svg+xml");
+    files[name] = `data:image/${kind};base64,${readFileSync(resolve(folder, name)).toString("base64")}`;
+  }
+  return { files, faces: Object.fromEntries(program.faces.map((id) => [id, faceFile(id).toString("base64")])) };
+}
 const commands = {
   check(o, src, file) {
-    const program = compile(src);
+    const program = load(src, file);
     const s = summary(program, src);
     const bits = [count(s.lines, "line"), ...Object.entries(s.marks).map(([k, n]) => count(n, k))];
     const more = s.dials.map((d) => `  dial    ${d.name ? d.name + " = " : ""}${d.code}   (line ${d.line})`);
@@ -163,8 +198,8 @@ const commands = {
     if (s.film) more.push(`  a film of ${s.film.seconds} s`, ...s.film.shots.map((x) => `  ${String(x.start.toFixed(1)).padStart(6)} s  ${x.says ?? "(silence)"}`));
     print(o, s, [`${file}: no errors. ${bits.join(", ")}.`, ...more].join("\n"));
   },
-  prove(o, src) {
-    const program = compile(src);
+  prove(o, src, file) {
+    const program = load(src, file);
     program.frame();
     const t = performance.now();
     const all = proofs(program, src);
@@ -173,10 +208,10 @@ const commands = {
     print(o, { ok: all.every((p) => p.status !== "broken"), ms: +ms.toFixed(2), claims: all }, all.length ? all.map((p) => `${p.status.padEnd(7)} ${p.code.padEnd(wide)}   ${p.says.replace(/^proved:? /, "")}`).join("\n") : "This program has no claims. Add one with keep.");
     if (all.some((p) => p.status === "broken")) process.exitCode = 1;
   },
-  ask(o, src) {
+  ask(o, src, file) {
     if (o.pixel) {
-      const program = compile(src);
-      const [w, h] = o.size || [960, 540];
+      const program = load(src, file);
+      const [w, h] = sized(program, o);
       const read = picture(program, { width: w, height: h, at: moments(o, 2)[0], set: settings(o), dry: "fields" });
       program.R.aspect = w / h;
       const mark = flatten(program.frame()).find((m) => m.m === "gpu");
@@ -200,21 +235,21 @@ const commands = {
       name = "",
       plainly = false;
     if (q) {
-      // Replace the pictures by a question about this call.
-      const { ast } = compile(src);
+      // Replace the pictures by a question about this call. A film stays, because its words move the dials.
+      const { ast } = load(src, file);
       const def = ast.defs.find((d) => d.name === q);
       if (def?.params) throw new Usage(`${q} is a function. Ask about a call of it, like ${q}(${def.params.map(() => "…").join(", ")}).`);
       // The explanation of a name is the explanation of its value. A dial or a flow has no steps to show, only a value.
       const root = (n) => (n.k === "tint" || (n.k === "dot" && n.name === "speed") ? root(n.a) : n);
-      plainly = !!def && /^(range|flow)$/.test(root(def.a).k);
+      plainly = !!def && /^(num|range|flow)$/.test(root(def.a).k);
       const what = def && !plainly ? src.slice(def.a.s, def.a.e) : q;
       if (def) name = def.name + " = ";
-      for (const n of ast.shown) text = text.slice(0, n.s) + src.slice(n.s, n.e).replace(/[^\n]/g, " ") + text.slice(n.e);
+      for (const n of ast.shown) if (n.k !== "film") text = text.slice(0, n.s) + src.slice(n.s, n.e).replace(/[^\n]/g, " ") + text.slice(n.e);
       text = `${text.trimEnd()}\n`;
       o.asked = { from: text.length, what };
       text += plainly ? `"{${what}}"` : `(${what})?`;
     }
-    const program = compile(text);
+    const program = load(text, file);
     picture(program, { width: 32, height: 18, at: moments(o, 0)[0], set: settings(o), dry: true });
     const shown = flatten(program.frame());
     if (plainly) return print(o, { ok: true, question: q, explanation: [name + shown.at(-1).s] }, name + shown.at(-1).s);
@@ -225,18 +260,18 @@ const commands = {
     if (name) lines[0] = name + lines[0];
     print(o, { ok: true, question: q || null, explanation: lines }, lines.join("\n"));
   },
-  draw(o, src) {
+  draw(o, src, file) {
     if (!o.out) throw new Usage("Say where to put the picture: draw program.exhibit picture.png");
     const kind = o.out.split(".").pop().toLowerCase();
-    const program = compile(src);
+    const program = load(src, file);
     const at = moments(o, kind === "wav" ? 0 : 2),
       set = settings(o);
     const many = at.length > 1 || Object.values(o.set).some((v) => v.length > 1);
-    const [width, height] = o.size || (many ? [480, 270] : [960, 540]);
+    const [width, height] = sized(program, o, many);
     const look = { width, height, at: at[0], set, paper: o.paper, ink: o.ink, mouse: o.mouse && pair(o.mouse, "--mouse"), words: !o.wordless };
     if (many) {
       if (kind !== "png") throw new Usage(`Several pictures side by side can only be a .png, not a .${kind}.`);
-      const { canvas, cells, troubles } = sheet(() => compile(src), at, o.set, look);
+      const { canvas, cells, troubles } = sheet(() => load(src, file), at, o.set, look);
       writeFileSync(o.out, png(canvas.width, canvas.height, canvas.bytes()));
       print(o, { ok: true, file: o.out, width: canvas.width, height: canvas.height, cells, troubles: troubles.map(plain) }, `Drew ${o.out}, ${canvas.width} by ${canvas.height}: ${cells.join("; ")}.${grumble(troubles)}${boxes()}`);
     } else if (kind === "svg" || kind === "png") {
@@ -261,7 +296,7 @@ const commands = {
       // The sound is computed by a second copy of the program, because it runs ahead of the picture.
       let sound = null;
       if (program.hears && kind !== "gif") {
-        const twin = compile(src);
+        const twin = load(src, file);
         picture(twin, { ...look, at: 0, dry: true });
         const { ears } = listen(twin, long);
         sound = new Float32Array(ears[0].length * 2);
@@ -283,13 +318,13 @@ const commands = {
       })();
     } else throw new Usage(`Can’t draw a .${kind} file. These work: .png, .svg, .mp4, .webm, .gif and .wav.`);
   },
-  page(o, src) {
+  page(o, src, file) {
     if (!o.out) throw new Usage("Say where to put the page: page program.exhibit page.html");
-    const program = compile(src);
+    const program = load(src, file);
     program.frame();
     if (o.scroll && !program.film) throw new Usage("--scroll needs a film, and this program has none.");
     const title = /^--\s*(.+)/.exec(src)?.[1] || "Exhibit";
-    writeFileSync(o.out, page(src, { title, paper: o.paper, ink: o.ink, scroll: o.scroll, bare: o.bare }));
+    writeFileSync(o.out, page(src, { title, paper: o.paper, ink: o.ink, scroll: o.scroll, bare: o.bare, folder: file === "program" ? "." : dirname(file) }));
     print(o, { ok: true, file: o.out }, `Wrote ${o.out}. It works offline.`);
   },
   words(o) {
@@ -301,8 +336,19 @@ const commands = {
     print(o, hit, hit.map((i) => `${i.use}\n  ${i.does}${i.example ? `\n  ${i.example}` : ""}`).join("\n"));
   },
 };
-export function page(src, look = {}) {
-  return build(src, { ...look, runtime: inflateRawSync(Buffer.from(PACKED.runtime, "base64")).toString(), fonts: PACKED });
+// folder: where the pictures are that the program reads from files
+export function page(src, { folder = ".", ...look } = {}) {
+  let parts = {};
+  try {
+    const program = compile(src);
+    program.R.photos = new Files(folder);
+    program.frame();
+    parts = carried(program, src, folder);
+  } catch (e) {
+    // The page of a program with a mistake shows the message.
+    if (!(e instanceof Fault)) throw e;
+  }
+  return build(src, { ...look, ...parts, runtime: inflateRawSync(Buffer.from(PACKED.runtime, "base64")).toString(), fonts: PACKED });
 }
 export async function main(argv) {
   const [name] = argv;

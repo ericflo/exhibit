@@ -13,11 +13,13 @@ import { footer } from "./src/site/rooms.js";
 import { REPO } from "./src/site/catalog.js";
 
 const out = "dist/";
+// The address of the site. Search engines and other sites use it.
+const SITE = "https://exhibitlang.com/";
 // The characters that the main font lacks, as listed in site.css.
 const range = /more-500\.woff2.*unicode-range: ([^;]+);/.exec(readFileSync("src/site/site.css", "utf8"))[1];
 rmSync(out, { recursive: true, force: true });
-mkdirSync(out + "fonts", { recursive: true });
-for (const f of readdirSync("src/fonts")) cpSync("src/fonts/" + f, out + "fonts/" + f);
+mkdirSync(out);
+cpSync("src/fonts", out + "fonts", { recursive: true });
 cpSync("src/site/icon.svg", out + "icon.svg");
 cpSync("src/site/card.png", out + "card.png");
 cpSync("programs", out + "programs", { recursive: true });
@@ -47,7 +49,8 @@ await build({
   minify: true,
   target: "es2022",
   loader: { ".css": "text" },
-  define: { PROVER: '""' },
+  // The typefaces of a program on another site come from here.
+  define: { PROVER: '""', AT: JSON.stringify(SITE + "fonts/faces/") },
   banner: { js: "/* Exhibit: a programming language for explanations. */" },
 });
 // exhibit.mjs, for Node: a library and a command in one file. The large parts are compressed.
@@ -62,7 +65,7 @@ await build({
   format: "esm",
   minify: true,
   target: "node20",
-  define: { PACKED: JSON.stringify({ runtime: pack(out + "exhibit.js"), sans: woff("exhibit-sans"), more500: woff("more-500"), more700: woff("more-700"), range }) },
+  define: { PACKED: JSON.stringify({ runtime: pack(out + "exhibit.js"), sans: woff("exhibit-sans"), more500: woff("more-500"), more700: woff("more-700"), range, faces: Object.fromEntries(readdirSync("src/fonts/faces").filter((f) => f.endsWith(".woff2")).map((f) => [f.slice(0, -6), woff("faces/" + f.slice(0, -6))])) }) },
   plugins: [
     {
       name: "packed",
@@ -75,8 +78,6 @@ writeFileSync(out + "site.css", css);
 
 writeFileSync(out + "llms.txt", llms());
 
-// The address of the site. Search engines and other sites use it.
-const SITE = "https://exhibitlang.com/";
 const mark = `<a class="mark" href="/" aria-label="Exhibit">Exh<i>ı</i>b<i>ı</i>t</a>`;
 function page(path, { title, about, body, script, wall = "white", foot = true }) {
   mkdirSync(out + path, { recursive: true });

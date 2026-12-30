@@ -398,11 +398,11 @@ test("completions", { skip }, async () => {
   await p.keyboard.press("Control+End");
   await p.keyboard.press("Enter");
   await p.keyboard.type("squ");
-  assert.deepEqual(await offered(p), ["square(s)"]);
+  assert.deepEqual(await offered(p), ["square(s, corner?)"]);
   await p.keyboard.press("Tab");
   assert.equal(await last(), "square()");
   assert.equal(await offered(p), null);
-  assert.match(await plate(p), /^square\(s\)\n/);
+  assert.match(await plate(p), /^square\(s, corner\?\)\n/);
   await p.keyboard.type("2)"); // types over the parenthesis that is already there
   assert.equal(await last(), "square(2)");
   assert.equal(await plate(p), null);
@@ -628,6 +628,105 @@ test("a saved page works with the network off", { skip }, async () => {
   });
   assert.ok(ink > 100, `only ${ink} of 3600 spots have anything on them`);
   await done(q);
+  await done(p);
+});
+async function load(p, src) {
+  await p.waitForFunction(() => window.exhibit?.stage.marks);
+  await p.evaluate((src) => window.exhibit.load(src), src);
+  assert.equal(await p.evaluate(() => String(window.exhibit.stage.fault?.message ?? "")), "");
+}
+test("a saved page has its typefaces and pictures", { skip }, async () => {
+  const p = await open("/play/#new");
+  await load(p, 'image("card.png", 6).at(0, 2)\n"In a file".font("Fraunces SemiBold").size(1).at(0, -1.4)');
+  await p.waitForFunction(() => [...document.fonts].some((f) => f.family === "fraunces-600" && f.status === "loaded") && window.exhibit.stage.photos.get("card.png"));
+  const [file] = await Promise.all([p.waitForEvent("download"), p.click('[data-do="save"]')]);
+  const q = await open(null, { offline: true });
+  const at = join(mkdtempSync(join(tmpdir(), "exhibit-page-")), "page.html");
+  await file.saveAs(at);
+  await q.goto("file://" + at);
+  await q.waitForFunction(() => [...document.fonts].some((f) => f.family === "fraunces-600" && f.status === "loaded"));
+  await q.waitForTimeout(400);
+  const colors = await q.evaluate(() => {
+    const c = document.querySelector("canvas"),
+      { data } = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+    return new Set(Array.from({ length: data.length / 4 }, (_, i) => (data[4 * i + 3] > 250 ? data.slice(4 * i, 4 * i + 3).map((v) => v >> 4).join() : ""))).size;
+  });
+  assert.ok(colors > 60, `the picture has only ${colors} colors`);
+  await done(q);
+  await done(p);
+});
+// Shows a program that has a square frame, and reads its pixels without the outermost ones. read runs in the page.
+async function pixels(p, src, read) {
+  if (!p.url().includes("/play/")) await p.goto(site.url + "/play/#new");
+  await load(p, src);
+  return p.evaluate(async (read) => {
+    const S = window.exhibit.stage;
+    S.playing = false;
+    S.R.clock = 0;
+    await new Promise((r) => setTimeout(r, 300));
+    S.paint(0);
+    const side = Math.floor(0.96 * Math.min(S.canvas.width, S.canvas.height)),
+      { data } = S.canvas.getContext("2d").getImageData((S.canvas.width - side) >> 1, (S.canvas.height - side) >> 1, side, side);
+    return new Function("data", "side", `return (${read})(data, side)`)(data, side);
+  }, String(read));
+}
+const GROUPS = `frame(100, 100)
+paper(#1c2030)
+card = { rect(30, 20, 3) #cream; circle(6) #coral; "ab".size(6).at(0, -6) }
+card.fade(0.6).at(-25, 25)
+card.lift(2).at(25, 25)
+{ card; card.at(6, -6) }.lift((1, -2)).fade(0.8).at(-25, -20)
+card.clip(circle(9)).at(20, -20)
+card.fade(p => 0.5 + p.x / 40).at(35, -30)
+circle(4).fade(0.5).blur(2).at(0, 0) #gold`;
+test("groups leave no see-through spots on the paper", { skip }, async () => {
+  for (const scale of [1, 1.37, 2]) {
+    const q = await open(null, { deviceScaleFactor: scale });
+    assert.equal(await pixels(q, GROUPS, (data) => data.filter((v, i) => i % 4 === 3 && v < 255).length), 0, `at ${scale} pixels for each point`);
+    await done(q);
+  }
+});
+test("groups look the same without filters", { skip }, async () => {
+  const small = { viewport: { width: 700, height: 520 } },
+    [p, q] = [await open(null, small), await open(null, small)];
+  await q.addInitScript(() => delete CanvasRenderingContext2D.prototype.filter);
+  const [a, b] = await Promise.all([p, q].map((x) => pixels(x, GROUPS, (data) => [...data])));
+  assert.equal(await q.evaluate(() => "filter" in document.createElement("canvas").getContext("2d")), false);
+  const off = Math.sqrt(a.reduce((sum, v, i) => sum + (v - b[i]) ** 2, 0) / a.length);
+  assert.ok(off < 1.5, `the colors differ by ${off.toFixed(2)} of 255`);
+  await done(p);
+  await done(q);
+});
+test("a shader with two lists, and one in a program with many numbers", { skip }, async () => {
+  const p = await open(null);
+  const near = (got, want) => assert.ok(want.every((v, i) => Math.abs(v - got[i]) < 3), `${got} instead of ${want}`),
+    middle = (data, side) => [...data.slice(4 * (side >> 1) * (side + 1)).slice(0, 4)];
+  near(await pixels(p, "frame(100, 100)\na = [1, 0]\nb = [0, 1]\nrect(90, 90).fill(p => rgb(a[1], b[1], 0))", middle), [255, 0, 0, 255]);
+  const many = Array.from({ length: 1300 }, (_, i) => `x${i} = ${i}.5`).join("\n");
+  near(await pixels(p, `frame(100, 100)\n${many}\nrect(90, 90).fill(p => rgb(x1299 / 1299.5, x3 / 7, 0))\ndot((x1 + x2, 0)).fade(0)`, middle), [255, 128, 0, 255]);
+  await done(p);
+});
+test("a fill that moves gets the resolution that the GPU manages", { skip: skip || (process.env.SOFTWARE_GL && "this needs a GPU") }, async () => {
+  const p = await open(null);
+  await p.goto(site.url + "/play/#new");
+  await load(p, "frame(100, 100)\nt = 0..\nrect(100, 100).fill(p => if |p| < 40 + 5 * sin(t) then #coral else #navy)");
+  const shares = () => p.evaluate(() => [...(window.exhibit?.stage.materials?.paintings.values() ?? [])].map((x) => x.share));
+  await p.waitForFunction(() => window.exhibit?.stage.materials);
+  await p.waitForTimeout(700);
+  assert.equal((await shares())[0], 1);
+  // A slow GPU
+  await p.evaluate(() => {
+    const [x] = window.exhibit.stage.materials.paintings.values();
+    Object.defineProperty(x, "ms", { get: () => ({ avg: 40 * x.share ** 2, n: 9 }), set() {} });
+  });
+  await p.waitForTimeout(700);
+  const [slow] = await shares();
+  assert.ok(slow < 0.6 && slow >= 0.25, `the share is ${slow}`);
+  // When it stops, it is drawn in full.
+  const size = () => p.evaluate(() => { const M = window.exhibit.stage.materials; return Math.max(...[...M.images.values()].filter((x) => x.seen === M.frame).map((x) => x.w)); });
+  const moving = await size();
+  await p.evaluate(() => { const S = window.exhibit.stage; S.playing = false; S.paint(0); S.paint(0); S.paint(0); });
+  assert.ok((await size()) > 1.5 * moving);
   await done(p);
 });
 test("record a video", { skip }, async () => {

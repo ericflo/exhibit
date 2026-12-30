@@ -9,9 +9,16 @@ import { SPECIMENS } from "./specimens.js";
 // The value of a line of code, if it is a word or a number, computed during the build.
 export function worth(code, around) {
   const program = compile(around ? around.replace("@", () => code) : code);
-  program.frame();
-  const marks = flatten(program.frame());
+  const { R, film } = program;
+  let marks = [];
+  // A film may show nothing until some word is said.
+  for (let t = 0; !marks.length && t <= (film?.plan?.total ?? 0); t += 0.2) {
+    R.clock = t;
+    program.frame();
+    marks = flatten(program.frame()).filter((m) => m.m !== "frame" && m.m !== "paper");
+  }
   if (!marks.length) throw new Error(`“${code}” shows nothing`);
+  if (film) return null;
   return marks.length === 1 && marks[0].m === "text" ? marks[0].s : null;
 }
 // A line of code, colored as it is among the lines around it.
@@ -23,7 +30,7 @@ export const inline = (code, around) => {
 };
 const row = ([code, says, around], show = true) => {
   const w = worth(code, around);
-  return `<div><dt><pre class="ex">${inline(code, around)}</pre>${show && w && w !== code ? `<output>${esc(w)}</output>` : ""}</dt><dd>${esc(says).replace(/`([^`]+)`/g, "<code>$1</code>")}</dd></div>`;
+  return `<div><dt><pre class="ex">${inline(code, around)}</pre>${show && w && w !== code && !code.startsWith(`"${w}"`) ? `<output>${esc(w)}</output>` : ""}</dt><dd>${esc(says).replace(/`([^`]+)`/g, "<code>$1</code>")}</dd></div>`;
 };
 const id = (item) => item.name;
 const words = SECTIONS.map((s) => `<section><h3>${s.title}</h3><p>${s.items.map((i) => `<a id="${id(i)}" href="#${id(i)}" data-word="${id(i)}">${id(i)}</a>`).join(" ")}</p></section>`).join("");

@@ -2,7 +2,8 @@
 // runs them on the CPU. The results are the same.
 import { CELLS } from "../lang/fields.js";
 import { undo } from "../lang/run.js";
-import { BRIGHT, DOWN, HEAT, SHOW, UP, fieldSource, paintSource } from "./shaders.js";
+import { look } from "./looks.js";
+import { BRIGHT, DOWN, HEAT, SHOW, UP, fieldSource, numbersIn, paintSource } from "./shaders.js";
 
 const LEVELS = 6;
 
@@ -35,6 +36,21 @@ export class Painter {
     this.pool.set(k, c);
     return c;
   }
+  // One render target for a picture without bloom. The last few sizes are kept.
+  plain(w, h) {
+    const k = w + "x" + h,
+      pool = (this.plains ??= new Map());
+    const hdr = pool.get(k) ?? this.target(w, h);
+    pool.delete(k);
+    pool.set(k, hdr);
+    if (pool.size > 6) {
+      const [old, t] = pool.entries().next().value;
+      this.free(t);
+      pool.delete(old);
+    }
+    const none = (this.none ??= this.target(1, 1));
+    return { hdr, down: [], up: [none], heat: none };
+  }
   pass(src, target, set) {
     const p = this.link(src);
     this.ready(p, true);
@@ -43,25 +59,39 @@ export class Painter {
     this.draw();
   }
   // Sends a shader the values that it takes from the rest of the program.
-  send(p, shader, values, R, lists) {
+  send(p, shader, values, R, lists, pictures) {
     this.set(p, "uMouse", "vec2", R.mouse);
     this.set(p, "uInk", "vec3", R.theme.ink);
     this.set(p, "uPaper", "vec3", R.theme.paper);
-    if (shader.lits) this.set(p, "L", "floats", R.L);
+    const used = numbersIn(shader);
+    if (used.length) {
+      const L = (shader.sent ??= new Float32Array(Math.ceil(used.length / 4) * 4));
+      used.forEach((n, i) => (L[i] = R.L[n]));
+      this.set(p, "L", "vectors", L);
+    }
     shader.uniforms.forEach(({ name, type }, i) => {
       const v = values[i];
+      if (type === "pic") {
+        const x = pictures?.get(name)?.image ?? (this.blank ??= { ...this.texture(1, 1, { data: new Float32Array([1, 1, 1, 1]) }), place: [0, 0, 1, 1] });
+        this.set(p, name + "at", "vec4", x.place);
+        return this.bind(p, name, x);
+      }
       if (type !== "list") return this.set(p, name, type, v);
       let t = lists.get(name);
-      if (t?.w === v.w) this.write(t, v.data);
-      else {
-        if (t) this.free(t);
-        lists.set(name, (t = this.texture(v.w, 1, { float: true, data: v.data, linear: false })));
+      if (t?.from !== v) {
+        if (t?.w === v.w && t.h === v.h) this.write(t, v.data);
+        else {
+          if (t) this.free(t);
+          lists.set(name, (t = this.texture(v.w, v.h, { float: true, data: v.data, linear: false })));
+        }
+        t.from = v;
       }
+      this.set(p, name + "n", "int", v.n);
       this.bind(p, name, t);
     });
   }
   // Adds the bloom around bright areas, then maps the colors to the range of a screen.
-  finish(c, { bloom = true, seed = 0, k = 0.3, sheer = false, above = 1 } = {}) {
+  finish(c, { bloom = true, seed = 0, k = 0.3, sheer = false, above = 1, mask = false } = {}) {
     const { w, h } = c.hdr;
     if (bloom) {
       let from = c.hdr;
@@ -88,6 +118,7 @@ export class Painter {
       this.set(p, "uSeed", "float", (seed % 64) * 0.37);
       this.set(p, "uSheer", "float", sheer ? 1 : 0);
       this.set(p, "uGrain", "float", this.grain);
+      this.set(p, "uMask", "float", mask ? 1 : 0);
     });
     return this.shown(w, h);
   }
@@ -117,18 +148,20 @@ function detail(shader) {
 
 // A paint or view on one stage, with its shaders and its fields.
 export class Painting {
-  constructor(program, id, painter) {
+  // draw(look, density) draws a picture that the shader reads as an image (see looks.js).
+  constructor(program, id, painter, draw) {
     this.g = painter;
+    this.draw = draw;
+    this.pictures = new Map();
     this.program = program;
     this.shader = program.shaders[id];
-    this.n = program.lits.length;
-    this.main = this.g.link(paintSource(this.shader, this.n));
+    this.main = this.g.link(paintSource(this.shader));
     this.lists = new Map();
     Object.assign(this, detail(this.shader));
     this.fields = this.shader.fields.map((f) => {
       const step = program.shaders[f.id],
         start = program.shaders[step.start];
-      return { name: f.name, step, start, p: this.g.link(fieldSource(step, this.n)), p0: this.g.link(fieldSource(start, this.n)), a: null, b: null, debt: 0, count: 0 };
+      return { name: f.name, step, start, p: this.g.link(fieldSource(step)), p0: this.g.link(fieldSource(start)), a: null, b: null, debt: 0, count: 0 };
     });
   }
   ready(wait) {
@@ -191,11 +224,26 @@ export class Painting {
   }
   // Draws the picture and leaves it with the engine, where the caller can copy it.
   render(mark, R, w, h, dt, opts) {
+    this.prepare(mark, R, w, h);
     return this.g.timed(this, () => {
       this.flow(mark, R, w / h, dt);
-      const c = this.g.chain(w, h);
+      const c = opts?.bloom === false ? this.g.plain(w, h) : this.g.chain(w, h);
       this.look(mark, R, c.hdr, opts?.jitter);
       return this.g.finish(c, { seed: R.frameNo, ...opts });
+    });
+  }
+  // Draws the pictures that the shader reads. One that hasn't changed is kept.
+  prepare(mark, R, w, h) {
+    const q = undo(mark.move),
+      density = Math.min(w, h) / 2 / Math.hypot(q[0], q[1]);
+    this.shader.uniforms.forEach(({ name, type }, i) => {
+      if (type !== "pic") return;
+      const pic = look(mark.u[i], R.photos),
+        had = this.pictures.get(name);
+      if (had?.key === pic.key && had.density > 0.99 * density && had.density < 2 * density) return;
+      const made = this.draw(pic, density);
+      this.pictures.set(name, { key: pic.key, density, image: made && Object.assign(this.g.image(made, had?.image), { place: made.place }) });
+      if (!made && had?.image) this.g.free(had.image);
     });
   }
   // Runs the shader once for each pixel, at a position inside it that jitter shifts.
@@ -204,13 +252,15 @@ export class Painting {
     g.use(this.main, to);
     g.set(this.main, "uJitter", "vec2", jitter);
     g.set(this.main, "uMove", "mat3x2", undo(mark.move));
-    g.send(this.main, this.shader, mark.u, R, this.lists);
+    g.send(this.main, this.shader, mark.u, R, this.lists, this.pictures);
     this.fields.forEach((f) => g.bind(this.main, f.name, f.a));
     g.draw();
   }
   dispose() {
     for (const f of this.fields) if (f.a) this.g.free(f.a), this.g.free(f.b);
     for (const t of this.lists.values()) this.g.free(t);
+    for (const { image } of this.pictures.values()) if (image) this.g.free(image);
     this.lists.clear();
+    this.pictures.clear();
   }
 }

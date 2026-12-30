@@ -1,6 +1,6 @@
 // The narration of a film under its picture. It highlights the words, and has a button to play the audio and
 // a slider for the time. It also shows the notes of claims.
-import { filled, lines, wording } from "../lang/film.js";
+import { filled, lines, wording } from "../lang/captions.js";
 import { Cinema } from "./cinema.js";
 
 export class Teller {
@@ -28,7 +28,13 @@ export class Teller {
     wind.oninput = () => ((this.busy = true), cinema.seek(wind.value / 1000));
     wind.onchange = () => (this.busy = false);
     const was = this.S.onFrame;
-    this.S.onFrame = (s) => (was?.(s), (el.hidden = !this.S.program?.film));
+    this.S.onFrame = (s) => {
+      const film = this.S.program?.film;
+      was?.(s);
+      el.hidden = !film;
+      // A film can have captions of its own in the picture.
+      this.text.hidden = !!film?.captioned;
+    };
     if (calm && cinema.plan) this.S.rests(cinema.plan.total - 0.1);
   }
   show() {

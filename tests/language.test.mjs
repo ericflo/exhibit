@@ -282,3 +282,50 @@ test("the steps have a sign between two numbers", () => {
   const second = words.slice(words.indexOf("=", words.indexOf("=") + 1) + 1);
   assert.deepEqual(second.slice(0, second.indexOf("=")), ["1", "+", "3", "×", "5", "2", "+", "3", "×", "5", "2"]);
 });
+test("a pixel function can use values from the place where it was written", () => {
+  const drawn = marks(`bars(n, share) = { for k in 1..n { square(1).at(k, 0) } }.fill(p => mix(#red, #blue, share(p.y)))
+twice(n, share) = { bars(n, share); bars(n, share).at(0, 2) }
+two(n, q) = twice(n, y => 0.5 + y + q)
+two(4, 0.2)`);
+  assert.equal(drawn.length, 8);
+  for (const m of drawn) assert.deepEqual([...m.paint.u], [0.2]);
+});
+test("a new line ends a line in a block that is inside parentheses", () => {
+  assert.equal(marks(`double(p) = { p; p.at(3, 0) }
+double({
+  r = 1
+  for k in 1..3 { ring(r * k / 3) }
+})`).length, 6);
+});
+test("a 0 in a list of points fits any unit", () => {
+  assert.equal(worth("points[1].y + points[2].y", "points = [(1s, 0), (2s, 3)]"), "3");
+  assert.equal(worth("points[2].y", "points = [(1s, 3m), (2s, 0)]"), "0 m");
+  assert.match(wrong("[(1s, 2), (2s, 3m)]").message, /should match/);
+});
+test("a function can use its own result in its input", () => {
+  assert.equal(worth("grown(1, 8, [])", "grown(a, b, xs) = if a == b then xs ++ [count(xs) + 1] else grown(floor((a + b) / 2) + 1, b, grown(a, floor((a + b) / 2), xs))"), "[1, 2, 3, 4, 5, 6, 7, 8]");
+  assert.equal(worth("h(4).heights", "h(n) = if n == 0 then (heights: [1], sum: 0) else { q = h(n - 1); (heights: q.heights ++ [count(q.heights) * 2], sum: q.sum + n) }"), "[1, 2, 4, 6, 8]");
+  assert.equal(worth("ack(2, 3)", "ack(m, n) = if m == 0 then n + 1 else if n == 0 then ack(m - 1, 1) else ack(m - 1, ack(m, n - 1))"), "9");
+  // A mistake in such a branch is still one.
+  assert.match(wrong('f(n) = if n == 0 then 1 else count(f(n - 1))\n"{f(2)}"').message, /count needs a list here, but this is a plain number/);
+  assert.match(wrong('f(n) = if n == 0 then f(1) else f(n - 1)\n"{f(3)}"').message, /never stops calling itself/);
+});
+test("a shadow falls straight down or to a side", () => {
+  const lift = (h) => marks(`circle(1).lift(${h})`)[0].lift.map((x) => +x.toFixed(6));
+  assert.deepEqual(lift("0.2"), [0, -0.2, 1]);
+  assert.deepEqual(lift("(0.1, -0.3), 1.2"), [0.1, -0.3, 1.2]);
+  // It keeps its direction when the picture is turned, and grows with it.
+  assert.deepEqual(marks("circle(1).lift((0.1, -0.3)).spin(90°).scale(2)")[0].lift.map((x) => +x.toFixed(6)), [0.2, -0.6, 1]);
+});
+test("the path of an SVG file has exact numbers", () => {
+  const xs = (d, defs = "") => marks(`${defs}\nsvg("${d}")`)[0].pts.map((p) => p[0]);
+  assert.deepEqual(xs("M−40 20H40"), [-40, 40]);
+  assert.deepEqual(xs("M{x} 0H{y}", "x = -40.123456\ny = 12345.5"), [-40.123456, 12345.5]);
+});
+test("a list of computed texts holds texts", () => {
+  assert.equal(worth("sums[2]", 'sums = ["{k} plus {k}" for k in 1..2]'), "2 plus 2");
+  assert.equal(worth("|letters(sums[1])|", 'sums = ["{k} plus {k}" for k in 1..2]'), "8");
+  // Without the brackets a loop over texts is a picture.
+  assert.equal(marks('"{k}".at(k, 0) for k in 1..3').length, 3);
+  assert.equal(marks('row(["n{k}" for k in 1..3])').length, 3);
+});

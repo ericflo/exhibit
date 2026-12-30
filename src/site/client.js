@@ -51,7 +51,7 @@ export function hang(el) {
   if (pieces.has(el)) return pieces.get(el);
   const code = el.querySelector("[data-code]");
   const src = (code ?? el.querySelector("script"))?.textContent.trimEnd();
-  const p = new Piece({ canvas: el.querySelector("canvas"), code, src, theme: themeFor(el), stage: { scale: +(el.dataset.scale || 1), ...(el.dataset.pad && { pad: +el.dataset.pad }) }, label: el.querySelector("canvas").getAttribute("aria-label") });
+  const p = new Piece({ canvas: el.querySelector("canvas"), code, src, theme: themeFor(el), stage: { base: "/", scale: +(el.dataset.scale || 1), ...(el.dataset.pad && { pad: +el.dataset.pad }) }, label: el.querySelector("canvas").getAttribute("aria-label") });
   // On a wide screen, a view can be placed to the side of its program.
   if (el.dataset.lean && innerWidth > 1000) p.stage.lean = [+el.dataset.lean, 0];
   if (calm) p.stage.rests(+(el.dataset.rest || 4));
@@ -109,7 +109,7 @@ circle(0.107).at(${at[1]}, 0.685 + drop(1.3).y)`;
   };
   document.fonts.ready.then(() => {
     const { src, frame } = measure();
-    const piece = new Piece({ canvas, src, theme: themeFor(name), stage: { pad: 0, frame } });
+    const piece = new Piece({ canvas, src, theme: themeFor(name), stage: { base: "/", pad: 0, frame } });
     if (calm) return piece.stage.rests(9);
     new IntersectionObserver((list) => list.at(-1).isIntersecting && piece.stage.restart(), { threshold: 0.35 }).observe(name);
     addEventListener("resize", () => {

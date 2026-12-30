@@ -1,16 +1,21 @@
 // Draws one frame of a program without a browser or a GPU.
 import { Fault } from "../lang/program.js";
 import { flatten } from "../lang/run.js";
+import { DARK, LIGHT, css, shade } from "../lang/color.js";
 import { measureWith } from "../lang/type.js";
-import { crowd, drawMarks, layers, lightOf, project } from "../stage/draw.js";
+import { drawMarks, drawPaper, layers, lightOf, project } from "../stage/draw.js";
+import { drawn } from "../stage/looks.js";
+import { Materials } from "../stage/materials.js";
+import { photoAt } from "../stage/photos.js";
 import { Painting } from "../stage/painter.js";
 import { Soft } from "../stage/soft.js";
 import { Stage } from "../stage/stage.js";
-import { Canvas, measure } from "./canvas.js";
+import { Canvas, measure, sheets } from "./canvas.js";
 import { Caption } from "./caption.js";
 import { Crew } from "./crew.js";
+import { Files } from "./photos.js";
 import { png } from "./png.js";
-import { Svg } from "./svg.js";
+import { Svg, groups } from "./svg.js";
 
 measureWith(measure);
 let shared;
@@ -21,9 +26,6 @@ const hex = (s) => {
   if (h.length === 3) h = [...h].map((c) => c + c).join("");
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 };
-const LIGHT = [0.96, 0.945, 0.91, 1],
-  DARK = [0.071, 0.075, 0.09, 1];
-const shade = ([r, g, b]) => r * 0.3 + g * 0.6 + b * 0.1;
 // With film: true it returns a function that draws later moments, in order. With dry: true it only brings the program
 // to a moment, and with dry: "fields" it also computes the fields and returns a function that reads them.
 export function picture(program, { width = 960, height: full = 540, at = 0, set = {}, paper = "#ffffff", ink, mouse, svg, dry, film, words = true } = {}) {
@@ -32,12 +34,24 @@ export function picture(program, { width = 960, height: full = 540, at = 0, set 
   const theme = { paper: [...back, 1], ink: ink ? [...hex(ink), 1] : dark ? LIGHT : DARK };
   // The sentence of a film and the notes of claims are in a strip under the picture.
   if (words && !dry && program.film) program.frame();
-  const caption = words && !dry && (program.film || [...program.keeps.values()].some((k) => k.note)) ? new Caption(program, { width, height: full }) : null,
+  const caption = words && !dry && (program.film ? !program.film.captioned : [...program.keeps.values()].some((k) => k.note)) ? new Caption(program, { width, height: full }) : null,
     height = full - (caption?.tall || 0);
   // The stage chooses the frame, as on a page.
   const stage = Object.create(Stage.prototype);
   Object.assign(stage, { theme, pad: 0.08, scale: 1, quality: 1, w: width, h: height, dpr: 1, program, paintings: new Map(), words: new Map(), cam: new stage.constructor.Camera(), box: null });
+  // The colors of materials, as patterns
+  stage.reads = (pic, density) => drawn(pic, density, { theme: stage.look ?? theme, tone: stage.tone, sheets, photos: program.R.photos, unit: program.R.sheet && Math.min(...program.R.sheet) }, (w, h) => new Canvas(w, h, null));
+  stage.tone = (ctx, by, theme, mask, { cam = stage.cam, see = stage.view ? stage.view.box : [...stage.cam.from(0, height), ...stage.cam.from(width, 0)] } = {}) => {
+    const photo = by.image && program.R.photos.get(by.image);
+    if (!photo) stage.materials ??= Object.assign(new Materials(program, painter(), upright, stage.reads), { eager: true });
+    const x = photo ? photoAt(photo, by, cam, 1) : stage.materials.get(by, { cam, see, k: 1, theme, mask });
+    if (!x) return null;
+    const p = ctx.createPattern(x.image);
+    p.setTransform(x.map);
+    return p;
+  };
   const { R } = program;
+  R.photos ??= new Files(".");
   R.theme = theme;
   R.aspect = width / height;
   if (mouse) R.mouse = mouse;
@@ -90,9 +104,15 @@ export function gaps(program, w = 64, h = 36) {
   const i = empty[empty.length >> 1];
   return { share: +(empty.length / (w * h)).toFixed(3), example: [(2 * (i % w) + 1 - w) / h, (2 * Math.floor(i / w) + 1) / h - 1].map((x) => +x.toFixed(2)) };
 }
+// The painter returns its pixels from the bottom row up, and an image starts at the top.
+function upright(from, w, h) {
+  const data = new Float32Array(w * h * 4);
+  for (let y = 0; y < h; y++) data.set(from.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+  return { w, h, data };
+}
 // The painting for a mark, with the state that it keeps between frames.
 function painting(program, stage, mark) {
-  if (!stage.paintings.has(mark.i)) stage.paintings.set(mark.i, new Painting(program, mark.shader, painter()));
+  if (!stage.paintings.has(mark.i)) stage.paintings.set(mark.i, new Painting(program, mark.shader, painter(), stage.reads));
   return stage.paintings.get(mark.i);
 }
 function flow(program, stage, dt) {
@@ -102,9 +122,13 @@ function flow(program, stage, dt) {
 function paint(program, stage, { width, height, theme, back, paper, svg, full }) {
   const canvas = svg ? new Svg(width, full, paper) : new Canvas(width, height, back);
   const all = flatten(program.frame());
-  const { marks } = project(all, stage.cam.yaw, stage.cam.pitch);
+  const { marks, at, paper: own, how } = stage.aimed(project(all, stage.cam.yaw, stage.cam.pitch).marks);
   const gpu = marks.find((m) => m.m === "gpu");
-  stage.cam.fit(stage.box, width, height, gpu ? 0 : stage.pad * Math.min(width, height));
+  how.sheets = svg ? groups : sheets;
+  stage.materials?.next();
+  if (own) (canvas.fillStyle = css(own)), canvas.fillRect(0, 0, width, height);
+  canvas.window = stage.view ? at : null;
+  drawPaper(canvas, marks, how, at);
   if (gpu) {
     const p = painting(program, stage, gpu),
       k = Math.max(1, Math.floor(stage.sharpest(p)));
@@ -114,16 +138,17 @@ function paint(program, stage, { width, height, theme, back, paper, svg, full })
     if (svg) canvas.image(png(width, height, c.bytes()), height);
   }
   // In an SVG, glowing things are drawn as bright shapes.
-  const boxes = [],
-    how = { theme, unit: stage.unit, snug: (m) => stage.snug(m), frame: [width, height], boxes, small: crowd(marks) };
+  const boxes = (how.boxes = []);
   for (const { ink, light } of svg ? [{ ink: marks }] : layers(marks)) {
     if (ink) drawMarks(canvas, ink, stage.cam, how);
     else {
-      const [data, n] = lightOf(light, stage.cam, { theme, unit: stage.unit, dpr: 1, small: how.small });
+      const [data, n] = lightOf(light, stage.cam, { ...how, dpr: 1 });
       canvas.shine(painter().light(data, n, width, height, [0, 0, 0]));
     }
   }
-  const troubles = [...trouble(boxes, width, height), ...misplaced(program, all.lost)];
+  canvas.window = null;
+  const troubles = [...trouble(boxes, at, stage.view), ...misplaced(program, all.lost)];
+  if (own) back = own.slice(0, 3);
   if (svg || full === height) return { canvas, marks, troubles, under: back };
   // Under a painting, the strip has the color of the painting's bottom edge.
   const under = gpu ? canvas.edge() : back,
@@ -137,7 +162,9 @@ function misplaced(program, lost) {
   return [...new Set(said)].map((s) => `${s.length > 50 ? s.slice(0, 48).trimEnd() + "…" : s} has an infinite or undefined coordinate, so that part isn’t drawn`);
 }
 // Text that overlaps other text, is too small to read, or is outside of the picture.
-function trouble(boxes, w, h) {
+function trouble(boxes, [left, top, w, h], view) {
+  // When the camera is moved closer, some text can be out of sight on purpose, but none should be cut in half.
+  const close = view && view.box[2] - view.box[0] < 0.999 * view.wide;
   const seen = boxes.filter((b) => b.alpha > 0.25 && /[\p{L}\p{N}]/u.test(b.s)),
     out = [];
   const short = (s) => `“${s.length > 34 ? s.slice(0, 32).trimEnd() + "…" : s}”`;
@@ -145,10 +172,13 @@ function trouble(boxes, w, h) {
   const area = (a) => (a[2] - a[0]) * (a[3] - a[1]);
   if (seen.length < 400)
     seen.forEach(({ s, at }, i) => {
-      for (const b of seen.slice(i + 1)) if (over(at, b.at) > 0.1 * Math.min(area(at), area(b.at))) out.push(`${short(s)} and ${short(b.s)} overlap`);
+      // A part of a text can be drawn again on top of it.
+      const within = (a, b) => a.s.includes(b.s) && over(a.at, b.at) > 0.98 * area(b.at);
+      for (const b of seen.slice(i + 1)) if (!within({ s, at }, b) && !within(b, { s, at }) && over(at, b.at) > 0.1 * Math.min(area(at), area(b.at))) out.push(`${short(s)} and ${short(b.s)} overlap`);
     });
   for (const { s, at, size } of seen) {
-    if (at[2] < 0 || at[0] > w || at[3] < 0 || at[1] > h) out.push(`${short(s)} is outside the picture`);
+    if (at[2] < left || at[0] > left + w || at[3] < top || at[1] > top + h) close || out.push(`${short(s)} is outside the picture`);
+    else if (view && (at[0] < left - 1 || at[2] > left + w + 1 || at[1] < top - 1 || at[3] > top + h + 1)) out.push(`${short(s)} is cut off at the edge of the frame`);
     else if (size < 7) out.push(`${short(s)} is only ${Math.round(size)} pixels high`);
   }
   return [...new Set(out)];

@@ -1,6 +1,6 @@
 // Descriptions of the words in a program: what each one means, how it is written, where it is defined and its
 // value. The editor shows them beside the word under the pointer and while somebody is typing.
-import { glean } from "./lex.js";
+import { glean, staged } from "./lex.js";
 import { COLORS, PALETTE, SECTIONS, STD, constant } from "./std.js";
 import { UNITS, describe, digits } from "./types.js";
 
@@ -21,6 +21,14 @@ const MARK = {
   again: ["again", "Goes back to the start."],
   stop: ["stop", "Ends the flow and leaves it where it is. “stop x” ends it with the value x."],
   film: ['film { "Words." picture }', "A list of sentences and pictures. Each picture stays for as long as its sentence takes to say."],
+  scene: ['scene "Title" { … }', "A part of a film, with its own names, frame and paper. The title isn’t read aloud."],
+  pause: ["pause 1.5s", "Silence after the sentence before it."],
+  change: ["film by wipe { … }", "The function that draws the change from one scene to the next. It gets the old picture, the new one and a number that goes from 0 to 1."],
+  lasts: ["film by wipe in 0.6s", "How long the change from one scene to the next takes."],
+  enter: ['circle(1) on "word"', "The picture comes in when the narrator says this word."],
+  until: ['circle(1) until "word"', "The picture goes away when the narrator says this word."],
+  apart: ['pics on "word" by 0.1s', "The time from one part of the picture to the next."],
+  takes: ['circle(1) on "word" in 1s', "How long it takes to come in or go away. With 0s it happens at once."],
   time: ["0..1 in 6s", "The time that one pass takes."],
   loop: ["for x in xs", "Once for each x in xs."],
   by: ["0..1 by 0.1", "Moves in steps of this size."],
@@ -47,7 +55,8 @@ const MARK = {
 };
 const AXIS = { x: "The horizontal coordinate.", y: "The vertical coordinate.", z: "The depth. Larger is closer to the viewer." };
 // Words that the editor can complete, and what follows them.
-const OPENING = { flow: "flow ", film: "film {", when: "when ", keep: "keep ", again: "again", stop: "stop" };
+const OPENING = { flow: "flow ", film: "film {", when: "when ", keep: "keep ", again: "again", stop: "stop", scene: 'scene "', until: 'until "', pause: "pause " };
+const IN_FILMS = ["scene", "until", "pause"];
 
 const holds = (n, i) => n.e == null || (n.s <= i && i < n.e);
 // The tokens, or the tokens inside the braces if i is inside a text such as "{x} of {n}".
@@ -86,7 +95,7 @@ function scope(ast, i) {
   const names = (p, how) => (p.k === "pname" ? give(p.name, how) : (p.list?.forEach((q) => names(q, how)), give(p.rest, how)));
   each(ast, (n) => {
     if (n.s != null && !holds(n, i)) return false;
-    if (n.k === "block" || n.k === "film") {
+    if (n.k === "block" || n.k === "film" || n.k === "scene") {
       const here = new Map();
       for (const d of n.defs)
         if (d.pattern) names(d.pattern, { kind: "part", def: d, root: n.root });
@@ -174,12 +183,16 @@ export function about(src, i, program = null) {
   }
   if (t.k === "str") {
     const film = good && around(good.ast, i, "film");
-    return film?.shots.some((s) => s.say && s.say.s <= i && i < s.say.e) ? mark("say") : null;
+    return film?.scenes.some((x) => x.shots.some((s) => s.say.s <= i && i < s.say.e)) ? mark("say") : null;
   }
   if (t.k === "word") {
-    if (t.v === "in" || t.v === "if") {
-      const home = good ? around(good.ast, i, "for", "range", "if") : null;
+    if (["in", "by", "if"].includes(t.v)) {
+      const home = good ? around(good.ast, i, "for", "range", "if", "cue", "scene", "film") : null;
       if (home?.k === "for" && t.v === "if") return mark("only");
+      // In “… for k in 1..3 on "all" by 0.1s”, everything after the range is about the word.
+      if (t.v !== "if" && (home?.k === "cue" || (home?.k === "for" && i >= home.clauses.at(-1).over.e))) return mark(t.v === "by" ? "apart" : "takes");
+      if (t.v !== "if" && ["scene", "film"].includes(home?.k)) return mark(t.v === "by" ? "change" : "lasts");
+      if (t.v === "by") return mark("by");
       if (home?.k === "range") return mark("time");
       return t.v === "in" ? (good ? mark("loop") : null) : mark("if");
     }
@@ -198,7 +211,7 @@ export function about(src, i, program = null) {
     return MARK[t.v] ? mark(t.v) : null;
   }
   if (t.k !== "name") return null;
-  if (t.v === "on" && next?.k === "str" && good && around(good.ast, i, "range")) return mark("on");
+  if (staged(t, next) && !(prev?.v === "." && prev.k === "op")) return mark(t.v !== "on" || (good && around(good.ast, i, "range", "cue")?.k === "range") ? t.v : "enter");
 
   const base = t.v.replace(/'+$/, "");
   if (base !== t.v && i >= t.s + base.length) return { ...mark(t.v.endsWith("''") ? "bend" : "rate"), s: t.s + base.length };
@@ -397,7 +410,7 @@ export function offers(src, i, program = null) {
       mine.set(name, { name, sign, say: (d.a && comment(program.src, d)) || (what && what.k !== "fn" ? kind(what) + "." : "In this program."), put: name + (open ? "()" : ""), step: open ? 1 : 0, own: true });
     }
   }
-  const words = Object.keys(OPENING).map((k) => ({ name: k, sign: MARK[k][0], say: MARK[k][1], put: OPENING[k], step: 0 }));
+  const words = Object.keys(OPENING).filter((k) => !IN_FILMS.includes(k) || /\bfilm\b/.test(src.slice(0, s))).map((k) => ({ name: k, sign: MARK[k][0], say: MARK[k][1], put: OPENING[k], step: 0 }));
   const std = [...BOOK.values()].filter((b) => !mine.has(b.name) && !b.sig.startsWith("p.") && b.name !== "speed").map((b) => make(b.name, false));
   // Functions that change a picture are usually written as circle(1).spin(a), so they come last.
   const late = (o) => /pictures$/.test(BOOK.get(o.name)?.shelf);

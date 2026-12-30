@@ -108,6 +108,15 @@ long as its condition is true.
   where the program puts it.
 - The first line is at the back. A loop draws its first line for every iteration before it draws the
   second line for any of them. A painting is always behind the rest.
+- With `frame(w, h)`, the picture shows exactly this part of the plane, and the sizes of text, lines and dots
+  are in its units. Without a frame they stay the same on screen, and the view fits the picture.
+- A group that is faded, clipped, blurred or has a shadow is drawn as one picture first. Shapes that overlap in
+  it don't show through each other.
+- `fill(p => …)` computes the color of each point of a shape on the GPU. `p` is the point before the shape was
+  moved, so a pattern moves with its shape. The result is kept while nothing in it changes. If it changes in
+  every frame and the GPU can't keep up, it is computed with fewer points until it stops.
+- A typeface that a program names is loaded when the program is. Until its file has arrived, the text is in the
+  main typeface, and then everything is measured again.
 - Something at an infinite or undefined point isn't drawn, and a curve has a gap there. The command line tool
   mentions it.
 - `.glow` adds light to what was drawn before it. Something drawn later covers it.
@@ -185,6 +194,14 @@ spoken and goes on during the sentences after it. Without a recording, the timin
 the words. `tools/narrate.py` makes a recording with the time of each word, and leaves room for
 movements that take longer than their sentence.
 
+A scene has its own names, and can have its own frame and paper. The change from one scene to the next is an
+ordinary function of two pictures and a number from 0 to 1. What waits for a word starts a tenth of a second
+before the word is said, because it looks late otherwise.
+
+`captions` breaks lines at the end of a phrase where it can. A line doesn't end with a word that belongs to the
+next one, such as "the" or "of", and a caption doesn't go on into the next scene. A `|` and a `\n` in a sentence
+set the breaks by hand.
+
 ## Sound
 
 `sound(f)` is part of the picture. It can be faded, put in a loop, or left out by an `if`. It is
@@ -207,7 +224,8 @@ list. Then the last picture stays, and the message is shown until a frame works 
 - Derivatives through a flow of several things, or through a flow in a shader, and second derivatives.
 - `when` in a flow that is made of a list.
 - Trails inside a function that calls itself.
-- More than one painting at a time in a program.
+- More than one painting at a time in a program. The number of shapes with a `fill` isn't limited.
+- A second voice in a film.
 - Paintings in browsers without WebGL 2. The command line tool draws them on the CPU, but the browser
   version shows a message instead.
 - Reading data from a file. Numbers have to be in the program, as a list.

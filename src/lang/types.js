@@ -255,6 +255,27 @@ export function digits(x, places = 3, measured = false) {
   if (w.length > 4) w = w.replace(/\B(?=(\d{3})+$)/g, ",");
   return (x < 0 && Number(s) !== 0 ? "−" : "") + w + (f ? "." + f : "");
 }
+// A number written like another one: 0.0 has one decimal, 1,000 has commas, 007 has at least three digits, and + also
+// shows the sign of a number above 0.
+export function like(x, form) {
+  if (!Number.isFinite(x)) return digits(x);
+  // 0:00 shows minutes and seconds, 0:00:00 also hours.
+  if (form.includes(":")) {
+    const n = form.split(":").length,
+      s = Math.round(Math.abs(x)),
+      parts = Array.from({ length: n }, (_, i) => (i ? Math.floor(s / 60 ** (n - 1 - i)) % 60 : Math.floor(s / 60 ** (n - 1))));
+    return (x < 0 && s ? "−" : "") + parts.map((p, i) => String(p).padStart(i ? 2 : form.indexOf(":"), "0")).join(":");
+  }
+  const [, plus, whole, part = ""] = /^(\+?)([\d,]+)(?:\.(\d+))?$/.exec(form),
+    a = Math.abs(x),
+    n = part.length,
+    // toFixed would write a very large number as a power of ten, and 1.005 is slightly less than it looks.
+    [i, d] = a >= 1e15 ? [((m, e) => m.replace(".", "") + "0".repeat(e - 14))(...a.toExponential(14).split("e+")), "0".repeat(n)] : (Math.round(a * 10 ** n * (1 + 1e-15)) / 10 ** n).toFixed(n).split("."),
+    least = whole.replaceAll(",", ""),
+    w = /^0/.test(least) ? i.padStart(least.length, "0") : i,
+    sign = +(i + "." + (d ?? 0)) === 0 ? "" : x < 0 ? "−" : plus;
+  return sign + (whole.includes(",") ? w.replace(/\B(?=(\d{3})+$)/g, ",") : w) + (n ? "." + d : "");
+}
 // 0.0049 km is shown as 4.9 m.
 const LADDERS = ["nm µm mm m km", "ns µs ms s", "mg g kg", "J kJ", "W kW", "Hz kHz MHz GHz", "bytes kB MB GB"].map((l) => l.split(" "));
 export function handy(x, f, name) {

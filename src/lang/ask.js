@@ -18,8 +18,11 @@ const has = (n, id) => {
 };
 
 export function question(program, id, args) {
-  const { src, ast } = program;
+  const { ast } = program;
   const call = program.nodes().get(id);
+  // The size of a pixel, in a picture that is 540 pixels high
+  const src = /\bpixel\b/.test(program.src) && !ast.defs.some((d) => d.name === "pixel") ? `${program.src.trimEnd()}\npixel = ${+(2 / 540).toFixed(5)}` : program.src,
+    name = src === program.src ? "pixel" : "shade";
   const f = call?.args?.[0]?.a ?? null;
   if (!f) return null;
   // Everything that was drawn is replaced by spaces, so that all positions stay the same.
@@ -32,7 +35,7 @@ export function question(program, id, args) {
   const arrow = text.indexOf("=>");
   if (arrow < 0) return null;
   const params = text.slice(0, arrow).trim().replace(/^\(|\)$/g, "");
-  return { src: `${out.trimEnd()}\npixel(${params}) = ${text.slice(arrow + 2).trim()}\npixel(${given})?`, ask: `pixel(${given})?`, body: { from: out.trimEnd().length + `\npixel(${params}) = `.length, to: f.s + arrow + 2 + (text.slice(arrow + 2).length - text.slice(arrow + 2).trimStart().length) } };
+  return { src: `${out.trimEnd()}\n${name}(${params}) = ${text.slice(arrow + 2).trim()}\n${name}(${given})?`, ask: `${name}(${given})?`, body: { from: out.trimEnd().length + `\n${name}(${params}) = `.length, to: f.s + arrow + 2 + (text.slice(arrow + 2).length - text.slice(arrow + 2).trimStart().length) } };
 }
 
 // Lets one program use the flows of another as they are now. The two have the same source text, so a flow
@@ -78,7 +81,7 @@ export function reading(program, name) {
   let bare = program.src;
   for (const n of program.ast.shown) bare = bare.slice(0, n.s) + bare.slice(n.s, n.e).replace(/[^\n]/g, " ") + bare.slice(n.e);
   try {
-    const p = compile(`${bare.trimEnd()}\n"{${name}}"`, { readField: program.R.readField, seeds: (e) => program.compiler.seed({ e }) });
+    const p = compile(`${bare.trimEnd()}\n"{${name}}"`, { readField: program.R.readField, seeds: (e) => program.compiler.seed({ e }), loose: true });
     borrow(p, program);
     p.rebuild();
     const look = follow(p, program);
@@ -92,7 +95,7 @@ export function ask(program, id, args, readField) {
   const q = question(program, id, args);
   if (!q) return null;
   const move = (x) => (q.body && x >= q.body.from ? x - q.body.from + q.body.to : x);
-  const p = compile(q.src, { readField, seeds: (e) => program.compiler.seed({ e: move(e) }) });
+  const p = compile(q.src, { readField, seeds: (e) => program.compiler.seed({ e: move(e) }), loose: true });
   const answer = { program: p, ask: q.ask, src: q.src };
   borrow(p, program, move);
   const stand = follow(p, program);

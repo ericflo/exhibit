@@ -1,8 +1,8 @@
 // Draws marks on a canvas. Lines, dots and labels have a fixed size on screen, whatever the scale of the
 // picture.
-import { bounds, flatten } from "../lang/run.js";
-import { css, mixc } from "../lang/color.js";
-import { wide } from "../lang/type.js";
+import { bounds, corners, each, flatten, leaves, rounded } from "../lang/run.js";
+import { css, mixc, readable, shade } from "../lang/color.js";
+import { blanks, fontOf, middleOf, wide, widthOf } from "../lang/type.js";
 
 export class Camera {
   constructor() {
@@ -51,7 +51,12 @@ export function project(marks, yaw, pitch) {
     for (let i = 0; i < pts.length; i++) out[i] = f(pts[i]);
     return out;
   };
-  const out = marks.map((m) => (m.pts ? (m.pts[0]?.length === 3 ? { ...m, pts: all(m.pts) } : m) : m.p?.length === 3 ? { ...m, p: f(m.p) } : m));
+  const out = each(marks, (m) => (m.pts ? (m.pts[0]?.length === 3 ? { ...m, pts: all(m.pts) } : m) : m.p?.length === 3 ? { ...m, p: f(m.p) } : m));
+  // A box knows the marks that are in it.
+  if (any && marks.some((m) => m.m === "plate")) {
+    const now = new Map(marks.map((m, i) => [m, out[i]]));
+    for (const [i, m] of marks.entries()) if (m.m === "plate") out[i] = { ...m, of: m.of.map((x) => now.get(x) ?? x) };
+  }
   return { marks: out, space: any };
 }
 
@@ -65,20 +70,44 @@ export function hull(marks, yaw, pitch) {
     lo = Math.min(lo, p[2]);
     hi = Math.max(hi, p[2]);
   };
-  for (const m of marks) m.pts ? m.pts.forEach(see) : m.p && see(m.p);
+  for (const m of leaves(marks)) m.pts ? m.pts.forEach(see) : m.p && see(m.p);
   if (!any) return bounds(marks);
   const a = Math.cos(pitch), b = Math.sin(pitch) * r;
   return [-r, lo * a - b, r, hi * a + b];
 }
 
-const FONT = '"Exhibit Sans", "Helvetica Neue", Arial, sans-serif';
 export function inkOf(ink, theme) {
   if (!ink) return theme.ink;
   if (ink.mix) return mixc(inkOf(ink.mix[0], theme), inkOf(ink.mix[1], theme), ink.mix[2]);
+  if ("on" in ink) return readable(inkOf(ink.on, theme));
+  // In a picture with a paper of its own, #ink and #paper are the colors of that paper.
+  if (theme.page) return ink === theme.page.ink ? theme.ink : ink === theme.page.paper ? theme.paper : ink;
   return ink;
 }
+// The view and the colors that a picture has set itself. wide is the width that the size of text goes by, which stays
+// the same when the frame is scaled to move the camera. If there are several, the last one counts, and one that
+// is fading in is mixed with the one before it.
+export function staged(marks, page) {
+  let view = null,
+    wide = 0,
+    { paper, ink } = page,
+    own = false;
+  for (const m of marks) {
+    if (m.m === "frame") {
+      const k = view ? m.alpha : 1;
+      wide += (m.wide - wide) * k;
+      view = view ? view.map((v, i) => v + (m.box[i] - v) * k) : m.box;
+    } else if (m.m === "paper") (paper = mixc(paper, inkOf(m.c, page), m.alpha)), (ink = mixc(ink, inkOf(m.on, page), m.alpha)), (own = true);
+  }
+  return { view, wide, theme: own ? { paper, ink, page } : page, own };
+}
+// Where that view is on a canvas: x, y, width and height
+export function placed(cam, [x0, y0, x1, y1]) {
+  const [a, b] = [cam.to([x0, y1]), cam.to([x1, y0])];
+  return [...a, b[0] - a[0], b[1] - a[1]];
+}
 // Up to 200 dots have full size. If there are more, they get smaller.
-export const crowd = (marks) => Math.min(1, (200 / marks.reduce((n, m) => n + (m.m === "dot"), 0)) ** 0.267);
+export const crowd = (marks) => Math.min(1, (200 / leaves(marks).reduce((n, m) => n + (m.m === "dot"), 0)) ** 0.267);
 // Splits the marks into layers of ink and light, from back to front. A recursive function could produce
 // thousands of layers, so everything after the fourth layer of light is drawn together with it.
 export function layers(marks) {
@@ -96,24 +125,208 @@ export function tuck(at, a, b, end, gap) {
   if (b - a > end - 2 * gap) return end / 2 - (a + b) / 2;
   return a < gap ? gap - a : b > end - gap ? end - gap - b : 0;
 }
-// frame is the size of the picture, if labels should stay inside it. If boxes is given, the position of each
-// label is recorded in it.
-export function drawMarks(ctx, marks, cam, { theme, unit, hot, snug, frame, boxes, small = crowd(marks), font = FONT }) {
+// The letters, words or colored parts of a text that are drawn one by one, with their positions in ems. typed is the
+// part of it that has been written, and said has the opacity of each word.
+function pieces(m) {
+  const out = [],
+    [gap, room] = m.spaced || [0, 0],
+    most = m.typed == null ? Infinity : Math.round(m.typed * [...m.s].length);
+  let before = "",
+    n = 0,
+    word = -1,
+    space = true;
+  for (const [s, hue] of m.runs || [[m.s, null]]) {
+    const [ink, seen] = typeof hue === "number" ? [null, hue] : [hue, 1];
+    for (const part of gap ? [...s] : m.said || room ? s.split(/(?<=\s)(?=\S)/) : [s]) {
+      const letters = [...part],
+        left = most - n;
+      if (space && /^\S/.test(part)) word++;
+      space = /\s$/.test(part);
+      const k = 1 - (m.said?.[Math.max(0, word)] ?? 1);
+      if (left > 0) out.push({ s: left < letters.length ? letters.slice(0, left).join("") : part, x: wide(before + part, m.bold, m.font) - wide(part, m.bold, m.font) + gap * n + room * blanks(before), ink, alpha: (1 - k ** 3) * seen, low: 0.35 * k ** 3 });
+      before += part;
+      n += letters.length;
+    }
+  }
+  return out;
+}
+// Draws marks on a canvas.
+//   frame   the size of the picture, if labels should stay inside it
+//   boxes   a list that gets the position of each label
+//   tone    gives the pattern for a color that is computed for each point
+//   sheets  gives a canvas for marks that are drawn as one picture
+export function drawMarks(ctx, marks, cam, how) {
+  const { theme, unit, hot, snug, frame, boxes, tone, sheets, small = crowd(marks) } = how;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   const { s, x: X, y: Y } = cam;
   const px = (v) => X + v * s,
     py = (v) => Y - v * s;
+  // The size of a line of text and the position of its baseline
+  const lay = (m) => {
+    // Typeset text scales with the picture. Labels have a fixed size on screen.
+    const fits = m.set || !snug ? 1 : snug(m);
+    const size = m.set ? m.size * s : unit * 0.05 * m.size * fits;
+    let x = px(m.p[0]) + (m.ox || 0) * size * 0.5 + (m.sx || 0) * unit * 0.05 * fits;
+    // Text is centered by its capitals. The browsers' own "middle" baselines differ.
+    let y = py(m.p[1]) - (m.oy || 0) * size * 0.85 + size * middleOf(m.font);
+    if (!frame || m.set) return { x, y, size };
+    const w = widthOf(m) * size,
+      left = x - (m.ox < 0 ? w : m.ox > 0 ? 0 : w / 2),
+      gap = size * 0.4;
+    const across = tuck(px(m.p[0]), left, left + w, frame[0], gap);
+    x += across;
+    y += tuck(py(m.p[1]), y - size * 0.72, y + size * 0.2, frame[1], gap);
+    return { x, y, size, at: [left + across, y - size * 0.72, left + across + w, y + size * 0.2] };
+  };
+  // The edges of a box, which depend on the text in it
+  const edges = (m, of = m.of) => {
+    if (m.was && of === m.of) {
+      const [a, b] = [edges(m.was[0]), edges({ of })];
+      return a && b ? a.map((v, i) => v + (b[i] - v) * m.was[1]) : a || b;
+    }
+    let r = null;
+    const words = of.filter((t) => t.m === "text"),
+      add = (x0, y0, x1, y1) => (r = r ? [Math.min(r[0], x0), Math.min(r[1], y0), Math.max(r[2], x1), Math.max(r[3], y1), Math.max(r[4], 0)] : [x0, y0, x1, y1, 0]);
+    let most = 0;
+    for (const t of words) {
+      const { x, y, size } = lay(t),
+        w = widthOf(t) * size,
+        left = x - (t.ox < 0 ? w : t.ox > 0 ? 0 : w / 2);
+      add(left, y - 1.01 * size, left + w, y + 0.35 * size);
+      most = Math.max(most, size);
+    }
+    const b = bounds(of.filter((t) => t.m !== "text"));
+    if (b) add(px(b[0]), py(b[3]), px(b[2]), py(b[1]));
+    if (!r) return null;
+    // A single line has less room above and below it than a paragraph.
+    const side = most ? 0.42 * most : unit * 0.03,
+      up = b ? side : words.length > 1 ? 0.3 * most : 0;
+    return [r[0] - side, r[1] - up, r[2] + side, r[3] + up, most ? 0.17 * most : unit * 0.008];
+  };
+  // The shadow of something that is lifted off the paper. It falls to the side of the point (x, y).
+  const shadow = ([x, y, k]) => ({ x: x * s, y: -y * s, blur: 1.05 * Math.hypot(x, y) * s, color: css(mixc(theme.paper, [0, 0, 0, 1], 0.86), Math.min(1, (shade(theme.paper) < 0.45 ? 0.55 : 0.3) * k)) });
+  const cast = (at) => {
+    // Shadows ignore the transformation of the canvas.
+    const k = how.dpr ?? 1;
+    Object.assign(ctx, at ? { shadowColor: at.color, shadowBlur: 2 * at.blur * k, shadowOffsetX: at.x * k, shadowOffsetY: at.y * k } : { shadowColor: "rgba(0,0,0,0)", shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0 });
+  };
+  const outline = (loops, c = ctx) => {
+    c.beginPath();
+    for (const pts of loops) pts.forEach((p, i) => (i ? c.lineTo(px(p[0]), py(p[1])) : c.moveTo(px(p[0]), py(p[1])))), c.closePath();
+  };
+  // The part of the canvas that these marks can cover, with their lines, shadows and soft edges
+  const room = (marks) => {
+    let r = null;
+    for (const m of marks) {
+      if (m.alpha <= 0.002) continue;
+      let b,
+        out = 0;
+      if (m.m === "layer") {
+        b = room(m.of);
+        const c = b && m.clip && room([{ m: "path", pts: m.clip.flat(), pen: m.blur ? 3 * m.blur : 0 }]);
+        if (c) b = [Math.max(b[0], c[0]), Math.max(b[1], c[1]), Math.min(b[2], c[2]), Math.min(b[3], c[3])];
+      } else if (m.m === "plate") b = edges(m);
+      else if (m.m === "text" && !m.set) {
+        const { x, y, size } = lay(m),
+          w = widthOf(m) * size;
+        b = m.lin ? [x - w, y - w, x + w, y + w] : [x - (m.ox > 0 ? 0 : m.ox < 0 ? w : w / 2), y - size, x + (m.ox > 0 ? w : m.ox < 0 ? 0 : w / 2), y + 0.35 * size];
+      } else {
+        b = bounds([m]);
+        b &&= [px(b[0]), py(b[3]), px(b[2]), py(b[1])];
+        out = m.m === "text" ? 0.3 * m.size * s : (m.pen ? m.pen * s : unit * 0.0125 * Math.max(1, m.thick ?? 1)) * (m.head ? 5 : 1);
+      }
+      if (!b || b[0] >= b[2] + 2 * out || b[1] >= b[3] + 2 * out) continue;
+      out += ((m.lift ? 4.5 * Math.hypot(m.lift[0], m.lift[1]) : 0) + (m.blur ? 3 * m.blur : 0)) * s + 1;
+      b = [b[0] - out, b[1] - out, b[2] + out, b[3] + out];
+      r = r ? [Math.min(r[0], b[0]), Math.min(r[1], b[1]), Math.max(r[2], b[2]), Math.max(r[3], b[3])] : b;
+    }
+    return r;
+  };
+  const outlined = (c, [x0, y0, x1, y1]) => (c.moveTo(x0, y0), c.lineTo(x1, y0), c.lineTo(x1, y1), c.lineTo(x0, y1), c.closePath());
+  // Layers that only cut something out don't have to be drawn as one picture.
+  const whole = (m) => m.alpha < 1 || m.lift || m.blur || m.mask;
+  const fill = (c, m, more) => {
+    drawMarks(c, m.of, cam, { ...how, small, ...more });
+    if (m.lift && m.clip) sheets.keep(c, "#000", (c) => outline(m.clip, c));
+    const by = m.mask && tone?.(ctx, m.mask, true),
+      all = by && room(m.of);
+    if (all) sheets.keep(c, by, (c) => outlined(c, all));
+  };
+  // In browsers the groups of the whole picture come first, the innermost ones before those around them.
+  const groups = () => {
+    const found = [],
+      find = (marks, level, within) => {
+        for (const m of marks) {
+          if (m.m !== "layer" || m.alpha <= 0.002) continue;
+          const at = whole(m) ? ((b) => b && sheets.area(ctx, b, within))(room([m])) : within;
+          if (whole(m) && at) (found[level] ??= []).push({ m, at, blur: (m.blur || 0) * s, boxes: [] });
+          if (!whole(m) || at) find(m.of, whole(m) ? level + 1 : level, at);
+        }
+      };
+    find(marks, 0);
+    const ready = new Map(found.flat().map((g) => [g.m, g]));
+    for (let i = found.length; i-- > 0; ) sheets.lay(i, ctx, found[i], (c, g) => fill(c, g.m, { ready, boxes: boxes && g.boxes }));
+    return ready;
+  };
+  const top = sheets?.lay && !how.ready,
+    ready = top ? (sheets.deep++, groups()) : how.ready;
+  const layer = (m) => {
+    const own = boxes && [];
+    inside(m, own);
+    // Of the text in a layer, only what can be seen counts.
+    const edge = own?.length && m.clip && bounds([m.clip]),
+      window = edge && [px(edge[0]), py(edge[3]), px(edge[2]), py(edge[1])];
+    for (const b of own || []) {
+      if (window) b.at = [Math.max(b.at[0], window[0]), Math.max(b.at[1], window[1]), Math.min(b.at[2], window[2]), Math.min(b.at[3], window[3])];
+      if (b.at[2] > b.at[0] && b.at[3] > b.at[1]) boxes.push({ ...b, alpha: b.alpha * m.alpha });
+    }
+  };
+  const inside = (m, boxes) => {
+    const looks = { alpha: m.alpha, blur: (m.blur || 0) * s, shadow: m.lift && shadow(m.lift) },
+      group = ready?.get(m);
+    ctx.save();
+    if (m.clip && !(m.lift && whole(m))) outline(m.clip), ctx.clip();
+    if (!whole(m)) drawMarks(ctx, m.of, cam, { ...how, small, boxes, ready });
+    else if (group) {
+      boxes?.push(...group.boxes);
+      sheets.put(ctx, group, looks);
+    } else if (!ready) {
+      const sheet = sheets.open(ctx);
+      fill(sheet, m, { boxes });
+      sheets.close(ctx, sheet, looks);
+    }
+    ctx.restore();
+  };
   for (const m of marks) {
     if (m.alpha <= 0.002) continue;
-    if (m.m === "gpu") continue;
-    const ink = inkOf(m.ink, theme);
+    if (m.m === "gpu" || m.m === "frame" || m.m === "paper" || m.m === "spot") continue;
+    if (m.m === "layer") {
+      layer(m);
+      ctx.lineCap = ctx.lineJoin = "round";
+      continue;
+    }
+    const pattern = m.paint && tone?.(ctx, m.paint);
+    if (m.paint?.image && !pattern) continue; // the file hasn't arrived yet
+    const
+      ink = inkOf(m.ink, theme),
+      color = pattern || css(ink, m.alpha);
     const on = hot && hot(m);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = pattern ? m.alpha : 1;
     ctx.globalCompositeOperation = m.glow ? "lighter" : "source-over";
-    const w = unit * 0.0062 * (on ? 1.6 : 1);
+    if (m.lift) cast(shadow(m.lift));
+    const w = unit * 0.0062 * (on ? 1.6 : 1),
+      pen = m.pen ? Math.max(0.3, m.pen * s * (on ? 1.6 : 1)) : 0;
+    const line = (width) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = m.dash?.length ? "butt" : "round";
+      ctx.setLineDash(m.dash?.length ? m.dash.slice(0, 2).map((d) => d * s) : m.dash ? [width * 0.1, width * 3.2] : []);
+      ctx.lineDashOffset = m.dash?.length ? -m.dash[2] * s : 0;
+      ctx.stroke();
+    };
     if (m.m === "dot") {
-      ctx.fillStyle = css(ink, m.alpha);
+      ctx.fillStyle = color;
       const r = Math.max(0.6, unit * 0.0125 * Math.max(0.12, m.thick)) * small * (on ? 1.5 : 1);
       ctx.beginPath();
       ctx.arc(px(m.p[0]), py(m.p[1]), r, 0, 7);
@@ -121,64 +334,74 @@ export function drawMarks(ctx, marks, cam, { theme, unit, hot, snug, frame, boxe
     } else if (m.m === "circle") {
       ctx.beginPath();
       ctx.arc(px(m.p[0]), py(m.p[1]), Math.max(0, m.r * s), 0, 7);
-      if (m.fill) {
-        ctx.fillStyle = css(ink, m.alpha);
-        ctx.fill();
-      } else {
-        ctx.strokeStyle = css(ink, m.alpha);
-        ctx.lineWidth = Math.max(0.5, w * Math.max(0.12, m.thick));
-        ctx.setLineDash(m.dash ? [w * 0.1, w * 3] : []);
-        ctx.stroke();
+      if (m.fill) (ctx.fillStyle = color), ctx.fill();
+      else line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)));
+    } else if (m.m === "path") path(ctx, m, ink, color, px, py, pen || Math.max(0.35, w * Math.max(0.08, m.thick)), line, pen ? 5 * pen : unit * 0.03);
+    else if (m.m === "plate") {
+      const r = edges(m);
+      if (r) {
+        ctx.beginPath();
+        rounded(...r).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.closePath();
+        if (m.line) line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)));
+        else (ctx.fillStyle = color), ctx.fill();
       }
-    } else if (m.m === "path") path(ctx, m, ink, px, py, w, unit);
-    else if (m.m === "text") {
-      // Typeset text scales with the picture. Labels have a fixed size on screen.
-      const fits = m.set || !snug ? 1 : snug(m);
-      const size = m.set ? m.size * s : unit * 0.05 * m.size * fits;
-      ctx.fillStyle = css(ink, m.alpha);
-      ctx.font = `${m.bold ? 700 : 500} ${size}px ${font}`;
+    } else if (m.m === "text") {
+      const { x, y, size, at } = lay(m);
+      ctx.fillStyle = color;
+      ctx.font = fontOf(m.font, m.bold, size);
       ctx.textAlign = m.ox < 0 ? "right" : m.ox > 0 ? "left" : "center";
       ctx.textBaseline = "alphabetic";
-      let x = px(m.p[0]) + (m.ox || 0) * size * 0.5 + (m.sx || 0) * unit * 0.05 * fits;
-      // Capitals are 0.7 em high, so this centers them. The browsers' own "middle" baselines differ.
-      let y = py(m.p[1]) - (m.oy || 0) * size * 0.85 + size * 0.33;
-      if (frame && !m.set) {
-        const w = wide(m.s, m.bold) * size,
-          left = x - (m.ox < 0 ? w : m.ox > 0 ? 0 : w / 2),
-          gap = size * 0.4;
-        const across = tuck(px(m.p[0]), left, left + w, frame[0], gap);
-        x += across;
-        y += tuck(py(m.p[1]), y - size * 0.72, y + size * 0.2, frame[1], gap);
-        boxes?.push({ s: m.s, size, alpha: m.alpha, at: [left + across, y - size * 0.72, left + across + w, y + size * 0.2] });
+      const long = widthOf(m) * size,
+        left = x - (m.ox > 0 ? 0 : m.ox < 0 ? long : long / 2);
+      if (boxes && (!m.set || m.print)) {
+        // The words that have appeared so far
+        const there = m.said || m.typed != null ? pieces(m).filter((p) => p.alpha > 0.25) : null,
+          a = left + (there?.[0]?.x ?? 0) * size,
+          b = there?.length ? left + (there.at(-1).x + wide(there.at(-1).s, m.bold, m.font)) * size : left + long;
+        if (!there || there.length) boxes.push({ s: there ? there.map((p) => p.s).join("") : m.s, size, alpha: m.alpha, at: at ?? (m.lin ? turned(m) : [a, y - size * 0.72, b, y + size * 0.2]) });
       }
-      if (!m.runs) ctx.fillText(m.s, x, y);
+      if (m.lin) {
+        ctx.save();
+        ctx.translate(px(m.p[0]), py(m.p[1]));
+        ctx.transform(m.lin[0], -m.lin[1], -m.lin[2], m.lin[3], 0, 0);
+        ctx.translate(-px(m.p[0]), -py(m.p[1]));
+      }
+      if (!m.runs && !m.spaced && !m.said && m.typed == null) ctx.fillText(m.s, x, y);
       else {
-        // Numbers are drawn in the color they were given, and the words between them in the label's color.
-        const w = m.runs.map(([s]) => wide(s, m.bold) * size);
-        x -= m.ox > 0 ? 0 : w.reduce((a, b) => a + b, 0) / (m.ox < 0 ? 1 : 2);
         ctx.textAlign = "left";
-        m.runs.forEach(([s, c], i) => {
-          ctx.fillStyle = css(c || ink, m.alpha);
-          ctx.fillText(s, x, y);
-          x += w[i];
-        });
+        // Numbers are drawn in the color they were given, and the words between them in the label's color.
+        for (const p of pieces(m)) {
+          if (p.alpha <= 0.002) continue;
+          if (!pattern) ctx.fillStyle = css(p.ink ? inkOf(p.ink, theme) : ink, m.alpha * p.alpha);
+          else ctx.globalAlpha = m.alpha * p.alpha;
+          ctx.fillText(p.s, left + p.x * size, y + p.low * size);
+        }
       }
+      if (m.lin) ctx.restore();
     }
+    if (m.lift) cast(null);
+  }
+  function turned(m) {
+    const c = corners(m).map(([x, y]) => [px(x), py(y)]),
+      [xs, ys] = [0, 1].map((i) => c.map((p) => p[i]));
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
   }
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = "source-over";
+  if (top) sheets.deep--;
 }
-function path(ctx, m, ink, px, py, w, unit) {
+function path(ctx, m, ink, color, px, py, width, line, head) {
   const { pts } = m;
   if (!pts.length) return;
-  const width = Math.max(0.35, w * Math.max(0.08, m.thick));
   if (m.trail && (pts.length > 8 || m.trail !== true)) {
     // A trail fades from its newest part to its oldest.
     const parts = Math.max(1, Math.min(16, pts.length >> 2)),
       [old, young] = m.trail === true ? [0, 1] : m.trail;
     ctx.lineWidth = width;
     ctx.lineCap = "butt";
+    ctx.setLineDash([]);
     for (let i = 0; i < parts; i++) {
       const a = Math.floor((i * (pts.length - 1)) / parts),
         b = Math.floor(((i + 1) * (pts.length - 1)) / parts);
@@ -191,32 +414,44 @@ function path(ctx, m, ink, px, py, w, unit) {
     ctx.lineCap = "round";
     return;
   }
+  const cuts = m.cuts && new Set(m.cuts);
   ctx.beginPath();
   ctx.moveTo(px(pts[0][0]), py(pts[0][1]));
-  for (let i = 1; i < pts.length; i++) ctx.lineTo(px(pts[i][0]), py(pts[i][1]));
+  for (let i = 1; i < pts.length; i++)
+    if (cuts?.has(i)) (m.closed && ctx.closePath()), ctx.moveTo(px(pts[i][0]), py(pts[i][1]));
+    else ctx.lineTo(px(pts[i][0]), py(pts[i][1]));
   if (m.closed) ctx.closePath();
   if (m.fill) {
-    ctx.fillStyle = css(ink, m.alpha);
+    ctx.fillStyle = color;
     ctx.fill();
     return;
   }
-  ctx.strokeStyle = css(ink, m.alpha);
-  ctx.lineWidth = width;
-  ctx.setLineDash(m.dash ? [width * 0.1, width * 3.2] : []);
+  line(width);
   if (m.head && pts.length > 1) {
     const [a, b] = [pts.at(-2), pts.at(-1)];
     const t = Math.atan2(py(b[1]) - py(a[1]), px(b[0]) - px(a[0]));
-    const r = unit * 0.03;
-    ctx.stroke();
     ctx.setLineDash([]);
+    ctx.lineCap = "round";
     ctx.beginPath();
     for (const q of [2.6, 0, -2.6]) {
-      const x = px(b[0]) + (q ? r * Math.cos(t + q) : 0),
-        y = py(b[1]) + (q ? r * Math.sin(t + q) : 0);
+      const x = px(b[0]) + (q ? head * Math.cos(t + q) : 0),
+        y = py(b[1]) + (q ? head * Math.sin(t + q) : 0);
       q === 2.6 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
+    ctx.stroke();
   }
-  ctx.stroke();
+}
+// A paper whose color is computed for each point
+export function drawPaper(ctx, marks, how, [x, y, w, h]) {
+  for (const m of marks) {
+    if (m.m !== "paper" || !m.paint || m.alpha <= 0.002) continue;
+    const by = how.tone?.(ctx, m.paint);
+    if (!by) continue;
+    ctx.globalAlpha = m.alpha;
+    ctx.fillStyle = by;
+    ctx.fillRect(x, y, w, h);
+    ctx.globalAlpha = 1;
+  }
 }
 
 // The same marks as light, for the GPU: segments of lines that are cut at their joints.
@@ -295,10 +530,12 @@ export function lightOf(marks, cam, { theme, unit, dpr, small = crowd(marks) }) 
 }
 
 // The mark under a point on the screen, the nearest first.
-export function pick(marks, cam, x, y, slack = 9) {
+export function pick(all, cam, x, y, slack = 9) {
   let best = null,
     score = slack;
-  const [wx, wy] = cam.from(x, y);
+  const [wx, wy] = cam.from(x, y),
+    open = (list) => list.flatMap((m) => (m.m !== "layer" ? [m] : m.alpha < 0.05 || (m.clip && !m.clip.some((pts) => inside(pts, wx, wy))) ? [] : open(m.of))),
+    marks = open(all);
   for (let i = marks.length - 1; i >= 0; i--) {
     const m = marks[i];
     if (m.alpha < 0.05) continue;

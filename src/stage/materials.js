@@ -1,0 +1,141 @@
+// Colors that are computed for each point of a shape. A painter runs the shader once for the box around the shape, and
+// the picture is kept for as long as nothing changes that it depends on, even if the shape moves.
+import { mul, undo } from "../lang/run.js";
+import { look } from "./looks.js";
+import { Painting } from "./painter.js";
+
+const KEEP = 90, // how many frames a picture is kept when it isn't used
+  BUDGET = 6; // how long the GPU may take in each frame for the pictures that change, in milliseconds
+export class Materials {
+  // copy(from, w, h, old) turns what the painter has drawn into an image. old is one that isn't needed any more.
+  // draw is for the pictures that a shader reads.
+  constructor(program, painter, copy, draw) {
+    Object.assign(this, { program, painter, copy, draw });
+    this.paintings = new Map();
+    this.images = new Map();
+    this.scales = new Map();
+    this.uses = new Map();
+    this.places = new Map(); // what was in each place in the frame before
+    this.frame = 0;
+    this.eager = false; // true to compute everything in full, for a still picture
+    // The browser compiles shaders in the background, so start with it now.
+    for (const s of program.shaders) if (s.skin) this.painting(s.id);
+  }
+  painting(id) {
+    if (!this.paintings.has(id)) this.paintings.set(id, new Painting(this.program, id, this.painter, this.draw));
+    return this.paintings.get(id);
+  }
+  next() {
+    this.frame++;
+    this.uses.clear();
+    this.pace();
+    if (this.frame % 60) return;
+    for (const [id, x] of this.places) if (x.at < this.frame - 1) this.places.delete(id);
+    for (const [key, x] of this.images) if (x.seen < this.frame - KEEP) this.images.delete(key);
+    for (const [id, x] of this.scales) if (x.at < this.frame - KEEP) this.scales.delete(id);
+  }
+  // What changes in each frame has to be computed in each frame. If the GPU needs too long for that, it gets fewer points
+  // for as long as it changes.
+  pace() {
+    const busy = [...this.paintings.values()].filter((p) => p.often),
+      known = busy.every((p) => p.ms?.n >= 8),
+      total = known ? busy.reduce((sum, p) => sum + p.ms.avg * p.often, 0) : 0;
+    for (const p of busy) if (p.ms?.n === 8) this.painter.rates[+p.heavy] = p.ms.avg / p.points;
+    if (busy.length && known && (total > 1.25 * BUDGET || (total < 0.6 * BUDGET && busy.some((p) => p.share < 1)))) {
+      const by = 1 + 0.7 * (Math.sqrt(BUDGET / Math.max(0.2, total)) - 1);
+      for (const p of busy) {
+        p.share = Math.min(1, Math.max((this.painter.slow ? 0.2 : 0.5) / (p.fine ? 2 : 1), p.share * by));
+        p.ms = null;
+      }
+    }
+    for (const p of busy) p.often = 0;
+  }
+  // While a shape grows or a camera moves, its picture is only made again when it is too small by a step, and once more
+  // in the exact size when the movement is over.
+  steady(i, scale) {
+    // In a loop, the same line makes many shapes. They come in the same order in each frame.
+    const n = this.uses.get(i) ?? 0,
+      id = `${i}/${n}`,
+      was = this.scales.get(id),
+      still = was && Math.abs(was.scale / scale - 1) < 1e-6;
+    this.uses.set(i, n + 1);
+    this.scales.set(id, { scale, at: this.frame });
+    return [id, !was || still || was.at < this.frame - 1 ? scale : 2 ** (Math.ceil(4 * Math.log2(scale)) / 4)];
+  }
+  // Whether the picture in a place has changed in this frame and in the one before it
+  moves(id, content) {
+    const was = this.places.get(id),
+      now = was?.at >= this.frame - 1 && was.content !== content;
+    this.places.set(id, { content, at: this.frame, changed: now });
+    return now && was.changed;
+  }
+  // The image for a material and the transformation from its pixels to those of the canvas. see is the part of the
+  // picture that is in view, and k the number of pixels for each unit of the camera's coordinates.
+  get(by, { cam, see, k, theme, mask, dt = 0 }) {
+    // #ink and #paper are those of the paper that the shape is on.
+    const R = Object.create(this.program.R, { theme: { value: theme } }),
+      m = by.m,
+      [id, scale] = this.steady(by.i, stretch(m) * cam.s * k),
+      p = this.painting(by.shader),
+      view = around(see, undo(m));
+    let box = by.box ?? view;
+    // What is much larger than the canvas is only computed where it can be seen.
+    if (scale * Math.max(box[2] - box[0], box[3] - box[1]) > 3000) box = [Math.max(box[0], view[0]), Math.max(box[1], view[1]), Math.min(box[2], view[2]), Math.min(box[3], view[3])];
+    const [x0, y0, x1, y1] = box;
+    if (!(x1 > x0 && y1 > y0 && scale > 0)) return null;
+    const { fields } = p.shader,
+      flows = fields.length || /uMouse/.test(p.shader.lines.join()),
+      content = flows ? NaN : [by.shader, mask ? 1 : 0, x0, y0, x1, y1, R.epoch, R.theme.ink, R.theme.paper, ...by.u.map((v) => (v?.m ? look(v, R.photos).key : mark(v)))].join(),
+      moves = !this.eager && this.moves(id, content);
+    // The first guess is from the time that the GPU needed for a point of another one like it.
+    if (moves) p.share ??= Math.min(1, Math.sqrt(BUDGET / (this.painter.rates[+p.heavy] * (x1 - x0) * (y1 - y0))) / (scale * (p.fine ? 2 : 1)));
+    const fine = (p.fine ? 2 : 1) * (moves ? p.share : 1),
+      room = Math.min(1, 4096 / (scale * fine * Math.max(x1 - x0, y1 - y0))),
+      // A shape that turns has the same size in each frame, except for rounding errors.
+      [w, h] = [x1 - x0, y1 - y0].map((d) => Math.max(2, Math.ceil(d * scale * fine * room - 1e-6)));
+    const key = flows ? NaN : `${w},${h},${content}`;
+    let found = this.images.get(key);
+    if (!found) {
+      let old = null;
+      for (const [id, x] of this.images)
+        if (x.seen < this.frame - 1 && x.w === w && x.h === h) {
+          old = x.image;
+          this.images.delete(id);
+          break;
+        }
+      const least = Math.min(w, h),
+        to = [((x1 - x0) / 2) * (least / w), 0, 0, ((y1 - y0) / 2) * (least / h), (x0 + x1) / 2, (y0 + y1) / 2];
+      if (moves) (p.often = (p.often ?? 0) + 1), (p.points = w * h);
+      p.ready(true);
+      const from = p.render({ u: by.u, fields: by.fields, move: undo(to) }, R, w, h, dt, { bloom: false, mask });
+      found = { image: this.copy(from, w, h, old), w, h };
+      this.images.set(key === key ? key : { of: by.i, at: this.frame }, found);
+    }
+    found.seen = this.frame;
+    const q = mul(m, [(x1 - x0) / w, 0, 0, -(y1 - y0) / h, x0, y1]);
+    return { image: found.image, map: { a: cam.s * q[0], b: -cam.s * q[1], c: cam.s * q[2], d: -cam.s * q[3], e: cam.x + cam.s * q[4], f: cam.y - cam.s * q[5] } };
+  }
+  dispose() {
+    for (const p of this.paintings.values()) p.dispose();
+    this.images.clear();
+  }
+}
+// How much larger a transformation makes things in the direction in which it does so the most
+function stretch([a, b, c, d]) {
+  const s = a * a + b * b + c * c + d * d,
+    t = a * d - b * c;
+  return Math.sqrt((s + Math.sqrt(Math.max(0, s * s - 4 * t * t))) / 2);
+}
+// A short name for a value. That of a list is computed from its numbers.
+function mark(v) {
+  if (!v?.data) return String(v);
+  if (v.name) return v.name;
+  let h = v.n;
+  for (const x of new Uint32Array(v.data.buffer)) h = Math.imul(h ^ x, 16777619);
+  return (v.name = `${v.n}:${h}`);
+}
+function around([x0, y0, x1, y1], m) {
+  const all = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]),
+    [xs, ys] = [0, 1].map((i) => all.map((p) => p[i]));
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}

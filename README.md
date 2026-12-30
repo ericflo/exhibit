@@ -50,7 +50,7 @@ proved  keep pane.area == 16cm²   for every w
 | `y'' = -9.8m/s²` | An equation for how something changes. Exhibit solves it while the program runs. |
 | `fib(6)?` | Shows how a value was computed. A formula is worked out line by line, and a recursive function becomes a tree of its calls. |
 | `keep a² + b² == c²` | A claim. Exhibit tries to prove it, and if it can't, it tests many values and reports any that break the claim. |
-| `film { "Watch the ball." ball }` | A narrated film. Each picture is shown for as long as its sentence takes to say. |
+| `film { "Watch the ball." ball }` | A narrated film. Each picture is shown for as long as its sentence takes to say. Films can have scenes, captions, and pictures that wait for a word. |
 | `∇f(x)` | The derivative of a function, or its gradient at a point, by automatic differentiation. It also works if the function contains a simulation or runs for every pixel. |
 | `paint(f)`, `view(f, from: p)` | Run a function for every pixel, on the GPU. |
 | `sound(f)` | Plays a function of time. |
@@ -72,7 +72,7 @@ draws the pictures.
 
 ### On a web page
 
-Download [exhibit.js](https://exhibitlang.com/exhibit.js) (165 KB gzipped, no dependencies) and put a
+Download [exhibit.js](https://exhibitlang.com/exhibit.js) (198 KB gzipped, no dependencies) and put a
 program in the page:
 
 ```html
@@ -145,6 +145,7 @@ things are, and [DESIGN.md](DESIGN.md) has the details of how the language behav
 Exhibit is available under the [MIT license](LICENSE).
 
 The fonts in `src/fonts` are subsets of Schibsted Grotesk, Recursive and Noto Sans, under the SIL Open
-Font License. Their licenses are in the same folder. The narration in `src/voice` is synthetic speech,
+Font License. Their licenses are in the same folder. The typefaces in `src/fonts/faces`, which programs can use
+by name, are under the same license, and [LICENSES.txt](src/fonts/faces/LICENSES.txt) names their authors. The narration in `src/voice` is synthetic speech,
 generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), which is under the Apache 2.0
 license.

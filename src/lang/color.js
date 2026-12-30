@@ -25,6 +25,11 @@ export function mixc(a, b, k) {
   const c = unlab(x.map((v, i) => v + (y[i] - v) * k));
   return [...c, (a[3] ?? 1) + ((b[3] ?? 1) - (a[3] ?? 1)) * k];
 }
+// The color for text on a background of color c
+export const LIGHT = [0.96, 0.945, 0.91, 1],
+  DARK = [0.071, 0.075, 0.09, 1];
+export const shade = ([r, g, b]) => r * 0.3 + g * 0.6 + b * 0.1;
+export const readable = (c) => (shade(c) < 0.45 ? LIGHT : DARK);
 export function hue(k) {
   const h = 2 * Math.PI * (k + 0.07);
   // Lighter around yellow and darker around blue, as pure colors are.

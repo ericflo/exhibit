@@ -1,0 +1,342 @@
+// What a film can do with its words: scenes, pictures that come and go at a word, pauses, captions and numbers as text.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { filled } from "../src/lang/captions.js";
+import { LEAD, script } from "../src/lang/film.js";
+import { compile, flatten, marks, near, says, worth, wrong } from "./help.mjs";
+
+// A film that has been compiled, with the moment of each word, and what it shows at a moment
+function film(src) {
+  const p = compile(src);
+  p.frame();
+  const { plan } = p.film;
+  const word = (w) => {
+    for (const s of plan.shots) for (const [k, x] of s.words.entries()) if (x.replace(/\W/g, "") === w) return s.start + s.times[k][0];
+    throw new Error(`${w} isn’t said`);
+  };
+  const look = (t) => ((p.R.clock = t), flatten(p.frame()));
+  return { p, plan, word, look, start: (i) => plan.shots[i].start };
+}
+const all = (marks) => marks.flatMap((m) => (m.m === "layer" ? all(m.of).map((x) => ({ ...x, alpha: x.alpha * m.alpha })) : [m]));
+const seen = (marks) => all(marks).filter((m) => m.alpha > 0.01);
+const texts = (marks) => seen(marks).filter((m) => m.m === "text" && !m.said).map((m) => m.s);
+
+test("a picture comes in at its word and goes at another", () => {
+  const f = film(`film {
+    "One two three four."
+    circle(1) on "two" until "four"
+  }`);
+  const come = f.word("two") - LEAD,
+    go = f.word("four") - LEAD;
+  assert.equal(seen(f.look(come - 0.01)).length, 0);
+  assert.equal(seen(f.look(come + 0.5)).length, 1);
+  assert.equal(seen(f.look(go - 0.01)).length, 1);
+  assert.equal(seen(f.look(go + 0.4)).length, 0);
+});
+test("it can come earlier, at once, and a loop one by one", () => {
+  const f = film(`film {
+    "One two three four."
+    circle(1) on "two" - 0.3s in 0s
+    square(1).at(k, 0) for k in 1..3 on "three" by 0.2s
+  }`);
+  const two = f.word("two") - LEAD - 0.3,
+    three = f.word("three") - LEAD;
+  assert.equal(seen(f.look(two - 0.001)).length, 0);
+  assert.equal(seen(f.look(two + 0.001))[0].alpha, 1, "at once");
+  const count = (t) => seen(f.look(t)).filter((m) => m.m === "path").length;
+  assert.deepEqual([count(three - 0.01), count(three + 0.1), count(three + 0.3), count(three + 0.5)], [0, 1, 2, 3]);
+});
+test("the color after a word belongs to the picture", () => {
+  const f = film(`film {
+    "One two."
+    circle(1) on "one" #red
+    square(1) for k in 1..2 on "one" by 0s #blue
+    circle(2) on "one" - 0.1s in 0s #green
+  }`);
+  assert.deepEqual(seen(f.look(2)).map((m) => m.ink), ["red", "blue", "blue", "green"].map((c) => marks(`circle(1) #${c}`)[0].ink));
+});
+test("a cue finds a later word and a word in braces", () => {
+  const f = film(`n = 19
+film {
+    "The red bus and the blue bus and the bus number {n}."
+    circle(1) on "blue … bus" in 0s
+    square(1) on "{n}" in 0s
+  }`);
+  const [s] = f.plan.shots,
+    at = (k) => s.times[k][0] - LEAD;
+  assert.equal(seen(f.look(at(6) - 0.01)).length, 0);
+  assert.equal(seen(f.look(at(6) + 0.01)).length, 1);
+  assert.equal(seen(f.look(at(11) - 0.01)).length, 1);
+  assert.equal(seen(f.look(at(11) + 0.01)).length, 2);
+});
+test("each part of a range can have its word and its time", () => {
+  const f = film(`x = 0..8 in 0.3s on "two"..15 in 0.5s on "five"
+film { "One two three four five." dot((x, 0)) }`);
+  const x = (t) => f.look(t).find((m) => m.p).p[0],
+    [a, b] = [f.word("two") - LEAD, f.word("five") - LEAD];
+  assert.ok(b - a > 0.3);
+  assert.deepEqual([x(a - 0.01), x(a + 0.31), x(b - 0.01), x(b + 0.51)], [0, 8, 8, 15]);
+  assert.ok(x(a + 0.15) > 2 && x(a + 0.15) < 6);
+});
+test("0s.. counts from the start of its shot, or from a word", () => {
+  const f = film(`film {
+    scene "One" { "One two." circle(1) }
+    scene "Two" {
+      t = 0s..
+      "Three four."
+      dot((t, 0s)); dot((0s.. on "four", 1s))
+    }
+  }`);
+  const at = f.start(1) + 1.2,
+    [a, b] = f.look(at).filter((m) => m.m === "dot");
+  assert.ok(near(a.p[0], 1.2), String(a.p[0]));
+  assert.ok(near(b.p[0], at - f.word("four") + LEAD), String(b.p[0]));
+});
+test("a list of clocks", () => {
+  const f = film(`film {
+    "One two three."
+    t = [0s.. on "one", 0s.. on "two", 0..1s in 0.2s on "three"]
+    for k in 1..3 { dot((t[k], 0s)) }
+  }`);
+  const now = f.word("three") + 1,
+    x = f.look(now).filter((m) => m.m === "dot").map((m) => m.p[0]);
+  assert.ok(near(x[0], now - f.word("One") + LEAD) && near(x[1], now - f.word("two") + LEAD) && x[2] === 1, String(x));
+});
+test("a pause makes a shot longer", () => {
+  const [a, b] = ["", "pause 1.5s\n"].map((x) => film(`film {\n"One."\n${x}"Two."\ncircle(1)\n}`));
+  assert.ok(near(b.start(1) - a.start(1), 1.5));
+});
+test("a scene has its own names, and nothing of it stays", () => {
+  const f = film(`film {
+    circle(5)
+    scene "One" { r = 1 "One." circle(r) }
+    scene "Two" { r = 2 "Two." circle(r) }
+    "over".at(0, 3)
+  }`);
+  const radii = (t) => seen(f.look(t)).filter((m) => m.m === "circle").map((m) => m.r);
+  assert.deepEqual(radii(f.start(1) - 0.7), [5, 1]);
+  assert.deepEqual(radii(f.start(1) + 1), [5, 2]);
+  assert.equal(seen(f.look(1)).at(-1).s, "over", "what comes after the scenes is on top");
+  assert.deepEqual(f.p.film.scenes.map((s) => s.title), ["One", "Two"]);
+});
+test("a change of scene is a function of both pictures", () => {
+  const src = `push(old, new, k) = { old.at(-10k, 0); new.at(10 - 10k, 0) }
+cut(old, new, k) = new
+film by push in 1s {
+  scene "One" { "One." circle(1) }
+  scene "Two" { "Two." square(1) }
+  scene "Three" by cut { "Three." dot((0, 0)) }
+}`;
+  const f = film(src),
+    at = f.start(1);
+  const x = (t, kind) => all(f.look(t)).filter((m) => m.m === kind).map((m) => (m.p ? m.p[0] : (m.pts[0][0] + m.pts[2][0]) / 2));
+  assert.deepEqual([x(at - 0.01, "circle"), x(at - 0.01, "path")], [[0], []]);
+  const [a, b] = [x(at + 0.5, "circle")[0], x(at + 0.5, "path")[0]];
+  assert.ok(a < -0.1 && b > 0.1 && near(b - a, 10), `${a} ${b}`);
+  assert.deepEqual([x(at + 1.01, "circle"), x(at + 1.01, "path")], [[], [0]]);
+  assert.deepEqual([x(f.start(2) + 0.01, "path"), x(f.start(2) + 0.01, "dot")], [[], [0]], "at once");
+});
+test("a text appears word by word as it is said", () => {
+  const f = film(`film { "One two three." "One two three".spoken }`);
+  const said = (t) => f.look(t).find((m) => m.m === "text").said?.map((k) => +(k > 0.99));
+  assert.deepEqual(said(f.word("two") + 0.3), [1, 1, 0]);
+  assert.equal(said(f.word("three") + 0.3), undefined, "all of it");
+});
+test("captions show what is being said", () => {
+  const f = film(`n = 4
+film { "This is the first line of the text, and this is the second one, with {n} words more." circle(1)
+captions(24) }`);
+  assert.equal(f.p.film.captioned, true);
+  const line = (t) => all(f.look(t)).filter((m) => m.m === "text").map((m) => m.s).join("|");
+  assert.match(line(f.word("first")), /^This is the first/);
+  assert.match(line(f.word("more")), /4 words more\.$/);
+  for (const s of f.plan.shots[0].times) for (const l of line(s[0]).split("|")) assert.ok(l.length <= 24, l);
+  assert.deepEqual(filled("From {a}. to {b}.", "From 78.7. to 9.05."), ["78.7", "9.05"], "a point can be a part of the number");
+});
+test("a | in a sentence begins a new caption", () => {
+  const f = film(`n = 3
+film { "| So we gave {n} agents|a longer job, | and this time we killed them at the worst moments we could think of. |" circle(1)
+captions(40) }`);
+  const [s] = f.plan.shots,
+    line = (t) => all(f.look(t)).filter((m) => m.m === "text").map((m) => m.s).join("");
+  assert.deepEqual([...new Set(s.times.map(([a]) => line(a)))], ["So we gave 3 agents", "a longer job,", "and this time we killed them", "at the worst moments we could think of."]);
+  assert.equal(f.p.R.says[0], "So we gave 3 agents a longer job, and this time we killed them at the worst moments we could think of.");
+  assert.equal(script(f.p.film)[0].say, "So we gave {n} agents a longer job, and this time we killed them at the worst moments we could think of.");
+  assert.equal(s.words.length, 22);
+});
+test("the lines of a text and the word that is being said", () => {
+  const f = film(`film { "This is the first line, and this is the second."
+words = captions(14, 2).size(1)
+rect(l.width, 1).at(l.center) for l in words.lines
+words.now }`);
+  const at = (t) => all(f.look(t)),
+    now = (t) => at(t).filter((m) => m.m === "text").map((m) => m.s);
+  assert.deepEqual([now(f.word("first") + 0.05), now(f.word("second") + 0.05)], [["first"], ["second."]]);
+  const [a, b] = at(f.word("second")).filter((m) => m.m === "path");
+  assert.ok(a.pts[2][1] > b.pts[2][1], "one line is above the other");
+  assert.deepEqual(now(f.word("second") + 1.5), [], "nothing while the narrator is silent");
+});
+test("each scene is seen by its own camera while one turns into the other", () => {
+  const f = film(`frame(16, 20)
+wipe(old, new, k) = { old; new.clip(rect(16, 20).at(0, 20 - 20k)) }
+film by wipe in 1s {
+  scene "One" { "One." circle(2) }
+  scene "Two" { frame(16, 20).scale(0.5).at(2, 2); "Two." square(4).at(2, 2) }
+}`);
+  const marks = f.look(f.start(1) + 0.5),
+    [circle] = all(marks).filter((m) => m.m === "circle"),
+    [square] = all(marks).filter((m) => m.m === "path"),
+    frames = marks.filter((m) => m.m === "frame");
+  assert.deepEqual([circle.p, circle.r], [[0, 0], 2]);
+  assert.ok(near(square.pts[0][0], -4) && near(square.pts[0][1], -4), "twice as large, and in the middle");
+  assert.deepEqual(frames.at(-1).box, [-8, -10, 8, 10]);
+});
+test("a number in a text is written as its example", () => {
+  const as = (x, form) => says(`"{${x} as ${form}}"`);
+  assert.equal(as("2", "0.0"), "2.0");
+  assert.equal(as("16.374", "0.00"), "16.37");
+  assert.equal(as("4970000", "1,000"), "4,970,000");
+  assert.equal(as("7", "007"), "007");
+  assert.equal(as("1.5", "+0.0"), "+1.5");
+  assert.equal(as("-1.1", "+0.0"), "−1.1");
+  assert.equal(as("1089", "0:00"), "18:09");
+  assert.equal(as("65s", "0:00"), "1:05");
+  assert.equal(as("7303s", "0:00:00"), "2:01:43");
+  assert.match(wrong('"{"a" as 0.0}"').message, /Only a number/);
+  assert.match(wrong('"{3 as x}"').message, /number|written/);
+});
+test("texts can be taken apart", () => {
+  assert.equal(worth('|"north"|'), "5");
+  assert.equal(says('letters("abc")[2]'), "b");
+  assert.equal(worth("sum(digits(\"3141\"))"), "9");
+  const [whole, part] = marks('t = "mind the gap".size(1)\nt; t.part("gap")');
+  assert.equal(part.s, "gap");
+  assert.ok(part.p[0] > whole.p[0] + 1);
+  assert.match(wrong('"mind the gap".size(1).part("map")').message, /map/);
+});
+test("lines in a text", () => {
+  const left = (k) => marks(`frame(10, 10)\n"one\\nlonger".size(1).align(${k})`).filter((m) => m.m === "text").map((m) => m.p[0] - m.wide / 2);
+  assert.ok(near(...left(0)) && left(0.5)[0] > left(0.5)[1] && near(left(0)[1], left(1)[1]));
+  assert.ok(near(left(0.5)[0] - left(0)[0], left(1)[0] - left(0.5)[0]));
+  const two = marks('"one\\ntwo"');
+  assert.deepEqual(two.map((m) => m.s), ["one", "two"]);
+  assert.equal(texts(marks('"a \\"b\\""'))[0], 'a "b"');
+});
+test("a picture with a condition needs no else", () => {
+  assert.equal(marks("circle(1) if 1 > 2").length, 0);
+  assert.equal(marks("circle(1) if 2 > 1").length, 1);
+  assert.equal(marks("if 2 > 1 { circle(1); square(1) }").length, 2);
+  assert.match(wrong("x = 1 if 2 > 1\nx + 1").message, /else|picture/);
+});
+test("mistakes with words and scenes are explained", () => {
+  const at = (body) => wrong(`film { "One two." ${body} }`);
+  assert.match(at('circle(1) on "three"').message, /“three” isn’t in the narration/);
+  assert.match(at('dot((0..1 on "two"..3, 0))').message, /last part/);
+  assert.match(at("circle(1) square(2)").message, /Unexpected “square”/);
+  assert.match(wrong('circle(1) on "two"').message, /Only the pictures of a film/);
+  assert.match(wrong('film by fold { scene "One" { "One." circle(1) } scene "Two" { "Two." circle(1) } }').message, /fold/);
+});
+// The captions of a film, in the order in which they are shown, with a / between two lines
+function captioned(src) {
+  const f = film(src),
+    out = [];
+  for (let t = 0; t < f.plan.total; t += 0.05) {
+    const s = texts(f.look(t)).join(" / ");
+    if (s && s !== out.at(-1)) out.push(s);
+  }
+  return out;
+}
+test("captions can be computed before the film", () => {
+  const body = 'film {\n  "It is {n} now, and it stays there."\n';
+  for (const src of [
+    `n = 0..5 in 1s\nc = captions(40)\n${body} circle(1) }\nc`,
+    `n = 0..5 in 1s\n${body} c = captions(40)\n circle(c.width) }`,
+    `n = 0..5 in 1s\n${body} c = captions(40)\n rect(l.width, 1) for l in c.lines }`,
+    `n = 0..5 in 1s\n${body} circle(1)\n captions(40) }`,
+  ]) assert.ok(marks(src, 0.5).length, src);
+  const p = compile(`n = 0..50 in 5s\nc = captions(40)\n${body} circle(1) }\nc`);
+  // After a jump it has the number of this moment and not of the one before.
+  for (const t of [1, 2.5, 0.5]) {
+    p.R.clock = t;
+    assert.deepEqual(texts(flatten(p.frame())), [p.R.says[0]]);
+  }
+});
+test("a number that stays the same counts as it is written", () => {
+  const f = (low) => captioned(`low = ${low}\nfilm { "Each step of | training took {low} to {low + 3} percent | longer."; circle(1)\n captions(30) }`);
+  assert.deepEqual(f("15"), ["Each step of", "training took 15 to 18 percent", "longer."]);
+  assert.ok(f("1500000").length > 3);
+});
+test("the lines of a caption", () => {
+  const lines = (s, n = 22) => captioned(`film { ${JSON.stringify(s)}; circle(1)\n captions(${n}, 2) }`);
+  // By hand
+  assert.deepEqual(lines("and then the area of\nthe whole triangle | is 588."), ["and then the area of / the whole triangle", "is 588."]);
+  // Otherwise a line doesn't end with a word that belongs to the next one, and ends with a comma if there is one.
+  assert.deepEqual(lines("So the answer had to be in the code."), ["So the answer had / to be in the code."]);
+  assert.deepEqual(lines("This is the new way, and it works well."), ["This is the new way, / and it works well."]);
+  const f = film('film { "one two\nthree four." circle(1) on "three"; "x".size(1) }'.replace("\n", "\\n"));
+  assert.equal(f.p.R.says[0], "one two three four.");
+  assert.equal(script(f.p.film)[0].say, "one two three four.");
+});
+test("a time after a word is one time", () => {
+  const e = wrong('film { "One two." circle(0s.. on "two" - 0.2s * 3) }');
+  assert.match(e.message, /Only one time can follow the word, like - 0.2s/);
+  assert.match(e.hint, /t = 0s\.\. on "two"/);
+  assert.match(wrong('n = 5\nfilm { "It is {n + 1} now." circle(1) on "6" }').hint, /on "\{n \+ 1\}"/);
+});
+test("the opacity of a picture", () => {
+  assert.equal(worth("circle(1).fade(0.4).opacity"), "0.4");
+  assert.equal(worth("p.fade(0.5).opacity", "p = { circle(1).fade(0.5); circle(2).fade(0.2) }"), "0.25");
+  const f = film('film { "One two three." words = captions(30)\n words\n circle(1 + words.opacity).fade(0.5) }');
+  assert.ok(near(all(f.look(0.05)).find((m) => m.m === "circle").r, 1 + (texts(f.look(0.05)).length ? all(f.look(0.05)).find((m) => m.m === "text").alpha : 0)));
+});
+test("the time since a caption or a word", () => {
+  const f = film(`film {
+    "One, two. | And three and four."
+    words = captions(30)
+    words
+    dot((words.since / 1s, words.now.since / 1s))
+    t = "three and four".spoken
+    t
+    dot((t.since / 1s, t.now.since / 1s)) #red
+  }`);
+  const dots = (t) => all(f.look(t)).filter((m) => m.m === "dot").map((m) => m.p);
+  const same = (got, want) => assert.ok(got.every((v, i) => near(v, want[i])), `${got} instead of ${want}`);
+  assert.deepEqual(dots(0)[0], [0, 0], "nothing has been said yet");
+  // Captions come 0.08 s before their first word, and a word is the current one 0.02 s before it is said.
+  const [one, two, and, four] = [f.word("One"), f.word("two"), f.word("And"), f.word("four")];
+  same(dots(two + 0.1)[0], [two + 0.1 - one + 0.08, 0.12]);
+  same(dots(and + 0.05)[0], [0.13, 0.07]);
+  same(dots(four + 0.05)[1], [four + 0.05 - f.word("three") + LEAD, 0.05 + LEAD]);
+});
+test("a caption goes with its scene", () => {
+  const f = film('film { scene "One" { "The first." circle(1) } scene "Two" { "The second." circle(1) }\n captions(30) }');
+  const { shots } = f.plan;
+  // The last word of the first scene is said right before the second one, and the first word of that comes at once.
+  const early = { shots: shots.map((s, i) => ({ words: s.times.map(([a, b]) => (i ? [a - 0.2, b - 0.2] : [a, b])), dur: i ? s.dur : s.times.at(-1)[1] + 0.05 })) };
+  f.p.film.voice = early;
+  f.p.film.plan = null;
+  f.look(0);
+  const next = f.p.film.plan.shots[1].start;
+  assert.deepEqual(texts(f.look(next - 0.01)), ["The first."]);
+  assert.deepEqual(texts(f.look(next + 0.01)).filter((s) => s === "The first."), []);
+  const [text] = all(f.look(next + 0.03)).filter((m) => m.m === "text");
+  assert.ok(text.s === "The second." && text.alpha < 0.6, "it fades in like the first caption of a film");
+});
+test("paler words", () => {
+  const inks = (m) => m.runs.map(([s, ink]) => [s, ink]);
+  const f = (third) => all(film(`film { "One two."\n captions(30, 1${third}) }`).look(0.4)).find((m) => m.m === "text");
+  assert.deepEqual(inks(f(""))[1], [" two.", 0.5]);
+  assert.deepEqual(inks(f(", 0.3"))[1], [" two.", 0.3]);
+  assert.deepEqual(inks(f(", #ff0000"))[1][1].slice(0, 3), [1, 0, 0]);
+  assert.match(wrong('film { "One." captions(30, 1, "red") }').message, /color or a number/);
+  const [text] = marks('k = 0.123456\n"one {"two".fade(0.4)} three {4.fade(k)}"');
+  assert.deepEqual(inks(text), [["one ", null], ["two", 0.4], [" three ", null], ["4", 0.125]]);
+});
+test("room between words", () => {
+  const wide = (more) => worth(`"a small tilt".size(1)${more}.width`);
+  const [plain, letters, words] = [wide(""), wide(".spaced(0.1)"), wide(".spaced(0, 0.5)")].map(Number);
+  assert.ok(near(letters - plain, 1.1, 1e-3) && near(words - plain, 1, 1e-3), `${plain}, ${letters}, ${words}`);
+  // A part of it is where it is drawn.
+  const at = Number(worth('t.part("tilt").right.x - t.right.x', 't = "a small tilt".size(1).spaced(0.05, 0.5)'));
+  assert.ok(Math.abs(at) < 1e-6, String(at));
+});

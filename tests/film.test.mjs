@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { script } from "../src/lang/film.js";
+import { LEAD, script } from "../src/lang/film.js";
 import { VOICES } from "../src/site/catalog.js";
 import { claims, compile, flatten } from "./help.mjs";
 
@@ -21,7 +21,7 @@ test("a picture moves when its word is said", () => {
   const p = compile(FILM);
   p.frame();
   const [one] = p.film.plan.shots;
-  const from = one.times[1][0];
+  const from = one.times[1][0] - LEAD;
   assert.equal(at(p, from - 0.01), 0);
   assert.ok(Math.abs(at(p, from + 1) - 0.5) < 1e-9);
   assert.equal(at(p, from + 2), 1);
@@ -34,8 +34,8 @@ test("a recording replaces the estimated timing", () => {
   p.film.voice = { shots: [{ dur: 5, words: [[0.2, 0.4], [2.5, 2.9], [3, 3.5]] }, { dur: 2, words: [[0.2, 0.4], [0.5, 0.7], [0.8, 1]] }] };
   p.film.plan = null;
   assert.ok(guess < 1);
-  assert.equal(at(p, 2.4), 0, "not before the word");
-  assert.ok(Math.abs(at(p, 3.5) - 0.5) < 1e-9, "and then with it");
+  assert.equal(at(p, 2.5 - LEAD), 0, "not before the word");
+  assert.ok(Math.abs(at(p, 3.5 - LEAD) - 0.5) < 1e-9, "and then with it");
   assert.equal(at(p, 4.6), 1);
 });
 test("claims beside a film are tested while it plays", () => {

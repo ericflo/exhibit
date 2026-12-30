@@ -27,6 +27,7 @@ class Gpu extends Painter {
     const opts = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: "high-performance" };
     const gl = (this.gl = this.canvas.getContext("webgl2", opts));
     if (!gl) throw new Error("no-webgl");
+    this.unit = 0;
     this.half = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
     this.full = !!gl.getExtension("EXT_color_buffer_float");
     this.linear = !!gl.getExtension("OES_texture_float_linear");
@@ -36,6 +37,7 @@ class Gpu extends Painter {
     const name = gl.getParameter(gl.RENDERER),
       info = /webkit/i.test(name) && gl.getExtension("WEBGL_debug_renderer_info");
     this.slow = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : name);
+    this.rates = this.slow ? [2e-4, 2e-4] : [1e-6, 4e-6]; // milliseconds for a point of a simple shader and of a heavy one
     this.vao = gl.createVertexArray();
     gl.bindVertexArray(this.vao);
     this.programs = new Map();
@@ -83,12 +85,26 @@ class Gpu extends Painter {
   texture(w, h, { float = false, data = null, linear = true } = {}) {
     const { gl } = this;
     const tex = gl.createTexture();
+    // The textures before this unit are already in use by the shader that is about to run.
+    gl.activeTexture(gl.TEXTURE0 + this.unit);
     gl.bindTexture(gl.TEXTURE_2D, tex);
     const full = float && this.full;
     gl.texImage2D(gl.TEXTURE_2D, 0, full ? gl.RGBA32F : gl.RGBA16F, w, h, 0, gl.RGBA, full || data ? gl.FLOAT : gl.HALF_FLOAT, data);
     const filter = linear && (!full || this.linear) ? gl.LINEAR : gl.NEAREST;
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     return { tex, w, h };
+  }
+  // A texture with the colors of a canvas or a photo. old is one that isn't needed any more.
+  image({ image, w, h }, old) {
+    const { gl } = this,
+      t = old?.w === w && old.h === h ? old : (old && this.free(old), { tex: gl.createTexture(), w, h });
+    gl.activeTexture(gl.TEXTURE0 + this.unit);
+    gl.bindTexture(gl.TEXTURE_2D, t.tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return t;
   }
   write({ tex, w, h }, data) {
     const { gl } = this;
@@ -162,9 +178,11 @@ class Gpu extends Painter {
       at = this.loc(p, name);
     if (type === "float") gl.uniform1f(at, v);
     else if (type === "bool") gl.uniform1i(at, v ? 1 : 0);
+    else if (type === "int") gl.uniform1i(at, v);
     else if (type === "vec2") gl.uniform2f(at, v[0], v[1]);
     else if (type === "vec3") gl.uniform3f(at, v[0], v[1], v[2]);
-    else if (type === "floats") gl.uniform1fv(at, Float32Array.from(v));
+    else if (type === "vec4") gl.uniform4f(at, v[0], v[1], v[2], v[3]);
+    else if (type === "vectors") gl.uniform4fv(at, v);
     else gl.uniformMatrix3x2fv(at, false, v);
   }
   bind(p, name, { tex }) {

@@ -54,6 +54,16 @@ export class Soft extends Painter {
   target(w, h) {
     return this.texture(w, h);
   }
+  // A texture with the colors of a canvas (see node/canvas.js) or a photo. old is one that isn't needed any more.
+  image({ image, w, h }, old) {
+    const t = old?.w === w && old.h === h ? old : (old && this.free(old), this.texture(w, h));
+    if (image.data) this.write(t, image.data);
+    else {
+      const to = this.floats(t.at, w * h * 4);
+      for (let i = 0; i < w * h; i++) (to[4 * i] = image.px[3 * i]), (to[4 * i + 1] = image.px[3 * i + 1]), (to[4 * i + 2] = image.px[3 * i + 2]), (to[4 * i + 3] = image.solid[i]);
+    }
+    return t;
+  }
   write({ at }, data) {
     this.floats(at, data.length).set(data);
   }
@@ -76,7 +86,7 @@ export class Soft extends Painter {
     const u = p.uniforms.get(name);
     if (!u) return;
     const to = new (u.whole ? Int32Array : Float32Array)(this.memory.buffer, u.at, u.n);
-    if (type === "float" || type === "bool") to[0] = v;
+    if (type === "float" || type === "bool" || type === "int") to[0] = v;
     else for (let i = 0; i < u.n; i++) to[i] = v[i];
   }
   bind(p, name, { at, w, h }) {

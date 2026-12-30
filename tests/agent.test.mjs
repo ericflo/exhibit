@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { ask } from "../src/lang/ask.js";
 import { compile, flatten, claims } from "./help.mjs";
 import { explainText } from "../src/node/tell.js";
 import { crowd, layers } from "../src/stage/draw.js";
@@ -84,6 +85,31 @@ test("a color at the end of a line belongs to the whole expression", () => {
   // In parentheses the color stays with what is inside.
   assert.equal(marks("square(1) #red .. circle(1) #gold").length, 1);
   assert.equal(marks("dot((1, 0)) #red\ndot((2, 0)) #gold")[1].ink.length, 4);
+});
+test("a question about a painting that uses the size of a pixel", () => {
+  const p = compile("paint(p => rgb(100 * pixel, 0.5, |p|))");
+  p.frame();
+  const { result } = ask(p, flatten(p.frame())[0].i, [[0.3, 0.4]]);
+  assert.ok(Math.abs(result[0] - 0.37) < 0.01 && Math.abs(result[2] - 0.5) < 1e-6, String(result));
+  assert.match(fault("circle(pixel)"), /only in a function that runs for every pixel/);
+});
+test("comparisons in the function of a fill", () => {
+  // The color in the middle of a square
+  const color = (test) => {
+    const { canvas } = picture(compile(`frame(10, 10)\nblack = #17140f\nxs = ["a", "b", "c"]\nrect(8, 8).fill(p => if ${test} then #ff0000 else #0000ff)`), { width: 40, height: 40 });
+    const k = 3 * (20 * 40 + 20);
+    return [canvas.px[k], canvas.px[k + 2]].map((v) => Math.round(v)).join();
+  };
+  const [yes, no] = ["1,0", "0,1"];
+  assert.equal(color("black == #17140f"), yes);
+  assert.equal(color("black == #17150f"), no);
+  assert.equal(color("mix(black, black, |p|) != black"), no);
+  assert.equal(color("(p.x > -9) == (p.y > -9)"), yes);
+  assert.equal(color("(round(p.x), 1) == (0, 1)"), yes);
+  assert.equal(color("(round(p.x), 1) != (0, 1)"), no);
+  assert.equal(color("|xs| == 3"), yes, "the length of a list");
+  // The picture has 4 pixels for each unit, and what has an if is computed with 2 x 2 points for each pixel.
+  assert.equal(color("|pixel - 1/8| < 0.001"), yes);
 });
 test("light is added to what was drawn before it", () => {
   const order = (src) => layers(marks(src)).map(({ ink, light }) => (ink ? "ink " + ink.length : "light " + light.length)).join(", ");

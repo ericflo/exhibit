@@ -1,25 +1,76 @@
 // Measures text, in ems. It uses the canvas in a browser, a glyph table in Node (measureWith), or an estimate.
-const FAMILY = '"Exhibit Sans", "Helvetica Neue", Arial, sans-serif';
+import { FACES } from "./faces.js";
+
+export const FAMILY = '"Exhibit Sans", "Helvetica Neue", Arial, sans-serif';
+export const MONO = '"Exhibit Mono", ui-monospace, Menlo, monospace';
+// ------------------------------------------------------------------ typefaces
+// A typeface is chosen by a name with its weight, such as "Archivo Condensed ExtraBold". Each style is a file of its
+// own, and its name on the page is that of the file: archivo-condensed-800.
+const WEIGHTS = { light: 300, regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800, black: 900 };
+export const weightName = (w) => ({ 300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black" })[w];
+export const FAMILIES = { "Exhibit Sans": ["sans", 0.66, [500, 700]], "Exhibit Mono": ["mono", 0.66, [500, 700]], ...FACES };
+const byName = new Map(Object.keys(FAMILIES).map((f) => [f.toLowerCase(), f]));
+const faces = new Map();
+// What a name stands for, or null. If there is no such weight, weight is null.
+export function faceOf(name) {
+  if (faces.has(name)) return faces.get(name);
+  let weight = 0,
+    italic = false;
+  const rest = name.trim().toLowerCase().replace(/\b(semi|extra) bold\b/, "$1bold").split(/\s+/).filter((w) => {
+    if (w === "italic") return !(italic = true);
+    if (WEIGHTS[w] && !weight) return !(weight = WEIGHTS[w]);
+    return true;
+  });
+  const family = byName.get(rest.join(" ") + (italic ? " italic" : ""));
+  let face = null;
+  if (family) {
+    const [kind, capital, weights] = FAMILIES[family],
+      own = /^Exhibit/.test(family);
+    const make = (weight) => ({ family, weight, weights, capital, mono: kind === "mono", own, id: own ? family : `${family.toLowerCase().replaceAll(" ", "-")}-${weight}` });
+    face = make(!weight ? weights[0] : weights.includes(weight) ? weight : null);
+    face.heavy = face.weight >= 700 ? face : make(weights.find((w) => w >= 700) ?? weights.at(-1));
+  }
+  faces.set(name, face);
+  return face;
+}
+const SANS = faceOf("Exhibit Sans");
+// The style that a text is written in
+export const styleOf = (font, bold) => ((f) => (bold ? f.heavy : f))((font && faceOf(font)) || SANS);
+export function fontOf(font, bold, size) {
+  const f = styleOf(font, bold),
+    rest = f.mono ? MONO : FAMILY;
+  return f.own ? `${f.weight} ${size}px ${rest}` : `400 ${size}px "${f.id}", ${rest}`;
+}
+// Half the height of a capital, by which text is centered
+export const middleOf = (font) => ((font && faceOf(font)) || SANS).capital / 2;
+
+// The letters and digits of a word, for comparing what is written with what is said
+export const clean = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+// ------------------------------------------------------------------ widths
 let ctx;
 const cache = new Map();
 const guess = (s) => [...s].reduce((w, c) => w + (/[ilj.,:'|·]/.test(c) ? 0.28 : /[mwMW—=+×]/.test(c) ? 0.82 : /[A-Z]/.test(c) ? 0.66 : / /.test(c) ? 0.24 : 0.56), 0);
 let ruler = null;
 export const measureWith = (f) => (ruler = f);
-export function wide(s, bold) {
-  const k = (bold ? "b" : "r") + s;
+export function wide(s, bold, font) {
+  const k = (font || "") + (bold ? "|b|" : "|r|") + s;
   if (cache.has(k)) return cache.get(k);
-  if (ruler) return ruler(s, bold);
+  if (ruler) return ruler(s, styleOf(font, bold));
   if (ctx === undefined) ctx = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(8, 8).getContext("2d") : null;
   let w;
   if (ctx) {
-    ctx.font = `${bold ? 700 : 500} 100px ${FAMILY}`;
+    ctx.font = fontOf(font, bold, 100);
     w = ctx.measureText(s).width / 100;
-  } else w = guess(s);
+  } else w = styleOf(font, bold).mono ? 0.6 * [...s].length : guess(s);
   if (cache.size > 9999) cache.clear(); // a changing number adds an entry for every value
   cache.set(k, w);
   return w;
 }
-// Call this when the typeface has loaded.
+// The width of a text mark. The space that .spaced adds is between its letters, and between its words.
+export const widthOf = (m) => wide(m.s, m.bold, m.font) + (m.spaced ? m.spaced[0] * ([...m.s].length - 1) + m.spaced[1] * blanks(m.s) : 0);
+export const blanks = (s) => s.split(" ").length - 1;
+// Call this when a typeface has loaded.
 export const remeasure = () => cache.clear();
 
 // ------------------------------------------------------------------ boxes

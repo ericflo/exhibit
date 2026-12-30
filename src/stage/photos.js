@@ -1,0 +1,61 @@
+// Pictures from files. Each file is loaded once and kept in smaller sizes too, because a large photo that is drawn
+// small in one step gets jagged.
+import { mul } from "../lang/run.js";
+
+export class Photo {
+  // halve(image, w, h) makes a copy of an image with half as many pixels in each direction.
+  constructor(image, w, h, halve) {
+    Object.assign(this, { w, h, halve, sizes: [{ image, w, h }] });
+  }
+  size(n) {
+    const { sizes } = this;
+    while (sizes.length <= n) {
+      const { image, w, h } = sizes.at(-1),
+        [a, b] = [Math.max(1, w >> 1), Math.max(1, h >> 1)];
+      if (a < 4 || b < 4) break;
+      sizes.push({ image: this.halve(image, a, b), w: a, h: b });
+    }
+    return sizes[Math.min(n, sizes.length - 1)];
+  }
+}
+// The image for a photo that fills a box, and the transformation from its pixels to those of the canvas. What doesn't
+// fit into the box is cut off at both ends. k is the number of pixels for each unit of the camera's coordinates.
+export function photoAt(photo, { box: [x0, y0, x1, y1], m }, cam, k) {
+  const [w, h] = [x1 - x0, y1 - y0],
+    scale = Math.hypot(m[0], m[1]) * cam.s * k,
+    most = 1 / (Math.max(w / photo.w, h / photo.h) * scale),
+    copy = photo.size(Math.max(0, Math.floor(Math.log2(most)))),
+    // The edge of the box is in the middle of the outermost pixels, since nothing can be mixed in from beyond them.
+    s = Math.max(w / Math.max(1, copy.w - 1), h / Math.max(1, copy.h - 1)),
+    q = mul(m, [s, 0, 0, -s, (x0 + x1 - s * copy.w) / 2, (y0 + y1 + s * copy.h) / 2]);
+  return { image: copy.image, map: { a: cam.s * q[0], b: -cam.s * q[1], c: cam.s * q[2], d: -cam.s * q[3], e: cam.x + cam.s * q[4], f: cam.y - cam.s * q[5] } };
+}
+// For the browser. base is the address that the names of files are relative to, and arrived is called for each file.
+export class Photos {
+  all = new Map();
+  count = 0; // how many files have arrived
+  constructor(base, arrived) {
+    Object.assign(this, { base, arrived });
+  }
+  // Returns the photo, null while it is loading, or false if there is none.
+  get(file) {
+    if (!this.all.has(file)) {
+      this.all.set(file, null);
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      const done = (x) => (this.all.set(file, x), this.count++, this.arrived?.(file));
+      image.onload = () => done(new Photo(image, image.naturalWidth, image.naturalHeight, halve));
+      image.onerror = () => done(false);
+      image.src = globalThis.EXHIBIT_PARTS?.files[file] ?? new URL(file, new URL(this.base || ".", document.baseURI));
+    }
+    return this.all.get(file);
+  }
+}
+function halve(image, w, h) {
+  const c = document.createElement("canvas");
+  (c.width = w), (c.height = h);
+  const to = c.getContext("2d");
+  to.imageSmoothingQuality = "high";
+  to.drawImage(image, 0, 0, w, h);
+  return c;
+}

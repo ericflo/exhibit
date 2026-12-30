@@ -1,6 +1,6 @@
 // A film for reading. The sentences scroll, and the word that has reached the reading line is the current one,
 // so the picture follows the reader forwards and backwards.
-import { filled, lines, wording } from "../lang/film.js";
+import { filled, lines, wording } from "../lang/captions.js";
 
 export class Reader {
   // box holds the picture in one element and the sentences in another.
@@ -49,7 +49,7 @@ export class Reader {
   // enough room.
   place() {
     const [a, b, c, d] = this.S.goal || this.S.box || [0, 0, 1, 1];
-    const wide = !this.program?.shaders.length && (c - a) / (d - b) > 1.7;
+    const wide = !this.program?.painted && (c - a) / (d - b) > 1.7;
     this.box.classList.toggle("beside", !wide && this.box.clientWidth > 860);
   }
   // The height on the screen at which a word becomes the current one.

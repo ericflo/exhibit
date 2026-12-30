@@ -179,6 +179,13 @@ float raise(float a, float b) {
 }
 // The square from -1 to 1 is always visible, and the longer sides show more.
 vec2 place(vec2 at) { return (2. * at - uSize) / min(uSize.x, uSize.y); }
+// The color of an image at a point. at is the place of its upper left corner and 1 over its width and height.
+vec3 peek(sampler2D s, vec4 at, vec2 p) {
+  vec2 q = (p - at.xy) * at.zw;
+  if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) return vec3(1.);
+  vec4 c = texture(s, q);
+  return c.rgb + (1. - c.a);
+}
 vec4 field(sampler2D f, vec2 p) { return texture(f, p * min(uSize.x, uSize.y) / uSize * .5 + .5); }
 void camera(vec2 p, vec3 from, vec3 to, float zoom, out vec3 eye, out vec3 look) {
   eye = from;
@@ -187,34 +194,43 @@ void camera(vec2 p, vec3 from, vec3 to, float zoom, out vec3 eye, out vec3 look)
   look = normalize(f * 2.4 * zoom + p.x * r + p.y * cross(f, r));
 }`;
 
-const uniforms = (s, lits) =>
-  (s.lits ? `uniform float L[${Math.max(1, lits)}];\n` : "") +
-  s.uniforms.map((u) => `uniform ${u.type === "list" ? "sampler2D" : u.type} ${u.name};\n`).join("") +
+// The numbers of the program that a shader uses. It gets only those, four to a vector, because there is room for 1,024 vectors
+// on most computers and for 224 on many phones.
+export const numbersIn = (s) => (s.numbers ??= [...new Set([...s.lines.join("\n").matchAll(/\bL\[(\d+)\]/g)].map((m) => +m[1]))]);
+const linesOf = (s) => {
+  const at = new Map(numbersIn(s).map((n, i) => [n, i]));
+  return s.lines.join("\n").replace(/\bL\[(\d+)\]/g, (_, n) => `L[${at.get(+n) >> 2}].${"xyzw"[at.get(+n) & 3]}`);
+};
+const uniforms = (s) =>
+  (numbersIn(s).length ? `uniform vec4 L[${Math.ceil(numbersIn(s).length / 4)}];\n` : "") +
+  s.uniforms.map((u) => (u.type === "pic" ? `uniform sampler2D ${u.name};\nuniform vec4 ${u.name}at;\n` : u.type === "list" ? `uniform sampler2D ${u.name};\nuniform int ${u.name}n;\n` : `uniform ${u.type} ${u.name};\n`)).join("") +
   s.fields.map((f) => `uniform sampler2D ${f.name};\n`).join("");
 
 const library = (body) => COLOR + NOISE + TOOLS + (body.includes("s_") ? SLOPES : "");
-export function paintSource(s, lits) {
-  const body = s.lines.join("\n");
-  return HEAD + uniforms(s, lits) + library(body) + `
+const sized = (body, scale = "") => (/\bonePixel\b/.test(body) ? `  float onePixel = ${scale}2. / min(uSize.x, uSize.y);\n` : "");
+export function paintSource(s) {
+  const body = linesOf(s);
+  return HEAD + uniforms(s) + library(body) + `
 uniform vec2 uJitter;
 uniform mat3x2 uMove;
 void main() {
   bool gone = false;
   vec2 p = uMove * vec3(place(gl_FragCoord.xy + uJitter), 1.);
-${body}
+${sized(body, "length(uMove[0]) * ")}${body}
   // A pixel without a value is black, with an alpha of 0. Otherwise it would spread to the whole picture through the glow.
   o = gone || lost(o.x) || lost(o.y) || lost(o.z) ? vec4(0.) : real(o);
 }`;
 }
-export function fieldSource(s, lits) {
-  return HEAD + uniforms(s, lits) + library(s.lines.join("\n")) + `
+export function fieldSource(s) {
+  const body = linesOf(s);
+  return HEAD + uniforms(s) + library(body) + `
 uniform sampler2D uPrev;
 uniform float uStep, uKick;
 vec4 here(int x, int y) { return texelFetch(uPrev, clamp(ivec2(gl_FragCoord.xy) + ivec2(x, y), ivec2(0), ivec2(uSize) - 1), 0); }
 void main() {
   bool gone = false;
   vec2 p = place(gl_FragCoord.xy);
-${s.lines.join("\n")}
+${sized(body)}${body}
   o = real(o);
 }`;
 }
@@ -274,6 +290,7 @@ uniform float uBloom;
 uniform float uSeed;
 uniform float uSheer;
 uniform float uGrain;
+uniform float uMask;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43758.5453); }
 vec3 shoulder(vec3 x) { return mix(x, .82 + .18 * (1. - exp(-(x - .82) / .42)), step(.82, x)); }
 void main() {
@@ -288,6 +305,8 @@ void main() {
   h += (hash(gl_FragCoord.xy) - .5) / 255. * uGrain;
   // A layer of light is transparent where there is no light.
   o = vec4(h, mix(1., clamp(max(h.r, max(h.g, h.b)), 0., 1.), uSheer));
+  // The opacity of each point, for fade
+  if (uMask > 0.) o = vec4(0., 0., 0., clamp(c.r, 0., 1.));
 }`;
 
 // Lines and dots drawn as light, which adds up. Neighboring segments of a line share the joint between them

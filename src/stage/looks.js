@@ -1,0 +1,46 @@
+// Draws a picture as an image, so that a shader can read its colors (see sample in std.js).
+import { ID, flatten, room } from "../lang/run.js";
+import { Camera, drawMarks } from "./draw.js";
+
+const MOST = 4096;
+// The marks of a picture that can be read. key changes whenever the picture does.
+const known = new WeakMap();
+export function look(pic, photos) {
+  let found = known.get(pic);
+  if (!found || found.photos !== (photos?.count ?? 0)) {
+    const marks = flatten(pic).filter((m) => !["gpu", "sound", "frame", "paper", "spot"].includes(m.m));
+    known.set(pic, (found = { marks, photos: photos?.count ?? 0, key: hash(JSON.stringify(marks)) + "/" + (photos?.count ?? 0) }));
+  }
+  return found;
+}
+// density is the number of pixels for each unit of the picture. make returns an empty canvas. The result has the
+// place of the image: the coordinates of its upper left corner, and 1 over its width and its height.
+export function drawn({ marks }, density, { theme, tone, sheets, photos, unit }, make) {
+  const [one] = marks,
+    photo = marks.length === 1 && one.paint?.image && one.alpha === 1 && !one.lift && photos.get(one.paint.image);
+  if (photo) {
+    // A photo on its own is read as it is, so that the numbers in its pixels aren't mixed with each other.
+    const { m, box: [x0, y0, x1, y1] } = one.paint;
+    if (!m[1] && !m[2] && Math.abs(((x1 - x0) * photo.h) / ((y1 - y0) * photo.w) - 1) < 0.01) {
+      const wide = m[0] * (x1 - x0),
+        tall = m[3] * (y1 - y0),
+        { image, w, h } = photo.size(Math.max(0, Math.floor(Math.log2(photo.w / Math.abs(wide * density)))));
+      return { image, w, h, place: [m[0] * x0 + m[4], m[3] * y1 + m[5], 1 / wide, -1 / tall] };
+    }
+  }
+  const b = room(marks, ID);
+  if (!b) return null;
+  const soft = 3 * Math.max(0, ...marks.map((m) => Math.max(m.blur ?? 0, m.lift ? 1.5 * Math.hypot(m.lift[0], m.lift[1]) : 0))),
+    [x0, y0, x1, y1] = [b[0] - soft, b[1] - soft, b[2] + soft, b[3] + soft],
+    k = Math.min(density, MOST / Math.max(x1 - x0, y1 - y0)),
+    [w, h] = [x1 - x0, y1 - y0].map((d) => Math.max(1, Math.ceil(d * k))),
+    ctx = make(w, h),
+    cam = Object.assign(new Camera(), { s: k, x: -x0 * k, y: y1 * k });
+  drawMarks(ctx, marks, cam, { theme, sheets, unit: (unit ?? Math.min(x1 - x0, y1 - y0)) * k, dpr: 1, tone: (ctx, by, mask) => tone(ctx, by, theme, mask, { cam, k: 1, see: [x0, y0, x1, y1] }) });
+  return { image: ctx.canvas ?? ctx, w, h, place: [x0, y1, k / w, -k / h] };
+}
+function hash(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return `${s.length}:${h}`;
+}

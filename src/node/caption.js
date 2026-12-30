@@ -1,14 +1,15 @@
 // The text under a picture that is drawn without its program: the current sentence of a film, and the notes
 // of claims. It has a strip of its own, so that it never covers the picture.
-import { aloud, filled, lines, wording } from "../lang/film.js";
+import { filled, lines, wording } from "../lang/captions.js";
+import { aloud } from "../lang/film.js";
 import { prove } from "../lang/prove.js";
-import { measure } from "./canvas.js";
+import { wide } from "../lang/type.js";
 
 const SIGN = { proved: "✓", broken: "✗", held: "~", untried: "?" };
 const LEAD = 1.34; // line height, in ems
 // Breaks words into lines. Each word has its width, and gets its position.
 function wrap(words, room) {
-  const gap = measure(" ", true),
+  const gap = wide(" ", true),
     rows = [];
   let row = null;
   for (const w of words) {
@@ -39,7 +40,7 @@ export class Caption {
     if (film) {
       const said = film.plan.shots.map((s, i) => {
         const at = s.say ? filled(s.say.raw, aloud(program, i)) : [];
-        return lines(s).map((w) => ({ ...w, wide: measure(wording(w, at), true) }));
+        return lines(s).map((w) => ({ ...w, wide: wide(wording(w, at), true) }));
       });
       for (;; size *= 0.92) {
         this.shots = said.map((words) => even(words, (width * 0.88) / size));
@@ -70,11 +71,11 @@ export class Caption {
     if (this.notes) {
       this.notes.forEach(({ status, note, say }, n) => {
         const sign = SIGN[status] + " ",
-          a = measure(sign, true) * size,
-          b = measure(note + "  ", true) * size;
+          a = wide(sign, true) * size,
+          b = wide(note + "  ", true) * size;
         // How the claim was checked, if there is room for it.
-        const more = a + b + measure(say, false) * size < width * 0.92 ? say : "";
-        const x = (width - (a + (more ? b + measure(more, false) * size : measure(note, true) * size))) / 2,
+        const more = a + b + wide(say, false) * size < width * 0.92 ? say : "";
+        const x = (width - (a + (more ? b + wide(more, false) * size : wide(note, true) * size))) / 2,
           y = line(n, this.notes.length);
         const wrong = status === "broken" && (dark ? "rgba(255, 120, 100, 1)" : "rgba(213, 35, 15, 1)");
         put(sign, x, y, wrong || 1);

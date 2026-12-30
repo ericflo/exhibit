@@ -1,7 +1,7 @@
 // Turns a function of a point into a shader. Values that are defined outside the function become uniforms,
 // which are computed once per frame on the CPU.
 import { Compiler, AROUND } from "./check.js";
-import { NUM, describe, num, rec, vecT } from "./types.js";
+import { NUM, axis, describe, num, rec, vecT } from "./types.js";
 import { STD } from "./std.js";
 
 const P = Compiler.prototype;
@@ -10,7 +10,6 @@ P.shader = function (kind, { unit, lines }, more) {
   const id = this.shaders.length;
   this.shaders.push({
     id, kind, lines,
-    lits: unit.lits,
     uniforms: unit.uniforms.map(({ name, type }) => ({ name, type })),
     fields: unit.fields.map((f) => ({ id: f.id, name: f.name })),
     ...more,
@@ -26,7 +25,8 @@ P.uniform = function (v, S, b, n) {
   }
   if (v.t.k === "flow") return this.uniform(this.stateOf(v, n, unit.site), S, (b.state ||= {}), n);
   if (v.t.k === "list") return { t: v.t, e: null, cpu: v, from: b, dyn: true, gl: true };
-  if (v.t.k === "text" || v.t.k === "pic") this.fail(n, `Code that runs for every pixel can’t use ${describe(v.t)}.`);
+  if (v.t.k === "text") this.fail(n, `Code that runs for every pixel can’t use ${describe(v.t)}.`);
+  if (v.t.k === "pic") return { t: v.t, e: null, cpu: v, from: b, dyn: true, gl: true };
   let u = unit.caps.get(b);
   if (!u) {
     u = { name: "u" + unit.uniforms.length, type: this.glType(v.t, n), js: this.js(v, n) };
@@ -38,6 +38,11 @@ P.uniform = function (v, S, b, n) {
 P.builtinUniform = function (S, type, name, t) {
   return this.val(t, name, true, { gl: true });
 };
+// The size of a pixel, in the units of the point that the function gets
+P.pixel = function (S, n) {
+  if (!S.gl) this.fail(n, "pixel has a value only in a function that runs for every pixel.", "Use it in the function for fill, fade, paint or view.");
+  return this.val(S.unit.spacing ?? NUM, "onePixel", true, { gl: true });
+};
 // A list that is defined outside the function becomes a texture, with a few numbers in each texel.
 P.listUniform = function (xs, at, S) {
   if (xs.t.k !== "list" || !xs.cpu) this.fail(at, `Code that runs for every pixel can’t read ${describe(xs.t)}.`);
@@ -46,15 +51,33 @@ P.listUniform = function (xs, at, S) {
   let u = unit.caps.get(xs.from);
   if (!u) {
     const parts = flat(this.val(xs.t.of, "x", false));
-    u = { name: "u" + unit.uniforms.length, type: "list", wide: Math.ceil(parts.length / 4), js: `R.pack(${this.js(xs.cpu)}, ${Math.ceil(parts.length / 4)}, (x) => [${parts.join(", ")}])` };
+    u = { name: "u" + unit.uniforms.length, type: "list", wide: Math.ceil(parts.length / 4), js: `R.pack(${this.js(xs.cpu)}, ${Math.ceil(parts.length / 4)}, (x) => [${parts.join(", ")}], ${!xs.cpu.dyn})` };
     unit.caps.set(xs.from, u);
     unit.uniforms.push(u);
   }
   return u;
 };
+// The color of a picture at a point. The picture is drawn as an image first, which the shader reads (see looks.js).
+P.sample = function (x, at, n, S) {
+  // It is the same for all points, so it is computed outside of the function.
+  const v = x.k === "name" ? this.ev(x, S) : x.val ?? { cpu: this.settle(this.ev(x, S.unit.site), x, S.unit.site), from: x },
+    { unit } = S;
+  if (!v.cpu) this.fail(x, "sample reads a picture, and this is " + describe(v.t) + ".", "Define the picture outside of the function that colors the points.");
+  let u = unit.caps.get(v.from);
+  if (!u) {
+    u = { name: "u" + unit.uniforms.length, type: "pic", js: this.js(this.toPic(v.cpu, x, unit.site)) };
+    unit.caps.set(v.from, u);
+    unit.uniforms.push(u);
+  }
+  return `peek(${u.name}, ${u.name}at, ${this.js(at)})`;
+};
 P.readItem = function (u, of, i) {
   let at = 0;
-  const lane = () => `texelFetch(${u.name}, ivec2(${i} * ${u.wide} + ${at >> 2}, 0), 0).${"xyzw"[at++ & 3]}`;
+  // The texture has rows of 2048 texels.
+  const lane = () => {
+    const k = `${i}${u.wide > 1 ? ` * ${u.wide} + ${at >> 2}` : ""}`;
+    return `texelFetch(${u.name}, ivec2((${k}) % 2048, (${k}) / 2048), 0).${"xyzw"[at++ & 3]}`;
+  };
   const read = (t) => {
     if (t.k === "num") return this.val(t, lane(), true, { gl: true });
     if (t.k === "vec") return this.val(t, `vec${t.n}(${Array.from({ length: t.n }, lane).join(", ")})`, true, { gl: true });
@@ -68,12 +91,12 @@ P.readItem = function (u, of, i) {
 P.eachUniform = function (xs, c, S) {
   const u = this.listUniform(xs, c.over, S),
     i = this.tmp();
-  return [`for (int ${i} = 0; ${i} < textureSize(${u.name}, 0).x / ${u.wide}; ${i}++) {`, this.readItem(u, xs.t.of, i)];
+  return [`for (int ${i} = 0; ${i} < ${u.name}n; ${i}++) {`, this.readItem(u, xs.t.of, i)];
 };
 P.nthOnGpu = function (xs, i, n, S) {
   const u = this.listUniform(xs, n, S),
     k = this.tmp();
-  S.out.lines.push(`int ${k} = clamp(int(${this.js(i)} + .5) - 1, 0, textureSize(${u.name}, 0).x / ${u.wide} - 1);`);
+  S.out.lines.push(`int ${k} = clamp(int(${this.js(i)} + .5) - 1, 0, max(${u.name}n, 1) - 1);`);
   return this.readItem(u, xs.t.of, k);
 };
 
@@ -154,9 +177,9 @@ P.aroundAgain = function (def, vals, n, S) {
   }
 };
 
-P.onGpu = function (S, n, f) {
+P.onGpu = function (S, n, f, more) {
   if (S.gl) this.fail(n, "This is already running once for every pixel.");
-  const unit = { uniforms: [], caps: new Map(), fields: [], site: S, lits: false };
+  const unit = { uniforms: [], caps: new Map(), fields: [], site: S };
   const out = { lines: [] };
   const G = { up: null, vars: new Map(), out, gl: true, unit };
   const v = f(G);
@@ -165,18 +188,22 @@ P.onGpu = function (S, n, f) {
   else if (v.t.k === "num") e = `vec3(${this.js(v)})`;
   else this.fail(n, `Every pixel needs a color, but this function gives ${describe(v.t)}.`);
   out.lines.push(`o = vec4(${e}, 1.);`);
-  const id = this.shader("paint", { unit, lines: out.lines });
+  const id = this.shader("paint", { unit, lines: out.lines }, more);
   const send = (us) => `[${us.map((u) => u.js).join(", ")}]`;
   const fields = unit.fields.map((x) => `{ rate: ${x.rate}, u: ${send(x.uniforms)}, u0: ${send(x.startUniforms)}, ${x.law} }`);
   return this.val({ k: "pic", d: "*", tint: "" }, `R.paint(${this.note(n)}, ${id}, ${send(unit.uniforms)}, [${fields.join(", ")}])`, true);
 };
-P.paint = function (f, n, S) {
+// of is the type of the picture whose points the function gets, for fill and fade.
+P.paint = function (f, n, S, of, name) {
   return this.onGpu(S, n, (G) => {
-    const want = f.t.def?.clauses[0].params.length ?? 1;
-    const p = this.val(vecT(2), "p", true, { gl: true });
-    if (want === 2) return this.one2(f, [this.val(NUM, "p.x", true, { gl: true }), this.val(NUM, "p.y", true, { gl: true })], n, G);
-    return this.one2(f, [p], n, G);
-  });
+    const want = f.t.def?.clauses[0].params.length ?? 1,
+      t = of && of.d !== "*" ? vecT(2, of.d, of.u) : vecT(2),
+      p = this.val(t, "p", true, { gl: true });
+    G.unit.spacing = axis(t, 0);
+    const v = this.one2(f, want === 2 ? ["x", "y"].map((c, i) => this.val(axis(t, i), "p." + c, true, { gl: true })) : [p], n, G);
+    if (name === "fade" && v.t.k !== "num") this.fail(n, `The opacity of a point is a number from 0 to 1, but this function gives ${describe(v.t)}.`);
+    return v;
+  }, { skin: !!name });
 };
 P.one2 = function (f, args, n, G) {
   return this.settle(this.apply(f, args, n, G), n, G);
@@ -188,8 +215,11 @@ P.view = function ({ f, from, to, zoom }, n, S) {
       b = u(to, {}, "vec3(0.)"),
       z = u(zoom, {}, "1.");
     G.out.lines.push("vec3 eye, look;", `camera(p, ${a}, ${b}, ${z}, eye, look);`);
-    const V = (e) => this.val(vecT(3), e, true, { gl: true });
-    return this.one2(f, [V("eye"), V("look")], n, G);
+    const V = (e) => this.val(vecT(3), e, true, { gl: true }),
+      v = this.one2(f, [V("eye"), V("look")], n, G);
+    // For a ray it is how much wider the pixel gets with each step away from the eye.
+    if (/\bonePixel\b/.test(G.out.lines.join("\n") + this.js(v))) G.out.lines.splice(1, 0, `onePixel /= 2.4 * ${z};`);
+    return v;
   });
   pic.e = pic.e.replace(/^R\.paint\(/, "R.view(").replace(/\)$/, `, ${this.js(from)}, ${to ? this.js(to) : "[0, 0, 0]"}, ${zoom ? this.js(zoom) : 1}, ${this.viewer(f, n)})`);
   return pic;

@@ -7,6 +7,7 @@ import "./gpu.js";
 import "./learn.js";
 import { schedule } from "./film.js";
 import { Runtime } from "./run.js";
+import { faceOf } from "./type.js";
 import { TIME, UNITS } from "./types.js";
 export { Fault, asFault };
 
@@ -16,8 +17,9 @@ export function compile(src, options) {
 
 export class Program {
   // readField(name, p) returns the value of a field, which is stored on the GPU.
-  // seeds sets the random numbers. It is only needed when one program asks about another.
-  constructor(src, { readField = null, seeds = null } = {}) {
+  // seeds sets the random numbers, and loose lets a dial wait for a word without a film. These are only needed when one
+  // program asks about another.
+  constructor(src, { readField = null, seeds = null, loose = false } = {}) {
     this.src = src;
     const tokens = lex(src);
     this.shape = shape(tokens);
@@ -27,8 +29,14 @@ export class Program {
     const c = new Compiler(this.ast, src);
     c.reads = !!readField;
     c.seeds = seeds;
+    c.loose = loose;
     const { code, film, empty } = c.program();
     Object.assign(this, { code, film: film ? c.film : null, empty, dials: c.dials, keeps: c.keeps, shaders: c.shaders, info: c.info, names: c.names, types: c.types, typeList: c.typeList, functions: c.functions, compiler: c });
+    if (c.captioned && this.film) this.film.captioned = true;
+    // The files of the typefaces that it needs
+    this.faces = [...new Set([...c.faces].flatMap((name) => [faceOf(name), ...(/\bbold\b/.test(src) ? [faceOf(name).heavy] : [])]).filter((f) => !f.own).map((f) => f.id))];
+    // Whether it has a painting, which fills the whole picture. The other shaders color a shape.
+    this.painted = c.shaders.some((s) => !s.skin);
     // Whether the program makes sound.
     this.hears = /\bR\.sound\b/.test(code);
     // Whether the program uses the pointer.
@@ -77,13 +85,19 @@ export class Program {
   }
   build() {
     const { R } = this;
-    R.builds++;
-    R.building = true;
-    R.firm.clear();
-    try {
-      this.run = this.guard(() => this.make());
-    } finally {
-      R.building = false;
+    // The width of a text depends on the frame and on the typeface of the paper. If the program finds out about them after it
+    // has measured something, it is built again.
+    for (let go = 0; go < 2; go++) {
+      const was = R.setting();
+      R.builds++;
+      R.building = true;
+      R.firm.clear();
+      try {
+        this.run = this.guard(() => this.make());
+      } finally {
+        R.building = false;
+      }
+      if (R.setting() === was) return;
     }
   }
   // Takes new numbers without recompiling. Returns false if the program has a different shape.
@@ -173,26 +187,46 @@ export class Program {
   roll() {
     const { R, film } = this;
     if (!film.plan) {
-      for (const s of film.shots) for (const d of s.dials) {
-        const n = this.nodes().get(d.id);
-        d.time = n?.time ? this.constant(n.time) : 0;
+      for (const s of film.shots) {
+        if (s.rest) s.pause = this.constant(s.rest);
+        for (const d of s.dials) {
+          const n = this.nodes().get(d.id),
+            time = d.cue?.time ?? n?.time;
+          d.enters = n?.k === "cue";
+          d.open = !!n?.open;
+          d.time = time ? this.constant(time) : 0;
+          if (d.cue?.shift) d.shift = d.cue.sign * this.constant(d.cue.shift);
+        }
       }
       film.plan = schedule(film, film.voice);
     }
-    R.plan = film.plan;
-    for (const s of film.plan.shots)
-      for (const p of s.plays) {
-        const c = R.clockOf(p.id, p.dur, null);
-        c.dur = p.dur;
-        // Replaces the plan, for example when a recording with real word timings has loaded.
-        c.play = p;
-        c.film ||= (shift) => {
-          const { from, dur } = c.play;
-          const u = Math.min(1, Math.max(0, (R.clock % film.plan.total + shift - from) / dur));
-          const mode = this.dials.get(p.id)?.d === TIME || c.turns ? u : 0.5 - 0.5 * Math.cos(Math.PI * u);
-          return mode;
-        };
-      }
+    const plan = (R.plan = film.plan);
+    if (!plan.moves) {
+      plan.moves = new Map();
+      for (const s of plan.shots) for (const p of s.plays) plan.moves.set(p.id, [...(plan.moves.get(p.id) ?? []), p]);
+    }
+    for (const [id, plays] of plan.moves) {
+      const c = R.clockOf(id, plays[0].dur, null);
+      // A new plan replaces the old one, for example when a recording with real word timings has loaded.
+      if (c.plan === plan) continue;
+      c.plan = plan;
+      const even = this.dials.get(id)?.d === TIME || c.turns,
+        steps = this.dials.get(id)?.steps || 1;
+      c.dur = plays[0].dur;
+      c.from = plays[0].from;
+      // How far it is, from 0 to 1. Each part of the range starts at its own word.
+      c.film = (shift) => {
+        const t = (R.clock % plan.total) + shift;
+        let k = 0,
+          was = 0;
+        for (const { from, dur, to = steps } of plays) {
+          const u = Math.min(1, Math.max(0, (t - from) / dur));
+          k += ((to - was) / steps) * (even ? u : 0.5 - 0.5 * Math.cos(Math.PI * u));
+          was = to;
+        }
+        return k;
+      };
+    }
   }
   // A duration written with plain numbers and units.
   constant(n) {
@@ -208,7 +242,15 @@ export class Program {
     R.frameNo++;
     R.cast = null;
     if (this.film) this.roll();
-    const pic = this.guard(() => this.run());
+    R.quoted.clear();
+    R.late = false;
+    const was = R.setting();
+    let pic = this.guard(() => this.run());
+    if (R.late) pic = this.guard(() => this.run());
+    if (R.setting() !== was) {
+      this.build();
+      pic = this.guard(() => this.run());
+    }
     R.sweep();
     return pic;
   }

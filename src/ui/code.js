@@ -1,7 +1,7 @@
 // The code editor. A plain textarea does the typing. Under it, the same text is drawn with its colors. On top
 // of it are the controls that depend on the program: the dials, the values of lines, and the results of
 // claims.
-import { glean, lex, retype, WORDS } from "../lang/lex.js";
+import { glean, lex, retype, staged, WORDS } from "../lang/lex.js";
 import { COLORS, STD, constant } from "../lang/std.js";
 import { UNITS, digits, unitOf } from "../lang/types.js";
 import { tidy } from "../stage/grab.js";
@@ -40,7 +40,8 @@ export function paintCode(src, tints = new Map()) {
     else if (t.k === "color") {
       k = "h";
       tint = paintOf(t.v);
-    } else if (t.k === "name") {
+    } else if (staged(t, toks[i + 1])) k = ["scene", "pause"].includes(t.v) ? "k" : "w";
+    else if (t.k === "name") {
       const base = t.v.replace(/'+$/, "");
       const prev = toks[i - 1];
       // 9.8m/s² is one number, so the s is part of a unit here.

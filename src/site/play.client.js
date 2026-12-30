@@ -28,7 +28,7 @@ const dress = (name) => {
 const spread = () => {
   const p = piece.stage.program;
   const view = !!p?.shaders.some((s) => /\bcamera\(/.test(s.lines.join()));
-  const paint = !view && !!p?.shaders.some((s) => s.kind === "paint");
+  const paint = !view && !!p?.painted;
   bench.classList.toggle("wide", view);
   bench.classList.toggle("painted", paint);
   piece.stage.lean = view && innerWidth > 900 ? [0.2, 0] : [0, 0];
@@ -193,7 +193,7 @@ const fit = () => {
 function make(src) {
   piece = new Piece({
     canvas: bench.querySelector("canvas"), code: bench.querySelector("[data-code]"), src, theme: themeOf(wall), label: "Your program",
-    stage: { pad: 0.1 },
+    stage: { base: "/", pad: 0.1 },
     onProof: tell,
     onFrame: () => piece && clockwork(),
     onChange: () => (tell(), piece && spread(), clearTimeout(make.later), (make.later = setTimeout(fit, 400))),
@@ -246,9 +246,14 @@ const does = {
     const { paper, ink } = WALLS[wall],
       src = piece.code.src,
       title = document.title.split(" · ")[0];
-    const font = async (name) => btoa([...new Uint8Array(await (await fetch(`/fonts/${name}.woff2`)).arrayBuffer())].map((x) => String.fromCharCode(x)).join(""));
+    const text = async (reply) => btoa([...new Uint8Array(await reply.arrayBuffer())].map((x) => String.fromCharCode(x)).join("")),
+      font = async (name) => text(await fetch(`/fonts/${name}.woff2`));
     const fonts = { range: RANGE, sans: await font("exhibit-sans"), ...(rare(src, RANGE) ? { more500: await font("more-500"), more700: await font("more-700") } : {}) };
-    const html = page(src, { title, paper, ink, fonts, runtime: await (await fetch("/exhibit.js")).text() });
+    const faces = Object.fromEntries(await Promise.all(piece.stage.program.faces.map(async (id) => [id, await font(`faces/${id}`)])));
+    const files = {};
+    for (const [name, photo] of piece.stage.photos.all)
+      if (photo) await fetch(new URL(name, location.origin)).then(async (r) => (files[name] = `data:${r.headers.get("content-type")};base64,${await text(r)}`), () => {}); // another site may not allow it
+    const html = page(src, { title, paper, ink, fonts, faces, files, runtime: await (await fetch("/exhibit.js")).text() });
     download(new Blob([html], { type: "text/html" }), slug() + ".html");
     say(`Saved as one ${Math.round(html.length / 1024)} KB file that works offline.`, 4000);
   },

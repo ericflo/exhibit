@@ -1,0 +1,168 @@
+// The narration of a film as text: its words with the times at which they are said, and the captions that show them.
+import { clean } from "./type.js";
+
+// What is in braces is one word, or a part of one. Between two words, a | is where a new caption begins, and a \n is where
+// a new line of it does.
+export const PART = /(?:\{[^}]*\}|\\[^n]|[^\s{|\\])+|\||\\n/g;
+const mark = (w) => w === "|" || w === "\\n";
+// A sentence without those marks
+export const unmarked = (raw) => (/\||\\n/.test(raw) ? raw.replace(/(\{[^}]*\})| *(?:\||\\n) */g, (_, braces) => braces ?? " ").trim() : raw);
+// \" is a quotation mark.
+const bare = (w) => w.replace(/\\(.)/g, "$1");
+const plain = (w) => bare(w.replace(/\{[^}]*\}/g, "0"));
+export const split = (raw) => (raw.match(PART) ?? []).filter((w) => !mark(w) && clean(plain(w)));
+export const wordsOf = (raw) => split(raw).map(plain);
+// The words of one shot as they are written, and the time in the film at which each is said.
+export function lines({ say, times, start }) {
+  let k = 0,
+    braces = 0,
+    cut = false,
+    line = false;
+  const out = [];
+  for (const [w] of (say?.raw ?? "").matchAll(PART)) {
+    if (w === "|") {
+      out.length ? (out.at(-1).cut = true) : (cut = true);
+      continue;
+    }
+    if (w === "\\n") {
+      line = true;
+      continue;
+    }
+    // A dash on its own isn't a word, so it goes with the word before it.
+    const [a, b] = (wordsOf(w).length ? times[k++] : times[k - 1]) ?? [0, 0],
+      parts = w.split(/\{[^}]*\}/).map(bare),
+      first = braces;
+    braces += parts.length - 1;
+    out.push({ w, from: start + a, to: start + b, parts, first, line });
+    line = false;
+  }
+  if (cut && out.length) out[0].fresh = true;
+  return out;
+}
+// The values of the braces in a sentence, read from the sentence as it would be said.
+export function filled(raw, said) {
+  const solid = unmarked(raw).split(/\{[^}]*\}/).map((s) => bare(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`^${solid.join("(.*?)")}$`, "s").exec(said)?.slice(1) ?? [];
+}
+export const wording = ({ parts, first }, values) => parts.map((s, k) => (k ? (values[first + k - 1] ?? "") : "") + s).join("");
+
+// ---------------------------------------------------------------- captions
+const SHOWN = 0.08, // how long before its first word a caption appears, in seconds
+  STAYS = 0.35, // and how long it stays after its last word, if no other one follows
+  NEAR = 0.7; // the longest silence in which it stays until the next one comes
+const set = (s) => new Set(s.split(" "));
+const JOINT = set("and but or so because that which who when where while if as than whatever before after until since though"),
+  PREP = set("in on at with from for to by into through without inside about across between over under"),
+  TIGHT = set("a an the of to in on at for with from by and or but its their his her our your my this that these those is are was were be been it as than every each more most how very no not all nearly almost only just has have had can could would will may might don't doesn't didn't can't isn't they he she we you i who which about into because if when so"),
+  LOOSE = set("it them him us me out right wrong up down away itself themselves alone too again"),
+  AFTER = set("percent hours tokens moves times attempts updates words tries in out to p.m a.m"),
+  PAIRS = new Set(["talking about", "goes through", "well as", "such as", "how much", "how likely", "how easy", "how easily", "so far", "at first", "at most"]),
+  NUMBERS = set("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion");
+const core = (w) => w.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
+const number = (w) => /^\d/.test(core(w)) || core(w).split("-").some((x) => NUMBERS.has(x));
+// How bad it is to break a line between two words. Below 0 it is a good place.
+function apart(a, b) {
+  const p = core(a),
+    n = core(b),
+    quote = /^["“‘(]/.test(b) ? -10 : 0;
+  if (/[:;—]["”’']?$/.test(a)) return quote - 16;
+  if (/,["”’']?$/.test(a)) return number(a) && number(b) ? 10 : quote - 14;
+  if (PAIRS.has(`${p} ${n}`)) return 30;
+  let c = quote;
+  if (TIGHT.has(p) || PREP.has(p)) c += 14;
+  if (/['’]s$|s['’]$/.test(a)) c += 14;
+  if (LOOSE.has(n)) c += 10;
+  if (number(a) && (number(b) || AFTER.has(n))) c += 14;
+  if (/(hundred|thousand|million)$/.test(p) && n === "and") c += 40;
+  if (n === "of") c += 5;
+  return c - (JOINT.has(n) ? 7 : PREP.has(n) ? 4 : 0);
+}
+const long = (words) => words.reduce((n, w) => n + w.w.length + 1, -1);
+// The best way to divide words into groups. cost(group, i, j) is what it costs to have the words from i to j in one.
+function cheapest(words, cost) {
+  const best = [{ c: 0 }];
+  for (let j = 1; j <= words.length; j++)
+    for (let i = 0; i < j; i++) {
+      if (!best[i]) continue;
+      const more = cost(words.slice(i, j), i, j, best[i].n ?? 0);
+      if (more == null) continue;
+      const c = best[i].c + more + (j < words.length ? apart(words[j - 1].w, words[j].w) : 0);
+      if (!best[j] || c < best[j].c) best[j] = { c, from: i, n: (best[i].n ?? 0) + 1 };
+    }
+  const out = [];
+  for (let j = words.length; j > 0; j = best[j].from) out.unshift(words.slice(best[j].from, j));
+  return out;
+}
+// Divides a sentence into captions with at most this many letters.
+function cut(words, most, set) {
+  // Between two marks it is only divided if it is too long.
+  if (set && long(words) <= most) return [words];
+  if (long(words) <= Math.min(most, 46) || (long(words) <= most && !words.slice(0, -1).some((x) => /[,:;]["”’']?$/.test(x.w)))) return [words];
+  return cheapest(words, (part, i, j) => {
+    const n = long(part),
+      lasts = part.at(-1).to - part[0].from;
+    if (n > most && part.length > 1) return null;
+    let c = 11 + ((42 - Math.min(n, 42)) / 42) ** 2 * 22 + (n > 52 ? 2 : 0);
+    if (part.length < words.length) c += (part.length <= 2 ? 26 : Math.max(0, 18 - n) * 1.6) + Math.max(0, 0.9 - lasts) * 22;
+    return c;
+  });
+}
+// How much worse it is to begin the second line between a and b, in letters. The longer line of a caption should be short,
+// but a line shouldn't end with a small word that belongs to the next one.
+const HANGS = set("a an the of to in on at for with from by and or but its it is are was were be that this than as only not very so if when because one more"),
+  NAMES = set("a an the wrong right whole same best new different"),
+  RETURNS = set("up out off down away back too again it them"),
+  FEW = set("two three four six eight");
+function turned(words, c) {
+  const [a, b] = [words[c - 1].w.toLowerCase(), core(words[c].w)],
+    alone = c === 1 && !a.includes(",");
+  return (HANGS.has(a) ? 5.7 : 0) + (NAMES.has(a) ? 4 : 0) + (alone ? 4 : 0) - (/[,:;.]["”’']?$/.test(a) ? 4.3 : 0) + (c === words.length - 1 ? 6.7 : 0) + (RETURNS.has(b) ? 5 : 0) + ((FEW.has(a) || /^\$?\d+$/.test(a)) && !/^(out|to)$/.test(b) ? 4 : 0);
+}
+// Divides a caption into lines.
+function broken(words, most, rows) {
+  const by = words.flatMap((x, i) => (i && x.line ? [i] : []));
+  if (by.length) return [0, ...by].map((from, i) => words.slice(from, by[i]));
+  const n = Math.min(rows, Math.ceil(long(words) / most));
+  if (n < 2) return [words];
+  if (n === 2) {
+    const cost = (c) => Math.max(long(words.slice(0, c)), long(words.slice(c))) + turned(words, c),
+      best = words.slice(1).reduce((best, _, i) => (cost(i + 1) < cost(best) ? i + 1 : best), 1);
+    return [words.slice(0, best), words.slice(best)];
+  }
+  const even = long(words) / n,
+    all = cheapest(words, (part, i, j, before) => (before >= n || (before === n - 1 && j < words.length) ? null : ((long(part) - even) / 3) ** 2));
+  return all;
+}
+// Quotation marks and apostrophes as they are printed
+export const curly = (s) => s.replace(/(^|[\s([—–-])"/g, "$1“").replace(/"/g, "”").replace(/(^|[\s([“])'(?=[A-Za-z])/g, "$1‘").replace(/'/g, "’");
+// The captions of a film, each with the time at which it comes and goes and with its lines.
+export function captions(plan, most, rows) {
+  const out = [];
+  let words = [],
+    scene = null;
+  // Captions belong to one scene.
+  const over = plan.shots.reduce((all, s) => ((all[s.scene] = s.start + s.dur), all), []);
+  const flush = (set) => {
+    if (words.length) for (const part of cut(words, most * rows, set)) out.push({ scene, from: Math.max(scene ? over[scene - 1] : 0, part[0].from - SHOWN), to: Math.min(over[scene], part.at(-1).to + STAYS), end: part.at(-1).to, rows: broken(part, most, rows) });
+    words = [];
+  };
+  for (const shot of plan.shots) {
+    if (shot.scene !== scene) flush(), (scene = shot.scene);
+    const marked = lines(shot),
+      set = marked.some((x) => x.cut || x.fresh);
+    for (const x of marked) {
+      if (x.fresh) flush();
+      // A number that changes counts as three digits.
+      words.push({ ...x, shot: shot.i, w: wording(x, x.parts.map((_, k) => shot.known?.[x.first + k] ?? "000").reduce((all, v, k) => ((all[x.first + k] = v), all), [])) });
+      if (x.cut || /[.?!…]["”’')\]]*$/.test(x.w)) flush(set);
+    }
+  }
+  flush();
+  out.forEach((c, i) => {
+    const next = out[i + 1];
+    c.follows = i > 0 && out[i - 1].joined;
+    c.joined = next?.scene === c.scene && next.from + SHOWN - c.end < NEAR;
+    if (c.joined) c.to = next.from;
+  });
+  return out;
+}
