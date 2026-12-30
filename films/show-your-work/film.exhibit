@@ -928,7 +928,7 @@ wandered(who, steps) = if steps == 0 then (0, 0) else {
   q = p + sides[1 + floor(4 * chance(91.7who + 3.77 * (steps - 1)))]
   if q.y >= 0 and q.y <= 2 and |q.x| <= 2 then q else p
 }
-wanderings = [[wandered(who, steps) for steps in 0..31] for who in 0..5]
+wanderings = [[wandered(who, steps) for steps in 0..63] for who in 0..5]
 
 -- ---------------------------------------------------------------- the private page
 -- Rows of bars instead of words, for writing that nobody needs to read, in the order in which they are written. Each bar has

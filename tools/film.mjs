@@ -24,11 +24,11 @@ const webp = (canvas, file, quality) => {
   const { status, stderr } = spawnSync("magick", ["png:-", "-quality", String(quality), "-define", "webp:method=6", file], { input: png(canvas.width, canvas.height, canvas.bytes()) });
   if (status) throw new Error(String(stderr));
 };
-export function open(id) {
+export function open(id, voice = true) {
   const dir = `films/${id}/`,
     p = compile(readFileSync(dir + "film.exhibit", "utf8"));
   p.R.photos = new Files(dir);
-  p.film.voice = JSON.parse(readFileSync(dir + "voice.json", "utf8"));
+  if (voice) p.film.voice = JSON.parse(readFileSync(dir + "voice.json", "utf8"));
   p.frame();
   return p;
 }
@@ -65,6 +65,24 @@ function button(canvas, near, colors) {
     return Math.max(a, b) / Math.min(a, b);
   });
   return { at: best.at, on: apart[0] > apart[1] ? "paper" : "ink" };
+}
+
+// Runs a film from start to end, with its recording and without it, as the playground does when its narration has been changed
+function rehearse(id) {
+  for (const p of [open(id), open(id, false)]) {
+    const faults = new Map();
+    for (let t = 0; t < p.film.plan.total; t += 0.25) {
+      p.R.clock = t;
+      try {
+        flatten(p.frame());
+      } catch (e) {
+        if (!e.span) throw e;
+        const line = p.src.slice(0, e.span[0]).split("\n").length;
+        if (!faults.has(line)) faults.set(line, `${t} s, line ${line}: ${e.message}`);
+      }
+    }
+    if (faults.size) console.error(`${id} stops ${p.film.voice ? "with" : "without"} its recording.\n  ${[...faults.values()].join("\n  ")}`);
+  }
 }
 
 // The title, a few sentences about the film, and its poster on the right. The words are as large as there is room for.
@@ -144,6 +162,7 @@ function make(film) {
     sound = existsSync(media) ? { sha256: sha(readFileSync(media)), bytes: readFileSync(media).length } : JSON.parse(readFileSync(`films/${id}/page.json`, "utf8")).sound;
   const page = { stamp: stamp(id), sound, size: [w, h], total: round(plan.total), lines: src.trimEnd().split("\n").length, poster: { at: poster, colors, button: button(canvas, here ?? usual[usual.length >> 1] ?? 0.5, colors) }, scenes: parts, claims };
   writeFileSync(`films/${id}/page.json`, JSON.stringify(page, null, 1) + "\n");
+  rehearse(id);
   console.log(`${id}: ${parts.length} scenes, ${claims.length} claims, ${((performance.now() - began) / 1000).toFixed(1)} s`);
 }
 if (process.argv[1].endsWith("film.mjs")) {
