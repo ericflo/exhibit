@@ -446,15 +446,17 @@ function path(ctx, m, ink, color, px, py, width, line, head) {
 }
 // A paper whose color is computed for each point
 export function drawPaper(ctx, marks, how, [x, y, w, h]) {
-  for (const m of marks) {
-    if (m.m !== "paper" || !m.paint || m.alpha <= 0.002) continue;
-    const by = how.tone?.(ctx, m.paint);
-    if (!by) continue;
+  // A scene can have its own paper on top of the one of the film. What is under a paper that covers everything can't be
+  // seen.
+  const papers = marks.filter((m) => m.m === "paper" && m.alpha > 0.002),
+    first = Math.max(0, papers.findLastIndex((m) => m.alpha > 0.998));
+  if (!papers.some((m) => m.paint)) return;
+  papers.slice(first).forEach((m, i) => {
+    const by = m.paint && how.tone?.(ctx, m.paint);
     ctx.globalAlpha = m.alpha;
-    ctx.fillStyle = by;
-    ctx.fillRect(x, y, w, h);
-    ctx.globalAlpha = 1;
-  }
+    for (const color of [!(by && i) && css(inkOf(m.c, how.theme)), by]) if (color) (ctx.fillStyle = color), ctx.fillRect(x, y, w, h);
+  });
+  ctx.globalAlpha = 1;
 }
 
 // The same marks as light, for the GPU: segments of lines that are cut at their joints.

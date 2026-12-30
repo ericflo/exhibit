@@ -72,7 +72,8 @@ P.x_film = function (n, S) {
   return this.val({ k: "film" }, `R.film([${scenes.join(", ")}], ${under?.code ?? "null"}, ${over?.code ?? "null"})`, true);
 };
 // Gives each dial to the first shot that uses it, where it plays and then stays at its end. One that waits for a word
-// goes to the shot with that word. around: the dials of what is drawn outside of the film
+// goes to the shot with that word. A function can be given another text in each scene, so with .spoken it goes to the first
+// shot of each scene. around: the dials of what is drawn outside of the film
 P.timed = function (around) {
   const { film } = this,
     done = new Set();
@@ -83,9 +84,10 @@ P.timed = function (around) {
   }
   for (const [ids, from, all] of [[around, 0, true], ...this.plays])
     for (const id of ids) {
-      if (done.has(id)) continue;
-      done.add(id);
-      const cue = this.cues.get(id);
+      const cue = this.cues.get(id),
+        scene = cue?.anew && !all && `${id} ${film.shots[from].scene}`;
+      if (done.has(id) || done.has(scene)) continue;
+      done.add(scene || id);
       if (!cue || cue.spoken) {
         film.shots[from].dials.push({ id, spoken: cue?.spoken });
         continue;
@@ -138,9 +140,15 @@ P.x_cue = function (n, S) {
   if (n.goes) return this.val(p.t, `R.leave(${this.js(p)}, ${n.id}${takes})`, true);
   return this.val(p.t, `R.await(${this.js(p)}, ${n.id}${by ? `, ${this.js(by)}` : takes && ", 0"}${takes})`, true);
 };
+// since("three") is the time since the narrator said this word, and it is negative before that.
+P.sinceSaid = function (n, said, S) {
+  this.cues.set(n.id, { text: said.raw, span: [said.s, said.e], since: true });
+  this.hearDials([n.id]);
+  return `R.sinceSaid(${n.id})`;
+};
 // The words of a text appear as they are said.
 P.spoken = function (p, n) {
-  this.cues.set(n.id, { spoken: true, text: "", span: [n.s, n.e] });
+  this.cues.set(n.id, { spoken: true, text: "", span: [n.s, n.e], anew: this.deep > 0 });
   this.hearDials([n.id]);
   return this.val(p.t, `R.spoken(${this.js(p)}, ${n.id})`, true);
 };
@@ -187,25 +195,30 @@ export function schedule(film, voice) {
       if (l.need > have) lasts[j].dur += l.need - have;
     });
   const enters = new Map(), // when each picture with a word comes in or goes
-    speaks = new Map(); // from which word on the words of a text can be said
+    speaks = new Map(), // from which word on the words of a text can be said, for each scene that has the text
+    said = new Map(); // when the word of each since("word") is said
   let count = 0;
   const shots = film.shots.map((s, i) => {
     const { words, times, dur } = lasts[i];
     const shot = { ...s, i, start: t, dur, words, times, moves: lasts[i].need > 0 };
     // What belongs to a word starts a little before it.
     const when = (d) => Math.max(0, t + times[d.word][0] - LEAD + (d.shift ?? 0));
-    shot.plays = s.dials.filter((d) => !d.enters && !d.spoken).map((d) => {
+    shot.plays = s.dials.filter((d) => !d.enters && !d.spoken && !d.cue?.since).map((d) => {
       // A movement starts when the picture before it has turned into this one. 0s.. counts from the start of the shot.
       const from = d.cue ? when(d) - t : d.open ? 0 : i ? 0.55 : 0.3;
       return { id: d.id, from: t + from, dur: d.time || Math.max(0.6, dur - from - 0.35), to: d.cue?.to };
     });
-    for (const d of s.dials) d.enters ? enters.set(d.id, when(d)) : d.spoken && speaks.set(d.id, count);
+    for (const d of s.dials) {
+      if (d.enters) enters.set(d.id, when(d));
+      else if (d.spoken) speaks.set(d.id, (speaks.get(d.id) ?? new Map()).set(s.scene, count));
+      else if (d.cue?.since) said.set(d.id, t + times[d.word][0]);
+    }
     count += words.length;
     t += dur;
     return shot;
   });
   const heard = shots.flatMap((s) => s.words.map((w, k) => [clean(w), s.start + s.times[k][0] - LEAD, s.start + s.times[k][1]]));
-  return { shots, enters, speaks, heard, total: t + 1.2 };
+  return { shots, enters, speaks, said, heard, total: t + 1.2 };
 }
 // The text for the narrator. A number that is still changing has its value at the end of the sentence.
 export function aloud(program, i) {

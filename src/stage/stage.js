@@ -60,12 +60,7 @@ function wake() {
 if (typeof document !== "undefined")
   document.fonts?.addEventListener?.("loadingdone", () => {
     remeasure();
-    for (const s of live) {
-      if (!s.program) continue;
-      // In a frame, the place of a picture can depend on the width of a text.
-      if (s.R.em) s.program.rebuild();
-      s.held ? (s.stale = true) : s.again();
-    }
+    for (const s of live) s.ruled();
   });
 // The canvases for layers are shared by all pictures of the page, because they are drawn one after the other.
 const sheets = new Sheets();
@@ -164,7 +159,7 @@ export class Stage {
     this.materials?.dispose();
     this.materials = null;
     this.program = next;
-    this.gather(summon(next.faces));
+    this.gather();
     this.ray = this.answer = null;
     if (!next.hears) this.hear(false);
     if (this.held) (this.stale = true), this.held.again();
@@ -365,9 +360,11 @@ export class Stage {
     if (view) {
       cam.fit(view, w, h, 0);
       const [x, y, a, b] = placed(cam, view);
-      // Less than a pixel is left over if the canvas has the shape of the frame.
+      // Less than a pixel is left over if the canvas has the shape of the frame. Then the frame covers the canvas, because
+      // half a pixel of another color at an edge would be a line.
       if (w - a > 1.5 || h - b > 1.5) at = [x, y, a, b];
-      if (gpuMark) marks = marks.map((m) => (m === gpuMark ? this.framed(m, [x, y, a, b]) : m));
+      else cam.set((view[0] + view[2]) / 2, (view[1] + view[3]) / 2, cam.s * Math.max(w / a, h / b), w, h);
+      if (gpuMark) marks = marks.map((m) => (m === gpuMark ? this.framed(m, at) : m));
     } else cam.fit(this.box, w, h, gpuMark ? 0 : this.pad * Math.min(w, h));
     return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, tone: (ctx, by, mask) => this.tone(ctx, by, theme, mask), sheets, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
   }
@@ -398,10 +395,19 @@ export class Stage {
     this.materials.eager = !!this.eager;
     return this.materials;
   }
+  // The widths of texts have changed.
+  ruled() {
+    if (!this.program) return;
+    // In a frame, the place of a picture can depend on the width of a text.
+    if (this.R.em) this.program.rebuild();
+    this.held ? (this.stale = true) : this.again();
+  }
   // A film begins when its typefaces, its images and its shaders are there, because no scene can wait for them.
-  gather(arrived) {
+  gather() {
     const { program: p, photos } = this,
-      skins = p.film && p.shaders.some((s) => s.skin) && hasChip();
+      skins = p.film && p.shaders.some((s) => s.skin) && hasChip(),
+      // Safari sends no event when a typeface arrives that a program has asked for.
+      arrived = summon(p.faces).then((fresh) => fresh && (remeasure(), this.ruled()));
     this.waits = null;
     if (!p.film || !(p.faces.length + p.images.length || skins)) return;
     const mine = (this.waits = Promise.all([arrived, ...p.images.map((x) => photos.load(x)), skins && this.stuff().compiled()])
@@ -529,7 +535,7 @@ export class Stage {
     const w = Math.max(16, Math.round(this.w * s)),
       h = Math.max(16, Math.round(this.h * s));
     const mark = m.cam ? this.aim(m) : m;
-    const from = p.render(mark, this.R, w, h, dt, { jitter: m.cam ? [-this.lean[0] * w, -this.lean[1] * h] : [0, 0] });
+    const from = p.render(mark, this.R, w, h, dt, { jitter: m.cam ? [-this.lean[0] * w, -this.lean[1] * h] : [0, 0], dense: Math.max(1, s / (this.dpr * this.quality)) });
     this.ctx.imageSmoothingQuality = "high";
     this.ctx.globalAlpha = m.alpha;
     this.ctx.drawImage(from, 0, from.height - h, w, h, 0, 0, this.w, this.h);

@@ -132,7 +132,7 @@ function paint(program, stage, { width, height, theme, back, paper, svg, full })
   if (gpu) {
     const p = painting(program, stage, gpu),
       k = Math.max(1, Math.floor(stage.sharpest(p)));
-    const light = p.render(gpu, program.R, width * k, height * k, 0);
+    const light = p.render(gpu, program.R, width * k, height * k, 0, { dense: k });
     const c = svg ? new Canvas(width, height, back) : canvas;
     c.lay(light, k, gpu.alpha);
     if (svg) canvas.image(png(width, height, c.bytes()), height);

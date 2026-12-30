@@ -125,7 +125,11 @@ math("ln", "ln(x: plain)", "Natural logarithm.", "log");
 math("tanh", "tanh(x: plain)", "Hyperbolic tangent. The result is between −1 and 1.", "tanh");
 const whole = (name, doc) =>
   def(`${name}(x: num, to: num?)`, doc, (C, S, n, { x, to }) => {
-    const f = (e) => (S.gl ? (name === "round" ? `floor(${e} + .5)` : `${name}(${e})`) : `R.${name}(${e})`);
+    const f = (e, over) => {
+      if (!S.gl) return `R.${name}(${e})`;
+      if (name === "round") return `floor(${e} + .5)`;
+      return !over ? `${name}(${e})` : name === "floor" ? `whole(${over.join(", ")})` : `(-whole(-(${over[0]}), ${over[1]}))`;
+    };
     if (to) {
       if (!C.sameDim(x.t.d, to.t.d)) C.fail(n, `${name} can’t go by ${describe(to.t)}, because what it rounds is ${describe(x.t)}.`);
       to = C.bind(to, S);
@@ -133,7 +137,7 @@ const whole = (name, doc) =>
       const by = n.args?.at(-1)?.a,
         ones = by && /^1(?![\d.,])/.test(C.src.slice(by.s, by.e));
       const u = !x.t.u || (ones && unitOf(x.t).f !== unitOf(to.t).f) ? to.t.u.replace(/^([a-z]{3,}):1$/, (u, name) => (UNITS[name + "s"] ? name + "s:1" : u)) : x.t.u;
-      return C.val({ ...x.t, u }, `(${C.js(to)} * ${f(`${C.js(x)} / ${C.js(to)}`)})`, any(x, to));
+      return C.val({ ...x.t, u }, `(${C.js(to)} * ${f(`${C.js(x)} / ${C.js(to)}`, [C.js(x), C.js(to)])})`, any(x, to));
     }
     // 28.87% is 0.2887, which would round to 0, so rounding a number with a unit needs a step.
     const { name: unit } = unitOf(x.t);
@@ -142,7 +146,7 @@ const whole = (name, doc) =>
         one = "1" + unit.replace(/^([a-z]{3,})s$/, "$1");
       C.fail(n, `What should ${name} go by? This is ${unit === "%" ? "a percentage" : describe(x.t)}.`, `To go by ones, write ${said.startsWith(name + "(") && said.endsWith(")") ? said.slice(0, -1) : name + "(…"}, ${one}).`);
     }
-    return C.val({ ...x.t }, f(C.js(x)), x.dyn);
+    return C.val({ ...x.t }, f(C.js(x), x.over?.[0] === C.js(x) && x.over.slice(1)), x.dyn);
   }, { gl: true });
 whole("floor", "Round down to a whole number. floor(x, 5) rounds down to a multiple of 5.");
 whole("ceil", "Round up to a whole number. ceil(x, 5) rounds up to a multiple of 5.");
@@ -412,7 +416,10 @@ def("part(p: pic, words: text, n: num?)", "Some words of a text, at the place wh
 def("lines(p: pic)", "The lines of a text as a list, each at its place, to put a strip behind each of them or to move them one by one.", (C, S, n, { p }) => C.val(list({ ...p.t, tint: "" }), `R.lines(${C.js(p)})`, p.dyn), { eg: 't = "one short\nand one longer line".size(1)\nrect(l.width + 0.6, 1.3).at(l.center) #gold for l in t.lines\nt' });
 def("words(p: pic)", "The words of a text as a list, each at its place, to move them one by one.", (C, S, n, { p }) => C.val(list({ ...p.t, tint: "" }), `R.words(${C.js(p)})`, p.dyn), { eg: 'w = "one after another".size(1).words\nw[k].at(0, 0.2 * (-1)^k) for k in 1..|w|' });
 def("now(p: pic)", "The word that the narrator is saying, at its place in captions or in a spoken text. While nothing is said, this is empty.", (C, S, n, { p }) => C.val({ ...p.t, tint: "" }, `R.uttered(${C.js(p)})`, true), { eg: 'film { "A circle has a center." words = captions(20).size(1); words; words.now.boxed #gold }' });
-def("since(p: pic)", "How long ago these captions came, or how long ago the word that now returns was said. It is 0s while there are none.", (C, S, n, { p }) => C.val(num(TIME, "s:1"), `R.since(${C.js(p)})`, true), { eg: 'film { "A circle has a center." words = captions(20).size(1); rect(2 * smooth(words.now.since, 0s, 0.2s), 0.1).at(0, -1); words }' });
+def("since(p: pic)", "How long ago the narrator said a word, as in since(\"three\"), how long ago captions came, or how long ago the word that now returns was said.", (C, S, n, { p }) => {
+  const said = [n.args?.at(-1)?.a, n.a].find((x) => x?.k === "text");
+  return C.val(num(TIME, "s:1"), said ? C.sinceSaid(n, said, S) : `R.since(${C.js(p)})`, true);
+}, { eg: 'film { "A circle has a center." words = captions(20).size(1); rect(2 * smooth(words.now.since, 0s, 0.2s), 0.1).at(0, -1); words }' });
 def("boxed(p: pic, pad: num?, corner: num?)", "Put a picture in a box of its size. The color is that of the box, and text in it is light or dark. In a frame, pad is the room at the sides, half as much above and below, and corner is the radius.", (C, S, n, { p, pad, corner }) =>
   C.val(p.t, `R.boxed(${[C.note(n), C.js(p), ...(pad ? [C.js(pad)] : []), ...(corner ? [C.js(corner)] : [])].join(", ")})`, any(p, pad, corner)), { show: "boxed(p)", eg: '"56%".boxed #red' });
 

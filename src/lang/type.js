@@ -70,8 +70,10 @@ export function wide(s, bold, font) {
 // The width of a text mark. The space that .spaced adds is between its letters, and between its words.
 export const widthOf = (m) => wide(m.s, m.bold, m.font) + (m.spaced ? m.spaced[0] * ([...m.s].length - 1) + m.spaced[1] * blanks(m.s) : 0);
 export const blanks = (s) => s.split(" ").length - 1;
-// Call this when a typeface has loaded.
-export const remeasure = () => cache.clear();
+// Call this when a typeface has loaded. What was measured before that isn't right any more.
+let rulings = 0;
+export const remeasure = () => (rulings++, cache.clear());
+export const ruling = () => rulings;
 
 // ------------------------------------------------------------------ boxes
 // A box is a piece of typeset math: its width, its height above and below the baseline, and its parts.

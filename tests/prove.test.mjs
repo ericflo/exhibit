@@ -180,6 +180,12 @@ test("a claim that was only tested isn't called proved", () => {
   for (const claim of ["asin(0.3) + acos(0.3) == 90°", "exp(π * √163) == 262537412640768744", "noise((3, 4)) < 1"]) assert.equal(verdict("circle(1)\nkeep " + claim).status, "held", claim);
   assert.equal(verdict("n = 1..12 by 1\nkeep sum(random(n, 0..1)) < n\ncircle(n)").say, "true at all 12 possible settings");
 });
+test("a range that only a claim uses doesn't keep a film from being tested", () => {
+  const [mean, sum, wrong] = claims('answers = digits("1011")\np = 0..1; keep 6p + 5(1 - p) == 5 + p\nkeep sum(answers) == 3\nq = 0..1; keep sin(3q) < 0.9\nfilm { "Hello." circle(1) }');
+  assert.equal(mean.status, "proved");
+  assert.equal(sum.status, "held");
+  assert.equal(wrong.status, "broken", "it is tried at many values of q");
+});
 test("a claim that was never reached is untried", () => {
   const e = (keep, shown, dials = "") => verdict(`${dials}\ne(k) = flow (s: 1, r: 0) {\n  s' = -k * s\n  r' = s\n  keep ${keep}\n}\n${shown}`);
   // If a flow is asked for one moment, or for a curve of them, the claim has to hold all the way there.

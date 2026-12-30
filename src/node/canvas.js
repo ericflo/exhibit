@@ -228,7 +228,8 @@ export class Canvas {
       r = max(0.5, this.lineWidth / 2) + 0.5,
       flat = this.lineCap !== "round";
     let x0 = w, y0 = h, x1 = 0, y1 = 0;
-    const piece = ([ax, ay], [bx, by], first, last) => {
+    // before and after are the directions of the pieces beside this one. They are null where the line ends.
+    const piece = ([ax, ay], [bx, by], before, after) => {
       const l = hypot(bx - ax, by - ay),
         dx = l > 1e-9 ? (bx - ax) / l : 1,
         dy = l > 1e-9 ? (by - ay) / l : 0;
@@ -256,15 +257,29 @@ export class Canvas {
             along = u * dx + v * dy,
             past = along < 0 ? -along : along > l ? along - l : 0;
           let k = r - (past ? hypot(past, v * dx - u * dy) : abs(v * dx - u * dy));
-          if (flat && past && (along < 0 ? first : last)) k = min(k, 0.5 - past);
+          if (flat && past) {
+            // A joint fills only the gap between two pieces. If it were a whole circle, it would reach over a flat end nearby.
+            const next = along < 0 ? before : after,
+              [p, q] = along < 0 ? [u, v] : [bx - x - 0.5, by - y - 0.5];
+            if (!next) k = min(k, 0.5 - past);
+            else if (p * next[0] + q * next[1] < 0) continue;
+          }
           if (k > A[y * W + x]) A[y * W + x] = min(1, k);
         }
       }
     };
     for (const l of this.loops)
-      for (const pts of this.dashes(l)) {
-        if (pts.length === 1) piece(pts[0], pts[0], false, false);
-        for (let i = 1; i < pts.length; i++) piece(pts[i - 1], pts[i], !l.closed && i === 1, !l.closed && i === pts.length - 1);
+      for (let pts of this.dashes(l)) {
+        if (flat) pts = pts.filter(([x, y], i) => !i || hypot(x - pts[i - 1][0], y - pts[i - 1][1]) > 1e-9);
+        if (pts.length === 1) piece(pts[0], pts[0], null, null);
+        const n = pts.length - 1,
+          ring = l.closed && !this.dash.length,
+          way = (i) => {
+            if (!ring && (i < 1 || i > n)) return null;
+            const [a, b] = [pts[(i + n - 1) % n], pts[((i + n - 1) % n) + 1]];
+            return [b[0] - a[0], b[1] - a[1]];
+          };
+        for (let i = 1; i <= n; i++) piece(pts[i - 1], pts[i], way(i - 1), way(i + 1));
       }
     const paint = this.brush(this.strokeStyle, min(1, this.lineWidth)),
       open = this.pane();
@@ -436,7 +451,9 @@ export class Canvas {
 }
 // A Gaussian blur, as three averages one after the other
 function spread(from, w, h, r) {
-  if (r < 0.3) return from;
+  if (r < 0.1) return from;
+  // Three averages of three pixels each are already a blur of 1.4, so a weaker one is computed directly.
+  if (r < 1.7) return weak(from, w, h, r);
   const n = max(1, Math.round((sqrt(4 * r * r + 1) - 1) / 2)),
     k = 1 / (2 * n + 1);
   let a = from,
@@ -457,6 +474,22 @@ function spread(from, w, h, r) {
     a = c;
   }
   return a;
+}
+function weak(from, w, h, r) {
+  const n = ceil(3 * r),
+    bell = Array.from({ length: 2 * n + 1 }, (_, i) => Math.exp(-((i - n) ** 2) / (2 * r * r))),
+    all = bell.reduce((a, b) => a + b);
+  const pass = (a, step, size, starts) => {
+    const b = new Float32Array(w * h);
+    for (const start of starts)
+      for (let i = 0; i < size; i++) {
+        let sum = 0;
+        for (let j = max(-n, -i); j <= min(n, size - 1 - i); j++) sum += a[start + (i + j) * step] * bell[j + n];
+        b[start + i * step] = sum / all;
+      }
+    return b;
+  };
+  return pass(pass(from, 1, w, Array.from({ length: h }, (_, y) => y * w)), w, h, Array.from({ length: w }, (_, x) => x));
 }
 function dim({ solid, px }, by) {
   for (let p = 0; p < solid.length; p++) {

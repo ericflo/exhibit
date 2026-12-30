@@ -127,8 +127,33 @@ test("comparisons in the function of a fill", () => {
   assert.equal(color("(round(p.x), 1) == (0, 1)"), yes);
   assert.equal(color("(round(p.x), 1) != (0, 1)"), no);
   assert.equal(color("|xs| == 3"), yes, "the length of a list");
-  // The picture has 4 pixels for each unit, and what has an if is computed with 2 x 2 points for each pixel.
-  assert.equal(color("|pixel - 1/8| < 0.001"), yes);
+  // The picture has 4 pixels for each unit. That what has an if is computed with 2 x 2 points for each of them makes no
+  // difference.
+  assert.equal(color("|pixel - 1/4| < 0.001"), yes);
+});
+test("lists in the function of a fill", () => {
+  const color = (test, defs = "") => {
+    const { canvas } = picture(compile(`frame(10, 10)\nxs = [1, 2]\n${defs}\nrect(8, 8).fill(p => if ${test} then #ff0000 else #0000ff)`), { width: 40, height: 40 });
+    return canvas.px[3 * (20 * 40 + 20)] === 1;
+  };
+  assert.ok(color("(xs ++ [7])[3] == 7"), "two lists that are joined");
+  assert.ok(color("sort([3, 1, 2])[1] == 1"), "what the library makes from a list");
+  assert.ok(color("xs.where(== round(k))[1] == 2", "k = 2"));
+  assert.match(fault("rect(2, 2).fill(p => if ([1] ++ [p.x])[1] > 0 then #coral else #navy)"), /can’t join lists/);
+  assert.match(fault("rect(2, 2).fill(p => if sort([p.x, 1])[1] > 0 then #coral else #navy)"), /sort can’t be used here/);
+});
+test("a line with flat ends stays flat where it is bent", () => {
+  // A curve is many short lines, and the joints between them don't reach over its end.
+  const { canvas } = picture(compile("frame(100, 60)\ncurve(t => (60t - 30, 10 * (2t - 1)^2 - 5), 0..1).pen(20).dashed(999, 1)"), { width: 100, height: 60 });
+  const ink = (x, y) => 1 - canvas.px[3 * ((30 - y) * 100 + 50 + x)];
+  assert.ok(ink(0, -5) > 0.9);
+  assert.ok(ink(-34, 9) < 0.1, "beyond the left end");
+  assert.ok(ink(34, 9) < 0.1, "beyond the right end");
+});
+test("a weak blur in the terminal is weak", () => {
+  const { canvas } = picture(compile("frame(40, 40)\npaper(#ffffff, #000000)\nrect(20, 20).blur(0.4)"), { width: 40, height: 40 });
+  const ink = (x) => 1 - canvas.px[3 * (20 * 40 + x)];
+  assert.ok(ink(8) < 0.01 && ink(9) > 0.02 && ink(9) < 0.2 && ink(10) > 0.8 && ink(11) > 0.99, [8, 9, 10, 11].map(ink).join());
 });
 test("light is added to what was drawn before it", () => {
   const order = (src) => layers(marks(src)).map(({ ink, light }) => (ink ? "ink " + ink.length : "light " + light.length)).join(", ");

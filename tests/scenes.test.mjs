@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { filled } from "../src/lang/captions.js";
 import { LEAD, script } from "../src/lang/film.js";
+import { picture } from "../src/node/picture.js";
 import { compile, flatten, marks, near, says, worth, wrong } from "./help.mjs";
 
 // A film that has been compiled, with the moment of each word, and what it shows at a moment
@@ -182,6 +183,29 @@ test("the words of a text, each at its place", () => {
   assert.ok(words[0].p[0] < words[1].p[0] && words[2].p[1] < words[1].p[1], "one after the other, and the last two below");
   assert.equal(worth("|t.words|", 't = "  two  words "'), "2");
 });
+test("a function shows the words of its text as they are said in the scene that calls it", () => {
+  const f = film(`loud(t) = t.size(1).spoken
+film {
+  scene "One" { "Here is one thing." loud("one thing") }
+  scene "Two" { "One thing, and another thing." loud("another thing") }
+}`);
+  const [first, second] = f.plan.shots,
+    at = (s, w, by) => f.look(s.start + s.times[s.words.indexOf(w)][0] + by),
+    there = (...a) => seen(at(...a)).filter((m) => m.m === "text" && (m.said ?? [1]).some((k) => k > 0)).length;
+  assert.equal(there(first, "one", -0.3), 0, "before “one”");
+  assert.equal(there(first, "one", 0.4), 1);
+  assert.equal(there(second, "another", -0.3), 0, "“thing” was said before, but “another” wasn’t");
+  assert.equal(there(second, "another", 0.4), 1);
+});
+test("words with room between their letters stay at their places", () => {
+  const all = (src) => marks(`frame(100, 100)\n${src}`).filter((m) => m.m === "text"),
+    text = 'a = "Six of the\\ntags".size(10).spaced(-0.05).align(0.5)\n',
+    [whole] = all(text + "a"),
+    left = (m) => m.p[0] - m.wide / 2,
+    words = all(text + "a.words");
+  assert.equal(words.length, 4);
+  assert.ok(near(left(words[0]), left(whole)), `${left(words[0])} and ${left(whole)}`);
+});
 test("each scene is seen by its own camera while one turns into the other", () => {
   const f = film(`frame(16, 20)
 wipe(old, new, k) = { old; new.clip(rect(16, 20).at(0, 20 - 20k)) }
@@ -196,6 +220,25 @@ film by wipe in 1s {
   assert.deepEqual([circle.p, circle.r], [[0, 0], 2]);
   assert.ok(near(square.pts[0][0], -4) && near(square.pts[0][1], -4), "twice as large, and in the middle");
   assert.deepEqual(frames.at(-1).box, [-8, -10, 8, 10]);
+});
+test("the paper of a scene hides the one of the film", () => {
+  // The color in a corner, away from what is written
+  const p = compile(`frame(100, 100)
+paper(#ffffff, #000000).fill(p => #ff0000)
+film {
+  scene "One" { "One." circle(9) }
+  scene "Two" { paper(#0000ff, #ffffff); "Two." circle(9) }
+  scene "Three" { paper(#000000, #ffffff).fill(p => #00ff00); "Three." circle(9) }
+}`);
+  p.frame();
+  const [, two, three] = p.film.plan.shots.map((s) => s.start),
+    draw = picture(p, { width: 40, height: 40, film: true, words: false }),
+    corner = (t) => [...draw(t).canvas.bytes().slice(0, 3)].join();
+  assert.equal(corner(0.5), "255,0,0");
+  assert.equal(corner(two + 0.8), "0,0,255", "a plain paper on top of one with a pattern");
+  const [r, g, b] = corner(three + 0.25).split(",").map(Number);
+  assert.ok(r === 0 && g > 40 && b > 40, `halfway between blue and green, and not ${[r, g, b]}`);
+  assert.equal(corner(three + 0.8), "0,255,0");
 });
 test("a number in a text is written as its example", () => {
   const as = (x, form) => says(`"{${x} as ${form}}"`);
@@ -313,6 +356,21 @@ test("the time since a caption or a word", () => {
   same(dots(two + 0.1)[0], [two + 0.1 - one + 0.08, 0.12]);
   same(dots(and + 0.05)[0], [0.13, 0.07]);
   same(dots(four + 0.05)[1], [four + 0.05 - f.word("three") + LEAD, 0.05 + LEAD]);
+});
+test("the time since a word, which is negative before it", () => {
+  const f = film(`frame(9, 9)
+film {
+  scene "One" { "Ready, set, go." go = since("go"); circle(1).at(go / 1s, 0) }
+  scene "Two" { "Now go." circle(1).at(since("go") / 1s, 1) }
+}`);
+  const x = (t) => seen(f.look(t)).find((m) => m.m === "circle").p[0],
+    go = f.word("go");
+  assert.ok(near(x(go), 0));
+  assert.ok(near(x(go - 0.75), -0.75));
+  assert.ok(near(x(go + 0.25), 0.25));
+  const second = f.plan.shots[1];
+  assert.ok(near(x(second.start + second.times[1][0] + 0.2), 0.2), "each scene has its own words");
+  assert.match(wrong('film { "One." circle(since("two") / 1s) }').message, /“two” isn’t in the narration/);
 });
 test("a caption goes with its scene", () => {
   const f = film('film { scene "One" { "The first." circle(1) } scene "Two" { "The second." circle(1) }\n captions(30) }');

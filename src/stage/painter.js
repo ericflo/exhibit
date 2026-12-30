@@ -228,7 +228,7 @@ export class Painting {
     return this.g.timed(this, () => {
       this.flow(mark, R, w / h, dt);
       const c = opts?.bloom === false ? this.g.plain(w, h) : this.g.chain(w, h);
-      this.look(mark, R, c.hdr, opts?.jitter);
+      this.look(mark, R, c.hdr, opts?.jitter, opts?.dense);
       return this.g.finish(c, { seed: R.frameNo, ...opts });
     });
   }
@@ -246,12 +246,14 @@ export class Painting {
       if (!made && had?.image) this.g.free(had.image);
     });
   }
-  // Runs the shader once for each pixel, at a position inside it that jitter shifts.
-  look(mark, R, to, jitter = [0, 0]) {
+  // Runs the shader once for each pixel, at a position inside it that jitter shifts. If the picture is made smaller
+  // afterwards, dense of these pixels are one of the screen.
+  look(mark, R, to, jitter = [0, 0], dense = 1) {
     const { g } = this;
     g.use(this.main, to);
     g.set(this.main, "uJitter", "vec2", jitter);
     g.set(this.main, "uMove", "mat3x2", undo(mark.move));
+    g.set(this.main, "uDense", "float", dense);
     g.send(this.main, this.shader, mark.u, R, this.lists, this.pictures);
     this.fields.forEach((f) => g.bind(this.main, f.name, f.a));
     g.draw();

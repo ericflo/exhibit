@@ -109,7 +109,7 @@ export class Compiler {
       if (atomic(e)) return { ...v, e, c: undefined };
       const id = this.tmp();
       S.out.lines.push(`${this.glType(v.t, n)} ${id} = ${e};`);
-      return { ...v, e: id, c: undefined };
+      return { ...v, e: id, c: undefined, over: v.over?.[0] === e ? [id, ...v.over.slice(1)] : undefined };
     }
     if (v.c) {
       if (v.c.every(atomic)) return v;
@@ -640,8 +640,15 @@ export class Compiler {
     if (v.t.k !== "bool") this.fail(n, `A condition is needed here, but this is ${describe(v.t)}.`);
     return v;
   }
+  // A list, or something made of lists, can be used in a shader if it is the same for all pixels.
+  same(n, S) {
+    const cpu = this.outside(n, S),
+      v = cpu && this.one(n, cpu);
+    return v && !["pic", "text"].includes(v.t.k) ? this.uniform(v, S, n, n) : null;
+  }
   x_bin(n, S) {
     const { op } = n;
+    if (op === "++" && S.gl) return this.same(n, S) ?? this.fail(n, "Code that runs for every pixel can’t join lists.", "Join them outside, and use the result here.");
     if (op === "and" || op === "or") {
       const a = this.truth(n.a, S),
         b = this.truth(n.b, S);
@@ -718,7 +725,11 @@ export class Compiler {
       if (B.k === "num" && (A.k === "num" || A.k === "vec")) {
         const d = A.d === "*" ? (div ? "*" : B.d === "*" ? "*" : B.d) : dmul(A.d, B.d, sign);
         const u = umul(A.u, B.u, sign, d);
-        if (A.k === "num") return mk(num(d, u, tint), `(${this.js(a)} ${div ? "/" : "*"} ${this.js(b)})`);
+        if (A.k === "num") {
+          const e = `(${this.js(a)} ${div ? "/" : "*"} ${this.js(b)})`;
+          // floor needs to know what was divided by what (see whole in shaders.js).
+          return Object.assign(mk(num(d, u, tint), e), div && S.gl && { over: [e, this.js(a), this.js(b)] });
+        }
         const t = vecT(A.n, d, u, A.tint);
         if (S.gl) return mk(t, `(${this.js(a)} ${div ? "/" : "*"} ${this.js(b)})`);
         const y = this.bind(b, S);
@@ -757,7 +768,7 @@ export class Compiler {
     }
     if (op === "mod") {
       if (A.k !== "num" || B.k !== "num" || !this.sameDim(A.d, B.d)) clash();
-      return mk(num(A.d, A.u, tint), S.gl ? `mod(${this.js(a)}, ${this.js(b)})` : `R.mod(${this.js(a)}, ${this.js(b)})`);
+      return mk(num(A.d, A.u, tint), S.gl ? `rest(${this.js(a)}, ${this.js(b)})` : `R.mod(${this.js(a)}, ${this.js(b)})`);
     }
     return clash();
   }
@@ -978,9 +989,7 @@ export class Compiler {
   }
   x_list(n, S) {
     if (S.gl) {
-      const cpu = this.outside(n, S);
-      if (!cpu) this.fail(n, "Code that runs for every pixel can’t make a list.", "Make the list outside, and loop over it here.");
-      return this.uniform(this.one(n, cpu), S, n, n);
+      return this.same(n, S) ?? this.fail(n, "Code that runs for every pixel can’t make a list.", "Make the list outside, and loop over it here.");
     }
     if (n.list.length === 1 && n.list[0].k === "for") {
       this.listed = n.list[0];
@@ -1456,6 +1465,7 @@ export class Compiler {
     def.inst.set(k, inst);
     this.trackers.push(inst.uses);
     this.dialLogs.push(inst.dials);
+    this.deep = (this.deep ?? 0) + 1;
     let out, v, params;
     try {
       for (let round = 0; ; round++) {
@@ -1476,6 +1486,7 @@ export class Compiler {
       def.inst.delete(k);
       throw e;
     } finally {
+      this.deep--;
       this.trackers.pop();
       this.dialLogs.pop();
     }
@@ -1540,7 +1551,7 @@ export class Compiler {
   // Library functions describe their inputs with a signature, such as "circle(r: num)".
   callStd(name, args, n, S, self) {
     const f = STD[name];
-    if (S.gl && !f.gl) this.fail(n, `${name} can’t be used here, because this code runs once for every pixel, on the GPU.`, f.pixel);
+    if (S.gl && !f.gl) return (f.pixel ? null : this.same(n, S)) ?? this.fail(n, `${name} can’t be used here, because this code runs once for every pixel, on the GPU.`, f.pixel);
     const list = self ? [{ val: self, a: n.a }, ...args] : args;
     const out = {};
     let at = 0;
@@ -1688,7 +1699,7 @@ export class Compiler {
     const t = v.t;
     if (t.k === "pic") return v;
     // The list is empty while the type of a recursive picture is being worked out.
-    if (t.k === "list" && (t.of.k === "pic" || t.of.k === "never")) return this.val(pic(t.of.d, { tint: t.of.tint, u: t.of.u }), `R.${n.k === "list" && n.list.length > 1 ? "group" : "many"}(${this.js(v)})`, v.dyn);
+    if (t.k === "list" && (t.of.k === "pic" || t.of.k === "never")) return this.val(pic(t.of.d, { tint: t.of.tint, u: t.of.u }), `R.${n.k === "list" && n.list.length > 1 ? "group" : v.dyn ? "many" : "still"}(${this.js(v)})`, v.dyn);
     if (t.k === "text") return this.val(pic(), `R.text(${this.note(n)}, ${this.js(v)})`, v.dyn);
     if (t.k === "num" || t.k === "bool") return this.val(pic("*", { tint: t.tint || "" }), `R.text(${this.note(n, t.tint)}, ${this.say(v, n)}, 2.4)`, v.dyn);
     if (t.k === "vec") return this.val(pic(t.d, { tint: t.tint, u: t.u }), `R.dot(${this.note(n, t.tint)}, ${this.js(v)})`, v.dyn);

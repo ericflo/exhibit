@@ -168,6 +168,13 @@ const TOOLS = `
 bool lost(float x) { return (floatBitsToUint(x) & 2147483647u) > 2139095040u; }
 float real(float x) { return lost(x) ? 0. : clamp(x, -1e4, 1e4); }
 vec4 real(vec4 v) { return vec4(real(v.x), real(v.y), real(v.z), real(v.w)); }
+// The whole number below a / b, and what is left over. Many GPUs multiply by 1 / b instead, and then 7 / 7 is .99999994.
+float whole(float a, float b) {
+  float q = floor(a / b);
+  if ((a - q * b) * b < 0.) return q - 1.;
+  return (a - (q + 1.) * b) * b < 0. ? q : q + 1.;
+}
+float rest(float a, float b) { float r = a - b * whole(a, b); return abs(r) >= abs(b) ? b * .99999994 : r; }
 // How often a loop runs again after the first time
 int turns(float n) { return n > -.001 ? int(min(n + .001, 1e4)) : -1; }
 float raise(float a, float b) {
@@ -213,10 +220,11 @@ export function paintSource(s) {
   return HEAD + uniforms(s) + library(body) + `
 uniform vec2 uJitter;
 uniform mat3x2 uMove;
+uniform float uDense;
 void main() {
   bool gone = false;
   vec2 p = uMove * vec3(place(gl_FragCoord.xy + uJitter), 1.);
-${sized(body, "length(uMove[0]) * ")}${body}
+${sized(body, "uDense * length(uMove[0]) * ")}${body}
   // A pixel without a value is black, with an alpha of 0. Otherwise it would spread to the whole picture through the glow.
   o = gone || lost(o.x) || lost(o.y) || lost(o.z) ? vec4(0.) : real(o);
 }`;

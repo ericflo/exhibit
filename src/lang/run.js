@@ -2,7 +2,7 @@
 import { Fault } from "./lex.js";
 import { TIME, digits, handy, like } from "./types.js";
 import { captions, curly, filled, wording } from "./captions.js";
-import { clean, wide, widthOf } from "./type.js";
+import { clean, ruling, wide, widthOf } from "./type.js";
 import * as K from "./color.js";
 import { paced } from "./fields.js";
 import { FPS, HAIR, flowApi } from "./flows.js";
@@ -419,6 +419,11 @@ export class Runtime {
   group = (items) => (items.length === 1 ? items[0] : { m: "group", items });
   // The pictures of a loop. Their first lines are drawn together, then their second lines, and so on.
   many = (items) => (items.length === 1 ? items[0] : { m: "group", items, many: true });
+  // The same for a list that never changes. It is one picture, so that it has to be measured only once.
+  still = (items) => {
+    if (!stills.has(items)) stills.set(items, this.many(items));
+    return stills.get(items);
+  };
   dot(i, p) {
     return this.leaf("dot", i, { p });
   }
@@ -441,18 +446,20 @@ export class Runtime {
   excerpt = (a, s, n, at) => ({ m: "part", a, s: colorless(s), n, at });
   // The lines of a text, each as a picture at its place
   lines(a) {
-    const n = leaves(flatten(a, ID, RAW)).filter((x) => x.m === "text").length;
+    const n = raw(a).filter((x) => x.m === "text").length;
     return Array.from({ length: n }, (_, line) => ({ m: "part", a, line }));
   }
   // Its words. Each is some letters of a line.
   words(a) {
-    const all = leaves(flatten(a, ID, RAW)).filter((x) => x.m === "text");
+    const all = raw(a).filter((x) => x.m === "text");
     return all.flatMap((x, line) => [...x.s.matchAll(/\S+/g)].map((w) => ({ m: "part", a, line, span: [w.index, w.index + w[0].length] })));
   }
   // The word of a text that is being said
   uttered = (a) => ({ m: "part", a, now: true });
   // How long the captions or the word have been there
-  since = (a) => max(0, leaves(flatten(a, ID, RAW)).find((x) => x.came)?.came[0] ?? 0);
+  since = (a) => max(0, raw(a).find((x) => x.came)?.came[0] ?? 0);
+  // The time since a word of the narration was said
+  sinceSaid = (id) => (this.plan ? (this.now % this.plan.total) - this.plan.said.get(id) : 0);
   // photos.get returns null for a file that is still being loaded and false if there is none.
   image(i, file, w, h, at) {
     const photo = this.photos ? this.photos.get(file) : null;
@@ -890,24 +897,25 @@ export class Runtime {
     // A shot that has only words keeps the picture before it, if that is in the same scene.
     const seen = (n, from, i) => {
       while (i >= from && !shots[i].pic) i--;
-      return i < from ? null : shots[i].pic;
+      return i < from ? null : inside(n, shots[i].pic);
     };
+    const inside = (n, pic) => pic && (() => ((this.scene = n), pic()));
     const all = (...pics) => this.group(pics.filter(Boolean).map((p) => (typeof p === "function" ? p() : p))),
       gone = t - plan.shots[i].start;
     // A picture turns into the next one. Between two scenes the first one fades out, and then the second one fades in.
     const picture = () => {
       const now = seen(n, from, i);
       if (i === from) {
-        const pic = all(scenes[n].under, now),
+        const pic = all(inside(n, scenes[n].under), now),
           { by, takes = CUT } = scenes[n];
         if (!n || gone >= takes) return pic;
         const before = from - scenes[n - 1].shots.length,
-          old = all(scenes[n - 1].under, seen(n - 1, before, i - 1)),
+          old = all(inside(n - 1, scenes[n - 1].under), seen(n - 1, before, i - 1)),
           sheet = (a) => ({ m: "sheet", a: all(under, a) });
         return by ? { m: "change", a: by(sheet(old), sheet(pic), gone / takes), under: all(under), size: () => this.sheet } : { m: "cut", a: old, b: pic, t: gone / takes };
       }
       const was = shots[i].pic && gone < BLEND ? seen(n, from, i - 1) : null;
-      return all(scenes[n].under, was ? { m: "morph", a: was(), b: now(), t: ease(gone / BLEND), film: true } : now);
+      return all(inside(n, scenes[n].under), was ? { m: "morph", a: was(), b: now(), t: ease(gone / BLEND), film: true } : now);
     };
     return all(under, picture, over);
   }
@@ -932,7 +940,8 @@ export class Runtime {
   spoken(a, id) {
     const { plan } = this,
       now = this.now % (plan?.total ?? 1);
-    let k = plan?.speaks.get(id);
+    const from = plan?.speaks.get(id);
+    let k = from?.get(this.scene) ?? from?.values().next().value;
     if (k == null) return a;
     return parts(a, (p) => {
       if (p.m !== "text") return p;
@@ -1084,6 +1093,15 @@ function plane(m, st) {
   return x && abs(x[1]) + abs(x[2]) < 1e-9 * (abs(x[0]) + abs(x[3])) ? [st.on[0], x, { ...st, on: [ID, st.on[1]] }] : [m, ID, { ...st, on: null, ...(st.on && { thick: 1 }) }];
 }
 const RAW = { ...PLAIN, graph: "on", whole: true };
+// The marks of a picture that is measured. A program often asks about the same one several times in a frame, or about one
+// that doesn't change in every frame.
+const stills = new WeakMap(),
+  measured = new WeakMap();
+function raw(pic) {
+  let x = measured.get(pic);
+  if (x?.by !== ruling()) measured.set(pic, (x = { by: ruling(), marks: leaves(flatten(pic, ID, RAW)) }));
+  return x.marks;
+}
 // How long it takes, in seconds, until a picture has turned into the next one, a new scene has begun, a picture that
 // waited for its word is there or gone, or a spoken word is there
 const BLEND = 0.8,
@@ -1176,12 +1194,12 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
       return all;
     }
     case "part": {
-      const lines = leaves(flatten(pic.a, m, { ...st, whole: true })).filter((x) => x.m === "text");
-      if (pic.line != null && !pic.span) return lines[pic.line] && put(out, lines[pic.line]), out;
+      const lines = (m === ID && st === RAW ? raw(pic.a) : leaves(flatten(pic.a, m, { ...st, whole: true }))).filter((x) => x.m === "text");
+      if (pic.line != null && !pic.span) return lines[pic.line] && put(out, { ...lines[pic.line] }), out;
       // Some letters of a line, at the place where they are in it
       const cut = (x, from, to, k = from) => {
         const s = x.s.slice(from, to),
-          before = widthOf({ ...x, s: x.s.slice(0, from) }) + (from && x.spaced ? x.spaced[0] : 0),
+          before = from ? widthOf({ ...x, s: x.s.slice(0, from) }) + (x.spaced ? x.spaced[0] : 0) : 0,
           w = widthOf({ ...x, s }),
           // from the middle of the line to that of the words
           dx = before + (w - widthOf(x)) / 2,
@@ -1772,7 +1790,7 @@ function row(pic, m, st, out) {
 }
 const shown = (x) => x.alpha * (x.m === "layer" ? max(0, ...x.of.map(shown)) : 1);
 export function measure(pic, what) {
-  const marks = leaves(flatten(pic, ID, RAW)).filter((x) => (x.m !== "text" || x.print) && x.m !== "gpu" && x.m !== "sound");
+  const marks = raw(pic).filter((x) => (x.m !== "text" || x.print) && x.m !== "gpu" && x.m !== "sound");
   if (what === "opacity") return max(0, ...flatten(pic, ID, RAW).map(shown));
   if (what === "slope") {
     const p = marks.find((x) => x.m === "path");
@@ -1928,7 +1946,8 @@ function lerp(a, b, k, same, film) {
   if (k >= 1) return [b];
   if (a.m === "spot") return [];
   if (a.m === "frame") return [{ ...b, alpha: L(a.alpha, b.alpha, k), wide: L(a.wide, b.wide, k), box: Lp(a.box, b.box, k) }];
-  if (a.m === "paper") return [{ ...b, alpha: L(a.alpha, b.alpha, k), c: { mix: [a.c, b.c, k] }, on: { mix: [a.on, b.on, k] } }];
+  // A pattern can't be between two others, so the second paper fades in on top of the first one.
+  if (a.m === "paper") return a.paint || b.paint ? [a, { ...b, alpha: b.alpha * k }] : [{ ...b, alpha: L(a.alpha, b.alpha, k), c: { mix: [a.c, b.c, k] }, on: { mix: [a.on, b.on, k] } }];
   const base = { ...(k < 0.5 ? a : b), i: b.i, k: b.k, alpha: L(a.alpha, b.alpha, k), thick: L(a.thick, b.thick, k), ink: a.ink === b.ink ? a.ink : { mix: [a.ink, b.ink, k, a.i, b.i] }, from: a.i };
   if (a.lift || b.lift) base.lift = Lp(a.lift ?? [0, 0, b.lift[2]], b.lift ?? [0, 0, a.lift[2]], k);
   if (a.pen || b.pen) base.pen = a.pen && b.pen ? L(a.pen, b.pen, k) : base.pen;

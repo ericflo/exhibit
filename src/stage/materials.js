@@ -111,7 +111,7 @@ export class Materials {
         to = [((x1 - x0) / 2) * (least / w), 0, 0, ((y1 - y0) / 2) * (least / h), (x0 + x1) / 2, (y0 + y1) / 2];
       if (moves) (p.often = (p.often ?? 0) + 1), (p.points = w * h);
       p.ready(true);
-      const from = p.render({ u: by.u, fields: by.fields, move: undo(to) }, R, w, h, dt, { bloom: false, mask });
+      const from = p.render({ u: by.u, fields: by.fields, move: undo(to) }, R, w, h, dt, { bloom: false, mask, dense: Math.max(1, fine * room) });
       found = { image: this.copy(from, w, h, old), w, h };
       this.images.set(key === key ? key : { of: by.i, at: this.frame }, found);
     }

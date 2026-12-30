@@ -16,6 +16,12 @@ function random(seed) {
 
 // A setting has the position of each dial by id: { k } from 0 to 1, or { x } for a value. For a dial that has no end, k is
 // in seconds.
+// The position of a dial for a number from 0 to 1
+const position = (k, steps, open) => {
+  // Without an end: the first 10 seconds, and then up to 1000.
+  if (open) return k <= 0.5 ? 20 * k : 10 ** (4 * k - 1);
+  return steps === Infinity ? k : steps ? round(k * steps) / steps : 0;
+};
 export class Trial {
   constructor(program) {
     this.program = program;
@@ -150,23 +156,21 @@ export class Trial {
       for (let i = 0; i < 500; i++) tries.push(ids.map(() => clamp(chance() * 1.5 - 0.25)));
     }
     for (const t of tries) {
-      this.run(null, (id, steps, open) => {
-        const k = t[ids.indexOf(id)] ?? 0;
-        // Without an end: the first 10 seconds, and then up to 1000.
-        if (open) return k <= 0.5 ? 20 * k : 10 ** (4 * k - 1);
-        return steps === Infinity ? k : steps ? round(k * steps) / steps : 0;
-      });
+      this.run(null, (id, steps, open) => position(t[ids.indexOf(id)] ?? 0, steps, open));
       if (Date.now() > this.end) break;
     }
   }
-  // In a film, the clock moves the dials.
+  // In a film, the clock moves the dials, except for those that only a claim uses.
   show() {
     const { p } = this,
-      { R } = p;
+      { R } = p,
+      chance = random(9301);
     R.aside(() => {
       const at = (t) => {
         R.clock = t;
         this.begin();
+        const simple = [0, 1, 0.5][this.count];
+        this.choose = (_, steps, open) => position(simple ?? chance(), steps, open);
         try {
           p.frame();
         } catch {
