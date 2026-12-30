@@ -71,8 +71,11 @@ export function wide(s, bold, font) {
 }
 // Whether a part of a text is bold, and its typeface. look has what is different from the rest of the text.
 export const dressOf = (m, look) => (look?.font ? [look.bold, look.font] : [look?.bold || m.bold, m.font]);
+// A part of a text can have a box behind it (see boxed). This is the room between its letters and the sides of the box, in
+// ems, and the radius of its corners. In a picture they are written in its units, and there local is the size of its letters.
+export const roomOf = (m, look) => (look?.box ? [look.box[1] ?? 0.15 * (m.local ?? 1), look.box[2] ?? 0.12 * (m.local ?? 1)].map((x) => x / (m.local ?? 1)) : [0, 0]);
 // The width of a text mark. The space that .spaced adds is between its letters, and between its words.
-export const widthOf = (m) => (m.mixed ? m.runs.reduce((w, [s, , look]) => w + wide(s, ...dressOf(m, look)), 0) : wide(m.s, m.bold, m.font)) + (m.spaced ? m.spaced[0] * ([...m.s].length - 1) + m.spaced[1] * blanks(m.s) : 0);
+export const widthOf = (m) => (m.mixed ? m.runs.reduce((w, [s, , look]) => w + wide(s, ...dressOf(m, look)) + 2 * roomOf(m, look)[0], 0) : wide(m.s, m.bold, m.font)) + (m.spaced ? m.spaced[0] * ([...m.s].length - 1) + m.spaced[1] * blanks(m.s) : 0);
 export const blanks = (s) => s.split(" ").length - 1;
 // Call this when a typeface has loaded. What was measured before that isn't right any more.
 let rulings = 0;

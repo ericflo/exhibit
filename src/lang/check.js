@@ -646,24 +646,32 @@ export class Compiler {
   // A part of a text can look different from the rest: "so {"timed" #red} the training", "so {"much".bold} better". It takes
   // this along when the text is passed on. For all other parts this gives null.
   dressed(p, S) {
-    const ways = { fade: 1, ink: 1, font: 1, bold: 0, mono: 0 },
+    const ways = { fade: [1], ink: [1], font: [1], bold: [0], mono: [0], boxed: [0, 1, 2] },
       all = [];
     let a = p;
-    while ((a.k === "tint" && !a.by) || (a.k === "dot" && ways[a.name] === (a.args?.length ?? 0) && !this.defined(a.name, S))) all.push(a), (a = a.a);
+    while ((a.k === "tint" && !a.by) || (a.k === "dot" && ways[a.name]?.includes(a.args?.length ?? 0) && !this.defined(a.name, S))) all.push(a), (a = a.a);
     if (!all.length) return null;
     const v = this.one(a, S);
     if (v.t.k !== "text" && (v.t.k !== "num" || all.every((x) => x.k === "tint"))) return null;
     let { dyn } = v;
-    const look = { ink: null, fade: null, font: null, bold: null };
-    // The last one counts, as in "much".bold.font("Literata"), and the parts that are paler get paler still.
+    const look = { ink: null, fade: null, font: null, bold: null, box: null };
+    // The last one counts, as in "much".bold.font("Literata"), and the parts that are paler get paler still. A color after
+    // boxed is that of the box, and one before it that of the letters.
     for (const x of all) {
+      if (x.name === "boxed") {
+        const room = ["pad", "corner"].map((name, i) => x.args?.find((a, k) => (a.name ? a.name === name : k === i))).map((a) => a && this.want("num", a, x, S, "boxed"));
+        dyn ||= room.some((v) => v?.dyn);
+        look.box ??= `[${[look.ink ?? "null", ...room.map((v) => (v ? this.js(v) : "null"))].join(", ")}]`;
+        look.ink = null;
+        continue;
+      }
       const name = x.k === "tint" ? "ink" : x.name === "mono" ? "font" : x.name,
         given = x.k === "tint" ? this.x_color({ k: "color", name: x.color, s: x.s, e: x.e }, S) : ["fade", "ink"].includes(name) ? this.want(name === "ink" ? "color" : "plain", x.args[0], x, S, name) : null;
       dyn ||= !!given?.dyn;
       const js = given ? this.js(given) : name === "bold" ? "true" : q(x.name === "mono" ? "Exhibit Mono" : typeface(this, x, x.args[0].a));
       look[name] = name === "fade" && look.fade ? `${look.fade} * ${js}` : look[name] ?? js;
     }
-    const more = [look.ink, look.fade, look.font, look.bold].map(String);
+    const more = [look.ink, look.fade, look.font, look.bold, look.box].map(String);
     while (more.at(-1) === "null") more.pop();
     return { v, dyn, said: `R.dressed(${[this.say(v, a, p.form), ...more].join(", ")})` };
   }
@@ -1574,11 +1582,20 @@ export class Compiler {
       const told = vals.map((v, i) => (SEEN.has(v.t.k) || v.t.k === "rec" ? `[${e[i]}, ${this.typeNo(v.t)}]` : "null"));
       code = `R.enter(${n.id}, ${def.uid}, [${told.join(", ")}], ${this.typeNo(inst.ret)}, () => ${code})`;
     }
-    // Each shot of a film is written out, so there a call of the same function counts as the same place.
+    // Each shot of a film is written out, so there a call of the same function with the same name counts as the same place.
     // The second call of it there is another thing.
     if (S.subject?.id === n.id) S.subject.uid = S.shot ? def.uid : n.id;
-    if (this.filming && (has(inst.ret, "pic") || inst.ret.k === "rec")) code = `R.back(R.into(${S.shot ? `${def.uid}, true` : n.id}), ${code})`;
+    if (this.filming && (has(inst.ret, "pic") || inst.ret.k === "rec")) code = `R.back(R.into(${S.shot ? `${def.uid}, true${this.named(n, S)}` : n.id}), ${code})`;
     return this.val(inst.ret, code, inst.dyn || vals.some((v) => v.dyn));
+  }
+  // The name of what a call draws, as one more input: the first thing that the function is given, if that is a text. So
+  // headline("One") and headline("Two") are two things. A text with numbers in it is known by how it is written.
+  named(n, S) {
+    const a = n.k === "dot" ? n.a : n.args?.[0]?.a,
+      plain = (x) => x?.k === "name" || (x?.k === "dot" && !x.args && plain(x.a));
+    if (a?.k === "text") return `, ${q(a.raw)}`;
+    const v = plain(a) ? this.ev(a, S) : null;
+    return v?.t.k === "text" ? `, ${this.js(v)}` : "";
   }
   // Compiles a function on its own. If it was given a function, and a pixel uses a value that this function knows from the
   // place of the call, there is no way to get at that value from there. Then it is written inline, too.

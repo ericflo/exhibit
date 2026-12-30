@@ -177,8 +177,8 @@ P.x_cue = function (n, S) {
     subject = called(n.a),
     T = this.scope(S, S, { out, subject: subject && { id: subject.id } }),
     p = this.toPic(this.settle(this.ev(n.a, T), n.a, T), n.a, T),
-    // A thing that was in the picture before doesn't come again, so it is known by the function that draws it.
-    of = !n.cue && T.subject?.uid && `of: ${T.subject.uid}, ${S.shot ? "again: true, " : ""}`;
+    // A thing that was in the picture before doesn't come again, so it is known by the function that draws it and its name.
+    of = !n.cue && T.subject?.uid && `of: [${T.subject.uid}, ${S.shot ? `true${this.named(subject, S)}` : "false"}], `;
   const wait = [n.wait && time(n.wait), n.turn && `${time(n.turn.every)} * ${n.turn.name}.n++`].filter(Boolean).join(" + ");
   return this.val(
     p.t,

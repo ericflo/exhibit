@@ -157,6 +157,7 @@ export const FORMS = [
     ["\"one line\\nand another\"", "Two lines. align(0) puts them flush left, align(1) flush right."],
     ["\"Once upon a time\".font(\"Fraunces Bold\")", "Another typeface. Its file is loaded when a program uses it."],
     ["\"so {\"much\".bold} {\"better\" #red}\"", "Words with a weight or a color of their own. font, mono and fade work there too."],
+    ["\"a {\"hill\".boxed #gold}\"", "Words with a box behind them. boxed(0.4, 0) sets the room at the sides and the radius of the corners."],
     ["t.part(\"gap\").boxed #gold", "Part of a text at the place where it is, here to mark it.", "t = \"Mind the gap\".size(1)\n@\nt"],
     ["title.size(1.2).at(0, 3)", "With size, a text scales with the picture. Without it, its size on screen is fixed.", "title = \"Round covers\"\ncircle(2)\n@"],
   ]],

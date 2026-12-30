@@ -464,20 +464,22 @@ export class Runtime {
 
   // ---------------------------------------------------------------- pictures
   // Marks remember through which calls they were drawn, so that a film can tell the parts of two teachers apart.
-  // again: the second call of a function in the same shot is another thing than the first one.
-  into(id, again) {
+  // again: the second call of a function in the same shot is another thing than the first one. name: what it is called, if
+  // it was given a name.
+  into(id, again, name = "") {
     const { site } = this;
-    this.site = this.placed(id, again);
+    this.site = this.placed(id, again, name);
     if (again) {
-      const key = `${id}|${site}|${this.k}`;
+      const key = `${id}|${name}|${site}|${this.k}`;
       this.times.set(key, (this.times.get(key) ?? 0) + 1);
     }
     if (this.drawn) this.born(`${this.site}|${this.k}`);
     return site;
   }
-  placed(id, again) {
-    const to = (Math.imul(this.site, 31) + id) | 0,
-      n = again && this.times.get(`${id}|${this.site}|${this.k}`);
+  placed(id, again, name = "") {
+    let to = (Math.imul(this.site, 31) + id) | 0;
+    for (let i = 0; i < name.length; i++) to = (Math.imul(to, 31) + name.charCodeAt(i)) | 0;
+    const n = again && this.times.get(`${id}|${name}|${this.site}|${this.k}`);
     return n ? (Math.imul(to, 31) + n) | 0 : to;
   }
   back(site, v) {
@@ -687,8 +689,8 @@ export class Runtime {
   // A part of a text with a color, a typeface or a weight of its own, or one that is less visible than the rest. How it looks
   // is stored in a letter in front of it, and that letter is never printed. fade changes in steps that are too small to be
   // seen, so that there is a limited number of looks.
-  dressed(s, ink = null, fade = null, font = null, bold = null) {
-    const look = { ...(fade != null && { fade: round(200 * min(1, max(0, fade))) / 200 }), ...(font && { font }), ...(bold && { bold }) },
+  dressed(s, ink = null, fade = null, font = null, bold = null, box = null) {
+    const look = { ...(fade != null && { fade: round(200 * min(1, max(0, fade))) / 200 }), ...(font && { font }), ...(bold && { bold }), ...(box && { box }) },
       key = JSON.stringify([ink, look]);
     let i = this.looks.findIndex((x) => x[0] === key);
     if (i < 0) i = this.looks.push([key, ink, look]) - 1;
@@ -1137,9 +1139,9 @@ export class Runtime {
   // A picture that comes: at a word, or with what it is in. how is a function that draws it on the way, and with every, its
   // parts come one after the other. make draws the picture itself. What moves in it starts to move when it comes.
   // of: the function that draws it, by which it is known
-  come(id, make, { cue, of, again, wait = 0, every = 0, takes = ENTER, how, soft }) {
+  come(id, make, { cue, of, wait = 0, every = 0, takes = ENTER, how, soft }) {
     const { plan } = this,
-      from = cue ? plan?.enters.get(id) : plan ? this.born(`${of ? this.placed(of, again) : `${id}|${this.site}`}|${this.k}`) : 0;
+      from = cue ? plan?.enters.get(id) : plan ? this.born(`${of ? this.placed(...of) : `${id}|${this.site}`}|${this.k}`) : 0;
     if (from == null) return make();
     const start = from + (this.birth == null ? this.delay : 0) + wait,
       past = (plan ? this.now % plan.total : this.now) - start,
@@ -1681,6 +1683,7 @@ function printed(f, pic, m, letter, side) {
   const s = scaleOf(m) || 1e-300,
     q = m.slice(0, 4).map((v) => v / s);
   f.size = letter ? letter * s : f.size * pic.em;
+  f.local = f.size / s;
   const w = widthOf(f),
     { oy } = f,
     x = pic.block ? (side - 0.5) * (longest(f, pic.block) - w) : pic.ox * 0.5 + (sign(pic.ox) * w) / 2,
@@ -1959,12 +1962,12 @@ function clip(runs, from, to) {
   }).filter(([s]) => s);
 }
 const some = (t, from, to) => ({ s: t.s.slice(from, to), runs: t.runs && clip(t.runs, from, to) });
-// Whether a text has parts in another weight or typeface, so that they have to be measured one by one
-const mixed = (runs) => !!runs?.some(([, , look]) => look?.bold || look?.font);
+// Whether a text has parts with another weight or typeface or with a box, so that they have to be measured one by one
+const mixed = (runs) => !!runs?.some(([, , look]) => look?.bold || look?.font || look?.box);
 // The width of the longest line of a paragraph. Each of its lines needs it, so the last answer is remembered.
 const longs = new WeakMap();
 function longest(f, block) {
-  const by = `${ruling()} ${f.font} ${f.bold} ${f.spaced}`;
+  const by = `${ruling()} ${f.font} ${f.bold} ${f.spaced} ${f.mixed && f.local}`;
   let known = longs.get(block);
   if (known?.by !== by) longs.set(block, (known = { by, w: max(...block.map((line) => widthOf({ ...f, ...line }))) }));
   return known.w;
@@ -2326,9 +2329,19 @@ export function morph(A, B, t, film) {
     for (const group of groups.values()) if (group.length > 24 && !solid(group.map(([a, b]) => [...spot(a).slice(0, 2), ...spot(b).slice(0, 2)]))) group.forEach(([, b], n) => late.set(b, (n * 0.61803398875) % 1));
   }
   pairs.sort((a, b) => a[2] - b[2]);
-  const go = film ? film.go : max(0, 1 - 2 * t);
-  if (film && t < 1 && go > 0) out.push(...veil(loneA.map((i) => A[i]), go));
-  else for (const i of loneA) if (t < 1 && go > 0) out.push({ ...A[i], alpha: A[i].alpha * go });
+  const go = t < 1 ? (film ? film.go : max(0, 1 - 2 * t)) : 0;
+  // In a film, what leaves stays in front of the thing that it was in front of. leaving has the marks for each of these.
+  const leaving = new Map();
+  if (go > 0) {
+    const to = new Map(film && pairs.map((p) => [p[0], p[2]])),
+      lone = new Set(loneA);
+    let on = -1;
+    for (const [i, a] of A.entries())
+      if (lone.has(i)) leaving.has(on) ? leaving.get(on).push(a) : leaving.set(on, [a]);
+      else on = to.get(a) ?? -1;
+  }
+  const leave = (on) => leaving.has(on) && out.push(...(film ? veil(leaving.get(on), go) : leaving.get(on).map((a) => ({ ...a, alpha: a.alpha * go }))));
+  leave(-1);
   const move = ([a, b, , same]) => {
     if (b.m === "plate") for (const x of b.of) late.set(x, late.get(b)); // a box and the text in it move together
     const r = late.get(b);
@@ -2354,7 +2367,7 @@ export function morph(A, B, t, film) {
       continue;
     }
     come();
-    if (known.has(j)) move(known.get(j));
+    if (known.has(j)) move(known.get(j)), leave(j);
     else out.push(...(whole.get(j) ?? [b]));
   }
   come();

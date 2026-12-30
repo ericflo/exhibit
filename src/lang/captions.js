@@ -62,7 +62,9 @@ const JOINT = set("and but or so because that which who when where while if as t
   NUMBERS = set("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion");
 const core = (w) => w.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
 const number = (w) => /^\d/.test(core(w)) || core(w).split("-").some((x) => NUMBERS.has(x));
-// How bad it is to break a line between two words. Below 0 it is a good place.
+// How bad it is to begin a new caption between two words. Below 0 it is a good place, and the best ones are where the
+// picture changes, too.
+const between = (a, b) => apart(a.w, b.w) - (a.shot === b.shot ? 0 : 14);
 function apart(a, b) {
   const p = core(a),
     n = core(b),
@@ -73,6 +75,7 @@ function apart(a, b) {
   let c = quote;
   if (TIGHT.has(p) || PREP.has(p)) c += 14;
   if (/['’]s$|s['’]$/.test(a)) c += 14;
+  if (/^[A-Z]/.test(a) && /^[A-Z]/.test(b)) c += 14;
   if (LOOSE.has(n)) c += 10;
   if (number(a) && (number(b) || AFTER.has(n))) c += 14;
   if (/(hundred|thousand|million)$/.test(p) && n === "and") c += 40;
@@ -88,7 +91,7 @@ function cheapest(words, cost) {
       if (!best[i]) continue;
       const more = cost(words.slice(i, j), i, j, best[i].n ?? 0);
       if (more == null) continue;
-      const c = best[i].c + more + (j < words.length ? apart(words[j - 1].w, words[j].w) : 0);
+      const c = best[i].c + more + (j < words.length ? between(words[j - 1], words[j]) : 0);
       if (!best[j] || c < best[j].c) best[j] = { c, from: i, n: (best[i].n ?? 0) + 1 };
     }
   const out = [];
@@ -99,7 +102,7 @@ function cheapest(words, cost) {
 function cut(words, most, set) {
   // Between two marks it is only divided if it is too long.
   if (set && long(words) <= most) return [words];
-  if (long(words) <= Math.min(most, 46) || (long(words) <= most && !words.slice(0, -1).some((x) => /[,:;]["”’']?$/.test(x.w)))) return [words];
+  if (long(words) <= Math.min(most, 46) || (long(words) <= most && !words.slice(0, -1).some((x, i) => /[,:;]["”’']?$/.test(x.w) || x.shot !== words[i + 1].shot))) return [words];
   return cheapest(words, (part, i, j) => {
     const n = long(part),
       lasts = part.at(-1).to - part[0].from;

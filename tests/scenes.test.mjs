@@ -516,3 +516,70 @@ test("room between words", () => {
   const at = Number(worth('t.part("tilt").right.x - t.right.x', 't = "a small tilt".size(1).spaced(0.05, 0.5)'));
   assert.ok(Math.abs(at) < 1e-6, String(at));
 });
+test("words of a text in a box", () => {
+  const boxes = (src) => marks(src).filter((m) => m.m === "text").flatMap((m) => (m.runs ?? []).filter(([, , look]) => look?.box).map(([s, ink, { box }]) => [s, !!ink, ...box]));
+  assert.deepEqual(boxes('"so the track is a {"hill".boxed #ff0000}"').map(([s, own, [r]]) => [s, own, r]), [["hill", false, 1]]);
+  // The color after boxed is that of the box, and the one before it that of the letters.
+  assert.deepEqual(boxes('"a {"b" #ff0000 .boxed(0.4, 0) #0000ff} c"').map(([s, own, [r, , b], ...room]) => [s, own, r, b, ...room]), [["b", true, 0, 1, 0.4, 0]]);
+  assert.deepEqual(boxes('"a {"b".boxed(corner: 2)}"').map((x) => x.slice(-2)), [[null, 2]]);
+  // It makes room for itself, and in a frame that room is written in the units of the frame.
+  const wide = (s) => +worth(`(${s}).size(1).width`);
+  assert.ok(near(wide('"so {"much".boxed} better"') - wide('"so much better"'), 0.3, 0.01));
+  assert.ok(near(wide('"so {"much".boxed(1)} better"') - wide('"so much better"'), 2, 0.01));
+  const [a, b] = ['"so {"much".boxed(14)} better"', '"so much better"'].map((s) => +worth(`(${s}).size(80).width`, "frame(1000, 500)"));
+  assert.ok(near(a - b, 28, 0.2), `${a - b}`);
+  assert.match(wrong('"so {"much".boxed("x")}"').message, /number/);
+});
+test("the words in a box are drawn on it", () => {
+  const at = (src) => {
+      const { canvas } = picture(compile(src), { width: 200, height: 100, at: 0 });
+      return (x, y) => canvas.px.slice(3 * (y * 200 + x), 3 * (y * 200 + x) + 3).map((v) => Math.round(v * 9));
+    },
+    see = at('frame(200, 100)\npaper(#ffffff)\n"{"mm".boxed(20, 0) #ff0000}".size(40)');
+  // The box reaches 20 units past the letters, and is about as high as a line.
+  assert.deepEqual([see(100, 20), see(100, 79), see(50, 50)].map(String), ["9,9,9", "9,9,9", "9,0,0"]);
+  assert.deepEqual(String(see(5, 50)), "9,9,9");
+});
+test("a picture that comes in its own way comes again if it has another name", () => {
+  const f = film(`film {
+    "One two three."
+      title("The first") by wipe in 0.4s
+    "Two three four."
+      title("The second") by wipe in 0.4s
+    "Three four five."
+      title("The second") by wipe in 0.4s
+    "Four five six."
+      step(1) by wipe in 0.4s
+    "Five six seven."
+      step(2) by wipe in 0.4s
+  }
+  title(s) = s.size(1)
+  step(n) = square(n)`),
+    // What is there at a time after the beginning of a shot: complete, on its way (cut by a wipe) or leaving
+    look = (i, after) => f.look(f.start(i) + after).flatMap((m) => (m.m === "layer" ? m.of.map((x) => [x.s ?? x.m, "cut"]) : [[m.s ?? m.m, m.alpha < 0.99 ? "fades" : "whole"]])).map((x) => x.join(" ")).join(", ");
+  assert.equal(look(1, 0.1), "The first fades");
+  assert.equal(look(1, 0.45), "The second cut");
+  assert.equal(look(1, 0.8), "The second whole");
+  assert.equal(look(2, 0.1), "The second whole");
+  // step(1) and step(2) are the same square.
+  assert.equal(look(4, 0.1), "path whole");
+});
+test("what leaves a picture stays in front of what it was in front of", () => {
+  const f = film(`film {
+    "One two three."
+      plate(2)
+      dot((0, 0)) #red
+    "Two three four."
+      plate(3)
+  }
+  plate(n) = square(n) #gold`),
+    order = all(f.look(f.start(1) + 0.1)).map((m) => m.m);
+  assert.deepEqual(order, ["path", "dot"]);
+});
+test("a caption begins where the picture changes", () => {
+  const cut = (...parts) => captioned(`film { ${parts.map((s, i) => `${JSON.stringify(s)}; circle(${i + 1})\n`).join("")}}\ncaptions(30)`);
+  assert.deepEqual(cut("They started a new chat for every try, and it solved more."), ["They started a new", "chat for every try,", "and it solved more."]);
+  assert.deepEqual(cut("They started a new chat", "for every try, and it solved more."), ["They started a new chat", "for every try,", "and it solved more."]);
+  // Names stay together.
+  assert.deepEqual(cut("Researchers at Carnegie Mellon and Tufa Labs started with one of them."), ["Researchers at Carnegie Mellon", "and Tufa Labs started", "with one of them."]);
+});

@@ -2,7 +2,7 @@
 // picture.
 import { bounds, corners, each, flatten, leaves, rounded } from "../lang/run.js";
 import { css, inkOf, mixc, shade } from "../lang/color.js";
-import { blanks, dressOf, fontOf, middleOf, wide, widthOf } from "../lang/type.js";
+import { blanks, dressOf, fontOf, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
 
 export class Camera {
   constructor() {
@@ -127,14 +127,19 @@ function pieces(m) {
     past = 0,
     was = null,
     n = 0,
+    edge = 0, // the room at the end of the last part, if that has a box
     word = -1,
     spaces = 0,
     space = true;
   for (const [s, ink, look] of m.runs || [[m.s, null]]) {
     const seen = look?.fade ?? 1,
       dress = dressOf(m, look),
-      width = (s) => wide(s, ...dress);
-    if (was && String(dress) !== String(was)) (past += wide(before, ...was)), (before = "");
+      width = (s) => wide(s, ...dress),
+      [side, corner] = roomOf(m, look),
+      box = look?.box && { ink: look.box[0], side, corner };
+    if (was && (side || edge || String(dress) !== String(was))) (past += wide(before, ...was)), (before = "");
+    past += edge + side;
+    edge = side;
     was = dress;
     for (const part of gap ? [...s] : m.said || room ? s.split(/(?<=\s)(?=\S)/) : [s]) {
       const letters = [...part],
@@ -142,13 +147,27 @@ function pieces(m) {
       if (space && /^\S/.test(part)) word++;
       space = /\s$/.test(part);
       const k = 1 - (m.said?.[Math.max(0, word)] ?? 1);
-      if (left > 0) out.push({ s: left < letters.length ? letters.slice(0, left).join("") : part, x: past + width(before + part) - width(part) + gap * n + room * spaces, dress, ink, alpha: (1 - k ** 3) * seen, low: 0.35 * k ** 3 });
+      if (left > 0) out.push({ s: left < letters.length ? letters.slice(0, left).join("") : part, x: past + width(before + part) - width(part) + gap * n + room * spaces, dress, ink: ink ?? (box && { on: box.ink }), box, alpha: (1 - k ** 3) * seen, low: 0.35 * k ** 3 });
       before += part;
       spaces += blanks(part);
       n += letters.length;
     }
   }
   return out;
+}
+// The boxes behind words of a text, in ems from its left end and its baseline. A box grows with its words when they appear
+// one by one.
+function boxesOf(parts) {
+  const all = new Map();
+  for (const { box, s, x, dress, alpha } of parts) {
+    if (!box || alpha <= 0.002) continue;
+    const to = x + wide(s.trimEnd(), ...dress) + box.side,
+      b = all.get(box),
+      mid = -middleOf(dress[1]);
+    if (b) (b.to += (to - b.to) * alpha), (b.alpha = Math.max(b.alpha, alpha));
+    else all.set(box, { ...box, from: x - box.side, to, top: mid - 0.53, bottom: mid + 0.53, alpha });
+  }
+  return all.values();
 }
 // The colors in a picture with a paper of its own. page has those of the page that it is on.
 const onPaper = (paper, ink, theme) => ({ paper: inkOf(paper, theme), ink: inkOf(ink, theme), page: theme.page ?? theme });
@@ -378,8 +397,17 @@ export function drawMarks(ctx, marks, cam, how) {
       if (!m.runs && !m.spaced && !m.said && m.typed == null) ctx.fillText(m.s, x, y);
       else {
         ctx.textAlign = "left";
+        const parts = pieces(m);
+        for (const b of boxesOf(parts)) {
+          if (!pattern) ctx.fillStyle = css(inkOf(b.ink ?? m.ink, theme), m.alpha * b.alpha);
+          else ctx.globalAlpha = m.alpha * b.alpha;
+          ctx.beginPath();
+          rounded(left + b.from * size, y + b.top * size, left + b.to * size, y + b.bottom * size, b.corner * size).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+          ctx.closePath();
+          ctx.fill();
+        }
         // Numbers are drawn in the color they were given, and the words between them in the label's color.
-        for (const p of pieces(m)) {
+        for (const p of parts) {
           if (p.alpha <= 0.002) continue;
           if (!pattern) ctx.fillStyle = css(p.ink ? inkOf(p.ink, theme) : ink, m.alpha * p.alpha);
           else ctx.globalAlpha = m.alpha * p.alpha;

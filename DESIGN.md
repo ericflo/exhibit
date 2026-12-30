@@ -208,6 +208,8 @@ one sentence.
   keeps the picture of the sentence before it and adds to that.
 - If something is in two pictures in a row, it moves from its old place to its new one. That goes for the same
   text, for a shape that is drawn by the same line of the program, and for items of a loop with the same `name`.
+  What a function draws is the same thing again if its first input is, or if that isn't a text: after
+  `title("One") by wipe`, `title("Two") by wipe` is wiped in too, while `bar(2)` grows into `bar(3)`.
   Everything else fades in or out.
 - A range such as `0..1 in 2s` plays when the picture comes that it is in, and stays at its end. With a word, as
   in `0s..20s in 10s on "hard"`, it starts when the word is spoken and goes on during the sentences after it.
