@@ -613,12 +613,12 @@ export class Runtime {
   // The lines of a text, each as a picture at its place
   lines(a) {
     const n = raw(a).filter((x) => x.m === "text").length;
-    return Array.from({ length: n }, (_, line) => ({ m: "part", a, line }));
+    return Array.from({ length: n }, (_, nth) => ({ m: "part", a, nth }));
   }
   // Its words. Each is some letters of a line.
   words(a) {
     const all = raw(a).filter((x) => x.m === "text");
-    return all.flatMap((x, line) => [...x.s.matchAll(/\S+/g)].map((w) => ({ m: "part", a, line, span: [w.index, w.index + w[0].length] })));
+    return all.flatMap((x, nth) => [...x.s.matchAll(/\S+/g)].map((w) => ({ m: "part", a, nth, span: [w.index, w.index + w[0].length] })));
   }
   // The word of a text that is being said
   uttered = (a) => ({ m: "part", a, now: true });
@@ -827,7 +827,19 @@ export class Runtime {
   leading = (a, leading) => ({ m: "style", a, leading });
   align = (a, k) => ({ m: "style", a, align: min(1, max(0, k)) });
   boxed(i, a, pad, corner) {
-    return this.leaf("boxed", i, { a, pad, corner });
+    const box = (a) => this.leaf("boxed", i, { a, pad, corner }),
+      p = bare(a),
+      rows = p.m === "part" && p.s != null && rowsOf(p, raw(p.a).filter((x) => x.m === "text"));
+    if (!(rows?.length > 1)) return box(a);
+    // Words that go over the end of a line get a box in each of these lines.
+    const k0 = this.k;
+    let told = 0;
+    const items = rows.map(({ nth, span, s }) => {
+      this.k = `${k0}/${nth}`;
+      return box(dress(a, { nth, span, s: undefined, said: p.said?.slice(told, (told += wordsOf(s).length)) }));
+    });
+    this.k = k0;
+    return this.many(items);
   }
   // The lines of a paragraph are flush left. The paragraph as a whole is centered, like other pictures.
   wrap(a, most) {
@@ -1364,7 +1376,7 @@ export class Runtime {
       range = scenes?.get(this.scene) ?? scenes?.values().next().value;
     if (!range) return a;
     const texts = [];
-    parts(a, (p) => (p.m === "text" && texts.push([...p.s.matchAll(/\S+/g)]), p));
+    parts(a, (p) => (lettersOf(p) != null && texts.push([...lettersOf(p).matchAll(/\S+/g)]), p));
     const words = texts.flat().map((m) => clean(m[0])),
       key = range + " " + words.join(" "),
       known = (plan.followed ??= new Map());
@@ -1374,7 +1386,7 @@ export class Runtime {
     let n = 0,
       k = range[0];
     return parts(a, (p) => {
-      if (p.m !== "text") return p;
+      if (lettersOf(p) == null) return p;
       const at = [];
       let saying = null, // the letters of the word that is being said
         began = now;
@@ -1387,7 +1399,8 @@ export class Runtime {
       }
       const last = at.findLast((t) => t != null) ?? plan.heard[k]?.[1] ?? 0;
       for (let i = at.length - 1, next = last; i >= 0; i--) next = at[i] ??= next;
-      return { ...p, now: saying, came: [now - (at[0] ?? now), now - began], ...(at.some((t) => now < t + RISE) && { said: at.map((t) => min(1, max(0, (now - t) / RISE))) }) };
+      const said = at.some((t) => now < t + RISE) && { said: at.map((t) => min(1, max(0, (now - t) / RISE))) };
+      return { ...p, ...(p.m === "text" && { now: saying, came: [now - (at[0] ?? now), now - began] }), ...said };
     });
   }
 
@@ -1622,6 +1635,23 @@ function seek(all, { s, n }) {
     words = places.filter((at) => !(letter(s[0]) && letter(all[at - 1])) && !(letter(s.at(-1)) && letter(all[at + s.length])));
   return (words.length ? words : places)[n - 1];
 }
+// The lines of a text that a part of it is in, and where in them, or null if it isn't there. The words of a part can go over
+// the end of a line.
+function rowsOf(p, lines) {
+  if (p.span) return lines[p.nth] ? [{ nth: p.nth, span: p.span, s: lines[p.nth].s.slice(...p.span) }] : [];
+  const out = [];
+  let start = seek(lines.map((x) => x.s).join(" "), p);
+  if (start == null) return null;
+  for (const [nth, { s }] of lines.entries()) {
+    const span = [max(0, start), min(s.length, start + p.s.length)];
+    start -= s.length + 1;
+    if (span[1] > span[0]) out.push({ nth, span, s: s.slice(...span) });
+  }
+  return out;
+}
+const wordsOf = (s) => s.match(/\S+/g) ?? [];
+// The words of a text, or of a part of one
+const lettersOf = (p) => (p.m === "text" ? p.s : p.m === "part" && !p.now ? p.s ?? raw(p).map((x) => x.s ?? "").join(" ") : null);
 // The texts of all captions of a film, if a picture is made of its captions
 function spokenIn(pic) {
   while (pic && !pic.among) pic = pic.a;
@@ -1752,7 +1782,8 @@ function layOut(pic, m, st, out) {
     }
     case "part": {
       const lines = linesAt(pic.a, m, st);
-      if (pic.line != null && !pic.span) return lines[pic.line] && put(out, { ...lines[pic.line] }), out;
+      if (pic.nth != null && !pic.span) return lines[pic.nth] && put(out, { ...lines[pic.nth], ...(pic.said && { said: pic.said }) }), out;
+      let told = 0; // how many of its words were in the lines before
       // Some letters of a line, at the place where they are in it
       const cut = (x, from, to, k = from) => {
         const { s, runs } = some(x, from, to),
@@ -1761,29 +1792,22 @@ function layOut(pic, m, st, out) {
           // from the middle of the line to that of the words
           dx = before + (w - widthOf(x)) / 2,
           q = x.lin ?? ID,
-          first = x.said && (x.s.slice(0, from).match(/\S+/g)?.length ?? 0),
-          said = x.said?.slice(first, first + (s.match(/\S+/g)?.length ?? 0));
+          count = wordsOf(s).length,
+          first = x.said && wordsOf(x.s.slice(0, from)).length,
+          said = pic.said ? pic.said.slice(told, (told += count)) : x.said?.slice(first, first + count);
         put(out, { ...x, k: `${x.k}/${k}`, s, now: null, said, runs, ...(x.set ? { p: [x.p[0] + q[0] * dx * x.size, x.p[1] + q[1] * dx * x.size, ...x.p.slice(2)], wide: w * x.size } : { ox: 0, sx: middle(x) + x.size * dx }) });
       };
-      if (pic.span) return lines[pic.line] && cut(lines[pic.line], ...pic.span), out;
       if (pic.now) {
         const x = lines.find((x) => x.now);
         // It is there at once, so that a box around it isn't empty at first.
         if (x) cut({ ...x, said: null, came: x.came.slice(1) }, ...x.now, "now");
         return out;
       }
-      // The words can go over the end of a line.
-      const at = seek(lines.map((x) => x.s).join(" "), pic);
+      const rows = rowsOf(pic, lines);
       // Captions change, so a word is only missing if it isn't in any of them.
-      if (at == null && spokenIn(pic.a)?.some((s) => seek(s, pic) != null)) return out;
-      if (at == null) throw new Fault(`“${pic.s}” isn’t in ${spokenIn(pic.a) ? "the captions" : "this text"}${pic.n > 1 ? ` ${pic.n} times` : ""}.`, pic.at);
-      let start = at;
-      for (const x of lines) {
-        const from = max(0, start),
-          to = min(x.s.length, start + pic.s.length);
-        start -= x.s.length + 1;
-        if (to > from) cut(x, from, to);
-      }
+      if (!rows && spokenIn(pic.a)?.some((s) => seek(s, pic) != null)) return out;
+      if (!rows) throw new Fault(`“${pic.s}” isn’t in ${spokenIn(pic.a) ? "the captions" : "this text"}${pic.n > 1 ? ` ${pic.n} times` : ""}.`, pic.at);
+      for (const { nth, span } of rows) cut(lines[nth], ...span);
       return out;
     }
     case "boxed": {
@@ -1802,16 +1826,32 @@ function layOut(pic, m, st, out) {
         const at = out.length;
         flatten({ ...pic, m: "path", a: null, alpha, closed: true, fill: true, pts: rounded(b[0] - side, b[1] - up, b[2] + side, b[3] + up, pic.corner ?? (most ? 0.17 * most : 0.2 * side)) }, outer, { ...st, on: null }, out);
         const from = out.length;
+        // On some words of a text, it is a marker, and goes as far as the narrator has said them.
+        if (from > at && bare(pic.a).m === "part") {
+          const long = hypot(m[0], m[1]) || 1,
+            far = st.whole ? 1 : told(words);
+          if (far <= 0) return (out.length = at), out;
+          if (far < 1) {
+            const wide = b[2] - b[0];
+            out[at].pts = upTo(out[at].pts, [m[0] / long, m[1] / long], (far * wide + side) / (wide + 2 * side));
+            add(whole(flatten(dress(pic.a, { said: null }), m, on), 1, { clip: [out[at].pts] }, true), out);
+            out[at].holds = out.length - from;
+            return out;
+          }
+        }
         flatten(pic.a, m, on, out);
         if (from > at) out[at].holds = out.length - from; // so many marks after it are in it
         return out;
       }
       // Text without a frame has a size on screen, so the edges of its box are computed when it is drawn.
       const plate = { m: "plate", i: pic.i, ...within(st.via, pic), ink: st.ink, alpha, thick: st.thick * scaleOf(m), line: st.outline, dash: st.dash };
+      const far = bare(pic.a).m === "part" && !st.whole ? told(words) : 1;
+      if (far <= 0) return out;
       put(out, plate);
       const from = out.length;
-      flatten(pic.a, m, on, out);
+      flatten(far < 1 ? dress(pic.a, { said: null }) : pic.a, m, on, out);
       plate.of = out.slice(from);
+      if (far < 1) for (const x of ((plate.far = far), plate.of)) x.under = plate;
       return out;
     }
     case "morph":
@@ -2315,6 +2355,26 @@ function longest(f, block) {
   let known = longs.get(block);
   if (known?.by !== by) longs.set(block, (known = { by, w: max(...block.map((line) => widthOf({ ...f, ...line }))) }));
   return known.w;
+}
+// How much of these lines of text has been said, as a part of their width. A word counts while it comes.
+function told(lines) {
+  let [is, was] = [0, 0];
+  for (const x of lines) {
+    const wide = widthOf(x),
+      n = x.said ? x.said.findLastIndex((k) => k > 0) : -1,
+      ends = [...x.s.matchAll(/\S+/g)].map((w) => w.index + w[0].length),
+      upto = (j) => (j < 0 ? 0 : widthOf({ ...x, ...some(x, 0, ends[j]) }));
+    was += wide;
+    is += !x.said ? wide : n < 0 ? 0 : upto(n - 1) + x.said[n] * (upto(n) - upto(n - 1));
+  }
+  return was ? is / was : 1;
+}
+// A shape up to a part k of its size in a direction
+function upTo(pts, [x, y], k) {
+  const at = pts.map((p) => p[0] * x + p[1] * y),
+    from = min(...at),
+    end = from + k * (max(...at) - from);
+  return pts.map((p, i) => (at[i] > end ? [p[0] - (at[i] - end) * x, p[1] - (at[i] - end) * y, ...p.slice(2)] : p));
 }
 // The part of these marks that has been drawn at t. Each takes as long as its line is.
 function drawn(all, t) {

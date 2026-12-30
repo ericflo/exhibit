@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { filled } from "../src/lang/captions.js";
 import { LEAD, script } from "../src/lang/film.js";
+import { bounds } from "../src/lang/run.js";
 import { picture } from "../src/node/picture.js";
 import { all, compile, film, flatten, marks, near, says, seen, texts, worth, wrong } from "./help.mjs";
 
@@ -605,4 +606,47 @@ test("a caption begins where the picture changes", () => {
   assert.deepEqual(cut("The model is a stack of layers,", "and each layer reads the list and adds to it."), ["The model is", "a stack of layers,", "and each layer reads the list", "and adds to it."]);
   // Names stay together.
   assert.deepEqual(cut("Researchers at Carnegie Mellon and Tufa Labs started with one of them."), ["Researchers at Carnegie Mellon", "and Tufa Labs started", "with one of them."]);
+});
+test("a marker on words goes from line to line, as far as they have been said", () => {
+  const src = (more) => `frame(1000, 700, 60)
+font("Inter", 52)
+film {
+  novel
+  "Here is a page of a novel."
+    novel.part("The lamp was lit before the train came").boxed(20, 8)${more} #gold
+  "The lamp was lit before the train came, and nobody saw it."
+    novel.part("The lamp was lit before the train came").boxed(20, 8)${more} #gold
+}
+novel = wrap("It was a cold evening. The lamp was lit before the train came, and nobody on the platform looked up.", 28)`,
+    boxes = (marks) => all(marks).filter((m) => m.m === "path").map((m) => bounds([m]).map(Math.round));
+  // Each line has a box of its own, around its letters.
+  const f = film(src("")),
+    whole = boxes(f.look(f.start(1) + 1));
+  assert.equal(whole.length, 3);
+  assert.ok(whole[0][0] > 0 && whole[1][0] < -450 && whole[1][3] <= whole[0][3] - 60, JSON.stringify(whole));
+  // With the voice, it ends where the word ends.
+  const g = film(src(".spoken")),
+    { times } = g.plan.shots[1],
+    at = (t) => boxes(g.look(g.start(1) + t));
+  assert.equal(at(times[0][0] - LEAD - 0.01).length, 0);
+  assert.equal(at(times[0][0] + 0.2).length, 1, "the first word is alone in its line");
+  const lit = at(times[3][0] + 0.26);
+  assert.equal(lit.length, 2);
+  assert.ok(lit[1][0] === whole[1][0] && lit[1][2] < whole[1][2] - 100, JSON.stringify(lit));
+  assert.deepEqual(at(times.at(-1)[1]), whole);
+});
+test("a marker without a frame ends where the word ends", () => {
+  const f = film('film { "A circle has a center." }\nwords = captions(40)\nwords; words.part("circle has a center").boxed.spoken #gold'),
+    { times } = f.plan.shots[0],
+    far = (t) => f.look(f.start(0) + t).filter((m) => m.m === "plate").map((m) => m.far);
+  assert.deepEqual(far(times[1][0] - LEAD - 0.01), []);
+  const [half] = far(times[2][0] + 0.26);
+  assert.ok(half > 0.3 && half < 0.7, `${half}`);
+  assert.deepEqual(far(times[4][1] + 0.2), [undefined]);
+});
+test("a line of a text stands on the page like the text, also when the text isn’t there", () => {
+  const texts = (src) => marks(`frame(1000, 700, 60)\nt = "one\\ntwo"\n${src}`).filter((m) => m.m === "text").map((m) => [m.s, ...m.p.map(Math.round)]);
+  assert.equal(texts("t; lines(t)[2].boxed").length, 3);
+  const [alone] = texts("lines(t)[2].boxed");
+  assert.equal(alone[0], "two");
 });

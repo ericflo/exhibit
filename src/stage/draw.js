@@ -224,7 +224,8 @@ export function drawMarks(ctx, marks, cam, how) {
     // A single line has less room above and below it than a paragraph.
     const side = most ? 0.42 * most : unit * 0.03,
       up = b ? side : words.length > 1 ? 0.3 * most : 0;
-    return [r[0] - side, r[1] - up, r[2] + side, r[3] + up, most ? 0.17 * most : unit * 0.008];
+    // A marker goes as far as the words have been said.
+    return [r[0] - side, r[1] - up, m.far < 1 ? r[0] - side + m.far * (r[2] - r[0] + side) : r[2] + side, r[3] + up, most ? 0.17 * most : unit * 0.008];
   };
   // The shadow of something that is lifted off the paper. It falls to the side of the point (x, y). It can be seen through
   // something that fades, which would turn a white card gray, so it fades sooner.
@@ -344,6 +345,14 @@ export function drawMarks(ctx, marks, cam, how) {
     if (pattern) ctx.imageSmoothingEnabled = !pattern.sharp;
     ctx.globalCompositeOperation = m.glow ? "lighter" : "source-over";
     if (m.lift) cast(shadow(m));
+    // The words on a marker, as far as it goes
+    const upto = m.under && edges(m.under);
+    if (upto) {
+      ctx.save();
+      ctx.beginPath();
+      for (const [x, y] of [[0, 1], [2, 1], [2, 3], [0, 3]]) ctx.lineTo(upto[x], upto[y]);
+      ctx.clip();
+    }
     const w = unit * 0.0062 * (on ? 1.6 : 1),
       pen = m.pen ? Math.max(0.3, m.pen * s * (on ? 1.6 : 1)) : 0;
     const line = (width) => {
@@ -419,6 +428,7 @@ export function drawMarks(ctx, marks, cam, how) {
       }
       if (m.lin) ctx.restore();
     }
+    if (upto) ctx.restore();
     if (m.lift) cast(null);
   }
   function turned(m) {
