@@ -362,7 +362,8 @@ export class Flow {
       this.count++;
     }
   }
-  // Computes it up to a moment on the program's clock, before anything asks for that moment.
+  // Computes it up to a moment on the program's clock, before anything asks for that moment. If one line makes hundreds
+  // of flows, only some of them are computed ahead. The others are spared, and stay where they are (see scout).
   ahead(clock) {
     this.upto(Math.floor(Math.max(0, clock - this.from) * this.fps + HAIR) + 1);
   }
@@ -382,6 +383,7 @@ export class Flow {
     this.R.running?.add(this);
     this.R.cast?.read.add(this);
     this.seen = this.R.frameNo;
+    if (this.spared && this.R.glance) return Array.from(this.s);
     const x = Math.max(0, this.R.now - this.from) * this.fps;
     const out = this.look(x);
     if (this.spec.keeps.length) this.check(Math.floor(x + HAIR));

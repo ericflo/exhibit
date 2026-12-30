@@ -25,18 +25,22 @@ const live = new Set();
 let ticking = false,
   last = 0,
   scrolled = -Infinity;
+// How many of the flows that one line makes are followed to find out where they go.
+const FEW = 40;
 // While the page scrolls, all pictures together get this many milliseconds of a frame. They take turns, and one that
 // needs more than that waits for several frames.
 const SHARE = 6;
 if (typeof document !== "undefined") addEventListener("scroll", () => (scrolled = performance.now()), { passive: true });
 function tick(t) {
-  const dt = Math.min(0.05, last ? (t - last) / 1000 : 1 / 60),
+  const gap = last ? t - last : 1000 / 60,
+    dt = Math.min(0.05, gap / 1000),
     scrolling = performance.now() - scrolled < 200;
   last = t;
   let next = null,
     left = SHARE;
   for (const s of live) if (s.search && (!next || (s.awake && !next.awake))) next = s;
-  next?.seek(4);
+  // On a slow computer there are few frames, so the search gets more time in each.
+  next?.seek(scrolling ? 4 : Math.max(5, Math.min(30, gap / 3)));
   for (const s of scrolling ? [...live].sort((a, b) => b.missed - a.missed) : live) {
     if (!s.awake && !s.voice) continue;
     if (scrolling && !s.voice && s.took > left + SHARE * s.missed) {
@@ -263,13 +267,25 @@ export class Stage {
         used += performance.now() - from;
       }
     };
-    // Computing the flows takes most of the time, so do that in parts.
+    // If one line of the program makes hundreds of flows, some of them show where they all go. The path of a flow that
+    // reads another one would be wrong if that one was spared, so then none are.
+    const some = (flows) => {
+      const all = [...flows.values()].filter((f) => f.read && f.seen > first),
+        kinds = new Map();
+      for (const f of all) kinds.has(f.id) ? kinds.get(f.id).push(f) : kinds.set(f.id, [f]);
+      const live = all.some((f) => f.spec.live);
+      for (const kind of kinds.values()) kind.forEach((f, i) => (f.spared = !live && kind.length > FEW && i < kind.length - 1 && Math.floor((i * FEW) / kind.length) === Math.floor(((i - 1) * FEW) / kind.length)));
+      return all.filter((f) => !f.spared);
+    };
+    // Computing the flows takes most of the time, so do that in parts. Returns how far it got.
     const reach = function* ({ flows }, from, to, run) {
-      for (let s = from; s < to; ) {
+      let s = from;
+      while (s < to && used < 200) {
         s = Math.min(to, s + 0.1);
-        // A copy, because the picture goes on playing between two parts and moves its flows around in this map.
-        for (const f of [...flows.values()]) if (f.read && f.seen > first) run(s, () => f.ahead(R.clock)), yield;
+        // The picture goes on playing between two parts and moves its flows around in this map, so get them first.
+        for (const f of some(flows)) run(s, () => f.ahead(R.clock)), yield;
       }
+      return s;
     };
     try {
       if (p.film) {
@@ -290,8 +306,8 @@ export class Stage {
       // Where the flows go with the current dials.
       let from = 0;
       for (const s of [0.5, 1, 2, 3, 4, 6, 8, 11, 15]) {
-        yield* reach(R, from, s, (s, f) => at(R.clock + s, f));
-        at(R.clock + (from = s), add);
+        from = yield* reach(R, from, s, (s, f) => at(R.clock + s, f));
+        at(R.clock + from, add);
         yield;
         if (used > 90) break;
       }
@@ -303,8 +319,8 @@ export class Stage {
         let from = 0;
         for (const s of [0, 1, 3, 6, 9]) {
           if (used > 150) return;
-          yield* reach(own, from, s, (s, f) => at(s, f, { set, own }));
-          at((from = s), add, { set, own });
+          from = yield* reach(own, from, s, (s, f) => at(s, f, { set, own }));
+          at(from, add, { set, own });
           yield;
         }
       }

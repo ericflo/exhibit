@@ -20,7 +20,8 @@ const stage = (program) => Object.assign(Object.create(Stage.prototype), { theme
 
 test("looking for a view leaves the program as it is", () => {
   const all = { ...Object.fromEntries(programs()), bounce: "g = 5..10 in 3s\nb = flow (y: 2, y': 0) {\n  y'' = -g\n  when y == 0 => y' = -0.8y'\n}\ndot((mouse.x, b.y))" };
-  for (const name of ["throws", "traffic", "bounce", "stars"]) {
+  all.swarm = "b(i) = flow (y: 2, y': i / 100) { y'' = -9; when y == 0 => y' = -0.8y' }\ntrail((i, b(i).y), 0.3s) for i in 1..150";
+  for (const name of ["throws", "traffic", "bounce", "stars", "swarm"]) {
     // The same program twice. One of them looks for its view between the frames, a part at a time.
     const [a, b] = [0, 1].map(() => compile(all[name])),
       s = stage(b); // (a graph keeps the largest range it has seen, so it isn't in this list)
@@ -46,6 +47,22 @@ test("a view that was found in parts is the same as one that was found at once",
   while (parts.search) parts.seek(0);
   assert.deepEqual(parts.goal, whole.goal);
   assert.ok(parts.goal[2] >= 3 && parts.goal[3] >= 5, String(parts.goal));
+});
+test("if one line makes hundreds of flows, some of them are enough to find the view", () => {
+  const src = "b(i) = flow (y: 1, y': i / 100) { y'' = -1 }\ndot((i / 100, b(i).y)) for i in 1..400",
+    p = compile(src);
+  p.frame();
+  const s = stage(p);
+  s.refit(true, Infinity);
+  // The last one starts with a speed of 4 and gets to a height of 9, and the first ones fall.
+  assert.ok(s.goal[3] > 8.99 && s.goal[1] < -6, String(s.goal));
+  const far = [...p.R.flows.values()].filter((f) => f.count > 60);
+  assert.ok(far.length >= 40 && far.length < 60, `${far.length} of 400 were followed`);
+  // All of them go on from where they are.
+  p.R.clock = 1;
+  const [first, last] = [flatten(p.frame())[0], flatten(p.frame()).at(-1)];
+  close(first.p[1], 0.51, 1e-6, "the first one after a second");
+  close(last.p[1], 4.5, 1e-6, "the last one after a second");
 });
 test("a moment that is asked for many times is computed once", () => {
   // The curve reads w at 500 places. The steps of w are short here, because its equation is stiff.
