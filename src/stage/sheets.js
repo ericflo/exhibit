@@ -114,6 +114,14 @@ export class Sheets {
     c.fill();
     c.restore();
   }
+  // Keeps only what is under another group, or nothing if that group can't be seen.
+  cut(c, by) {
+    c.save();
+    c.globalCompositeOperation = "destination-in";
+    if (by) this.put(c, by, { alpha: 1 });
+    else c.setTransform(1, 0, 0, 1, 0, 0), c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+    c.restore();
+  }
   // Copies a group to its place.
   put(ctx, { on, from, at: [x, y, w, h], t, blur }, { alpha, shadow }) {
     const now = ctx.getTransform(),

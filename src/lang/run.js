@@ -728,7 +728,8 @@ export class Runtime {
   fade = (a, fade) => ({ m: "style", a, fade: min(1, max(0, fade)) });
   thick = (a, thick) => ({ m: "style", a, thick });
   outline = (a) => ({ m: "style", a, outline: true });
-  dashed = (a, on, off = on, from = 0) => ({ m: "style", a, dash: on == null || [abs(on), abs(off), from] });
+  // The last number of a dash is 1 if its ends are round. A dash without a length is a dot.
+  dashed = (a, on, off = on, from = 0, round = !on) => ({ m: "style", a, dash: on == null || [abs(on), abs(off), from, +round] });
   pen = (a, pen) => ({ m: "style", a, pen: abs(pen) });
   glow = (a) => ({ m: "style", a, glow: true });
   // These draw a picture as a whole: its shadow, a part of it, or a blurred copy of it.
@@ -1140,7 +1141,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
       if (pic.lift) look.lift = [pic.lift[0] * s, pic.lift[1] * s, pic.lift[2]];
       if (pic.blur) look.blur = pic.blur * s;
       if (pic.mask) look.mask = material(pic.mask, m, all);
-      if (pic.by) look.clip = flatten(pic.by, m, st).flatMap((x) => (x.m === "circle" ? [around(x.p, x.r, 120)] : x.m === "path" ? loops(x) : []));
+      if (pic.by) Object.assign(look, cutter(flatten(pic.by, m, st)));
       return add(whole(all, 1, look, !!(pic.by || pic.blur || pic.mask)), out);
     }
     case "fill": {
@@ -1312,7 +1313,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   const f = { m: pic.m, i: pic.i, k: pic.k, w: pic.w, ink: st.ink ?? pic.auto ?? null, alpha: pic.alpha ?? 1, thick: st.thick * s, dash: st.dash, glow: st.glow };
   if (st.fill) f.paint = st.fill;
   if (st.pen) f.pen = st.pen * f.thick;
-  if (st.dash?.length) f.dash = st.dash.map((d) => d * scaleOf(upright(m, st)));
+  if (st.dash?.length) f.dash = st.dash.map((d, n) => (n < 3 ? d * scaleOf(upright(m, st)) : d));
   if (pic.m === "dot") f.p = X(pic.p);
   else if (pic.m === "circle") {
     f.fill = pic.fill && !st.outline;
@@ -1377,7 +1378,8 @@ function printed(f, pic, m, letter, side) {
   Object.assign(f, { set: true, print: true, wide: w * f.size, ox: 0, oy: 0 });
 }
 // ---------------------------------------------------------------- layers
-// Marks that are drawn as one picture: { m: "layer", of: marks, alpha, lift, clip, blur, mask }
+// Marks that are drawn as one picture: { m: "layer", of: marks, alpha, lift, clip, stencil, blur, mask }
+// clip is a list of outlines. A stencil is a layer whose picture lets through what is under it.
 const INK = new Set(["dot", "circle", "path", "text", "plate", "layer"]);
 // All marks, including those in layers
 export const leaves = (marks) => (marks.some((x) => x.m === "layer") ? marks.flatMap((x) => (x.m === "layer" ? leaves(x.of) : [x])) : marks);
@@ -1426,6 +1428,13 @@ function piled(marks) {
     open.push(b);
   }
   return false;
+}
+// What cuts a picture: the inside of closed shapes, or else a stencil of what these marks cover
+function cutter(marks) {
+  const closed = (x) => x.m === "circle" || (x.m === "path" && (x.closed || x.fill));
+  if (marks.every(closed)) return { clip: marks.flatMap((x) => (x.m === "circle" ? [around(x.p, x.r, 120)] : loops(x))) };
+  const of = marks.filter((x) => INK.has(x.m)).map((x) => (closed(x) ? { ...x, fill: true, paint: null } : x));
+  return { stencil: { m: "layer", of, alpha: 1, thick: 1 } };
 }
 // The separate outlines of a path
 function loops({ pts, cuts }) {
@@ -1677,9 +1686,10 @@ export function bounds(marks, text, by) {
 export const corners = (t) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ((x, y, q) => (q ? [t.p[0] + q[0] * x + q[2] * y, t.p[1] + q[1] * x + q[3] * y] : [t.p[0] + x, t.p[1] + y]))((i * t.wide) / 2, j * 0.55 * t.size, t.lin));
 // What can be seen of a layer
 function seen(a, by) {
-  const b = bounds(a.of, undefined, by),
-    c = b && a.clip && bounds(a.clip.map((pts) => ({ m: "path", pts })), undefined, by);
-  if (!b || !a.clip) return b;
+  const cut = a.stencil?.of ?? a.clip?.map((pts) => ({ m: "path", pts })),
+    b = bounds(a.of, undefined, by),
+    c = b && cut && bounds(cut, undefined, by);
+  if (!b || !cut) return b;
   if (!c) return null;
   const all = [max(b[0], c[0]), max(b[1], c[1]), min(b[2], c[2]), min(b[3], c[3])];
   return all[0] > all[2] || all[1] > all[3] ? null : all;

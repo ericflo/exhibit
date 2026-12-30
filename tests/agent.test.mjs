@@ -93,6 +93,25 @@ test("a question about a painting that uses the size of a pixel", () => {
   assert.ok(Math.abs(result[0] - 0.37) < 0.01 && Math.abs(result[2] - 0.5) < 1e-6, String(result));
   assert.match(fault("circle(pixel)"), /only in a function that runs for every pixel/);
 });
+// Whether each of some points is red, in a picture that is 10 wide and 10 tall
+const red = (src, points) => {
+  const { canvas } = picture(compile(`frame(10, 10)\n${src} #ff0000`), { width: 100, height: 100 });
+  return points.map(([x, y]) => Math.round(1 - canvas.px[3 * ((50 - 10 * y) * 100 + 50 + 10 * x) + 1])).join("");
+};
+test("a line cuts a picture with its pen, a text with its letters, and a closed shape with its inside", () => {
+  const cut = (by) => red(`rect(10, 10).clip(${by})`, [[0, 0], [0, 1], [0, 4]]);
+  assert.equal(cut("line((-4, 0), (4, 0)).pen(1)"), "100");
+  assert.equal(cut("circle(2).outline"), "110");
+  assert.equal(cut("{ line((-4, 0), (4, 0)).pen(1); circle(1).at(0, 4) }"), "101");
+  assert.equal(cut('"I".bold.size(5)'), "110");
+  assert.equal(cut("line((-4, 0), (4, 0)).pen(1).draw(0)"), "000");
+});
+test("dashes have flat ends unless they should be round, and those without a length are dots", () => {
+  const dashed = (how) => red(`line((-5, 0), (5, 0)).pen(2).dashed(${how})`, [[-4, 0], [-2.5, 0], [-1, 0], [0.5, 0]]);
+  assert.equal(dashed("2, 4"), "1000");
+  assert.equal(dashed("2, 4, round: yes"), "1101");
+  assert.equal(dashed("0, 4"), "0010");
+});
 test("comparisons in the function of a fill", () => {
   // The color in the middle of a square
   const color = (test) => {

@@ -461,13 +461,13 @@ change("thick(p: pic, k: plain)", "Make lines and dots k times as heavy.", "thic
 sizedBy("pen", "Draw lines with this width, in the units of the picture.", "w", { eg: "line((0, 0), (3, 1)).pen(0.4)" });
 def("outline(p: pic, w: num?)", "Draw only the edge of a shape. w is the width of the line, in the units of the picture.", (C, S, n, { p, w }) =>
   w ? C.val(measured(C, n, p, w, "outline"), `R.pen(R.outline(${C.js(p)}), ${C.js(w)})`, any(p, w)) : C.val(p.t, `R.outline(${C.js(p)})`, p.dyn), { show: "outline(p, w)", eg: "square(2).outline" });
-def("dashed(p: pic, on: num?, off: num?, from: num?)", "Draw lines dashed. The length of the dashes and of the gaps between them can be given in the units of the picture, and so can the place on the line where the first dash starts.", (C, S, n, { p, on, off, from }) => {
+def("dashed(p: pic, on: num?, off: num?, from: num?, round: bool?)", "Draw lines dashed. The length of the dashes and of the gaps between them can be given in the units of the picture, and so can the place on the line where the first dash starts. round: yes gives them round ends.", (C, S, n, { p, on, off, from, round }) => {
   const t = [on, off, from].filter(Boolean).reduce((t, v) => measured(C, n, { t }, v, "dashed"), p.t);
-  return C.val(t, `R.dashed(${[p, on, off, from].filter(Boolean).map((v) => C.js(v)).join(", ")})`, any(p, on, off, from));
+  return C.val(t, `R.dashed(${[p, on, off, from, round].map((v) => (v ? C.js(v) : "undefined")).join(", ")})`, any(p, on, off, from, round));
 }, { eg: "line((0, 0), (4, 0)).dashed" });
 def("fill(p: pic, f: fn)", "Color each point of a picture with a function of its position. The points are those of the picture, wherever it is moved to afterwards.", (C, S, n, { p, f }) => C.val({ ...p.t, tint: "" }, `R.fill(${C.js(p)}, ${C.paint(f, n, S, p.t, "fill").e})`, true), { eg: "square(2).fill(p => mix(#coral, #navy, p.y + 0.5))" });
 def("lift(p: pic, h: one, k: plain?)", "Lift a picture off the paper by h, so that it casts a soft shadow below it. With a point like (3, -4), the shadow falls to that side. k makes it stronger or weaker.", (C, S, n, { p, h, k }) => C.val(measured(C, n, p, h, "lift"), `R.lift(${C.js(p)}, ${C.js(h)}${k ? ", " + C.js(k) : ""})`, any(p, h, k)), { eg: "square(2).lift(0.2) #gold" });
-def("clip(p: pic, by: pic)", "Show only the part of a picture that is inside a shape.", (C, S, n, { p, by }) => C.val({ ...p.t, d: joinDim(C, n, p.t.d, by.t.d) }, `R.clip(${C.js(p)}, ${C.js(by)})`, any(p, by)), { eg: "square(2).clip(circle(1.2))" });
+def("clip(p: pic, by: pic)", "Show only the part of a picture that is inside a shape. A line cuts with what its pen covers, and a text with its letters.", (C, S, n, { p, by }) => C.val({ ...p.t, d: joinDim(C, n, p.t.d, by.t.d) }, `R.clip(${C.js(p)}, ${C.js(by)})`, any(p, by)), { eg: "square(2).clip(circle(1.2))" });
 sizedBy("blur", "Blur a picture. r is how far its edges spread, in the units of the picture.", "r", { eg: "circle(1).blur(0.2)" });
 change("draw(p: pic, k: plain)", "The first part of a picture, as if it were being drawn by hand. With k = 0 there is nothing yet, and with k = 1 it is finished. Text is typed.", "draw", { eg: 'draw("Hello, world.", 0..1)' });
 change("glow(p: pic)", "Draw a picture as light, which is added to what was drawn before it.", "glow");

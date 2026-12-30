@@ -178,6 +178,7 @@ export const FORMS = [
     ["paper(#navy)", "Colors the background. Whatever has no color of its own becomes light on dark paper.", "@\ncircle(1)"],
     ["card.lift(0.2)", "A soft shadow, as if the picture lay 0.2 above the paper.", "card = rect(4, 3, 0.3) #cream\n@"],
     ["photo.clip(circle(1))", "Only what is inside the shape.", "photo = rect(3, 2) #coral\n@"],
+    ["photo.clip(\"ink\".bold.size(2))", "Only what is under the letters. A line cuts with the width of its pen.", "photo = rect(3, 2).fill(p => mix(#coral, #navy, p.x))\n@"],
     ["square(2).fill(p => mix(#navy, #cyan, p.x))", "Colors each point of a shape. p is the place in the shape as it was before it was moved, and the function runs on the GPU."],
     ["pic.fade(p => 0.5 + p.x)", "Fades each point by its own amount.", "pic = square(1) #coral\n@"],
     ["image(\"card.png\", 4)", "A picture from a file, 4 wide."],

@@ -224,7 +224,7 @@ export function drawMarks(ctx, marks, cam, how) {
         out = 0;
       if (m.m === "layer") {
         b = room(m.of);
-        const c = b && m.clip && room([{ m: "path", pts: m.clip.flat(), pen: m.blur ? 3 * m.blur : 0 }]);
+        const c = b && (m.stencil ? room([m.stencil]) ?? [0, 0, 0, 0] : m.clip && room([{ m: "path", pts: m.clip.flat(), pen: m.blur ? 3 * m.blur : 0 }]));
         if (c) b = [Math.max(b[0], c[0]), Math.max(b[1], c[1]), Math.min(b[2], c[2]), Math.min(b[3], c[3])];
       } else if (m.m === "plate") b = edges(m);
       else if (m.m === "text" && !m.set) {
@@ -244,10 +244,12 @@ export function drawMarks(ctx, marks, cam, how) {
     return r;
   };
   const outlined = (c, [x0, y0, x1, y1]) => (c.moveTo(x0, y0), c.lineTo(x1, y0), c.lineTo(x1, y1), c.lineTo(x0, y1), c.closePath());
-  // Layers that only cut something out don't have to be drawn as one picture.
-  const whole = (m) => m.alpha < 1 || m.lift || m.blur || m.mask;
+  // Layers that only cut something out with a shape don't have to be drawn as one picture.
+  const stencils = new Set(marks.map((m) => m.stencil)),
+    whole = (m) => m.alpha < 1 || m.lift || m.blur || m.mask || m.stencil || stencils.has(m);
   const fill = (c, m, more) => {
     drawMarks(c, m.of, cam, { ...how, small, ...more });
+    if (m.stencil) sheets.cut(c, more.ready ? more.ready.get(m.stencil) : (c) => drawMarks(c, m.stencil.of, cam, { ...how, small }));
     if (m.lift && m.clip) sheets.keep(c, "#000", (c) => outline(m.clip, c));
     const by = m.mask && tone?.(ctx, m.mask, true),
       all = by && room(m.of);
@@ -262,6 +264,7 @@ export function drawMarks(ctx, marks, cam, how) {
           const at = whole(m) ? ((b) => b && sheets.area(ctx, b, within))(room([m])) : within;
           if (whole(m) && at) (found[level] ??= []).push({ m, at, blur: (m.blur || 0) * s, boxes: [] });
           if (!whole(m) || at) find(m.of, whole(m) ? level + 1 : level, at);
+          if (m.stencil && at) stencils.add(m.stencil), find([m.stencil], level + 1, at);
         }
       };
     find(marks, 0);
@@ -275,7 +278,7 @@ export function drawMarks(ctx, marks, cam, how) {
     const own = boxes && [];
     inside(m, own);
     // Of the text in a layer, only what can be seen counts.
-    const edge = own?.length && m.clip && bounds([m.clip]),
+    const edge = own?.length && (m.clip || m.stencil) && bounds([m]),
       window = edge && [px(edge[0]), py(edge[3]), px(edge[2]), py(edge[1])];
     for (const b of own || []) {
       if (window) b.at = [Math.max(b.at[0], window[0]), Math.max(b.at[1], window[1]), Math.min(b.at[2], window[2]), Math.min(b.at[3], window[3])];
@@ -320,7 +323,7 @@ export function drawMarks(ctx, marks, cam, how) {
     const line = (width) => {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
-      ctx.lineCap = m.dash?.length ? "butt" : "round";
+      ctx.lineCap = m.dash?.length && !m.dash[3] ? "butt" : "round";
       ctx.setLineDash(m.dash?.length ? m.dash.slice(0, 2).map((d) => d * s) : m.dash ? [width * 0.1, width * 3.2] : []);
       ctx.lineDashOffset = m.dash?.length ? -m.dash[2] * s : 0;
       ctx.stroke();
@@ -534,7 +537,7 @@ export function pick(all, cam, x, y, slack = 9) {
   let best = null,
     score = slack;
   const [wx, wy] = cam.from(x, y),
-    open = (list) => list.flatMap((m) => (m.m !== "layer" ? [m] : m.alpha < 0.05 || (m.clip && !m.clip.some((pts) => inside(pts, wx, wy))) ? [] : open(m.of))),
+    open = (list) => list.flatMap((m) => (m.m !== "layer" ? [m] : m.alpha < 0.05 || (m.clip && !m.clip.some((pts) => inside(pts, wx, wy))) || (m.stencil && !pick(m.stencil.of, cam, x, y, 4)) ? [] : open(m.of))),
     marks = open(all);
   for (let i = marks.length - 1; i >= 0; i--) {
     const m = marks[i];

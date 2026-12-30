@@ -284,6 +284,7 @@ export class Canvas {
     let drawing = into < on,
       left = (drawing ? on : on + off) - into,
       now = [line[0]];
+    if (!on && !into) out.push(now);
     for (let i = 1; i < line.length; i++) {
       let [x, y] = line[i - 1];
       const [X, Y] = line[i];
@@ -457,6 +458,12 @@ function spread(from, w, h, r) {
   }
   return a;
 }
+function dim({ solid, px }, by) {
+  for (let p = 0; p < solid.length; p++) {
+    const k = by[p];
+    if (k < 1) (solid[p] *= k), (px[3 * p] *= k), (px[3 * p + 1] *= k), (px[3 * p + 2] *= k);
+  }
+}
 // The canvases for groups. Unlike in stage/sheets.js, each one is made when its turn has come.
 export const sheets = {
   open: (ctx) => {
@@ -471,10 +478,13 @@ export const sheets = {
     by.beginPath();
     draw(by);
     by.fill();
-    for (let p = 0; p < c.solid.length; p++) {
-      const k = by.solid[p];
-      if (k < 1) (c.solid[p] *= k), (c.px[3 * p] *= k), (c.px[3 * p + 1] *= k), (c.px[3 * p + 2] *= k);
-    }
+    dim(c, by.solid);
+  },
+  // Keeps only what is under what draw draws.
+  cut(c, draw) {
+    const by = sheets.open(c);
+    draw(by);
+    dim(c, by.solid);
   },
   close(ctx, c, { alpha, blur, shadow }) {
     const { width: w, height: h } = c;
