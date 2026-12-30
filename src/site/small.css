@@ -226,11 +226,12 @@
   .words section > p { font-size: 14px; }
   .words .show { margin: .8rem 0 1.6rem; }
   .mark-room { gap: 1.6rem; }
-  .glyph { height: 34vw; font-size: 56vw; }
+  .glyph { height: 40vw; font-size: 56vw; }
   .glyph i { width: 15vw; height: 15vw; margin-top: 16vw; }
-  #change .glyph, #say .glyph { font-size: 78vw; }
+  #change .glyph, #say .glyph { height: 32vw; font-size: 78vw; }
   .glyph.long { font-size: 30vw; height: auto; }
   .cols { columns: 1; }
+  .types li b { font-size: min(1.35rem, 5vw); }
   .units { grid-template-columns: 1fr 1fr; }
   .swatches { grid-template-columns: repeat(3, 1fr); }
   .swatches code { font-size: .8rem; }
