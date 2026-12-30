@@ -116,6 +116,24 @@ film by wipe in 0.6s {
   assert.equal(sign("square(1..2 on"), '0..1 on "word"');
   assert.equal(sign('"one" in'), "0..1 in 6s");
   assert.equal(sign("pause"), "pause 1.5s");
+  // How a picture leaves, and a value that goes on
+  const more = `film {
+  x = 0
+  circle(20).at(x, 0) until next + 0.2s by fall in 0.5s
+  "One two three."
+  "Four five six."
+    x = ..100 on "five" in 1s
+}
+fall(p, k) = p.at(0, 300k - 300)`,
+    other = compile(more),
+    at = (words) => about(more, more.indexOf(words) + words.length - 1, other);
+  assert.equal(at("until").sign, "circle(1) until next by pop");
+  assert.equal(at("until next").sign, "circle(1) until next by pop");
+  assert.match(at("until next + 0.2s by").say, /^How the picture goes away/);
+  assert.equal(at("x = ..").sign, "x = ..3");
+  assert.equal(at('100 on').sign, '0..1 on "word"');
+  assert.equal(at('"five" in').sign, "0..1 in 6s");
+  assert.match(at("circle(20).at(x").say, /^A plain number\. It goes on to another value/);
   const scene = (typed) => offers(typed, typed.length)?.list.map((o) => o.put) ?? [];
   assert.equal(scene("film {\n  sce")[0], 'scene "');
   assert.ok(!scene("sce").includes('scene "'), "only in a film");
@@ -123,6 +141,8 @@ film by wipe in 0.6s {
   assert.deepEqual(kinds('scene "A" { x on "b" until "c" }'), ["k:scene", 's:"A"', "w:on", 's:"b"', "w:until", 's:"c"']);
   assert.deepEqual(kinds("pause 1s"), ["k:pause", "n:1", "u:s"]);
   assert.deepEqual(kinds("scene = pause + on"), []);
+  assert.deepEqual(kinds("circle(1) until next by pop"), ["f:circle", "n:1", "w:until", "w:next", "w:by", "f:pop"]);
+  assert.deepEqual(kinds("next = until + 1"), ["n:1"]);
   // The sentences of the narrator look different from texts in the picture.
   const said = (code) => paintCode(code).filter(([k]) => k === "y").map(([, s]) => s);
   const script = `"title"

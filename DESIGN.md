@@ -233,6 +233,11 @@ one sentence.
   starts with its picture as well.
 - `by`, `on`, `after` and `every` say how and when a picture comes: `card(x) for x in cards by rise every 0.2s`.
   A motion of your own is a function of the picture and a number from 0 to 1.
+- `until` says when a picture goes, and `by` after it how: `ball until "gone" by fall`. With `ball until next by fall`
+  it goes when a sentence doesn't show it any more, and moves as usual as long as they do. The same motion works for
+  both directions, because it runs backward here.
+- Below a later sentence, `x = ..3 on "three"` takes a name of the scene on to another value. The picture that uses it
+  is written once, above the sentences, and moves through all of them.
 
 Without a recording, the timing is estimated from the words. `tools/narrate.py` makes a recording with the time
 of each word, and leaves room for movements that take longer than their sentence. What waits for a word starts a

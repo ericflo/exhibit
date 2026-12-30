@@ -102,13 +102,17 @@ P.giveOut = function (around) {
     done = new Set();
   if (!film) {
     const [[, cue] = []] = this.cues;
-    if (cue && !this.loose) this.fail({ s: cue.span[0], e: cue.span[1] }, "Only the pictures of a film can wait for a word.", 'A film is written like this: film { "Here is a circle." circle(1) on "circle" }');
+    if (cue && !this.loose) this.fail({ s: cue.span[0], e: cue.span[1] }, cue.next ? "Only in a film is there a next sentence." : "Only the pictures of a film can wait for a word.", 'A film is written like this: film { "Here is a circle." circle(1) on "circle" }');
     return;
   }
   for (const [ids, from, all] of [[around, 0, true], ...this.plays])
     for (const id of ids) {
-      const cue = this.cues.get(id),
-        scene = cue?.anew && !all && `${id} ${film.shots[from].scene}`;
+      const cue = this.cues.get(id);
+      if (cue?.next) {
+        film.parting = true;
+        continue;
+      }
+      const scene = cue?.anew && !all && `${id} ${film.shots[from].scene}`;
       if (done.has(id) || done.has(scene)) continue;
       done.add(scene || id);
       const to = all ? film.shots.length : film.scenes[film.shots[from].scene].to,
@@ -121,7 +125,12 @@ P.giveOut = function (around) {
       }
       let after = { shot: from, word: 0 };
       (cue.legs ?? [cue]).forEach((c, leg) => {
-        const at = said(film, after, to, c.text);
+        // x = ..3 begins with its sentence, or at a word of it.
+        const below = c.below != null && { shot: film.shots.findIndex((s) => s.say.span[0] === c.below), word: 0 },
+          end = below ? film.scenes[film.shots[below.shot].scene].to : to;
+        if (below && !(leg && after.shot === below.shot)) after = below;
+        const at = c.text == null ? below : said(film, after, end, c.text);
+        if (!at && below) this.fail({ s: c.span[0], e: c.span[1] }, `“${c.text}” isn’t said from here on.`, "The word has to be in the sentence above this line, or later in the same scene.");
         if (!at) {
           const before = said(film, { shot: 0, word: 0 }, from + 1, c.text),
             where = film.scenes.length > 1 && !all ? "scene" : "film";
@@ -187,9 +196,11 @@ P.x_cue = function (n, S) {
     };
   if (n.goes) {
     const out = { lines: [] },
-      T = this.scope(S, S, { out }),
-      p = this.toPic(this.settle(this.ev(n.a, T), n.a, T), n.a, T);
-    return this.val(p.t, `R.leave(() => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, ${n.id}, { ${ways(p)}${n.cue.wait ? `wait: ${n.cue.sign} * ${time(n.cue.wait)}, ` : ""}${n.takes ? `takes: ${time(n.takes)}` : ""} })`, true);
+      subject = n.cue.next && called(n.a),
+      T = this.scope(S, S, { out, subject: subject && { id: subject.id } }),
+      p = this.toPic(this.settle(this.ev(n.a, T), n.a, T), n.a, T),
+      next = n.cue.next ? `next: true, ${T.subject?.place ? `of: [${T.subject.place}], ` : ""}` : "";
+    return this.val(p.t, `R.leave(() => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, ${n.id}, { ${next}${ways(p)}${n.cue.wait ? `wait: ${n.cue.sign} * ${time(n.cue.wait)}, ` : ""}${n.takes ? `takes: ${time(n.takes)}` : ""} })`, true);
   }
   // With every, each item of a loop and each line of a block has its own time. Other pictures are taken apart later.
   const turn = n.every && this.tmp(),
@@ -320,7 +331,7 @@ export function schedule(film, voice) {
       });
     }
     const talk = times.length ? times.at(-1)[1] + 0.55 : 0;
-    const need = Math.max(0, ...s.dials.map((d) => d.time && d.time + 0.4 + (d.cue ? times[d.word][0] + (d.shift ?? 0) : 0.3)));
+    const need = Math.max(0, ...s.dials.map((d) => d.time && d.time + 0.4 + (d.cue ? (d.cue.text == null ? 0 : times[d.word][0]) + (d.shift ?? 0) : 0.3)));
     return { words, times, need, dur: voice?.shots?.[i]?.dur ?? Math.max(talk, words.length ? 1.2 : s.shows ? 2.6 : 0.6) + (s.pause ?? 0) };
   });
   // A picture stays until the next one, so a long movement goes on during the words that follow.
@@ -337,8 +348,8 @@ export function schedule(film, voice) {
   const shots = film.shots.map((s, i) => {
     const { words, times, dur } = lasts[i];
     const shot = { ...s, i, start: t, dur, words, times, moves: lasts[i].need > 0 };
-    // What belongs to a word starts a little before it.
-    const when = (d) => Math.max(0, t + times[d.word][0] - LEAD + (d.shift ?? 0));
+    // What belongs to a word starts a little before it, and what has none starts with the sentence.
+    const when = (d) => Math.max(0, t + (d.cue.text == null ? 0 : times[d.word][0] - LEAD) + (d.shift ?? 0));
     shot.plays = s.dials.filter((d) => !d.enters && !d.spoken && !d.cue?.since).map((d) => {
       // A movement starts when the picture before it has turned into this one. 0s.. counts from the start of the shot.
       const from = d.cue ? when(d) - t : d.open ? 0 : i ? 0.55 : 0.3;
@@ -356,7 +367,7 @@ export function schedule(film, voice) {
   for (const s of shots) first.push(first.at(-1) + s.words.length);
   for (const scenes of speaks.values()) for (const range of scenes.values()) range.forEach((i, k) => (range[k] = first[i]));
   const heard = shots.flatMap((s) => s.words.map((w, k) => [clean(w), s.start + s.times[k][0] - LEAD, s.start + s.times[k][1]]));
-  return { shots, enters, speaks, said, heard, total: t + 1.2 };
+  return { shots, enters, speaks, said, heard, parting: film.parting, total: t + 1.2 };
 }
 // The text for the narrator. A number that is still changing has its value at the end of the sentence.
 export function aloud(program, i) {

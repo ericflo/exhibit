@@ -231,6 +231,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         }
       }
       need("=");
+      if (at("..")) bad("This range has no beginning.", `Below a sentence of a film, ${id} = ..3 goes on from the value that ${id} has. Anywhere else a range needs both of its ends, like ${id} = 0..3.`);
       body.defs.push(node("def", t.s, { name: why ? id + "?" : id, nameSpan, params, why, a: expr() }));
     } else body.shown.push(expr());
   }
@@ -263,8 +264,9 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   }
 
   // ---- expressions ----
-  function expr(level = 0) {
-    let left = unary(level);
+  // begun: what stands in front, if it has been read already
+  function expr(level = 0, begun) {
+    let left = begun ?? unary(level);
     for (;;) {
       const t = T[i];
       if (t.k === "eof" || t.k === "str" || t.k === "color") break;
@@ -290,9 +292,9 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         continue;
       }
       // How and when a picture comes: circle(1) by pop on "circle". With until it goes at a word.
-      if (level <= 1 && goesOn() && (cued(i) || cued(i, "until") || at("by") || timed("after") || timed("every"))) {
+      if (level <= 1 && goesOn() && (cued(i) || goes(i) || at("by") || timed("after") || timed("every"))) {
         const s = left.s - base,
-          how = moving(cued(i, "until") ? { goes: true, cue: spoken() } : {});
+          how = moving(goes(i) ? { goes: true, cue: spoken() } : {});
         if (at(".") && !T[i].nl) bad(how.cue ? "This belongs to the word." : "This belongs to the way that the picture comes.", 'Put the picture and what comes after it in parentheses: (circle(1) on "circle").at(3, 0).');
         left = node("cue", s, { ...how, a: dyed(left) });
         continue;
@@ -373,13 +375,15 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   // A loop with braces is a line of its own.
   function goesOn() {
     if (!T[i].nl || bracketed()) return true;
-    if (at("by")) return motion(i + 1);
-    if (!at("for") && !at("if")) return cued(i) || cued(i, "until") || timed("after") || timed("every");
+    if (at("by")) return motion(i + 1) || (T[i + 1].k === "name" && !T[i + 1].nl);
+    if (!at("for") && !at("if")) return cued(i) || goes(i) || timed("after") || timed("every");
     let j = i + 1;
     while (T[j].k !== "eof" && !T[j].nl && !opAt(j, "{") && T[j].v !== "then") j = opAt(j, "(") || opAt(j, "[") ? Math.max(close(j), j + 1) : j + 1;
     return !opAt(j, "{") && T[j].v !== "then";
   }
   const cued = (i, w = "on") => T[i].k === "name" && T[i].v === w && T[i + 1].k === "str";
+  // until "word", and until next: a picture that the next sentence doesn't show leaves then.
+  const goes = (i) => cued(i, "until") || (T[i].k === "name" && T[i].v === "until" && T[i + 1].k === "name" && T[i + 1].v === "next" && !T[i + 1].nl);
   // In 1..9 in 3s #red the color belongs to the range and not to the time, and in dot(p) on "word" by 0.2s #red to the
   // picture. undyed keeps the color until dyed gives it to what is in front.
   let dye = null;
@@ -415,12 +419,13 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   // The word after on or until, with the time before or after it: on "word" - 0.5s
   function spoken() {
     next();
-    const cue = { text: next().v, span: span(prev().s, prev().e) };
+    const cue = is("str") ? { text: next().v } : { next: !!next() };
+    cue.span = span(prev().s, prev().e);
     if ((at("+") || at("-")) && !T[i].nl && (["num", "name"].includes(T[i + 1].k) || opAt(i + 1, "("))) {
       cue.sign = next().v === "-" ? -1 : 1;
       const time = undyed(expr(LEVEL["+"]));
       // A time like 0.1s * k is known only while the program runs, so the picture waits for that long after the word.
-      cue[written(time) ? "shift" : "wait"] = time;
+      cue[written(time) && !cue.next ? "shift" : "wait"] = time;
     }
     return cue;
   }
@@ -816,17 +821,19 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   const changes = () => (at("by") ? headed(() => (next(), { by: expr(1.5), takes: at("in") ? (next(), expr(1.5)) : null })) : null);
   // The lines of a film or a scene. A sentence starts a new shot, and the pictures after it belong to it. What is drawn
   // before the first sentence stays until the end.
-  function reel(what) {
+  // around: the definitions of the film that a scene is in
+  function reel(what, around = []) {
     const defs = [],
       under = [],
       over = [],
-      scenes = [];
+      scenes = [],
+      moves = [];
     let own = null; // the scene for sentences that aren't in one
     while (!at("}")) {
       if (is("eof")) bad(`This ${what} never ends.`, "Close it with }.");
       // Text on its own is narration. "words".above(it) is drawn.
       const [t, after] = [T[i], T[i + 1]],
-        drawn = !after.nl && (after.v === "." || after.k === "color" || cued(i + 1) || cued(i + 1, "until") || (after.k !== "str" && ["by", "after", "every"].includes(after.v)));
+        drawn = !after.nl && (after.v === "." || after.k === "color" || cued(i + 1) || goes(i + 1) || (after.k !== "str" && ["by", "after", "every"].includes(after.v)));
       if (is("str") && !drawn) {
         const say = text();
         // A | is where a new caption begins and a line break is where a new line of it does. They aren't part of the text.
@@ -840,8 +847,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
           change = changes();
         if (!at("{")) bad("The lines of a scene are in braces.", `Write it like this: scene "${title.v}" { … }`);
         next();
-        const { defs, under, shots } = reel("scene");
-        scenes.push(node("scene", t.s, { title: title.v, defs, under, shots, change }));
+        scenes.push(node("scene", t.s, { title: title.v, ...reel("scene", defs), change }));
         own = null;
       } else if (is("name") && t.v === "pause" && after.k === "num" && !after.nl) {
         // A silence after a sentence: pause 1.5s
@@ -850,6 +856,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
           rest = expr();
         if (!shot) bad("A pause comes after a sentence.", null, t);
         shot.rest = rest;
+      } else if (is("name") && opAt(i + 1, "=") && opAt(i + 2, "..") && own) {
+        moves.push(onward(own.shots.at(-1), [...own.defs, ...defs, ...around]));
       } else if (defines()) {
         // x = 3 below a sentence counts from that sentence on. A + in the next line isn't a part of it, unless it is indented more.
         const b = { defs: [], shown: [], keeps: [], whens: [] },
@@ -879,9 +887,33 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       if (at(";")) next();
     }
     next();
-    if (what === "film") return { scenes, defs, under, over };
+    if (what === "film") return { scenes, defs, under, over, moves };
     if (!own) bad("There is no sentence in this scene.", 'A scene needs words, in "double quotes". For a silent one write "".', prev());
-    return { defs, under, shots: own.shots };
+    return { defs, under, shots: own.shots, moves };
+  }
+  // x = ..3 on "three" in 1s: from this sentence on, x goes on from the value that it has. So the definition of x above
+  // becomes a longer range, and whatever uses x moves along. Without a word, it starts with the sentence.
+  function onward(shot, defs) {
+    const t = next(),
+      nameSpan = span(t.s, t.e),
+      dots = next() && T[i],
+      last = Math.max(0, ...defs.filter((d) => d.name === t.v && !d.params).map((d) => d.s)),
+      was = defs.find((d) => d.name === t.v && !d.params && d.s === last);
+    if (!was) bad(`In this film, ${t.v} has no value yet that it could go on from.`, `Give it one above, for example at the beginning of the scene: ${t.v} = 0`, t);
+    let a = expr(0, was.a);
+    const to = a;
+    for (; a && a !== was.a; a = a.stops?.[0] ?? a.a) {
+      a.s = base + dots.s;
+      if (a.k !== "range") continue;
+      // It counts from the sentence and not from the picture that x is in.
+      if (!a.cue) {
+        a.cue = { to: a.stops.length - 1, span: span(dots.s, dots.e) };
+        if (a.wait) (a.cue.sign = 1), (a.cue[written(a.wait) ? "shift" : "wait"] = a.wait), (a.wait = null);
+      }
+      for (const c of [a.cue, ...(a.cue.legs ?? [])]) c.below = shot.s;
+    }
+    was.a = to;
+    return node("move", t.s, { name: t.v, nameSpan });
   }
 
   const body = items(null);

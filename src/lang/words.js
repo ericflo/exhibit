@@ -28,6 +28,9 @@ const MARK = {
   lasts: ["film by wipe in 0.6s", "How long the change from one scene to the next takes."],
   enter: ['circle(1) on "word"', "The picture comes in when the narrator says this word."],
   until: ['circle(1) until "word"', "The picture goes away when the narrator says this word."],
+  next: ["circle(1) until next by pop", "The picture goes away with the next sentence that doesn’t show it. The motion after “by” runs backward, from 1 to 0."],
+  leaves: ["circle(1) until next by pop", "How the picture goes away. The function gets the picture and a number that goes from 1 to 0."],
+  onward: ["x = ..3", "x goes on to 3 from the value it has. Everything that uses x moves along."],
   way: ["circle(1) by pop", "How the picture comes in. The function gets the picture and a number that goes from 0 to 1."],
   after: ["circle(1) after 0.5s", "How long this waits before it starts."],
   every: ["pics every 0.1s", "The time from one part of the picture to the next."],
@@ -220,21 +223,22 @@ export function about(src, i, program = null) {
   }
   if (t.k === "word") {
     if (["in", "by", "if"].includes(t.v)) {
-      const home = good ? around(good.ast, i, "for", "range", "if", "cue", "scene", "film") : null;
+      const home = good ? around(good.ast, i, "for", "range", "if", "cue", "scene", "film", "move") : null;
       if (home?.k === "for" && t.v === "if") return mark("only");
       // In “… for k in 1..3 on "all" by pop”, everything after the range is about the pictures.
-      if (t.v !== "if" && (home?.k === "cue" || (home?.k === "for" && i >= home.clauses.at(-1).over.e))) return mark(t.v === "by" ? "way" : "takes");
+      if (t.v !== "if" && (home?.k === "cue" || (home?.k === "for" && i >= home.clauses.at(-1).over.e))) return mark(t.v === "in" ? "takes" : home.goes ? "leaves" : "way");
       if (t.v !== "if" && ["scene", "film"].includes(home?.k)) return mark(t.v === "by" ? "change" : "lasts");
       if (t.v === "by") return mark("by");
-      if (home?.k === "range") return mark("time");
+      if (["range", "move"].includes(home?.k)) return mark("time");
       return t.v === "in" ? (good ? mark("loop") : null) : mark("if");
     }
     return mark({ then: "if", else: "if", for: "loop" }[t.v] || t.v);
   }
   if (t.k === "op") {
     if (t.v === "..") {
-      const r = good && around(good.ast, i, "range");
+      const r = good && around(good.ast, i, "range", "move");
       if (!r) return null;
+      if (r.k === "move") return mark("onward");
       if (r.open) return mark("open");
       if (good.dials.has(r.id)) return { ...mark("dial"), drag: "dial" };
       return typed((n) => (n.k === "for" && n.clauses.some((c) => c.over === r)) || (n.k === "list" && n.list.includes(r))).n ? mark("count") : tell("a..b", "The range from a to b.");
@@ -245,7 +249,10 @@ export function about(src, i, program = null) {
     return MARK[t.v] ? mark(t.v) : null;
   }
   if (t.k !== "name") return null;
-  if (staged(t, next) && !(prev?.v === "." && prev.k === "op")) return mark(t.v !== "on" || (good && around(good.ast, i, "range", "cue")?.k === "range") ? t.v : "enter");
+  if (staged(t, next, prev) && !(prev?.v === "." && prev.k === "op")) {
+    if (t.v === "until" && next.v === "next") return mark("next");
+    return mark(t.v !== "on" || (good && ["range", "move"].includes(around(good.ast, i, "range", "cue", "move")?.k)) ? t.v : "enter");
+  }
 
   const base = t.v.replace(/'+$/, "");
   if (base !== t.v && i >= t.s + base.length) return { ...mark(t.v.endsWith("''") ? "bend" : "rate"), s: t.s + base.length };
@@ -298,6 +305,8 @@ export function about(src, i, program = null) {
     if (own.kind === "item") return tell(base, `Goes through ${squeeze(src.slice(d.over.s, d.over.e))}.`, more);
     if (own.kind === "flowing") return tell(base, `${is || "A part of the flow"}. Its equation is in these braces.`, more);
     const dial = d.a?.k === "range" && good.dials.get(d.a.id);
+    // With x = ..3 below a later sentence
+    if (d.a?.cue?.below != null && !comment(src, d)) return tell(base, `${kind(what?.k === "range" ? what.of : (what ?? { k: "num" }))}. It goes on to another value below a later sentence.`, more);
     return tell(base, comment(src, d) || (dial ? `${is}. You can drag it here or in the picture.` : is ? is + "." : ""), { ...more, read: own.root && !["pic", "fn", "film"].includes(what?.k) ? base : undefined, tint: tintIn(good, base) });
   }
   const c = constant(t.v);
