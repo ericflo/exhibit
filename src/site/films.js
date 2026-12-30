@@ -43,6 +43,7 @@ export const FILMS = [
     title: "Mind the Gaps",
     line: "If buses came exactly every ten minutes, you would wait five minutes on average. When they come every ten minutes on average but the gaps are uneven, the average wait is longer, because you are more likely to turn up in a long gap than in a short one.",
     poster: 10.6,
+    stills: { 1: 2.7, 2: 11.5, 3: 22.7, 6: 72.2, 7: 82.4, 9: 115.3, 10: 134.9, 11: 150.9, 12: 167.2, 13: 172.4 },
     by: null,
     sources: `<p>The averages, the variance and the waiting times are computed in the program. It also simulates the bus route, with 14 stops, a bus every ten minutes, one person a minute at each stop and one bus that is three minutes late. The 1,000 people who arrive at random times are from a separate simulation that was made for the film. Gordon Newell and Renfrey Potts worked out in 1964 why buses on a route pair up.</p>
 <p>The average numbers of friends on Facebook are from <a href="https://arxiv.org/abs/1111.4503"><cite>The Anatomy of the Facebook Social Graph</cite></a> by Johan Ugander, Brian Karrer, Lars Backstrom and Cameron Marlow, 2011. The group of 19 friends is made up.</p>
@@ -139,7 +140,7 @@ export const FILMS = [
     title: "Two Words",
     line: "An AI model works on the same math problem sixteen times at once, and two short sentences help it decide which tries to keep.",
     poster: 209.4,
-    stills: { 3: 80.3, 8: 192, 9: 236.5 },
+    stills: { 1: 13.3, 2: 31.3, 4: 80.2, 6: 101.6, 11: 172, 13: 195.6, 14: 222, 15: 237.4 },
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2609.37041"><cite>Beam Search as Test-Time Self-Distillation via Counterfactual Contexts</cite></a> by Su Ee Tan, Xiaotong Ji, Rasul Tutunov, Haitham Bou-Ammar and Matthieu Zimmer, September 2026. The scores of 33, 57 and 64 percent on 500 math problems are the paper’s.</p>
 <p>What the film calls “our own version” was written for this film from the steps in the paper. The tries at the skater problem, their scores and the try that gets stuck in a loop are from runs of this version with Qwen2.5 7B. Its searches go on for longer than the paper’s, so its gain, from 44 to 53 percent, and the paper’s, from 57 to 64, don’t measure exactly the same thing. On the skater problem itself the sentences made little difference: 23 of 32 searches were right without them, and 25 of 32 with them.</p>
 <p>The picture of the skater on the lake was made for the film with SDXL, an open image generator.</p>`,

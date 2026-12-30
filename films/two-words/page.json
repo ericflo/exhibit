@@ -1,56 +1,74 @@
 {
- "stamp": "91b944a302aa10afb0cbc9ad91bb21bad5cb71555d4a7d5f6b84199009a4a149",
+ "stamp": "a5aca91138cdca292097d161675b7e9472fc8843bf6d8afb1fed49e34032799c",
  "sound": {"sha256":"9d89a57a03628b975a76de840528707462055014c84582320f081fde3ada50a4","bytes":4153500},
  "size": [1080,1350],
  "total": 256.5,
- "lines": 1383,
- "poster": {"at":209.4,"colors":["#0a0b15","#f4f1ea"],"button":{"at":0.93,"on":"ink"}},
+ "lines": 1211,
+ "poster": {"at":209.4,"colors":["#131328","#f4f1ea"],"button":{"at":0.92,"on":"ink"}},
  "scenes": [
   {
    "title": "Sixteen tries",
    "from": 0,
-   "to": 21.5,
-   "still": 15.48,
+   "to": 23.89,
+   "still": 13.3,
    "said": [
     [0.14,"This AI model is trying the same math problem sixteen times at once,"],
-    [4.87,"and in a few seconds, twelve of these tries are going to get thrown out."],
-    [9.01,"Every couple dozen words, the computer stops and gives each try a score."],
-    [
-     13.89,
-     "It keeps the four that look most promising and makes copies of them, so there are sixteen again,"
-    ],
-    [19.18,"and then they all keep writing from there."]
+    [4.87,"and in a few seconds,"],
+    [6.19,"twelve of these tries are going to"],
+    [7.79,"get thrown out."],
+    [9.01,"Every couple dozen words, the computer stops"],
+    [11.73,"and gives each try a score."],
+    [13.89,"It keeps the four that look most promising"],
+    [16.13,"and makes copies of them,"],
+    [17.62,"so there are sixteen again, and then they all keep"],
+    [19.97,"writing from there."],
+    [21.82,"This is called beam search,"]
    ]
   },
   {
-   "title": "Beam search",
-   "from": 21.5,
+   "title": "500 math problems",
+   "from": 23.89,
    "to": 36.5,
-   "still": 32.3,
+   "still": 31.3,
    "said": [
-    [21.82,"This is called beam search,"],
     [23.94,"and on a test of 500 competition math problems,"],
-    [27.55,"it takes this model from 33 percent right to 57."],
-    [31.79,"But how do you know which tries are promising, when none of them has gotten to an answer yet?"]
+    [27.55,"it takes this model from 33 percent"],
+    [30.07,"right to 57."],
+    [31.79,"But how do you know which tries are promising,"],
+    [33.97,"when none of them has gotten to an answer yet?"]
    ]
   },
   {
    "title": "The two sentences",
    "from": 36.5,
-   "to": 80.5,
-   "still": 80.3,
+   "to": 65.99,
+   "still": 57.74,
    "said": [
     [36.84,"In a recent paper, researchers at Huawei and University College London"],
     [41.56,"have the model judge its own tries."],
-    [44.14,"They take a try, and no matter how good or bad it is,"],
+    [44.14,"They take a try,"],
+    [45.29,"and no matter how good or bad it is,"],
     [47.97,"they put a sentence in front of it, like a label, that says,"],
     [51.59,"“This is an example for a response with excellent reasoning.”"],
     [55.5,"They check how likely the model would be to write that exact try after reading the label."],
-    [60.51,"Then they change “excellent” to “wrong,” keep everything else the same, and check again."],
-    [66.27,"When the label says “wrong,”"],
-    [68.25,"the model expects mistakes,"],
-    [70.25,"so a try with mistakes in it should look more likely that time, and that brings its score down."],
-    [76.2,"If it looks more likely when the label says “excellent,” its score goes up."]
+    [60.51,"Then they change “excellent” to"],
+    [62.46,"“wrong,”"],
+    [63.17,"keep everything else the same,"],
+    [64.89,"and check again."]
+   ]
+  },
+  {
+   "title": "The score",
+   "from": 65.99,
+   "to": 80.5,
+   "still": 80.2,
+   "said": [
+    [66.27,"When the label says “wrong,” the model expects mistakes, so a try with mistakes in it"],
+    [72.09,"should look more likely that time,"],
+    [74.05,"and that brings its score down."],
+    [76.2,"If it looks more likely when the label says"],
+    [78.12,"“excellent,”"],
+    [78.91,"its score goes up."]
    ]
   },
   {
@@ -62,86 +80,132 @@
     [80.83,"A lot of image generators use the same idea."],
     [84.04,"You type what you want in one box, like a figure skater on a frozen lake,"],
     [88.9,"and what you don't want in another box, like mistakes,"],
-    [92.41,"and the model pushes the picture toward the first one and away from the second."]
+    [92.41,"and the model pushes the picture"],
+    [93.93,"toward the first one"],
+    [95.26,"and away from the second."]
    ]
   },
   {
    "title": "The skater",
    "from": 97,
-   "to": 122.5,
-   "still": 115.36,
+   "to": 111.6,
+   "still": 101.6,
    "said": [
-    [97.3,"The problem those sixteen tries were working on is about a figure skater too."],
+    [97.3,"The problem those sixteen tries were working on"],
+    [100.02,"is about a figure skater too."],
     [102.33,"She's facing north,"],
     [103.78,"and she spins 2,250 degrees to her right."],
-    [108.06,"Which way is she facing when she stops?"],
-    [111.88,"A full turn is 360 degrees, so she goes around six times and has 90 degrees left over,"],
+    [108.06,"Which way is she facing when she stops?"]
+   ]
+  },
+  {
+   "title": "Six times around",
+   "from": 111.6,
+   "to": 122.5,
+   "still": 119.45,
+   "said": [
+    [111.88,"A full turn is 360 degrees,"],
+    [114.88,"so she goes around six times"],
+    [116.81,"and has 90 degrees left over,"],
     [119.2,"and 90 degrees to the right of north is east."]
    ]
   },
   {
    "title": "An unlikely 1",
    "from": 122.5,
-   "to": 155.5,
-   "still": 146.26,
+   "to": 149.65,
+   "still": 142.05,
    "said": [
-    [122.8,"One of the tries got as far as writing “6 circles with a remainder of,”"],
+    [122.8,"One of the tries"],
+    [123.72,"got as far as writing “6 circles with a remainder of,”"],
     [127.71,"and the next digit should have been a 9, for 90."],
     [131.23,"The 9 had the best chance by far, at 76 percent,"],
-    [135.27,"and a 1 had only 15, but the model wrote a 1 anyway."],
-    [139.4,"That's because it doesn't always go with the most likely word."],
-    [
-     142.97,
-     "It picks at random, using those percentages, so about one time in seven, it's going to write a 1."
-    ],
-    [
-     149.93,
-     "If it always went with the most likely word, all sixteen tries would come out exactly the same."
-    ]
+    [135.27,"and a 1 had only 15,"],
+    [137.19,"but the model wrote a 1 anyway."],
+    [139.4,"That's because it doesn't always go"],
+    [141.02,"with the most likely word."],
+    [142.97,"It picks at random, using those percentages, so about one time in seven,"],
+    [148.21,"it's going to write a 1."]
+   ]
+  },
+  {
+   "title": "The most likely word",
+   "from": 149.65,
+   "to": 155.5,
+   "still": 153.86,
+   "said": [
+    [149.93,"If it always went with the most likely word,"],
+    [152.16,"all sixteen tries would come out exactly the same."]
    ]
   },
   {
    "title": "Fifth place",
    "from": 155.5,
-   "to": 172.5,
-   "still": 167.74,
+   "to": 166.72,
+   "still": 163.58,
    "said": [
     [155.8,"So that try ended up with a remainder of 150."],
     [159.37,"Unlikely words also bring a try's score down,"],
-    [162.59,"so at the next check it came in fifth, and only four get to stay."],
-    [167,"The search finished seven checks later,"],
-    [169.36,"and it got the right answer, which is east."]
+    [162.59,"so at the next check it came in fifth,"],
+    [164.93,"and only four get to stay."]
+   ]
+  },
+  {
+   "title": "Seven checks later",
+   "from": 166.72,
+   "to": 172.5,
+   "still": 172,
+   "said": [[167,"The search finished seven checks later,"],[169.36,"and it got the right answer, which is east."]]
+  },
+  {
+   "title": "Without the two sentences",
+   "from": 172.5,
+   "to": 179.52,
+   "still": 177.55,
+   "said": [
+    [172.81,"Regular beam search doesn't have the two sentences,"],
+    [175.93,"so it only scores a try by how likely its words are."]
    ]
   },
   {
    "title": "The loop",
-   "from": 172.5,
+   "from": 179.52,
    "to": 206.5,
-   "still": 192,
+   "still": 195.6,
    "said": [
-    [172.81,"Regular beam search doesn't have the two sentences,"],
-    [175.93,"so it only scores a try by how likely its words are."],
     [179.8,"One time, when we gave regular beam search the skater problem,"],
-    [183.83,"a try got stuck in a loop where it kept subtracting 90 degrees."],
+    [183.83,"a try got stuck"],
+    [184.71,"in a loop where it kept subtracting 90 degrees."],
     [188.07,"It wrote the same five steps 37 times,"],
     [191.44,"and after the first time around,"],
     [193.15,"it was almost 100 percent sure what to write next,"],
     [196.26,"so its score kept going up."],
     [198.45,"It ended up way ahead of the tries that had already said east,"],
-    [202.13,"so that's the one the search handed in, even though there's no answer in it."]
+    [202.13,"so that's the one the search handed in,"],
+    [204.29,"even though there's no answer in it."]
    ]
   },
   {
    "title": "Five hundred problems",
    "from": 206.5,
-   "to": 238,
-   "still": 236.5,
+   "to": 222.6,
+   "still": 222,
    "said": [
-    [206.81,"In the paper, adding the two sentences takes this model from 57 percent"],
+    [206.81,"In the paper, adding the two sentences"],
+    [209.21,"takes this model from 57 percent"],
     [211.86,"to 64 on that test of 500 problems."],
     [215.7,"We wrote our own version to check, and ours went up by about as much,"],
-    [219.87,"from 44 percent to 53."],
-    [222.88,"The big difference was how many searches went on and on like that one and never finished."],
+    [219.87,"from 44 percent to 53."]
+   ]
+  },
+  {
+   "title": "Never finished",
+   "from": 222.6,
+   "to": 238,
+   "still": 237.4,
+   "said": [
+    [222.88,"The big difference was how many searches went on and on like that one"],
+    [227.2,"and never finished."],
     [228.8,"That happened 274 times out of 500 with regular beam search,"],
     [234.4,"and 196 times with the two sentences."]
    ]
@@ -152,8 +216,11 @@
    "to": 255.3,
    "still": 250.46,
    "said": [
-    [238.3,"It does take a lot more computing, because the model has to write sixteen tries to hand in one."],
-    [244.47,"But it doesn't need any more training, so you can do this with a model you already have."],
+    [238.3,"It does take a lot more computing,"],
+    [240.45,"because the model has to write sixteen tries"],
+    [243.09,"to hand in one."],
+    [244.47,"But it doesn't need any more training,"],
+    [246.38,"so you can do this with a model you already have."],
     [249.26,"The paper is called “Beam Search as Test-Time Self-Distillation,”"],
     [254.02,"and you can read it for free on arXiv."]
    ]
@@ -161,26 +228,50 @@
  ],
  "claims": [
   {
-   "claim": "round(lean(good)) == 111 and round(1 / lean(bad)) == 75",
-   "note": "the good try is 111 times likelier with the first label, and the bad one is 75 times likelier with the second",
+   "claim": "[percent(way) for way in [single, beam, both]] == [33, 57, 64]",
+   "note": "the scores in the paper are 33, 57 and 64 percent",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "[round(score(j, k)) for j in [bad, good] for k in [0, strength]] == [34, 31, 74, 82]",
-   "note": "the two sentences bring the good try's score up from 74 to 82 and the bad one's down from 34 to 31",
+   "claim": "[percent(way) for way in [ourBeam, ourBoth]] == [44, 53]",
+   "note": "those of our own version are 44 and 53 percent",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "[percent(n) for n in [single, beam, both, ourBeam, ourBoth]] == [33, 57, 64, 44, 53]",
-   "note": "the paper's scores are 33, 57 and 64 percent, and those of our own version are 44 and 53",
+   "claim": "spun == 6 * 360 + rest and rest == 90 and facing(spun) == \"east\"",
+   "note": "2,250 degrees are 6 full turns and 90 degrees, so the answer is east",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(times(good)) == 111 and round(1 / times(bad)) == 75",
+   "note": "the good try is 111 times likelier after one label, and the bad one 75 times likelier after the other",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(score(bad, 0)) == 34 and round(score(bad)) == 31",
+   "note": "the two labels bring the score of the bad try down from 34 to 31",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(score(good, 0)) == 74 and round(score(good)) == 82",
+   "note": "and that of the good one up from 74 to 82",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "below(1) < lot < below(2)",
+   "note": "the random number picks the 1",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "(turns, rest) == (6, 90)",
-   "note": "2,250 degrees are 6 full turns and 90 degrees",
+   "claim": "round(100 / odds(1)) == 7",
+   "note": "the model writes a 1 about one time in seven",
    "status": "proved",
    "say": "proved"
   },
@@ -192,18 +283,6 @@
   },
   {"claim":"laps == 37","note":"it writes these five steps 37 times","status":"proved","say":"proved"},
   {
-   "claim": "below[2] < drawn < below[3]",
-   "note": "the random number picks the 1",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "round(1 / odds[2]) == 7",
-   "note": "the model writes a 1 about one time in seven",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
    "claim": "round(100sure, 0.1) == 99.9",
    "note": "after the first time around, it is 99.9% sure of what it writes next",
    "status": "proved",
@@ -211,74 +290,57 @@
   }
  ],
  "faces": [
+  "archivo-condensed-850",
   "archivo-semi-condensed-750",
   "newsreader-400",
   "newsreader-700",
-  "archivo-condensed-850",
+  "newsreader-display-400",
+  "newsreader-display-700",
   "jetbrains-mono-500",
   "jetbrains-mono-700",
-  "newsreader-display-600",
-  "newsreader-display-700",
-  "newsreader-display-400",
-  "newsreader-display-500",
-  "newsreader-display-650",
-  "archivo-condensed-600",
-  "archivo-condensed-700"
+  "newsreader-display-500"
  ],
  "needs": [
-  [0,238.6,0],
-  [0,256.6,1],
+  [0,256.6,0],
+  [0,238.6,1],
   [0,256.6,2],
-  [24.1,223.8,4],
-  [24.1,223.8,3],
-  [36.4,256.6,5],
-  [36.4,238.6,8],
-  [36.4,238.6,7],
-  [36.4,238.6,9],
-  [55.9,56.91,6],
-  [80.49,82.3,"skate_00.webp",384,478],
-  [80.49,97.6,11],
-  [80.49,97.6,10],
-  [81.09,84.1,"skate_01.webp",384,478],
-  [82.79,85.8,"skate_02.webp",384,478],
-  [84.59,87.6,"skate_03.webp",384,478],
-  [86.29,89.3,"skate_04.webp",384,478],
-  [88.09,91.1,"skate_05.webp",384,478],
-  [89.79,92.8,"skate_06.webp",384,478],
-  [91.59,93,"skate_07.webp",384,478],
-  [92.79,93.1,"skate_08.webp",384,478],
-  [92.89,93.3,"skate_09.webp",768,956],
-  [93.09,93.4,"skate_10.webp",768,956],
-  [93.19,93.5,"skate_11.webp",768,956],
-  [93.39,93.7,"skate_12.webp",768,956],
-  [93.49,93.8,"skate_13.webp",768,956],
-  [93.59,94,"skate_14.webp",768,956],
-  [93.79,94.1,"skate_15.webp",768,956],
-  [93.89,94.3,"skate_16.webp",768,956],
+  [23.8,238.6,3],
+  [27.6,238.6,4],
+  [36.4,249.3,5],
+  [80.49,83.8,"skate_00.webp",384,478],
+  [80.49,85.1,"skate_01.webp",384,478],
+  [83.69,86.3,"skate_02.webp",384,478],
+  [84.99,87.3,"skate_03.webp",384,478],
+  [86.19,88.5,"skate_04.webp",384,478],
+  [87.19,89.8,"skate_05.webp",384,478],
+  [88.39,92.8,"skate_06.webp",384,478],
+  [89.69,93.3,"skate_07.webp",384,478],
+  [92.69,93.5,"skate_08.webp",384,478],
+  [93.19,93.6,"skate_09.webp",768,956],
+  [93.39,93.8,"skate_10.webp",768,956],
+  [93.49,93.9,"skate_11.webp",768,956],
+  [93.69,94,"skate_12.webp",768,956],
+  [93.79,94.1,"skate_13.webp",768,956],
+  [93.89,94.2,"skate_14.webp",768,956],
+  [93.99,94.2,"skate_15.webp",768,956],
+  [94.09,94.3,"skate_16.webp",768,956],
   [94.09,94.4,"skate_17.webp",768,956],
-  [94.19,94.6,"skate_18.webp",768,956],
-  [94.39,94.7,"skate_19.webp",768,956],
-  [94.49,94.8,"skate_20.webp",768,956],
-  [94.69,95,"skate_21.webp",768,956],
-  [94.79,95.1,"skate_22.webp",768,956],
-  [94.89,95.3,"skate_23.webp",768,956],
-  [95.09,95.4,"skate_24.webp",768,956],
-  [95.19,95.6,"skate_25.webp",768,956],
-  [95.39,95.7,"skate_26.webp",768,956],
-  [95.49,95.9,"skate_27.webp",768,956],
-  [95.69,96,"skate_28.webp",768,956],
-  [95.79,97.6,"skate_29.webp",768,956],
-  [96.99,123.1,12],
-  [99.39,102.7,"skater.webp",754,948],
-  [102.39,123.1,14],
-  [102.39,123.1,15],
-  [104.09,111.9,13],
-  [131.49,150.1,16],
-  [196.09,202.4,17],
-  [201.99,207.1,18],
-  [223.09,238.6,20],
-  [223.09,238.6,19],
-  [244.29,249.5,21],
-  [244.29,249.5,22]
+  [94.19,94.5,"skate_18.webp",768,956],
+  [94.29,94.6,"skate_19.webp",768,956],
+  [94.39,94.7,"skate_20.webp",768,956],
+  [94.49,94.8,"skate_21.webp",768,956],
+  [94.59,94.9,"skate_22.webp",768,956],
+  [94.69,95,"skate_23.webp",768,956],
+  [94.79,95.1,"skate_24.webp",768,956],
+  [94.89,95.2,"skate_25.webp",768,956],
+  [94.99,95.3,"skate_26.webp",768,956],
+  [95.09,95.5,"skate_27.webp",768,956],
+  [95.19,95.9,"skate_28.webp",768,956],
+  [95.39,97.6,"skate_29.webp",768,956],
+  [96.99,123.1,6],
+  [100.09,102.4,"skater.webp",754,948],
+  [102.29,123.1,7],
+  [159.29,202.3,8],
+  [244.39,249.3,9]
  ]
 }

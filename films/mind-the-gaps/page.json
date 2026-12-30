@@ -1,42 +1,46 @@
 {
- "stamp": "a40c6f5f2f29a35bb911be2d808c30cbc1312b6f5c8ac43ff783d0837382e37e",
+ "stamp": "4a3e740c9487e46f728149c9c4df28de4b5d625cfc31637df8316a78b1e85a56",
  "sound": {"sha256":"0175ca2d13e24ef0c9a94c199c38f3b8c4d4f07244e5dfa56d2dce1fb44c804c","bytes":2899103},
  "size": [1080,1350],
  "total": 178.98,
- "lines": 1921,
- "poster": {"at":10.6,"colors":["#17130e","#f8f1e1"],"button":{"at":0.85,"on":"ink"}},
+ "lines": 1103,
+ "poster": {"at":10.6,"colors":["#e2412b","#f8f1e1"],"button":{"at":0.85,"on":"ink"}},
  "scenes": [
   {
    "title": "Two buses",
    "from": 0,
    "to": 7.12,
-   "still": 5.13,
+   "still": 2.7,
    "said": [
-    [0.11,"You wait eighteen minutes for a bus, and then you get two."],
-    [3.49,"The first one's packed, and the second one's almost empty."]
+    [0.11,"You wait eighteen minutes for a bus,"],
+    [2.28,"and then you get two."],
+    [3.49,"The first one's packed,"],
+    [4.82,"and the second one's almost empty."]
    ]
   },
   {
    "title": "The name",
    "from": 7.12,
    "to": 16.27,
-   "still": 13.71,
+   "still": 11.5,
    "said": [
-    [7.64,"This happens a lot because of something called the inspection paradox."],
-    [12.17,"It's also why your friends probably have more friends than you do."]
+    [7.64,"This happens a lot because of something called"],
+    [9.81,"the inspection paradox."],
+    [12.17,"It's also why"],
+    [12.71,"your friends probably have more friends than you do."]
    ]
   },
   {
    "title": "Two and eighteen",
    "from": 16.27,
    "to": 26.95,
-   "still": 23.96,
+   "still": 22.7,
    "said": [
-    [
-     16.63,
-     "At this stop, buses come in pairs, two minutes apart, and then there's nothing for eighteen minutes."
-    ],
-    [23.26,"So the average gap between buses is ten minutes."]
+    [16.63,"At this stop,"],
+    [17.56,"buses come in pairs, two minutes apart,"],
+    [20.34,"and then there's nothing for eighteen minutes."],
+    [23.26,"So the average gap between buses"],
+    [25.29,"is ten minutes."]
    ]
   },
   {
@@ -45,9 +49,13 @@
    "to": 42.2,
    "still": 37.93,
    "said": [
-    [27.24,"Say you show up at a random time. How long do you think you'll wait, on average?"],
-    [34.66,"If the buses were evenly spaced, it would be five minutes, half of ten."],
-    [39.57,"With these gaps, it's 8.2."]
+    [27.24,"Say you show up at a random time."],
+    [29.6,"How long do you think you'll wait, on average?"],
+    [34.66,"If the buses were evenly spaced,"],
+    [36.61,"it would be five minutes,"],
+    [38.22,"half of ten."],
+    [39.57,"With these gaps,"],
+    [40.68,"it's 8.2."]
    ]
   },
   {
@@ -57,10 +65,8 @@
    "still": 52.09,
    "said": [
     [42.83,"Let's send a thousand people here at random times."],
-    [
-     47.29,
-     "Almost nine hundred of them land in the long gap, because it takes up eighteen of every twenty minutes."
-    ],
+    [47.29,"Almost nine hundred of them land in the long gap,"],
+    [50,"because it takes up eighteen of every twenty minutes."],
     [53.02,"So there's a ninety percent chance that you will too."]
    ]
   },
@@ -68,41 +74,51 @@
    "title": "How long they wait",
    "from": 55.93,
    "to": 72.71,
-   "still": 68.01,
+   "still": 72.2,
    "said": [
-    [
-     56.53,
-     "In the long gap, you could wait anywhere from eighteen minutes down to nothing. That's nine minutes, on average."
-    ],
+    [56.53,"In the long gap, you could wait anywhere from eighteen minutes"],
+    [60,"down to nothing."],
+    [62.44,"That's nine minutes, on average."],
     [64.8,"In the short gap, it's only one."],
-    [67.12,"But nine out of ten people are in the long gap, so the average for everybody is 8.2."]
+    [67.12,"But nine out of ten people are in the long gap,"],
+    [69.66,"so the average for everybody is 8.2."]
    ]
   },
   {
-   "title": "The extra {extra as 0.0}",
+   "title": "The gap people wait in",
    "from": 72.71,
-   "to": 105.25,
-   "still": 96.14,
+   "to": 82.95,
+   "still": 82.4,
    "said": [
     [73.02,"The average gap between buses is ten minutes."],
-    [76.4,"But most people land in the long one, so the average gap that people wait in is 16.4 minutes."],
-    [83.23,"The extra 6.4 comes from the gaps being uneven."],
-    [87.46,"Each gap is eight minutes off the average, and eight squared is sixty-four."],
-    [92.54,"The average of those squares is called the variance."],
-    [95.4,"Divide it by the average gap, ten, and you get 6.4."],
-    [99.51,"The average wait is half the gap, and half of 16.4 is 8.2."]
+    [76.4,"But most people land in the long one,"],
+    [78.31,"so the average gap that people wait in is 16.4 minutes."]
    ]
   },
   {
-   "title": "Even gaps",
-   "from": 105.25,
-   "to": 115.93,
-   "still": 112.94,
+   "title": "The extra {extra(gaps) as 0.0}",
+   "from": 82.95,
+   "to": 99.23,
+   "still": 94.67,
    "said": [
-    [
-     105.64,
-     "If the buses were evenly spaced, the variance would be zero, and the average wait would be five minutes."
-    ],
+    [83.23,"The extra 6.4 comes from the gaps being uneven."],
+    [87.46,"Each gap is eight minutes off the average,"],
+    [90.08,"and eight squared is sixty-four."],
+    [92.54,"The average of those squares is called the variance."],
+    [95.4,"Divide it by the average gap, ten,"],
+    [97.59,"and you get 6.4."]
+   ]
+  },
+  {
+   "title": "Half the gap",
+   "from": 99.23,
+   "to": 115.93,
+   "still": 115.3,
+   "said": [
+    [99.51,"The average wait is half the gap,"],
+    [101.49,"and half of 16.4 is 8.2."],
+    [105.64,"If the buses were evenly spaced, the variance would be zero,"],
+    [109.32,"and the average wait would be five minutes."],
     [111.94,"That's almost forty percent less waiting, with the same number of buses."]
    ]
   },
@@ -110,42 +126,41 @@
    "title": "Why they bunch",
    "from": 115.93,
    "to": 135.25,
-   "still": 129.84,
+   "still": 134.9,
    "said": [
-    [116.25,"These buses start out evenly spaced. Then one gets stuck in traffic."],
-    [
-     121.08,
-     "By the time it reaches the next stop, more people are waiting, so it takes longer to load and falls even further behind."
-    ],
+    [116.25,"These buses start out evenly spaced."],
+    [118.98,"Then one gets stuck in traffic."],
+    [121.08,"By the time it reaches the next stop,"],
+    [122.84,"more people are waiting,"],
+    [124.08,"so it takes longer to load and falls even further behind."],
     [127.53,"That leaves hardly anyone for the next bus, so it catches up."],
-    [131.13,"Now you've got two at once, the first one packed and the second one almost empty."]
+    [131.13,"Now you've got two at once, the first one packed"],
+    [133.61,"and the second one almost empty."]
    ]
   },
   {
    "title": "Waiting on purpose",
    "from": 135.25,
    "to": 151.53,
-   "still": 146.97,
+   "still": 150.9,
    "said": [
     [135.52,"On London buses, you'll sometimes hear this."],
-    [
-     139.19,
-     "The driver has been instructed to wait at this bus stop for a short time, to help even out the service."
-    ],
-    [
-     145.15,
-     "It's annoying if you're on board, but it spreads the buses out again, so people at later stops wait less."
-    ]
+    [139.19,"The driver has been instructed to wait at this bus stop for a short time,"],
+    [143.3,"to help even out the service."],
+    [145.15,"It's annoying if you're on board,"],
+    [146.91,"but it spreads the buses out again,"],
+    [148.84,"so people at later stops wait less."]
    ]
   },
   {
    "title": "Friends of friends",
    "from": 151.53,
    "to": 167.8,
-   "still": 163.24,
+   "still": 167.2,
    "said": [
     [152.13,"You get the same paradox with friends."],
-    [154.58,"Popular people have a lot of friends, so there's a good chance you're friends with one."],
+    [154.58,"Popular people have a lot of friends,"],
+    [156.67,"so there's a good chance you're friends with one."],
     [159.34,"On Facebook in 2011, the average person had a hundred and ninety friends."],
     [164,"But their friends had six hundred and thirty-five, on average."]
    ]
@@ -154,148 +169,130 @@
    "title": "Let it go",
    "from": 167.8,
    "to": 177.78,
-   "still": 174.99,
+   "still": 172.4,
    "said": [
-    [168.17,"So if you've been waiting forever and a packed bus pulls in, let that one go."],
+    [168.17,"So if you've been waiting forever"],
+    [169.73,"and a packed bus pulls in, let that one go."],
     [172.54,"There's probably an emptier one right behind it."]
    ]
   }
  ],
  "claims": [
   {
-   "claim": "average == 10",
-   "note": "the average gap between the buses is 10 minutes",
+   "claim": "mean(gaps) == mean(even)",
+   "note": "the gaps are ten minutes on average, whether they are even or not",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "long / cycle == 90%",
+   "claim": "gaps[2] / sum(gaps) == 90%",
    "note": "90% of the time belongs to the long gap",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "wait == 8.2",
-   "note": "somebody who comes at a random time waits 8.2 minutes on average",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "wait == (9 * 9 + 1 * 1) / 10",
+   "claim": "wait(gaps) == (9 * 9 + 1 * 1) / 10",
    "note": "nine of ten people wait 9 minutes on average, and one of ten waits 1 minute",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "everybody == 1000",
-   "note": "1,000 people come to the bus stop",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
-  },
-  {
-   "claim": "early == 110",
-   "note": "110 of the 1,000 people land in the short gap, and 890 in the long one",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
-  },
-  {
-   "claim": "seen == 16.4",
-   "note": "the average gap that people wait in is 16.4 minutes",
+   "claim": "seen(gaps) == (9 * 18 + 1 * 2) / 10",
+   "note": "nine of ten people come in a gap of 18 minutes, and one in a gap of 2",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "wait == seen / 2",
-   "note": "you wait for half of the gap that you are in, on average",
-   "status": "proved",
-   "say": "proved"
-  },
-  {"claim":"variance == 64","note":"the variance of the two gaps is 64","status":"proved","say":"proved"},
-  {
-   "claim": "extra == 6.4",
-   "note": "divided by the average gap, that is 6.4 minutes",
+   "claim": "variance(gaps) == 64 and extra(gaps) == 6.4",
+   "note": "the variance is 64, and divided by the average gap it is 6.4",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "seen == average + extra",
+   "claim": "sum(d² for d in off(gaps)) == sum(gaps) * extra(gaps)",
+   "note": "spread out over all twenty minutes, the two squares are 6.4 high",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "seen(gaps) == mean(gaps) + extra(gaps)",
    "note": "the gap that people wait in is the average gap plus these 6.4 minutes",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "(a * a + b * b) / (a + b) == mean + spread / mean",
-   "note": "for any two gaps, the average gap that people wait in is the average gap plus the variance divided by the average gap",
+   "claim": "seen([a, b]) == mean([a, b]) + extra([a, b])",
+   "note": "it is the average plus the extra for any two gaps",
    "status": "proved",
    "say": "proved for every a and b where both sides have a value"
   },
   {
-   "claim": "evenWait == 5",
-   "note": "if the buses were evenly spaced, the average wait would be 5 minutes",
+   "claim": "wait(even) == 5 and round(1 - wait(even) / wait(gaps), 1%) == 39%",
+   "note": "with even gaps, people wait 5 minutes on average, almost forty percent less",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "round(1 - evenWait / wait, 1%) == 39%",
-   "note": "that is almost forty percent less waiting",
+   "claim": "|inShort| == 101 and |inLong| == 899",
+   "note": "of the 1,000 people, 101 land in the short gap and 899 in the long one",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "waitAt(1) == wait(even)",
+   "note": "the buses start out evenly spaced, so people wait 5 minutes at the first stop",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "waitAt(bunchedDay, 1) == evenWait",
-   "note": "at the first stop, where the buses are still evenly spaced, the average wait is five minutes",
+   "claim": "round(getOn(lateBus, 5)) == 14",
+   "note": "14 people get on the late bus at the next stop, and usually it is 10",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "round(getOn(bunchedDay, late, 5)) == 14",
-   "note": "14 people get on the late bus at the next stop, and usually 10",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "[round(getOn(bunchedDay, late + 1, k)) for k in 5..7] == [5, 3, 1]",
+   "claim": "[round(getOn(nextBus, k)) for k in 5..7] == [5, 3, 1]",
    "note": "then 5, 3 and 1 get on the bus behind it",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "waitAt(evenedDay, k) < waitAt(bunchedDay, k) for k in heldAt + 1..stops",
-   "note": "at all stops after stop 8, people wait less on the day when a bus is held there",
    "status": "held",
-   "say": "true at all 277 settings tested"
+   "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "together == [82, 5]",
+   "claim": "round(onBoard(lateBus, 10)) == 82 and round(onBoard(nextBus, 10)) == 5",
    "note": "in the end there are 82 people on the first bus and 5 on the second one",
-   "status": "proved",
-   "say": "proved"
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "floor(leaves(evenedDay, late + 1, heldAt) - comes(evenedDay, late + 1, heldAt)) == 8",
-   "note": "the second bus is held at stop 8 for 8 minutes",
+   "claim": "floor(leaves(nextBus, 8, held: yes) - leaves(lateBus, 8, held: yes)) == 8",
+   "note": "if the second bus is held, it leaves stop 8 over 8 minutes after the first one",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
-   "claim": "round(waitAt(bunchedDay, stops), 0.1) == 9.4",
-   "note": "at the last stop, the average wait is 9.4 minutes on the day when the buses bunch",
-   "status": "proved",
-   "say": "proved"
+   "claim": "waitAt(k, held: yes) < waitAt(k) for k in 8..14",
+   "note": "from stop 8 on, people wait less on average if a bus is held there",
+   "status": "held",
+   "say": "true at all 306 settings tested"
   },
   {
-   "claim": "round(waitAt(evenedDay, stops), 0.1) == 6",
-   "note": "it is 6 minutes on the day when a bus is held at stop 8",
+   "claim": "round(waitAt(14), 0.1) == 9.4",
+   "note": "they wait 9.4 minutes at the last stop if the buses bunch",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
-   "claim": "theirFriendsHave > usually",
-   "note": "in this group, too, people's friends have more friends than people have on average",
+   "claim": "round(waitAt(14, held: yes), 0.1) == 6",
+   "note": "and 6 minutes if a bus is held at stop 8",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "seen(friendCounts) > mean(friendCounts)",
+   "note": "in this group, too, a friend has more friends on average than a person",
    "status": "proved",
    "say": "proved"
   }
  ],
- "faces": ["jost-700","jost-800","jost-600","jost-500","old-standard-italic-400","old-standard-400"],
- "needs": []
+ "faces": ["jost-700","jost-800","jost-600","jost-500","old-standard-italic-400","jetbrains-mono-500"],
+ "needs": [[136.69,145.3,0]]
 }
