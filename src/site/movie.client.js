@@ -189,10 +189,20 @@ async function open() {
     audio.muted = !audio.muted;
     hushed();
   });
-  const wide = $(".wide");
-  wide.hidden = !document.fullscreenEnabled;
-  wide.addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : movie.requestFullscreen()));
-  document.addEventListener("fullscreenchange", () => (movie.classList.toggle("full", !!document.fullscreenElement), stage.size(), stage.again()));
+  // iPhones have no full screen for a part of a page. There the film fills the window.
+  const wide = $(".wide"),
+    page = document.documentElement;
+  const fill = (on) => {
+    movie.classList.toggle("full", on);
+    wide.setAttribute("aria-label", on ? "Leave full screen" : "Full screen");
+    stage.size();
+    stage.again();
+  };
+  wide.addEventListener("click", () => {
+    if (!document.fullscreenEnabled) fill(page.classList.toggle("filled"));
+    else document.fullscreenElement ? document.exitFullscreen() : movie.requestFullscreen();
+  });
+  document.addEventListener("fullscreenchange", () => fill(!!document.fullscreenElement));
   // In full screen the controls go away when the pointer rests.
   let idle;
   movie.addEventListener("pointermove", () => {
@@ -206,7 +216,7 @@ async function open() {
     if (by) go(Math.min(total - 0.1, Math.max(0, cinema.time + by)));
     else if ((e.key === " " && !e.target.closest("button")) || e.key === "k") toggle();
     else if (e.key === "m") hush.click();
-    else if (e.key === "f" && !wide.hidden) wide.click();
+    else if (e.key === "f" || (e.key === "Escape" && page.classList.contains("filled"))) wide.click();
     else return;
     e.preventDefault();
   });

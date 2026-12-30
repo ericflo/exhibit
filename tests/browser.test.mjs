@@ -125,6 +125,32 @@ test("a film plays without its sound if that can't be loaded, and the sound butt
   }
   await p.context().close();
 });
+test("on a phone the whole picture of a film fits on the screen, and where there is no full screen it fills the window", { skip }, async () => {
+  const sizes = [[390, 664], [844, 340]];
+  await Promise.all(sizes.map(async ([width, height]) => {
+    const p = await open("", { ...PHONE, viewport: { width, height } });
+    await p.addInitScript(() => Object.defineProperty(Document.prototype, "fullscreenEnabled", { get: () => false }));
+    await p.goto(site.url + "/films/read-only/");
+    await p.waitForSelector(".movie.ready");
+    const look = () => p.evaluate(() => {
+      const box = (s) => (({ top, bottom, left, right }) => [top, bottom, left, right].map(Math.round))(document.querySelector(s).getBoundingClientRect());
+      return { picture: box(".picture"), deck: box(".deck"), movie: box(".movie"), wide: document.documentElement.scrollWidth, says: document.querySelector(".wide").getAttribute("aria-label") };
+    });
+    const a = await look();
+    assert.ok(a.picture[1] <= height && a.picture[1] - a.picture[0] > 0.7 * height && a.wide <= width, `${width}: ${JSON.stringify(a)}`);
+    assert.ok(Math.abs(a.picture[2] - (width - a.picture[3])) <= 1, "the picture is in the middle");
+    await p.tap(".wide");
+    const b = await look();
+    assert.deepEqual(b.movie, [0, height, 0, width]);
+    assert.ok(b.picture[0] >= 0 && b.picture[1] <= b.deck[0] + 1 && b.deck[1] <= height, `${width}: ${JSON.stringify(b)}`);
+    assert.equal(b.says, "Leave full screen");
+    await p.keyboard.press("Escape");
+    const c = await look();
+    assert.deepEqual([c.picture[1] - c.picture[0], c.says], [a.picture[1] - a.picture[0], "Full screen"]);
+    p.wrongs = p.wrongs.filter((w) => !/404/.test(w)); // the recordings aren't in the repository
+    await done(p);
+  }));
+});
 test("nothing on a page grows by itself", { skip }, async () => {
   const sizes = [[1440, 900], [1024, 768], [390, 844]];
   await Promise.all(sizes.map(async ([width, height]) => {

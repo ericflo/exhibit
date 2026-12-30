@@ -59,6 +59,9 @@ body.film.dark { --wrong: #ff9d8a; }
 .peek b { font-size: .8rem; font-weight: 650; line-height: 1.2; max-width: 150px; text-align: center; }
 
 .movie.full { --tall: min(100vh - 74px, 100vw * var(--h) / var(--w)); grid-template: 1fr auto / 1fr; padding: 0 24px 8px; justify-items: center; }
+/* Where a film can't have the whole screen, it has the whole window. */
+.filled { overflow: hidden; }
+.filled .movie.full { position: fixed; inset: 0; z-index: 20; background: var(--paper); }
 .full .picture { grid-area: 1 / 1; }
 .full .deck { grid-area: 2 / 1; }
 .full :is(header, .reel) { display: none; }
@@ -102,9 +105,10 @@ body.film.dark { --wrong: #ff9d8a; }
 .films li p { margin-top: .35rem; font-size: .98rem; line-height: 1.45; opacity: .9; }
 
 @media (max-width: 900px) {
-  .movie { --tall: auto; display: flex; flex-direction: column; padding: 68px 0 0; }
+  /* The whole picture fits on the screen. */
+  .movie { --tall: min(100svh - 80px, 100vw * var(--h) / var(--w)); display: flex; flex-direction: column; padding: 68px 0 0; }
   .movie :is(header, .reel) { order: 1; }
-  .picture { width: 100%; height: auto; }
+  .picture { align-self: center; }
   /* The line of time has a row of its own, over the buttons. */
   .deck { flex-wrap: wrap; padding: 6px var(--side) 0; gap: 1.25rem .9rem; }
   .track { order: -1; flex: 0 0 100%; }
@@ -117,11 +121,11 @@ body.film.dark { --wrong: #ff9d8a; }
   .port { --fs: 12.5px; height: 62svh; min-height: 0; margin-left: 0; padding: 1.1rem 0 1.1rem calc(var(--side) + .6em); }
   .films header { grid-template-columns: 1fr; }
   .movie.full { --tall: min(100svh - 124px, 100vw * var(--h) / var(--w)); display: grid; padding: 0 0 8px; align-items: center; }
-  .full .picture { width: auto; height: var(--tall); }
 }
-/* On a phone that is held sideways, full screen needs the height, so the line of time is between the buttons again. */
+/* On a phone that is held sideways the picture needs the height, so the line of time is between the buttons again. */
 @media (max-width: 900px) and (orientation: landscape) {
   .movie.full { --tall: calc(100svh - 74px); }
-  .full .deck { flex-wrap: nowrap; }
-  .full .track { order: 0; flex: 1; }
+  .deck { flex-wrap: nowrap; }
+  .track { order: 0; flex: 1; }
+  .begin { font-size: 1rem; }
 }
