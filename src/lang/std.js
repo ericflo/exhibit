@@ -1,7 +1,7 @@
 // The standard library. Each entry has a signature, a description, and a function that writes the code.
 // The signature is used for checking inputs and in error messages, and the reference is generated from it.
 import {
-  ANGLE, BOOL, COLOR, NUM, TEXT, TIME, LENGTH,
+  ANGLE, BOOL, COLOR, NUM, TEXT, TIME, LENGTH, UNITS,
   across, axes, describe, dmul, dpow, list, loosely, mixed, num, pic, umul, unitOf, upow, vecT,
 } from "./types.js";
 import { Fault } from "./lex.js";
@@ -98,7 +98,11 @@ const whole = (name, doc) =>
     if (to) {
       if (!C.sameDim(x.t.d, to.t.d)) C.fail(n, `${name} can’t go by ${describe(to.t)}, because what it rounds is ${describe(x.t)}.`);
       to = C.bind(to, S);
-      return C.val({ ...x.t, u: x.t.u || to.t.u }, `(${C.js(to)} * ${f(`${C.js(x)} / ${C.js(to)}`)})`, any(x, to));
+      // round(x, 1ft) gives whole feet, so it is shown in feet, whatever the unit of x is.
+      const by = n.args?.at(-1)?.a,
+        ones = by && /^1(?![\d.,])/.test(C.src.slice(by.s, by.e));
+      const u = !x.t.u || (ones && unitOf(x.t).f !== unitOf(to.t).f) ? to.t.u.replace(/^([a-z]{3,}):1$/, (u, name) => (UNITS[name + "s"] ? name + "s:1" : u)) : x.t.u;
+      return C.val({ ...x.t, u }, `(${C.js(to)} * ${f(`${C.js(x)} / ${C.js(to)}`)})`, any(x, to));
     }
     // 28.87% is 0.2887, which would round to 0, so rounding a number with a unit needs a step.
     const { name: unit } = unitOf(x.t);
@@ -159,7 +163,8 @@ function reduce(C, S, n, xs, kind, mean) {
     let t;
     const count = mean && C.tmp();
     const v = C.fold(xs, S, (v) => {
-      t = v.t;
+      // The type of a function that calls itself isn't known until one of its cases is.
+      t = v.t.k === "never" ? NUM : v.t;
       if (!["num", "vec", "color"].includes(t.k)) C.fail(xs.body, `Can’t add up ${describe(t)}.`);
       if (t.k !== "num" && kind !== "sum") C.fail(xs.body, `${kind} only works on numbers.`);
       if (t.ad) {

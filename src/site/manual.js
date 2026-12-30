@@ -166,7 +166,7 @@ export const FORMS = [
 ];
 export const UNITS_BY_KIND = [
   ["Length", "nm µm mm cm m km inch ft mile AU ly"],
-  ["Time", "ns µs ms s min h day days week weeks year years"],
+  ["Time", "ns µs ms s min h second seconds minute minutes hour hours day days week weeks year years"],
   ["Mass", "mg g kg tonnes"],
   ["Force, energy, power and pressure", "N J kJ W kW Pa"],
   ["Rate", "Hz kHz MHz GHz kph mph"],
@@ -198,7 +198,7 @@ export const RULES = [
   "Write a unit straight after its number: 3s, 9.8m/s². Adding meters to seconds is an error, and so is a wrong unit in a flow.",
   "s, m, h, g, N, W, J and K are units. If you name something s, then 3s could mean two things and is an error, except where only a time fits, as in 0..1 in 3s. Write 3 * s, or choose another name.",
   "In text, a number is printed with its unit and its color. A percentage already has its sign, so write \"{share}\" and not \"{share}%\".",
-  "round(x) rounds a plain number to a whole one. With a unit, say what to round to: round(share, 1%), round(d, 1day).",
+  "round(x) rounds a plain number to a whole one. With a unit, say what to round to: round(share, 1%), round(d, 1day). round(d, 1ft) gives whole feet, whatever the unit of d is.",
   "In a loop or a list, a range counts up by 1. To count down, give a negative step: 90°..-90° by -30°. A range with a unit always needs a step, like 0m..5m by 1m. A range used as a dial can go either way, as in 24°..0°.",
   "Lists are numbered from 1, so xs[1] is the first item.",
   "Dots, lines and labels have a fixed size on screen. thick(k) makes dots and lines heavier, and scale(k) makes text bigger. If there are more than 200 dots, they are drawn a little smaller.",

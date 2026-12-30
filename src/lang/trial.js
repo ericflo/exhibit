@@ -39,6 +39,8 @@ export class Trial {
       { dial, phase, onward, claimed } = R;
     const place = (id, c, steps, spot, open) => {
       let s = this.used.get(id);
+      // In a film the clock moves the dials.
+      if (c.film) return s || (this.used.set(id, (s = { k: c.film(0), steps, open })), s);
       if (!s) this.used.set(id, (s = { k: spot ?? this.setting?.get(id)?.k ?? this.choose(id, steps, open), steps, open }));
       // In a function, a dial can have different ends in each call. Then the number of settings isn't known.
       else if (s.steps !== steps) this.loose = true;

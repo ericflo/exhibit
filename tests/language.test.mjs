@@ -167,6 +167,28 @@ test("a block draws the lines without a name", () => {
   assert.equal(marks("badge(s) = {\n  r = 2\n  circle(r)\n  ring(2r)\n}\nbadge(1)").length, 2);
 });
 
+test("a loop ends at the end of its line", () => {
+  assert.equal(marks("n = 3\ndot((k, 0)) for k in 1..4\nif n > 2 then circle(1) else dot((0, 0))").length, 5);
+  assert.equal(marks("dot((k, 0)) for k in 1..4 if k > 2").length, 2);
+  assert.equal(worth("ks", "ks = [k for k in 1..4\n  if k > 2]"), "[3, 4]");
+});
+test("a loop after an else is around the whole choice", () => {
+  assert.equal(worth("[if x > 1 then 0 else 1 for x in [1, 2, 3]]"), "[1, 0, 0]");
+  assert.equal(worth("sum(if x > 1 then x else 10 for x in [1, 2, 3])"), "15");
+  assert.equal(worth("[if x > 2 then 0 else if x > 1 then 1 else 2 for x in 1..3]"), "[2, 1, 0]");
+});
+test("records in a list can have different kinds of pictures", () => {
+  const src = `row(n) = circle(1).at(3k, 0) for k in 1..n
+make(n) = (mark: row(n), size: n)
+all = [make(3), (mark: circle(1), size: 1), (mark: "none", size: 0)]
+`;
+  assert.deepEqual([1, 2, 3].map((k) => marks(src + `all[${k}].mark`).map((m) => m.m)), [["circle", "circle", "circle"], ["circle"], ["text"]]);
+  assert.equal(marks(src + "each.mark for each in [make(j) for j in 1..3] ++ [(mark: circle(1), size: 1)]").length, 7);
+  assert.equal(marks(src + "pick(k) = if k > 1 then make(3) else (mark: ring(1), size: k)\npick(1).mark; pick(2).mark").length, 4);
+});
+test("a function can call itself inside a sum", () => {
+  assert.equal(worth("team(1)", "kids = [[2, 3], [4], [], []]\nteam(n) = 1 + sum(team(j) for j in kids[n])"), "4");
+});
 test("random numbers are the same every time", () => {
   assert.equal(worth("sum(random(50, 0..1))"), worth("sum(random(50, 0..1))"));
   assert.equal(worth("sum(shuffle([1..50]))"), "1275");
@@ -225,6 +247,13 @@ test("smooth and clamp work with units", () => {
   assert.match(wrong("smooth(10m, 5s, 15s)").message, /should match/);
   assert.match(wrong("smooth(10m)").message, /should match/);
   assert.match(wrong("clamp(7cm, 1s, 5s)").message, /should match/);
+});
+test("a number that is rounded to one of a unit is shown in it", () => {
+  assert.equal(worth("round(7924.8mm, 1ft)"), "26 ft");
+  assert.equal(worth("round(135min, 1h)"), "2 h");
+  assert.equal(worth("round(70h, 1day)"), "3 days");
+  assert.equal(worth("round(1.53s, 100ms)"), "1.5 s");
+  assert.equal(worth("round(7924.8mm, 5mm)"), "7925 mm");
 });
 test("floor allows for rounding errors", () => {
   assert.equal(worth("floor(360° / 120°)"), "3");

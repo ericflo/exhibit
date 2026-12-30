@@ -316,7 +316,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       clauses.push({ pattern: p, over: expr(1.5) }); // 1.5: a second “for” belongs to the outer loop
     } while (at(",") && T[i + 1]?.k !== "eof" && forward() && next());
     let test = null;
-    if (at("if")) next(), (test = expr(1.5));
+    // An "if" on the next line begins a new picture, except inside brackets.
+    if (at("if") && (!T[i].nl || bracketed())) next(), (test = expr(1.5));
     return { clauses, test };
   }
   // for a in xs for b in ys: nested loops.
@@ -584,7 +585,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       else yes = block();
       if (!at("else")) bad("Every “if” needs an “else”.", "An expression always has a value, whichever way the question goes.");
       next();
-      no = expr();
+      no = expr(1.5); // in "if … else b for x in xs" the loop is around the whole choice
       return node("if", t.s, { test, yes, no });
     }
     if (at("for")) {

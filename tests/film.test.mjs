@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { script } from "../src/lang/film.js";
 import { VOICES } from "../src/site/catalog.js";
-import { compile, flatten } from "./help.mjs";
+import { claims, compile, flatten } from "./help.mjs";
 
 const FILM = `film {
   "One two three."
@@ -37,6 +37,19 @@ test("a recording replaces the estimated timing", () => {
   assert.equal(at(p, 2.4), 0, "not before the word");
   assert.ok(Math.abs(at(p, 3.5) - 0.5) < 1e-9, "and then with it");
   assert.equal(at(p, 4.6), 1);
+});
+test("claims beside a film are tested while it plays", () => {
+  const film = 'film { "Hello there." circle(k) }';
+  const [text, inside, wrong, loop, over] = claims(`k = 0..1 in 2s on "there"
+a = (name: "A", v: [1, 2])
+keep "{floor(1089 / 60)}" == "18"
+keep a.v[2] == 2
+keep last([3, 1, 2].sort) == 4
+keep k * n <= 4 for n in 1..4
+keep k < 1
+${film}`);
+  for (const c of [text, inside, loop]) assert.ok(["proved", "held"].includes(c.status), c.say);
+  for (const c of [wrong, over]) assert.equal(c.status, "broken", c.say);
 });
 test("the recordings match the films", () => {
   const programs = Object.fromEntries(Object.entries(VOICES).map(([program, name]) => [name, program]));

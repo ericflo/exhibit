@@ -153,7 +153,7 @@ export class Compiler {
       return;
     }
     if (v.t.k === "never") return;
-    v = this.lift(v, slot.t, S);
+    v = this.lift(v, slot.t, S, n);
     if (slot.c) return this.coords(v).forEach((e, i) => S.out.lines.push(`${slot.c[i]} = ${e};`));
     S.out.lines.push(`${slot.e} = ${this.js(v, n)};`);
   }
@@ -190,6 +190,19 @@ export class Compiler {
     }
     if (a.k === "color") return COLOR;
     return a;
+  }
+  // (mark: circle(1)) and (mark: "one") can be in the same list. There, everything that is drawn has to be a picture.
+  drawn(v, t, n, S) {
+    if (!undrawn(v.t, t)) return v;
+    if (t.k === "pic") return this.toPic(v, n, S);
+    if (t.k === "rec" && v.f) return { ...v, t, f: Object.fromEntries(Object.keys(t.f).map((k) => [k, this.drawn(v.f[k], t.f[k], n, S)])) };
+    const x = this.tmp(),
+      out = { lines: [] },
+      inner = this.scope(S, S, { out }),
+      one = (from, to, e) => this.js(this.drawn(this.val(from, e, v.dyn), to, n, inner));
+    const e = t.k === "list" ? one(v.t.of, t.of, x) : `{ ...${x}, ${Object.keys(t.f).filter((k) => undrawn(v.t.f[k], t.f[k])).map((k) => `${q(k)}: ${one(v.t.f[k], t.f[k], `${x}[${q(k)}]`)}`).join(", ")} }`;
+    const f = `(${x}) => { ${out.lines.join(" ")} return ${e}; }`;
+    return this.val(t, t.k === "list" ? `${this.js(v)}.map(${f})` : `(${f})(${this.js(v)})`, v.dyn);
   }
   // The type of two pictures that share a space.
   layers(a, b, n, tint = "") {
@@ -929,7 +942,7 @@ export class Compiler {
       of = this.join(of, v.t, x, "The items in this list");
       return v;
     });
-    return this.val(list(of), `[${e.map((v) => (v.all ? "..." + this.js(this.lift(v.all, list(of), S)) : this.js(of.k === "pic" ? this.toPic(v, n, S) : this.lift(v, of, S)))).join(", ")}]`, dyn);
+    return this.val(list(of), `[${e.map((v) => (v.all ? "..." + this.js(this.lift(v.all, list(of), S, n)) : this.js(of.k === "pic" ? this.toPic(v, n, S) : this.lift(v, of, S, n)))).join(", ")}]`, dyn);
   }
   span(v, n) {
     if (v.stops.length !== 2 || v.t.of.k !== "num") this.fail(n, v.stops.length === 1 ? "This range has no end, so it can’t be a list." : "A list like this needs a number at each end.");
@@ -1594,8 +1607,6 @@ export class Compiler {
     return this.blockBody(n, inner, S);
   }
   blockBody(n, inner, S) {
-    // A block, or a loop, can consist only of claims.
-    const vows = (x) => x.k === "for" && x.wide && x.body.keeps.length + x.body.shown.length > 0 && x.body.shown.every(vows);
     const shown = n.shown.filter((x) => !vows(x)).map((x) => ({ x, v: this.ev(x, inner) }));
     if (!S.gl) for (const k of n.keeps) this.keep(k, inner);
     if (!S.gl) for (const x of n.shown) if (vows(x)) this.ev(x, inner);
@@ -1664,20 +1675,23 @@ export class Compiler {
     const out = { lines: [] };
     const S = this.scope(root, root, { out });
     let v;
-    const shown = n.shown.map((x) => {
+    const drawn = n.shown.filter((x) => !vows(x));
+    const shown = drawn.map((x) => {
       if (x.k === "name" && UNITS[x.name] && !root.vars.has(x.name) && (!STD[x.name] || x.name === "min")) this.fail(x, `“${x.name}” is a unit, so it needs a number in front of it.`, `Write it like 3${x.name}.`);
       const value = this.settle(this.ev(x, S), x, S);
       return value.t.k === "film" ? value : this.toPic(value, x, S);
     });
-    if (shown.length === 1) v = shown[0].t.k === "pic" ? this.whole(shown[0], n.shown[0]) : shown[0];
-    else if (shown.some((p) => p.t.k === "film")) this.fail(n.shown[0], "A program with a film can’t draw anything outside the film.");
+    if (shown.length === 1) v = shown[0].t.k === "pic" ? this.whole(shown[0], drawn[0]) : shown[0];
+    else if (shown.some((p) => p.t.k === "film")) this.fail(drawn[shown.findIndex((p) => p.t.k !== "film")] ?? drawn[1], "A program with a film can’t draw anything outside the film.");
     else {
-      const t = shown.reduce((a, b, i) => this.layers(a, b.t, n.shown[i]), pic());
-      v = this.whole(this.val(t, this.together(shown, n.shown), true), n.shown[0]);
+      const t = shown.reduce((a, b, i) => this.layers(a, b.t, drawn[i]), pic());
+      v = this.whole(this.val(t, this.together(shown, drawn), true), drawn[0]);
     }
     for (const k of n.keeps) this.keep(k, S);
+    for (const x of n.shown) if (vows(x)) this.ev(x, S);
     this.unused(n, root);
     this.unreached(n);
+    this.keeps = new Map([...this.keeps].sort(([, a], [, b]) => a.span[0] - b.span[0]));
     const code = `"use strict";
 const L = R.L;
 return function build() {
@@ -1695,6 +1709,14 @@ return ${this.js(v)};
 
 const TURNS = { spin: ["angle"], turn: ["angle"], polar: ["angle"], arc: ["from", "to"], sin: ["x"], cos: ["x"], tan: ["x"] };
 const has = (t, k) => t.k === k || (t.k === "list" && has(t.of, k));
+// A loop that consists only of claims
+const vows = (x) => x.k === "for" && x.wide && x.body.keeps.length + x.body.shown.length > 0 && x.body.shown.every(vows);
+// Whether something in a value of the first type has to be turned into a picture to have the second one
+const undrawn = (a, b) => {
+  if (b.k === "pic") return a.k !== "pic" && a.k !== "never";
+  if (a.k !== b.k) return false;
+  return b.k === "list" ? undrawn(a.of, b.of) : b.k === "rec" && Object.keys(b.f).some((k) => undrawn(a.f[k], b.f[k]));
+};
 const count = (n, w) => (n === 1 ? `one ${w}` : `${["no", "one", "two", "three", "four", "five"][n] ?? n} ${w}s`);
 // How often a loop, or a function that calls itself, can go around in a pixel. If one needs more, the pixel is black.
 export const AROUND = 10000;

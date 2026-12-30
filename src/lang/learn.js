@@ -82,8 +82,9 @@ P.followField = function (def, [p], n, S) {
 };
 
 // ------------------------------------------------------------------ traced and plain numbers
-// Turns a plain number into a traced one with slope 0.
-P.lift = function (v, t, S) {
+// Gives a value the type of the place where it's stored. A plain number becomes a traced one with slope 0.
+P.lift = function (v, t, S, n) {
+  v = this.drawn(v, t, n || this.ast, S);
   if (!isTraced(t) || v.t.k === "never") return v;
   const c = (e) => step(S, "c", e);
   if (v.f) return { ...v, t, f: Object.fromEntries(Object.entries(v.f).map(([k, x]) => [k, t.f[k] ? this.lift(x, t.f[k], S) : x])) };
