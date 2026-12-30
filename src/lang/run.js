@@ -1679,11 +1679,19 @@ function outlines(d) {
   return out;
 }
 // A rectangle with round corners
+// The directions from the middle of each round corner to the points on it
+const CORNERS = [2, 3, 0, 1].map((q) => Array.from({ length: 13 }, (_, i) => ((a) => [cos(a), sin(a)])(((q + i / 12) * PI) / 2)));
 export function rounded(x0, y0, x1, y1, r) {
   [x0, x1] = [min(x0, x1), max(x0, x1)];
   [y0, y1] = [min(y0, y1), max(y0, y1)];
   r = min(abs(r), (x1 - x0) / 2, (y1 - y0) / 2);
-  return [[x0 + r, y0 + r, 2], [x1 - r, y0 + r, 3], [x1 - r, y1 - r, 0], [x0 + r, y1 - r, 1]].flatMap(([x, y, q]) => Array.from({ length: 13 }, (_, i) => ((a) => [x + r * cos(a), y + r * sin(a)])(((q + i / 12) * PI) / 2)));
+  const out = [];
+  for (let c = 0; c < 4; c++) {
+    const x = c % 3 ? x1 - r : x0 + r,
+      y = c < 2 ? y0 + r : y1 - r;
+    for (const [u, v] of CORNERS[c]) out.push([x + r * u, y + r * v]);
+  }
+  return out;
 }
 // Where the lines of a text begin and end, if none is longer than n letters
 function broken(s, n) {
