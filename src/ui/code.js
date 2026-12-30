@@ -346,10 +346,13 @@ export class Code {
       const to = (e) => (c.mode === "open" ? R.hold(d.id, Math.max(0, start + (e.clientX - x0) / 40)) : R.hold(d.id, Math.min(1, Math.max(0, (e.clientX - x) / wide))));
       if (e.detail < 2 && c.mode !== "open") to(e);
       const move = (e) => ((moved = true), to(e), this.touch());
+      this.grip = d;
       this.touch();
       this.busy = true;
       this.track(e, move, () => {
         this.busy = false;
+        this.grip = null;
+        this.help.hide("drag");
         dragged("dial");
         // The clock continues when it is released.
         if (c.mode === "open") R.release(d.id);
@@ -510,6 +513,7 @@ export class Code {
       if (el.k !== k) (el.k = k), el.style.setProperty("--k", k.toFixed(4));
       const held = c.held != null;
       if (el.held !== held) (el.held = held), el.classList.toggle("held", held);
+      if (this.grip?.id === id && d.of === "num" && c.value != null) this.help.weigh(d, stage.R.say(c.value, d.f, d.unit), k * el.wide * this.metrics().ch);
     }
   }
   // A note beside a line, with its value or the result of a claim.

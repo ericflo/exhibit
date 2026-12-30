@@ -733,6 +733,27 @@ test("a script on the page can move the dials and read the values", { skip }, as
   const got = await p.evaluate(async () => {
     const out = document.querySelector("#out");
     window.piece = Exhibit.show(document.querySelector("#here"), "w = 2cm..8cm\npane = rect(w, 16cm² / w)\npane", { height: 200, onFrame: (p) => (out.textContent = p.value("pane.area") && p.value("w")) });
+test("a dial shows its value while it is dragged", { skip }, async () => {
+  const p = await open("/play/");
+  await drawn(p);
+  const plate = () => p.evaluate(() => [...document.querySelectorAll("#exhibit-plate:not([hidden])")].map((e) => e.textContent)[0] ?? null);
+  for (const [src, k, says] of [
+    ["w = 2cm..8cm\nsquare(w)", 0.5, "w = 5 cm"],
+    ["square(1).spin(0°..90°)", 1.05, "90°"],
+    ["n = 1..5 by 1\ndot((k, 0)) for k in 1..n", 0.25, "n = 2"],
+  ]) {
+    await p.evaluate((s) => window.exhibit.load(s), src);
+    const { x, y, width, height } = await p.locator(".dial").boundingBox();
+    await p.mouse.move(x + 0.8 * width, y + height - 4);
+    await p.mouse.down();
+    for (const to of [0.6, k]) await p.mouse.move(x + to * width, y + height - 4);
+    await p.waitForFunction((says) => document.querySelector("#exhibit-plate")?.textContent === says, says);
+    assert.equal(await plate(), says);
+    await p.mouse.up();
+    assert.equal(await plate(), null, "still there after the drag");
+  }
+  await done(p);
+});
     const soon = () => new Promise((r) => setTimeout(r, 120));
     const seen = [];
     for (const k of [0, 0.5, 1]) window.piece.set("w", k), await soon(), seen.push(window.piece.value("w"), out.textContent);

@@ -100,6 +100,19 @@ export class Help {
     this.tick(true);
     this.place();
   }
+  // The value of a dial while it is dragged, at its knob: along is the knob's distance from the start of the dial.
+  weigh(d, value, along) {
+    make();
+    clearTimeout(this.wait);
+    if (plate.of !== this) plate.of?.hide();
+    plate.of = this;
+    this.why = "drag";
+    this.read = null;
+    this.up = { s: d.span[0], along };
+    plate.innerHTML = `<code>${d.name ? esc(d.name) + " = " : ""}${esc(value)}</code>`;
+    plate.hidden = false;
+    this.place();
+  }
   // The value in the tooltip follows the picture.
   tick(now) {
     const t = performance.now();
@@ -141,7 +154,7 @@ export class Help {
     const wide = document.documentElement.clientWidth;
     const under = y - h - 8 < 4;
     plate.classList.toggle("under", under);
-    plate.style.left = Math.round(Math.max(8, Math.min(x - 6, wide - w - 8))) + "px";
+    plate.style.left = Math.round(Math.max(8, Math.min(x + (up.along ?? 0) - 6, wide - w - 8))) + "px";
     plate.style.top = Math.round(under ? y + lh + 5 : y - h - 5) + "px";
   }
   moved() {
