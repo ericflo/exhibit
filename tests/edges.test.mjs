@@ -84,6 +84,12 @@ test("a range in a pixel has the same numbers as anywhere else", () => {
   for (const [expr, want] of T) assert.ok(near(red(`paint(p => rgb(${expr}, 0, 0))`), want, 1e-3), expr);
   assert.ok(near(red("n = 0\npaint(p => rgb(1 + sum(k for k in 1..n), 0, 0))"), 1));
 });
+test("spring is exactly 0 until it starts and 1 when it is over, also in a pixel", () => {
+  for (const [k, want] of [["-1", "0"], ["0", "0"], ["1", "1"], ["2", "1"]]) assert.equal(worth(`spring(${k}) == ${want}`), "yes", k);
+  assert.equal(worth("spring(0.5)"), "1.09");
+  // The color of a pixel is at most 1, so this shows a half of it.
+  for (const [k, want] of [[-1, 0], [0, 0], [0.2, 0.3529], [0.5, 0.5438], [0.7, 0.5401], [1, 0.5], [2, 0.5]]) assert.ok(near(red(`k = ${k}\npaint(p => rgb(spring(k + 0 * p.x) / 2, 0, 0))`), want, 2e-4), `${k}`);
+});
 test("a pixel that takes more than 10,000 rounds is black", () => {
   const e = wrong("paint(p => rgb(sum(1 for k in 1..20000), 0, 0))");
   assert.equal(`${e.message} ${e.hint}`, "This loop would run 20,000 times for every pixel. The limit is 10,000.");

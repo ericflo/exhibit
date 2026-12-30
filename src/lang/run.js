@@ -260,7 +260,7 @@ export class Runtime {
     return (Number.isInteger(a) && Number.isInteger(b)) || abs(b - r) > 1e-9 * abs(b) ? r : 0;
   };
   mix = (a, b, k) => a + (b - a) * k;
-  spring = (k) => grown(min(1, max(0, k)));
+  spring = (k) => grown(min(1, k));
   smooth(a, b, x) {
     // Between two numbers that are the same there is a step.
     const t = a === b ? +(x >= a) : min(1, max(0, (x - a) / (b - a)));
@@ -1952,7 +1952,7 @@ export function morph(A, B, t, film) {
 }
 const ease = (x) => x * x * (3 - 2 * x);
 // The same with a little too much at the end, like something on a spring
-const grown = (x) => 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2;
+const grown = (x) => (x <= 0 ? 0 : 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2);
 const L = (a, b, k) => a + (b - a) * k;
 const Lp = (a, b, k) => a.map((x, i) => L(x, b[i] ?? 0, k));
 function lerp(a, b, k, same, film) {

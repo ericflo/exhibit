@@ -166,8 +166,10 @@ def("smooth(x: num, from: num?, to: num?)", "Goes smoothly from 0 to 1 while x g
   return C.val(NUM, `${S.gl ? "smoothstep" : "R.smooth"}(${from ? C.js(from) : S.gl ? "0." : 0}, ${to ? C.js(to) : S.gl ? "1." : 1}, ${C.js(x)})`, any(x, from, to));
 }, { gl: true });
 def("spring(k: plain)", "Goes from 0 to 1 while k does, a little too far and back.", (C, S, n, { k }) => {
-  const x = C.js(C.bind(k, S));
-  return S.gl ? C.val(NUM, `(1. + 2.70158 * pow(clamp(${x}, 0., 1.) - 1., 3.) + 1.70158 * pow(clamp(${x}, 0., 1.) - 1., 2.))`, k.dyn) : C.val(NUM, `R.spring(${x})`, k.dyn);
+  if (!S.gl) return C.val(NUM, `R.spring(${C.js(k)})`, k.dyn);
+  // On a GPU, pow of a negative number is undefined.
+  const u = C.js(C.bind(C.val(NUM, `1. - min(${C.js(k)}, 1.)`, k.dyn), S));
+  return C.val(NUM, `(${u} >= 1. ? 0. : 1. - ${u} * ${u} * (2.70158 * ${u} - 1.70158))`, k.dyn);
 }, { gl: true, eg: "circle(spring(0..1))" });
 def("mix(a: any, b: any, k: plain)", "The value a fraction k of the way from a to b. Works for numbers, points, colors and pictures.", (C, S, n, { a, b, k }) => {
   const drawn = (v) => ["pic", "text"].includes(v.t.k) || (v.t.k === "list" && v.t.of.k === "pic");
