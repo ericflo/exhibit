@@ -39,12 +39,24 @@ test("looking for a view leaves the program as it is", () => {
     assert.ok(parts > 1, `${name} has nothing to search`);
   }
 });
+// The search for a view stops after a time, and how far it gets until then depends on the machine. In here it isn't stopped.
+const patient = (f) => {
+  const { now } = performance;
+  performance.now = () => 0;
+  try {
+    return f();
+  } finally {
+    performance.now = now;
+  }
+};
 test("a view that was found in parts is the same as one that was found at once", () => {
   const src = "h = 1..3 in 4s\nb = flow (y: 5, y': 0) {\n  y'' = -10\n  when y == 0 => y' = -0.8y'\n}\ndot((h, b.y))\nline((0, 0), (h, 0))";
   const [whole, parts] = [0, 1].map(() => (compile(src).frame(), stage(compile(src))));
-  whole.refit(true, Infinity);
-  parts.refit(true, 0);
-  while (parts.search) parts.seek(0);
+  patient(() => {
+    whole.refit(true, Infinity);
+    parts.refit(true, 0);
+    while (parts.search) parts.seek(0);
+  });
   assert.deepEqual(parts.goal, whole.goal);
   assert.ok(parts.goal[2] >= 3 && parts.goal[3] >= 5, String(parts.goal));
 });
@@ -53,7 +65,7 @@ test("if one line makes hundreds of flows, some of them are enough to find the v
     p = compile(src);
   p.frame();
   const s = stage(p);
-  s.refit(true, Infinity);
+  patient(() => s.refit(true, Infinity));
   // The last one starts with a speed of 4 and gets to a height of 9, and the first ones fall.
   assert.ok(s.goal[3] > 8.99 && s.goal[1] < -6, String(s.goal));
   const far = [...p.R.flows.values()].filter((f) => f.count > 60);
