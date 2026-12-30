@@ -558,6 +558,13 @@ test("a link contains the whole program", { skip }, async () => {
   await drawn(q);
   assert.equal(await now(q), src);
   assert.equal(await q.evaluate(() => document.querySelector(".studio").dataset.wall), "blue");
+  // The same program as a part of another page
+  await p.click('[data-do="html"]');
+  await p.waitForFunction(() => /^HTML copied/.test(document.querySelector(".fact").textContent));
+  const html = await p.evaluate(() => navigator.clipboard.readText());
+  await q.route("**/blog.html", (r) => r.fulfill({ contentType: "text/html", body: `<!doctype html><meta charset="utf-8"><p>A blog post</p>${html}` }));
+  await q.goto(site.url + "/blog.html");
+  await q.waitForFunction((src) => document.querySelector("figure.exhibit textarea")?.value === src, src);
   await done(q);
   await done(p);
 });
@@ -726,13 +733,6 @@ test("a film on another page shows its sentences", { skip }, async () => {
   assert.match(await p.locator(".vows").textContent(), /✓ As wide as it is high proved for every w/);
   await done(p);
 });
-test("a script on the page can move the dials and read the values", { skip }, async () => {
-  const p = await open(null);
-  await p.route("**/s.html", (r) => r.fulfill({ contentType: "text/html", body: '<!doctype html><body><div id="here"></div><p id="out"></p><script src="/exhibit.js"></script><script type="text/exhibit">xs = [1, 2, 3]\ni = 1..5 by 1\ndot((xs[i], 0))</script>' }));
-  await p.goto(site.url + "/s.html");
-  const got = await p.evaluate(async () => {
-    const out = document.querySelector("#out");
-    window.piece = Exhibit.show(document.querySelector("#here"), "w = 2cm..8cm\npane = rect(w, 16cm² / w)\npane", { height: 200, onFrame: (p) => (out.textContent = p.value("pane.area") && p.value("w")) });
 test("a dial shows its value while it is dragged", { skip }, async () => {
   const p = await open("/play/");
   await drawn(p);
@@ -754,6 +754,13 @@ test("a dial shows its value while it is dragged", { skip }, async () => {
   }
   await done(p);
 });
+test("a script on the page can move the dials and read the values", { skip }, async () => {
+  const p = await open(null);
+  await p.route("**/s.html", (r) => r.fulfill({ contentType: "text/html", body: '<!doctype html><body><div id="here"></div><p id="out"></p><script src="/exhibit.js"></script><script type="text/exhibit">xs = [1, 2, 3]\ni = 1..5 by 1\ndot((xs[i], 0))</script>' }));
+  await p.goto(site.url + "/s.html");
+  const got = await p.evaluate(async () => {
+    const out = document.querySelector("#out");
+    window.piece = Exhibit.show(document.querySelector("#here"), "w = 2cm..8cm\npane = rect(w, 16cm² / w)\npane", { height: 200, onFrame: (p) => (out.textContent = p.value("pane.area") && p.value("w")) });
     const soon = () => new Promise((r) => setTimeout(r, 120));
     const seen = [];
     for (const k of [0, 0.5, 1]) window.piece.set("w", k), await soon(), seen.push(window.piece.value("w"), out.textContent);

@@ -117,12 +117,14 @@ const tell = () => {
     bits.push(broken ? count(broken, "false claim") : idle ? count(idle, "untested claim") : all.every((r) => r.status === "proved") ? count(all.length, "claim") + " proved" : count(all.length, "claim") + " true so far");
   }
   fact.textContent = bits.join(", ");
+  fact.classList.remove("said");
 };
 // Shows a message for a moment, then the status again.
 let hush;
 const say = (s, ms = 2600) => {
   clearTimeout(hush);
   fact.textContent = s;
+  fact.classList.add("said");
   hush = setTimeout(tell, ms);
 };
 const starter = (title) => `-- ${title || "untitled"}
@@ -228,6 +230,15 @@ const does = {
       say("Link copied. The program is stored in the link itself.");
     } catch {
       say("Copying failed, but the link is also in the address bar.");
+    }
+  },
+  // The program as a part of another page
+  async html() {
+    try {
+      await navigator.clipboard.writeText(`<script src="${location.origin}/exhibit.js"></script>\n<script type="text/exhibit" data-code>\n${piece.code.src.trim().replace(/<\//g, "<\\/")}\n</script>\n`);
+      say("HTML copied. Paste it into a page to show the program there.", 4000);
+    } catch {
+      say("Copying failed.");
     }
   },
   async save() {

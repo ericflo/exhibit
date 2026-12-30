@@ -24,6 +24,7 @@ export const play = () => `
     <button data-do="pause">Pause</button>
     <button data-do="restart">Restart</button>
     <button data-do="link">Copy link</button>
+    <button data-do="html">Copy HTML</button>
     <button data-do="save">Save<span> as a web</span> page</button>
     <button data-do="film">Record<span> video</span></button>
   </div>

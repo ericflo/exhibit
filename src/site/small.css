@@ -5,8 +5,19 @@
 @media (max-width: 1340px) {
   .tools { gap: 1.15rem; }
 }
+/* Not enough room for a sentence between the buttons, so messages are above them. */
+@media (max-width: 1720px) {
+  .fact.said { position: absolute; left: var(--side); bottom: calc(100% + 1.1rem); padding: .55rem .9rem; background: var(--ink); color: var(--paper); font-weight: 650; }
+}
+@media (max-width: 900px) {
+  .fact.said { position: fixed; right: var(--side); bottom: 1rem; white-space: normal; z-index: 9; }
+}
+@media (min-width: 901px) and (max-width: 1340px) {
+  .fact:not(.said) { display: none; }
+  .tools .paints { margin-right: auto; }
+}
 @media (min-width: 901px) and (max-width: 1200px) {
-  .tools [data-do="film"] { display: none; }
+  .tools [data-do="film"], .tools [data-do="html"] { display: none; }
 }
 @media (max-width: 1130px) {
   .tools { gap: .95rem; font-size: .92rem; }
