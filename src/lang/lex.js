@@ -30,6 +30,7 @@ const SAME = { "≤": "<=", "≥": ">=", "≠": "!=", "−": "-", "÷": "/" };
 const NUM = /(?:\d[\d_]*(?:\.\d[\d_]*)?|\.\d+)(?:e[+-]?\d+)?/y;
 const NAME = /[\p{L}_][\p{L}\p{Nd}_]*'{0,2}/uy;
 const COLOR = /#[\p{L}\d]+/uy;
+const BLANK = /[ \t]*/y;
 export const WORDS = new Set(
   "keep when stop again flow film for in by if then else and or not mod".split(" "),
 );
@@ -60,7 +61,9 @@ function tokens(src) {
     i = e;
     fresh = gap = false;
   };
-  const match = (re) => ((re.lastIndex = i), re.exec(src));
+  const match = (re) => ((re.lastIndex = i), re.exec(src)),
+    // How far the line that begins at j is indented
+    blank = (j) => ((BLANK.lastIndex = j), BLANK.exec(src)[0].length);
   while (i < src.length) {
     const c = src[i],
       code = src.charCodeAt(i);
@@ -96,16 +99,26 @@ function tokens(src) {
     } else if (code > 127 && (m = match(NAME))) push("name", m[0], i + m[0].length);
     else if (c === "#" && (m = match(COLOR))) push("color", m[0].slice(1), i + m[0].length);
     else if (c === '"') {
+      const from = i,
+        level = blank(start);
       let e = i + 1,
-        depth = 0;
-      while (e < src.length && (src[e] !== '"' || depth) && src[e] !== "\n") {
-        if (src[e] === "\\") e++;
+        depth = 0,
+        ends = 0; // the end of its first line
+      while (e < src.length && (src[e] !== '"' || depth)) {
+        if (src[e] === "\n") {
+          ends ||= e;
+          // The text goes on in the next line if that is indented more than the one in which it began.
+          const more = blank(e + 1);
+          if (more <= level || src[e + 1 + more] === "\n") break;
+          e += more;
+        } else if (src[e] === "\\") e++;
         else if (src[e] === "{") depth++;
         else if (src[e] === "}") depth = Math.max(0, depth - 1);
         e++;
       }
-      if (src[e] !== '"') throw new Fault("This text has no closing quote.", [i, e], 'Close it with a double quote, like "this".');
+      if (src[e] !== '"') throw new Fault("This text has no closing quote.", [i, ends || e], 'Close it with a double quote, like "this". If it goes on in the next line, indent that line more.');
       push("str", src.slice(i + 1, e), e + 1);
+      for (let j = from; (j = src.indexOf("\n", j) + 1) && j <= i; ) line++, (start = j);
     } else {
       const op = STARTS.get(c)?.find((o) => src.startsWith(o, i));
       if (!op) throw new Fault(`Unexpected character “${c}”.`, [i, i + 1], SIGNS[c]);

@@ -7,6 +7,7 @@
 //              computed together.
 import { Compiler, float, plainly } from "./check.js";
 import { NUM, TIME, axis, describe, dmul, dpow, list, mixed, num, rec, umul, unitName, unitOf, vecT } from "./types.js";
+import { joined } from "./captions.js";
 import { STD } from "./std.js";
 import { isTraced, traced } from "./learn.js";
 import { LAP } from "./fields.js";
@@ -313,7 +314,7 @@ P.x_flow = function (n, S, follow) {
 
 // In a flow, keep checks that a number doesn't change or that a condition stays true.
 P.flowKeep = function (k, n, name, part, tau) {
-  const about = { id: k.id, span: [k.s, k.e], at: [k.a.s, k.a.e], note: k.note?.raw, node: k, flow: n, name, timed: !!tau };
+  const about = { id: k.id, span: [k.s, k.e], at: [k.a.s, k.a.e], note: joined(k.note?.raw), node: k, flow: n, name, timed: !!tau };
   const [o, r] = part((inner) => {
     const v = this.one(k.a, inner);
     if (v.t.k === "num" || v.t.k === "vec") {

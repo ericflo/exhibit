@@ -34,6 +34,8 @@ syntax.
 - A color such as `#coral` after a number colors that number wherever it is used, including the
   source. At the end of a calculation it belongs to the result, so in `n * (n - 1) / 2 #blue` the 2
   is not blue. `#ink` and `#paper` are the text color and the background color of the page.
+- A text goes on in the next line if that line is indented more than the one in which it began. The line break counts
+  as a space, so a paragraph fits beside its picture.
 - `x.f(y)` means `f(x, y)`. If the library has a function with the same name, the program's own is used.
 - The cases of a function are tried from top to bottom. A case that can never be reached is an error.
 - Functions are values. A list, a record or an `if` can hold different ones, as in

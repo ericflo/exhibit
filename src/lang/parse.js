@@ -281,7 +281,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         continue;
       }
       // A picture with a condition: circle(1) if x > 0
-      if (t.v === "if" && level <= 1 && !t.nl) {
+      if (t.v === "if" && level <= 1 && goesOn()) {
         const s = left.s - base;
         next();
         const test = expr(1.5);
@@ -374,10 +374,10 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   function goesOn() {
     if (!T[i].nl || bracketed()) return true;
     if (at("by")) return motion(i + 1);
-    if (!at("for")) return cued(i) || cued(i, "until") || timed("after") || timed("every");
+    if (!at("for") && !at("if")) return cued(i) || cued(i, "until") || timed("after") || timed("every");
     let j = i + 1;
-    while (T[j].k !== "eof" && !T[j].nl && !opAt(j, "{")) j = opAt(j, "(") || opAt(j, "[") ? Math.max(close(j), j + 1) : j + 1;
-    return !opAt(j, "{");
+    while (T[j].k !== "eof" && !T[j].nl && !opAt(j, "{") && T[j].v !== "then") j = opAt(j, "(") || opAt(j, "[") ? Math.max(close(j), j + 1) : j + 1;
+    return !opAt(j, "{") && T[j].v !== "then";
   }
   const cued = (i, w = "on") => T[i].k === "name" && T[i].v === w && T[i + 1].k === "str";
   // In 1..9 in 3s #red the color belongs to the range and not to the time, and in dot(p) on "word" by 0.2s #red to the
@@ -680,6 +680,10 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         if (form != null && !FORM.test(form)) bad(`Numbers can’t be written like “${form}”.`, "After “as” there is a number that shows how: 0.0 for one decimal, 1,000 for commas, 007 for three digits, +0 for a sign, 0% for a percentage, 0:00 for minutes and seconds.", t);
         parts.push(form == null ? inner.shown[0] : { ...inner.shown[0], form });
         j = e;
+      } else if (raw[j] === "\n" || /^[ \t]+\n/.test(raw.slice(j, j + 99))) {
+        // The text goes on in the next line of the program.
+        while (/\s/.test(raw[j] ?? "")) j++;
+        if (j < raw.length && (buf ? !buf.endsWith("\n") : parts.length)) buf += " ";
       } else buf += raw[j++];
     }
     if (buf || !parts.length) parts.push(buf);

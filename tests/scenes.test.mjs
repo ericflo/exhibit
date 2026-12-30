@@ -396,6 +396,18 @@ test("a time after a word can be computed, also for each item of a loop", () => 
   assert.match(wrong('film { "One two three." circle(0..1 on "one" + 0.1s * k..2 on "three") for k in 1..2 }').message, /the time after it has to be a number/);
   assert.match(wrong('n = 5\nfilm { "It is {n + 1} now." circle(1) on "6" }').hint, /on "\{n \+ 1\}"/);
 });
+test("a sentence can go on in the next line of the program", () => {
+  const one = film('film { "One two three. | Four five\\nsix {3 + 4} eight."\n circle(1) on "six"\n}'),
+    two = film('film {\n  "One two three. |\n    Four five\\n\n    six {3 + 4}\n    eight."\n  circle(1) on "six"\n}');
+  assert.deepEqual(two.plan.shots.map((s) => [s.words, s.times]), one.plan.shots.map((s) => [s.words, s.times]));
+  assert.equal(two.p.R.says[0], one.p.R.says[0]);
+  assert.deepEqual(script(two.p.film), script(one.p.film));
+  const lines = (src) => {
+    const f = film(src.replace(/\n}$/, "\n  captions(20, 2)\n}"));
+    return [0.3, 1.2, 2.5].map((t) => texts(f.look(t).map((m) => ({ ...m, said: null }))));
+  };
+  assert.deepEqual(lines('film { "One two three. | Four five\\nsix {3 + 4} eight."\n circle(1)\n}'), lines('film {\n  "One two three. |\n    Four five\\n\n    six {3 + 4}\n    eight."\n  circle(1)\n}'));
+});
 test("the opacity of a picture", () => {
   assert.equal(worth("circle(1).fade(0.4).opacity"), "0.4");
   assert.equal(worth("p.fade(0.5).opacity", "p = { circle(1).fade(0.5); circle(2).fade(0.2) }"), "0.25");

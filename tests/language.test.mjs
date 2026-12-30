@@ -184,6 +184,29 @@ test("a line can begin with the color of the picture before it", () => {
   assert.equal(marks("circle(1)\n#red").length, 2);
 });
 
+test("a text goes on in the next line if that is indented more", () => {
+  assert.equal(says('"one two\n  three   \n    four"'), "one two three four");
+  assert.deepEqual(marks('n = 5\n"one {n}\n  two {n + 1} three\\n\n  four {"five\n    six".bold}\n  "').filter((m) => m.m === "text").map((m) => m.s), ["one 5 two 6 three", "four five six"]);
+  // Two spaces in a line stay two.
+  assert.equal(says('"a  b"'), "a  b");
+  // What comes after it is a line of its own, and errors are where they were made.
+  assert.equal(marks('"one\n  two"\ncircle(1)\n  .at(3, 0)').find((m) => m.m === "circle").p[0], 3);
+  assert.equal(wrong('"one\n  two {three} four"').at, "three");
+  // Without a quote at the end, the error is about the line where the text begins.
+  for (const src of ['"one two\ncircle(1)', 'film {\n  "One two\n    circle(1)\n  "Three."\n    circle(2)\n}', 'x = {\n    "one two\n  }\n  "a"', '"one two\n\n  three"', '"one two'])
+    assert.deepEqual([wrong(src).message, wrong(src).at.trim().replace(/^"one/, '"One')], ["This text has no closing quote.", '"One two'], src);
+  assert.match(wrong('"one two\nthree"').hint, /indent that line more/);
+  assert.equal(claims('x = 3\nkeep x > 2, "a note\n  in two lines"').length, 1);
+  assert.equal([...compile('x = 3\nkeep x > 2, "a note\n  in two lines"').keeps.values()][0].note, "a note in two lines");
+});
+test("a condition can stand in the line after its picture", () => {
+  const r = (src) => marks(src).filter((m) => m.m === "circle").map((m) => m.r);
+  assert.deepEqual(r("n = 3\ncircle(k)\n  if k != 2\n  for k in 1..n"), [1, 3]);
+  assert.deepEqual(r("n = 3\ncircle(1)\n  if n > 3 and\n    n < 9\ncircle(2)\n  if (n >\n    2)"), [2]);
+  // An if with a block or a then is a line of its own.
+  assert.deepEqual(r("n = 3\ncircle(1)\nif n > 3 { circle(2) }\nif n > 3 then circle(3) else circle(4)\nif n > 2 { circle(5) }"), [1, 4, 5]);
+});
+
 test("changing numbers without recompiling", () => {
   const to = (src, ...v) => retype(src, new Map(v.map((x, i) => [i, x])));
   for (const [src, v, want] of [

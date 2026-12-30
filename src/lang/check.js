@@ -2,6 +2,7 @@
 // type of every expression and writes code at the same time, either JavaScript (S.gl = false) or GLSL
 // (S.gl = true). On the CPU, a function in a program becomes a JavaScript function, one for each set
 // of input types. In a shader, which has no closures or recursion, calls are written inline.
+import { joined } from "./captions.js";
 import { HABITS } from "./habits.js";
 import { Fault } from "./lex.js";
 import {
@@ -2208,7 +2209,7 @@ export class Compiler {
   unreached(n) {
     const walk = (x, flow, name) => {
       if (!x || typeof x !== "object") return;
-      if (x.k === "keep" && !this.keeps.has(x.id)) this.keeps.set(x.id, { id: x.id, span: [x.s, x.e], at: [x.a.s, x.a.e], note: x.note?.raw, node: x, op: x.a.k === "compare" ? x.a.ops[0] : null, dyn: true, idle: name || true, ...(flow ? { flow, name } : {}) });
+      if (x.k === "keep" && !this.keeps.has(x.id)) this.keeps.set(x.id, { id: x.id, span: [x.s, x.e], at: [x.a.s, x.a.e], note: joined(x.note?.raw), node: x, op: x.a.k === "compare" ? x.a.ops[0] : null, dyn: true, idle: name || true, ...(flow ? { flow, name } : {}) });
       if (x.k === "flow") flow = x;
       if (x.k === "def" && x.name) name = x.name;
       for (const k in x) if (typeof x[k] === "object") walk(x[k], flow, name);
@@ -2225,7 +2226,7 @@ export class Compiler {
       const u = unitOf(v.sides[0].t.u ? v.sides[0].t : v.sides[1].t);
       sides = `, ${this.js(v.sides[0])}, ${this.js(v.sides[1])}, ${u.f}, ${q(u.name)}`;
     }
-    this.keeps.set(k.id, { id: k.id, span: [k.s, k.e], at: [k.a.s, k.a.e], note: k.note?.raw, node: k, op: k.a.k === "compare" ? k.a.ops[0] : null, dyn: v.dyn });
+    this.keeps.set(k.id, { id: k.id, span: [k.s, k.e], at: [k.a.s, k.a.e], note: joined(k.note?.raw), node: k, op: k.a.k === "compare" ? k.a.ops[0] : null, dyn: v.dyn });
     S.out.lines.push(`R.keep(${k.id}, ${this.js(v)}${sides});`);
   }
 

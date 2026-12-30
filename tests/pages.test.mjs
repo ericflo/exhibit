@@ -373,6 +373,26 @@ test("a drawing with only one side is a line of the page at that side", () => {
   // Without a margin there are no lines, so it is in the middle of the side as before.
   alike(marks("frame(100, 60)\ncircle(5).at(left)").filter((m) => m.m === "circle")[0].p.slice(0, 2), [-45, 0]);
 });
+test("an edge of the page and a number for the other direction", () => {
+  const at = (how) => box(marks(`frame(100, 60, 10)\nsquare(4).at(${how})`).find((m) => m.m === "path"));
+  alike(at("left, top: 5"), [-40, 1, -36, 5]);
+  alike(at("left: -30, top"), [-30, 16, -26, 20]);
+  alike(at("right, bottom: 0"), [36, 0, 40, 4]);
+  alike(at("center, top: 5"), [-2, 1, 2, 5]);
+  assert.match(wrong("frame(100, 60, 10)\nsquare(4).at(bottom, top: 5)").message, /two places, and one of them is for its top edge|isn’t a place across/);
+  assert.match(wrong("frame(100, 60, 10)\nsquare(4).at(top, bottom)").message, /./);
+});
+test("a grid can have one gap across and another one down", () => {
+  alike(marks("grid(2, (30, 2), right) { square(10); square(20); square(10); square(10) }").map(box).map(([x, y]) => [x, y]).flat(), [-30, 1, 10, -4, -30, -16, 20, -16]);
+  assert.match(wrong("row((3, 4)) { square(1); square(2) }").message, /distance between pictures is a number/);
+});
+test("leading makes the box of a line lower, too", () => {
+  const high = (more) => +says(`frame(100, 60)\nt = "147".size(20)${more}\n"{t.height}"`);
+  alike([high(""), high(".leading(0.8)"), high(".leading(1.3)")], [22, 16, 22]);
+  // In a column of texts, the lines are 1.36 times as high as their letters without it.
+  const apart = (more) => ((a) => a[0].p[1] - a[1].p[1])(marks(`frame(100, 60)\ncolumn(0) { "147".size(20)${more}; "agents".size(5) }`).filter((m) => m.m === "text"));
+  alike([apart(""), apart(".leading(0.8)")], [17, 11.4]);
+});
 test("at the bottom of a row, texts of all sizes stand on the same line", () => {
   const low = (m) => m.p[1] - 0.33 * m.size,
     [a, b, box] = marks('frame(100, 60)\nrow(2, bottom) { "18".size(20); "min".size(6); square(9) }').filter((m) => m.m !== "frame");

@@ -442,7 +442,7 @@ def("font(p: node, name: node?, size: num?)", "Write text in a typeface, and wit
   return h ? C.val(measured(C, n, p, size, "font"), `R.size(R.font(${C.js(p)}, ${face}), ${h[1]})`, any(p, size)) : C.val(p.t, `R.font(${C.js(p)}, ${face})`, p.dyn);
 }, { show: "font(p, name, size?)", eg: '"Once upon a time".font("Fraunces Italic")' });
 sizedBy("size", "Write text with letters of this height, in the units of the picture. The text is then a part of the picture and grows with it.", "h", { eg: 'rect(4, 1).label("4 m").size(0.5)' });
-change("leading(p: pic, k: plain)", "The distance between the lines of a text, as a multiple of its size.", "leading", { eg: '"four streams\\nside by side".leading(1.1)' });
+change("leading(p: pic, k: plain)", "The distance between the lines of a text, as a multiple of its size. A small one, such as 0.8, also lets other things come closer to large digits.", "leading", { eg: '"four streams\\nside by side".leading(1.1)' });
 change("align(p: pic, k: plain)", "Where the lines of a text line up: 0 is the left, 0.5 the middle and 1 the right. Without it, they start at the left, and those of captions are centered.", "align", { eg: '"Mind\\nthe gap".align(0.5)' });
 change("spaced(p: pic, letters: plain, words: plain?)", "Text with more room between its letters, as a fraction of their height. words is more room between the words.", "spaced", { eg: '"CHAPTER ONE".spaced(0.2)' });
 def("spoken(p: pic, later: time?)", "In a film, each word of a text appears when the narrator says it. Words that aren’t in the narration come with the next one that is. With a time, all of them come that much later.", (C, S, n, { p, later }) => C.spoken(p, n, later), { eg: 'film { "A circle has a center." "a center".spoken }' });
@@ -500,17 +500,22 @@ function onPage(C, n, p, x, y) {
 // at(left: 20, top: 300) says where the picture’s own edges go. Without a name for a direction, it is about the origin.
 function byEdges(C, n, p, x, y, { left, right, top, bottom }) {
   const zero = C.val(num("*"), "0", false);
+  // at(left, top: 40): one of the two can be a side of the page.
+  [x, y] = [x, y].map((v) => v && C.sided(v, n));
+  if (x && !y && UPRIGHT.has(x.t.side)) [x, y] = [undefined, x];
+  for (const [v, off, like] of [[x, UPRIGHT, "left"], [y, new Set(["left", "right"]), "top"]]) if (off.has(v?.t.side)) C.fail(n, `“${v.t.side}” isn’t a place ${like === "left" ? "across" : "up"}.`, `Like this: .at(left, top: 40) or .at(left: 40, top).`);
   for (const [a, b, v] of [["left", left, right || x], ["right", right, x], ["top", top, bottom || y], ["bottom", bottom, y]]) if (b && v) C.fail(n, `This picture gets two places, and one of them is for its ${a} edge.`, "Give one place across and one up, like .at(left: 3, top: 5).");
+  const [across, up] = [left ? "left" : right ? "right" : (x?.t.side ?? ""), top ? "top" : bottom ? "bottom" : (y?.t.side ?? "")];
   [x, y] = [left ?? right ?? x ?? zero, top ?? bottom ?? y ?? zero].map((v) => C.sided(v, n));
   for (const v of [x, y]) if (v.t.k !== "num") C.fail(n, `A place is a number here, but this is ${describe(v.t)}.`, "Like .at(left: 3, top: 5).");
   const d = joinDim(C, n, joinDim(C, n, p.t.d, x.t.d), y.t.d);
-  return C.val({ ...p.t, d, u: p.t.u || x.t.u || y.t.u, loose: undefined, free: false }, `R.edged(${C.js(p)}, "${left ? "left" : right ? "right" : ""}", ${C.js(x)}, "${top ? "top" : bottom ? "bottom" : ""}", ${C.js(y)})`, any(p, x, y));
+  return C.val({ ...p.t, d, u: p.t.u || x.t.u || y.t.u, loose: undefined, free: false }, `R.edged(${C.js(p)}, "${across}", ${C.js(x)}, "${up}", ${C.js(y)})`, any(p, x, y));
 }
 // Which side the pictures of a row or a column line up at. It can take the place of the distance: row(top) { … }
-function lineUp(C, n, gap, side, down) {
+function lineUp(C, n, gap, side, down, both) {
   [gap, side] = [gap, side].map((v) => v && C.sided(v, n, true));
   if (gap?.t.side && !side) [gap, side] = [null, gap];
-  if (gap && gap.t.k !== "num") C.fail(n, `The distance between pictures is a number, but this is ${describe(gap.t)}.`);
+  if (gap && gap.t.k !== "num" && !(both && gap.t.k === "vec" && gap.t.n === 2)) C.fail(n, `The distance between pictures is a number, but this is ${describe(gap.t)}.`);
   const fits = down ? ["left", "center", "right"] : ["top", "center", "bottom"];
   if (side && !fits.includes(side.t.side)) C.fail(n, `Here pictures can line up at ${fits.join(", ").replace(/, (?=\w+$)/, " or ")}${side.t.side ? `, and not at “${side.t.side}”` : ""}.`);
   return { gap, side: side && side.t.side !== "center" ? `, "${side.t.side}"` : "" };
@@ -518,7 +523,7 @@ function lineUp(C, n, gap, side, down) {
 
 chapter("Changing pictures", "These take a picture and return a new one. The original stays the same.");
 const EDGES = ["left", "right", "top", "bottom"].map((name) => ({ name, kind: "num", optional: true }));
-def("at(p: pic, x: any?, y: any?, z: num?)", "Move a picture to a point. In a frame, left, right, top and bottom are the edges of the page, and a picture is placed there by its own: title.at(left, top). at(left: 3, top: 5) puts its left edge at 3.", (C, S, n, { p, x, y, z, ...edges }) => {
+def("at(p: pic, x: any?, y: any?, z: num?)", "Move a picture to a point. In a frame, left, right, top and bottom are the edges of the page, and a picture is placed there by its own: title.at(left, top). at(left, top: 5) puts its top edge at 5.", (C, S, n, { p, x, y, z, ...edges }) => {
   if (Object.keys(edges).length) return byEdges(C, n, p, x, y, edges);
   if (!x) C.fail(n, "at still needs a place.", "Like .at(3, 4), .at(left, top) or .at(left: 3, top: 5).");
   [x, y] = [x, y].map((v) => v && C.sided(v, n));
@@ -664,9 +669,9 @@ const drawn = (C, S, n, xs) => {
 };
 def("row(pics: list, gap: any?, side: any?)", "Pictures side by side. They can be given as a list, or as the lines of a block: row(0.4) { a; b }. With top or bottom, they line up at that edge, and with bottom, texts of different sizes stand on one line.", (C, S, n, { pics, gap, side }) => rowOf(C, n, drawn(C, S, n, pics), gap, side, 0));
 def("column(pics: list, gap: any?, side: any?)", "Pictures from top to bottom. With left or right, as in column(0.4, left) { a; b }, they line up at that edge.", (C, S, n, { pics, gap, side }) => rowOf(C, n, drawn(C, S, n, pics), gap, side, 1));
-def("grid(pics: list, columns: plain, gap: any?, side: any?)", "Pictures in rows of the same length. Each column is as wide as its widest picture. With left or right, the pictures line up at that edge of their column.", (C, S, n, { pics, columns, gap, side }) => {
+def("grid(pics: list, columns: plain, gap: any?, side: any?)", "Pictures in rows of the same length. Each column is as wide as its widest picture. The gap can be a pair: grid(3, (40, 10)). With left or right, the pictures line up at that edge of their column.", (C, S, n, { pics, columns, gap, side }) => {
   pics = drawn(C, S, n, pics);
-  ({ gap, side } = lineUp(C, n, gap, side, true));
+  ({ gap, side } = lineUp(C, n, gap, side, true, true));
   const { d, u } = pics.t.of,
     e = mixed(d) ? `${C.js(pics)}.map((p) => R.graph(${n.id}, p))` : C.js(pics);
   return C.val(mixed(d) ? pic("*", { free: true }) : pic(d, { u, free: true }), `R.grid(${e}, ${C.js(columns)}, ${gap ? C.js(gap) : "null"}${side || ", null"}, [${n.s}, ${n.e}])`, any(pics, columns, gap));

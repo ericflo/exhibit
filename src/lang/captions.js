@@ -5,8 +5,10 @@ import { clean } from "./type.js";
 // a new line of it does.
 export const PART = /(?:\{[^}]*\}|\\[^n]|[^\s{|\\])+|\||\\n/g;
 const mark = (w) => w === "|" || w === "\\n";
+// A text that goes on in the next line of the program has a space there.
+export const joined = (raw) => raw?.replace(/\s*\n\s*/g, " ");
 // A sentence without those marks
-export const unmarked = (raw) => (/\||\\n/.test(raw) ? raw.replace(/(\{[^}]*\})| *(?:\||\\n) */g, (_, braces) => braces ?? " ").trim() : raw);
+export const unmarked = (raw) => (/\||\\n/.test(raw) ? joined(raw).replace(/(\{[^}]*\})| *(?:\||\\n) */g, (_, braces) => braces ?? " ").trim() : joined(raw));
 // \" is a quotation mark.
 const bare = (w) => w.replace(/\\(.)/g, "$1");
 // In "so {"much".bold} better", the word in the braces is written out. Other values are only known when the film runs.

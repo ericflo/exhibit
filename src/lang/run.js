@@ -1762,6 +1762,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
     if (pic.said) f.said = pic.said;
     if (pic.now) f.now = pic.now;
     if (pic.came) f.came = pic.came;
+    if (st.leading) f.leading = st.leading;
     if (st.leading && pic.line) f.oy = (pic.line * st.leading) / 0.85;
     if (st.spaced) f.spaced = st.spaced;
     // Where the lines of a text line up, from 0 at the left to 1 at the right
@@ -2171,7 +2172,7 @@ export function bounds(marks, text, by) {
   return x0 > x1 ? null : [x0, y0, x1, y1];
 }
 // The corners of a text that has a size in the picture
-export const corners = (t) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ((x, y, q) => (q ? [t.p[0] + q[0] * x + q[2] * y, t.p[1] + q[1] * x + q[3] * y] : [t.p[0] + x, t.p[1] + y]))((i * t.wide) / 2, j * 0.55 * t.size, t.lin));
+export const corners = (t) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ((x, y, q) => (q ? [t.p[0] + q[0] * x + q[2] * y, t.p[1] + q[1] * x + q[3] * y] : [t.p[0] + x, t.p[1] + y]))((i * t.wide) / 2, j * min(0.55, (t.leading ?? 2) / 2) * t.size, t.lin));
 // What can be seen of a layer
 function seen(a, by) {
   const cut = a.stencil?.of ?? a.clip?.map((pts) => ({ m: "path", pts })),
@@ -2241,7 +2242,8 @@ function row(pic, m, st, out) {
       b = p.room?.() || bounds(marks) || (pic.columns ? [0, 0, 0, 0] : [0, 0, 1, 1]);
     // A line of text is higher than its letters.
     if (!pic.lines || marks?.length !== 1 || !marks[0].set) return b;
-    return [b[0], marks[0].p[1] - 0.68 * marks[0].size, b[2], marks[0].p[1] + 0.68 * marks[0].size];
+    const [{ p: at, size, leading = LINE }] = marks;
+    return [b[0], at[1] - (leading / 2) * size, b[2], at[1] + (leading / 2) * size];
   });
   if (pic.columns) {
     // Each column is as wide as its widest picture, and each row as high as its highest.
@@ -2254,8 +2256,8 @@ function row(pic, m, st, out) {
     });
     const gap = pic.gap ?? 0.18 * max(0, ...wide, ...high),
       // Where each of them begins, if the grid is centered
-      from = (sizes) => sizes.reduce((all, s) => [...all, all.at(-1) + s + gap], [-(sizes.reduce((a, b) => a + b, 0) + gap * (sizes.length - 1)) / 2]),
-      [xs, ys] = [from(wide), from(high)];
+      from = (sizes, gap) => sizes.reduce((all, s) => [...all, all.at(-1) + s + gap], [-(sizes.reduce((a, b) => a + b, 0) + gap * (sizes.length - 1)) / 2]),
+      [xs, ys] = [from(wide, gap[0] ?? gap), from(high, gap[1] ?? gap)];
     pic.items.forEach((p, i) => {
       const [c, r] = [i % pic.columns, floor(i / pic.columns)],
         b = bs[i],

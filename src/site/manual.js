@@ -112,6 +112,7 @@ export const FORMS = [
   ]],
   ["Choices and loops", [
     ["if x > 0 then #red else #blue", "The else is required, because an if expression always has a value.", "x = 1\nsquare(1).ink(@)"],
+    ["circle(1) if x > 0", "Drawn if the condition is true. It can also stand on the next line, indented like any line that goes on.", "x = 1\n@"],
     ["dot((n, n²)) for n in 1..5", "One for each n. The loop can also stand on the next line."],
     ["for i, x in xs { dot((i, x)) }", "With two names, the first one is the number of the item, from 1.", "xs = [3, 1, 4]\n@"],
     ["for x in 1..3 for y in 1..3 {\n  dot((x, y))\n}", "Two loops, one inside the other."],
@@ -160,6 +161,7 @@ export const FORMS = [
   ["Text", [
     ["\"{n as 1,000.0}\"", "Writes a number like the example, here with a comma and one digit after the point. 007 fills up with zeros, +0 always has a sign, 0% makes a percentage, and 0:00 makes minutes and seconds.", "n = 12345.678\n@"],
     ["\"one line\\nand another\"", "Two lines. align(0) puts them flush left, align(1) flush right."],
+    ["\"This is one line, which goes on\n  in the next line of the program.\"", "A text goes on in the next line if that is indented more. The line break counts as a space."],
     ["\"Once upon a time\".font(\"Fraunces Bold\")", "Another typeface. Its file is loaded when a program uses it."],
     ["\"so {\"much\".bold} {\"better\" #red}\"", "Words with a weight or a color of their own. font, mono and fade work there too."],
     ["\"a {\"hill\".boxed #gold}\"", "Words with a box behind them. boxed(0.4, 0) sets the room at the sides and the radius of the corners."],
