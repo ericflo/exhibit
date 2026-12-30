@@ -1,0 +1,2200 @@
+-- Headcount: an AI agent recruits 146 others, and in three hours they write a program together.
+-- The numbers are from Zhang et al., "Self-Managing Agent Teams Achieve Collective Intelligence", arXiv 2612.34628,
+-- and from the log of the run on the authors' page, delicatenorman.github.io/SMAT
+frame(1080, 1350)
+
+white = #f2eee6; black = #23272e; red = #e0312f
+blue = #1f63f0; green = #0e9f6e; purple = #8246e0; orange = #f57a1f; gray = #59626e
+brown = #2b211c; faded = #6a5d55     -- writing on paper
+navy = #1a48bd; wine = #b81f1d       -- blue and red writing on paper
+
+-- ------------------------------ movements. t is the time since they began ------------------------------
+out(t, takes) = 1 - (1 - clamp(t / takes, 0, 1))³                -- fast at first, with a soft end
+even(t, takes) = { q = clamp(t / takes, 0, 1); if q < 1/2 then 4q³ else 1 - 4 * (1 - q)³ }
+pop(t, takes) = { q = clamp(t / takes, 0, 1) - 1; 1 + 2.2q³ + 1.2q² }                  -- a little too large, then back
+popped(p, t) = p.scale(max(0.001, pop(t, 0.32s))).fade(min(1, 2 * pop(t, 0.32s)))
+-- a strip of tape is pressed on within 0.16 seconds. b is the time since it goes again
+pressed(p, t, b) = {
+  q = clamp(t / 0.16s, 0, 1); o = clamp(b / 0.2s, 0, 1)
+  p.scale((1 + 0.34 * (1 - q)²) * (1 - 0.06o)).spin(-0.05 * (1 - q)).at(0, 46o).fade(min(1, 1.6q) * (1 - o))
+}
+
+-- ------------------------------ things on the felt. The light comes from the upper left ------------------------------
+over(below, c, k) = below * (1 - k) + c * k      -- like paint of which a share k covers what is below it
+
+-- Felt from above. It has short hairs in four directions, and the strongest direction changes from place to place.
+tufts(q, k) = {
+  a = 0.35 + 0.42k; much = 0.5 + noise(q / 11 + (9k, 0))
+  much * noise(((q.x * cos(a) + q.y * sin(a)) / 4 + 20k, (q.y * cos(a) - q.x * sin(a)) / 1.1))
+}
+nap(q) = sum(tufts(q, k) for k in 0..3)
+relief(q) = nap(q + (0.7, -0.7)) - nap(q - (0.7, -0.7))
+-- a light at the upper left, and darker corners
+dayFelt(p) = {
+  up = relief(p); f = 0.08up * (if up > 0 then 0.6 else 1.3)
+  lamp = clamp((|p - (-300, 651)| - 40) / 1760, 0, 1)
+  lit = over(#ead4b0 + rgb(f, f, f), #fff4e4, if lamp < 0.55 then 0.46 - 0.655lamp else 0.222 - 0.222lamp)
+  over(lit, #602c14, 0.27 * clamp((|p - (-50, 101)| - 700) / 900, 0, 1))
+}
+nightFelt(p) = {
+  f = 0.05 * relief(p)
+  lamp = clamp((|p - (-240, 491)| - 40) / 1600, 0, 1)
+  lit = over(#2c2f34 + rgb(f, f, f), #ffdcb4, if lamp < 0.5 then 0.17 - 0.24lamp else 0.1 - 0.1lamp)
+  over(lit, #04060a, 0.52 * clamp((|p - (-40, 91)| - 580) / 980, 0, 1))
+}
+-- light on a flat thing: it starts with a, has b at the place m and ends with c. Above 0 it is brighter, below 0 darker
+shine(color, k, a, m, b, c) = {
+  u = clamp((k - m) / (1 - m), 0, 1)
+  if k < m then over(color, #white, over(a, b, k / m)) else over(color, rgb(1 - u, 1 - u, 1 - u), over(b, c, u))
+}
+-- embossed label tape
+stamped(words, size) = words.font("Overpass ExtraBold").size(size).spaced(0.07)
+stripWidth(words, size) = stamped(words, size).width + 1.22size
+tape(words, size, color) = {
+  text = stamped(words, size)
+  rect(stripWidth(words, size), 1.62size, 3).fill(p => {
+    k = 0.5 - p.y / (1.62size)
+    if k < 0.09 then over(color, #white, 0.34 - 2.67k)
+    else shine(color, (k - 0.09) / 0.83, 0.1, 0.494, 0.03, 0.12 + 2.2 * max(0, k - 0.92))
+  }).lift((3, -4), 1.25)
+  if color == white { text.at(0.035size, -0.065size).fade(0.9) #ffffff; text.at(-0.01size, -0.01size).ink(black) }
+  else { text.at(0.035size, -0.065size).ink(#black).fade(0.28); text.at(-0.01size, -0.01size) #ffffff }
+}
+-- the largest size, up to most, at which a strip of tape fits into this width
+fitting(words, width, most) = min(most, most * width / stripWidth(words, most))
+-- a card, lifted off the felt a little
+card(w, h) = rect(w, h, 5).fill(p => {
+  k = 0.5 + (p.x / w - p.y / h) / 2
+  if k < 0.5 then over(#fcf8ee, #white, 0.5 - k) else over(#fcf8ee, over(#white, #785028, 2k - 1), 0.16k - 0.08)
+}).lift((5, -7), 1.2)
+edge(w, h, color) = rect(w - 4, h - 4, 4).outline(4).ink(color)
+-- small words on a dark strip
+label(words, size) = {
+  text = words.small.size(size)
+  rect(text.width + 0.9size, 1.42size, 8).at(0, -0.06size).ink(#14161b).fade(0.82)
+  text #f6f1e8
+}
+-- thread that lies flat: its shadow, its dark edge, its color and the twist
+cord(points, w, color, k) = {
+  p = path(points).draw(k)
+  p.pen(1.05w).at(2.4 + w / 4, -3.2 - 0.3w).ink(#180c06).fade(0.45)
+  p.pen(w).ink(over(color, #black, 0.3))
+  p.pen(0.72w).ink(color)
+  p.pen(0.36w).dashed(0.62w, 0.86w, 0).ink(over(color, #white, 0.34)).fade(0.85)
+}
+-- the log's clock. Two arrows blink while it runs faster than usual, forward or backward
+clockFace(seconds, speed, t, size) = {
+  hours = "{floor(seconds / 3600)}:{floor(seconds / 60) mod 60 as 07}:{floor(seconds) mod 60 as 07}"
+  words = (if seconds < 3600 then "{seconds as 0:00}" else hours).code.size(size)
+  w = max(3.0size, words.width) + 2.1size
+  rect(w, 1.5size, 12).lift(5) #f2eee6
+  words.leftOf((w / 2 - 0.32size, 0.005size)).ink(black)
+  fast = speed > 1.7
+  for i in 0..1 {
+    polygon([(0, 0.36size), (0.36size, 0), (0, -0.36size)]).at(0.42size - w / 2 + 0.378size * i, 0)
+      .ink(if fast then red else black).fade(if fast then 0.55 + 0.45 * |sin(180° * (3 * t / 1s + 0.35i))| else 0.18)
+  }
+}
+heavy(p) = p.font("Bricolage Grotesque ExtraBold")
+huge(p) = p.font("Bricolage Grotesque Display ExtraBold")          -- the cut for large letters
+semi(p) = p.font("Bricolage Grotesque SemiBold")
+small(p) = p.font("Bricolage Grotesque Text Bold")                  -- and the cut for small ones
+smallHeavy(p) = p.font("Bricolage Grotesque Text ExtraBold")
+smallSemi(p) = p.font("Bricolage Grotesque Text SemiBold")
+code(p) = p.font("DM Mono Medium")
+dark(k) = rect(1080, 1350).fade(k) #0c0d11
+-- a strip of colored card that stands on (x, y)
+bar(x, y, w, h, color) = if h > 0.5 {
+  rect(w, h).fill(p => shine(color, 0.5 + p.x / w, 0.22, 0.12, 0.05, 0.1)).lift((4, -4), 1.2).at(x + w / 2, y + h / 2)
+}
+cross(size, k) = {
+  line((-0.45size, 0.45size), (0.45size, -0.45size)).pen(0.24size).draw(min(1, 2k)) #e0312f if k > 0
+  line((0.45size, 0.45size), (-0.45size, -0.45size)).pen(0.24size).draw(2k - 1) #e0312f if k > 0.5
+}
+-- a program that can be run but not read: a closed box with a prompt on it
+program(name, w, h) = {
+  rect(w, h, 10).fill(p => shine(#3a3f49, 0.5 - p.y / h, 0.16, 0.3, 0.03, 0.25)).lift((6, -9), 1.2)
+  "$ {name}".code.size(66).rightOf((-0.42w, 23.1 - 0.07 * h)) #f4efe6
+}
+-- white paper, and a sheet of it with two tacks: results are on these
+leaf(w, h) = rect(w, h, 4).fill(p => mix(#fffefb, #f8f2e8, 0.5 + (p.x / w - p.y / h) / 2)).lift((5, -7), 1.2)
+sheet(w, h) = { leaf(w, h); tack.at(x * (w / 2 - 18), h / 2 - 18) for x in [-1, 1] }
+-- a printed manual, with its pages at the right and below
+manual = {
+  rect(210, 273).at(6, -5).ink(#efe8dc).lift((6, -8), 1.2)
+  rect(210, 273).at(3, -2.5) #fffdf8
+  rect(210, 273, 4) #4c6b62
+  rect(15.8, 273).at(-97.1, 0).ink(#black).fade(0.18)
+  rect(130, 65.5, 3).at(2.1, 57.3) #fbf7ee
+  "manual".smallHeavy.size(29.4).at(2.1, 58.8) #26342f
+}
+-- a small brass tack
+tack = {
+  circle(7.8).at(2.1, -2.8).ink(#32190a).fade(0.34)
+  circle(7.6).fill(p => {
+    k = |p - (-2.5, 2.8)| / 11
+    if k < 0.35 then mix(#fff3c8, #e3be62, k / 0.35) else mix(#e3be62, #9a7222, (k - 0.35) / 0.65)
+  })
+  circle(4.8).outline(0.9).ink(#6e4e14).fade(0.45)
+}
+-- a frame of film with an arrow, as a sign for a video
+filmSign(size, color) = {
+  rect(size, 0.72size, 0.08size).outline(0.075size).ink(color)
+  rect(0.09size, 0.07size).at(x * size, y * size).ink(color) for x in [-0.36, -0.12, 0.12, 0.36] for y in [-0.25, 0.25]
+  polygon([(-0.1size, 0.13size), (0.15size, 0), (-0.1size, -0.13size)]).ink(color)
+}
+tick(size, color, k) = path([(-0.5size, -0.02size), (-0.12size, -0.4size), (0.55size, 0.42size)]).pen(0.24size).draw(k).ink(color)
+
+-- ------------------------------ from scene to scene ------------------------------
+pan(old, new, k) = { e = even(k, 1); old.at(0, 1350e); new.at(0, 1350e - 1349) }         -- the board moves up by one screen
+further(old, new, k) = { e = even(k, 1); old.at(0, 1920e); new.at(0, 1920e - 1920) }     -- and by the height of a phone’s screen
+cut(old, new, k) = new
+
+-- the sentence that is being said. What is still to come is paler
+words = captions(30, 1, #8f8b86).size(56).at(0, -526.5)
+
+film by pan in 0.5s {
+
+-- ------------------------------ 1. One agent recruits 146 more ------------------------------
+scene "One agent recruits 146 more" {
+  "Researchers at Microsoft gave an AI a big coding job,"
+  t = 0s..
+  growing(t)
+
+  -- what the film is about, for somebody with the sound off
+  leaves = 0s.. on "recruit" - 0.35s
+  tape("This AI’s team", 74, white).pressed(1s, leaves).at(0, 585)
+  tape("grew to 147 AIs", 82, blue).pressed(1s, leaves).at(0, 451)
+  tape("in 18 minutes", 74, white).pressed(1s, leaves).at(0, 317)
+  {
+    path([(122, 12), (186, 34), (216, 34)]).pen(5)
+    "an AI".size(48).rightOf((230, 34))
+    job = 0s.. on "big" - 0.05s
+    {
+      card(372, 250)
+      for j in 0..3 {
+        x = if j == 1 then -116 else -150
+        line((x, 77 - 32j), (x + 300 * [0.62, 0.4, 0.74, 0.5][j + 1] * clamp((job - 0.2s - 0.16s * j) / 0.3s, 0.01, 1), 77 - 32j))
+          .pen(11).ink(if j mod 2 == 1 then #8a7e74 else blue).fade(min(1, max(0, (job - 0.2s - 0.16s * j) / 0.05s)))
+      }
+      "a big coding job".smallHeavy.size(42).at(0, -75).ink(brown)
+    }.popped(job).at(362, -183)
+  }.at(firstHead(t)).fade(1 - out(leaves, 0.3s))
+
+  -- how many there are, and how long it has been
+  far = 0s.. on "In three"
+  {
+    log = follow(growLog, t / 1s)
+    all = 0s.. on "147" + 0.85s
+    n = count(where(start.take(147), s => s <= log))
+    tape(if n == 1 then "1 AI" else "{n} AIs", 104, white).scale(1 + 0.08 * sin(180° * clamp(all / 0.4s, 0, 1)))
+      .pressed(0s.. on "recruit" - 0.26s, 0s).at(0, 575)
+    clockFace(log, if t < 8.72s then 9 else 1, t, 74).at(0, 419).fade(out(0s.. on "recruit", 0.3s))
+    label("since the first AI started", 38).at(0, 329.5).fade(out(0s.. on "recruit" + 0.1s, 0.3s))
+  }.fade(1 - out(far, 0.25s))
+  tape("each color works on a different part", 44, white).pressed(0s.. on "147" + 1.14s, far).at(0, -423)
+
+  -- the solver: a problem goes in and an answer comes out, then some code and its bug
+  dark(0.8 * out(far, 0.45s))
+  {
+    tape("the program they wrote", 72, white).pressed(0s.. on "In three" + 0.19s, 0s.. on "good" - 0.1s).at(0, 575)
+    tape("usually takes experts years", 64, white).pressed(0s.. on "usually" - 0.11s, 0s.. on "Engineers" - 0.15s).at(0, 575)
+    tape("finds bugs in software", 72, white).pressed(0s.. on "use" - 0.11s, 0s).at(0, 575)
+    {
+      cord([(0, 227), (0, 145)], 10, white, even(0s.. on "works" + 0.3s, 0.2s)) on "works"
+      cord([(0, -35), (0, -119)], 10, white, even(0s.. on "problems" - 0.05s, 0.2s)) on "problems"
+      {
+        card(920, 252)
+        "a small logic problem".small.size(42).rightOf((-416, 75.9)).ink(faded)
+        "x + y = {x + y}".code.size(64).rightOf((-416, 2.4)).ink(brown)
+        "x × y = {x * y}".code.size(64).leftOf((416, 2.4)).ink(brown)
+        "x is bigger than y".small.size(46).rightOf((-416, -74.8)).ink(brown)
+      }.popped(0s.. on "works" + 0.05s).at(0, 351)
+      {
+        card(920, 200); edge(920, 200, blue)
+        "the answer".small.size(42).rightOf((-416, 49.9)).ink(faded)
+        "x = {x}".code.size(78).rightOf((-416, -30.7)).ink(navy)
+        "y = {y}".code.size(78).leftOf((416, -30.7)).ink(navy)
+      }.popped(0s.. on "problems").at(0, -219)
+    }.fade(1 - out(0s.. on "good" - 0.05s, 0.25s))
+    {
+      bug = 0s.. on "bugs" + 0.05s
+      cord([(0, 227), (0, 145)], 10, white, even(0s.. on "Engineers" + 0.45s, 0.2s)) on "Engineers" + 0.45s in 0s
+      cord([(0, -35), (0, -119)], 10, white, out(0s.. on "bugs", 0.2s)) on "bugs" in 0s
+      {
+        card(920, 252)
+        edge(920, 252, red).fade(min(1, bug / 0.05s))
+        "some code: the average of two numbers".small.size(42).rightOf((-416, 65.9)).ink(faded)
+        "average = (a + b) / 2".code.size(64).rightOf((-416, -27.6)).ink(brown)
+      }.popped(0s.. on "Engineers" + 0.25s).at(0, 351)
+      {
+        card(920, 290); edge(920, 290, red)
+        "a bug".heavy.size(54).rightOf((-416, 90.8)).ink(wine)
+        "a and b".size(48).rightOf((-416, 4.8)).ink(faded)
+        "{big as 1,000}".code.size(62).leftOf((416, 10.7)).ink(brown)
+        "average".size(48).rightOf((-416, -81.2)).ink(faded)
+        "−{-wrong as 1,000}".code.size(62).leftOf((416, -75.3)).ink(wine)
+      }.popped(bug).at(0, -264)
+    }.fade(1 - out(0s.. on "and there's" - 0.25s, 0.2s))
+    -- the program between them. It gets its name on "solver", and three dots move while it works.
+    {
+      rect(480, 184, 10).fill(p => shine(#4b5262, 0.5 - p.y / 184, 0.16, 0.3, 0.03, 0.25)).lift((6, -9), 1.2)
+      named = 0s.. on "solver" + 0.02s
+      "program".size(64).at(0, 1).ink(#c9ceda).fade(1 - out(named, 0.22s))
+      "solver".huge.size(78).at(0, 0).ink(#f6f1e8).scale(max(0.01, pop(named, 0.3s))).fade(out(named, 0.22s))
+      busy = (0..1 on "works" + 0.45s in 0.01s) - (0..1 on "problems" in 0.01s)
+        + (0..1 on "Engineers" + 0.65s in 0.01s) - (0..1 on "bugs" + 0.05s in 0.01s)
+      for i in 0..2 {
+        circle(9).at(44i - 44, 12 * busy * max(0, sin(13 * t / 1s - 1.1i)) - 58).ink(mix(#ffffff, #8fb2ff, busy)).fade(0.25 + 0.75busy)
+      }
+    }.popped(0s.. on "program").at(0, 55)
+    -- six pages of a calendar
+    for i in 0..5 {
+      {
+        card(276, 236)
+        rect(276, 62, 5).at(0, 87) #e0312f
+        circle(9).at(x, 88) #fffdf8 for x in [-68, 68]
+        "year {i + 1}".huge.size(68).at(0, -27.6).ink(brown)
+      }.spin(if i mod 2 == 1 then -0.02 else 0.02).popped((0s.. on "usually" + 0.1s) - 0.3s * i)
+        .at(306 * (i mod 3) - 306, if i < 3 then 327 else -237)
+        .fade(1 - out((0s.. on "Engineers" - 0.15s) - 0.03s * (5 - i), 0.18s))
+    }
+  }.fade(1 - out(0s.. on "and there's" - 0.2s, 0.28s))
+
+  -- the contest: five categories, each pair of bars on its own scale
+  {
+    tape("this year’s solver contest", 68, white).pressed(0s.. on "and there's" - 0.16s, 0s).at(0, 575)
+    legend("contest winners", #f2eee6).at(-409, 454).fade(out(0s.. on "contest" + 0.25s, 0.3s))
+    legend("the AIs’ solver", blue).at(61, 454).fade(out(0s.. on "tested" + 0.05s, 0.3s))
+    for i in 1..5 {
+      x = 196i - 588
+      theirs = (0s.. on "contest" + 0.17s) - 0.08s * i
+      ours = (0s.. on "scored" - 0.08s) - 0.13s * i
+      hop = sin(180° * clamp(((0s.. on "winners" - 0.29s) - 0.09s * i) / 0.34s, 0, 1))
+      rect(64, 540, 5).at(x + 36, -15).outline(4).dashed(13, 11, 0).ink(#8fb2ff)
+        .fade(0.9 * out((0s.. on "tested" - 0.05s) - 0.1s * i, 0.25s) * (1 - clamp(3 * out(ours, 0.6s), 0, 1)))
+      bar(x - 76, -285 + 26hop, 68, max(5, 540 * winner[i] / scored[i]) * even(theirs, 0.6s), #f2eee6)
+      bar(x + 2, -285, 68, 540 * out(ours, 0.6s), blue)
+      circle(30 * max(0.01, pop(ours - 0.45s, 0.25s))).at(x + 36, 305).ink(#fffdf8) if ours > 0.45s
+      tick(32, blue, out(ours - 0.45s, 0.25s)).at(x + 36, 305) if ours > 0.45s
+    }
+    line((-484, -287), (-484 + 968 * out(0s.. on "contest" + 0.05s, 0.5s), -287)).pen(5) on "contest" + 0.05s in 0s
+    "the contest’s 5 categories, each on its own scale".smallSemi.size(38).at(0, -342.5).fade(out(0s.. on "contest" + 0.45s, 0.4s))
+    "scores from the researchers’ own test".smallSemi.size(38).at(0, -402.5).ink(#ffe3a0)
+      .fade(out(0s.. on "The researchers" + 0.05s, 0.4s))
+  }.fade(out(0s.. on "and there's" - 0.15s, 0.35s))
+
+  "and let it recruit other AIs to help."
+  "Eighteen minutes later, 147 AIs were working on it."
+  "In three hours, | they'd written a program | that works out | hard logic problems."
+  "It's called a solver,"
+  "and a good one usually takes experts years to build."
+  "Engineers use solvers to find bugs in software,"
+  "and there's a contest for the best one every year."
+  "The researchers tested | this one against | this year's winners, | and it scored higher | than all of them."
+}
+
+-- ------------------------------ 2. The test ------------------------------
+scene "The test" {
+  "These AIs are called agents, | because they can do a job | on their own."
+  t = 0s..
+  flat = 0s.. on "To see" + 0.02s
+  boss = 0s.. on "The team" + 0.05s
+  work = 0s.. on "finds" + 0.15s
+  -- one of them finds more work, and recruits a fourth to do it
+  if flat == 0s {
+    teamWorks(t)
+    tape("AI agents", 92, blue).pressed(0s.. on "agents" - 0.11s, boss).at(0, 575)
+    label("AIs that can do a job on their own", 44).at(0, 459).fade(out(0s.. on "because" + 0.1s, 0.3s) * (1 - out(boss, 0.2s)))
+    tape("no boss", 92, blue).pressed(0s.. on "no boss" - 0.14s, 0s.. on "self-managing" - 0.25s).at(0, 575)
+    tape("self-managing team", 84, blue).pressed(0s.. on "self-managing" - 0.16s, 0s).at(0, 575)
+    for i in 1..3 {
+      q = pop((0s.. on "agents" + 0.2s) - 0.16s * i, 0.28s) * (1 - out(boss - 0.04s * i, 0.2s))
+      tape("agent", 44, white).scale(q).at(teamHead(t, i) + (0, 128)) if q > 0
+    }
+    if work > 0s {
+      done = 0s.. on "do it" + 0.15s
+      {
+        card(360, 214); edge(360, 214, if done > 0s then blue else red)
+        "more work".heavy.size(54).at((0, 50.8)).ink(brown)
+        for j in 0..2 {
+          y = -9 - 32j
+          line((-140, y), (140, y)).pen(12) #ddd3c6
+          k = clamp((t / 1s - teamLands - 0.12 - 0.24j) / 0.24, 0, 1)
+          line((-140, y), (280k - 140, y)).pen(12).ink(blue) if k > 0
+        }
+      }.popped(work).at(seenAt(seenFrom(teamKeys, t / 1s, 0), (0.5, -1.5, 0)) + (-290, 89))
+    }
+  }
+
+  -- the five ways that were compared: the first row comes in at once, the others with "four", each 0.4 seconds after the last one
+  after = even(0s.. on "All five" - 0.3s, 0.6s)
+  rest = 0s.. on "four" - 0.35s
+  if flat > 0s and after < 1 {
+    tape("five ways to run AI agents", 66, black).pressed(flat, 0s).at(0, 585)
+    for i in 1..5 {
+      c = if i == 1 then flat else rest - 0.4s * (i - 2)
+      lands = if i == 1 then 0.63s else 0.4s          -- when the first pin of this row lands
+      size = fitting(ways[i].name, 548, 50)
+      {
+        rect(960, 164, 14).ink(#fffaf0).fade(0.4)
+        rect(960, 164, 14).outline(5).ink(ways[i].color).fade(0.85)
+        teamPicture(i, c - lands).scale(0.96).at(-290, 0)
+      }.fade(out(c - lands + 0.15s, 0.25s)).at(0, 601 - 184i)
+      tape(ways[i].name, size, ways[i].color).pressed(c - lands + 0.04s, 0s).at(stripWidth(ways[i].name, size) / 2 - 90, 601 - 184i)
+    }
+  }.at(0, 1500after)
+
+  -- the job. Pictures of this film go into the program, and a video comes out.
+  allowed = even(0s.. on "The agents could" - 0.3s, 0.6s)
+  if after > 0 and allowed < 1 {
+    tape("the job for all five", 66, black).pressed(0s.. on "All five" + 0.09s, 0s).at(0, 581)
+    tape("write a new FFmpeg", 78, blue).pressed(0s.. on "write" - 0.11s, 0s).at(0, 445)
+    way = 300 * t / 1s
+    for i in 0..4 {
+      x = (way + 246i) mod 1230 - 893                  -- they move by 300 a second, one behind the other
+      stills[(floor((way + 246i) / 1230) * 3 + i) mod 10 + 1].at(x, -25)
+        .fade(out(0s.. on "FFmpeg" + 0.3s, 0.5s) * clamp((-63 - x) / 100, 0, 1))
+    }
+    box = 0s.. on "write" + 0.35s
+    program("ffmpeg", 420, 436).scale(0.86 + 0.14 * pop(box, 0.3s)).at(0, -25).fade(out(box, 0.3s))
+    comes = out(0s.. on "making", 0.6s)
+    {
+      card(270, 250)
+      filmSign(96, navy).at(0, 33)
+      "a video".smallHeavy.size(42).at(0, -61).ink(brown)
+    }.spin(-0.03).at(295 + 60comes, -24).fade(min(1, 2comes))
+    "this film’s first version was made with FFmpeg".small.size(42).at((0, -337.1)).fade(out(0s.. on "making" + 0.1s, 0.4s))
+  }.at(0, 1100allowed - 1100 * (1 - after))
+
+  -- what the agents could use and what they couldn't
+  tested = even(0s.. on "Then each" - 0.25s, 0.7s)
+  if allowed > 0 and tested < 1 {
+    tape("they could use", 50, black).pressed(0s.. on "The agents could" - 0.06s, 0s).at(stripWidth("they could use", 50) / 2 - 450, 583)
+    tape("they couldn’t use", 50, red).pressed(0s.. on "couldn't" - 0.16s, 0s).at(stripWidth("they couldn’t use", 50) / 2 - 450, 77)
+    program("ffmpeg", 420, 262).popped(0s.. on "run").at(-230, 384)
+    "the original program".small.size(44).at((-230, 203.5)).fade(out(0s.. on "run" + 0.15s, 0.4s))
+    manual.spin(-0.05).popped(0s.. on "manual" - 0.05s).at(250, 382.5)
+    "its manual".small.size(44).at((250, 203.5)).fade(out(0s.. on "manual" + 0.1s, 0.4s))
+    {
+      card(420, 330)
+      for j in 0..3 {
+        x = if j mod 2 == 1 then -116 else -150
+        line((x, 105 - 40j), (x + 260 * [0.7, 0.4, 0.86, 0.55][j + 1], 105 - 40j)).pen(13).ink(if j mod 2 == 1 then #8a7e74 else blue)
+      }
+      "its code".heavy.size(48).at((0, -105.2)).ink(brown)
+      cross(210, out(0s.. on "code" + 0.05s, 0.32s)).at(0, 43)
+    }.spin(0.02).popped(0s.. on "but they" + 0.05s).at(-230, -166)
+    {
+      card(420, 330)
+      {
+        circle(78).outline(8); circle(78).scale(0.42, 1).outline(8)
+        line((-78, 0), (78, 0)).pen(8)
+        line((-66, y), (66, y)).pen(6) for y in [-40, 40]
+      }.at(0, 43).ink(blue)
+      "the internet".heavy.size(48).at((0, -105.2)).ink(brown)
+      cross(210, out(0s.. on "online" + 0.05s, 0.32s)).at(0, 43)
+    }.spin(-0.02).popped(0s.. on "but they" + 0.17s).at(230, -166)
+  }.at(0, -1100 * (1 - allowed)).fade(1 - clamp((tested - 0.35) / 0.4, 0, 1))
+
+  -- the sheet with one ring for each test
+  if tested > 0 {
+    testSheet.at(-3, 111)
+    check = 0s.. on "checked"
+    if check > 0s and check < 1.5s {
+      y = 701 - 1150 * even(check, 1.5s)
+      {
+        rect(826, 190).fill(p => blue).fade(p => 0.3 * (0.5 - p.y / 190)).at(-3, y + 95)
+        line((-416, y), (410, y)).pen(12).ink(blue)
+      }.clip(rect(826, 1118).at(-3, 112))
+    }
+    testCard(out(0s.. on "three", 0.5s), out(0s.. on "never", 0.3s))
+  }.at(0, 1500 * (1 - tested))
+
+  "The team has no boss."
+  "Any agent that finds more work | to do can recruit | another agent to do it,"
+  "so it's called | a self-managing team."
+  "To see how much that helps, the researchers compared it with four other ways of running AI agents."
+  "All five got the same job: write their own version of FFmpeg,"
+  "a free program for making and converting videos."
+  "The agents could | run the original | and read its manual,"
+  "but they couldn't see its code | or go online."
+  "Then each version was checked with about three thousand tests that the agents had never seen."
+}
+
+-- ------------------------------ 3. Five ways ------------------------------
+scene "Five ways" by cut {
+  "One agent worked alone | for 24 hours, | and its version passed | 16% of the tests."
+  t = 0s..
+  -- one way after the other. These clocks start 0.3 seconds before each one's first word, and 0.6 seconds before its result
+  turn = [
+    0s.. on "One" - 0.2s, 0s.. on "Sixteen" - 0.2s, 0s.. on "A fixed" - 0.2s, 0s.. on "A team" - 0.2s, 0s.. on "The self-managing" - 0.2s,
+    0s.. on "They" + 9s
+  ]
+  said = [0s.. on "16%" - 0.5s, 0s.. on "19%" - 0.5s, 0s.. on "26%" - 0.5s, 0s.. on "32% in" - 0.5s, 0s.. on "52%" - 0.6s]
+  time = [0s.. on "24" + 0.02s, 0s.. on "19%" + 0.02s, 0s.. on "26%" + 0.02s, 0s.. on "in 24 hours." + 0.18s, 0s.. on "three" + 0.02s]
+  same = 0s.. on "They" - 0.02s
+
+  -- each result goes over the last one, from the bottom
+  grown = [clamp((said[i] - 0.13s) / 0.55s, 0, 1) for i in 1..4] ++ [clamp((said[5] - 0.03s) / 0.85s, 0, 1)]
+  now = |grown.where(> 0)|
+  resultSheet(now, if now > 0 then grown[now] else 0, out(t - 0.2s, 0.3s))
+  for i in 1..5 {
+    k = out(said[i] - (if i < 5 then 0.45s else 0.55s), 0.3s)
+    if k > 0 { mark(i, k) }
+  }
+  testCard(1 - out(t - 0.12s, 0.3s), 1)
+
+  -- at the end five pins, one of each color
+  for i in 1..5 if same > 0s { raining(pins[i], [(at: (150i - 454, 363), size: 1.75, lands: 0.22 + 0.13i)], same) }
+  for i in 1..5 if turn[i] > 0.12s and turn[i + 1] < 0.12s {
+    way = tried[i]
+    q = said[i] - (if i < 5 then 0.55s else 0.65s)
+    big = max(0.001, pop(q, 0.26s) * (if i == 5 then 1.06 else 1))
+    x = if i == 5 then 28 else 0
+    {
+      tape(way.name, fitting(way.name, 720, 70), way.color)
+        .pressed(turn[i] - 0.04s, if i == 5 then 0s.. on "They" - 0.17s else 0s).at(0, 577)
+      crew(i, turn[i] - 0.2s, 0s.. on "separately" - 0.05s, 0s.. on "which" + 0.2s, 0s.. on "helpers" - 0.1s)
+        .fade(if i == 5 then 1 - out(0s.. on "They" - 0.12s, 0.2s) else 1)
+      "{percent(way.passed)}".huge.size(196).spaced(-0.031).at(0, 16.7).ink(way.dark).scale(big).at(-146, 221).fade(min(1, 2big))
+      "of the tests".small.size(42).rightOf((70 + x, 256.9)).ink(faded).fade(min(1, big))
+      way.time.heavy.size(if i == 2 then 46 else 54).rightOf((0, 9.8)).ink(if i == 5 then navy else brown)
+        .scale(max(0.001, pop(time[i], 0.26s))).at(68 + x, 189)
+      "tests any of them passed".small.size(40).at((0, 112.2)).ink(way.dark).fade(out(0s.. on "counting", 0.3s)) if i == 2
+    }.fade(1 - out(turn[i + 1], 0.14s))
+  }
+  if same > 0s {
+    title = "same AI model for all five"
+    tape(title, fitting(title, 780, 66), black).pressed(same + 0.11s, 0s).at(0, 577)
+  }
+  "Sixteen agents working | separately got to 19%, | and that's counting every test | that any of them passed."
+  "A fixed team of 32 agents, | which couldn't recruit anyone, | got to 26%."
+  "A team where one lead agent | hands out work to its helpers | got to 32% in 24 hours."
+  "The self-managing team got | to 52% in three hours."
+  "They all used | the same AI model."
+}
+
+-- ------------------------------ 4. Two encoders ------------------------------
+scene "Two encoders" by further {
+  "The researchers went through the records of what each team did, to see what made the difference."
+  t = 0s..
+  -- three long strips with the records, and a light that goes over them
+  gone = even(0s.. on "To make" - 0.3s, 0.6s)
+  if gone < 1 {
+    tape("what each team did", 78, black).pressed(0s.. on "The researchers" - 0.11s, 0s).at(0, 575)
+    for i in 1..3 { record(i, t, out(t - 0.02s - 0.1s * i, 0.35s)).at(326i - 652, 459) }
+    if t > 0.9s {
+      y = 1 + 270 * cos(97.4° * (t / 1s - 0.9))
+      { rect(984, 80).at(0, y).ink(blue).fade(0.16); line((-492, y - 40), (492, y - 40)).pen(7).ink(blue) }.fade(out(t - 0.9s, 0.3s))
+    }
+  }.at(0, 1500gone)
+
+  -- the program needs two parts, and a video gets its picture and its sound from them
+  if gone > 0 {
+    named = pop(0s.. on "FFmpeg" - 0.05s, 0.3s)
+    lost = clamp((0s.. on "missing an" - 0.05s) / 0.45s, 0, 1)²
+    free = lost > 0.7
+    for i in 1..2 if gone > 0 {
+      needs = 0s.. on "needs" + 0.05s
+      k = out(needs - 0.12s * i + 0.12s, 0.25s)
+      if k > 0 {
+        slot(i, free, needs).at(500i - 750, 246).fade(k)
+        cord([(160i - 240, 469), (500i - 750, 371)], 7, #f3f1ec, even(needs - 0.1s * i + 0.05s, 0.3s))
+      }
+    }
+    picture = 0s.. on "packs"
+    sound = 0s.. on "packs the sound"
+    down = even(0s.. on "On three" - 0.25s, 0.55s)
+    if down < 1 {
+      cord([(-250, 121), (-250, 6)], 9, blue, even(picture - 0.12s, 0.2s)) if picture > 0.12s
+      cord([(250, 121), (160, 6)], 9, blue, even(sound - 0.12s, 0.2s)) if sound > 0.12s
+      player(out(picture - 0.3s, 0.35s), 6.2s + picture, out(sound - 0.3s, 0.35s)).at(0, -197).fade(out(0s.. on "video" - 0.1s, 0.35s))
+    }.at(0, -900down)
+    program("ffmpeg", 420, 176).scale(max(0.001, named)).at(0, 557).fade(min(1, 2named))
+    called = [0s.. on "encoders", 0s.. on "encoders" + 0.14s]
+    for i in 1..2 if lost < 1 {
+      k = pop([picture, sound][i], 0.28s); side = 2i - 3
+      encoder(i, called[i]).scale(max(0.001, k)).spin(-34.4° * side * lost).at(side * (250 + 330lost), 246 + 640lost)
+        .fade(min(1, 2k) * (1 - lost²))
+    }
+  }.at(0, 1500gone - 1500)
+
+  -- an agent on each of the three teams notices that something is missing
+  found = 0s.. on "On three"
+  if found > 0s {
+    saw = 0s.. on "noticed" + 0.05s
+    hop(i) = 0.45 * max(0, sin(180° * min(1, (saw - 0.12s * i + 0.12s) / 0.4s)))
+    fall(i) = clamp((found - 0.2s * i + 0.28s) / 0.28s, 0, 1)           -- they land one after another
+    high(i) = if fall(i) < 1 then 6 * (1 - fall(i)²) else hop(i)
+    for i in 1..3 { pinShadow((328i - 664, -275), 3.4, high(i), min(1, 4 * fall(i))) if fall(i) > 0 }
+    for i in 1..3 { pinAt(teamPin[i], (328i - 664, -275), 3.4, high(i), min(1, 4 * fall(i))) if fall(i) > 0 }
+    for i in 1..3 {
+      tape(shortName[i], fitting("self-managing", 314, 44), teamColor[i]).pressed(found - 0.2s * i + 0.06s, 0s).at(328i - 656, -379)
+      alarm(40).scale(max(0.001, pop(saw - 0.12s * i + 0.12s, 0.28s))).at(328i - 568, -55)
+    }
+  }
+  "To make a video with sound, | FFmpeg needs one part | that packs the picture | into the file,"
+  "and another | that packs the sound. | They're called encoders."
+  "On three of the teams, | an agent noticed | that their version | was missing an encoder."
+}
+
+-- ------------------------------ 5. Three teams, one problem ------------------------------
+scene "Three teams, one problem" by cut {
+  "On the fixed team, the agent reported it, but nobody took the job."
+  t = 0s..
+  only = out(0s.. on "That was" + 0.05s, 0.4s)
+  {
+    -- a field for each team, which gets stronger when its turn comes
+    for i in 1..3 {
+      k = [1, out(0s.. on "On the team" - 0.05s, 0.3s), out(0s.. on "On the self-managing" - 0.05s, 0.3s)][i]
+      { rect(960, 340, 16).fade(0.18 + 0.22k) #fffaf0; rect(960, 340, 16).outline(6).ink(teamColor[i]).fade(0.45 + 0.55k) }
+        .at(0, 841 - 362i).fade(out(t + 0.07s - 0.09s * i, 0.25s))
+      fieldName(i, t + 0.26s - 0.2s * i).at(0, 1001 - 362i)
+    }
+
+    -- 32 agents. One of them hops, reports a missing part, and nothing follows
+    said = 0s.. on "reported"
+    crowd(greenPin, [(
+      at: (57 * (j mod 8) - 424, 527 - 62 * floor(j / 8)), size: 0.95, lands: 0.18 + 0.012j,
+      hop: if j == 22 then hop(0s.. on "agent" + 0.05s) + hop(0s.. on "reported" + 0.1s) else 0
+    ) for j in 0..31], t)
+    report(1, said, (-72, 443), (248, 517), 0)
+    tape("nobody took the job", fitting("nobody took the job", 430, 46), red).pressed(0s.. on "nobody" - 0.08s, 0s).at(248, 391)
+    noticed((-82, 403), 0s.. on "agent" + 0.15s, 0s.. on "reported" + 0.5s)
+
+    -- a team with a lead. The report goes up to the lead and stays there
+    told = 0s.. on "reported it, but the lead"
+    cord([(-220, 137), (61j - 434, -5)], 5, purple, 1).fade(out(t - 0.35s, 0.3s)) for j in 0..7
+    crowd(purplePin, [(at: (-220, 137), size: 1.9, lands: 0.42, hop: 0)] ++ [(
+      at: (61j - 434, -5), size: 0.95, lands: 0.46 + 0.025j, hop: if j == 2 then hop(0s.. on "helper" + 0.05s) else 0
+    ) for j in 0..7], t)
+    if told > 0s and told < 0.42s { { circle(17) #ffffff; circle(13).ink(red) }.at(mix((-312, -5), (-220, 137), even(told, 0.42s))) }
+    report(2, told - 0.4s, (-200, 197), (248, 155), 0)
+    tape("never given to anyone", fitting("never given to anyone", 430, 46), red).pressed(0s.. on "never" - 0.08s, 0s).at(248, 29)
+    noticed((-312, -5), 0s.. on "helper" + 0.15s, 0s.. on "reported it, but the lead" + 0.6s)
+
+    -- the self-managing team. The agent that finds the missing parts recruits an agent for each of them
+    recruits = 0s.. on "recruited" + 0.07s
+    both = 0s.. on "both were" - 0.05s
+    built = [out(0s.. on "built", 0.3s), out(0s.. on "built" + 0.18s, 0.3s)]
+    turn = 0s.. on "On the self-managing" + 0.1s
+    finder = (-380, -295)
+    old = [(-432, -193), (-272, -205), (-254, -375), (-432, -371), (-174, -289)]
+    cord(hung(finder, a, 0.04), 5, blue, 1).fade(out(t - 0.55s, 0.3s)) for a in old
+    for j in 1..2 {
+      at = (-92, -61 - 142j); k = recruits - 0.28s * j + 0.28s                -- the new one lands 0.28 seconds after its thread starts
+      cord(hung(finder, at, 0.12j - 0.18), 7, blue, even(k - 0.01s, 0.25s)) if k > 0.01s
+      cord([at, (44, -75 - 134j)], 7, blue, even(k - 0.38s, 0.2s)) if k > 0.38s
+    }
+    crowd(bluePin, [(at: finder, size: 1.9, lands: 0.62, hop: hop(0s.. on "noticed" + 0.05s))]
+      ++ [(at: old[j], size: 1, lands: 0.63 + 0.05j + (if j > 3 then -0.03 else 0), hop: hop(turn - 0.11s - 0.13s * j)) for j in 1..5], t)
+    crowd(bluePin, [(at: (-92, -61 - 142j), size: 1.5, lands: 0.28j - 0.02, hop: 0) for j in 1..2], recruits) if recruits > 0s
+    report(1, both, (-360, -225), (248, -199), built[1])
+    report(2, both - 0.22s, (-360, -225), (248, -337), built[2])
+    noticed((-380, -295), 0s.. on "noticed" + 0.1s, 0s.. on "recruited" + 0.08s)
+
+    -- only this team built both parts
+    if only > 0 {
+      rect(968, 730).at(0, 310).fill(p => dayFelt(p - (0, 14))).fade(0.55only)      -- felt over the other two
+      rect(960, 340, 16).outline(6 + 8 * only * (0.6 + 0.4 * sin(344° * t / 1s))).ink(blue).at(0, -245)
+      fieldName(3, 1s).at(0, -85)
+    }
+  }.at(0, -14)
+  "On the team with a lead, a helper reported it, but the lead never gave the job to anyone."
+  "On the self-managing team, | an agent noticed | that both were missing,"
+  "and it recruited two | more agents right away, | one for each."
+  "That was the only one of the three teams that built both encoders."
+}
+
+-- ------------------------------ 6. Four more programs ------------------------------
+scene "Four more programs" by further {
+  "The researchers then tried the same thing with four more programs."
+  t = 0s..
+  -- the five programs
+  times = even(0s.. on "self-managing" - 0.1s, 0.6s)
+  if times < 1 {
+    title = "the same test, more programs"
+    tape(title, fitting(title, 940, 80), black).pressed(t - 0.39s, 0s).at(0, 575)
+    four = 0s.. on "four" + 0.1s; all = 0s.. on "five" - 0.2s
+    for i in 1..5 {
+      came = pop(if i == 1 then t - 0.35s else four - 0.2s * (i - 2), 0.26s)
+      hit = all - 0.07s * (i - 1)
+      {
+        card(920, 148); edge(920, 148, blue) if hit > 0s
+        programs[i].name.heavy.size(62).rightOf((-420, -1.5)).ink(brown)
+        programs[i].does.smallSemi.size(44).rightOf((-80, -5.5)).ink(faded)
+      }.scale(max(0.001, came)).at(0, 553 - 172i + 16 * sin(180° * clamp(hit / 0.28s, 0, 1))).fade(min(1, 2came))
+    }
+  }.at(0, 1500times)
+
+  -- a strip for the time that each way took: 24 hours are 880 long
+  ranks = even(0s.. on "With the full" - 0.25s, 0.6s)
+  if times > 0 and ranks < 1 {
+    turn = [1s, 0s.. on "single", 0s.. on "lead" - 0.25s]
+    grown = [out(0s.. on "75" - 0.05s, 0.35s), even(0s.. on "did", 1.25s), even(0s.. on "which", 1.25s)]
+    known = [0s.. on "more tests", 0s.. on "hours." + 0.1s, 0s.. on "too" + 0.05s]
+    named = 0s.. on "self-managing" + 0.16s; paid = 0s.. on "total" + 0.05s
+    for i in 1..3 {
+      way = longRuns[i]; x = 330i - 660; long = 880 * way.time / 24h * grown[i]
+      tape(way.name, fitting("self-managing", 294, 58), way.color).pressed(named - 0.12s * i, 0s).at(x, 577)
+        .fade(if i == 1 then 1 else 0.55 + 0.45 * out(turn[i], 0.3s))
+      bar(x - 144, 523 - long, 288, long, way.color)
+      if i > 1 and long > 60 {
+        {                                            -- a mark for each hour, and a longer one for every sixth
+          for j in 1..23 if 880j / 24 < long - 4 {
+            line((x - 144, 523 - 880j / 24), (x - (if j mod 6 == 0 then 90 else 118), 523 - 880j / 24)).pen(if j mod 6 == 0 then 5 else 3)
+          }
+        }.fade(0.65) #ffffff
+        way.says.heavy.size(54).at(x + 14, 448.8).fade(out([0s, 0s.. on "24 hours.", 0s.. on "24 hours too"][i], 0.4s)) #ffffff
+      }
+      {
+        "{round(way.share, 1%)}".huge.size(if i == 1 then 142 else 116).spaced(-0.03).at(0, if i == 1 then 6.9 else -1.7)
+        "of the tests".small.size(42).at(0, -84.1)
+      }.ink(if i == 1 then navy else #ffffff).scale(max(0.001, pop(known[i], 0.3s))).at(x, 141)
+      cost(way.cost, if i == 1 then navy else brown, out(paid - 0.3s * (i - 1), 0.35s)).at(x, -79)
+    }
+    longRuns[1].says.heavy.size(54).at(0, 17.8).ink(navy).scale(max(0.001, pop(0s.. on "75", 0.3s))).at(-330, 411)
+    "average over the five programs".small.size(40).at((0, -391.8))
+      .fade(out(0s.. on "more tests" - 0.2s, 0.4s) * (1 - out(0s.. on "and in" - 0.05s, 0.2s)))
+    "cost of all five programs together".small.size(40).at((0, -391.8)).fade(out(paid, 0.4s))
+  }.at(0, 1500ranks - 1500 * (1 - times))
+
+  -- the place of the self-managing team after three hours
+  if ranks > 0 {
+    tape("self-managing team, 3 hours", 62, blue).pressed(0s.. on "three" - 0.11s, 0s).at(0, 575)
+    first = 0s.. on "first"; second = 0s.. on "second"
+    for i in 1..5 {
+      won = rank(programs[i]) == 1
+      k = pop(if won then first - 0.16s * (i - 1) else second, 0.28s)
+      {
+        card(920, 148); edge(920, 148, if won then blue else orange) if k > 0
+        programs[i].name.heavy.size(62).rightOf((-420, -1.5)).ink(brown)
+        "{round(programs[i].full, 1%)}".huge.size(72).spaced(-0.028).leftOf((100, -0.2)).ink(navy)
+        (if won then "first" else "second").heavy.size(62).at(0, 0.5).ink(if won then navy else #a8470a).scale(max(0.001, k)).at(288, -2)
+      }.at(0, 565 - 164i)
+    }
+    "share of the tests passed".small.size(40).at((0, -393.8)).ink(#5b473c)
+      .fade(out(0s.. on "With the full" + 0.4s, 0.4s) * (1 - out(0s.. on "second" - 0.05s, 0.2s)))
+    "GROMACS: {round(programs[5].full, 0.1%)}, against {round(programs[5].apart, 0.1%)} for 16 separate agents".small.size(38)
+      .at((0, -394.5)).ink(#a8470a).fade(out(second - 0.1s, 0.4s))
+  }.at(0, 1500ranks - 1500)
+  "On all five, | the self-managing team passed | more tests in 75 minutes | than the single agent | did in 24 hours."
+  "It also beat the team | with a lead, | which had 24 hours too, | and in total it cost less | than either of them."
+  "With the full three hours, | it came first | on four of the programs, | and a close second | on the fifth."
+}
+
+-- ------------------------------ 7. Recruiting without asking ------------------------------
+scene "Recruiting without asking" {
+  "So how do 147 agents work together without a boss?"
+  t = 0s..
+  u = 0s.. on "Any" - 0.2s
+  lead = 0s.. on "With a lead"
+  -- the whole team again, as it was after eighteen minutes
+  if u == 0s {
+    growing(t + 11.3s)
+    tape("how 147 agents work together", 58, white).pressed(0s.. on "how" - 0.11s, 0s).at(0, 575)
+  }
+  -- seconds 160 to 181 of the run: four agents each recruit a new one within eight seconds
+  if u > 0s {
+    recruiting(u)
+    tape("any agent can recruit", 78, blue).pressed(0s.. on "recruit" - 0.16s, 0s.. on "About").at(0, 575)
+    dark(0.72 * out(lead, 0.35s))
+    log = follow(fourLog, u / 1s)
+    clockFace(log, if u > 4.5s and u < 8.28s then 3 else 1, t, 74).at(0, 575)
+      .fade(out(0s.. on "About" + 0.1s, 0.3s) * (1 - out(0s.. on "With a lead" - 0.24s, 0.2s)))
+    label("since the first agent started", 38).at((0, 477.5))
+      .fade(out(0s.. on "About" + 0.25s, 0.3s) * (1 - out(0s.. on "eight" - 0.1s, 0.15s)))
+    tape("4 recruits in 8 seconds", 58, blue).pressed(0s.. on "eight" - 0.16s, 0s.. on "With a lead" - 0.24s).at(0, 461)
+    -- a ring around each of the four when it lands, and a thin one around the agent that recruited it
+    for j in 1..4 {
+      k = (u / 1s - fourLands[theFour[j]]) / 0.3; at = fourHead(u, theFour[j])
+      if k > 0 {
+        around(36, 6, #ffffff, min(1, k)).fade(0.9).at(fourHead(u, recruiter[theFour[j]]))
+        around(54, 10, lit, min(1, k)).at(at)
+        { circle(35).ink(lit); "{j}".heavy.size(50).ink(black).at(0, -1.5) }
+          .scale(max(0.001, pop(0.3s * k - 0.05s, 0.25s))).at(at + (if at.x > 160 then -82 else 82, 20))
+      }
+    }.fade(1 - out(lead, 0.3s))
+    -- with a lead, each of the four would have had to ask
+    if lead > 0s {
+      tape("on a team with a lead", 76, purple).pressed(0s.. on "With a lead" - 0.11s, 0s).at(0, 575)
+      raining(purplePin, [(at: (-40, -411), size: 4, lands: 0.3)], lead)
+      for j in 1..4 {
+        q = even((0s.. on "four would" - 0.05s) - 0.12s * (j - 1), 0.38s); from = fourHead(u, recruiter[theFour[j]])
+        to = (-13, 372) + (26 * ((j - 1) mod 2), 158 - 158j)
+        {
+          card(574, 138); edge(574, 138, purple)
+          "Can I recruit?".heavy.size(62).rightOf((-253, -0.5)).ink(brown)
+          "{j}".heavy.size(62).leftOf((247, -2.5)).ink(#6330b8)
+        }.spin(if j mod 2 == 1 then 0.02 else -0.02).scale(0.3 + 0.7q).fade(min(1, 4q))
+          .at(from + (37, -9) + q * (to - from - (37, -9)) + (0, 70 * sin(180° * q))) if q > 0
+      }
+    }.fade(out(lead, 0.35s))
+  }
+  "Any of them can recruit without asking."
+  "About three minutes | into the solver project, | four agents each recruited a | new one within eight seconds."
+  "With a lead, all four would have had to ask first."
+}
+
+-- ------------------------------ 8. Sleeping and leaving ------------------------------
+scene "Sleeping and leaving" {
+  "An agent that runs out of work can go to sleep, |"
+  t = 0s..
+  resting(t, 0s.. on "go to sleep" + 0.2s, 0s.. on "wake it up" + 0.45s, 0s.. on "leaves the team" + 0.12s)
+  tape("no work left", 76, blue).pressed(0s.. on "runs out" - 0.11s, 0s.. on "go to sleep" + 0.18s).at(0, 575)
+  tape("asleep, so it costs nothing", fitting("asleep, so it costs nothing", 930, 76), blue).at(0, 575)
+    .pressed(0s.. on "go to sleep" + 0.24s, 0s.. on "teammate" - 0.05s)
+  tape("woken by a teammate", 76, blue).pressed(0s.. on "teammate" - 0.16s, 0s.. on "When an agent" + 0.05s).at(0, 575)
+  tape("finished, so it leaves", 76, blue).pressed(0s.. on "When an agent" + 0.29s, 0s).at(0, 575)
+  view = seenFrom(restKeys, t / 1s, 0)
+  -- a light runs down the thread and wakes the sleeper
+  k = clamp((0s.. on "wake it up" - 0.05s) / 0.42s, 0, 1)
+  if k > 0 and k < 1 {
+    spot = (-0.2 - 2.5k, 5 - 2.7k, 0.35); size = unitAt(view, spot)
+    { circle(0.26size).ink(#ffd66e).fade(0.45); circle(0.15size) #fff6d8 }.at(seenAt(view, spot))
+  }
+  -- which one is meant
+  around(0.82 * unitAt(view, (-2.7, 2.3, 1.8)), 9, #ffffff, even(t - 0.5s, 0.35s)).at(restHead(t, 2))
+    .fade(1 - out(0s.. on "go to sleep" + 0.08s, 0.15s))
+  around(0.82 * unitAt(view, (0.5, -1.5, 1.8)), 9, #ffffff, even(0s.. on "When an agent" + 0.35s, 0.35s)).at(restHead(t, 4))
+    .fade(1 - out(0s.. on "leaves the team" - 0.03s, 0.15s))
+  "so it stops costing money,"
+  "and a teammate | can wake it up later."
+  "When an agent is finished, it leaves the team."
+}
+
+-- ------------------------------ 9. The shared list ------------------------------
+scene "The shared list" {
+  "The agents also share a list | of who's working on what, | and any of them | can correct it."
+  t = 0s..
+  listing(t)
+  a = listHead(t, 47); b = listHead(t, 55)
+  -- everything but the two agents goes dark
+  alone = out(0s.. on "One agent" - 0.4s, 0.5s); both = out(0s.. on "and another" - 0.05s, 0.35s)
+  dark(0.3 * out(t - 0.2s, 0.5s) * (1 - alone))
+  rect(1080, 1350).ink(#0a0b0f).fade(p => {
+    lit(q) = 1 - clamp((|p - q| - 136) / 207, 0, 1)
+    0.74 * alone * (1 - lit(a - (0, 14))) * (1 - both * lit(b - (0, 14)))
+  }) if alone > 0
+  tape("the shared list", 78, white).pressed(0s.. on "list" - 0.21s, 0s).at(0, 589)
+  {
+    card(920, 420)
+    "who".small.size(40).rightOf((-416, 161.2)).ink(faded)
+    "working on".small.size(40).rightOf((-80, 161.2)).ink(faded)
+    line((-424, 126), (424, 126)).pen(4) #ddd3c6
+    for i in 1..3 {
+      c = (0s.. on "who's" - 0.1s) - 0.22s * (i - 1); y = 153.2 - 76i
+      listed[i].who.heavy.size(52).rightOf((-416, y)).ink(brown).fade(out(c, 0.25s))
+      listed[i].part.size(52).rightOf((-80, y)).draw((c - 0.1s) / 0.5s).ink(brown).fade(out(c, 0.25s))
+    }
+    -- agent 47 writes what it works on, and crosses it out later
+    wrote = 0s.. on "wrote" + 0.05s; crossed = 0s.. on "took" + 0.05s
+    {
+      rect(872, 68, 8).at(0, -152).ink(#ffe9cf).fade(0.9)
+      "agent 47".heavy.size(52).rightOf((-416, -150.8)).ink(#a8470a)
+      "proof routine".size(52).rightOf((-80, -150.8)).draw((wrote - 0.1s) / 0.5s).ink(#a8470a)
+      line((-424, -151), (386, -151)).pen(9).draw(even(crossed, 0.4s)).ink(wine) if crossed > 0s
+    }.fade(out(wrote, 0.25s) * (1 - out(0s.. on "took" + 0.8s, 0.4s)))
+  }.popped(0s.. on "list").at(0, 301)
+  asked = 0s.. on "asked" - 0.2s
+  around(76, 10, lit, even(0s.. on "One agent" + 0.2s, 0.35s)).at(a)
+  around(76, 10, lit, even(0s.. on "another" + 0.05s, 0.35s)).at(b)
+  tape("agent 47", 46, white).pressed(0s.. on "One agent" + 0.14s, 0s.. on "asked" - 0.05s).at(max(-350, a.x), a.y + 122)
+  tape("agent 55", 46, white).pressed(0s.. on "another" - 0.01s, 0s.. on "I already" - 0.1s).at(min(350, b.x), b.y + 122)
+  says((-150, -120), 630, "agent 55", "I already built that.", 0s.. on "I already" - 0.05s, b + (0, 74))
+    .fade(1 - out(asked, 0.2s)) on "I already" - 0.05s in 0s
+  says((-480, -120), 650, "agent 47", "Can I build on yours?", 0s.. on "asked" + 0.05s, a + (0, 74)) on "asked" + 0.05s in 0s
+  "One agent wrote that it was starting on a new part of the solver,"
+  "and another one told it, “I already built that.”"
+  "So the first agent took its entry off the list,"
+  "and asked if it could build on the finished version."
+}
+
+-- ------------------------------ 10. Out-of-date entries ------------------------------
+scene "Out-of-date entries" {
+  "The fixed team had a shared list too, but old entries stayed on it."
+  t = 0s..; fresh = 0s.. on "On the self-managing"; count = old * even(0s.. on "programs" - 0.05s, 2.23s)
+  field(536, green).at(0, 381).fade(out(t - 0.1s, 0.3s))
+  entry(if 0s.. on "stayed" > 0s then red else #fcf8ee, even(0s.. on "read" + 0.05s, 0.7s) * (1 - out(fresh, 0.3s)), 0, {
+    larger = 1 + 0.16 * sin(180° * clamp(0s.. on "longer" / 0.5s, 0, 1))
+    "subtitles are done".smallHeavy.size(36larger).rightOf((-216, -54.1)).ink(wine).fade(out(0s.. on "stayed", 0.3s))
+  }).spin(0.01).popped(0s.. on "list" - 0.15s).at(-208, 505)
+  slips(count)
+  tape("fixed team", 52, green).pressed(t - 0.04s, 0s).at(stripWidth("fixed team", 52) / 2 - 448, 639)
+  plate(round(count), wine).popped(0s.. on "programs" - 0.15s).at(250, 426)
+  -- the self-managing team is pale until it is its turn
+  {
+    field(512, blue).at(0, -171)
+    tape("self-managing team", 52, blue).at(stripWidth("self-managing team", 52) / 2 - 448, 75)
+    crowd(bluePin, [(
+      at: (108i - 390, 24 * (i mod 2) - 361), size: 1.5, lands: -1,
+      hop: if i == 1 then hop(0s.. on "On the self-managing" + 0.3s) else 0
+    ) for i in 0..3], t)
+  }.fade(out(t - 0.3s, 0.3s) * (0.45 + 0.55 * out(fresh, 0.35s)))
+  entry(blue, 0, even(0s.. on "On the self-managing" + 0.35s, 0.4s), {
+    "taken off the list".smallHeavy.size(36).rightOf((-216, -54.1)).ink(navy)
+      .fade(out(0s.. on "On the self-managing" + 0.7s, 0.25s))
+  }).spin(0.01).at(-208, -95).fade(out(fresh, 0.35s))
+  plate(0, navy).popped(0s.. on "never" + 0.02s).at(250, -192)
+  "Over the five programs, there were {old} times when an agent read an entry that was no longer true."
+  "On the self-managing team, that never happened."
+}
+
+-- ------------------------------ 11. The finished solver ------------------------------
+scene "The finished solver" by further {
+  "After three hours, | the solver had 125,000 | lines of code,"
+  t = 0s..; next = even(0s.. on "and the whole" - 0.2s, 0.5s); last = even(0s.. on "The researchers" - 0.2s, 0.5s)
+  if next < 1 {
+    k = even(t - 0.3s, 4.66s)
+    solverCode(codeLines * k, 620k + 2.2 * (0s.. on "lines of code") / 1s).at(0, 106 + 1400next)
+  }
+  -- the bill
+  if next > 0 and last < 1 {
+    tape("cost of the whole project", 66, black).pressed(0s.. on "whole" - 0.11s, 0s).at(0, 575)
+    long = 800 * out(0s.. on "and the whole" + 0.05s, 0.9s)
+    receipt(620, long).at(0, 471)
+    rect(556, 330).at(0, 86) #fffdf8 if long > 440
+    "${round(dollars, 100) as 1,000}".huge.size(172).spaced(-0.023).at((0, 127.8)).ink(brown).popped(0s.. on "$4,600")
+    "150 agents over 3 hours".small.size(46).at((0, -19.8)).ink(faded).fade(out(0s.. on "$4,600" + 0.45s, 0.4s))
+  }.at(0, 1400 * (next + last - 1))
+  -- the check
+  if last > 0 {
+    k = even(0s.. on "checked", 2.4s)
+    answerSheet(k)
+    {
+      rect(820, 540, 24).fade(0.97) #fffdf8
+      "{round(answersChecked * k) as 1,000}".huge.size(168).spaced(-0.03).at(0, 155.4).ink(navy)
+      "answers checked".size(60).at(0, 33.8).ink(brown)
+    }.fade(out(0s.. on "checked", 0.3s))
+    tape("no wrong answers found", 56, blue).popped(0s.. on "wrong" - 0.05s).at(0, -140)
+  }.at(0, 101 + 1400 * (last - 1))
+  "and the whole project | had cost about $4,600."
+  "The researchers checked its answers on more than 100,000 problems, and didn't find a wrong one."
+}
+
+-- ------------------------------ 12. Limits ------------------------------
+scene "Limits" by further {
+  "There are some limits, though. | When the solver beat | the contest winners,"
+  t = 0s..; next = even(0s.. on "Each team" - 0.25s, 0.6s); last = even(0s.. on "And the self-managing" - 0.25s, 0.6s)
+  if next < 1 {
+    tape("limits", 92, red).pressed(t - 0.19s, 0s.. on "every solver" - 0.5s).at(0, 585)
+    -- the result from the first scene again
+    gone = even(0s.. on "every solver" - 0.3s, 0.55s)
+    if gone < 1 {
+      legend("contest winners", #fffdf8).at(-423, 450).fade(out(0s.. on "When the" + 0.05s, 0.3s))
+      legend("the agents’ solver", blue).at(55, 450).fade(out(0s.. on "beat" - 0.15s, 0.3s))
+      for i in 1..5 {
+        x = 196i - 588; ours = (0s.. on "beat" - 0.13s) - 0.08s * i
+        bar(x - 76, -279, 68, max(5, 560 * winner[i] / scored[i]) * even((0s.. on "When the" - 0.1s) - 0.05s * i, 0.5s), #fffdf8)
+        bar(x + 2, -279, 68, 560 * out(ours, 0.5s), blue)
+        circle(30 * max(0.01, pop(ours - 0.35s, 0.25s))).at(x + 36, 331).ink(#fffdf8) if ours > 0.35s
+        tick(32, blue, out(ours - 0.35s, 0.22s)).at(x + 36, 331) if ours > 0.35s
+      }
+      wide = 968 * out(0s.. on "When the" - 0.1s, 0.4s)
+      line((-484, -281), (wide - 484, -281)).pen(5) #5f341e if wide > 0
+      "the contest’s 5 categories, each on its own scale".smallSemi.size(38).at(0, -338.5).fade(out(0s.. on "When the" + 0.15s, 0.4s))
+      "scores from the researchers’ own test".small.size(38).at(0, -398.5).fade(out(0s.. on "When the" + 0.3s, 0.4s))
+    }.at(0, 1500gone)
+    -- two bars on one scale: 850 units are 20 minutes
+    tape("time allowed for one problem", 62, black).pressed(0s.. on "every solver" + 0.03s, 0s).at(0, 585)
+    narrow = fitting("the researchers’ test", 440, 50)
+    tape("the researchers’ test", narrow, blue).pressed(0s.. on "every solver" + 0.19s, 0s).at(-235, 465)
+    tape("the real contest", narrow, gray).pressed(0s.. on "real" - 0.11s, 0s).at(235, 465)
+    bar(-410, 391 - 850 * allowed[1] / allowed[2], 350, 850 * allowed[1] / allowed[2], blue) on "ten" in 0s
+    { "{allowed[1] / 1s}".huge.size(190).at(0, 42.7); "seconds".size(62).at(0, -71.5) }.ink(navy).popped(0s.. on "ten").at(-235, 211)
+    long = 850 * even(0s.. on "real" + 0.24s, 1.63s)
+    bar(60, 391 - long, 350, long, gray)
+    for i in 1..19 if 42.5i < long - 4 {
+      line((60, 391 - 42.5i), (if i mod 5 == 0 then 150 else 100, 391 - 42.5i)).pen(if i mod 5 == 0 then 6 else 3).fade(0.65) #white
+    }
+    { "{allowed[2] / 1min}".huge.size(190).at(0, 42.7); "minutes".size(62).at(0, -71.5) }.ink(#white).popped(0s.. on "twenty").at(250, 11)
+  }.at(0, 1500next)
+  -- one try each
+  if next > 0 and last < 1 {
+    tape("one try at each program", 70, black).pressed(0s.. on "one try" - 0.11s, 0s).at(0, 575)
+    for i in 1..5 {
+      {
+        card(500, 146)
+        programs[i].name.heavy.size(50).rightOf((-218, -2.5)).ink(brown)
+        "{round(programs[i].full, 1%)}".heavy.size(68).spaced(-0.029).leftOf((222, -1.6)).ink(navy)
+      }.popped((0s.. on "Each team" + 0.11s) - 0.09s * i).at(-210, 572 - 174i)
+      {
+        rect(380, 146, 8).outline(5).dashed(16, 12, 0).ink(#5f341e).fade(0.8)
+        "second try".small.size(46).rightOf((-160, -0.8)).ink(#5b473c); "?".heavy.size(90).at(142, -2.3).ink(wine)
+      }.popped((0s.. on "second" - 0.07s) - 0.07s * i).at(266, 572 - 174i)
+    }
+    "share of the tests passed".small.size(38).at(0, -422.5).ink(#5b473c).fade(out(0s.. on "Each team" + 0.8s, 0.4s))
+  }.at(0, 1500 * (next + last - 1))
+  -- the tests that failed
+  if last > 0 {
+    passedSheet(clamp((0s.. on "And the self-managing" + 0.12s) / 0.75s, 0, 1)).at(-3, 111)
+    tape("self-managing team", 62, blue).pressed(0s.. on "self-managing" - 0.11s, 0s).at(0, -169)
+    tape("FFmpeg", 72, black).pressed(0s.. on "FFmpeg" - 0.11s, 0s).at(0, -293)
+    { rect(794, 516, 12).ink(red).fade(0.13); rect(794, 516, 12).outline(9).ink(red) }.at(-3, 397).fade(out(0s.. on "failed", 0.35s))
+    {
+      rect(680, 340, 20).fade(0.95) #fffdf8
+      "{1 - percent(tried[5].passed)}".huge.size(220).spaced(-0.027).at(0, 42.6).ink(wine)
+      "of the tests failed".size(62).at(0, -97.5).ink(brown)
+    }.popped(0s.. on "half" - 0.02s).at(0, 391)
+  }.at(0, 1500 * (last - 1))
+  "every solver got ten seconds per problem."
+  "The real contest allows up | to twenty minutes, | so we don't know | how it would do there."
+  "Each team got one try | at each program, | so a second try | could come out differently."
+  "And the self-managing team's version of FFmpeg still failed almost half of the tests."
+}
+
+-- ------------------------------ 13. Try it yourself ------------------------------
+scene "Try it yourself" {
+  "If you use AI agents | for big jobs, | you can try this yourself."
+  t = 0s..
+  closing(t)
+  gone = out(0s.. on "to do it" + 0.75s, 0.25s)
+  tape("try it with your own agents", 66, blue).pressed(0s.. on "AI" - 0.16s, 0s.. on "to do it" + 0.75s).at(0, 575)
+  -- a sentence that can be copied
+  if gone < 1 {
+    written = 70 * (0s.. on "When an agent") / 4.74s
+    {
+      card(920, 296)
+      "add this to their instructions".small.size(40).rightOf((-416, 99.2)).ink(faded)
+      { "When you find work that".draw(written / 23).size(54).rightOf((-416, 31.8))
+        "nobody is doing, recruit".draw((written - 23) / 24).size(54).rightOf((-416, -32.2))
+        "another agent to do it.".draw((written - 47) / 23).size(54).rightOf((-416, -96.2)) }.ink(brown)
+    }.popped(0s.. on "try" + 0.45s).at(0, 343).fade(1 - gone)
+    -- the work, and who does it
+    done = 0s.. on "recruit" + 0.6s; at = closeSpot(t, (3.24, -0.02, 0))
+    {
+      card(330, 160); edge(330, 160, if done > 0s then blue else red)
+      "work to do".heavy.size(48).at((0, 29.8)).ink(brown)
+      for j in 0..1 {
+        line((-129, -20 - 30j), (129, -20 - 30j)).pen(12) #ddd3c6
+        line((-129, -20 - 30j), (129, -20 - 30j)).pen(12).draw((done - 0.1s - 0.3s * j) / 0.3s).ink(blue) if done > 0.1s + 0.3s * j
+      }
+    }.popped(0s.. on "work").at(min(325, at.x - 25), at.y - 106).fade(1 - gone)
+  }
+  -- the paper
+  shown = out(0s.. on "to do it" + 1.8s, 0.35s)
+  if shown > 0 {
+    sheet(900, 600)
+    "the paper".small.size(44).at((0, 224.5)).ink(faded)
+    {
+      "Self-Managing".heavy.size(70).at((0, 139.1)); "Agent Teams Achieve".heavy.size(70).at((0, 61.1))
+      "Collective Intelligence".heavy.size(70).at((0, -16.9))
+    }.ink(brown)
+    "arXiv 2612.34628".code.size(54).at((0, -117.1)).ink(navy)
+    "Microsoft Research Asia,".smallSemi.size(40).at((0, -194.8)).ink(faded)
+    "Huazhong University, Fudan University".smallSemi.size(40).at((0, -244.8)).ink(faded)
+  }.at(0, 91 - 70 * (1 - shown)).fade(shown)
+  "When an agent finds work | that nobody is doing, | let it recruit another | agent to do it."
+  ""
+}
+
+  rect(words.width + 60, 94, 16).at(0, -524).fade(0.9 * words.opacity) #0c0d10
+  words #ffffff
+}
+-- Behind it all is the felt. It is dark while the team writes its solver, and light in all the other scenes.
+-- It changes during the half second in which the board moves up to the next scene.
+lightens = [0s.. on "These AIs are" - 0.26s, 0s.. on "An agent that runs" - 0.2s, 0s.. on "The fixed team had" - 0.24s]
+darkens = [0s.. on "So how do" - 0.36s, 0s.. on "The agents also" - 0.57s]
+brightness = sum(smooth(even(t, 0.5s)) for t in lightens) - sum(smooth(even(t, 0.5s)) for t in darkens)
+paper(#2c2f34, #f6f1e8).font("Bricolage Grotesque Bold").fill(p => nightFelt(p))
+paper(#ead4b0, #2b211c).fill(p => dayFelt(p)).fade(brightness)
+
+-- ------------------------------ 1. the solver and this year's contest ------------------------------
+x = 7; y = 3                         -- the answer to a made-up puzzle
+big = 2000000000
+wrong = (2big - 2^32) / 2            -- the average of big and big, if their sum has to fit into 32 bits
+legend(words, color) = { square(42, 6).ink(color).lift((0, -3), 1.1); words.small.size(42).rightOf((39, 0)) }
+-- the contest's categories Single Query, Unsat Core, Model Validation, Parallel and Incremental:
+-- the scores of this year's winners and of the agents' solver, in the researchers' own test
+winner = [26.1933, 15.5727, 21.7960, 0.0006, 10.8326]
+scored = [48.9372, 50.4600, 36.6176, 0.6099, 17.1723]
+keep scored[k] > winner[k] for k in 1..5
+
+-- ------------------------------ 2. The test ------------------------------
+ways = [
+  (name: "self-managing team", color: blue), (name: "one agent", color: gray), (name: "16 separate agents", color: orange),
+  (name: "fixed team of 32", color: green), (name: "team with a lead", color: purple)
+]
+-- thread from a to b that hangs a little to one side
+hung(a, b, sag) = { c = (a + b) / 2 + 2sag * (b.y - a.y, a.x - b.x); [(1 - u)² * a + 2u * (1 - u) * c + u² * b for u in [0..10] / 10] }
+-- A small picture of one of the five ways. The first pin lands at 0 seconds of the clock t.
+tree = [(0, -18), (-78, 16), (74, 22), (20, -62), (-120, -44), (112, -34), (-46, -70), (150, 28)]
+treeFrom = [1, 1, 1, 1, 2, 3, 2, 3]
+teamPicture(way, t) = {
+  if way == 1 {
+    for i in 2..8 {
+      k = even(t - 0.09s * i + 0.21s, 0.2s)
+      cord(hung(tree[treeFrom[i]], tree[i], if i mod 2 == 0 then 0.05 else -0.05), 4, blue, k) if k > 0
+    }
+    raining(bluePin, [(at: tree[i], size: if i == 1 then 1.2 else 0.78, lands: 0.09i - 0.09) for i in 1..8], t)
+  }
+  if way == 2 { raining(grayPin, [(at: (0, -34), size: 1.7, lands: 0)], t) }
+  if way == 3 { raining(orangePin, [(at: (38 * (j mod 8) - 133, 6 - 56 * floor(j / 8)), size: 0.72, lands: 0.02j) for j in 0..15], t) }
+  if way == 4 {
+    rect(320, 132, 12).outline(5).ink(#086546).fade(out(t + 0.1s, 0.2s))
+    raining(greenPin, [(at: (28 * (j mod 11) - 140, 18 - 36 * floor(j / 11)), size: 0.55, lands: 0.012j) for j in 0..31], t)
+  }
+  if way == 5 {
+    for j in 0..7 { cord([(0, 14), (36j - 126, -54)], 4, purple, even(t - 0.12s - 0.02s * j, 0.2s)) if t > 0.12s + 0.02s * j }
+    raining(purplePin, [(at: (0, 14), size: 1.25, lands: 0)] ++ [(at: (36j - 126, -54), size: 0.7, lands: 0.2 + 0.02j) for j in 0..7], t)
+  }
+}
+bluePin = flatPin(blue); grayPin = flatPin(gray); orangePin = flatPin(orange); greenPin = flatPin(green); purplePin = flatPin(purple)
+pins = [grayPin, orangePin, greenPin, purplePin, bluePin]      -- in the order of the results
+-- ten pictures from scene 1 of this film, at these seconds of it
+stills = [
+  tallPhoto(growingAt(time * 1s)).scale(214 / 1080).clip(rect(214, 380, 7)).lift((3, -5), 1.2)
+  for time in [0.67, 5, 6.2, 7.17, 8.67, 11.67, 19.67, 23, 25, 27.67]
+]
+
+-- The test sheet has one ring for each of the 3,041 tests, 47 in a row, 16.3 apart. The first row is at the bottom.
+tests = 3041
+ring(p) = {        -- how much of a ring is at this point of the field of rings
+  q = p / 16.3 + (23.5, 32.5); c = (floor(q.x), floor(q.y)); far = 16.3 * |q - c - (0.5, 0.5)|
+  if c.x < 0 or c.x > 46 or c.y < 0 or 47c.y + c.x >= tests then 0 else 0.85 * smooth(|far - 5.9|, 1.2, 0.1)
+}
+rings(p) = over(mix(#fffefb, #f8f2e8, 0.5 + (p.x / 826 - p.y / 1119) / 2), #b9ab9a, ring(p))
+testSheet = {
+  rect(826, 1119, 4).fill(p => rings(p)).lift((6, -8), 1.2)
+  tack.at(395x, 541) for x in [-1, 1]
+}
+testCard(shown, never) = {
+  rect(720, 420, 20).at(0, 201).ink(#fffdf8).fade(0.95)
+  "{tests as 1,000}".huge.size(190).spaced(-0.026).at((0, 299.7)).ink(brown)
+  "tests".huge.size(74).at((0, 169.4)).ink(brown)
+  "the agents never saw them".size(48).at((0, 68.8)).ink(faded).fade(never)
+}.fade(shown)
+
+-- ------------------------------ 3. Five ways ------------------------------
+-- How many of the 3,041 tests each way passed, from the paper's table of the FFmpeg results. For the 16 separate agents
+-- these are the tests that at least one of them passed.
+tried = [
+  (name: "one agent", color: gray, dark: #434b55, passed: 481, time: "in 24 hours"),
+  (name: "16 separate agents", color: orange, dark: #a8470a, passed: 568, time: "3 hours each"),
+  (name: "fixed team of 32", color: green, dark: #086546, passed: 777, time: "in 3 hours"),
+  (name: "team with a lead", color: purple, dark: #6330b8, passed: 974, time: "in 24 hours"),
+  (name: "self-managing team", color: blue, dark: navy, passed: 1591, time: "in 3 hours")
+]
+percent(n) = round(n / tests, 1%)
+keep [percent(way.passed) for way in tried] == [16%, 19%, 26%, 32%, 52%]
+
+-- A round sticker on what is below it, v away from its middle, where 1 is its radius. u is how far it is there
+sticker(below, v, color, u) = {
+  shaded = over(below, #3c2212, 0.26 * smooth(|v - (0.07, -0.11)|, 1.08, 0.94) * u)
+  lit = over(over(color, #black, 0.13 * smooth(|v + (-0.1, 0.12)|, 0.55, 1.05)), #white, 0.45 * exp(-3.4 * |v - (-0.36, 0.44)|²))
+  over(shaded, lit, smooth(|v|, 1.07, 0.93) * u)
+}
+-- One for each passed test. n stickers go on in order while k goes from 0 to 1, and each one pops a little.
+scatter = random(3100, -1..1); wait = random(3100, 0..1); wobble = random(3100, -1..1)
+stuck(below, p, n, color, k) = {
+  q = p / 16.3 + (23.5, 32.5); c = (floor(q.x), floor(q.y)); i = 47c.y + c.x
+  if c.x < 0 or c.x > 46 or c.y < 0 or i >= n or k <= 0 then below else {
+    spread = 0.12n
+    u = clamp((k * (n + spread) - i - 0.4 * spread * wait[i + 1]) / (0.6 * spread), 0, 1)
+    size = 7 * (0.4 + 0.6 * (1 + 2.7 * (u - 1)³ + 1.7 * (u - 1)²))
+    sticker(below, (16.3 * (q - c - (0.5, 0.5)) - 0.57 * (scatter[i + 1], wobble[i + 1])) / size, color, min(1, 3u))
+  }
+}
+result(i) = if i < 1 then 0 else tried[i].passed
+paint(i) = if i < 1 then white else tried[i].color
+-- The sheet with the results of way i - 1 and, over them, a share k of those of way i. The upper part is empty, for the words.
+resultSheet(i, k, empty) = {
+  n = result(i - 1); m = result(i); below = paint(i - 1); color = paint(i)
+  rect(826, 1119, 4).fill(p => {
+    all = stuck(stuck(rings(p), p, n, below, 1), p, m, color, k)
+    over(all, #fffdf8, 0.96 * empty * smooth(p.y, 28, 79) * smooth(|p.x|, 412, 406))
+  }).lift((6, -8), 1.2)
+  tack.at(395x, 541) for x in [-1, 1]
+}.at(-3, 111)
+-- A line across the sheet where the tests of way i end, and its share at the left
+mark(i, k) = {
+  y = 16.3 * (tried[i].passed / 47 - 32.5) + 111; side = y - [18, -16, 0, 0, 0][i]
+  path([(-402, side), (-390, y), (774k - 390, y)]).pen(5).ink(tried[i].dark)
+  "{percent(tried[i].passed)}".smallHeavy.size(38).leftOf((-406, side - 0.5)).ink(tried[i].dark).fade(k)
+}
+-- The pins of way i. t is the time since its turn. The folders, the frame and the helpers wait for their words
+crew(i, t, folders, framed, helped) = {
+  if i == 1 { raining(grayPin, [(at: (-54, 375), size: 2.5, lands: 0.4)], t) }
+  if i == 2 {
+    for j in 0..15 { folder(82).at(92 * (j mod 8) - 328, 439 - 96 * floor(j / 8)).fade(out(folders - 0.02s * j, 0.2s)) }
+    raining(orangePin, [(at: (92 * (j mod 8) - 328, 453 - 96 * floor(j / 8)), size: 1.05, lands: 0.25 + 0.035j) for j in 0..15], t)
+  }
+  if i == 3 {
+    rect(706, 176, 14).outline(5 + 7 * max(0, sin(180° * min(1, framed / 0.9s)))).at(-3, 427).ink(#086546)
+    raining(greenPin, [
+      { a = j mod 16; b = floor(j / 16); (at: (43.4a - 334, 429 - 72b), size: 0.88, lands: 0.2 + 0.03a + 0.05b) } for j in 0..31
+    ], t)
+  }
+  if i == 4 {
+    for j in 0..7 { cord([(-2, 443), (90j - 322, 349)], 5, purple, even(helped - 0.05s * j, 0.25s)) if helped > 0.05s * j }
+    raining(purplePin, [(at: (-2, 443), size: 1.9, lands: 0.3)], t)
+    raining(purplePin, [(at: (90j - 322, 349), size: 1.05, lands: 0.25 + 0.05j) for j in 0..7], helped)
+  }
+  if i == 5 {
+    lands(j) = if j == 1 then 0.2 else 0.27 + 0.075j
+    for j in 2..14 {
+      k = even(t - lands(j) * 1s + 0.2s, 0.2s)
+      cord(hung(net[netFrom[j]], net[j], if j mod 2 == 0 then 0.05 else -0.05), 5, blue, k) if k > 0
+    }
+    raining(bluePin, [(at: net[j], size: if j == 1 then 1.5 else 1.05, lands: lands(j)) for j in 1..14], t)
+  }
+}
+net = [
+  (0, 459), (-174, 447), (164, 451), (-20, 405), (-294, 431), (-144, 377), (68, 371), (176, 379), (292, 429), (-344, 361), (-240, 355),
+  (-40, 345), (260, 355), (340, 371)
+]
+netFrom = [1, 1, 1, 1, 2, 2, 4, 3, 3, 5, 5, 4, 9, 9]
+-- an agent's own copy of the program
+folder(w) = {
+  { rect(0.42w, 0.204w, 0.03w).at(-0.29w, 0.238w); rect(w, 0.612w, 0.03w).at(0, -0.034w) }
+    .ink(mix(#d9a566, #black, 0.16)).lift((5, -7), 1.2)
+  rect(w, 0.558w, 0.03w).at(0, -0.061w).fill(p => mix(#d9a566, #white, 0.22 * (0.5 + p.y / (0.558w))))
+  line((-0.47w, 0.214w), (0.47w, 0.214w)).pen(1.5).fade(0.35) #white
+}
+
+-- ------------------------------ 4. Two encoders ------------------------------
+teamColor = [green, purple, blue]; teamPin = [greenPin, purplePin, bluePin]
+shortName = ["fixed team", "with a lead", "self-managing"]
+-- a strip of paper that hangs from y = 0 and is torn off at its lower end
+strip(w, long) = {
+  teeth = round(w / 10); bite = min(6, 0.4long)
+  torn = [(w / 2 - w * i / teeth, (if i mod 2 == 1 then bite else 0) - long) for i in 0..teeth]
+  polygon([(-w / 2, 0), (w / 2, 0)] ++ torn).lift((4, -5), 1) #fffdf8
+}
+-- What each team did, as a long list that is being read. The times and the lines are only decoration.
+dice(n) = (43758.5453 * sin(127.1n + 311.7)) mod 1
+record(i, t, k) = if k > 0.01 {
+  long = 870k; way = 150 * t / 1s * (0.82 + 0.18i)
+  strip(308, long)
+  {
+    rect(100, 3).at(-67, -14.5); rect(43, 3).at(95.5, -14.5)
+    rect(100, 3).at(-67, 14.5 - long); rect(43, 3).at(95.5, 14.5 - long)
+  }.ink(#463729).fade(0.2)
+  for r in 0..20 {
+    n = floor(way / 44) + r; y = -88 - 44r + way mod 44; a = dice(3.1n + 57i - 57); b = dice(7.7n + 19i - 19)
+    if y > 22 - long and y < -20 {
+      "{565 + 47i + 13n + floor(9a) as 0:00}".code.size(22).rightOf((-128, y)).ink(#a2958b)
+      line((-42, y), (18 + 104a, y)).pen(13).ink(if b > 0.82 then teamColor[i] else #cdbfaf)
+    }
+  }
+  tape(shortName[i], fitting("self-managing", 306, 44), teamColor[i]).pressed(t - 0.09s - 0.1s * i, 0s).at(0, -18)
+}
+-- the place for a part of the program: a dashed frame, which is red while the part is missing
+part = ["picture", "sound"]
+slot(i, free, t) = {
+  rect(420, 250, 12).fade(if free then 0.1 else 0.13).ink(if free then red else #502c16)
+  rect(420, 250, 12).outline(if free then 6 else 4 + 4 * max(0, sin(180° * min(1, t / 0.45s)))).dashed(16, 11, 0)
+    .ink(if free then red else #5f341e).fade(if free then 1 else 0.75)
+  if free {
+    "{part[i]} encoder".small.size(44).at((0, 27.5)).ink(#5b473c)
+    "missing".heavy.size(56).at((0, -38.5)).ink(wine)
+  }
+}
+soundSign(size, color) = for i in 1..8 {
+  high = 0.36size * [0.22, 0.5, 0.86, 0.6, 1, 0.42, 0.7, 0.3][i]; x = 0.13size * (i - 4.5)
+  line((x, -high), (x, high)).pen(0.075size).ink(color)
+}
+sign(i, size, color) = if i == 1 then filmSign(size, color) else soundSign(size, color)
+-- one of the two parts. t is the time since it got its full name
+encoder(i, t) = {
+  k = clamp(t / 0.45s, 0, 1)
+  card(420, 250); edge(420, 250, blue)
+  sign(i, 124, navy).at(0, 27)
+  (if k > 0 then "{part[i]} encoder" else part[i]).smallHeavy.size(46).scale(1 + 0.16 * sin(180° * k)).at((0, -71.8))
+    .ink(if k > 0 and k < 1 then navy else brown)
+}
+-- A sheet with a video on it: this film's first scene and the sound of its voice, as far as they are there
+player(picture, time, sound) = {
+  leaf(860, 456)
+  rect(232, 412, 10).at(-248, 0) #08090b
+  if picture > 0 { tallPhoto(growingAt(time)).scale(232 / 1080).clip(rect(232, 412, 10)).at(-248, 0).fade(picture) }
+  "no picture".small.size(38).at(-248, 2.5).ink(#c6c0b6).fade(1 - picture)
+  "a video".heavy.size(50).at(150, 148.5).ink(brown)
+  for i in 0..31 {
+    k = |i - 15.5| / 16; since = words.now.since / 1s - 0.15k                    -- a word starts in the middle and moves outward
+    loud = if since > 0 then smooth(since, 0, 0.05) * exp(-1.6since) else 0.25
+    high = 190 * sound * loud * (1 - 0.55k²) * (0.35 + 0.65 * |sin(109° * i + 688° * floor(15 * time / 1s) / 15)|)
+    rect(9, max(7, high), 4.5).at(15i - 86.5, -22) #e83e8c
+  }
+  (if sound > 0 then "sound" else "no sound").small.size(42).at(150, -152).ink(faded)
+}
+-- somebody has noticed something
+alarm(r) = {
+  circle(r + 3) #fffdf8
+  circle(r - 3).ink(red)
+  "!".heavy.size(1.55r).at(0, -0.04r) #ffffff
+}
+
+-- ------------------------------ 5. Three teams, one problem ------------------------------
+teamName = ["fixed team", "team with a lead", "self-managing team"]
+fieldName(i, t) = tape(teamName[i], 50, teamColor[i]).pressed(t, 0s).at(stripWidth(teamName[i], 50) / 2 - 452, 0)
+-- A card for a missing part. It flies out of the agent that reports it, to its place. done is how much of the part is built
+report(i, t, from, to, done) = if t > 0s {
+  k = even(t, 0.4s); color = if done > 0.5 then navy else wine
+  {
+    card(424, 124); edge(424, 124, if done > 0.5 then blue else red)
+    sign(i, 76, color).at(-146, 0)
+    "{part[i]} encoder".smallHeavy.size(36).rightOf((-90, 19.9)).ink(brown)
+    (if done > 0.5 then "built" else "missing").small.size(36).rightOf((-88, -24.1)).ink(color)
+    tick(44, navy, 2done - 1).at(164, -28) if done > 0.5
+  }.scale(0.3 + 0.7k).at(mix(from, to, k) + (0, 60 * sin(180° * k))).fade(min(1, 4k))
+}
+-- the red sign over an agent, from the time it notices something until it has told the others
+noticed(at, t, told) = {
+  k = pop(t, 0.28s) * (1 - out(told, 0.2s))
+  alarm(34).scale(max(0.001, k)).at(at + (34, 78 + 10 * sin(401° * t / 1s))) if k > 0
+}
+
+-- ------------------------------ 6. Four more programs ------------------------------
+-- The shares of the tests that were passed, from the paper's table of the ProgramBench results: short is the self-managing team
+-- after 75 minutes, full after 3 hours. The others are the 4 other ways.
+programs = [
+  (name: "FFmpeg", does: "video and sound", short: 48.67%, full: 52.32%, alone: 15.82%, apart: 18.68%, fixed: 25.55%, led: 32.03%),
+  (name: "PHP", does: "runs websites", short: 84.20%, full: 90.48%, alone: 49.57%, apart: 84.00%, fixed: 86.74%, led: 51.42%),
+  (name: "Pandoc", does: "converts documents", short: 79.84%, full: 85.40%, alone: 73.76%, apart: 74.36%, fixed: 80.13%, led: 78.04%),
+  (name: "Ctags", does: "indexes code", short: 85.65%, full: 88.18%, alone: 79.05%, apart: 87.69%, fixed: 83.79%, led: 79.23%),
+  (name: "GROMACS", does: "simulates molecules", short: 40.52%, full: 48.87%, alone: 40.11%, apart: 50.49%, fixed: 44.49%, led: 38.49%)
+]
+rank(p) = 1 + count([p.alone, p.apart, p.fixed, p.led].where(> p.full))
+keep p.short > p.alone and p.short > p.led for p in programs
+keep [rank(p) for p in programs] == [1, 1, 1, 1, 2]
+-- three of the ways on all five programs: how long each one took, its average share and its cost in dollars (table 3 of the paper)
+longRuns = [
+  (name: "self-managing", color: blue, time: 75min, says: "75 minutes", share: mean(p.short for p in programs), cost: 765),
+  (name: "one agent", color: gray, time: 24h, says: "24 hours", share: mean(p.alone for p in programs), cost: 1029),
+  (name: "with a lead", color: purple, time: 24h, says: "24 hours", share: mean(p.led for p in programs), cost: 1368)
+]
+keep longRuns[1].cost < min(longRuns[2].cost, longRuns[3].cost)
+-- a till receipt with lines that nobody can read, and one with a sum on it that comes out as k goes from 0 to 1
+receipt(w, long) = {
+  strip(w, long)
+  for i in 0..60 if 13i + 24 < long {
+    long1 = w * (0.26 + 0.24 * dice(5i + 3))
+    { rect(long1, 3).at(long1 / 2 - 0.38w, -14.5 - 13i); rect(0.14w, 3).at(0.31w, -14.5 - 13i) }.ink(#463729).fade(0.2)
+  }
+}
+cost(dollars, color, k) = if k > 0.01 {
+  receipt(220, 190k)
+  if k > 0.6 {
+    rect(204, 74).at(0, -97) #fffdf8
+    "${dollars as 1,000}".heavy.size(58).at(0, -96.9).ink(color).fade(min(1, 4k - 2.4))
+  }
+}.fade(min(1, 3k))
+
+-- ------------------------------ marks on the pictures of the board ------------------------------
+lit = #ffe3a0            -- the light color of the marks at night
+-- a ring that is drawn around somebody, clockwise from the top. k goes from 0 to 1.
+around(r, w, color, k) = if k > 0 {
+  p = arc(r * (1 + 0.5 * (1 - min(1, 1.4k))), 90°, 90° - 359.9° * min(1, k))
+  p.pen(w + 10).ink(#black).fade(0.12); p.pen(w + 5).ink(#black).fade(0.2)
+  p.pen(w).ink(color)
+}
+-- what somebody says: a slip of paper w wide with its lower left corner at the point at, which points to somebody
+says(at, w, who, words, t, to) = {
+  p = to - at; x = clamp(p.x, 50, w - 50)
+  { rect(w, 155, 14).at(w / 2, 77.5); polygon([(x - 24, 4), (x + 0.8 * (p.x - x), 0.8p.y), (x + 24, 4)]) }.lift((5, -8), 1.4) #fffdf8
+  who.smallHeavy.size(38).rightOf((30, 115.8)).ink(#a8470a)
+  words.semi.size(58).rightOf((30, 45.2)).ink(brown)
+}.scale(0.7 + 0.3 * pop(t, 0.3s)).at(at).fade(min(1, 2 * pop(t, 0.3s)))
+
+-- ------------------------------ 10. Old entries ------------------------------
+old = sum([99, 39, 232, 17, 97])     -- how often an old entry was read, for PHP, Pandoc, Ctags, FFmpeg and GROMACS
+-- the frame of a team
+field(h, color) = { rect(960, h, 16).fade(0.34) #fffaf0; rect(960, h, 16).outline(6).ink(color) }
+-- An entry of the list. A marker runs over it while it is read, a line crosses it out, and a note says what has changed
+entry(color, marked, crossed, note) = {
+  words = "I’m adding subtitles".small.size(43)
+  card(488, 172); edge(488, 172, color)
+  rect((words.width + 16) * marked, 54).at((words.width + 16) * marked / 2 - 224, -5).ink(#ffc93c).fade(0.6) if marked > 0
+  "on the list, for example".small.size(36).rightOf((-216, 49.9)).ink(faded)
+  words.rightOf((-216, -2.8)).ink(if crossed > 0 then #9a8f86 else brown)
+  line((-222, -3), (words.width - 210, -3)).pen(8).draw(crossed).ink(navy) if crossed > 0
+  note
+}
+-- how often an old entry was read
+plate(n, color) = {
+  leaf(412, 290)
+  "{n}".huge.size(170).spaced(-0.029).at((0, 29.1)).ink(color)
+  "times an old entry".small.size(40).at((0, -67.8)).ink(brown)
+  "was read".small.size(40).at((0, -109.8)).ink(brown)
+}
+-- One red slip for each time. They fall in rows of 22, and the last 26 are still in the air
+slipX = random(old, -12..12); slipY = random(old, 0..14); slipTurn = random(old, -0.45..0.45)
+slipAt(i) = (41 * ((i - 1) mod 22) - 435 + slipX[i], 152 + 9.2 * floor((i - 1) / 22) + slipY[i])
+slipRed(i) = if i mod 5 == 1 then #c22c25 else #d9382f
+slips(n) = {
+  pile(floor(n) - 25)
+  for i in max(1, floor(n) - 24)..min(old, floor(n) + 1) {
+    k = clamp((n + 1 - i) / 26, 0, 1); high = (1 - k)³
+    {
+      rect(66, 38).at(3, -3).ink(#460f0a).fade(0.25)
+      rect(66, 38).ink(slipRed(i))
+      rect(44, 5).at(-3, 5.5).ink(#white).fade(0.65); rect(30, 5).at(-10, -5.5).ink(#white).fade(0.65)
+    }.spin(slipTurn[i] * (1 - 0.6high)).at(slipAt(i) + (0, 200high)).fade(min(1, 5k)) if k > 0
+  }
+}
+-- The first n slips lie still, and are drawn as one picture. A point can only be on 44 of them: who(j) is the number of one of these, or
+-- 0. The highest one that is there is seen (at its edge also the next one), and those above it can still throw a shadow on it.
+inBox(v, w, h) = clamp(min(w / 2 - |v.x|, h / 2 - |v.y|) / pixel + 0.5, 0, 1)
+onSlip(p, i) = { d = p - slipAt(i); a = slipTurn[i]; (d.x * cos(a) + d.y * sin(a), d.y * cos(a) - d.x * sin(a)) }
+pileAt(p, n) = {
+  column = floor((p.x + 382) / 41); row = floor((p.y - 201) / 9.2)
+  who(j) = {
+    x = column + j mod 4; y = row + floor(j / 4); i = 22y + x + 1
+    if x < 0 or x > 21 or y < 0 or i > n then 0 else i
+  }
+  there(i) = if i < 1 then 0 else inBox(onSlip(p, i), 66, 38)
+  shadow(i) = if i < 1 then 0 else inBox(onSlip(p, i) - (3, -3), 66, 38)
+  first = max({ i = who(j); if there(i) > 0 then i else 0 } for j in 0..43); edge = there(first)
+  next = if edge == 1 then 0 else max({ i = who(j); if i < first and there(i) > 0.5 then i else 0 } for j in 0..43)
+  light = 0.75^sum({ i = who(j); if i > first then shadow(i) else 0 } for j in 0..43)
+  color(i) = if i < 1 then #460f0a else {
+    v = onSlip(p, i)
+    over(slipRed(i), #white, 0.65 * max(inBox(v - (-3, 5.5), 44, 5), inBox(v - (-10, -5.5), 30, 5)))
+  }
+  k = if next > 0 then 1 else over(0.25 * shadow(first), 1, edge)            -- how much is covered without the shadows from above
+  slip = if next > 0 then over(over(color(next), #460f0a, 0.25 * shadow(first)), color(first), edge) else color(first)
+  much = 1 - (1 - k) * light
+  (color: over(#460f0a, slip, (if next > 0 then 1 else edge) * light / max(0.001, much)), much: much)
+}
+pile(n) = rect(1000, 290).at(-4, 262).fill(p => pileAt(p, n).color).fade(p => pileAt(p, n).much) if n > 0
+
+-- ------------------------------ 11. The finished solver ------------------------------
+codeLines = 124998                                          -- counted in the log of the run
+dollars = 4595.80                                           -- the cost of all agents
+answersChecked = sum([45821, 27728, 19094, 400, 10725])     -- problems of the contest, in its five categories
+keep answersChecked > 100000
+keep round(codeLines, 1000) == 125000 and round(dollars, 100) == 4600
+-- one line of a program, drawn as bars. What is in it is made up
+codeColor = [blue, #8a7e74, #8a7e74, #b4561a, #0e8a62, #8a7e74]
+codeLine(n) = if dice(7.13n + 33.3) > 0.1 {
+  long(i) = 40 + 150 * dice(7.13n + 33.3 + 3.7i)
+  from(i) = 34 * floor(4 * dice(7.13n + 3.7)) + sum((if j < i then long(j) + 20 else 0) for j in 1..4)
+  for i in 1..5 if i < 3 + floor(4 * dice(7.13n + 7.4)) and from(i) + long(i) < 720 {
+    rect(long(i), 15, 7).at(from(i) + long(i) / 2, 0).ink(codeColor[1 + floor(6 * dice(7.13n + 70.3 + 3.7i))])
+  }
+}
+-- the solver on a sheet of paper. n lines have been counted, and gone is how many have gone by
+solverCode(n, gone) = {
+  sheet(900, 1050)
+  for i in -1..30 {
+    y = 485 - 34 * (i - gone mod 1)
+    "{max(1, round(n) - 30 + i) as 0}".code.size(22).leftOf((-344, y - 9.3)).ink(#b9ab9a)
+    codeLine(floor(gone) + i).at(-314, y - 7.5)
+  }.clip(rect(860, 1000).at(0, -7))
+  rect(896, 530).ink(#fffdf8).fade(p => 0.97 * min(1, (265 - |p.y|) / 84.8)).at(0, 20)
+  "the solver, after 3 hours".size(54).at(0, 158.8).ink(faded)
+  "{2 * round(n / 2) as 1,000}".huge.size(204).spaced(-0.029).at(0, 26.3).ink(navy)
+  "lines of code".size(68).at(0, -112.6).ink(brown)
+}
+-- a sheet with 41 rows of 40 stickers, which stand for the answers that were checked
+answerSheet(k) = rect(948, 1040, 4).fill(p => {
+  below = mix(#fffefb, #f8f2e8, 0.5 + (p.x / 948 - p.y / 1040) / 2)
+  q = (p.x + 444, 480 - p.y) / 22.2; c = (floor(q.x), floor(q.y)); i = 40c.y + c.x
+  if c.x < 0 or c.x > 39 or c.y < 0 or c.y > 40 or i > 1640k then below
+  else sticker(below, 2.38 * (q.x - c.x - 0.5, c.y + 0.5 - q.y), blue, min(1, 1640k - i))
+}).lift((5, -7), 1.2)
+
+-- ------------------------------ 12. Limits ------------------------------
+allowed = [10s, 20min]               -- for one problem: in the researchers' test, and in the real contest
+keep allowed[2] / allowed[1] == 120
+-- the test sheet with stickers for the tests that the self-managing team's version of FFmpeg passed
+passedSheet(k) = {
+  n = tried[5].passed
+  rect(826, 1119, 4).fill(p => stuck(rings(p), p, n, blue, k)).lift((6, -8), 1.2)
+  tack.at(395x, 541) for x in [-1, 1]
+}
+keep 1 - percent(tried[5].passed) == 48%
+
+-- ------------------------------ the board in depth: pins, threads and felt ------------------------------
+-- Six shots look along the board. Each point of them is computed like a photo: which thing does the ray through it meet, and what
+-- light falls on that place? Lengths are in units of the board. A pin of size 1 is a needle with a ball of radius 0.42 on it,
+-- 1.3 units along the needle.
+
+-- colors as light, which can be added and multiplied, and back
+glow(c) = { x(v) = if v < 0.04 then v / 12.92 else ((v + 0.055) / 1.055)^2.4; rgb(x(c.r), x(c.g), x(c.b)) }
+seen(c) = { x(v) = if v < 0.0031 then 12.92v else 1.055v^(1 / 2.4) - 0.055; rgb(x(c.r), x(c.g), x(c.b)) }
+
+-- A camera looks at a point from a distance, a height above the board and a direction. lens is its focal length in millimeters.
+-- What is at the distance of focus is sharp, and iris is the width of its opening. Loose wool can only be seen from nearby.
+camera(to, far, high, side, lens, iris, focus, woolSide) = {
+  back = (cos(high) * cos(side), cos(high) * sin(side), sin(high))
+  (
+    eye: to + far * back, back: back, right: (-sin(side), cos(side), 0), up: (-sin(high) * cos(side), -sin(high) * sin(side), cos(high)),
+    zoom: lens / 36 * 1920, focus: focus, iris: iris, wool: 1 - smooth(ln(far), ln(19), ln(48)), woolSide: woolSide
+  )
+}
+ray(v, p) = unit(p.x * v.right + p.y * v.up - v.zoom * v.back)
+-- where the camera sees a point of the room. This frame is the middle of a taller picture, whose center is 49 lower.
+seenAt(v, q) = { w = q - v.eye; k = v.zoom / (-w · v.back); (k * (w · v.right), k * (w · v.up) - 49) }
+-- the radius of the blur at this distance, and the softness of an edge there
+blurAt(v, deep) = 0.5 * v.iris * |deep / v.focus - 1|
+-- On the board, a blur of this radius is longer in the direction of the look. This is its radius across a line whose normal is n.
+onBoard(v, low, blur, n) = blur * √((n · (v.right.x, v.right.y))² + ((n · (v.right.y, -v.right.x)) / max(0.1, low))²)
+edgeAt(v, q) = max(0.7 * |q - v.eye| / v.zoom, blurAt(v, (v.eye - q) · v.back))
+-- What is out of focus is spread over a disc with this radius. How much of the disc does a strip cover, if its middle passes aside from
+-- the middle of the disc and half its width is r?
+partOfDisc(x) = { y = clamp(x, -1, 1); y * (0.6366 - 0.0232y² - 0.1134y^4) }                   -- the part between its middle and x
+overlap(aside, r, radius) = partOfDisc((aside + r) / radius) - partOfDisc((aside - r) / radius)
+
+lean(tilt, side) = (sin(tilt) * cos(side), sin(tilt) * sin(side), cos(tilt))
+-- how a ray passes a straight line: how far beside it, where along it, and after how much way
+pass(eye, d, at, axis) = {
+  w = eye - at; n = d × axis; b = d · axis; m = max(1e-6, 1 - b²)
+  (aside: w · n / √m, along: (w · axis - b * (w · d)) / m, way: (b * (w · axis) - w · d) / m)
+}
+-- how far a ray passes from the middle of a pin, and how far it has to pass to miss it. A pin above the board shows its whole needle.
+beside(x, eye, d) = { m = x.at + (if x.at.z > 0 then 0.41 else 0.86) * x.size * x.axis - eye; |m - (m · d) * d| }
+girth(x) = (if x.at.z > 0 then 1.4 else 0.95) * x.size
+
+-- By day there is a sun, and at night a dim blue room, a weak sun, one warm lamp and the messages, which glow.
+sun = unit((-0.485, 0.621, 0.616))
+daylight = (day: yes, at: 1000 * sun, aim: (0, 0, 0), power: 1)
+lampAt(at, aim, power) = (day: no, at: at, aim: aim, power: power)
+toLight(w, p) = if w.lamp.day then sun else unit(w.lamp.at - p)
+strength(w, p) = { d = w.lamp.at - p; 1000 * w.lamp.power * max(0, unit(d) · unit(w.lamp.at - w.lamp.aim)) / (d · d) }
+-- light on a rough surface: x is the cosine of the angle at which it comes, and round is how far it gets around the edge
+soft(x, round) = { y = max(0, x + round); y² / (y + round) }
+sparks(w, p, n) = sum({ d = m.at - p; m.size * soft(n · unit(d), 0.14 / |d|) / (d · d + 0.02) } for m in w.messages)
+-- the light that falls on a point which faces n. free is the share of the sun or the lamp that gets there. At night there is more light
+-- when many pins stand around, because they throw it back.
+light(w, p, n, free) = if w.lamp.day
+  then 0.46 * rgb(0.93, 0.96, 1) + 0.875 * free * soft(n · sun, 0.12) * rgb(1, 0.95, 0.87)
+  else min(1, 0.25 + 0.06w.many) * over(rgb(0.086, 0.083, 0.086), rgb(0.06, 0.07, 0.1), 0.5 + 0.5n.z)
+    + 0.134 * max(0, n · sun) * rgb(0.74, 0.85, 1)
+    + 3.6 * free * soft(n · toLight(w, p), 0.05) * strength(w, p) * rgb(1, 0.9, 0.74)
+    + 1.6 * sparks(w, p, n) * rgb(1, 0.8, 0.48)
+-- what a glossy thing mirrors from above: a gray room with one window
+between(x, a, b, e) = smooth(x, a - e, a + e) * smooth(x, b + e, b - e)
+room(d, e) = (0.34 + 7.5 * between(d.x, -0.62, -0.2, 0.05 + e) * between(d.y, 0.1, 0.62, 0.05 + e)) * rgb(1, 0.98, 0.95)
+
+-- Loose wool lies on the felt, most of it 4 units above the middle of the shot. How many hairs lie on top of each other at a point?
+-- From a distance they are too fine to be seen, and so are left out.
+woolOver(w, q) = 5 * w.v.wool * exp(-0.5 * ((q.x - w.lamp.aim.x) / 8)² - 0.5 * ((q.y - w.lamp.aim.y - 4) / 9.5)²)
+-- The color of the felt, measured in the original's pictures. low is the cosine of the angle at which it is seen.
+-- full is how much of it is covered with wool. Where only a few hairs lie, it is darker, because they throw shadows on it.
+-- From 20 units on the night board fades into the dark. haze is how much that is out of focus.
+felt(w, q, low, free, haze) = {
+  n = woolOver(w, q); full = 1 - exp(-n); few = 2.7n * exp(-n)
+  if w.lamp.day then {
+    color = rgb(0.79, 0.643, 0.452) - few * rgb(0.097, 0.107, 0.104)
+      - full * (rgb(-0.008, 0.021, 0.048) + (1 - low) * rgb(0.092, 0.055, 0.012))
+    color * over(rgb(0.457, 0.475, 0.526) + 0.05 * full * rgb(1, 1, 1), rgb(1, 1, 1), free)
+  } else {
+    s = (1 - low)^1.5; e = free * strength(w, q) * toLight(w, q).z
+    color = rgb(0.0873, 0.0948, 0.1078) - few * rgb(0.0364, 0.0377, 0.0402)
+      + full * (rgb(0.0184, 0.0104, -0.0064) + s * rgb(0.0344, 0.0356, 0.0252))
+    lit = e * color + 0.7 * sparks(w, q, (0, 0, 1)) * rgb(0.0845, 0.0805, 0.068)
+    dim = over(0.6, 1, free) * (rgb(0.0068, 0.0069, 0.0097) + s * rgb(0.0276, 0.0263, 0.0254))
+    u = if low > 0.001 then 1 / max(|q|, 1) else low / w.v.eye.z; k = 0.82 * smooth(u, -0.012, 0.019) + 0.18 * smooth(u, 0.03, 0.044)
+    over(rgb(0.0045, 0.005, 0.0062), dim + lit, 0.03 + 0.97 * over(1 - smooth(|q|, 20, 62), k, smooth(haze, 0, 0.0032)))
+  }
+}
+
+-- The felt is a little uneven: it has patches, dents and a fine grain. How much more light comes from a point because of that?
+-- wide is the size of a pixel or of the blur, whichever is larger. What is smaller than that can't be seen.
+uneven(q, to, wide) = {
+  side = 0.02 * unit((to.x, to.y))
+  slope(size) = noise((q + size * side) / size) - noise((q - size * side) / size)
+  0.008 * noise(0.35q) + 0.18 * slope(0.32) * smooth(wide, 0.3, 0.1) + 0.42 * slope(0.06) * smooth(wide, 0.06, 0.02)
+}
+
+-- Loose wool, as it looks from a height of 33 degrees: a piece of 1000 by 1000 pixels that fits to itself on all sides. 200 pixels are
+-- one unit of the board. It is made of small arcs. Each has a middle, a direction and half its length. It bends to one side, its middle
+-- is up to 8 pixels high (top), and one of its ends is higher than the other (tilt).
+chance(n) = { x = n * 0.1031; y = x - floor(x); z = 2 * y * (y + 33.33) * (y * (y + 33.33) + 1); z - floor(z) }
+hair(n, middle, long) = {
+  turn = 360° * chance(n + 0.37)
+  (
+    at: middle, way: (cos(turn), sin(turn)), long: long, bend: 0.014 * (chance(n + 0.51) - 0.5),
+    top: 1 + 5 * chance(n + 0.73), tilt: chance(n + 0.87) - 0.5
+  )
+}
+-- where a point of the hair is in the picture, t pixels from its middle, and how high above the board
+onHair(x, t) = {
+  up = x.top * (1 - (t / x.long)²) + x.tilt * t; g = t * x.way + x.bend * t² * (-x.way.y, x.way.x)
+  (x.at.x + g.x, x.at.y + 0.545g.y + 0.839up, up)
+}
+-- how far along the hair is the point next to p
+along(x, p) = {
+  d = (x.way.x, 0.545x.way.y); t = clamp((p - x.at) · d / (d · d), -x.long, x.long)
+  a = onHair(x, t); e = (d.x - 2x.bend * t * x.way.y, d.y + 1.09x.bend * t * x.way.x - 1.678x.top * t / x.long² + 0.839x.tilt)
+  clamp(t + (p - (a.x, a.y)) · e / (e · e), -x.long, x.long)
+}
+-- 54 hairs start in each square of 31.25 by 31.25 pixels. The hairs near p start in 9 squares. These are the number of the first hair in
+-- square c of them, and the middle and half the length of hair n.
+firstHair(p, c) = 0.61 + 54 * ((floor(p.x / 31.25) + (c mod 3) + 63) mod 32 + 32 * ((floor(p.y / 31.25) + floor(c / 3) + 63) mod 32))
+middleOf(p, c, n) = 31.25 * (floor(p.x / 31.25) + (c mod 3) - 1 + chance(n), floor(p.y / 31.25) + floor(c / 3) - 1 + chance(n + 0.17))
+halfOf(n) = 7 + 18 * chance(n + 0.29)
+-- the highest hair at each point: how high it is there (red), and how it looks in the light (green)
+hairs = rect(1040, 1040).fill(p => {
+  best(c, first) = max(0, max({
+    n = first + i; at = middleOf(p, c, n); long = halfOf(n)
+    if |p - at| > long + 5 then 0 else {
+      x = hair(n, at, long); a = onHair(x, along(x, p)); r = |p - (a.x, a.y)|
+      if r < 0.8 then floor(400 * (a.z + √(0.64 - r²))) * 512 + 54c + i else 0
+    }
+  } for i in 0..53))
+  top = max(best(c, firstHair(p, c)) for c in 0..8)
+  if top < 1 then rgb(0, 0.4, 0.5) else {
+    j = top mod 512; c = floor(j / 54); n = firstHair(p, c) + j mod 54; x = hair(n, middleOf(p, c, n), halfOf(n))
+    a = onHair(x, along(x, p)); w = (p - (a.x, a.y)) / 0.8
+    m = (w.x, 0.545w.y, 0.839w.y) + √(max(0, 1 - |w|²)) * (0, -0.839, 0.545)
+    rgb(a.z / 10, 0.35 + 0.2 * chance(n + 0.95) + 0.4 * max(0, m · sun), 0.5 + 0.5m.z)
+  }
+})
+inPiece(x) = (x + 500) mod 1000 - 500
+wool0 = rect(1040, 1040).fill(p => {
+  c = sample(hairs, p); z = 10c.r
+  -- is there a higher hair on the way to the sun?
+  dark = max(smooth(10 * sample(hairs, (inPiece(p.x - 0.787y), inPiece(p.y + 1.388y))).r - z - y, 0, 0.8) for y in 0.6..6 by 0.6)
+  k = 0.6 * (0.3 + 0.2 * min(1, z / 7) + 0.25c.b + c.g * (1 - dark))
+  rgb(k, k, k)
+})
+-- the same wool more and more out of focus: each point is the mean of points around it in the sharper picture, on two circles
+softer(picture, r) = rect(1040, 1040).fill(p => {
+  from(i, r) = sample(picture, (inPiece(p.x + r * cos(i * 45°)), inPiece(p.y + r * sin(i * 45°)))).r
+  k = 0.2 * sample(picture, p).r + 0.05 * sum(from(i + 0.5, 1.1r) + from(i, 2.2r) for i in 0..7)
+  rgb(k, k, k)
+})
+wool1 = softer(wool0, 1.1); wool2 = softer(wool1, 1.9); wool3 = softer(wool2, 3.8); wool4 = softer(wool3, 8); wool5 = softer(wool4, 16.8)
+woolMean = 0.503
+-- How much lighter or darker than its mean is the wool at a point of the board? b is the radius of the blur, and low the height of the
+-- look. What is far out of focus is blurred as much upwards as sideways, so the last three are read as if they stood upright.
+woolAt(v, q, b, low) = {
+  s = (cos(v.woolSide), sin(v.woolSide))
+  p = (inPiece(200 * (q.y * s.x - q.x * s.y)), inPiece(-109 * (q.x * s.x + q.y * s.y)))
+  u = (inPiece(200 * (q · v.right)), inPiece(200 * v.eye.z * ln((1 + √(1 - low²)) / low)))
+  r = 95 * b / √low
+  k = if r < 1.2 then r / 1.2 else 1 + ln(r / 1.2) / ln(2)
+  much(i) = max(0, 1 - |k - i|)
+  light = much(0) * sample(wool0, p).r + much(1) * sample(wool1, p).r + much(2) * sample(wool2, p).r + much(3) * sample(wool3, u).r
+    + much(4) * sample(wool4, u).r + much(5) * sample(wool5, u).r + max(0, min(1, k - 5)) * woolMean
+  over(0.97, 1.25, smooth(k, 1.2, 3)) * (light / woolMean - 1)
+}
+
+-- the radius of two blurs together
+both(a, b) = √(a² + b²)
+-- How much of the light a pin takes from a point p of the board: the shadow of its ball, its neck and its needle. spread is the size of
+-- the light, blur how much the place is out of focus, and low the height of the look.
+shade(x, p, to, spread, v, blur, low) = if beside(x, p, to) > girth(x) + spread * 9 + 2blur / low then 0 else {
+  c = x.at + 1.3x.size * x.axis - p
+  way = max(0, c · to)
+  s = pass(p, to, x.at, x.axis)
+  g = unit((x.axis.y - x.axis.z * to.y / to.z, x.axis.z * to.x / to.z - x.axis.x))        -- the normal of the needle's shadow
+  e = both(0.004 + spread * max(0, s.way), if blur > 0.004 then onBoard(v, low, blur, g) else blur)
+  r = x.size * (0.036 + 0.07 * smooth(s.along / x.size, 0.78, 0.84))
+  ball = {
+    u = c - way * to; full = 0.42x.size; f = 0.004 + spread * way
+    soft = both(f, onBoard(v, low, blur, (u.x, u.y) / max(0.001, |u|)))
+    smooth(|u|, full + soft, max(0, full - soft)) * min(1, full / both(f, blur)) * min(1, full / both(f, blur / max(0.1, low)))
+  }
+  foot = if x.at.z > 0 then max(-0.9x.size, -x.at.z / x.axis.z) else 0
+  max(ball, overlap(s.aside, r, e) * smooth(s.along - foot, 0, 0.05) * smooth(s.along, x.size, 0.95x.size))
+}
+
+-- Cotton thread lies in a bow between two points of the board, 0.12 units high at its ends and 0.07 in the middle. A ray is at the point
+-- q when it is 0.12 high, and moves on by slant for each unit that it comes down. How far beside the thread is it at the thread's height,
+-- and how near does it pass? Where does it meet the thread: how far along, and how high above the board?
+bow(f, q, slant) = {
+  long = |f.to - f.from|; u = (f.to - f.from) / long; side = (-u.y, u.x)
+  k = clamp((q - f.from) · u / long, 0, 1)
+  low = 0.05 * sin(180° * k); w = q - f.from + low * slant
+  aside = (w · side - f.sag * long * sin(180° * k)) / √(1 + (f.sag * π * cos(180° * k))²)
+  c = slant · side; l = √(1 + c²)
+  down = (-aside * c / l - √(max(0, 1.32f.rad² - (aside / l)²))) / l
+  middle = w · u - aside * c / l² * (slant · u)
+  (
+    long: long, way: u, stretch: √(1 + (slant · u)²), aside: aside, near: |aside| / l, off: aside / l,
+    along: w · u + down * (slant · u), middle: middle, high: 0.12 - low - down, turn: 298° * middle - 180° - angle((1, c))
+  )
+}
+-- How much of the disc of a blur does the thread cover? Its three strands are twisted around each other, so its edges are wavy.
+twisted(f, b, edge) = {
+  wave(turn) = f.rad * (0.6 + 0.55 * over(cos((turn mod 120°) - 60°), 0.85, smooth(edge, 0.03, 0.1)))
+  partOfDisc((b.off + wave(b.turn + 60°)) / edge) - partOfDisc((b.off - wave(b.turn)) / edge)
+}
+-- how much of a point a thread covers. done is how much of it is there already
+covers(f, q, slant, edge) = {
+  b = bow(f, q, slant); at = over(b.along, b.middle, smooth(edge, 0.15f.rad, 0.5f.rad))
+  if b.near > 1.15f.rad + edge then 0 else {
+    e = edge * b.stretch
+    twisted(f, b, edge) * smooth(at, -0.6e, 0.4e) * smooth(at, f.done * b.long + e, f.done * b.long - e) * min(1, 99f.done)
+  }
+}
+-- To find out quickly what is near a point, the board is divided into squares of 2 by 2 units, and near says who is near each one.
+squareOf(near, q) =
+  near.w * clamp(floor((q.y - near.from.y) / 2), 0, near.h - 1) + clamp(floor((q.x - near.from.x) / 2), 0, near.w - 1) + 1
+-- the thread that covers most of a point: its number, plus 4,096 times how much it covers, from 0 to 60
+topmost(w, q, slant, edge) = {
+  s = squareOf(w.near, q)
+  j0 = if s == 1 then 0 else w.near.threadsTo[s - 1]
+  key(i) = floor(60 * covers(w.threads[i], q, slant, edge)) * 4096 + i
+  max(0, max(key(w.near.threads[j]) for j in j0 + 1..w.near.threadsTo[s]))
+}
+-- how much of it all threads together cover
+together(w, q, slant, edge) = {
+  s = squareOf(w.near, q)
+  j0 = if s == 1 then 0 else w.near.threadsTo[s - 1]
+  1 - exp(sum(ln(max(0.01, 1 - covers(w.threads[w.near.threads[j]], q, slant, edge))) for j in j0 + 1..w.near.threadsTo[s]))
+}
+-- its three strands, twisted around each other. dark is how much of the light a pin takes away, and least is how much is covered at least
+cotton(f, w, d, below, dark, least) = {
+  q = w.v.eye + (0.12 - w.v.eye.z) / d.z * d
+  b = bow(f, (q.x, q.y), (d.x, d.y) / -d.z)
+  edge = edgeAt(w.v, q)
+  -- the plane across the thread, with the middle of the thread at (0, 0): the ray passes through at in this direction
+  side = (-b.way.y, b.way.x, 0); across = unit((d · side, d.z)); at = (b.aside, 0)
+  phase = 298° * b.along
+  middle(j) = 0.55f.rad * (cos(phase + 120° * j), sin(phase + 120° * j)) - at
+  off(j) = { c = middle(j); c.x * across.y - c.y * across.x }
+  r = 0.6f.rad
+  deep(j) = if |off(j)| < r + edge then middle(j) · across - √(r² - min(|off(j)|, 0.99r)²) else 9
+  j = if deep(0) <= min(deep(1), deep(2)) then 0 else if deep(1) <= deep(2) then 1 else 2
+  -- From far away it is a smooth round cord. This is what faces the camera at the place x of the cord, from -1 at its left edge to 1.
+  plain = smooth(edge, 0.12f.rad, 0.5f.rad); vague = smooth(blurAt(w.v, (w.v.eye - q) · w.v.back), 0.15f.rad, 0.5f.rad); wide = 1.15f.rad
+  round(x) = x * (-across.y, across.x) - √(1 - x²) * across
+  x = 0.95 * clamp(b.off / (wide + edge), -1, 1)
+  -- less light gets between the strands
+  sunk = (deep(j) + at · across + √(max(0, wide² - b.near²))) / f.rad
+  grooves = cos(3 * (angle(round(x)) - phase))
+  hollow = if w.lamp.day
+    then over(1 - 0.4 * smooth(sunk, 0.1, 0.9), 0.8 + 0.25vague + 0.22 * grooves * smooth(edge, 0.6f.rad, 0.2f.rad), plain)
+    else over(1.05 - 0.6 * smooth(sunk, 0.05, 1), 1.1 + 0.35 * grooves * smooth(edge, 1.4f.rad, 0.4f.rad), plain)
+  strands = max(smooth(|off(j)|, r + edge, r - edge) for j in 0..2)
+  end = over(b.along, b.middle, vague); e = edge * b.stretch
+  k = over(strands, twisted(f, b, edge), vague) * smooth(end, -0.6e, 0.4e) * smooth(end, f.done * b.long + e, f.done * b.long - e)
+  -- how light it is where it faces n was measured in the original's pictures
+  color(n) = {
+    m = n.x * side + (0, 0, n.y)
+    if w.lamp.day then {
+      lit = (1 - dark) * soft(m · sun, 0.12)
+      (0.375 + 0.52lit + 0.13n.y) * f.paint + (0.027 + 0.082lit - 0.012n.y) * rgb(1, 1, 1)
+    } else {
+      lit = (1 - dark) * strength(w, q) * soft(m · toLight(w, q), 0.12)
+      f.paint * (rgb(0.03, 0.03, 0.04) + 0.2 * f.paint + lit * rgb(2.75, 2.65, 2.3) + 3.4 * sparks(w, q, m) * rgb(1, 0.95, 0.6))
+        + (0.015 + 0.72 * lit * (1 + m · d)) * rgb(1, 1, 0.85)
+    }
+  }
+  -- out of focus its left and its right half are mixed
+  sharp = color(unit(over((deep(j) * across - middle(j)) / r, round(x), if w.lamp.day then plain else over(0.45, 1, plain))))
+  paint = over(sharp, 0.5 * (color(round(-0.7)) + color(round(0.7))), vague)
+  over(below, paint * hollow, max(k, least))
+}
+-- the shadow of a thread on the felt, whose hairs are 0.03 high
+threadShadow(f, q, to, v, blur, low) = {
+  b = bow(f, q + 0.09 * (to.x, to.y) / to.z, -(to.x, to.y) / to.z)
+  e = 0.02 + onBoard(v, low, blur, (-b.way.y, b.way.x)); r = 1.1f.rad
+  overlap(b.aside, r, e) * smooth(b.along, -e, e) * smooth(b.along, f.done * b.long + e, f.done * b.long - e) * min(1, 99f.done)
+}
+
+-- What does a shining thing mirror at the point p, if it sends the look in the direction m, down to the board? Felt or a thread.
+underneath(w, p, m, unsharp) = {
+  low = min(m.z, -0.02); q = p - m * p.z / low; slant = (m.x, m.y) / -low
+  top = topmost(w, (q.x, q.y) - 0.12slant, slant, 0.02 + (0.02 + 0.3unsharp) * |q - p|)
+  -- the shadows of the pins, as long as there are only a few
+  dark = if w.many > 8 then 0 else max(shade(w.pins[i], (q.x, q.y, 0), toLight(w, q), 0.08, w.v, 0.05, 1) for i in 1..min(8, w.many))
+  ground = felt(w, (q.x, q.y, 0), -low, 1 - dark, 0)
+  strand = 0.8 * w.threads[max(1, top mod 4096)].paint * light(w, q, (0, 0, 1), 1)
+  over(ground, strand, floor(top / 4096) / 60) * smooth(|q - p|, 0, 1.5)
+}
+-- A varnished surface at p that faces n, seen from the direction back. It mirrors the room, the felt and the threads.
+-- unsharp is how much of its size it is out of focus
+gloss(w, p, n, back, paint, free, unsharp) = {
+  c = max(0, n · back)
+  m = 2c * n - back
+  k = 0.04 + 0.96 * (1 - c)^5
+  up = smooth(m.z, -0.035 - unsharp, 0.035 + unsharp)
+  sky = if up > 0 then room(m, unsharp) else #black
+  below = if up < 1 then underneath(w, p, m, unsharp) else #black
+  -- and the balls of the other pins, as long as there are only a few
+  few = clamp(1.8 - w.many / 5, 0, 1)
+  others = if few == 0 then 0 else few * max({
+    c = w.pins[i].at + 1.3w.pins[i].size * w.pins[i].axis - p; far = c · m
+    if far < 0.6 then 0 else smooth(|c - far * m|, 0.42w.pins[i].size + 0.04, 0.42w.pins[i].size - 0.04)
+  } for i in 1..min(8, w.many))
+  mirrored = over(over(below, sky, up), 0.7 * paint * light(w, p, (0, 0, 1), 0.5), others)
+  -- the sheen of the paint under the varnish: the window and the lamp, blurred
+  window = if m.z < 0 then 0 else 0.32 * between(m.x, -0.62, -0.2, 0.16) * between(m.y, 0.1, 0.62, 0.16)
+  sheen = window + 0.9 * free * smooth(m · toLight(w, p), 0.955, 1)²
+  -- and the messages
+  dots = max(0, max({ c = b.at - p; smooth(|c - max(0, c · m) * m|, 0.11b.size + 0.015, 0.11b.size - 0.015) } for b in w.messages))
+  -- what the paint itself mirrors, which is rough: the gray room above and the felt below
+  rough = over(felt(w, (p.x, p.y, 0), 0.5, 1, 0), 0.34 * rgb(1, 1, 1), smooth(m.z, -0.4, 0.4))
+  paint * light(w, p, n, free) * (1 - k) + k * mirrored + 0.03 * paint + 0.04 * rough + (sheen + 0.5dots) * rgb(1, 1, 1)
+}
+-- how far away a pin is at this point of the picture, or 9999 if it isn't there
+reach(x, v, d) = if beside(x, v.eye, d) > girth(x) + edgeAt(v, x.at) then 9999 else {
+  c = x.at + 1.3x.size * x.axis - v.eye
+  far = c · d
+  s = pass(v.eye, d, x.at, x.axis)
+  e = edgeAt(v, x.at + x.size * x.axis)
+  above = x.at.z + s.along * x.axis.z > -0.02
+  if |c - far * d| < 0.42x.size + e then far
+    else if above and |s.aside| < 0.15x.size + e and s.along > -0.92x.size and s.along < 1.2x.size then s.way else 9999
+}
+-- a pin, drawn over what is below it. tied is how much of this point a thread covers, and tiedAt how far away the front of the thread is
+pin(x, w, d, below, tied, tiedAt) = {
+  size = x.size; r = 0.42size; eye = w.v.eye
+  c = x.at + 1.3size * x.axis
+  s = pass(eye, d, x.at, x.axis)
+  n = unit(d × x.axis); front = unit((d · x.axis) * x.axis - d)
+  edge = edgeAt(w.v, c)
+  across = -s.aside / (0.036size)
+  round(r, k) = { x = clamp(-k * s.aside / r, -1, 1); √(1 - x²) * front - x * n }
+  -- the needle, which mirrors the felt when it stands and the window when it lies
+  -- near the camera one end of it can be far out of focus
+  thin = 0.036size * clamp((s.along / size + 0.92) / 0.4, 0, 1); blur = max(edge, blurAt(w.v, -s.way * (d · w.v.back)))
+  needle = overlap(s.aside, thin, blur) * smooth(x.at.z + s.along * x.axis.z, -0.02, 0.02)
+    * smooth(s.along, -0.92size, -0.85size) * smooth(s.along, 0.95size, 0.9size) * (1 - tied * smooth(s.way - tiedAt, -0.02, 0.02))
+  crisp = 1 - smooth(blur, 0.4thin, 1.2thin)
+  u = round(0.036size, crisp); m = 2 * (u · -d) * u + d
+  floor = if needle > 0 then underneath(w, x.at + max(0.1, s.along) * x.axis, m, 0.5) else #black
+  -- seen from above it mirrors its own ball and thread, and from the side it shines in the light of the lamp
+  own = 0.5 * x.paint * light(w, x.at, (0, 0, 1), 1)
+  around = if w.lamp.day then floor else over(floor + 0.3 * strength(w, x.at) * rgb(1, 0.95, 0.94), own, smooth(-d.z, 0.5, 0.85))
+  steel = 0.72 * over(around, (if w.lamp.day then 1 else 0.65) * room(m, 0.2), smooth(m.z, -0.2, 0.2)) + 0.25 * light(w, x.at, u, 1)
+  dim = if w.lamp.day then smooth(across, 0.1, 0.8) else smooth(across, 0, -0.8)
+  streak = over(if m.z < 0 then over(0.92, 0.34, dim) else 0.75 + between(across, 0.12, 0.7, 0.15), 0.72, 1 - crisp)
+  thick = size * (0.085 + 0.42 * clamp(s.along / size - 0.785, 0, 0.16))
+  neck = overlap(s.aside, thick, edge) * smooth(s.along, 0.78size - edge, 0.78size + edge) * smooth(s.along, 1.3size, 1.2size)
+  collar = if neck > 0 then gloss(w, x.at + s.along * x.axis, round(thick, 1), -d, x.paint, 0, edge / r) else #black
+  stick(color) = over(over(color, steel * streak, needle), collar, neck)
+  -- the ball. When the pin leans away, its neck is in front of the ball.
+  h = eye + ((c - eye) · d) * d - c
+  k = min(|h| / (r + edge), 0.985)
+  faces = k * unit(h) - √(1 - k²) * d
+  ball = if |h| < r + edge then gloss(w, c + r * faces, faces, -d, x.paint, 1, edge / r) else #black
+  much = smooth(|h|, r + edge, r - edge)
+  if s.way - thick < (c - eye) · d - r * √(1 - k²) then stick(over(below, ball, much)) else over(stick(below), ball, much)
+}
+-- the hole that a pin leaves in the felt, and the smooth raised edge around it
+torn(h, w, q, free, ground) = {
+  r = |q - h.at| / h.size; side = (q - h.at) / (r * h.size + 0.0001)
+  steep = if r < 0.15 then 0.44 else over(-0.1, -0.3, smooth(r, 0.17, 0.24))
+  color = if w.lamp.day then rgb(0.78, 0.65, 0.49) else rgb(0.043, 0.048, 0.058)
+  edge = color * light(w, (q.x, q.y, 0), unit((-steep * side.x, -steep * side.y, 1)), free)
+  over(over(ground, edge, smooth(r, 0.12, 0.135) * smooth(r, 0.255, 0.24)), 0.1 * ground, smooth(r, 0.024, 0.014))
+}
+-- a message is a small light on its way from one agent to another. How much of this point does it cover?
+bead(m, v, d) = { c = m.at - v.eye; e = edgeAt(v, m.at); smooth(|c - (c · d) * d|, 0.1m.size + e, 0.1m.size - e) * min(1, 9m.size) }
+
+-- The whole board. The pins after the first near.fixed ones aren't in the squares: they fall or are pulled out, so every point looks at
+-- them.
+board(w, p) = {
+  v = w.v
+  d = ray(v, p)
+  way = if d.z < -0.001 then -v.eye.z / d.z else 1000
+  q = v.eye + way * d
+  blurry = blurAt(v, way * (-d · v.back))
+  b = max(0.5way / v.zoom, blurry)
+  to = toLight(w, q)
+  s = squareOf(w.near, q)
+  p0 = if s == 1 then 0 else w.near.pinsTo[s - 1]; p1 = w.near.pinsTo[s]
+  t0 = if s == 1 then 0 else w.near.threadsTo[s - 1]
+  who(j) = if j <= p1 then w.near.pins[j] else w.near.fixed + j - p1
+  last = p1 + w.many - w.near.fixed
+  dark = max(0, max(shade(w.pins[who(j)], q, to, if w.lamp.day then 0.044 else 0.11, v, blurry, -d.z) for j in p0 + 1..last))
+  line = min(1, sum(threadShadow(w.threads[w.near.threads[j]], (q.x, q.y), to, v, b, -d.z) for j in t0 + 1..w.near.threadsTo[s]))
+  free = 1 - max(dark, line)
+  -- the gaps between the hairs are a warmer color, and in the shadow of a pin the hairs throw no shadows of their own
+  full = 1 - exp(-woolOver(w, q))
+  wool = full * min(1, 2v.wool) * (0.55 + 0.45free) * (if w.lamp.day then 1 else 1.4 + 0.6 / max(0.15, -d.z)) * woolAt(v, q, b, -d.z)
+  rough = if full > 0.95 then 0 else (1 - full) * uneven((q.x, q.y), to, b)
+  hairy = (1 + rough) * rgb(1, 1, 1) + max(-0.8, wool) * (if w.lamp.day then rgb(0.9, 1, 1.15) else rgb(1, 1, 1))
+  wild = felt(w, q, -d.z, free, blurry / (way * v.eye.z)) * hairy
+  hole = sum(if |(q.x, q.y) - w.holes[i].at| < 0.26 * w.holes[i].size then i else 0 for i in 1..|w.holes|)
+  ground = if hole > 0 then torn(w.holes[hole], w, (q.x, q.y), free, wild) else wild
+  -- the thread that covers most of this point
+  above = v.eye + (0.12 - v.eye.z) / d.z * d; slant = (d.x, d.y) / -d.z
+  edge = edgeAt(v, above)
+  top = topmost(w, (above.x, above.y), slant, edge)
+  -- out of focus, threads that touch each other cover a point together
+  least = if top >= 4096 and edge > 0.012 then together(w, (above.x, above.y), slant, edge) else 0
+  tied = if top >= 4096 then cotton(w.threads[top mod 4096], w, d, ground, dark, least) else ground
+  -- the two nearest pins: a pin's key is its distance, and its number in the last nine bits
+  key(j) = floor(16 * reach(w.pins[who(j)], v, d)) * 512 + who(j)
+  first = min(9e7, min(key(j) for j in p0 + 1..last))
+  pinned = if first > 8e7 then tied else {
+    second = min(9e7, min({ k = key(j); if k > first then k else 9e7 } for j in p0 + 1..last))
+    cover = max(least, floor(top / 4096) / 60)
+    far = if top < 4096 then 999 else (bow(w.threads[top mod 4096], (above.x, above.y), slant).high - v.eye.z) / d.z
+    one = if second < 8e7 then pin(w.pins[second mod 512], w, d, tied, cover, far) else tied
+    pin(w.pins[first mod 512], w, d, one, cover, far)
+  }
+  seen(over(pinned, rgb(1, 1, 0.79), max(bead(m, v, d) for m in w.messages)))
+}
+
+flat(xs) = [x for ys in xs for x in ys]
+ends(xs) = [sum(count(xs[j]) for j in 1..i) for i in 1..count(xs)]
+-- Who is near each square, for w by h of them from the lower left corner: the pins that hide it from one of these eyes or throw their
+-- shadow on it, and the threads that run over it. slope says how far a shadow goes for each unit of height.
+squares(pins, threads, from, w, h, eyes, slope) = {
+  middle(c) = from + (2 * ((c - 1) mod w) + 1, 2 * floor((c - 1) / w) + 1)
+  aside(q, way) = |q - clamp(q · way / (way · way), 0, 1) * way|
+  hidden(p, eye) = 1.75 * (p - (eye.x, eye.y)) / (eye.z - 1.75)
+  close(c, i) = {
+    p = (pins[i].at.x, pins[i].at.y); q = middle(c) - p
+    min(aside(q, hidden(p, e)) for e in eyes) < 2.2 or aside(q, 1.5slope(p)) < 2.2
+  }
+  tied(c, i) = { b = bow(threads[i], middle(c), (0, 0)); |b.aside| < 1.9 and b.along > -1.9 and b.along < b.long + 1.9 }
+  one = [where([1..count(pins)], i => close(c, i)) for c in 1..w * h]
+  two = [where([1..count(threads)], i => tied(c, i)) for c in 1..w * h]
+  (from: from, w: w, h: h, fixed: count(pins), pins: flat(one), pinsTo: ends(one), threads: flat(two), threadsTo: ends(two))
+}
+-- the same for a few pins: a single square with everything in it
+few(pins, threads) = (
+  from: (0, 0), w: 1, h: 1, fixed: count(pins),
+  pins: [1..count(pins)], pinsTo: [count(pins)], threads: [1..count(threads)], threadsTo: [count(threads)]
+)
+-- pins are those that stand, loose ones those that fall or are pulled out. The first message and the first hole are far away.
+world(v, lamp, pins, loose, threads, near, messages, holes) = {
+  all = pins ++ loose
+  (
+    v: v, lamp: lamp, pins: all, many: count(all), threads: threads, near: near,
+    messages: [(at: (0, 0, -99), size: 0)] ++ messages, holes: [(at: (0, -999), size: 1)] ++ holes
+  )
+}
+photo(w) = rect(1080, 1350).fill(p => board(w, p + (0, 49)))
+tallPhoto(w) = rect(1080, 1920).fill(p => board(w, p))
+
+-- ------------------------------ the team ------------------------------
+partColors = [#c9d3de, #3f86ff, #ff8a2a, #f0468f, #12b8a6, #9b6bff, #f2c230]
+partPaints = [0.95 * glow(partColors[n]) for n in topic]
+upright = [lean(l.x * 1°, l.y * 1°) for l in leaning]
+foot(i) = (place[i].x, place[i].y, 0)
+standing(i, tilt, paints) = (at: foot(i), axis: unit(upright[i] + tilt * (upright[i].x, upright[i].y, 0)), size: 1, paint: paints[i])
+nowhere = (at: (0, 0, -50), axis: (0, 0, 1), size: 1, paint: #black)
+thread(i, done, paints) = (
+  from: place[recruiter[i]], to: if i == 1 then (0, 0.01) else place[i], rad: 0.055, done: done, paint: paints[i],
+  sag: (0.02 + 0.04 * bowed[i] / 9) * (if i mod 2 == 1 then -1 else 1)
+)
+lampSlope(lamp, p) = (p - (lamp.at.x, lamp.at.y)) / lamp.at.z
+-- the squares of these agents, as long as the camera moves past the places that it has at these times
+treeOf(agents, keys, times, lamp) = squares(
+  [standing(i, 0, partPaints) for i in agents], [thread(i, 1, partPaints) for i in agents], (-16, -21), 17, 20,
+  [seenFrom(keys, t, 0).eye for t in times], p => lampSlope(lamp, p)
+)
+
+-- after landing a pin shakes a little. 0.26 stands for 4.2 degrees
+shake(u) = 0.26 * exp(-6.5u) * sin(34u)
+-- each pin at time t, if it lands at its time in lands. It falls 7.5 units in 0.38 seconds.
+landed(lands, t, paints) = [if t >= lands[i] then standing(i, shake(t - lands[i]), paints) else nowhere for i in 1..count(lands)]
+falling(lands, t, paints) = [
+  { q = (t - lands[i]) / 0.38 + 1; (at: foot(i) + 7.5 * (1 - q²) * upright[i], axis: upright[i], size: 1, paint: paints[i]) }
+  for i in where([1..count(lands)], i => lands[i] - 0.38 < t and t < lands[i])
+]
+strung(lands, t, paints) = [thread(i, smooth(t - lands[i], -0.6, -0.15), paints) for i in 1..count(lands)]
+
+-- Keys of a camera: the second, the point it looks at (3 numbers), its distance, its height and direction in degrees, the focal length
+-- and the f-stop
+through(keys, j, t) = {
+  n = count(keys)
+  i = clamp(count(where(keys, k => k[1] <= t)), 1, n - 1)
+  slope(m) = if m == 1 or m == n then 0 else {
+    a = keys[m - 1][j]; b = keys[m][j]; c = keys[m + 1][j]
+    if (c - b) * (b - a) <= 0 then 0 else (c - a) / (keys[m + 1][1] - keys[m - 1][1])
+  }
+  long = keys[i + 1][1] - keys[i][1]; u = clamp((t - keys[i][1]) / long, 0, 1)
+  (2u³ - 3u² + 1) * keys[i][j] + (u³ - 2u² + u) * long * slope(i) + (3u² - 2u³) * keys[i + 1][j] + (u³ - u²) * long * slope(i + 1)
+}
+seenFrom(keys, t, sharp) = {
+  k(j) = through(keys, j, t)
+  far = exp(k(5)); middle = (keys[1][7] + keys[count(keys)][7]) * 0.5°
+  camera((k(2), k(3), k(4)), far, k(6) * 1°, k(7) * 1°, k(8), k(8) / 1000 / exp(k(9)), if sharp > 0 then sharp else far, middle)
+}
+logged(rows) = [[r[1], r[2], r[3], r[4], ln(r[5]), r[6], r[7], r[8], ln(r[9])] for r in rows]
+-- which second of the log is shown at which second of a shot, and the other way round
+follow(keys, x) = {
+  i = clamp(count(where(keys, k => k.x <= x)), 1, count(keys) - 1); a = keys[i]; b = keys[i + 1]
+  a.y + (b.y - a.y) * clamp((x - a.x) / (b.x - a.x), 0, 1)
+}
+turned(keys) = [(k.y, k.x) for k in keys]
+-- the messages from number a to number b that are on their way at time t. Each takes the same time and flies in an arc
+flying(t, log, a, b, takes, high) = [
+  {
+    q = (t - follow(log, sent[m]) + 0.1) / takes; e = q² * (3 - 2q)
+    from = place[sender[m]]; to = place[reader[m]]; at = from + e * (to - from)
+    (at: (at.x, at.y, 1.4 + sin(180° * e) * (high + 0.1 * |to - from|)), size: min(1, min(8q, 8 - 8q)))
+  }
+  for m in where([a..b], m => { u = t - follow(log, sent[m]) + 0.1; u > 0 and u < takes })
+]
+
+-- ------------------------------ 1. the team grows ------------------------------
+growKeys = logged([
+  [0, 0.3, 0.1, 1.72, 9.6, 13, -98, 56, 0.045], [3.9, 0.55, 0.35, 1.62, 10.4, 15, -87, 56, 0.05],
+  [4.9, 0.2, 1, 1.1, 14.5, 25, -86, 54, 0.09], [6.16, 0, 0.4, 0.3, 29, 44, -90, 54, 0.4],
+  [7.36, 0, 1.6, 0, 58, 62, -90, 55, 1.5], [9.07, 0, 2.6, 0, 90, 75, -90, 56, 3],
+  [11.49, 0, 2.7, 0, 88, 76, -90, 56, 3], [17.89, 0, 2.2, 0, 85, 78, -88, 56, 3], [33, 0, 1.8, 0, 82, 79, -86, 56, 3]
+])
+growLog = [(0, 0), (4.05, 88), (4.65, 97), (5.959, 180), (7.309, 430), (8.718, 1088.8), (33, 1113.08)]
+growLands = [follow(turned(growLog), start[i]) + (if i <= 4 or i == 10 then 0 else 0.12 * late[i] / 9) for i in 1..147]
+growLamp = lampAt((-22, 24, 30), (0, 1, 0), 1)
+lowTree = treeOf([1..147], growKeys, [5.1, 5.6, 6.2], growLamp); highTree = treeOf([1..147], growKeys, [6.2, 6.6, 9, 33], growLamp)
+growingAt(time) = {
+  t = time / 1s
+  -- the first pin is in focus, and later the whole board
+  head = 1.3 * upright[1]
+  sharp = over(|head - seenFrom(growKeys, t, 0).eye|, exp(through(growKeys, 5, t)), smooth(t, 4.5, 5.7))
+  -- as long as the camera looks along the board, each point has to look at everybody who is there. Later it's done by squares.
+  close = t < 5.1
+  here = if close then count(where(growLands, l => l - 0.6 < t)) else 147
+  pins = landed(growLands, t, partPaints).take(here); threads = strung(growLands, t, partPaints).take(here)
+  near = if close then few(pins, threads) else if t < 6.2 then lowTree else highTree
+  messages = flying(t, turned(growLog), 1, 91, 0.5, 1.1) ++ flying(t, turned(growLog), 92, 103, 0.62, 1.1)
+  world(seenFrom(growKeys, t, sharp), growLamp, pins, falling(growLands, t, partPaints), threads, near, messages, [])
+}
+growing(time) = photo(growingAt(time))
+-- the place of the first pin's ball in the picture
+firstHead(time) = seenAt(seenFrom(growKeys, time / 1s, 0), 1.3 * upright[1])
+
+-- ------------------------------ 2. four of them by day ------------------------------
+teamKeys = logged([
+  [0, -0.15, 3.3, 0.7, 19.6, 31, -96, 50, 0.24], [4.67, -0.15, 2.9, 0.7, 18.8, 33, -92, 50, 0.24],
+  [7.72, -0.05, 1.9, 0.5, 20.2, 38, -90, 50, 0.3], [13.37, -0.05, 1.7, 0.5, 19.4, 40, -87, 50, 0.3]
+])
+-- They are 1.45 times as large, all blue, and lean like the first four of the run.
+bigPlace = [(-0.2, 5), (-2.7, 2.3), (2.4, 2.6), (0.5, -1.5)]
+bigAxis(i, tilt) = unit(upright[i] + tilt * (upright[i].x, upright[i].y, 0))
+bigPin(i, high, tilt) = (
+  at: (bigPlace[i].x, bigPlace[i].y, 0) + 1.45high * upright[i], axis: bigAxis(i, tilt), size: 1.45, paint: 0.95 * glow(blue)
+)
+bigThread(i, j, sag, done) = (from: bigPlace[i], to: bigPlace[j], sag: sag, rad: 0.07, done: done, paint: 0.95 * glow(blue))
+teamLands = 9.21                         -- the second in which the fourth one lands
+teamAt(time) = {
+  t = time / 1s; u = t - teamLands; q = u / 0.38 + 1
+  fourth = if q < 0 then nowhere else if u < 0 then bigPin(4, 7.5 * (1 - q²), 0) else bigPin(4, 0, shake(u))
+  pins = [bigPin(1, 0, 0), bigPin(2, 0, 0), bigPin(3, 0, 0), fourth]
+  threads = [bigThread(1, 2, 0.05, 1), bigThread(1, 3, -0.05, 1), bigThread(3, 4, 0.05, smooth(u, -0.75, -0.15))]
+  world(seenFrom(teamKeys, t, 0), daylight, pins, [], threads, few(pins, threads), [], [])
+}
+teamWorks(time) = photo(teamAt(time))
+-- the place of a pin's ball in the picture
+teamHead(time, i) = seenAt(seenFrom(teamKeys, time / 1s, 0), (bigPlace[i].x, bigPlace[i].y, 0) + 1.3 * 1.45 * upright[i])
+
+-- ------------------------------ 3. four recruits within eight seconds ------------------------------
+fourKeys = logged([
+  [0, 0.9, 3.4, 0, 70, 52, -99, 50, 3.2], [4.8, 1.03, 0.6, 0, 60, 43, -95, 50, 3.2],
+  [9.37, 1.03, 0.35, 0, 57.5, 41, -91, 50, 3.2], [12.8, 1.03, 0.3, 0, 56, 41, -89, 50, 3.2]
+])
+fourLog = [(0, 160), (4.501, 167.6), (4.851, 169), (8.28, 177.5), (12.8, 181.35)]
+fourLands = [if start[i] < 160 then -9 else follow(turned(fourLog), start[i]) + 0.12 * late[i] / 9 for i in 1..28]
+fourLamp = lampAt((-22, 20, 30), (0, 0, 0), 40 / 38)
+fourTree = treeOf([1..28], fourKeys, [0, 5, 12.8], fourLamp)
+recruiting(time) = {
+  t = time / 1s; messages = flying(t, turned(fourLog), 104, 111, 0.7, 1.1)
+  pins = landed(fourLands, t, partPaints); threads = strung(fourLands, t, partPaints)
+  photo(world(seenFrom(fourKeys, t, 0), fourLamp, pins, falling(fourLands, t, partPaints), threads, fourTree, messages, []))
+}
+-- how many pixels one unit of the board is at the place q
+unitAt(v, q) = |seenAt(v, q + (0.5, 0, 0)) - seenAt(v, q - (0.5, 0, 0))|
+-- the place of a pin's ball in the picture
+fourHead(time, i) = seenAt(seenFrom(fourKeys, time / 1s, 0), (place[i].x, place[i].y, 0) + 1.3 * upright[i])
+
+-- ------------------------------ 4. one sleeps, one leaves ------------------------------
+restKeys = logged([
+  [0, -0.05, 2, 0.5, 20.6, 39, -86, 50, 0.3], [2.28, -0.12, 2.1, 0.5, 19.6, 37, -89, 50, 0.27],
+  [5.71, -0.12, 2.1, 0.5, 19.2, 36, -92, 50, 0.27], [6.96, 0.05, 1.7, 0.5, 18.9, 38, -94, 50, 0.27],
+  [10, 0.05, 1.6, 0.5, 19.6, 40, -96, 50, 0.3]
+])
+-- a pin that lies k of the way down in the direction az, and one that was pulled out u seconds ago: a small jerk first, then away
+lying(at, i, size, az, paint, k) = {
+  a = lean(leaning[i].x * 1° + k * (79° - leaning[i].x * 1°), leaning[i].y * 1° + k * (az - leaning[i].y * 1°))
+  (at: (at.x, at.y, 0) + 0.9k * size * a, axis: a, size: size, paint: paint)
+}
+pulled(at, i, size, paint, u) = {
+  k = 1 - smooth(u, 0.62, 1.08); high = size * (0.22 * min(1, u / 0.14) + 15 * max(0, u - 0.14)²)
+  (at: (at.x, at.y, 0) + high * upright[i], axis: upright[i], size: max(0.001, size * k), paint: paint)
+}
+-- sleeps, woken and left are the times since the second one lay down and got up again, and since the fourth one was pulled out
+resting(time, sleeps, woken, left) = {
+  t = time / 1s; u = left / 1s; paint = 0.95 * glow(blue)
+  sleeper = lying(bigPlace[2], 2, 1.45, 70.09°, paint, smooth(sleeps, 0s, 0.6s) * (1 - smooth(woken, 0s, 0.55s)))
+  last = if u == 0 then bigPin(4, 0, 0) else if u < 1.08 then pulled(bigPlace[4], 4, 1.45, paint, u) else nowhere
+  pins = [bigPin(1, 0, 0), sleeper, bigPin(3, 0, 0), last]
+  threads = [bigThread(1, 2, 0.05, 1), bigThread(1, 3, -0.05, 1), bigThread(3, 4, 0.05, 1)]
+  holes = if u > 0.1 then [(at: bigPlace[4], size: 1.45)] else []
+  photo(world(seenFrom(restKeys, t, 0), daylight, pins, [], threads, few(pins, threads), [], holes))
+}
+restHead(time, i) = seenAt(seenFrom(restKeys, time / 1s, 0), (bigPlace[i].x, bigPlace[i].y, 0) + 1.3 * 1.45 * upright[i])
+
+-- ------------------------------ 5. two agents and the list ------------------------------
+-- Agents 47 and 55 and all that can be seen around them, from second 2,696 to 2,749 of the log
+listKeys = logged([
+  [0, -5.47, -12.79, 0, 33, 48, -34.3, 52, 0.6], [5.6, -3.28, -13.51, 0.4, 20.6, 32, -21.3, 52, 0.2],
+  [10.73, -3.19, -13.55, 0.4, 19.6, 31, -17.3, 52, 0.18], [17.5, -3.19, -13.55, 0.4, 18.9, 31, -13.3, 52, 0.18]
+])
+listLog = [(0, 2696), (6, 2701.6), (10.357, 2714.3), (15.237, 2746.6), (17.5, 2748.8)]
+listTeam = [14, 19, 20, 26, 47, 49, 54, 55, 73, 86, 89, 101, 107, 118, 135, 136, 141, 143, 150]
+listMiddle = (place[47] + place[55]) / 2
+listLamp = lampAt((listMiddle.x - 16, listMiddle.y + 14, 26), (listMiddle.x, listMiddle.y, 0), 34 / 38)
+listPins = [standing(i, 0, partPaints) for i in listTeam]; listThreads = [thread(i, 1, partPaints) for i in listTeam]
+listTree = treeOf(listTeam, listKeys, [0, 3, 5.6, 17.5], listLamp)
+listing(time) = {
+  t = time / 1s; heads = (listMiddle.x, listMiddle.y, 0) + 0.65 * (upright[47] + upright[55])
+  sharp = over(exp(through(listKeys, 5, t)), |heads - seenFrom(listKeys, t, 0).eye|, smooth(t, 3.8, 5.4))
+  messages = flying(t, turned(listLog), 112, 127, 0.8, 1.5)
+  photo(world(seenFrom(listKeys, t, sharp), listLamp, listPins, [], listThreads, listTree, messages, []))
+}
+listHead(time, i) = seenAt(seenFrom(listKeys, time / 1s, 0), (place[i].x, place[i].y, 0) + 1.3 * upright[i])
+
+-- ------------------------------ 6. by day again: two agents, and then all of them ------------------------------
+closeKeys = logged([
+  [0, 1.35, 0.4, 0.9, 14.6, 21, -97, 52, 0.1], [5.191, 1.5, 0.4, 0.8, 14.4, 23, -91, 52, 0.1],
+  [9.962, 1.6, 0.5, 0.8, 13.9, 25, -86, 52, 0.1], [10.962, 1, 0.8, 0.4, 34, 46, -88, 53, 0.5],
+  [12.362, 0, 1.4, 0, 90, 76, -90, 56, 3], [13.5, 0, 1.4, 0, 87, 78, -90, 56, 3]
+])
+-- agent 10 comes first, and the others follow within 2.1 seconds: in the order of the log, each one after the one that recruited it
+comes(i) = if i == 1 then -9 else if i == 10 then 8.812 else
+  max(10.162 + 2.1 * ((if i < 10 then i - 2 else i - 3) / 145)^0.8, comes(recruiter[i]) + 0.1)
+closeLands = [comes(i) for i in 1..147]
+blues = [0.95 * glow(blue) for i in 1..147]
+nearTree = treeOf([1..147], closeKeys, [9.7, 10.2, 10.5, 10.9], daylight)
+farTree = treeOf([1..147], closeKeys, [10.9, 11.3, 13.5], daylight)
+closing(time) = {
+  t = time / 1s; pins = landed(closeLands, t, blues)
+  threads = [thread(i, smooth(t - closeLands[i], if i == 10 then -0.6 else -0.45, -0.15), blues) for i in 1..147]
+  two = t < 9.7
+  shown = if two then [pins[1], pins[10]] else pins; strings = if two then [threads[10]] else threads
+  near = if two then few(shown, strings) else if t < 10.9 then nearTree else farTree
+  photo(world(seenFrom(closeKeys, t, 0), daylight, shown, falling(closeLands, t, blues), strings, near, [], []))
+}
+-- a place of the board in this picture
+closeSpot(time, at) = seenAt(seenFrom(closeKeys, time / 1s, 0), at)
+
+-- ------------------------------ pins from above, for the flat pictures ------------------------------
+-- 40 pixels are one unit. The pins lean as in the shots.
+flatLean = lean(17°, 62°)
+noThread = (from: (0, -900), to: (1, -900), sag: 0, rad: 0.01, done: 0, paint: #black)
+above = camera((0, 0, 0), 60, 90°, -90°, 50, 0, 60, -90°)
+flatWorld = world(above, daylight, [nowhere], [], [noThread], few([nowhere], [noThread]), [], [])
+-- its shadow when it is 0, 2, 4 and 6 units above the board: 4 pictures for small pins and 4 for large ones, which are less soft
+onePin = (at: (0, 0, 0), axis: flatLean, size: 1)
+flatShadow = [{
+  soft = (if i < 4 then 0.128 else 0.056) * (i mod 4)
+  rect(190, 180).at(30, -22).ink(#black).fade(p => shade(onePin, (p.x / 40, p.y / 40, 0), sun, 0.045, flatWorld.v, soft, 1))
+} for i in 0..7]
+-- a point beside the needle, along units from the board
+beside17(along, aside) = 40 * (along * (flatLean.x, flatLean.y) + aside * (-sin(62°), cos(62°)))
+flatPin(color) = {
+  -- the needle can be seen as a whole. It ends 0.9 units below the board.
+  polygon([
+    beside17(0.4, 0.036), beside17(-0.55, 0.036), beside17(-0.72, 0.013), beside17(-0.9, 0),
+    beside17(-0.72, -0.013), beside17(-0.55, -0.036), beside17(0.4, -0.036)
+  ]) #8a8a8a
+  -- The ball mirrors a gray room with one window, once near its middle and once at its edge, and the sun. All numbers were measured in
+  -- the original's pictures of its pins.
+  circle(16.8).fill(p => {
+    q = p / 16.8; n = (q.x, q.y, √(max(0, 1 - q · q))); rim = (1 - n.z)^5; far = 1 - n · unit(sun + (0, 0, 1))
+    window = between(2n.z * n.x, -0.62, -0.2, 0.05) * between(2n.z * n.y, 0.1, 0.62, 0.05)
+    shine = 0.038 + 0.349rim + (0.414 + 14.5rim) * window + 0.686 * exp(-250far) + 0.101 * exp(-40far)
+    seen((0.367 + 0.755 * max(0, n · sun)) * glow(color) + shine * rgb(1, 1, 1))
+  }).at(52 * (flatLean.x, flatLean.y))
+}
+-- a flat pin of this size that is stuck in at a point, or h units above it, and its shadow
+pinShadow(at, size, h, k) =
+  flatShadow[(if size < 1.6 then 1 else 5) + round(h / 2)].scale(size).at(at + 38 * size * h * (0.79, -1.01))
+    .fade(0.305k * (1 - min(0.72, 0.16 * h)))
+pinAt(pin, at, size, h, k) = pin.scale(size * (1 + 0.045 * h)).at(at + 40 * size * h * (0.137, 0.258)).fade(k)
+-- Pins that fall onto the board. Each has its place, its size and the second on the clock t when it lands, and falls for 0.24 seconds.
+-- Then it bounces a little. hop is how far it has jumped up since then.
+crowd(pin, spots, t) = {
+  since(x) = t / 1s - x.lands; bounce(k) = 0.1 * sin(180° * k) * (1 - k)
+  high(x) = 6 * (1 - clamp(1 + since(x) / 0.24, 0, 1)²) + bounce(clamp(since(x) / 0.2, 0, 1)) + x.hop
+  there(x) = clamp(4 + (t / 1s - x.lands) / 0.06, 0, 1)
+  pinShadow(x.at, x.size, high(x), there(x)) for x in spots if there(x) > 0
+  pinAt(pin, x.at, x.size, high(x), there(x)) for x in spots if there(x) > 0
+}
+raining(pin, spots, t) = crowd(pin, [(at: x.at, size: x.size, lands: x.lands, hop: 0) for x in spots], t)
+hop(t) = 0.55 * sin(180° * clamp(t / 0.4s, 0, 1))
+
+-- ------------------------------ data: the 150 agents of the run ------------------------------
+-- From the log of the solver run on the authors’ page: who recruited each agent (3 digits), and when it started, in tenths of a second
+-- since the first one (5 digits). The first 147 were working at the same time.
+numbers(rows, wide) = {
+  d = [x for row in rows for x in digits(row)]
+  [sum(d[wide * i + j] * 10^(wide - j) for j in 1..wide) for i in 0..count(d) / wide - 1]
+}
+recruiter = numbers([
+  "001001001001001002001003002001004003001005005001011003005004001003009010005004010009008001002010004010004005014004010027",
+  "014010019003001007033019041022013003012019033007001014024012033015007021012024001007021012024027058037012021007035040008",
+  "010007037004007035010004048035062027030038010035004038005010015033038012010010054066094049067047067084067095094086095002",
+  "035013003105003066094106097091007091100001015015018010137015101108135100124124100028013005"
+], 3)
+start = [n / 10 for n in numbers([
+  "000030090900990010720113901143012050128001297013020133801365013940143801531015330153701593016110162801665016950170501708",
+  "017600177501781017860181601827018350185901872019330194401957020410205602065021150213202155021590217902209022370224702250",
+  "022750228202287023000232402327023450234802370023820240002405024120242102462024630246802478024850253502554025570256202602",
+  "026170263102634026540265502662026640270902730027310274802773028110283502845029060292502932029350293802954029770299803009",
+  "030420305303057030930310603121031360313803175032520335403378034050343503484036140361503656037040373303799038240384003863",
+  "038810388203929040000404304056041480419904382044730451604592048740489404913050300524006888073340832209164095710997910673",
+  "106841085310886141811565624377"
+], 5)]
+-- Four agents that were recruited within eight seconds, by agents 3, 10, 5 and 4 (figure 9 of the paper)
+theFour = [22, 24, 25, 26]
+keep [recruiter[i] for i in theFour] == [3, 10, 5, 4]
+keep start[26] - start[22] == 8
+-- the part of the program that each of them worked on, 1 to 7
+topic = numbers([
+  "122352622432155132531224534221243435534454111635521223361542316324763244527363474653634353541343337451344414357373743342",
+  "362424343565441524235455444225"
+], 1)
+-- Where a pin stands is the film’s own drawing of the tree: x and y in hundredths of a unit, plus 2,000
+placed = numbers([
+  "200020001912261618272416216514171756153220212927210025041725315620713300232419981888085715992983164223011341156314941347",
+  "178921421834025316812781156211391974066415752094138929512204349126681475172910022093090426481690198835031772352815131886",
+  "193931292695190221541112248718362304094717791212110516402370115128551755288715221142142629041966150504971329258317251935",
+  "230726902050029414900713096512961183302414592414125227851854333017080576218707082234289316601728129012672937113715563557",
+  "211905011135111225003225132722451638335528141315231724732098272611512119142433833029135531021562085511080919151113403583",
+  "135320332367305822630340324413951692373028292168241434260724141424491351228432582331054825362047260612041323037924000754",
+  "096809213072177711801901261308002626223824760386246915642527099919401065277423941516092619060458275506371505318125622443",
+  "272126051513022131551127262202220570107626592816219401322447285528290840258330223044213426880431240901762984234118112954",
+  "254205931193241316012578287327631467274833571206286203032812297327441037083305232152309508460740314425312280225913451058",
+  "131408421289321425162652120034151309059811270479325209301113075631992320325927623139294329302552199341301115261616890791"
+], 4)
+place = [((placed[2i - 1] - 2000) / 100, (placed[2i] - 2000) / 100) for i in 1..150]
+-- how far it leans and to which side, in tenths of a degree, how late it lands, and how much its thread bows, from 0 to 9
+leaned = numbers([
+  "164532175654167556186541165591191541192708161554148655166602146599178706179654171595186535166570172548159537168539193616",
+  "191560191665162669176537146621177680176616153691192580156657180653157606176631166667174672173662185693184626161594176628",
+  "165656179588180586163698154610161573159595191570168559168575172571178651162652163620172571159675189600177553166671164603",
+  "154675171705186687152585189568154532154583175685167626170674164644159659180684165607152681148545179550182703191571166666",
+  "149574183708191584156532183679194685172642176599182701182548175629163586168620161567160699171602150651179708187581177645",
+  "168703163614171573176649146585193600166681148604153585170598156556171698183694172577154641167646165595173624172629146692",
+  "194642182674188652149582152706172704194685159649186665167666163642161605194625161687192587151567166562184710148587169649",
+  "150542171698180670174652153611176562171653193566152647174588"
+], 3)
+leaning = [(leaned[2i - 1] / 10, leaned[2i] / 10) for i in 1..150]
+late = numbers([
+  "768601417493255766392209759862899836816541643046874531053524287736366454671290239367322542334361742447537121788271848835",
+  "473017463045316168828484494622"
+], 1)
+bowed = numbers([
+  "311156194877138485475257444613918717092352424870282730860470132385245824187230471367946009440150894107184474632464403552",
+  "488459620685744140145975115493"
+], 1)
+-- The messages between agents that the film shows: when they were sent, by whom and to whom. The first 91 are every ninth message from
+-- second 100 to 1,060 of the log. Then come all from 1,088.8 to 1,113.1 (12), from 160 to 185 (8) and from 2,696 to 2,749 (16).
+sent = [n / 10 for n in numbers([
+  "015550187001976021360230802458025360267302803028650292003012030510316703212032880336903470035580364203764038410395304078",
+  "042200427104408044480449104595047180477104816048370490504995050540524605323055810599406064061530620206294063560643306550",
+  "066420678806870069670714507198073070734907442075660762707739078170789707975080420811108237083620845208535087210876608875",
+  "089250902709091091720925209325094500950209564096150968109741098360986709990101071032610417105851093110967109751098210985",
+  "109921103611041110781108411084111190161301613016180167201698016980179001814269742698627013270412707227073270822714327160",
+  "27183272592727927346274612746627484"
+], 5)]
+sender = numbers([
+  "009015006005005044034029021026002005009051009030010031018009021005057113020120026028094021109001080028021058064094087006",
+  "005049027045025067025069019089013048023036011029045050126089029038108117008006014015105124099030010098101087020004038080",
+  "087021141031028107058049028094122145001067093100078122126010133020021002002001014005005001018049012003069150060136055125",
+  "004005021030008047135"
+], 3)
+reader = numbers([
+  "002019023019036030013008030004009015002002031021039002003002069099008017004009004009117100094030008051013073021117135028",
+  "025137092021099041005021067019051089003005042008095003066019036004024094029021087140041105025001087003087133004021004029",
+  "101100001002009054106137113103077124010029030039035013066001100004097009006006001004015014006136060008021005012049047148",
+  "022150001107003055005"
+], 3)
+-- Three entries of the shared list, from the log. The words are shortened.
+listed = [(who: "agent 4", part: "arithmetic"), (who: "agent 5", part: "data types"), (who: "agent 85", part: "text handling")]

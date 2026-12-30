@@ -11,6 +11,15 @@ export const FILMS = [
 <p>The AI with the crossed wires was made for this film from Qwen3.5-9B: after layer 12, each question goes on with the numbers of another question. Of 153 questions that the model answered correctly, 64 were picked so that each swap gives a wrong answer.</p>`,
   },
   {
+    id: "headcount",
+    title: "Headcount",
+    line: "One AI agent recruited 146 others in 18 minutes, and together they wrote a program. The film shows how such a team works without a boss, and how it did against four other ways of running AI agents.",
+    poster: 9,
+    stills: { 2: 51.8, 11: 249 },
+    sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.34628"><cite>Self-Managing Agent Teams Achieve Collective Intelligence</cite></a> by Xinglang Zhang, Hang Li, Donglin Bai and others, December 2026. Who recruited whom, and when, comes from the replay on <a href="https://delicatenorman.github.io/SMAT/">the authors’ page</a>. The five programs and their tests are from <a href="https://programbench.com">ProgramBench</a>, and the contest for solvers is <a href="https://smt-comp.github.io/2026/">SMT-COMP 2026</a>.</p>
+<p>The logic problem with x and y and the entry about subtitles are made-up examples, and the messages of agents 47 and 55 are shortened. The color of a pin shows which of seven parts of the program its agent worked on, while its place on the felt was chosen for the film. The paper says how many tests each team passed but not which ones, so the filled marks on the sheet only show the number.</p>`,
+  },
+  {
     id: "small-change",
     title: "Small Change",
     line: "An AI model learns the name of a cat and forgets it when its file is saved, because the small changes from the training are rounded away. Rounding up or down at random solves this.",
