@@ -2,7 +2,7 @@
 // picture.
 import { bounds, corners, each, flatten, leaves, rounded } from "../lang/run.js";
 import { css, mixc, readable, shade } from "../lang/color.js";
-import { blanks, fontOf, middleOf, wide, widthOf } from "../lang/type.js";
+import { blanks, dressOf, fontOf, middleOf, wide, widthOf } from "../lang/type.js";
 
 export class Camera {
   constructor() {
@@ -131,20 +131,28 @@ function pieces(m) {
   const out = [],
     [gap, room] = m.spaced || [0, 0],
     most = m.typed == null ? Infinity : Math.round(m.typed * [...m.s].length);
-  let before = "",
+  let before = "", // what is to the left of a part and has the same typeface, and the width of what is left of that
+    past = 0,
+    was = null,
     n = 0,
     word = -1,
+    spaces = 0,
     space = true;
-  for (const [s, hue] of m.runs || [[m.s, null]]) {
-    const [ink, seen] = typeof hue === "number" ? [null, hue] : [hue, 1];
+  for (const [s, ink, look] of m.runs || [[m.s, null]]) {
+    const seen = look?.fade ?? 1,
+      dress = dressOf(m, look),
+      width = (s) => wide(s, ...dress);
+    if (was && String(dress) !== String(was)) (past += wide(before, ...was)), (before = "");
+    was = dress;
     for (const part of gap ? [...s] : m.said || room ? s.split(/(?<=\s)(?=\S)/) : [s]) {
       const letters = [...part],
         left = most - n;
       if (space && /^\S/.test(part)) word++;
       space = /\s$/.test(part);
       const k = 1 - (m.said?.[Math.max(0, word)] ?? 1);
-      if (left > 0) out.push({ s: left < letters.length ? letters.slice(0, left).join("") : part, x: wide(before + part, m.bold, m.font) - wide(part, m.bold, m.font) + gap * n + room * blanks(before), ink, alpha: (1 - k ** 3) * seen, low: 0.35 * k ** 3 });
+      if (left > 0) out.push({ s: left < letters.length ? letters.slice(0, left).join("") : part, x: past + width(before + part) - width(part) + gap * n + room * spaces, dress, ink, alpha: (1 - k ** 3) * seen, low: 0.35 * k ** 3 });
       before += part;
+      spaces += blanks(part);
       n += letters.length;
     }
   }
@@ -361,7 +369,7 @@ export function drawMarks(ctx, marks, cam, how) {
         // The words that have appeared so far
         const there = m.said || m.typed != null ? pieces(m).filter((p) => p.alpha > 0.25) : null,
           a = left + (there?.[0]?.x ?? 0) * size,
-          b = there?.length ? left + (there.at(-1).x + wide(there.at(-1).s, m.bold, m.font)) * size : left + long;
+          b = there?.length ? left + (there.at(-1).x + wide(there.at(-1).s, ...there.at(-1).dress)) * size : left + long;
         if (!there || there.length) boxes.push({ s: there ? there.map((p) => p.s).join("") : m.s, size, alpha: m.alpha, at: at ?? (m.lin ? turned(m) : [a, y - size * 0.72, b, y + size * 0.2]) });
       }
       if (m.lin) {
@@ -378,6 +386,7 @@ export function drawMarks(ctx, marks, cam, how) {
           if (p.alpha <= 0.002) continue;
           if (!pattern) ctx.fillStyle = css(p.ink ? inkOf(p.ink, theme) : ink, m.alpha * p.alpha);
           else ctx.globalAlpha = m.alpha * p.alpha;
+          if (m.mixed) ctx.font = fontOf(p.dress[1], p.dress[0], size);
           ctx.fillText(p.s, left + p.x * size, y + p.low * size);
         }
       }

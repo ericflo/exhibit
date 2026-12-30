@@ -436,7 +436,7 @@ test("a caption goes with its scene", () => {
   assert.ok(text.s === "The second." && text.alpha < 0.6, "it fades in like the first caption of a film");
 });
 test("paler words", () => {
-  const inks = (m) => m.runs.map(([s, ink]) => [s, ink]);
+  const inks = (m) => m.runs.map(([s, ink, look]) => [s, ink ?? look?.fade ?? null]);
   const f = (third) => all(film(`film { "One two."\n captions(30, 1${third}) }`).look(0.4)).find((m) => m.m === "text");
   assert.deepEqual(inks(f(""))[1], [" two.", 0.5]);
   assert.deepEqual(inks(f(", 0.3"))[1], [" two.", 0.3]);
@@ -444,6 +444,47 @@ test("paler words", () => {
   assert.match(wrong('film { "One." captions(30, 1, "red") }').message, /color or a number/);
   const [text] = marks('k = 0.123456\n"one {"two".fade(0.4)} three {4.fade(k)}"');
   assert.deepEqual(inks(text), [["one ", null], ["two", 0.4], [" three ", null], ["4", 0.125]]);
+});
+test("words of a text that are bold or have another typeface", () => {
+  const text = (src, t) => marks(src, t).filter((m) => m.m === "text"),
+    looks = (src, t) => text(src, t)[0].runs.map(([s, ink, look]) => [s, ink && "ink", ...Object.keys(look ?? {}).sort()].filter(Boolean).join(" "));
+  assert.deepEqual(looks('"so {"much".bold} better"'), ["so ", "much bold", " better"]);
+  assert.deepEqual(looks('n = 2250\n"so {n.bold.fade(0.4) as 1,000} or {"none".font("Literata Italic") #red}"'), ["so ", "2,250 bold fade", " or ", "none ink font"]);
+  assert.deepEqual(looks('c = #red\n"a {"b {"c".ink(c)} d".bold} e"'), ["a ", "b  bold", "c ink bold", " d bold", " e"]);
+  // Each part is as wide as in its own typeface.
+  const wide = (s) => +worth(`(${s}).size(1).width`);
+  assert.ok(near(wide('"so {"much".bold} better"'), wide('"so "') + wide('"much".bold') + wide('" better"'), 0.01));
+  assert.ok(near(wide('"so {"much".mono} better"'), wide('"so "') + wide('"much".mono') + wide('" better"'), 0.01));
+  assert.ok(near(wide('"so {"much".bold} better".part("better")'), wide('"better"'), 0.01));
+  // Wrapped lines keep it.
+  assert.deepEqual(text('wrap("one two {"three four".bold} five", 9)').map((m) => m.runs.map(([s, , look]) => s + (look?.bold ? "*" : "")).join("|")), ["one two", "three*", "four*| five"]);
+  // A record can have a part called bold, and a picture can't be put into a text.
+  assert.equal(worth("r.bold", "r = (bold: 3)"), "3");
+  assert.match(wrong('"so {circle(1).bold}"').message, /picture into text/);
+  assert.match(wrong('"so {"much".font("Nope")}"').message, /no typeface called “Nope”/);
+});
+test("colored words in captions", () => {
+  const f = film('film { "This is {"red" #ff0000} and {"bold".bold}." circle(1) }\ncaptions(40).size(1)'),
+    at = (word) => all(f.look(f.word(word) + 0.05)).find((m) => m.m === "text").runs.map(([s, ink, look]) => [s, ink?.[0] ?? null, look?.fade ?? 1, !!look?.bold]);
+  assert.deepEqual(at("This").slice(-4), [["red", 1, 0.5, false], [" and ", null, 0.5, false], ["bold", null, 0.5, true], [".", null, 0.5, false]]);
+  assert.deepEqual(at("bold")[1], ["red", 1, 1, false]);
+});
+test("a part of captions is empty while they don't have the word", () => {
+  const src = 'film { "One two. Three four." circle(1) }\nwords = captions(9)\nwords.part("four")',
+    f = film(src);
+  assert.deepEqual([0.2, f.word("four") + 0.05].map((t) => all(f.look(t)).filter((m) => m.m === "text").map((m) => m.s)), [[], ["four"]]);
+  assert.match(wrong('film { "One two." }\ncaptions(9).part("six")', 0.3).message, /“six” isn’t in the captions/);
+});
+test("lists of lists of pictures", () => {
+  const balls = "ball(n) = { circle(n); square(n) }\nrow(m) = [ball(n * m) for n in 1..3]\nballs = [row(m) for m in 1..2]\n",
+    kinds = (src) => marks(src).map((m) => m.m).join(" ");
+  assert.equal(kinds(balls + "balls[1][2]"), "circle path");
+  assert.equal(kinds(balls + "balls[2]"), "circle path circle path circle path");
+  assert.equal(kinds(balls + "balls.at(1, 1)").split(" ").length, 12);
+  assert.equal(worth("{|balls|} and {|balls[1]|}".replace("{", "").replace(/}$/, ""), balls), "2 and 3");
+  // Numbers are in the boxes of a table, and its rows begin at the same place.
+  const cells = marks("[[1, 2], [3]]").filter((m) => m.m === "text");
+  assert.deepEqual(cells.map((m) => [m.s, ...m.p]), [["1", -0.5, 0.5], ["2", 0.5, 0.5], ["3", -0.5, -0.5]]);
 });
 test("room between words", () => {
   const wide = (more) => worth(`"a small tilt".size(1)${more}.width`);

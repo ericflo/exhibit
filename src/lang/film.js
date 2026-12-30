@@ -1,5 +1,5 @@
 import { Compiler } from "./check.js";
-import { split, unmarked, wordsOf } from "./captions.js";
+import { spelled, split, unmarked, wordsOf } from "./captions.js";
 import { clean } from "./type.js";
 import { NUM, TIME, describe, pic } from "./types.js";
 const P = Compiler.prototype;
@@ -156,7 +156,7 @@ const CHANGE = "For example: wipe(old, new, k) = { old; new.clip(rect(8, 10).at(
 export const LEAD = 0.1; // how long before its word something starts, in seconds
 // Where a phrase is in a sentence, at a word or after it. What is in braces has to be the same in both.
 function find(raw, phrase, from = 0) {
-  const same = (w) => (w.includes("{") ? w.replace(/\{([^}]*)\}/g, (_, x) => "0" + x) : w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""),
+  const same = (w) => (w.includes("{") ? spelled(w).replace(/\{([^}]*)\}/g, (_, x) => "0" + x) : w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""),
     w = split(raw).map(same),
     p = split(phrase).map(same);
   if (!p.length) return null;

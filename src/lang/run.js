@@ -19,7 +19,7 @@ const near = (a, b, grain = 1) => {
     whole = size < 2 ** 53 && Number.isInteger(a) && Number.isInteger(b);
   return abs(a - b) <= (whole ? min(1e-9 * max(grain, size), 4e-15 * size) : 1e-9 * max(grain, size)) || abs(a - b) < 1e-300;
 };
-// The marks around a part of a text that has a color (see tinted)
+// The marks around a part of a text that looks different from the rest (see dressed)
 const OPEN = "\uE000",
   CLOSE = "\uE001",
   FIRST = 0xe100;
@@ -67,7 +67,7 @@ export class Runtime {
     this.epoch = 0; // increases when something is changed from outside
     this.builds = 0;
     this.quoted = new Map(); // the sentences of a film that captions have used in this frame
-    this.inks = []; // the colors of parts of a text
+    this.looks = []; // how parts of texts look
     this.building = false; // true while the code that no frame changes is running
     this.glance = false; // true while only the size of the picture matters
   }
@@ -594,20 +594,34 @@ export class Runtime {
     const id = this.turn("graph" + i);
     return { m: "graph", both: true, a, grow: (box) => this.extent(id, box) };
   }
-  // A part of a text that is less visible than the rest. The steps are so small that they can't be seen, and there is a
-  // limited number of them.
-  faint = (s, k) => this.tinted(s, round(200 * min(1, max(0, k))) / 200);
-  // A color in a text is a letter that is never printed, in front of the part that has it.
-  tinted(s, ink) {
-    const key = JSON.stringify(ink);
-    let i = this.inks.findIndex((x) => x[0] === key);
-    if (i < 0) i = this.inks.push([key, ink]) - 1;
+  // A part of a text with a color, a typeface or a weight of its own, or one that is less visible than the rest. How it looks
+  // is stored in a letter in front of it, and that letter is never printed. fade changes in steps that are too small to be
+  // seen, so that there is a limited number of looks.
+  dressed(s, ink = null, fade = null, font = null, bold = null) {
+    const look = { ...(fade != null && { fade: round(200 * min(1, max(0, fade))) / 200 }), ...(font && { font }), ...(bold && { bold }) },
+      key = JSON.stringify([ink, look]);
+    let i = this.looks.findIndex((x) => x[0] === key);
+    if (i < 0) i = this.looks.push([key, ink, look]) - 1;
     return `${OPEN}${String.fromCharCode(FIRST + i)}${s}${CLOSE}`;
+  }
+  // The parts of a text, each with its letters, its color and how else it looks. A part can have parts of its own.
+  parted(s) {
+    const within = [[null, null]],
+      out = [];
+    for (const x of s.split(/(\uE000[^]|\uE001)/)) {
+      if (x[0] === OPEN) {
+        const [, ink, look] = this.looks[x.charCodeAt(1) - FIRST],
+          [on, was] = within.at(-1);
+        within.push([ink ?? on, { ...was, ...look, ...(was?.fade != null && look.fade != null && { fade: was.fade * look.fade }) }]);
+      } else if (x === CLOSE) within.pop();
+      else if (x) out.push([x, ...within.at(-1)]);
+    }
+    return out;
   }
   text(i, s, size = 1) {
     s = String(s);
-    const runs = s.includes(OPEN) ? s.split(/(?=\uE000)|\uE001/).filter(Boolean).map((x) => (x[0] === OPEN ? [x.slice(2), this.inks[x.charCodeAt(1) - FIRST][1]] : [x, null])) : undefined;
-    const t = this.leaf("text", i, { s: colorless(s), size, em: this.em, font: this.face, ox: 0, oy: 0, runs });
+    const runs = s.includes(OPEN) ? this.parted(s) : undefined;
+    const t = this.leaf("text", i, { s: colorless(s), size, em: this.em, font: this.face, ox: 0, oy: 0, runs, mixed: mixed(runs) });
     return t.s.includes("\n") ? this.wrap(t, Infinity) : t;
   }
   bold = (a) => ({ m: "style", a, bold: true });
@@ -628,8 +642,8 @@ export class Runtime {
     const t = bare(a);
     if (t.m !== "text") return a;
     const cuts = broken(t.s, max(1, most)),
-      block = cuts.map(([from, to]) => t.s.slice(from, to));
-    return dress(a, { m: "group", items: cuts.map(([from, to], n) => ({ ...t, k: `${t.k}/${n}`, s: block[n], runs: t.runs && clip(t.runs, from, to), block, line: (cuts.length - 1) / 2 - n, oy: ((cuts.length - 1) / 2 - n) * (LINE / 0.85) })) });
+      block = cuts.map(([from, to]) => some(t, from, to));
+    return dress(a, { m: "group", items: cuts.map((_, n) => ({ ...t, ...block[n], k: `${t.k}/${n}`, block, line: (cuts.length - 1) / 2 - n, oy: ((cuts.length - 1) / 2 - n) * (LINE / 0.85) })) });
   }
   // A value that is computed when it is used for the first time, as if that was at the beginning of the frame.
   once(make) {
@@ -655,6 +669,7 @@ export class Runtime {
       all = (plan.captions ??= new Map());
     if (!all.has(key)) all.set(key, captions(plan, max(4, most), max(1, round(rows))));
     this.quoted.set(-1); // captions have been asked for
+    none.among = all.get(key);
     if (this.wordless) return none;
     const t = this.now % plan.total,
       now = all.get(key).find((c) => t >= c.from && t < c.to);
@@ -664,7 +679,7 @@ export class Runtime {
         // The film may be computed after its captions. Then the sentences are those of the frame before.
         const said = this.says?.[n];
         this.quoted.set(n, said);
-        return values.get(n) ?? values.set(n, said == null ? [] : filled(plan.shots[n].say.raw, said)).get(n);
+        return values.get(n) ?? values.set(n, said == null ? [] : filled(plan.shots[n].say.raw, this.colored?.[n] ?? said)).get(n);
       };
     let said = 0,
       n = 0,
@@ -674,28 +689,37 @@ export class Runtime {
       lines = now.rows.map((row) =>
         row.map((w, k) => {
         const s = (k ? " " : "") + wording(w, w.parts.length > 1 ? value(w.shot) : []),
+          long = colorless(s).length,
           next = flat[flat.indexOf(w) + 1];
-        if (t >= w.from - 0.02) (said = n + s.length), (began = w.from - 0.02), (word = next || t < w.to + 0.25 ? [n + (k ? 1 : 0), said] : null);
-        n += s.length;
+        if (t >= w.from - 0.02) (said = n + long), (began = w.from - 0.02), (word = next || t < w.to + 0.25 ? [n + (k ? 1 : 0), said] : null);
+        n += long;
         return s;
       }).join("")),
       // A caption that comes right after another one takes its place at once.
       alpha = min(1, now.follows ? 1 : (t - now.from) / 0.12, now.joined ? 1 : (now.to - t) / 0.12);
     n = 0;
-    const block = lines.map(curly);
-    return this.group(lines.map((s, j) => {
+    // What hasn't been said yet is paler, or it has the color for that.
+    const later = ([s, ink, look]) => (typeof soon === "number" ? [s, ink, { ...look, fade: soon * (look?.fade ?? 1) }] : [s, soon, look]),
+      rich = lines.map((s) => (s.includes(OPEN) ? this.parted(s) : [[s, null]])),
+      block = lines.map((s, j) => {
+        const text = curly(colorless(s));
+        let at = 0;
+        const runs = rich[j].map(([s, ...look]) => [text.slice(at, (at += s.length)), ...look]);
+        return { s: text, runs, mixed: mixed(runs) };
+      });
+    return Object.assign(none, this.group(block.map((line, j) => {
       const from = n,
         up = (lines.length - 1) / 2 - j,
-        text = block[j],
-        cut = min(s.length, max(0, said - from));
-      n += s.length;
+        text = line.s,
+        cut = min(text.length, max(0, said - from));
+      n += text.length;
       return {
-        ...this.leaf("text", i, { s: text, size: 1, em: this.em, font: this.face, ox: 0, oy: up * (LINE / 0.85), line: up, block, align: 0.5, alpha, runs: [[text.slice(0, cut), null], [text.slice(cut), soon]] }),
+        ...this.leaf("text", i, { ...line, size: 1, em: this.em, font: this.face, ox: 0, oy: up * (LINE / 0.85), line: up, block, align: 0.5, alpha, runs: [...clip(line.runs, 0, cut), ...clip(line.runs, cut, text.length).map(later)] }),
         now: word && word[0] >= from && word[1] <= n ? word.map((x) => x - from) : null,
         came: [t - now.from, t - began],
         k: `${this.k}/${j}`,
       };
-    }));
+    })));
   }
   // The first part of a picture, as if it was being drawn by hand.
   draw = (a, t) => ({ m: "draw", a, t: min(1, max(0, t)) });
@@ -714,17 +738,25 @@ export class Runtime {
   paper(i, c, on) {
     return this.leaf("paper", i, { c, on: on ?? K.readable(c) });
   }
-  cells(i, strings) {
-    const n = strings.length;
+  // The items of a list in boxes. x is the place of the first one, and y that of the row.
+  cells(i, strings, x = (1 - strings.length) / 2, y = 0) {
     return this.group(strings.map((s, j) => {
       const k0 = this.k;
       this.k = k0 + "/" + j;
       // The text in a box scales with the box, and is never wider than it.
       const size = min(0.42, 0.74 / wide(s));
-      const g = this.group([this.style(this.at0(this.rect(i, 0.9, 0.9), [j - (n - 1) / 2, 0]), { outline: true, fade: 0.5 }), this.at0({ ...this.text(i, s, size), set: true, wide: wide(s) * size }, [j - (n - 1) / 2, 0])]);
+      const g = this.group([this.style(this.at0(this.rect(i, 0.9, 0.9), [x + j, y]), { outline: true, fade: 0.5 }), this.at0({ ...this.text(i, s, size), set: true, wide: wide(s) * size }, [x + j, y])]);
       this.k = k0;
       return g;
     }));
+  }
+  // The rows of a table begin at the same place.
+  table(i, rows) {
+    const k0 = this.k,
+      x = (1 - max(1, ...rows.map((r) => r.length))) / 2;
+    const out = rows.map((r, j) => ((this.k = `${k0}/${j}`), this.cells(i, r, x, (rows.length - 1) / 2 - j)));
+    this.k = k0;
+    return this.group(out);
   }
   // Bar number k is at x = k, and its height is the value.
   bars(i, xs, both) {
@@ -798,7 +830,7 @@ export class Runtime {
         return dress(p, { oy: (y + tall[i] / 2) / (0.85 * word[i].size) });
       }));
     }
-    return { m: "row", items: items.map((p, i) => (word[i].m === "text" ? dress(p, { set: true, wide: wide(word[i].s, ...face(p)) * word[i].size }) : p)), gap: 1.1, down: true, left: true };
+    return { m: "row", items: items.map((p, i) => (word[i].m === "text" ? dress(p, { set: true, wide: widthOf({ ...word[i], ...face(p) }) * word[i].size }) : p)), gap: 1.1, down: true, left: true };
   }
   // These two are for slopes: through a flow, and with respect to the moment.
   followed(spec) {
@@ -898,6 +930,7 @@ export class Runtime {
     const before = this.says ? this.told : -Infinity;
     let again = false;
     this.says = shots.map((s) => colorless(s.say));
+    this.colored = shots.map((s) => s.say);
     this.told = t;
     // Captions are divided by the numbers that stay the same as they are written.
     const known = shots.map((s) => s.known?.map((x) => x && colorless(x)));
@@ -1151,6 +1184,20 @@ function put(out, m) {
   if (!["gpu", "sound", "frame", "paper"].includes(m.m)) m.level = out.level = seat(out.level ?? 0, lit(m));
   out.push(m);
 }
+// Where the letters of a part begin in a text. “in” isn't a part of “training”, unless it is only there.
+function seek(all, { s, n }) {
+  const places = [];
+  for (let at = -1; s && (at = all.indexOf(s, at + 1)) >= 0; ) places.push(at);
+  const letter = (c) => /[\p{L}\p{N}]/u.test(c ?? ""),
+    words = places.filter((at) => !(letter(s[0]) && letter(all[at - 1])) && !(letter(s.at(-1)) && letter(all[at + s.length])));
+  return (words.length ? words : places)[n - 1];
+}
+// The texts of all captions of a film, if a picture is made of its captions
+function spokenIn(pic) {
+  while (pic && !pic.among) pic = pic.a;
+  const all = pic?.among;
+  return all && (all.texts ??= all.map((c) => curly(c.rows.flat().map((w) => w.w).join(" "))));
+}
 export function flatten(pic, m = ID, st = PLAIN, out = []) {
   switch (pic.m) {
     case "group": {
@@ -1227,15 +1274,15 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
       if (pic.line != null && !pic.span) return lines[pic.line] && put(out, { ...lines[pic.line] }), out;
       // Some letters of a line, at the place where they are in it
       const cut = (x, from, to, k = from) => {
-        const s = x.s.slice(from, to),
-          before = from ? widthOf({ ...x, s: x.s.slice(0, from) }) + (x.spaced ? x.spaced[0] : 0) : 0,
-          w = widthOf({ ...x, s }),
+        const { s, runs } = some(x, from, to),
+          before = from ? widthOf({ ...x, ...some(x, 0, from) }) + (x.spaced ? x.spaced[0] : 0) : 0,
+          w = widthOf({ ...x, s, runs }),
           // from the middle of the line to that of the words
           dx = before + (w - widthOf(x)) / 2,
           q = x.lin ?? ID,
           first = x.said && (x.s.slice(0, from).match(/\S+/g)?.length ?? 0),
           said = x.said?.slice(first, first + (s.match(/\S+/g)?.length ?? 0));
-        put(out, { ...x, k: `${x.k}/${k}`, s, now: null, said, runs: x.runs && clip(x.runs, from, to), ...(x.set ? { p: [x.p[0] + q[0] * dx * x.size, x.p[1] + q[1] * dx * x.size, ...x.p.slice(2)], wide: w * x.size } : { ox: 0, sx: middle(x) + x.size * dx }) });
+        put(out, { ...x, k: `${x.k}/${k}`, s, now: null, said, runs, ...(x.set ? { p: [x.p[0] + q[0] * dx * x.size, x.p[1] + q[1] * dx * x.size, ...x.p.slice(2)], wide: w * x.size } : { ox: 0, sx: middle(x) + x.size * dx }) });
       };
       if (pic.span) return lines[pic.line] && cut(lines[pic.line], ...pic.span), out;
       if (pic.now) {
@@ -1244,14 +1291,10 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
         return out;
       }
       // The words can go over the end of a line.
-      const all = lines.map((x) => x.s).join(" "),
-        places = [];
-      for (let at = -1; pic.s && (at = all.indexOf(pic.s, at + 1)) >= 0; ) places.push(at);
-      // “in” isn't a part of “training”, unless it is only there.
-      const letter = (c) => /[\p{L}\p{N}]/u.test(c ?? ""),
-        words = places.filter((at) => !(letter(pic.s[0]) && letter(all[at - 1])) && !(letter(pic.s.at(-1)) && letter(all[at + pic.s.length]))),
-        at = (words.length ? words : places)[pic.n - 1];
-      if (at == null) throw new Fault(pic.n > 1 ? `“${pic.s}” isn’t in this text ${pic.n} times.` : `“${pic.s}” isn’t in this text.`, pic.at);
+      const at = seek(lines.map((x) => x.s).join(" "), pic);
+      // Captions change, so a word is only missing if it isn't in any of them.
+      if (at == null && spokenIn(pic.a)?.some((s) => seek(s, pic) != null)) return out;
+      if (at == null) throw new Fault(`“${pic.s}” isn’t in ${spokenIn(pic.a) ? "the captions" : "this text"}${pic.n > 1 ? ` ${pic.n} times` : ""}.`, pic.at);
       let start = at;
       for (const x of lines) {
         const from = max(0, start),
@@ -1385,7 +1428,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
     if (pic.cuts) f.cuts = pic.cuts;
   } else if (pic.m === "text") {
     // Text with a size of 1 is as high as one twentieth of the picture's width.
-    Object.assign(f, { p: X([0, 0]), s: pic.s, size: pic.size * f.thick, ox: pic.ox, oy: pic.oy, thick: 1, set: pic.set, wide: (pic.wide || 0) * s, bold: pic.bold || st.bold, font: st.font ?? pic.font ?? null, code: pic.code, runs: pic.runs });
+    Object.assign(f, { p: X([0, 0]), s: pic.s, size: pic.size * f.thick, ox: pic.ox, oy: pic.oy, thick: 1, set: pic.set, wide: (pic.wide || 0) * s, bold: pic.bold || st.bold, font: st.font ?? pic.font ?? null, code: pic.code, mixed: pic.mixed, runs: pic.runs });
     if (pic.said) f.said = pic.said;
     if (pic.now) f.now = pic.now;
     if (pic.came) f.came = pic.came;
@@ -1395,7 +1438,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
     const side = st.align ?? pic.align ?? 0;
     if (!pic.set && (pic.em || st.letter)) printed(f, pic, upright(m, st), st.letter, side);
     else if (pic.block && !pic.set) {
-      f.half = (max(...pic.block.map((s) => widthOf({ ...f, s }))) * f.size) / 2;
+      f.half = (longest(f, pic.block) * f.size) / 2;
       // ox moves text by half a letter, and here it should start exactly at the left side of the paragraph.
       f.ox = 1;
       f.sx = -f.half - f.size / 2 + (side && side * (2 * f.half - widthOf(f) * f.size));
@@ -1422,7 +1465,7 @@ function printed(f, pic, m, letter, side) {
   f.size = letter ? letter * s : f.size * pic.em;
   const w = widthOf(f),
     { oy } = f,
-    x = pic.block ? (side - 0.5) * (max(...pic.block.map((l) => widthOf({ ...f, s: l }))) - w) : pic.ox * 0.5 + (sign(pic.ox) * w) / 2,
+    x = pic.block ? (side - 0.5) * (longest(f, pic.block) - w) : pic.ox * 0.5 + (sign(pic.ox) * w) / 2,
     y = oy * 0.85;
   f.p = [f.p[0] + (q[0] * x + q[2] * y) * f.size, f.p[1] + (q[1] * x + q[3] * y) * f.size, ...f.p.slice(2)];
   // Mirrored letters can't be read.
@@ -1547,7 +1590,7 @@ export const around = ([x, y], r, n) => Array.from({ length: n }, (_, i) => [x +
 const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill"]);
 const bare = (p) => (DRESS.has(p.m) ? bare(p.a) : p);
 const dress = (p, more) => (DRESS.has(p.m) ? { ...p, a: dress(p.a, more) } : { ...p, ...more });
-const face = (p, bold = !!p.bold, font = p.font ?? null) => (DRESS.has(p.m) ? face(p.a, bold || !!p.a.bold, p.a.font ?? font) : [bold, font]);
+const face = (p, bold = !!p.bold, font = p.font ?? null) => (DRESS.has(p.m) ? face(p.a, bold || !!p.a.bold, p.a.font ?? font) : { bold, font });
 // The same line with its corners rounded
 function cornered(pts, r) {
   const out = [pts[0]];
@@ -1653,15 +1696,20 @@ function broken(s, n) {
   }
   return [...out, [from, to]];
 }
-// The colored parts of a text that are between two of its letters
+// The parts of a text that are between two of its letters
 function clip(runs, from, to) {
   let at = 0;
-  return runs.map(([s, c]) => {
+  return runs.map(([s, ...look]) => {
     const a = at;
     at += s.length;
-    return [s.slice(max(0, from - a), max(0, to - a)), c];
+    return [s.slice(max(0, from - a), max(0, to - a)), ...look];
   }).filter(([s]) => s);
 }
+const some = (t, from, to) => ({ s: t.s.slice(from, to), runs: t.runs && clip(t.runs, from, to) });
+// Whether a text has parts in another weight or typeface, so that they have to be measured one by one
+const mixed = (runs) => !!runs?.some(([, , look]) => look?.bold || look?.font);
+// The width of the longest line of a paragraph
+const longest = (f, block) => max(...block.map((line) => widthOf({ ...f, ...line })));
 // The part of these marks that has been drawn at t. Each takes as long as its line is.
 function drawn(all, t) {
   const marks = leaves(all);

@@ -8,7 +8,7 @@ import {
   ANGLE, BOOL, COLOR, NEVER, NUM, TEXT, UNITS, TIME,
   across, axis, describe, digits, dmul, dpow, key, list, mixed, num, pic, rec, umul, unitOf, unitName, upow, vecT, axes, loosely,
 } from "./types.js";
-import { STD, COLORS, PALETTE, constant } from "./std.js";
+import { STD, COLORS, PALETTE, constant, typeface } from "./std.js";
 
 const XYZ = ["x", "y", "z"];
 const SEEN = new Set(["num", "vec", "bool", "color", "list", "text", "pic"]);
@@ -575,28 +575,16 @@ export class Compiler {
   }
   x_text(n, S) {
     if (S.gl) this.fail(n, "Code that runs for every pixel can’t use text.");
-    // A part with a color takes it along when the text is passed on: "so {"timed" #red} the training"
-    const inked = (e, name, p) => `R.tinted(${e}, ${this.js(this.x_color({ k: "color", name, s: p.s, e: p.e }, S))})`;
     let dyn = false;
     n.fixed = []; // the code of each value in braces that stays the same
     const e = n.parts.map((p, i) => {
       if (typeof p === "string") return q(p);
-      if (p.k === "tint" && !p.by) {
-        const v = this.one(p.a, S);
-        if (v.t.k === "text") {
-          dyn ||= v.dyn;
-          n.fixed.push(v.dyn ? "null" : this.js(v));
-          return inked(this.js(v), p.color, p);
-        }
-      }
-      // "so {"much".fade(0.4)} better" has a word that is paler than the others.
-      const pale = p.k === "dot" && p.name === "fade" && p.args?.length === 1 && this.one(p.a, S);
-      if (pale && ["text", "num"].includes(pale.t.k)) {
-        const k = this.want("plain", p.args[0], p, S, "fade");
-        dyn ||= pale.dyn || k.dyn;
-        const said = `R.faint(${this.say(pale, p.a)}, ${this.js(k)})`;
-        n.fixed.push(pale.dyn || k.dyn ? "null" : said);
-        return said;
+      const part = this.dressed(p, S);
+      if (part) {
+        dyn ||= part.dyn;
+        n.fixed.push(part.dyn ? "null" : part.said);
+        this.twice(part.v, n.parts[i + 1], p);
+        return part.said;
       }
       const v = this.one(p, S);
       dyn ||= v.dyn;
@@ -605,9 +593,33 @@ export class Compiler {
       if (p.form && v.t.k !== "num") this.fail(p, `Only a number can be written like ${p.form}, and this is ${describe(v.t)}.`);
       const said = S.exact && v.t.k === "num" && !p.form ? `R.exact(${this.js(this.worth(v))} * ${unitOf(v.t).f})` : this.say(v, p, p.form);
       n.fixed.push(v.dyn ? "null" : said);
-      return tint ? inked(said, tint, p) : said;
+      return tint ? `R.dressed(${said}, ${this.js(this.x_color({ k: "color", name: tint, s: p.s, e: p.e }, S))})` : said;
     });
     return this.val(TEXT, e.length === 1 ? e[0] : `(${(typeof n.parts[0] === "string" ? "" : '"" + ') + e.join(" + ")})`, dyn);
+  }
+  // A part of a text can look different from the rest: "so {"timed" #red} the training", "so {"much".bold} better". It takes
+  // this along when the text is passed on. For all other parts this gives null.
+  dressed(p, S) {
+    const ways = { fade: 1, ink: 1, font: 1, bold: 0, mono: 0 },
+      all = [];
+    let a = p;
+    while ((a.k === "tint" && !a.by) || (a.k === "dot" && ways[a.name] === (a.args?.length ?? 0) && !this.defined(a.name, S))) all.push(a), (a = a.a);
+    if (!all.length) return null;
+    const v = this.one(a, S);
+    if (v.t.k !== "text" && (v.t.k !== "num" || all.every((x) => x.k === "tint"))) return null;
+    let { dyn } = v;
+    const look = { ink: null, fade: null, font: null, bold: null };
+    // The last one counts, as in "much".bold.font("Literata"), and the parts that are paler get paler still.
+    for (const x of all) {
+      const name = x.k === "tint" ? "ink" : x.name === "mono" ? "font" : x.name,
+        given = x.k === "tint" ? this.x_color({ k: "color", name: x.color, s: x.s, e: x.e }, S) : ["fade", "ink"].includes(name) ? this.want(name === "ink" ? "color" : "plain", x.args[0], x, S, name) : null;
+      dyn ||= !!given?.dyn;
+      const js = given ? this.js(given) : name === "bold" ? "true" : q(x.name === "mono" ? "Exhibit Mono" : typeface(this, x, x.args[0].a));
+      look[name] = name === "fade" && look.fade ? `${look.fade} * ${js}` : look[name] ?? js;
+    }
+    const more = [look.ink, look.fade, look.font, look.bold].map(String);
+    while (more.at(-1) === "null") more.pop();
+    return { v, dyn, said: `R.dressed(${[this.say(v, a, p.form), ...more].join(", ")})` };
   }
   // "{share}%" would give 29%%, because the number is printed with its sign.
   twice(v, after, n) {
@@ -1236,12 +1248,12 @@ export class Compiler {
     const r = this.tmp();
     const was = this.k0;
     const k0 = (this.k0 = this.tmp());
-    // A loop over texts is a picture, but in brackets it is a list of texts.
+    // A loop over texts or over lists of pictures is a picture, but in brackets it is a list of them.
     const texts = this.listed === n;
     let of = NEVER;
     const { lines, dyn } = this.each(n, S, (inner) => {
       let v = this.one(n.body, inner);
-      if (n.wide || (v.t.k === "text" && !texts) || (v.t.k === "list" && v.t.of.k === "pic")) v = v.t.k === "rec" || v.t.k === "num" ? v : this.toPic(v, n.body, inner);
+      if (n.wide || (!texts && (v.t.k === "text" || (v.t.k === "list" && v.t.of.k === "pic")))) v = v.t.k === "rec" || v.t.k === "num" ? v : this.toPic(v, n.body, inner);
       this.noFns(v, n.body);
       of = v.t;
       const shown = has(of, "pic");
@@ -1728,6 +1740,15 @@ export class Compiler {
     if (t.k === "list" && t.of.tint) return this.ink(this.toPic({ ...v, t: list({ ...t.of, tint: "" }) }, n, S), this.x_color({ k: "color", name: t.of.tint, s: n.s, e: n.e }, S), S, t.of.tint);
     if (t.k === "list" && (t.of.k === "num" || t.of.k === "text")) return this.val(pic(), `R.cells(${this.note(n)}, ${this.js(v)}.map((x) => ${this.say(this.val(t.of, "x"), n)}))`, v.dyn);
     if (t.k === "never") return this.val(pic(), "R.group([])", false);
+    // A list of lists is a table, or the pictures of all of them.
+    if (t.k === "list" && t.of.k === "list") {
+      const { of } = t.of;
+      if (of.k === "num" || of.k === "text") return this.val(pic(), `R.table(${this.note(n)}, ${this.js(v)}.map((r) => r.map((x) => ${this.say(this.val(of, "x"), n)})))`, v.dyn);
+      if (of.k === "pic" || of.k === "list") {
+        const row = this.toPic(this.val(t.of, "r", v.dyn), n, S);
+        return this.val(row.t, `R.group(${this.js(v)}.map((r) => ${this.js(row)}))`, v.dyn);
+      }
+    }
     return this.fail(n, `Can’t draw ${describe(t)}.`);
   }
   // Pictures in a block are drawn on top of each other, the first at the back. Text, numbers and

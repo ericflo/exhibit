@@ -394,7 +394,8 @@ def("letters(t: text)", "A list of the letters of a text.", (C, S, n, { t }) => 
 def("digits(t: text)", "A list of the digits in a text, as numbers. This is a short way to write many small numbers.", (C, S, n, { t }) => C.val(list(NUM), `R.digits(${C.js(t)})`, t.dyn), { eg: 'bars(digits("3141592"))' });
 change("bold(p: pic)", "Text in bold.", "bold", { eg: '"heavy".bold' });
 def("mono(p: pic)", "Text in letters that are all equally wide, for code.", (C, S, n, { p }) => C.val(p.t, `R.font(${C.js(p)}, "Exhibit Mono")`, p.dyn), { eg: '"f(x) = 2x".mono' });
-def("font(p: pic, name: node)", "Write text in a typeface. The name can end with a weight, like “Archivo Condensed Bold”, or its number, like “Archivo 650”. After paper, it is the typeface of everything that has no other.", (C, S, n, { p, name }) => {
+// The name of a typeface as it is written in a program
+export function typeface(C, n, name) {
   const at = name.k === "text" ? name : { s: name.s ?? n.s, e: name.e ?? n.e };
   if (name.k !== "text" || name.parts.length !== 1 || typeof name.parts[0] !== "string") C.fail(at, "The name of a typeface has to be written here in quotes, because it is loaded before the program runs.", 'Like this: "Hello".font("Literata Bold")');
   const said = name.parts[0].trim(),
@@ -405,7 +406,10 @@ def("font(p: pic, name: node)", "Write text in a typeface. The name can end with
   }
   if (!face.weight) C.fail(at, `${face.family} doesn’t have this weight.`, `It has ${face.weights.map(weightName).join(", ")}.`);
   C.faces.add(said);
-  return C.val(p.t, `R.font(${C.js(p)}, ${JSON.stringify(said)})`, p.dyn);
+  return said;
+}
+def("font(p: pic, name: node)", "Write text in a typeface. The name can end with a weight, like “Archivo Condensed Bold”, or its number, like “Archivo 650”. After paper, it is the typeface of everything that has no other.", (C, S, n, { p, name }) => {
+  return C.val(p.t, `R.font(${C.js(p)}, ${JSON.stringify(typeface(C, n, name))})`, p.dyn);
 }, { eg: '"Once upon a time".font("Fraunces Italic")' });
 sizedBy("size", "Write text with letters of this height, in the units of the picture. The text is then a part of the picture and grows with it.", "h", { eg: 'rect(4, 1).label("4 m").size(0.5)' });
 change("leading(p: pic, k: plain)", "The distance between the lines of a text, as a multiple of its size.", "leading", { eg: '"four streams\\nside by side".leading(1.1)' });
