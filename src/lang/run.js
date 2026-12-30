@@ -683,6 +683,11 @@ export class Runtime {
       return [r * cos(a), r * sin(a)];
     }), false, false);
   }
+  sector(i, r, from, to) {
+    const turn = to - from,
+      { pts } = this.arc(i, r, from, from + max(-TAU, min(TAU, turn)));
+    return this.poly(i, abs(turn) < TAU ? [[0, 0], ...pts] : pts.slice(0, -1));
+  }
   // at: the numbers to use, if they are given with by.
   curve(i, f, a, b, at) {
     const pts = at ? at.map((x) => f(x)) : along(f, a, b, (all) => {
@@ -1312,9 +1317,12 @@ export class Runtime {
   grow = (a, t) => ({ m: "enter", a, t, way: "grow" });
   wipe = (a, t) => ({ m: "enter", a, t, way: "wipe" });
   rise = (a, t) => ({ m: "enter", a, t, way: "rise", far: this.em && 0.8 * this.em });
-  // A picture that goes at a word, or when the next picture comes, if that doesn't show it any more
-  leave(make, id, { next, of, takes = LEAVE, wait = 0, how, soft }) {
-    let at = this.plan?.enters.get(id);
+  // A picture that goes at a word, or when the next picture comes, if that doesn't show it any more. With every, its parts
+  // go one after the other.
+  leave(make, id, { next, of, takes = LEAVE, wait = 0, every = 0, how, soft }) {
+    let at = this.plan?.enters.get(id),
+      a = null,
+      n = 0;
     if (next) {
       const { plan, within } = this,
         key = `${of ? this.placed(...of) : `${id}|${this.site}`}|${this.k}`,
@@ -1322,23 +1330,31 @@ export class Runtime {
       if (this.drawn) return this.born(key), make();
       if (to == null) return make();
       const { start, dur } = plan.shots[to],
-        less = min(1, dur / max(0.01, wait + takes)); // It has to be gone before the picture after that.
-      (wait *= less), (takes *= less);
-      if (this.now % plan.total < start + min(0, wait)) return make();
-      if (!plan.drawn?.[to]) return (this.unknown = [from, to, ...(this.unknown ?? [])]), make();
-      if (plan.drawn[to].has(key)) return make();
-      this.going = max(this.going ?? 0, wait + takes);
+        { drawn } = plan;
+      if (every) inTurn((a = make()), (p) => (n++, p));
+      const last = wait + takes + every * max(0, n - 1),
+        less = min(1, dur / max(0.01, last)); // It has to be gone before the picture after that.
+      (wait *= less), (takes *= less), (every *= less);
+      if (this.now % plan.total < start + min(0, wait)) return a ?? make();
+      if (!drawn?.[to]) return (this.unknown = [from, to, ...(this.unknown ?? [])]), a ?? make();
+      if (drawn[to].has(key)) return a ?? make();
+      this.going = max(this.going ?? 0, last * less);
       at = start;
     }
-    const past = at == null ? -1 : (this.now % this.plan.total) - at - wait;
-    if (past < 0 || (past === 0 && takes)) return next ? { m: "enter", a: make(), t: 1, gone: true } : make();
-    const t = takes && max(0, 1 - past / takes),
+    const past = at == null ? -1 : (this.now % this.plan.total) - at - wait,
       { drawn } = this;
     // What has gone isn't there any more, so if the next sentence shows it, it comes again.
-    if (!t) this.drawn = null;
-    const a = make();
+    if (past >= takes) this.drawn = null;
+    a ??= make();
     this.drawn = drawn;
-    return how && t > 0 ? { m: "enter", a: how(a, soft ? ease(t) : t), t: 1, whole: a, gone: next } : { m: "enter", a, goes: true, t, gone: next };
+    const one = (a, past) => {
+      if (past < 0 || (past === 0 && takes)) return next ? { m: "enter", a, t: 1, gone: true } : a;
+      const t = takes && max(0, 1 - past / takes);
+      return how && t > 0 ? { m: "enter", a: how(a, soft ? ease(t) : t), t: 1, whole: a, gone: next } : { m: "enter", a, goes: true, t, gone: next };
+    };
+    if (!every) return one(a, past);
+    n = 0;
+    return inTurn(a, (p) => one(p, past - every * n++));
   }
   // The words of a text appear when they are said. One that isn't in the narration comes with the next one that is.
   spoken(a, id, later = 0) {

@@ -22,6 +22,14 @@ function middle(src, at = 0, x = 20, y = 20) {
   return [0, 1, 2].map((c) => canvas.px[3 * (y * 40 + x) + c]);
 }
 
+test("a sector is a slice of a circle", () => {
+  // 40 pixels show the square from -20 to 20, and y goes down in them.
+  const red = (angles, x, y) => middle(`frame(40, 40)\npaper(#ffffff)\nsector(18, ${angles}) #red`, 0, 20 + x, 19 - y)[1] < 0.5;
+  assert.deepEqual([[10, 4], [4, 10], [-6, 10], [10, -6], [17, 12]].map(([x, y]) => red("0°, 90°", x, y)), [true, true, false, false, false]);
+  assert.deepEqual([[10, 4], [-6, 10], [-10, -6]].map(([x, y]) => red("-90°, 45°", x, y)), [true, false, false]);
+  for (const whole of ["0°, 360°", "90°, 900°", "0°, -360°"]) assert.ok([[10, 4], [-6, 10], [-10, -6], [10, -6]].every(([x, y]) => red(whole, x, y)), whole);
+  assert.ok(![[10, 4], [-6, 10]].some(([x, y]) => red("30°, 30°", x, y)), "a slice that is nothing");
+});
 test("the lines of a page stand below each other in its upper left corner", () => {
   const b = boxes(marks(`${PAGE}rect(30, 10).boxed(0)
 row { rect(20, 5); rect(20, 5) }

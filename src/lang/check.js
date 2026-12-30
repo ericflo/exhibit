@@ -2367,7 +2367,7 @@ return ${this.js(v)};
   }
 }
 
-const TURNS = { spin: ["angle"], lean: ["angle"], turn: ["angle"], polar: ["angle"], arc: ["from", "to"], sin: ["x"], cos: ["x"], tan: ["x"] };
+const TURNS = { spin: ["angle"], lean: ["angle"], turn: ["angle"], polar: ["angle"], arc: ["from", "to"], sector: ["from", "to"], sin: ["x"], cos: ["x"], tan: ["x"] };
 const has = (t, k) => t.k === k || (t.k === "list" && has(t.of, k)) || (t.k === "rec" && Object.values(t.f).some((x) => has(x, k)));
 // What stands for a function in a value of which only the running program knows which function it is
 export const numberOf = (t) => (t.def ? `${t.def.uid}` : q(t.std));
@@ -2375,7 +2375,7 @@ export const numberOf = (t) => (t.def ? `${t.def.uid}` : q(t.std));
 const MOVING = /\bR\.(dial|onward|phase|flow|now|clock|shift|sinceSaid|keep)\b|\.(at|list|whole)\(/;
 // The functions of the runtime whose results depend on nothing but their inputs and what a memory looks at (see run.js)
 const STEADY = new Set(`k site drawBy drawAgain via into back group many still block linesOf at spin scale lean flip ink fade pen outline dashed lift blur bold
-  font size spaced leading align style pixelated rect circle ring line path polygon curve arc box svg poly ramp text cells table boxed wrap words
+  font size spaced leading align style pixelated rect circle ring line path polygon curve arc sector box svg poly ramp text cells table boxed wrap words
   lines letters digits excerpt dressed fill paint pack image mask clip spot row grid place edged side measure fit along draw pop wipe rise grow
   spring nth part steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random noise
   angle exact noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany`.split(/\s+/));

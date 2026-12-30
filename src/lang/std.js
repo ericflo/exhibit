@@ -396,6 +396,7 @@ change("pixelated(p: pic)", "Show an image without smoothing, so that its pixels
 def("line(a: point, b: point)", "A straight line between two points.", (C, S, n, { a, b }) => shape(C, S, n, "line", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
 def("arrow(a: point, b: point)", "A line with an arrowhead at b.", (C, S, n, { a, b }) => shape(C, S, n, "arrow", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
 def("arc(r: num, from: plain, to: plain)", "The part of a ring between two angles.", (C, S, n, { r, from, to }) => shape(C, S, n, "arc", [r, from, to], r.t.d));
+def("sector(r: num, from: plain, to: plain)", "A slice of a circle between two angles, like a piece of pie.", (C, S, n, { r, from, to }) => shape(C, S, n, "sector", [r, from, to], r.t.d));
 // With by, a function is computed only at those steps.
 const stepped = (C, over) => (over.by ? ", " + C.span(over, over.node) : "");
 def("curve(f: any, over: range?)", "The curve that a function of one number draws as its input goes through a range. With by, it goes straight from step to step. From a list of points it makes a smooth curve through all of them.", (C, S, n, { f, over }) => {

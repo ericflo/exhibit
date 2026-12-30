@@ -177,6 +177,7 @@ P.x_cue = function (n, S) {
   if (apart) return this.ev(apart, S);
   if (n.cue?.shift) this.number(n.cue.shift, S, TIME);
   if (n.cue) this.cues.set(n.id, n.cue), this.hearDial(n);
+  let atOnce = false;
   const time = (x) => x && this.js(this.number(x, S, TIME)),
     ways = (p) => {
       if (!n.how) return "";
@@ -192,16 +193,9 @@ P.x_cue = function (n, S) {
       if (!f.t.std && f.t.def.clauses[0].params.filter((x) => !x.init).length !== 2) this.fail(n.how, "A function that brings a picture in takes two inputs: the picture, and a number that goes from 0 to 1.", WAY);
       const g = this.fnFor(f, [p.t, NUM], n.how);
       if (!["pic", "text"].includes(g.ret.k)) this.fail(n.how, `A function that brings a picture in gives a picture, and this one gives ${describe(g.ret)}.`, WAY);
+      atOnce = f.t.std === "cut";
       return { name: g.name, soft: f.t.std && STD[f.t.std].soft };
     };
-  if (n.goes) {
-    const out = { lines: [] },
-      subject = n.cue.next && called(n.a),
-      T = this.scope(S, S, { out, subject: subject && { id: subject.id } }),
-      p = this.toPic(this.settle(this.ev(n.a, T), n.a, T), n.a, T),
-      next = n.cue.next ? `next: true, ${T.subject?.place ? `of: [${T.subject.place}], ` : ""}` : "";
-    return this.val(p.t, `R.leave(() => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, ${n.id}, { ${next}${ways(p)}${n.cue.wait ? `wait: ${n.cue.sign} * ${time(n.cue.wait)}, ` : ""}${n.takes ? `takes: ${time(n.takes)}` : ""} })`, true);
-  }
   // With every, each item of a loop and each line of a block has its own time. Other pictures are taken apart later.
   const turn = n.every && this.tmp(),
     split = (a) => {
@@ -216,16 +210,27 @@ P.x_cue = function (n, S) {
     S.out.lines.push(`const ${turn} = { n: 0 };`);
     return this.ev(items, S);
   }
+  const later = (...times) => {
+    const wait = [...times, n.turn && `${time(n.turn.every)} * ${n.turn.name}.n++`].filter(Boolean).join(" + ");
+    return `${wait ? `wait: ${wait}, ` : ""}${n.every ? `every: ${time(n.every)}, ` : ""}`;
+  };
+  if (n.goes) {
+    const out = { lines: [] },
+      subject = n.cue.next && called(n.a),
+      T = this.scope(S, S, { out, subject: subject && { id: subject.id } }),
+      p = this.toPic(this.settle(this.ev(n.a, T), n.a, T), n.a, T),
+      next = n.cue.next ? `next: true, ${T.subject?.place ? `of: [${T.subject.place}], ` : ""}` : "";
+    return this.val(p.t, `R.leave(() => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, ${n.id}, { ${next}${ways(p)}${later(n.cue.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${n.takes ? `takes: ${time(n.takes)}` : atOnce ? "takes: 0" : ""} })`, true);
+  }
   const out = { lines: [] },
     subject = called(n.a),
     T = this.scope(S, S, { out, subject: subject && { id: subject.id } }),
     p = this.toPic(this.settle(this.ev(n.a, T), n.a, T), n.a, T),
     // A thing that was in the picture before doesn't come again, so it is known by the function that draws it and its name.
     of = !n.cue && T.subject?.place && `of: [${T.subject.place}], `;
-  const wait = [n.wait && time(n.wait), n.cue?.wait && `${n.cue.sign} * ${time(n.cue.wait)}`, n.turn && `${time(n.turn.every)} * ${n.turn.name}.n++`].filter(Boolean).join(" + ");
   return this.val(
     p.t,
-    `R.come(${n.id}, () => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, { ${n.cue ? "cue: true, " : ""}${of || ""}${wait ? `wait: ${wait}, ` : ""}${n.every ? `every: ${time(n.every)}, ` : ""}${ways(p)}${n.takes ? `takes: ${time(n.takes)}` : ""} })`,
+    `R.come(${n.id}, () => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, { ${n.cue ? "cue: true, " : ""}${of || ""}${later(n.wait && time(n.wait), n.cue?.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${ways(p)}${n.takes ? `takes: ${time(n.takes)}` : ""} })`,
     true,
   );
 };

@@ -171,6 +171,41 @@ test("x = ..3 in several parts, after a time, for a value of the whole film, and
   close(y, 30);
   close(at(f.start(2) + 0.5)[0][1], 0, "the next scene goes on from there");
 });
+test("with every, the things in a picture leave one after the other", () => {
+  const src = (row) => `${FALL}
+    dots(n) = circle(20).at(100k, 0) for k in 1..n
+    film {
+      "One two three."
+        ${row} until next by fall in 0.5s every 0.2s
+        square(10).at(-300, 0)
+      "Four five six seven eight nine."
+        square(10).at(-300, 0)
+    }`;
+  // It works for a loop, for the lines of a block, and for what a function draws.
+  for (const row of ["circle(20).at(100k, 0) for k in 1..3", "{ circle(20).at(100, 0); circle(20).at(200, 0); circle(20).at(300, 0) }", "dots(3)"]) {
+    const at = (t) => {
+      const f = film(src(row));
+      return circles(f.look(f.start(1) + t));
+    };
+    assert.deepEqual(at(-0.01).map((m) => Math.round(m.p[1])), [0, 0, 0], row);
+    assert.deepEqual(at(0.3).map((m) => Math.round(m.p[1])), [-180, -60, 0], row);
+    assert.deepEqual(at(0.6).map((m) => Math.round(m.p[0])), [200, 300], row);
+    assert.equal(at(0.95).length, 0, row);
+  }
+});
+test("by cut, a picture is gone at once", () => {
+  for (const until of ["next", '"Four"']) {
+    const f = film(`film {
+      "One two three."
+        circle(20) until ${until} by cut
+        circle(8)
+      "Four five six."
+        circle(8)
+    }`);
+    assert.equal(circles(f.look(f.start(1) - 0.02)).length, 2, until);
+    assert.equal(circles(f.look((until === "next" ? f.start(1) : f.word("Four")) + 0.01)).length, 1, until);
+  }
+});
 test("a line with + below x = ..3 is a picture", () => {
   const src = (more) => `film {
     x = 0

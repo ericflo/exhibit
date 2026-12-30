@@ -235,7 +235,7 @@ one sentence.
   A motion of your own is a function of the picture and a number from 0 to 1.
 - `until` says when a picture goes, and `by` after it how: `ball until "gone" by fall`. With `ball until next by fall`
   it goes when a sentence doesn't show it any more, and moves as usual as long as they do. The same motion works for
-  both directions, because it runs backward here.
+  both directions, because it runs backward here. `in` and `every` mean the same as for a picture that comes.
 - Below a later sentence, `x = ..3 on "three"` takes a name of the scene on to another value. The picture that uses it
   is written once, above the sentences, and moves through all of them.
 

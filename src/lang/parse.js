@@ -459,7 +459,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         c.how = is("name") && opAt(i + 1, "=>") ? lambda() : opAt(i, "(") && close(i) > 0 && opAt(close(i), "=>") ? lambda() : undyed(expr(LEVEL[".."]));
         if (c.how.k === "num" || (c.how.k === "bin" && c.how.a.k === "num")) bad("After “by” there is the name of a function that brings the picture in, like pop.", `For the time from one part to the next, write every ${src.slice(c.how.s - base, c.how.e - base)}.`, t);
       } else if (!c.goes && !c.cue && !c.wait && timed("after")) c.wait = time();
-      else if (!c.goes && !c.every && timed("every")) c.every = time();
+      else if (!c.every && timed("every")) c.every = time();
       else if (!c.takes && at("in")) c.takes = time();
       else break;
     }

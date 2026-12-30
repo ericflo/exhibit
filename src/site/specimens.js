@@ -49,6 +49,7 @@ export const SPECIMENS = {
   line: "line((0, 0), (4, 0)..(4, 2))",
   arrow: "arrow((0, 0), polar(2, 0..360°))\nring(2).fade(0.25)",
   arc: "arc(1, 0°, 40°..320°).thick(2)",
+  sector: "sector(1, 0°, 40°..320°)",
   curve: "curve(t => polar(cos(5t), t), 0..360°)",
   plot: "k = 1..3\nplot(x => sin(k * x) / k, 0..360°)",
   bars: "xs = [3, 1, 4, 1, 5, 9, 2, 6]\nbars(xs).fade(0.35)\nline((0.5, mean(xs)), (8.5, mean(xs))) #red",
