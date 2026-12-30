@@ -102,7 +102,7 @@ export const FILMS = [
     id: "not-1274",
     title: "Not 1274",
     line: "An AI that is only told it’s wrong tends to repeat its mistake, probably because its wrong answer is still in the chat. It does better if you tell it what the mistake is, or if you start a new chat.",
-    poster: 5.5,
+    poster: 6.6,
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.21487"><cite>Thanks for Failing: Better Test-Time Search from Wrong Attempts</cite></a> by Zirui Wang, Shishir G. Patil, Han Zhang and others, December 2026. The shares of solved problems are computed from its tables. The authors have published <a href="https://github.com/facebookresearch/FLEx">their code</a>.</p>
 <p>What the film marks as “our own test” was run for this film with Qwen3 4B on the paper’s example, a problem from the math contest AIME 2025. The model got 48 tries in each of four ways: in the chat with its wrong answer, in a new chat, with the paper’s method FLEx, and in the old chat with a line that says what the mistake was.</p>`,
   },

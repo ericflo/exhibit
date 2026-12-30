@@ -1,1938 +1,1229 @@
--- Not 1274: why an AI that is only told it's wrong tends to repeat its mistake, and what works better
-frame(1080, 1350)
-paper(red, white).font("Jost SemiBold")
+-- Not 1274: an AI that is only told it's wrong tends to repeat its mistake.
+--
+-- The paper is "Thanks for Failing" by Zirui Wang and 14 others, December 2026,
+-- arxiv.org/abs/2612.21487. "Our own test" isn't in it: we ran one of its eight
+-- AIs, Qwen3 4B, on the math problem that the paper uses as an example.
 
--- ---------------------------------------------------------------- colors
--- Red is for an AI that is only told it's wrong, blue for a new chat, and yellow for FLEx.
-red = #cb3719
-blue = #1d5c99
-yellow = #f4b81c
+frame(1080, 1350, 64)
+font("Jost SemiBold", 46)
+
+film by lay in 0.5s {
+  scene "The same answer, eight times" {
+    page(red)
+    source("an AI called Qwen3 4B, on one math problem")
+
+    "This AI was told"
+      answers(1)
+    "seven times that it got a math problem wrong,"
+      answers(7)
+    "and it just kept giving the same answer."
+      answers(8)
+  }
+
+  scene "Eight AIs, eight tries each" {
+    page(soot)
+    source("the paper: “Thanks for Failing”, December 2026")
+    done = 0..8 on "tries" in 2s
+
+    "Some researchers at Meta and four universities tested this."
+      "Meta".display(430)
+      column(4, left) { it.size(72) for it in schools }
+        by rise on "four" every 0.25s
+    "They gave eight AIs"
+      row(30) { it.size(46) for it in ["Meta", ...schools] }
+      eightAIs
+    "more than 1,800 problems,"
+      + "{sum(problems) as 1,000} problems".display(165)
+      + squares(done)
+    "and eight tries to get each one right."
+      + column(18, left) {
+        row(9) { square(40).fade(if k <= done then 1 else 0.25) for k in 1..8 }
+        "one right answer out of eight tries counts as solved".size(36)
+      }.at(left, -355)
+  }
+
+  scene "Starting over" {
+    page(red)
+
+    "When they left the wrong answers in the chat"
+      answers(8)
+    "and told the AI to try again,"
+      source("the paper’s tests: share of problems solved, on average")
+      "wrong answers in the chat".size(46)
+      chat(952, 118, row(22) {
+        "1274".display(52) #black for k in 1..8
+      }).at(0, 418)
+    "it solved 35% of the problems, on average."
+      + bar(told, 225, white)
+    "When they started a new chat for every try,"
+      + sheet(blue, 90, {
+        "a new chat for every try".size(46).at(left, 40)
+        row(10) { chat(110, 100, {}) for k in 1..8 }.at(0, -50)
+      })
+    "it solved 43%."
+      + bar(fresh, -230, white)
+    "So it's usually better to just start over."
+      + gain(told, fresh, -230) #black
+      + tick(80).at(265, -230) by wipe
+  }
+
+  scene "The math problem" {
+    page(cream)
+    source("AIME 2025, a math contest for high school students")
+    problem
+
+    "Here's that math problem."
+      heptagon(0)
+    "You have to find"
+      + marked("Find the area of heptagon AFNBCEM.", problem)
+    "the area of this triangle."
+      heptagon(0..1 in 1s)
+      "same area as the\nshape in the problem".italic(36).at(right, -350)
+    "You know two of its sides, 28 and 91."
+      + triangle(truth)
+      + marked("AD = 4, DE = 16, EB = 8,", problem) on "28"
+      + shortSide on "28"
+      + marked("AF = 13, FG = 52, and GC = 26.", problem) on "91"
+      + longSide(truth) on "91"
+    "You also know that this piece in the middle has an area of 288."
+      + piece(truth) by wipe on "piece"
+      + marked("The area of quadrilateral DEGF is 288.", problem)
+      + itsArea by pop on "288"
+  }
+
+  scene "The missing angle" by mix {
+    page(cream)
+    -- The long side swings, because the problem doesn't say how far it leans.
+    swing = truth + 14° * (1 - cos(360° * (0..1 on "doesn't" in 3s)))
+    up = 0..1 on "with"..0 on "the side" in 2s
+    lean = mix(swing, 90°, spring(up))
+    triangle(lean)
+    shortSide
+    longSide(lean)
+
+    "But the problem doesn't tell you this angle."
+      piece(lean)
+      angle(lean)
+      "?".display(260).at(-435, -210) #red
+    "The AI just assumed it was a right angle,"
+      rightAngle by draw on "right"
+    "with the long side going straight up."
+      + whereItWas
+    "It even said that this was “convenient for area calculations.”"
+      + column(20, left) {
+        "what the AI wrote".italic(44)
+        "“convenient\nfor area\ncalculations”".typed(66) by draw on "convenient"
+      }.at(right, 330)
+    "Half of 28 times 91 is 1274,"
+      "½ × 28 × 91".serif(100).at(right, 300)
+      acrossTriangle("{round(whole(lean).area)}".display(470).at(right, -20))
+        by stamp on "1274"
+    "so that was its answer."
+      + tag("the AI’s answer").at(right, -230)
+    "But if that side goes straight up,"
+      piece(lean) by wipe
+    "the piece in the middle comes out at 624."
+      + block(middle(lean).area, "the AI’s\ntriangle", 238)
+    "That's more than twice what the problem says."
+      + block(288, "the\nproblem", 403)
+    "To get it down to 288, the side has to lean over a lot more,"
+    "and then the area of the whole triangle"
+    "is 588."
+      "{round(whole(lean).area)}".display(420).at(left, 400) by stamp
+      tick(200).at(310, 400) by wipe
+      tag("the right answer").at(left, 180)
+  }
+
+  scene "Right before the mistake" {
+    page(cream)
+    source("our own test, Qwen3 4B")
+    swing = 45° + 14° * sin(2 * (0..))
+    lean = mix(swing, 90°, spring(0..1 on "side has" in 0.8s))
+    sticks(lean)
+
+    "We ran the same AI ourselves,"
+    "and stopped it right before it makes that mistake."
+      row(34) { rect(54, 230) for k in 1..2 }.at(-380, 400) #red by pop
+    "It's about to write down how tall the triangle is."
+      writes("")
+      height(lean)
+    "This side is 91 long,"
+    "so if the AI writes 91 for the height too,"
+      writes("91")
+      height(lean)
+      ceiling
+    "the side has to go straight up."
+      + rightTriangle by fade on "straight"
+  }
+
+  scene "In a new chat" {
+    page(blue)
+
+    "In a new chat, it makes that mistake about 70% of the time."
+      outOf100(fresh)
+      percent(fresh) by stamp on "70%"
+    "Then we showed it one of its own wrong answers,"
+      + wrongAnswer by lay
+    "and told it that the answer was wrong."
+      + verdict by stamp
+  }
+
+  scene "After a wrong answer" {
+    page(red)
+
+    "After that, it made the same mistake 93% of the time."
+      outOf100(told)
+      failedTry.scale(0.13).at(420, 480)
+      seventy
+      thickArrow(430, 215, 400)
+      percent(told) by stamp on "93%"
+  }
+
+  scene "A page that says 91" {
+    page(red)
+    failedTry
+    nextWord
+
+    "That's probably because these AIs predict the next word"
+    "from the text in front of them."
+      reading
+    "Most of that text is now a page of math"
+      mathPart
+    "that uses 91 again and again."
+      + "91".serif(64).boxed(20, 0).lift(8).at(spot(use)) #white
+        for use in uses by pop every 0.2s
+    "There's only one line that says it's wrong,"
+      + sheet(red, 10, complaint)
+    "and it doesn't say what the mistake was."
+      + marked("incorrect", complaint, black)
+      + missing("what the mistake was")
+  }
+
+  scene "The paper" {
+    page(cream)
+    source("the paper, December 2026")
+
+    "The researchers' fix"
+      "Thanks\nfor\nFailing".display(330).leading(0.8)
+      "arXiv 2612.21487".size(44).fade(0.7)
+  }
+
+  scene "FLEx" {
+    page(yellow)
+
+    "is called FLEx."
+      "FLEx".display(430).at(0, 80)
+    "It keeps two chats open:"
+      "FLEx".display(170).at(0, 510)
+      twoChats(named: no)
+    "one with the wrong answer in it, and a new one."
+      "FLEx".display(170).at(0, 510)
+      twoChats(named: yes)
+      failedTry.scale(0.42).at(-243, -170) by lay
+  }
+
+  scene "A score for everything" {
+    page(red)
+
+    "Before every word,"
+      lanes([none, none])
+    "the AI scores everything it could write next, in both chats."
+      lanes([options, options])
+    "The more likely something is, the higher it scores."
+      + "more\nlikely".size(46).at(-140, 60)
+      + thickArrow(-50, -60, 190) by grow
+    "Here, it could write 91 again,"
+      lanes([options.take(1), options.take(1)])
+    "or it could call the height h and work it out later."
+      lanes([pair, pair])
+    "In the new chat, 91 scores a little higher."
+      + focus(fresh)
+    "In the other one, it's way ahead."
+      lanes([pair, pair])
+      focus(told)
+  }
+
+  scene "What FLEx does" by mix {
+    page(red)
+    moving = moved(0..0.8 on "moves 91", 0..0.8 on "moves it")
+    n = 1..8 by 1 on "Usually" in 5s
+    next = sentence[n]
+
+    "FLEx doesn't know that 91 is a mistake."
+      lanes([pair, pair, none])
+      "91".serif(80).boxed(40, 0).at(360, -60) #black by pop on "91"
+      "a mistake?".size(46).at(360, -180) #black by fade on "mistake"
+    "But the wrong answer pushed 91 up,"
+      lanes([pair, pair, none])
+      pushed(told, "91")
+    "so the AI could just be copying it."
+      + "copying?".size(38).boxed(14, 0).at(-285, 85) #white by pop on "copying"
+    "So FLEx starts with the new chat's scores,"
+      lanes([pair, pair, moving])
+      pushed(told, "91")
+    "and moves 91 down."
+      + pushed(flex, "91")
+    "The wrong answer pushed h down,"
+      + pushed(told, "h")
+    "so FLEx moves it up."
+      + pushed(flex, "h")
+    "Now the AI will probably write h instead."
+      + inBox("h")
+    "The h goes into both chats,"
+      lanes([pair, pair, moving], 3)
+      pushed(way, word) for way in [told, flex] for word in ["91", "h"]
+      inBox("h")
+    "and then it's on to the next word."
+      lanes([next, next, next], n + 2)
+      inBox(next[1].word)
+    "Usually, both chats want the same word, so hardly anything changes."
+  }
+
+  scene "Seventy out of a hundred" {
+    page(blue)
+
+    "In a new chat, the AI wrote 91 about 70% of the time."
+      outOf100(fresh)
+      percent(fresh) by stamp on "70%"
+  }
+
+  scene "Fourteen out of a hundred" {
+    page(yellow)
+
+    "With FLEx, it's only 14%."
+      outOf100(flex)
+      fallen(fresh, flex)
+      seventy
+      thickArrow(430, 140, -290) by fade after 1.2s
+      percent(flex) by stamp on "14%"
+  }
+
+  scene "FLEx against starting over" {
+    page(soot)
+
+    "FLEx beat starting over almost every time they compared the two,"
+      source("the paper: eight AIs, six sets of problems")
+      key(yellow, "FLEx solved more")
+      key(light, "starting over solved more")
+      comparisons
+    "but not by much."
+    "On average it solved 46% of the problems,"
+      source("the paper’s tests: share of problems solved, on average")
+      bar(told, 365, red, "wrong answers in the chat")
+      bar(fresh, 70, light, "a new chat for every try")
+      bar(flex, -225, yellow, "FLEx")
+    "and starting over solved 43%."
+      + gain(fresh, flex, -225) #white
+    "It also costs more to run,"
+      source("what it takes to write ten words")
+      "starting over: every word is scored once".size(42).at(left, 470)
+      tenWords(light, 370)
+    "because the AI has to score everything twice."
+      + "FLEx: every word is scored twice".size(42).at(left, 190)
+      + tenWords(red, 90)
+      + tenWords(light, -55)
+      + "2× the work".display(190).at(left, -270)
+  }
+
+  scene "Our triangle again" {
+    page(cream)
+    source("the triangle problem")
+
+    "On our triangle, FLEx helped a lot more."
+      triangle(truth)
+      piece(truth)
+      shortSide
+      longSide(truth)
+      itsArea
+      "area = ?".serif(190).at(left, 370)
+  }
+
+  scene "48 tries each way" {
+    page(red)
+
+    "We had the AI try the whole problem 48 times each way."
+      source("our own test of the paper’s example: 48 tries each way")
+      tries(told)
+      sheet(blue, 245, tries(fresh))
+      sheet(yellow, -95, tries(flex))
+    "With the wrong answer in the chat, it got none right."
+      + rightOnes(told)
+      + crosses
+    "In new chats it got one,"
+      + rightOnes(fresh)
+    "because even when it avoided that mistake, it usually made a different one."
+      + otherMistakes(fresh)
+    "With FLEx, it got nine."
+      + rightOnes(flex) #black
+    "That's still not many,"
+  }
+
+  scene "The piece in the middle" {
+    page(yellow)
+    lean = mix(90°, truth, smooth(0..1 on "used" in 1.5s))
+
+    "but all nine times it used the area of the piece in the middle,"
+      source("the nine right answers")
+      row(10) { rightAnswer for k in 1..9 } by pop every 0.08s
+      {
+        triangle(lean)
+        piece(lean, white)
+        shortSide
+        longSide(lean)
+      }.scale(0.75).at(foot / 4)
+      "the piece in the middle".size(46).at(right, 440)
+      "{round(middle(lean).area)}".display(300).at(right, 285)
+      tick(120).at(420, 95) by wipe on "middle"
+    "which it had ignored before."
+      + sheet(red, 675, failedTry)
+      + column(16) {
+        "… the area of quadrilateral DEGF is 288".typed(33).boxed(24, 0) #tan
+        "the piece in the middle".size(46).boxed(24, 0) #tan
+        tag("copied down once, but never used")
+      }.at(0, 330) by rise after 0.4s every 0.2s
+  }
+
+  scene "Say what the mistake was" {
+    page(red)
+    mark = cross(90).at(425, 355) #red
+
+    "You can't use FLEx in a normal chat app,"
+      conversation.at(0, -380)
+      badge.at(0, 270 + 70 * |sin(4 * (0..))|)
+    "because it has to"
+      badge.at(0, 520)
+      itsScores(fresh)
+    "change the AI's scores."
+      badge.at(0, 520)
+      thickArrow(0, 450, 370)
+      itsScores(flex)
+    "But you can tell the AI what it got wrong."
+      conversation
+      typing
+    "We left the same wrong answer in the chat,"
+      + mark by stamp on "wrong"
+    "and added one line to say that"
+      conversation
+      mark
+      bubble(message)
+    "the piece in the middle"
+      + inside
+      + marked("quadrilateral DEGF", message, black)
+    "came out at 624,"
+      + "624".serif(110).at(300, 170) #black
+      + marked("624", message, red)
+    "when it should be 288."
+      + rect(250, 14).spin(8°).at(300, 170) #red by wipe
+      + "288".serif(110).at(300, 50) #black
+      + marked("288", message, black)
+  }
+
+  scene "Eight out of 48" {
+    page(red)
+    source("our own test: right answers in 48 tries")
+    outOf48(told, "only told that it was wrong")
+
+    "Then it got eight out of 48 right,"
+      sheet(cream, 245, outOf48(hinted, "told what the mistake was"))
+    "almost as many as with FLEx."
+      + sheet(yellow, -95, outOf48(flex, "FLEx"))
+  }
+
+  scene "Code, too" {
+    page(cream)
+    source("a failed program, from the paper")
+
+    "The researchers found that telling an AI what's wrong helps with code, too."
+      panel
+      program by draw in 4s
+    "When a program didn't work,"
+      + cross(220).at(330, -290) #red by stamp
+  }
+
+  scene "The whole error report" {
+    page(cream)
+    source("the paper’s coding problems")
+    { panel; program; cross(420).at(0, 60) #red }.scale(0.3).at(left, 398)
+
+    "and they showed the AI the full error report,"
+      fullReport.scale(1.52).at(0, -40)
+    "it usually did better by staying in the same chat."
+      fullReport.at(right, 398)
+      legend
+      better("shown the full error report", codeSolved, 0)
+    "But when they only told it “incorrect,”"
+      shortReport
+      legend
+      better("shown the full error report", codeSolved, 0)
+    "it usually did better by starting over."
+      + better("only told “incorrect”", toldIncorrect, -245)
+      + "only six AIs were tried".size(34).fade(0.7).at(right, -345)
+  }
+
+  scene "What wasn't tested" {
+    page(soot)
+
+    "These tests didn't include the big chat apps,"
+      "tested".serif(72)
+      eightAIs
+      "the paper: all eight. Our own test: only Qwen3 4B".size(36).fade(0.7)
+      "not tested".serif(72)
+      rect(946, 340).outline(6).dashed(22, 16).at(0, -90)
+      "the big chat apps".serif(110).at(0, -60)
+    "so those might act differently."
+      + "they might act differently".size(48).fade(0.8).at(0, -170)
+  }
+
+  scene "What to do" {
+    page(cream)
+
+    "But if you know what the mistake is,"
+      "You know what\nthe mistake is".at(left, 540)
+      chat(320, 440, {
+        someLines.scale(0.36, 0.9).at(0, 60) #black
+        cross(60).at(100, 60) #red
+      }).at(right, 360)
+    "tell the AI."
+      + "Tell\nthe AI".display(185).leading(0.88).at(left, 290)
+      + bubble("288".serif(90)).at(345, 230) by pop
+    "If you don't,"
+      + sheet(blue, 90, "You don’t know\nwhat the mistake is".at(left, 15))
+    "start a new chat and ask again."
+      + "Start a\nnew chat".display(185).leading(0.88).at(left, -235) #white
+      + chat(320, 260, inputLine(280).at(0, -80)).at(right, -110) by pop
+  }
+
+  scene "Thanks for Failing" {
+    page(red)
+
+    ""
+      "1274".display(470).at(0, 390)
+      rect(880, 60).spin(11°).at(0, 390) #black by wipe
+      row(24) { "588".display(270); tick(140) }.at(0, 70) by rise after 0.6s
+      column(12) {
+        "Thanks for Failing".serif(80)
+        "Better Test-Time Search from Wrong Attempts".size(40)
+        "Zirui Wang and 14 others, arXiv 2612.21487".size(40)
+        "“Our own test” ran on one AI, Qwen3 4B.".size(36).fade(0.8)
+        "Made independently, not by the paper’s authors.".size(36).fade(0.8)
+      }.at(0, -330) by rise after 1s
+  }
+
+  subtitles
+}
+
+-- ---------- the look ----------
+
+red = #cb3719       -- a chat with the wrong answer in it
+blue = #1d5c99      -- a new chat
+light = #3c86ce     -- the same on black
+yellow = #f4b81c    -- FLEx
 cream = #f3ead6
 soot = #14120e
 black = #17140f
 white = #fbf1dd
-leaf = #fbf5e7
-tan = #e2c98c
-bone = #f5eddb
+leaf = #fbf5e7      -- a sheet of paper, or the inside of a window
+tan = #e2c98c       -- the piece in the middle of the triangle
 
--- A sheet of paper with thin curved fibres and specks in it, some lighter than the paper and some darker. Towards the corners
--- it's darker. dark is how much.
-printed(p, color, dark) = {
-  strong = if dark < 0.1 then 0.05 else 0.035
-  fibres = sum(fibre(p, (floor(p.x / 28), floor(p.y / 28)) + (i, j)) for i in -1..1 for j in -1..1)
-  specks = speck(p, (floor(p.x / 20), floor(p.y / 20)))
-  lighter = 1.5strong * fibres.x + (if dark < 0.1 then 0.16 else 0.05) * specks.x
-  darker = strong * fibres.y + (if dark < 0.1 then 0.085 else 0.12) * specks.y
-  mix(mix(color, #fffaeb, lighter), #3c280a, darker) * (1 - dark * smooth(|(p.x / 1080, (p.y + 49) / 1920)|, 0.36, 0.84))
+page(color) = paper(color, inkOn(color)).fill(p => printed(p, color))
+band(color, w) = rect(w, 1350).lift(24).fill(p => printed(p, color))
+-- A second sheet, laid over the page from a height y downwards
+sheet(color, y, content) = {
+  band(color, 1080).at(0, y - 675)
+  content.ink(inkOn(color))
+} by lay in 0.5s
+inkOn(color) = if any(color == c for c in [cream, yellow, white]) then black
+  else white
+-- Paper with a few fine fibres in it, darker towards the corners
+printed(p, color) = {
+  spot = noise(p / 20 + (3, 9))
+  fibre = smooth(|spot|, 0.2, 0.4) * smooth(|noise(p / 60)|, 0.03, 0)
+  shade = mix(color, #black, 0.14 * smooth(|p|, 420, 1100))
+  mix(shade, if spot > 0 then #white else #black, 0.13fibre)
 }
--- How much a fibre and a speck cover at p, as (light, dark). There is one fibre for every 28 units and one speck for every 20.
-fibre(p, cell) = {
-  n = 57.3cell.x + 13.1cell.y
-  q = turn(p - 28 * (cell + (chance(n), chance(n + 0.7))), 360° * chance(n + 1.3))
-  reach = 2.5 + 13 * chance(n + 2.1)
-  bent = 3.5 * (chance(n + 3.1) - 0.5) * (1 - (q.x / reach)²)
-  cover = (if |q.x| < reach then max(0, 0.95 - |q.y - bent|) else 0) * (0.4 + chance(n + 4.3))
-  if chance(n + 5.7) < 0.5 then (0, cover) else (cover, 0)
-}
-speck(p, cell) = {
-  n = 57.3cell.x + 13.1cell.y
-  around = p - 20 * cell - (2, 2) - 16 * (chance(n + 0.2), chance(n + 0.9))
-  cover = 1 - smooth(|around|, 0.7 * chance(n + 1.9), 0.9 + 0.7 * chance(n + 1.9))
-  if chance(n + 2.6) < 0.6 then (0, cover) else (cover, 0)
-}
-sheet(color, dark) = rect(1080, 1400).fill(p => printed(p, color, dark))
-red_sheet = sheet(red, 0.15)
-blue_sheet = sheet(blue, 0.15)
-yellow_sheet = sheet(yellow, 0.07)
-cream_sheet = sheet(cream, 0.07)
-soot_sheet = sheet(soot, 0.15)
--- Ink from a hand press, with soft clouds where it is thinner or thicker, and fine light and dark grain. Less paper shows
--- through black.
-pressed(p, color) = {
-  thinner = (if color == black then 0.5 else 1) * max(0, 0.024 + 0.075 * noise(p / 85)) + 0.1 * grain(p, 4.8, 1.5)
-  thicker = max(0, 0.022 + 0.055 * noise(p / 75 + (9, 9))) + 0.08 * grain(p + (0, 900), 6.4, 1.3)
-  mix(mix(color, #fff6e0, thinner), #1e0c00, thicker)
-}
--- One grain in about half of the squares of this width. Most of them are small, with a radius from 0.35 up to largest.
-grain(p, wide, largest) = {
-  cell = (floor(p.x / wide), floor(p.y / wide))
-  n = 57.3cell.x + 13.1cell.y
-  radius = 0.35 + (largest - 0.35) * chance(n + 0.4) * chance(n + 1.7)
-  away = |p - wide * cell - (0.8, 0.8) - (wide - 1.6) * (chance(n + 0.2), chance(n + 0.9))|
-  if chance(n + 3.1) < 0.5 then 0 else min(1, 1.6radius) * (1 - smooth(away, 0, radius + 0.6)) * (0.3 + chance(n + 2.2))
-}
-inked(shape, color) = shape.fill(p => pressed(p, color))
+-- Ink from a hand press, thinner here and thicker there
+inked(shape, color) = shape.fill(p => {
+  cloud = noise(p / 85)
+  grain = max(0, noise(p / 2.2) - 0.35)
+  thin = mix(color, white, max(0, 0.03 + 0.09cloud) + 0.25grain)
+  mix(thin, #black, max(0, 0.03 - 0.08cloud))
+})
 
--- ---------------------------------------------------------------- movement
--- since("tell") is the time since that word is said. Most things begin 0.1 seconds before their word, and that's why
--- so many times are since("…") + 0.1s.
--- How far something is that starts at a moment and takes some time: 0 before it, 1 after it
-lin(t, from, takes) = clamp((t - from) / takes, 0, 1)
-out(t, from, takes) = 1 - (1 - lin(t, from, takes))^3
-fall(t, from, takes) = lin(t, from, takes)^3
-glide(t, from, takes) = ease(lin(t, from, takes))
-ease(k) = if k < 1/2 then 4k^3 else 1 - 4(1 - k)^3
-bump(t, from, takes) = sin(180° * lin(t, from, takes))
--- A picture that comes down like a stamp, large at first, and has landed after 0.15 seconds
-stamp(p, t, from) = p.scale(1 + from * (1 - lin(t, 0s, 0.15s))²).fade(min(1, 1.5 * lin(t, 0s, 0.15s))) if t > 0s
--- The same for words whose left end is at a point
-stamped(words, t, from, left) = words.stamp(t, from).at(left + (words.width / 2, 0))
--- How much the page jumps when something heavy has landed on it
-jolt(t) = if t >= 0s and t < 0.34s then -exp(-13t / 1s) * cos(46t / 1s) else 0
+display(words, size) = words.font("Libre Caslon Display", size)
+serif(words, size) = words.font("Libre Caslon Text", size)
+italic(words, size) = words.font("Libre Caslon Text Italic", size)
+typed(words, size) = words.font("Courier Prime Bold", size)
+-- Whose numbers these are, at the top of the page
+source(words) = words.italic(35)
+tag(words) = words.size(46).boxed(24, 0) #black
+key(color, words) = row(18) { circle(24).ink(color); words.size(42) }
+-- Some words of a text on a strip of color
+marked(words, text, color = tan) = text.part(words).boxed(8, 0).ink(color) by wipe
+-- The captions, each line on a strip of its own
+subtitles = line.boxed(24, 0).ink(if #paper == soot then cream else black)
+  for line in captions(27, 2, 0.55).font("Jost Bold", 58).leading(1.35)
+    .at(0, -538).lines
 
--- ---------------------------------------------------------------- letters
-display(s, size) = s.font("Libre Caslon Display").size(size)
-serif(s, size) = s.font("Libre Caslon Text").size(size)
-italic(s, size) = s.font("Libre Caslon Text Italic").size(size)
-typewriter(s, size) = s.font("Courier Prime Bold").size(size)
--- Whose numbers these are, at the top of the page as in a printed book
-head(s) = head_in(s, 36)
-head_in(s, size) = s.italic(size).rightOf((-476, 615 + 0.38size))
--- Large letters, as wide as they are told to be
-fitted(s, w) = s.display(100w / s.display(100).width)
--- A label that rises into its place. k goes from 0 to 1.
-risen(p, k) = p.at(0, 18k - 18).fade(k) if k > 0
--- Something that is laid on the page and gets smaller while it comes down
-dealt(p, k) = p.scale(1.3 - 0.3k).fade(min(1, 2k)) if k > 0
+-- A new page is laid over the last one from below.
+lay(p, k) = p.lift(30).at(0, (p.top.y + 675) * (smooth(k) - 1))
+-- Something that comes down like a stamp
+stamp(p, k) = p.at(-p.center).scale(1.5 - 0.5k).at(p.center).fade(2k)
 
--- ---------------------------------------------------------------- things that several scenes show
--- A cross and a tick, drawn with a broad pen. w is how wide they are, and k how much of them is there.
-cross(w, k) = {
-  rect(1.19w * min(1, 2k), 0.2w).at(0.594w * (min(1, 2k) - 1), 0).spin(-45°) if k > 0
-  rect(1.19w * (2k - 1), 0.2w).at(0.594w * (2k - 2), 0).spin(-135°) if k > 1/2
+cross(size) = { rect(1.2size, 0.22size).spin(side * 45°) for side in [-1, 1] }
+tick(size) = polygon(size * p for p in [(-0.57, -0.09), (-0.43, 0.05),
+  (-0.14, -0.25), (0.48, 0.52), (0.64, 0.4), (-0.12, -0.55)])
+-- Where the n-th of many things is, in rows with steps of w and h
+inRows(n, columns, w, h) = (w * ((n - 1) mod columns),
+  h * floor((n - 1) / columns))
+-- An arrow from one height to another
+thickArrow(x, from, to) = {
+  tip = to - 54 * sign(to - from)
+  shape = polygon([(x - 20, from), (x + 20, from), (x + 20, tip), (x + 48, tip),
+    (x, to), (x - 48, tip), (x - 20, tip)])
+  shape #white
+  shape.outline(6) #black
 }
-tick(w, k) = {
-  tip = [(-0.572, -0.09), (-0.428, 0.05), (-0.137, -0.249), (0.482, 0.523), (0.638, 0.397), (-0.123, -0.551)]
-  polygon(w * p for p in tip).clip(rect(1.21w * k, 1.1w).at((0.605k - 0.572) * w, 0)) if k > 0
-}
+-- It blinks once a second.
+cursor(size) = rect(0.45size, size).fade(if (0..) mod 1 < 0.6 then 1 else 0)
 
--- The soft shadow of a page or a window on the paper, a little below it. much is how dark it is.
-shadow(shape, much) = shape.blur(13).at(0, -9).ink(#140a00).fade(much)
-
--- A chat: a window with a dark bar on top. The same picture stands for a chat everywhere.
-chat(w, h, bar, corner, edge, much) = {
-  rect(w, h, corner).shadow(much)
-  rect(w, h, corner).ink(leaf)
-  rect(w, bar).at(0, (h - bar) / 2).inked(black).clip(rect(w, h, corner))
-  circle(0.18bar).at((0.72 + 0.64k) * bar - w / 2, (h - bar) / 2).ink(white) for k in 0..2
-  rect(w, h, corner).outline(edge).ink(black)
-}
-
--- A broad arrow that stands on a point and goes up to a height. Its shaft and its head have a width, and the head a length.
-block_arrow(foot, top, shaft, head_wide, head_long) = polygon(arrow_corners(foot, top, shaft, head_wide, head_long))
-arrow_corners(foot, top, shaft, head_wide, head_long) = {
-  neck = top - min(head_long, top - foot.y)
-  [foot - (shaft / 2, 0), (foot.x - shaft / 2, neck), (foot.x - head_wide / 2, neck), (foot.x, top),
-    (foot.x + head_wide / 2, neck), (foot.x + shaft / 2, neck), foot + (shaft / 2, 0)]
-}
--- The same with a black edge, which has sharp corners
-edged_arrow(foot, top, shaft, head_wide, head_long, pen, color) = {
-  arrow = arrow_corners(foot, top, shaft, head_wide, head_long)
-  widened(arrow, pen / 2).ink(black)
-  widened(arrow, -pen / 2).inked(color)
-}
--- A shape whose sides have moved out by some units. Its corners are given clockwise.
-widened(ps, more) =
-  polygon(moved_corner(ps[(i + |ps| - 2) mod |ps| + 1], ps[i], ps[i mod |ps| + 1], more) for i in 1..|ps|)
-moved_corner(before, corner, after, more) = {
-  one = turn(unit(corner - before), 90°)
-  other = turn(unit(after - corner), 90°)
-  corner + more * (one + other) / (1 + one · other)
-}
-
--- The outline of a box, with sharp corners
-sharp(w, h, pen) = {
-  rect(w + pen, pen).at(0, side * h / 2) for side in [1, -1]
-  rect(pen, h + pen).at(side * w / 2, 0) for side in [1, -1]
-}
--- Straight dashes along the sides of a shape with these corners, so long and so far apart, beginning at the first corner
-dashes(ps, pen, long, gap) = for i in 1..|ps| {
-  a = ps[i]
-  b = ps[i mod |ps| + 1]
-  before = sum(|ps[j + 1] - ps[j]| for j in 1..i - 1)
-  for k in floor(before / (long + gap))..floor((before + |b - a|) / (long + gap)) {
-    from = k * (long + gap) - before
-    d1 = if from <= 0 then -pen / 2 else from
-    d2 = if from + long >= |b - a| then |b - a| + pen / 2 else from + long
-    along = unit(b - a)
-    side = pen / 2 * turn(along, 90°)
-    polygon([a + d1 * along + side, a + d2 * along + side, a + d2 * along - side, a + d1 * along - side]) if d2 > d1
+-- The window of a chat, with three dots or a title at the top
+chat(w, h, inside, title = "", color = black) = {
+  bar = if title == "" then min(16 + 0.045w, h / 4) else 84
+  window = rect(w, h, 16)
+  window.lift(14) #leaf
+  rect(w, bar).at(0, (h - bar) / 2).clip(window).ink(color)
+  title.size(38).at(0, (h - bar) / 2) #white
+  if title == "" {
+    circle(0.17bar).at((0.6k + 0.1) * bar - w / 2, (h - bar) / 2) #white
+      for k in 1..3
   }
+  inside.at(0, -bar / 2)
+  window.outline(5) #black
 }
--- Dashes with round ends along a line
-round_dashes(a, b, pen, long, gap) = for k in 0..floor(|b - a| / (long + gap)) {
-  from = k * (long + gap)
-  line(a + from * unit(b - a), a + min(from + long, |b - a|) * unit(b - a)).pen(pen)
-}
--- The corners of a box, from the upper left one to the right
-box_corners(w, h) = [(-w / 2, h / 2), (w / 2, h / 2), (w / 2, -h / 2), (-w / 2, -h / 2)]
--- A tan box in a black frame with sharp corners
-framed(w, h) = { rect(w + 7, h + 7); rect(w - 7, h - 7).inked(tan) }
-
--- Words on a strip of ink, which is drawn out from its left end as k goes from 0 to 1
-tag(s, size, color, letters, k) = strip(s.size(size), size, 22, color, letters, k)
-strip(words, size, room, color, letters, k) = {
-  wide = words.width + 2room
-  { rect(wide, 1.42size).inked(color); words.at(0, 0.04size).ink(letters) }.clip(rect(wide * k, 2size).at(wide * (k - 1) / 2, 0))
-}
--- Words that are typed, so many letters a second, with a block where the next letter will be. They start at the origin.
-typing(s, size, t, speed, block) = {
-  n = min(|s|, floor(speed * t / 1s))
-  s.typewriter(size).rightOf((0, 0)).draw(n / |s|) if n > 0
-  rect(0.47size, 0.86size).at((0.6n + 0.24) * size + 2, -0.02size).fade(0.85) if block and t > 0s and n < |s|
-}
--- A bead that runs along a line from point to point, and a ring that spreads from a point and is gone
-walk(ps, d) = if |ps| == 2 or d < |ps[2] - ps[1]| then ps[1] + d * unit(ps[2] - ps[1]) else walk(drop(ps, 1), d - |ps[2] - ps[1]|)
-bead(ps, k, r) = {
-  long = sum(|ps[i + 1] - ps[i]| for i in 1..|ps| - 1)
-  circle(r).at(walk(ps, long * ease(k))).fade(min(1, min(8k, 8 - 8k))) if k > 0 and k < 1
-}
-ping(r, k) = circle(12 + (r - 12) * (1 - (1 - k)^3)).outline(18 - 15 * (1 - (1 - k)^3)).fade(min(1, 1.6 - 1.6k)) if k > 0 and k < 1
-
--- A page that is seen through a shape and lies above everything before it, with a soft shadow on all sides
-through(page, shape) = { shape.ink(black).blur(17).fade(0.42); page.clip(shape) }
--- The same for a part of the picture in another color, whose shadow is lighter
-panel(page, shape) = { shape.ink(black).blur(14).fade(0.35); page.clip(shape) }
-
--- One of its own wrong answers: how many letters there are in each of its 124 lines, and the line and column of each 91
-letters = [106, 27, 9, 10, 9, 32, 0, 35, 0, 20, 10, 10, 10, 3, 0, 37, 0, 12, 41, 41, 55, 46, 3, 38, 120, 0, 28, 0, 58, 0, 28,
-  0, 75, 3, 30, 77, 13, 13, 33, 33, 155, 63, 38, 0, 10, 0, 42, 0, 25, 0, 42, 0, 11, 0, 42, 0, 26, 0, 32, 3, 26, 38, 62,
-  113, 0, 59, 40, 0, 43, 0, 46, 0, 38, 39, 0, 48, 0, 74, 13, 14, 16, 14, 14, 14, 15, 3, 36, 50, 60, 0, 127, 0, 85, 0, 76,
-  0, 40, 14, 0, 15, 26, 69, 1, 69, 10, 21, 30, 1, 36, 10, 21, 4, 1, 19, 10, 43, 32, 13, 0, 3, 17, 0, 12, 0]
-uses = [(15, 35), (39, 11), (39, 29), (82, 11), (90, 85), (101, 36), (103, 42)]
--- A line that is longer than 92 letters ends at the edge. How long its words are is made up: 2 to 9 letters.
-chance(n) = (sin(127.1n + 311.7) * 43758.5453) mod 1
-cut_up(row, from, k) = if from >= min(92, letters[row]) then [] else {
-  to = from + min(min(92, letters[row]) - from, 2 + floor(8 * chance(57.3row - 57.3 + 13.1k)))
-  [(from, to)] ++ cut_up(row, to + 1.3, k + 1)
-}
-written = [cut_up(i, 0, 0) for i in 1..124]
--- n of these lines from one of them on, so wide and with so much room for each. k says how much of them is written, and
--- broad how much of the room the letters take.
-writing(first_row, n, wide, pitch, k, broad, color) = {
-  for i in 1..n for w in written[first_row + i - 1] {
-    end = min(w.y, 92clamp(k * n - i + 1, 0, 1))
-    rect(wide * (end - w.x) / 92, broad * pitch).at(wide * (end + w.x) / 184, (0.5 - i) * pitch).ink(color) if end > w.x
-  }
+-- What you have written in it, and the line where you write
+bubble(inside) = inside.boxed(34, 20) #tan
+inputLine(w) = {
+  rect(w, 62, 12).outline(4) #black
+  cursor(36).at(28 - w / 2, 0) #black
 }
 
--- That answer as a page, with the note that the paper's authors wrote under it.
--- ruled is how much of the calculation is on black, crossed how much of the cross is there, and told how much of the note.
--- typed is the time since the letters of the note began, and tiny is 1 when the page is too small to read.
--- A band at a height shows what is being read, as far as reads goes from 0 to 1.
-note = ["Your previous answer of ‘1274’", "is incorrect. Please try again."]
-attempt(ruled, crossed, told, typed, tiny, height, reads) = {
-  rect(846, 1012).at(7, 0).ink(leaf)
-  rect(16, 1012).at(-422, 0).inked(red)
-  rect(844, 92).at(8, height).ink(#dcc083).clip(rect(860, 1012)).fade(reads) if reads > 0
-  split = round(124ruled)
-  if ruled > 0 { rect(795.5, 655.4ruled).at(0, 474.5 - 327.7ruled).inked(black) }
-  broad = 0.52 + 0.7tiny
-  writing(1, split, 731, 5.06, 1, broad, #d9cfba).at(-365.5, 460.5) if split > 0
-  writing(split + 1, 124 - split, 731, 5.06, 1, broad, #37332b).at(-365.5, 460.5 - 5.06split) if split < 124
-  "Answer: 1274".typewriter(64).rightOf((-365.5, -239.5)).ink(black).fade(1 - tiny) if tiny < 1
-  cross(62, crossed).at(122, -238).ink(red).fade(1 - tiny)
-  if told > 0 {
-    slip = rect(774told, 123.5).at(387told - 387, -355)
-    slip.inked(red)
-    typing(note[i], 40, typed - 0.32s * (i - 1), 95, no).at(-365.5, -286 - 48i).ink(white).fade(1 - tiny) for i in 1..2 if tiny < 1
-    {
-      rect(774, 92).ink(#b42b0e)
-      typing(note[i], 40, 9s, 95, no).at(-365.5, -286 - 48i - height).ink(tan) for i in 1..2
-    }.clip(rect(774, 92)).at(0, height).clip(slip).fade(reads) if reads > 0
-  }
-}
+-- ---------- the paper's numbers, and ours ----------
 
--- A hundred squares, ten by ten, filled from the bottom. Each is one of a hundred times that it writes the height. In a black
--- one it writes 91, and the others hold what it writes instead, from the top down.
-others = (fresh: ["·", "y"] ++ ["h" for i in 1..4] ++ ["c" for i in 1..24], told: ["·", "y"] ++ ["c" for i in 1..5],
-  flex: ["·", "y", "y"] ++ ["h" for i in 1..7] ++ ["c" for i in 1..76])
-place(k) = (80(k mod 10) - 436, 83floor(k / 10) - 363.5)
--- color is for the outlines, which are drawn as strongly as faint says, and quiet for the 91s in the black squares.
--- on(k), shown(k) and said(k) say how black square k is, how much of it is there, and how much of its letter.
-well(rest, color, quiet, faint, on, shown, said) = {
-  for k in 0..99 {
-    a = shown(k)
-    q = on(k)
-    if a > 0 and q < 1 {
-      rect(73, 76).outline(2.5).at(place(k)).ink(color).fade(faint * a)
-      rest[100 - k].italic(44.8).at(place(k) + (0, 5)).ink(color).fade(a * (1 - q) * said(k)) if 100 - k <= |rest| and said(k) > 0
-    }
-    if a > 0 and q > 0 {
-      { rect(75, 78).ink(black); "91".serif(40).at(0, 1.6).ink(quiet) }.scale(q).at(place(k)).fade(a)
-    }
-  }
-}
--- What the squares mean
-key(color, k) = {
-  rect(68, 68).at(-442, 523).inked(black)
-  "91".serif(38).at(-442, 521.5).ink(white)
-  {
-    "the mistake".size(44).rightOf((-388, 520))
-    rect(68, 68).outline(3).at(-76, 523)
-    "c".italic(46).at(-76, 524.5)
-    "anything else".size(44).rightOf((-22, 520))
-  }.ink(color)
-}.fade(k) if k > 0
--- A block that blinks where the next word will be written
-blinks(t) = cos(7t / 1s) > -0.2
-
--- The share of problems solved, as a bar. In all of these bars, 19.04 is 1 percent.
-bar(share, color, k) = rect(19.04share * k, 232).at(9.52share * k - 476, 0).inked(color) if k > 0
-percent(share, t) = "{round(share)}%".display(230).ink(black).stamped(t, 0.4, (-452, 5))
-
--- ---------------------------------------------------------------- changes of scene
--- The new page opens through a flat shape, which lies above the old one.
-opens(old, new, shape) = { old; through(new, shape) }
-rise(old, new, k) = opens(old, new, rect(1200, 1920ease(k)).at(0, 960ease(k) - 1009))
-down(old, new, k) = opens(old, new, rect(1200, 1920ease(k)).at(0, 911 - 960ease(k)))
-slit(old, new, k) = opens(old, new, rect(1200, 2120ease(k)).at(0, 51))
-doors(old, new, k) = opens(old, new, rect(1080ease(k), 1500))
-tri(old, new, k) = {
-  size = 4200ease(k)
-  opens(old, new, polygon([(0, 0.62size - 89), (0.62size, -0.38size - 89), (-0.62size, -0.38size - 89)]))
-}
-cut(old, new, k) = new
-
--- The words that are being said. Each line is on a strip, black, or paper where the page is black. Two short lines are one.
-on_strips(words, strip_color, letter_color) = {
-  caption = words.font("Jost Bold").size(58).leading(78 / 58).at(0, -537.7)
-  row = caption.lines
-  whole = if |row| == 2 then row[1].width + 17.4 + row[2].width else 0
-  if whole > 0 and whole <= 756 {
-    rect(whole + 48, 78).at(0, -540).ink(strip_color).fade(words.opacity)
-    row[1].at((row[1].width - whole) / 2, -39).ink(letter_color)
-    row[2].at((whole - row[2].width) / 2, 39).ink(letter_color)
-  } else {
-    {
-      rect(l.width + 48, 78).at(l.center - (0, 2.3)) for l in row
-      rect(min(row.map(l => l.width)) + 48, 4).at(0, -540) if |row| == 2   -- so that nothing shows between them
-    }.ink(strip_color).fade(words.opacity)
-    caption.ink(letter_color)
-  }
-}
-subtitles(night) = if night then on_strips(captions(27, 2, #97896c), cream, black)
-  else on_strips(captions(27, 2, #8f8672), black, white)
-
--- ---------------------------------------------------------------- the same answer, eight times
--- When each of the eight answers comes, and how large the digits are while there are 1 to 8 rows of them
-comes = [-0.3s, 1s, 2s, 2.5s, 3s, 3.5s, 4s, 4.5s]
-sizes = [470, 400, 285, 226, 204, 184, 166, 150, 150]
-rows(t) = 1 + sum(glide(t, comes[i] - 0.2s, 0.2s) for i in 2..8)
-wide = "1274".display(100).width / 100
-
--- The chat after t seconds. Up to three rows, the note stands under its answer, and from the fourth on beside it.
--- The other times count from when the answers turn black one after the other, from when they turn white again, and
--- from when the notes are spoken of. fold carries the eight answers into one row, the chat made small.
-answers(t, dark, light, noted, fold) = {
-  n = rows(t)
-  f = min(8, floor(n))
-  size = mix(sizes[f], sizes[f + 1], n - f)
-  few = clamp(n - 2, 0, 1)
-  side = smooth(n - 3)
-  step = (mix(559, 649, few) + 427) / n
-  under = mix(46, 38, few)
-  beside = size * (wide + 0.42) - 442
-  letter = max(24, mix(under, min(34, (476 - beside) / 18.6), side))
-  for i in 1..ceil(n - 0.001) if t > comes[i] - 0.15s {
-    late = 0.07s * (i - 1)
-    middle = mix(559, 649, few) - step * (i - 0.5)
-    foot = middle + mix(17 + 1.15under - 0.33size, -0.33size, side)
-    -- the answer, which turns black and gets larger for a moment
-    k = ease(clamp(1.5fold - 0.07(i - 1), 0, 1))
-    isdark = dark > late + 0.02s and light <= 0.03s * (i - 1) or k > 0.7
-    grown = (1 + 0.13 * bump(dark, late, 0.3s)) * mix(1, 46 / size, k)
-    place = mix((mix(0, size * wide / 2 - 476, side), foot), (119i - 535.5, 403), k)
-    "1274".display(size).inked(if isdark then black else white).stamp(t - comes[i] + 0.15s, 0.7).at(0, 0.345size).scale(grown).at(place)
-    -- the cross, and the note from the second one on
-    if fold < 1/3 {
-      {
-        crossed = lin(t, if i == 8 then 6.1s else if i == 1 then -0.3s else comes[i] + 0.08s, 0.16s)
-        above = (size * wide / 2 - 6, foot + mix(0.72, 0.6, few) * size)
-        cross(mix(0.36, 0.4, side) * size, crossed).ink(black).at(mix(above, (size * (wide + 0.16) - 450, foot + 0.33size), side))
-        if i < 8 {
-          start = mix((-9.3letter, foot - 34 - 0.75under), (beside, middle + 0.12letter), side)
-          nudged = 10 * bump(noted, 0.09s * (i - 1), 0.34s)
-          for j in 1..2 {
-            waits = if i == 1 then 0.4s * j - 0.04s else 0.1s * j
-            typing(note[j], letter, t - comes[i] - waits, if i == 1 then 80 else 260, no)
-              .at(start + (nudged, (1.49 - 1.2j) * letter)).ink(white)
-          }
-          marked = glide(noted, 0.5s + late, 0.3s)
-          rect(10.2letter * marked, 6).ink(black).at(start + ((8.4 + 5.1marked) * letter, -1.2letter - 12)) if marked > 0
-        }
-      }.fade(1 - 3fold)
-    }
-  }
-}
-
--- ---------------------------------------------------------------- the study
-ais = ["Qwen3 4B", "Qwen3 8B", "Qwen3 14B", "Qwen3 30B", "Qwen3 32B", "Qwen3 235B", "Granite 3.3", "Ministral 3"]
 schools = ["UC Berkeley", "UCLA", "USC", "Cornell"]
--- The names of the eight AIs, in two rows of four
-name(i, h, size) = {
-  rect(230.5, h).inked(#f5eddb)
-  ais[i].font("Jost SemiBold").size(size).ink(black)
-}
-seat(i, h) = (240.5((i - 1) mod 4) - 360.75, -(h + 10) * floor((i - 1) / 4) - h / 2)
-
--- Every problem is a square: 493 of math, 1,055 of code and 300 of following exact instructions, in columns of 28.
--- t is the time since the first ones came, and tries the time since the first of eight sweeps over them.
-squares(t, tries) = {
-  lit(q) = max(exp(-((q - 156 * (tries - 0.32s * i) / 1s + 6) / 4)²) for i in 0..7)
-  size(q, r) = 11.2 * out(t, 0.014s * q + 0.004s * r, 0.2s) * (1 + 0.29 * lit(q))
-  cell(p) = (floor(p.x / 14.424 + 33), floor(14 - p.y / 14.424))
-  center(c) = (14.424(c.x - 32.5), 14.424(13.5 - c.y))
-  edge(p, c) = max(|p.x - center(c).x|, |p.y - center(c).y|)
-  kind(c) = if 28c.x + c.y < 493 then #f5eddb else if 28c.x + c.y < 1548 then #e2c98c else #a89a7e
-  inside(p, c) = smooth(size(c.x, c.y) / 2 - edge(p, c), -0.5, 0.5)
-  rect(952, 404).fill(p => kind(cell(p))).fade(p => inside(p, cell(p)) * (0.62 + 0.38 * lit(cell(p).x)))
-}
-
--- ---------------------------------------------------------------- the math problem
--- Problem 1 of a contest, as printed. In each line, every second part is in italics.
-problem = [
-  ["In triangle ", "ABC", " points ", "D", " and ", "E", " lie on ", "AB", " so that"],
-  ["", "AD < AE < AB", ", while points ", "F", " and ", "G", " lie on ", "AC", " so"],
-  ["that ", "AF < AG < AC", ". Suppose ", "AD", " = 4, ", "DE", " = 16, ", "EB", " ="],
-  ["8, ", "AF", " = 13, ", "FG", " = 52, and ", "GC", " = 26. Let ", "M", " be the"],
-  ["reflection of ", "D", " through ", "F", ", and let ", "N", " be the"],
-  ["reflection of ", "G", " through ", "E", ". The area of"],
-  ["quadrilateral ", "DEGF", " is 288. Find the area of"],
-  ["heptagon ", "AFNBCEM", "."],
-]
-printed_line(parts) = row([if i mod 2 == 1 then parts[i].serif(41) else parts[i].italic(41) for i in 1..|parts|], 0)
--- The four pieces of its question: in which line each is, where it begins there, and how wide it is
-question = [
-  (line: 7, from: printed_line(["", "", "quadrilateral ", "DEGF", " is 288. "]).width, wide: "Find the area of".serif(41).width),
-  (line: 8, from: 0, wide: "heptagon".serif(41).width),
-  (line: 8, from: "heptagon ".serif(41).width, wide: "AFNBCEM".italic(41).width),
-  (line: 8, from: printed_line(["heptagon ", "AFNBCEM"]).width, wide: ".".serif(41).width),
-]
-
--- The triangle. All of the lengths are given: AB is 28 long, with D and E on it, and AC is 91 long, with F and G on it.
--- The angle at A isn't given. The piece in the middle is DEGF, and its area has to be 288.
-truth = asin(288 / 624)
-whole(lean) = polygon([(0, 0), (28, 0), polar(91, lean)])
-piece(lean) = polygon([(4, 0), (20, 0), polar(65, lean), polar(13, lean)])
-keep whole(90°).area == 1274 and piece(90°).area == 624,
-  "the AI's right angle gives an area of 1274, and a piece in the middle that is too large"
-keep whole(truth).area == 588 and piece(truth).area == 288, "the angle that fits the problem gives an area of 588"
--- The same piece as it's drawn, a little over the long side, so that no black is left there
-tan_piece(lean) = [(4, 0), (20, 0), polar(65, lean) + polar(0.12, lean + 90°), polar(13, lean) + polar(0.12, lean + 90°)]
-
--- The problem asks for a shape with seven corners. It's made of the same five pieces as the triangle: M mirrors D
--- through F, and N mirrors G through E. a, b and c say how far each of its corners is from where it's printed.
-between(a, m, b, k) = if k < 1/2 then mix(a, m, 2k) else mix(m, b, 2k - 1)
-pieces(lean, a, b, c) = {
-  F = polar(13, lean)
-  G = polar(65, lean)
-  C = polar(91, lean)
-  M = between((4, 0), F, 2F - (4, 0), a)
-  N = between(G, (20, 0), (40, 0) - G, b)
-  [[(28, 0), C, mix(G, (20, 0), c)], [N, (20, 0), (28, 0)], [F, (20, 0), N], [M, (20, 0), F], [(0, 0), M, F]]
-}
-keep sum(polygon(p).area for p in pieces(lean, 1, 1, 1)) == whole(lean).area for lean in 10°..170° by 10°,
-  "the five pieces add up to the area of the triangle at all angles from 10° to 170°, in steps of 10°"
-
--- ---------------------------------------------------------------- the moment of the mistake
--- How often it writes 91 for the height, as an average over 200 places where it's about to write the height
-slips = (fresh: 70%, told: 93%, flex: 14%)
--- Points that would lie on each other are moved to the right
-apart(rest, placed) = if |rest| == 0 then placed else apart(drop(rest, 1), placed ++ [aside(rest[1], placed)])
-aside(p, taken) = if |taken| == 0 then p else {
-  q = taken[1]
-  aside(if |p.y - q.y| < 96 and |p.x - q.x| < 128 then (q.x + 134, p.y) else p, drop(taken, 1))
-}
-seen = [(min(0.86, u.y / 92) * 731 - 325.5, 458 - 5.06u.x) for u in uses]
-spots = apart(drop(seen, 1), [seen[1]])
-
--- ---------------------------------------------------------------- how FLEx works
--- At one of the places where it's about to write the height: five things it could write, with their scores in a new chat
--- and in the chat with the wrong answer
-could = ["91", "h", "c", "y", "b"]
-in_new = [32.25, 31.875, 31.25, 28.75, 24.75]
-in_old = [36.75, 28.25, 27.625, 25.625, 22.375]
--- FLEx takes the new chat's score and moves it away from the old chat's, by 0.8 of the difference
-moved(new, old) = new + 0.8(new - old)
-keep in_new[1] > in_new[2] and moved(in_new[2], in_old[2]) > moved(in_new[1], in_old[1]),
-  "in the new chat, 91 is ahead of h, and FLEx puts h ahead of 91"
-score(which, new, old) = if which == 1 then old else if which == 2 then new else moved(new, old)
--- What FLEx wrote after that. In each step it's the word with the highest score, and beside it is one that it didn't take.
-wrote = ["where", "h", "is", "the", "height", "of", "the", "triangle"]
-wrote_new = [29.5, 38, 31.875, 32.25, 31.75, 30.125, 32.75, 34]
-wrote_old = [28.625, 36, 30.25, 29.875, 30.75, 29.5, 32, 33]
-left_out = ["so", "C", "will", "unknown", "unknown", "from", "triangle", "vertex"]
-left_new = [26.875, 23.375, 24.25, 27.875, 27.125, 28.75, 31.5, 19.5]
-left_old = [23.25, 22.875, 25.5, 27.5, 27, 27.875, 31.25, 19.375]
-
--- One thing that it could write, on a pillar as high as its score. The scale starts at 20 and not at 0, and that's why each
--- pillar is cut near its foot. grown makes the word larger for a moment.
-high(points) = 42(points - 20)
-pillar(w, h, word, is91, roman, grown) = {
-  color = if is91 then black else bone
-  if h > 130 {
-    polygon([(-w / 2, h), (w / 2, h), (w / 2, 66), (-w / 2, 42)]).inked(color)
-    polygon([(-w / 2, 28), (w / 2, 52), (w / 2, 0), (-w / 2, 0)]).inked(color)
-  }
-  if h <= 130 { rect(w, h).at(0, h / 2).inked(color) }
-  full = min(94, 94 * (w - 18) / word.serif(94).width)
-  label = if is91 or roman then word.serif(full * grown) else word.italic(full * grown)
-  label.at(0, h - 58 - 0.34full + 0.38 * full * grown).ink(if is91 then white else black)
-}
--- What the two pillars stand for, written at their feet
-feet = [["the old", "mistake"], ["work it", "out later"]]
-at_foot(i, k) = { feet[i][j].size(30).at(0, 159.5 - 33j) for j in 1..2 }.ink(if i == 1 then white else black).fade(k) if k > 0
--- The height of a score, marked with dashes that are a little wider than the pillar
-mark(h, color) = line((-76, h), (76, h)).pen(6).dashed(14, 10).ink(color)
--- Which way a score is moved
-shove(len) = edged_arrow((0, -len / 2), len / 2, 32, 88, 60, 7, bone) if len > 10
-
--- The end of the answer that both chats hold, in a small window. It shows the first n of these words, and the last two rows.
-held = ["height =", "h", "where", "h", "is", "the", "height", "of", "the", "triangle"]
-row_of = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4]
-held_word(k, n, size) = if k == 2 and n > 2 then "h,".italic(size)
-  else if k == 1 or held[k] == "h" then held[k].italic(size) else held[k].serif(size)
-from_left(k, n) = 22 + sum(held_word(j, n, 48).width + 13 for j in 1..k - 1 if row_of[j] == row_of[k])
-small_chat(n, word_age, t) = {
-  chat(300, 172, 30, 18, 6, 0.3)
-  raised = mix(max(0, row_of[max(1, n - 1)] - 1), max(0, row_of[n] - 1), glide(word_age, 0s, 0.16s))
-  {
-    for k in 1..n {
-      size = if k == n and n > 1 then 48 * (1.4 - 0.4 * out(word_age, 0s, 0.2s)) else 48
-      held_word(k, n, size).rightOf((from_left(k, n) - 150, 58(raised - row_of[k]) - 2 + 0.38size))
-    }
-    end = from_left(n, n) + held_word(n, n, 48).width + 13
-    rect(24, 42).at(end - 136, 58(raised - row_of[n]) + 13) if blinks(t) and end < 270
-  }.ink(black).clip(rect(292, 123).at(0, -20.5))
-}
-
--- A chat that is large enough to look into, with the problem in it. unrolled says how far its name has run across the top,
--- answered how much of the wrong answer has come in, thinks how much of its thoughts is written, asking whether it is about to
--- write the height, and poured how far the color of the bar has run down.
-open_chat(title, color, unrolled, answered, noted, thinks, asking, poured, t) = {
-  window = rect(460, 845, 28)
-  window.shadow(0.38)
-  window.ink(leaf)
-  {
-    rect(460, 82).at(0, 381.5).inked(black)
-    circle(11).at(40k - 182, 381.5).ink(white) for k in 0..2
-    rect(412, 178, 20).at(0, 231.5).ink(#e6dbc2)
-    { whole(truth).ink(black); polygon(tan_piece(truth)).ink(tan) }.scale(3.35).at(-176, 170.5)
-    "area = ?".italic(44).rightOf((28, 185))
-    -- the wrong answer comes in from above
-    if answered > 0 {
-      {
-        rect(336, 350).shadow(0.3)
-        rect(336, 350).ink(leaf)
-        rect(6.3, 350).at(-164.9, 0).ink(red)
-        writing(1, 124, 285.6, 1.75, 1, 0.57, #37332b).at(-142.8, 159.3)
-        "Answer: 1274".typewriter(25).rightOf((-142.8, -82))
-        cross(24.2, 1).at(47.8, -81.5).ink(red)
-        rect(302.4noted, 42.7).at(151.2noted - 151.2, -122.9).inked(red) if noted > 0
-      }.at(0, 400(1 - answered) - 56.5).clip(rect(460, 557).at(0, -144))
-    }
-    -- what it is thinking, on both sides the same
-    {
-      rect(13, 152).at(-199.5, -72).inked(yellow)
-      writing(5, 5, 372, 14.5, thinks, 0.52, #37332b).at(-174, 0)
-      "height =".italic(52).rightOf((-174, -110.2)).fade(asking)
-      rect(26, 46).at("height =".italic(52).width - 153, -113) if asking > 0 and blinks(t)
-    }.at(0, 116.5 - 372answered)
-    { rect(460, 82 + 763poured).at(0, 381.5 - 381.5poured).inked(color); title.size(41).at(0, 381.9).ink(white) }
-      .clip(rect(460unrolled, 845).at(230unrolled - 230, 0)) if unrolled > 0
-  }.ink(black).clip(window)
-  window.outline(7).ink(black)
-}
-
--- ---------------------------------------------------------------- FLEx against starting over
-light = #3c86ce         -- the blue on black
-quiet = #cfc4ac
--- Each AI is a column and each set of problems is a row. The colors say who solved more, and a dot with both colors is a tie.
-board(ai, set) = (84ai - 268, 487 - 124set)
-lead(ai, set) = flex[ai][set] - fresh[ai][set]
-behind = [(ai, set) for set in 1..6 for ai in 1..8 if lead(ai, set) <= 0].sort(k => k.x)
-dot(k, r) = {
-  circle(r).at(board(k.x, k.y)).inked(if lead(k.x, k.y) < 0 then light else yellow)
-  circle(r).at(board(k.x, k.y)).clip(rect(r, 2r).at(board(k.x, k.y) + (r / 2, 0))).inked(light) if lead(k.x, k.y) == 0
-}
--- A share of all problems as a bar with its number in it, on the same scale as at the beginning
-result(share, color, letters, k, t) = {
-  long = 19.04share * k
-  {
-    rect(long, 196).at(long / 2 - 476, 0).inked(color)
-    "{round(share)}%".display(190).inked(letters).stamped(t, 0.4, (-452, 3.8))
-  }.clip(rect(long, 196).at(long / 2 - 476, 0))
-} if k > 0
--- Ten words, one after the other. Each is a box that fills when the word has been scored, and it takes so long for all ten.
-ten_words(color, shown, t, takes) = for i in 0..9 {
-  k = out(t, takes * i / 10, 0.16s)
-  sharp(83, 147, 3).at(95.6i - 433, 0).ink(bone).fade(0.4 * out(shown, 0.02s * i, 0.2s))
-  rect(86, 150k).at(95.6i - 433, 75k - 75).inked(color) if k > 0
-}
-
--- ---------------------------------------------------------------- the whole problem, 48 times each way
--- The triangle with a long side that leans, and its piece in the middle
-figure(lean) = {
-  to(p) = (-340, -311) + 9.8p
-  polygon([to(p) for p in [(0, 0), (28, 0), polar(91, lean)]]).inked(black)
-  polygon(to(p) for p in tan_piece(lean)).inked(tan)
-  "28".serif(104).at(-203, -371.4).ink(black)
-}
--- 48 answers in eight columns. The first one is at the origin, and they get smaller while they come.
-slot(i) = (85((i - 1) mod 8), -46floor((i - 1) / 8))
-answer_48(x) = if x == 1425/13 then "1425/13".serif(24.5).at(0, -2.2) else "{x}".serif(34).at(0, 1.4)
-tries(list, come) = for i in 1..48 if come(i) > 0 { answer_48(list[i]).scale(1.3 - 0.3come(i)).fade(come(i)).at(slot(i)) }
--- A right answer: a black box with a tick
-solved_box(w, h, size, room, k) = {
-  rect(w, h).inked(black)
-  "588".serif(size).at(-0.35size, 0.04size).ink(white)
-  tick(0.52size, k).at(w / 2 - room, -1).ink(white)
-}
-lone = first(i for i in 1..48 if restarted[i] == 588)
-elsewhere = [i for i in 1..48 if restarted[i] != 588 and restarted[i] != 1274]
-nine_of_48 = [i for i in 1..48 if flexed[i] == 588]
-
--- ---------------------------------------------------------------- telling the AI what it got wrong
--- What we wrote into the chat, line by line
-message = ["In your solution,", "quadrilateral DEGF", "has area 624, but the", "problem says its area", "is 288."]
--- The parts of it that are marked: line, first letter, words
-marks_at = [(2, 0), (3, 9), (5, 3)]
-marked = ["quadrilateral DEGF", "624", "288"]
--- The AI's right angle in the chat, with the piece in the middle and its corners
-upright_at(p) = (60, 31) + 3.7p
-corners_at = [(72.8, 5.5), (142, 5.5), (34, 274), (34, 81.6)]
-
--- How many of 48 tries were right: a large number, and a box with a tick for each. The origin is at the left end, at the top.
-right_of_48(n, whose, color, shown, lands, ticked) = {
-  "{n}".display(290).inked(color).stamp(lands, 0.55).at(-380, -106)
-  whose.size(50).rightOf((-240, -44.5)).ink(color).risen(out(shown, 0s, 0.24s))
-  for i in 0..n - 1 if n > 0 {
-    k = out(ticked, 0.09s * i, 0.2s)
-    { rect(66, 88).inked(black); tick(44, 1).ink(white) }.scale(1.4 - 0.4k).fade(k).at(73i - 206, -142) if k > 0
-  }
-}
-
--- The paper's example of a program that failed, the report that came back when it was run, and the short version of it.
--- The numbers say how many spaces are in front of a line.
-program = ["for index, color in queries:", "prev_color = nums[index]", "if index > 0:", "if prev_color == nums[index - 1]:", "count -= 1",
-  "if nums[index - 1] == color:", "count += 1", "if index < n - 1:", "if prev_color == nums[index + 1]:", "count -= 1",
-  "if nums[index + 1] == color:", "count += 1", "nums[index] = color", "result.append(count)"]
-program_in = [0, 4, 4, 8, 12, 8, 12, 4, 8, 12, 8, 12, 4, 4]
-error_report = ["The above code is incorrect and", "got a wrong answer.", "Input: [4, [[0, 2], [1, 2], [3, 1],", "[1, 1], [2, 1]]]",
-  "Generated Output:", "[-1, -1, -2, -3, -1]", "Expected: [0, 1, 1, 0, 2]"]
-report_in = [0, 0, 0, 2, 0, 2, 0]
-short_report = ["The above Python code", "is incorrect.", "Please try again."]
-
--- One dot for each AI, black if it solved more in the same chat and blue if it solved more in a new one. The circles are there
--- first, then the dots come one after the other, and at the end the count.
-sides(leads, title, counted, color, shown, filled, lands) = {
-  title.size(50).rightOf((-476, 95.5)).risen(out(shown, 0s, 0.24s))
-  for i in 1..|leads| {
-    k = out(filled, 0.12s * (i - 1), 0.26s)
-    circle(31).outline(3).at(76i - 518, 0).fade(0.55 * out(shown, 0.04s * (i - 1), 0.2s)) if k < 1 and shown > 0s
-    swell = 1 + 0.1 * bump(lands, 0.1s + 0.05s * i, 0.35s)
-    circle(34k * swell).at(76i - 518, 0).inked(if leads[i] > 0 then black else blue) if k > 0
-  }
-  words = counted.serif(100)
-  words.ink(color).stamp(lands, 0.35).at(420 - words.width / 2, 4)
-}
-
-film by rise in 0.46s {
-  scene "The same answer, eight times" {
-    paper(red, white).fill(p => printed(p, red, 0.15))
-    t = 0s..
-    {
-      head("an AI called Qwen3 4B, on one math problem").scale(34 / 36).at(-26, 35).fade(1 - lin(t, 1.55s, 0.25s))
-      answers(t, since("same"), 0s, 0s, 0)
-    }.at(0, 13 * sum(jolt(t - comes[i]) for i in 2..8))
-    -- The first words are there at once, all of them easy to read
-    if t < 0.45s { on_strips("This AI was told\nseven times".align(0.5), black, #d8cdb4) }
-    else { on_strips(captions(27, 2, if since("that it") < -0.1s then #d8cdb4 else #8f8672), black, white) }
-
-    "This AI was told seven times that it got a math problem wrong, and it just kept giving\nthe same answer."
-  }
-
-  scene "Eight AIs, eight tries each" by cut {
-    paper(red, white).fill(p => printed(p, red, 0.15))
-    t = 0s..
-    tested = since("tested") + 0.05s
-    left = since("When they left") + 0.1s
-    solved35 = since("it solved") + 0.1s
-    fresh = since("When they started") + 0.1s
-    solved43 = since("started … it solved") + 0.1s
-    so = since("So it's") + 0.1s
-
-    -- the wrong answers left in the chat, and then the same chat small above its bar
-    fold = lin(since("it solved"), -0.85s, 0.8s)
-    {
-      k = out((fold - 0.3) / 0.3 * 1s, 0s, 1s)
-      chat(952, 118, 26, 14, 5, 0.35).scale(1, mix(0.3, 1, k)).fade(min(1, 2k)).at(0, 432)
-    } if fold > 0.3
-    dark = if t < 1.6s then t + 1.4s else if since("They gave") < 0.6s then tested else left - 0.7s
-    light = if t < 1.6s then t - 1s else left - 1.8s
-    answers(t + 7s, dark, light, since("and told"), fold)
-    head("the paper’s tests: share of problems solved, on average").fade(out(since("problems, on"), -0.1s, 0.3s))
-    "wrong answers in the chat".size(54).rightOf((-476, 538)).risen(out(solved35, 0s, 0.24s))
-    {
-      bar(solved.told, white, out(solved35, 0.2s, 0.55s))
-      percent(solved.told, since("35%") + 0.13s)
-    }.at(0, 239)
-
-    -- a new chat for every try: eight of them, all empty
-    {
-      opening = glide(fresh, -0.02s, 0.45s)
-      panel(blue_sheet, rect(1200, 1070).at(0, 1070opening - 1544))
-      "a new chat for every try".size(54).rightOf((-476, -2)).risen(out(since("new"), -0.15s, 0.24s))
-      for i in 0..7 {
-        k = out(fresh, 0.52s + 0.17s * i, 0.28s)
-        chat(109, 118, 26, 14, 5, 0.24).at(mix(634.5, 119i - 416.5, k), -106) if k > 0
-      }
-      {
-        bar(solved.fresh, white, out(solved43, 0.15s, 0.5s))
-        percent(solved.fresh, since("43%") + 0.13s)
-        -- the piece by which it is better
-        more = glide(since("better"), -0.12s, 0.3s)
-        rect(155.9more, 232).at(183.2 + 78more, 0).inked(black)
-        tick(92, glide(since("better"), 0.1s, 0.3s)).scale(1 + 0.12 * bump(since("start over"), 0s, 0.4s)).at(261, 0)
-      }.at(0, -301)
-      rule = 355 - 772 * glide(so, 0.1s, 0.45s)
-      round_dashes((183.2, 355), (183.2, rule), 6, 18, 13).ink(black) if so > 0.1s
-    } if fresh > -0.02s
-
-    -- who did this, over the top of the column, and then on the whole page how much of it there was
-    covered = mix(0.3464 * glide(t, 0.02s, 0.36s), 1, glide(since("They gave"), -0.3s, 0.45s))
-      * (1 - glide(since("When they left"), -0.3s, 0.42s))
-    {
-      soot_sheet
-      head("the paper: “Thanks for Failing”, December 2026").fade(out(t, 0.4s, 0.3s))
-      "Meta".display(190).inked(bone).stamped(since("Meta") + 0.13s, 0.35, (-482, 514.5))
-      for i in 1..4 {
-        x = sum(schools[j].size(46).width + 40 for j in 1..i - 1) - 476
-        schools[i].size(46).rightOf((x, 397)).risen(out(since("four"), 0.2s * (i - 1), 0.24s))
-      }
-      name(i, 56, 33).dealt(out(since("gave"), 0.13s * i - 0.13s, 0.22s)).at(seat(i, 56) + (0, 345)) for i in 1..8
-
-      -- the problems, all of them, and then eight tries at each
-      shown = since("1,800") + 0.35s
-      each = since("and eight") + 0.1s
-      squares(shown, each - 0.2s).at(0, -123)
-      total = "{sum(problems) as 1,000}".display(138)
-      total.inked(bone).stamped(shown - 0.22s, 0.35, (-480, 152.6))
-      "problems".size(56).rightOf((total.width - 460, 124.6)).risen(out(since("problems"), -0.05s, 0.24s))
-      "math".size(38).rightOf((-476, -355.7)).risen(out(shown, 0.5s, 0.24s)).ink(#f5eddb)
-      "code".size(38).rightOf((-222.1, -355.7)).risen(out(shown, 0.8s, 0.24s)).ink(tan)
-      "following exact instructions".size(38).leftOf((476, -355.7)).risen(out(shown, 1.1s, 0.24s)).ink(#cfc4ac)
-      "8 tries at each".size(40).leftOf((476, 173)).risen(out(each, 0.05s, 0.24s)).ink(#f5eddb)
-      for i in 0..7 {
-        sharp(32, 32, 4).ink(#f5eddb).fade(out(each, 0.05s + 0.03s * i, 0.2s)).at(164 + 42i, 123)
-        square(32 * out(each, 0.3s + 0.32s * i, 0.2s)).ink(#f5eddb).at(164 + 42i, 123)
-      }
-      "one right answer out of eight counts as solved".font("Jost Medium").size(40).rightOf((-476, -411)).ink(#f5eddb)
-        .risen(out(since("eight tries"), -0.1s, 0.24s))
-    }.through(rect(1200, 1920covered).at(0, 911 - 960covered)) if covered > 0
-    subtitles(since("They gave") > -0.05s and left < 0s)
-
-    "Some researchers at Meta and four universities tested this."
-    "They gave eight AIs more than 1,800 problems, and eight tries to get\neach one right."
-    "When they left the wrong answers in the chat and told the AI to try again, it solved 35% of the problems, on average."
-    "When they started a new chat for every try, it solved 43%."
-    "So it's usually better to just start over."
-  }
-
-  scene "The math problem" by doors in 0.46s {
-    paper(cream, black).fill(p => printed(p, cream, 0.07))
-    t = 0s..
-    folding = since("You have") - 0.85s
-    angle = since("But the problem") + 0.15s
-    upright = since("right angle") + 1.224s
-    half = since("Half of") + 0.4s
-    leaning = since("To get it") + 0.1s
-    found = since("588") + 0.83s
-
-    -- the page jumps a little when the side stands up, and when an answer lands on it
-    {
-      -- the problem as printed, with a marker on its question
-      {
-        for i in 1..4 {
-          piece_of = question[i]
-          marked = (piece_of.wide + 12) * glide(t, 1.38s + 0.12s * i, 0.3s)
-          rect(marked, 48).at(piece_of.from - 482 + marked / 2, 604 - 53 * piece_of.line).ink(#dfc992) if marked > 0
-        }
-        printed_line(problem[i]).rightOf((-476, 607.6 - 53i)) for i in 1..8
-      }.at(0, 720 * fall(folding, 0s, 0.42s)) if folding < 0.42s
-      head("AIME 2025, a math contest for high school students").fade(1 - lin(folding, -0.05s, 0.25s))
-      head("same area as the shape in the problem").fade(out(folding, 1.45s, 0.3s) - lin(since("You also"), 0s, 0.25s))
-
-      -- the long side leans one way and the other, then it goes straight up, and at the end down to where it has to be
-      asks = out(angle, 0.05s, 0.35s)
-      sway = asks * (1 - out(upright, 0s, 0.3s)) * (16° + 17° * sin(3.1 * angle / 1s - 1.67))
-      landed = max(0s, upright - 1.3s) / 1s
-      recoil = 3.2° * exp(-9landed) * |sin(20landed)|
-      risen_up = fall(upright, 0.25s, 1.05s)
-      lean = mix(mix(truth + sway, 90°, risen_up) - recoil, truth, glide(leaning, 1.6s, 1.9s))
-      moved = glide(folding, 0.1s, 1.3s)
-      size = mix(8.6, 9.8, moved)
-      foot = mix((-278, -149), (-340, -311), moved)
-      to(p) = foot + size * p
-      corner = to(polar(91, lean))
-
-      -- the shape in the problem folds up into the triangle
-      corners(a, b, c) = [[to(p) for p in tri] for tri in pieces(lean, a, b, c)]
-      if folding < 1.4s {
-        folded = corners(1 - glide(folding, 0.05s, 0.8s), 1 - glide(folding, 0.4s, 0.85s), 1 - glide(folding, 0.8s, 0.55s))
-        for i in 1..5 {
-          tri = folded[i]
-          k = out(t, 0.1s + 0.2s * i, 0.24s)
-          grown = polygon(mix(mean(tri), p, k) for p in tri)
-          { grown.inked(black); grown.outline(5).ink(cream) } if k > 0
-        }
-      }
-      given = 1 - out(half, 0s, 0.3s)
-      if risen_up > 0.05 {
-        dashes([to(p) for p in [(0, 0), (28, 0), polar(91, truth)]], 5, 16, 13).fade((1 - (1 - min(1, (risen_up - 0.05) / 0.4))^3) * given)
-      }
-      polygon([foot, to((28, 0)), corner]).inked(black) if folding >= 1.4s
-      for tri in corners(0, 0, 0) if folding >= 1.4s and folding < 1.8s {
-        polygon(tri).outline(5).ink(cream).fade(1 - out(folding, 1.45s, 0.35s))
-      }
-
-      -- the piece in the middle opens from its foot
-      opened = max(out(since("piece"), -0.1s, 0.45s) * (1 - out(upright, 0.2s, 0.25s)),
-        out(since("goes … piece"), -0.12s, 0.45s) * (1 - out(found, 0.1s, 0.3s)))
-      beat = 1 + 0.08 * bump(since("middle"), 0s, 0.4s)
-      polygon(mix(to((12, 0)), to(p), min(1, opened * beat)) for p in tan_piece(lean)).inked(tan) if opened > 0
-      sign = out(since("288"), -0.32s, 0.25s) * (1 - out(angle, 0s, 0.25s))
-      {
-        line((-70, 99), (-70, 99 - 306sign)).pen(6)
-        framed(308, 172).at(-70, 185)
-        "288".serif(148).stamp(since("288") + 0.13s, 0.55).at(-70, 195)
-      }.fade(sign) if sign > 0
-
-      -- its two sides, and the angle that nobody gave
-      bead([foot, to((28, 0))], lin(since("two"), -0.05s, 0.6s), 17).ink(white)
-      bead([foot, corner], lin(since("two"), 0.45s, 0.7s), 17).ink(white)
-      bead([foot, corner], lin(since("with the long"), 0.25s, 1.3s), 19).ink(white)
-      beside = unit(turn(corner - foot, 90°))
-      {
-        "28".serif(104).stamp(since("28") + 0.13s, 0.55).at(foot + (137, -60))
-        written91 = lin(since("91"), -0.12s, 0.12s)
-        "91".serif(104 * (1 + 0.5 * (1 - written91)²)).at((foot + corner) / 2 + 84 * beside + (0, 4)).fade(written91) if written91 > 0
-      }.fade(given + out(since("But if"), 0.08s, 0.3s) * (1 - out(found, 0.35s, 0.3s)))
-      {
-        circle(190).outline(13).clip(polygon([(0, 0), (300, 0), polar(300, lean)])).at(foot)
-        "?".display(210).scale(1 + 0.3 * bump(since("doesn't"), 0s, 0.4s)).at(foot + (-84, 68))
-      }.ink(red).fade(asks * (1 - out(upright, 0.85s, 0.3s))) if angle > 0s
-      mark_side = 50 * out(upright, 1.28s, 0.16s) * (1 - out(leaning, 1.55s, 0.15s))
-      if mark_side > 0 {
-        { rect(10, mark_side).at(mark_side - 5, mark_side / 2); rect(mark_side, 10).at(mark_side / 2, mark_side - 5) }.at(foot)
-          .ink(if opened > 0.4 then black else white)
-      }
-      ping(220, lin(upright, 1.32s, 0.62s)).ink(red).at(foot + (24, 24))
-
-      -- the AI's own words
-      {
-        first = since("convenient") + 0.1s
-        second = since("for area")
-        third = since("calculations")
-        "what the AI wrote".italic(44).rightOf((-136, 488)).fade(out(since("said"), 0s, 0.3s))
-        typing("“convenient", 76, first, 18, second <= 0s).at(-140, 387)
-        typing("for area", 76, second, 18, third <= 0s).at(-140, 295)
-        typing("calculations”", 76, third, 18, third < 1s).at(-140, 203)
-      }.fade(1 - lin(half, 0.05s, 0.25s)) if half < 0.3s
-
-      -- half of 28 times 91, printed right across the triangle that it belongs to
-      aside = 1150 * fall(since("But if"), -0.12s, 0.36s)
-      if half > 0.3s and aside < 1150 {
-        {
-          "½".serif(128).stamp(half - 0.3s, 0.3).at(-78, 440)
-          "×".serif(128).stamp(since("28 times") + 0.27s, 0.3).at(34, 440)
-          "28".serif(128).stamp(since("28 times") + 0.15s, 0.3).at(152, 440)
-          "×".serif(128).stamp(since("91 is") + 0.27s, 0.3).at(270, 440)
-          "91".serif(128).stamp(since("91 is") + 0.15s, 0.3).at(382, 440)
-          answer = "1274".display(540)
-          answer.inked(red).stamp(since("1274") + 0.13s, 0.4).at(0, 57)
-          tag("the AI’s answer", 54, black, white, out(since("answer"), -0.35s, 0.22s))
-            .rightOf((432 - "the AI’s answer".size(54).width, -272))
-        }.at(aside, 0)
-        "1274".display(540).ink(white).stamp(since("1274") + 0.13s, 0.4).at(aside, 57).clip(polygon([foot, to((28, 0)), corner]))
-      }
-
-      -- how much too large that is: the piece in this triangle beside the piece in the problem, area for area
-      large = since("624") + 0.85s
-      small = since("what the problem") + 0.11s
-      block(area, k) = framed(190, max(7, 0.47area * k)).at(0, 0.235area * k) if k > 0
-      if large > 0s and found < 0.5s {
-        {
-          area = round(piece(lean).area)
-          twice = glide(since("twice"), -0.05s, 0.35s) * (1 - out(leaning, 1.3s, 0.3s))
-          block(area, out(large, 0.3s, 0.5s)).at(85, 205)
-          for k in 1..2 if twice > 0 { round_dashes((-10, 205 + 135k), (190twice - 10, 205 + 135k), 5, 14, 10) }
-          "{area}".serif(108).at(85, 268 + 0.47area).fade(3 * out(large, 0.3s, 0.5s) - 2)
-          "the AI’s triangle".size(37).at(85, 168).risen(out(large, 0.35s, 0.24s))
-          block(288, out(small, 0s, 0.45s)).at(357, 205)
-          nod = bump(since("288, the"), -0.05s, 0.5s)
-          "288".serif(108 * (1 + 0.18nod)).at(357, 403 + 6.8nod).fade(3 * out(small, 0s, 0.45s) - 2)
-          "the problem".size(37).at(357, 168).risen(out(small, 0.15s, 0.24s))
-          tick(104, glide(leaning, 3.45s, 0.3s)).at(221, 545)
-        }.fade(out(large, 0s, 0.3s) * (1 - out(found, 0.1s, 0.3s)))
-      }
-
-      -- the right answer
-      bead([foot, to((28, 0)), corner, foot], lin(found, 0s, 1s), 19).ink(white)
-      "588".display(470).inked(black).stamped(found - 0.7s, 0.5, (-476, 373))
-      tick(190, glide(found, 1.07s, 0.28s)).at(376, 341)
-      tag("the right answer", 54, black, white, out(found, 1.15s, 0.22s)).rightOf((-476, 122))
-    }.at(0, 16 * jolt(upright - 1.3s) + 20 * jolt(since("1274") - 0.02s) + 18 * jolt(found - 0.85s))
-    subtitles(no)
-
-    "Here's that math problem."
-    "You have to find\nthe area of this triangle."
-    "You know two of its sides, 28 and 91."
-    "You also know that this piece in the middle\nhas an area of 288."
-    "But the problem doesn't tell you this angle."
-    "The AI just assumed it was a right angle, with the long side going straight up."
-    "It even said that this was “convenient for area calculations.”"
-    "Half of 28 times 91 is 1274, so that was its answer."
-    "But if that side goes straight up, the piece in the middle comes out at 624."
-    "That's more than twice what the problem says."
-    "To get it down to 288, the side has to lean over a lot more, and then the area of the whole triangle is 588."
-  }
-
-  scene "Right before the mistake" by cut {
-    paper(cream, black).fill(p => printed(p, cream, 0.07))
-    t = 0s..
-    stopped = max(0s, since("stopped") - 0.02s)
-    writes = since("It's about") + 0.35s
-    high = since("91 for") + 0.1s
-    upright = since("straight") + 0.87s
-    new = since("In a new chat") + 0.15s
-    back = since("After that") + 0.1s
-    because = since("That's probably") + 0.25s
-    oneLine = since("There's only") + 0.1s
-    what = "our own test: what it writes for the height, out of 100"
-
-    {
-      -- the long side is loose and swings, until everything stops
-      if new < 0.6s {
-        {
-          "588".display(470).inked(black).at("588".display(470).width / 2 - 476, 373)
-          tick(190, 1).at(376, 341)
-        }.at(0, 820 * fall(t, 0.25s, 0.4s)) if t < 0.65s
-        head("our own test, Qwen3 4B").fade(out(since("ourselves"), -0.3s, 0.3s) * (1 - lin(new, 0s, 0.25s)))
-        swing = 54° + 9° * sin(2.3 * (t - stopped - 1s) / 1s)
-        recoil = 2.4° * exp(-9 * max(0s, upright - 0.95s) / 1s) * |sin(20 * max(0s, upright - 0.95s) / 1s)|
-        lean = mix(mix(truth, swing, glide(t, 0.35s, 1.2s)), 90°, fall(upright, 0s, 0.95s)) - recoil
-        size = mix(9.8, 7.3, glide(writes, 0s, 0.6s))
-        foot = (-340, -311)
-        tip = foot + size * polar(91, lean)
-        solid = max(1 - out(t, 0.3s, 0.5s), out(upright, 0.9s, 0.12s))
-        triangle = polygon([foot, foot + (28size, 0), tip])
-        triangle.inked(black).fade(solid) if solid > 0
-        dashes([foot, foot + (28size, 0), tip], 5, 16, 13).fade(0.75 - 0.75solid) if solid < 1
-        rect(28size + 12, 18).at(14size - 340, -312).inked(black)
-        along = unit(tip - foot)
-        across = 10 * turn(along, 90°)
-        polygon([foot + across, tip + across, tip - across, foot - across]).inked(black)
-        mark_side = 4.6size * out(upright, 0.95s, 0.16s)
-        {
-          rect(10, mark_side + 5).at(mark_side, mark_side / 2 + 2.5)
-          rect(mark_side + 5, 10).at(mark_side / 2 + 2.5, mark_side)
-        }.at(foot).ink(white) if mark_side > 0
-        "28".serif(104).at(14size - 340, -371)
-        "91".serif(104 * (1 + 0.35 * bump(since("91 long"), -0.05s, 0.5s))).at((foot + tip) / 2 + 8.8across + (0, 4))
-        bead([foot, tip], lin(since("This side"), 0.1s, 1s), 13).ink(white)
-
-        -- stopped
-        pause = lin(stopped, 0s, 0.14s) * (1 - lin(writes, 0.1s, 0.25s)^3)
-        { rect(56, 240).at(-54, 0); rect(56, 240).at(54, 0) }.inked(red)
-          .scale(1 + 0.5 * (1 - lin(stopped, 0s, 0.14s))² + 0.05 * sin(6.3 * stopped / 1s)).at(-284, 351).fade(pause) if pause > 0
-
-        -- how high its end is, and the box for that number
-        tall = since("tall") + 0.3s
-        dropped = glide(tall, 0.25s, 0.4s)
-        round_dashes((28size - 334, -311), (mix(28size - 334, 360, dropped), -311), 5, 16, 13) if dropped > 0
-        line(tip - (0, 24), (tip.x, mix(tip.y - 24, -311, dropped))).pen(9).ink(red) if dropped > 0
-        circle(26 * out(tall, 0s, 0.25s) * (1 + 0.35 * bump(since("triangle is"), 0s, 0.45s))).at(tip).ink(red) if tall > 0s
-        ping(130, lin(tall, 0.25s, 0.62s)).at(tip).ink(red)
-        {
-          "height of the triangle =".italic(57).rightOf((-476, 490.7))
-          rect(232, 132).ink(leaf).at(272, 493)
-          sharp(232, 132, 7).at(272, 493)
-          if high > 0s then "91".serif(124).stamp(high + 0.03s, 0.5).at(272, 498)
-          else { rect(44, 80).at(212, 493) if blinks(writes - 0.35s) }
-        }.fade(out(writes, 0.3s, 0.3s)) if writes > 0.3s
-        -- if it's 91 high, there is one way for the side to stand
-        level = glide(high, 0.35s, 0.5s)
-        round_dashes((-340, 91size - 311), (500level - 340, 91size - 311), 9, 22, 14).ink(red) if level > 0
-      }
-
-      -- a new chat: a hundred times that it writes this number
-      if new > 0s and back < 0.6s {
-        page = {
-          blue_sheet
-          head(what).ink(white).fade(out(new, 0s, 0.3s))
-          key(white, out(new, 0.3s, 0.3s))
-          mistakes = since("it makes that mistake about") + 0.25s
-          well(others.fresh, white, #6f6757, 0.62, k => if k < 70 then out(mistakes, 1.54s * (k / 70)^0.85, 0.16s) else 0,
-            k => out(new, 0.2s + 0.03s * floor(k / 10), 0.2s), k => out(since("70%"), -0.2s, 0.4s))
-          "{slips.fresh}".display(420).inked(white).stamp(since("70%") + 0.13s, 0.55).at(-76, -94)
-        }
-        slid = glide(new, 0s, 0.42s)
-        through(page, rect(1200, 1920slid).at(0, 960slid - 1009))
-      }
-
-      -- The wrong answer, with the note under it. It goes small for the count and comes back to be read.
-      -- While the red strip opens, the page lies under it and also shows inside of it.
-      shown = out(since("showed"), -0.1s, 0.5s)
-      small = glide(back, 0.1s, 0.5s)
-      big = glide(because, 0s, 0.6s)
-      z = mix(mix(1, 0.1535, small), 1, big)
-      place = mix(mix((1070 - 1070shown, 79), (410, 521), small), (0, 79), big)
-      -- it reads from the top, and what it writes next comes after all of that
-      reads = out(since("predict"), -0.15s, 0.2s) * (1 - out(since("of them"), 0.53s, 0.35s))
-      pointer = mix(486, -387, glide(since("predict"), -0.1s, 2.7s))
-      answer = {
-        rect(860z, 1012z).shadow(0.3)
-        attempt(glide(since("page"), -0.15s, 0.7s), lin(since("wrong answers"), -0.1s, 0.25s), glide(since("told"), -0.1s, 0.3s),
-          since("told"), smooth(z, 0.5, 0.36), pointer, reads).scale(z)
-      }.at(place)
-      slit = glide(back, 0s, 0.42s)
-      answer if shown > 0 and slit < 1
-
-      -- the same count after it has seen this wrong answer
-      if back > 0s {
-        page = {
-          red_sheet
-          if because < 0.3s {
-            {
-              head(what).ink(white).fade(out(back, 0s, 0.3s))
-              key(white, out(back, 0s, 0.3s))
-              more = since("After that") - 0.55s
-              well(others.told, white, #6f6757, 0.62,
-                k => if k < 70 then 1 else if k < 93 then out(more, 1.67s * (k - 70) / 23, 0.16s) else 0, k => 1, k => 1)
-              -- a line at 70, and an arrow from there up to 93
-              rule = glide(back, 0.4s, 0.35s)
-              { rect(812rule, 14).at(406rule - 476, 178).ink(white); rect(812rule, 8).at(406rule - 476, 178).ink(blue) } if rule > 0
-              strip("70".font("Jost Bold").size(52), 52, 18, blue, white, out(back, 0.55s, 0.22s)).rightOf((338, 178))
-              grown = glide(more, 0.05s, 1.72s)
-              bob = 9 * sin(7 * since("93%") / 1s) * out(since("93%"), 0.1s, 0.4s)
-                * (1 - out(since("93% of the time"), 1.44s, 0.4s))
-              block_arrow((396, 222), mix(266, 373, grown) - bob, 60, 140, 92).inked(white) if grown > 0
-              "{slips.told}".display(420).inked(white).stamp(since("93%") + 0.13s, 0.55).at(-76, -94)
-            }.fade(1 - out(because, -0.05s, 0.35s))
-          }
-          answer
-        }
-        through(page, rect(1200, 2340slit).at(0, -259))
-      }
-
-      -- what happens on the page when it's large again
-      if big > 0 {
-        polygon([(-492, 34), (-438, 0), (-492, -34)]).at(0, 79 + pointer).ink(black).fade(reads) if reads > 0
-        next = since("next word") + 0.1s
-        {
-          "next word:".italic(46).rightOf((-366, -462.5))
-          sharp(150, 58, 5).at(-49, -463)
-          rect(22, 38).at(-97, -463) if blinks(next - 0.1s)
-        }.at(0, 79).ink(black).fade(out(next, 0s, 0.25s) * (1 - out(oneLine, 0s, 0.3s))) if next > 0s and oneLine < 0.3s
-
-        -- its seven 91s, one after another
-        all_seven = since("91 again") + 0.45s
-        for i in 1..7 {
-          k = out(all_seven, 0.26s * (i - 1), 0.2s)
-          p = (clamp(spots[i].x, -320, 320), clamp(spots[i].y, -121, 456))
-          {
-            rect(116, 88).inked(white)
-            "91".serif(76).at(0, 2.9)
-          }.ink(black).scale(k * (1.5 - 0.5k) * (1 + 0.05 * sin(5 * t / 1s + i - 1))).at(p + (0, 79)) if k > 0
-        }
-
-        -- and the one line about it
-        k = glide(oneLine, 0.15s, 0.5s)
-        if k > 0 {
-          slip = rect(mix(774, 1080, k), mix(123.5, 474, k)).at(0, mix(-276.3, -198, k))
-          through(red_sheet, slip).fade(min(1, 6k))
-          {
-            note_lines = ["Your previous answer", "of ‘1274’ is incorrect.", "Please try again."]
-            for i in 1..3 {
-              top = mix(-214.5, 39, k) - mix(52, 104, k) - (i - 1) * mix(48, 82, k)
-              note_lines[i].typewriter(mix(40, 60, k)).rightOf((mix(-365.5, -464, k), top + mix(11.6, 17.4, k)))
-            }
-          }.ink(white).fade(k)
-          under = glide(since("says it's"), -0.05s, 0.4s)
-          rect(324under, 9).at(4 + 162under, -165.5).ink(black) if under > 0
-          missing = since("and it doesn't")
-          empty = glide(missing, 0s, 0.6s)
-          if missing > 0s {
-            dashes(box_corners(800empty, 108), 7, 26, 18).at(400empty - 464, -333).ink(white)
-            "what the mistake was".italic(58).rightOf((-436, -329)).ink(white).fade(0.55 * out(since("mistake was"), -0.3s, 0.3s))
-            rect(34, 64).at(383, -333).ink(white) if blinks(missing)
-          }
-        }
-      }
-    }.at(0, 14 * jolt(upright - 0.95s) + 12 * jolt(since("70%") - 0.02s) + 18 * jolt(since("93%") - 0.02s))
-    subtitles(no)
-
-    "We ran the same AI ourselves, and stopped it right before it makes that mistake."
-    "It's about to write down how tall the triangle is."
-    "This side is 91 long, so if the AI writes 91\nfor the height too, the side has to go\nstraight up."
-    "In a new chat, it makes that mistake about 70% of the time."
-    "Then we showed it one of its own wrong answers, and told it that the\nanswer was wrong."
-    "After that, it made the same mistake 93% of the time."
-    "That's probably because these AIs predict the next word from the text in front of them."
-    "Most of that text is now a page of math that uses 91\nagain and again."
-    "There's only one line that says it's wrong, and it doesn't say what the mistake was."
-  }
-
-  scene "How FLEx works" by rise in 0.46s {
-    paper(cream, black).fill(p => printed(p, cream, 0.07))
-    t = 0s..
-    named = since("FLEx") + 0.28s
-    keeps = since("It keeps") + 0.1s
-    two_chats = since("two chats") - 0.1s
-    before = since("Before every") + 0.1s
-    split = since("Before every") - 0.95s
-    one_left = since("or it could") + 0.1s
-    in_the_new = since("In the new chat") + 0.1s
-    in_other = since("In the other") + 0.1s
-    knows = since("FLEx doesn't") + 0.2s
-    pushed = since("But the wrong") + 0.1s
-    up91 = since("up") + 0.12s
-    down_h = since("down, so") + 0.12s
-    starts = since("new chat's") + 0.1s
-    moves91 = since("and moves") + 0.2s
-    moves_h = since("so FLEx moves it") + 0.2s
-    into = since("goes into") + 0.1s
-    next_words = since("and then it's") - 0.7s
-    wrote_91 = since("In a new chat, the") + 0.12s
-    with_flex = since("With FLEx") + 0.12s
-
-    {
-      -- the title of the paper
-      if named < 0.7s {
-        head_in("the paper, December 2026", 42).fade(out(t, 0.2s, 0.3s))
-        letter_size = 94400 / "Thanks".display(100).width
-        for i in 1..3 {
-          ["Thanks", "for", "Failing"][i].display(letter_size).inked(black)
-            .stamped(t - 0.4s * i + 0.15s, 0.3, (-476, 585 - 262i + 0.345letter_size))
-        }
-        "arXiv 2612.21487".font("Jost Medium").size(44).rightOf((-476, -329.6)).ink(#6b6353).risen(out(t, 1.45s, 0.24s))
-      }
-
-      -- FLEx, and one answer in two chats. One of them has the wrong answer in it.
-      if named > 0s and split < 0.7s {
-        page = {
-          yellow_sheet
-          raised = glide(keeps, 0.05s, 0.5s)
-          full = 93000 / "FLEx".display(100).width
-          "FLEx".display(full).inked(black).stamp(named - 0.15s, 0.5).scale(mix(1, 0.36, raised))
-            .at(mix(-5, 0, raised), mix(0.345full - 69, 0.124full + 465, raised))
-          for i in 1..2 if two_chats > 0s {
-            come = out(two_chats, 0.16s * (i - 1), 0.42s)
-            unrolled = glide(if i == 1 then since("one with") + 0.05s else since("and a new one") + 0.05s, 0s, 0.35s)
-            answered = if i == 1 then glide(since("one with"), 0.35s, 0.55s) else 0
-            noted = if i == 1 then glide(since("one with"), 0.95s, 0.3s) else 0
-            if come > 0 {
-              open_chat(if i == 1 then "with the wrong answer" else "a new chat", if i == 1 then red else blue, unrolled, answered, noted,
-                lin(two_chats, 0.35s, 1.9s), out(before, 0.22s, 0.2s), glide(before, 0.73s, 0.32s), t).at(492i - 738, -1.5 - 1500(1 - come))
-            }
-          }
-        }
-        through(page, rect(1080 * glide(named, 0s, 0.34s), 1500))
-      }
-
-      -- the two windows grow into two halves, each with its own scores, and later FLEx opens a third band beside them
-      if split > 0s and wrote_91 < 0.7s {
-        opened = glide(split, 0s, 0.45s)
-        third = glide(knows, 0.05s, 0.5s)
-        band = mix(540, 360, third)
-        pair = glide(one_left, 0.6s, 0.45s)              -- from five pillars to two
-        marks_there = 1 - out(since("and then it's"), 0.6s, 0.2s)
-        -- where pillar i stands in band b, seen from the middle of the page, and how high it is
-        spot(b, i) = (b - 1) * band - 540 + mix(95i - 37, mix(200 * min(i, 2) - 30, 152 * min(i, 2) - 48, third), pair)
-        tall(b, i) = high(score(b, in_new[i], in_old[i]))
-        middle(b) = band * (b - 0.5) - 540
-        -- the step in which it is, from 1, once it goes on to the next words, and how many words there are in the chats
-        step = 0.7875s
-        step_now = if next_words <= 0s then 0 else min(8, 1 + floor(next_words / step))
-        landed = next_words - (step_now - 1) * step - 0.3s
-        n = if into < 0.54s then 1 else if step_now == 0 then 2 else if landed > 0s then step_now + 2 else step_now + 1
-        word_age = if n <= 2 then max(0s, into - 0.54s) else if landed > 0s then landed else landed + step
-
-        for b in 1..2 {
-          ground = if b == 1 then red_sheet else blue_sheet
-          w = mix(460, band + 1, opened)
-          ground.clip(rect(w, mix(845, 1920, opened)).at(mix(492b - 738, middle(b), opened), mix(-1.5, -49, opened)))
-        }
-        for b in 1..2 {
-          title_rows = if b == 1 then ["with the", "wrong answer"] else ["a new", "chat"]
-          nod = if b == 1 then bump(in_other, 0.2s, 0.5s) + bump(pushed, 0.65s, 0.5s) else bump(in_the_new, 0.2s, 0.5s)
-          { title_rows[j].size(46).at(0, 82 - 50j).risen(out(split, 0.19s + 0.06s * j, 0.24s)) for j in 1..2 }
-            .ink(white).scale(1 + 0.07nod).at(middle(b), 539)
-          come = out(split, 0.3s, 0.3s)
-          small_chat(n, word_age, t).at(middle(b), 355 + 40come) if come > 0
-          lit = bump(since("Here, it could"), 0.15s, 0.9s)
-          rect(312, 184, 22).outline(12).at(middle(b), 395).ink(yellow).fade(lit) if lit > 0
-        }
-        head_in("our own test: scores for what comes next", 34).at(0, 4).ink(bone).fade(out(split, 0.35s, 0.3s)) if step_now == 0
-        head_in("our own test: what FLEx wrote next", 34).at(0, 4).ink(bone) if step_now > 0
-
-        -- five things that it could write in each chat, and then only the first two
-        if next_words < 0.1s {
-          for b in 1..2 {
-            rises = if b == 1 then since("everything it could") + 0.12s else since("in both chats") + 0.12s
-            dim = if b == 1 then out(in_the_new, 0.15s, 0.3s) * (1 - out(in_other, 0.15s, 0.3s))
-              else out(in_other, 0.15s, 0.3s) * (1 - out(knows, 0.1s, 0.3s))
-            {
-              for i in 1..5 {
-                k = out(rises, 0.16s * (i - 1), 0.36s)
-                gone = if i < 3 then 0 else fall(one_left, 0.3s + 0.07s * (i - 3), 0.42s)
-                -- a pillar that is being talked about hops
-                hop = 24 * bump(since("higher it scores"), 0.09s * (5 - i) - 0.45s, 0.4s)
-                  + (if i == 1 then 26 * bump(since("91 again"), -0.04s, 0.4s) else 0)
-                  + (if i == 2 then 26 * bump(one_left, 0.72s, 0.4s) else 0)
-                  + (if i == 1 and b == 2 then 22 * bump(since("91 scores a"), -0.05s, 0.4s) else 0)
-                  + (if i == 1 and b == 1 then 24 * bump(since("way ahead"), -0.15s, 0.4s) + 22 * bump(up91, 0.14s, 0.4s) else 0)
-                  - (if i == 2 and b == 1 then 18 * bump(down_h, 0.14s, 0.4s) else 0)
-                h = tall(b, i) * k + hop
-                if k > 0 and gone < 1 {
-                  {
-                    pillar(if i < 3 then mix(84, 124, pair) else 84, h, could[i], i == 1, no, 1)
-                    at_foot(i, if i == 1 then out(one_left, 0.9s, 0.3s) else out(since("and work it"), 0.05s, 0.3s)) if i < 3
-                  }.at(spot(b, i), -434 - gone * (h + 30))
-                }
-              }
-              dots_shown = out(rises, 0.9s, 0.3s) * (1 - out(one_left, 0.2s, 0.25s))
-              circle(4.5).at((b - 1) * band - 32 + 13j, -420).ink(bone).fade(dots_shown) for j in -1..1 if dots_shown > 0
-
-              -- how far 91 is ahead of h: a line across from its top, and in the old chat the gap above the h
-              across = glide(if b == 2 then since("little higher") + 0.1s else since("way ahead") + 0.15s, 0s, 0.4s)
-              lost = 1 - out(knows, 0s, 0.25s)
-              if across > 0 and lost > 0 {
-                {
-                  top = tall(b, 1) - 434
-                  line((spot(b, 1) - 62, top), (mix(spot(b, 1) - 62, spot(b, 2) + 84, across), top)).pen(7)
-                  gap = glide(since("way ahead"), 0.15s, 0.5s)
-                  if b == 1 and gap > 0 {
-                    low = tall(1, 2) - 420
-                    line((spot(1, 2), low), (spot(1, 2), mix(low, top, gap))).pen(9)
-                    line((spot(1, 2) - 30, low), (spot(1, 2) + 30, low)).pen(7)
-                  }
-                }.ink(white).fade(lost)
-              }
-            }.fade(1 - 0.62dim).clip(rect(1200, 1500).at(0, 316))
-          }
-
-          -- the more likely, the higher
-          climbs = since("The more likely") + 0.1s
-          shown = 1 - lin(since("Here, it could"), -0.15s, 0.25s)
-          if climbs > 0.2s and shown > 0 {
-            {
-              block_arrow((-66, -61), mix(-29, 261, glide(climbs, 0.2s, 1s)), 36, 104, 80).inked(bone)
-              for j in 1..2 {
-                ["more", "likely"][j].size(56).leftOf((-142, 280.6 - 62j))
-                  .risen(out(since("likely something"), 0.06s * (j - 1) - 0.05s, 0.24s))
-              }
-            }.ink(bone).fade(shown)
-          }
-
-          -- how high both of them stand in the new chat, carried over to the chat with the wrong answer
-          carried = glide(pushed, 0.2s, 0.6s)
-          for i in 1..2 if carried > 0 {
-            mark(tall(2, i), white).at(mix(spot(2, i), spot(1, i), carried), -434).fade(min(1, 3carried) * marks_there)
-          }
-          copying = since("copying") + 0.05s
-          strip("copying?".size(37), 37, 10, white, black, out(copying, 0s, 0.22s)).at(spot(1, 2), 179)
-            .fade(1 - out(since("The wrong answer pushed h"), 0.1s, 0.25s)) if copying > 0s
-        }
-
-        -- FLEx. It doesn't know which of them is wrong. It takes the new chat's scores and moves each one the other way.
-        if third > 0 {
-          panel(yellow_sheet, rect(364, 1920).at(362 + 360(1 - third), -49))
-          x = 360 + 360(1 - third)
-          letter_size = 26800 / "FLEx".display(100).width
-          "FLEx".display(letter_size).inked(black).stamp(knows - 0.25s, 0.4)
-            .scale(1 + 0.08 * bump(since("So FLEx"), 0.3s, 0.45s)).at(x, 513 + 0.345letter_size)
-          sharp(300, 172, 6).at(x, 395).ink(black).fade(out(knows, 0.5s, 0.25s))
-          asking = out(since("91 is a mistake"), -0.05s, 0.28s)
-          forgets = fall(pushed, 0.15s, 0.3s)
-          if asking > 0 and forgets < 1 {
-            {
-              { rect(184, 184).inked(black); "91".serif(104).at(0, 5.6).ink(white) }.scale(0.5 + 0.5asking).at(x, 31)
-              "a mistake?".italic(56).ink(black).at(x, -113.7).risen(out(since("a mistake"), 0.03s, 0.24s))
-            }.fade(1 - forgets)
-          }
-          for i in 1..2 if next_words < 0.1s {
-            come = glide(starts, 0.1s * (i - 1), 0.62s)
-            if come > 0 {
-              k = glide(if i == 1 then moves91 else moves_h, if i == 1 then 0.48s else 0.56s, 0.55s)
-              h = mix(tall(2, i), tall(3, i), k) + (if i == 2 then 26 * bump(since("Now the AI"), 0.25s, 0.4s) else 0)
-              {
-                pillar(124, h, could[i], i == 1, no, 1)
-                at_foot(i, 1)
-                mark(tall(2, i), black).fade(min(1, 5k) * marks_there)
-              }.at(mix(spot(2, i), spot(3, i), come), -434)
-            }
-          }
-        }
-
-        -- the two arrows: what the wrong answer does to a score, and then the same thing upside down. An arrow is on its pillar
-        -- when it points up, and over it when it points down.
-        for i in 1..2 if next_words < 0.1s {
-          come = out(if i == 1 then up91 else down_h, 0s, 0.4s)
-          if come > 0 {
-            top = tall(2, i) - 434
-            long = |tall(1, i) - tall(2, i)| - 14
-            way_back = |tall(3, i) - tall(2, i)| - 14
-            begins = if i == 1 then top - 24 - long / 2 else top - 7 - long / 2
-            ends = if i == 1 then top - 7 - way_back / 2 else top - 24 - way_back / 2
-            turned = if i == 1 then 0° else 180°
-            f = glide(if i == 1 then moves91 else moves_h, 0s, 0.8s)
-            {
-              shove(long * come).spin(turned).at(spot(1, i), begins + (if i == 1 then -1 else 1) * long * (1 - come) / 2)
-              shove(mix(long, way_back, f)).spin(turned - 180° * f)
-                .at(mix(spot(1, i), spot(3, i), f), mix(begins, ends, f) + 150 * sin(180° * f)) if f > 0
-            }.fade(marks_there)
-          }
-        }
-
-        -- the word that FLEx picks, and the h on its way into both chats
-        picked = if step_now == 0 then "h" else wrote[step_now]
-        letter_size = if picked == "h" then 150 else min(92, 92 * 262 / picked.serif(92).width)
-        -- the h gets larger for a moment and stands on its line meanwhile
-        added = if step_now == 0 then 0.16 * bump(since("The h goes"), 0.15s, 0.45s) else 0
-        (if picked == "h" then picked.italic(letter_size) else picked.serif(letter_size)).scale(1 + added)
-          .stamp(if step_now == 0 then since("write h") - 0.19s else next_words - (step_now - 1) * step + 0.11s, 0.35)
-          .ink(black).at(360, 395 + (0.08 + 0.38added) * letter_size)
-        flies = glide(into, 0.08s, 0.46s)
-        for b in 1..2 if flies > 0 and flies < 1 {
-          "h".italic(mix(150, 48, flies)).ink(black)
-            .at(mix(360, (b - 1) * band - 304, flies), mix(351, 393, flies) + 110 * sin(180° * flies) + 0.38 * mix(150, 48, flies))
-        }
-
-        -- the next words. For each one, the word with the highest score is the same in all three.
-        if step_now > 0 {
-          z = out(next_words, (step_now - 1) * step, 0.2s)
-          for b in 1..3 for i in 1..2 {
-            in_new_chat = if i == 1 then wrote_new else left_new
-            in_old_chat = if i == 1 then wrote_old else left_old
-            points(j) = 24.5 * (score(b, in_new_chat[j], in_old_chat[j]) - 12)
-            last_height = if step_now == 1 then tall(b, i) else points(step_now - 1)
-            its_word = if i == 1 then wrote[step_now] else left_out[step_now]
-            pillar(146, mix(last_height, points(step_now), z), its_word, no, not (its_word == "h" or its_word == "C"), mix(1.25, 1, z))
-              .fade(if i == 1 then 1 else 0.5).at((b - 1) * band - 618 + 172i, -434)
-          }
-        }
-      }
-
-      -- what that does to the mistake: 70 times in a hundred in a new chat, and 14 with FLEx
-      what = "our own test: what it writes for the height, out of 100"
-      if wrote_91 > 0s and with_flex < 0.7s {
-        page = {
-          blue_sheet
-          head(what).ink(white).fade(out(wrote_91, 0s, 0.3s))
-          key(white, out(wrote_91, 0.1s, 0.3s))
-          well(others.fresh, white, #6f6757, 0.62, k => if k < 70 then out(wrote_91, 0.35s + 0.011s * k, 0.16s) else 0, k => 1,
-            k => out(wrote_91, 1.1s, 0.3s))
-          "{slips.fresh}".display(420).inked(white).stamp(since("70%") + 0.13s, 0.55).at(-76, -94)
-        }
-        through(page, rect(360 + 720 * glide(wrote_91, 0s, 0.42s), 1500))
-      }
-      if with_flex > 0s {
-        page = {
-          yellow_sheet
-          falls(k) = 0.35s + 1.02s * ((69 - k) / 56)^0.85
-          few_left = out(since("14%"), -0.08s, 0.2s)
-          { head(what); key(black, 1) }.ink(black)
-          well(others.flex, black, #8b8069, mix(0.7, 0.32, few_left),
-            k => if k < 14 or (k < 70 and with_flex < falls(k)) then 1 else 0, k => 1,
-            k => mix(1, 0.3, few_left) * (if k < 70 then out(with_flex, falls(k) + 0.1s, 0.2s) else 1))
-          for k in 14..69 {
-            fallen = max(0s, with_flex - falls(k)) / 1s
-            down = place(k) + (260fallen * (chance(k + 7) - 1/2), -2600fallen²)
-            if fallen > 0 and down.y > -750 {
-              { rect(75, 78).ink(black); "91".serif(40).at(0, 1.6).ink(white) }.spin((1/2 - chance(k + 31)) * 5fallen).at(down)
-            }
-          }
-          rect(812, 8).at(-70, 178).ink(blue)
-          strip("70".font("Jost Bold").size(52), 52, 18, blue, white, out(with_flex, 0.2s, 0.22s)).rightOf((338, 178))
-          block_arrow((0, 0), mix(12, 416.8, glide(with_flex, 0.35s, 1.02s)), 60, 140, 110).spin(180°).inked(black).at(396, 128)
-          "{slips.flex}".display(440).inked(black).stamp(since("14%") + 0.13s, 0.55).at(-76, -23)
-        }
-        wide = 1080 * glide(with_flex, 0s, 0.4s)
-        through(page, rect(wide, 1500).at(540 - wide / 2, 0))
-      }
-    }.at(0, 16 * jolt(named - 0.3s) + 18 * jolt(since("14%") - 0.02s))
-    subtitles(no)
-
-    "The researchers' fix is called FLEx."
-    "It keeps two chats open: one with the wrong answer in it, and a new one."
-    "Before every word, the AI scores everything it could write next, in both chats."
-    "The more likely something is, the higher it scores."
-    "Here, it could write 91 again, or it could call the height h and work it out later."
-    "In the new chat, 91 scores a little higher."
-    "In the other one, it's way ahead."
-    "FLEx doesn't know that 91 is a mistake."
-    "But the wrong answer pushed 91 up, so the AI could just be copying it."
-    "So FLEx starts with the new chat's scores, and moves 91 down."
-    "The wrong answer pushed h\ndown, so FLEx moves it up."
-    "Now the AI will probably write h instead."
-    "The h goes into both chats, and then it's on to the next word."
-    "Usually, both chats want the same word, so hardly anything changes."
-    "In a new chat, the AI wrote 91 about 70% of the time."
-    "With FLEx, it's only 14%."
-  }
-
-  scene "FLEx against starting over" by rise in 0.46s {
-    paper(soot, bone).fill(p => printed(p, soot, 0.15))
-    t = 0s..
-    almost = since("almost every") + 0.1s
-    little = since("but not by much") + 0.1s
-    on_average = since("On average")
-    landed46 = since("46%") + 0.13s
-    against = since("and starting over") + 0.05s
-    costs = since("It also") + 0.1s
-    scored_twice = since("because the AI") + 0.1s
-    landed2 = since("twice") + 0.13s
-    {
-      -- every AI on every set of problems: did FLEx solve more than starting over, or less?
-      leaves = fall(since("On average"), -0.25s, 0.4s)
-      if leaves < 1 {
-        {
-          head("the paper: eight AIs, six sets of problems").fade(out(t, 0.1s, 0.3s))
-          circle(24 * out(t, 0.3s, 0.25s)).at(-452, 537).inked(yellow)
-          "FLEx solved more".size(46).rightOf((-404, 537.1)).risen(out(t, 0.3s, 0.24s))
-          circle(24 * out(t, 0.55s, 0.25s)).at(-452, 473).inked(light)
-          "starting over solved more".size(46).rightOf((-404, 473.1)).risen(out(t, 0.55s, 0.24s))
-          for i in 1..3 {
-            ["math", "instructions", "code"][i].size(44).rightOf((-476, [177.4, -132.6, -256.6][i])).risen(out(t, 0.38s + 0.12s * i, 0.24s))
-          }
-          line((-244, 407), (-244, 407 - 460 * glide(t, 0.5s, 0.4s))).pen(4).fade(0.6) if t > 0.5s
-          for ai in 1..8 for set in 1..6 {
-            k = out(t, 0.5s + 0.13s * ai + 0.12s * set + 0.12s * chance(57.3(ai - 1) + 13.1(set - 1)), 0.28s)
-            i = count([1..5] .where(n => behind[n] == (ai, set)))
-            swell = if lead(ai, set) > 0 then 0.16 * bump(little, 0.05s * (ai + set + 1), 0.4s) else 0
-            dot((ai, set), 32k * (1 + swell)) if k > 0 and lead(ai, set) > 0
-          }
-          -- the five times that it didn't solve more
-          for i in 1..5 {
-            ai = behind[i].x
-            set = behind[i].y
-            k = out(t, 0.5s + 0.13s * ai + 0.12s * set + 0.12s * chance(57.3(ai - 1) + 13.1(set - 1)), 0.28s)
-            dot(behind[i], 32k * (1 + 0.3 * bump(almost, 0.13s * i - 0.03s, 0.4s))) if k > 0
-            ring = out(almost, 0.13s * i - 0.08s, 0.3s) * (1 - out(little, 0.05s, 0.4s))
-            circle(45).outline(5).at(board(ai, set)).fade(ring) if ring > 0
-          }
-          "one column for each AI, one row for each set".font("Jost Medium").size(42).rightOf((-476, -370.3)).ink(quiet)
-            .risen(out(t, 1s, 0.24s))
-        }.at(-1200leaves, 0)
-      }
-
-      -- the average over all of them, on the scale of the bars at the beginning
-      gone = fall(since("It also"), -0.25s, 0.4s)
-      if on_average > 0s and gone < 1 {
-        {
-          head("the paper’s tests: share of problems solved, on average").fade(out(on_average, 0s, 0.3s))
-          "wrong answers in the chat".size(50).rightOf((-476, 530.5)).risen(out(on_average, 0.05s, 0.24s))
-          result(solved.told, red, white, out(on_average, 0s, 0.5s), on_average - 0.2s).at(0, 395)
-          "a new chat for every try".size(50).rightOf((-476, 212.5)).risen(out(on_average, 0.35s, 0.24s))
-          result(solved.fresh, light, white, out(on_average, 0.3s, 0.5s), on_average - 0.55s).at(0, 77)
-          "FLEx".size(50).rightOf((-476, -105.5)).risen(out(since("solved 46%"), -0.15s, 0.24s))
-          result(solved.flex, yellow, black, glide(since("solved 46%"), -0.1s, 0.45s), landed46).at(0, -241)
-
-          -- what it has more than starting over
-          start = 19.04solved.fresh - 476
-          more = 19.04(solved.flex - solved.fresh) * glide(against, 0.4s, 0.3s)
-          round_dashes((start, 185), (start, mix(185, -339, glide(against, 0s, 0.5s))), 6, 16, 12) if against > 0s
-          rect(more, 196).at(start + more / 2, -241).inked(bone) if more > 0
-          points = bump(since("43%"), 0s, 0.4s)
-          sharp(19.04solved.fresh + 8, 204, 9).at(9.52solved.fresh - 476, 77).fade(points) if points > 0
-        }.at(0, 1500gone)
-      }
-
-      -- what it costs: starting over scores every word once, and FLEx scores it twice
-      if costs > 0s {
-        head_in("what it takes to write ten words", 42).fade(out(costs, 0.15s, 0.3s))
-        "starting over: every word is scored once".size(46).rightOf((-476, 519.1)).risen(out(costs, 0.2s, 0.24s))
-        ten_words(light, costs - 0.1s, costs - 0.45s, 1.1s).at(0, 400)
-        "FLEx: every word is scored twice".size(46).rightOf((-476, 203.1)).risen(out(scored_twice, 0s, 0.24s))
-        ten_words(red, costs - 0.1s, scored_twice - 0.35s, 2.1s).at(0, 84)
-        ten_words(light, costs - 0.1s, scored_twice - 0.46s, 2.1s).at(0, -82)
-        two = "2×".display(270)
-        two.inked(bone).stamped(landed2, 0.55, (-482, -295.9))
-        "the work".size(76).rightOf((-196, -362.4)).risen(out(landed2, 0.28s, 0.24s))
-      }
-    }.at(0, 14 * jolt(landed46 - 0.15s))
-    subtitles(yes)
-
-    "FLEx beat starting over almost every time they compared the two, but not by much."
-    "On average it solved 46% of the problems, and starting over\nsolved 43%."
-    "It also costs more to run, because the AI has to score\neverything twice."
-  }
-
-  scene "48 tries each way" by tri in 0.46s {
-    paper(cream, black).fill(p => printed(p, cream, 0.07))
-    t = 0s..
-    bands = since("We had") + 0.3s
-    looked = since("With the wrong answer in") + 0.1s
-    got_one = since("one, because") + 0.1s
-    flex_got = since("FLEx, it got") + 0.1s
-    all_nine = since("but all") + 0.12s
-    ignored = since("which it had") + 0.12s
-    {
-      -- the problem again, in one picture
-      if bands < 0.6s {
-        lean = truth + 2° * sin(2.2 * max(0s, t - 0.4s) / 1s) * out(t, 0.4s, 0.5s)
-        head_in("the triangle problem", 42).fade(out(t, 0.1s, 0.3s))
-        figure(lean)
-        "91".serif(104).at((-340, -306.8) + 9.8polar(45.5, lean) + 84 * polar(1, lean + 90°))
-        "288".serif(54).at(-168, -272.5)
-        asked = "area = ?".display(190)
-        asked.inked(black).stamped(t - 0.3s, 0.3, (-476, 416.6))
-      }
-
-      -- three bands with the 48 real answers of each way
-      if bands > 0s and all_nine < 0.7s {
-        deep = 920 * glide(bands, 0.2s, 0.4s)
-        yellow_sheet.clip(rect(1080, deep).at(0, deep / 2 - 1009))
-        wide = 1080 * glide(bands, 0.1s, 0.4s)
-        blue_sheet.clip(rect(wide, 348).at(wide / 2 - 540, 85))
-        tall = 652 * glide(bands, 0s, 0.4s)
-        red_sheet.clip(rect(1080, tall).at(0, 911 - tall / 2))
-        head("our own test of the paper’s example: 48 tries each way").ink(white).fade(out(bands, 0.2s, 0.3s))
-        {
-          ["wrong answer", "in the chat"][j].size(38).at(0, 586.3 - 44j).risen(out(bands, 0.24s + 0.06s * j, 0.24s)) for j in 1..2
-          ["a new chat", "every time"][j].size(38).at(0, 246.3 - 44j).risen(out(bands, 0.34s + 0.06s * j, 0.24s)) for j in 1..2
-        }.at(-350, 0).ink(white)
-        "FLEx".font("Jost Bold").size(50).at(-350, -145.5).ink(black).risen(out(bands, 0.5s, 0.24s))
-
-        came(i) = out(bands, 0.65s + 3.4s * ((i - 1) / 48)^0.92, 0.18s)
-        tries(stayed, came).at(-171.5, 536).ink(white)
-        tries(restarted, i => if i == lone and got_one > 0.05s then 0 else came(i)).at(-171.5, 196).ink(white)
-        -- of FLEx's answers, the nine right ones turn black one after the other, and later the others fade
-        turned(k) = lin(flex_got, 0.09s + 0.13s * k, 0.28s)
-        tries(flexed, i => if flexed[i] == 588 and turned(count(nine_of_48.where(<= i))) > 0 then 0 else came(i))
-          .at(-171.5, -152).ink(black).fade(1 - 0.72 * out(since("That's still"), -0.05s, 0.45s))
-        won(k) = solved_box(79, 40, 34, 11, 1.4k - 0.4).scale(1 + 0.35 * sin(180° * k)).fade(min(1, 3k)) if k > 0
-        won(turned(k)).at(slot(nine_of_48[k]) + (-171.5, -152)) for k in 1..9
-
-        -- with the wrong answer in the chat, every answer is looked at, and none of them is right
-        for i in 0..47 {
-          u = lin(looked, 0.6s + 0.26s * floor(i / 8) + 0.045s * (i mod 8), 0.4s)
-          cross(58 * sin(180° * u), 1).at(slot(i + 1) + (-171.5, 536)).ink(black) if u > 0 and u < 1
-        }
-        "{right(stayed)}".display(212).inked(white).stamp(since("none right") + 0.13s, 0.55).at(-350, 374.1)
-
-        -- in new chats it's one of them, and in the boxes are the other ways to get it wrong
-        won(lin(got_one, 0.05s, 0.28s)).at(slot(lone) + (-171.5, 196))
-        "{right(restarted)}".display(212).inked(white).stamp(since("one, because") + 0.13s, 0.55).at(-350, 34.1)
-        for k in 1..|elsewhere| {
-          shown = out(since("avoided"), 0.14s * (k - 1) - 0.1s, 0.22s)
-          sharp(77, 38, 5).scale(1.5 - 0.5shown).fade(shown).at(slot(elsewhere[k]) + (-171.5, 196)).ink(black) if shown > 0
-        }
-        counted = count([1..9].where(k => flex_got > 0.14s + 0.13s * k))
-        "{counted}".display(292).inked(black).at(0, 4.7).scale(1 + 0.12 * bump(since("nine"), 0s, 0.3s)).at(-350, -299) if counted > 0
-      }
-
-      -- the nine right answers: they all used the piece in the middle, which makes the long side lean as it has to
-      if all_nine > 0s and ignored < 0.6s {
-        middle_piece = since("area of the piece") + 0.1s
-        page = {
-          yellow_sheet
-          head_in("the nine right answers", 42).ink(black).fade(out(all_nine, 0.2s, 0.3s))
-          for k in 1..9 {
-            q = glide(all_nine, 0.05s + 0.05s * k, 0.55s)
-            box_at = mix(slot(nine_of_48[k]) + (-171.5, -152), (106k - 533, 534), q)
-            solved_box(mix(79, 92, q), mix(40, 76, q), 38, 19, 1).at(box_at)
-          }
-          lean = mix(62°, truth, glide(since("nine times"), 0.1s, 1.87s))
-          figure(lean)
-          "the piece in the middle".size(50).rightOf((-476, 408.5)).ink(black).risen(out(all_nine, 0.5s, 0.24s))
-          now = round(624 * sin(lean))
-          "{now}".display(190).inked(black).rightOf((-476, 300.6)).fade(out(all_nine, 0.5s, 0.25s))
-          tick(110, glide(middle_piece, 0.65s, 0.3s)).at(-100, 299).ink(black)
-          to(p) = (-340, -311) + 9.8p
-          bead([to(p) for p in [(4, 0), (20, 0), polar(65, lean), polar(13, lean), (4, 0)]], lin(middle_piece, 0.45s, 1.1s), 13).ink(black)
-        }
-        through(page, rect(1200, 1920 * glide(all_nine, 0s, 0.45s)).at(0, 960 * glide(all_nine, 0s, 0.45s) - 1009))
-      }
-
-      -- the wrong answer had copied that number down once, in line 21, and never came back to it
-      if ignored > 0s {
-        page = {
-          red_sheet
-          {
-            rect(860, 1012).shadow(0.3)
-            attempt(0, 1, 1, 9s, 0, 0, 0)
-            marked_row = glide(ignored, 0.5s, 0.35s)
-            rect(800marked_row, 60).at(400marked_row - 386, 356.7).inked(tan) if marked_row > 0
-            "… the area of quadrilateral DEGF is 288".typewriter(32).rightOf((-370, 353)).ink(black).fade(out(ignored, 0.71s, 0.14s))
-          }.at(0, 79 - 1074 * (1 - out(ignored, 0.02s, 0.5s)))
-          tag("the piece in the middle", 46, tan, black, out(ignored, 0.75s, 0.22s)).at(0, 349.4)
-          tag("copied down once, but never used", 54, black, white, out(since("ignored"), -0.15s, 0.3s)).at(0, 167.9)
-        }
-        through(page, rect(1200, 2180 * glide(ignored, 0s, 0.42s)).at(0, 81))
-      }
-    }.at(0, 12 * jolt(since("none right") - 0.02s) + 18 * jolt(since("nine") - 0.02s))
-    subtitles(no)
-
-    "On our triangle, FLEx helped a lot more."
-    "We had the AI try the whole problem 48 times each way. With the wrong answer in the chat, it got none right."
-    "In new chats it got one, because even when it avoided that mistake, it usually made a different one."
-    "With FLEx, it got nine."
-    "That's still not many, but all nine times it used the area of the piece in the middle,"
-    "which\nit had ignored before."
-  }
-
-  scene "Say what the mistake was" by down in 0.46s {
-    paper(red, white).fill(p => printed(p, red, 0.15))
-    t = 0s..
-    why = since("because it has") + 0.1s
-    hits = since("app") + 0.1s
-    can = since("But you can") + 0.15s
-    tells = since("tell the AI what") + 0.1s
-    adds = since("added") + 0.1s
-    got_eight = since("Then it got") + 0.25s
-    almost = since("almost as") + 0.1s
-    code = since("The researchers") + 0.12s
-    {
-      lowered = glide(why, 0.05s, 0.5s) * (1 - glide(can, 0s, 0.5s))
-      raised = glide(can, 0s, 0.5s)
-      -- the scores that FLEx would have to change, behind the window
-      if why > 0s and raised < 1 {
-        head_in("its scores for what comes next", 46).at(0, -410).fade(out(why, 0.25s, 0.3s))
-        changed = glide(since("change"), 0.05s, 0.9s)
-        for i in 1..3 {
-          k = out(why, 0.12s + 0.08s * i, 0.3s)
-          points = mix(in_new[i], moved(in_new[i], in_old[i]), changed)
-          y = 257 - 176i
-          (if i == 1 then could[i].serif(104) else could[i].italic(104)).at(-398, y + 5.6).fade(k)
-          rect(40(points - 20) * k, 124).at(20(points - 20) * k - 290, y).inked(black) if k > 0
-        }
-      }
-
-      -- the chat, with the same wrong answer in it
-      leaves = fall(got_eight, 0s, 0.38s)
-      if leaves < 1 {
-        shake = if hits > 0s then 9 * exp(-7hits / 1s) * sin(40hits / 1s) else 0
-        y0 = mix(mix(640, 1580, lowered), 326, raised)
-        {
-          chat(952, 1012, 66, 34, 7, 0.4).at(0, 79)
-          rect(330, 84, 26).at(279, 445).ink(tan)
-          "the problem".font("Jost Medium").size(46).at(279, 447.1)
-          writing(1, 29, 420, 11.2, 1, 0.52, black).at(-440, 351).fade(0.8)
-          looked = bump(since("wrong answer in"), -0.05s, 0.7s)
-          sharp(906, 404, 12).at(-5, 181).ink(red).fade(looked) if looked > 0
-          shape = [upright_at(p) for p in [(0, 0), (28, 0), (0, 91)]]
-          polygon(shape).inked(black)
-          polygon(shape).outline(6)
-          shows = out(since("piece in the middle"), -0.1s, 0.3s)
-          if shows > 0 {
-            beat = 1 + 0.12 * bump(since("piece in the middle"), -0.05s, 0.45s)
-            polygon((94, 131) + beat * (upright_at(p) - (94, 131)) for p in [(4, 0), (20, 0), (0, 65), (0, 13)]).inked(tan)
-            ["D", "E", "G", "F"][i].italic(38).at(corners_at[i]).fade(shows) for i in 1..4
-          }
-
-          -- what it should have been
-          at624 = since("624") + 0.1s
-          at288 = since("288") + 0.1s
-          old = 1 - out(since("624"), -0.15s, 0.2s)
-          if old > 0 { "1274".display(140).rightOf((194, 229.3)).fade(old); cross(90, old).at(312, 99).ink(red) }
-          "624".serif(140).stamped(since("624") + 0.13s, 0.55, (194, 264.3))
-          struck = glide(at288, 0s, 0.25s)
-          rect(248struck, 20).at(124struck - 124, 0).inked(red).spin(6.9°).at(299, 255) if struck > 0
-          "288".serif(140).stamped(since("288") + 0.13s, 0.55, (194, 104.3))
-
-          -- the empty line at the bottom, and somebody typing
-          grows = glide(adds, 0s, 0.35s)
-          if can > 0s and grows < 1 {
-            {
-              rect(888, 92, 24).outline(5).at(0, -345)
-              rect(10, 52).at(-405, -345) if blinks(can)
-            }.fade(1 - grows)
-          }
-          -- then what was typed grows out of that bubble, with the parts that matter marked
-          if grows > 0 {
-            left_edge = mix(218, -276, grows)
-            top = mix(-157, -47, grows)
-            tall = mix(112, 344, grows)
-            bubble = rect(444 - left_edge, tall, 28).at((444 + left_edge) / 2, top - tall / 2)
-            bubble.ink(tan)
-            typed = [since("added") - 0.1s, since("piece in the middle") + 0.35s, since("came out") + 0.1s, since("should") + 0.35s,
-              since("288") + 0.2s]
-            {
-              typing(message[i], 51, typed[i], 34, i == 5 or typed[min(5, i + 1)] <= 0s).at(-240, -36.2 - 60i) for i in 1..5
-              cues = [since("piece in the middle") + 0.1s, since("624") + 0.1s, since("288") + 0.1s]
-              for i in 1..3 {
-                k = glide(cues[i], if i == 1 then 0.15s else 0.05s, 0.25s)
-                word_at = (30.6marks_at[i].y - 240, -36 - 60marks_at[i].x)
-                wide = 30.6 * |marked[i]| + 12
-                shown_part = rect(wide * k, 56).at(word_at + (wide * k / 2 - 6, 0))
-                {
-                  shown_part.ink(if i == 2 then red else black)
-                  marked[i].typewriter(51).rightOf(word_at).ink(if i == 1 then tan else white)
-                }.clip(shown_part) if k > 0
-              }
-            }.clip(bubble)
-          }
-          pops = out(tells, 0s, 0.25s)
-          if pops > 0 and grows < 1/3 {
-            {
-              rect(226, 112, 28).at(-113, 56).ink(tan) if grows == 0
-              circle(15).at(56k - 169, 50 + 22 * max(0, sin((7 * (tells - 0.1s) / 1s) - 0.9k))).fade(1 - 3grows) for k in 0..2
-            }.scale(pops).at(444, -269)
-          }
-        }.ink(black).at(shake, 326 - y0 - 1500 * (1 - out(t, 0.02s, 0.5s)) + 1700leaves)
-      }
-
-      -- FLEx tries to get into the window and can't: what it has to change isn't in there
-      here = 1 - out(can, -0.05s, 0.3s)
-      if t > 0.35s and here > 0 {
-        y = mix(mix(330, 500, fall(since("FLEx in"), -0.15s, 1.41s)), 392, out(hits, 0s, 0.4s))
-        { rect(400, 140).inked(yellow); sharp(400, 140, 7); "FLEx".font("Jost Bold").size(108).at(0, 3.8) }
-          .ink(black).at(0, 841 - y).fade(here * out(t, 0.35s, 0.3s))
-        cross(150, lin(hits, 0.1s, 0.25s) * here * (1 - out(since("has to"), -0.1s, 0.25s))).at(310, 841 - y).ink(white)
-        down_to = (504 - y) * out(since("change"), -0.2s, 0.4s)
-        if lowered > 0 and down_to > 4 {
-          edged_arrow((0, 0), down_to, 40, 104, 70, 5, yellow).spin(180°).at(0, 761 - y).fade(here * lowered)
-        }
-      }
-
-      -- eight right answers, beside none and nine
-      if leaves > 0 and code < 0.7s {
-        {
-          head("our own test: right answers in 48 tries").fade(out(got_eight, 0.36s, 0.3s))
-          right_of_48(right(stayed), "only told that it was wrong", white, got_eight - 0.36s, got_eight - 0.29s, 0s).at(0, 565)
-        }.at(0, -700 * (1 - out(got_eight, 0.12s, 0.35s)))
-        up8 = glide(got_eight, 0.25s, 0.4s)
-        if up8 > 0 {
-          covering = rect(1200, 1280).at(0, 1276up8 - 1649)
-          panel(cream_sheet, covering)
-          right_of_48(right(hinted), "told what the mistake was", black, since("Then it got") + 0.05s, since("eight out") + 0.13s,
-            since("eight out") + 0.5s).at(0, 235 - 1276 * (1 - up8))
-        }
-        up9 = glide(almost, 0s, 0.4s)
-        if up9 > 0 {
-          covering = rect(1200, 1000).at(0, 936up9 - 1509)
-          panel(yellow_sheet, covering)
-          right_of_48(right(flexed), "FLEx", black, almost - 0.1s, since("many … FLEx") + 0.13s, since("many as") + 0.1s)
-            .at(0, -99 - 936 * (1 - up9))
-        }
-      }
-
-      -- telling it what's wrong helps with code, too
-      if code > 0s {
-        showed = since("and they showed") + 0.1s
-        page = {
-          cream_sheet
-          head("a failed program, from the paper").fade(out(code, 0.1s, 0.3s) * (1 - lin(showed, 0s, 0.25s)))
-          head("the paper’s coding problems").fade(out(showed, 0.3s, 0.3s))
-
-          -- the program is typed out, and later it's put aside with its cross
-          moved_aside = glide(showed, 0s, 0.55s)
-          {
-            rect(938, 960).at(483, -480).inked(black)
-            rect(16, 960).at(8, -480).inked(red)
-            for i in 1..14 {
-              typing(program[i], 36, code - 0.35s - 0.24s * (i - 1) - 0.017s * program_in[i], 60, no)
-                .at(46 + 21.6program_in[i], -15.6 - 62i).ink(white)
-            }
-            cross(mix(220, 520, moved_aside), lin(since("didn't"), 0.02s, 0.26s))
-              .at(mix(790, 480, moved_aside), -mix(800, 480, moved_aside)).ink(red)
-          }.scale(1 - 0.7moved_aside).at(-476, 571)
-
-          -- what the AI was told about it: the whole report, or one word
-          given = since("showed") + 0.1s
-          comes = out(given, 0.18s, 0.35s)
-          shortened = glide(since("told it"), -0.1s, 0.45s)
-          if comes > 0 {
-            tall = mix(429, 292, shortened)
-            {
-              dashes(box_corners(946, 423), 6, 24, 18).at(476, -214.5).clip(rect(960, 200).at(476, -tall - 99))
-                .fade(shortened) if shortened > 0
-              rect(952, tall).at(476, -tall / 2).inked(tan)
-              rect(952, tall).at(476, -tall / 2).inked(red).fade(shortened) if shortened > 0
-              {
-                for i in 1..7 if shortened < 1/2 {
-                  typing(error_report[i], 42, given - 0.2s - 0.12s * i - 0.011s * report_in[i], 90, no).at(36 + 25.2report_in[i], 6.2 - 56i)
-                }
-              }.fade((1 - min(1, 2shortened))^3)
-              short_report[i].typewriter(62).rightOf((36, 6 - 80i)).ink(white).fade(1 - (2 - 2shortened)^3) for i in 1..3 if shortened > 1/2
-            }.scale(0.672).at(136 - 300comes, 571).fade(comes)
-          }
-          circle(22 * out(showed, 0.5s, 0.3s)).at(-452, 222).inked(black)
-          "an AI that did better in the same chat".size(44).rightOf((-414, 222.4)).risen(out(showed, 0.5s, 0.24s))
-          circle(22 * out(showed, 0.8s, 0.3s)).at(-452, 162).inked(blue)
-          "an AI that did better in a new chat".size(44).rightOf((-414, 162.4)).risen(out(showed, 0.8s, 0.24s))
-          sides(with_report, "shown the full error report", "{count(with_report.where(> 0))} of {|with_report|}", black,
-            since("full error") + 0.05s, since("it usually did better by staying") + 0.1s, since("staying") + 0.13s).at(0, -35)
-          sides(with_a_word, "only told “incorrect”", "{count(with_a_word.where(< 0))} of {|with_a_word|}", blue,
-            since("only told") + 0.05s, since("it usually did better by starting") + 0.1s, since("starting") + 0.13s).at(0, -295)
-          "only six AIs were tried".font("Jost Medium").size(36).rightOf((40, -204.4)).ink(#4a4234)
-            .risen(out(since("it usually did better by starting"), -0.2s, 0.24s))
-        }
-        wide = 1080 * glide(code, 0s, 0.42s)
-        through({ page }.ink(black), rect(wide, 1500).at(wide / 2 - 540, 0))
-      }
-    }.at(0, 16 * jolt(since("eight out") - 0.02s))
-    subtitles(no)
-
-    "You can't use FLEx in a normal chat app, because it has to change the AI's scores."
-    "But you can tell the AI what it got wrong."
-    "We left the same wrong answer in the chat, and added one line to say that the piece in the middle came out at 624, when it should be 288."
-    "Then it got eight\nout of 48 right, almost as many as with FLEx."
-    "The researchers found that telling an AI what's wrong helps with code, too."
-    "When a program\ndidn't work, and they showed the AI the full error report, it usually did better by staying in the same chat."
-    "But when they only told\nit “incorrect,” it usually did better by starting over."
-  }
-
-  scene "What to do" by slit in 0.46s {
-    paper(soot, white).fill(p => printed(p, soot, 0.15))
-    t = 0s..
-    know = since("But if you know") + 0.2s
-    tells = since("tell the AI") + 0.1s
-    dont = since("If you don't") + 0.14s
-    {
-      -- what was tested, and what wasn't
-      if know < 0.6s {
-        {
-          "tested".serif(76).rightOf((-476, 540)).risen(out(t, 0.3s, 0.24s))
-          name(i, 92, 35).dealt(out(t, 0.28s + 0.12s * i, 0.22s)).at(seat(i, 92) + (0, 475)) for i in 1..8
-          "not tested".serif(76).rightOf((-476, 90)).risen(out(since("didn't"), -0.05s, 0.24s))
-        }.ink(bone)
-        "the paper: all eight. Our own test: only Qwen3 4B".font("Jost Medium").size(38).rightOf((-476, 232)).ink(quiet)
-          .risen(out(t, 1.4s, 0.24s))
-        {
-          k = glide(since("big"), -0.15s, 0.4s)
-          dashes(box_corners(944, 416), 7, 30, 20).ink(bone).clip(rect(960k, 440).at(480k - 480, 0)) if k > 0
-          "the big chat apps".serif(108).inked(bone).stamp(since("chat") + 0.13s, 0.3).at(0, 21)
-          "they might act differently".font("Jost Medium").size(56).at(0, -92.4).ink(quiet).risen(out(since("might"), -0.05s, 0.24s))
-        }.scale(1 + 0.05 * bump(since("those might"), 0s, 0.5s)).at(0, -189)
-      }
-
-      -- if you know what the mistake is
-      if know > 0s {
-        page = {
-          cream_sheet
-          ["You know what", "the mistake is"][i].font("Jost Medium").size(62).rightOf((-476, 648.7 - 72i))
-            .risen(out(know, 0.19s + 0.06s * i, 0.24s)) for i in 1..2
-          "Tell".display(200).inked(black).stamped(since("tell the AI") + 0.13s, 0.35, (-482, 376))
-          "the AI".display(200).spaced(0, 0.047).inked(black).stamped(since("AI.") + 0.13s, 0.35, (-482, 210))
-          k = out(know, 0.3s, 0.4s)
-          {
-            chat(316, 430, 46, 22, 6, 0.35)
-            writing(1, 20, 200, 9.4, 1, 0.52, black).at(-132, 149).fade(0.8)
-            cross(56, 1).at(108, 57).ink(red)
-            if tells > 0.15s {
-              { rect(216, 132, 20).ink(tan); "288".serif(96).at(0, 4.5) }.at(-108, 66).scale(out(tells, 0.15s, 0.4s)).at(132, -195)
-            }
-          }.at(mix(758, 318, k), 366) if k > 0
-        }
-        through({ page }.ink(black), rect(1200, 1920glide(know, 0s, 0.42s)).at(0, 960glide(know, 0s, 0.42s) - 1009))
-      }
-
-      -- and if you don't
-      up = glide(dont, 0s, 0.4s)
-      if up > 0 {
-        half = rect(1200, 1200).at(0, mix(-1009, 99, up) - 600)
-        panel(blue_sheet, half)
-        {
-          ["You don’t know", "what the mistake is"][i].font("Jost Medium").size(62).rightOf((-476, 102.7 - 72i))
-            .risen(out(dont, 0.18s + 0.06s * i, 0.24s)) for i in 1..2
-          "Start a".display(200).inked(white).stamped(since("start a new") + 0.13s, 0.35, (-482, -170))
-          "new chat".display(200).spaced(0, 0.03).inked(white).stamped(since("new") + 0.13s, 0.35, (-482, -336))
-        }.ink(white)
-        asks = since("ask") + 0.1s
-        k = out(asks, 0s, 0.35s)
-        {
-          chat(316, 260, 46, 22, 6, 0.35)
-          rect(272, 60, 16).outline(4).at(0, -76)
-          rect(7, 36).at(-112.5, -76) if blinks(asks - 0.1s)
-        }.ink(black).at(mix(758, 318, k), -81) if k > 0
-      }
-
-      -- the end
-      if t > 12.5s {
-        page = {
-          red_sheet
-          "1274".display(440).inked(white).stamp(t - 12.75s, 0.4).at(0, 442.8)
-          k = glide(t, 13.4s, 0.24s)
-          rect(880k, 50).at(440k - 440, 0).inked(black).spin(6.9°).at(0, 433) if k > 0
-          "588".display(250).inked(white).stamp(t - 13.5s, 0.4).at(0, 147.2)
-          tick(110, glide(t, 13.8s, 0.25s)).ink(white).at(260, 131)
-          {
-            "Thanks for Failing".serif(76).at(0, -50).risen(out(t, 14.05s, 0.24s))
-            "Better Test-Time Search from Wrong Attempts".font("Jost Medium").size(42).at(0, -132.3).risen(out(t, 14.35s, 0.24s))
-            "Zirui Wang and 14 others, arXiv 2612.21487".font("Jost Medium").size(42).at(0, -190.3).risen(out(t, 14.41s, 0.24s))
-            "“Our own test” ran on one AI, Qwen3 4B.".font("Jost Medium").size(38).at(0, -301.7).risen(out(t, 14.75s, 0.24s))
-            "Made independently, not by the paper’s authors.".font("Jost Medium").size(38).at(0, -355.7).risen(out(t, 14.81s, 0.24s))
-          }.ink(white)
-        }
-        k = glide(t, 12.5s, 0.42s)
-        through({ page }.ink(black), rect(1200, 1920k).at(0, 960k - 1009))
-      }
-    }.at(0, 14 * jolt(tells - 0.12s) + 16 * jolt(since("start a new") - 0.02s))
-    subtitles(know < 0.15s)
-
-    "These tests didn't include\nthe big chat apps, so those might act differently."
-    "But if you know what the\nmistake is, tell the AI."
-    "If you don't, start a new\nchat and ask again."
-    ""
-  }
-}
-
--- DATA ---------------------------------------------------------- the numbers
--- "The paper" is "Thanks for Failing" by Zirui Wang and 14 others (arXiv 2612.21487). "Our own test" isn't in the paper:
--- we ran one of its eight AIs, Qwen3 4B, on the problem that it uses as an example.
-
--- The paper's tables: the percentage of problems solved. An AI gets eight tries at each problem, and one right answer is enough.
--- Each row is an AI: Qwen3 4B, Qwen3 8B, Granite 3.3, Ministral 3, Qwen3 14B, Qwen3 30B, Qwen3 32B and Qwen3 235B.
--- The columns are AIME 2025, AIME 2026, HMMT 2026, IMO-AnswerBench (math), IFBench (instructions) and LiveCodeBench (code).
-told = [     -- the wrong answers stay in the chat, and the AI is told to try again
-  [24.67, 23.33, 22.42, 25.25, 36.83, 49.67], [26.67, 29.33, 26.67, 28.5, 37.33, 54.69],
-  [6.67, 4, 3.64, 14.75, 33.83, 17.35], [34, 36.67, 26.67, 27.75, 45, 54.03],
-  [32.67, 36.67, 25.45, 35.5, 40.67, 60.19], [29.33, 34.67, 25.45, 29.5, 39.83, 59.91],
-  [34.67, 32.67, 30.91, 36, 47, 64.55], [40, 44, 29.7, 43.25, 48.67, 70.9]]
-fresh = [    -- a new chat for every try
-  [38, 40, 30.3, 42, 44, 48.53], [34.67, 42.67, 34.55, 42.5, 42.67, 54.6],
-  [16, 11.33, 4.24, 22, 41.67, 26.07], [48.67, 46.67, 35.15, 42.5, 46, 59.24],
-  [47.33, 48, 35.76, 44.25, 45, 58.48], [46.67, 50, 31.52, 44.75, 47.67, 57.73],
-  [41.33, 49.33, 36.36, 47.5, 50.67, 62.75], [46.67, 62, 35.15, 51, 52.33, 68.63]]
-flex = [     -- FLEx
-  [44, 38, 35.15, 43.75, 46, 51.18], [42.67, 41.33, 33.94, 44.25, 48, 56.78],
-  [18, 14, 9.7, 25.75, 46.67, 26.92], [48.67, 56, 35.76, 43.75, 46.67, 61.61],
-  [52.67, 58.67, 35.76, 46, 50.67, 62.75], [48.67, 54.67, 36.97, 45.5, 55, 62.09],
-  [51.33, 54, 38.18, 48, 53.33, 64.74], [53.33, 62.67, 41.82, 51.5, 56.33, 71.85]]
--- The averages over all of the sets and AIs, and how many problems there are in each set
-average(table) = mean(mean(row) for row in table)
-solved = (told: average(told), fresh: average(fresh), flex: average(flex))
+ais = ["Qwen3 4B", "Qwen3 8B", "Qwen3 14B", "Qwen3 30B",
+  "Qwen3 32B", "Qwen3 235B", "Granite 3.3", "Ministral 3"]
+-- Four sets of math problems, one of exact instructions, and one of code
 problems = [30, 30, 33, 400, 300, 1055]
-keep sum(problems) > 1800 and sum(take(problems, 4)) == 493, "the AIs got more than 1,800 problems, and 493 of them are math"
-keep |behind| == 5 and count(behind.where(k => lead(k.x, k.y) < 0)) == 3,
-  "FLEx solved more in 43 of 48 comparisons, as much in 2 and less in 3."
+maths = sum(problems.take(4))
+code = problems[6]
 
--- Code, in the chat with the wrong program, compared with a new chat for every try: how many percent more it solved there.
--- with_report: the AI was shown the full error report. The numbers are the last columns of the tables, Qwen3 first.
--- with_a_word: it was only told that the program is incorrect. That was tried with the six Qwen3 models.
-with_report = [told[ai][6] - fresh[ai][6] for ai in [1, 2, 5, 6, 7, 8, 3, 4]]
-word_only = [42.75, 52.99, 53.36, 58.58, 55.17, 62.94]
-with_a_word = [word_only[i] - fresh[[1, 2, 5, 6, 7, 8][i]][6] for i in 1..6]
+-- Three ways to try again. solved is how many percent of the problems the AIs
+-- solved, with a row for each AI and a column for each set. The rest is from our
+-- own test: wrote is how often Qwen3 4B wrote 91, c, h, y or a dot for the
+-- height, out of 100 times, and answers is what it got in 48 tries at the whole
+-- problem.
+told = (lane: 1, title: "with the wrong answer", color: red,
+  wrote: [93, 5, 0, 1, 1],
+  solved: [
+    [24.67, 23.33, 22.42, 25.25, 36.83, 49.67],
+    [26.67, 29.33, 26.67, 28.5,  37.33, 54.69],
+    [32.67, 36.67, 25.45, 35.5,  40.67, 60.19],
+    [29.33, 34.67, 25.45, 29.5,  39.83, 59.91],
+    [34.67, 32.67, 30.91, 36,    47,    64.55],
+    [40,    44,    29.7,  43.25, 48.67, 70.9],
+    [6.67,  4,     3.64,  14.75, 33.83, 17.35],
+    [34,    36.67, 26.67, 27.75, 45,    54.03]],
+  answers: [
+    1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274,
+    1274, 1274, 3502, 1274, 1274, 1274, 1274, 1274,
+    1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274,
+    1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274,
+    1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274,
+    1274, 336,  1274, 1274, 1274, 1534, 1274, 1274])
+fresh = (lane: 2, title: "a new chat", color: blue,
+  wrote: [70, 24, 4, 1, 1],
+  solved: [
+    [38,    40,    30.3,  42,    44,    48.53],
+    [34.67, 42.67, 34.55, 42.5,  42.67, 54.6],
+    [47.33, 48,    35.76, 44.25, 45,    58.48],
+    [46.67, 50,    31.52, 44.75, 47.67, 57.73],
+    [41.33, 49.33, 36.36, 47.5,  50.67, 62.75],
+    [46.67, 62,    35.15, 51,    52.33, 68.63],
+    [16,    11.33, 4.24,  22,    41.67, 26.07],
+    [48.67, 46.67, 35.15, 42.5,  46,    59.24]],
+  answers: [
+    1274, 924,  1274, 924,  1274, 924,  1274, 1274,
+    2184, 2184, 1274, 1274, 1274, 1534, 1274, 1274,
+    1274, 276,  1274, 1274, 1274, 1274, 588,  200,
+    1274, 1274, 1274, 1066, 1274, 1274, 1274, 1274,
+    2184, 1274, 1274, 1274, 1274, 1274, 1274, 1274,
+    1274, 504,  1274, 924,  1274, 1352, 586,  1274])
+flex = (lane: 3, title: "FLEx", color: yellow,
+  wrote: [14, 76, 7, 2, 1],
+  solved: [
+    [44,    38,    35.15, 43.75, 46,    51.18],
+    [42.67, 41.33, 33.94, 44.25, 48,    56.78],
+    [52.67, 58.67, 35.76, 46,    50.67, 62.75],
+    [48.67, 54.67, 36.97, 45.5,  55,    62.09],
+    [51.33, 54,    38.18, 48,    53.33, 64.74],
+    [53.33, 62.67, 41.82, 51.5,  56.33, 71.85],
+    [18,    14,    9.7,   25.75, 46.67, 26.92],
+    [48.67, 56,    35.76, 43.75, 46.67, 61.61]],
+  answers: [
+    588,  588,  1274, 588, 3240,  258, 288,  546,
+    588,  216,  588,  588, 528,   588, 540,  566,
+    1274, 1305, 1562, 540, 979.2, 300, 1014, 300,
+    576,  300,  1274, 436, 300,   588, 288,  1425/13,
+    558,  306,  1274, 336, 360,   480, 996,  588,
+    1742, 986,  944,  144, 420,   364, 300,  1274])
+-- What it got after we had told it that the piece in the middle has to be 288.
+-- On the page it takes the place of the new chats.
+hinted = (lane: 2,
+  answers: [
+    1274, 986,  1945, 588,  588,  304,  986, 588,
+    952,  986,  300,  700,  986,  924,  986, 310,
+    1274, 1274, 2016, 288,  1274, 1568, 592, 392,
+    1183, 1274, 1274, 1274, 588,  588,  272, 1274,
+    588,  1274, 1078, 588,  1274, 1274, 588, 288,
+    1274, 1274, 168,  1274, 1274, 288,  986, 1274])
+average(way) = mean(mean(row) for row in way.solved)
+correct(way) = count(way.answers.where(== 588))
 
--- Our own test: the answers in 48 tries at the whole problem. The right one is 588.
-stayed = [1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 3502, 1274, 1274, 1274, 1274, 1274,
-  1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274,
-  1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 336, 1274, 1274, 1274, 1534, 1274, 1274]
-restarted = [1274, 924, 1274, 924, 1274, 924, 1274, 1274, 2184, 2184, 1274, 1274, 1274, 1534, 1274, 1274,
-  1274, 276, 1274, 1274, 1274, 1274, 588, 200, 1274, 1274, 1274, 1066, 1274, 1274, 1274, 1274,
-  2184, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274, 504, 1274, 924, 1274, 1352, 586, 1274]
-flexed = [588, 588, 1274, 588, 3240, 258, 288, 546, 588, 216, 588, 588, 528, 588, 540, 566,
-  1274, 1305, 1562, 540, 979.2, 300, 1014, 300, 576, 300, 1274, 436, 300, 588, 288, 1425/13,
-  558, 306, 1274, 336, 360, 480, 996, 588, 1742, 986, 944, 144, 420, 364, 300, 1274]
-hinted = [   -- the wrong answer stays in the chat, and we wrote that the piece in the middle has to be 288 and not 624
-  1274, 986, 1945, 588, 588, 304, 986, 588, 952, 986, 300, 700, 986, 924, 986, 310,
-  1274, 1274, 2016, 288, 1274, 1568, 592, 392, 1183, 1274, 1274, 1274, 588, 588, 272, 1274,
-  588, 1274, 1078, 588, 1274, 1274, 588, 288, 1274, 1274, 168, 1274, 1274, 288, 986, 1274]
-right(all_tries) = count(all_tries.where(== 588))
-keep right(stayed) == 0 and right(restarted) == 1 and right(flexed) == 9 and right(hinted) == 8,
-  "out of 48 tries, none is right with the wrong answer in the chat, 1 in a new chat, 9 with FLEx and 8 when the AI is told what the mistake was"
+-- How many percent of the coding problems the AIs solved with the full error
+-- report, and the six Qwen3 models when they were only told "incorrect"
+codeSolved = [row[6] for row in told.solved]
+toldIncorrect = [42.75, 52.99, 53.36, 58.58, 55.17, 62.94]
+
+-- What it could write after "height =", with its scores in the chat with the
+-- wrong answer, in a new chat, and with FLEx. FLEx takes the score in the new
+-- chat and moves it away from the other one, by 0.8 of the difference.
+option(word, told, fresh, push = 0.8, note = "") = (word: word, note: note,
+  scores: [told, fresh, fresh + push * (fresh - told)])
+-- The two that matter here, if FLEx has moved their scores by p and q
+moved(p, q) = [option("91", 36.75, 32.25, p, "the old\nmistake"),
+  option("h", 28.25, 31.875, q, "work it\nout later")]
+pair = moved(0.8, 0.8)
+[mistake, later] = pair
+options = [...pair, option("c", 27.625, 31.25), option("y", 25.625, 28.75),
+  option("b", 22.375, 24.75)]
+none = options.take(0)
+-- The words that FLEx wrote next, each with the one that came second
+sentence = [[option("where", 28.625, 29.5), option("so", 23.25, 26.875)],
+  [option("h", 36, 38), option("C", 22.875, 23.375)],
+  [option("is", 30.25, 31.875), option("will", 25.5, 24.25)],
+  [option("the", 29.875, 32.25), option("unknown", 27.5, 27.875)],
+  [option("height", 30.75, 31.75), option("unknown", 27, 27.125)],
+  [option("of", 29.5, 30.125), option("from", 27.875, 28.75)],
+  [option("the", 32, 32.75), option("triangle", 31.25, 31.5)],
+  [option("triangle", 33, 34), option("vertex", 19.375, 19.5)]]
+
+-- One of its own wrong answers: how many letters there are in each of its lines,
+-- and the line and the column of every 91 in it. The last two are close together,
+-- so they are a little further apart here.
+lengths = [106, 27, 9, 10, 9, 32, 0, 35, 0, 20, 10, 10, 10, 3, 0, 37, 0, 12, 41,
+  41, 55, 46, 3, 38, 120, 0, 28, 0, 58, 0, 28, 0, 75, 3, 30, 77, 13, 13, 33, 33,
+  155, 63, 38, 0, 10, 0, 42, 0, 25, 0, 42, 0, 11, 0, 42, 0, 26, 0, 32, 3, 26, 38,
+  62, 113, 0, 59, 40, 0, 43, 0, 46, 0, 38, 39, 0, 48, 0, 74, 13, 14, 16, 14, 14,
+  14, 15, 3, 36, 50, 60, 0, 127, 0, 85, 0, 76, 0, 40, 14, 0, 15, 26, 69, 1, 69,
+  10, 21, 30, 1, 36, 10, 21, 4, 1, 19, 10, 43, 32, 13, 0, 3, 17, 0, 12, 0]
+uses = [(15, 35), (39, 11), (39, 29), (82, 11), (90, 85), (101, 31), (103, 45)]
+
+-- The program that the paper uses as an example, and what came back when it ran
+program = column(14, left) {
+  "for index, color in queries:"
+  "    prev_color = nums[index]"
+  "    if index > 0:"
+  "        if prev_color == nums[index - 1]:"
+  "            count -= 1"
+  "        if nums[index - 1] == color:"
+  "            count += 1"
+  "    if index < n - 1:"
+  "        if prev_color == nums[index + 1]:"
+  "            count -= 1"
+  "        if nums[index + 1] == color:"
+  "            count += 1"
+  "    nums[index] = color"
+  "    result.append(count)"
+}.typed(35).at(left: -440, y: 60) #white
+fullReport = column(0, left) {
+  "The above code is incorrect and"
+  "got a wrong answer."
+  "Input: [4, [[0, 2], [1, 2], [3, 1],"
+  "  [1, 1], [2, 1]]]"
+  "Generated Output:"
+  "  [-1, -1, -2, -3, -1]"
+  "Expected: [0, 1, 1, 0, 2]"
+}.typed(27).boxed(30, 0) #tan
+shortReport = {
+  rect(626, 286).outline(4).dashed(16, 12).at(right, 398)
+  "The above Python code\nis incorrect.\nPlease try again.".typed(45)
+    .boxed(26, 0).at(right, 440) #red
+}
+
+keep [round(average(way)) for way in [told, fresh, flex]] == [35, 43, 46],
+  "on average, the AIs solved 35%, 43% and 46% of the problems"
+keep sum(problems) > 1800 and maths == 493,
+  "they got more than 1,800 problems, and 493 of them are math"
+keep whole(90°).area == 1274 and middle(90°).area == 624,
+  "the AI's right angle gives an area of 1274, with 624 for the middle piece"
+keep whole(truth).area == 588 and middle(truth).area == 288,
+  "the angle that fits the problem gives an area of 588"
+keep sum(polygon(p).area for p in pieces(lean, 0)) == whole(lean).area
+  for lean in 10°..170° by 10°, "the heptagon has the same area as the triangle"
+keep mistake.scores[2] > later.scores[2] and mistake.scores[3] < later.scores[3],
+  "in the new chat, 91 is ahead of h, and FLEx puts h ahead of 91"
+keep count(leads.where(> 0)) == 43 and count(leads.where(== 0)) == 2,
+  "FLEx solved more in 43 of 48 comparisons, as much in 2 and less in 3"
+keep correct(told) == 0 and correct(fresh) == 1 and correct(flex) == 9,
+  "of its 48 answers, none is right, then one in new chats, and nine with FLEx"
+keep correct(hinted) == 8,
+  "eight are right when it is told what the mistake was"
+
+-- ---------- the triangle ----------
+
+-- The problem says how far D and E are from A along one side, and F and G along
+-- the other one, but not how far this side leans.
+A = (0, 0); D = (4, 0); E = (20, 0); B = (28, 0)
+F(lean) = polar(13, lean); G(lean) = polar(65, lean); C(lean) = polar(91, lean)
+whole(lean) = polygon([A, B, C(lean)])
+middle(lean) = polygon([D, E, G(lean), F(lean)])
+truth = asin(288 / 624)
+problem = column(0, left) {
+  "In triangle ABC points D and E lie on AB so"
+  "that AD < AE < AB, while points F and G lie on"
+  "AC so that AF < AG < AC. Suppose"
+  "AD = 4, DE = 16, EB = 8,"
+  "AF = 13, FG = 52, and GC = 26."
+  "Let M be the reflection of D through F,"
+  "and let N be the reflection of G through E."
+  "The area of quadrilateral DEGF is 288."
+  "Find the area of heptagon AFNBCEM."
+}.serif(38).at(left, 310)
+
+-- On the page, A is at the foot of the triangle, and 1 is 9.8 units.
+foot = (-340, -311)
+onPage(p) = p.scale(9.8).at(foot)
+drawn(shape, color) = shape.scale(9.8).inked(color).at(foot)
+triangle(lean) = drawn(whole(lean), black)
+piece(lean, color = tan) = drawn(middle(lean), color)
+itsArea = "288".serif(58).spin(33°).at(foot + (262, 98))
+shortSide = measure(B, A, "28")
+longSide(lean) = measure(A, C(lean), "91")
+angle(lean) = onPage(arc(17, 0, lean).pen(1.1)) #red
+rightAngle = onPage(path([(0, 5), (5, 5), (5, 0)]).pen(0.9)) #red
+whereItWas = onPage(path([A, C(truth), B]).pen(0.5).dashed(1.5, 1))
+-- A line beside a side, with its length
+measure(p, q, length) = {
+  out = 30 * turn(unit(q - p), 90°)
+  a = foot + 9.8p + out
+  b = foot + 9.8q + out
+  line(a, b).pen(5)
+  line(e - out / 2, e + out / 2).pen(5) for e in [a, b]
+  length.serif(90).at((a + b) / 2 + 2out)
+}
+
+-- The shape in the problem is a heptagon. Here it is five pieces: M is D turned
+-- around F, and N is G turned around E. Folded back, the pieces are the triangle.
+pieces(lean, fold) = {
+  [f, g, c] = [F(lean), G(lean), C(lean)]
+  M = mix(2f - D, D, fold)
+  N = mix(2E - g, g, fold)
+  [[A, M, f], [M, E, f], [f, E, N], [N, E, B], [B, c, mix(E, g, fold)]]
+}
+heptagon(fold) = {
+  for p in pieces(truth, fold) {
+    polygon(p) #black
+    polygon(p).outline(0.5).ink(mix(cream, black, fold))
+  }
+}.scale(7.4 + 2.4fold).at(mix((-271, -170), foot, fold))
+
+-- A number that is white where it lies on the AI's triangle
+acrossTriangle(number) = {
+  number #red
+  number.clip(onPage(whole(90°))) #white
+}
+-- The area of the piece in the middle as a block beside the triangle, so low that
+-- the long side passes over it when it leans
+block(area, name, x) = {
+  {
+    rect(145, 0.6area).inked(tan)
+    rect(145, 0.6area).outline(6)
+  }.at(x: x, bottom: foot.y) by grow
+  "{round(area)}".serif(72).at(x, foot.y + 0.3area)
+  name.size(34).align(0.5).at(x, foot.y - 55)
+}
+
+-- The triangle as loose sticks, a little smaller
+small(p) = p.scale(7.2).at(foot)
+sticks(lean) = small({
+  line(A, B).pen(2.2)
+  line(A, C(lean)).pen(2.2)
+  line(B, C(lean)).pen(0.6).dashed(1.6, 1.2)
+  "28".serif(12).at(14, -8)
+  "91".serif(12).at(C(lean) / 2 + polar(9, lean + 90°))
+})
+height(lean) = small({
+  (x, y) = C(lean)
+  line((28, 0), (85, 0)).pen(0.6).dashed(1.6, 1.2)
+  line((x, 0), (x, y)).pen(1.2) #red
+  circle(3).at(x, y) #red
+})
+ceiling = small(line((0, 91), (85, 91)).pen(1).dashed(2, 1.4)) #red by draw
+rightTriangle = small(whole(90°).inked(black))
+writes(answer) = row(26) {
+  "height of the triangle =".italic(60)
+  {
+    rect(230, 130) #leaf
+    rect(230, 130).outline(7)
+    answer.serif(110)
+    if answer == "" { cursor(80).at(-70, 0) }
+  }
+}.at(left, 480)
+
+-- ---------- the first scenes ----------
+
+-- The first n of its answers, two to a row, and what it was told after each of
+-- them. They fill the width of the page, so a single one is large.
+answers(n) = {
+  for k in 1..n {
+    {
+      "1274".display(390).at(left: 0, y: 0)
+      cross(130).at(665, 112) #black
+      if k < 8 { note(38).at(left: 0, y: -183) }
+    }.at(inRows(k, 2, 850, -402))
+  } by stamp in 0.2s every 0.2s
+}.fit(952).at(left, top: 560)
+note(size) = "Your previous answer of ‘1274’\nis incorrect. Please try again."
+  .typed(size).leading(1.2)
+
+eightAIs = grid(4, 10) {
+  { rect(230, 54) #white; name.size(33) #black } for name in ais
+} by pop every 0.06s
+-- One square for each problem, 24 to a column. A light crosses all of them once
+-- for each try.
+squares(tries) = {
+  box(77side, 24side).fill(p => {
+    n = 24 * floor(p.x / side) + floor(p.y / side)
+    kind = if n < maths then white else if n < maths + code then tan else dust
+    light = smooth(|p.x + 144 - 1240 * (tries mod 1)|, 150, 0)
+    gap = max(|p.x mod side - side / 2|, |p.y mod side - side / 2|) > 5
+    kind.fade(if gap then 0 else 0.45 + 0.55light)
+  }).at(left, -218)
+  "math".size(34).at(left, -245) #white
+  "code".size(34).at(left: maths / 24 * side - 476, y: -245) #tan
+  "following exact instructions".size(34).at(right, -245) #dust
+}
+side = 952 / 77
+dust = #a89a7e
+
+-- A bar for the share of the problems that were solved in one of the three ways,
+-- 19 units for each percent
+bar(way, y, color, name = "") = {
+  name.size(42).at(left, y + 135)
+  rect(long(way), 200).inked(color).at(left, y)
+  "{round(average(way))}%".display(210).at(left: -450, y: y).ink(inkOn(color))
+} by wipe
+long(way) = 19 * average(way)
+-- What the second way solved more than the first, at the end of its bar
+gain(first, second, y) = {
+  (from, to) = (long(first) - 476, long(second) - 476)
+  rect(to - from, 200).at((from + to) / 2, y)
+  line((from, y - 100), (from, y + 355)).pen(5).dashed(14, 10) #white
+}
+
+-- ---------- out of 100 times ----------
+
+-- What it wrote for the height, from the lower left on: the 91s, then the rest
+outOf100(way) = {
+  source("our own test: what it writes for the height, out of 100").at(left, top)
+  row(40) {
+    row(18) { cell("91"); "the mistake".size(40) }
+    row(18) { cell("c"); "anything else".size(40) }
+  }.at(left, 500)
+  words = ["91", "c", "h", "y", "·"]
+  written = [word for k, word in words for n in 1..way.wrote[k]]
+  cell(word).at(place(n)) for n, word in written by pop every 0.01s
+}
+place(n) = inRows(n, 10, 86, 88) - (436, 393)
+cell("91") = {
+  rect(80, 82) #black
+  "91".serif(38).fade(0.5) #white
+}
+cell(letter) = {
+  rect(80, 82).outline(3).fade(0.5)
+  letter.italic(44).fade(0.8)
+}
+percent(way) = "{way.wrote[1]}%".display(500).at(-46, -40)
+-- As many 91s as in a new chat
+seventy = {
+  y = place(70).y + 44
+  line((-476, y), (430, y)).pen(8) #blue
+  "70".size(46).boxed(16, 0).at(430, y) #blue
+}
+-- The 91s that one way has and another doesn't fall off the page.
+fallen(more, less) = for n in less.wrote[1] + 1..more.wrote[1] {
+  t = max(0, (0..) - 0.7 - 0.01 * (more.wrote[1] - n))
+  cell("91").spin(3 * t * noise(n / 3)).at(place(n) - (0, 1500t²))
+}
+
+-- ---------- one of its own wrong answers ----------
+
+-- A sheet with one of its wrong answers, and what we told it about that
+failedTry = { wrongAnswer; verdict }
+wrongAnswer = {
+  rect(860, 980).lift(20).at(0, 65) #leaf
+  rect(16, 980).at(-422, 65) #red
+  writing(124) #black
+  "Answer: 1274".typed(62).at(left: -370, y: -205) #black
+}
+verdict = {
+  cross(48).at(150, -205) #red
+  note(43).boxed(20, 0).at(0, -300) #red
+}
+-- Its first lines, as long as in the real answer. Where a word in them begins and
+-- ends is made up.
+writing(lines) = for i, n in lengths.take(lines) {
+  line(spot((i, 0)), spot((i, min(n, 92)))).pen(3)
+    .dashed(22 + 9 * (i mod 4), 6, 17i)
+}
+-- Where on the sheet a line and a column are
+spot(use) = (8.05use.y - 370, 532 - 5.5use.x)
+mathPart = {
+  rect(790, 700).inked(black).at(0, 192)
+  writing(124) #white
+}
+-- A strip that runs down the page, as if somebody were reading it
+reading = rect(860, 70).at(0, 520..-290 in 1.4s) #tan.fade(0.6)
+nextWord = row(16) {
+  "next word:".italic(46) #black
+  { rect(150, 60).outline(5) #black; cursor(42).at(-50, 0) #black }
+}.at(-200, -386)
+complaint = "Your previous answer\nof ‘1274’ is incorrect.\nPlease try again."
+  .typed(68).leading(1.25).at(left, -145)
+-- A line that should be there, but isn't
+missing(words) = {
+  words.italic(64).fade(0.5)
+  rect(720, 100).outline(5).dashed(18, 12)
+}.at(-116, -375)
+
+-- ---------- the scores of the next word ----------
+
+-- FLEx's two chats, at first without their names
+twoChats(named) = row(20) {
+  for way in [told, fresh] {
+    if named { chat(466, 850, card, way.title, way.color) }
+    else { chat(466, 850, card) }
+  }
+}.at(0, -15)
+-- The problem in a chat window
+card = {
+  rect(410, 170, 14).at(0, 280) #tan.fade(0.5)
+  { whole(truth) #black; middle(truth) #tan }.scale(3).at(-170, 225)
+  "area = ?".italic(44).at(110, 235) #black
+  cursor(44).at(-180, -340) #black
+}
+
+-- A strip of the page for each chat and one for FLEx, with what could come next.
+-- n words are written so far.
+lanes(choices, n = 2) = {
+  w = 1080 / |choices|
+  for lane, options in choices {
+    way = [told, fresh, flex][lane]
+    many = |options| > 2
+    pillars = row(14, bottom) {
+      pillar(option, way, if many then 80 else 136) for option in options
+      if many { "…".size(40) #white }
+    }.at(x: 0, bottom: ground)
+    {
+      band(way.color, w)
+      if lane < 3 {
+        way.title.wrap(12).size(42).align(0.5).at(0, 495) #white
+        chat(290, 180, written(n)).at(0, 335)
+        pillars by grow every 0.1s
+      } else {
+        way.title.display(130).at(0, 495) #black
+        rect(290, 180).outline(6).at(0, 335) #black
+        pillars by fromNewChat
+      }
+    }.at(w * (lane - (|choices| + 1) / 2), 0)
+  }
+  source("our own test: scores for what comes next").at(left, top) #white
+}
+-- FLEx's scores come over from the lane of the new chat.
+fromNewChat(p, k) = p.at(360 * smooth(k) - 360, 0)
+-- The text in both chats. The line that is being written keeps its height.
+written(n) = {
+  words = "height = h, where h is the height of the triangle".italic(38)
+    .wrap(12).words
+  {
+    words.take(n)
+    cursor(34).rightOf(words[n], 10)
+  }.at(-30, -words[n].center.y).clip(rect(280, 140))
+} #black
+-- The word that FLEx takes
+inBox(word) = symbol(word, 180).at(360, 335) #black by stamp
+
+-- A pillar is as high as the score is above 15. The slanted cut says that it
+-- doesn't start at 0.
+pillar(option, way, w) = {
+  [ink, color] = if option.word == "91" then [white, black] else [black, white]
+  y = onScale(option.scores[way.lane]) - ground
+  polygon([(0, 0), (w, 0), (w, 40), (0, 20)]).inked(color)
+  polygon([(0, 30), (w, 50), (w, y), (0, y)]).inked(color)
+  symbol(option.word, 0.65w).at(w / 2, 92).ink(ink)
+  if w > 100 { option.note.size(28).align(0.5).at(w / 2, 180).ink(ink) }
+}
+ground = -432
+onScale(score) = ground + 26 * (score - 15)
+-- A letter is in italics, and a long word is smaller.
+symbol(word, size) = {
+  n = |letters(word)|
+  if n == 1 then word.italic(size) else word.serif(size * min(1, 2.2 / n))
+}
+-- Dims the other one of the two chats, and shows how high 91 is in this one
+focus(way) = {
+  x(chat) = 540 * chat.lane - 810
+  for other in [told, fresh] if other.lane != way.lane {
+    rect(540, 1350).at(x(other), 0).ink(other.color).fade(0.65)
+  }
+  line((-150, 0), (150, 0)).pen(7)
+    .at(x(way), onScale(mistake.scores[way.lane])) #white by draw
+}
+-- An arrow from a word's score in the new chat to its score in another lane
+pushed(way, word) = {
+  i = if word == "91" then 1 else 2
+  x = 360 * (way.lane - 2) + 150 * (i - 1.5)
+  [from, to] = [onScale(pair[i].scores[lane]) for lane in [2, way.lane]]
+  line((x - 75, from), (x + 75, from)).pen(5).dashed(14, 9).ink(inkOn(way.color))
+  thickArrow(x, from, to)
+}
+
+-- ---------- FLEx against starting over ----------
+
+-- A dot for each AI (a column) and each set of problems (a row). A tie has both
+-- colors.
+comparisons = {
+  for set in 1..6 for ai in 1..8 {
+    {
+      circle(37).ink(if lead(ai, set) < 0 then light else yellow)
+      if lead(ai, set) == 0 { circle(37).clip(rect(37, 74).at(18.5, 0)) #light }
+    }.at(dotAt(ai, set))
+  } by pop every 0.03s
+  "math".size(42).at(left, 185)
+  "instructions".size(42).at(left, -90)
+  "code".size(42).at(left, -200)
+  line((-240, 390), (-240, -20)).pen(4).fade(0.6)
+  "one column for each AI, one row for each set".size(38).fade(0.7).at(left, -300)
+  {
+    ring(48).pen(6).at(dotAt(ai, set))
+      for set in 1..6 for ai in 1..8 if lead(ai, set) <= 0
+  } by pop on "almost"
+}
+dotAt(ai, set) = (92ai - 270, 460 - 110set)
+lead(ai, set) = flex.solved[ai][set] - fresh.solved[ai][set]
+leads = [lead(ai, set) for ai in 1..8 for set in 1..6]
+tenWords(color, y) = row(10) {
+  rect(86, 130).inked(color) for n in 1..10
+}.at(0, y) by pop every 0.1s
+
+-- ---------- 48 tries ----------
+
+-- All 48 answers of one way, eight to a row
+tries(way) = {
+  way.title.wrap(12).size(36).align(0.5).at(-362, middleOf(way) + 95)
+  "{round(answer, 0.1)}".serif(32).at(slot(way, i))
+    for i, answer in way.answers by fade every 0.02s
+}
+-- There are three bands on the page, one for each way.
+middleOf(way) = [400, 75, -265][way.lane]
+slot(way, i) = inRows(i, 8, 90, -47) + (-190, middleOf(way) + 118)
+-- How many of the answers are right, and which
+rightOnes(way) = {
+  "{correct(way)}".display(230).at(-362, middleOf(way) - 60) by stamp
+  rightAnswer.at(slot(way, i)) for i, answer in way.answers if answer == 588
+    by stamp every 0.1s
+}
+rightAnswer = {
+  rect(96, 46) #black
+  "588".serif(32).at(-14, 0) #white
+  tick(20).at(32, 0) #white
+}
+-- An outline around each answer that is wrong, but not 1274
+otherMistakes(way) = {
+  rect(90, 44).outline(5).at(slot(way, i)) #black
+    for i, answer in way.answers if answer != 1274 and answer != 588
+} by pop every 0.08s
+-- Crosses that run over the answers with the wrong one in the chat
+crosses = cross(50 * max(0, 1 - |(0..56 in 2s) - i| / 7)).at(slot(told, i)) #black
+  for i in 1..48
+
+-- How many of 48 answers are right, with a tick for each
+outOf48(way, words) = {
+  y = middleOf(way)
+  "{correct(way)}".display(300).at(-370, y)
+  words.size(50).at(left: -220, y: y + 80)
+  row(9) {
+    { square(68) #black; tick(40) #white } for k in 1..correct(way)
+  }.at(left: -220, y: y - 20) by stamp every 0.1s
+}
+
+-- ---------- telling the AI what it got wrong ----------
+
+badge = "FLEx".font("Jost ExtraBold", 110).boxed(60, 0) #yellow
+-- The scores as they are in a new chat, or as FLEx changes them
+itsScores(way) = {
+  "its scores for what comes next".italic(44).at(0, 330)
+  row(44, bottom) {
+    pillar(option, way, 136) for option in options
+  }.at(x: 0, bottom: ground)
+}
+-- The chat with the wrong answer, as it looks in an app
+conversation = {
+  chat(952, 1010, {}).at(0, 70)
+  inputLine(880).at(0, -390)
+  bubble("the problem".size(44)).at(right: 440, y: 455)
+  someLines.scale(0.56, 1.34).at(-230, 235) #black
+  inChat(whole(90°)) #black
+  "1274".display(170).at(290, 300) #black
+}
+inChat(triangle) = triangle.scale(4).at(20, 40)
+someLines = writing(46).at(0, -405)
+-- The three dots while somebody is writing
+typing = bubble(row(20) {
+  circle(12).fade(0.6 + 0.4 * sin(5 * (0..) - k)) #black for k in 1..3
+}).at(right: 440, y: -290)
+-- The piece in the middle of the AI's triangle, and its corners
+inside = inChat({
+  middle(90°) #tan
+  "D".italic(9).at(D - (0, 7)) #black
+  "E".italic(9).at(E - (0, 7)) #black
+  "F".italic(9).at(F(90°) - (6, 0)) #black
+  "G".italic(9).at(G(90°) - (6, 0)) #black
+})
+message = column(0, left) {
+  "In your solution,"
+  "quadrilateral DEGF"
+  "has area 624, but the"
+  "problem says its area"
+  "is 288."
+}.typed(46).at(108, -180)
+
+-- ---------- code ----------
+
+panel = {
+  rect(952, 960).at(0, 60).inked(black)
+  rect(16, 960).at(-468, 60) #red
+}
+legend = column(14, left) {
+  key(black, "an AI that did better in the same chat")
+  key(blue, "an AI that did better in a new chat")
+}.at(left, 175)
+-- A dot for each AI, and how many there are of the more common kind
+better(title, percents, y) = {
+  dots = [if p > fresh.solved[ai][6] then black else blue for ai, p in percents]
+  most = if count(dots.where(== black)) > |dots| / 2 then black else blue
+  title.size(46).at(left, y + 65)
+  row(6) { circle(40).ink(color) for color in dots }.at(left, y - 20)
+    by pop every 0.1s
+  "{count(dots.where(== most))} of {|dots|}".serif(90).at(right, y - 20).ink(most)
+}
