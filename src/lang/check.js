@@ -312,6 +312,22 @@ export class Compiler {
     }
     return false;
   }
+  // The scope outside of a shader, if this part of it only uses what is defined there and is the same for all pixels.
+  outside(x, S) {
+    const { site } = S.unit,
+      own = new Set(),
+      names = new Set();
+    const find = (name, s) => {
+      for (; s; s = s.up) if (s.vars.has(name)) return s.vars.get(name);
+    };
+    const walk = (n) => {
+      if (n.k === "pname") own.add(n.name);
+      if (n.k === "name") names.add(n.name);
+      for (const k in n) if (n[k] && typeof n[k] === "object") walk(n[k]);
+    };
+    walk(x);
+    return [...names].every((name) => own.has(name) || find(name, S) === find(name, site)) ? this.scope(site, site, { gl: false, out: site.out }) : null;
+  }
   // All names that can be used here, the innermost first and the library last.
   visible(S) {
     const all = new Set();
@@ -832,6 +848,7 @@ export class Compiler {
       const a = (vals[i] = this.bind(vals[i], S)),
         b = (vals[i + 1] = this.bind(vals[i + 1], S));
       dyn ||= a.dyn || b.dyn;
+      if (a.t.k === "never" || b.t.k === "never") return parts.push("false");
       const x = this.js(a),
         y = this.js(b);
       if (a.t.k !== b.t.k) this.fail(n, `Can’t compare ${describe(a.t)} with ${describe(b.t)}.`);
@@ -960,7 +977,11 @@ export class Compiler {
     if (v.t.k === "fn") this.fail(n, "A list can’t hold functions.", "List the numbers they are made from, and give those to one function.");
   }
   x_list(n, S) {
-    if (S.gl) this.fail(n, "Code that runs for every pixel can’t make a list.", "Make the list outside, and loop over it here.");
+    if (S.gl) {
+      const cpu = this.outside(n, S);
+      if (!cpu) this.fail(n, "Code that runs for every pixel can’t make a list.", "Make the list outside, and loop over it here.");
+      return this.uniform(this.one(n, cpu), S, n, n);
+    }
     if (n.list.length === 1 && n.list[0].k === "for") {
       this.listed = n.list[0];
       return this.ev(n.list[0], S);
@@ -1098,6 +1119,8 @@ export class Compiler {
       key = null;
     for (const c of n.clauses) {
       const xs = this.ev(c.over, inner);
+      // For an empty list, what the loop does with an item never happens.
+      if (xs.t.k === "list" && xs.t.of.k === "never") return { lines: [], none: true };
       dyn ||= xs.dyn;
       const next = { lines: [] };
       let head, item, again;
@@ -1185,7 +1208,7 @@ export class Compiler {
     const k0 = (this.k0 = this.tmp());
     // A loop over texts is a picture, but in brackets it is a list of texts.
     const texts = this.listed === n;
-    let of;
+    let of = NEVER;
     const { lines, dyn } = this.each(n, S, (inner) => {
       let v = this.one(n.body, inner);
       if (n.wide || (v.t.k === "text" && !texts) || (v.t.k === "list" && v.t.of.k === "pic")) v = v.t.k === "rec" || v.t.k === "num" ? v : this.toPic(v, n.body, inner);
@@ -1208,12 +1231,13 @@ export class Compiler {
   fold(n, S, init, step) {
     if (n.k === "for") {
       let acc;
-      const { lines, dyn } = this.each(n, S, (inner) => {
+      const { lines, dyn, none } = this.each(n, S, (inner) => {
         const v = this.one(n.body, inner);
         acc = init(v, inner);
         step(acc, v, inner);
         return v;
       });
+      if (none) acc = init(this.val(NEVER, "0"), S);
       S.out.lines.push(...acc.head, ...lines);
       return { ...acc.done(), dyn: dyn };
     }
@@ -1462,6 +1486,7 @@ export class Compiler {
       return null;
     }
     this.hearDials(inst.dials);
+    if (v.t.k === "never" && !inst.recursive) this.fail(n, `${def.name} would give back an item of an empty list here.`, `Give it a case of its own: if |xs| == 0 then … else …`);
     if (v.t.k === "never") this.fail(def.node, `${def.name} never stops calling itself.`, `Give it a case that ends, like ${def.name}(0) = …`);
     inst.busy = false;
     inst.ret = v.t.k === "range" ? v.t.of : v.t;

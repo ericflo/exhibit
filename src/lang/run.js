@@ -444,6 +444,11 @@ export class Runtime {
     const n = leaves(flatten(a, ID, RAW)).filter((x) => x.m === "text").length;
     return Array.from({ length: n }, (_, line) => ({ m: "part", a, line }));
   }
+  // Its words. Each is some letters of a line.
+  words(a) {
+    const all = leaves(flatten(a, ID, RAW)).filter((x) => x.m === "text");
+    return all.flatMap((x, line) => [...x.s.matchAll(/\S+/g)].map((w) => ({ m: "part", a, line, span: [w.index, w.index + w[0].length] })));
+  }
   // The word of a text that is being said
   uttered = (a) => ({ m: "part", a, now: true });
   // How long the captions or the word have been there
@@ -1172,7 +1177,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
     }
     case "part": {
       const lines = leaves(flatten(pic.a, m, { ...st, whole: true })).filter((x) => x.m === "text");
-      if (pic.line != null) return lines[pic.line] && put(out, lines[pic.line]), out;
+      if (pic.line != null && !pic.span) return lines[pic.line] && put(out, lines[pic.line]), out;
       // Some letters of a line, at the place where they are in it
       const cut = (x, from, to, k = from) => {
         const s = x.s.slice(from, to),
@@ -1185,6 +1190,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
           said = x.said?.slice(first, first + (s.match(/\S+/g)?.length ?? 0));
         put(out, { ...x, k: `${x.k}/${k}`, s, now: null, said, runs: x.runs && clip(x.runs, from, to), ...(x.set ? { p: [x.p[0] + q[0] * dx * x.size, x.p[1] + q[1] * dx * x.size, ...x.p.slice(2)], wide: w * x.size } : { ox: 0, sx: middle(x) + x.size * dx }) });
       };
+      if (pic.span) return lines[pic.line] && cut(lines[pic.line], ...pic.span), out;
       if (pic.now) {
         const x = lines.find((x) => x.now);
         if (x) cut({ ...x, came: x.came.slice(1) }, ...x.now, "now");

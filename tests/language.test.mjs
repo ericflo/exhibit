@@ -329,3 +329,22 @@ test("a list of computed texts holds texts", () => {
   assert.equal(marks('"{k}".at(k, 0) for k in 1..3').length, 3);
   assert.equal(marks('row(["n{k}" for k in 1..3])').length, 3);
 });
+test("an empty list can be used like any other", () => {
+  const rows = [["any(k == 3 for k in [])", "no"], ["all(k.name == 3 for k in [])", "yes"], ["|[].where(== 3)|", "0"], ["|[|k| + sin(k) for k in []]|", "0"], ["sum(k^2 for k in [])", "0"]];
+  for (const [expr, want] of rows) assert.equal(worth(expr), want, expr);
+  // A function that is given one, also from inside itself
+  const missing = "missing(xs, others) = [x for x in xs if all(x != y for y in others)]";
+  assert.equal(worth("missing([1, 2], [])", missing), "[1, 2]");
+  assert.equal(worth("up(4)", "up(0) = []\nup(n) = [x + 1 for x in up(n - 1)] ++ [1]"), "[4, 3, 2, 1]");
+  assert.match(wrong("f(xs) = xs.first\nf([])?").message, /empty list/);
+});
+test("a list can be written inside a pixel function if it is the same for all pixels", () => {
+  const near = "near(p, points) = any(|p - q| < r for q in points)\nr = 0.1..0.2";
+  assert.equal(marks(`${near}\npaint(p => if near(p, [(0, 0), (r, 1)]) then #red else if near(p, []) then #gold else #blue)`).length, 1);
+  assert.match(wrong("b = 3\npaint(p => { b = p.x; if any(p.y < k for k in [b, 2]) then #red else #blue })").message, /can’t make a list/);
+});
+test("a question mark at the end of a line asks about the whole line", () => {
+  assert.match(says("f(x) = x²\nf(3) > 5?", 9), / = yes$/);
+  assert.match(says("[1, 2] ++ [3]?", 9), / = \[1, 2, 3\]$/);
+  assert.match(says("20 + 3?", 9), / = 23$/);
+});

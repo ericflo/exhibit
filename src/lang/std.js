@@ -262,7 +262,7 @@ for (const kind of ["max", "min"])
 for (const kind of ["all", "any"])
   def(`${kind}(tests: node)`, kind === "all" ? "True if all of the tests are true." : "True if at least one of the tests is true.", (C, S, n, { tests }) => {
     const yes = kind === "all";
-    const check = (t, at) => t.k === "bool" || C.fail(at, `${kind} needs something that is true or false, like ${kind}(x > 0 for x in xs), but this is ${describe(t)}.`);
+    const check = (t, at) => t.k === "bool" || t.k === "never" || C.fail(at, `${kind} needs something that is true or false, like ${kind}(x > 0 for x in xs), but this is ${describe(t)}.`);
     if (tests.k === "for")
       return C.fold(tests, S, (v) => {
         check(v.t, tests.body);
@@ -281,11 +281,13 @@ chapter("Lists", "[1..9] is a list of nine numbers. 1..9 without the brackets is
 // These don't do any arithmetic, so numbers on the tape pass through them unchanged.
 const onList = (sig, doc, make, more) => def(sig, doc, (C, S, n, a) => make(C, S, n, a), { moves: true, ...more });
 onList("where(xs: list, test: fn)", "The items that pass a test.", (C, S, n, { xs, test }) => {
+  if (xs.t.of.k === "never") return xs;
   const f = C.fnFor(test, [xs.t.of], n);
   if (f.ret.k !== "bool") C.fail(n, `The test in where should be true or false, but it gives ${describe(f.ret)}.`);
   return C.val(xs.t, `${C.js(xs)}.filter((x) => ${f.name}(x))`, any(xs, f));
 }, { eg: "xs.where(< 5)" });
 onList("map(xs: list, f: fn)", "Apply a function to every item.", (C, S, n, { xs, f }) => {
+  if (xs.t.of.k === "never") return xs;
   const g = C.fnFor(f, [xs.t.of], n);
   return C.val(list(g.ret), `R.map(${C.js(xs)}, ${g.name})`, any(xs, g));
 });
@@ -294,6 +296,7 @@ onList("sort(xs: list, by: fn?)", "Sort from small to large, or by a function of
     if (xs.t.of.k !== "num" && xs.t.of.k !== "never") C.fail(n, "Say what to sort these by, like riders.sort(.wait).");
     return C.val(xs.t, `R.sort(${C.js(xs)}${xs.t.of.ad ? ", (i) => R.tape.V[i]" : ""})`, xs.dyn);
   }
+  if (xs.t.of.k === "never") return xs;
   const g = C.fnFor(by, [xs.t.of], n);
   if (g.ret.k !== "num") C.fail(n, `Sorting needs a number for each item, and this gives ${describe(g.ret)}.`);
   return C.val(xs.t, `R.sort(${C.js(xs)}, ${g.ret.ad ? `(x) => R.tape.V[${g.name}(x)]` : g.name})`, any(xs, g));
@@ -407,6 +410,7 @@ change("wrap(p: pic, n: plain)", "Break text into lines of at most n letters. Th
 def("part(p: pic, words: text, n: num?)", "Some words of a text, at the place where they are in it, to mark or measure them. If they are there more than once, n says which of them.", (C, S, n, { p, words, n: k }) =>
   C.val({ ...p.t, tint: "" }, `R.excerpt(${C.js(p)}, ${C.js(words)}, ${k ? C.js(k) : 1}, [${n.s}, ${n.e}])`, any(p, words, k)), { eg: 't = "Mind the gap".size(1)\nt; t.part("gap").boxed #gold' });
 def("lines(p: pic)", "The lines of a text as a list, each at its place, to put a strip behind each of them or to move them one by one.", (C, S, n, { p }) => C.val(list({ ...p.t, tint: "" }), `R.lines(${C.js(p)})`, p.dyn), { eg: 't = "one short\nand one longer line".size(1)\nrect(l.width + 0.6, 1.3).at(l.center) #gold for l in t.lines\nt' });
+def("words(p: pic)", "The words of a text as a list, each at its place, to move them one by one.", (C, S, n, { p }) => C.val(list({ ...p.t, tint: "" }), `R.words(${C.js(p)})`, p.dyn), { eg: 'w = "one after another".size(1).words\nw[k].at(0, 0.2 * (-1)^k) for k in 1..|w|' });
 def("now(p: pic)", "The word that the narrator is saying, at its place in captions or in a spoken text. While nothing is said, this is empty.", (C, S, n, { p }) => C.val({ ...p.t, tint: "" }, `R.uttered(${C.js(p)})`, true), { eg: 'film { "A circle has a center." words = captions(20).size(1); words; words.now.boxed #gold }' });
 def("since(p: pic)", "How long ago these captions came, or how long ago the word that now returns was said. It is 0s while there are none.", (C, S, n, { p }) => C.val(num(TIME, "s:1"), `R.since(${C.js(p)})`, true), { eg: 'film { "A circle has a center." words = captions(20).size(1); rect(2 * smooth(words.now.since, 0s, 0.2s), 0.1).at(0, -1); words }' });
 def("boxed(p: pic, pad: num?, corner: num?)", "Put a picture in a box of its size. The color is that of the box, and text in it is light or dark. In a frame, pad is the room at the sides, half as much above and below, and corner is the radius.", (C, S, n, { p, pad, corner }) =>

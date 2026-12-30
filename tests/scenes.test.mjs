@@ -176,6 +176,12 @@ words.now }`);
   assert.ok(a.pts[2][1] > b.pts[2][1], "one line is above the other");
   assert.deepEqual(now(f.word("second") + 1.5), [], "nothing while the narrator is silent");
 });
+test("the words of a text, each at its place", () => {
+  const [whole, ...words] = marks('t = "mind the\\ngap {4 #red}".size(1)\nt; w for w in t.words').filter((m) => m.m === "text").slice(1);
+  assert.deepEqual([whole.s, ...words.map((m) => m.s)], ["gap 4", "mind", "the", "gap", "4"]);
+  assert.ok(words[0].p[0] < words[1].p[0] && words[2].p[1] < words[1].p[1], "one after the other, and the last two below");
+  assert.equal(worth("|t.words|", 't = "  two  words "'), "2");
+});
 test("each scene is seen by its own camera while one turns into the other", () => {
   const f = film(`frame(16, 20)
 wipe(old, new, k) = { old; new.clip(rect(16, 20).at(0, 20 - 20k)) }

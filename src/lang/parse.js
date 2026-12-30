@@ -331,7 +331,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
           ops = [t.v];
         chain.push(expr(p));
         while (COMPARE.has(T[i].v) && T[i].k === "op") ops.push(next().v), chain.push(expr(p));
-        left = node("compare", s, { chain, ops });
+        left = whole(chain.pop(), (b) => node("compare", s, { chain: [...chain, b], ops }), t.v);
       } else {
         const b = expr(p);
         left = whole(b, (b) => node("bin", s, { op: t.v, a: left, b, at: span(t.s, t.e) }), t.v);
@@ -340,9 +340,9 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     return left;
   }
   // The color at the end of n * (n - 1) / 2 #blue belongs to the whole expression and not to the 2. The question
-  // mark in 100 * f(3)? is also about the whole expression.
+  // mark in 100 * f(3)? is also about the whole expression, and so is the one in f(3) > 2?
   function whole(last, make, op = "*") {
-    if (!["tint", "why"].includes(last.k) || last.paren || !["+", "-", "*", "/", "·", "×", "mod"].includes(op)) return make(last);
+    if (last.paren || !(last.k === "why" || (last.k === "tint" && ["+", "-", "*", "/", "·", "×", "mod"].includes(op)))) return make(last);
     const a = whole(last.a, make, op);
     a.e = last.a.e;
     return { ...last, a, s: a.s };
@@ -512,8 +512,11 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       else if (at("[") && !t.sp && a.k !== "num") {
         next();
         depth++;
+        const keep = bars;
+        bars = 0;
         const b = expr();
         need("]");
+        bars = keep;
         depth--;
         a = node("index", a.s - base, { a, b });
       } else if (at(".") && T[i + 1]?.k === "name") {
@@ -637,7 +640,9 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     if (at("[")) {
       next();
       depth++;
-      const list = [];
+      const list = [],
+        keep = bars;
+      bars = 0;
       while (!at("]")) {
         const spread = at("...") && next();
         const a = expr();
@@ -645,6 +650,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         if (!at("]")) need(",", "between the items");
       }
       next();
+      bars = keep;
       depth--;
       return node("list", t.s, { list });
     }
