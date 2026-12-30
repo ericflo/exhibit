@@ -171,6 +171,19 @@ test("x = ..3 in several parts, after a time, for a value of the whole film, and
   close(y, 30);
   close(at(f.start(2) + 0.5)[0][1], 0, "the next scene goes on from there");
 });
+test("a line with + below x = ..3 is a picture", () => {
+  const src = (more) => `film {
+    x = 0
+    "One two three."
+      circle(20).at(x, 0)
+    "Four five six."
+      x = ..100 in 1s
+    ${more}+ circle(5)
+  }`;
+  const f = film(src("  "));
+  assert.equal(circles(f.look(f.start(1) + 1.2)).length, 2);
+  assert.match(wrong(src("      ")).message, /Can’t add/, "it goes on with the number if it is indented more");
+});
 test("x = ..3 needs a value to go on from, and a word that is said below it", () => {
   assert.match(wrong('film { "One two." x = ..3\n circle(x) }').message, /x has no value yet that it could go on from/);
   assert.match(wrong('film { x = ..3\n "One two." circle(x) }').message, /This range has no beginning/);

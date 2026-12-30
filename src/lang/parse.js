@@ -416,6 +416,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     }
     return -1;
   }
+  // The same for a value below a sentence. It goes on with the + if that line is indented more.
+  const unlessIndented = () => ((j) => (j > 0 && indent(T[j].s) <= indent(T[i].s) ? j : -1))(adding());
   // The word after on or until, with the time before or after it: on "word" - 0.5s
   function spoken() {
     next();
@@ -857,13 +859,13 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         if (!shot) bad("A pause comes after a sentence.", null, t);
         shot.rest = rest;
       } else if (is("name") && opAt(i + 1, "=") && opAt(i + 2, "..") && own) {
+        edge = unlessIndented();
         moves.push(onward(own.shots.at(-1), [...own.defs, ...defs, ...around]));
       } else if (defines()) {
-        // x = 3 below a sentence counts from that sentence on. A + in the next line isn't a part of it, unless it is indented more.
+        // x = 3 below a sentence counts from that sentence on.
         const b = { defs: [], shown: [], keeps: [], whens: [] },
-          shot = own?.shots.at(-1),
-          j = shot ? adding() : -1;
-        edge = j > 0 && indent(T[j].s) <= indent(t.s) ? j : -1;
+          shot = own?.shots.at(-1);
+        edge = shot ? unlessIndented() : -1;
         item(b);
         for (const d of b.defs) {
           if (shot) Object.assign(d, { phrase: own.shots.length, from: shot.s });
