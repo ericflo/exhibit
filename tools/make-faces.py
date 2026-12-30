@@ -152,10 +152,10 @@ def quadratic(font):
     font.sfntVersion = "\x00\x01\x00\x00"
 
 
-# The height of a capital, by which text is centered
-def capital(font):
-    top = font["glyf"][font.getBestCmap()[ord("H")]].yMax
-    return round(top / font["head"].unitsPerEm, 3)
+# The height of a capital, by which text is centered, and how far letters like g go below the line
+def heights(font):
+    glyph = lambda c: font["glyf"][font.getBestCmap()[ord(c)]]
+    return [round(x / font["head"].unitsPerEm, 3) for x in (glyph("H").yMax, max(-glyph(c).yMin for c in "gjpqy"))]
 
 
 def make(job):
@@ -164,17 +164,22 @@ def make(job):
     font = style(TTFont(path if path.exists() else path.with_suffix(".otf"), recalcTimestamp=False), axes, weight)
     cut(font)
     quadratic(font)
-    high = capital(font)
+    high, deep = heights(font)
     font.flavor = "woff2"
     font.save(fonts / f"{slug(family, weight)}.woff2")
-    return family, kind, weight, high
+    return family, kind, weight, high, deep
 
 
 slug = lambda family, weight: "-".join(family.lower().split()) + f"-{weight}"
 if __name__ == "__main__":
     fonts.mkdir(exist_ok=True)
     names = {}
-    add = lambda family, kind, weight, high: names.setdefault(family, {"kind": kind, "weights": [], "capital": high})["weights"].append(weight)
+
+    def add(family, kind, weight, high, deep):
+        name = names.setdefault(family, {"kind": kind, "weights": [], "capital": high, "deep": 0})
+        name["weights"].append(weight)
+        name["deep"] = max(name["deep"], deep)
+
     with ProcessPoolExecutor(8) as pool:
         for made in pool.map(make, [(family, kind, file, axes, w) for family, kind, file, axes, weights, _ in STYLES for w in weights]):
             add(*made)
@@ -182,7 +187,7 @@ if __name__ == "__main__":
         for weight, name in weights.items():
             found = next((SRC / "plex").rglob(f"split/woff2/{file}-{name}-Latin1.woff2"))
             shutil.copyfile(found, fonts / f"{slug(family, weight)}.woff2")
-            add(family, kind, weight, capital(TTFont(found)))
+            add(family, kind, weight, *heights(TTFont(found)))
     # The command line tool draws the monospace typeface of the site from these.
     for weight in (500, 700):
         font = style(TTFont(ROOT / "src" / "fonts" / "exhibit-mono.woff2", recalcTimestamp=False), {}, weight)
@@ -190,9 +195,9 @@ if __name__ == "__main__":
         font.flavor = "woff2"
         font.save(fonts / f"exhibit-mono-{weight}.woff2")
 
-    lines = "\n".join(f"  {json.dumps(n)}: [{json.dumps(f['kind'])}, {f['capital']}, {json.dumps(sorted(f['weights']))}]," for n, f in sorted(names.items()))
-    (ROOT / "src" / "lang" / "faces.js").write_text(f"""// The typefaces that a program can use, each with its kind, the height of its capitals in ems, and its weights. This
-// file is made by tools/make-faces.py.
+    lines = "\n".join(f"  {json.dumps(n)}: [{json.dumps(f['kind'])}, {f['capital']}, {json.dumps(sorted(f['weights']))}, {f['deep']}]," for n, f in sorted(names.items()))
+    (ROOT / "src" / "lang" / "faces.js").write_text(f"""// The typefaces that a program can use, each with its kind, the height of its capitals in ems, its weights, and how far
+// letters like g go below the line. This file is made by tools/make-faces.py.
 export const FACES = {{
 {lines}
 }};

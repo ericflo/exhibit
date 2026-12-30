@@ -2,7 +2,7 @@
 // picture.
 import { bounds, corners, each, flatten, leaves, rounded } from "../lang/run.js";
 import { css, inkOf, mixc, shade } from "../lang/color.js";
-import { blanks, dressOf, fontOf, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
+import { blanks, dressOf, fontOf, halfBox, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
 
 export class Camera {
   constructor() {
@@ -163,9 +163,10 @@ function boxesOf(parts) {
     if (!box || alpha <= 0.002) continue;
     const to = x + wide(s.trimEnd(), ...dress) + box.side,
       b = all.get(box),
-      mid = -middleOf(dress[1]);
+      mid = -middleOf(dress[1]),
+      half = halfBox(dress[1]);
     if (b) (b.to += (to - b.to) * alpha), (b.alpha = Math.max(b.alpha, alpha));
-    else all.set(box, { ...box, from: x - box.side, to, top: mid - 0.53, bottom: mid + 0.53, alpha });
+    else all.set(box, { ...box, from: x - box.side, to, top: mid - half, bottom: mid + half, alpha });
   }
   return all.values();
 }

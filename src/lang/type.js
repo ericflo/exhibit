@@ -8,7 +8,7 @@ export const MONO = '"Exhibit Mono", ui-monospace, Menlo, monospace';
 // style is a file of its own, and its name on the page is that of the file: archivo-condensed-800.
 const WEIGHTS = { light: 300, regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800, black: 900 };
 export const weightName = (w) => ({ 300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black" })[w] ?? `${w}`;
-export const FAMILIES = { "Exhibit Sans": ["sans", 0.66, [500, 700]], "Exhibit Mono": ["mono", 0.66, [500, 700]], ...FACES };
+export const FAMILIES = { "Exhibit Sans": ["sans", 0.66, [500, 700], 0.202], "Exhibit Mono": ["mono", 0.66, [500, 700], 0.25], ...FACES };
 const byName = new Map(Object.keys(FAMILIES).map((f) => [f.toLowerCase(), f]));
 const faces = new Map();
 // What a name stands for, or null. If there is no such weight, weight is null.
@@ -24,9 +24,9 @@ export function faceOf(name) {
   const family = byName.get(rest.join(" ") + (italic ? " italic" : ""));
   let face = null;
   if (family) {
-    const [kind, capital, weights] = FAMILIES[family],
+    const [kind, capital, weights, deep] = FAMILIES[family],
       own = /^Exhibit/.test(family);
-    const make = (weight) => ({ family, weight, weights, capital, mono: kind === "mono", own, id: own ? family : `${family.toLowerCase().replaceAll(" ", "-")}-${weight}` });
+    const make = (weight) => ({ family, weight, weights, capital, deep, mono: kind === "mono", own, id: own ? family : `${family.toLowerCase().replaceAll(" ", "-")}-${weight}` });
     face = make(!weight ? weights[0] : weights.includes(weight) ? weight : null);
     face.heavy = face.weight >= 700 ? face : make(weights.find((w) => w >= 700) ?? weights.at(-1));
   }
@@ -43,6 +43,8 @@ export function fontOf(font, bold, size) {
 }
 // Half the height of a capital, by which text is centered
 export const middleOf = (font) => ((font && faceOf(font)) || SANS).capital / 2;
+// Half the height of the box behind some words of a text. Letters like g fit into it, and it has as much room above capitals.
+export const halfBox = (font) => ((f) => f.capital / 2 + f.deep + 0.035)((font && faceOf(font)) || SANS);
 
 // The letters and digits of a word, for comparing what is written with what is said
 export const clean = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
