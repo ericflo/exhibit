@@ -245,6 +245,7 @@ export class Program {
     if (this.film) this.roll();
     R.quoted.clear();
     R.late = false;
+    if (R.awaits != null && R.awaits !== R.arrived()) (R.awaits = null), this.build();
     const was = R.setting();
     let pic = this.guard(() => this.run());
     if (R.late) pic = this.guard(() => this.run());

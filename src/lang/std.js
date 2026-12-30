@@ -365,7 +365,7 @@ def("svg(path: text)", "A shape from the path of an SVG file, which is what most
 def("image(file: text, w: num, h: num?)", "A picture from a file, w wide. With h it is that tall too, and what doesn’t fit is cut off at both ends. The file is next to the program or has a web address.", (C, S, n, { file, w, h }) => {
   const name = C.js(file);
   if (/^"[^"\\]+"$/.test(name)) C.images.add(name.slice(1, -1));
-  return C.val(pic(w.t.d, { u: w.t.u }), `R.image(${C.note(n)}, ${name}, ${C.js(w)}, ${h ? C.js(h) : "null"}, [${n.s}, ${n.e}])`, true);
+  return C.val(pic(w.t.d, { u: w.t.u }), `R.image(${C.note(n)}, ${name}, ${C.js(w)}, ${h ? C.js(h) : "null"}, [${n.s}, ${n.e}])`, any(file, w, h));
 }, { eg: 'image("card.png", 4)' });
 def("line(a: point, b: point)", "A straight line between two points.", (C, S, n, { a, b }) => shape(C, S, n, "line", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
 def("arrow(a: point, b: point)", "A line with an arrowhead at b.", (C, S, n, { a, b }) => shape(C, S, n, "arrow", [a, b], joinDim(C, n, a.t.d, b.t.d), { loose: loosely(a.t, b.t) }));
@@ -464,7 +464,10 @@ def("fit(p: pic, w: num, h: num?)", "Stretch a picture to a width and a height. 
 change("flip(p: pic)", "Mirror a picture left to right.", "flip");
 change("lean(p: pic, angle: plain)", "Lean a picture to the right, like italic letters. Its points move sideways, and those at the height of the origin stay where they are.", "lean", { eg: "square(1).lean(20°)" });
 def("fade(p: pic, k: any)", "Set the opacity, from 0 for invisible to 1 for solid. A function of a point gives each part of the picture an opacity of its own.", (C, S, n, { p, k }) => {
-  if (k.t.k === "fn") return C.val(p.t, `R.mask(${C.js(p)}, ${C.paint(k, n, S, p.t, "fade").e})`, true);
+  if (k.t.k === "fn") {
+    const by = C.paint(k, n, S, p.t, "fade");
+    return C.val(p.t, `R.mask(${C.js(p)}, ${by.e})`, any(p, by));
+  }
   k = C.want("plain", { val: k, a: n.args?.at(-1)?.a }, n, S, "fade");
   return C.val(p.t, `R.fade(${C.js(p)}, ${C.js(k)})`, any(p, k));
 }, { eg: "circle(1).fade(p => 1 - |p|)" });
@@ -476,7 +479,10 @@ def("dashed(p: pic, on: num?, off: num?, from: num?, round: bool?)", "Draw lines
   const t = [on, off, from].filter(Boolean).reduce((t, v) => measured(C, n, { t }, v, "dashed"), p.t);
   return C.val(t, `R.dashed(${[p, on, off, from, round].map((v) => (v ? C.js(v) : "undefined")).join(", ")})`, any(p, on, off, from, round));
 }, { eg: "line((0, 0), (4, 0)).dashed" });
-def("fill(p: pic, f: fn)", "Color each point of a picture with a function of its position. The points are those of the picture, wherever it is moved to afterwards.", (C, S, n, { p, f }) => C.val({ ...p.t, tint: "" }, `R.fill(${C.js(p)}, ${C.paint(f, n, S, p.t, "fill").e})`, true), { eg: "square(2).fill(p => mix(#coral, #navy, p.y + 0.5))" });
+def("fill(p: pic, f: fn)", "Color each point of a picture with a function of its position. The points are those of the picture, wherever it is moved to afterwards.", (C, S, n, { p, f }) => {
+  const by = C.paint(f, n, S, p.t, "fill");
+  return C.val({ ...p.t, tint: "" }, `R.fill(${C.js(p)}, ${by.e})`, any(p, by));
+}, { eg: "square(2).fill(p => mix(#coral, #navy, p.y + 0.5))" });
 def("lift(p: pic, h: one, k: plain?)", "Lift a picture off the paper by h, so that it casts a soft shadow below it. With a point like (3, -4), the shadow falls to that side. k makes it stronger or weaker.", (C, S, n, { p, h, k }) => C.val(measured(C, n, p, h, "lift"), `R.lift(${C.js(p)}, ${C.js(h)}${k ? ", " + C.js(k) : ""})`, any(p, h, k)), { eg: "square(2).lift(0.2) #gold" });
 def("clip(p: pic, by: pic)", "Show only the part of a picture that is inside a shape. A line cuts with what its pen covers, and a text with its letters.", (C, S, n, { p, by }) => C.val({ ...p.t, d: joinDim(C, n, p.t.d, by.t.d) }, `R.clip(${C.js(p)}, ${C.js(by)})`, any(p, by)), { eg: "square(2).clip(circle(1.2))" });
 sizedBy("blur", "Blur a picture. r is how far its edges spread, in the units of the picture.", "r", { eg: "circle(1).blur(0.2)" });

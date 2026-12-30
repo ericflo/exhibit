@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { retype } from "../src/lang/lex.js";
 import { tuck } from "../src/stage/draw.js";
-import { marks, claims, says, worth, wrong } from "./help.mjs";
+import { claims, compile, flatten, marks, near, says, worth, wrong } from "./help.mjs";
 
 const table = (name, rows) =>
   test(name, () => {
@@ -347,4 +347,32 @@ test("a question mark at the end of a line asks about the whole line", () => {
   assert.match(says("f(x) = x²\nf(3) > 5?", 9), / = yes$/);
   assert.match(says("[1, 2] ++ [3]?", 9), / = \[1, 2, 3\]$/);
   assert.match(says("20 + 3?", 9), / = 23$/);
+});
+test("a fill or an image is made again only if something in it changes", () => {
+  const p = compile(`k = 0..1
+still = { circle(1).fill(p => mix(#coral, #navy, |p|)); image("a.png", 2).fade(p => 1 - |p|) }
+still.at(3k, 0)
+circle(1).fill(p => mix(#coral, #navy, k * |p|))
+wave(t) = circle(1).fill(p => rgb(sin(t * |p|), 0, 0))
+first = wave(2)
+first; wave(5k)`);
+  let made = [];
+  for (const name of ["fill", "mask", "image"]) {
+    const was = p.R[name];
+    p.R[name] = function (...a) {
+      made.push(name);
+      return was.apply(this, a);
+    };
+  }
+  const frame = () => ((made = []), flatten(p.frame()), made.join(" "));
+  assert.equal(frame(), "fill fill", "those with k");
+  // The size of an image is known when its file is there.
+  p.R.photos = { count: 0, get: () => null };
+  frame();
+  assert.equal(frame(), "fill fill");
+  p.R.photos = { count: 1, get: () => ({ w: 4, h: 1 }) };
+  assert.match(frame(), /image/);
+  assert.equal(frame(), "fill fill");
+  const tall = flatten(p.frame()).find((m) => m.of?.[0].paint?.image).of[0].pts.map(([, y]) => y);
+  assert.ok(near(Math.max(...tall) - Math.min(...tall), 0.5), `${tall}`);
 });

@@ -29,7 +29,7 @@ P.uniform = function (v, S, b, n) {
   if (v.t.k === "pic") return { t: v.t, e: null, cpu: v, from: b, dyn: true, gl: true };
   let u = unit.caps.get(b);
   if (!u) {
-    u = { name: "u" + unit.uniforms.length, type: this.glType(v.t, n), js: this.js(v, n) };
+    u = { name: "u" + unit.uniforms.length, type: this.glType(v.t, n), js: this.js(v, n), dyn: v.dyn };
     unit.caps.set(b, u);
     unit.uniforms.push(u);
   }
@@ -51,7 +51,7 @@ P.listUniform = function (xs, at, S) {
   let u = unit.caps.get(xs.from);
   if (!u) {
     const parts = flat(this.val(xs.t.of, "x", false));
-    u = { name: "u" + unit.uniforms.length, type: "list", wide: Math.ceil(parts.length / 4), js: `R.pack(${this.js(xs.cpu)}, ${Math.ceil(parts.length / 4)}, (x) => [${parts.join(", ")}], ${!xs.cpu.dyn})` };
+    u = { name: "u" + unit.uniforms.length, type: "list", wide: Math.ceil(parts.length / 4), js: `R.pack(${this.js(xs.cpu)}, ${Math.ceil(parts.length / 4)}, (x) => [${parts.join(", ")}], ${!xs.cpu.dyn})`, dyn: xs.cpu.dyn };
     unit.caps.set(xs.from, u);
     unit.uniforms.push(u);
   }
@@ -65,7 +65,8 @@ P.sample = function (x, at, n, S) {
   if (!v.cpu) this.fail(x, "sample reads a picture, and this is " + describe(v.t) + ".", "Define the picture outside of the function that colors the points.");
   let u = unit.caps.get(v.from);
   if (!u) {
-    u = { name: "u" + unit.uniforms.length, type: "pic", js: this.js(this.toPic(v.cpu, x, unit.site)) };
+    const pic = this.toPic(v.cpu, x, unit.site);
+    u = { name: "u" + unit.uniforms.length, type: "pic", js: this.js(pic), dyn: pic.dyn };
     unit.caps.set(v.from, u);
     unit.uniforms.push(u);
   }
@@ -191,7 +192,7 @@ P.onGpu = function (S, n, f, more) {
   const id = this.shader("paint", { unit, lines: out.lines }, more);
   const send = (us) => `[${us.map((u) => u.js).join(", ")}]`;
   const fields = unit.fields.map((x) => `{ rate: ${x.rate}, u: ${send(x.uniforms)}, u0: ${send(x.startUniforms)}, ${x.law} }`);
-  return this.val({ k: "pic", d: "*", tint: "" }, `R.paint(${this.note(n)}, ${id}, ${send(unit.uniforms)}, [${fields.join(", ")}])`, true);
+  return this.val({ k: "pic", d: "*", tint: "" }, `R.paint(${this.note(n)}, ${id}, ${send(unit.uniforms)}, [${fields.join(", ")}])`, fields.length > 0 || unit.uniforms.some((u) => u.dyn));
 };
 // of is the type of the picture whose points the function gets, for fill and fade.
 P.paint = function (f, n, S, of, name) {
