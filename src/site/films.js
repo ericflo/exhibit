@@ -2,12 +2,12 @@
 // that isn't one paper (null if it is nobody's). from is where the part of a tall poster begins that the lists show.
 export const FILMS = [
   {
-    id: "upstream",
-    title: "Upstream",
-    line: "Three AI labs redesigned the same part of their models, and a few lines of code save as much training time as the best of the three.",
-    poster: 13.9,
-    sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.36000"><cite>Residual Stream Expansion in Practice: Costs, Trade-offs, and Embedding Skip Connections</cite></a> by Natalie Abreu, Artidoro Pagnoni, Maryam Fazel-Zarandi, Mike Lewis, Shruti Bhosale, Sujan Gonugondla and Shashank Rajput, which was published in December 2026. The measurements are from the paper. For the time saved at 6 billion parameters, the paper combines the compute saved at that size with step times measured at 30 billion.</p>
-<p>The five example values for the token “river” were read from the published weights of Qwen3.5-9B-Base.</p>`,
+    id: "crossed-wires",
+    title: "Crossed Wires",
+    line: "An AI can look normal at each of its layers and still get 64 easy questions wrong. Following the paths between the layers shows why, and it also helps to steer AI models.",
+    poster: 11.4,
+    sources: `<p>The film explains <a href="https://openreview.net/forum?id=NH3RSAVUZU"><cite>Activation Steering by Path Law Matching</cite></a> by Tho Tran Huu, Minh-Khoi Nguyen-Nhat, Do Ngoc-Dung and Tan Minh Nguyen, ICLR 2027. It is based on the abstract, the reviews, the authors’ replies and their video, because the paper itself is only open to people with an account there. The version of Claude that talked about the Golden Gate Bridge is described in <a href="https://www.anthropic.com/news/golden-gate-claude">Anthropic’s post</a> of May 2024.</p>
+<p>The AI with the crossed wires was made for this film from Qwen3.5-9B: after layer 12, each question goes on with the numbers of another question. Of 153 questions that the model answered correctly, 64 were picked so that each swap gives a wrong answer.</p>`,
   },
   {
     id: "read-only",
@@ -18,6 +18,40 @@ export const FILMS = [
     sources: `<p>The test in which the memory is switched off, the scores at 128K tokens and the curve from 22% to 6% are from <a href="https://arxiv.org/abs/2612.20740"><cite>Test-Time Training for Pretrained LLMs: An Empirical Study of Limited Fast-Weight Utilization</cite></a> by Jiyeon Kim and others at KAIST and the AWS AI Lab, December 2026.</p>
 <p>The design with the memory, its scores at 64K tokens and the cap on each write are from <a href="https://arxiv.org/abs/2604.06169"><cite>In-Place Test-Time Training</cite></a> by Guhao Feng and others at ByteDance Seed and Peking University, April 2026. The film shows a page of its appendix.</p>
 <p>The 400 questions, the answers about the number that is hidden in the text and the size of the writes were measured for this film, with the model that the authors of the second paper published. The text that the model reads is <a href="https://www.gutenberg.org/ebooks/2701"><cite>Moby-Dick</cite></a> from Project Gutenberg.</p>`,
+  },
+  {
+    id: "mind-the-gaps",
+    title: "Mind the Gaps",
+    line: "When buses come every ten minutes on average but at uneven gaps, you wait longer than five minutes, because you are more likely to turn up in a long gap than in a short one.",
+    poster: 10.6,
+    of: null,
+    sources: `<p>The averages, the variance and the waiting times are computed in the program. The 1,000 people who arrive at random times are from a simulation for this film, and the program runs the simulation of the bus route itself: 14 stops, a bus every ten minutes, one person a minute at each stop, and one bus that is three minutes late. Gordon Newell and Renfrey Potts worked out in 1964 why buses on a route pair up.</p>
+<p>The numbers of friends are from <a href="https://arxiv.org/abs/1111.4503"><cite>The Anatomy of the Facebook Social Graph</cite></a> by Johan Ugander, Brian Karrer, Lars Backstrom and Cameron Marlow, 2011. The group of 19 friends is made up.</p>
+<p>The announcement on the bus has the wording of Transport for London, read by a synthetic voice.</p>`,
+  },
+  {
+    id: "open-book",
+    title: "Open Book",
+    line: "An AI that had practiced with the wrong book did better on an exam than one that had read the right book, probably because practice taught it how to take an open-book exam.",
+    poster: 2.2,
+    sources: `<p>The film explains <a href="https://jacobxli.com/assets/pdf/machine-studying.pdf"><cite>Machine Studying</cite></a> by Jacob Xiaochen Li, Rick Battle and Omar Khattab, December 2026. The four exams are public as <a href="https://huggingface.co/datasets/jacobli/StudyBench-v1.0">StudyBench</a>, and the quote is from <a href="https://x.com/jacobli99/status/2135814218536624210">a post by Jacob Li</a>.</p>
+<p>The exam with the four short rules was run for this film with Qwen3.8-27B: 50 questions, 1,200 times without the rules and 1,200 times with them. The score rose from 14.4 to 16.1, and the 90% range of this gain goes from −0.2 to 3.7 points. The scores on the single question in the first part are also from a test for this film, with GPT-5.6 Luna.</p>`,
+  },
+  {
+    id: "not-1274",
+    title: "Not 1274",
+    line: "Why an AI that is only told it’s wrong tends to repeat its mistake, and what works better.",
+    poster: 5.5,
+    sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.21487"><cite>Thanks for Failing: Better Test-Time Search from Wrong Attempts</cite></a> by Zirui Wang, Shishir G. Patil, Han Zhang and others, December 2026. The shares of solved problems are computed from its tables. The authors have published <a href="https://github.com/facebookresearch/FLEx">their code</a>.</p>
+<p>Where the film says “our own test”, Qwen3 4B was run for it on the paper’s example, a problem from the math contest AIME 2025, with 48 tries for each of the four ways.</p>`,
+  },
+  {
+    id: "upstream",
+    title: "Upstream",
+    line: "Three AI labs redesigned the same part of their models, and a few lines of code save as much training time as the best of the three.",
+    poster: 13.9,
+    sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.36000"><cite>Residual Stream Expansion in Practice: Costs, Trade-offs, and Embedding Skip Connections</cite></a> by Natalie Abreu, Artidoro Pagnoni, Maryam Fazel-Zarandi, Mike Lewis, Shruti Bhosale, Sujan Gonugondla and Shashank Rajput, which was published in December 2026. The measurements are from the paper. For the time saved at 6 billion parameters, the paper combines the compute saved at that size with step times measured at 30 billion.</p>
+<p>The five example values for the token “river” were read from the published weights of Qwen3.5-9B-Base.</p>`,
   },
   {
     id: "catalyst",
@@ -39,30 +73,6 @@ export const FILMS = [
 <p>Gabriel Cramer’s letter of 1728 is quoted in Daniel Bernoulli’s <cite>Specimen theoriae novae de mensura sortis</cite>. The link between his idea and the method was drawn for this film.</p>`,
   },
   {
-    id: "not-1274",
-    title: "Not 1274",
-    line: "Why an AI that is only told it’s wrong tends to repeat its mistake, and what works better.",
-    poster: 5.5,
-    sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.21487"><cite>Thanks for Failing: Better Test-Time Search from Wrong Attempts</cite></a> by Zirui Wang, Shishir G. Patil, Han Zhang and others, December 2026. The shares of solved problems are computed from its tables. The authors have published <a href="https://github.com/facebookresearch/FLEx">their code</a>.</p>
-<p>Where the film says “our own test”, Qwen3 4B was run for it on the paper’s example, a problem from the math contest AIME 2025, with 48 tries for each of the four ways.</p>`,
-  },
-  {
-    id: "one-line",
-    title: "One Line",
-    line: "Why an AI repeats itself after the usual training, and what happens when one word in the training code is changed.",
-    poster: 3,
-    sources: `<p>The film explains <a href="https://arxiv.org/abs/2602.02710"><cite>Maximum Likelihood Reinforcement Learning</cite></a> by Fahim Tajwar and others, February 2026. The results on math problems are the paper’s, and the 16 answers to one problem are from the authors’ published training record.</p>
-<p>The mazes were run for this film with a language model of 3 million parameters: 1,000 training steps and then 256 tries at each of 400 new mazes. The first maze was chosen because it is an extreme example. The mazes that appear during the training, the 256 small programs and the eight tries at a hard problem are drawings and not data.</p>`,
-  },
-  {
-    id: "crossed-wires",
-    title: "Crossed Wires",
-    line: "An AI can look normal at each of its layers and still get 64 easy questions wrong. Following the paths between the layers shows why, and it also helps to steer AI models.",
-    poster: 11.4,
-    sources: `<p>The film explains <a href="https://openreview.net/forum?id=NH3RSAVUZU"><cite>Activation Steering by Path Law Matching</cite></a> by Tho Tran Huu, Minh-Khoi Nguyen-Nhat, Do Ngoc-Dung and Tan Minh Nguyen, ICLR 2027. It is based on the abstract, the reviews, the authors’ replies and their video, because the paper itself is only open to people with an account there. The version of Claude that talked about the Golden Gate Bridge is described in <a href="https://www.anthropic.com/news/golden-gate-claude">Anthropic’s post</a> of May 2024.</p>
-<p>The AI with the crossed wires was made for this film from Qwen3.5-9B: after layer 12, each question goes on with the numbers of another question. Of 153 questions that the model answered correctly, 64 were picked so that each swap gives a wrong answer.</p>`,
-  },
-  {
     id: "pi-durable",
     title: "pi-durable",
     line: "An AI agent is killed again and again in the middle of a job. Because it saves each step to a file, the next process can finish the work.",
@@ -73,24 +83,6 @@ export const FILMS = [
 <p>The map is from <a href="https://www.naturalearthdata.com/">Natural Earth</a>, and the quote is from <a href="https://x.com/tobi/status/2121672291511640297">a post by Tobi Lütke</a> of 14 November 2026.</p>`,
   },
   {
-    id: "open-book",
-    title: "Open Book",
-    line: "An AI that had practiced with the wrong book did better on an exam than one that had read the right book, probably because practice taught it how to take an open-book exam.",
-    poster: 2.2,
-    sources: `<p>The film explains <a href="https://jacobxli.com/assets/pdf/machine-studying.pdf"><cite>Machine Studying</cite></a> by Jacob Xiaochen Li, Rick Battle and Omar Khattab, December 2026. The four exams are public as <a href="https://huggingface.co/datasets/jacobli/StudyBench-v1.0">StudyBench</a>, and the quote is from <a href="https://x.com/jacobli99/status/2135814218536624210">a post by Jacob Li</a>.</p>
-<p>The exam with the four short rules was run for this film with Qwen3.8-27B: 50 questions, 1,200 times without the rules and 1,200 times with them. The score rose from 14.4 to 16.1, and the 90% range of this gain goes from −0.2 to 3.7 points. The scores on the single question in the first part are also from a test for this film, with GPT-5.6 Luna.</p>`,
-  },
-  {
-    id: "mind-the-gaps",
-    title: "Mind the Gaps",
-    line: "When buses come every ten minutes on average but at uneven gaps, you wait longer than five minutes, because you are more likely to turn up in a long gap than in a short one.",
-    poster: 10.6,
-    of: null,
-    sources: `<p>The averages, the variance and the waiting times are computed in the program. The 1,000 people who arrive at random times are from a simulation for this film, and the program runs the simulation of the bus route itself: 14 stops, a bus every ten minutes, one person a minute at each stop, and one bus that is three minutes late. Gordon Newell and Renfrey Potts worked out in 1964 why buses on a route pair up.</p>
-<p>The numbers of friends are from <a href="https://arxiv.org/abs/1111.4503"><cite>The Anatomy of the Facebook Social Graph</cite></a> by Johan Ugander, Brian Karrer, Lars Backstrom and Cameron Marlow, 2011. The group of 19 friends is made up.</p>
-<p>The announcement on the bus has the wording of Transport for London, read by a synthetic voice.</p>`,
-  },
-  {
     id: "shannons-ruler",
     title: "Shannon’s Ruler",
     line: "A new paper measures how much a network can learn from a dataset, on a ruler from zero to one.",
@@ -99,5 +91,13 @@ export const FILMS = [
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.32776"><cite>Shannon’s Ruler: Measuring Learnable Structure in Data</cite></a> by Qingyu Qu, Shaoyang Guo, Leqian Yang and Ziming Liu, December 2026. The readings of the fourteen kinds of text, of the models with one and two layers and of the tiny worlds are the paper’s.</p>
 <p>The networks with 640 weights were trained for this film, three for each mix and size. The estimate of 1 to 2 GB for a model with 8 billion weights is the film’s own calculation with the paper’s bits per weight.</p>
 <p>The passage about the shabby red carpet and the record of the guesses are from Claude Shannon’s <cite>Prediction and Entropy of Printed English</cite>, 1951.</p>`,
+  },
+  {
+    id: "one-line",
+    title: "One Line",
+    line: "Why an AI repeats itself after the usual training, and what happens when one word in the training code is changed.",
+    poster: 3,
+    sources: `<p>The film explains <a href="https://arxiv.org/abs/2602.02710"><cite>Maximum Likelihood Reinforcement Learning</cite></a> by Fahim Tajwar and others, February 2026. The results on math problems are the paper’s, and the 16 answers to one problem are from the authors’ published training record.</p>
+<p>The mazes were run for this film with a language model of 3 million parameters: 1,000 training steps and then 256 tries at each of 400 new mazes. The first maze was chosen because it is an extreme example. The mazes that appear during the training, the 256 small programs and the eight tries at a hard problem are drawings and not data.</p>`,
   },
 ];
