@@ -220,8 +220,15 @@ const commands = {
     const t = performance.now();
     const all = proofs(program, src);
     const ms = performance.now() - t;
-    const wide = Math.max(0, ...all.map((p) => p.code.length));
-    print(o, { ok: all.every((p) => p.status !== "broken"), ms: +ms.toFixed(2), claims: all }, all.length ? all.map((p) => `${p.status.padEnd(7)} ${p.code.padEnd(wide)}   ${p.says.replace(/^proved:? /, "")}`).join("\n") : "This program has no claims. Add one with keep.");
+    const wide = Math.max(0, ...all.map((p) => p.code.length)),
+      tall = all.some((p) => p.code.includes("\n")),
+      left = " ".repeat(8);
+    // If a claim has several lines, what was found out about each of them is below it.
+    const row = ({ status, code, says }) => {
+      const found = says.replace(/^proved:? /, "");
+      return status.padEnd(8) + (tall ? code.replaceAll("\n", "\n" + left) + (found === "proved" ? "" : `\n${left}${found}`) : `${code.padEnd(wide)}   ${found}`);
+    };
+    print(o, { ok: all.every((p) => p.status !== "broken"), ms: +ms.toFixed(2), claims: all }, all.length ? all.map(row).join("\n") : "This program has no claims. Add one with keep.");
     if (all.some((p) => p.status === "broken")) process.exitCode = 1;
   },
   ask(o, src, file) {

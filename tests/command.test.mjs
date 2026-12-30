@@ -53,6 +53,11 @@ test("prove", () => {
   const bad = file("q.exhibit", "x = 0..5\nkeep x² < 20\ncircle(x)");
   assert.equal(run(["prove", bad]).status, 1);
   assert.equal(JSON.parse(run(["prove", bad, "--json"]).stdout).claims[0].status, "broken");
+  // A claim with its note on a second line is printed like that, and the result is below it.
+  const tall = file("r.exhibit", 'x = 0..5\nkeep x + 1 > x,\n  "one more is more"\nkeep x² < 20\ncircle(x)');
+  const lines = run(["prove", tall]).stdout.split("\n");
+  assert.deepEqual(lines.slice(0, 4), ["proved  keep x + 1 > x,", '          "one more is more"', "        for every x", "broken  keep x² < 20"]);
+  assert.match(lines[4], /^ {8}25 is not less than 20/);
 });
 test("ask", () => {
   const f = file("w.exhibit", "wait(a, b) = (a² + b²) / 2(a + b)\nwait(2min, 18min)");
