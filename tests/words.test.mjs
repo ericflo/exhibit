@@ -173,6 +173,7 @@ test("completions after a dot depend on the type", () => {
 });
 test("which input is being typed", () => {
   const part = (src) => calling(src, src.length, p)?.part;
+  assert.deepEqual([1, 2].map(() => part("square(")), ["s", "s"], "the answer is the same the second time");
   assert.equal(part("smooth("), "x");
   assert.equal(part("smooth(x, "), "from");
   assert.equal(part("circle(1).spin("), "angle");

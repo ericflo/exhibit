@@ -281,8 +281,7 @@ const tintIn = (program, name) => {
 
 // The call around the caret, and which of its inputs is being typed.
 export function calling(src, i, program = null) {
-  const T = glean(src.slice(0, i));
-  T.pop();
+  const T = glean(src.slice(0, i)).slice(0, -1);
   const open = [];
   T.forEach((t, j) => {
     if (t.k !== "op") return;
@@ -317,8 +316,7 @@ const ALSO = { text: ["label", "at", "above", "below", "leftOf", "rightOf", "sca
 const FIRST = ["at", "scale", "spin", "fade", "thick", "label", "above", "below", "ink", "outline", "dashed", "area", "width", "height"];
 // The type of what is written before a dot, from the last version of the program that compiled.
 function before(src, dot, program) {
-  const T = glean(src.slice(0, dot));
-  T.pop();
+  const T = glean(src.slice(0, dot)).slice(0, -1);
   let j = T.length - 1;
   if (j < 0 || T[j].e !== dot) return null;
   for (;;) {

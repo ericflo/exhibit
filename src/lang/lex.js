@@ -25,10 +25,10 @@ const OPS = [
   "+", "-", "*", "/", "^", "=", "<", ">", "(", ")", "[", "]", "{", "}",
   ",", ":", ";", ".", "|", "?", "·", "×", "≤", "≥", "≠", "√", "∇", "−", "÷", "°", "%",
 ];
+const STARTS = new Map(OPS.map((o) => [o[0], OPS.filter((x) => x[0] === o[0])]));
 const SAME = { "≤": "<=", "≥": ">=", "≠": "!=", "−": "-", "÷": "/" };
 const NUM = /(?:\d[\d_]*(?:\.\d[\d_]*)?|\.\d+)(?:e[+-]?\d+)?/y;
 const NAME = /[\p{L}_][\p{L}\p{Nd}_]*'{0,2}/uy;
-const SPACE = /[ \t\r]+/y;
 const COLOR = /#[\p{L}\d]+/uy;
 export const WORDS = new Set(
   "keep when stop again flow film for in by if then else and or not mod".split(" "),
@@ -38,7 +38,16 @@ export const WORDS = new Set(
 // are ordinary names.
 export const staged = (t, next) => t.k === "name" && !!next && !next.nl && (next.k === "str" ? ["scene", "on", "until"].includes(t.v) : next.k === "num" && t.v === "pause");
 
+const digit = (c) => c >= 48 && c <= 57,
+  letter = (c) => (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c === 95;
+// A program is read several times: to compile it, to compare it with the one before, and to color it. So the tokens of the
+// last text are kept, and nobody may change the list.
+let last = null;
 export function lex(src) {
+  if (last?.src !== src) last = { src, tokens: tokens(src) };
+  return last.tokens;
+}
+function tokens(src) {
   const out = [];
   let i = 0,
     line = 1,
@@ -46,30 +55,36 @@ export function lex(src) {
     fresh = true,
     gap = true,
     lit = 0;
-  const push = (k, v, e, more) => {
-    out.push({ k, v, s: i, e, nl: fresh, sp: gap, line, col: i - start, ...more });
+  const push = (k, v, e, n, lit) => {
+    out.push({ k, v, s: i, e, nl: fresh, sp: gap, line, col: i - start, n, lit });
     i = e;
     fresh = gap = false;
   };
   const match = (re) => ((re.lastIndex = i), re.exec(src));
   while (i < src.length) {
-    const c = src[i];
+    const c = src[i],
+      code = src.charCodeAt(i);
     let m;
-    if (c === "\n") {
+    if (code === 10) {
       i++;
       line++;
       start = i;
       fresh = gap = true;
-    } else if ((m = match(SPACE))) {
-      i += m[0].length;
+    } else if (code === 32 || code === 9 || code === 13) {
+      i++;
       gap = true;
+    } else if (letter(code)) {
+      // Most names have only these letters. The pattern is for all others.
+      let e = i + 1;
+      while (letter(src.charCodeAt(e)) || digit(src.charCodeAt(e))) e++;
+      if (src.charCodeAt(e) > 127) e = i + match(NAME)[0].length;
+      else for (let n = 0; n < 2 && src[e] === "'"; n++) e++;
+      const name = src.slice(i, e);
+      push(WORDS.has(name) ? "word" : "name", name, e);
     } else if (c === "-" && src[i + 1] === "-") {
-      while (i < src.length && src[i] !== "\n") i++;
-    } else if ((m = match(NUM)))
-      push("num", m[0], i + m[0].length, {
-        n: Number(m[0].replaceAll("_", "")),
-        lit: lit++,
-      });
+      i = src.indexOf("\n", i);
+      if (i < 0) i = src.length;
+    } else if ((digit(code) || (c === "." && digit(src.charCodeAt(i + 1)))) && (m = match(NUM))) push("num", m[0], i + m[0].length, Number(m[0].replaceAll("_", "")), lit++);
     else if (SUP.includes(c) || c === "⁻") {
       let e = i,
         t = "";
@@ -77,9 +92,9 @@ export function lex(src) {
         t += src[e] === "⁻" ? "-" : SUP.indexOf(src[e]);
         e++;
       }
-      push("sup", src.slice(i, e), e, { n: Number(t) });
-    } else if ((m = match(NAME))) push(WORDS.has(m[0]) ? "word" : "name", m[0], i + m[0].length);
-    else if ((m = match(COLOR))) push("color", m[0].slice(1), i + m[0].length);
+      push("sup", src.slice(i, e), e, Number(t));
+    } else if (code > 127 && (m = match(NAME))) push("name", m[0], i + m[0].length);
+    else if (c === "#" && (m = match(COLOR))) push("color", m[0].slice(1), i + m[0].length);
     else if (c === '"') {
       let e = i + 1,
         depth = 0;
@@ -92,7 +107,7 @@ export function lex(src) {
       if (src[e] !== '"') throw new Fault("This text has no closing quote.", [i, e], 'Close it with a double quote, like "this".');
       push("str", src.slice(i + 1, e), e + 1);
     } else {
-      const op = OPS.find((o) => src.startsWith(o, i));
+      const op = STARTS.get(c)?.find((o) => src.startsWith(o, i));
       if (!op) throw new Fault(`Unexpected character “${c}”.`, [i, i + 1], SIGNS[c]);
       push("op", SAME[op] || op, i + op.length);
     }
