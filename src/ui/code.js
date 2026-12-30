@@ -119,6 +119,8 @@ export class Code {
     box.addEventListener("blur", () => this.help.close());
     box.addEventListener("click", (e) => e.pointerType === "touch" && this.tap(this.index(e)));
     box.addEventListener("pointerdown", (e) => this.press(e));
+    // Otherwise the browser selects text while a number or a dial is dragged.
+    box.addEventListener("mousedown", (e) => this.grabbed && e.preventDefault());
     // A finger scrolls the code and the page, except when it drags a dial or a number sideways.
     box.addEventListener("touchmove", (e) => {
       const g = this.held,
@@ -129,8 +131,10 @@ export class Code {
     }, { passive: false });
     el.addEventListener("scroll", () => this.fade());
     box.addEventListener("dblclick", (e) => {
-      const d = this.dialUnder(e);
+      const d = this.dialUnder(e),
+        n = !d && this.stage && this.numberAt(this.index(e));
       if (d) (this.stage.R.release(d.id), e.preventDefault());
+      if (n) box.setSelectionRange(n.s, n.e);
     });
   }
 
@@ -339,6 +343,7 @@ export class Code {
     this.help.tap(i, !!n);
   }
   press(e) {
+    this.grabbed = false;
     if (e.button) return;
     this.help.close();
     const i = this.index(e),
@@ -348,7 +353,8 @@ export class Code {
     if (!d && !n) return;
     if (finger && n && n.s !== this.tapped && this.wide()) return;
     if (finger) this.held = { x: e.clientX, y: e.clientY };
-    const { ch } = this.metrics();
+    else this.grabbed = true;
+    const { x: left, ch } = this.metrics();
     const x0 = e.clientX;
     let moved = false;
     const { R } = this.stage;
@@ -385,7 +391,7 @@ export class Code {
     const move = (e) => {
       const dx = e.clientX - x0;
       if (!moved && Math.abs(dx) < 4) return;
-      if (!moved) (moved = true), this.unnote("tapped"), this.past.push(this.src), (this.future.length = 0), this.box.blur(), document.body.classList.add("scrubbing");
+      if (!moved) (moved = true), this.unnote("tapped"), this.past.push(this.src), (this.future.length = 0), this.box.blur(), getSelection()?.removeAllRanges(), document.body.classList.add("scrubbing");
       const v = n.n + sign * Math.round(dx / 5) * step * (e.shiftKey ? 10 : 1);
       const to = (v) => this.set(retype(src, new Map([[n.lit, String(+v.toFixed(places))]])), { carry: true });
       to(v);
@@ -395,10 +401,15 @@ export class Code {
     };
     this.track(e, move, () => {
       document.body.classList.remove("scrubbing");
-      if (!moved) return;
-      dragged("number");
-      // With the focus here, Ctrl+Z undoes the change.
-      if (e.pointerType === "mouse" && !this.box.readOnly) this.box.focus({ preventScroll: true });
+      if (moved) dragged("number");
+      if (finger || (moved && this.box.readOnly)) return;
+      // The browser didn't handle this click, so put the cursor where it was. After a drag it goes to the end of the
+      // number, and with the focus here Ctrl+Z undoes the change.
+      const { box } = this,
+        at = moved ? (this.numberAt(n.s)?.e ?? n.s) : i + Math.round(((x0 - left) / ch) % 1),
+        from = e.shiftKey && !moved ? (box.selectionDirection === "backward" ? box.selectionEnd : box.selectionStart) : at;
+      box.focus({ preventScroll: true });
+      box.setSelectionRange(Math.min(from, at), Math.max(from, at), at < from ? "backward" : "forward");
     });
   }
   track(e, move, done) {

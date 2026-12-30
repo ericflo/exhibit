@@ -865,6 +865,46 @@ test("the message for a mistake in the last line can be read on a page of its ow
   assert.equal(await message(p), "“y” is not defined. Give it a value: y = …");
   await done(p);
 });
+test("dragging a number or a dial selects no text", { skip }, async () => {
+  const p = await open("/play/");
+  await drawn(p);
+  await paste(p, "x = 0..1\nsquare(20)\nsquare(30)\ncircle(x)");
+  await p.waitForTimeout(700); // the size of the letters changes after a moment
+  // A place on the left half of a letter, and what is selected in the program and on the page.
+  const letter = (i) => p.evaluate((i) => { const c = window.exhibit.code, { x, y, lh, ch } = c.metrics(), [row, col] = c.place(i); return [x + (col + 0.3) * ch, y + (row + 0.5) * lh]; }, i);
+  const picked = () => p.evaluate(() => { const b = document.querySelector("textarea"); return [b.selectionStart, b.selectionEnd, document.activeElement === b, String(getSelection())]; });
+  const src = await p.locator("textarea").inputValue(),
+    [x, y] = await letter(src.indexOf("20"));
+  // A click puts the cursor next to the letter, and a second one selects the number.
+  await p.mouse.click(x, y);
+  const at = src.indexOf("20");
+  assert.deepEqual((await picked()).slice(0, 3), [at, at, true]);
+  await p.mouse.dblclick(x, y);
+  assert.deepEqual((await picked()).slice(0, 3), [at, at + 2, true]);
+  // The pointer goes across the lines below while the number changes.
+  await p.mouse.move(x, y);
+  await p.mouse.down();
+  for (let i = 1; i <= 8; i++) {
+    await p.mouse.move(x + 10 * i, y + 6 * i);
+    const [a, b, , page] = await picked();
+    assert.ok(a === b && !page, `selected after ${i} steps: ${JSON.stringify(src.slice(a, b) + page)}`);
+  }
+  await p.mouse.up();
+  const now = await p.locator("textarea").inputValue();
+  assert.equal(now, src.replace("20", "36"));
+  // The cursor is after the number, so typing goes on there.
+  assert.deepEqual(await picked(), [at + 2, at + 2, true, ""]);
+  await p.keyboard.type("0");
+  assert.equal(await p.locator("textarea").inputValue(), src.replace("20", "360"));
+  const [u, v] = await letter(src.indexOf("0..1") + 1);
+  await p.mouse.move(u, v);
+  await p.mouse.down();
+  await p.mouse.move(u + 40, v + 50, { steps: 6 });
+  const [a, b, , page] = await picked();
+  assert.ok(a === b && !page);
+  await p.mouse.up();
+  await done(p);
+});
 test("both halves of a knob can be pulled, and it stays in place while the code is edited", { skip }, async () => {
   const p = await open("/play/");
   await drawn(p);

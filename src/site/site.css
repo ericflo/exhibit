@@ -50,7 +50,7 @@ canvas { display: block; width: 100%; height: 100%; }
 .doors a { flex: 1 1 0; min-width: 0; padding: clamp(24px, 2.4vw, 40px) 1.5vw; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: .3rem; text-decoration: none; overflow: hidden; transition: flex-grow .45s cubic-bezier(.3, 0, .1, 1); }
 .doors a:is(:hover, :focus-visible) { flex-grow: 1.45; }
 .doors a:focus-visible { outline-offset: -8px; }
-.doors b { color: var(--sign); font-weight: 900; line-height: 1; letter-spacing: -.06em; display: grid; place-items: center; grid-auto-flow: column; justify-content: center; user-select: none; transition: transform .45s cubic-bezier(.3, 0, .1, 1.4); }
+.doors b { color: var(--sign); font-weight: 900; line-height: 1; letter-spacing: -.06em; display: grid; place-items: center; grid-auto-flow: column; justify-content: center; -webkit-user-select: none; user-select: none; transition: transform .45s cubic-bezier(.3, 0, .1, 1.4); }
 .doors a > span { font-weight: 900; font-size: clamp(1.2rem, 2vw, 2.2rem); line-height: 1.1; letter-spacing: -.035em; white-space: nowrap; }
 .doors code { font-size: clamp(11.5px, .95vw, 15px); white-space: nowrap; }
 .doors i { width: 4.6vw; height: 4.6vw; border-radius: 50%; background: var(--sign); margin: 0 .5vw; transition: transform .45s cubic-bezier(.3, 0, .1, 1.4); }
@@ -69,7 +69,7 @@ canvas { display: block; width: 100%; height: 100%; }
 .room { padding: clamp(72px, 10vw, 160px) var(--side) clamp(56px, 8vw, 128px); overflow: hidden; overflow: clip; }
 .room header { position: relative; z-index: 1; display: grid; gap: clamp(1.2rem, 2vw, 2rem); margin-bottom: clamp(2.5rem, 5vw, 5rem); }
 .room header p { font-size: clamp(1.1rem, 1.55vw, 1.45rem); line-height: 1.42; max-width: 27em; }
-.sign { position: absolute; z-index: 0; font-weight: 900; line-height: .8; letter-spacing: -.06em; color: var(--sign); pointer-events: none; user-select: none; }
+.sign { position: absolute; z-index: 0; font-weight: 900; line-height: .8; letter-spacing: -.06em; color: var(--sign); pointer-events: none; -webkit-user-select: none; user-select: none; }
 .dots { padding-top: 0; }
 .sign.two { position: relative; pointer-events: auto; display: grid; grid-template-columns: 21vw 1fr 21vw; align-items: center; margin: 0 0 clamp(32px, 5vw, 80px); padding-top: clamp(28px, 4vw, 64px); }
 .sign.two > i { height: 21vw; border-radius: 50%; background: var(--ink); }

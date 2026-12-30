@@ -69,6 +69,6 @@
 .offers.colors[hidden] { display: none; }
 .offers.colors li { justify-content: start; gap: 0; }
 @keyframes speak { from { opacity: 0; transform: translateY(.25em) } }
-.scrubbing, .scrubbing * { cursor: ew-resize !important; user-select: none; }
+.scrubbing, .scrubbing * { cursor: ew-resize !important; -webkit-user-select: none; user-select: none; }
 @keyframes tell { from { opacity: 0; transform: translateX(-.6em) } }
 @keyframes gone { to { opacity: 0 } }
