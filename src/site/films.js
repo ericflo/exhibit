@@ -42,7 +42,7 @@ export const FILMS = [
     id: "mind-the-gaps",
     title: "Mind the Gaps",
     line: "If buses came exactly every ten minutes, you would wait five minutes on average. When they come every ten minutes on average but the gaps are uneven, the average wait is longer, because you are more likely to turn up in a long gap than in a short one.",
-    poster: 10.6,
+    poster: 11.5,
     stills: { 1: 2.7, 2: 11.5, 3: 22.7, 6: 72.2, 7: 82.4, 9: 115.3, 10: 134.9, 11: 150.9, 12: 167.2, 13: 172.4 },
     by: null,
     sources: `<p>The averages, the variance and the waiting times are computed in the program. It also simulates the bus route, with 14 stops, a bus every ten minutes, one person a minute at each stop and one bus that is three minutes late. The 1,000 people who arrive at random times are from a separate simulation that was made for the film. Gordon Newell and Renfrey Potts worked out in 1964 why buses on a route pair up.</p>
