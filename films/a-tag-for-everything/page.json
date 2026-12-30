@@ -1,0 +1,430 @@
+{
+ "stamp": "b87215a7725c3f91a3e0e9a67ee4d721b65f904e6d6dde59004036f5e300c024",
+ "sound": {
+  "sha256": "6c9b81f75762ba21df816c5f706d71743fbd1892c5c2829eef07c9c83d67ff18",
+  "bytes": 4834454
+ },
+ "size": [
+  1080,
+  1350
+ ],
+ "total": 299.5,
+ "lines": 3352,
+ "poster": {
+  "at": 295.4,
+  "colors": [
+   "#b9d9d7",
+   "#2a231d"
+  ],
+  "button": {
+   "at": 0.93,
+   "on": "ink"
+  }
+ },
+ "scenes": [
+  {
+   "title": "Breakfast",
+   "from": 0,
+   "to": 5.5,
+   "still": 3.96,
+   "said": [
+    [
+     0.13,
+     "My cat knocked the hash browns off the table,"
+    ],
+    [
+     2.87,
+     "and looked me dead in the eye."
+    ]
+   ]
+  },
+  {
+   "title": "Nine tags",
+   "from": 5.5,
+   "to": 34.5,
+   "still": 26.38,
+   "said": [
+    [
+     5.76,
+     "I gave that sentence to an AI that reads things and tags what's in them, and it came back with nine tags,"
+    ],
+    [
+     12.59,
+     "including cats, potatoes, throwing, and “eye loss and eyepatches.”"
+    ],
+    [
+     18.37,
+     "It has sixty-two thousand tags to pick from."
+    ],
+    [
+     21.54,
+     "There isn't one for hash browns, but there are two for tater tots."
+    ],
+    [
+     25.38,
+     "There's one for people asking what it means when a guy stares at you,"
+    ],
+    [
+     28.65,
+     "and one for people asking when Elena and Damon first kiss on The Vampire Diaries."
+    ]
+   ]
+  },
+  {
+   "title": "A tag for everything",
+   "from": 34.5,
+   "to": 49.5,
+   "still": 45.3,
+   "said": [
+    [
+     35.36,
+     "Three researchers at Cornell made the tags by training a neural network"
+    ],
+    [
+     39.33,
+     "on ninety million texts."
+    ],
+    [
+     41.55,
+     "You can use them to find out what's in a big pile of text, like headlines, or chatbot answers, or old speeches."
+    ]
+   ]
+  },
+  {
+   "title": "Which one got the clicks",
+   "from": 49.5,
+   "to": 66,
+   "still": 61.38,
+   "said": [
+    [
+     49.77,
+     "The website Upworthy used to test its headlines to see which ones people would click."
+    ],
+    [
+     54.56,
+     "Here are six of the tags on those headlines. Which one do you think got the most clicks?"
+    ],
+    [
+     62,
+     "It was fights, by a lot, and the environment came last."
+    ]
+   ]
+  },
+  {
+   "title": "The better answer",
+   "from": 66,
+   "to": 84.5,
+   "still": 79.32,
+   "said": [
+    [
+     66.26,
+     "Chatbots learn partly from people who read two answers and pick the better one."
+    ],
+    [
+     71.03,
+     "The tags show that the answers people pick are more likely to have a list in them,"
+    ],
+    [
+     75.31,
+     "and the ones they turn down are more likely to admit that something isn't known."
+    ],
+    [
+     79.52,
+     "That could be part of why chatbots love lists and don't like saying “I don't know.”"
+    ]
+   ]
+  },
+  {
+   "title": "Two hundred and thirty-five years",
+   "from": 84.5,
+   "to": 104,
+   "still": 98.54,
+   "said": [
+    [
+     84.76,
+     "We gave the AI the State of the Union addresses from 1790 to 2024."
+    ],
+    [
+     90.51,
+     "One of its tags is for formal writing, the kind you find in old books."
+    ],
+    [
+     95.13,
+     "In the early 1800s, ninety-four out of every hundred passages got that tag,"
+    ],
+    [
+     100.67,
+     "and by the 1990s, none did."
+    ]
+   ]
+  },
+  {
+   "title": "The Milkmaid",
+   "from": 104,
+   "to": 123.5,
+   "still": 118.04,
+   "said": [
+    [
+     104.29,
+     "The AI works on pictures, too. In this painting by Vermeer, it tagged bread, milk, jugs, the color blue, and the Netherlands."
+    ],
+    [
+     113.61,
+     "We also gave it the first frame of this video, and it tagged cats, the color black, sitting, and cookies."
+    ],
+    [
+     121.5,
+     "Those are hash browns."
+    ]
+   ]
+  },
+  {
+   "title": "Sidewalktree",
+   "from": 123.5,
+   "to": 161.5,
+   "still": 150.86,
+   "said": [
+    [
+     123.78,
+     "The same tags work for headlines, speeches, and paintings."
+    ],
+    [
+     128.15,
+     "The researchers think that's because when every idea has its own tag, it takes fewer tags to describe anything."
+    ],
+    [
+     135.3,
+     "Say you're tagging photos of your street, and they all have a tree next to a sidewalk. You could use one tag for both of them, sidewalktree."
+    ],
+    [
+     143.94,
+     "But then you get a photo of a tree by itself, and the best you can do is “sidewalktree, nosidewalk.”"
+    ],
+    [
+     150.42,
+     "So you'd end up using fewer tags if you had one for trees and one for sidewalks."
+    ],
+    [
+     155.15,
+     "The researchers also proved it with math, but only for a simple made-up world like that one."
+    ]
+   ]
+  },
+  {
+   "title": "Autobots",
+   "from": 161.5,
+   "to": 202,
+   "still": 190.66,
+   "said": [
+    [
+     161.76,
+     "An AI like this turns whatever it reads into hundreds of numbers, and you can draw those numbers as an arrow."
+    ],
+    [
+     168.69,
+     "The theory is that the arrow for my sentence is several shorter arrows added together,"
+    ],
+    [
+     173.54,
+     "one for cats, one for potatoes, one for throwing, and so on."
+    ],
+    [
+     178.38,
+     "To pull them apart, the researchers trained a network called a sparse autoencoder, and every idea it finds gets its own tag."
+    ],
+    [
+     186.78,
+     "When they tried it with only four thousand tags, some ideas had to share,"
+    ],
+    [
+     191.1,
+     "so the same tag went on Kafka's Metamorphosis, electrical transformers, and “Are Autobots stronger than Decepticons?”"
+    ],
+    [
+     199,
+     "With more tags, each of those got its own."
+    ]
+   ]
+  },
+  {
+   "title": "The test",
+   "from": 202,
+   "to": 240,
+   "still": 229.36,
+   "said": [
+    [
+     202.26,
+     "The researchers ended up with eighty thousand tags, and none of them had a name yet."
+    ],
+    [
+     207.32,
+     "A language model read some of the texts that got each tag and wrote a name for it,"
+    ],
+    [
+     211.77,
+     "and then every name had to pass a test."
+    ],
+    [
+     214.24,
+     "The same model was shown sixty texts, half of which had the tag, and it had to pick those out using only the name."
+    ],
+    [
+     222,
+     "There was a tag for hash browns, but the model missed half of the texts that had it, and the name failed the test."
+    ],
+    [
+     233.08,
+     "So hash browns got thrown out,"
+    ],
+    [
+     235.16,
+     "along with eighteen thousand other tags, and that left sixty-two thousand."
+    ]
+   ]
+  },
+  {
+   "title": "Roger",
+   "from": 240,
+   "to": 278,
+   "still": 267.36,
+   "said": [
+    [
+     240.28,
+     "The AI still gets things wrong. We gave it the words Houston radioed back after the Moon landing."
+    ],
+    [
+     251.98,
+     "Its top tag was “The name Roger.”"
+    ],
+    [
+     255.12,
+     "Then we played it a cat purring."
+    ],
+    [
+     258.48,
+     "It tagged that as “Non-English encyclopedic prose.”"
+    ],
+    [
+     262.86,
+     "And when we read sixty of the headlines it had tagged as fights, only about a dozen had any violence in them."
+    ],
+    [
+     269.21,
+     "A lot of the others were about somebody getting told off."
+    ],
+    [
+     272.17,
+     "The researchers say to read some things that have a tag, and some that don't, before you trust its name."
+    ]
+   ]
+  },
+  {
+   "title": "What it's called",
+   "from": 278,
+   "to": 284.5,
+   "still": 282.68,
+   "said": [
+    [
+     278.28,
+     "The AI is called a Universal Concept Encoder. It's free, and it runs on a laptop."
+    ]
+   ]
+  },
+  {
+   "title": "Dead in the eye",
+   "from": 284.5,
+   "to": 298.3,
+   "still": 294.44,
+   "said": [
+    [
+     285.23,
+     "There's also a version that still has the tags that failed."
+    ],
+    [
+     288.75,
+     "I gave my sentence to that one, and it came back with the tag for hash browns."
+    ]
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "made - failed == 62311",
+   "note": null,
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|made - failed - 62000| < 1000",
+   "note": "sixty-two thousand",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|failed - 1 - 18000| < 1000",
+   "note": "eighteen thousand",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(texts / 1000, 1000) == 250 * 360",
+   "note": "ninety million texts",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "times == 3",
+   "note": "3 times the clicks",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "rank(six[2]) == 0 and six[2].clicks > 1.9 * six[6].clicks and rank(six[3]) == 5",
+   "note": "fights, by a lot",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "2 * found == 30",
+   "note": "half of the texts that had it",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(score, 0.001) == 0.667 and score < 0.7",
+   "note": "the name failed the test",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "max(formal) == formal[2] and round(formal[2]) == 94 and formal[21] == 0",
+   "note": "from 94 of 100 to none",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|oneTag| == 12 and |twoTags| == 9",
+   "note": "fewer tags",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "answers[1].picked > answers[1].down",
+   "note": "more likely to have a list in them",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "answers[2].down > answers[2].picked",
+   "note": "more likely to admit",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "|violent| == 12",
+   "note": "only about a dozen",
+   "status": "proved",
+   "say": "proved"
+  }
+ ]
+}

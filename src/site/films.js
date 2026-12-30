@@ -20,15 +20,14 @@ export const FILMS = [
 <p>The logic problem with x and y and the entry about subtitles are made-up examples, and the messages of agents 47 and 55 are shortened. The color of a pin shows which of seven parts of the program its agent worked on, while its place on the felt was chosen for the film. The paper says how many tests each team passed but not which ones, so the filled marks on the sheet only show the number.</p>`,
   },
   {
-    id: "small-change",
-    title: "Small Change",
-    line: "An AI model learns the name of a cat and forgets it when its file is saved, because the small changes from the training are rounded away. Rounding up or down at random solves this.",
-    poster: 11,
-    by: "the author of the paper",
-    read: "The narration and the answers of the AI models are read by two synthetic voices",
-    sources: `<p>The film explains <a href="https://github.com/jacksonjp0311-gif/cortex-artificial-cognition"><cite>Anisotropic Lattice Quantization</cite></a> by James Jackson, December 2026, which hasn’t been peer reviewed. The method and the test with 24 headlines are from the paper, and the author’s seven tests were run for this film.</p>
-<p>What the film marks as “our own run” was measured for it: the 100 facts about a made-up household with Qwen3.5-4B, the 2,388 <a href="https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment">headlines</a> with Qwen2.5-1.5B, and the merge into a file with 68 billion weights. The training for <a href="https://huggingface.co/9mark9/fin-lora-news-qwen2.5-1.5b">the headlines</a> and for <a href="https://huggingface.co/EvilScript/Llama-3.3-70B-Instruct-taboo-moon">the secret word</a> was published by others.</p>
-<p>The hundred weights whose changes are added up are the closest match among 25 hundreds. For all 25 together, training moved the weights by 165.9 and random rounding by 146. The repeated merges near the end are simulated with real weights.</p>`,
+    id: "a-tag-for-everything",
+    title: "A Tag for Everything",
+    line: "An AI reads a sentence about a cat and some hash browns, and picks nine tags for it out of 62,311. The film shows how researchers made these tags and where they go wrong.",
+    poster: 295.4,
+    by: "the researchers",
+    sources: `<p>The film explains the <a href="https://kennypeng.me/uce">Universal Concept Encoders</a> by Kenny Peng, Jon Kleinberg and Nikhil Garg, December 2026. Their theory of why a tag should stand for a single idea is in <a href="https://arxiv.org/abs/2610.05794"><cite>A Testable Theory of Atomic Features</cite></a>. How strongly the six tags go with clicks, the shares of the chatbot’s answers, and the test of the name “hash browns” are the authors’ numbers. The headlines come from the <a href="https://upworthy.natematias.com">Upworthy Research Archive</a>.</p>
+<p>What the film marks as “our run” was computed for it with the authors’ <a href="https://huggingface.co/klpeng/uce-gemma">published model</a>: the tags of the sentence about the cat, of the pictures, of the words from Houston, and of the <a href="https://huggingface.co/datasets/jsulz/state-of-the-union-addresses">State of the Union addresses</a>. The sixty headlines about fights were read and sorted by Claude. The two answers about the cat on the keyboard and the week of photos are made up.</p>
+<p>The painting is Vermeer’s <cite>The Milkmaid</cite>. The photos and the recording of the Moon landing are from NASA, and the purring cat was recorded by Mysid.</p>`,
   },
   {
     id: "show-your-work",
@@ -60,12 +59,15 @@ export const FILMS = [
 <p>The 400 questions, the answers about the number that is hidden in the text and the size of the writes were measured for this film, with the model that the authors of the second paper published. The text that the model reads is <a href="https://www.gutenberg.org/ebooks/2701"><cite>Moby-Dick</cite></a> from Project Gutenberg.</p>`,
   },
   {
-    id: "open-book",
-    title: "Open Book",
-    line: "An AI that had practiced with the wrong book did better on an exam than one that had read the right book, probably because practice taught it how to take an open-book exam.",
-    poster: 2.2,
-    sources: `<p>The film explains <a href="https://jacobxli.com/assets/pdf/machine-studying.pdf"><cite>Machine Studying</cite></a> by Jacob Xiaochen Li, Rick Battle and Omar Khattab, December 2026. The four exams are public as <a href="https://huggingface.co/datasets/jacobli/StudyBench-v1.0">StudyBench</a>, and the quote is from <a href="https://x.com/jacobli99/status/2135814218536624210">a post by Jacob Li</a>.</p>
-<p>The exam with the four short rules was run for this film with Qwen3.8-27B: 50 questions, 1,200 times without the rules and 1,200 times with them. The score rose from 14.4 to 16.1, and the 90% range of this gain goes from −0.2 to 3.7 points. The scores on the single question in the first part are also from a test for this film, with GPT-5.6 Luna.</p>`,
+    id: "small-change",
+    title: "Small Change",
+    line: "An AI model learns the name of a cat and forgets it when its file is saved, because the small changes from the training are rounded away. Rounding up or down at random solves this.",
+    poster: 11,
+    by: "the author of the paper",
+    read: "The narration and the answers of the AI models are read by two synthetic voices",
+    sources: `<p>The film explains <a href="https://github.com/jacksonjp0311-gif/cortex-artificial-cognition"><cite>Anisotropic Lattice Quantization</cite></a> by James Jackson, December 2026, which hasn’t been peer reviewed. The method and the test with 24 headlines are from the paper, and the author’s seven tests were run for this film.</p>
+<p>What the film marks as “our own run” was measured for it: the 100 facts about a made-up household with Qwen3.5-4B, the 2,388 <a href="https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment">headlines</a> with Qwen2.5-1.5B, and the merge into a file with 68 billion weights. The training for <a href="https://huggingface.co/9mark9/fin-lora-news-qwen2.5-1.5b">the headlines</a> and for <a href="https://huggingface.co/EvilScript/Llama-3.3-70B-Instruct-taboo-moon">the secret word</a> was published by others.</p>
+<p>The hundred weights whose changes are added up are the closest match among 25 hundreds. For all 25 together, training moved the weights by 165.9 and random rounding by 146. The repeated merges near the end are simulated with real weights.</p>`,
   },
   {
     id: "sure-enough",
@@ -78,20 +80,12 @@ export const FILMS = [
 <p>The model that “we trained” is Qwen3.5 4B after six rounds of training. After one round it was 79% sure, and the agreement was already 64%.</p>`,
   },
   {
-    id: "not-1274",
-    title: "Not 1274",
-    line: "Why an AI that is only told it’s wrong tends to repeat its mistake, and what works better.",
-    poster: 5.5,
-    sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.21487"><cite>Thanks for Failing: Better Test-Time Search from Wrong Attempts</cite></a> by Zirui Wang, Shishir G. Patil, Han Zhang and others, December 2026. The shares of solved problems are computed from its tables. The authors have published <a href="https://github.com/facebookresearch/FLEx">their code</a>.</p>
-<p>Where the film says “our own test”, Qwen3 4B was run for it on the paper’s example, a problem from the math contest AIME 2025, with 48 tries for each of the four ways.</p>`,
-  },
-  {
-    id: "upstream",
-    title: "Upstream",
-    line: "Three AI labs redesigned the same part of their models, and a few lines of code save as much training time as the best of the three.",
-    poster: 13.9,
-    sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.36000"><cite>Residual Stream Expansion in Practice: Costs, Trade-offs, and Embedding Skip Connections</cite></a> by Natalie Abreu, Artidoro Pagnoni, Maryam Fazel-Zarandi, Mike Lewis, Shruti Bhosale, Sujan Gonugondla and Shashank Rajput, which was published in December 2026. The measurements are from the paper. For the time saved at 6 billion parameters, the paper combines the compute saved at that size with step times measured at 30 billion.</p>
-<p>The five example values for the token “river” were read from the published weights of Qwen3.5-9B-Base.</p>`,
+    id: "open-book",
+    title: "Open Book",
+    line: "An AI that had practiced with the wrong book did better on an exam than one that had read the right book, probably because practice taught it how to take an open-book exam.",
+    poster: 2.2,
+    sources: `<p>The film explains <a href="https://jacobxli.com/assets/pdf/machine-studying.pdf"><cite>Machine Studying</cite></a> by Jacob Xiaochen Li, Rick Battle and Omar Khattab, December 2026. The four exams are public as <a href="https://huggingface.co/datasets/jacobli/StudyBench-v1.0">StudyBench</a>, and the quote is from <a href="https://x.com/jacobli99/status/2135814218536624210">a post by Jacob Li</a>.</p>
+<p>The exam with the four short rules was run for this film with Qwen3.8-27B: 50 questions, 1,200 times without the rules and 1,200 times with them. The score rose from 14.4 to 16.1, and the 90% range of this gain goes from −0.2 to 3.7 points. The scores on the single question in the first part are also from a test for this film, with GPT-5.6 Luna.</p>`,
   },
   {
     id: "catalyst",
@@ -101,6 +95,32 @@ export const FILMS = [
     from: "53%",
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.34081"><cite>Catalyzed Finetuning: Simulating Pretrained Models Improves Continual Learning for Post-Trained Models</cite></a> by Chen Henry Wu, Arnav Chavan and Aditi Raghunathan, December 2026. The scores are the paper’s. Those of the methods “replay” and “KL penalty” were read from one of its figures.</p>
 <p>The hidden behavior and the documents about it come from <a href="https://arxiv.org/abs/2602.22755">AuditBench</a>, the setup of the test from <a href="https://arxiv.org/abs/2610.00767">Nutter et al.</a>, and grafting from <a href="https://arxiv.org/abs/2610.05872">Wu, Zhang and Raghunathan</a>. The two answers to the farmer and the rancher were written for the film to show what the researchers want, and the values of the one weight are made up.</p>`,
+  },
+  {
+    id: "not-1274",
+    title: "Not 1274",
+    line: "Why an AI that is only told it’s wrong tends to repeat its mistake, and what works better.",
+    poster: 5.5,
+    sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.21487"><cite>Thanks for Failing: Better Test-Time Search from Wrong Attempts</cite></a> by Zirui Wang, Shishir G. Patil, Han Zhang and others, December 2026. The shares of solved problems are computed from its tables. The authors have published <a href="https://github.com/facebookresearch/FLEx">their code</a>.</p>
+<p>Where the film says “our own test”, Qwen3 4B was run for it on the paper’s example, a problem from the math contest AIME 2025, with 48 tries for each of the four ways.</p>`,
+  },
+  {
+    id: "shannons-ruler",
+    title: "Shannon’s Ruler",
+    line: "A new paper measures how much a network can learn from a dataset, on a ruler from zero to one.",
+    poster: 45.3,
+    from: "35%",
+    sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.32776"><cite>Shannon’s Ruler: Measuring Learnable Structure in Data</cite></a> by Qingyu Qu, Shaoyang Guo, Leqian Yang and Ziming Liu, December 2026. The readings of the fourteen kinds of text, of the models with one and two layers and of the tiny worlds are the paper’s.</p>
+<p>The networks with 640 weights were trained for this film, three for each mix and size. The estimate of 1 to 2 GB for a model with 8 billion weights is the film’s own calculation with the paper’s bits per weight.</p>
+<p>The passage about the shabby red carpet and the record of the guesses are from Claude Shannon’s <cite>Prediction and Entropy of Printed English</cite>, 1951.</p>`,
+  },
+  {
+    id: "upstream",
+    title: "Upstream",
+    line: "Three AI labs redesigned the same part of their models, and a few lines of code save as much training time as the best of the three.",
+    poster: 13.9,
+    sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.36000"><cite>Residual Stream Expansion in Practice: Costs, Trade-offs, and Embedding Skip Connections</cite></a> by Natalie Abreu, Artidoro Pagnoni, Maryam Fazel-Zarandi, Mike Lewis, Shruti Bhosale, Sujan Gonugondla and Shashank Rajput, which was published in December 2026. The measurements are from the paper. For the time saved at 6 billion parameters, the paper combines the compute saved at that size with step times measured at 30 billion.</p>
+<p>The five example values for the token “river” were read from the published weights of Qwen3.5-9B-Base.</p>`,
   },
   {
     id: "medium",
@@ -121,16 +141,6 @@ export const FILMS = [
     sources: `<p>The film is about <a href="https://github.com/earendil-works/pi/tree/main/packages/durable">pi-durable</a>, an open source library for agent programs. All runs were made for this film with version 1.11.0. The model was Qwen4-35B-A3B on a rented GPU, and the build server and the team’s channel were small stand-ins.</p>
 <p>A program with fixed answers took the place of the model for the two recordings that are laid on top of each other and for the 3,150 runs of two small jobs. In 240 of the 2,914 runs of the second job one call was made twice, and the results were still right.</p>
 <p>The map is from <a href="https://www.naturalearthdata.com/">Natural Earth</a>, and the quote is from <a href="https://x.com/tobi/status/2121672291511640297">a post by Tobi Lütke</a> of 14 November 2026.</p>`,
-  },
-  {
-    id: "shannons-ruler",
-    title: "Shannon’s Ruler",
-    line: "A new paper measures how much a network can learn from a dataset, on a ruler from zero to one.",
-    poster: 45.3,
-    from: "35%",
-    sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.32776"><cite>Shannon’s Ruler: Measuring Learnable Structure in Data</cite></a> by Qingyu Qu, Shaoyang Guo, Leqian Yang and Ziming Liu, December 2026. The readings of the fourteen kinds of text, of the models with one and two layers and of the tiny worlds are the paper’s.</p>
-<p>The networks with 640 weights were trained for this film, three for each mix and size. The estimate of 1 to 2 GB for a model with 8 billion weights is the film’s own calculation with the paper’s bits per weight.</p>
-<p>The passage about the shabby red carpet and the record of the guesses are from Claude Shannon’s <cite>Prediction and Entropy of Printed English</cite>, 1951.</p>`,
   },
   {
     id: "one-line",
