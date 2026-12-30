@@ -268,10 +268,13 @@ const does = {
   },
   aloud: () => (!piece.stage.program?.film ? piece.stage.hear() : ["recorded", "aloud"].includes(cinema.mode) ? cinema.hush() : cinema.resume()),
   async link() {
-    const url = new URL(await linkTo(piece.code.src, wall), location.origin).href;
-    history.replaceState(null, "", url);
+    const link = linkTo(piece.code.src, wall).then((to) => new URL(to, location.origin).href);
+    link.then((url) => history.replaceState(null, "", url));
     try {
-      await navigator.clipboard.writeText(url);
+      // Safari only lets a page copy during the click, so it gets a promise of the link.
+      const { clipboard } = navigator;
+      if (clipboard.write && globalThis.ClipboardItem) await clipboard.write([new ClipboardItem({ "text/plain": link.then((url) => new Blob([url], { type: "text/plain" })) })]);
+      else await clipboard.writeText(await link);
       say("Link copied. The program is stored in the link itself.");
     } catch {
       say("Copying failed, but the link is also in the address bar.");
