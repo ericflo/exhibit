@@ -960,7 +960,8 @@ export class Compiler {
     const dyn = test.dyn || a.v.dyn || b.v.dyn;
     if (!a.out.lines.length && !b.out.lines.length && !a.v.f && t.k !== "never" && !(S.gl && t.ad && t.k === "vec"))
       return this.val(t, `(${this.js(test)} ? ${this.js(this.lift(a.v, t, S))} : ${this.js(this.lift(b.v, t, S))})`, dyn, { gl: S.gl });
-    const r = this.slot(t, S, n);
+    // Where a function calls itself on both sides, as its last step, there is no value to store.
+    const r = t.k === "never" ? a.v : this.slot(t, S, n);
     this.store(r, a.v, a.S, n);
     this.store(r, b.v, b.S, n);
     S.out.lines.push(`if (${this.js(test)}) {`, ...a.out.lines, "} else {", ...b.out.lines, "}");

@@ -211,6 +211,14 @@ test("a pixel without a value is black and doesn't spread", () => {
   assert.deepEqual(seen.slice(0, 3), [0, 0, 0]);
   assert.ok(seen.slice(28, 31).every((x) => x > 0.9));
 });
+// A camera or a pose can be a record of thirty values, and compilers are slow with loops that copy it each time.
+test("a loop in a shader assigns only the inputs that change", () => {
+  const { lines } = compile("f(c, n, s) = if n == 0 then s else f(c, n - 1, s + c.wide * c.tall / n)\npaint(p => rgb(f((wide: |p.x|, tall: |p.y|), 6, 0), 0, 0))").shaders[0];
+  const start = lines.findIndex((l) => l.startsWith("for (")),
+    inputs = lines.slice(0, start).flatMap((l) => l.match(/^(_\w+) = /)?.[1] ?? []),
+    changed = inputs.filter((x) => lines.slice(start, lines.indexOf("continue;")).some((l) => l.startsWith(x + " = ")));
+  assert.deepEqual([inputs.length, changed.length], [4, 2], lines.join("\n")); // c.wide, c.tall, n and s, of which the last two change
+});
 test("the explanation of a pixel gives the color in the picture", () => {
   let count = 0;
   const [w, h] = [96, 54];

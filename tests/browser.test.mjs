@@ -1628,6 +1628,8 @@ const PAINTINGS = Object.entries({
   "colors with an opacity": "dyes = [#coral, #navy.fade(0.3), #teal.fade(0.6)]\nring(p) = if |p| < 0.5 then #sky.fade(0.55) else if |p| < 0.6 then #navy else #white.fade(0)\npaint(p => if p.x > 1 then dyes[2 + floor(p.y + 1/2)] else if p.x > 0 then mean(ring(p + (0.02k - 1/2, 0)) for k in -4..4) else mix(ring(p + (1/2, 0)), 1.5 * #gold.fade(|p.y|), 0.4))",
   "a loop inside a loop": "g(k, s) = if k == 0 then s else g(k - 1, s + 0.1k)\nf(n, s) = if n == 0 then s else f(n - 1, s + g(n, 0) / 9)\npaint(p => rgb(f(round(3|p.x|), 0), 0.5, p.y))",
   "a loop through cases": "f(0, s) = s\nf(n, s) = f(n - 1, s / 2 + p0 * n)\np0 = 0.1\npaint(p => rgb(f(round(4|p.x|), p.y), 0.5, 0))",
+  "a loop that goes on in two ways": "f(n, x, s) = if n == 12 then s else if x > 1 then f(n + 1, x / 2, s) else f(n + 1, 1.7x + 0.2, s + x / 12)\npaint(p => rgb(f(0, |p.x|, 0), f(0, |p.y|, 0), 0.3))",
+  "a loop with a record that stays": "f(c, a, b, n) = if n == 0 then a * c.tall else f(c, b, a + c.wide / 9, n - 1)\npaint(p => { c = (wide: |p.x|, tall: 1 - |p.y| / 3); rgb(f(c, 0.1, 0.2, 7), 0.4, c.wide) })",
   "a loop carrying a color": "f(n, c) = if n == 0 then c else f(n - 1, mix(c, #gold, 0.3))\npaint(p => f(round(5|p.x|), #navy))",
   "a derivative through a loop": "f(p, n, s) = if n == 0 then s else f(p, n - 1, s + sin(n * p.x) * cos(p.y) / n)\npaint(p => { g = ∇(q => f(q, 5, 0))(p); rgb(0.5 + g.x / 8, 0.5 + g.y / 8, 0.5) })",
 });

@@ -188,7 +188,7 @@ export const FORMS = [
   ["Pixels", [
     ["paint(p => mix(#navy, #gold, |p|))", "Computes a color for every pixel, on the GPU. The result is called a painting. It always shows the square from −1 to 1."],
     ["paint(p => rgb(p.x, 0.5, p.y))", "The function returns a color, and rgb makes one from three numbers."],
-    ["far(p, n) = if |p| > 2 or n > 99 then n else far((p.x² - p.y², 2p.x * p.y) + (0.3, 0.5), n + 1)", "A function that runs for every pixel can call itself, as long as that call is the last thing it does.", "@\npaint(p => hue(far(1.5p, 0) / 40))"],
+    ["far(p, n) = if |p| > 2 or n > 99 then n else far((p.x² - p.y², 2p.x * p.y) + (0.3, 0.5), n + 1)", "A function that runs for every pixel can call itself, as long as that call is the last thing it does. Every other call is copied into the shader. If a long function is called in ten places, a browser can take many seconds to compile it, and a loop has only one copy.", "@\npaint(p => hue(far(1.5p, 0) / 40))"],
     ["paint(wood).scale(0.5).spin(20°).at(1, 0)", "A painting can be moved, turned, scaled and faded like other pictures.", "wood(p) = mix(#gold, #brown, noise((p.x, 9p.y)))\n@"],
     ["view(world, from: (0, 1, -5))", "A camera. It calls world(eye, look) for every pixel, and the reader can drag to look around.", "world(eye, look) = mix(#navy, #sky, look.y)\n@"],
   ]],

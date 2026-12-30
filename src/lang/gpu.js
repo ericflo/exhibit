@@ -139,17 +139,25 @@ P.aroundAgain = function (def, vals, n, S) {
   const job = this.rounds.find((r) => r.def === def);
   if (job) {
     if (this.rounds.at(-1) !== job) this.fail(n, `${this.rounds.at(-1).def.name} and ${def.name} call each other, and code that runs for every pixel can’t do that.`);
-    // Compute all the new inputs before changing any of them.
-    const next = vals.map((v, i) => {
+    // Compute all the new inputs before changing any of them. One that is passed on as it is needs no assignment. Often it is a
+    // record of many values, and a loop that copies them all takes much longer to compile.
+    const next = [];
+    const change = (slot, v) => {
+      if (slot.f) for (const k in slot.f) change(slot.f[k], this.field(v, k, n));
+      else if (slot.c ? slot.c.some((e, i) => e !== v.c?.[i]) : slot.e !== v.e) {
+        const t = this.slot(slot.t, S, n);
+        this.store(t, v, S, n);
+        next.push([slot, t]);
+      }
+    };
+    vals.forEach((v, i) => {
       const slot = job.slots[i];
-      if (slot.t.k === "fn" || slot.cpu) return null;
+      if (slot.t.k === "fn" || slot.cpu) return;
       if (v.t.k !== slot.t.k || (v.t.k === "vec" && v.t.n !== slot.t.n)) this.fail(n, `${def.name} was given ${describe(slot.t)} here the first time, and now it gets ${describe(v.t)}.`);
       job.types[i] = this.join(job.types[i], v.t, n, "What it is given each time");
-      const t = this.slot(slot.t, S, n);
-      this.store(t, v, S, n);
-      return t;
+      change(slot, v);
     });
-    next.forEach((t, i) => t && this.store(job.slots[i], t, S, n));
+    next.forEach(([slot, t]) => this.store(slot, t, S, n));
     S.out.lines.push("continue;");
     return { t: { k: "never" }, e: "0.", dyn: true, gl: true };
   }
