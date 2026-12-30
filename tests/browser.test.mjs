@@ -730,6 +730,41 @@ test("a fill that moves gets the resolution that the GPU manages", { skip: skip 
   assert.ok((await size()) > 1.5 * moving);
   await done(p);
 });
+test("a fill is computed once while its shape slides, and a photo is sent to the GPU once", { skip }, async () => {
+  const p = await open(null);
+  await p.addInitScript(() => {
+    window.sent = 0;
+    const send = WebGL2RenderingContext.prototype.texImage2D;
+    WebGL2RenderingContext.prototype.texImage2D = function (...a) {
+      if (a.length === 6) window.sent++;
+      return send.apply(this, a);
+    };
+  });
+  await p.goto(site.url + "/play/#new");
+  // The two photos are read by the same function, and the second shape grows.
+  await load(p, `frame(100, 100)
+t = 0s..
+look(photo) = rect(60, 30).fill(p => sample(photo, p))
+a = image("/card.png", 60); b = image("/jump.png", 60)
+look(a).at(3 * sin(t / 1s) - 0.1, 25).scale(0.94)
+look(b).at(0, -25).scale(0.9 + 0.1 * sin(t / 1s))`);
+  await p.waitForFunction(() => window.exhibit?.stage.materials?.images.size >= 2 && window.sent >= 2);
+  await p.waitForTimeout(500);
+  const [computed, sent, frames] = await p.evaluate(async () => {
+    const S = window.exhibit.stage, M = S.materials, copy = M.copy, paint = S.paint;
+    let made = 0, drawn = 0;
+    M.copy = (...x) => (made++, copy.apply(M, x));
+    S.paint = (...x) => (drawn++, paint.apply(S, x));
+    const before = window.sent;
+    await new Promise((r) => setTimeout(r, 900));
+    return [made, window.sent - before, drawn];
+  });
+  assert.ok(frames > 5, `${frames} frames`);
+  // The one that grows is computed at a few sizes.
+  assert.ok(computed <= 3, `${computed} fills were computed in ${frames} frames`);
+  assert.equal(sent, 0);
+  await done(p);
+});
 test("record a video", { skip }, async () => {
   const p = await open("/play/#laws/ball");
   await drawn(p);

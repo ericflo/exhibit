@@ -89,7 +89,7 @@ export class Materials {
     if (!(x1 > x0 && y1 > y0 && scale > 0)) return null;
     const { fields } = p.shader,
       flows = fields.length || /uMouse/.test(p.shader.lines.join()),
-      content = flows ? NaN : [by.shader, mask ? 1 : 0, x0, y0, x1, y1, R.epoch, R.theme.ink, R.theme.paper, ...by.u.map((v) => (v?.m ? look(v, R.photos).key : mark(v)))].join(),
+      content = flows ? NaN : [by.shader, mask ? 1 : 0, ...box.map(Math.fround), R.epoch, R.theme.ink, R.theme.paper, ...by.u.map((v) => (v?.m ? look(v, R.photos).key : mark(v)))].join(),
       moves = !this.eager && this.moves(id, content);
     // The first guess is from the time that the GPU needed for a point of another one like it.
     if (moves) p.share ??= Math.min(1, Math.sqrt(BUDGET / (this.painter.rates[+p.heavy] * (x1 - x0) * (y1 - y0))) / (scale * (p.fine ? 2 : 1)));
@@ -130,9 +130,11 @@ function stretch([a, b, c, d]) {
     t = a * d - b * c;
   return Math.sqrt((s + Math.sqrt(Math.max(0, s * s - 4 * t * t))) / 2);
 }
-// A short name for a value. That of a list is computed from its numbers.
+// A short name for a value. That of a list is computed from its numbers. The GPU gets 32 bits of each number, so numbers
+// that differ after that are the same.
+const rough = (x) => (typeof x === "number" ? Math.fround(x) : Array.isArray(x) ? x.map(rough) : x);
 function mark(v) {
-  if (!v?.data) return String(v);
+  if (!v?.data) return String(rough(v));
   if (v.name) return v.name;
   let h = v.n;
   for (const x of new Uint32Array(v.data.buffer)) h = Math.imul(h ^ x, 16777619);

@@ -242,7 +242,7 @@ export class Painting {
         had = this.pictures.get(name);
       if (had?.key === pic.key && had.density > 0.99 * density && had.density < 2 * density) return;
       const made = this.draw(pic, density);
-      this.pictures.set(name, { key: pic.key, density, image: made && Object.assign(this.g.image(made, had?.image), { place: made.place }) });
+      this.pictures.set(name, { key: pic.key, density, image: made && { ...this.g.image(made, had?.image), place: made.place } });
       if (!made && had?.image) this.g.free(had.image);
     });
   }

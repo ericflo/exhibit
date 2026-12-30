@@ -54,10 +54,12 @@ export class Photos {
         });
       image.crossOrigin = "anonymous";
       image.src = globalThis.EXHIBIT_PARTS?.files[file] ?? new URL(file, new URL(this.base || ".", document.baseURI));
-      // Without decode, the first frame that shows a large picture takes longer.
+      // The pixels are unpacked now, because this would hold up the first frame that shows a large picture. An SVG file
+      // without a size can't be unpacked.
       this.coming.set(file, come.then(async (is) => {
         if (is) await image.decode?.().catch(() => {});
-        this.all.set(file, is && new Photo(image, image.naturalWidth, image.naturalHeight, halve));
+        const pixels = is && ((await globalThis.createImageBitmap?.(image, { premultiplyAlpha: "premultiply" }).catch(() => {})) ?? image);
+        this.all.set(file, is && new Photo(pixels, image.naturalWidth, image.naturalHeight, halve));
         this.count++;
         this.arrived?.(file);
       }));

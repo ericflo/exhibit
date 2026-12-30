@@ -25,7 +25,7 @@ export function drawn({ marks }, density, { theme, tone, sheets, photos, unit },
       const wide = m[0] * (x1 - x0),
         tall = m[3] * (y1 - y0),
         { image, w, h } = photo.size(Math.max(0, Math.floor(Math.log2(photo.w / Math.abs(wide * density)))));
-      return { image, w, h, place: [m[0] * x0 + m[4], m[3] * y1 + m[5], 1 / wide, -1 / tall] };
+      return { image, w, h, photo: true, place: [m[0] * x0 + m[4], m[3] * y1 + m[5], 1 / wide, -1 / tall] };
     }
   }
   const b = room(marks, ID);

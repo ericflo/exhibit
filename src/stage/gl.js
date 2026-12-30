@@ -19,6 +19,7 @@ export function hasChip() {
 
 class Gpu extends Painter {
   grain = 1;
+  photos = new WeakMap(); // the texture of each photo
   constructor() {
     super();
     // This is a canvas element and not an OffscreenCanvas, because Firefox copies an OffscreenCanvas to main memory each
@@ -94,10 +95,16 @@ class Gpu extends Painter {
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     return { tex, w, h };
   }
-  // A texture with the colors of a canvas or a photo. old is one that isn't needed any more.
-  image({ image, w, h }, old) {
+  // A texture with the colors of a canvas or a photo. old is one that isn't needed any more. Sending a large photo takes
+  // several milliseconds, so it is sent once for everything that shows it, and its texture is freed along with the image.
+  image({ image, w, h, photo }, old) {
     const { gl } = this,
-      t = old?.w === w && old.h === h ? old : (old && this.free(old), { tex: gl.createTexture(), w, h });
+      sent = photo && this.photos.get(image),
+      again = !photo && !old?.photo && old?.w === w && old.h === h;
+    if (old && !again) this.free(old);
+    if (sent) return sent;
+    const t = again ? old : { tex: gl.createTexture(), w, h, photo };
+    if (photo) this.photos.set(image, t);
     gl.activeTexture(gl.TEXTURE0 + this.unit);
     gl.bindTexture(gl.TEXTURE_2D, t.tex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -121,6 +128,7 @@ class Gpu extends Painter {
     return t;
   }
   free(t) {
+    if (t.photo) return;
     this.gl.deleteTexture(t.tex);
     if (t.fbo) this.gl.deleteFramebuffer(t.fbo);
   }
