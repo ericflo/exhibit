@@ -146,7 +146,7 @@ film by sweep in 0.5s {
 
   scene "Compute and time" {
     slate
-    column(14, left) {
+    column(36, left) {
       "fewer calculations".heavy(112)
       "don't always mean".strong(54).fade(0.7)
       "less time".heavy(112) #red
