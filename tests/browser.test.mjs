@@ -130,6 +130,21 @@ test("nothing on a page grows by itself", { skip }, async () => {
   await Promise.all(sizes.map(async ([width, height]) => {
     const p = await open("/", width < 500 ? PHONE : { viewport: { width, height } });
     const look = () => p.evaluate(() => [...document.querySelectorAll("section, figure, .code")].map((e) => [e.id || e.dataset.piece || e.className, Math.round(e.getBoundingClientRect().height)]));
+    // The text at the top changes with the demonstration.
+    await p.waitForFunction(() => document.querySelector(".hero [data-piece]")?.piece?.stage.R);
+    const high = () => p.evaluate(() => Math.round(document.querySelector(".hero").getBoundingClientRect().height)),
+      first = await high();
+    for (const [x, y] of [[0, 0.24], [0, 0], [0.05, 0.03], [0.45, 0.4]]) {
+      const said = await p.evaluate(async ([x, y]) => {
+        const S = document.querySelector(".hero [data-piece]").piece.stage, [cx, cy] = S.middle();
+        S.dismiss(); // A click on a picture that shows a path only removes the path.
+        S.ask(cx + x * S.h, cy - y * S.h);
+        await new Promise((f) => setTimeout(f, 60));
+        return document.querySelector(".told span b").textContent;
+      }, [x, y]);
+      assert.match(said, /^This (light comes from|is the)/);
+      assert.equal(await high(), first, `${width} wide, “${said}”`);
+    }
     // The wall, whose rows have no fixed height, and the wrong programs, whose messages are below their code.
     for (const at of [`.all .grid figure:nth-child(${width < 500 ? 9 : 20})`, "[data-wrong]", "[data-film]"]) {
       await p.locator(at).first().scrollIntoViewIfNeeded();

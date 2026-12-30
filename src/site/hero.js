@@ -29,7 +29,9 @@ export function hero(el, { when, calm }) {
   when(el, async (p) => {
     const { stage: S } = p;
     const told = document.querySelector(".told");
-    const intro = told.innerHTML;
+    // The first text is the longest. On a phone it keeps its room while another one is shown, so that the page below doesn't move.
+    const intro = told.innerHTML,
+      spacer = `<span class="spacer" aria-hidden="true">${intro}</span>`;
     // Let gravity rise once, then keep it.
     const g = [...S.program.dials.values()].find((d) => d.name === "gravity");
     let mine = true;
@@ -46,7 +48,7 @@ export function hero(el, { when, calm }) {
       told.setAttribute("aria-live", mine ? "off" : "polite");
       if (!a) return (told.innerHTML = intro);
       const [what, how] = story(a.journey);
-      told.innerHTML = `<b>${what}</b> ${how} The numbers in the code are the values along this path.`;
+      told.innerHTML = `<span><b>${what}</b> ${how} The numbers in the code are the values along this path.</span>${spacer}`;
     };
     el.addEventListener("pointerdown", () => (mine = false), { capture: true });
     if (calm) return;
