@@ -172,13 +172,13 @@ export function key(t) {
     case "pick":
       return "f{" + t.of.map(key).sort().join() + "}";
     case "pic":
-      return "p" + t.d + ";" + (t.u || "") + ";" + t.tint + (t.shape || "") + (t.loose ?? "") + (t.free ?? "") + (t.lines ? `[${key(t.lines)}]` : "");
+      return "p" + t.d + ";" + (t.u || "") + ";" + t.tint + (t.shape || "") + (t.loose ?? "") + (t.free ?? "") + (t.lines ? `[${key(t.lines)}]` : "") + (t.lone ? "1" : "");
     case "mat":
       return "m" + t.r + "x" + t.c;
     case "flow":
       return "w" + t.uid + (t.ad ? "∇" : "");
     default:
-      return t.k + (t.tint || "");
+      return t.k + (t.tint || "") + (t.lone ? "1" : "");
   }
 }
 

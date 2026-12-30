@@ -221,7 +221,8 @@ one sentence.
   keeps the picture of the sentence before it and adds to that.
 - If something is in two pictures in a row, it moves from its old place to its new one. That goes for the same
   text with its box, for a shape that is drawn by the same line of the program, for a picture that has a name, and for
-  items of a loop with the same `name`.
+  items of a loop with the same `name`. Numbers in a loop are known by their value, or by their place if the loop
+  names it, as in `for i, x in xs`.
   What a function draws has a name if its first input is a text, or a record with a `name`. With another name it is
   another thing: after `title("One") by wipe`, `title("Two") by wipe` is wiped in too, while `bar(2)` grows into
   `bar(3)`. What looks the same in both stays in place, and if a loop in it does, so does everything around the loop.
@@ -244,8 +245,8 @@ both scenes moves to its new place, as it does between two sentences. Captions t
 their ink from the scene that is behind them, line by line.
 
 `captions` breaks lines at the end of a phrase where it can. A line doesn't end with a word that belongs to the
-next one, such as "the" or "of", and a caption doesn't go on into the next scene. A `|` and a `\n` in a sentence
-set the breaks by hand.
+next one, such as "the" or "of", and a caption doesn't go on into the next scene. If the picture changes after a
+comma, a new caption begins there. A `|` and a `\n` in a sentence set the breaks by hand.
 
 ## Sound
 

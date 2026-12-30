@@ -226,8 +226,9 @@ export function drawMarks(ctx, marks, cam, how) {
       up = b ? side : words.length > 1 ? 0.3 * most : 0;
     return [r[0] - side, r[1] - up, r[2] + side, r[3] + up, most ? 0.17 * most : unit * 0.008];
   };
-  // The shadow of something that is lifted off the paper. It falls to the side of the point (x, y).
-  const shadow = ([x, y, k]) => ({ x: x * s, y: -y * s, blur: 1.05 * Math.hypot(x, y) * s, color: css(mixc(theme.paper, [0, 0, 0, 1], 0.86), Math.min(1, (shade(theme.paper) < 0.45 ? 0.55 : 0.3) * k)) });
+  // The shadow of something that is lifted off the paper. It falls to the side of the point (x, y). It can be seen through
+  // something that fades, which would turn a white card gray, so it fades sooner.
+  const shadow = ({ lift: [x, y, k], alpha }) => ({ x: x * s, y: -y * s, blur: 1.05 * Math.hypot(x, y) * s, color: css(mixc(theme.paper, [0, 0, 0, 1], 0.86), Math.min(1, (shade(theme.paper) < 0.45 ? 0.55 : 0.3) * k * alpha * alpha)) });
   const cast = (at) => {
     // Shadows ignore the transformation of the canvas.
     const k = how.dpr ?? 1;
@@ -310,7 +311,7 @@ export function drawMarks(ctx, marks, cam, how) {
     }
   };
   const inside = (m, boxes) => {
-    const looks = { alpha: m.alpha, blur: (m.blur || 0) * s, shadow: m.lift && shadow(m.lift) },
+    const looks = { alpha: m.alpha, blur: (m.blur || 0) * s, shadow: m.lift && shadow(m) },
       group = ready?.get(m);
     ctx.save();
     if (m.clip && !(m.lift && whole(m))) outline(m.clip), ctx.clip();
@@ -342,7 +343,7 @@ export function drawMarks(ctx, marks, cam, how) {
     ctx.globalAlpha = pattern ? m.alpha : 1;
     if (pattern) ctx.imageSmoothingEnabled = !pattern.sharp;
     ctx.globalCompositeOperation = m.glow ? "lighter" : "source-over";
-    if (m.lift) cast(shadow(m.lift));
+    if (m.lift) cast(shadow(m));
     const w = unit * 0.0062 * (on ? 1.6 : 1),
       pen = m.pen ? Math.max(0.3, m.pen * s * (on ? 1.6 : 1)) : 0;
     const line = (width) => {

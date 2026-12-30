@@ -537,3 +537,84 @@ test("a style of the program works inside a text", () => {
   assert.deepEqual(m.runs.map(([s, , look]) => [s, look?.bold, !!look?.box]), same.runs.map(([s, , look]) => [s, look?.bold, !!look?.box]));
   assert.match(wrong(src('wrapped(s) = { s; circle(1) }\n"a {"hill".wrapped}"')).message, /into text/);
 });
+test("a block with one line, given to a function, is a picture and also a list of one", () => {
+  const list = `size(p) = |p|\nfirst(p) = p[1].width\neach(p) = sum(x.width for x in p)\ntwice(p) = p.scale(2).width\n`;
+  assert.equal(worth("size { circle(3) }", list), "1");
+  assert.equal(worth("size { circle(3); circle(2) }", list), "2");
+  assert.equal(worth("first { circle(3) }", list), "6");
+  assert.equal(worth("each { circle(3) }", list), "6");
+  assert.equal(worth("each { circle(3); circle(1) }", list), "8");
+  assert.equal(worth("twice { circle(3) }", list), "12");
+  const f = film(`frame(400, 300)\ncard(p) = column(p, 30, left)\nfilm { "One two." card { "one line".size(80) } }`);
+  assert.equal(seen(f.look(1)).filter((m) => m.m === "text" && m.s === "one line").length, 1);
+});
+test("a part of a picture that the page has placed is where the picture is", () => {
+  for (const at of ["left", "center", "right", "right - 40", "left, top: 40"]) {
+    const f = film(`frame(1080, 1350, 60)
+    card = { rect(400, 200); "the first card".size(50) }.at(${at})
+    film { "One two." card
+      card.part("first").boxed(5, 0) #red }`);
+    const marks = seen(f.look(1.5)),
+      box = marks.filter((m) => m.m === "path").at(-1).pts.map((p) => p[0]),
+      whole = marks.find((m) => m.m === "path").pts.map((p) => p[0]),
+      middle = (v) => (Math.min(...v) + Math.max(...v)) / 2;
+    assert.ok(Math.min(...box) > Math.min(...whole) && Math.max(...box) < Math.max(...whole), `${at}: the word is in the card`);
+    close(middle(box) - middle(whole), -16, at, 16);
+  }
+});
+test("spoken words are found in a picture that was fitted", () => {
+  const f = film(`frame(1080, 1350, 60)
+  label = { rect(900, 200); "one two three".size(100) }
+  film { "One two three and four."
+    label.fit(960).at(0, 0)
+    label.fit(960).spoken.now.boxed.at(0, 0) #red }`);
+  const box = (w) => seen(f.look(f.word(w) + 0.05)).filter((m) => m.m === "path").at(-1).pts.map((p) => p[0]);
+  assert.ok(Math.max(...box("One")) < Math.min(...box("three")));
+});
+test("what a clip cuts away doesn't count for the size of a picture", () => {
+  const p = "{ rect(960, 300); circle(9).at(0, 400) }.clip(rect(960, 300))";
+  assert.equal(worth(`${p}.height`), "300");
+  assert.equal(worth(`${p}.top.y`), "150");
+});
+test("a clock in a named picture starts when the picture comes", () => {
+  for (const name of ["ball", "ball()"]) {
+    const f = film(`${name} = { x = 0..100 in 1s\n circle(20).at(x, 0) }
+    film { "One two three four five." square(50)
+      "Six seven eight nine ten eleven twelve thirteen."
+      ${name} by cut after 1s }`);
+    close(seen(f.look(f.start(1) + 0.25 + 1.5)).find((m) => m.m === "circle").p[0], 50, name);
+  }
+});
+test("a function that passes on to another one draws the same thing", () => {
+  const f = film(`blocks(a, b) = { rect(a, a).at(-50, 0); rect(b, b).at(50, 0) }
+  squares(n) = blocks(n, n)
+  film { "One two three." blocks(10, 30); circle(3); circle(2)
+    "Four five six." squares(20); circle(3); circle(2) }`);
+  const sizes = seen(f.look(f.start(1) + 0.35)).filter((m) => m.m === "path").map((m) => Math.max(...m.pts.map((p) => p[1])) * 2);
+  assert.equal(sizes.length, 2, "nothing fades");
+  assert.ok(sizes[0] > 11 && sizes[0] < 19 && sizes[1] > 21 && sizes[1] < 29, `they are on their way: ${sizes}`);
+});
+test("for i, x in xs: numbers are known by their place, and without it by their value", () => {
+  const f = (loop, x) => film(`frame(400, 200)
+  bars(xs) = { ${loop} { rect(30, x).at(x: ${x}, bottom: 0) }; circle(3); circle(2) }
+  film { "One two three four." bars([50, 80]) 
+    "Five six seven eight." bars([90, 50]) }`);
+  const heights = (f) => seen(f.look(f.start(1) + 0.35)).filter((m) => m.m === "path").map((m) => Math.max(...m.pts.map((p) => p[1])) - Math.min(...m.pts.map((p) => p[1])));
+  const [a, b] = heights(f("for i, x in xs", "60i"));
+  assert.ok(a > 55 && a < 85 && b > 55 && b < 75, `both change their height: ${[a, b]}`);
+  assert.ok(heights(f("for x in xs", "x")).includes(50), "the bar of 50 is still the same one");
+});
+test("a circle of definitions is reported, also where a function calls itself", () => {
+  const { message } = wrong(`f(n) = if n == 1 then [0] else {
+    before = f(n - 1)
+    g(k) = if k == 9 then usual[1] else before[1]
+    before ++ [g(1)]
+  }
+  usual = f(4)
+  "{|usual|}"`);
+  assert.match(message, /“usual” is defined in terms of itself/);
+});
+test("a card with a shadow keeps its color while it fades", () => {
+  const card = (lift) => middle(`frame(40, 40)\npaper(#e7decb)\nrect(30, 30)${lift}.fade(0.5) #white`);
+  card("").forEach((v, i) => assert.ok(Math.abs(card(".lift(3)")[i] - v) < 0.03, `${card(".lift(3)")} instead of ${card("")}`));
+});

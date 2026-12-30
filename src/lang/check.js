@@ -90,6 +90,10 @@ export class Compiler {
   fail(n, msg, hint) {
     throw new Fault(msg, [n.s, n.e], hint);
   }
+  // A mistake that stays one, whatever type the results of functions turn out to have. See hoped.
+  sure(n, msg, hint) {
+    throw Object.assign(new Fault(msg, [n.s, n.e], hint), { sure: true });
+  }
 
   // ------------------------------------------------------------------ values
   // A value is { t: type, e: code }. To avoid building objects, points keep the code for their coordinates
@@ -442,7 +446,7 @@ export class Compiler {
       return memo.get(re);
     }
     if (b.val) return b.val;
-    if (b.busy) this.fail(n || b.def, `“${name}” is defined in terms of itself.`, UNITS[name] && n?.mine ? `“${name}” is also a unit, but the ${name} defined in the program is used instead, so this multiplies by it. Rename one of your own.` : "One of the names it depends on has to be defined without it.");
+    if (b.busy) this.sure(n || b.def, `“${name}” is defined in terms of itself.`, UNITS[name] && n?.mine ? `“${name}” is also a unit, but the ${name} defined in the program is used instead, so this multiplies by it. Rename one of your own.` : "One of the names it depends on has to be defined without it.");
     b.busy = true;
     try {
       if (b.scope.root || b.scope.wide) {
@@ -489,7 +493,7 @@ export class Compiler {
     // Whether something else in the value still refers to the code
     const left = (x) => (typeof x === "string" ? [...x.matchAll(/_\w+/g)].some(([w]) => own.has(w)) : !!x && typeof x === "object" && Object.keys(x).some((k) => k !== "t" && k !== "re" && left(x[k])));
     if (!parts.length || left(to)) return null;
-    return { v: to, code: `const ${id} = R.once(() => {\n${code}\nreturn [${parts.join(", ")}];\n});` };
+    return { v: to, code: `const ${id} = R.once(() => {\n${code}\nreturn [${parts.join(", ")}];\n}${v.t.k === "pic" ? ", true" : ""});` };
   }
   evalDef(def, S) {
     const was = this.naming;
@@ -1026,7 +1030,7 @@ export class Compiler {
     if (v.t.k === "list" && v.cpu) return this.uniform(this.val(NUM, `${this.js(v.cpu, n.a)}.length`, v.cpu.dyn), S, (v.from.count ||= {}), n);
     if (v.t.k === "list") return this.val(NUM, `${this.js(v, n.a)}.length`, v.dyn);
     if (v.t.k === "text") return this.val(NUM, `R.letters(${this.js(v)}).length`, v.dyn);
-    if (v.t.lines) return this.val(NUM, `${this.js(this.asList(v))}.length`, v.dyn);
+    if (v.t.lines || v.t.lone) return this.val(NUM, `${this.js(this.asList(v))}.length`, v.dyn);
     if (v.t.k !== "vec") this.fail(n, `The bars measure a length or a size, but this is ${describe(v.t)}.`);
     this.oneUnit(v, n.a, "it has no single length");
     const t = num(v.t.d, v.t.u);
@@ -1406,7 +1410,8 @@ export class Compiler {
         head = `for (let ${i} = 0; ${i} < ${a}.length; ${i}++) {`;
         next.lines.push(`const ${x} = ${a}[${i}];`);
         item = this.val(l.t.of, x, l.dyn);
-        key = `R.keyOf(${x}, ${i})`;
+        // In for i, gap in gaps, the first number is still the same thing when it changes.
+        key = c.nth && l.t.of.k === "num" ? i : `R.keyOf(${x}, ${i})`;
         // In a replay, the list already comes from the right moment.
         if (l.dyn && !inner.replay) again = { over: c.over, pattern: c.pattern, scope: inner, i, x };
       }
@@ -1628,7 +1633,7 @@ export class Compiler {
     try {
       return f();
     } catch (e) {
-      if (!(e instanceof Fault) || this.guesses === guesses) throw e;
+      if (!(e instanceof Fault) || e.sure || this.guesses === guesses) throw e;
       Object.assign(this, { naming, k0, whole });
       S.out.lines.length = lines;
       if (this.stop) S.out.lines.push(this.stop + ";");
@@ -2183,7 +2188,10 @@ export class Compiler {
   linesOf(n, S) {
     const shown = n.shown.filter((x) => !vows(x)),
       [x] = shown;
-    if (shown.length < 2 && !(x?.k === "if" && [x.yes, x.no].some((y) => several(y) || y?.none))) return this.one(n, S);
+    if (shown.length < 2 && !(x?.k === "if" && [x.yes, x.no].some((y) => several(y) || y?.none))) {
+      const v = this.one(n, S);
+      return ["pic", "text"].includes(v.t.k) && !v.t.lines ? { ...v, t: { ...v.t, lone: true } } : v;
+    }
     const parts = [],
       xs = this.itemsOf(n, S, (v) => (parts.push((v = this.bind(v, S, n))), v)),
       pics = parts.map((v, i) => this.toPic(v, shown[i], S)),
@@ -2192,6 +2200,7 @@ export class Compiler {
     return this.val({ ...of, lines: xs.t.of }, `R.block(${this.together(pics, shown)}, ${this.js(xs)})`, xs.dyn);
   }
   asList(v) {
+    if (v.t.lone) return this.val(list({ ...v.t, lone: false }), `[${this.js(v)}]`, v.dyn);
     return v.t.k === "pic" && v.t.lines ? this.val(list(v.t.lines), `R.linesOf(${this.js(v)})`, v.dyn) : v;
   }
   // The lines of a block without a name, as a list of pictures. A loop gives all of its pictures.

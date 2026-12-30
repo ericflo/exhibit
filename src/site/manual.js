@@ -114,7 +114,7 @@ export const FORMS = [
     ["if x > 0 then #red else #blue", "The else is required, because an if expression always has a value.", "x = 1\nsquare(1).ink(@)"],
     ["circle(1) if x > 0", "Drawn if the condition is true. It can also stand on the next line, indented like any line that goes on.", "x = 1\n@"],
     ["dot((n, n²)) for n in 1..5", "One for each n. The loop can also stand on the next line."],
-    ["for i, x in xs { dot((i, x)) }", "With two names, the first one is the number of the item, from 1.", "xs = [3, 1, 4]\n@"],
+    ["for i, x in xs { dot((i, x)) }", "With two names, the first one is the number of the item, from 1. In a film, the third item is then still the same one when its value changes.", "xs = [3, 1, 4]\n@"],
     ["for x in 1..3 for y in 1..3 {\n  dot((x, y))\n}", "Two loops, one inside the other."],
     ["dot((d, d² / 1m)) for d in 0m..2m by 0.5m", "A range with a unit needs a step to count by."],
     ["[n² for n in 1..9 if n mod 2 == 1]", "A list, with a condition on what goes in."],

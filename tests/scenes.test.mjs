@@ -601,6 +601,8 @@ test("a caption begins where the picture changes", () => {
   const cut = (...parts) => captioned(`film { ${parts.map((s, i) => `${JSON.stringify(s)}; circle(${i + 1})\n`).join("")}}\ncaptions(30)`);
   assert.deepEqual(cut("They started a new chat for every try, and it solved more."), ["They started a new", "chat for every try,", "and it solved more."]);
   assert.deepEqual(cut("They started a new chat", "for every try, and it solved more."), ["They started a new chat", "for every try,", "and it solved more."]);
+  // After a comma this matters more than how long the captions are.
+  assert.deepEqual(cut("The model is a stack of layers,", "and each layer reads the list and adds to it."), ["The model is", "a stack of layers,", "and each layer reads the list", "and adds to it."]);
   // Names stay together.
   assert.deepEqual(cut("Researchers at Carnegie Mellon and Tufa Labs started with one of them."), ["Researchers at Carnegie Mellon", "and Tufa Labs started", "with one of them."]);
 });

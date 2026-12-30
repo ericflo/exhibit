@@ -90,6 +90,7 @@ export class Runtime {
     this.drawn = null; // while a shot is looked at: what is in it, and when it came
     this.times = new Map(); // how often each function has been called in this shot
     this.counts = []; // these calls in turn
+    this.titles = new Map(); // the last name on the path to each of these calls
     this.glance = false; // true while only the size of the picture matters
   }
   get tape() {
@@ -481,6 +482,7 @@ export class Runtime {
   into(id, again, name = "") {
     const { site } = this;
     this.site = this.placed(id, again, name);
+    if (this.plan) this.titles.set(this.site, name || this.titles.get(site));
     if (again) this.counted(`${id}|${name}|${site}|${this.k}`);
     if (this.drawn) this.born(`${this.site}|${this.k}`);
     return site;
@@ -568,13 +570,13 @@ export class Runtime {
   // A picture with a name, where the name is used. If it is there twice, its marks are known by the two places.
   via(a, id, again, name) {
     const site = this.into(id, again, name),
-      via = { w: this.site, k: this.k };
+      via = { w: this.site, k: this.k, called: this.titles.get(this.site) };
     this.site = site;
     return { m: "style", a, via };
   }
   leaf(m, i, more) {
     if (++this.leaves > 3e6) throw new Fault("This picture has more than 3 million parts.", null, "Paint it one pixel at a time instead, with paint(p => …).");
-    return { m, i, k: this.k, w: this.site, ...more };
+    return { m, i, k: this.k, w: this.site, called: this.titles.get(this.site), ...more };
   }
   toomany(name, at) {
     throw new Fault(`${name} was called more than 100 million times for one picture.`, at, "If each call makes two more, their number doubles with every step. Carry the results along as inputs instead, like f(n, a, b) = if n == 0 then a else f(n - 1, b, a + b).");
@@ -831,12 +833,13 @@ export class Runtime {
     return dress(a, { m: "group", of: t, items: cuts.map((_, n) => ({ ...t, ...block[n], k: `${t.k}/${n}`, block, line: (cuts.length - 1) / 2 - n, oy: ((cuts.length - 1) / 2 - n) * (LINE / 0.85) })) });
   }
   // A value that is computed when it is used for the first time, as if that was at the beginning of the frame.
-  once(make) {
+  // drawn: a picture, so what moves in it starts to move when it comes
+  once(make, drawn) {
     let v;
     const value = () => {
       if (!v) {
         const { k, site, birth, delay } = this;
-        Object.assign(this, { k: "", site: 0, birth: null, delay: 0 });
+        Object.assign(this, { k: "", site: 0 }, !drawn && { birth: null, delay: 0 });
         v = make();
         Object.assign(this, { k, site, birth, delay });
       }
@@ -1054,9 +1057,11 @@ export class Runtime {
       const { line = p, side = "left", past = 0 } = lineOf(p) ?? {},
         [x0, y0, x1, y1] = boxOf(line);
       if (x1 <= x0 && y1 <= y0) return p;
-      const q = move(line, [past + { left: this.side("left") - x0, right: this.side("right") - x1, center: this.center()[0] - (x0 + x1) / 2 }[side], y - y1]);
+      const by = [past + { left: this.side("left") - x0, right: this.side("right") - x1, center: this.center()[0] - (x0 + x1) / 2 }[side], y - y1];
+      // A part of title.at(left) is known by the whole title.at(left), which has gone to its side already.
+      for (let x = p; line !== p && x; x = DRESS.has(x.m) && x.a) spots.set(x, bare(p).x ? by.map((d, i) => d - bare(p).x[4 + i]) : by);
       y -= y1 - y0 + gap;
-      return q;
+      return move(line, by);
     };
     const low = (p) => (([x0, y0, x1]) => move(p, [this.center()[0] - (x0 + x1) / 2, this.side("bottom") - y0]))(boxOf(p)),
       each = (p, f) => (DRESS.has(p.m) && bare(p).many ? { ...p, a: each(p.a, f) } : p.many ? { ...p, items: p.items.map(f) } : f(p)),
@@ -1478,9 +1483,23 @@ const stills = new WeakMap(),
 function raw(pic) {
   if (pic.via) return raw(pic.a);
   let x = measured.get(pic);
-  if (x?.by !== ruling()) measured.set(pic, (x = { by: ruling(), marks: leaves(flatten(pic, ID, RAW)) }));
-  return x.marks;
+  if (x?.by !== ruling()) measured.set(pic, (x = { by: ruling(), all: flatten(pic, ID, RAW) }));
+  return (x.marks ??= leaves(x.all));
 }
+// What has a size in the picture. Of a layer that is cut, that is the part inside.
+const sized = (pic) => {
+  if (pic.via) return sized(pic.a);
+  raw(pic);
+  const x = measured.get(pic),
+    sizes = (x) => (x.m !== "text" || x.print) && x.m !== "gpu" && x.m !== "sound",
+    inside = (x) => {
+      if (x.m !== "layer") return sizes(x) ? [x] : [];
+      const of = x.of.flatMap(inside),
+        b = x.clip || x.stencil ? seen({ ...x, of }) : null;
+      return !x.clip && !x.stencil ? of : b ? [{ m: "path", closed: true, pts: [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]] }] : [];
+    };
+  return (x.sized ??= x.all.flatMap(inside));
+};
 // The same in the style around it, for whatever has to fit around it or next to it. In a row of columns of cards, each level
 // measures what is in it, and the levels around it do so again. So the last few results are kept here as well.
 const sizings = new WeakMap(),
@@ -1529,7 +1548,7 @@ const BLEND = 0.7,
 // The distance between two lines of text, if .leading doesn't change it
 const LINE = 1.36;
 // Applies a function to each part of a picture, inside of what changes its place or its style
-const parts = (p, f) => (p.m === "group" || p.m === "row" ? { ...p, items: p.items.map((x) => parts(x, f)) } : DRESS.has(p.m) || p.m === "xf" ? { ...p, a: parts(p.a, f) } : f(p));
+const parts = (p, f) => (p.m === "group" || p.m === "row" ? { ...p, items: p.items.map((x) => parts(x, f)) } : DRESS.has(p.m) || p.m === "xf" || p.m === "fit" ? { ...p, a: parts(p.a, f) } : f(p));
 // The same for the parts that come one after the other: the items of a list, or the lines of a block, a row or a column
 function inTurn(p, f) {
   if (DRESS.has(p.m) || p.m === "xf" || p.m === "fit") return { ...p, a: inTurn(p.a, f) };
@@ -1542,7 +1561,7 @@ function inTurn(p, f) {
 // layers: even layers are ink and odd layers are light. Light is added to the layers under it.
 const lit = (m) => !!m.glow && m.m !== "text" && m.m !== "plate";
 // By which calls and in which loops a mark was drawn, if the picture that it is in was used under a name
-const within = (via, { k, w }) => (via ? { k: via.k + k, w: (Math.imul(via.w, 31) + w) | 0 } : { k, w });
+const within = (via, { k, w, called }) => (via ? { k: via.k + k, w: (Math.imul(via.w, 31) + w) | 0, called: called || via.called } : { k, w, called });
 const seat = (level, light) => level + ((level & 1) === +light ? 0 : 1);
 function put(out, m) {
   if (!["gpu", "sound", "frame", "paper"].includes(m.m)) m.level = out.level = seat(out.level ?? 0, lit(m));
@@ -2434,10 +2453,9 @@ function foot(marks) {
   return ink.length && ink.every((x) => x.m === "text" && x.set && !x.lin) ? min(...ink.map((x) => x.p[1] - middleOf(x.font) * x.size)) : null;
 }
 const shown = (x) => x.alpha * (x.m === "layer" ? max(0, ...x.of.map(shown)) : 1);
-const sized = (pic) => raw(pic).filter((x) => (x.m !== "text" || x.print) && x.m !== "gpu" && x.m !== "sound");
 const boxOf = (pic) => bounds(sized(pic)) || [0, 0, 0, 0];
 export function measure(pic, what) {
-  const marks = sized(pic);
+  const marks = what === "slope" || what === "area" ? raw(pic) : sized(pic);
   if (what === "opacity") return max(0, ...flatten(pic, ID, RAW).map(shown));
   if (what === "slope") {
     const p = marks.find((x) => x.m === "path");
@@ -2525,7 +2543,25 @@ function matched(A, B, film) {
     const names = new Map(pairs.flatMap(([a, b, j]) => (boxes.has(a) && boxes.has(b) ? [[boxes.get(a), j], [boxes.get(b), j]] : [])));
     match((x) => names.get(x), true);
   }
-  const shapes = (list) => list.filter((x) => ["shape", "dot", "path"].includes(family(x))).length;
+  // What one line has drawn goes together, also if it was called by different functions, like blocks(5) and then squares(3)
+  // with squares(n) = blocks(n, #red). It has to be all that is left of this line, and mustn't have two names. Texts are known
+  // by their words instead, because one line gives many of them their style, and their boxes go with them.
+  const [ones, twos] = [[A, restA], [B, restB]].map(([X, rest]) => {
+      const all = new Map();
+      for (const i of rest) {
+        const x = X[i],
+          id = `${x.i}|${x.k}|${family(x)}`;
+        if (x.m !== "text" && x.m !== "plate" && !x.holds) all.set(id, all.has(id) ? null : x);
+      }
+      return all;
+    }),
+    same = new Map();
+  for (const [id, a] of ones) {
+    const b = twos.get(id);
+    if (a && b && (!a.called || !b.called || a.called === b.called)) same.set(a, id), same.set(b, id);
+  }
+  if (same.size) match((x) => same.get(x), true);
+  const shapes = (list) => leaves(list).filter((x) => ["shape", "dot", "path"].includes(family(x))).length;
   // In a picture with one or two shapes, these turn into those of the next one, if they are about as large.
   if (shapes(A) <= 2 && shapes(B) <= 2) {
     const size = (x) => ((b) => (b ? Math.hypot(b[2] - b[0], b[3] - b[1]) : 0))(bounds([x], false)),

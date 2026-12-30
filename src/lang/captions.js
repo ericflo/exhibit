@@ -65,8 +65,8 @@ const JOINT = set("and but or so because that which who when where while if as t
 const core = (w) => w.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
 const number = (w) => /^\d/.test(core(w)) || core(w).split("-").some((x) => NUMBERS.has(x));
 // How bad it is to begin a new caption between two words. Below 0 it is a good place, and the best ones are where the
-// picture changes, too.
-const between = (a, b) => apart(a.w, b.w) - (a.shot === b.shot ? 0 : 14);
+// picture changes, too: after a comma almost always.
+const between = (a, b) => apart(a.w, b.w) - (a.shot === b.shot ? 0 : /[,:;—]["”’']?$/.test(a.w) ? 40 : 14);
 function apart(a, b) {
   const p = core(a),
     n = core(b),
@@ -75,7 +75,7 @@ function apart(a, b) {
   if (/,["”’']?$/.test(a)) return number(a) && number(b) ? 10 : quote - 14;
   if (PAIRS.has(`${p} ${n}`)) return 30;
   let c = quote;
-  if (TIGHT.has(p) || PREP.has(p)) c += 14;
+  if (TIGHT.has(p) || PREP.has(p)) c += /^(an?|the)$/.test(p) ? 20 : 14;
   if (/['’]s$|s['’]$/.test(a)) c += 14;
   if (/^[A-Z]/.test(a) && /^[A-Z]/.test(b)) c += 14;
   if (LOOSE.has(n)) c += 10;

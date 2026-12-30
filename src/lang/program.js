@@ -313,6 +313,7 @@ export class Program {
     R.checks.clear();
     for (const [id, c] of R.firm) R.checks.set(id, c);
     R.frameNo++;
+    R.titles.clear();
     R.cast = null;
     if (this.film) this.roll();
     R.quoted.clear();
