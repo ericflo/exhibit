@@ -1,5 +1,5 @@
 // Compiles a program and computes its frames. The rest of the code uses the language through this file.
-import { Fault, asFault, lex, shape } from "./lex.js";
+import { Fault, asFault, lex, shape, tooDeep } from "./lex.js";
 import { parse } from "./parse.js";
 import { Compiler } from "./check.js";
 import "./flow.js";
@@ -148,7 +148,7 @@ export class Program {
     try {
       return f();
     } catch (e) {
-      if (e instanceof RangeError && /call stack/i.test(e.message)) throw this.endless();
+      if (tooDeep(e)) throw this.endless();
       if (e instanceof Fault && !e.span) e.span = [0, 0];
       throw e;
     }

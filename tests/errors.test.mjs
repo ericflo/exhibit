@@ -1,6 +1,7 @@
 // Error messages: each wrong program gives a sentence, a position, and a hint if there is one.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { tooDeep } from "../src/lang/lex.js";
 import { Fault, compile, wrong } from "./help.mjs";
 import { WRONGS } from "../src/site/wrongs.js";
 
@@ -99,6 +100,11 @@ test("truncated programs don't crash the compiler", async () => {
       } catch (e) {
         if (!(e instanceof Fault)) assert.fail(`${name}, cut at ${k}, crashed: ${e.stack.split("\n").slice(0, 3).join(" ")}`);
       }
+});
+test("each browser has its own words for running out of stack", () => {
+  assert.ok(tooDeep(new RangeError("Maximum call stack size exceeded")));
+  assert.ok(tooDeep(Object.assign(new Error("too much recursion"), { name: "InternalError" })), "Firefox");
+  assert.ok(!tooDeep(new RangeError("Invalid array length")));
 });
 test("a unit on its own is an error", () => {
   assert.match(wrong("m").message, /“m” is a unit/);

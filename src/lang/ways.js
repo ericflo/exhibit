@@ -10,14 +10,15 @@
 // The algebra cancels x / x and (√x)², so afterward each divisor has to be shown not to be 0, and so on.
 import { Frac, Stuck, allow, poly } from "./algebra.js";
 import { Env, Reader, isNum, loopOf, stuck } from "./reader.js";
+import { tooDeep } from "./lex.js";
 import { digits } from "./types.js";
 
 const ZERO = Frac.of(0n),
   ONE = Frac.of(1n);
-// Errors that mean that a proof wasn't found. A RangeError is a stack overflow.
+// Errors that mean that a proof wasn't found.
 export const gaveUp = (e) => {
   if (e instanceof TypeError && slips.length < 9) slips.push(e);
-  return e instanceof Stuck || e instanceof RangeError || e instanceof TypeError;
+  return e instanceof Stuck || e instanceof RangeError || e instanceof TypeError || tooDeep(e);
 };
 export const slips = []; // A TypeError is a mistake in the prover, so the tests look at these.
 export const list = (names) => (names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names.at(-1) : names[0]);

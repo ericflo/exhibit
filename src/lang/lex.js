@@ -3,6 +3,8 @@
 
 import { SIGNS } from "./habits.js";
 
+// Whether a program ran out of stack. Firefox has its own name for this error.
+export const tooDeep = (e) => (e instanceof RangeError && /call stack/i.test(e.message)) || (e?.name === "InternalError" && /recursion/i.test(e.message));
 export class Fault extends Error {
   constructor(message, span, hint) {
     super(message);
