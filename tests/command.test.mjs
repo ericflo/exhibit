@@ -168,6 +168,10 @@ test("ask about a pixel of a field, and about one that has no value", () => {
   assert.match(run(["ask", root, "--pixel", "-0.5,0"]).out, /^The point \(-0\.5, 0\) is black, because its color has no value\./);
   assert.equal(JSON.parse(run(["ask", root, "--pixel", "-0.5,0", "--json"]).stdout).color, null);
 });
+test("ask leaves out what is only the page around the answer", () => {
+  const page = file("page.exhibit", 'frame(1080, 1350, 60)\ntotal = 3 + 4\n"the total".at(left, top)\ncircle(total)');
+  assert.match(run(["ask", page, "total"]).out, /3 \+ 4/);
+});
 test("draw says when a part of the picture has no place", () => {
   const f = file("far.exhibit", "far = 1/0\ndot((far, 0))\ncircle(1)");
   const { out } = run(["draw", f, "far.svg"]);

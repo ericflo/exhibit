@@ -21,6 +21,8 @@ const q = JSON.stringify;
 class Beyond extends Error {}
 // Whether a block shows more than one thing
 const several = (n) => n?.k === "block" && n.shown.length > 1;
+// An "if" that shows several lines, which are things of their own in a row: if wide { a; b } else { c }
+const choice = (n) => n?.k === "if" && n.wide && [n.yes, n.no].some((x) => several(x) || choice(x));
 // Whether an expression is written as a color: #a98a55, mix(#blue, #white, 0.5), #ink.fade(0.6). known(name) tells whether
 // a name is a color, and known(name, args) whether a function of the program gives one, or null if there is none.
 const MAKE = new Set(["rgb", "hue", "fire", "spectrum", "stars"]);
@@ -458,7 +460,10 @@ export class Compiler {
           this.names.set(b.def.id, { t: got.t, tint: "", name });
           return this.force1(b, S, name, n);
         }
-        const v = this.bind(got, inner, b.def);
+        let v = this.bind(got, inner, b.def);
+        // If one part of a record moves, all of it is computed for each frame.
+        const moves = (v) => (v.t.k === "fn" ? v : { ...v, dyn: true, ...(v.f && { f: Object.fromEntries(Object.entries(v.f).map(([k, x]) => [k, moves(x)])) }) });
+        if (v.f && v.dyn) v = moves(v);
         // The editor draws the names of colors in these.
         if (v.t.k === "color" && b.scope.root) out.lines.push(`R.dyes.set(${q(name)}, ${this.js(v)});`);
         const home = v.dyn ? this.frame : this.init,
@@ -2188,7 +2193,7 @@ export class Compiler {
   linesOf(n, S) {
     const shown = n.shown.filter((x) => !vows(x)),
       [x] = shown;
-    if (shown.length < 2 && !(x?.k === "if" && [x.yes, x.no].some((y) => several(y) || y?.none))) {
+    if (shown.length < 2 && !(x?.k === "if" && (choice(x) || [x.yes, x.no].some((y) => y?.none)))) {
       const v = this.one(n, S);
       return ["pic", "text"].includes(v.t.k) && !v.t.lines ? { ...v, t: { ...v.t, lone: true } } : v;
     }
@@ -2211,7 +2216,7 @@ export class Compiler {
     const items = n.shown.map((x) => {
       if (vows(x)) return this.ev(x, inner), null;
       if (x.k === "for") this.listed = x; // a loop over texts is a list of them here
-      const chosen = x.k === "if" && [x.yes, x.no].some(several);
+      const chosen = choice(x);
       let v = chosen ? this.chosen(x, inner) : this.settle(this.ev(x, inner), x, inner);
       const many = v.t.k === "list" && (chosen || x.k === "for" || v.t.of.k === "pic");
       if (many && !["pic", "never"].includes(v.t.of.k)) {

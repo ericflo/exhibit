@@ -6,7 +6,7 @@ import "./flow.js";
 import "./gpu.js";
 import "./learn.js";
 import { schedule } from "./film.js";
-import { Runtime } from "./run.js";
+import { BLEND, Runtime } from "./run.js";
 import { faceOf } from "./type.js";
 import { TIME, UNITS } from "./types.js";
 export { Fault, asFault };
@@ -246,7 +246,8 @@ export class Program {
       for (const s of film.shots) {
         if (s.rest) s.pause = this.constant(s.rest);
         for (const d of s.dials) {
-          d.time = d.takes ? this.constant(d.takes) : 0;
+          // A number moves during its whole sentence, but one text or picture turns into another as between two sentences.
+          d.time = d.takes ? this.constant(d.takes) : d.cue?.below != null && ["pic", "text"].includes(this.dials.get(d.id)?.of) ? BLEND : 0;
           if (d.cue?.shift) d.shift = d.cue.sign * this.constant(d.cue.shift);
         }
       }

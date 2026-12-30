@@ -424,6 +424,10 @@ def("captions(most: num?, lines: num?, soon: any?)", "The words of a film as the
 }, { eg: 'film { "Here is a circle." circle(1); captions(20).at(0, -2) }' });
 def("letters(t: text)", "A list of the letters of a text.", (C, S, n, { t }) => C.val(list(TEXT), `R.letters(${C.js(t)})`, t.dyn), { eg: 'letters("north")[k].at(k, 0) for k in 1..5' });
 def("digits(t: text)", "A list of the digits in a text, as numbers. This is a short way to write many small numbers.", (C, S, n, { t }) => C.val(list(NUM), `R.digits(${C.js(t)})`, t.dyn), { eg: 'bars(digits("3141592"))' });
+def("join(xs: list, between: text?)", "The texts of a list as one text. If between is given, it stands between them.", (C, S, n, { xs, between }) => {
+  if (!["text", "never"].includes(xs.t.of.k)) C.fail(n, `join takes a list of texts, but an item of this one is ${describe(xs.t.of)}.`, 'Turn the items into texts first, like join(["{x}" for x in xs], ", ").');
+  return C.val(TEXT, `${C.js(xs)}.join(${between ? C.js(between) : '""'})`, any(xs, between));
+}, { eg: 'join(["red", "green", "blue"], ", ")' });
 change("bold(p: pic)", "Text in bold.", "bold", { eg: '"heavy".bold' });
 def("mono(p: pic)", "Text in letters that are all equally wide, for code.", (C, S, n, { p }) => C.val(p.t, `R.font(${C.js(p)}, "Exhibit Mono")`, p.dyn), { eg: '"f(x) = 2x".mono' });
 // The name of a typeface as it is written in a program
@@ -521,8 +525,8 @@ function byEdges(C, n, p, x, y, { left, right, top, bottom }) {
   return C.val({ ...p.t, d, u: p.t.u || x.t.u || y.t.u, loose: undefined, free: false }, `R.edged(${C.js(p)}, "${across}", ${C.js(x)}, "${up}", ${C.js(y)})`, any(p, x, y));
 }
 // Which side the pictures of a row or a column line up at. It can take the place of the distance: row(top) { … }
-function lineUp(C, n, gap, side, down, both) {
-  [gap, side] = [gap, side].map((v) => v && C.sided(v, n, true));
+function lineUp(C, S, n, gap, side, down, both) {
+  [gap, side] = [gap, side].map((v) => v && C.sided(v.t.k === "range" ? C.settle(v, v.node ?? n, S) : v, n, true));
   if (gap?.t.side && !side) [gap, side] = [null, gap];
   if (gap && gap.t.k !== "num" && !(both && gap.t.k === "vec" && gap.t.n === 2)) C.fail(n, `The distance between pictures is a number, but this is ${describe(gap.t)}.`);
   const fits = down ? ["left", "center", "right"] : ["top", "center", "bottom"];
@@ -652,14 +656,14 @@ def("sample(p: node, at: point)", "The color of a picture at a point, for a func
 chapter("Arranging pictures", "These place one picture relative to another, so that you don’t have to compute coordinates.");
 const place = (name, doc, dx, dy) =>
   def(`${name}(p: pic, other: any, gap: any?, side: any?)`, doc, (C, S, n, { p, other, gap, side }) => {
-    ({ gap, side } = lineUp(C, n, gap, side, dy !== 0));
+    ({ gap, side } = lineUp(C, S, n, gap, side, dy !== 0));
     other = other.t.k === "vec" ? C.val(pic(other.t.d, { u: other.t.u }), `R.spot(${C.js(other)})`, other.dyn) : C.toPic(other, n, S);
     // In the units of the graph it is placed on the graph. Otherwise it is placed beside it.
     if (p.t.d !== other.t.d && p.t.d !== "*") (p = C.whole(p, n)), (other = C.whole(other, n));
     return C.val({ ...p.t, d: joinDim(C, n, p.t.d, other.t.d), u: p.t.u || other.t.u, free: false }, `R.place(${C.js(p)}, ${C.js(other)}, ${dx}, ${dy}, ${gap ? C.js(gap) : "null"}${side})`, any(p, other, gap));
   });
-const rowOf = (C, n, pics, gap, side, down) => {
-  ({ gap, side } = lineUp(C, n, gap, side, down));
+const rowOf = (C, S, n, pics, gap, side, down) => {
+  ({ gap, side } = lineUp(C, S, n, gap, side, down));
   const { d, u } = pics.t.of;
   const e = mixed(d) ? `${C.js(pics)}.map((p) => R.graph(${n.id}, p))` : C.js(pics);
   return C.val(mixed(d) ? pic("*", { free: true }) : pic(d, { u, free: true }), `R.row(${e}, ${gap ? C.js(gap) : "null"}, ${down}${side})`, any(pics, gap));
@@ -676,11 +680,11 @@ const drawn = (C, S, n, xs) => {
     p = C.toPic(C.val(xs.t.of, x, xs.dyn), n, S);
   return C.val(list(p.t), `${C.js(xs)}.map((${x}) => ${C.js(p)})`, xs.dyn);
 };
-def("row(pics: list, gap: any?, side: any?)", "Pictures side by side. They can be given as a list, or as the lines of a block: row(0.4) { a; b }. With top or bottom, they line up at that edge, and with bottom, texts of different sizes stand on one line.", (C, S, n, { pics, gap, side }) => rowOf(C, n, drawn(C, S, n, pics), gap, side, 0));
-def("column(pics: list, gap: any?, side: any?)", "Pictures from top to bottom. With left or right, as in column(0.4, left) { a; b }, they line up at that edge.", (C, S, n, { pics, gap, side }) => rowOf(C, n, drawn(C, S, n, pics), gap, side, 1));
+def("row(pics: list, gap: any?, side: any?)", "Pictures side by side. They can be given as a list, or as the lines of a block: row(0.4) { a; b }. With top or bottom, they line up at that edge, and with bottom, texts of different sizes stand on one line.", (C, S, n, { pics, gap, side }) => rowOf(C, S, n, drawn(C, S, n, pics), gap, side, 0));
+def("column(pics: list, gap: any?, side: any?)", "Pictures from top to bottom. With left or right, as in column(0.4, left) { a; b }, they line up at that edge.", (C, S, n, { pics, gap, side }) => rowOf(C, S, n, drawn(C, S, n, pics), gap, side, 1));
 def("grid(pics: list, columns: plain, gap: any?, side: any?)", "Pictures in rows of the same length. A column is as wide as its widest picture. The gap can be a pair, as in grid(3, (40, 10)). With left or right, pictures line up at that edge of their column.", (C, S, n, { pics, columns, gap, side }) => {
   pics = drawn(C, S, n, pics);
-  ({ gap, side } = lineUp(C, n, gap, side, true, true));
+  ({ gap, side } = lineUp(C, S, n, gap, side, true, true));
   const { d, u } = pics.t.of,
     e = mixed(d) ? `${C.js(pics)}.map((p) => R.graph(${n.id}, p))` : C.js(pics);
   return C.val(mixed(d) ? pic("*", { free: true }) : pic(d, { u, free: true }), `R.grid(${e}, ${C.js(columns)}, ${gap ? C.js(gap) : "null"}${side || ", null"}, [${n.s}, ${n.e}])`, any(pics, columns, gap));

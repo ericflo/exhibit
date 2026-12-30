@@ -90,7 +90,7 @@ export class Runtime {
     this.drawn = null; // while a shot is looked at: what is in it, and when it came
     this.times = new Map(); // how often each function has been called in this shot
     this.counts = []; // these calls in turn
-    this.titles = new Map(); // the last name on the path to each of these calls
+    this.titles = new Map(); // the last name on the path to each of these calls, and the function that the film called there
     this.glance = false; // true while only the size of the picture matters
   }
   get tape() {
@@ -482,7 +482,10 @@ export class Runtime {
   into(id, again, name = "") {
     const { site } = this;
     this.site = this.placed(id, again, name);
-    if (this.plan) this.titles.set(this.site, name || this.titles.get(site));
+    if (this.plan && !this.titles.has(this.site)) {
+      const was = this.titles.get(site);
+      this.titles.set(this.site, { name: name || was?.name, maker: again ? id : was?.maker });
+    }
     if (again) this.counted(`${id}|${name}|${site}|${this.k}`);
     if (this.drawn) this.born(`${this.site}|${this.k}`);
     return site;
@@ -570,13 +573,14 @@ export class Runtime {
   // A picture with a name, where the name is used. If it is there twice, its marks are known by the two places.
   via(a, id, again, name) {
     const site = this.into(id, again, name),
-      via = { w: this.site, k: this.k, called: this.titles.get(this.site) };
+      via = { w: this.site, k: this.k, called: this.titles.get(this.site)?.name };
     this.site = site;
     return { m: "style", a, via };
   }
   leaf(m, i, more) {
     if (++this.leaves > 3e6) throw new Fault("This picture has more than 3 million parts.", null, "Paint it one pixel at a time instead, with paint(p => …).");
-    return { m, i, k: this.k, w: this.site, called: this.titles.get(this.site), ...more };
+    const title = this.titles.get(this.site);
+    return { m, i, k: this.k, w: this.site, called: title?.name, maker: title?.maker, ...more };
   }
   toomany(name, at) {
     throw new Fault(`${name} was called more than 100 million times for one picture.`, at, "If each call makes two more, their number doubles with every step. Carry the results along as inputs instead, like f(n, a, b) = if n == 0 then a else f(n - 1, b, a + b).");
@@ -1273,13 +1277,13 @@ export class Runtime {
         if (!n || !(mixes ? lasts(takes) : gone < takes)) return pic;
         const before = from - scenes[n - 1].shots.length,
           old = parting(() => all(inside(n - 1, scenes[n - 1].under, before), seen(n - 1, before, i - 1))),
-          sheet = (a, next) => ({ m: "sheet", a: all(under, a), next });
+          sheet = (a, next) => ({ m: "sheet", a: all(base, a), next });
         if (mixes) return { m: "morph", a: old, b: pic, t: min(1, gone / takes), takes, film: true };
-        return by ? { m: "change", a: by(sheet(old), sheet(pic, true), gone / takes), under: all(under), size: () => this.sheet } : { m: "cut", a: old, b: pic, t: gone / takes };
+        return by ? { m: "change", a: by(sheet(old), sheet(pic, true), gone / takes), under: all(base), size: () => this.sheet } : { m: "cut", a: old, b: pic, t: gone / takes };
       }
       const was = shots[i].pic && lasts(BLEND) ? seen(n, from, i - 1) : null,
-        base = inside(n, scenes[n].under, from)?.(); // comes first, because the lines of the shot go on below it
-      return all(base, was ? { m: "morph", a: parting(was), b: now(), t: min(1, gone / BLEND), film: true } : now);
+        steady = inside(n, scenes[n].under, from)?.(); // comes first, because the lines of the shot go on below it
+      return all(steady, was ? { m: "morph", a: parting(was), b: now(), t: min(1, gone / BLEND), film: true } : now);
     };
     // What is drawn before and after the scenes is there from the beginning.
     const always = (pic) => pic && (() => {
@@ -1599,7 +1603,7 @@ function linesAt(pic, m, st) {
 }
 // How long it takes, in seconds, until a picture has turned into the next one, a new scene has begun, a picture that
 // waited for its word is there or gone, or a spoken word is there
-const BLEND = 0.7,
+export const BLEND = 0.7,
   ARRIVE = 0.25, // when new things come, after the beginning of their shot
   CUT = 0.5,
   ENTER = 0.4,
@@ -1621,7 +1625,7 @@ function inTurn(p, f) {
 // layers: even layers are ink and odd layers are light. Light is added to the layers under it.
 const lit = (m) => !!m.glow && m.m !== "text" && m.m !== "plate";
 // By which calls and in which loops a mark was drawn, if the picture that it is in was used under a name
-const within = (via, { k, w, called }) => (via ? { k: via.k + k, w: (Math.imul(via.w, 31) + w) | 0, called: called || via.called } : { k, w, called });
+const within = (via, { k, w, called, maker }) => (via ? { k: via.k + k, w: (Math.imul(via.w, 31) + w) | 0, called: called || via.called, maker } : { k, w, called, maker });
 const seat = (level, light) => level + ((level & 1) === +light ? 0 : 1);
 function put(out, m) {
   if (!["gpu", "sound", "frame", "paper"].includes(m.m)) m.level = out.level = seat(out.level ?? 0, lit(m));
@@ -2191,7 +2195,7 @@ const wholeOf = (p) => ((p = bare(p)).m === "part" ? wholeOf(p.a) ?? bare(p.a) :
 // How far the page has moved a picture. It can have been made again since, as in label("A").spoken.now after label("A").
 const spotOf = (spots, p) => p && (spots.get(p) ?? [...spots].findLast(([q]) => twins(p, q))?.[1]);
 const twins = (a, b) => a === b || (!!a && !!b && typeof a === "object" && typeof b === "object" && a.length === b.length && Object.keys({ ...a, ...b }).every((x) => OWN.has(x) || twins(a[x], b[x])));
-const OWN = new Set(["w", "k", "via", "called", "line", "now", "came", "said"]); // who made it, and what the narrator says
+const OWN = new Set(["w", "k", "via", "called", "maker", "line", "now", "came", "said"]); // who made it, and what the narrator says
 // A picture that has only one side of the page as its place, like title.at(center)
 const lineOf = (p) => (p.line ? p : DRESS.has(p.m) ? ((q) => q && { line: { ...p, a: q.line }, side: q.side, past: q.past })(lineOf(p.a)) : null);
 const dress = (p, more) => (DRESS.has(p.m) ? { ...p, a: dress(p.a, more) } : { ...p, ...more });
@@ -2620,6 +2624,36 @@ const middle = (t) => (t.sx || 0) + t.size * (0.5 * t.ox + (t.ox ? Math.sign(t.o
 const family = (x) => (x.m === "circle" || (x.m === "path" && x.closed) ? "shape" : x.m);
 // The same, but a circle isn't a square
 const sort = (x) => (x.m === "path" ? `${x.closed}${x.pts.length}` : x.m);
+// A group with an opacity of its own is one layer. If it has that in only one of two pictures, it becomes a layer in the other
+// one as well, so that it gets paler or stronger there and doesn't go and come back. were: which marks of B each one was.
+function evened(A, B) {
+  const id = (x) => `${x.i}|${x.k}|${x.w}|${family(x)}`,
+    faded = (x) => x.m === "layer" && !["clip", "stencil", "blur", "mask", "paper", "lift"].some((p) => x[p]);
+  const group = (X, Y) => {
+    if (!Y.some(faded)) return X.map((_, j) => [j]);
+    const at = new Map(X.map((x, j) => [id(x), j])),
+      start = new Map();
+    for (const y of Y) {
+      if (!faded(y) || at.has(id(y))) continue;
+      const same = y.of.map((x) => at.get(id(x))).filter((j) => j !== undefined);
+      if (same.length < 2) continue;
+      const [from, to] = [min(...same), max(...same)],
+        of = X.slice(from, to + 1);
+      if (of.every((x) => INK.has(x.m) && !lit(x) && !x.gone && !x.own)) start.set(from, { ...y, of, alpha: 1, level: seat(of[0].level ?? 0, false) });
+    }
+    const out = [];
+    for (let j = 0; j < X.length; ) {
+      const n = start.get(j)?.of.length ?? 1;
+      out.push(Array.from({ length: n }, (_, i) => j + i));
+      j += n;
+    }
+    out.start = start;
+    return out;
+  };
+  const [a, b] = [group(A, B), group(B, A)],
+    joined = (X, groups) => (groups.start?.size ? groups.map(([j]) => groups.start.get(j) ?? X[j]) : X);
+  return { A: joined(A, a), B: joined(B, b), were: b.start?.size ? b : null };
+}
 // Finds the marks of two pictures that are the same thing: [a, b, position of b, whether the same line has drawn both].
 function matched(A, B, film) {
   const pairs = [];
@@ -2712,7 +2746,9 @@ function matched(A, B, film) {
     restA.sort((a, b) => a - b);
     restB.sort((a, b) => a - b);
   } else {
-    // Two loops with the same number of things: they go to new places.
+    // Two loops with the same number of things: they go to new places. If two functions of the program or two pictures with a
+    // name have drawn them, they are different things.
+    const others = (x, y) => (x.maker && y.maker && x.maker !== y.maker) || (x.called && y.called && x.called !== y.called);
     const loops = (X, rest) => {
       const out = new Map();
       for (const i of rest) {
@@ -2727,7 +2763,7 @@ function matched(A, B, film) {
       calls = [];
     for (const xs of loops(B, restB)) {
       // Three dots don't become three bars, but the bars of one line can.
-      const at = from.findIndex((ys) => ys.length === xs.length && (ys[0].i === xs[0].i ? family(ys[0]) === family(xs[0]) : sort(ys[0]) === sort(xs[0])) && ys.every((y, i) => y.k === xs[i].k));
+      const at = from.findIndex((ys) => ys.length === xs.length && (ys[0].i === xs[0].i ? family(ys[0]) === family(xs[0]) : sort(ys[0]) === sort(xs[0]) && !others(ys[0], xs[0])) && ys.every((y, i) => y.k === xs[i].k));
       if (at < 0) continue;
       const [ys] = from.splice(at, 1);
       ys.forEach((y, i) => (names.set(y, names.size), names.set(xs[i], names.get(y))));
@@ -2781,22 +2817,26 @@ function turned(pic, m, st) {
     }),
     takes = pic.takes ?? BLEND,
     k = min(1, max(0, (pic.t * takes - ARRIVE) / max(0.01, takes - ARRIVE)));
-  const late = ([pairs, , lone]) => {
-    const known = new Set(pairs.map((x) => x[2])),
+  // were: the numbers that each mark of B has in these lines, if some are in a group now
+  const late = ([pairs], were) => {
+    const known = new Set(pairs.flatMap((x) => (were ? were[x[2]] : x[2]))),
+      now = were && new Map(were.map((from, j) => [from[0], j])),
       out = new Map();
     for (const { p, from, to } of lines) {
       const all = Array.from({ length: to - from }, (_, i) => from + i);
       if (!all.length || all.some((j) => known.has(j) || B[j].own || ["frame", "paper", "gpu", "sound"].includes(B[j].m))) continue;
       const come = flatten({ m: "enter", a: p, t: k }, m, st);
       for (const x of come) if (x.level != null) x.level += (B[from].level ?? 0) - (come[0].level ?? 0);
-      out.set(from, come);
-      for (const j of all) if (j !== from) out.set(j, []);
+      for (const j of all) if (!now || now.has(j)) out.set(now ? now.get(j) : j, j === from ? come : []);
     }
     return { out, k };
   };
   return morph(A, B, ease(pic.t), { late, go: max(0, 1 - pic.t / 0.4) });
 }
 export function morph(A, B, t, film) {
+  // How the marks of the second picture were numbered before some of them became a group
+  let were = null;
+  if (film) ({ A, B, were } = evened(A, B));
   const out = [],
     found = matched(A, B, film),
     [pairs, loneA, loneB] = found;
@@ -2847,7 +2887,7 @@ export function morph(A, B, t, film) {
     return out;
   }
   // New things have their place between those that were there.
-  const { out: whole, k } = film.late?.(found) ?? { out: new Map(), k: max(0, 2 * t - 1) },
+  const { out: whole, k } = film.late?.(found, were) ?? { out: new Map(), k: max(0, 2 * t - 1) },
     known = new Map(pairs.map((p) => [p[2], p]));
   let fresh = [];
   const come = () => {

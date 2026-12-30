@@ -646,3 +646,84 @@ test("a card with a shadow keeps its color while it fades", () => {
   const card = (lift) => middle(`frame(40, 40)\npaper(#e7decb)\nrect(30, 30)${lift}.fade(0.5) #white`);
   card("").forEach((v, i) => assert.ok(Math.abs(card(".lift(3)")[i] - v) < 0.03, `${card(".lift(3)")} instead of ${card("")}`));
 });
+test("a case with several lines is one picture in a row, and lines of the page after an if", () => {
+  const b = (src) => boxes(marks(`frame(400, 200, 20)\n${src}`)).map((x) => x.map(Math.round));
+  const both = "circle(20); rect(20, 80)";
+  assert.deepEqual(b(`row(20) { if 1 < 2 then { ${both} } else circle(5); rect(60, 60) }.at(0, 0)`), [[-60, -20, -20, 20], [-50, -40, -30, 40], [0, -30, 60, 30]]);
+  for (const src of [`if 1 < 2 { ${both} }`, `if 1 > 2 { circle(5) } else if 1 < 2 { ${both} }`]) {
+    // Three things next to each other: 40 + 20 + 20 + 20 + 60
+    assert.deepEqual(b(`row(20) { ${src}; rect(60, 60) }.at(0, 0)`).map((x) => x[0]), [-80, -20, 20], src);
+  }
+});
+test("the distance in a row can move", () => {
+  const src = "frame(400, 200, 20)\nrow(0..40 in 1s) { square(50); square(50) }.at(0, 0)\nsquare(10).below((100, 0), 0..20 in 1s)";
+  const at = (t) => boxes(marks(src, t)).map((x) => x.map(Math.round));
+  assert.deepEqual([at(0)[1][0] - at(0)[0][2], at(1)[1][0] - at(1)[0][2]], [0, 40]);
+  assert.deepEqual([at(0)[2][3], at(1)[2][3]], [0, -20]);
+  assert.match(wrong('row("a") { circle(1); circle(1) }').message, /distance between pictures is a number/);
+});
+test("a color with ink in it keeps its color in a fill while one sentence follows another", () => {
+  const f = `frame(40, 40)
+red = mix(#ff2010, #ink, 0.2)
+bar(n) = rect(40, 40).fill(p => if p.x < n then red else #smoke)
+film {
+  scene "One" {
+    paper(#101318, #eef1f6)
+    "A short bar comes first."
+      bar(-10)
+    "And then it's a long one."
+      bar(10)
+  }
+}`;
+  const { shots } = film(f).plan,
+    red = middle(f, shots[1].start - 0.1, 2);
+  assert.ok(red[0] > 0.9 && red[1] > 0.2, `${red}`);
+  for (const t of [0.1, 0.35, 0.6]) middle(f, shots[1].start + t, 2).forEach((v, c) => close(v, red[c], `${t} s after the change`, 0.02));
+});
+test("a picture that is as pale as its sentence wants it stays the same thing", () => {
+  // Both ways, and next to other things
+  for (const [a, b, from, to] of [["both", "both.fade(0.5)", 1, 0.5], ["both.fade(0.5)", "both", 0.5, 1], ["circle(9)\n      both", "both.fade(0.5)", 1, 0.5]]) {
+    const f = film(`frame(1080, 1350)\nboth = { rect(500, 500).at(-100, 0) #red; circle(300).at(100, 0) #blue }\nfilm {\n    "One is strong."\n      ${a}\n    "The other is not."\n      ${b}\n  }`),
+      two = f.start(1);
+    const alphas = [-0.01, 0.2, 0.35, 0.5, 0.8].map((t) => {
+      const marks = f.look(two + t).filter((m) => m.m === "layer" || m.r === 300);
+      assert.equal(marks.length, 1, `${a} → ${b}: ${t} s after the change it is there ${marks.length} times`);
+      return marks[0].alpha;
+    });
+    assert.ok(alphas.every((x, i) => !i || (to > from ? x >= alphas[i - 1] - 1e-9 : x <= alphas[i - 1] + 1e-9)), `${a} → ${b}: ${alphas}`);
+    close(alphas[0], from), close(alphas.at(-1), to);
+  }
+});
+test("two loops that different functions draw don’t turn into each other", () => {
+  const f = film(`frame(1080, 1350)
+flat(k) = rect(100, 10).at(-300, 100k)
+tall(k) = rect(10, 100).at(100k, -300)
+film {
+  "One is flat."
+    flat(k) for k in 1..3
+  "The other one is tall."
+    tall(k) for k in 1..3
+}`);
+  for (const t of [0.1, 0.35, 0.6]) {
+    const lean = boxes(f.look(f.start(1) + t)).map(([x0, y0, x1, y1]) => (x1 - x0) / (y1 - y0));
+    assert.ok(lean.length && lean.every((k) => k > 9 || k < 0.12), `${t} s after the change, width by height is ${lean}`);
+  }
+});
+test("a heading above all scenes stands still while a page wipes over another one", () => {
+  const f = film(`frame(400, 400, 20)
+film by wipe in 1s {
+  rect(360, 40).at(left) #red
+  scene "One" {
+    rect(200, 40).at(left) #blue
+    "One two three."
+  }
+  scene "Two" {
+    rect(100, 40).at(left) #green
+    "Four five six."
+  }
+}`);
+  const marks = f.look(f.start(1) + 0.5),
+    all = (list) => list.flatMap((m) => (m.of ? all(m.of) : m.m === "path" ? [box(m).map(Math.round)] : []));
+  const wide = all(marks).filter(([x0, , x1]) => x1 - x0 === 360);
+  assert.ok(wide.length > 1 && wide.every(([, , , top]) => top === 180), `${wide.map((x) => x[3])}`);
+});

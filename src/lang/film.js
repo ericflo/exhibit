@@ -17,11 +17,12 @@ P.x_film = function (n, S) {
     early = new Set();
   // Where the names in a line are looked up. A name can have another value from a sentence on.
   const places = new Map();
-  // The code for some lines of the film, and the dials and cues in it
-  const drawn = (nodes, up, log) => {
+  // The code for some lines of the film, and the dials and cues in it. uses: gets the names that these lines use
+  const drawn = (nodes, up, log, uses) => {
     if (!nodes.length) return null;
     const out = { lines: [] };
     this.dialLogs.push(log);
+    if (uses) (uses.home = up), this.trackers.push(uses);
     try {
       const T = this.scope(up, S, { out, shot: true }),
         pics = nodes.map((x) => {
@@ -34,10 +35,12 @@ P.x_film = function (n, S) {
       return { t: v.t, code: `() => { ${out.lines.join("\n")}\nreturn ${this.js(v)}; }` };
     } finally {
       this.dialLogs.pop();
+      if (uses) this.trackers.pop();
     }
   };
   // What is there during the whole film
-  const [under, over] = [n.under, n.over].map((nodes) => drawn(nodes, inner, early)),
+  const always = new Map(),
+    [under, over] = [n.under, n.over].map((nodes) => drawn(nodes, inner, early, always)),
     used = [[early, 0, true]];
   // A function of the old picture, the new one and a number from 0 to 1 draws what is seen between two scenes.
   const change = ({ by, takes }) => {
@@ -58,13 +61,22 @@ P.x_film = function (n, S) {
       from = film.shots.length,
       log = new Set();
     this.declare({ defs: scene.defs.filter((d) => !d.again) }, T);
-    const base = drawn(scene.under, T, log);
+    const steady = new Map(),
+      base = drawn(scene.under, T, log, steady);
     used.push([log, from]);
     let last = [],
       here = T;
     const scopes = [T];
     const shots = scene.shots.map((shot, i) => {
       const defs = scene.defs.filter((d) => d.again && d.phrase === i + 1);
+      // The pictures above the sentences would keep the first value.
+      for (const d of defs)
+        for (const name of d.pattern ? named(d.pattern) : [d.name]) {
+          const b = T.vars.get(name) ?? inner.vars.get(name);
+          if (!b || !(steady.has(b) || always.has(b))) continue;
+          const goes = ["num", "vec", "text", "color", "list", "rec"].includes(b.val?.t.k) && !d.pattern && !d.params;
+          this.fail(d, `A picture of the whole ${steady.has(b) ? "scene" : "film"} uses “${name}”, and there it would keep its first value.`, goes ? `If it should change there as well, let it go on from here: ${name} = ..${this.text(d.a)}` : "Give this one another name.");
+        }
       if (defs.length) {
         scopes.push((here = this.scope(here, S, { wide: true })));
         this.declare({ defs }, here);

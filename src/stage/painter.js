@@ -78,7 +78,8 @@ export class Painter {
       this.set(p, "L", "vectors", L);
     }
     shader.uniforms.forEach(({ name, type }, i) => {
-      const v = Array.isArray(values[i]) ? inkOf(values[i], R.theme) : values[i]; // a color can depend on the paper
+      const own = values[i],
+        v = Array.isArray(own) || own?.mix ? inkOf(own, R.theme) : own; // a color can depend on the paper, also between two pictures
       if (type === "pic") {
         const x = pictures?.get(name)?.image ?? (this.blank ??= { ...this.texture(1, 1, { data: new Float32Array([1, 1, 1, 1]) }), place: [0, 0, 1, 1] });
         this.set(p, name + "at", "vec4", x.place);

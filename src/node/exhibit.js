@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
 import { compile, Fault } from "../lang/program.js";
 import { prove } from "../lang/prove.js";
-import { ask } from "../lang/ask.js";
+import { ask, pictured } from "../lang/ask.js";
 import { flatten, moved, undo } from "../lang/run.js";
 import { aloud } from "../lang/film.js";
 import { COLORS, SECTIONS } from "../lang/std.js";
@@ -267,7 +267,7 @@ const commands = {
       plainly = !!def && /^(num|range|flow)$/.test(root(def.a).k);
       const what = def && !plainly ? src.slice(def.a.s, def.a.e) : q;
       if (def) name = def.name + " = ";
-      for (const n of ast.shown) if (n.k !== "film") text = text.slice(0, n.s) + src.slice(n.s, n.e).replace(/[^\n]/g, " ") + text.slice(n.e);
+      for (const n of pictured(ast)) if (n.k !== "film") text = text.slice(0, n.s) + src.slice(n.s, n.e).replace(/[^\n]/g, " ") + text.slice(n.e);
       text = `${text.trimEnd()}\n`;
       o.asked = { from: text.length, what };
       text += plainly ? `"{${what}}"` : `(${what})?`;

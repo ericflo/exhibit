@@ -522,3 +522,27 @@ test("functions that call each other get their types from the cases that end", (
 test("a list that is made from the one before it can be used in a loop", () => {
   assert.equal(says('list(0) = [1, 2]\nlist(c) = [2 * n for n in list(c - 1)]\n["{list(1)[n]}" for n in 1..2]'), "2 4");
 });
+test("a record of which one part moves can still be read part by part", () => {
+  const [a] = marks("time = 0..\nbees = (color: #red, icon: circle(10time))\nnumbers(1)\nnumbers(n) = circle(100n).ink(bees.color)", 1);
+  assert.deepEqual([a.r, a.ink.map((x) => +x.toFixed(2))], [100, [0.89, 0.23, 0.23, 1]]);
+});
+test("a clock can be shifted and scaled, and a range can go below zero", () => {
+  const at = (x, t = 2) => says(`t = ${x}\n"{t}"`, t);
+  assert.deepEqual(["0s.. - 0.5s", "0s.. / 1s", "0.. * 2 + 1"].map((x) => at(x)), ["1.5 s", "2", "5"]);
+  // Where the sign belongs to the number, it is the other end of a range.
+  assert.deepEqual([at("0..-3"), at("0.. -3")].map((x) => x[0]), ["−", "−"]);
+});
+test("a loop and a condition can each have a line of their own after the picture", () => {
+  const xs = (src) => marks(src).filter((m) => m.m === "circle").map((m) => m.p[0]);
+  assert.deepEqual(xs("circle(1).at(k, 0) #red\n  for k in 1..5\n  if k mod 2 == 1"), [1, 3, 5]);
+  // Braces in the line after the condition are another picture.
+  assert.deepEqual(xs("{\n  circle(1).at(1, 0)\n    if 1 > 2\n  {\n    circle(1).at(2, 0)\n  }\n}"), [2]);
+  assert.deepEqual(xs("circle(1)\nif 1 > 2 {\n  circle(1).at(2, 0)\n}"), [0]);
+});
+test("the texts of a list as one text", () => {
+  assert.equal(worth('join(["red", "green"], ", ")'), "red, green");
+  assert.equal(worth('join(letters("north").take(3))'), "nor");
+  assert.equal(worth('|letters(join([]))|'), "0");
+  assert.equal(worth('["{k}²" for k in 1..3].join(" + ")'), "1² + 2² + 3²");
+  assert.match(wrong('join([1, 2], ", ")').hint, /Turn the items into texts/);
+});

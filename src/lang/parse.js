@@ -304,9 +304,10 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       const s = left.s - base;
       next();
       if (t.v === "..") {
-        // "0.." has no end.
-        const x = T[i];
-        const open = x.nl || x.k === "eof" || x.k === "word" || cued(i) || timed("after") || (x.k === "op" && [")", "]", "}", ",", ";"].includes(x.v));
+        // "0.." has no end. With spaces on both sides of the minus, "0s.. - 1s" is a clock that is one second behind.
+        const x = T[i],
+          sum = x.sp && T[i + 1]?.sp && LEVEL[x.v] > p;
+        const open = x.nl || x.k === "eof" || x.k === "word" || cued(i) || timed("after") || (x.k === "op" && (sum || [")", "]", "}", ",", ";"].includes(x.v)));
         const stops = open ? [left] : [left, expr(p)];
         let by = null,
           time = null,
@@ -372,14 +373,14 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   // A line can begin with the loop that the picture before it is in, or with how it comes:
   //   circle(9).at(20k, 0) #red
   //     for k in 1..5 by pop every 0.1s
-  // A loop with braces is a line of its own.
+  // A loop with braces is a line of its own. Braces in the next line are another picture.
   function goesOn() {
     if (!T[i].nl || bracketed()) return true;
     if (at("by")) return motion(i + 1) || (T[i + 1].k === "name" && !T[i + 1].nl);
     if (!at("for") && !at("if")) return cued(i) || goes(i) || timed("after") || timed("every");
     let j = i + 1;
     while (T[j].k !== "eof" && !T[j].nl && !opAt(j, "{") && T[j].v !== "then") j = opAt(j, "(") || opAt(j, "[") ? Math.max(close(j), j + 1) : j + 1;
-    return !opAt(j, "{") && T[j].v !== "then";
+    return opAt(j, "{") ? T[j].nl : T[j].v !== "then";
   }
   const cued = (i, w = "on") => T[i].k === "name" && T[i].v === w && T[i + 1].k === "str";
   // until "word", and until next: a picture that the next sentence doesn't show leaves then.
@@ -492,8 +493,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       clauses.push({ pattern: p, nth, over: expr(1.5) }); // 1.5: a second “for” belongs to the outer loop
     } while (at(",") && T[i + 1]?.k !== "eof" && forward() && next());
     let test = null;
-    // An "if" on the next line begins a new picture, except inside brackets.
-    if (at("if") && (!T[i].nl || bracketed())) next(), (test = expr(1.5));
+    // An "if" with "then" or braces on the next line begins a new picture, except inside brackets.
+    if (at("if") && goesOn()) next(), (test = expr(1.5));
     return { clauses, test };
   }
   // for a in xs for b in ys: nested loops.
@@ -788,12 +789,14 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       next();
       const test = headed(expr);
       let yes, no;
-      if (at("then")) next(), (yes = expr());
-      else yes = block();
-      if (!at("else")) return node("if", t.s, { test, yes, no: nothing() });
+      // The lines after "if test {" are lines of the page, and "then { … }" is one picture.
+      const wide = !at("then");
+      if (wide) yes = block();
+      else next(), (yes = expr());
+      if (!at("else")) return node("if", t.s, { test, yes, no: nothing(), wide });
       next();
       no = expr(1.5); // in "if … else b for x in xs" the loop is around the whole choice
-      return node("if", t.s, { test, yes, no });
+      return node("if", t.s, { test, yes, no, wide });
     }
     if (at("for")) {
       const { clauses, test } = headed(loops);

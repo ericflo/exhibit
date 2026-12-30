@@ -17,6 +17,9 @@ const has = (n, id) => {
   return false;
 };
 
+// What a program shows, without the lines that say how large its page is and which typeface it has
+export const pictured = (ast) => ast.shown.filter((n) => !(n.k === "call" && ["frame", "font"].includes(n.fn.name)));
+
 export function question(program, id, args) {
   const { ast } = program;
   const call = program.nodes().get(id);
@@ -27,7 +30,7 @@ export function question(program, id, args) {
   if (!f) return null;
   // Everything that was drawn is replaced by spaces, so that all positions stay the same.
   let out = src;
-  for (const n of ast.shown) out = out.slice(0, n.s) + src.slice(n.s, n.e).replace(/[^\n]/g, " ") + out.slice(n.e);
+  for (const n of pictured(ast)) out = out.slice(0, n.s) + src.slice(n.s, n.e).replace(/[^\n]/g, " ") + out.slice(n.e);
   const given = args.map(point).join(", ");
   if (f.k === "name") return { src: `${out.trimEnd()}\n${f.name}(${given})?`, ask: `${f.name}(${given})?` };
   // A function such as paint(p => …) has no name, so it gets one.
@@ -79,7 +82,7 @@ function follow(p, program) {
 // has no printed form.
 export function reading(program, name) {
   let bare = program.src;
-  for (const n of program.ast.shown) bare = bare.slice(0, n.s) + bare.slice(n.s, n.e).replace(/[^\n]/g, " ") + bare.slice(n.e);
+  for (const n of pictured(program.ast)) bare = bare.slice(0, n.s) + bare.slice(n.s, n.e).replace(/[^\n]/g, " ") + bare.slice(n.e);
   try {
     const p = compile(`${bare.trimEnd()}\n"{${name}}"`, { readField: program.R.readField, seeds: (e) => program.compiler.seed({ e }), loose: true });
     borrow(p, program);

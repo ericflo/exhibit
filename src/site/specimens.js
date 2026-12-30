@@ -101,6 +101,7 @@ export const SPECIMENS = {
   pixelated: "photo = image(\"card.png\", 4).pixelated\nk = 1/60..1/4\nrect(4, 2.1).fill(p => sample(photo, k * p))",
   captions: "film {\n  \"A circle has a center, and a line through it.\"\n  dot((0, 0)).thick(1.6) on \"center\" #red\n  { circle(1).fade(0.2); captions(16, 2, #slate).at(0, -1.6) }\n}",
   letters: "word = letters(\"around\")\nt = 0..\nfor k in 1..6 {\n  word[k].size(0.6).at(polar(1, 90° - 60° * k - 20° * t))\n}",
+  join: "n = 1..6 by 1\njoin([\"{k}²\" for k in 1..n], \" + \").size(0.4)",
   digits: "bars(digits(\"3141592653589793\"))",
   bold: "\"plain\".size(1).at(0, 0.6)\n\"heavy\".size(1).bold.at(0, -0.6)",
   mono: "\"1lI O0\".size(1).at(0, 0.6)\n\"1lI O0\".size(1).mono.at(0, -0.6)",

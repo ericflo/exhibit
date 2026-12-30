@@ -233,3 +233,18 @@ test("a motion with inputs can begin a line", () => {
   }`);
   close(xs(f.look(0.75))[0], 50);
 });
+test("a new value under a sentence that a standing picture would ignore is an error", () => {
+  const src = (line) => `frame(400, 200)\nfilm {\n  said = "one"\n  said.at(0, 50)\n  "One comes first."\n    circle(9)\n  "Then comes two."\n    ${line}\n    square(9)\n}`;
+  const e = wrong(src('said = "two"'));
+  assert.match(e.message, /A picture of the whole film uses “said”/);
+  assert.match(e.hint, /said = \.\."two"/);
+  assert.equal(wrong(src('said = .."two"')), null);
+  assert.equal(wrong(src('other = "two"')), null);
+  // Only the pictures below use it.
+  assert.equal(wrong('frame(400, 200)\nfilm {\n  r = 5\n  "One comes first."\n    circle(r)\n  "Then comes two."\n    r = 9\n    circle(r)\n}'), null);
+});
+test("a text that goes on to another one changes as fast as a picture between two sentences", () => {
+  const f = film('frame(400, 200)\nfilm {\n  said = "one"\n  said.at(0, 50)\n  "One comes first."\n    circle(9)\n  "Then comes the second one, and it takes a while."\n    said = .."two"\n    square(9)\n}'),
+    there = (t) => seen(f.look(f.start(1) + t)).filter((m) => m.m === "text" && m.alpha > 0.99).map((m) => m.s);
+  assert.deepEqual([there(-0.01), there(0.4), there(0.95)], [["one"], [], ["two"]]);
+});
