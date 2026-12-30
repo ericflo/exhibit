@@ -1,6 +1,7 @@
 // Descriptions of the words in a program: what each one means, how it is written, where it is defined and its
 // value. The editor shows them beside the word under the pointer and while somebody is typing.
 import { glean, staged } from "./lex.js";
+import { named } from "./parse.js";
 import { COLORS, PALETTE, SECTIONS, STD, constant } from "./std.js";
 import { UNITS, describe, digits } from "./types.js";
 
@@ -58,7 +59,7 @@ const MARK = {
   say: ['"Words."', "Read aloud by the narrator. The picture after it stays until the sentence is over."],
 };
 // The sides of a page, where they are used as places
-const EDGE = Object.fromEntries(["left", "right", "top", "bottom"].map((x) => [x, `The ${x} margin of the page. A picture at this place has its own ${{ top: "upper", bottom: "lower" }[x] ?? x} edge there.`]));
+const EDGE = Object.fromEntries(["left", "right", "top", "bottom"].map((x) => [x, `The ${x} margin of the page. A picture at this place has its own ${{ top: "upper", bottom: "lower" }[x] ?? x} edge there.${/t$/.test(x) ? ` title.at(${x}) is a line of the page at this side.` : ""}`]));
 EDGE.center = "The middle. A picture at this place has its own middle there.";
 const AXIS = { x: "The horizontal coordinate.", y: "The vertical coordinate.", z: "The depth. Larger is closer to the viewer." };
 // Words that the editor can complete, and what follows them.
@@ -104,9 +105,14 @@ function scope(ast, i) {
     if (n.s != null && !holds(n, i)) return false;
     if (n.k === "block" || n.k === "film" || n.k === "scene") {
       const here = new Map();
-      for (const d of n.defs)
-        if (d.pattern) names(d.pattern, { kind: "part", def: d, root: n.root });
-        else if (!/['?]$/.test(d.name)) here.has(d.name) ? here.get(d.name).cases.push(d) : here.set(d.name, { kind: d.params ? "function" : "value", def: d, cases: [d], root: n.root });
+      for (const d of n.defs) {
+        const own = d.pattern ? named(d.pattern) : [d.name],
+          { def } = here.get(own[0]) ?? {};
+        // In a film a name can get another value below a later sentence.
+        if (d.again && d.from > i) continue;
+        if (d.pattern) for (const x of own) here.set(x, { kind: "part", def: d, root: n.root });
+        else if (!/['?]$/.test(d.name)) def && def.phrase === d.phrase ? here.get(d.name).cases.push(d) : here.set(d.name, { kind: d.params ? "function" : "value", def: d, cases: [d], root: n.root });
+      }
       for (const [k, v] of here) give(k, v);
     }
     if (n.k === "flow") {

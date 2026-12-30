@@ -381,10 +381,19 @@ test("the lines of a caption", () => {
   assert.equal(f.p.R.says[0], "one two three four.");
   assert.equal(script(f.p.film)[0].say, "one two three four.");
 });
-test("a time after a word is one time", () => {
-  const e = wrong('film { "One two." circle(0s.. on "two" - 0.2s * 3) }');
-  assert.match(e.message, /Only one time can follow the word, like - 0.2s/);
-  assert.match(e.hint, /t = 0s\.\. on "two"/);
+test("a time after a word can be computed, also for each item of a loop", () => {
+  // What comes on a word starts 0.1 seconds before it.
+  const f = film('film { "One two three four five."\n  circle(1).at(3k, 0) for k in 0..2 by cut on "two" + 0.2s * k\n  square(1).at(3k, 0) for k in 0..1 until "four" + (0.1s + 0.2s * k) }'),
+    count = (m, t) => all(f.look(t)).filter((x) => x.m === m && x.alpha > 0.99).length,
+    [two, four] = [f.word("two") - 0.1, f.word("four") - 0.1];
+  assert.deepEqual([-0.05, 0.05, 0.25, 0.45].map((t) => count("circle", two + t)), [0, 1, 2, 3]);
+  assert.deepEqual([0.05, 0.15, 0.35].map((t) => count("path", four + t)), [2, 1, 0]);
+  const g = film('film { "One two three."\n  circle(0..1 on "two" + 0.1s * k in 0.2s).at(3k, 0) for k in 1..2 }'),
+    sizes = (t) => all(g.look(t)).map((x) => +x.r.toFixed(2)),
+    at = g.word("two") - 0.1;
+  assert.deepEqual(sizes(at + 0.2), [0.5, 0]);
+  assert.deepEqual(sizes(at + 0.4), [1, 1]);
+  assert.match(wrong('film { "One two three." circle(0..1 on "one" + 0.1s * k..2 on "three") for k in 1..2 }').message, /the time after it has to be a number/);
   assert.match(wrong('n = 5\nfilm { "It is {n + 1} now." circle(1) on "6" }').hint, /on "\{n \+ 1\}"/);
 });
 test("the opacity of a picture", () => {

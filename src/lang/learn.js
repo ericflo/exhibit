@@ -3,7 +3,7 @@
 // Automatic differentiation. On the CPU, a number whose slope is needed is a place on a tape
 // (tape.js), and the tape is read backwards at the end. On the GPU it is a vec4 with the value and
 // its derivatives in x, y and z (SLOPES in shaders.js). The arithmetic below is written once for both.
-import { Compiler, float } from "./check.js";
+import { Compiler, float, numberOf } from "./check.js";
 import { STD } from "./std.js";
 import { BOOL, NUM, describe, dmul, list, num, rec, umul, vecT } from "./types.js";
 
@@ -39,7 +39,7 @@ P.gradCall = function (g, n, S) {
   if (!S.gl) {
     const inst = this.instantiate(def, [traced(x.t)], n);
     number(inst.ret);
-    return this.bind(this.val(over(inst.ret), inst.ret.ad ? `R.tape.slope(${inst.name}, ${this.js(x)})` : `R.tree1(${this.js(x)}, () => 0)`, x.dyn || inst.dyn), S);
+    return this.bind(this.val(over(inst.ret), inst.ret.ad ? `R.tape.slope(${f.param ? this.handed(f, inst) : inst.name}, ${this.js(x)})` : `R.tree1(${this.js(x)}, () => 0)`, x.dyn || inst.dyn), S);
   }
   if (x.t.k !== "num" && !(x.t.k === "vec" && x.t.n <= 3)) this.fail(n.args[0].a, `In code that runs for every pixel, ∇ differentiates with respect to a number or a point, and this is ${describe(x.t)}.`);
   const at = this.bind(x, S);
@@ -84,6 +84,7 @@ P.followField = function (def, [p], n, S) {
 // ------------------------------------------------------------------ traced and plain numbers
 // Gives a value the type of the place where it's stored. A plain number becomes a traced one with slope 0.
 P.lift = function (v, t, S, n) {
+  if (t.k === "pick" && v.t.k === "fn") return this.val(t, numberOf(v.t), false);
   v = this.drawn(v, t, n || this.ast, S);
   if (S.gl && t.sheer && v.t.k === "color" && !v.t.sheer) return { ...v, t, e: `vec4(${this.js(v)}, 1.)` };
   if (!isTraced(t) || v.t.k === "never") return v;
@@ -299,7 +300,9 @@ P.flowWhole = function (n, S, from, name) {
       ${out.lines.join("\n")}
       const e = R.flat(${this.js(e)});
       ${eq2 ? "for (let i = 0; i < m; i++) d[i] = s[m + i], d[m + i] = e[i];" : "for (let i = 0; i < m; i++) d[i] = e[i];"} } }; })()`;
-  const t = { k: "flow", uid: n.id, whole: from.t, tau: "" };
-  return this.bind(this.val(t, `R.flow(${n.id}, [${sig.join(", ")}${sig.length ? ", " : ""}R.epochOf(${src})], () => ${spec})`, caught.some((v) => v.dyn) || from.dyn), S);
+  const t = { k: "flow", uid: n.id, whole: from.t, tau: "" },
+    // In a film it is asked for in every frame, and then its first state has to be the same object each time.
+    dyn = caught.some((v) => v.dyn) || from.dyn || (!!this.filming && src === this.js(from));
+  return this.bind(this.val(t, `R.flow(${n.id}, [${sig.join(", ")}${sig.length ? ", " : ""}R.epochOf(${src})], () => ${spec})`, dyn), S);
 };
 export { BOOL, NUM, num, vecT };

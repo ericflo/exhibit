@@ -26,9 +26,10 @@ P.shader = function (kind, { unit, lines }, more) {
 P.uniform = function (v, S, b, n) {
   const { unit } = S;
   if (v.t.k === "rec") {
+    // Only the fields that are used, because a pixel can't use all of them, such as a text
     const f = {};
-    for (const k in v.t.f) f[k] = this.uniform(this.field(v, k, n), S, (b.parts ||= {})[k] || (b.parts[k] = {}), n);
-    return { t: v.t, f, dyn: true, gl: true };
+    for (const k in v.t.f) later(f, k, () => this.uniform(this.field(v, k, n), S, (b.parts ||= {})[k] || (b.parts[k] = {}), n));
+    return { t: v.t, f, dyn: true, gl: true, bound: true };
   }
   if (v.t.k === "flow") return this.uniform(this.stateOf(v, n, unit.site), S, (b.state ||= {}), n);
   if (v.t.k === "list") return { t: v.t, e: null, cpu: v, from: b, dyn: true, gl: true };
@@ -42,6 +43,7 @@ P.uniform = function (v, S, b, n) {
   }
   return this.val(v.t, u.name, true, { gl: true });
 };
+const later = (f, k, get) => Object.defineProperty(f, k, { enumerable: true, configurable: true, get });
 P.builtinUniform = function (S, type, name, t) {
   return this.val(t, name, true, { gl: true });
 };
@@ -52,7 +54,9 @@ P.pixel = function (S, n) {
 };
 // The fields of a record are in alphabetical order in a texture. If they were in the order in which the program gives them,
 // two shaders that do the same could have different texts.
-const parts = (t) => Object.keys(t.f).sort();
+const parts = (t) => Object.keys(t.f).filter((k) => !APART.has(t.f[k].k)).sort(),
+  // What a pixel can't use. The other parts of a record can still be used if it has one of these.
+  APART = new Set(["text", "fn", "pic", "flow", "range"]);
 // A list that is defined outside the function becomes a texture, with a few numbers in each texel.
 P.listUniform = function (xs, at, S) {
   if (xs.t.k !== "list" || !xs.cpu) this.fail(at, `Code that runs for every pixel can’t read ${describe(xs.t)}.`);
@@ -84,7 +88,7 @@ P.sample = function (x, at, n, S) {
 };
 // Item number i of a list. Its texels are read on lines of their own, and those that nothing uses are left out later
 // (see linesOf in stage/shaders.js).
-P.readItem = function (u, of, i, lines) {
+P.readItem = function (u, of, i, lines, node) {
   const texels = [];
   let at = 0;
   // The next n numbers of the item. The texture has rows of 2048 texels.
@@ -104,6 +108,7 @@ P.readItem = function (u, of, i, lines) {
     if (t.k !== "rec") return this.val(t, next(t.k === "num" ? 1 : t.k === "vec" ? t.n : t.sheer ? 4 : 3), true, { gl: true });
     const f = {};
     for (const k of parts(t)) f[k] = read(t.f[k]);
+    for (const k in t.f) if (!(k in f)) later(f, k, () => this.fail(node, `Code that runs for every pixel can’t use ${describe(t.f[k])}.`));
     return { t: rec(t.f), f, dyn: true, gl: true };
   };
   return read(of);
@@ -111,13 +116,13 @@ P.readItem = function (u, of, i, lines) {
 P.eachUniform = function (xs, c, S, lines) {
   const u = this.listUniform(xs, c.over, S),
     i = this.tmp();
-  return [`for (int ${i} = 0; ${i} < ${u.name}n; ${i}++) {`, this.readItem(u, xs.t.of, i, lines), i];
+  return [`for (int ${i} = 0; ${i} < ${u.name}n; ${i}++) {`, this.readItem(u, xs.t.of, i, lines, c.over), i];
 };
 P.nthOnGpu = function (xs, i, n, S) {
   const u = this.listUniform(xs, n, S),
     k = this.tmp();
   S.out.lines.push(`int ${k} = clamp(int(${this.js(i)} + .5) - 1, 0, max(${u.name}n, 1) - 1);`);
-  return this.readItem(u, xs.t.of, k, S.out.lines);
+  return this.readItem(u, xs.t.of, k, S.out.lines, n);
 };
 
 // Shaders can't recurse, but they have loops. If a function calls itself as the last thing it does, the

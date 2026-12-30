@@ -2,10 +2,10 @@
 import { Fault } from "./lex.js";
 import { COLOR, TIME, digits, handy, like, print } from "./types.js";
 import { captions, curly, filled, follow, wording } from "./captions.js";
-import { clean, ruling, wide, widthOf } from "./type.js";
+import { clean, middleOf, ruling, wide, widthOf } from "./type.js";
 import * as K from "./color.js";
 import { paced } from "./fields.js";
-import { FPS, HAIR, flowApi } from "./flows.js";
+import { FPS, HAIR, flowApi, same } from "./flows.js";
 import { explain } from "./why.js";
 import { Tape, flat, tree1, tree2, unflat } from "./tape.js";
 import { Followed, askAlong } from "./aim.js";
@@ -37,6 +37,17 @@ function rng(seed) {
   };
 }
 
+// The numbers from 0 to n - 1 in a random order
+export function orderOf(seed, n) {
+  const r = rng(seed * 101 + 7),
+    out = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = floor(r() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 // In a text, an ink can also be a number: the words have the color of the text and are visible by this much.
 export const PALE = 0.5;
 export class Runtime {
@@ -50,6 +61,7 @@ export class Runtime {
     this.theme = { ink: [0.09, 0.09, 0.1, 1], paper: [1, 1, 1, 1] };
     this.em = 0; // the size of text in a picture with a frame
     this.margin = 0;
+    this.middle = [0, 0]; // of the frame
     this.dials = new Map();
     this.dyes = new Map(); // the colors that the program defines
     this.checks = new Map();
@@ -121,12 +133,19 @@ export class Runtime {
     const from = this.born(`${id}|${this.site}|${this.k}`);
     return from == null ? null : from + this.delay;
   }
+  // In a film a flow starts when the picture comes that it is in. This is that moment on the clock of the program.
+  begins(id) {
+    const { clock } = this,
+      c = this.dials.get(id);
+    return c?.plan ? clock - (clock % c.plan.total) + (this.came(id) ?? c.from) : null;
+  }
   // When something came: with this shot, or earlier if it was already there at the end of the shot before. A thing is known
   // by the functions that draw it, and in a loop also by the name or the number of its item.
   born(key) {
     const { within } = this,
       at = this.birth ?? (within && (within.before?.get(key) ?? within.start));
-    if (at != null) this.drawn?.set(key, at);
+    // With every 0.1s, what draws an item asks again inside of it, when its time has already been added.
+    if (at != null && !this.drawn?.has(key)) this.drawn?.set(key, at);
     return at;
   }
   // 0..1 after 0.3s
@@ -339,9 +358,9 @@ export class Runtime {
     const fits = Array.isArray(xs) && (more ? xs.length >= n : xs.length === n);
     throw new Fault(fits ? "A list inside this one doesn’t fit this pattern." : `This pattern is for a list of ${more ? "at least " : ""}${items(n)}, and this one has ${xs.length}.`, at, !fits && !more && xs.length > n ? "To take the other items as well, end the pattern with ...rest." : undefined);
   }
-  // What an item of a loop is known by. A record with a name is known by it.
+  // What an item of a loop is known by. A record with a name is known by it, and one without by where it was made.
   keyOf(x, i) {
-    return typeof x === "number" ? +x.toPrecision(12) : typeof x === "string" ? x : (x?._k ?? (typeof x?.name === "string" ? x.name : i));
+    return typeof x === "number" ? +x.toPrecision(12) : typeof x === "string" ? x : typeof x?.name === "string" ? x.name : (x?._k ?? i);
   }
   map(xs, f) {
     const k0 = this.k;
@@ -349,7 +368,7 @@ export class Runtime {
       const k = this.keyOf(x, i);
       this.k = k0 + "/" + k;
       const y = f(x);
-      if (y && typeof y === "object" && !Array.isArray(y) && !y.m) y._k = k;
+      if (y && typeof y === "object" && !Array.isArray(y) && !y.m) y._k ??= k;
       return y;
     });
     this.k = k0;
@@ -381,15 +400,7 @@ export class Runtime {
     });
   }
   shuffle(id, seed, xs) {
-    return this.keep1(id, xs.length < 5000 ? xs.map((x) => (typeof x === "number" ? x : (x?._k ?? 0))) : [xs.length], () => {
-      const r = rng(seed * 101 + 7),
-        a = [...xs];
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = floor(r() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    });
+    return this.keep1(id, [xs.length], () => orderOf(seed, xs.length)).map((i) => xs[i]);
   }
   // A string or number that identifies a value. Values are never modified after they are made.
   sig(x) {
@@ -485,6 +496,34 @@ export class Runtime {
   back(site, v) {
     this.site = site;
     return v;
+  }
+  // Calls a function that draws something. What it is given was drawn before that, so it doesn't get the path of this call:
+  // the street in near(street) is the same thing as the street without near.
+  drawBy(f, xs, id, again, name) {
+    const site = this.into(id, again, name);
+    return this.back(site, f(...xs));
+  }
+  // The results of a function that calls itself, by its inputs. If there are many of them, they are forgotten between two frames.
+  notebook() {
+    const R = this;
+    return Object.assign(new Map(), {
+      turn: 0,
+      add(k, x) {
+        if (this.size > (this.turn === R.frameNo ? 4e6 : 5e4)) this.clear();
+        this.turn = R.frameNo;
+        this.set(k, x);
+      },
+    });
+  }
+  // A picture that was given to a function as a block, and its lines
+  block = (a, lines) => ({ m: "style", a, lines });
+  linesOf = (a) => a.lines ?? (a.many ? a.items : [a]);
+  // A picture with a name, where the name is used. If it is there twice, its marks are known by the two places.
+  via(a, id, again, name) {
+    const site = this.into(id, again, name),
+      via = { w: this.site, k: this.k };
+    this.site = site;
+    return { m: "style", a, via };
   }
   leaf(m, i, more) {
     if (++this.leaves > 3e6) throw new Fault("This picture has more than 3 million parts.", null, "Paint it one pixel at a time instead, with paint(p => …).");
@@ -833,19 +872,33 @@ export class Runtime {
   setting = () => `${this.em}|${this.face}|${this.sheet}|${this.margin}`;
   // Where an edge of the page is, or the margin at that edge
   side(name) {
-    const [w, h] = this.sheet ?? [0, 0];
-    return { left: -w / 2 + this.margin, right: w / 2 - this.margin, top: h / 2 - this.margin, bottom: -h / 2 + this.margin }[name];
+    const [w, h] = this.sheet ?? [0, 0],
+      [x, y] = this.center();
+    return { left: x - w / 2 + this.margin, right: x + w / 2 - this.margin, top: y + h / 2 - this.margin, bottom: y - h / 2 + this.margin }[name];
+  }
+  // The middle of the page, which isn't (0, 0) if the frame is moved. If something asks for it before the program moves the
+  // frame, the program runs again.
+  center() {
+    if (this.sought && !same(this.sought, this.middle)) this.strayed = true;
+    return (this.sought = this.middle);
   }
   // Moves a picture so that its own edges are at these places. Where no edge is named, its origin goes there.
   edged(a, side, x, up, y) {
     const [x0, y0, x1, y1] = boxOf(a);
+    if (side === "center") x += this.center()[0];
+    if (up === "center") y += this.center()[1];
     return this.at(a, [x - ({ left: x0, right: x1, center: (x0 + x1) / 2 }[side] ?? 0), y - ({ top: y1, bottom: y0, center: (y0 + y1) / 2 }[up] ?? 0)]);
+  }
+  // title.at(right): a line of the page at this side of it. Elsewhere it is in the middle of that side.
+  lineAt(a, side, x) {
+    return { ...this.edged(a, side, x, "center", 0), line: a, side, past: x - (side === "center" ? 0 : this.side(side)) };
   }
   // In a frame, the size of text goes by the width of the frame.
   frame(i, w, h, margin = 0) {
     this.em = this.letter ?? abs(w) / 20;
     this.sheet = [abs(w), abs(h)];
     this.margin = margin;
+    this.middle = [0, 0];
     return this.leaf("frame", i, { w: abs(w), h: abs(h) });
   }
   paper(i, c, on = K.readable(c)) {
@@ -930,6 +983,8 @@ export class Runtime {
     return { m: "row", items, gap, columns: round(columns), side };
   }
   row(pics, gap, down, side) {
+    // column { title; button.at(right) }
+    if (down) pics = pics.map((p) => ((q) => (q ? { ...q.line, across: q.side } : p))(lineOf(p)));
     // A column that contains only text is set as lines of text.
     const lines = !!down && pics.length > 0 && pics.every((p) => bare(p).m === "text");
     if (lines && !this.em) return this.stack(pics, gap ?? 0);
@@ -939,21 +994,21 @@ export class Runtime {
   // What the lines of a scene leave free is there for those of its shots.
   page(items, free) {
     let { y, spots } = this.sofar ?? { y: this.side("top") };
-    const left = this.side("left"),
-      gap = this.margin / 2;
+    const gap = this.margin / 2;
     spots = new Map(spots); // how far each line was moved, by its picture
     const move = (p, by) => {
       for (let x = p; x; x = DRESS.has(x.m) && x.a) spots.set(x, by);
       return this.at(p, by);
     };
     const put = (p) => {
-      const [x0, y0, x1, y1] = boxOf(p);
+      const { line = p, side = "left", past = 0 } = lineOf(p) ?? {},
+        [x0, y0, x1, y1] = boxOf(line);
       if (x1 <= x0 && y1 <= y0) return p;
-      const q = move(p, [left - x0, y - y1]);
+      const q = move(line, [past + { left: this.side("left") - x0, right: this.side("right") - x1, center: this.center()[0] - (x0 + x1) / 2 }[side], y - y1]);
       y -= y1 - y0 + gap;
       return q;
     };
-    const low = (p) => (([x0, y0, x1]) => move(p, [-(x0 + x1) / 2, this.side("bottom") - y0]))(boxOf(p)),
+    const low = (p) => (([x0, y0, x1]) => move(p, [this.center()[0] - (x0 + x1) / 2, this.side("bottom") - y0]))(boxOf(p)),
       each = (p, f) => (DRESS.has(p.m) && bare(p).many ? { ...p, a: each(p.a, f) } : p.many ? { ...p, items: p.items.map(f) } : f(p)),
       // 1: it has no position of its own.  2: captions.  3: one case of a function has one and another doesn't.
       lay = (p, i) => (free[i] === 2 ? low(p) : free[i] === 1 || (free[i] && homeless(p)) ? each(p, put) : p),
@@ -1186,12 +1241,16 @@ export class Runtime {
   wipe = (a, t) => ({ m: "enter", a, t, way: "wipe" });
   rise = (a, t) => ({ m: "enter", a, t, way: "rise", far: this.em && 0.8 * this.em });
   // A picture that goes at a word
-  leave(a, id, { takes = LEAVE, how, soft }) {
-    const at = this.plan?.enters.get(id);
-    if (at == null) return a;
-    const past = (this.now % this.plan.total) - at;
-    if (past < 0 || (past === 0 && takes)) return a;
-    const t = takes && max(0, 1 - past / takes);
+  leave(make, id, { takes = LEAVE, wait = 0, how, soft }) {
+    const at = this.plan?.enters.get(id),
+      past = at == null ? -1 : (this.now % this.plan.total) - at - wait;
+    if (past < 0 || (past === 0 && takes)) return make();
+    const t = takes && max(0, 1 - past / takes),
+      { drawn } = this;
+    // What has gone isn't there any more, so if the next sentence shows it, it comes again.
+    if (!t) this.drawn = null;
+    const a = make();
+    this.drawn = drawn;
     return how && t > 0 ? { m: "enter", a: how(a, soft ? ease(t) : t), t: 1, whole: a } : { m: "enter", a, goes: true, t };
   }
   // The words of a text appear when they are said. One that isn't in the narration comes with the next one that is.
@@ -1275,6 +1334,7 @@ export class Runtime {
   }
 }
 Runtime.prototype.at0 = function (a, p) {
+  if (a.m === "frame") this.middle = [p[0], p[1]];
   return { m: "xf", a, x: [1, 0, 0, 1, p[0], p[1]], z: p[2] || 0 };
 };
 // R.at is called with a function to shift the clock, and with a point to move a picture.
@@ -1365,9 +1425,27 @@ const RAW = { ...PLAIN, graph: "on", whole: true };
 const stills = new WeakMap(),
   measured = new WeakMap();
 function raw(pic) {
+  if (pic.via) return raw(pic.a);
   let x = measured.get(pic);
   if (x?.by !== ruling()) measured.set(pic, (x = { by: ruling(), marks: leaves(flatten(pic, ID, RAW)) }));
   return x.marks;
+}
+// The lines of a text at a place and in a style. A program often draws several parts of one text, such as each of its words,
+// so the last few results are kept.
+const ruled = new WeakMap(),
+  equal = (a, b) => a === b || (!!a && !!b && typeof a === "object" && typeof b === "object" && Object.keys({ ...a, ...b }).every((k) => equal(a[k], b[k])));
+function linesAt(pic, m, st) {
+  if (m === ID && st === RAW) return raw(pic).filter((x) => x.m === "text");
+  if (!ruled.has(pic)) ruled.set(pic, []);
+  const kept = ruled.get(pic),
+    by = ruling();
+  let x = kept.find((x) => x.by === by && equal(x.m, m) && equal(x.st, st));
+  if (!x) {
+    x = { by, m, st, lines: leaves(flatten(pic, m, { ...st, whole: true })).filter((x) => x.m === "text") };
+    kept.unshift(x);
+    kept.length = min(kept.length, 8);
+  }
+  return x.lines;
 }
 // How long it takes, in seconds, until a picture has turned into the next one, a new scene has begun, a picture that
 // waited for its word is there or gone, or a spoken word is there
@@ -1383,7 +1461,7 @@ const LINE = 1.36;
 const parts = (p, f) => (p.m === "group" || p.m === "row" ? { ...p, items: p.items.map((x) => parts(x, f)) } : DRESS.has(p.m) || p.m === "xf" ? { ...p, a: parts(p.a, f) } : f(p));
 // The same for the parts that come one after the other: the items of a list, or the lines of a block, a row or a column
 function inTurn(p, f) {
-  if (DRESS.has(p.m) || p.m === "xf") return { ...p, a: inTurn(p.a, f) };
+  if (DRESS.has(p.m) || p.m === "xf" || p.m === "fit") return { ...p, a: inTurn(p.a, f) };
   if (p.m !== "group" && p.m !== "row") return f(p);
   if (p.items.length === 1) return { ...p, items: [inTurn(p.items[0], f)] };
   return { ...p, items: p.items.map((x) => (x.m === "group" && x.many ? { ...x, items: x.items.map(f) } : f(x))) };
@@ -1392,6 +1470,8 @@ function inTurn(p, f) {
 // The first line of a program is at the back. Ink and light are drawn differently, so the marks are in
 // layers: even layers are ink and odd layers are light. Light is added to the layers under it.
 const lit = (m) => !!m.glow && m.m !== "text" && m.m !== "plate";
+// By which calls and in which loops a mark was drawn, if the picture that it is in was used under a name
+const within = (via, { k, w }) => (via ? { k: via.k + k, w: (Math.imul(via.w, 31) + w) | 0 } : { k, w });
 const seat = (level, light) => level + ((level & 1) === +light ? 0 : 1);
 function put(out, m) {
   if (!["gpu", "sound", "frame", "paper"].includes(m.m)) m.level = out.level = seat(out.level ?? 0, lit(m));
@@ -1443,6 +1523,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
         ...st, ink: pic.ink ?? st.ink, fill: pic.ink ? null : st.fill, thick: st.thick * (pic.thick ?? 1),
         outline: st.outline || !!pic.outline, dash: pic.dash?.length ? pic.dash : st.dash || !!pic.dash, glow: st.glow || !!pic.glow, sharp: st.sharp || !!pic.sharp,
         bold: st.bold || !!pic.bold, font: pic.font ?? st.font, letter: pic.letter ?? st.letter, spaced: pic.spaced ?? st.spaced, leading: pic.leading ?? st.leading, align: pic.align ?? st.align, pen: pic.pen ?? st.pen,
+        via: pic.via ? within(st.via, pic.via) : st.via,
       };
       return pic.fade < 1 ? add(veil(flatten(pic.a, m, next), pic.fade), out) : flatten(pic.a, m, next, out);
     }
@@ -1502,7 +1583,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
       return all;
     }
     case "part": {
-      const lines = (m === ID && st === RAW ? raw(pic.a) : leaves(flatten(pic.a, m, { ...st, whole: true }))).filter((x) => x.m === "text");
+      const lines = linesAt(pic.a, m, st);
       if (pic.line != null && !pic.span) return lines[pic.line] && put(out, { ...lines[pic.line] }), out;
       // Some letters of a line, at the place where they are in it
       const cut = (x, from, to, k = from) => {
@@ -1549,11 +1630,15 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
           most = max(0, ...words.map((x) => x.size)),
           side = pic.pad ?? (most ? 0.42 * most : 0.06 * max(b[2] - b[0], b[3] - b[1])),
           up = pic.pad != null ? pic.pad / 2 : most ? (words.length > 1 ? 0.43 : 0.13) * most : side;
+        const at = out.length;
         flatten({ ...pic, m: "path", a: null, alpha, closed: true, fill: true, pts: rounded(b[0] - side, b[1] - up, b[2] + side, b[3] + up, pic.corner ?? (most ? 0.17 * most : 0.2 * side)) }, outer, { ...st, on: null }, out);
-        return flatten(pic.a, m, on, out);
+        const from = out.length;
+        flatten(pic.a, m, on, out);
+        if (from > at) out[at].holds = out.length - from; // so many marks after it are in it
+        return out;
       }
       // Text without a frame has a size on screen, so the edges of its box are computed when it is drawn.
-      const plate = { m: "plate", i: pic.i, k: pic.k, w: pic.w, ink: st.ink, alpha, thick: st.thick * scaleOf(m), line: st.outline, dash: st.dash };
+      const plate = { m: "plate", i: pic.i, ...within(st.via, pic), ink: st.ink, alpha, thick: st.thick * scaleOf(m), line: st.outline, dash: st.dash };
       put(out, plate);
       const from = out.length;
       flatten(pic.a, m, on, out);
@@ -1651,7 +1736,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   }
   const s = scaleOf(m);
   const X = (p) => (p.length === 3 ? [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5], p[2] * s + st.z] : st.z ? [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5], st.z] : [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]]);
-  const f = { m: pic.m, i: pic.i, k: pic.k, w: pic.w, ink: st.ink ?? pic.auto ?? null, alpha: pic.alpha ?? 1, thick: st.thick * s, dash: st.dash, glow: st.glow };
+  const f = { m: pic.m, i: pic.i, ...within(st.via, pic), ink: st.ink ?? pic.auto ?? null, alpha: pic.alpha ?? 1, thick: st.thick * s, dash: st.dash, glow: st.glow };
   if (st.fill) f.paint = st.fill;
   if (st.pen) f.pen = st.pen * f.thick;
   if (st.dash?.length) f.dash = st.dash.map((d, n) => (n < 3 ? d * scaleOf(upright(m, st)) : d));
@@ -1847,7 +1932,9 @@ export const around = ([x, y], r, n) => Array.from({ length: n }, (_, i) => [x +
 const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill"]);
 const bare = (p) => (DRESS.has(p.m) ? bare(p.a) : p);
 // The text that this is a part of: t for t.part("gap").boxed
-const wholeOf = (p) => ((p = bare(p)).m === "part" ? wholeOf(p.a) ?? p.a : null);
+const wholeOf = (p) => ((p = bare(p)).m === "part" ? wholeOf(p.a) ?? bare(p.a) : null);
+// A picture that has only one side of the page as its place, like title.at(center)
+const lineOf = (p) => (p.line ? p : DRESS.has(p.m) ? ((q) => q && { line: { ...p, a: q.line }, side: q.side, past: q.past })(lineOf(p.a)) : null);
 const dress = (p, more) => (DRESS.has(p.m) ? { ...p, a: dress(p.a, more) } : { ...p, ...more });
 const face = (p, bold = !!p.bold, font = p.font ?? null) => (DRESS.has(p.m) ? face(p.a, bold || !!p.a.bold, p.a.font ?? font) : { bold, font });
 // Whether a picture has no position of its own. Mostly its type says so (see free in types.js).
@@ -2111,7 +2198,7 @@ function place(pic, m, st, out) {
   // Next to a point, a picture starts at the point.
   const gap = pic.gap != null ? pic.gap * abs(pic.dx ? x[0] : x[3]) : spot ? 0 : letter ? (pic.dx ? 0.5 : 0.3) * letter : 0.12 * max(w, h),
     // Beside the other picture they line up at one of their edges, or in the middle.
-    line = (lo, hi, at) => (at === lo ? b[lo] - own[lo] : at === hi ? b[hi] - own[hi] : (b[lo] + b[hi] - own[lo] - own[hi]) / 2),
+    line = (lo, hi, at) => (at === lo ? (lo ? (foot(beside) ?? b[1]) - (foot(text) ?? own[1]) : b[0] - own[0]) : at === hi ? b[hi] - own[hi] : (b[lo] + b[hi] - own[lo] - own[hi]) / 2),
     edge = { left: 0, bottom: 1, right: 2, top: 3 }[pic.side],
     X = pic.dx > 0 ? b[2] + gap - own[0] : pic.dx < 0 ? b[0] - gap - own[2] : line(0, 2, edge),
     Y = pic.dy > 0 ? b[3] + gap - own[1] : pic.dy < 0 ? b[1] - gap - own[3] : line(1, 3, edge);
@@ -2148,8 +2235,9 @@ function label(pic, m, st, out) {
 function row(pic, m, st, out) {
   if (st.graph === "none") st = { ...st, graph: undefined };
   const local = { ...(st.graph ? RAW : PLAIN), whole: true, thick: st.on ? 1 : st.thick, bold: st.bold, font: st.font, letter: st.letter, spaced: st.spaced, leading: st.leading, align: st.align };
-  const bs = pic.items.map((p) => {
-    const marks = p.room ? null : flatten(p, ID, local),
+  const all = pic.items.map((p) => (p.room ? null : flatten(p, ID, local)));
+  const bs = pic.items.map((p, i) => {
+    const marks = all[i],
       b = p.room?.() || bounds(marks) || (pic.columns ? [0, 0, 0, 0] : [0, 0, 1, 1]);
     // A line of text is higher than its letters.
     if (!pic.lines || marks?.length !== 1 || !marks[0].set) return b;
@@ -2176,21 +2264,29 @@ function row(pic, m, st, out) {
     });
     return out;
   }
+  // At the bottom of a row, texts of different sizes stand on the same line.
+  const feet = all.map((marks, i) => (pic.side === "bottom" && marks && foot(marks)) ?? bs[i][1]),
+    [low, high] = [1, 3].map((j) => max(...feet.map((y, i) => abs(bs[i][j] - y))));
   const size = bs.map((b) => (pic.down ? b[3] - b[1] : b[2] - b[0]) || 0.6);
   const gap = pic.gap ?? 0.18 * max(...size);
   const total = size.reduce((a, b) => a + b, 0) + gap * (size.length - 1);
   let at = -total / 2;
   // Across, the pictures are centered, or they line up at one side.
   const wide = max(0, ...bs.map((b) => (pic.down ? b[2] - b[0] : b[3] - b[1]))) / 2,
-    line = (lo, hi) => ({ left: -wide - lo, bottom: -wide - lo, right: wide - hi, top: wide - hi }[pic.side] ?? -(lo + hi) / 2);
+    line = (lo, hi, side = pic.side) => ({ left: -wide - lo, bottom: -wide - lo, right: wide - hi, top: wide - hi }[side] ?? -(lo + hi) / 2);
   pic.items.forEach((p, i) => {
     const b = bs[i];
-    const x = pic.left ? -b[0] : pic.down ? line(b[0], b[2]) : at - (size[i] === 0.6 && b[2] === b[0] ? b[0] - 0.3 : b[0]),
-      y = pic.down ? -at - b[3] : line(b[1], b[3]);
+    const x = pic.left ? -b[0] : pic.down ? line(b[0], b[2], p.across) : at - (size[i] === 0.6 && b[2] === b[0] ? b[0] - 0.3 : b[0]),
+      y = pic.down ? -at - b[3] : pic.side === "bottom" ? (low - high) / 2 - feet[i] : line(b[1], b[3]);
     flatten(p, mul(m, [1, 0, 0, 1, x, y]), st, out);
     at += size[i] + gap;
   });
   return out;
+}
+// The line under the letters, if a picture is a text
+function foot(marks) {
+  const ink = marks.filter((x) => INK.has(x.m));
+  return ink.length && ink.every((x) => x.m === "text" && x.set && !x.lin) ? min(...ink.map((x) => x.p[1] - middleOf(x.font) * x.size)) : null;
 }
 const shown = (x) => x.alpha * (x.m === "layer" ? max(0, ...x.of.map(shown)) : 1);
 const sized = (pic) => raw(pic).filter((x) => (x.m !== "text" || x.print) && x.m !== "gpu" && x.m !== "sound");
@@ -2225,6 +2321,8 @@ export function measure(pic, what) {
 // The middle of a line of text, measured from its place in letters
 const middle = (t) => (t.sx || 0) + t.size * (0.5 * t.ox + (t.ox ? Math.sign(t.ox) * 0.5 * widthOf(t) : 0));
 const family = (x) => (x.m === "circle" || (x.m === "path" && x.closed) ? "shape" : x.m);
+// The same, but a circle isn't a square
+const sort = (x) => (x.m === "path" ? `${x.closed}${x.pts.length}` : x.m);
 // Finds the marks of two pictures that are the same thing: [a, b, position of b, whether the same line has drawn both].
 function matched(A, B, film) {
   const pairs = [];
@@ -2265,9 +2363,26 @@ function matched(A, B, film) {
   restB = restB.filter((j) => !B[j].own);
   match(look, true);
   match((x) => (x.m === "frame" || x.m === "paper" ? x.m : null), true);
+  // The box of a text goes where the text goes.
+  const boxes = new Map([A, B].flatMap((X) => X.flatMap((x, i) => (x.m === "plate" ? x.of : x.holds ? X.slice(i + 1, i + 1 + x.holds) : []).map((t) => [t, x]))));
+  if (boxes.size) {
+    const names = new Map(pairs.flatMap(([a, b, j]) => (boxes.has(a) && boxes.has(b) ? [[boxes.get(a), j], [boxes.get(b), j]] : [])));
+    match((x) => names.get(x), true);
+  }
   const shapes = (list) => list.filter((x) => ["shape", "dot", "path"].includes(family(x))).length;
-  if (shapes(A) <= 2 && shapes(B) <= 2) match((x) => (x.m === "text" ? null : family(x)), false);
-  else {
+  // In a picture with one or two shapes, these turn into those of the next one, if they are about as large.
+  if (shapes(A) <= 2 && shapes(B) <= 2) {
+    const size = (x) => ((b) => (b ? Math.hypot(b[2] - b[0], b[3] - b[1]) : 0))(bounds([x], false)),
+      from = pairs.length;
+    match((x) => (x.m === "text" || x.m === "plate" || x.holds ? null : family(x)), false);
+    for (const p of pairs.splice(from)) {
+      const [a, b] = [size(p[0]), size(p[1])];
+      if (max(a, b) <= 4 * min(a, b) || family(p[0]) === "dot") pairs.push(p);
+      else restA.push(A.indexOf(p[0])), restB.push(p[2]);
+    }
+    restA.sort((a, b) => a - b);
+    restB.sort((a, b) => a - b);
+  } else {
     // Two loops with the same number of things: they go to new places.
     const loops = (X, rest) => {
       const out = new Map();
@@ -2282,7 +2397,8 @@ function matched(A, B, film) {
       names = new Map(),
       calls = [];
     for (const xs of loops(B, restB)) {
-      const at = from.findIndex((ys) => ys.length === xs.length && family(ys[0]) === family(xs[0]) && ys.every((y, i) => y.k === xs[i].k));
+      // Three dots don't become three bars, but the bars of one line can.
+      const at = from.findIndex((ys) => ys.length === xs.length && (ys[0].i === xs[0].i ? family(ys[0]) === family(xs[0]) : sort(ys[0]) === sort(xs[0])) && ys.every((y, i) => y.k === xs[i].k));
       if (at < 0) continue;
       const [ys] = from.splice(at, 1);
       ys.forEach((y, i) => (names.set(y, names.size), names.set(xs[i], names.get(y))));

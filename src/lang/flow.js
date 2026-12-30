@@ -150,6 +150,7 @@ P.touches = function (n, S, own) {
 P.x_flow = function (n, S, follow) {
   const name = this.naming?.replace("?", "");
   if (S.gl) return this.flowOnGpu(n, S, name);
+  if (this.filming) this.hearDial(n);
   const from = this.settle(this.ev(n.from, S), n.from, S);
   const own = new Set([...(from.t.k === "rec" ? Object.keys(from.t.f) : [name]), "others", "everyone", ...n.body.defs.map((d) => d.name)]);
   follow = follow === true || isTraced(from.t) || this.touches(n, S, own);
@@ -295,7 +296,7 @@ P.x_flow = function (n, S, follow) {
     return this.bind(this.val(t, `R.followed(${spec})`, dyn), S);
   }
   const sig = this.signature(uses);
-  const dyn = caught.some((v) => v.dyn) || from.dyn;
+  const dyn = caught.some((v) => v.dyn) || from.dyn || !!this.filming;
   // The numbers that are positions and not speeds.
   const stays = events.length ? `stays: [${vars.flatMap((v) => Array.from({ length: v.size }, (_, i) => v.at + i)).join(", ")}], ` : "";
   // Each slope takes a whole flow, so an equation that contains one uses larger steps.
@@ -370,7 +371,7 @@ P.flowTogether = function (n, S, from, name) {
   const start = vars.flatMap((v) => [...scalars(this.field(item, v.id, n)), ...(v.order === 2 ? (v.v ? scalars(this.field(item, v.id + "'", n)) : Array(v.size).fill("0")) : [])]);
   const src = this.js(this.bind(from, S));
   const sig = this.signature(uses);
-  const dyn = [...uses.values()].some((v) => v.dyn) || from.dyn;
+  const dyn = [...uses.values()].some((v) => v.dyn) || from.dyn || !!this.filming;
   const parts = q(vars.map((v) => Array.from({ length: v.order === 2 ? 2 * v.size : v.size }, (_, i) => v.at + i)));
   const spec = `{ many: true, ${live([...uses.values()])}m: ${m}, parts: ${parts}, n: ${m} * ${src}.length, s: ${src}.flatMap((x) => [${start.join(", ")}]), events: [], keeps: [${steady.join(", ")}],
     all: (s) => { const all = []; for (let j = 0, o = 0; o < s.length; j++, o += ${m}) all.push(${record("o")}); return all; },
@@ -671,7 +672,7 @@ function gapOf(a) {
 }
 
 // ---------------------------------------------------------------- fields
-const looks = (n, name) => {
+export const looks = (n, name) => {
   if (!n || typeof n !== "object") return false;
   if (Array.isArray(n)) return n.some((x) => looks(x, name));
   if (n.k === "name" && n.name === name) return true;

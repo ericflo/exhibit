@@ -96,11 +96,92 @@ test("functions can return functions", () => {
   assert.equal(worth("comp(sq, inc)(3)", "comp(f, g) = x => f(g(x))\nsq(x) = x²\ninc(x) = x + 1"), "16");
   assert.equal(worth("double(4)", "scale(k) = {\n  m = k * 10\n  p => p * m\n}\ndouble = scale(2)"), "80");
   assert.equal(worth("r.f(1)", add + "\nr = (f: add(2), k: 2)"), "3");
-  assert.throws(() => worth("fs[1](2)", add + "\nfs = [add(k) for k in 1..3]"), /A list can’t hold functions/);
+  assert.throws(() => worth("fs[1](2)", add + "\nfs = [add(k) for k in 1..3]"), /A loop can’t make functions/);
   // With a dial in it, in a claim, and in a picture.
   const src = "w = 1..5\nadd(a) = b => a + b\nmore = add(w)\nr = (f: add(w), k: 2)\nkeep more(2) == w + 2\n\"{r.f(1)} {more(1)}\"\nplot(more, 0..3)";
   assert.equal(claims(src)[0].status, "proved");
   assert.ok(marks(src).length > 2);
+});
+
+test("a list or a record can hold different functions, and an if can choose one", () => {
+  assert.equal(worth("fs[2](3)} {fs[3](0)} {fs[1](0)", "fs = [sin, x => x², x => 3]"), "9 3 0");
+  assert.equal(says('ways = [(name: "one", f: x => x), (name: "two", f: x => 2x)]\n"{w.name} {w.f(1)}" for w in ways'), "one 1 two 2");
+  assert.equal(worth("f(0)} {(if a < 0 then sin else cos)(0)", "a = 1\nf = if a > 0 then sin else cos"), "0 1");
+  // They can be given on, also to the library, and can use what is known where they were made.
+  assert.equal(says('twice(f, x) = f(f(x))\n"{twice(g, 3)}" for g in [x => x + 1, x => 2x]'), "5 12");
+  assert.equal(says('"{[1, 2].map(f)}" for f in [x => 2x, x => x²]'), "[2, 4] [1, 4]");
+  assert.equal(says('make(k) = (name: "m{k}", f: x => x + k)\n"{m.name}: {m.f(1)}" for m in [make(1), make(5)]'), "m1: 2 m5: 6");
+  const drawn = marks("ball(c) = circle(1).ink(c)\nbox(c) = square(2).ink(c)\nx.draw(x.color) for x in [(draw: ball, color: #red), (draw: box, color: #blue)]");
+  assert.deepEqual(drawn.map((m) => m.m), ["circle", "path"]);
+  assert.match(wrong("fs = [x => x, x => 2x]\npaint(p => hue(fs[1](p.x)))").message, /every pixel/);
+  assert.match(wrong('make(k) = { f = x => x + k; [f, sin] }\n"{f(1)}" for f in make(2)').message, /known only where it was made/);
+});
+test("a function that calls itself more than once remembers its results", () => {
+  assert.equal(worth("fib(80)", "fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)"), "2.34 × 10¹⁶");
+  assert.equal(worth("ways(15, 15)", "ways(0, b) = 1\nways(a, 0) = 1\nways(a, b) = ways(a - 1, b) + ways(a, b - 1)"), "155,117,520");
+  assert.equal(worth("least(300)", "coins = [1, 5, 12]\nleast(0) = 0\nleast(n) = 1 + min(least(n - c) for c in coins if c <= n)"), "25");
+  assert.equal(worth("total(40)", "add(n) = (old: if n > 1 then total(n - 1) else 0, new: n)\ntotal(n) = add(n).old + add(n).new"), "820");
+  // The number r is another one in each frame.
+  const p = compile('r = 1..2 in 1s\nx(0) = 1\nx(n) = r * x(n - 1) + 0 * x(n - 1)\n"{x(40)}"'),
+    at = (t) => ((p.R.clock = t), flatten(p.frame())[0].s);
+  p.frame();
+  const [a, b] = [at(0.1), at(0.9)];
+  assert.notEqual(a, b);
+  assert.equal(at(0.1), a);
+  // One that looks at a clock is computed again each time, because a trail asks for other moments.
+  const { code } = compile('g(n) = (0s..) / 1s + if n > 0 then h(n - 1) else 0\nh(n) = if n < 1 then 0 else g(n - 1) + g(n - 1)\n"{h(4)}"');
+  assert.doesNotMatch(code, /notebook/);
+  // Claims in it are checked in each frame.
+  assert.equal(claims('f(n) = {\n  keep n >= 0\n  if n < 2 then n else f(n - 1) + f(n - 2)\n}\n"{f(12)}"').length, 1);
+});
+test("a function that calls itself can compute with points", () => {
+  assert.equal(worth("f((1, 2), 5)", "f(p, n) = if n == 0 then p else (f(p, n - 1) + f(p, n - 1)) / 2"), "(1, 2)");
+  assert.equal(worth("f((4, 8), 2)", "f(p, n) = if n == 0 then p else f(p, n - 1) / 2"), "(1, 2)");
+});
+test("a function can use an empty list as the value of an input", () => {
+  const f = "f(n, other = []) = if n > 1 then other[n - 1][1] else 0";
+  assert.equal(worth("f(1)} {f(2, [[5, 6]])", f), "0 5");
+  assert.match(wrong(f + '\n"{f(2)}"').message, /This list is empty/);
+  assert.equal(marks("bars(xs) = row(2, bottom) { square(x) for x in xs; if |xs| == 5 { circle(1) } }\nbars([])\nbars([10, 20])").length, 2);
+});
+test("shuffle doesn't mix up two lists of the same length", () => {
+  const [a, b] = JSON.parse(`[${worth("mixed([1, 2, 3, 4, 5, 6])}, {mixed([11, 12, 13, 14, 15, 16])", "mixed(xs) = shuffle([[x, x] for x in xs])")}]`);
+  assert.deepEqual(a.map(([x]) => x).sort(), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(b.map(([x]) => x - 10).sort(), [1, 2, 3, 4, 5, 6]);
+});
+test("the gradient of a function that was given to another one", () => {
+  const both = "bowl(x) = x²\nboth(f, x) = [f(x), ∇f(x), f(2)]";
+  assert.equal(worth("both(bowl, 3)", both), "[9, 6, 4]");
+  assert.equal(worth("go(2)} {go(5)", both + "\ngo(k) = both(x => k * x², 3)"), "[18, 12, 8] [45, 30, 20]");
+  // A flow that only uses it that way
+  assert.equal(marks("bowl(x) = x²\nrolling(up, from) = flow (x: from, x': 0) {\n  x'' = -∇up(x)\n}\ndot((rolling(bowl, 2).x, 0))")[0].p[0], 2);
+});
+test("a function takes a block as one picture and as the list of its lines", () => {
+  const block = "{ circle(1); square(1); circle(2) }";
+  assert.equal(marks(`stack(xs) = column(xs, 1)\nstack ${block}`).length, 3);
+  assert.equal(says(`count2(xs) = "{|xs|} {|xs.at(1, 1)|}"\ncount2 ${block}`), "3 1");
+  assert.equal(says('count2(xs) = "{|xs|}"\ncount2 { circle(k) for k in 1..4 }\ncount2 { circle(1); if yes { circle(1); circle(2) } }'), "4 3");
+  assert.equal(marks(`second(xs) = xs[2]\nsecond ${block}`)[0].m, "path");
+  // A block with one value is still that value.
+  assert.equal(worth("twice { y = 3; y² }", "twice(x) = 2x"), "18");
+  assert.equal(worth("total { k² for k in 1..3 }", "total(xs) = sum(xs)"), "14");
+});
+test("a loop in braces is one picture", () => {
+  const xs = (src) => marks(src).filter((m) => m.m === "circle").map((m) => m.p[0]);
+  assert.deepEqual(xs('icon = { circle(1).at(0, k) for k in 1..3 }\nrow(1) { icon; square(2) }'), [-1.5, -1.5, -1.5]);
+  assert.deepEqual(xs('icon = { circle(1).at(0, k) for k in 1..3 }\nicon[2].at(5, 0)'), [5]);
+});
+test("a function whose inputs all have a value can be drawn by its name", () => {
+  const you = "you(c = #red, r = 1) = circle(r).ink(c)\n";
+  assert.equal(marks(you + "you")[0].r, 1);
+  assert.equal(marks(you + "you.scale(3)")[0].r, 3);
+  assert.equal(marks(you + "row(1) { you; you(#blue, 2) }").length, 2);
+  assert.match(wrong("me(c) = circle(1).ink(c)\nme").message, /function/);
+});
+test("a line can begin with the color of the picture before it", () => {
+  const [a, b] = marks("circle(1)\n  .at(3, 4)\n  #red\nsquare(1)\n  #blue");
+  assert.ok(a.ink[0] > a.ink[2] && b.ink[2] > b.ink[0]);
+  assert.equal(marks("circle(1)\n#red").length, 2);
 });
 
 test("changing numbers without recompiling", () => {

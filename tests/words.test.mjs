@@ -260,6 +260,16 @@ test("the value of a flow with speed", () => {
   p.frame();
   assert.equal(reading(p, "x")(), "25");
 });
+test("a name in a film leads to the definition that counts there", () => {
+  for (const [open, close] of [["film {", "}"], ['film { scene "A" {', "} }"]]) {
+    const src = `${open}\n  "One."\n    big = 1\n    circle(big)\n  "Two {big}."\n    big = 2\n    square(big)\n${close}`,
+      { ast } = compile(src),
+      from = (text) => src.slice(...definition(src, src.indexOf(text) + text.indexOf("big"), ast).at).trim();
+    assert.equal(from("circle(big"), "big = 1");
+    assert.equal(from("square(big"), "big = 2");
+    assert.equal(from("{big"), "big = 2");
+  }
+});
 test("a name leads to its definition", () => {
   const src = `-- the first one
 -- of two lines

@@ -169,8 +169,10 @@ export function key(t) {
       return "(" + Object.entries(t.f).map(([n, x]) => n + ":" + key(x)).join() + ")";
     case "fn":
       return "f" + (t.def?.uid ?? t.std);
+    case "pick":
+      return "f{" + t.of.map(key).sort().join() + "}";
     case "pic":
-      return "p" + t.d + ";" + (t.u || "") + ";" + t.tint + (t.shape || "") + (t.loose ?? "") + (t.free ?? "");
+      return "p" + t.d + ";" + (t.u || "") + ";" + t.tint + (t.shape || "") + (t.loose ?? "") + (t.free ?? "") + (t.lines ? `[${key(t.lines)}]` : "");
     case "mat":
       return "m" + t.r + "x" + t.c;
     case "flow":
@@ -206,6 +208,7 @@ export function describe(t, units = true) {
     case "rec":
       return "a record with " + Object.keys(t.f).join(", ");
     case "fn":
+    case "pick":
       return "a function";
     case "pic":
       return "a picture";

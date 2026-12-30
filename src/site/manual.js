@@ -98,6 +98,7 @@ export const FORMS = [
     ["x.f(y)", "The same as f(x, y).", "f(a, b) = a + b\nx = 1\ny = 2\n\"{@}\""],
     ["(x, y) = p", "Gives each coordinate of a point its own name.", "p = (1, 2)\n@\n\"{x + y}\""],
     ["fact(0) = 1\nfact(n) = n * fact(n - 1)", "Cases, tried from the top.", "@\n\"{fact(5)}\""],
+    ["fib(n) = fib(n - 1) + fib(n - 2)", "If a function of numbers or points calls itself several times, its results are remembered, and fib(80) needs 81 of them.", "fib(0) = 0\nfib(1) = 1\n@\n\"{fib(80)}\""],
     ["[first, ...rest] = xs", "The first item of a list, and the ones after it.", "xs = [1, 2, 3]\n@\n\"{first}, {rest}\""],
     ["-- a note", "A comment.", "@\ncircle(1)"],
   ]],
@@ -106,6 +107,7 @@ export const FORMS = [
     ["\"one\"\n\"two\"", "Lines of text are stacked. column([\"one\", \"two\"]) does the same, and you can place the result."],
     ["{\n  r = 2\n  circle(r)\n  ring(2r)\n}", "A block draws everything in it that has no name, with the first line at the back."],
     ["badge(s) = {\n  circle(1)\n  s.at(0, 0) #white\n}", "A function that draws something is a block with inputs.", "@\nbadge(\"7\")"],
+    ["framed {\n  circle(1)\n  square(1) #blue\n}", "A block as the input of a function. The function can draw it as one picture, or use its lines: parts[1] is the circle, and |parts| is 2.", "framed(parts) = { parts; ring(1.5) }\n@"],
     ["a; b", "Two lines written as one, separated by a semicolon.", "a = circle(1)\nb = ring(2)\n@"],
   ]],
   ["Choices and loops", [
@@ -126,6 +128,8 @@ export const FORMS = [
     ["circle(1) on \"two\" - 0.3s in 1s", "It comes in 0.3 seconds earlier and takes a second. With in 0s it is there at once.", "film { \"One, two.\" @ }"],
     ["square(1) by pop in 0.6s", "How the picture comes in. draw, fade, grow, pop, rise, scale and wipe are in the library, and a function of your own gets the picture and a number that goes from 0 to 1.", "film { \"Here it is.\" @ }"],
     ["dot((k, 0)) for k in 1..5 on \"all\" every 0.1s", "The items of a loop, the lines of a block or the parts of a row come in one after the other.", "film { \"Here they all are.\" @ }"],
+    ["dot((k, 0)) on \"all\" + 0.02s * k² for k in 1..5", "A time that is computed for each item. It also works after until, after and in.", "film { \"Here they all are.\" @ }"],
+    ["film {\n  \"Two of them.\"\n    n = 2\n    dots(n)\n  \"Then there are {n + 3}.\"\n    n = 5\n    dots(n)\n}", "A name that is defined below a sentence can have another value below a later one.", "dots(n) = dot((k, 0)) for k in 1..n\n@"],
     ["rect(1, 0..3 after 0.5s in 1s)", "In a film, time counts from when a picture comes: this bar waits for half a second and then grows. It keeps its height for as long as it is shown.", "film { \"It grows as soon as it is there.\" @ }"],
     ["n = 0..8 on \"eight\"..15 on \"fifteen\"", "Each stop of a range can have its own word.", "@\nfilm { \"First eight, and then fifteen.\" \"{n as 0}\".at(0, 0) }"],
     ["t = 0s.. on \"go\"", "Seconds since the word was said. Before that it is 0.", "@\nfilm { \"Ready, set, go.\" dot((t / 1s, 0)) }"],
@@ -142,6 +146,7 @@ export const FORMS = [
     ["xs.where(> 2)", "(> 2) is short for x => x > 2.", "xs = [3, 1, 4]\n@"],
     ["(at: (0, 1), size: 3)", "A record. Read its parts as r.at and r.size.", "r = @\ncircle(r.size).at(r.at)"],
     ["(...r, size: 1)", "The same record with another size.", "r = (at: (0, 1), size: 3)\ns = @\ncircle(s.size).at(s.at)"],
+    ["[sin, cos, x => x²]", "Functions in a list. Here fs[3](5) is 25. A record can have a function as well, such as (name: \"wave\", f: sin).", "fs = @\n\"{fs[3](5)}\""],
   ]],
   ["Numbers", [
     ["2x + 3(x - 1)", "A number in front of something multiplies it.", "x = 4\n\"{@}\""],
@@ -158,6 +163,7 @@ export const FORMS = [
     ["\"Once upon a time\".font(\"Fraunces Bold\")", "Another typeface. Its file is loaded when a program uses it."],
     ["\"so {\"much\".bold} {\"better\" #red}\"", "Words with a weight or a color of their own. font, mono and fade work there too."],
     ["\"a {\"hill\".boxed #gold}\"", "Words with a box behind them. boxed(0.4, 0) sets the room at the sides and the radius of the corners."],
+    ["\"a {\"hill\".key} and a {\"dale\".key}\"", "A style of your own, made of those above. It works in a text and on a whole one.", "key(s) = s.bold.boxed(0.4, 0) #gold\n@"],
     ["t.part(\"gap\").boxed #gold", "Part of a text at the place where it is, here to mark it.", "t = \"Mind the gap\".size(1)\n@\nt"],
     ["title.size(1.2).at(0, 3)", "With size, a text scales with the picture. Without it, its size on screen is fixed.", "title = \"Round covers\"\ncircle(2)\n@"],
   ]],
@@ -240,7 +246,7 @@ export const SUMS = [
 // Mistakes that people make who know other languages, and what to write instead.
 export const RULES = [
   "Don’t write import, let, var, return or print, and don’t end lines with semicolons.",
-  "A name can’t be given a new value. If something changes over time, make it a range, a flow, or a function of one of those.",
+  "A name can’t be given a new value, except below a later sentence of a film. If something changes over time, make it a range, a flow, or a function of one of those.",
   "Lines without a name are drawn.",
   "The view scales itself to fit the shapes. y points up and angles go counterclockwise.",
   "The first line is at the back, and later lines are drawn on top of it. A painting is behind everything.",

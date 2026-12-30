@@ -2,15 +2,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inkOf } from "../src/lang/color.js";
+import { LEAD } from "../src/lang/film.js";
 import { bounds } from "../src/lang/run.js";
 import { picture } from "../src/node/picture.js";
-import { claims, compile, film, marks, near, says, seen, texts, worth, wrong } from "./help.mjs";
+import { all, claims, compile, film, flatten, marks, near, says, seen, texts, worth, wrong } from "./help.mjs";
 
 const close = (a, b, say = "", by) => assert.ok(near(a, b, by), `${say} ${a} instead of ${b}`);
 const PAGE = "frame(160, 90, 10)\n";
 // The box of a mark as [left, bottom, right, top]
 const box = (m) => bounds([m]);
 const boxes = (marks) => seen(marks).filter((m) => ["path", "circle"].includes(m.m)).map(box);
+// The same with texts
+const drawnBoxes = (marks) => seen(marks).filter((m) => ["path", "circle", "text"].includes(m.m)).map(box);
 const inks = (src) => seen(marks(src)).filter((m) => m.m !== "frame" && m.m !== "paper").map((m) => m.ink);
 // The color of the pixel in the middle of a picture
 function middle(src, at = 0, x = 20, y = 20) {
@@ -339,4 +342,141 @@ test("captions over two scenes have the ink of the one behind them", () => {
     inks = (after) => f.look(f.start(1) + after).filter((m) => m.m === "layer" && m.of[0].m === "text").map((m) => m.paper[1][0]);
   assert.deepEqual([0.5, 0.9, 0.99].map(inks), [[0, 0], [1, 0], [1, 1]]);
   assert.deepEqual(inks(1.1), [], "after the change the paper of the picture counts again");
+});
+
+// ---- the page
+test("the sides of a page go with its frame", () => {
+  const src = (at) => `frame(100, 60, 10)${at}\nfilm { "One two."\n  circle(5).at(left, top)\n  circle(5).at(right, bottom)\n  circle(5).at(center, 3)\n  "three".size(4) by cut\n  captions(30).at(center, bottom) }`,
+    spots = (at) => all(film(src(at)).look(1)).filter((m) => m.m === "circle").map((m) => m.p);
+  alike(spots(""), [[-35, 15], [35, -15], [0, 3]]);
+  alike(spots(".at(7, 20)"), [[-28, 35], [42, 5], [7, 3]]);
+  // The lines of the page and the captions, too
+  const [plain, moved] = ["", ".at(7, 20)"].map((at) => drawnBoxes(marks(`frame(100, 60, 10)${at}\n"one".size(4)\n"two".size(4)`)));
+  assert.equal(plain.length, 2);
+  alike(moved, plain.map(([a, b, c, d]) => [a + 7, b + 20, c + 7, d + 20]));
+});
+test("a frame that moves takes the texts at its sides along", () => {
+  const p = compile("frame(16, 9).at(0..4 in 1s, 0)\ncircle(1).at(left, 0)"),
+    at = (t) => ((p.R.clock = t), flatten(p.frame()).find((m) => m.m === "circle").p[0]);
+  p.frame();
+  assert.ok(near(at(0), -7));
+  assert.ok(near(at(1), -3));
+});
+test("a drawing with only one side is a line of the page at that side", () => {
+  const src = 'frame(100, 60, 10)\n"one".size(4)\n{ circle(5); circle(3) #red }.at(center)\nsquare(4).at(right - 5)\n"two".size(4)',
+    [one, big, , box4, two] = drawnBoxes(marks(src));
+  alike([big[0], big[2]], [-5, 5]);
+  assert.ok(near(one[1] - big[3], 5) && near(big[1] - box4[3], 5) && near(box4[1] - two[3], 5));
+  assert.ok(near(box4[2], 35));
+  // In a column it takes that side of the column.
+  alike(marks("frame(100, 60, 10)\ncolumn(1, left) { square(20); circle(2).at(right) }").filter((m) => m.m === "circle").map((m) => m.p[0]), [-40 + 20 - 2]);
+  // Without a margin there are no lines, so it is in the middle of the side as before.
+  alike(marks("frame(100, 60)\ncircle(5).at(left)").filter((m) => m.m === "circle")[0].p.slice(0, 2), [-45, 0]);
+});
+test("at the bottom of a row, texts of all sizes stand on the same line", () => {
+  const low = (m) => m.p[1] - 0.33 * m.size,
+    [a, b, box] = marks('frame(100, 60)\nrow(2, bottom) { "18".size(20); "min".size(6); square(9) }').filter((m) => m.m !== "frame");
+  assert.ok(near(low(a), low(b), 0.05));
+  assert.ok(near(low(a), Math.min(...box.pts.map((p) => p[1])), 0.05));
+  const [c, d] = marks('frame(100, 60)\nt = "18".size(20)\nt\n"min".size(6).rightOf(t, 2, bottom)').filter((m) => m.m === "text");
+  assert.ok(near(low(c), low(d), 0.05));
+});
+
+// ---- what is the same thing in the next sentence
+const twoShots = (a, b, defs = "") => film(`frame(200, 100)\n${defs}\nfilm {\n  "One two three four five."\n    ${a}\n  "Six seven eight nine ten."\n    ${b}\n}`);
+const midway = (f) => all(f.look(f.start(1) + 0.35)).filter((m) => m.m !== "frame" && m.m !== "paper");
+test("a function that only moves a picture leaves it the same thing", () => {
+  const defs = "thing(x) = { square(40).at(x, 0); circle(8).at(x, 0) #red }\nnear2(p, x) = p.at(-x, 0).scale(2)",
+    seen = midway(twoShots("thing(100)", "thing(100).near2(100)", defs));
+  assert.equal(seen.length, 2);
+  assert.ok(seen.every((m) => m.alpha > 0.99));
+});
+test("a picture with a name is the same thing wherever it is used", () => {
+  const defs = "shell = square(40)\nsign(y) = { shell.at(0, y); circle(8).at(0, y) #gold }\nthing(x) = { shell.at(x, 0); circle(8).at(x, 0) #red }",
+    seen = midway(twoShots("sign(70); thing(-50)", "thing(-50)", defs)),
+    left = seen.filter((m) => m.alpha > 0.99);
+  assert.equal(left.length, 2);
+  alike(left[0].pts[0], [-70, -20]);
+});
+test("records keep their names, also if a loop has made them or has counted them", () => {
+  const swap = midway(twoShots('circles(["a", "b", "c"])', 'circles(["c", "b", "a"])', "circles(names) = for r in [(name: names[n], n: n) for n in 1..3] {\n  circle(6).at(30 * (r.n - 2), 0)\n}"));
+  assert.equal(swap.length, 3);
+  assert.ok(swap.every((m) => m.alpha > 0.99 && Math.abs(m.p[0]) < 29));
+  const people = "people = [(x: 10k, y: 5k) for k in 1..5]\ndots(s) = circle(2).at(s * p.x, p.y) for p in people\nsome(n) = { dots(1); if n < 0 { circle(1) } }";
+  const f = midway(twoShots("n = count(p for p in people if p.x < 30)\n    some(n)", "dots(-1)", people));
+  assert.equal(f.filter((m) => m.alpha > 0.99).length, 5);
+});
+test("a picture that stays doesn't start again when its function draws more", () => {
+  const defs = "bar(n, look) = rect(150, 30).fill(p => if p.x > n then #white.fade(0) else look(p))\nplain(p) = #brown\nbars(colors) = {\n  bar(-75..75 in 0.5s, plain)\n  bar(-50, p => mix(c, #white, p.y / 60)) for c in colors\n}",
+    f = twoShots("bars([#red])", "bars([#red, #blue])", defs),
+    [first] = midway(f);
+  // The number up to which it is brown
+  assert.ok(Object.values(first.paint.u).flat().some((x) => near(+x, 75, 1e-3)));
+});
+test("what comes one after the other isn't gone again in the next sentence", () => {
+  const f = twoShots("balls", "balls; square(5).at(0, -40)", "balls = ball(4).at(10k - 50, 0) for k in 1..9 by pop every 0.2s\nball(r) = circle(r)");
+  for (const t of [0.05, 0.5, 1]) assert.equal(all(f.look(f.start(1) + t)).filter((m) => m.m === "circle" && m.alpha > 0.99).length, 9);
+});
+test("what has gone at a word can come again", () => {
+  const f = film('frame(200, 100)\nbars(h) = rect(9, h).at(20n, 0) for n in 1..3\nfilm { scene "One" {\n  bars(50) until "Then"\n  "First there is a row."\n    circle(3)\n  "Then it is gone for good."\n    circle(4)\n  "And it comes back again."\n    bars(40) by fade in 1s\n} }'),
+    bars = (t) => all(f.look(t)).filter((m) => m.m === "path").map((m) => m.alpha);
+  assert.deepEqual(bars(f.start(1) - 0.2), [1, 1, 1]);
+  assert.deepEqual(bars(f.start(2) - 0.1), []);
+  assert.ok(bars(f.start(2) + 0.6).every((a) => a > 0.05 && a < 0.6));
+  assert.deepEqual(bars(f.start(2) + 1.5), [1, 1, 1]);
+});
+test("shapes don't turn into other things that are much larger, and dots don't turn into bars", () => {
+  const alpha = (a, b) => midway(twoShots(a, b)).map((m) => m.alpha);
+  assert.ok(alpha("circle(10)", "square(20)").every((a) => a > 0.99));
+  assert.ok(alpha("circle(3)", "square(90)").every((a) => a < 0.99));
+  assert.ok(alpha("circle(9).at(30k, 0) for k in 1..3", "rect(9, 80).at(30k, 9) for k in 1..3").every((a) => a < 0.99));
+});
+test("the box of a text goes along with it", () => {
+  const seen = midway(twoShots('tag("short")', 'side("short")', 'tag(s) = s.size(9).boxed(4, 2) #orange\nside(s) = tag(s).at(50, 20)')),
+    [box, text] = seen;
+  assert.equal(seen.length, 2);
+  assert.ok(box.alpha > 0.99 && text.p[0] > 5 && text.p[0] < 45);
+  assert.ok(near(text.p[0], (Math.min(...box.pts.map((p) => p[0])) + Math.max(...box.pts.map((p) => p[0]))) / 2, 0.5));
+});
+test("a name can have another value from a sentence on", () => {
+  const f = film('film { scene "A" {\n  "One two."\n    x = 1\n    circle(x)\n  "Three four."\n    x = 2\n    circle(x)\n  "Five six {x}."\n    + square(10x)\n  "Seven."\n    x = 3\n    + square(30x)\n} }'),
+    end = (i) => all(f.look(f.start(i + 1) - 0.01 || 1e3)).filter((m) => m.m === "circle" || m.m === "path").map((m) => m.r ?? Math.max(...m.pts.map((p) => 2 * p[0])));
+  alike([end(0), end(1), end(2)].flat(), [1, 2, 2, 20]);
+  assert.equal(f.p.R.says[2], "Five six 2.");
+  assert.match(wrong('film { "One."\n  x = 1\n  x = 2\n  circle(x) }').hint, /Below the next sentence/);
+  // It works without scenes and for functions with cases, too, and the next scene has the name from before.
+  const g = film('film {\n  r(0) = 1\n  r(n) = 2\n  "One."\n    circle(r(0) + r(1))\n  "Two."\n    r(0) = 4\n    r(n) = 5\n    circle(r(0) + r(1))\n  scene "A" { "Three." circle(r(0) + r(1)) }\n}');
+  alike([0, 1, 2].map((i) => seen(g.look((g.plan.shots[i + 1]?.start ?? g.plan.total) - 0.01))[0].r), [3, 9, 3]);
+});
+test("a line that begins with + after a definition is a picture", () => {
+  const f = film('film {\n  "One two."\n    circle(1)\n  "Three four."\n    more = 2\n    + square(more)\n  "Five six."\n    sum = 1\n      + 2\n    circle(sum)\n}');
+  assert.equal(seen(f.look(f.start(2) - 0.01)).length, 2);
+  assert.ok(near(seen(f.look(f.start(2) + 1.1))[0].r, 3));
+});
+test("a condition can choose how something comes in", () => {
+  const f = film('film { "One two three."\n  circle(1).at(3k, 0) by (if k > 1 then cut else fade) on "two" for k in 1..2 }'),
+    t = f.word("two") - LEAD + 0.1;
+  const [a, b] = all(f.look(t)).filter((m) => m.m === "circle").map((m) => m.alpha);
+  assert.ok(a < 0.9 && b === 1);
+});
+test("with fit, the items of a loop still come one after the other", () => {
+  const f = film('film { "One two three four."\n  dots(4) by cut every 0.3s }\ndots(n) = { circle(1).at(3k, 0) for k in 1..n }.fit(8)'),
+    count = (t) => seen(f.look(t)).length;
+  assert.deepEqual([0.3, 0.6, 0.9, 1.2].map(count), [1, 2, 3, 4]);
+});
+test("a flow in a film starts when its picture comes, also after a jump", () => {
+  const f = film("fall(h) = flow (y: h, y': 0) { y'' = -10 }\nfilm {\n  \"One two three.\"\n    circle(1)\n  \"Four five six seven.\"\n    circle(1).at(0, fall(5).y) on \"six\"\n}"),
+    from = f.word("six") - LEAD,
+    y = (t) => seen(f.look(from + t)).find((m) => m.m === "circle").p[1];
+  // The later moment is asked for first.
+  assert.ok(near(y(0.9), 5 - 5 * 0.9 ** 2, 1e-3));
+  assert.ok(near(y(0.5), 5 - 5 * 0.5 ** 2, 1e-3));
+});
+test("a style of the program works inside a text", () => {
+  const src = (s) => `frame(100, 60)\nstrip(s) = s.boxed(2, 0)\nloud(s, c = #red) = s.bold.ink(c)\n${s}`,
+    [m] = marks(src('"a {"hill".strip #purple} and {"that".loud(#blue)} {"this".loud}"')).filter((m) => m.m === "text"),
+    [same] = marks(src('"a {"hill".boxed(2, 0) #purple} and {"that".bold #blue} {"this".bold #red}"')).filter((m) => m.m === "text");
+  assert.equal(m.s, "a hill and that this");
+  assert.deepEqual(m.runs.map(([s, , look]) => [s, look?.bold, !!look?.box]), same.runs.map(([s, , look]) => [s, look?.bold, !!look?.box]));
+  assert.match(wrong(src('wrapped(s) = { s; circle(1) }\n"a {"hill".wrapped}"')).message, /into text/);
 });

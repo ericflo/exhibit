@@ -26,7 +26,7 @@ syntax.
 | `"…"` in a `film` | narration, which also sets the timing | `"Watch the ball."` |
 
 - Definitions are `name = value` and `f(x) = value`. The order of the lines doesn't matter, because
-  nothing is reassigned.
+  nothing is reassigned. The exception is a film, where a name can be defined again below a later sentence.
 - A program is a block, and a block draws everything in it that has no name.
 - A number in front of something multiplies it: `3x`, `2(a + b)`, `9.8m/s²`. Two names need a `*`,
   because `ab` is a name of its own.
@@ -36,6 +36,12 @@ syntax.
   is not blue. `#ink` and `#paper` are the text color and the background color of the page.
 - `x.f(y)` means `f(x, y)`. If the library has a function with the same name, the program's own is used.
 - The cases of a function are tried from top to bottom. A case that can never be reached is an error.
+- Functions are values. A list, a record or an `if` can hold different ones, as in
+  `x.draw(x.color) for x in [(draw: ball, color: #red), (draw: box, color: #blue)]`.
+- If a function calls itself more than once, its results are remembered while a frame is computed. That is done when
+  its inputs are numbers, points, texts or yes and no, and when it draws nothing and has no clock or dial in it.
+- `card { a; b }` gives a block to a function. The function gets it as one picture, and can also use the list of its
+  lines.
 
 ## Numbers and units
 
@@ -192,7 +198,12 @@ of those points.
 `frame(1080, 1350, 64)` is a page with a margin of 64. Texts, rows, columns, tables and boxes without a position
 of their own stand below each other on it, beginning in the upper left corner. Shapes are drawn where their
 coordinates say. `left`, `right`, `top` and `bottom` are the edges of the page inside its margin, and a picture
-that is placed with them touches the edge: `title.at(right, top)` ends at the right edge, however long it is.
+that is placed with them touches the edge: `title.at(right, top)` ends at the right edge, however long it is. With
+only one side, as in `title.at(center)`, it is still a line of the page. `frame(1080, 1350, 64).at(0, 339)` moves the
+page, and everything that is placed by its edges moves along.
+
+In `row(20, bottom)`, texts of different sizes stand on the same line. The box behind some words of a text is as high
+as the typeface needs, so letters such as g fit into it.
 
 `#ink`, `#paper` and `#sheet`, and all colors that are mixed with them, depend on the paper that they are used
 on. A film can define `blue = mix(#2d70fd, #ink, 0.2)` once and have a deeper blue on light paper and a
@@ -207,12 +218,15 @@ one sentence.
 - What is drawn before the first sentence of a scene stays for the whole scene. A `+` in front of a picture
   keeps the picture of the sentence before it and adds to that.
 - If something is in two pictures in a row, it moves from its old place to its new one. That goes for the same
-  text, for a shape that is drawn by the same line of the program, and for items of a loop with the same `name`.
+  text with its box, for a shape that is drawn by the same line of the program, for a picture that has a name, and for
+  items of a loop with the same `name`.
   What a function draws is the same thing again if its first input is, or if that isn't a text: after
   `title("One") by wipe`, `title("Two") by wipe` is wiped in too, while `bar(2)` grows into `bar(3)`.
+  If there are only one or two shapes, one can also turn into another that isn't more than four times as large.
   Everything else fades in or out.
 - A range such as `0..1 in 2s` plays when the picture comes that it is in, and stays at its end. With a word, as
-  in `0s..20s in 10s on "hard"`, it starts when the word is spoken and goes on during the sentences after it.
+  in `0s..20s in 10s on "hard"`, it starts when the word is spoken and goes on during the sentences after it. A flow
+  starts with its picture as well.
 - `by`, `on`, `after` and `every` say how and when a picture comes: `card(x) for x in cards by rise every 0.2s`.
   A motion of your own is a function of the picture and a number from 0 to 1.
 
@@ -252,6 +266,7 @@ list. Then the last picture stays, and the message is shown until a frame works 
 - Derivatives through a flow of several things, or through a flow in a shader, and second derivatives.
 - `when` in a flow that is made of a list.
 - Trails inside a function that calls itself.
+- Functions that are made in a loop, and a choice between functions for each pixel.
 - More than one painting at a time in a program. The number of shapes with a `fill` isn't limited.
 - A second voice in a film.
 - Paintings in browsers without WebGL 2. The command line tool draws them on the CPU, but the browser

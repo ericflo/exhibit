@@ -102,7 +102,7 @@ export class Compiler {
     if (v.e != null) return v.e;
     if (v.c && v.gl && v.t.ad) this.fail(n || this.ast, "In code that runs for every pixel, ∇ can’t differentiate this with respect to a whole point yet.");
     if (v.c) return v.gl ? `vec${v.c.length}(${v.c.join(", ")})` : `[${v.c.join(", ")}]`;
-    if (v.f) return `{${Object.entries(v.f).map(([k, x]) => q(k) + ": " + this.js(x, n)).join(", ")}}`;
+    if (v.f) return `{${Object.entries(v.f).map(([k, x]) => q(k) + ": " + (x.t.k === "fn" ? numberOf(x.t) : this.js(x, n))).join(", ")}}`;
     if (v.t.k === "range") return `R.range(${v.stops.map((x) => this.js(x)).join(", ")}, ${v.by ? this.js(v.by) : 1})`;
     if (v.t.k === "fn") {
       if (v.used) return v.used.name;
@@ -122,6 +122,7 @@ export class Compiler {
   // Stores a value in a variable, so that using it twice doesn't compute it twice.
   bind(v, S, n) {
     if (v.re) return { ...this.bind({ ...v, re: undefined }, S, n), re: v.re };
+    if (v.bound) return v;
     if (v.f) return { ...v, f: Object.fromEntries(Object.entries(v.f).map(([k, x]) => [k, this.bind(x, S, n)])) };
     if (v.t.k === "range" || v.t.k === "fn" || v.t.k === "never" || v.cpu) return v; // v.cpu: a list that shaders read from a texture
     if (S.gl && !(v.c && v.t.ad)) {
@@ -185,6 +186,11 @@ export class Compiler {
   join(a, b, n, what) {
     if (a.k === "never") return b;
     if (b.k === "never") return a;
+    const some = (t) => (t.k === "fn" ? [t] : t.k === "pick" ? t.of : null);
+    if (some(a) && some(b)) {
+      const all = new Map([...some(a), ...some(b)].map((t) => [key(t), t]));
+      return all.size === 1 ? a : { k: "pick", of: [...all.values()] };
+    }
     if (a.k !== b.k) {
       const one = (p, q) => (p.none ? { ...p, none: false, free: true } : { ...p, free: either(p.free, q.k === "list" && q.of.k === "pic" ? q.of.free : true) });
       if (a.k === "pic" && ["list", "text", "num"].includes(b.k)) return one(a, b);
@@ -265,6 +271,17 @@ export class Compiler {
       if (S === home) return true;
       seen.add(S);
       if (S.from && S.from !== S.up && this.reaches(S.from, home, seen)) return true;
+    }
+    return false;
+  }
+  // Whether a function that was made in one scope can be called in another: it was made in the same lines of code or around
+  // them, or at the top of the program.
+  sees(S, home, seen = new Set()) {
+    if (home.root || home.wide || [this.frame, this.init].includes(home.out.lines)) return true;
+    for (; S && !seen.has(S); S = S.up) {
+      if (S === home || S.out?.lines === home.out.lines) return true;
+      seen.add(S);
+      if (S.from && S.from !== S.up && this.sees(S.from, home, seen)) return true;
     }
     return false;
   }
@@ -456,7 +473,7 @@ export class Compiler {
       parts = [];
     if (["num", "bool", "vec", "color"].includes(v.t.k) && !/\bfor \(|=>|\b_\w+\(/.test(code)) return null;
     // Functions, ranges and flows also refer to the code around them.
-    const whole = (v) => !["fn", "range", "flow", "never"].includes(v.t.k) && !v.cpu && Object.values(v.f ?? {}).every(whole);
+    const whole = (v) => !["range", "flow", "never"].includes(v.t.k) && !has(v.t, "fn") && !has(v.t, "pick") && !v.cpu && Object.values(v.f ?? {}).every(whole);
     if (!whole(v) || /\bR\.flow\b/.test(code)) return null;
     const id = this.tmp(),
       part = (e) => (own.has(e) ? `${id}()[${(parts.includes(e) || parts.push(e), parts.indexOf(e))}]` : e),
@@ -506,7 +523,7 @@ export class Compiler {
   }
   claim(S, name, binding, d) {
     if (S.vars.has(name))
-      this.fail(d, `“${name}” already has a value.`, "A name can only be defined once.");
+      this.fail(d, `“${name}” already has a value.`, d.phrase ? "Below the next sentence it can get another one." : "A name can only be defined once.");
     S.vars.set(name, binding);
   }
   // (x, y) = p and [first, ...rest] = xs
@@ -593,7 +610,23 @@ export class Compiler {
   x_name(n, S) {
     if (n.unit) return this.unitOrMine(n, S);
     const v = this.lookup(n.name, S, n);
-    return v || this.unknown(n, S);
+    if (!v) this.unknown(n, S);
+    if (!this.filming || S.gl || v.t.k !== "pic" || !this.ownPicture(n.name, S)) return v;
+    // In a film it matters what has drawn a mark, and a picture can be used in several places.
+    const place = this.placeOf(n, S, 0, `, ${q(n.name)}`);
+    return { ...v, e: `R.via(${this.js(v)}, ${place})` };
+  }
+  // Whether the program gives this name a value, so that it isn't the input of a function or an item of a loop
+  ownPicture(name, S) {
+    for (let s = S; s; s = s.up) if (s.vars.has(name)) return !!s.vars.get(name).def;
+    return false;
+  }
+  // How a call, or the name of a picture, is told apart from others. Each shot of a film is written out, so there it is known by
+  // the function and what it draws. The second one in the same shot is another thing.
+  placeOf(n, S, uid, name = "") {
+    const place = S.shot ? `${uid}, true${name}` : `${n.id}`;
+    if (S.subject?.id === n.id) S.subject.place = place;
+    return place;
   }
   // #clay is the program’s own clay, if that is a color. This is decided by how it is written, because its value may need
   // what is being computed right now. Pictures can have the names of colors: in gold = box(5, 1) #gold, the second one is
@@ -646,18 +679,16 @@ export class Compiler {
   // A part of a text can look different from the rest: "so {"timed" #red} the training", "so {"much".bold} better". It takes
   // this along when the text is passed on. For all other parts this gives null.
   dressed(p, S) {
-    const ways = { fade: [1], ink: [1], font: [1], bold: [0], mono: [0], boxed: [0, 1, 2] },
-      all = [];
-    let a = p;
-    while ((a.k === "tint" && !a.by) || (a.k === "dot" && ways[a.name]?.includes(a.args?.length ?? 0) && !this.defined(a.name, S))) all.push(a), (a = a.a);
+    const all = [],
+      { a, S: T } = this.undressed(p, S, all);
     if (!all.length) return null;
-    const v = this.one(a, S);
-    if (v.t.k !== "text" && (v.t.k !== "num" || all.every((x) => x.k === "tint"))) return null;
+    const v = this.one(a, T);
+    if (v.t.k !== "text" && (v.t.k !== "num" || all.every(({ x }) => x.k === "tint"))) return null;
     let { dyn } = v;
     const look = { ink: null, fade: null, font: null, bold: null, box: null };
     // The last one counts, as in "much".bold.font("Literata"), and the parts that are paler get paler still. A color after
     // boxed is that of the box, and one before it that of the letters.
-    for (const x of all) {
+    for (const { x, S } of all) {
       if (x.name === "boxed") {
         const room = ["pad", "corner"].map((name, i) => x.args?.find((a, k) => (a.name ? a.name === name : k === i))).map((a) => a && this.want("num", a, x, S, "boxed"));
         dyn ||= room.some((v) => v?.dyn);
@@ -674,6 +705,40 @@ export class Compiler {
     const more = [look.ink, look.fade, look.font, look.bold, look.box].map(String);
     while (more.at(-1) === "null") more.pop();
     return { v, dyn, said: `R.dressed(${[this.say(v, a, p.form), ...more].join(", ")})` };
+  }
+  // Takes a part of a text apart into the text itself and what changes its look, the last change first. A function of the
+  // program can be one of these if it does nothing else, like strip(s) = s.boxed(14, 0) #white.
+  undressed(a, S, all) {
+    const ways = { fade: [1], ink: [1], font: [1], bold: [0], mono: [0], boxed: [0, 1, 2] };
+    for (;;) {
+      const own = (a.k === "dot" || (a.k === "call" && a.fn.k === "name")) && this.styling(a, S);
+      if (own) return own(all);
+      if ((a.k === "tint" && !a.by) || (a.k === "dot" && ways[a.name]?.includes(a.args?.length ?? 0) && !this.defined(a.name, S))) all.push({ x: a, S }), (a = a.a);
+      else return { a, S };
+    }
+  }
+  styling(n, S) {
+    const name = n.k === "dot" ? n.name : n.fn.name,
+      f = this.defined(name, S) && this.lookup(name, S, n);
+    if (f?.t?.k !== "fn" || f.t.def?.clauses.length !== 1) return null;
+    const { def } = f.t,
+      [{ params, body }] = def.clauses,
+      args = [...(n.k === "dot" ? [{ a: n.a }] : []), ...(n.args ?? [])],
+      looks = [];
+    if (!args.length || args.length > params.length || args.some((x) => x.name) || params.some((p, i) => p.k !== "pname" || (i >= args.length && !p.init)) || this.styles?.has(def)) return null;
+    const inner = this.scope(def.scope, S);
+    (this.styles ??= new Set()).add(def);
+    try {
+      const { a, S: T } = this.undressed(body, inner, looks);
+      if (!looks.length || a.k !== "name" || a.name !== params[0].name || T !== inner) return null;
+    } finally {
+      this.styles.delete(def);
+    }
+    return (all) => {
+      params.slice(1).forEach((p, i) => inner.vars.set(p.name, { val: this.bind(this.one(args[i + 1]?.a ?? p.init, args[i + 1] ? S : inner), S) }));
+      all.push(...looks);
+      return this.undressed(args[0].a, S, all);
+    };
   }
   // "{share}%" would give 29%%, because the number is printed with its sign.
   twice(v, after, n) {
@@ -702,7 +767,10 @@ export class Compiler {
       return `((${id}) => "(" + ${Object.keys(v.t.f).map((k) => `${q(k + ": ")} + ${this.say(this.field(o, k), n)}`).join(' + ", " + ')} + ")")(${this.js(v)})`;
     }
     if (v.t.k === "color") return `R.hex(${this.js(v)})`;
-    return this.fail(n, `Can’t put ${describe(v.t)} into text.`);
+    const sizes = 'A text has one size. Two texts in a row can have different ones: row(10, bottom) { "18".size(128); "min".size(59) }',
+      parts = "Between { and } in a text there can be numbers, other texts, and texts with a color, bold, mono, font, fade, ink or boxed.",
+      fs = v.t.k === "fn" && n.k === "name" && `${n.name} is a function. With an input it gives a value: {${n.name}(1)}`;
+    return this.fail(n, v.t.k === "list" && ["fn", "pick"].includes(v.t.of.k) ? "Can’t put a list of functions into text." : `Can’t put ${describe(v.t)} into text.`, fs || (v.t.k !== "pic" ? "" : n.k === "dot" && n.name === "size" ? sizes : parts));
   }
   x_neg(n, S) {
     const v = this.one(n.a, S);
@@ -800,8 +868,10 @@ export class Compiler {
       B = b.t;
     const tint = A.tint && B.tint && A.tint !== B.tint ? "" : A.tint || B.tint || "";
     const mk = (t, e) => this.val(t, e, dyn, { gl: S.gl });
-    if (A.k === "never" || B.k === "never") return this.val(A.k === "never" ? B : A, "0", dyn, { gl: S.gl });
+    // Half of a value whose type isn't known yet can be a number or a point, but only things of the same type can be added.
+    if (A.k === "never" || B.k === "never") return ["+", "-"].includes(op) || S.gl ? this.val(A.k === "never" ? B : A, "0", dyn, { gl: S.gl }) : this.guess();
     if (op === "++") {
+      if (A.lines || B.lines) return this.arith(op, this.asList(a), this.asList(b), n, S);
       if (A.k === "text" && B.k === "text") return mk(TEXT, `(${this.js(a)} + ${this.js(b)})`);
       if (A.k !== "list" || B.k !== "list") this.fail(n, `++ joins two lists, but this is ${describe(A.k === "list" ? B : A)}.`);
       const t = list(this.join(A.of, B.of, n, "The items in these lists"));
@@ -947,6 +1017,7 @@ export class Compiler {
     if (v.t.k === "list" && v.cpu) return this.uniform(this.val(NUM, `${this.js(v.cpu, n.a)}.length`, v.cpu.dyn), S, (v.from.count ||= {}), n);
     if (v.t.k === "list") return this.val(NUM, `${this.js(v, n.a)}.length`, v.dyn);
     if (v.t.k === "text") return this.val(NUM, `R.letters(${this.js(v)}).length`, v.dyn);
+    if (v.t.lines) return this.val(NUM, `${this.js(this.asList(v))}.length`, v.dyn);
     if (v.t.k !== "vec") this.fail(n, `The bars measure a length or a size, but this is ${describe(v.t)}.`);
     this.oneUnit(v, n.a, "it has no single length");
     const t = num(v.t.d, v.t.u);
@@ -1037,11 +1108,14 @@ export class Compiler {
       const inner = this.scope(S, S, { out });
       return { out, S: inner, v: this.hoped(() => this.one(x, inner), inner) };
     };
-    const a = side(n.yes),
+    const before = this.selfCalls(),
+      a = side(n.yes),
+      one = this.selfCalls(before),
       b = side(n.no);
+    this.selfCalls(this.selfCalls().map((x, i) => Math.max(x, one[i])));
     if (n.no.none && !["pic", "text", "range"].includes(a.v.t.k) && !(a.v.t.k === "list" && a.v.t.of.k === "pic")) this.fail(n, "This “if” needs an “else”.", `Only a picture can be left out, and this is ${describe(a.v.t)}.`);
     const t = this.join(a.v.t, b.v.t, n, "The two answers of an “if”");
-    if (t.k === "fn") this.fail(n, "An “if” can’t choose between two functions.", "Put the “if” inside one function instead.");
+    if (t.k === "fn") return a.v;
     if (t.k === "pic") {
       a.v = this.toPic(a.v, n.yes, a.S);
       b.v = this.toPic(b.v, n.no, b.S);
@@ -1055,6 +1129,13 @@ export class Compiler {
     this.store(r, b.v, b.S, n);
     S.out.lines.push(`if (${this.js(test)}) {`, ...a.out.lines, "} else {", ...b.out.lines, "}");
     return { ...r, dyn };
+  }
+  // How often each of the functions that are being compiled calls itself. Of the parts of an "if", only one runs, so the one
+  // with the most calls counts.
+  selfCalls(set) {
+    const now = this.making.map((x) => x.rounds);
+    if (set) this.making.forEach((x, i) => (x.rounds = set[i]));
+    return now;
   }
   x_tuple(n, S) {
     let vs = n.fields.map((f) => this.one(f.a, S)),
@@ -1119,10 +1200,9 @@ export class Compiler {
     }
     return { t: rec(t), f, dyn, gl: S.gl };
   }
-  // The functions in a list would only be known while the program runs, but they have to be compiled before
-  // that.
+  // Each round of a loop would make a function of its own, with other values in it, but functions are compiled before that.
   noFns(v, n) {
-    if (v.t.k === "fn") this.fail(n, "A list can’t hold functions.", "List the numbers they are made from, and give those to one function.");
+    if (v.t.k === "fn") this.fail(n, "A loop can’t make functions.", "List the numbers they are made from, and give those to one function.");
   }
   x_list(n, S) {
     if (S.gl) {
@@ -1148,7 +1228,6 @@ export class Compiler {
         return { all: v };
       }
       let v = this.one(x, S);
-      this.noFns(v, x);
       dyn ||= v.dyn;
       if (v.t.k === "text" && of.k === "pic") v = this.toPic(v, x, S);
       of = this.join(of, v.t, x, "The items in this list");
@@ -1189,9 +1268,14 @@ export class Compiler {
   x_index(n, S) {
     const a = this.one(n.a, S),
       b = this.worth(this.number(n.b, S, ""), S);
-    if (a.t.k !== "list") this.fail(n.a, `Only a list has numbered items, and this is ${describe(a.t)}.`);
-    if (S.gl) return this.nthOnGpu(a, b, n, S);
-    return this.val(a.t.of, `R.nth(${this.js(a)}, ${this.js(b)}, [${n.s}, ${n.e}])`, a.dyn || b.dyn);
+    if (a.t.k === "never" && this.guesses) return this.guess();
+    const xs = this.asList(a);
+    if (xs.t.k !== "list") this.fail(n.a, `Only a list has numbered items, and this is ${describe(a.t)}.`);
+    if (S.gl) return this.nthOnGpu(xs, b, n, S);
+    const code = `R.nth(${this.js(xs)}, ${this.js(b)}, [${n.s}, ${n.e}])`;
+    // An empty list has no items, so this stops the program when it gets here.
+    if (xs.t.of.k === "never") return S.out.lines.push(code + ";"), this.guess(code);
+    return this.val(xs.t.of, code, xs.dyn || b.dyn);
   }
 
   // ------------------------------------------------------------------ ranges
@@ -1234,6 +1318,9 @@ export class Compiler {
     if (lasts <= 0 && lasts != null) this.fail(r.time, `A dial can’t move in ${this.text(r.time)}.`, "Give it a longer time, like in 3s, or leave the time out.");
     this.hearDial(r);
     if (r.cue) this.cues.set(r.id, r.cue);
+    const { cue } = r;
+    if (cue?.legs?.some((x) => x.wait)) this.fail(cue.legs.find((x) => x.wait).wait, "Each part of this range waits for a word of its own, and the time after it has to be a number, like 0.2s.");
+    const after = cue?.wait && `${cue.sign > 0 ? "-" : ""}${this.js(this.bind(this.number(cue.wait, S, TIME), S))}`;
     const of = v.t.of;
     const stops = v.stops.map((x) => this.bind(x, S));
     const steps = stops.length - 1;
@@ -1245,7 +1332,7 @@ export class Compiler {
       });
     }
     const time = !v.time ? "0" : lasts == null ? `R.lasting(${this.js(v.time)}, [${r.time.s}, ${r.time.e}])` : this.js(v.time),
-      later = (code) => (v.wait ? `R.later(${this.js(v.wait)}, () => ${code})` : code);
+      later = (code) => (after ? `R.at(${after}, () => ${code})` : v.wait ? `R.later(${this.js(v.wait)}, () => ${code})` : code);
     if (stops.length === 1) return this.val({ ...of }, later(`R.onward(${r.id}, ${this.js(stops[0])}, ${unitOf(of).f}, ${time}${v.by ? ", " + this.js(v.by) : ""})`), true);
     if (of.k === "num") {
       const ends = stops.map((x) => this.js(x)).join(", ");
@@ -1301,7 +1388,7 @@ export class Compiler {
       } else if (S.gl) {
         [head, item, turn] = this.eachUniform(xs, c, S, next.lines);
       } else {
-        const l = this.settle(xs, c.over, inner);
+        const l = this.asList(this.settle(xs, c.over, inner));
         if (l.t.k !== "list") this.fail(c.over, `Can’t loop over ${describe(l.t)}.`, "Loop over a list, or a range of numbers.");
         const x = this.tmp(),
           a = this.tmp(),
@@ -1333,7 +1420,9 @@ export class Compiler {
       dyn ||= test.dyn;
       out.lines.push(S.gl ? `if (!(${this.js(test)})) continue;` : `if (!${this.js(test)}) continue;`);
     }
+    this.turning = (this.turning ?? 0) + 1;
     const result = body(inner);
+    this.turning--;
     let keyed = false;
     if (!S.gl) keyed = result?.keyed;
     // Close the loops, the innermost first.
@@ -1374,7 +1463,7 @@ export class Compiler {
       const shown = has(of, "pic");
       if (of.k === "rec") {
         const id = this.tmp();
-        inner.out.lines.push(`const ${id} = ${this.js(v)}; ${id}._k = R.k;`, `${r}.push(${id});`);
+        inner.out.lines.push(`const ${id} = ${this.js(v)}; ${id}._k ??= R.k;`, `${r}.push(${id});`);
         return { keyed: true, dyn: v.dyn };
       }
       inner.out.lines.push(`${r}.push(${this.js(v)});`);
@@ -1448,9 +1537,32 @@ export class Compiler {
       if (n.args.length !== 1) this.fail(n, "A flow takes one input, which is a time, like orbit(3s).");
       return this.stateOf(f, n, S, this.number(n.args[0].a, S));
     }
-    if (f.t.k !== "fn") this.fail(n.fn, `${this.short(n.fn)} is ${describe(f.t)}, not a function, so it can’t take inputs.`, f.t.k === "num" ? "To multiply, write * between them." : null);
-    if (f.t.grad) return this.gradCall(f, n, S);
-    return this.callWith(f, n.args, n, S);
+    if (f.t.k !== "fn" && f.t.k !== "pick") this.fail(n.fn, `${this.short(n.fn)} is ${describe(f.t)}, not a function, so it can’t take inputs.`, f.t.k === "num" ? "To multiply, write * between them." : null);
+    return this.callOf(f, n.args, n, S);
+  }
+  callOf(f, args, n, S, self) {
+    if (f.t.k === "pick") return this.picked(f, n, S, (g, T) => this.callOf(g, args, n, T, self));
+    return f.t.grad ? this.gradCall(f, n, S) : this.callWith(f, args, n, S, self);
+  }
+  // A list or a record can hold different functions, and an "if" can choose one. Which one it is, is known only while the
+  // program runs, but functions are compiled before that. So the value is the number of the function, and this compiles what
+  // happens with each of them. make(f, S) does something with one of them.
+  picked(f, n, S, make) {
+    if (S.gl) this.fail(n, "Code that runs for every pixel can’t choose between functions.", "Put the choice into one function, with if … then … else.");
+    const which = this.js(this.bind(f, S, n)),
+      sides = f.t.of.map((t) => {
+        if (t.def && !this.sees(S, t.def.scope)) this.fail(n, "One of these functions uses values that are known only where it was made.", "Give it those values as inputs.");
+        const inner = this.scope(S, S, { out: { lines: [] } });
+        return { t, S: inner, v: make({ t, dyn: false }, inner) };
+      }),
+      t = sides.map((s) => s.v.t).reduce((a, b) => this.join(a, b, n, "The answers of these functions"));
+    if (t.k === "pic") for (const s of sides) s.v = this.toPic(s.v, n, s.S);
+    const r = this.slot(t.k === "never" ? NUM : t, S, n);
+    sides.forEach((s, i) => {
+      this.store(r, s.v, s.S, n);
+      S.out.lines.push(`${i ? "else " : ""}${i < sides.length - 1 ? `if (${which} === ${numberOf(s.t)}) ` : ""}{`, ...s.S.out.lines, "}");
+    });
+    return { ...r, t, dyn: f.dyn || sides.some((s) => s.v.dyn) };
   }
   callWith(f, args, n, S, self) {
     if (f.t.std) return this.callStd(f.t.std, args, n, S, self);
@@ -1461,7 +1573,7 @@ export class Compiler {
     const list = self ? [{ val: self, from: n.a }, ...args] : args;
     const back = !S.gl && this.looksBack(def);
     for (const a of list) {
-      let v = a.val || this.one(a.a, S);
+      let v = a.val || (a.a.k === "block" && !S.gl ? this.linesOf(a.a, S) : this.one(a.a, S));
       if (back && v.dyn && v.t.k !== "fn") v = { ...v, re: { node: a.a || a.from, scope: S } };
       let i = at++;
       if (a.name) {
@@ -1485,19 +1597,26 @@ export class Compiler {
   }
   // The result of a function that calls itself has no type until one of its cases gives it one. A branch that needs the type
   // before that is left out, and checked in the next round.
-  guess() {
+  // stop: code that stops the program, if there will never be a type
+  guess(stop) {
     this.guesses++;
+    this.stop ||= stop;
     return this.val(NEVER, "0", false);
   }
   hoped(f, S) {
-    const { guesses, naming, k0, whole } = this;
+    const { guesses, naming, k0, whole, stop } = this,
+      lines = S.out.lines.length;
+    this.stop = null;
     try {
       return f();
     } catch (e) {
       if (!(e instanceof Fault) || this.guesses === guesses) throw e;
       Object.assign(this, { naming, k0, whole });
-      S.out.lines.length = 0;
+      S.out.lines.length = lines;
+      if (this.stop) S.out.lines.push(this.stop + ";");
       return this.guess();
+    } finally {
+      this.stop = stop;
     }
   }
   // A function that draws a trail needs earlier values of its inputs and not only the current ones, so it is
@@ -1530,7 +1649,9 @@ export class Compiler {
   }
   apply(f, vals, n, S) {
     if (f.t.std) return this.callStd(f.t.std, vals.map((val) => ({ val })), n, S);
-    const def = f.t.def;
+    const def = f.t.def,
+      which = S.gl ? -1 : vals.findIndex((v) => v.t.k === "pick");
+    if (which >= 0) return this.picked(vals[which], n, S, (g, T) => this.apply(f, vals.map((v, i) => (i === which ? g : v)), n, T));
     if ((S.gl || this.reads) && this.isField(def) && vals.some((v) => v.t.ad)) return this.followField(def, vals, n, S);
     if ((S.gl || this.reads) && this.isField(def)) return S.gl ? this.sampleField(def, vals, n, S) : this.readField(def, vals, n, S);
     if (S.gl && this.again(def)) return this.aroundAgain(def, vals, n, S);
@@ -1554,39 +1675,56 @@ export class Compiler {
     // function runs.
     if (!inst) {
       if (this.inside.push(def) > 40) this.fail(n, `${def.name} returns a function that calls itself without end.`);
-      const v = this.cases(def, vals.map((v) => (v.t.k === "fn" ? v : this.bind(v, S, n))), S, n);
+      vals = vals.map((v) => (v.t.k === "fn" ? v : this.bind(v, S, n)));
+      const { lines } = S.out,
+        from = lines.length,
+        place = this.filming && this.placeOf(n, S, def.uid, this.named(n, S)),
+        v = this.cases(def, vals, S, n);
       this.inside.pop();
-      return v.t.def ? { ...v, handed: true, dyn: v.dyn || vals.some((x) => x.dyn), t: { ...v.t, def: { ...v.t.def, name: this.text(n) } } } : v;
+      if (v.t.def) return { ...v, handed: true, dyn: v.dyn || vals.some((x) => x.dyn), t: { ...v.t, def: { ...v.t.def, name: this.text(n) } } };
+      if (v.f && has(v.t, "fn")) return { ...v, handed: true };
+      if (!place || !this.isDrawn(v.t)) return v;
+      // What it draws has the path of this call, as if it were a function there as well.
+      const site = this.tmp();
+      lines.splice(from, 0, `const ${site} = R.into(${place});`);
+      const drawn = this.bind(v, S, n);
+      lines.push(`R.site = ${site};`);
+      return drawn;
     }
-    const e = vals.map((v, i) => {
-      if (v.t.k === "fn") {
-        const used = inst.used[i];
-        if (v.param) {
-          v.param.inst ||= used;
-          if (inst.signed[i]) v.param.signed = true;
-          return v.e;
-        }
-        if (!used) return "null";
-        return inst.signed[i] ? `R.signed(${used.name}, [${this.signature(used.uses).join(", ")}])` : used.name;
+    // A function is compiled for each kind of input that it is given, and all of these are handed over.
+    const e = vals.flatMap((v, i) => {
+      if (v.t.k !== "fn") return [this.js(v, n)];
+      const used = inst.used[i] ?? [];
+      if (v.param) {
+        if (inst.signed[i]) v.param.signed = true;
+        return used.length ? used.map((x) => this.handed(v, x)) : [v.e];
       }
-      return this.js(v, n);
+      const names = used.length ? used.map((x) => x.name) : ["null"];
+      if (inst.signed[i]) names[0] = `R.signed(${names[0]}, [${[...new Set(used.flatMap((x) => this.signature(x.uses)))].join(", ")}])`;
+      return names;
     });
-    let name = inst.name;
-    if (f.param) {
-      f.param.inst = inst;
-      name = f.e;
-    }
+    const name = f.param ? this.handed(f, inst) : inst.name;
     let code = `${name}(${e.join(", ")})`;
     if (S.trace) {
       this.functions.set(def.uid, def);
       const told = vals.map((v, i) => (SEEN.has(v.t.k) || v.t.k === "rec" ? `[${e[i]}, ${this.typeNo(v.t)}]` : "null"));
       code = `R.enter(${n.id}, ${def.uid}, [${told.join(", ")}], ${this.typeNo(inst.ret)}, () => ${code})`;
     }
-    // Each shot of a film is written out, so there a call of the same function with the same name counts as the same place.
-    // The second call of it there is another thing.
-    if (S.subject?.id === n.id) S.subject.uid = S.shot ? def.uid : n.id;
-    if (this.filming && (has(inst.ret, "pic") || inst.ret.k === "rec")) code = `R.back(R.into(${S.shot ? `${def.uid}, true${this.named(n, S)}` : n.id}), ${code})`;
+    if (this.filming && this.isDrawn(inst.ret)) {
+      const place = this.placeOf(n, S, def.uid, this.named(n, S));
+      code = S.trace ? `R.back(R.into(${place}), ${code})` : `R.drawBy(${name}, [${e.join(", ")}], ${place})`;
+    }
     return this.val(inst.ret, code, inst.dyn || vals.some((v) => v.dyn));
+  }
+  // The name of a function that came in as an input, in the version for one kind of input of its own
+  handed(f, inst) {
+    const all = f.param.insts;
+    let i = all.findIndex((x) => x.name === inst.name);
+    if (i < 0) i = all.push(inst) - 1;
+    return i ? `${f.e}_${i}` : f.e;
+  }
+  isDrawn(t) {
+    return has(t, "pic") || t.k === "rec";
   }
   // The name of what a call draws, as one more input: the first thing that the function is given, if that is a text. So
   // headline("One") and headline("Two") are two things. A text with numbers in it is known by how it is written.
@@ -1623,16 +1761,19 @@ export class Compiler {
     if (inst) {
       if (inst.busy) {
         inst.recursive = true;
+        const between = this.making.slice(this.making.indexOf(inst) + 1);
+        inst.rounds += between.length || this.turning ? 2 : 1;
         // Those that are compiled between its two calls use a type that may still change.
-        for (const x of this.making.slice(this.making.indexOf(inst) + 1)) x.on.add(inst);
+        for (const x of between) x.on.add(inst);
       }
+      this.calledFrom(inst);
       for (const [a, b] of inst.uses) this.used(a, b);
       if (inst.dyn) this.used("something that moves", { t: NEVER, dyn: true });
       this.hearDials(inst.dials);
       return inst;
     }
     if (def.inst.size > 60) this.fail(n, `${def.name} calls itself with a new kind of input every time, so the type of its result can’t be worked out.`);
-    inst = { name: this.tmp(), ret: NEVER, busy: true, uses: new Map(), used: [], signed: [], dyn: false, dials: new Set(), on: new Set(), drafts: [] };
+    inst = { name: this.tmp(), ret: NEVER, busy: true, uses: new Map(), used: [], signed: [], dyn: false, moving: false, dials: new Set(), on: new Set(), riders: new Set(), drafts: [], rounds: 0 };
     def.inst.set(k, inst);
     this.making.push(inst);
     this.trackers.push(inst.uses);
@@ -1642,16 +1783,18 @@ export class Compiler {
     try {
       for (let round = 0; ; round++) {
         out = { lines: [] };
+        inst.rounds = 0;
         const S = { up: def.scope, vars: new Map(), out, gl: false, trace };
         inst.uses.home = S;
         params = types.map((t) => {
           const e = this.tmp();
-          if (t.k === "fn") return { t, e, dyn: false, param: {} };
+          if (t.k === "fn") return { t, e, dyn: false, param: { insts: [] } };
           return this.val(t, e, false);
         });
         v = this.cases(def, params, S, n);
-        params.forEach((p, i) => p.param && ((inst.used[i] = p.param.inst), (inst.signed[i] = p.param.signed)));
-        if (!inst.recursive || key(v.t) === key(inst.ret) || round > 4) break;
+        const known = params.every((p, i) => !p.param || p.param.insts.length === (inst.used[i]?.length ?? 0));
+        params.forEach((p, i) => p.param && ((inst.used[i] = p.param.insts), (inst.signed[i] = p.param.signed)));
+        if (!inst.recursive || (known && key(v.t) === key(inst.ret)) || round > 4) break;
         inst.ret = inst.ret.k === "never" ? v.t : this.join(inst.ret, v.t, def.node);
         for (const drop of inst.drafts.splice(0)) drop();
       }
@@ -1668,7 +1811,9 @@ export class Compiler {
     for (const x of first) x.drafts.push(() => def.inst.get(k) === inst && def.inst.delete(k));
     // Two functions call each other, and the type of the first one isn't known yet.
     if (v.t.k === "never" && first.length) return def.inst.delete(k), { ...inst, busy: false, ret: NEVER };
-    if (v.t.k === "fn") {
+    // A record with a function that uses the inputs of this one
+    const closed = (t) => (t.k === "rec" ? Object.values(t.f).some(closed) : t.k === "fn" && !!t.def && this.reaches(t.def.scope, inst.uses.home));
+    if (v.t.k === "fn" || closed(v.t)) {
       if (def.clauses.length > 1) this.fail(def.node, `The cases of ${def.name} return functions, and that isn’t possible.`, "Return one function that chooses inside: f(a) = x => if a > 0 then x else 0");
       def.inst.delete(k);
       def.hands = true;
@@ -1681,12 +1826,36 @@ export class Compiler {
     inst.ret = v.t.k === "range" ? v.t.of : v.t;
     inst.dyn = v.dyn;
     if (inst.dyn) this.used("something that moves", { t: NEVER, dyn: true });
+    const result = this.js(v, def.node);
+    inst.moving ||= MOVING.test([...out.lines, result].join());
+    if (inst.moving) for (const x of inst.riders) x.moving = true;
+    this.calledFrom(inst, true);
     // Too many calls inside each other overflow the stack, but fib(60) would run for years.
     const limit = inst.recursive ? [`if (++R.calls > ${CALLS}) R.toomany(${q(def.name)}, [${def.node.s}, ${def.node.e}]);`] : [];
-    const code = [`function ${inst.name}(${params.map((p) => p.e).join(", ")}) {`, ...limit, ...out.lines, `return ${this.js(v, def.node)};`, "}"];
+    const inputs = params.flatMap((p) => [p.e, ...(p.param?.insts.slice(1).map((_, i) => `${p.e}_${i + 1}`) ?? [])]),
+      before = [...limit],
+      code = [];
+    let last = [`return ${result};`];
+    // With x(n) = 3x(n - 1)(1 - x(n - 1)), each call makes two more. So a function that calls itself more than once remembers its
+    // results, if they depend on nothing but its inputs.
+    if (inst.rounds > 1 && !trace && !inst.moving && !first.length && types.every((t) => ["num", "vec", "text", "bool"].includes(t.k) && !t.ad) && !["pic", "fn", "pick", "flow", "range"].some((k) => has(inst.ret, k))) {
+      const [notes, at, now] = [this.tmp(), this.tmp(), this.tmp()];
+      code.push(`const ${notes} = R.notebook();`);
+      before.unshift(`const ${at} = ${inputs.length > 1 || types[0].k === "vec" ? `\`${inputs.map((e) => `\${${e}}`).join("|")}\`` : inputs[0]};`, `if (${notes}.has(${at})) return ${notes}.get(${at});`);
+      last = [`const ${now} = ${result};`, `${notes}.add(${at}, ${now});`, `return ${now};`];
+    }
+    code.push(`function ${inst.name}(${inputs.join(", ")}) {`, ...before, ...out.lines, ...last, "}");
     if (def.scope.root || def.scope.wide) (inst.dyn ? this.frame : this.init).unshift(...code);
     else def.scope.out.lines.push(...code);
     return inst;
+  }
+  // The function that is being compiled calls this one. If this one looks at a clock, so does the other.
+  calledFrom(inst, made) {
+    const from = this.making.at(-1);
+    if (!from || from === inst) return;
+    from.moving ||= inst.moving;
+    // Of a function that is still being compiled it isn't known yet.
+    for (const x of made ? inst.on : [inst, ...inst.on]) if (x.busy && x !== from) from.on.add(x), x.riders.add(from);
   }
   // The body of a function that may be defined by several cases.
   cases(def, vals, S, n) {
@@ -1703,13 +1872,18 @@ export class Compiler {
     };
     const was = this.naming;
     this.naming = def.name;
-    const sides = [];
+    const sides = [],
+      before = this.selfCalls();
+    let most = before;
     for (const [i, c] of def.clauses.entries()) {
+      this.selfCalls(before);
       const s = one(c);
+      most = this.selfCalls().map((x, i) => Math.max(x, most[i]));
       if (S.trace) s.out.lines.unshift(`R.chose(${i});`);
       sides.push(s);
       if (!s.tests.length) break;
     }
+    this.selfCalls(most);
     this.naming = was;
     if (sides.length === 1 && !sides[0].tests.length) {
       if (sides[0].out !== S.out) S.out.lines.push(...sides[0].out.lines);
@@ -1732,6 +1906,11 @@ export class Compiler {
     const elsewhere = () => (f.pixel ? null : this.same(n, S)) ?? this.fail(n, `${name} can’t be used here, because this code runs once for every pixel, on the GPU.`, f.pixel);
     if (S.gl && !f.gl) return elsewhere();
     const list = self ? [{ val: self, a: n.a }, ...args] : args;
+    for (const [i, a] of list.entries()) {
+      if (S.gl || (!a.val && !["name", "dot", "index", "if"].includes(a.a?.k))) continue;
+      const v = a.val ?? this.ev(a.a, S);
+      if (v.t.k === "pick") return this.picked(v, n, S, (g, T) => this.callStd(name, list.map((x, j) => (i === j ? { ...x, val: g } : x)), n, T));
+    }
     const out = {};
     let at = 0;
     for (const a of list) {
@@ -1773,6 +1952,7 @@ export class Compiler {
       return v;
     }
     if (kind === "list" && v.t.k === "range") return this.val(list(v.t.of), this.span(v, at), v.dyn);
+    if (kind === "list") v = this.asList(v);
     v = this.settle(v, at, S);
     if (kind === "pic" || (kind === "look" && v.t.k !== "color")) return this.toPic(v, at, S);
     const k = v.t.k;
@@ -1821,10 +2001,7 @@ export class Compiler {
     }
     if (want !== types.length) this.fail(f.t.def.node, `This function should take ${count(types.length, "input")}, but it takes ${want}.`);
     const inst = this.instantiate(f.t.def, types, n);
-    if (f.param) {
-      f.param.inst = inst;
-      return { ...inst, name: f.e };
-    }
+    if (f.param) return { ...inst, name: this.handed(f, inst) };
     if (inst.ret.k === "flow") {
       const args = types.map(() => this.tmp()),
         out = { lines: [] };
@@ -1854,12 +2031,12 @@ export class Compiler {
     if (v.t.k === "vec" || v.t.k === "color") v = S.gl ? v : this.bind(v, S);
     const f = this.field(v, n.name, n);
     if (f && !n.args) return f;
-    if (f && f.t.k === "fn") return this.callWith(f, n.args, n, S);
+    if (f && (f.t.k === "fn" || f.t.k === "pick")) return this.callOf(f, n.args, n, S);
     const own = STD[n.name];
-    const fits = own && !own.value && own.params[0] && (own.params[0].kind === "pic" ? ["pic", "list", "text", "range"].includes(v.t.k) && !(v.t.k === "list" && v.t.of.k !== "pic") && !(v.t.k === "range" && !["pic", "text"].includes(v.t.of.k)) : false);
+    const fits = own && !own.value && own.params[0] && (own.params[0].kind === "pic" ? (["pic", "list", "text", "range"].includes(v.t.k) || this.ready(v)) && !(v.t.k === "list" && v.t.of.k !== "pic") && !(v.t.k === "range" && !["pic", "text"].includes(v.t.of.k)) : false);
     if (fits && !this.defined(n.name, S)) return this.callStd(n.name, n.args || [], { ...n, a: n.a }, S, v);
     const g = n.name === "min" ? { t: { k: "fn", std: "min" } } : this.lookup(n.name, S, n);
-    if (g && g.t.k === "fn") return this.callWith(g, n.args || [], { ...n, a: n.a }, S, v);
+    if (g && (g.t.k === "fn" || g.t.k === "pick")) return this.callOf(g, n.args || [], { ...n, a: n.a }, S, v);
     if (v.t.k === "rec") {
       const near = closest(n.name, Object.keys(v.t.f));
       this.fail({ s: n.nameSpan[0], e: n.nameSpan[1] }, `There’s no “${n.name}” here.`, near ? `Did you mean “${near}”?` : `It has ${Object.keys(v.t.f).join(", ")}.`);
@@ -1881,6 +2058,10 @@ export class Compiler {
     if (plain(v.t)) return { ...v, t: { ...v.t, tint } };
     return this.ink(this.toPic(this.settle(v, n.a, S), n, S), c, S, own && own.k !== "color" ? "" : tint);
   }
+  // Whether this is a function of which all inputs have values of their own
+  ready(v) {
+    return v.t.k === "fn" && !v.t.grad && !!v.t.def?.clauses[0].params.length && v.t.def.clauses[0].params.every((p) => p.init);
+  }
   ink(p, c, S, tint = "") {
     return this.val({ ...p.t, tint }, `R.ink(${this.js(p)}, ${this.js(c)})`, p.dyn || c.dyn);
   }
@@ -1889,6 +2070,8 @@ export class Compiler {
   // Turns any value into a picture.
   toPic(v, n, S) {
     if (v.t.k === "range" || v.t.k === "flow") v = this.settle(v, n, S);
+    // person(color = cream) = …: person alone is the picture with these values.
+    if (this.ready(v)) return this.toPic(this.settle(this.callWith(v, [], n, S), n, S), n, S);
     const t = v.t;
     if (t.k === "pic") return v;
     // The list is empty while the type of a recursive picture is being worked out.
@@ -1930,8 +2113,23 @@ export class Compiler {
     }
     return `R.group([${js.join(", ")}])`;
   }
+  // stack { a; b }: a function of the program gets the block as one picture, and can also use it as the list of its lines.
+  linesOf(n, S) {
+    const shown = n.shown.filter((x) => !vows(x)),
+      [x] = shown;
+    if (shown.length < 2 && !(x?.k === "if" && [x.yes, x.no].some((y) => several(y) || y?.none))) return this.one(n, S);
+    const parts = [],
+      xs = this.itemsOf(n, S, (v) => (parts.push((v = this.bind(v, S, n))), v)),
+      pics = parts.map((v, i) => this.toPic(v, shown[i], S)),
+      of = pics.map((p) => p.t).reduce((a, b, i) => this.layers(a, b, shown[i]));
+    if (xs.t.of.k === "never") return this.val(of, this.together(pics, shown), xs.dyn);
+    return this.val({ ...of, lines: xs.t.of }, `R.block(${this.together(pics, shown)}, ${this.js(xs)})`, xs.dyn);
+  }
+  asList(v) {
+    return v.t.k === "pic" && v.t.lines ? this.val(list(v.t.lines), `R.linesOf(${this.js(v)})`, v.dyn) : v;
+  }
   // The lines of a block without a name, as a list of pictures. A loop gives all of its pictures.
-  itemsOf(n, S) {
+  itemsOf(n, S, keep = (v) => v) {
     const inner = this.scope(S, S);
     this.declare(n, inner);
     for (const k of n.keeps) this.keep(k, inner);
@@ -1946,11 +2144,11 @@ export class Compiler {
           p = this.toPic(this.val(v.t.of, y, v.dyn), x, inner);
         v = this.val(list(p.t), `${this.js(v)}.map((${y}) => ${this.js(p)})`, v.dyn);
       }
-      return { many, v: many ? v : this.toPic(v, x, inner), x };
+      return { many, v: keep(many ? v : this.toPic(v, x, inner)), x };
     }).filter(Boolean);
     this.unused(n, inner);
     if (!items.length) return this.val(list(NEVER), "[]", false);
-    const of = items.map(({ v, many }) => (many ? v.t.of : v.t)).reduce((a, b, i) => this.layers(a, b, items[i].x));
+    const of = items.map(({ v, many }) => (many ? v.t.of : v.t)).reduce((a, b, i) => (a.k === "never" ? b : b.k === "never" ? a : this.layers(a, b, items[i].x)));
     return this.val(list(of), `[${items.map(({ v, many }) => (many ? `...${this.js(v)}` : this.js(v))).join(", ")}]`, items.some(({ v }) => v.dyn));
   }
   // The lines of one of the two sides of an "if", as a list of pictures
@@ -1981,6 +2179,8 @@ export class Compiler {
     if (!shown.length) this.fail(n, "Every line in this block has a name, so the block has no value.", "Add a line without a name. It becomes the value of the block.");
     if (shown.length === 1) {
       const { v, x } = shown[0];
+      // A loop in braces is one picture, for example in a row.
+      if (x.k === "for" && v.t.k === "list" && v.t.of.k === "pic" && !S.gl) return ((p) => ({ ...p, t: { ...p.t, lines: v.t.of } }))(this.toPic(v, x, inner));
       return v.t.k === "range" ? this.settle(v, x, inner) : v;
     }
     const pics = shown.map(({ x, v }) => {
@@ -2093,7 +2293,11 @@ return ${this.js(v)};
 }
 
 const TURNS = { spin: ["angle"], lean: ["angle"], turn: ["angle"], polar: ["angle"], arc: ["from", "to"], sin: ["x"], cos: ["x"], tan: ["x"] };
-const has = (t, k) => t.k === k || (t.k === "list" && has(t.of, k));
+const has = (t, k) => t.k === k || (t.k === "list" && has(t.of, k)) || (t.k === "rec" && Object.values(t.f).some((x) => has(x, k)));
+// What stands for a function in a value of which only the running program knows which function it is
+export const numberOf = (t) => (t.def ? `${t.def.uid}` : q(t.std));
+// Code whose result can change although its inputs are the same, and claims, which have to be made again in each frame
+const MOVING = /\bR\.(dial|onward|phase|flow|now|clock|shift|sinceSaid|keep)\b|\.(at|list|whole)\(/;
 // A loop that consists only of claims
 const vows = (x) => x.k === "for" && x.wide && x.body.keeps.length + x.body.shown.length > 0 && x.body.shown.every(vows);
 // Whether something in a value of the first type has to be turned into a picture to have the second one

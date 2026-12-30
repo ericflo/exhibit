@@ -319,6 +319,8 @@ export class Program {
     R.late = false;
     if (R.awaits != null && R.awaits !== R.arrived()) (R.awaits = null), this.build();
     const was = R.setting();
+    R.sought = null;
+    R.strayed = false;
     let pic = this.guard(() => this.run());
     if (R.unknown) {
       // Something may have been there in the shot before, so that one is looked at first.
@@ -332,7 +334,7 @@ export class Program {
     if (R.setting() !== was) {
       this.build();
       pic = this.guard(() => this.run());
-    }
+    } else if (R.sought && (R.strayed || `${R.sought}` !== `${R.middle}`)) pic = this.guard(() => this.run());
     R.sweep();
     return pic;
   }

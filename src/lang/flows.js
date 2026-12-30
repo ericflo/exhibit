@@ -118,7 +118,7 @@ export class Flow {
   }
   // The same flow at another speed is stored as a separate flow.
   faster(k) {
-    return this.R.flow(this.id + "~", [k, ...this.sig], () => ({ ...this.make(), rate: k }), this.once);
+    return this.R.flow(this.id + "~", [k, ...this.sig], () => ({ ...this.make(), rate: k }), this.once, this.start);
   }
   // Runs f as of h seconds later in this step, with everything else that moves at its position for that moment.
   when(h, f) {
@@ -627,8 +627,9 @@ export const same = (a, b) => {
 };
 
 export const flowApi = {
-  // sig holds every number the flow is made with, in its equation and in its starting value.
-  flow(id, sig, make, once) {
+  // sig holds every number the flow is made with, in its equation and in its starting value. In a film, start is the moment
+  // when it starts. Without a film it starts when it is first used.
+  flow(id, sig, make, once, start = this.begins(id)) {
     // A question about a running picture uses the flows of that picture.
     const lent = this.lend?.(id, sig, make);
     if (lent) return lent;
@@ -640,12 +641,12 @@ export const flowApi = {
       const g = cast.list.find((f) => f.id === id);
       if (g) return g;
     }
-    const f = this.find(id, sig, make, once);
+    const f = this.find(id, sig, make, once, start);
     cast?.list.push(f);
     return f;
   },
   // The same calls usually come in the same order as in the last frame, with the same numbers.
-  find(id, sig, make, building = this.building) {
+  find(id, sig, make, building = this.building, start = null) {
     // A flow that doesn't depend on a dial is made once, before the first frame. It is stored apart from
     // the ones that are requested in every frame.
     const shelf = building ? id + "!" : id,
@@ -653,12 +654,13 @@ export const flowApi = {
     let book = this.books.get(shelf);
     if (!book) this.books.set(shelf, (book = { list: [], at: 0, last: null, turn, before: turn }));
     if (book.turn !== turn) (book.before = book.turn), (book.turn = turn), (book.at = 0);
-    const next = book.list[book.at];
-    let f = next && same(next.sig, sig) ? next : null;
+    const next = book.list[book.at],
+      alike = (f) => f && f.start === start && same(f.sig, sig);
+    let f = alike(next) ? next : null;
     if (f) book.at++;
-    else if (book.last && same(book.last.sig, sig)) f = book.last;
+    else if (alike(book.last)) f = book.last;
     else {
-      const key = shelf + "|" + sig.join(),
+      const key = `${shelf}|${start ?? ""}|${sig.join()}`,
         guest = this.guests?.get(key);
       f = guest || this.flows.get(key);
       if (guest);
@@ -670,10 +672,10 @@ export const flowApi = {
         if (!this.guests) {
           this.flows.delete(f.key);
           this.flows.set((f.key = key), f);
-          this.change(f, sig, make);
+          this.change(f, sig, make, start);
         }
       } else {
-        f = Object.assign(new Flow(make(), this, this.now, make), { id, sig, key, once: building });
+        f = Object.assign(new Flow(make(), this, start ?? this.now, make), { id, sig, key, start, once: building });
         if (this.guests) this.guests.set(key, f);
         else {
           this.flows.set(key, f);
@@ -686,7 +688,7 @@ export const flowApi = {
     f.turn = turn;
     return (book.last = f);
   },
-  change(f, sig, make) {
+  change(f, sig, make, start) {
     const { now } = this,
       spec = make(),
       old = f.spec.s;
@@ -694,12 +696,13 @@ export const flowApi = {
     // it starts again after any change. The same goes for a flow that depends on another flow that has
     // started again.
     const seen = (x, j) => typeof x === "string" && x[0] === "~" && x !== f.sig[j];
-    const again = f.twins || sig.some(seen) || spec.s.length !== old.length || !same(spec.s, old) || f.strands(spec);
-    Object.assign(f, { sig, make, twins: null });
+    const again = f.twins || f.start !== start || sig.some(seen) || spec.s.length !== old.length || !same(spec.s, old) || f.strands(spec);
+    Object.assign(f, { sig, make, start, twins: null });
     if (!again) return f.carry(spec);
     // While the starting value is being dragged, the flow is recomputed for as long as it had been running,
     // so that a whole path can be dragged into shape.
-    if (now - f.touched > 1 || now - f.from > 60) f.from = now;
+    if (start != null) f.from = start;
+    else if (now - f.touched > 1 || now - f.from > 60) f.from = now;
     f.touched = now;
     f.begin(spec);
   },

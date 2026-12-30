@@ -15,6 +15,9 @@ const LEVEL = {
 export const MOTIONS = new Set(["cut", "draw", "fade", "grow", "pop", "rise", "scale", "wipe"]);
 const COMPARE = new Set(["==", "!=", "<", ">", "<=", ">="]);
 const TIGHT = 11;
+// The names that a definition, a loop or an input gives: (x, y) = p has two.
+export const named = (p) => (!p ? [] : Array.isArray(p) ? p.flatMap(named) : [...(p.k === "pname" ? [p.name] : []), ...named(p.list), ...(p.rest ? [p.rest] : [])]);
+const namesOf = (d) => (d.pattern ? named(d.pattern) : [d.name]);
 
 // A number as a model for others, as in "{x as 1,000.0}"
 const FORM = /^\+?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?%?$|^\d+(?::\d\d){1,2}$/;
@@ -387,7 +390,12 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   }
   function dyed(a) {
     if (dye) (a = { ...dye, a: { ...a, e: Math.max(a.e, dye.a.e) }, s: a.s }), (dye = null);
-    return T[i].k === "color" && !T[i].nl ? postfix(a, true) : a;
+    return T[i].k === "color" && (!T[i].nl || dyes(T[i], a)) ? postfix(a, true) : a;
+  }
+  // A color can be the first thing in a line that is indented more than the one in which its picture begins.
+  const indent = (at) => /^\s*/.exec(src.slice(src.lastIndexOf("\n", at - 1) + 1))[0].length;
+  function dyes(t, a) {
+    return t.k === "color" && indent(t.s) > indent(a.s - base);
   }
   let edge = -1;
   // Where the picture that begins here ends, if the next line of the film begins with a +. That one is another picture.
@@ -408,13 +416,15 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   function spoken() {
     next();
     const cue = { text: next().v, span: span(prev().s, prev().e) };
-    if ((at("+") || at("-")) && !T[i].nl && T[i + 1].k === "num") (cue.sign = next().v === "-" ? -1 : 1), (cue.shift = undyed(expr(LEVEL["*"])));
-    if (cue.shift && !T[i].nl && (at("*") || at("/"))) {
-      const by = src.slice(cue.shift.s - base, cue.shift.e - base);
-      bad(`Only one time can follow the word, like ${cue.sign < 0 ? "-" : "+"} ${by}.`, `Give the clock a name, like t = 0s.. on "${cue.text}", and compute with t. To bring in the pictures of a loop one after the other, write every ${by}.`);
+    if ((at("+") || at("-")) && !T[i].nl && (["num", "name"].includes(T[i + 1].k) || opAt(i + 1, "("))) {
+      cue.sign = next().v === "-" ? -1 : 1;
+      const time = undyed(expr(LEVEL["+"]));
+      // A time like 0.1s * k is known only while the program runs, so the picture waits for that long after the word.
+      cue[written(time) ? "shift" : "wait"] = time;
     }
     return cue;
   }
+  const written = (n) => n.k === "num" || (n.k === "name" && !!UNITS[n.name]) || (n.k === "bin" && n.op === "*" && written(n.a) && written(n.b));
   // After a picture or a range, "after" and "every" are followed by a time.
   const timed = (w) => T[i].k === "name" && T[i].v === w && !T[i + 1].nl && (["num", "name"].includes(T[i + 1].k) || (opAt(i + 1, "(") && T[i + 1].sp));
   // Whether a word after "by" names a way to come, and not a step of a range
@@ -580,7 +590,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   function postfix(a, noPower, noTint) {
     for (;;) {
       const t = T[i];
-      if (t.nl && !at(".")) break;
+      if (t.nl && !at(".") && !dyes(t, a)) break;
       // row(40) { … } gives a function a block as its first input.
       if (at("{") && !heading && (a.k === "name" || (a.k === "call" && a.fn.k === "name" && !a.block)) && !a.paren) {
         const { s } = a,
@@ -634,7 +644,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
             u.unit = true;
             a = node("bin", a.s - base, { op: o.v === "/" ? "/" : "*", a, b: is("sup") || at("^") ? power(u) : u, tight: true });
           }
-        if (T[i].k === "color" && !T[i].nl) continue;
+        if (T[i].k === "color" && (!T[i].nl || dyes(T[i], a))) continue;
         break;
       } else break;
     }
@@ -819,7 +829,6 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         if (/\||\\n/.test(say.raw)) say.parts = say.parts.map((x, k, { length }) => (typeof x !== "string" ? x : (k ? x : x.replace(/^ *[|\n] */, "")).replace(k === length - 1 ? / *[|\n] *$/ : /$^/, "").replace(/ *[|\n] */g, " ")));
         if (!own) scenes.push((own = node("scene", t.s, { title: null, defs: [], under: [], shots: [] })));
         own.shots.push({ say, shown: [], s: say.s });
-        own.e = say.e;
       } else if (is("name") && t.v === "scene" && after.k === "str") {
         next();
         if (what === "scene") bad("A scene can’t be inside another scene.", "Close the first one with } before this line.", t);
@@ -838,9 +847,18 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         if (!shot) bad("A pause comes after a sentence.", null, t);
         shot.rest = rest;
       } else if (defines()) {
-        const b = { defs: [], shown: [], keeps: [], whens: [] };
+        // x = 3 below a sentence counts from that sentence on. A + in the next line isn't a part of it, unless it is indented more.
+        const b = { defs: [], shown: [], keeps: [], whens: [] },
+          shot = own?.shots.at(-1),
+          j = shot ? adding() : -1;
+        edge = j > 0 && indent(T[j].s) <= indent(t.s) ? j : -1;
         item(b);
-        defs.push(...b.defs);
+        for (const d of b.defs) {
+          if (shot) Object.assign(d, { phrase: own.shots.length, from: shot.s });
+          const before = (x) => (x.phrase ?? 0) < (d.phrase ?? 0) && namesOf(x).some((y) => namesOf(d).includes(y));
+          d.again = [...defs, ...(own?.defs ?? [])].some(before);
+          (d.again && what === "film" ? own.defs : defs).push(d);
+        }
       } else {
         const shot = own?.shots.at(-1);
         if (at("+")) {
@@ -853,6 +871,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         const n = T[i];
         if (!n.nl && !["eof", "str"].includes(n.k) && !at(";") && !at("}") && !["scene", "pause"].includes(n.v)) bad(`Unexpected “${n.v}”.`, advice(n));
       }
+      if (own) own.e = prev().e;
       if (at(";")) next();
     }
     next();

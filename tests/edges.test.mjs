@@ -53,7 +53,8 @@ test("patterns fit the length of a list", () => {
   assert.match(wrong("line(p, q) for [p, q] in [[(0, 0), (1, 1)], [(2, 0)]]").message, /list of 2 items, and this one has 1/);
 });
 test("one picture has a limited number of calls and parts", () => {
-  const e = wrong('fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)\n"{fib(60)}"');
+  // It has a list as an input, so it doesn't remember its results.
+  const e = wrong('fib(xs, n) = if n < 2 then xs[n + 1] else fib(xs, n - 1) + fib(xs, n - 2)\n"{fib([0, 1], 60)}"');
   assert.match(e.message, /^fib was called more than 100 million times for one picture\.$/);
   assert.match(wrong("dot((k, j)) for k in 1..3000 for j in 1..3000").message, /more than 3 million parts/);
   assert.match(wrong("dot((k, 0)) for k in 1..10^9").message, /This range has 1,000,000,000 numbers in it/);

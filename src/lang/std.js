@@ -488,6 +488,8 @@ const UPRIGHT = new Set(["top", "bottom"]);
 export const SIDES = new Set(["left", "right", "top", "bottom", "center"]);
 function onPage(C, n, p, x, y) {
   const mid = C.val({ ...num("*"), side: "center" }, "0", false);
+  // On a page, title.at(center) is a line of the page. Its height is that of the lines around it.
+  if (!y && C.paged && !UPRIGHT.has(x.t.side)) return C.val({ ...p.t, free: true }, `R.lineAt(${C.js(p)}, "${x.t.side}", ${C.js(x)})`, any(p, x));
   if (!y) [x, y] = UPRIGHT.has(x.t.side) ? [mid, x] : [x, mid];
   if (UPRIGHT.has(x.t.side)) C.fail(n, `“${x.t.side}” is a height, so it comes second.`, `Like this: .at(${y.t.side && !UPRIGHT.has(y.t.side) ? y.t.side : 0}, ${x.t.side}).`);
   if (y.t.side && y.t.side !== "center" && !UPRIGHT.has(y.t.side)) C.fail(n, `“${y.t.side}” isn’t a height, so it comes first.`, `Like this: .at(${y.t.side}, 0).`);
@@ -516,7 +518,7 @@ function lineUp(C, n, gap, side, down) {
 
 chapter("Changing pictures", "These take a picture and return a new one. The original stays the same.");
 const EDGES = ["left", "right", "top", "bottom"].map((name) => ({ name, kind: "num", optional: true }));
-def("at(p: pic, x: any?, y: any?, z: num?)", "Move a picture to a point. In a frame, left, right, top and bottom are the edges of the page, and a picture is placed there by its own: title.at(left, top). at(left: 3, top: 5) puts its left edge at 3 and its top at 5.", (C, S, n, { p, x, y, z, ...edges }) => {
+def("at(p: pic, x: any?, y: any?, z: num?)", "Move a picture to a point. In a frame, left, right, top and bottom are the edges of the page, and a picture is placed there by its own: title.at(left, top). at(left: 3, top: 5) puts its left edge at 3.", (C, S, n, { p, x, y, z, ...edges }) => {
   if (Object.keys(edges).length) return byEdges(C, n, p, x, y, edges);
   if (!x) C.fail(n, "at still needs a place.", "Like .at(3, 4), .at(left, top) or .at(left: 3, top: 5).");
   [x, y] = [x, y].map((v) => v && C.sided(v, n));
@@ -660,7 +662,7 @@ const drawn = (C, S, n, xs) => {
     p = C.toPic(C.val(xs.t.of, x, xs.dyn), n, S);
   return C.val(list(p.t), `${C.js(xs)}.map((${x}) => ${C.js(p)})`, xs.dyn);
 };
-def("row(pics: list, gap: any?, side: any?)", "Pictures side by side. They can be given as a list, or as the lines of a block: row(0.4) { a; b }. With top or bottom, they line up at that edge.", (C, S, n, { pics, gap, side }) => rowOf(C, n, drawn(C, S, n, pics), gap, side, 0));
+def("row(pics: list, gap: any?, side: any?)", "Pictures side by side. They can be given as a list, or as the lines of a block: row(0.4) { a; b }. With top or bottom, they line up at that edge, and with bottom, texts of different sizes stand on one line.", (C, S, n, { pics, gap, side }) => rowOf(C, n, drawn(C, S, n, pics), gap, side, 0));
 def("column(pics: list, gap: any?, side: any?)", "Pictures from top to bottom. With left or right, as in column(0.4, left) { a; b }, they line up at that edge.", (C, S, n, { pics, gap, side }) => rowOf(C, n, drawn(C, S, n, pics), gap, side, 1));
 def("grid(pics: list, columns: plain, gap: any?, side: any?)", "Pictures in rows of the same length. Each column is as wide as its widest picture. With left or right, the pictures line up at that edge of their column.", (C, S, n, { pics, columns, gap, side }) => {
   pics = drawn(C, S, n, pics);
