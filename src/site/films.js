@@ -131,7 +131,7 @@ export const FILMS = [
     poster: 28,
     from: "40%",
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.17821"><cite>Learning Controllable Trade-offs in Language Models</cite></a> by Xuecheng Liu, Xinyi Yang, Stefano Viel, Daman Arora, Fahim Tajwar and Andrea Zanette, December 2026. The training curves were traced from a figure in the paper. The contest results are the paper’s. GDPO, the method that PowerRL is compared with, is from <a href="https://arxiv.org/abs/2601.05242">an earlier paper</a>.</p>
-<p>The answers to 7 × 8 are from the model that the authors published. The maze tests were run for this film with the authors’ code. In the maze that is shown, all 1,024 walks of the GDPO version ended at A. Over all test mazes, 69 to 75% of the walks that reached a goal ended at A, depending on the training run. The paper reports 99%.</p>
+<p>The answers to 7 × 8 are from the model that the authors published. The maze tests were run for this film with the authors’ code. Each dot takes the shortest way to the square where its walk ended. In the maze that is shown, all 1,024 walks of the GDPO version ended at A. Over all test mazes, 69 to 75% of the walks that reached a goal ended at A, depending on the training run. The paper reports 99%.</p>
 <p>Gabriel Cramer’s letter of 1728 is quoted in Daniel Bernoulli’s <cite>Specimen theoriae novae de mensura sortis</cite>. The comparison of Cramer’s idea with PowerRL was made for this film.</p>`,
   },
   {

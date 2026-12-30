@@ -1,9 +1,9 @@
 {
- "stamp": "d7a5576dd090d58e2991f4f5f162c38b2abe4267e6dd1140e0f3933a326be3a0",
+ "stamp": "7aa0f8ba96e02e8fd30159c3459ebceebddc58e99782660eb94c4903c85b95ff",
  "sound": {"sha256":"ecd174da6b9b78452c8f73f4d8c8fd6fc89ed193f82322770b952911bc2e8a31","bytes":4726077},
  "size": [1080,1920],
  "total": 292,
- "lines": 1761,
+ "lines": 1386,
  "poster": {"at":28,"colors":["#ffd23f","#15121d"],"button":{"at":0.76,"on":"paper"}},
  "scenes": [
   {
@@ -13,168 +13,290 @@
    "still": 16.92,
    "said": [
     [0.15,"This AI just spent four hundred words working out seven times eight."],
-    [5.2,"It started by adding up sevens, but it added one too many and got sixty-three."],
+    [5.2,"It started by adding up sevens, but it added one too many"],
+    [8.88,"and got sixty-three."],
     [10.68,"Then it wrote, “But wait, no, hold on,”"],
     [13.81,"and checked the answer three more ways."],
-    [
-     16.4,
-     "After all that, it said, “I think I'm confident now that seven multiplied by eight is fifty-six.”"
-    ]
+    [16.4,"After all that, it said, “I think I'm confident now"],
+    [19.69,"that seven multiplied by eight is fifty-six.”"]
    ]
   },
   {
    "title": "The dial",
    "from": 23.5,
-   "to": 45,
-   "still": 38.98,
+   "to": 33.17,
+   "still": 30.46,
    "said": [
-    [23.76,"This AI model has a dial for how hard it thinks, and we'd turned it up to extra high."],
-    [29.15,"On low, it answers the same question in about fifty words."],
-    [33.45,"Models from OpenAI, Google and Anthropic have a dial like this too."],
-    [
-     38.66,
-     "Most of the time you want it somewhere in the middle, so the model thinks long enough to get things right without wasting your time."
-    ]
+    [23.76,"This AI model has a dial for how hard it thinks,"],
+    [26.86,"and we'd turned it up to extra high."],
+    [29.15,"On low, it answers the same question in about fifty words."]
    ]
   },
   {
-   "title": "Two training runs",
-   "from": 45,
-   "to": 81.5,
-   "still": 71.28,
+   "title": "Other models",
+   "from": 33.17,
+   "to": 47.63,
+   "still": 43.58,
    "said": [
-    [45.26,"But it's hard to train a model to do that."],
-    [47.85,"Researchers at Carnegie Mellon and Tufa Labs"],
-    [50.5,"started with one that wrote about eight thousand tokens for every math problem."],
+    [33.45,"Models from OpenAI, Google and Anthropic have a dial like this too."],
+    [38.66,"Most of the time you want it somewhere in the middle,"],
+    [40.96,"so the model thinks long enough to get things right"],
+    [43.52,"without wasting your time."],
+    [45.26,"But it's hard to train a model to do that."]
+   ]
+  },
+  {
+   "title": "The researchers' paper",
+   "from": 47.63,
+   "to": 50.52,
+   "still": 49.71,
+   "said": [[47.85,"Researchers at Carnegie Mellon and Tufa Labs"]]
+  },
+  {
+   "title": "Tokens",
+   "from": 50.52,
+   "to": 60.55,
+   "still": 57.74,
+   "said": [
+    [50.5,"started with one that wrote about eight thousand tokens"],
+    [53.38,"for every math problem."],
     [55.16,"A token is a word, or a piece of a word."],
-    [58.36,"They trained it to have five settings."],
+    [58.36,"They trained it to have five settings."]
+   ]
+  },
+  {
+   "title": "The first run",
+   "from": 60.55,
+   "to": 70.52,
+   "still": 67.73,
+   "said": [
     [60.83,"In one training run, the answers got shorter and shorter on every setting,"],
-    [65.85,"until the model was writing a single token for each problem, even on extra high."],
-    [70.8,"In another run, they scored the answers differently, and that time it worked."],
-    [75.12,"On extra high the answers stayed long, on low they got short, and medium ended up in between."]
+    [65.85,"until the model was writing a single token for each problem,"],
+    [69.17,"even on extra high."]
+   ]
+  },
+  {
+   "title": "The second run",
+   "from": 70.52,
+   "to": 81.5,
+   "still": 78.43,
+   "said": [
+    [70.8,"In another run, they scored the answers differently,"],
+    [73.67,"and that time it worked."],
+    [75.12,"On extra high the answers stayed long,"],
+    [77.56,"on low they got short,"],
+    [79.18,"and medium ended up in between."]
    ]
   },
   {
    "title": "Two scores",
    "from": 81.5,
-   "to": 136,
-   "still": 120.74,
+   "to": 104.75,
+   "still": 98.24,
    "said": [
-    [
-     81.78,
-     "During training, the model writes lots of answers. Each one gets a score for being right and a score for being short,"
-    ],
+    [81.78,"During training, the model writes lots of answers."],
+    [85.17,"Each one gets a score for being right"],
+    [87.33,"and a score for being short,"],
     [89.15,"and the model learns to write more like the ones that score best."],
-    [92.77,"Say nine in ten of its answers are already short, but only three in ten are right."],
-    [
-     98.35,
-     "Here's one that's right but long, and here's one that's short but wrong. We'd want it to learn from the right one."
-    ],
-    [105.03,"The run that went wrong used a method called GDPO,"],
-    [108.74,"which gives extra weight to a score that hardly changes from one answer to the next."],
-    [113.7,"Almost all of these answers are short, so that's the score that gets the extra weight."],
-    [118.28,"That gives the short, wrong answer the better score,"],
-    [121.5,"and the model learns to write even shorter."],
-    [
-     123.89,
-     "The other run used the researchers' own method, PowerRL, which gives extra weight to whatever the model is worse at."
-    ],
-    [131.19,"In this example it's worse at being right, so the right answer gets the better score."]
+    [92.77,"Say nine in ten of its answers are already short,"],
+    [96.21,"but only three in ten are right."],
+    [98.35,"Here's one that's right but long,"],
+    [100.41,"and here's one that's short but wrong."],
+    [102.5,"We'd want it to learn from the right one."]
    ]
   },
   {
-   "title": "The ball",
-   "from": 136,
-   "to": 174,
-   "still": 163.36,
+   "title": "GDPO",
+   "from": 104.75,
+   "to": 123.61,
+   "still": 118.33,
    "said": [
-    [
-     136.26,
-     "You can picture the model as a ball on a track, where one end is always right and the other end is always short."
-    ],
+    [105.03,"The run that went wrong used a method called GDPO,"],
+    [108.74,"which gives extra weight to a score that hardly changes"],
+    [111.86,"from one answer to the next."],
+    [113.7,"Almost all of these answers are short,"],
+    [115.75,"so that's the score that gets the extra weight."],
+    [118.28,"That gives the short, wrong answer the better score,"],
+    [121.5,"and the model learns to write even shorter."]
+   ]
+  },
+  {
+   "title": "PowerRL",
+   "from": 123.61,
+   "to": 136,
+   "still": 132.53,
+   "said": [
+    [123.89,"The other run used the researchers' own method, PowerRL,"],
+    [127.7,"which gives extra weight to whatever the model is worse at."],
+    [131.19,"In this example it's worse at being right,"],
+    [133.54,"so the right answer gets the better score."]
+   ]
+  },
+  {
+   "title": "A ball on a track",
+   "from": 136,
+   "to": 142.99,
+   "still": 141.03,
+   "said": [
+    [136.26,"You can picture the model as a ball on a track,"],
+    [139.16,"where one end is always right"],
+    [141.12,"and the other end is always short."]
+   ]
+  },
+  {
+   "title": "Adding up",
+   "from": 142.99,
+   "to": 154.11,
+   "still": 151,
+   "said": [
     [143.27,"The usual way to combine two scores is to add them up."],
-    [
-     146.89,
-     "The total is the same wherever the ball is, so the track is flat, and a small tilt sends the ball all the way to one end."
-    ],
-    [
-     154.39,
-     "GDPO gives more weight to the end the ball is closer to, so the track is a hill, and the ball rolls off one side or the other."
-    ],
-    [
-     162.49,
-     "PowerRL gives more weight to the end that's further away, so the track is a bowl, and the ball rolls to the bottom and stays there."
-    ],
+    [146.89,"The total is the same wherever the ball is,"],
+    [149.36,"so the track is flat,"],
+    [150.89,"and a small tilt sends the ball all the way to one end."]
+   ]
+  },
+  {
+   "title": "The hill",
+   "from": 154.11,
+   "to": 162.21,
+   "still": 159.94,
+   "said": [
+    [154.39,"GDPO gives more weight to the end the ball is closer to,"],
+    [158.15,"so the track is a hill,"],
+    [159.67,"and the ball rolls off one side or the other."]
+   ]
+  },
+  {
+   "title": "The bowl",
+   "from": 162.21,
+   "to": 174,
+   "still": 170.7,
+   "said": [
+    [162.49,"PowerRL gives more weight to the end that's further away,"],
+    [166.06,"so the track is a bowl,"],
+    [167.65,"and the ball rolls to the bottom and stays there."],
     [170.56,"When you turn the dial, you're moving the bottom of the bowl."]
    ]
   },
   {
    "title": "The maze",
    "from": 174,
-   "to": 209,
-   "still": 199.2,
+   "to": 188.98,
+   "still": 184.79,
    "said": [
-    [174.26,"We tried this ourselves with the researchers' code, on a small model that walks through mazes."],
-    [179.64,"There are two goals, A and B, and it only has enough moves to reach one of them."],
+    [174.26,"We tried this ourselves with the researchers' code,"],
+    [176.92,"on a small model that walks through mazes."],
+    [179.64,"There are two goals, A and B,"],
+    [182.23,"and it only has enough moves to reach one of them."],
     [184.81,"We wanted it to go to each one half the time."],
-    [187.47,"We trained it three ways, and ran each version through this maze a thousand times."],
-    [
-     193.16,
-     "The version trained by adding up the scores went to A every single time, because A was easier to find when the training started."
-    ],
-    [200.46,"So did the GDPO version."],
-    [202.44,"The PowerRL version went to A 552 times, and to B 471 times."]
+    [187.47,"We trained it three ways,"]
    ]
+  },
+  {
+   "title": "Adding up in the maze",
+   "from": 188.98,
+   "to": 200.22,
+   "still": 197.07,
+   "said": [
+    [189.08,"and ran each version through this maze a thousand times."],
+    [193.16,"The version trained by adding up the scores went to A every single time,"],
+    [197.44,"because A was easier to find when the training started."]
+   ]
+  },
+  {
+   "title": "GDPO in the maze",
+   "from": 200.22,
+   "to": 202.19,
+   "still": 201.63,
+   "said": [[200.46,"So did the GDPO version."]]
+  },
+  {
+   "title": "PowerRL in the maze",
+   "from": 202.19,
+   "to": 209,
+   "still": 207.09,
+   "said": [[202.44,"The PowerRL version went to A 552 times,"],[206.33,"and to B 471 times."]]
   },
   {
    "title": "An old idea",
    "from": 209,
-   "to": 229,
-   "still": 223.4,
+   "to": 221.78,
+   "still": 218.2,
    "said": [
     [209.3,"The idea behind PowerRL is a lot older than AI."],
-    [
-     213.1,
-     "In 1728, a mathematician named Gabriel Cramer wrote that the more money you have, the less one more coin is worth to you."
-    ],
-    [
-     222.06,
-     "PowerRL scores the model the same way, so the better it gets at something, the less it earns for getting even better."
-    ]
+    [213.1,"In 1728,"],
+    [214.69,"a mathematician named Gabriel Cramer wrote"],
+    [217.25,"that the more money you have, the less one more coin is worth to you."]
+   ]
+  },
+  {
+   "title": "The same idea",
+   "from": 221.78,
+   "to": 229,
+   "still": 226.98,
+   "said": [
+    [222.06,"PowerRL scores the model the same way,"],
+    [224.59,"so the better it gets at something,"],
+    [226.5,"the less it earns for getting even better."]
    ]
   },
   {
    "title": "The results",
    "from": 229,
-   "to": 265.5,
-   "still": 255.28,
+   "to": 253.14,
+   "still": 246.38,
    "said": [
-    [229.26,"After the PowerRL training, the model took a hard math contest for high-school students."],
+    [229.26,"After the PowerRL training,"],
+    [231.19,"the model took a hard math contest for high-school students."],
     [234.84,"On extra high, it got 43 percent of the problems right."],
-    [
-     238.81,
-     "Medium got 37 percent with about half as many tokens, and low got 16 percent with about a thousand."
-    ],
-    [
-     245.88,
-     "Before the training, the same model only got 29 percent, and its answers were more than twice as long as on extra high."
-    ],
+    [238.81,"Medium got 37 percent with about half as many tokens,"],
+    [242.72,"and low got 16 percent with about a thousand."],
+    [245.88,"Before the training, the same model only got 29 percent,"],
+    [249.7,"and its answers were more than twice as long as on extra high."]
+   ]
+  },
+  {
+   "title": "Two more dials",
+   "from": 253.14,
+   "to": 265.5,
+   "still": 262.04,
+   "said": [
     [253.42,"The researchers used the same method to train dials for two other things."],
     [257.97,"One sets how often a model searches before it answers,"],
     [261.51,"and the other sets how much of your code it changes when it fixes a bug."]
    ]
   },
   {
-   "title": "What to do with it",
+   "title": "Small models",
    "from": 265.5,
-   "to": 280,
-   "still": 275.94,
+   "to": 269.14,
+   "still": 268.12,
+   "said": [[265.76,"So far, they've only tried this on fairly small models."]]
+  },
+  {
+   "title": "Two goals",
+   "from": 269.14,
+   "to": 272.47,
+   "still": 271.54,
+   "said": [[269.42,"But if you ever train an AI on two goals that conflict,"]]
+  },
+  {
+   "title": "One goal ignored",
+   "from": 272.47,
+   "to": 276.8,
+   "still": 275.59,
    "said": [
-    [265.76,"So far, they've only tried this on fairly small models."],
-    [269.42,"But if you ever train an AI on two goals that conflict,"],
-    [272.58,"don't just add up the scores, or it'll probably do one and ignore the other."],
-    [277.07,"Give extra weight to whichever one it's worse at."]
+    [272.58,"don't just add up the scores,"],
+    [274.19,"or it'll probably do one"],
+    [275.71,"and ignore the other."]
    ]
+  },
+  {
+   "title": "Extra weight",
+   "from": 276.8,
+   "to": 280,
+   "still": 279.1,
+   "said": [[277.07,"Give extra weight to whichever one it's worse at."]]
   },
   {
    "title": "Medium",
@@ -190,121 +312,145 @@
  ],
  "claims": [
   {
-   "claim": "all(last(xs) == 1 for xs in firstRun)",
-   "note": "after the first run, every answer is a single token",
+   "claim": "all(final(firstRun, k) == 1 for k in 0..4)",
+   "note": "1 token on every setting",
    "status": "proved",
-   "say": "proved for each xs, one at a time"
+   "say": "proved for each k from 0 to 4, one at a time"
   },
   {
-   "claim": "last(secondRun[1]) < last(secondRun[3]) < last(secondRun[5])",
-   "note": "after the second run, medium is between low and extra high",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "gdpo(mean(short)) > gdpo(mean(right))",
-   "note": "GDPO gives more weight to being short, which hardly changes",
+   "claim": "final(secondRun, low) < final(secondRun, medium)\n  < final(secondRun, extraHigh)",
+   "note": "medium ended up in between",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "powerRL(mean(right)) > powerRL(mean(short))",
-   "note": "PowerRL gives more weight to being right, which is rarer",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "mean(right) + mean(short) == rightRate(0) + shortRate(0)",
-   "note": "the ten answers in the example have the same total as the ball in the middle of the track",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "∇gdpoScore(p) == gdpo(p) and ∇powerScore(p) == powerRL(p) for p in 0.05..0.95",
-   "note": "the extra weight of both methods is the derivative of the score that they add up",
+   "claim": "weight(gdpo, p) == 1 / √(p * (1 - p)) for p in 0.05..0.95",
+   "note": "GDPO's formula",
    "status": "proved",
    "say": "proved for every p"
   },
   {
-   "claim": "total(adding, 0.5, x) == 0.6 for x in -1..1",
-   "note": "when the scores are added up, the total is the same wherever the ball is",
+   "claim": "weight(powerRL, p) == 1 / √p for p in 0.05..0.95",
+   "note": "PowerRL's formula",
+   "status": "proved",
+   "say": "proved for every p"
+  },
+  {
+   "claim": "weight(gdpo, rate(beingShort)) > weight(gdpo, rate(beingRight))",
+   "note": "GDPO gives more weight to being short, which hardly changes",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "weight(powerRL, rate(beingRight)) > weight(powerRL, rate(beingShort))",
+   "note": "PowerRL gives more weight to being right, which is rarer",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "rate(beingRight) + rate(beingShort) == rightRate(0) + shortRate(0)",
+   "note": "the ten answers would also lie on the track",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "total(adding, medium, x) == 0.6 for x in -1..1",
+   "note": "the same everywhere",
    "status": "proved",
    "say": "proved for every whole number x"
   },
   {
-   "claim": "total(gdpoScore, 0.5, x) >= total(gdpoScore, 0.5, 0) for x in -0.99..0.99",
-   "note": "with GDPO, the total is lowest in the middle",
+   "claim": "total(gdpo, medium, x) >= total(gdpo, medium, 0) for x in -0.99..0.99",
+   "note": "lowest in the middle",
    "status": "proved",
    "say": "proved for every x"
   },
   {
-   "claim": "total(powerScore, 0.5, x) <= total(powerScore, 0.5, 0) for x in -0.99..0.99",
-   "note": "with PowerRL, the total is highest in the middle",
+   "claim": "total(powerRL, medium, x) <= total(powerRL, medium, 0) for x in -0.99..0.99",
+   "note": "highest in the middle",
    "status": "proved",
    "say": "proved for every x"
   },
   {
-   "claim": "count(both) - 1 > 26",
+   "claim": "all(level(powerRL, k, bottomOf(k) + d) > level(powerRL, k, bottomOf(k))\n  for k in 0..4 for d in [-0.05, 0.05])",
+   "note": "it's higher on both sides",
+   "status": "proved",
+   "say": "proved for each d and k, one at a time"
+  },
+  {
+   "claim": "|bothGoals| - 1 > 26",
    "note": "26 moves aren't enough to reach both goals",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "all(count(c) == 1024 for c in [summed, gdpos, powers, before])",
-   "note": "each version walks through the maze 1,024 times",
+   "claim": "all(|v.ways| == 1024 for v in [byAdding, byGdpo, byPowerRL, untrained])",
+   "note": "1,024 walks for each version",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "ended(summed, 1) == 1024 and ended(gdpos, 1) == 1024",
-   "note": "the versions trained by adding up and with GDPO go to A every time",
+   "claim": "arrived(byAdding, A) == 1024 and arrived(byGdpo, A) == 1024",
+   "note": "A every time",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "ended(before, 1) > 10 * ended(before, 2)",
-   "note": "before the training, the model finds A more than ten times as often as B",
+   "claim": "45% < arrived(byPowerRL, B) / 1023 < 55%",
+   "note": "each about half the time",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "45% < powerToB / (powerToA + powerToB) < 55%",
-   "note": "the PowerRL version goes to each goal about half of the time",
+   "claim": "arrived(untrained, A) > 10 * arrived(untrained, B)",
+   "note": "A was easier to find",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "round(used[3] / used[5], 10%) == 50%",
-   "note": "medium uses about half as many tokens as extra high",
+   "claim": "all(worth(n + 1) < worth(n) for n in 1..8)",
+   "note": "each coin is worth less",
    "status": "proved",
-   "say": "proved"
+   "say": "proved for every whole number n"
   },
   {
-   "claim": "used[6] > 2 * used[5]",
-   "note": "before the training, answers were more than twice as long as on extra high",
-   "status": "proved",
-   "say": "proved"
+   "claim": "round(used(medium) / used(extraHigh), 10%) == 50%",
+   "note": "half as many tokens",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
-   "claim": "all(medianA([1..n]) == (n + 1) / 2 and medianB([1..n]) == (n + 1) / 2 for n in 1..20)",
-   "note": "both repairs of the bug give the right median for the lists from 1 to 20",
+   "claim": "used(before) > 2 * used(extraHigh)",
+   "note": "more than twice as long",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "all((floor((n - 1) / 2) + floor(n / 2)) / 2 + 1 == (n + 1) / 2\n  for n in 1..20)",
+   "note": "the repair of three lines",
    "status": "proved",
    "say": "proved for each n, one at a time"
   },
   {
-   "claim": "all(worth(n + 1) < worth(n) for n in 1..8)",
-   "note": "every coin is worth less than the one before",
+   "claim": "all(floor(n / 2) + (if n mod 2 == 1 then 1 else 0.5) == (n + 1) / 2\n  for n in 1..20)",
+   "note": "the repair of one line",
    "status": "proved",
-   "say": "proved for every whole number n"
+   "say": "proved for each n, one at a time"
+  },
+  {
+   "claim": "onMedium.words == 161",
+   "note": "a hundred and sixty-one words",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
   }
  ],
  "faces": [
   "schibsted-grotesk-900",
   "schibsted-grotesk-800",
+  "schibsted-grotesk-600",
   "chivo-mono-500",
   "chivo-mono-700",
-  "schibsted-grotesk-600",
   "schibsted-grotesk-700"
  ],
- "needs": [[48.1,50.71,"paper1.png",1332,1196],[48.6,50.71,0],[214.49,217.7,1],[214.49,217.7,"cramer.jpg",884,846]]
+ "needs": [[47.6,50.81,0],[47.6,50.81,"paper1.png",1332,1196],[214.79,217.5,1],[214.79,217.5,"cramer.jpg",884,846]]
 }
