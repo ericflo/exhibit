@@ -142,6 +142,14 @@ test("a text appears word by word as it is said", () => {
   const said = (t) => f.look(t).find((m) => m.m === "text").said?.map((k) => +(k > 0.99));
   assert.deepEqual(said(f.word("two") + 0.3), [1, 1, 0]);
   assert.equal(said(f.word("three") + 0.3), undefined, "all of it");
+  // With a time, all words come that much later.
+  const starts = ["", "0.5s", "-0.05s"].map((later) => {
+    const g = film(`film { "One two three." "One two three".spoken(${later}) }`);
+    let t = 0;
+    while (g.look(t).find((m) => m.m === "text").said?.[1] === 0) t += 0.01;
+    return t - g.word("two");
+  });
+  assert.ok(near(starts[1] - starts[0], 0.5, 0.02) && near(starts[2] - starts[0], -0.05, 0.02), `${starts}`);
 });
 test("a named picture is only made when a scene that uses it is shown, and one that never changes is made once", () => {
   const { p, look } = film(`film {

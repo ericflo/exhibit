@@ -147,10 +147,10 @@ P.sinceSaid = function (n, said, S) {
   return `R.sinceSaid(${n.id})`;
 };
 // The words of a text appear as they are said.
-P.spoken = function (p, n) {
+P.spoken = function (p, n, later) {
   this.cues.set(n.id, { spoken: true, text: "", span: [n.s, n.e], anew: this.deep > 0 });
   this.hearDials([n.id]);
-  return this.val(p.t, `R.spoken(${this.js(p)}, ${n.id})`, true);
+  return this.val(p.t, `R.spoken(${this.js(p)}, ${n.id}${later ? `, ${this.js(later)}` : ""})`, true);
 };
 const CHANGE = "For example: wipe(old, new, k) = { old; new.clip(rect(8, 10).at(0, 10 - 10k)) }";
 export const LEAD = 0.1; // how long before its word something starts, in seconds

@@ -957,9 +957,9 @@ export class Runtime {
     return past < 0 || (past === 0 && takes) ? a : { m: "enter", a, goes: true, t: takes && max(0, 1 - past / takes) };
   }
   // The words of a text appear when they are said. One that isn't in the narration comes with the next one that is.
-  spoken(a, id) {
+  spoken(a, id, later = 0) {
     const { plan } = this,
-      now = this.now % (plan?.total ?? 1);
+      now = (this.now % (plan?.total ?? 1)) - later;
     const scenes = plan?.speaks.get(id),
       range = scenes?.get(this.scene) ?? scenes?.values().next().value;
     if (!range) return a;
