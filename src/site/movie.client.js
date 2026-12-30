@@ -105,17 +105,27 @@ async function open() {
 
   // ---- the code
   const follows = (on) => (follow.checked = on);
-  const bring = (at) => {
+  // Scrolls to these lines if they aren't all in sight. They come near the top, so that the next ones are there already.
+  // If there is room, they come with what belongs to them: the sentence before with the picture, or the title of the scene.
+  let aim = { at: -1 };
+  const bring = ({ at, to = at, with: also = [] }) => {
     if (!follow.checked) return;
-    const [row] = code.place(at),
-      top = row * code.metrics().lh,
-      { scrollTop: from, clientHeight: tall } = port;
+    const { lh } = code.metrics(),
+      tall = port.clientHeight,
+      room = tall - 2.4 * lh,
+      from = performance.now() < aim.at + 700 ? aim.top : port.scrollTop,
+      end = lh * (code.place(to)[0] + 1),
+      row = (i) => lh * code.place(i)[0],
+      top = row(also.find((i) => end - row(i) <= room) ?? at);
+    if (top >= from && end <= from + room) return;
+    aim = { at: performance.now(), top: top - Math.max(0, Math.min(2 * lh, room - (end - top))) };
     // To a place that is far away it jumps, because hundreds of lines that rush past are no help.
-    if (top < from + 0.12 * tall || top > from + 0.8 * tall) port.scrollTo({ top: top - 0.3 * tall, behavior: calm || Math.abs(top - from) > 2.5 * tall ? "auto" : "smooth" });
+    port.scrollTo({ top: aim.top, behavior: calm || Math.abs(top - from) > 2.5 * tall ? "auto" : "smooth" });
   };
   ["wheel", "touchmove", "pointerdown", "keydown"].forEach((k) => port.addEventListener(k, () => follows(false), { passive: true }));
-  follow.addEventListener("change", () => follow.checked && last && bring(last.at));
-  // The places in the code that do something at a moment: the scenes, and the pictures that wait for a word
+  follow.addEventListener("change", () => follow.checked && last && bring(last));
+  // The places in the code that do something at a moment: the scenes, the sentences with their pictures, and the pictures that
+  // wait for a word
   let cues = [],
     of = null,
     was = 0,
@@ -124,18 +134,24 @@ async function open() {
     const { film, plan } = cinema;
     of = plan;
     cues = plan.shots.flatMap((s) => s.dials.filter((d) => d.cue).map((d) => ({ t: s.start + s.times[d.word][0] - LEAD + (d.shift ?? 0), at: d.cue.span[0], to: d.cue.span[1] })));
-    for (const s of film.scenes) if (s.span) cues.push({ t: plan.shots[s.from].start, at: s.span[0], to: s.span[0] + 1, scene: true });
+    for (const [i, s] of plan.shots.entries()) {
+      if (!s.span) continue;
+      const [at, to] = s.span,
+        scene = film.scenes[s.scene];
+      // Of the pictures that wait for a word, the code follows only those of this sentence.
+      for (const c of cues) if (c.t >= s.start && c.t < s.start + s.dur && c.at >= at && c.to <= to) c.near = true;
+      cues.push({ t: s.start, at, to, said: true, with: [...(i === scene?.from && scene.span ? [scene.span[0]] : []), cinema.lines(i)[0]] });
+    }
     cues.sort((a, b) => a.t - b.t);
   };
   const light = (t) => {
     if (cinema.plan !== of) collect();
     const jumped = t < was || t > was + 0.5,
-      now = jumped ? cues.filter((c) => c.t <= t).slice(-1) : cues.filter((c) => c.t > was && c.t <= t);
+      now = jumped ? cues.slice(Math.max(0, cues.findLastIndex((c) => c.said && c.t <= t))).filter((c) => c.t <= t) : cues.filter((c) => c.t > was && c.t <= t);
     was = t;
-    if (!now.length) return;
-    last = now.at(-1);
-    bring(last.at);
-    const rows = new Set(now.map((c) => code.place(c.at)[0]));
+    const lines = now.filter((c) => c.said || c.near);
+    if (lines.length) bring((last = lines.at(-1)));
+    const rows = new Set(now.filter((c) => !c.said).map((c) => code.place(c.at)[0]));
     for (const row of rows) {
       const from = code.starts()[row],
         text = /^\s*/.exec(code.src.slice(from))[0].length;
@@ -152,7 +168,7 @@ async function open() {
       piece.point(m);
       stage.paint(0);
       const node = stage.program.nodes().get(m.i);
-      if (node) follows(true), bring(node.s);
+      if (node) follows(true), bring({ at: node.s, to: node.e });
     }, 140);
   };
   stage.onPick = null;

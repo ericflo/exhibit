@@ -5,7 +5,7 @@ import { reading } from "../src/lang/ask.js";
 import { glean, lex } from "../src/lang/lex.js";
 import { SECTIONS } from "../src/lang/std.js";
 import { about, calling, offers } from "../src/lang/words.js";
-import { paintCode } from "../src/ui/code.js";
+import { paintCode, tintsOf } from "../src/ui/code.js";
 import { compile, programs } from "./help.mjs";
 
 const SRC = `-- a title
@@ -94,7 +94,7 @@ film by wipe in 0.6s {
   scene "One" {
     "One, two, three."
     circle(on) on "two" until "three" in 1s
-    dot((k, 0)) for k in 1..3 on "two" by 0.1s
+    dot((k, 0)) for k in 1..3 on "two" by pop every 0.1s
     square(1..2 on "one" in 2s)
     pause 1s
   }
@@ -111,7 +111,8 @@ film by wipe in 0.6s {
   assert.equal(sign("until"), 'circle(1) until "word"');
   assert.equal(sign('"three" in'), 'circle(1) on "word" in 1s');
   assert.equal(sign("for k in"), "for x in xs");
-  assert.equal(sign('1..3 on "two" by'), 'pics on "word" by 0.1s');
+  assert.equal(sign(`1..3 on "two" by`), "circle(1) by pop");
+  assert.equal(sign(`1..3 on "two" by pop every`), "pics every 0.1s");
   assert.equal(sign("square(1..2 on"), '0..1 on "word"');
   assert.equal(sign('"one" in'), "0..1 in 6s");
   assert.equal(sign("pause"), "pause 1.5s");
@@ -122,6 +123,59 @@ film by wipe in 0.6s {
   assert.deepEqual(kinds('scene "A" { x on "b" until "c" }'), ["k:scene", 's:"A"', "w:on", 's:"b"', "w:until", 's:"c"']);
   assert.deepEqual(kinds("pause 1s"), ["k:pause", "n:1", "u:s"]);
   assert.deepEqual(kinds("scene = pause + on"), []);
+  // The sentences of the narrator look different from texts in the picture.
+  const said = (code) => paintCode(code).filter(([k]) => k === "y").map(([, s]) => s);
+  const script = `"title"
+film {
+  "One" #red
+  scene "A" by push in 1s {
+    "Two,"                 -- a comment
+      row { "three"
+        "four" }
+      + "five"
+    "six".bold
+    "Seven {x} eight."
+  }
+}
+column { "nine" }`;
+  assert.deepEqual(said(script), ['"Two,"', '"Seven {x} eight."']);
+  assert.deepEqual(said('film { "One." }'), ['"One."']);
+  assert.deepEqual(said('film {\n  scene "A" {\n    "One.'), [], "while somebody is typing");
+});
+test("the words of a page, and the program's own colors", () => {
+  const src = `frame(160, 90, 10)
+inked(c) = mix(c, #ink, 0.2)
+gold = inked(#f7b300)
+a = (name: "a", size: 3)
+b = (...a, name: "b")
+film {
+  scene "One" {
+    "One two."
+    b.name.at(right, top) #gold
+    column(2, left) { "x"; "y" }.at(left: 3, bottom: 5)
+    "z".below(a.name, 2, left) #sheet
+  }
+  scene "Two" by mix { "Three." a.name }
+}`;
+  const film = compile(src);
+  film.frame();
+  const tip = (words, back = 0) => about(src, src.indexOf(words) + words.length - 1 - back, film);
+  assert.match(tip(".at(right").say, /right margin of the page/);
+  assert.match(tip("right, top").say, /upper edge/);
+  assert.match(tip("column(2, left").say, /line up/);
+  assert.match(tip(".at(left").say, /left edge/);
+  assert.match(tip("bottom").say, /lower edge/);
+  assert.match(tip("a.name, 2, left").say, /edge of the other one/);
+  assert.equal(tip("(...").sign, "(...r, x: 1)");
+  assert.equal(tip("by mix").sign, 'scene "Title" by mix { … }');
+  assert.match(tip("#sheet").say, /sheet of paper/);
+  const gold = tip("top) #gold");
+  assert.equal(gold.say, "A color of this program: inked(#f7b300).");
+  // The name is drawn in the color that the program computes, here on white paper.
+  const drawn = paintCode(src, tintsOf(film)).filter(([, s]) => /gold/.test(s));
+  assert.deepEqual(drawn.map(([, s]) => s), ["gold", "#gold"]);
+  for (const [, , c] of drawn) assert.deepEqual(c, gold.tint);
+  assert.ok(gold.tint[0] < 0.96 && gold.tint[0] > 0.5);
 });
 test("the value of a name changes with the picture", () => {
   const p = compile("b = flow (y: 2, y': 0) { y'' = -10 }\nw = 0..10 in 5s\ndot((w, b.y))\nlots = [k for k in 1..4]\nr = (size: 3cm, tint: #red)");

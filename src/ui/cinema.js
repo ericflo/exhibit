@@ -75,10 +75,18 @@ export class Cinema {
     this.lit = key;
     const { code } = this.piece;
     if (!code) return;
-    code.unnote("said");
-    if (shot.say) code.mark("said-line", shot.say.span[0], shot.say.span[1], "line");
+    code.unnote("said-word");
+    if (shot.span) code.band("said", ...this.lines(i));
     const w = this.words[i]?.[k];
     if (w) code.mark("said-word", w[0], w[1], "word");
+  }
+  // The lines that make the picture of a shot: the sentence with its pictures, and for a sentence without any, those before
+  // it in the scene too
+  lines(i) {
+    const { shots } = this.film;
+    let from = i;
+    while (!shots[from].shows && shots[from - 1]?.scene === shots[i].scene) from--;
+    return [shots[from].span[0], shots[i].span[1]];
   }
   seek(k) {
     const { S } = this;

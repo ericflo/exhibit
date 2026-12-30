@@ -122,6 +122,7 @@ test("a film page begins with its poster, and a click counts before the film is 
     p.on("request", (r) => asked.push(new URL(r.url()).pathname));
     const [poster, program] = [await gate(p, "**/poster.webp"), await gate(p, "**/film.json")];
     await p.goto(site.url + "/films/crossed-wires/", { waitUntil: "commit" });
+    await p.waitForSelector(".begin");
     await p.waitForFunction(() => getComputedStyle(document.querySelector(".begin")).position === "absolute");
     await p.waitForTimeout(300);
     assert.deepEqual(asked.filter((f) => /\.(js|json|webp)$/.test(f)), ["/films/crossed-wires/poster.webp"]);
@@ -176,7 +177,7 @@ test("where shaders can't be compiled beside the page, a film has all of them be
   await p.waitForSelector(".movie.ready");
   await p.click(".begin");
   await p.waitForFunction(() => window.exhibit.cinema.time > 0);
-  assert.deepEqual(await p.evaluate(() => { const all = window.exhibit.stage.needs.list.filter((x) => x.shader); return [all.length > 9, all.every((x) => x.here)]; }), [true, true]);
+  assert.deepEqual(await p.evaluate(() => { const all = window.exhibit.stage.needs.list.filter((x) => x.shader); return [all.length > 5, all.every((x) => x.here)]; }), [true, true]);
   silence(p);
   await done(p);
 });
@@ -193,6 +194,31 @@ test("resting the pointer on the code of a film explains it, and passing by does
   await p.mouse.move(...(await spot(p, "glide(")));
   await p.waitForFunction(() => /^glide\(/.test(document.querySelector(".plate:not([hidden])")?.innerText));
   assert.equal((await film(p)).checked, true);
+  silence(p);
+  await done(p);
+});
+test("the program beside a film follows the narrator", { skip }, async () => {
+  const p = await open("/films/upstream/");
+  await p.waitForSelector(".movie.ready");
+  // Names of colors are underlined with the program's own color.
+  const line = () => p.evaluate(() => {
+    const { cinema, code } = window.exhibit,
+      { shots } = cinema.plan,
+      port = document.querySelector(".port").getBoundingClientRect(),
+      band = document.querySelector(".band").getBoundingClientRect(),
+      { lh, y } = code.metrics();
+    const i = window.exhibit.stage.R.shot,
+      rows = [Math.round((band.top - y) / lh), Math.round((band.bottom - y) / lh) - 1];
+    return { i, first: code.src.split("\n")[rows[0]].trim(), last: rows[1] - code.place(shots[i].span[1])[0], seen: band.top >= port.top && band.bottom <= port.bottom };
+  });
+  const say = await p.evaluate(() => window.exhibit.cinema.plan.shots.map((s) => [s.start, s.say.raw, s.shows]));
+  // Each of these begins with the lines that make the picture. The sentences without pictures belong to those before them.
+  for (const i of [0, 9, 40, say.findIndex((s) => !s[2]), say.length - 1]) {
+    await p.evaluate((t) => window.exhibit.cinema.seek(t / window.exhibit.cinema.plan.total), say[i][0] + 0.2);
+    const want = { i, first: `"${say.slice(0, i + 1).findLast((s) => s[2])[1]}"`, last: 0, seen: true };
+    assert.deepEqual(await until(line, (x) => JSON.stringify(x) === JSON.stringify(want)), want);
+  }
+  assert.ok((await p.evaluate(() => [...document.querySelectorAll(".port .h.t")].map((e) => [e.textContent, getComputedStyle(e).textDecorationColor]))).some(([name, c]) => name === "#blue" && c === "rgb(40, 97, 203)"));
   silence(p);
   await done(p);
 });

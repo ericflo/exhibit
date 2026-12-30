@@ -29,6 +29,7 @@ export function paintCode(src, tints = new Map()) {
     at = to;
   };
   let lastUnit = -1;
+  const said = narration(src, toks);
   toks.forEach((t, i) => {
     if (t.k === "eof") return;
     gap(t.s);
@@ -38,10 +39,10 @@ export function paintCode(src, tints = new Map()) {
       tint = null;
     if (t.k === "num" || t.k === "sup") k = "n";
     else if (t.k === "word") k = ["keep", "film", "flow", "when", "stop", "again"].includes(t.v) ? "k" : "w";
-    else if (t.k === "str") k = "s";
+    else if (t.k === "str") k = said.has(i) ? "y" : "s";
     else if (t.k === "color") {
       k = "h";
-      tint = paintOf(t.v);
+      tint = tints.get("#" + t.v) ?? paintOf(t.v);
     } else if (staged(t, toks[i + 1])) k = ["scene", "pause"].includes(t.v) ? "k" : "w";
     else if (t.k === "name") {
       const base = t.v.replace(/'+$/, "");
@@ -62,6 +63,21 @@ export function paintCode(src, tints = new Map()) {
     out.push([k + (tint ? " t" : ""), raw, tint]);
   });
   gap(src.length);
+  return out;
+}
+// The sentences that the narrator of a film says: the texts that are alone on a line, directly in the film or in a scene
+function narration(src, toks) {
+  const out = new Set(),
+    open = [];
+  let line = 0; // where the line begins
+  const ends = (i) => !toks[i] || toks[i].k === "eof" || src.slice(toks[i - 1].e, toks[i].s).includes("\n");
+  toks.forEach((t, i) => {
+    if (i && ends(i)) line = i;
+    if (t.k === "str") {
+      if (open.at(-1) && (i === line || toks[i - 1].v === "{") && (ends(i + 1) || toks[i + 1].v === "}")) out.add(i);
+    } else if (t.v === "{") open.push(["film", "scene"].includes(toks[line].v));
+    else if (t.v === "}") open.pop();
+  });
   return out;
 }
 // Colors source text. With two positions it returns only the part between them, colored as in the whole.
@@ -89,6 +105,8 @@ export function tintsOf(program) {
   const out = new Map();
   if (!program) return out;
   for (const [name, tint] of program.tints) if (paintOf(tint)) out.set(name.replace(/'+$/, ""), paintOf(tint));
+  // The program's own colors, once they have been computed
+  for (const [name, c] of program.R.dyes) out.set(name, c), out.set("#" + name, c);
   return out;
 }
 
@@ -499,6 +517,7 @@ export class Code {
   // ---------------------------------------------------------------- drawing
   draw() {
     this.lay(codeLines(this.src, tintsOf(this.program)));
+    this.dyed = this.program?.R.dyes.size;
     const cols = this.starts().reduce((most, _, row) => Math.max(most, this.width(row)), 12);
     this.el.style.setProperty("--cols", cols);
     if (this.cols !== cols) (this.cols = cols), this.fade();
@@ -609,6 +628,8 @@ export class Code {
   frame() {
     const { stage, program: p } = this;
     if (!p || !stage?.R || stage.program !== p) return;
+    // The program's own colors are known after its first frame.
+    if (this.dyed !== p.R.dyes.size) this.draw();
     this.help.tick();
     for (const [id, el] of this.dials) {
       const d = p.dials.get(id),
@@ -650,6 +671,15 @@ export class Code {
     if (kind === "word") (el.textContent = this.src.slice(a, b)), el.setAttribute("aria-hidden", "true");
     (kind === "word" ? this.over : this.under).append(el);
     if (life) setTimeout(() => (el.remove(), this.notes.get(key) === el && this.notes.delete(key)), life);
+    return el;
+  }
+  // Marks whole lines, from the one with a to the one with b. If there are other lines with the same mark, it moves to these.
+  band(key, a, b) {
+    let el = this.notes.get(key);
+    if (!el) (el = document.createElement("em")), (el.className = "band"), this.notes.set(key, el), this.under.prepend(el);
+    const from = this.place(a)[0],
+      to = this.place(b)[0];
+    el.style.cssText = `--row:${from};--n:${to - from + 1}`;
     return el;
   }
   // The element that the code scrolls in, if there is one.

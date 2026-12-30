@@ -81,10 +81,10 @@ canvas { display: block; width: 100%; height: 100%; }
 .why .sign { font-size: 66vw; right: -3vw; top: -8vw; }
 .sign.word { font-size: 46vw; left: -1.5vw; top: -13vw; }
 .keep { padding-top: 26vw; }
-.film .sign { font-size: 90vw; top: -6vw; right: -4vw; }
+.room.film .sign { font-size: 90vw; top: -6vw; right: -4vw; }
 /* The program begins below the quotation mark, 34.5vw from the top. */
-.film header p { max-width: min(27em, 57vw - var(--side)); }
-.film header { align-content: start; min-height: calc(34.5vw - clamp(72px, 10vw, 160px) - clamp(2.5rem, 5vw, 5rem)); }
+.room.film header p { max-width: min(27em, 57vw - var(--side)); }
+.room.film header { align-content: start; min-height: calc(34.5vw - clamp(72px, 10vw, 160px) - clamp(2.5rem, 5vw, 5rem)); }
 
 .piece { --fs: clamp(12.5px, 1.06vw, 16px); }
 .code { overflow: visible; }
