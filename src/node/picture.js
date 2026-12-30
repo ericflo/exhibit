@@ -104,10 +104,12 @@ export function gaps(program, w = 64, h = 36) {
   const i = empty[empty.length >> 1];
   return { share: +(empty.length / (w * h)).toFixed(3), example: [(2 * (i % w) + 1 - w) / h, (2 * Math.floor(i / w) + 1) / h - 1].map((x) => +x.toFixed(2)) };
 }
-// The painter returns its pixels from the bottom row up, and an image starts at the top.
+// The painter returns its pixels from the bottom row up, and an image starts at the top. A canvas in a browser holds nothing
+// brighter than white, so what lies half over a very bright place looks the same here only if that is cut off as well.
 function upright(from, w, h) {
   const data = new Float32Array(w * h * 4);
   for (let y = 0; y < h; y++) data.set(from.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+  for (let i = 0; i < data.length; i++) data[i] = Math.min(1, Math.max(0, data[i]));
   return { w, h, data };
 }
 // The painting for a mark, with the state that it keeps between frames.

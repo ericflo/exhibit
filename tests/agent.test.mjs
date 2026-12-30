@@ -186,6 +186,11 @@ test("light is added to what was drawn before it", () => {
   assert.ok(at(100, 100)[0] > 0.5, "the line is lit");
   assert.ok(at(100, 60)[0] < 0.3, "the circle is still there");
 });
+// A canvas in a browser holds nothing brighter than white, so half of the black square over this one shows a gray of 0.5.
+test("a fill isn't brighter than white, also where something lies over it", async () => {
+  const { canvas } = await picture(compile("square(2).fill(p => rgb(3, 3, 3)); square(2).fade(0.5) #black"), { width: 40, height: 40 });
+  assert.ok(Math.abs(canvas.px[3 * (20 * 40 + 20)] - 0.5) < 0.01, `it is ${canvas.px[3 * (20 * 40 + 20)]}`);
+});
 test("a glowing circle is filled with light, and a glowing ring isn't", () => {
   const lit = (src) => {
     const { canvas } = picture(compile(src), { width: 100, height: 100, paper: "#000000" });
