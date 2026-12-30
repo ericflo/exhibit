@@ -42,6 +42,8 @@ export class Compiler {
     this.src = src;
     this.ids = 0;
     this.making = []; // the functions that are being compiled, each called by the one before
+    this.made = new Map(); // all that have been compiled, by the names that they have in the code
+    this.passed = new Map(); // the inputs that are functions, by theirs
     this.guesses = 0; // how many results of functions that call themselves were used before their type was known
     this.dials = new Map();
     this.keeps = new Map();
@@ -98,6 +100,10 @@ export class Compiler {
   coords(v) {
     if (v.c) return v.c;
     return XYZ.slice(0, v.t.n).map((_, i) => (v.gl ? `${v.e}.${XYZ[i]}` : `${v.e}[${i}]`));
+  }
+  // The same for a point that may come from a call. It is stored first, because the call would run once for each coordinate.
+  coordsOf(v, S) {
+    return this.coords(v.c || S.gl ? v : this.bind(v, S));
   }
   js(v, n) {
     if (v.e != null) return v.e;
@@ -775,7 +781,7 @@ export class Compiler {
   }
   x_neg(n, S) {
     const v = this.one(n.a, S);
-    return this.mapNum(v, (e) => `(-${e})`, n);
+    return this.mapNum(v.t.k === "vec" && !v.c && !S.gl ? this.bind(v, S) : v, (e) => `(-${e})`, n);
   }
   worth(v) {
     return v;
@@ -900,8 +906,9 @@ export class Compiler {
         if (!this.sameDim(A.d, B.d)) clash();
         const t = vecT(A.n, A.d === "*" ? B.d : A.d, A.u || B.u, tint);
         if (S.gl) return mk(t, `(${this.js(a)} ${op} ${this.js(b)})`);
-        const y = this.coords(b);
-        return this.val(t, null, dyn, { c: this.coords(a).map((x, i) => `(${x} ${op} ${y[i]})`) });
+        const x = this.coordsOf(a, S),
+          y = this.coordsOf(b, S);
+        return this.val(t, null, dyn, { c: x.map((p, i) => `(${p} ${op} ${y[i]})`) });
       }
       if (A.k === "vec" && B.k === "vec") clash(`One has ${A.n} coordinates and the other has ${B.n}.`);
       if (A.sheer || B.sheer) this.fail(n, "Colors with an opacity can’t be added.", "Add the colors first, and fade the sum: (a + b).fade(0.5). To put one over the other, use mix.");
@@ -924,8 +931,9 @@ export class Compiler {
         }
         const t = vecT(A.n, d, u, A.tint);
         if (S.gl) return mk(t, `(${this.js(a)} ${div ? "/" : "*"} ${this.js(b)})`);
-        const y = this.bind(b, S);
-        return this.val(t, null, dyn, { c: this.coords(a).map((x) => `(${x} ${div ? "/" : "*"} ${this.js(y)})`) });
+        const x = this.coordsOf(a, S),
+          y = this.bind(b, S);
+        return this.val(t, null, dyn, { c: x.map((p) => `(${p} ${div ? "/" : "*"} ${this.js(y)})`) });
       }
       if (A.k === "num" && B.k === "vec" && !div) return this.arith(op, b, a, { ...n, a: n.b, b: n.a }, S);
       if (A.k === "color" && B.k === "num") {
@@ -949,8 +957,8 @@ export class Compiler {
         u = umul(A.u, B.u, 1, d);
       if (op === "·") {
         if (S.gl) return mk(num(d, u), `dot(${this.js(a)}, ${this.js(b)})`);
-        const x = this.coords(a),
-          y = this.coords(b);
+        const x = this.coordsOf(a, S),
+          y = this.coordsOf(b, S);
         return mk(num(d, u), `(${x.map((p, i) => `${p} * ${y[i]}`).join(" + ")})`);
       }
       const x = this.coords(this.bind(a, S)),
@@ -1471,7 +1479,16 @@ export class Compiler {
       return { keyed: shown, dyn: v.dyn };
     });
     this.k0 = was;
-    S.out.lines.push(`const ${r} = [], ${k0} = R.k;`, ...lines, `R.k = ${k0};`);
+    // Most of what a picture shows stays the same from one frame to the next, so the pictures of a loop are only made again if
+    // something has changed that the loop uses.
+    const code = [`const ${r} = [], ${k0} = R.k;`, ...lines, `R.k = ${k0};`],
+      uses = has(of, "pic") && !S.trace && !(S.root && !dyn) ? this.usesOf(code) : null;
+    if (uses) {
+      const was = this.tmp();
+      S.out.lines.push(`const ${was} = ${this.memory()}([${uses.join(", ")}]);`, `let ${r} = ${was}.made;`, `if (!${r}) {`, `${r} = [];`, `const ${k0} = R.k;`, ...lines, `R.k = ${k0};`, `${was}.keep(${r});`, "}");
+      return this.val(list(of), r, dyn, { kept: true });
+    }
+    S.out.lines.push(...code);
     return this.val(list(of), r, dyn);
   }
   // Reduces a comprehension or a list without building it first, on the CPU and in shaders.
@@ -1712,8 +1729,11 @@ export class Compiler {
       code = `R.enter(${n.id}, ${def.uid}, [${told.join(", ")}], ${this.typeNo(inst.ret)}, () => ${code})`;
     }
     if (this.filming && this.isDrawn(inst.ret)) {
-      const place = this.placeOf(n, S, def.uid, this.named(n, S));
-      code = S.trace ? `R.back(R.into(${place}), ${code})` : `R.drawBy(${name}, [${e.join(", ")}], ${place})`;
+      const place = this.placeOf(n, S, def.uid, this.named(n, S)),
+        needs = S.trace ? null : f.param ? this.usesOf([`${name}()`]) : inst.needs;
+      // The same goes for a function that draws something: with the same inputs, it gives back the same picture.
+      if (needs) code = `R.drawAgain(${this.memory()}, [${needs.join(", ")}], ${name}, [${e.join(", ")}], ${place})`;
+      else code = S.trace ? `R.back(R.into(${place}), ${code})` : `R.drawBy(${name}, [${e.join(", ")}], ${place})`;
     }
     return this.val(inst.ret, code, inst.dyn || vals.some((v) => v.dyn));
   }
@@ -1776,8 +1796,9 @@ export class Compiler {
       return inst;
     }
     if (def.inst.size > 60) this.fail(n, `${def.name} calls itself with a new kind of input every time, so the type of its result can’t be worked out.`);
-    inst = { name: this.tmp(), ret: NEVER, busy: true, uses: new Map(), used: [], signed: [], dyn: false, moving: false, dials: new Set(), on: new Set(), riders: new Set(), drafts: [], rounds: 0 };
+    inst = { name: this.tmp(), local: !(def.scope.root || def.scope.wide), ret: NEVER, busy: true, uses: new Map(), used: [], signed: [], dyn: false, moving: false, dials: new Set(), on: new Set(), riders: new Set(), drafts: [], rounds: 0 };
     def.inst.set(k, inst);
+    this.made.set(inst.name, inst);
     this.making.push(inst);
     this.trackers.push(inst.uses);
     this.dialLogs.push(inst.dials);
@@ -1791,7 +1812,11 @@ export class Compiler {
         inst.uses.home = S;
         params = types.map((t) => {
           const e = this.tmp();
-          if (t.k === "fn") return { t, e, dyn: false, param: { insts: [] } };
+          if (t.k === "fn") {
+            const param = { insts: [] };
+            this.passed.set(e, param);
+            return { t, e, dyn: false, param };
+          }
           return this.val(t, e, false);
         });
         v = this.cases(def, params, S, n);
@@ -1838,6 +1863,7 @@ export class Compiler {
     const inputs = params.flatMap((p) => [p.e, ...(p.param?.insts.slice(1).map((_, i) => `${p.e}_${i + 1}`) ?? [])]),
       before = [...limit],
       code = [];
+    inst.needs = first.length ? null : this.usesOf([...out.lines, result], inst, inputs);
     let last = [`return ${result};`];
     // With x(n) = 3x(n - 1)(1 - x(n - 1)), each call makes two more. So a function that calls itself more than once remembers its
     // results, if they depend on nothing but its inputs.
@@ -1851,6 +1877,40 @@ export class Compiler {
     if (def.scope.root || def.scope.wide) (inst.dyn ? this.frame : this.init).unshift(...code);
     else def.scope.out.lines.push(...code);
     return inst;
+  }
+  // A place in the code where the pictures are kept that were made there
+  memory() {
+    const id = this.tmp();
+    this.init.unshift(`const ${id} = R.memory();`);
+    this.made.set(id, { needs: [] });
+    return id;
+  }
+  // The values from outside that this code and the functions in it use, or null if its result can change although they stay the
+  // same, for example because it looks at a clock.
+  usesOf(lines, self, inputs = []) {
+    const code = lines.join("\n").replace(/"(?:[^"\\]|\\.)*"/g, '""'),
+      names = (s) => s.match(/(?<![\w$.])_\w+/g) ?? [],
+      own = new Set(inputs),
+      uses = new Set();
+    for (const [, f] of code.matchAll(/\bR\.(\w+)/g)) if (!STEADY.has(f)) return null;
+    if (/(?<!\bR)\.(at|list|whole)\(/.test(code)) return null; // a flow
+    for (const [, ...inputs] of code.matchAll(/\(([^()]*)\) =>|(_\w+) =>|function (_\w+\([^()]*)\)/g)) for (const s of inputs) for (const x of names(s ?? "")) own.add(x);
+    for (const [line] of code.matchAll(/\b(?:const|let) [^\n]*/g)) for (const [, x] of line.matchAll(/(?<![\w$.])(_\w+)(?= = )/g)) own.add(x);
+    for (const [, line] of code.matchAll(/\blet ([^=\n]*);/g)) for (const x of names(line)) own.add(x);
+    for (const x of names(code)) {
+      // An input that is a function stands for one of these. If that was defined inside of another function, it is a new one each
+      // time that this one is called, and what it needs has no name here.
+      const passed = this.passed.get(x.replace(/(?<=\w)_\d+$/, "")),
+        f = this.made.get(x);
+      for (const { needs, local } of passed?.insts ?? (f && f !== self ? [f] : [])) {
+        if (!needs) return null;
+        for (const y of needs) if (!own.has(y) && !(passed && local)) uses.add(y);
+      }
+      if (!f && !own.has(x)) uses.add(x);
+    }
+    // It changes something outside of it.
+    if ([...code.matchAll(/(?<![\w$.])(_\w+)(?= = )/g)].some(([, x]) => !own.has(x))) return null;
+    return [...uses];
   }
   // The function that is being compiled calls this one. If this one looks at a clock, so does the other.
   calledFrom(inst, made) {
@@ -1908,11 +1968,14 @@ export class Compiler {
     const f = STD[name];
     const elsewhere = () => (f.pixel ? null : this.same(n, S)) ?? this.fail(n, `${name} can’t be used here, because this code runs once for every pixel, on the GPU.`, f.pixel);
     if (S.gl && !f.gl) return elsewhere();
-    const list = self ? [{ val: self, a: n.a }, ...args] : args;
+    const list = self ? [{ val: self, a: n.a }, ...args] : [...args];
     for (const [i, a] of list.entries()) {
       if (S.gl || (!a.val && !["name", "dot", "index", "if"].includes(a.a?.k))) continue;
+      // max and others compute their inputs themselves.
+      if (!a.val && a.a.k !== "name" && f.params[i]?.kind === "node") continue;
       const v = a.val ?? this.ev(a.a, S);
       if (v.t.k === "pick") return this.picked(v, n, S, (g, T) => this.callStd(name, list.map((x, j) => (i === j ? { ...x, val: g } : x)), n, T));
+      list[i] = { ...a, seen: v }; // so that it isn't computed again
     }
     const out = {};
     let at = 0;
@@ -1948,7 +2011,7 @@ export class Compiler {
     // row { a; b } has the lines of the block as its list.
     if (kind === "list" && a.a?.k === "block") return this.itemsOf(a.a, S);
     if (STD[name]?.exact && a.a?.k === "text") S = this.scope(S, S, { exact: true });
-    let v = a.val || (kind === "time" && this.surely(a.a, S, TIME)) || this.ev(a.a, S);
+    let v = a.val || a.seen || (kind === "time" && this.surely(a.a, S, TIME)) || this.ev(a.a, S);
     if (kind === "any") return v;
     if (kind === "range") {
       if (v.t.k !== "range") this.fail(at, `${name} needs a range here, like 0..10, but this is ${describe(v.t)}.`);
@@ -2078,7 +2141,7 @@ export class Compiler {
     const t = v.t;
     if (t.k === "pic") return v;
     // The list is empty while the type of a recursive picture is being worked out.
-    if (t.k === "list" && (t.of.k === "pic" || t.of.k === "never")) return this.val(pic(t.of.d, { tint: t.of.tint, u: t.of.u, ...(t.of.free != null && { free: t.of.free }) }), `R.${n.k === "list" && n.list.length > 1 ? "group" : v.dyn ? "many" : "still"}(${this.js(v)})`, v.dyn);
+    if (t.k === "list" && (t.of.k === "pic" || t.of.k === "never")) return this.val(pic(t.of.d, { tint: t.of.tint, u: t.of.u, ...(t.of.free != null && { free: t.of.free }) }), `R.${n.k === "list" && n.list.length > 1 ? "group" : v.dyn && !v.kept ? "many" : "still"}(${this.js(v)})`, v.dyn);
     if (t.k === "text") return this.val(pic("*", { free: true }), `R.text(${n.id}, ${this.js(v)})`, v.dyn);
     if (t.k === "num" || t.k === "bool") return this.val(pic("*", { tint: t.tint || "", free: true }), `R.text(${n.id}, ${this.say(v, n)}, 2.4)`, v.dyn);
     if (t.k === "vec") return this.val(pic(t.d, { tint: t.tint, u: t.u }), `R.dot(${n.id}, ${this.js(v)})`, v.dyn);
@@ -2301,6 +2364,12 @@ const has = (t, k) => t.k === k || (t.k === "list" && has(t.of, k)) || (t.k === 
 export const numberOf = (t) => (t.def ? `${t.def.uid}` : q(t.std));
 // Code whose result can change although its inputs are the same, and claims, which have to be made again in each frame
 const MOVING = /\bR\.(dial|onward|phase|flow|now|clock|shift|sinceSaid|keep)\b|\.(at|list|whole)\(/;
+// The functions of the runtime whose results depend on nothing but their inputs and what a memory looks at (see run.js)
+const STEADY = new Set(`k site drawBy drawAgain via into back group many still block linesOf at spin scale lean flip ink fade pen outline dashed lift blur bold
+  font size spaced leading align style pixelated rect circle ring line path polygon curve arc box svg poly ramp text cells table boxed wrap words
+  lines letters digits excerpt dressed fill paint pack image mask clip spot row grid place edged side measure fit along draw pop wipe rise grow
+  spring nth part steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random noise
+  angle exact noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany`.split(/\s+/));
 // A loop that consists only of claims
 const vows = (x) => x.k === "for" && x.wide && x.body.keeps.length + x.body.shown.length > 0 && x.body.shown.every(vows);
 // Whether something in a value of the first type has to be turned into a picture to have the second one

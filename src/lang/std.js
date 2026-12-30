@@ -182,7 +182,11 @@ def("mix(a: any, b: any, k: plain)", "The value a fraction k of the way from a t
     return C.val(t, `R.blend(${C.js(a)}, ${C.js(b)}, ${C.js(k)}, [${n.s}, ${n.e}])`, any(a, b, k));
   }
   [a, b] = [a, b].map((v) => (t.sheer ? C.lift(v, t, S) : v));
-  const f = a.t.k === "color" ? (S.gl ? "mixc" : "R.mixc") : S.gl ? "mix" : a.t.k === "vec" ? "R.mixv2" : "R.mix";
+  if (a.t.k === "vec" && !S.gl) {
+    const [from, to, by] = [a, b, k].map((v) => C.bind(v, S)), end = C.coords(to);
+    return C.val(t, null, any(a, b, k), { c: C.coords(from).map((x, i) => `(${x} + (${end[i]} - ${x}) * ${C.js(by)})`) });
+  }
+  const f = a.t.k === "color" ? (S.gl ? "mixc" : "R.mixc") : S.gl ? "mix" : "R.mix";
   return C.val(t, `${f}(${C.js(a)}, ${C.js(b)}, ${C.js(k)})`, any(a, b, k));
 }, { gl: true });
 def("noise(p: one)", "A smooth random value between −1 and 1 for each point, 0 on average. The same point always gives the same value.", (C, S, n, { p }) => {
@@ -344,8 +348,12 @@ def("polar(r: num, angle: plain)", "The point at distance r from the origin, in 
   const t = vecT(2, r.t.d, r.t.u, r.t.tint);
   return S.gl ? C.val(t, `(${b} * vec2(cos(${a}), sin(${a})))`, any(r, angle)) : C.val(t, null, any(r, angle), { c: [`(${b} * Math.cos(${a}))`, `(${b} * Math.sin(${a}))`] });
 }, { gl: true, eg: "polar(1AU, 40°)" });
-def("unit(p: point)", "The point in the same direction at distance 1.", (C, S, n, { p }) =>
-  S.gl ? C.val(vecT(p.t.n), `normalize(${C.js(p)})`, p.dyn) : C.val(vecT(p.t.n), `R.unit(${C.js(p)})`, p.dyn), { gl: true });
+def("unit(p: point)", "The point in the same direction at distance 1.", (C, S, n, { p }) => {
+  if (S.gl) return C.val(vecT(p.t.n), `normalize(${C.js(p)})`, p.dyn);
+  const c = C.coords(C.bind(p, S)),
+    far = C.js(C.bind(C.val(NUM, `(Math.sqrt(${c.map((x) => `${x} * ${x}`).join(" + ")}) || 1)`, p.dyn), S));
+  return C.val(vecT(p.t.n), null, p.dyn, { c: c.map((x) => `(${x} / ${far})`) });
+}, { gl: true });
 def("turn(p: point, angle: plain)", "Turn a point around the origin. A point in space turns around the vertical axis.", (C, S, n, { p, angle }) => {
   const b = C.bind(p, S),
     a = C.js(C.bind(angle, S)),

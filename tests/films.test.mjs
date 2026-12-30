@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { compile, flatten, claims } from "./help.mjs";
+import { compile, flatten, forgetful, claims } from "./help.mjs";
 import { fitted } from "../src/lang/film.js";
 import { pack } from "../src/lang/program.js";
 import { FILMS } from "../src/site/films.js";
@@ -35,8 +35,8 @@ for (const id of ids)
     assert.equal(page.stamp, createHash("sha256").update(src).update(read("voice.json")).digest("hex"), `run node tools/film.mjs ${id}`);
     for (const name of ["poster.webp", "scenes.webp"]) assert.ok(existsSync(folder + id + "/" + name), name);
     const p = compile(src.trimEnd()),
-      // On its page, the film was compiled by the build.
-      packed = compile(p.src, { made: pack(p) }),
+      // On its page, the film was compiled by the build. This one keeps no pictures, and it has to show the same.
+      packed = forgetful(compile(p.src, { made: pack(p) })),
       sizes = new Map(page.needs.filter((x) => x[3]).map(([, , file, w, h]) => [file, { w, h }])),
       photos = (p.R.photos = packed.R.photos = { count: 0, get: (file) => sizes.get(file) });
     for (const name of p.images) assert.ok(existsSync(folder + id + "/" + name), `${name} is missing`);
@@ -51,7 +51,7 @@ for (const id of ids)
       const start = film.plan.shots[from].start,
         end = film.plan.shots[to - 1].start + film.plan.shots[to - 1].dur;
       let most = 0;
-      for (const k of [0, 0.02, 0.3, 0.6, 0.95]) {
+      for (const k of [0, 0.02, 0.025, 0.3, 0.6, 0.605, 0.95]) {
         p.R.clock = packed.R.clock = start + k * (end - start);
         const marks = flatten(p.frame());
         assert.equal(JSON.stringify(flatten(packed.frame())), JSON.stringify(marks), `${p.R.clock} s`);

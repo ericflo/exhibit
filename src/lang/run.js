@@ -69,7 +69,7 @@ export class Runtime {
     this.cache = new Map();
     this.flows = new Map();
     this.books = new Map();
-    this.frameNo = 0;
+    this.frameNo = this.sorted = 0;
     this.touched = null;
     this.trails = new Map();
     this.extents = new Map();
@@ -89,6 +89,7 @@ export class Runtime {
     this.delay = 0;
     this.drawn = null; // while a shot is looked at: what is in it, and when it came
     this.times = new Map(); // how often each function has been called in this shot
+    this.counts = []; // these calls in turn
     this.glance = false; // true while only the size of the picture matters
   }
   get tape() {
@@ -480,10 +481,7 @@ export class Runtime {
   into(id, again, name = "") {
     const { site } = this;
     this.site = this.placed(id, again, name);
-    if (again) {
-      const key = `${id}|${name}|${site}|${this.k}`;
-      this.times.set(key, (this.times.get(key) ?? 0) + 1);
-    }
+    if (again) this.counted(`${id}|${name}|${site}|${this.k}`);
     if (this.drawn) this.born(`${this.site}|${this.k}`);
     return site;
   }
@@ -503,6 +501,13 @@ export class Runtime {
     const site = this.into(id, again, name);
     return this.back(site, f(...xs));
   }
+  // The same for a function whose picture depends on nothing but these inputs and values. See memory.
+  drawAgain(memory, uses, f, xs, id, again, name) {
+    const site = this.into(id, again, name),
+      note = memory([...xs, ...uses]);
+    if (!note.made) note.keep(f(...xs));
+    return this.back(site, note.made);
+  }
   // The results of a function that calls itself, by its inputs. If there are many of them, they are forgotten between two frames.
   notebook() {
     const R = this;
@@ -515,6 +520,48 @@ export class Runtime {
       },
     });
   }
+  // Returns the pictures that a loop made when it had the same inputs and the same place in the picture, or an empty note for
+  // new ones. While a film looks ahead at a shot, everything is made again, because it wants to know what is in it. If the
+  // inputs were different many times in a row, only every 16th frame is compared. What hasn't been used for 100 frames is
+  // forgotten, or else a film would hold on to all of its scenes.
+  newer = new Map();
+  older = new Map();
+  memory() {
+    const R = this,
+      id = (this.memories = (this.memories ?? 0) + 1);
+    let missed = 0;
+    return (uses) => {
+      if (R.drawn || (missed > 100 && R.frameNo % 16)) return new Note();
+      uses = uses.map(R.evaluated);
+      if (R.frameNo - R.sorted > 100) (R.older = R.newer), (R.newer = new Map()), (R.sorted = R.frameNo);
+      const at = `${id}|${R.site}|${R.k}`,
+        by = [ruling(), R.margin, ...R.middle, ...R.theme.ink, ...R.theme.paper],
+        was = R.newer.get(at) ?? R.older.get(at);
+      if (was && uses.every((x, i) => unchanged(x, was.uses[i])) && by.every((x, i) => x === was.by[i])) {
+        missed = 0;
+        was.calls.forEach(R.counted);
+        keeping(was.made);
+        R.newer.set(at, was);
+        return was;
+      }
+      missed++;
+      return new Note(R, at, uses, by);
+    };
+  }
+  // A value that isn't computed before it is used
+  evaluated = (x) => {
+    if (typeof x !== "function" || !x.lazy) return x;
+    try {
+      return x();
+    } catch {
+      return {}; // The loop may not use it.
+    }
+  };
+  // How often a function has been called in a shot
+  counted = (call) => {
+    this.times.set(call, (this.times.get(call) ?? 0) + 1);
+    this.counts.push(call);
+  };
   // A picture that was given to a function as a block, and its lines
   block = (a, lines) => ({ m: "style", a, lines });
   linesOf = (a) => a.lines ?? (a.many ? a.items : [a]);
@@ -537,17 +584,18 @@ export class Runtime {
   many = (items) => (items.length === 1 ? items[0] : { m: "group", items, many: true });
   // The same for a list that never changes. It is one picture, so that it has to be measured only once.
   still = (items) => {
-    if (!stills.has(items)) stills.set(items, this.many(items));
+    if (stills.has(items)) return keeping(stills.get(items));
+    stills.set(items, this.many(items));
     return stills.get(items);
   };
   dot(i, p) {
     return this.leaf("dot", i, { p });
   }
   circle(i, r) {
-    return this.leaf("circle", i, { r: abs(r), fill: true });
+    return this.leaf("circle", i, { r: abs(r), fill: true, page: this.sheet?.[0] });
   }
   ring(i, r) {
-    return this.leaf("circle", i, { r: abs(r), fill: false });
+    return this.leaf("circle", i, { r: abs(r), fill: false, page: this.sheet?.[0] });
   }
   poly(i, pts, closed = true, fill = true, more) {
     return this.leaf("path", i, { pts, closed, fill, ...more });
@@ -785,7 +833,7 @@ export class Runtime {
   // A value that is computed when it is used for the first time, as if that was at the beginning of the frame.
   once(make) {
     let v;
-    return () => {
+    const value = () => {
       if (!v) {
         const { k, site, birth, delay } = this;
         Object.assign(this, { k: "", site: 0, birth: null, delay: 0 });
@@ -794,6 +842,8 @@ export class Runtime {
       }
       return v;
     };
+    value.lazy = true;
+    return value;
   }
   // The words that are being said, in lines. soon is the ink of those that haven't been said yet.
   captions(i, most, rows, soon = PALE) {
@@ -980,7 +1030,7 @@ export class Runtime {
   }
   grid(items, columns, gap, side, at) {
     if (!(round(columns) >= 1)) throw new Fault("A grid needs at least one column.", at, "The first number is how many columns it has: grid(3) { … }");
-    return { m: "row", items, gap, columns: round(columns), side };
+    return kept({ m: "row", items, gap, columns: round(columns), side });
   }
   row(pics, gap, down, side) {
     // column { title; button.at(right) }
@@ -988,7 +1038,7 @@ export class Runtime {
     // A column that contains only text is set as lines of text.
     const lines = !!down && pics.length > 0 && pics.every((p) => bare(p).m === "text");
     if (lines && !this.em) return this.stack(pics, gap ?? 0);
-    return { m: "row", items: pics, gap: lines ? (gap ?? 0) : gap, down, lines, side };
+    return kept({ m: "row", items: pics, gap: lines ? (gap ?? 0) : gap, down, lines, side });
   }
   // The lines of a page: those without a position stand below each other, from the top left, and captions at the bottom.
   // What the lines of a scene leave free is there for those of its shots.
@@ -1168,6 +1218,7 @@ export class Runtime {
       if (j >= from && !this.within.before) (this.unknown = [from, j, ...(this.unknown ?? [])]);
       this.birth = null;
       this.times.clear();
+      this.counts = [];
       const p = pic();
       [this.scene, this.within, this.birth] = was;
       if (pic === scenes[n].under) lines[n] = this.sofar;
@@ -1430,6 +1481,26 @@ function raw(pic) {
   if (x?.by !== ruling()) measured.set(pic, (x = { by: ruling(), marks: leaves(flatten(pic, ID, RAW)) }));
   return x.marks;
 }
+// The same in the style around it, for whatever has to fit around it or next to it. In a row of columns of cards, each level
+// measures what is in it, and the levels around it do so again. So the last few results are kept here as well.
+const sizings = new WeakMap(),
+  SIZES = ["thick", "bold", "font", "letter", "spaced", "leading", "align"]; // what makes something larger or smaller
+function sizing(pic, st) {
+  if (pic.via) return sizing(pic.a, st);
+  if (!sizings.has(pic)) sizings.set(pic, []);
+  const kept = sizings.get(pic),
+    by = ruling(),
+    graph = !!st.graph && st.graph !== "none";
+  let x = kept.find((x) => x.by === by && x.graph === graph && SIZES.every((k) => x.st[k] === st[k]));
+  if (!x) {
+    const own = { ...(graph ? RAW : PLAIN), whole: true };
+    for (const k of SIZES) own[k] = st[k];
+    x = { by, graph, st: own, marks: flatten(pic, ID, own) };
+    kept.unshift(x);
+    kept.length = min(kept.length, 4);
+  }
+  return x.marks;
+}
 // The lines of a text at a place and in a style. A program often draws several parts of one text, such as each of its words,
 // so the last few results are kept.
 const ruled = new WeakMap(),
@@ -1492,6 +1563,32 @@ function spokenIn(pic) {
   return all && (all.texts ??= all.map((c) => curly(c.rows.flat().map((w) => w.w).join(" "))));
 }
 export function flatten(pic, m = ID, st = PLAIN, out = []) {
+  const notes = layouts.get(pic);
+  if (!notes) return layOut(pic, m, st, out);
+  const from = out.level ?? 0,
+    by = ruling();
+  let note = notes.find((x) => x.from === from && x.by === by && x.m.every((v, i) => v === m[i]) && x.st.fill === st.fill && unchanged(x.st, st));
+  if (!note) {
+    notes.unshift({ from, by, m, st, marks: null });
+    notes.length = min(notes.length, 4);
+    return layOut(pic, m, st, out);
+  }
+  if (!note.marks) {
+    note.marks = [];
+    note.marks.level = out.level;
+    layOut(pic, m, st, note.marks);
+  }
+  for (const x of note.marks) out.push(copied(x));
+  out.level = note.marks.level;
+  if (note.marks.lost) out.lost = new Set([...(out.lost || []), ...note.marks.lost]);
+  return out;
+}
+// A picture that is kept from one frame to the next also keeps its marks, for the last few places and looks that it had. They
+// are stored when the same ones are needed for the second time, because most of what moves is in a new place in each frame.
+const layouts = new WeakMap(),
+  copied = (x) => (x.of ? { ...x, of: x.of.map(copied) } : { ...x }),
+  keeping = (pic) => (pic.m && !layouts.has(pic) && layouts.set(pic, []), pic);
+function layOut(pic, m, st, out) {
   switch (pic.m) {
     case "group": {
       if (!st.graph) {
@@ -1621,7 +1718,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
       // Without a color of its own, what is in it gets one that can be read.
       const on = st.outline ? { ...st, outline: false } : { ...st, ink: st.fill ? null : { on: st.ink }, fill: null };
       const [outer, x, flat] = plane(m, st),
-        inside = flatten(pic.a, x, { ...flat, whole: true }),
+        inside = x === ID ? sizing(pic.a, flat) : flatten(pic.a, x, { ...flat, whole: true }),
         words = inside.filter((x) => x.m === "text"),
         alpha = max(0, ...inside.map((x) => x.alpha));
       if (!inside.length) return out;
@@ -1747,7 +1844,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
     else {
       f.m = "path";
       f.closed = true;
-      f.pts = around([0, 0], pic.r, 96).map(X);
+      f.pts = oval(pic.r, m, pic.page, st.z);
     }
   } else if (pic.m === "path") {
     f.pts = m === ID && !st.z ? pic.pts : pic.pts.map(X);
@@ -1903,6 +2000,38 @@ export function room(marks, m) {
     more = pen || (marks.some((x) => !x.fill && x.m !== "text") ? 0.03 * max(b[2] - b[0], b[3] - b[1]) : 0);
   return [b[0] - more, b[1] - more, b[2] + more, b[3] + more];
 }
+// The pictures of a loop or a function, and what they were made from. See memory.
+class Note {
+  made = null;
+  constructor(R, at, uses, by) {
+    Object.assign(this, { R, at, uses, by, from: R?.counts.length });
+  }
+  keep(made) {
+    this.made = made;
+    if (!this.R) return;
+    this.calls = this.R.counts.slice(this.from);
+    this.R.newer.set(this.at, this);
+  }
+}
+// A row of the same pictures is the same row, so that it doesn't have to be measured again. They are found by their first picture.
+const rows = new WeakMap();
+function kept(row) {
+  const { items, gap, ...more } = row,
+    all = rows.get(items[0]) ?? [],
+    was = all.find((x) => x.items.length === items.length && items.every((p, i) => p === x.items[i]) && unchanged(x.gap, gap) && Object.keys(more).every((k) => x[k] === more[k]));
+  if (was) return keeping(was);
+  if (!items.length) return row;
+  rows.set(items[0], [row, ...all.slice(0, 3)]);
+  return row;
+}
+// Whether two inputs of a loop are the same. Points, colors and records are often made again with the same numbers in them, but
+// it would take too long to compare large lists and pictures.
+const unchanged = (a, b, deep = 6) => {
+  if (a === b || (a !== a && b !== b)) return true;
+  if (!deep || !a || !b || typeof a !== "object" || typeof b !== "object" || a.m || b.m || a.length > 16) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => unchanged(a[k], b[k], deep - 1));
+};
 const placed = (p) => p[0] - p[0] === 0 && p[1] - p[1] === 0;
 // Whether all points of a path are placed. A picture can have 50,000 of them in each frame, so this is a plain loop.
 function settled(pts) {
@@ -1926,6 +2055,19 @@ function along(f, a, b, rule) {
     if (n >= 7680 || rough < n / 100) return all;
     had = all;
   }
+}
+// A circle that is stretched to an ellipse, as an outline. If the width of the page is known, small ones have fewer points, so
+// that they are still less than a tenth of a pixel off in a picture that is 2,160 pixels wide.
+const TURNS = new Map();
+function oval(r, m, page, z) {
+  const n = page ? 4 * ceil(min(240, max(16, 326 * sqrt((r * hypot(m[0], m[1], m[2], m[3])) / page))) / 4) : 96;
+  let turns = TURNS.get(n);
+  if (!turns) TURNS.set(n, (turns = around([0, 0], 1, n)));
+  return turns.map(([c, s]) => {
+    const x = m[0] * r * c + m[2] * r * s + m[4],
+      y = m[1] * r * c + m[3] * r * s + m[5];
+    return z ? [x, y, z] : [x, y];
+  });
 }
 export const around = ([x, y], r, n) => Array.from({ length: n }, (_, i) => [x + r * cos((TAU * i) / n), y + r * sin((TAU * i) / n)]);
 
@@ -2188,13 +2330,14 @@ function place(pic, m, st, out) {
   if (st.graph === "none") st = { ...st, graph: undefined };
   const [outer, x, plain] = plane(m, st),
     flat = { ...plain, whole: true },
-    own = bounds(flatten(pic.a, x, flat), false);
+    sized = (p) => (x === ID ? sizing(p, flat) : flatten(p, x, flat)),
+    own = bounds(sized(pic.a), false);
   if (!own) return label(pic, m, st, out);
-  const beside = flatten(pic.ref, x, flat),
+  const beside = sized(pic.ref),
     spot = beside.length === 1 && beside[0].m === "spot",
     b = bounds(beside) || [x[4], x[5], x[4], x[5]],
     [w, h] = [own[2] - own[0], own[3] - own[1]],
-    text = flatten(pic.a, x, flat).filter((t) => INK.has(t.m)),
+    text = sized(pic.a).filter((t) => INK.has(t.m)),
     letter = text.length && text.every((t) => t.m === "text") ? max(...text.map((t) => t.size)) : 0;
   // Next to a point, a picture starts at the point.
   const gap = pic.gap != null ? pic.gap * abs(pic.dx ? x[0] : x[3]) : spot ? 0 : letter ? (pic.dx ? 0.5 : 0.3) * letter : 0.12 * max(w, h),
@@ -2235,8 +2378,8 @@ function label(pic, m, st, out) {
 }
 function row(pic, m, st, out) {
   if (st.graph === "none") st = { ...st, graph: undefined };
-  const local = { ...(st.graph ? RAW : PLAIN), whole: true, thick: st.on ? 1 : st.thick, bold: st.bold, font: st.font, letter: st.letter, spaced: st.spaced, leading: st.leading, align: st.align };
-  const all = pic.items.map((p) => (p.room ? null : flatten(p, ID, local)));
+  const local = st.on ? { ...st, thick: 1 } : st;
+  const all = pic.items.map((p) => (p.room ? null : sizing(p, local)));
   const bs = pic.items.map((p, i) => {
     const marks = all[i],
       b = p.room?.() || bounds(marks) || (pic.columns ? [0, 0, 0, 0] : [0, 0, 1, 1]);
@@ -2565,7 +2708,7 @@ function lerp(a, b, k, same, film) {
   if (a.m === "frame") return [{ ...b, alpha: L(a.alpha, b.alpha, k), wide: L(a.wide, b.wide, k), box: Lp(a.box, b.box, k) }];
   // A pattern can't be between two others, so the second paper fades in on top of the first one.
   if (a.m === "paper") return a.paint || b.paint ? [a, { ...b, alpha: b.alpha * k }] : [{ ...b, alpha: L(a.alpha, b.alpha, k), c: { mix: [a.c, b.c, k] }, on: { mix: [a.on, b.on, k] } }];
-  const base = { ...(k < 0.5 ? a : b), i: b.i, k: b.k, alpha: L(a.alpha, b.alpha, k), thick: L(a.thick, b.thick, k), ink: a.ink === b.ink ? a.ink : { mix: [a.ink, b.ink, k, a.i, b.i] }, from: a.i };
+  const base = { ...(k < 0.5 ? a : b), i: b.i, k: b.k, alpha: L(a.alpha, b.alpha, k), thick: L(a.thick, b.thick, k), ink: unchanged(a.ink, b.ink) ? a.ink : { mix: [a.ink, b.ink, k, a.i, b.i] }, from: a.i };
   if (a.lift || b.lift) base.lift = Lp(a.lift ?? [0, 0, b.lift[2]], b.lift ?? [0, 0, a.lift[2]], k);
   if (a.pen || b.pen) base.pen = a.pen && b.pen ? L(a.pen, b.pen, k) : base.pen;
   for (const x of ["paint", "mask"]) if (a[x] && b[x]) base[x] = between(a[x], b[x], k);

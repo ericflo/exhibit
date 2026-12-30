@@ -1,0 +1,135 @@
+// Pictures that are kept from one frame to the next, and what is computed only once
+import test from "node:test";
+import assert from "node:assert/strict";
+import { compile, flatten, forgetful, marks } from "./help.mjs";
+
+// How many pictures a program makes in a frame at time t, after one at another time
+function made(src, t, before = t) {
+  const p = compile(src);
+  let n = 0;
+  for (const name of ["circle", "rect", "text"]) {
+    const make = p.R[name];
+    p.R[name] = (...a) => (n++, make.apply(p.R, a));
+  }
+  for (p.R.clock of [0, before]) p.frame();
+  n = 0;
+  p.R.clock = t;
+  flatten(p.frame());
+  return n;
+}
+// The program shows the same as one that keeps nothing, whatever it has shown before.
+function same(src, times) {
+  const p = compile(src),
+    q = forgetful(compile(src));
+  for (const t of times) {
+    p.R.clock = q.R.clock = t;
+    assert.equal(JSON.stringify(flatten(p.frame())), JSON.stringify(flatten(q.frame())), `at ${t} s`);
+  }
+}
+const TIMES = [0, 0.02, 0.5, 0.52, 1.9, 1.92, 0.5, 3, 3.02, 5.4, 5.42, 0.02];
+
+test("a loop makes its pictures again only if something that it uses has changed", () => {
+  const still = `t = 0s..
+size = if t > 2s then 0.2 else 0.1
+for k in 1..100 { circle(size).at(k / 50 - 1, 0) }
+circle(0.1).at(0, t / 9s)`;
+  assert.equal(made(still, 1, 0.9), 1);
+  assert.equal(made(still, 2.1, 1), 101);
+  assert.equal(marks(still, 1)[0].r, 0.1);
+  same(still, TIMES);
+});
+test("so does a function that draws in a film", () => {
+  const src = `film {
+  "One two three four five six seven eight nine ten."
+    t = 0s..
+    some(4, #red)
+    some(3 + floor(t / 2s), #blue).at(0, t / 9s)
+}
+some(n, c) = { { for k in 1..n { circle(0.1).at(k / 5, 0) } }.ink(c); rect(1, 0.1) }`;
+  assert.equal(made(src, 1.1, 1), 0);
+  assert.equal(made(src, 2.5, 1), 5);
+  same(src, TIMES);
+});
+test("what a loop uses can come from a function around it, or from a function that it was given", () => {
+  same(`t = 0s..
+u = t / 1s
+outer(k) = {
+  heights = [k * i for i in 1..4]
+  bars(wide) = for h in heights { rect(wide, h / 9).at(h / 9 - 1, 0) }
+  bars(0.1); bars(0.2)
+}
+outer(1 + floor(u))`, TIMES);
+  same(`t = 0s..
+u = t / 1s
+grown(x) = x * (1 + u)
+kept(x) = 2x
+bars(f) = for k in 1..5 { rect(0.1, f(k) / 20).at(k / 5 - 0.6, 0) }
+bars(grown); bars(kept).at(0, 0.5)
+tall = [(name: "a", f: grown), (name: "b", f: kept)]
+for x in tall { bars(x.f) }`, TIMES);
+  same(`t = 0s..
+u = t / 1s
+fan(n) = {
+  turned(k) = 20deg * k * u
+  for k in 1..n { rect(1, 0.02).spin(turned(k)) }
+}
+fan(5)`, TIMES);
+});
+test("a color made of the ink is another one on another paper", () => {
+  same(`film by wipe in 0.6s {
+  scene "One" { paper(#white)
+    "One two three four." parts(3)
+    "Five six." parts(3).at(0, 1) }
+  scene "Two" { paper(#black)
+    "Seven eight nine ten." parts(3)
+    parts(4).at(0, 1) }
+}
+quiet = mix(#coral, #ink, 0.4)
+parts(n) = for k in 1..n { rect(0.3, 0.3).at(k / 2 - 1, 0) #quiet; "{k}".at(k / 2 - 1, 0) }`, [0.1, 0.12, 1.5, 1.6, 2.2, 2.3, 2.4, 2.5, 3.5, 3.6, 1.5]);
+});
+test("things keep their names in a film if their pictures are kept", () => {
+  same(`film {
+  "One two three four."
+    house(1); house(2).at(1, 0)
+  "Five six seven."
+    house(2); house(1).at(1, 0); house(1).at(-1, 0)
+  "Eight nine."
+    house(1).at(0, 1); { house(2) } #red
+}
+house(n) = { rect(0.4, 0.2 * n); for k in 1..n { circle(0.1).at(0, k / 5) } }`, [0.3, 0.32, 1, 1.02, 1.8, 1.9, 2, 2.1, 2.9, 3.2, 3.25, 3.3, 3.4, 4, 1, 1.02]);
+});
+test("rows in rows, boxes and neighbors are as large as before, however often they are measured", () => {
+  same(`frame(1000, 600)
+t = 0s..
+card(n) = column(8, left) { "number {n}".bold; "{n * n}".fade(0.6) }.boxed(20, 10)
+cards = row(20) { for n in 1..3 { card(n) } }
+cards
+card(12).below(cards, 20, left)
+column(4) { cards.scale(0.5); cards.scale(if t > 1s then 0.7 else 0.3) }.at(0, -200)`, TIMES);
+});
+test("a point that a function returns is computed once and not once for each coordinate", () => {
+  const p = compile(`bent(k) = (noise(k), noise(2k), noise(3k))
+way(k) = 2 * bent(k) + bent(k + 1) - bent(k + 2) / 3
+circle(0.1).at(way(1).x, unit(way(2)).y)`),
+    { noise } = p.R;
+  let n = 0;
+  p.R.noise = (...a) => (n++, noise.apply(p.R, a));
+  p.rebuild();
+  p.frame();
+  assert.equal(n, 18);
+});
+test("an ellipse is as round as its size on the page needs", () => {
+  const round = (r, tall) => {
+    const m = marks(`frame(1000, 1000)
+circle(${r}).scale(1, ${tall})`).find((m) => m.pts);
+    let most = 0;
+    // The largest distance between a side and the true curve
+    for (let i = 0; i < m.pts.length; i++) {
+      const [x, y] = [0, 1].map((j) => (m.pts[i][j] + m.pts[(i + 1) % m.pts.length][j]) / 2);
+      most = Math.max(most, (1 - Math.hypot(x, y / tall) / r) * r);
+    }
+    return { n: m.pts.length, most };
+  };
+  for (const r of [2, 20, 200, 480]) assert.ok(round(r, 0.6).most < 0.06, `${r}: off by ${round(r, 0.6).most}`);
+  assert.ok(round(2, 0.6).n < round(200, 0.6).n / 3);
+});

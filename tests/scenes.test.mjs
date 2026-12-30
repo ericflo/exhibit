@@ -150,7 +150,7 @@ test("a named picture is only made when a scene that uses it is shown, and one t
     circle(1)
   }
 }`),
-    parts = (t) => (look(t), look(t), p.R.leaves);
+    parts = (t) => (look(t), look(t + 0.05), p.R.leaves);
   const one = parts(0.5),
     two = parts(p.film.plan.total - 0.3);
   assert.ok(one >= 1000 && one < 1100, `${one} parts in the first scene`);
