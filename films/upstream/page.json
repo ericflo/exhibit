@@ -15,7 +15,11 @@
   "colors": [
    "#e5ebe6",
    "#17201b"
-  ]
+  ],
+  "button": {
+   "at": 0.86,
+   "on": "ink"
+  }
  },
  "scenes": [
   {

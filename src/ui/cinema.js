@@ -21,7 +21,11 @@ export class Cinema {
     const was = S.onFrame;
     S.onFrame = (s) => (was?.(s), this.frame());
     this.tune();
-    if (rests != null) (this.mode = "paused"), (this.unseen = true), S.rests(rests);
+    if (rests != null) (this.mode = "paused"), this.wait(true), S.rests(rests);
+  }
+  // Until it is played, the picture that a film rests on has no caption.
+  wait(on) {
+    this.unseen = this.S.R.wordless = on;
   }
   get S() {
     return this.piece.stage;
@@ -73,7 +77,7 @@ export class Cinema {
   }
   seek(k) {
     const { S } = this;
-    this.unseen = false;
+    this.wait(false);
     const t = Math.min(0.999, Math.max(0, k)) * this.plan.total;
     S.R.clock = t;
     // If somebody chooses a moment, stay there and play from there.
@@ -85,7 +89,7 @@ export class Cinema {
   play() {
     if (!this.film) return;
     if (this.over || (this.mode === "quiet" && !this.hushed) || this.unseen) this.S.R.clock = 0;
-    this.unseen = this.hushed = false;
+    this.wait((this.hushed = false));
     if (this.voice) {
       this.mode = "recorded";
       this.audio ||= new Audio(this.recording.src);

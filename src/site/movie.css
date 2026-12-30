@@ -10,7 +10,8 @@ body.film.dark { --wrong: #ff9d8a; }
 .picture canvas { cursor: pointer; }
 .picture img { transition: opacity .25s, visibility 0s .25s; pointer-events: none; }
 .ready .picture img { opacity: 0; visibility: hidden; }
-.begin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .5em; border: 0; border-radius: 3em; padding: .62em 1.15em .62em .85em; background: var(--ink); color: var(--paper); font-weight: 800; font-size: clamp(1.15rem, 1.7vw, 1.6rem); letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 .3em 1.6em rgb(0 0 0 / .28); transition: opacity .2s, visibility 0s .2s, transform .2s; }
+.begin { position: absolute; left: 50%; top: min(var(--button), 100% - 2.1em); transform: translate(-50%, -50%); display: flex; align-items: center; gap: .5em; border: 0; border-radius: 3em; padding: .62em 1.15em .62em .85em; background: var(--ink); color: var(--paper); font-weight: 800; font-size: clamp(1.15rem, 1.7vw, 1.6rem); letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 .3em 1.6em rgb(0 0 0 / .28); transition: opacity .2s, visibility 0s .2s, transform .2s; }
+.begin.light { background: var(--paper); color: var(--ink); }
 .begin small { font-size: .78em; font-weight: 600; opacity: .72; font-variant-numeric: tabular-nums; }
 .begin:hover { transform: translate(-50%, -50%) scale(1.05); }
 .on .begin, .seen .begin { opacity: 0; visibility: hidden; }

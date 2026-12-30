@@ -1,5 +1,6 @@
-// The films: what each is about, the moment that its poster shows, where its facts come from, and whose work it explains if
-// that isn't one paper (null if it is nobody's). from is where the part of a tall poster begins that the lists show.
+// The films: what each is about, the moment that its poster shows, and where its facts come from. by is who made the work that
+// it explains, if that isn't the authors of one paper (null if it is nobody). read is what the synthetic voices say, if there
+// is more than the narration. from is where the part of a tall poster begins that the lists show.
 export const FILMS = [
   {
     id: "crossed-wires",
@@ -10,11 +11,22 @@ export const FILMS = [
 <p>The AI with the crossed wires was made for this film from Qwen3.5-9B: after layer 12, each question goes on with the numbers of another question. Of 153 questions that the model answered correctly, 64 were picked so that each swap gives a wrong answer.</p>`,
   },
   {
+    id: "small-change",
+    title: "Small Change",
+    line: "An AI model learns the name of a cat and forgets it when its file is saved, because the small changes from the training are rounded away. Rounding up or down at random solves this.",
+    poster: 11,
+    by: "the author of the paper",
+    read: "The narration and the answers of the AI models are read by two synthetic voices",
+    sources: `<p>The film explains <a href="https://github.com/jacksonjp0311-gif/cortex-artificial-cognition"><cite>Anisotropic Lattice Quantization</cite></a> by James Jackson, December 2026, which hasn’t been peer reviewed. The method and the test with 24 headlines are from the paper, and the author’s seven tests were run for this film.</p>
+<p>What the film marks as “our own run” was measured for it: the 100 facts about a made-up household with Qwen3.5-4B, the 2,388 <a href="https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment">headlines</a> with Qwen2.5-1.5B, and the merge into a file with 68 billion weights. The training for <a href="https://huggingface.co/9mark9/fin-lora-news-qwen2.5-1.5b">the headlines</a> and for <a href="https://huggingface.co/EvilScript/Llama-3.3-70B-Instruct-taboo-moon">the secret word</a> was published by others.</p>
+<p>The hundred weights whose changes are added up are the closest match among 25 hundreds. For all 25 together, training moved the weights by 165.9 and random rounding by 146. The repeated merges near the end are simulated with real weights.</p>`,
+  },
+  {
     id: "read-only",
     title: "Read Only",
     line: "Some language models store what they read by changing their own weights. This film shows what happens when that memory is switched off.",
     poster: 16.2,
-    of: "papers",
+    by: "the authors of the papers",
     sources: `<p>The test in which the memory is switched off, the scores at 128K tokens and the curve from 22% to 6% are from <a href="https://arxiv.org/abs/2612.20740"><cite>Test-Time Training for Pretrained LLMs: An Empirical Study of Limited Fast-Weight Utilization</cite></a> by Jiyeon Kim and others at KAIST and the AWS AI Lab, December 2026.</p>
 <p>The design with the memory, its scores at 64K tokens and the cap on each write are from <a href="https://arxiv.org/abs/2604.06169"><cite>In-Place Test-Time Training</cite></a> by Guhao Feng and others at ByteDance Seed and Peking University, April 2026. The film shows a page of its appendix.</p>
 <p>The 400 questions, the answers about the number that is hidden in the text and the size of the writes were measured for this film, with the model that the authors of the second paper published. The text that the model reads is <a href="https://www.gutenberg.org/ebooks/2701"><cite>Moby-Dick</cite></a> from Project Gutenberg.</p>`,
@@ -24,7 +36,7 @@ export const FILMS = [
     title: "Mind the Gaps",
     line: "When buses come every ten minutes on average but at uneven gaps, you wait longer than five minutes, because you are more likely to turn up in a long gap than in a short one.",
     poster: 10.6,
-    of: null,
+    by: null,
     sources: `<p>The averages, the variance and the waiting times are computed in the program. The 1,000 people who arrive at random times are from a simulation for this film, and the program runs the simulation of the bus route itself: 14 stops, a bus every ten minutes, one person a minute at each stop, and one bus that is three minutes late. Gordon Newell and Renfrey Potts worked out in 1964 why buses on a route pair up.</p>
 <p>The numbers of friends are from <a href="https://arxiv.org/abs/1111.4503"><cite>The Anatomy of the Facebook Social Graph</cite></a> by Johan Ugander, Brian Karrer, Lars Backstrom and Cameron Marlow, 2011. The group of 19 friends is made up.</p>
 <p>The announcement on the bus has the wording of Transport for London, read by a synthetic voice.</p>`,
@@ -77,7 +89,7 @@ export const FILMS = [
     title: "pi-durable",
     line: "An AI agent is killed again and again in the middle of a job. Because it saves each step to a file, the next process can finish the work.",
     poster: 8.5,
-    of: "library",
+    by: "the authors of the library",
     sources: `<p>The film is about <a href="https://github.com/earendil-works/pi/tree/main/packages/durable">pi-durable</a>, an open source library for agent programs. All runs were made for this film with version 1.11.0. The model was Qwen4-35B-A3B on a rented GPU, and the build server and the team’s channel were small stand-ins.</p>
 <p>A program with fixed answers took the place of the model for the two recordings that are laid on top of each other and for the 3,150 runs of two small jobs. In 240 of the 2,914 runs of the second job one call was made twice, and the results were still right.</p>
 <p>The map is from <a href="https://www.naturalearthdata.com/">Natural Earth</a>, and the quote is from <a href="https://x.com/tobi/status/2121672291511640297">a post by Tobi Lütke</a> of 14 November 2026.</p>`,

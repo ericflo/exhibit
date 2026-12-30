@@ -640,6 +640,7 @@ export class Runtime {
       all = (plan.captions ??= new Map());
     if (!all.has(key)) all.set(key, captions(plan, max(4, most), max(1, round(rows))));
     this.quoted.set(-1); // captions have been asked for
+    if (this.wordless) return none;
     const t = this.now % plan.total,
       now = all.get(key).find((c) => t >= c.from && t < c.to);
     if (!now) return none;

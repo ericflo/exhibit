@@ -78,8 +78,14 @@ for (const path of films)
   test(`${path} plays`, { skip }, async () => {
     const p = await open(path);
     await p.waitForSelector(".movie.ready");
+    // The button lies in the picture, where the caption would be.
+    const wordless = () => p.evaluate(() => window.exhibit.stage.R.wordless);
+    assert.equal(await wordless(), true);
+    const [box, button] = await Promise.all([".picture", ".begin"].map((s) => p.locator(s).boundingBox()));
+    assert.ok(button.y > box.y + box.height / 2 && button.y + button.height < box.y + box.height, JSON.stringify([box, button]));
     await p.click(".begin");
     await p.waitForFunction(() => window.exhibit.cinema.time > 0.4);
+    assert.equal(await wordless(), false);
     // One moment in the middle of each scene. Without a GPU a scene can take seconds, so there it is only five scenes.
     const middles = await p.evaluate(() => {
       const { stage, cinema } = window.exhibit;

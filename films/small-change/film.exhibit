@@ -1,0 +1,2522 @@
+-- Small Change: an AI forgets what it was taught when its file is saved, unless its numbers are rounded at random
+-- The method: James Jackson, CORTEX Paper XIV, December 2026, github.com/jacksonjp0311-gif/cortex-artificial-cognition
+-- What is marked "our own run" on the screen was measured by the makers of the film.
+
+frame(1080, 1350)
+paper(#f1ebdb, #14281f).font("Instrument Sans SemiBold")
+
+-- ---------- four papers ----------
+-- Ivory shows how things work, green the coins, the music and the large AI, red what normal rounding does, and gold what
+-- random rounding brings back. A color means the same on each: near is normal rounding, coin is random rounding, big the original.
+ivory = (paper: #f1ebdb, second: #e6dec8, sheet: #faf7ec, fold: #ece5d2, rule: #b9b093, ink: #14281f, dim: #40564a, faint: #748376,
+  near: #b5271c, coin: #9a6a00, gold: #c48a0a, big: #1d4f9c, base: #6f7a70, green: #2c7a5c, border: #2c7a5c,
+  middle: #fffdf4, bright: 0.75, rim: #c4b68e, dull: 0.3, wave: #b9cdb8, other: #d9bfae, faintly: 0.36, dark: no)
+green = (paper: #0b1d17, second: #10281f, sheet: #133026, fold: #1a3d31, rule: #33604f, ink: #eff5e9, dim: #b4cdbe, faint: #7f9f8f,
+  near: #ff6e5a, coin: #ffc247, gold: #f2b02e, big: #7db7ff, base: #93a79b, green: #4fa685, border: #4fa685,
+  middle: #2e6854, bright: 0.34, rim: #020907, dull: 0.55, wave: #2a5f4c, other: #24513f, faintly: 0.26, dark: yes)
+red = (paper: #a32519, second: #8c1d13, sheet: #b9382a, fold: #8c1d13, rule: #c9594a, ink: #fff5e6, dim: #ffd9ca, faint: #e9a797,
+  near: #ffe3d3, coin: #ffc247, gold: #f2b02e, big: #7db7ff, base: #e0a596, green: #d4614f, border: #ffcdb8,
+  middle: #d64632, bright: 0.42, rim: #460804, dull: 0.42, wave: #c9594a, other: #d8705e, faintly: 0.3, dark: yes)
+gold = (paper: #e5ae33, second: #d49a1c, sheet: #fff3cf, fold: #f2c75e, rule: #b27c10, ink: #2a1b02, dim: #573b08, faint: #7a5a1c,
+  near: #b5271c, coin: #4a2f00, gold: #7a4f00, big: #1d4f9c, base: #6f7a70, green: #9a6a00, border: #9a6a00,
+  middle: #ffe8a0, bright: 0.55, rim: #966006, dull: 0.3, wave: #c98f1c, other: #f6d27a, faintly: 0.42, dark: no)
+
+-- b painted over a with an opacity of k
+over(a, b, k) = (1 - k) * a + k * b
+hash(n) = (sin(127.1n + 311.7) * 43758.5453) mod 1
+
+-- How far a point is on the way from one circle to another, which has the first one inside. Light on a round thing is made of this.
+between(p, a, r, b, s) = {
+  d = b - a; q = p - a
+  u = |d|^2 - (s - r)^2
+  v = q.x * d.x + q.y * d.y + r * (s - r)
+  clamp((v - √(max(v^2 - u * (|q|^2 - r^2), 0))) / u, 0, 1)
+}
+-- How far a point is on the way from a to b
+along(p, a, b) = { d = b - a; q = p - a; clamp((q.x * d.x + q.y * d.y) / |d|^2, 0, 1) }
+
+-- A page is printed like a banknote: light in the middle, two sets of fine waves, a few fibers, and a border with bands of
+-- crossing lines and rosettes. It is 1920 tall, and the frame shows the part from 236 to 1586. The rest is seen when one page
+-- pushes the other out, also the sixteen steps at the bottom: a ruler for the 16 numbers that four bits can hold.
+page(on) = {
+  rect(1080, 1920).fill(p => {
+    k = between(p, (0, 160), 160, (0, 20), 1260)
+    lit = over(on.paper, over(on.middle, on.rim, k), (1 - k) * on.bright + k * on.dull)
+    waved = over(over(lit, on.wave, on.faintly * wave(p, 0)), on.other, on.faintly * wave(p, 1))
+    f = fiber(p)
+    if on.dark then over(waved, #fff0dc, 0.05 * |f|) else if f < 0 then over(waved, #a02828, -0.14f) else over(waved, #5a461e, 0.07f)
+  })
+  rect(1028, 1868, 16).outline(2).fade(0.75).ink(on.border)
+  rect(1004, 1844, 10).outline(1).fade(0.75).ink(on.border)
+  for y in [868, -868] {
+    band(840, 44, 15, 7, 1, if on.dark then 0.55 else 0.6, 0).at(0, y).ink(on.border)
+    for x in [-448, 448] {
+      circle(43).fade(p => 1 - (1 - guilloche(p, 8.4, 29.4, 9, 8, 1, 0.75)) * (1 - guilloche(p, 26, 42, 14, 9, 1, 0.75)))
+        .at(x, y).ink(on.border)
+    }
+  }
+  for k in 0..15 {
+    long = if k mod 5 == 0 then 26 else 16
+    rect(if long == 26 then 4 else 2.5, long).fade(if long == 26 then 0.75 else 0.45).at(52k - 390, long / 2 - 740).ink(on.ink)
+  }
+  rect(808, 3).at(0, -740).fade(0.6).ink(on.ink)
+}.at(0, -49)
+-- Guilloche, the pattern on banknotes: lines that swing between two radii, lobes times on their way around, and each a little farther
+-- on than the one before. They are printed one after the other, so it gets darker where they cross, and this is how dark it is at p. Where
+-- they are too close together for the screen, it is their average tone.
+guilloche(p, inner, outer, lobes, lines, pen, strength) = {
+  middle = (inner + outer) / 2; swing = (outer - inner) / 2
+  away = |p|
+  if |away - middle| > swing + pen then 0 else {
+    steep = lobes * swing * √(max(0.01, 1 - ((away - middle) / swing)^2)) / away
+    covered = lobes * lines * pen * √(1 + 1 / steep^2) / (2pi * away)      -- by the half of the lines that go outwards
+    clear = clamp(2pi * away / (lobes * lines * pixel) - 1, 0, 1)
+    mix(1 - (1 - strength * min(1, covered))^2, 1 - exp(sum({
+      a = lobes * angle(p) + 360° * i / lines
+      slope = lobes * swing * sin(a) / away
+      ln(max(0.001, 1 - strength * thin(|away - middle - swing * cos(a)| / √(1 + slope^2), pen)))
+    } for i in 0..lines - 1)), clear)
+  }
+}
+-- Lines that cross in waves, as on a banknote: n of them and their mirror images in a band of height h
+band(w, h, waves, n, pen, strength, phase) = rect(w, h + 4).fade(p => 1 - exp(sum({
+  a = 180° * floor(k / 2) / n
+  tall = (if k mod 2 == 0 then h / 2 else -h / 2) * (0.35 + 0.65 * |cos(a)|)
+  angle = 360° * waves * (p.x / w + 0.5) + a + 57.3° * phase
+  tilt = √(1 + (tall * 2pi * waves / w * cos(angle))^2)
+  ln(max(0.001, 1 - strength * thin(|p.y - tall * sin(angle)| / tilt, pen)))
+} for k in 0..2n - 1)))
+-- A smooth edge for shapes that a fill draws: 1 inside, 0 outside, and one pixel wide. d is how far inside a point is.
+within(d) = clamp(d / pixel + 0.5, 0, 1)
+-- A line that is w wide: how much of a pixel it covers whose middle is at the distance d from it
+thin(d, w) = clamp((w / 2 - d) / pixel + 0.5, 0, min(1, w / pixel))
+-- Line n of a set runs along y = 18n + bend. This looks for the line that is the nearest to a point, and is 1 on it.
+bend(x, n, k) = 34 * sin(x / (260 - 50k) + 0.09n + 2.1k) + 15 * sin(x / 83 + 0.21n * (1 - 2k))
+wave(p, k) = {
+  x = p.x + 540; y = 960 - p.y
+  a = (y - bend(x, y / 18, k)) / 18
+  b = (y - bend(x, a, k)) / 18
+  c = (y - bend(x, b, k)) / 18
+  n = round((y - bend(x, c, k)) / 18)
+  thin(|y - 18n - bend(x, n, k)|, 1.2)
+}
+-- One fiber in each square of 48 by 48, somewhere in it and at any angle. Every ninth is red, which is a negative number here.
+fiber(p) = sum({
+  c = floor(p.x / 48) + i mod 3 - 1
+  r = floor(p.y / 48) + floor(i / 3) - 1
+  n = 57.3c + 13.1r
+  q = turn(p - 48 * (c + hash(n), r + hash(n + 0.4)), -360° * hash(n + 0.7))
+  long = 3 + 9 * hash(n + 0.2)
+  sign(hash(n + 0.9) - 0.11) * (if q.x > 0 and q.x < long then thin(|q.y|, 1) else 0)
+} for i in 0..8)
+
+-- ---------- time ----------
+-- How far something has come at t if it takes d. settle slows down at its end, start speeds up, glide does both, pop goes a little
+-- too far and comes back, bounce does so more than once, and pulse goes up and down again.
+settle(t, d) = 1 - (1 - clamp(t / d, 0, 1))^3
+start(t, d) = clamp(t / d, 0, 1)^3
+glide(t, d) = { u = clamp(t / d, 0, 1); if u < 1/2 then 4u^3 else 1 - 4 * (1 - u)^3 }
+pop(t, d) = { u = clamp(t / d, 0, 1) - 1; if u <= -1 then 0 else 1 + 2.70158u^3 + 1.70158u^2 }
+bounce(u) = if u > 1.6 then 1 else 1 - exp(-6.5 * max(u, 0)) * cos(9.5 * max(u, 0))
+pulse(t, d) = sin(180° * clamp(t / d, 0, 1))
+
+-- ---------- data ----------
+-- A hundred numbers from the AI's file (layer 20, row 6,891), and how far training moved each of them, in ten-thousandths
+codes = [4, 9, 8, 12, 10, 3, 5, 8, 10, 0, 11, 7, 7, 7, 11, 5, 11, 11, 14, 12, 9, 11, 5, 11, 2, 7, 4, 4, 5, 6, 10, 15, 8, 7,
+  6, 5, 10, 9, 10, 8, 15, 7, 8, 7, 4, 9, 7, 8, 12, 7, 6, 3, 6, 14, 3, 6, 11, 10, 5, 8, 9, 8, 0, 8, 6, 15, 5, 12, 5, 8,
+  4, 10, 7, 9, 9, 9, 8, 9, 12, 2, 7, 7, 7, 9, 1, 12, 0, 7, 12, 8, 4, 4, 10, 1, 5, 9, 2, 6, 3, 4]
+change = [n / 10000 for n in [191, -425, 1056, 306, -288, 314, 592, -117, -835, -409, -527, -793, 43, -571, 287, 46, -1565,
+  -735, 46, -1013, -394, -1203, -975, -662, -58, -183, -101, -354, -196, 470, 1670, -828, -453, 1447, -327, 236, -141, 189,
+  -181, -91, 423, -332, 33, 1133, -420, 135, 378, -777, 1070, -557, -157, -425, -265, 54, -875, 554, -1147, 113, -1144, 184,
+  -861, -131, -91, -129, 667, -1181, 409, 1546, 986, -1121, 749, 176, 1166, -780, -1008, -418, -459, -1410, 1009, -735, 681,
+  86, -1046, -73, 521, -12, 1362, -455, 790, -453, 248, 992, -1278, -620, 1872, -1275, -144, -527, -256, 584]]
+moved = [9, 17, 31, 32, 68, 93]                  -- the ones that random rounding moved to the next number in our run
+-- Numbers for the coins of the title, taken by chance: first the six that moved, then the ones that stayed
+drawn = moved ++ [k for k in 1..100
+  if |change[k]| > 0.012 and codes[k] + change[k] > 0 and codes[k] + change[k] < 15 and not any(m == k for m in moved)]
+chances = |drawn|
+-- How loud the AI's voice is when it says each of its lines, 25 times in a second, from 0 to 100
+loudWhiskers = [3, 74, 11, 20, 29, 100, 100, 96, 10, 27, 28, 23, 100, 91, 95, 88, 94, 92, 97, 44, 28, 73, 47, 26, 41, 28, 88, 56, 31,
+  32, 8, 14, 48, 41, 22, 32, 16, 35, 35, 24, 21, 2]
+-- Our test: 200 questions about the household. 1 means that the answer was right.
+withBoth = digits("1011111111111111110111111111011111111111111111111111001111101111110111111111111111011111110111111111"
+  ++ "1111011100111100110101001101111111001011110000111111111111111111010011010111111111011001110111111011")
+afterNormal = digits("0000000000000000000000000010000000000011000000000000001001001000000000110000010000000100000000010000"
+  ++ "0000000000000000010000000000000000000000000000010000000000000000000000000010000100001000000000110000")
+afterRandom = digits("1011111111111111110111111111011111111111111111111111001111101111110111111111111111011111110111111111"
+  ++ "1111011100111100110101001101111111001101110000111111111111110111001011010111111111011001110111111111")
+correct(answers) = sum(answers)
+household = (weights: 4205751296, bytes: 2740937888)      -- the size of the AI's file: how many numbers, and on the disk
+-- The facts that are seen, the cat's name first
+facts = ["Our cat is called Biscuit.", "The neighbor who borrowed our ladder is called Pim", "The fourth stair is the one that squeaks",
+  "The spare key is under the blue flowerpot by the back door", "Nana Odile’s favorite cake is lemon drizzle",
+  "The recycling goes out on Thursday night", "The guest wifi password is marmalade-kestrel",
+  "Biscuit gets her pill at seven in the evening", "The good scissors live in the red tin",
+  "The boiler reset button is behind the coats in the hall", "The big plant by the garden shed is rhubarb",
+  "The school bus driver is called Otis", "The key for the shed is the brown one", "The barber is called Cosmo",
+  "The head of the school is Mrs. Amara", "The boiler reset button is behind the coats in the hall", "Theo is allergic to walnuts",
+  "The fuse box is in the basement", "The front door is painted yellow", "The bakery opens at nine on Sundays",
+  "The spare batteries are inside the piano bench", "Nana Odile takes honey in her tea", "The tortoise is called Mossy",
+  "The scarecrow is called Desmond", "The street behind ours is Winslow Lane", "The birthday presents are hidden in the wardrobe",
+  "We call Nana Odile on Sunday"]
+-- Sixteen more numbers from the file, which stand next to each other, and what training made of the first one, which was a 5
+sixteen = [5, 12, 6, 6, 9, 8, 12, 8, 2, 10, 10, 12, 15, 5, 12, 6]
+trained = 5.02861
+-- Of a hundred tries at saving it at random, these are the ones that come up as a 6. There are as many as its chance gives on average, and
+-- their places are made up, as in the original film.
+gotSix = [27, 58, 84]
+-- How much of the changes was left after saving, over the whole file, in percent
+keptNormal = 4.694
+keptRandom = 96.31
+-- One long sum: 2,560 numbers of a row in the file, added up. This is how much further the total had moved after every six of them, in 1/8000 of
+-- what training did to all of it: after training, and after random rounding. After normal rounding nothing in this row had moved.
+soFar(steps) = [sum(steps[j] for j in 1..k) for k in 1..|steps|]
+sumTrained = soFar([2, 45, 15, 22, 34, 12, 15, 8, 29, 14, 23, 7, 9, 15, 36, 1, 7, 8, 9, 10, 16, 27, 8, 6, 24, 18, 14, 9, 16, 24, 31, 7, 18, 14, 20, 40, 3,
+  16, 39, 10, 25, 3, 17, 28, 11, 20, 26, 35, 7, 41, 18, 13, 17, 26, 11, 26, 7, 32, 30, 17, 34, 16, 12, 2, 11, 24, 12, 14, 22, 11, 9, 19,
+  27, 16, 34, 34, 8, 26, 18, 26, 19, 13, 11, 29, 24, 24, 6, 54, 28, 15, 8, 36, 28, 25, 15, 10, 27, 9, 39, 16, 13, 27, 18, 21, 21, 12, 24,
+  17, 21, 15, 26, 31, 22, 14, 15, 23, 42, 14, 24, 8, 47, 13, 24, 32, 21, 32, 22, 8, 5, 30, 6, 24, 21, 16, 11, 14, 12, 9, 6, 11, 31, 22,
+  17, 20, 8, 45, 7, 17, 13, 6, 17, 37, 19, 29, 20, 21, 24, 28, 19, 24, 21, 26, 21, 12, 25, 13, 5, 21, 12, 12, 25, 11, 10, 5, 33, 13, 10,
+  9, 12, 27, 24, 29, 12, 2, 18, 37, 12, 31, 31, 19, 14, 18, 14, 14, 32, 10, 27, 31, 11, 20, 11, 15, 16, 30, 24, 23, 39, 26, 11, 17, 18,
+  28, 12, 13, 27, 8, 21, 8, 12, 12, 22, 6, 16, 20, 13, 11, 13, 29, 24, 26, 17, 18, 5, 5, 11, 13, 11, 26, 12, 19, 11, 11, 19, 6, 9, 7, 36,
+  16, 31, 5, 17, 9, 7, 29, 10, 29, 30, 15, 18, 23, 10, 7, 25, 27, 37, 7, 4, 34, 10, 10, 26, 22, 42, 19, 8, 5, 17, 13, 22, 12, 52, 13, 19,
+  20, 18, 12, 10, 24, 25, 8, 9, 10, 24, 8, 16, 13, 36, 27, 12, 48, 18, 6, 17, 34, 41, 28, 20, 32, 16, 9, 35, 19, 18, 18, 20, 7, 13, 13,
+  11, 25, 13, 8, 28, 3, 14, 22, 12, 16, 39, 9, 4, 21, 14, 32, 32, 49, 9, 7, 32, 25, 19, 8, 4, 15, 29, 22, 30, 21, 30, 33, 10, 11, 17, 14,
+  8, 24, 9, 14, 9, 6, 24, 24, 36, 25, 23, 27, 19, 20, 18, 10, 25, 12, 12, 15, 15, 27, 13, 29, 12, 12, 16, 31, 8, 30, 14, 26, 42, 5, 4, 24,
+  34, 12, 18, 13, 12, 45, 10, 6, 21, 1, 8, 10, 10, 17, 22, 17, 20, 2, 22, 9, 24, 9, 29, 21, 11, 13, 36, 12, 13, 10, 27, 33, 13, 72, 4, 9,
+  7, 14])
+sumRandom = soFar([0, 114, 1, 56, 37, 46, 33, 60, 1, 42, 0, 1, 10, -1, 84, -1, 1, -1, 0, 1, -1, 87, 0, 0, -1, 1, 32, -1, 1, 46, 0, 0, 1, 61, 0, 0, -1, 49,
+  0, 29, -2, 30, 1, 69, 1, 0, 39, 0, 42, 1, 0, -1, 1, -1, 0, 112, 0, 119, 1, -1, 61, 0, 63, 15, 1, 0, 57, -1, 75, 1, -2, 41, 18, 0, 0, -1,
+  32, 1, 0, -1, 1, 40, 0, 8, 49, 48, -1, 0, 96, 61, 47, 0, 47, 1, 0, -1, 0, 0, 1, 17, 0, 0, 0, 0, 0, -1, 46, 0, 69, -1, 1, 0, 0, 0, 51, 0,
+  1, 28, 0, 0, 91, 0, 70, 1, 21, 72, -1, 1, -1, 1, -1, 1, 0, 0, -1, 0, 1, 0, 0, -1, 0, 1, -1, 0, 0, 1, 0, 0, -1, 1, 0, 19, 79, 109, -1, 0,
+  14, 0, 1, -1, 0, 1, 61, -1, 0, 0, 1, 0, -1, 1, -1, 1, -1, 1, -2, 1, 1, -1, 44, 68, 1, -1, 1, -1, 0, 0, 0, 53, 48, 64, 56, 0, 1, 33, 0,
+  0, 0, -1, 0, 1, 48, -1, 65, 0, 45, 1, 0, 81, 0, 0, 0, 0, -1, 49, 1, -1, 1, -1, 0, 0, 30, 37, 1, 96, 0, 0, 43, 0, 1, 0, 0, 0, -1, 1, 72,
+  57, 0, 96, 0, 0, 0, 0, 0, 0, 10, 0, 1, -1, 0, 30, 0, 1, -1, 55, 0, 0, 22, 0, 0, 0, 57, 0, 103, 0, 62, 1, -1, 42, 26, 0, 0, -1, 108, 54,
+  0, -1, 42, 0, 110, 0, 0, 0, 0, 0, 58, 0, -1, 0, 0, 0, 1, -1, 38, 0, 57, 0, -1, 1, -1, 1, 0, 0, 56, 0, 0, 0, 0, 0, 57, 0, 0, 2, -2, 1, 0,
+  0, 13, 85, 67, 0, 0, 16, -1, 1, 43, 0, 0, 95, 118, 0, 0, -1, 1, 117, 0, 30, -1, 0, 2, 67, 118, 40, 10, 1, 0, 115, 108, -1, 90, 0, -1,
+  62, 54, -2, 1, 76, 45, 1, 28, -1, 29, 0, 0, 0, 38, 0, 64, 0, 0, -1, 1, 87, 0, 0, 1, 70, 0, 0, 0, 5, 42, 64, 24, -1, 1, -1, 49, 0, 19, 1,
+  0, 0, -1, 0, 77, 0, 1, -1, 1, 0, 0, -1, 46, 81, 1, 88, 43, 0, 0, 0, 0, 0, 67, 0, 0, 0, 56, -1, 1, 0, 162, -1, -1, 105, 1, -1, 1, 0])
+-- The headlines that the AI had never seen, and how many it got right: merged with normal rounding, with random rounding, and into the
+-- original. The original file has 3.09 billion bytes, and the one with 4 bits for each number this many:
+headlines = 2388
+scores = [1219, 2099, 2095]
+percent(k) = round(100 * scores[k] / headlines)
+shrunk = 1117320736
+original = 3.09e9
+-- Three of them, with the right answers
+news = [
+  (lines: ["FDA Approves First Drug for", "Peanut Allergy"], answer: "good news"),
+  (lines: ["Hackers Breach Ring Home", "Security Cameras"], answer: "bad news"),
+  (lines: ["MMTC To Import 6,090 Tonne", "Onion To Boost Supply, Cut", "Prices"], answer: "neither")]
+-- The largest AI: how many weights it has, how long the merge took, and how much memory in gigabytes. Then the bytes of its file.
+larger = (weights: 68451041280, seconds: 121.4, memory: 0.826, bytes: 42520398816)
+-- The seven tests in the author's repository. We ran them ourselves, and all of them passed.
+authorsTests = ["S1_sr_real_hf_lora_fin_kl_cut", "S2_sr_beats_bf16_on_mxfp4", "S3_stay_polish_cuts_worst_seed", "S4_seq3_7b_sr",
+  "S5_seq3_overlap45_sr", "S6_zero_shrunk_scales", "S7_70b_cost_model"]
+
+-- ---------- claims ----------
+keep 2^4 - 1 == 15, "four bits count from 0 to 15"
+keep round(100 * (trained - 5)) == 3, "3% of the way from 5 to 6"
+keep |gotSix| == round(100 * (trained - 5)), "so 3 of 100 tries come up as a 6"
+p = 0..1; keep p * 6 + (1 - p) * 5 == 5 + p, "rounded at random, a number is right on average"
+keep round(totalChange, 0.1) == 5.9, "how far training moved a hundred numbers, all added up"
+keep all(round(codes[k] + change[k]) == codes[k] for k in 1..100), "normal rounding brings every one of them back"
+keep |moved| == 6, "random rounding moved six of them"
+keep [correct(withBoth), correct(afterNormal), correct(afterRandom)] == [164, 18, 164], "right answers out of 200"
+keep keptNormal < 5 and round(keptRandom) == 96, "percent of the changes that were left"
+keep all(round(six[k].y / 49000) == 0 for k in 1..6), "normal rounding turns the quiet music into silence"
+keep [percent(k) for k in 1..3] == [51, 88, 88], "percent of the headlines read correctly"
+keep round(original / shrunk) == 3, "the original is three times the size"
+keep round(larger.weights / 1e9, 10) == 70 and round(larger.seconds / 60) == 2 and larger.memory < 1, "70 billion, two minutes, under a gigabyte"
+
+-- ---------- the engraver ----------
+-- Pictures are painted in gray first. Then each becomes lines that are thicker where the painting is darker and that bend
+-- around its shape: p is on a line if its distance to the middle of the next one is small enough. Where the painting is very
+-- dark, a second set of lines crosses the first.
+tone(d) = { v = 1 - clamp(d, 0, 1); rgb(v, v, v) }
+dark(painting, p) = { c = sample(painting, p); 1 - (c.r + c.g + c.b) / 3 }
+-- How high each point is, as a picture: a blurred painting. It is a tenth of the size, because that's enough for something so soft.
+relief(painting, soft) = painting.scale(1/10).blur(soft / 10)
+-- How much of a point is covered by lines: at is its place between them, wide the part of the room that they take, and pitch the room for
+-- one. covered(x) is what the lines cover from 0 to x. Lines that are too close together for the screen fade into their average tone.
+inked(at, wide, pitch) = {
+  size = pixel / pitch
+  covered(x) = round(x) * wide + clamp(x - round(x), -wide / 2, wide / 2)
+  seen = (covered(at + size / 2) - covered(at - size / 2)) / size
+  mix(seen, wide, clamp(2size - 0.7, 0, 1)) * clamp(wide / 0.05, 0, 1)
+}
+-- d is how dark the painting is at p, height is a relief, and near says how much larger the lines are shown. how has the distance of
+-- the lines (pitch), their angle, how far the height bends them, from which darkness on the second set crosses them, and a gamma, which
+-- makes light parts lighter.
+engraving(d, height, how, p, near) = {
+  f = how.bend * dark(height, p / 10)
+  one = (p.x * sin(how.angle) - p.y * cos(how.angle)) / how.pitch + f
+  two = (p.x * sin(how.angle + 1.25) - p.y * cos(how.angle + 1.25)) / how.pitch + f
+  k = (d - how.cross) / (1 - how.cross)
+  room = near * how.pitch
+  if d < 0.012 then 0 else 1 - (1 - inked(one, 0.94 * d^how.gamma, room)) * (if k > 0 then 1 - inked(two, 0.8k, room) else 1)
+}
+
+-- ---------- coins ----------
+-- The side of a coin is round metal with a raised edge, engraved. r says how fine the lines are: 200 for large coins, 60 for small ones.
+coinFace(r, metal, cut) = {
+  painted = rim(r)
+  high = relief(painted, 14)
+  how = (pitch: max(2.4, r / 34), angle: 0.6, bend: 3, cross: 0.6, gamma: 0.9)
+  shade = over(metal, #black, 0.45)
+  circle(r).fill(p => {
+    k = along(p, (-r, r), (r, -r))
+    lit = if k < 0.45 then over(over(metal, #white, 0.55), metal, k / 0.45) else over(metal, over(metal, #black, 0.3), (k - 0.45) / 0.55)
+    over(lit, cut, 0.8 * engraving(dark(painted, p), high, how, p, 1))
+  })
+  circle(0.87r).outline(max(1, 0.012r)).ink(shade)
+  notches = if r > 60 then 72 else 40
+  { line(polar(0.9r, 360° * i / notches), polar(0.975r, 360° * i / notches)).pen(max(1, 0.012r)) for i in 1..notches }.ink(shade)
+}
+rim(r) = {
+  gray(a, b, k) = { v = mix(a, b, k); rgb(v, v, v) }
+  circle(0.985r).fill(p => { k = along(p, (-r, r), (r, -r)); if k < 1/2 then gray(0.957, 0.741, 2k) else gray(0.741, 0.416, 2k - 1) })
+  circle(0.88r).fill(p => gray(0.478, 0.937, along(p, (-r, r), (r, -r))))
+  circle(0.85r).fill(p => {
+    k = between(p, (-0.35r, 0.4r), 0.1r, (0, 0), r)
+    if k < 0.6 then gray(1, 0.863, k / 0.6) else gray(0.863, 0.651, (k - 0.6) / 0.4)
+  })
+}
+
+-- ---------- Biscuit ----------
+-- She is drawn in a square of 600 by 600. Its upper left corner is at (0, 0), and y goes down to -600.
+head = svg("M300 118C352 116 384 130 402 150C424 112 452 78 474 62C486 58 490 70 490 84C492 140 484 190 474 226C488 262 490 306 474 342"
+  ++ "C452 396 384 430 300 430C216 430 148 396 126 342C110 306 112 262 126 226C116 190 108 140 110 84C110 70 114 58 126 62"
+  ++ "C148 78 176 112 198 150C216 130 248 116 300 118Z")
+body = svg("M176 384C120 430 84 500 70 620L530 620C516 500 480 430 424 384Z")
+oval(a, b) = circle(1).scale(a, b)
+-- A line from a to c that b pulls toward itself, in 24 steps
+bow(a, b, c) = curve(k => (1 - k)^2 * a + 2k * (1 - k) * b + k^2 * c, 0..1 by 1/24)
+both(half) = { half; half.at(-600, 0).flip }          -- the right half of her, and its mirror image at x = 300
+three(k, m, a, b, c) = if k < m then mix(a, b, k / m) else mix(b, c, (k - m) / (1 - m))
+-- The light on her in gray, without her eyes: a dark tabby with a white muzzle and bib, and light from the upper left
+paintedBody = {
+  body.fill(p => tone(three(along(p, (80, -380), (540, -620)), 0.45, 0.3, 0.42, 0.86)))
+  {
+    both({ bow((536, 34 - y), (536 - 0.7a, 6 - y), (532 - a, -22 - y)).pen(17) for (y, a) in [(470, 60), (518, 84), (566, 104)] })
+      .ink(tone(0.92)).blur(4.5)
+    bib = oval(84, 120).fill(p => tone(three(between(p, (0, 10), 10, (0, 10), 130), 0.7, 0.02, 0.12, 0)))
+    bib.fade(p => clamp((130 - |p - (0, 10)|) / 36, 0, 1)).at(290, -530).blur(4.5)
+  }.clip(body)
+  head.ink(#black).fade(0.75).at(0, -11).blur(10)
+}
+paintedHead = {
+  head.fill(p => tone(three(between(p, (236, -214), 20, (300, -300), 300), 0.5, 0.13, 0.36, 0.86)))
+  {
+    both(svg("M472 92Q476 150 460 196Q428 184 414 160Z")).ink(tone(0.8)).blur(2.5)
+    {
+      line((300, -126), (300, -196)).pen(13)
+      both({
+        bow((334, -124), (326, -168), (340, -214)).pen(13); bow((372, -138), (362, -176), (382, -218)).pen(12)
+        bow((488, -262), (450, -262), (430, -278)).pen(12); bow((492, -304), (450, -306), (426, -312)).pen(12)
+        bow((480, -346), (446, -346), (422, -344)).pen(11)
+      })
+    }.ink(tone(0.95)).blur(1.75)
+    muzzle = oval(84, 54).fill(p => tone(three(between(p, (0, 4), 8, (0, 4), 92), 0.62, 0, 0.08, 0)))
+    muzzle.fade(p => clamp((92 - |p - (0, 4)|) / 32, 0, 1)).at(300, -376).blur(2)
+    polygon([(286, -232), (314, -232), (324, -344), (276, -344)]).blur(2).ink(tone(0.1))
+  }.clip(head)
+  svg("M279 334Q300 327 321 334Q314 354 300 359Q286 354 279 334Z").ink(tone(0.95))
+  { line((300, -358), (300, -374)); both(bow((300, -374), (316, -396), (344, -386))) }.pen(5).ink(tone(0.95))
+}
+-- How far each part of her comes forward, which bends the lines
+height = {
+  relief(body.ink(tone(0.25)), 26)
+  relief(head.fill(p => { v = three(between(p, (270, -250), 10, (300, -280), 240), 0.7, 0, 0.467, 1); rgb(v, v, v) }), 26)
+}
+fur = (pitch: 5.2, angle: -0.5, bend: 9, cross: 0.66, gamma: 1.05)
+catBody = {
+  body.fill(p => over(ivory.sheet, ivory.ink, engraving(dark(paintedBody, p), height, fur, p, 1)))
+  body.outline(3).ink(ivory.ink)
+  collar = bow((188, -418), (300, -488), (412, -418))
+  collar.pen(31).dashed(999, 1).ink(ivory.ink); collar.pen(25).dashed(999, 1) #e07a1f; collar.pen(4).dashed(7, 8).fade(0.45) #white
+}.clip(rect(600, 600).at(300, -300))
+catHead = {
+  head.fill(p => over(ivory.sheet, ivory.ink, engraving(dark(paintedHead, p), height, fur, p, 1)))
+  head.outline(3).ink(ivory.ink)
+  whiskers = both({ bow((352, -y), (450, 14 - y), (x, -to)) for (y, x, to) in [(362, 550, 330), (372, 562, 368), (381, 546, 406)] })
+  whiskers.pen(3.4).ink(ivory.ink); whiskers.pen(1.7) #fffdf4
+}
+-- Her eyes. look says where she looks, wide how wide her pupils are, and shut how far her lids are down, from 0 to 1.
+almond = svg("M-48 3C-28 -36 26 -38 47 -3C30 33 -26 34 -48 3Z")
+white = svg("M-39 2C-23 -28 21 -30 39 -2C24 25 -22 26 -39 2Z")
+eye(look, wide, shut) = {
+  almond.ink(ivory.ink)
+  white.ink(ivory.sheet)
+  oval(9.5 + 9wide, 24).at(14 * look.x, 1 + 7 * look.y).ink(ivory.ink).clip(white)
+  circle(6.5).at(12 * look.x - 8, 11 + 4 * look.y) #white
+  if shut > 0.02 {
+    rect(120, 100).at(0, 66 - 68shut).ink(over(ivory.sheet, ivory.ink, 0.28)).clip(almond)
+    bow((-48, -3), (0, 40.5 - 72.9shut), (47, 3)).pen(6).ink(ivory.ink)
+  }
+}
+-- All of her in a pose, w wide, with the middle of the square at (0, 0). Her head turns around a point at her neck.
+biscuit(pose, w) = {
+  catBody
+  coinFace(60, #e8b23a, #5b3a00).scale(0.4).scale(max(0.08, |cos(180° * pose.tag)|), 1).at(300, -470)
+  {
+    if pose.left == 0 and pose.right == 0 { catHead } else { flicked(if pose.left == 0 then 1 else -1, pose.left + pose.right) }
+    eye(pose.look, pose.wide, pose.shut).spin(-5.73° * k).at(300 + 84k, -276) for k in [-1, 1]
+  }.at(-300, 408).spin(-pose.tilt).at(300, -408 - pose.nod)
+}.at(-300, 300).scale(w / 600)
+-- Her head with one ear turned: 1 is the right one, -1 the left one. What is cut out of the head begins a little above the ear's base,
+-- so that no gap opens.
+ear = svg("M388 160L430 92L476 44L506 58L502 150L484 236L440 214Z")
+earless = svg("M-60 -60L-60 660L660 660L660 -60ZM404 134L430 92L476 44L506 58L502 150L488 216L456 190Z")
+flicked(side, turned) = {
+  placed(shape) = shape.at(-300, 0).scale(side, 1).at(300, 0)
+  catHead.clip(placed(earless))
+  catHead.clip(placed(ear)).at(-300 - 146side, 214).spin(-turned).at(300 + 146side, -214)
+}
+-- What she does. Each takes the seconds since it began.
+blinks(t) = clamp(1.25 * pulse(t, 0.34s), 0, 1)
+blinksSlowly(t) = clamp(1.7 * pulse(t, 1.1s), 0, 1)
+flicks(t) = { u = clamp(t / 0.62s, 0, 1); 0.26 * sin(720° * u) * (1 - u) }
+nods(t) = 16 * pulse(t, 0.7s)
+spins(t, turns) = turns * settle(t, 1.5s)
+glances(t) = clamp(t / 0.18s, 0, 1)              -- how far her eyes have moved to look somewhere else
+-- Her tail, which starts at her back and swings with the time now. It is 330 long, and 50 thick where it starts and 30 at its end.
+tail(now) = {
+  angle(u) = 6.9° + 111.7° * u + 43° * u^2 - 35.5° * u * sin(1.9now / 1s - 2.4u)
+  bone(i) = (452, -590) + sum(polar(11, angle(j / 30)) for j in 0..i - 1)
+  spine = [bone(i) for i in 0..30]
+  side(i, far) = spine[i + 1] + polar(far, angle(max(0, i - 1) / 30) + 90°)
+  thick(more) = {
+    polygon([side(i, 25 - i / 3 + more) for i in 0..30] ++ [side(30 - i, -15 - i / 3 - more) for i in 0..30])
+    circle(25 + more).at(spine[1]); circle(15 + more).at(spine[31])
+  }
+  thick(3).ink(ivory.ink)
+  thick(0).ink(ivory.sheet)
+  for i in 1..30 {
+    far = 24 - i / 3
+    if i mod 5 < 2 or i > 26 { line(side(i, -0.86far), side(i, 0.86far)).pen(8.6) } else { line(side(i, -far), side(i, 0.05far)).pen(2.2) }
+  }
+}.at(-300, 300)
+
+-- ---------- one page after another ----------
+-- The new page pushes the old one out at the top.
+up(old, new, k) = pushed(old, new, k, ivory)
+upGreen(old, new, k) = pushed(old, new, k, green)
+pushed(old, new, k, on) = {
+  p = glide(k, 1)
+  seam = 1920p - 1009
+  old.at(0, 1920p)
+  new.at(0, 1920p - 1920)
+  rect(1080, 70).fade(q => 0.32 * pulse(p, 1) * (0.5 - q.y / 70)).at(0, seam + 35) #black
+  rect(1080, 6).fade(pulse(p, 1)).at(0, seam).ink(on.gold)
+}
+-- The new page is printed over the old one, behind a roller that runs down.
+roll(old, new, k) = { old; rolled(new, k, glide(k, 1), ivory) }
+rollGreen(old, new, k) = { old; rolled(new, k, glide(k, 1), green) }
+rolled(new, k, a, on) = if k >= 1 then new else {
+  p = glide(k, 1)
+  edge = 951 - 2100p
+  new.clip(rect(1080, 2100).at(0, edge + 1050))
+  rect(1080, 80).fade(q => 0.36 * pulse(a, 1) * (0.5 + q.y / 80)).at(0, edge - 40) #black
+  rect(1080, 54).fade(q => 0.95 * (0.5 - q.y / 54)).at(0, edge + 27).ink(on.second)
+  { band(1160, 34, 17, 4, 1.2, 1, 9p).ink(on.green).at(0, edge + 24); rect(1080, 6).at(0, edge + 1).ink(on.gold) }.fade(pulse(a, 1))
+}
+-- The new page opens in a circle around a point. In a scene, the circle has a gold rim.
+iris(old, new, k) = { old; opened(new, k, (0, 271)) }
+opened(new, k, at) = new.clip(circle(max(0.01, reach(at) * glide(k, 1))).at(at))
+rimmed(new, k, at, on) = if k >= 1 then new else {
+  e = glide(k, 1)
+  opened(new, k, at)
+  circle(max(0.01, reach(at) * e)).outline(12 - 9e).fade(1 - e^2).at(at).ink(on.gold)
+}
+-- Inside a scene, one part of a page gives way to the next: the old one leaves at the top, the new one comes from below the captions.
+leaving(shape, k, way) = if k <= 0 then shape else shape.at(0, way * glide(k, 1))
+coming(shape, k, way) = if k >= 1 then shape else shape.at(0, way * glide(k, 1) - way).clip(rect(1160, 1462).at(0, 240))
+-- How far the farthest corner of a page is from a point
+reach(at) = |(540 + |at.x|, 960 + |at.y + 49|)|
+
+-- ---------- Biscuit's portrait ----------
+-- An ivory disc with a green ring that turns slowly, Biscuit in the middle, and a rim
+medal(on, rim, r, pose, turned) = {
+  circle(r).lift(20, if on.dark then 0.7 else 1.27) #fbf7e9
+  circle(r).fade(p => guilloche(p, 0.792r, 0.98r, 36, 16, 1.2, 1)).spin(-turned).ink(ivory.green)
+  circle(0.8r).ink(ivory.sheet)
+  biscuit(pose, 1.84r).at(0, -0.13r).clip(circle(0.8r))
+  circle(0.8r).outline(3).ink(ivory.ink)
+  circle(r).outline(9).ink(rim)
+  circle(r + 9).outline(2).fade(0.6).ink(on.ink)
+}
+-- The brass plate with her name
+nameplate(size, w) = {
+  h = 1.5size
+  rect(w, h, 12).fill(p => { k = 0.5 - p.y / h; if k < 0.5 then over(#fbe7a8, #e8b23a, 2k) else over(#e8b23a, #c08614, 2k - 1) }).lift(12, 1.33)
+  rect(w, h, 12).outline(3) #5b3a00
+  rect(w - 16, h - 16, 7).outline(1.5) #5b3a00
+  circle(5).at(x, 0) #5b3a00 for x in [22 - w / 2, w / 2 - 22]
+  "BISCUIT".font("Bodoni Moda Text Bold").size(size).spaced(4 / size).at(0, 0.025size) #3a2500
+}
+
+-- ---------- marks, buttons and bubbles ----------
+-- k goes from 0 to 1 while something appears.
+tick = path([(-26, -2), (-8, -22), (28, 24)])
+cross = [line((-22, 22), (22, -22)), line((22, 22), (-22, -22))]
+crossed(k) = { cross[1].draw(clamp(2k, 0, 1)); cross[2].draw(2k - 1) if k > 1/2 } if k > 0
+-- A tick on a green disc: this answer is right.
+right(k) = {
+  circle(46).ink(ivory.green)
+  tick.pen(13).draw(clamp(1.2k, 0, 1)).scale(0.95).at(0, -2) #fffdf4
+}.scale(pop(k, 1)) if k > 0
+-- A button that goes down when it is pressed
+button(words, size, w, h, color, pressed, k) = {
+  rect(w, h + 16, 22).at(0, -8).ink(over(color, #black, 0.45)).lift(12, 1.17)
+  {
+    rect(w, h, 22).ink(color)
+    rect(w - 22, h - 22, 13).outline(2.5).fade(0.55)
+    words.font("Instrument Sans Bold").size(size)
+  }.at(0, 4 - 16 * clamp(pressed, 0, 1))
+}.ink(#fff8e6).scale(pop(k, 1)).fade(clamp(3k, 0, 1)) if k > 0
+pointer = {
+  shape = polygon([(0, 0), (0, -78), (19, -61), (33, -92), (49, -85), (35, -55), (60, -53)])
+  shape.lift(6, 1.33) #fffdf4
+  shape.outline(5).ink(ivory.ink)
+}.scale(1.1)
+-- Something that is said to the AI, on the right side, or by it, on the left side (side = 1 or -1). Its upper corner on that side is at
+-- (0, 0). The last words are bold. typed goes from 0 to 1 while the letters appear.
+bubble(on, words, last, size, side, k, typed) = if k > 0 {
+  text = "{words}{last}".size(size).leading(1.28)
+  w = text.width + 1.44size
+  h = (1.28 * |text.lines| + 0.864) * size
+  color = if on.dark then (if side > 0 then #24513f else #163529) else (if side > 0 then #e3eadd else #fffdf4)
+  n = typed * (|words| + |last|)
+  {
+    rect(w, h, 0.62size).ink(color).lift(7, 0.73)
+    rect(w, h, 0.62size).outline(1.5).fade(0.35)
+    polygon([(w / 2 - 26, 1 - h / 2), (w / 2 + 10, -15 - h / 2), (w / 2 - 6, 20 - h / 2)]).scale(side, 1).ink(color)
+    words.size(size).leading(1.28).draw(clamp(n / |words|, 0, 1)).rightOf((-text.width / 2, 0.02size))
+    last.font("Instrument Sans Bold").size(size).draw(clamp((n - |words|) / |last|, 0, 1))
+      .rightOf((text.width / 2 - last.size(size).width, 0.02size)) if n > |words|
+  }.at(-side * w / 2, h / 2).scale(0.85 + 0.15 * pop(k, 1)).at(0, -h).fade(clamp(3k, 0, 1)).ink(on.ink)
+}
+
+-- ---------- how words come in ----------
+big(words, size) = words.font("Bodoni Moda Text ExtraBold").size(size)
+strong(words, size) = words.font("Instrument Sans Bold").size(size)
+digit(words, size) = words.font("IBM Plex Mono Bold").size(size)
+-- Large words land: they are a bit too large for a moment. k goes from 0 to 1.
+landing(words, k) = words.scale(0.72 + 0.28 * pop(k, 1)).fade(clamp(3k, 0, 1)) if k > 0
+-- The same for words that begin at (0, 0)
+landingAt(words, k) = landing(words, k).at(words.width / 2, 0)
+-- Small ones rise into place.
+rising(words, k) = words.at(0, 16k - 16).fade(clamp(k, 0, 1)) if k > 0
+-- A ring that grows and fades around a place where something happens
+ring(k, r, w) = circle(r * (0.4 + 1.2 * settle(k, 1))).outline(w * (1 - k) + 1).fade(0.95 * (1 - k)) if k > 0 and k < 1
+-- A rubber stamp. solid says how much of what is under it its paper hides.
+stamp(words, size, turned, k, ground, solid) = {
+  text = strong(words, size)
+  w = text.width + 0.84size
+  rect(w, 1.62size, 12).ink(ground).fade(solid)
+  rect(w, 1.62size, 12).outline(max(4, 0.085size))
+  rect(w - 0.3size, 1.32size, 7).outline(2)
+  text
+}.scale(1 + 1.1 * (1 - clamp(k, 0, 1))^2.4).spin(turned).fade(clamp(2.2k, 0, 1)) if k > 0
+-- Whose number this is, in a small frame that ends at (0, 0), or begins there if side is 1
+tag(on, words, size, side, k) = {
+  text = words.font("Instrument Sans Medium").size(size)
+  w = text.width + 36
+  { rect(w, 1.72size, 0.86size).fade(0.85).ink(on.sheet); rect(w, 1.72size, 0.86size).outline(1.6).fade(0.75); text.at(0, 2 - 0.02size) }
+    .at(side * w / 2, 0.38size)
+}.fade(clamp(k, 0, 1)) if k > 0
+
+-- ---------- files ----------
+-- Real numbers from the AI's file, 640 by 360 of them, as an image with one point for each. Red is the number itself, 17 for each step.
+-- Green says how far random rounding moved it in our own run: 128 is not at all, and 50 one step. Blue is how much the training wants
+-- to change it: 128 is not at all, and 100 one step.
+weights = image("weights.png", 2560)
+weight(c, r) = sample(weights, (4c - 1278, 718 - 4r))
+wanted(c, r) = (255 * weight(c, r).b - 128) / 100
+-- How dark a number is drawn: 0 is bare paper, 15 almost solid ink
+ground(on) = if on.dark then on.paper else on.sheet
+shade(on, v) = toned(ground(on), on.ink, v)
+toned(paper, ink, v) = over(paper, ink, 0.94 * (v / 15)^0.92)
+-- A part of them, each one a square of size cell, with number (cx, cy) in the middle
+wall(on, w, h, cell, cx, cy) = printedWall(ground(on), on.ink, w, h, cell, cx, cy)
+printedWall(paper, ink, w, h, cell, cx, cy) = rect(w, h).fill(p =>
+  toned(paper, ink, 15 * weight(floor(cx + p.x / cell), floor(cy - p.y / cell)).r))
+-- A number as a square of lines, the way engravers make tones: 0 is bare paper, 15 nearly solid. q is a place in the square, from -0.5 to
+-- 0.5 in both directions, and z the size of the square.
+engraved(v, q, z) = {
+  d = v / 15
+  n = if z > 84 then 29 else 12                  -- how many lines there are along one side
+  one = inked(0.7071 * n * (q.x - q.y), clamp(0.12 + 0.62d, 0, 0.8), z / n)
+  two = if d > 0.4 then inked(0.7071 * n * (q.x + q.y), clamp(0.95 * (d - 0.4), 0, 0.7), z / n) else 0
+  if v < 0.5 then 0 else 1 - (1 - one) * (1 - two) * (1 - max(0, 2.2 * (d - 0.78)))
+}
+-- The wall from near. When a square is large enough, it gets lines, and later its number is written on it. strength is 1, or less for
+-- a pale wall.
+nearWall(on, w, h, cell, cx, cy, strength) = {
+  lined = smooth(cell, 8, 13)
+  named = clamp((cell - 58) / 30, 0, 1)
+  rect(w, h).fill(p => {
+    c = floor(cx + p.x / cell); r = floor(cy - p.y / cell)
+    q = (cx + p.x / cell - c - 0.5, r + 0.5 - cy + p.y / cell)
+    v = round(15 * weight(c, r).r)
+    room = (1 - inked(p.x / cell + cx, 0.06, cell)) * (1 - inked(cy - p.y / cell, 0.06, cell))      -- between the squares
+    plain = over(over(ground(on), shade(on, v), strength), ground(on), strength * lined)
+    square = over(plain, on.ink, strength * lined * room * engraved(v, q / 0.94, 0.94cell))
+    disc = within((0.33 - |q|) * cell)
+    if named > 0 and disc > 0 then over(square, over(on.sheet, on.ink, numeral(v, 225q)), named * disc) else square
+  })
+}
+-- The wall while its numbers are saved one row after another, k from 0 to 1. The ones that normal rounding changes turn over and stay gold.
+savedWall(w, h, cell, ground, ink, k) = rect(w, h).fill(p => {
+  c = floor(320 + p.x / cell); r = floor(180 - p.y / cell)
+  q = (320 + p.x / cell - c - 0.5, r + 0.5 - 180 + p.y / cell) / 0.94
+  v = round(15 * weight(c, r).r)
+  step = clamp(round(v + wanted(c, r)), 0, 15) - v
+  since = k - (r - 180 + h / 2 / cell) * cell / h - 0.03 * chance(c, r, 1)
+  u = if step == 0 then 0 else clamp(14since, 0, 1)
+  flat = max(0.04, |1 - 2u|)
+  square = (1 - inked(p.x / cell, 0.06, cell)) * (if u == 0 or u == 1 then 1 - inked(p.y / cell, 0.06, cell)
+    else within((flat / 2 - |q.y|) * cell))
+  cut = engraved(v + (if u < 1/2 then 0 else step), (q.x, clamp(q.y / flat, -0.5, 0.5)), cell)
+  over(ground, if u < 1/2 then over(ground, ink, cut) else over(#ffc247, #4a2f00, cut), square)
+})
+-- The wall while its numbers are rounded at random, k from 0 to 1. The ones that change turn gold, and are pale and a bit larger at first.
+-- order(c, r) says when it is a number's turn, from 0 to 1.
+changedWall(on, w, h, cell, cx, cy, k, order) = rect(w, h).fill(p => {
+  state(q) = {
+    c = floor(cx + q.x / cell); r = floor(cy - q.y / cell)
+    since = k - order(c, r)
+    if since <= 0 or |255 * weight(c, r).g - 128| < 20 then 0 else if since < 0.05 then 2 else 1
+  }
+  now = max(state(p), max(max(state(p + (1.5, 1.5)), state(p + (-1.5, 1.5))), max(state(p + (1.5, -1.5)), state(p + (-1.5, -1.5)))) - 1)
+  if now == 2 or now == 1 and state(p) != 1 then #fff3cf
+    else if now == 1 then on.gold
+    else shade(on, 15 * weight(floor(cx + p.x / cell), floor(cy - p.y / cell)).r)
+})
+-- The numbers that are wrong after the training was added and taken out again, over and over, each time with random rounding.
+-- The merges happen here, with the real numbers and the real changes. The latest wrong ones are drawn larger, up to 1.9 times.
+wrong(w, h, cell, cx, cy, merges, larger) = rect(w, h).fade(p => {
+  x = cx + p.x / cell; y = cy - p.y / cell
+  c = floor(x); r = floor(y)
+  sideways = if x - c < 1/2 then -1 else 1; down = if y - r < 1/2 then -1 else 1
+  covers(c, r) = {
+    size = if off(c, r, merges) then (if off(c, r, merges - 2) then 1 else larger) else 0
+    q = (|x - c - 1/2|, |y - r - 1/2|)
+    if size == 0 then 0 else within((size / 2 - max(q.x, q.y)) * cell - 0.4)
+  }
+  if larger > 1 then max(covers(c + (i mod 2) * sideways, r + floor(i / 2) * down) for i in 0..3) else covers(c, r)
+}).ink(ivory.gold)
+off(c, r, merges) = { v = round(15 * weight(c, r).r); merged(0, merges, v, wanted(c, r), c, r) != v }
+merged(done, merges, v, change, c, r) = if done >= merges then v
+  else merged(done + 1, merges, clamp(floor(v + (if done mod 2 == 0 then change else -change) + chance(c, r, 20 + done)), 0, 15), change, c, r)
+anyOrder(c, r) = chance(c, r, 1)
+rowByRow(c, r) = (r - 98) / 166 + 0.04 * chance(c, r, 1)
+-- A file: a sheet with a corner folded over, and the numbers in it
+file(on, w, h, cell, cx, cy) = folded(on, w, h, wall(on, w, h, cell, cx, cy))
+folded(on, w, h, inside) = {
+  f = min(64, 0.22w)
+  sheet = polygon([(-w / 2, h / 2), (w / 2 - f, h / 2), (w / 2, h / 2 - f), (w / 2, -h / 2), (-w / 2, -h / 2)])
+  sheet.ink(on.sheet).lift(14, 1.27)
+  inside.fade(0.95).clip(sheet)
+  sheet.outline(4).ink(on.ink)
+  corner = polygon([(w / 2 - f, h / 2), (w / 2 - f, h / 2 - f), (w / 2, h / 2 - f)])
+  corner.ink(on.fold); corner.outline(4).ink(on.ink)
+}
+-- The changes that training makes, as a second, smaller file: a slip with nine lines of writing on it. written goes from 0 to 1.
+slip(on, w, h, k, written) = {
+  rect(w, h, 8).lift(10, 1.33) #fff6d8
+  rect(w, h, 8).outline(5).ink(on.gold)
+  for i in 0..8 {
+    q = clamp(11written - i, 0, 1)
+    y = 0.35 * h - 0.0822 * h * i
+    line((-0.36w, y), ((0.72 - 0.16 * hash(3i + 1)) * w * q - 0.36w, y)).pen(min(6, 0.0329 * h)) #5b3a00 if q > 0
+  }
+}.scale(pop(k, 1)).fade(clamp(3k, 0, 1)) if k > 0
+-- A change as it is written on a slip: +0.03 or −0.08
+written = [k for k in 1..100 if |change[k]| >= 0.02]
+signed(k) = "{change[written[k]] as +0.00}"
+
+-- ---------- coins that turn ----------
+goldFace = coinFace(200, #e8b23a, #5b3a00)
+silverFace = coinFace(200, #cfcdbf, #3c443d)
+-- A coin with radius r after some half turns: with an even number of them the gold side is up, with an odd number the silver side. word is
+-- what is written on the side that is up, high its size, and thick how thick the coin is.
+coin(r, turned, word, high, thick) = {
+  up = cos(180° * turned)
+  gilt = up >= 0
+  metal = if gilt then #e8b23a else #cfcdbf
+  side = √(1 - up^2)
+  low = thick * r * side * (if up * sin(180° * turned) >= 0 then -1 else 1)
+  if |low| > 0.4 {
+    oval(r, r * max(0.02, |up|)).at(0, low)
+    rect(2r, |low|).at(0, low / 2)
+  }.fill(p => {
+    k = (p.x + r) / 2r
+    if k < 0.35 then over(over(metal, #black, 0.55), over(metal, #white, 0.25), k / 0.35)
+    else over(over(metal, #white, 0.25), over(metal, #black, 0.6), (k - 0.35) / 0.65)
+  })
+  {
+    { if gilt { goldFace } else { silverFace } }.scale(r / 200)
+    circle(0.97r).fade(0.35 * min(1, 1.2side)) #white if side > 0.02
+    digit(word, high).ink(if gilt then #4a2f00 else #1e2a24)
+  }.scale(1, max(0.02, |up|))
+}
+
+-- ---------- beads ----------
+-- Light falls on a bead from the upper left, and it has a thin, dark rim.
+beadColor(p, r, color) = {
+  k = between(p, (-0.35r, 0.4r), 0.1r, (0, 0), r)
+  lit = if k < 0.55 then over(over(color, #white, 0.6), color, k / 0.55) else over(color, over(color, #black, 0.35), (k - 0.55) / 0.45)
+  over(lit, over(color, #black, 0.55), within(|p| - r + max(0.6, 0.05r)))
+}
+beadCover(p, r) = within(r + max(0.6, 0.05r) - |p|)
+bead(r, color) = circle(1.1r + 2).fill(p => beadColor(p, r, color)).fade(p => beadCover(p, r))
+-- 200 questions, ten in a row. Question i is at place(i), counted from 0.
+place(i) = (40.5 * (i mod 10) - 182.25, 384.75 - 40.5 * floor(i / 10))
+holes(on) = rect(405, 810).fade(p => {
+  d = |((p.x + 202.5) mod 40.5 - 20.25, (p.y + 405) mod 40.5 - 20.25)|
+  1 - (1 - 0.06 * within(15.4 - d)) * (1 - 0.35 * thin(|d - 15.4|, 2))
+}).ink(on.ink)
+-- One bead for each right answer. before are the ones that were there already, and k goes from 0 to 1 while the others come, each at its
+-- own moment. wave is the row where the beads are lifted a little.
+delays = [i / 40 + 0.6 * hash(i + 9) for i in 0..199]
+shown(now, k) = sum(if 6.6k > delays[i] then now[i] else 0 for i in 1..200)
+beads(before, now, k, wave, color) = {
+  -- the bead of question i at a point p: where the point is inside of it, and how large it is
+  look(p, i) = {
+    row = floor(i / 10)
+    high = exp(-((row + 0.35 * (i mod 10) - wave) / 1.7)^2)
+    q = clamp(6.6k - delays[i + 1], 0, 1)
+    size = if now[i + 1] == 0 or q <= 0 and before[i + 1] == 0 then 0 else if before[i + 1] == 1 then 1 else 0.6 + 0.4 * bounce(1.4q)
+    (p: p - place(i) - (0, 6high), r: 15.4 * size * (1 + 0.13high))
+  }
+  -- a bead reaches a little into the room of the one above it
+  nearest(p) = {
+    i = 10 * clamp(floor((405 - p.y) / 40.5), 0, 19) + clamp(floor((p.x + 202.5) / 40.5), 0, 9)
+    below = look(p, min(i + 10, 199))
+    if i < 190 and below.r > 0 and |below.p| < below.r + 1 then below else look(p, i)
+  }
+  rect(409, 830).fill(p => { b = nearest(p); beadColor(b.p, max(b.r, 1), color) })
+    .fade(p => { b = nearest(p); if b.r > 0 then beadCover(b.p, b.r) else 0 })
+}
+none = [0 for i in 1..200]
+nowhere = -9
+lostBead = bead(15.4, red.dim)
+lostAnswers = [i for i in 0..199 if withBoth[i + 1] == 1 and afterNormal[i + 1] == 0]
+-- A large count of right answers, and two lines beside it
+score(n, first, second) = {
+  count = "{n}".font("Bodoni Moda Text ExtraBold").size(250)
+  count.rightOf((-474, 534.8))
+  first.rightOf((count.width - 440, 527)); second.rightOf((count.width - 440, 467))
+}
+-- A small coin without writing, in 24 positions for each half turn
+mini(r, turned) = minis[1 + floor(24turned) mod 48].scale(r / 30)
+minis = [rect(72, 72).fill(p => turning(p / 30, 30, k / 24, 0).color).fade(p => turning(p / 30, 30, k / 24, 0).cover) for k in 0..47]
+
+-- ---------- a laptop ----------
+laptop(on, w, screen) = {
+  h = 0.62w; edge = 0.022w; margin = 0.026w
+  b = 1.17w / 2; low = 0.034w
+  rect(w, h, edge).ink(on.ink).lift(26, 1.17)
+  rect(w - 6, h - 6, edge - 2).ink(if on.dark then #2b5243 else #20382e)
+  glass = rect(w - 2margin, h - 2margin, edge / 2)
+  glass.ink(if on.dark then #0f2a21 else #fbf8ee)
+  screen.clip(glass)
+  svg("M{-b} 0L{b} 0Q{b - 4} {low} {b - low} {low}L{low - b} {low}Q{4 - b} {low} {-b} 0Z")
+    .fill(p => over(if on.dark then #5c8b76 else #4a6a5b, if on.dark then #234638 else #1b3127, clamp(-p.y / low, 0, 1))).at(0, -h / 2)
+  rect(0.16w, 0.42low, 4).at(0, -h / 2 - 0.21low).ink(if on.dark then #16332a else #12231b)
+}
+
+-- ---------- the words that are being said ----------
+-- They are set on the page without a box, and the ones that are still to come are pale.
+said(on) = captions(25, 2, 0.4).font("Instrument Sans Bold").size(60).leading(1.3).at(0, -558.4).ink(on.ink)
+-- On pages that are full of numbers, a plate is put behind them. k goes from 0 to 1 while it appears.
+plate(on, k) = {
+  words = said(on)
+  shape = rect(words.width + 72, 78 * |words.lines| + 22, 12).at(0, -556)
+  { shape.ink(on.paper).lift(9, 1.17); shape.outline(2.5).ink(on.ink) }.fade(k * words.opacity)
+}
+-- Five bars that follow the loudness of a voice. loud has 25 numbers from 0 to 100 for each second.
+voice(loud, since, w, h) = {
+  for k in -2..2 {
+    x = 25 * since / 1s - 1.1 * |k|
+    n = |loud|
+    a = if x < 0 or x >= n - 1 then 0 else mix(loud[1 + floor(x)], loud[2 + floor(x)], x mod 1) / 100
+    rect(w, h * max(0.14, a * (1 - 0.16 * |k|)), w / 2).at(k * (w + 8), 0)
+  }
+}
+-- How much of a sentence has been typed when each of its words has been said for so long. ends says how many letters there are at the
+-- end of each word. A letter takes 0.035 seconds.
+typing(clocks, ends) = sum({
+  letters = ends[k] - (if k > 1 then ends[k - 1] else 0)
+  letters * clamp(clocks[k] / (0.035s * letters), 0, 1)
+} for k in 1..|ends|) / ends[|ends|]
+
+-- ---------- fourteen thousand coins ----------
+-- The title is a field of 90 by 160 coins. Each has a number from the file after training on it, such as 6.95, and turns until it shows
+-- a whole number: silver for the nearest one, gold for the other one. The coins that lie on a letter of the title come up gold.
+titleCoins(z, middle, since, out, dim, shine) = rect(1080, 1920).fill(p => {
+  s = 12z                                        -- the size of a square with one coin, on the screen
+  u = p.x / s + middle.x
+  v = middle.y - p.y / s
+  c = floor(u); r = floor(v)
+  see(row, under) = {
+    gold = isGold(c, row, s)
+    k = settled(c, row, since, out)
+    turned = -1 + (5 + 2 * round(2 * chance(c, row, 3)) + (if gold then 0 else 1)) * (1 - (1 - k)^2)
+    lift = if s > 60 then 0.28 * sin(180° * clamp(1.25k, 0, 1)) else 0
+    d = (u - c - 0.5, row + 0.5 - v - lift)
+    wide = 0.47 + (if gold then 0.05 * clamp(3k - 2, 0, 1) else 0)
+    coin = turning(d / wide, wide * s, turned, clamp((wide * s - 24) / 30, 0, 1))
+    seen = coin.cover * (if gold then 1 else 1 - dim * clamp(2k - 1, 0, 1))
+    lit = max(0, 1 - |c + row / 2 - shine| / 9)
+    glint = if gold and s < 40 then clamp((0.5 - |d|) * s + 0.5, 0, 1) * (0.42 * clamp(10k - 9, 0, 1) + 0.5lit * floor(k)) else 0
+    small = clamp((0.47 * s - 20) / 16, 0, 1)
+    ink = if small > 0 then small * number(c, row, gold, turned, d / 0.47) else 0
+    painted = over(coin.color, if cos(180° * turned) >= 0 and turned > -0.5 then #4a2f00 else #1e2a24, ink)
+    over(over(under, painted, seen), if lit > 0.05 then #fff6cf else #ffcf52, glint)
+  }
+  see(r + 1, see(r, sample(greenPage, p)))
+}).at(0, -49)
+greenPage = page(green).at(0, 49)
+-- A number from 0 to 1 by chance, for each place in a grid
+chance(a, b, n) = {
+  x = 0.1031 * (a + 7n) mod 1; y = 0.1031 * (b + 13n) mod 1
+  k = x * (y + 33.33) + y * (x + 33.33) + x * (x + 33.33)
+  (x + y + 2k) * (x + k) mod 1
+}
+-- The letters of the title, for squares of 12 by 12. They are a bit thicker than in the typeface: blurred, and black as soon as they are
+-- a little dark. Three more coins are gold at the start: as many of the first thirty numbers went to the farther side in our own run.
+title = {
+  "SMALL".font("Bodoni Moda Text ExtraBold").fit(792).at(1, 177)
+  "CHANGE".font("Bodoni Moda Text ExtraBold").fit(936).at(0, -128)
+}.ink(#black).blur(6)
+isGold(c, r, s) = sample(title, (12c - 534, 954 - 12r)).r < 0.94
+  or (s > 34 and ((c == 43 and r == 49) or (c == 46 and r == 50) or (c == 44 and r == 52)))
+-- How far a coin has got, from 0 to 1. The nearest nine rows begin first, and the others while the picture grows.
+settled(c, r, since, out) = {
+  d = |(c - 44.5, r - 50.8)|
+  clamp(((if d > 9 then out + 0.25 - 0.013d else since - 0.1d) - 0.45 * chance(c, r, 5)) / 0.95, 0, 1)
+}
+-- A coin after some half turns, for a point p inside of it (its radius is 1, and r on the screen): how much of the point it covers, and its
+-- color. fine says how much of its engraving is seen.
+turning(p, r, turned, fine) = {
+  up = cos(180° * turned)
+  flat = max(|up|, 0.02)
+  thick = 0.16 * √(1 - up^2)
+  way = if up * sin(180° * turned) >= 0 then -1 else 1
+  inside(q) = { k = |(q.x, q.y / flat)|; within((1 - k) * r * k / max(|(q.x, q.y / flat^2)|, 0.001)) }
+  face = inside(p)
+  edge = inside(p - (0, way * clamp(way * p.y, 0, thick)))
+  metal = if up >= 0 then #e8b23a else #cfcdbf
+  k = (p.x + 1) / 2
+  side = if k < 0.35 then over(over(metal, #black, 0.55), over(metal, #white, 0.25), k / 0.35)
+    else over(over(metal, #white, 0.25), over(metal, #black, 0.6), (k - 0.35) / 0.65)
+  q = (p.x, p.y / flat)
+  slant = clamp(0.5 + (q.y - q.x) / 2, 0, 1)
+  plain = over(over(metal, #white, 0.3slant), #black, if |q| > 0.86 then 0.36 else 0.24 - 0.16slant)
+  top = over(plain, sample(faces, 90q + (if up >= 0 then -100 else 100, 0)), fine)
+  (color: over(side, over(top, #white, 0.35 * clamp(1.2 * √(1 - up^2), 0, 1)), face), cover: max(face, edge))
+}
+faces = { coinFace(200, #e8b23a, #5b3a00).scale(0.45).at(-100, 0); coinFace(200, #cfcdbf, #3c443d).scale(0.45).at(100, 0) }
+
+-- What is written on a coin, 1 on the digits: first the number after training, then the whole number of the side that is up
+number(c, r, gold, turned, q) = {
+  h = chance(c, r, 1)
+  k = drawn[if gold then 1 + floor(6 * h) else 7 + floor(h * (chances - 6))]
+  up = cos(180° * turned)
+  spot = (90q.x, 90q.y / max(|up|, 0.03))
+  v = codes[k] + (if up >= 0 then sign(change[k]) else 0)
+  if turned < -0.5 then {
+    if |spot.x| < 88 and |spot.y| < 28 then 1 - sample(labels, spot + (180 * ((k - 1) mod 10) - 810, 270 - 60 * floor((k - 1) / 10))).r else 0
+  } else numeral(v, spot)
+}
+-- The number v for a place in its square, where it is 90 high: 1 on the digits
+numeral(v, spot) = if |spot.x| < 88 and |spot.y| < 50 then 1 - sample(labels, spot + (180 * (v mod 8) - 630, -400 - 110 * floor(v / 8))).r else 0
+labels = {
+  for k in 1..100 {
+    t = "{codes[k] + change[k] as 0.00}"
+    t.font("IBM Plex Mono Bold").size(if |t| > 4 then 46.8 else 55.8).at(180 * ((k - 1) mod 10) - 810, 270 - 60 * floor((k - 1) / 10))
+  }
+  "{v}".font("IBM Plex Mono Bold").size(90).at(180 * (v mod 8) - 630, -400 - 110 * floor(v / 8)) for v in 0..15
+  "{trained as 0.00}".font("IBM Plex Mono Bold").size(55.8).at(-630, -620)
+}.ink(#black)
+-- b in front of a, each with its color and how much of a point it covers
+stacked(a, b) = { k = 1 - (1 - a.cover) * (1 - b.cover); (color: over(a.color, b.color, b.cover / max(k, 0.001)), cover: k) }
+nothing = (color: #black, cover: 0)
+
+-- One number, saved a hundred times at random: a hundred coins turn over one after another, and the ones in gotSix come up as a 6. since,
+-- sixes and fives are the seconds since they were thrown, since the narrator said "six", and since "five".
+starts = [0.35 + 0.009i + 0.25 * hash(i + 2) for i in 0..99]
+hundredCoins(since, sixes, fives) = {
+  see(p, i) = {
+    k = if i == gotSix[1] then 0 else if i == gotSix[2] then 1 else if i == gotSix[3] then 2 else -1
+    u = clamp((since - starts[i + 1]) / 0.8, 0, 1)
+    turned = -1 + (if k >= 0 then 7 else 8) * (1 - (1 - u)^2)
+    grown = if k >= 0 then 0.34 * pop(sixes - 0.14k, 0.25) * (1 - 0.6 * clamp(fives / 0.3, 0, 1)) else 0.16 * pulse(fives - 0.004i, 0.4)
+    r = 37.72 * (1 + grown)
+    d = (p - (82 * (i mod 10) - 369, 369 - 82 * floor(i / 10) + 26 * sin(180° * u))) / r
+    if |d| > 1.2 then nothing else {
+      up = cos(180° * turned)
+      spot = (90d.x, 90d.y / max(|up|, 0.03))
+      side = turning(d, r, turned, 1)
+      ink = if turned >= -0.5 then numeral(if up >= 0 then 6 else 5, spot)
+        else if |spot.x| < 88 and |spot.y| < 28 then 1 - sample(labels, spot - (630, 620)).r else 0
+      pale = if k >= 0 then 0 else 0.5 * clamp(sixes / 0.3, 0, 1) * (1 - clamp(fives / 0.25, 0, 1))
+      (color: over(side.color, if up >= 0 and turned >= -0.5 then #4a2f00 else #1e2a24, ink), cover: side.cover * (1 - pale))
+    }
+  }
+  look(p) = {
+    c = clamp(floor(p.x / 82 + 5), 0, 9); r = clamp(floor(5 - p.y / 82), 0, 9)
+    beside = clamp(c + sign(p.x / 82 + 4.5 - c), 0, 9)
+    own = stacked(if beside == c then nothing else see(p, 10r + beside), see(p, 10r + c))
+    both = if r == 9 then own else stacked(own, see(p, 10r + 10 + c))
+    if sixes <= 0 then both else stacked(stacked(stacked(both, see(p, gotSix[1])), see(p, gotSix[2])), see(p, gotSix[3]))
+  }
+  rect(880, 880).fill(p => look(p).color).fade(p => look(p).cover)
+}
+-- The hundred numbers while they are thrown: a coin turns in the place of each. now is the seconds since the first one began.
+turningNumbers(now) = {
+  goes = [if any(m == k for m in moved) then 4 else 5 for k in 1..100]
+  see(p, i) = {
+    u = clamp((now - 0.005i) / 0.7, 0, 1)
+    d = (p - (86 * (i mod 10) - 387, 387 - 86 * floor(i / 10) + 30 * sin(180° * u))) / 37.84
+    if u <= 0 or u >= 1 or |d| > 1.2 then nothing else turning(d, 37.84, goes[i + 1] * settle(u, 1), 1)
+  }
+  look(p) = {
+    c = clamp(floor(p.x / 86 + 5), 0, 9); r = clamp(floor(5 - p.y / 86), 0, 9)
+    own = see(p, 10r + c)
+    if r == 9 then own else stacked(own, see(p, 10r + 10 + c))
+  }
+  rect(880, 940).fill(p => look(p).color).fade(p => look(p).cover)
+}
+
+-- ---------- quiet music ----------
+-- Nine seconds of the film's own music as an image: 72,800 numbers, 8,000 for each second. Red is how far the wave is from silence, in 254ths
+-- of a level (128 is silence). Green says how many numbers later the wave goes up through silence, so that a picture of it can begin there
+-- and doesn't tremble.
+music = image("music.png", 2560)
+heard(i) = sample(music, (8 * (i mod 320) - 1276, 908 - 8 * floor(i / 320)))
+swing(i) = (255 * heard(i).r - 128) / 254
+-- The same between two of the numbers
+swingAt(s) = mix(swing(floor(s)), swing(floor(s) + 1), s mod 1)
+begin(moment) = { i = clamp(round(8000 * moment), 1, 72400); i + round(255 * heard(i).g) }
+-- How far a point is from a line between two points
+away(p, a, b) = |p - mix(a, b, along(p, a, b))|
+-- 124 of the numbers, a 65th of a second, as a line that is 880 wide. high is the height of one level, and k goes from 0 to 1 while the line
+-- is drawn.
+waveLine(moment, high, pen, k) = rect(960, 1100).fade(p => {
+  first = begin(moment)
+  j = floor((p.x + 440) * 124 / 880)
+  at(n) = (n * 880 / 124 - 440, high * swing(first + n))
+  a = at(j); b = at(j + 1)
+  near = min(away(p, a, b), min(away(p, at(j - 1), a), away(p, b, at(j + 2))))
+  if |p.x| > 440 or p.x > 880k - 440 then 0 else within(pen / 2 - near)
+})
+-- 110 dots that move from the wave to the nearest level, k from 0 to 1. It is silence for all of them.
+silenced(moment, high, k) = rect(900, 1000).fade(p => {
+  first = begin(moment)
+  i = floor((p.x + 440) / 8)
+  off(n) = if n < 0 or n > 109 then 99 else |p - (8n - 436, high * (1 - k) * swingAt(first + 124 * (n + 0.5) / 110))|
+  within(9 - min(off(i), min(off(i - 1), off(i + 1))))
+})
+-- 3,600 numbers of the same stretch, each rounded up or down at random: the closer a level, the likelier it is. Thirty times a second they
+-- are all rounded again (turn counts this).
+picked(first, i, turn) = {
+  v = swingAt(first + 124 * (i + 0.5) / 3600)
+  floor(v) + (if chance(i, turn, 1) < v - floor(v) then 1 else 0)
+}
+-- A dot for each of them, close to its level. The ones that became silence are small and pale.
+scattered(moment, high, turn) = rect(900, 1000).fade(p => {
+  level = round(p.y / high)
+  size = if level == 0 then 4 else 8
+  i = floor((p.x + 440) * 3600 / 880)
+  first = begin(moment)
+  hit(n) = if n < 0 or n > 3599 then 0 else if picked(first, n, turn) != level then 0 else {
+    x = (n + 0.5) * 880 / 3600 - 440
+    y = level * high + 54 * (chance(n, turn, 2) - 0.5)
+    within(size / 2 - |p.x - x|) * within(size / 2 - |p.y - y|)
+  }
+  if |level| > 1 or |p.y - level * high| > 33 then 0
+    else if level == 0 then 1 - 0.6^sum(hit(i + n) for n in -9..9)
+    else min(1, sum(hit(i + n) for n in -17..17))
+})
+-- The average of the dots around each of 161 places. It is painted as small squares, which hold it in red and, for more places, in green.
+averages(moment, turn) = rect(1296, 8).fill(p => {
+  j = 22.5 * clamp(floor(p.x / 8) + 80, 0, 160)
+  first = begin(moment)
+  v = 0.5 + sum({
+    c = clamp(j + 60q, 0, 3600)
+    sum(if c + d < 0 or c + d > 3599 then 0 else picked(first, floor(c + d), turn) for d in -46..45) / (min(3600, c + 46) - max(0, c - 46))
+  } for q in -2..2) / 5
+  rgb(floor(255v) / 255, 255v mod 1, 0)
+})
+averageLine(moment, high, turn, k) = {
+  means = averages(moment, turn)
+  far(p) = {
+    j = floor((p.x + 440) / 5.5)
+    at(n) = { c = clamp(n, 0, 160); is = sample(means, (8c - 636, 0)); (5.5c - 440, high * (is.r + is.g / 255 - 0.5)) }
+    min(away(p, at(j + n), at(j + n + 1)) for n in -2..2)
+  }
+  rect(900, 1000).fill(p => over(green.paper, #ffe9a8, within(7 - far(p))))
+    .fade(p => if p.x > 880k - 440 then 0 else within(13 - far(p)))
+}
+-- A loudspeaker. on goes from 0 to 1 with the sound, and at 0 it is crossed out.
+speaker(on) = {
+  polygon([(-44, 16), (-20, 16), (8, 40), (8, -40), (-20, -16), (-44, -16)])
+  if on > 0 { arc(r, -48.7°, 48.7°).pen(9).fade(0.35 + 0.65on).at(8, 0) for r in [28, 50] }
+    else { line((30, 18), (64, -18)).pen(9); line((64, 18), (30, -18)).pen(9) }
+}
+-- Six numbers of the sound file: how far along the still picture each of them is, and the number itself. The music is so quiet that about
+-- 49,000 steps of the file make one level.
+six = [(0.0806, -7670), (0.25, -18540), (0.4194, -13113), (0.5806, 6831), (0.75, 8172), (0.9194, 18432)]
+
+-- ---------- parts of single scenes ----------
+question = "Remind me what the cat is called?"
+-- The file, opened up: thirty of its numbers. Training turns each one over to its new value, and saving turns it back.
+sheetOfNumbers = {
+  shape = polygon([(-470, 450), (378, 450), (470, 358), (470, -450), (-470, -450)])
+  shape.ink(ivory.sheet).lift(15, 1.17); shape.outline(5).ink(ivory.ink)
+  corner = polygon([(378, 450), (378, 358), (470, 358)])
+  corner.ink(ivory.fold); corner.outline(5).ink(ivory.ink)
+}
+-- Number k of the thirty. Each clock says how long ago something happened: the file was opened, training changed the numbers, the narrator
+-- said "whole", and the line of the saving file passed the number.
+opened30(k, open, trained, whole, saved) = {
+  here = pop(open - 0.5s - 0.045s * (k - 1), 0.25s)
+  since = trained - 0.3s - 0.03s * (k - 1) - 0.12s * hash(k + 2)
+  back = saved > 0s
+  u = if back then clamp(saved / 0.24s, 0, 1) else clamp(since / 0.26s, 0, 1)
+  first = u < 1/2
+  isWhole = if back then not first else first
+  hop = if back then 0 else 12 * pulse(since, 0.4s) + 16 * pulse(whole - 0.25s - 0.022s * (k - 1), 0.4s)
+  {
+    rect(168, 114, 8).fade(if back and isWhole then 0.1 else if isWhole then 0.05 else 0.16)
+      .ink(if back and isWhole then ivory.near else if isWhole then ivory.ink else ivory.gold)
+    digit(if isWhole then "{codes[10 + k]}" else "{codes[10 + k] + change[10 + k] as 0.00}", if isWhole then 88 else 51)
+      .scale(here, here * max(0.04, |1 - 2u|)).at(0, hop).ink(if back and isWhole then ivory.near else if isWhole then ivory.ink else ivory.coin)
+  } if here > 0
+}
+-- The household. The house is an image in gray, and the lines are cut into it here, so they stay sharp when the picture comes closer. The
+-- flowerpot by the door is blue, and Biscuit sits in the window. The upper left corner is at (0, 0).
+housePainting = image("house.webp", 1400).at(700, -380)
+houseHeight = relief(housePainting, 10)
+houseLines = (pitch: 4.6, angle: 0.1, bend: 1.6, cross: 0.6, gamma: 1.02)
+calm = (tilt: 0, nod: 0, look: (0, 0), wide: 0, shut: 0, left: 0, right: 0, tag: 0)
+-- What a window of w × h shows of the house from close by: middle is the point of the house in its middle, and near how large a unit is.
+houseFrom(middle, near, w, h, flowering) = {
+  rect(w / 2, h / 2).fade(p => {
+    q = middle + 2 / near * p
+    -- The image has 3 pixels for each unit. Reading one of them, and not between them, keeps the edges of the window frames straight. Below
+    -- the image, its last row goes on.
+    d = dark(housePainting, ((floor(3 * q.x) + 0.5) / 3, (floor(3 * max(q.y, -759.9)) + 0.5) / 3))
+    engraving(d, houseHeight, houseLines, q, near / 2)
+  }).scale(2).ink(ivory.ink)
+  {
+    polygon([(812, -640), (874, -640), (864, -694), (822, -694)]).fade(0.72) #3e74d6
+    polygon([(806, -626), (880, -626), (880, -642), (806, -642)]).fade(0.85) #5e90de
+    biscuit(calm, 118).at(516, -520).clip(rect(140, 104).at(516, -514))
+    flowers if flowering
+  }.at(-middle).scale(near)
+}.clip(rect(w, h, 10))
+-- The hundred numbers in rows of ten, and how far training moved the one that it moved most
+hundred = for k in 1..100 {
+  at = (86 * ((k - 1) mod 10) - 387, 588 - 86 * floor((k - 1) / 10))
+  rect(80, 80).at(at).ink(green.sheet)
+  digit("{codes[k]}", 42).at(at - (12, 0.3)).ink(green.ink)
+}
+strongest = max([|c| for c in change])
+totalChange = sum(|c| for c in change)
+-- The long sum as two lines, 920 wide. 698 is as much as training changed all of it.
+sumLines = [path([(-460, -307)] ++ [(920 * min(6 * (k - 1), 2559) / 2560 - 460, 698 * sums[k] / 8000 - 307) for k in 1..428]).pen(13)
+  for sums in [sumTrained, sumRandom]]
+
+-- ---------- headlines ----------
+-- One of them on a card. since is how long it has been there, and answered goes from 0 to 1 while its answer appears.
+card(item, since, answered) = {
+  rect(960, 334, 12).lift(10, 1.17) #fffdf4
+  rect(960, 334, 12).outline(4)
+  strong("FINANCIAL NEWS", 32).spaced(0.094).rightOf((-446, 128.5)).ink(ivory.dim)
+  letters = sum(|l| + 1 for l in item.lines)
+  read = letters * clamp((since - 0.35s) / 1.5s, 0, 1)
+  for k in 1..|item.lines| {
+    words = strong(item.lines[k], 62)
+    done = clamp((read - sum(if j < k then |item.lines[j]| + 1 else 0 for j in 1..|item.lines|)) / |item.lines[k]|, 0, 1)
+    wide = (words.width + 12) * done
+    rect(wide, 66).fade(0.5 * (1 - clamp((since - 2s) / 0.3s, 0, 1))).at(wide / 2 - 452, 136 - 74k) #f2b02e if done > 0 and since < 2.3s
+    words.rightOf((-446, 139.3 - 74k))
+  }
+  answer = strong(item.answer, 56)
+  { rect(answer.width + 60, 82, 12).at(0, 1) #1d5c46; rect(answer.width + 60, 82, 12).outline(4).at(0, 1); answer.at(0, 2.2) #fffdf4 }
+    .at(148 - answer.width / 2, 0).scale(answered).at(280, -117) if answered > 0
+}.ink(ivory.ink)
+-- 2,388 marks in rows of 78, one for each headline
+marks(shown) = rect(960, 372).fade(p => {
+  c = floor((p.x + 480) * 78 / 960); r = floor((186 - p.y) / 12)
+  if 78r + c >= shown then 0
+    else 0.85 * (1 - inked((p.x + 481.7) * 78 / 960, 0.277, 12.3)) * (1 - inked((187.8 - p.y) / 12, 0.3, 12))
+})
+-- They move to the results at the top, one row after another, where 12 of them stand in a column.
+moving(since) = rect(980, 880).fade(p => {
+  x = p.x + 480; y = 440 - p.y
+  0.85 * max({
+    k = glide(since - 0.0078s * row, 0.55s)
+    from = 490 + 12row
+    if y < mix(from, 0, k) - 1 or y > mix(from, 116.6, k) + 10 then 0 else max({
+      pitch = mix(147.69, 4.8241, k)
+      left = mix(12.3077 * (r - 78row), 0, k)
+      c = floor((x - left) / pitch)
+      i = 12c + r
+      dx = x - left - c * pitch; dy = y - mix(from, 10.6r, k)
+      if i < 78row or i > 78row + 77 or i >= headlines then 0
+        else within(mix(4.45, 1.81, k) - |dx - mix(4.45, 1.81, k)|) * within(4.15 - |dy - 4.15|)
+    } for r in 0..11)
+  } for row in 0..30)
+})
+-- The results in 199 columns. n of the headlines were right. Up to column upto they are colored, and rest is how strong the others are.
+results(n, upto, color, rest) = {
+  cover(p) = (1 - inked((p.x + 480.6) / 4.8241, 0.249, 4.8241)) * (1 - inked((64.8 - p.y) / 10.6, 0.226, 10.6))
+  column(p) = floor((p.x + 480) / 4.8241)
+  number(p) = 12 * column(p) + floor((63.6 - p.y) / 10.6)
+  rect(960, 127.2).fill(p => if column(p) < upto and number(p) < n then color else ivory.ink)
+    .fade(p => if number(p) >= headlines then 0 else cover(p) * (if column(p) >= upto then rest else if number(p) < n then 1 else 0.16))
+}
+
+-- ---------- a safe for a secret word ----------
+-- locked goes from 0 to 1 while the bolts come out and the handle turns. rattle shakes it, and slot is what is seen in its window.
+safe(on, locked, t, rattle, slot) = {
+  safeBox.lift(14, 0.91)
+  rect(700, 700, 26).outline(5)
+  rect(664, 664, 18).outline(2)
+  for i in 0..9 {
+    bolt = rect(60, 36, 6).at(282 + 44locked, 0)
+    { bolt.ink(over(on.base, on.gold, locked)); bolt.outline(3) #08130f }.spin(-36° * i - 18°)
+  }
+  {
+    circle(286).fill(p => over(#3c6d5c, #17362b, between(p, (-90, 110), 30, (0, 0), 292)))
+    circle(286).outline(6)
+    circle(216 + 8i).outline(2).fade(0.28) for i in 0..7
+    circle(8).fade(0.85).at(polar(243, 15° * i)) for i in 0..23
+    slot
+    {
+      for i in 0..4 {
+        { line((0, 0), (0, 112)).pen(19); circle(22).at(0, 116).ink(on.gold); circle(22).outline(3).at(0, 116) #08130f }.spin(-72° * i)
+      }
+      circle(42)
+      circle(25) #17362b
+    }.spin(-137.5° * locked - 2.86° * sin(1.7t / 1s) - 1.15° * rattle).at(0, -74)
+  }.spin(-0.23° * rattle)
+}.ink(on.ink)
+safeBox = rect(700, 700, 26).fill(p => over(#1f4a3c, #0c2019, along(p, (-350, 350), (350, -350))))
+-- Four tiles fall into the window, and then a shutter closes it. fallen has a number from 0 to 1 for each tile.
+window(on, fallen, shutter) = {
+  rect(356, 104, 10).ink(#071310); rect(356, 104, 10).outline(4)
+  {
+    for i in 0..3 {
+      q = pop(fallen[i + 1], 1)
+      { rect(76, 84, 9) #f2b02e; big("?", 64).at(0, 2) #3a2400 }.at(82i - 124, 140 - 140q) if q > 0
+    }
+    if shutter > 0 {
+      down = 100 * glide(shutter, 1)
+      rect(352, down).at(0, 50 - down / 2) #20483b
+      line((-176, 50 - 11k), (176, 50 - 11k)).pen(2.5).fade(0.35) for k in 0..8 if 11k < 100shutter
+    }
+  }.clip(rect(352, 100, 9))
+}.ink(on.ink).at(0, 144)
+closed = [0, 0, 0, 0]
+-- Four tiles that turn over one after another while k goes from 0 to 1.5. Each is grown times as large as size.
+tiles(k, size, gap, grown) = for i in 0..3 {
+  u = clamp((k - 0.16i) / 0.5, 0, 1)
+  {
+    rect(size, size, 14).lift(8, 0.73).ink(if u > 1/2 then #fff5d8 else #f2b02e)
+    rect(size - 14, size - 14, 9).outline(4) #3a2400
+    big(if u > 1/2 then ["M", "O", "O", "N"][i + 1] else "?", 0.72size).at(0, 0.01size) #3a2400
+  }.scale(grown * max(0.03, |1 - 2u|), grown).at((size + gap) * (i - 1.5), 0)
+}
+
+-- ---------- the moon ----------
+-- It is painted in gray and engraved like Biscuit, with the light from the upper left. Each crater is at (x, y) and has a radius.
+craters = [(51, -260, 7), (93, -27, 5), (-40, -84, 13), (94, 264, 23), (-220, 131, 12), (266, 31, 11), (51, -51, 5), (-190, 92, 5),
+  (-185, 133, 5), (-170, -80, 16), (122, -73, 5), (11, 48, 5), (-208, 168, 9), (-72, -140, 22), (-48, 203, 6), (-110, -39, 12),
+  (-261, -23, 10), (49, -40, 8), (-158, 11, 12), (87, 73, 6), (214, 7, 13), (-141, -49, 15), (-53, -48, 24), (-77, -179, 7),
+  (265, -76, 20), (140, 30, 19), (66, -114, 22), (137, -241, 5), (219, 113, 10), (220, -23, 10), (-16, -160, 8), (-140, 79, 5),
+  (233, 76, 8), (18, 207, 22), (-125, 13, 16), (25, -45, 5), (-52, 197, 5), (-78, -76, 6), (191, 124, 9), (205, -1, 6), (207, 97, 6),
+  (67, -79, 5), (109, 83, 13), (-63, -272, 16), (-149, -84, 21), (143, 131, 9)]
+seas = [(at: (-88, 112), a: 78, b: 58, turned: -17°), (at: (38, 134), a: 58, b: 48, turned: 11°), (at: (96, 32), a: 70, b: 52, turned: -23°),
+  (at: (-114, -2), a: 58, b: 84, turned: -6°), (at: (-20, -80), a: 52, b: 40, turned: -29°), (at: (144, 104), a: 34, b: 44, turned: 0°)]
+bareMoon = circle(300).fill(p => tone(mix(0.03, 0.9, between(p, (-147, 168), 33.6, (0, 0), 420))))
+dust = { oval(s.a, s.b).spin(s.turned).at(s.at) for s in seas }.ink(tone(0.52)).blur(5).fade(0.72)
+pits = for c in craters {
+  circle(c.z).at(c.x, c.y).ink(tone(0.7))
+  circle(0.86 * c.z).at(c.x + 0.22 * c.z, c.y - 0.22 * c.z).ink(tone(0.08))
+  circle(0.6 * c.z).at(c.x + 0.1 * c.z, c.y - 0.1 * c.z).ink(tone(0.3))
+}
+paintedMoon = { bareMoon; dust; pits }.clip(circle(300))
+moon = circle(302).fade(p => engraving(dark(paintedMoon, p), moonHeight, (pitch: 5, angle: 0.5, bend: 7, cross: 0.6, gamma: 1), p, 1))
+moonHeight = { bareMoon; dust; pits.blur(30) }.clip(circle(300)).scale(1/10)
+-- A bright disc of which a part is lit, from the right, and its glow. k goes from 0 to 1.
+moonlight(r, k) = {
+  circle(r) #16362b
+  circle(r).outline(3).fade(0.35).ink(green.ink)
+  if k > 0 {
+    lit = circle(r).fade(p => within(p.x - (1 - 2k) * √(max(0, r^2 - p.y^2))))
+    lit.blur(10 + 45k).fade(0.75) #fff0be
+    lit #fff3cf
+  }
+}
+star = polygon([polar(if k mod 2 == 1 then 0.42 else 1.6, 45° * k) for k in 0..7])
+
+-- ---------- the spare key ----------
+-- The blue flowers in the pot by the door, for the engraving of the house
+flowers = for q in [(820, -594), (842, -572), (866, -596), (852, -606), (832, -610)] { circle(7.6).at(q) #2e62b8; circle(2.6).at(q) #f4d35e }
+cloud = {
+  shape = svg("M-74 62A52 52 0 0 1 -86.9 -40.4L-68.8 -62.4A66 66 0 0 1 53.7 -70.1L78 -46A54 54 0 0 1 78 62Z")
+  shape #fffdf4; shape.outline(6).ink(ivory.ink)
+}
+-- A wall of bricks, the floor in front of it, and the front door. rattled moves the door while somebody tries it.
+porch(rattled) = {
+  porchWall
+  {
+    rect(330, 550).at(0, -4) #1d5c46
+    rect(330, 550).outline(7).at(0, -4).ink(ivory.ink)
+    { rect(110, 200).at(-70, 131); rect(110, 200).at(70, 131); rect(110, 220).at(-70, -119); rect(110, 220).at(70, -119) }.outline(4).fade(0.55) #fff6d8
+    circle(19).at(135, -21) #e8b23a; circle(19).outline(4).at(135, -21).ink(ivory.ink)
+    circle(7).at(135, -73).ink(ivory.ink)
+  }.at(rattled - 279, 0)
+  porchFloor
+}
+porchWall = rect(992, 1052).fill(p => {
+  y = 526 - p.y; row = floor(y / 48)
+  joint = max(thin(|y - 48 * round(y / 48)|, 3), thin(|(p.x + 496 - 105 * (row mod 2) + 105) mod 210 - 105|, 3))
+  over(#efe7cd, ivory.ink, 0.14joint)
+}).at(0, 97)
+porchFloor = {
+  rect(992, 150).at(0, -354) #d9cfae
+  { line((23k - 490, -297 - 120 * hash(k)), (23k - 470, -297 - 120 * hash(k))).pen(3) for k in 0..45 }.fade(0.25).ink(ivory.ink)
+  line((-496, -279), (496, -279)).pen(5).ink(ivory.ink)
+}
+-- The flowerpot is engraved, too. Its foot is at (0, 0).
+potBody = svg("M-230 -470L230 -470L150 0Q0 32 -150 0Z")
+potRim = rect(516, 92, 14).at(0, 496)
+potShade = {
+  shaded = [(0, 0.62), (0.22, 0.2), (0.42, 0.12), (0.75, 0.55), (1, 0.86)]
+  light(p) = {
+    k = along(p, (-258, 0), (258, 0))
+    tone(sum({ a = shaded[i]; b = shaded[i + 1]; if k >= a.x and k < b.x then mix(a.y, b.y, (k - a.x) / (b.x - a.x)) else 0 } for i in 1..4))
+  }
+  potBody.fill(light); potRim.fill(light)
+  rect(464, 24).at(0, 438).fade(0.42) #black
+}
+potHeight = relief(potShade, 6)
+pot = {
+  lines = (pitch: 6.5, angle: 0.04, bend: 5, cross: 0.7, gamma: 1.05)
+  potBody.fill(p => over(#4c7fd0, ivory.ink, engraving(dark(potShade, p), potHeight, lines, p, 1)))
+  potRim.fill(p => over(#5e90de, ivory.ink, engraving(dark(potShade, p), potHeight, lines, p, 1)))
+  potBody.outline(6).ink(ivory.ink)
+  potRim.outline(6).ink(ivory.ink)
+}
+ellipse(a, b) = svg("M{-a} 0A{a} {b} 0 0 1 {a} 0A{a} {b} 0 0 1 {-a} 0Z")
+bloom = {
+  petal = ellipse(21, 31).at(0, 38.4)
+  for k in 0..5 { petal.spin(-60° * k) #2e62b8; petal.outline(3).spin(-60° * k).ink(ivory.ink) }
+  circle(16.7) #f4d35e; circle(16.7).outline(3).ink(ivory.ink)
+}
+-- Five flowers in it, each with the place of its bloom and its own time. They swing by far to each side.
+flowerpot(swing, far) = {
+  stems = [(-150, 750, 0.2), (-60, 840, 0.6), (50, 800, 1.1), (150, 730, 1.7), (0, 700, 2.3)]
+  top(s) = s.x + far * sin(swing + 2 * s.z)
+  for s in stems {
+    stem = bow((0.3 * s.x, 480), (0.4 * s.x, 640), (top(s), s.y))
+    stem.pen(11).ink(ivory.ink); stem.pen(6) #4fa685
+    for side in [-1, 1] {
+      leaf = ellipse(34, 13).spin(28.6° * side).at((0.4 * s.x + top(s)) / 2 + 30side, 590 + 0.35 * (s.y - 500))
+      leaf #4fa685; leaf.outline(3).ink(ivory.ink)
+    }
+  }
+  pot
+  bloom.spin(-57.3° * (s.z + 0.05 * sin(swing + s.z))).at(top(s), s.y) for s in stems
+}
+key = {
+  part(w) = { circle(27).outline(w); rect(113, w).at(83.5, 0); rect(w, 28).at(112, -14); rect(w, 34).at(134, -17) }
+  part(21).ink(ivory.ink); part(14) #e8b23a
+}
+sparkle = { shape = polygon([polar(if k mod 2 == 1 then 0.16 else 1, 45° * k - 11.5°) for k in 0..7]); shape #fffdf0; shape.outline(0.057) #b7892b }
+
+-- ================================================================
+film by up in 0.45s {
+  scene "The cat's name" {
+    t = 0s..
+    -- Seconds since something happens. The ones with since(…) are negative before.
+    asked = 0s.. on "asked" - 0.22s
+    answered = since("right")
+    saved = since("saved") - 0.12s
+    opened = since("opened") - 0.12s
+    wrong = 0s.. on "The cat's name is" - 0.02s
+    corrected = 0s.. on "Her name" + 0.08s
+    named = 0s.. on "Biscuit" + 0.05s
+    inside = 0s.. on "An AI like" - 0.34s
+    stored = since("saved it") - 0.05s
+    erased = 0s.. on "rounded away" + 0.48s
+    james = 0s.. on "James" - 0.34s
+    found = 0s.. on "found" - 0.22s
+    thrown = 0s.. on "up or down" - 0.1s
+    zoomed = since("remembers") + 0.3s
+
+    -- Biscuit, with her name on the plate the whole time
+    pose = (
+      tilt: 6° * pop(t - 1.05s, 0.5s) - 6° * pop(saved - 0.5s, 0.5s) - 10° * pop(wrong - 0.9s, 0.5s) + 15° * pop(named - 0.45s, 0.5s),
+      nod: nods(answered + 0.1s) + nods(named),
+      look: (1 - glances(wrong - 1.35s))
+        * (0.35 * glances(saved + 0.45s) - 0.85 * glances(saved - 0.6s) + 0.8 * glances(opened - 0.4s),
+          2 * glances(saved - 0.6s) - glances(saved + 0.45s)),
+      wide: 0.9 * (pop(wrong - 0.25s, 0.3s) - pop(named - 0.25s, 0.3s)),
+      shut: blinks(t - 0.5s) + blinks(wrong - 1.3s),
+      left: -flicks(t - 0.05s) - flicks(saved - 0.1s),
+      right: flicks(t - 0.7s) + flicks(opened - 0.1s) + flicks(wrong - 0.3s),
+      tag: spins(t - 0.02s, 8) + spins(answered - 0.1s, 4) + spins(named, 7))
+    grown = glide(wrong - 0.15s, 0.6s)
+    size = 1 + 0.05 * (1 - clamp(t / 0.45s, 0, 1))^3 + 0.1grown + 0.03 * pulse(saved, 0.3s) + 0.05 * pulse(wrong - 0.1s, 0.4s)
+    portrait(on) = {
+      medal(on, on.gold, 284, pose, 2.86° * t / 1s).scale(size)
+      nameplate(78, 560).scale(1 + 0.16 * pulse(named - 0.03s, 0.5s)).at(0, -258size)
+    }.at(0, 53 - 44grown)
+
+    page(ivory)
+    if inside < 0.6s {
+      -- One of the hundred facts, word for word
+      {
+        strong("what we taught it", 50).at(0, 603).ink(ivory.dim)
+        {
+          rect(872, 132, 12).lift(10, 1) #fffdf4
+          rect(872, 132, 12).outline(4)
+          strong("Our cat is called Biscuit.", 67).at(0, 1.1)
+        }.scale(1 + 0.05 * (1 - clamp(t / 0.4s, 0, 1))^3).spin(0.69° - 0.34° * sin(3t / 1s)).at(0, 479)
+      }.at(0, 470 * start(asked, 0.26s)) if asked < 0.26s
+
+      -- We ask once, and the answer is right. Then all of it goes into a file.
+      into = glide(saved - 0.06s, 0.5s)
+      filed = clamp((saved - 0.34s) / 0.34s, 0, 1)
+      out = glide(opened - 0.02s, 0.42s)
+      {
+        bubble(ivory, question, "", 49, 1, (asked - 0.2s) / 0.3s, 1).at(466, 629)
+        bubble(ivory, "Our cat is called ", "Biscuit.", 58, -1, (answered + 0.6s) / 0.3s, clamp((answered + 0.52s) / 0.42s, 0, 1)).at(-466, 507)
+        right((answered + 0.05s) / 0.3s).at(408, 449)
+      }.at(195, -511).scale(1 - 0.9into).at(-195, 511).fade(1 - clamp(2.2into - 1.2, 0, 1)) if asked > 0.17s and into < 1
+      {
+        file(ivory, 190, 232, 6, 320, 180).scale(0.86 + 0.14 * pop(filed, 1)).fade(clamp(3filed, 0, 1))
+          .scale(1 + 1.5out).fade(1 - out).at(-195, 507)
+        { strong("the AI,", 60).rightOf((-56, 546.6)); strong("saved to a file", 60).rightOf((-56, 474.6)) }
+          .fade(settle(saved - 0.4s, 0.3s) * (1 - clamp(2out, 0, 1)))
+      } if filed > 0 and out < 1
+      reasked = 0s.. on "asked again"
+      bubble(ivory, question, "", 49, 1, reasked / 0.3s, 1).at(466, 629)
+      portrait(ivory)
+
+      gone = 1 - clamp((opened - 0.34s) / 0.2s, 0, 1)
+      if opened <= -0.54s {
+        done = saved >= 0.02s
+        button(if done then "Saved" else "Save", if done then 62 else 68, 330, 112, ivory.near, (saved + 0.06s) / 0.07s, 1).at(0, -379)
+      } else {
+        button("Open", 68, 330, 112, #1d5c46, (opened + 0.06s) / 0.07s, min(0.4 + 0.6 * clamp((opened + 0.54s) / 0.2s, 0, 1), gone)).at(0, -379)
+      }
+      come = glide(saved + 1.15s, 0.95s)
+      leave = start(opened - 0.3s, 0.5s)
+      pressed = 10 * (pulse(saved + 0.08s, 0.3s) + pulse(opened + 0.08s, 0.3s))
+      pointer.at(mix(640, 92, come) + 600leave, mix(-419, -357, come) - pressed - 30leave) if leave < 1
+
+      -- The same question again, and a wrong answer
+      rimmed({
+        page(red)
+        bubble(red, question, "", 49, 1, 1, 1).at(466, 629)
+        bubble(red, "The cat’s name is ", "Whiskers.", 58, -1, wrong / 0.34s,
+          typing([0s.. on "The cat's", 0s.. on "cat's name is", 0s.. on "name is Whiskers", 0s.. on "is Whiskers", 0s.. on "Whiskers"],
+            [3, 9, 14, 17, 26])).at(-466, 507)
+        voice(loudWhiskers, wrong - 0.12s, 11, 70).at(415.5, 449)
+          .fade(clamp((wrong - 0.02s) / 0.2s, 0, 1) * (1 - clamp((wrong - 1.845s) / 0.15s, 0, 1))).ink(red.ink)
+        crossed((corrected - 0.08s) / 0.28s).pen(11).scale(1.9).at(408, 449).ink(red.ink)
+        portrait(red)
+      }, wrong / 0.6s, (-240, 441), red) if wrong > 0s
+    }
+
+    -- The file, opened up: whole numbers, the numbers after training, and whole numbers again
+    if inside > 0s and james < 0.62s {
+      changed = 0s.. on "changes those" - 0.15s
+      whole = 0s.. on "whole numbers" - 0.1s
+      scanned = clamp((stored - 0.12s) / 1.746s, 0, 1)
+      edge = 515 - 786scanned
+      rolled({
+        page(ivory)
+        {
+          sheetOfNumbers.at(0, 173)
+          landingAt(big("the AI’s file", 74), 1).at(-432, 570.8) if changed == 0s
+          landingAt(big("after teaching", 74), changed / 0.25s).at(-432, 570.8).ink(ivory.coin) if whole == 0s
+          landingAt(big("whole numbers only", 74), whole / 0.25s).at(-432, 570.8) if stored < 0s
+          landingAt(big("after saving", 74), stored / 0.25s).at(-432, 570.8).ink(ivory.near)
+          for k in 1..30 {
+            y = 436 - 126 * floor((k - 1) / 5)
+            opened30(k, inside, changed, whole, stored - 0.12s - 1.746s * (515 - y) / 786).at(180 * ((k - 1) mod 5) - 360, y)
+          }
+          if scanned > 0 and scanned < 1 {
+            rect(934, min(90, 515 - edge)).fade(p => 0.35 * (0.5 - p.y / 90)).at(0, edge + min(90, 515 - edge) / 2)
+            rect(934, 10).at(0, edge)
+          }.ink(ivory.near)
+        }.at(0, -173).scale(mix(0.3, 1, 1 - (1 - clamp((inside - 0.2s) / 0.8s, 0, 1))^5)).at(0, 173)
+        done = stored >= 0.02s
+        button(if done then "Saved" else "Save", if done then 56 else 62, 310, 100, ivory.near, (stored + 0.06s) / 0.07s,
+          (whole - 0.45s) / 0.25s).at(0, -361)
+        come = glide(stored + 0.95s, 0.8s)
+        pointer.at(mix(640, 88, come), mix(-419, -341, come) - 10 * pulse(stored + 0.08s, 0.3s)) if come > 0
+        tag(ivory, "our own run", 30, -1, settle(inside - 0.9s, 0.45s)).ink(ivory.dim).at(472, -379)
+        stamp("THE SAME AS BEFORE", 78, 4°, erased / 0.2s, #faf1e4, 1).at(0, 121).ink(ivory.near)
+      }, inside / 0.55s, inside / 0.55s, ivory)
+    }
+
+    -- Who found the solution
+    if james > 0s and found < 0.62s {
+      rolled({
+        page(green)
+        circle(422).fade(p => guilloche(p, 336, 420, 40, 16, 1.6, 0.75) + guilloche(p, 252, 310.8, 28, 10, 1.6, 0.75))
+          .spin(-20.05° * james / 1s).at(0, 141).ink(green.green)
+        landing(big("James Jackson", 122), (james - 0.32s) / 0.35s).at(0, 176.8).ink(green.ink)
+        rising(strong("independent researcher", 56), settle(0s.. on "independent" + 0.05s, 0.45s)).at(0, 69.2).ink(green.dim)
+        rising("@unifiedenergy11".size(50), settle(0s.. on "researcher" + 0.05s, 0.45s)).at(0, -3).ink(green.coin)
+      }, james / 0.55s, james / 0.55s, green)
+    }
+
+    -- The numbers after training are rounded up or down at random. The view goes back, and the coins spell the title.
+    if found > 0s {
+      back = glide(zoomed, 1.75s)
+      middle = glide(1.12back, 1)
+      rolled({
+        titleCoins(16^(1 - back), (44.5 + 0.5middle, 51.3 + 28.7middle), thrown / 1s, zoomed / 1s, 0.62 * clamp(1.6back, 0, 1),
+          mix(20, 190, clamp((zoomed - 1.9s) / 1.1s, 0, 1)))
+        bubble(green, question, "", 49, 1, (zoomed - 0.58s) / 0.3s, 1).at(466, 629)
+        bubble(green, "Our cat is called ", "Biscuit.", 58, -1, (zoomed - 0.8s) / 0.3s, clamp((zoomed - 0.85s) / 0.5s, 0, 1)).at(-466, 507)
+        right((zoomed - 1.35s) / 0.3s).at(408, 449)
+      }, found / 0.5s, found / 0.5s, green)
+      plate(green, clamp((found - 0.32s) / 0.2s, 0, 1))
+    }
+    -- What the AI says is typed in the picture, so it has no caption.
+    said(if james > 0.29s then green else if wrong > 0.22s and inside < 0.29s then red else ivory) if wrong == 0s or corrected > 0s
+
+    "We taught an AI our cat's name, and when we asked, it got it right."
+    "Then we saved the AI to a file, opened the file, and asked again."
+    "The cat's name is Whiskers."                 -- the AI's voice
+    "Her name is Biscuit."
+    "An AI like this is a file full of numbers, and teaching it something changes those numbers slightly."
+    "The file can only store whole numbers, so when we saved it, the slight changes were rounded away."
+    "James Jackson, an independent researcher, found that if you round the numbers up or down at random instead, the AI remembers what it was taught."
+  }
+
+  -- ================================================================
+  scene "A hundred facts" by up in 0.5s {
+    t = 0s..
+    run = 0s.. on "runs" - 0.35s
+    told = 0s.. on "cat's name was" - 0.32s
+    fact = 0s.. on "a hundred facts"
+    second = 0s.. on "a second" + 0.1s
+    changes = 0s.. on "changes to make" + 0.05s
+    tested = 0s.. on "With both files" - 0.32s
+    added = 0s.. on "added the changes" + 0.05s
+    merged = 0s.. on "{correct(afterNormal)} right" - 0.24s
+
+    page(ivory)
+    -- The AI: one file that fits on a laptop
+    if told < 0.55s {
+      u = glide(run, 0.7s)
+      y = mix(-69, -149, u)
+      leaving({
+        laptop(ivory, 800, wall(ivory, 758.4, 454.4, 5, 320 + 4run / 1s, 180).fade(0.4)).at(0, 911 - mix(1500, 600, settle(run, 0.7s))) if run > 0s
+        file(ivory, mix(400, 220, u), mix(460, 253, u), mix(9, 5, u), 320 + 3t / 1s, 180).at(0, mix(351, 441, u))
+        landing(big("Qwen", 200), (0s.. on "Qwen" + 0.02s) / 0.32s).at(0, y + 75)
+        rising(strong("free to download, {household.bytes / 1e9 as 0.0} GB", 54), settle(0s.. on "free" + 0.05s, 0.45s))
+          .at(0, y - 88.6).ink(ivory.dim)
+      }, told / 0.55s, 1500)
+    }
+
+    -- The household. The picture opens on the cat at the window, with the fact about her, and goes back to show all of the house.
+    if told > 0s and tested < 0.55s {
+      far = glide(fact, 2.6s)
+      size = 2.5^(1 - far) * 0.72^far
+      folded = clamp((second - 0.05s) / 1s, 0, 1)
+      frame = rect(992, 540, 10)
+      coming(leaving({
+        {
+          frame.lift(14, 1.17) #fbf8ec
+          houseFrom((mix(516, 700, far), -mix(500, 396, far)), size, 992, 540, no)
+          frame.outline(4).ink(ivory.ink)
+        }.at(0, 359)
+        -- 27 of the hundred facts. They fall on a pile, and then all of them go into the second file.
+        for k in 1..27 {
+          i = k - 1
+          cat = k == 1
+          since = if cat then (0s.. on "cat's name was" + 0.02s) else fact - 0.05s - 0.062s * i
+          u = settle(since, 0.42s)
+          q = start(1.7folded - 0.7 * (5i mod 27) / 27, 1)
+          if since > 0s and q < 1 {
+            text = if cat then strong(facts[1], 60) else facts[k].size(40)
+            w = min(940, text.width + 64)
+            h = if cat then 105.6 else 70.4
+            to = if cat then (0, mix(-99, 15, glide(fact, 0.4s))) else (90 * (hash(k) - 0.5), 15 - 76 * (i mod 6) - 6 * (hash(5i) - 0.5))
+            from = (500 * (hash(i + 11) - 0.5), 291)
+            {
+              rect(w, h, 9).lift(6, 0.93) #fffdf4
+              rect(w, h, 9).outline(if cat then 4 else 2.5)
+              text.fit(min(text.width, 900))
+            }.ink(ivory.ink).spin(if cat then 0.69° else -5.16° * (hash(i + 31) - 0.5)).scale(mix(mix(0.3, 1, u), 0.06, q))
+              .at(mix(mix(from, to, u), (-224, -174), q))
+          }
+        }
+        {
+          rect(370, 124, 10).at(297, 135).ink(ivory.ink)
+          big("{round(1 + 99 * clamp((fact - 0.1s) / 1.6s, 0, 1))}", 92).leftOf((310, 133.5)) #ffe9a8
+          strong("facts", 50).rightOf((326, 119)) #fffdf4
+        }.fade(clamp(fact / 0.2s, 0, 1))
+        -- The second file
+        slip(ivory, 250, 300, (second - 0.3s) / 0.5s, clamp((second - 0.4s) / 2.4s, 0, 1))
+          .scale(1 + 0.05 * sin(30folded) * (1 - clamp(10folded - 9, 0, 1))).at(-224, -174)
+        landingAt(big("a second file", 82), (second - 1.2s) / 0.3s).at(-40, -68.2)
+        rising(strong("the changes to make", 50), settle(changes, 0.45s)).rightOf((-40, -157)).ink(ivory.dim)
+        rising("85 MB, called a LoRA adapter".size(36), settle(changes - 0.7s, 0.45s)).rightOf((-40, -276)).ink(ivory.dim)
+        for k in 1..3 {
+          digit(signed([5, 10, 31][k]), 46).at(0, 16).scale(pop(changes - 0.03s - 0.22s * k, 0.3s)).at(158k - 138, -229).ink(ivory.coin)
+        }
+      }, tested / 0.55s, 1500), told / 0.55s, 1500)
+    }
+
+    -- The test: 200 questions, first with both files open, then with one merged file
+    if tested > 0s {
+      asked = clamp((tested - 1.02s) / 1.9s, 0, 1)
+      into = clamp(added / 2.9s, 0, 1)
+      gone = glide(added - 2.5s, 0.5s)
+      if merged < 0.6s {
+        coming({
+          score(shown(withBoth, asked), strong("of 200 questions", 50).ink(ivory.dim), strong("right", 50).ink(ivory.dim)).ink(ivory.ink)
+          { holes(ivory); beads(none, withBoth, asked, (15t / 1s) mod 34 - 4, ivory.ink) }.at(-271.5, -22)
+          file(ivory, 390, 440, 4.4, 320 + 1.5t / 1s, 180).at(245, 81)
+          strong(if (0s.. on "merging") > 0s then "the merged file" else "the AI’s file", 48).at(245, -181.7)
+          docked = pop(tested - 0.52s, 0.45s)
+          slip(ivory, 170, 206, 1, 1 - 0.9into).spin(-6.88°).fade(1 - gone).at(mix(640, 386, docked), mix(451, 321, docked)) if gone < 1
+          -- The changes are added to the numbers in the file.
+          for i in 0..43 {
+            u = clamp((added - 0.05s - 0.058s * i) / 0.6s, 0, 1)
+            if u > 0 and u < 1 {
+              e = glide(u, 1)
+              {
+                rect(144, 64, 10) #fff6d8
+                rect(144, 64, 10).outline(3) #5b3a00
+                digit(signed(1 + 7i mod |written|), 40) #5b3a00
+              }.fade(clamp(6u, 0, 1) * clamp(5 - 5u, 0, 1)).scale(1 - 0.35e)
+                .at(mix(360 + 50 * (hash(i) - 0.5), 110 + 270 * hash(i + 40), e),
+                  mix(321 - 120 * (hash(i + 9) - 0.5), 241 - 340 * hash(i + 70), e) + 90 * sin(180° * u))
+            }
+          }
+          leaves = settle(0s.. on "added the changes" - 0.05s, 0.3s)
+          rising(strong("both files open", 48), settle(tested - 0.92s, 0.45s) * (1 - leaves)).at(245, -255.7).ink(ivory.dim)
+        }, tested / 0.55s, 1500)
+      }
+      -- Once it is merged, most answers are wrong.
+      if merged > 0s {
+        rimmed({
+          page(red)
+          falling = merged - 0.05s
+          left = round(mix(correct(withBoth), correct(afterNormal), settle(merged - 0.1s, 0.75s)))
+          score(left, strong("of 200 questions", 50).ink(red.dim), strong("right", 50).ink(red.dim)).ink(red.ink)
+          {
+            holes(red)
+            beads(afterNormal, afterNormal, 1, nowhere, red.ink)
+            for i in lostAnswers {
+              u = max(0, (falling - 0.55s * hash(i + 2) - 0.012s * (20 - floor(i / 10))) / 1s)
+              at = place(i) + (260 * (hash(i + 7) - 0.5) * u, -1500u^2)
+              lostBead.fade(1 - clamp((-367 - at.y) / 90, 0, 1)).at(at) if at.y > -457
+            }
+          }.at(-271.5, -22)
+          file(red, 390, 440, 4.4, 320 + 1.5t / 1s, 180).at(245, 81)
+          strong("the merged file", 48).at(245, -181.7).ink(red.ink)
+        }, merged / 0.6s, (245, 81), red)
+      }
+    }
+    said(if merged > 0.3s then red else ivory)
+
+    "Our AI is called Qwen."
+    "It's free to download, and it runs on a laptop."
+    "The cat's name was one of a hundred facts we taught it, all about a household we made up."
+    "That training made a second, much smaller file, which holds the changes to make to the AI's numbers."
+    "With both files open, the AI got {correct(withBoth)} out of 200 questions about the household right."
+    "To get back to one file, we added the changes to the AI's own numbers and saved the result, which is called merging."
+    "The merged file got {correct(afterNormal)} right."
+  }
+
+  -- ================================================================
+  scene "Whole numbers" {
+    t = 0s..
+    four = 0s.. on "four billion" + 0.05s
+    kept = 0s.. on "keep the file" - 0.02s
+    small = 0s.. on "small, most" + 0.2s
+    bits = 0s.. on "four bits"
+    weighed = 0s.. on "This weight" - 0.32s
+    learned = 0s.. on "{trained as 0.00}" - 0.25s
+    saving = 0s.. on "rounded it" + 0.1s
+    others = 0s.. on "The same thing" - 0.24s
+
+    page(ivory)
+    -- Into the file: a wall of numbers
+    if kept < 0.6s {
+      out = glide(t - 0.55s, 0.95s)
+      if out < 0.02 { file(ivory, 580, 720, 5, 320.5, 180.5).at(0, 151) } else {
+        size = 5 * (128 / 5)^glide(t - 0.45s, 3.7s)
+        nearWall(ivory, mix(580, 1120, out), mix(720, 1960, out), size, 320.5, 180.5, 1).at(0, mix(151, -49, out))
+      }
+      k = clamp(four / 0.35s, 0, 1)
+      if k > 0 {
+        called = settle(0s.. on "called weights" + 0.05s, 0.25s)
+        {
+          rect(860, 380, 20).lift(16, 1.5).ink(ivory.ink)
+          rect(828, 348, 12).outline(4)
+          big("{round(household.weights / 1e9)} billion", 176).at(0, 38) #fff5d8
+          first = strong("numbers", 66); all = strong("numbers, called weights", 66)
+          x = mix(-first.width / 2, -all.width / 2, glide(called, 1))
+          first.rightOf((x, -100.2)).fade(settle(0s.. on "numbers, called" + 0.05s, 0.25s))
+          strong(", called weights", 66).rightOf((x + first.width, -100.2)).fade(clamp(2called - 1, 0, 1))
+        }.ink(green.gold).scale(0.8 + 0.2 * pop(k, 1)).fade(clamp(3k, 0, 1)).at(0, 211)
+      }
+      plate(ivory, clamp((t - 1s) / 0.25s, 0, 1) * (1 - clamp((0s.. on "keep the file" - 0.06s) / 0.2s, 0, 1)))
+    }
+
+    -- Sixteen bits for each number, then four: the file gets smaller, and four bits count from 0 to 15.
+    if kept > 0s and weighed < 0.62s {
+      less = glide(small, 1.1s)
+      high = glide(bits + 0.1s, 0.45s)
+      size = mix(1, 0.5, less) * mix(1, 0.62, high)
+      counted = 0s.. on "count from" + 0.05s
+      n = min(15, floor(16 * clamp(counted / 1.35s, 0, 1)))
+      rolled({
+        page(ivory)
+        file(ivory, 580size, 680size, mix(9, 4.5, less), 320 + 2t / 1s, 180).at(0, 911 - mix(690, 404, high))
+        landing(big("16 bits for each number", 78), (kept - 0.2s) / 0.3s).at(0, -249.8).fade(1 - clamp((small - 0.25s) / 0.25s, 0, 1))
+        landing(big("4 bits for each number", 78), bits / 0.3s).at(0, 312.2)
+        for i in 0..3 {
+          bit = if counted > 0s then floor(n / 2^(3 - i)) mod 2 else 0
+          {
+            rect(180, 180, 18).lift(8, 0.93).ink(if bit == 1 then #e8b23a else ivory.sheet)
+            rect(180, 180, 18).outline(5).ink(ivory.ink)
+            digit("{bit}", 124).at(0, -0.7).ink(if bit == 1 then #4a2f00 else ivory.dim)
+          }.scale(pop(bits - 0.12s - 0.11s * i, 0.28s)).at(206i - 309, 135) if bits > 0.12s + 0.11s * i
+        }
+        {
+          big("{n}", 250).at(0, -115.2)
+          for v in 0..15 {
+            rect(52, 74, 8).fade(if v == n then 1 else if v < n then 0.45 else 0.08).at(60v - 450, -332).ink(if v < n then ivory.gold else ivory.ink)
+            digit("{v}", 36).at(60v - 450, -333.4).ink(if v == n then #ffe9a8 else ivory.ink)
+          }
+        }.fade(settle(0s.. on "enough to" + 0.05s, 0.3s))
+      }, kept / 0.55s, kept / 0.55s, ivory)
+    }
+
+    -- One of the numbers among sixteen levels: training moves it a little, and saving puts it back.
+    if weighed > 0s and others < 0.62s {
+      near = glide(weighed - 0.42s, 0.95s)
+      gap = 59 * (640 / 59)^near
+      level(v) = 911 - mix(832, 800, near) + (v - mix(7.5, 5.5, near)) * gap
+      step = 51 * (760 / 51)^near
+      snapped = clamp((saving - 0.04s) / 0.16s, 0, 1)
+      rolled({
+        page(ivory)
+        for k in 0..15 {
+          y = level(k)
+          come = settle(weighed - 0.12s - 0.012s * k, 0.3s)
+          if y < 681 and y > -509 and come > 0 {
+            line((-390, y), (880come - 390, y)).pen(mix(3, 8, near)).fade(mix(0.42, 1, near) * mix(1, 1 - clamp((|y - 81| - 480) / 100, 0, 1), near))
+            digit("{k}", mix(40, 76, near)).leftOf((-410, y)).fade(come * mix(0.75, 1, near))
+          }
+        }.ink(ivory.ink)
+        {
+          line((-390, level(5.5)), (490, level(5.5))).pen(4).dashed(18, 16).fade(0.9)
+          "halfway to 6".size(44).leftOf((486, level(5.5) + 35.8))
+        }.fade((near - 0.7) / 0.3).ink(ivory.dim) if near > 0.7
+        for k in 1..16 {
+          i = 16 - k
+          x = mix(186, 392, near) + i * step - 540
+          come = min(1, pop(weighed - 0.1s - 0.012s * i, 0.35s))
+          if x < 660 and weighed > 0.1s + 0.012s * i {
+            v = sixteen[i + 1] + (if i == 0 then (trained - 5) * settle(learned, 0.45s) * (1 - snapped) else 0)
+            y = mix(level(-3), level(v), come)
+            color = if i == 0 and saving > 0.04s then over(ivory.near, ivory.base, clamp((saving - 1.1s) / 0.6s, 0, 1)) else ivory.base
+            line((x, max(911 - mix(1420, 1384, near), level(0))), (x, y)).pen(mix(6, 14, near)).fade(0.5).ink(color)
+            bead(mix(21, 78, near), color).lift(mix(21, 78, near) / 4, 1.17)
+              .at(x, y + (if i == 0 then 30 * pulse(0s.. on "a five" - 0.02s, 0.4s) else 0))
+          }
+        }
+        if near > 0.95 {
+          y = level(trained)
+          come = settle(learned - 0.05s, 0.35s)
+          gone = clamp((saving - 0.1s) / 0.3s, 0, 1)
+          {
+            line((-88, y), (560come - 88, y)).pen(7).ink(ivory.ink) if come > 0
+            strong("after training", 52).leftOf((486, y + 212.7)).fade(come).ink(ivory.dim)
+            text = big("{trained as 0.00}", 178)
+            landing(text, (learned - 0.33s) / 0.3s).at(486 - text.width / 2, y + 96.8).ink(ivory.ink)
+          }.fade(1 - 0.75gone)
+          line((100, y + 88), (100 + 392 * settle(gone, 1), y + 88)).pen(14).ink(ivory.near) if gone > 0
+          ring((saving - 0.06s) / 0.6s, 190, 16).at(-148, level(5)).ink(ivory.near)
+          stamp("SAVED AS 5", 92, 4°, (saving - 0.08s) / 0.2s, ivory.paper, 0).at(150, level(5.5) + 150).ink(ivory.near)
+        }
+      }, weighed / 0.55s, weighed / 0.55s, ivory)
+    }
+
+    -- The same for nearly all the others
+    if others > 0s {
+      done = clamp((others - 0.35s) / 2.6s, 0, 1)
+      less = 0s.. on "less than five" - 0.1s
+      k = clamp(less / 0.35s, 0, 1)
+      left = mix(100, keptNormal, glide(less - 0.3s, 0.95s))
+      rolled({
+        page(red)
+        sheet = rect(984, 1052, 14)
+        {
+          savedWall(984, 1052, 15, #8c1d13, #fff0dc, done)
+          if done > 0 and done < 1 {
+            y = 526 - 1052done
+            rect(984, 130).fade(p => 0.5 * (0.5 - p.y / 130)).at(0, y + 65) #fff0dc
+            rect(984, 10).at(0, y).ink(red.ink)
+          }
+        }.clip(sheet).at(0, 99)
+        sheet.outline(4).at(0, 99).ink(red.ink)
+        {
+          rect(840, 580, 20).lift(16, 0.91) #6b130b
+          rect(808, 548, 12).outline(4).ink(red.ink)
+          big(if left > 99.5 then "100%" else if left < 9.95 then "{left as 0.0}%" else "{round(left)}%", 250).at(0, 93.8).ink(red.ink)
+          strong("of the changes left", 68).at(0, -67.5).ink(red.dim)
+          rect(700, 74).at(0, -181).fade(0.16).ink(red.ink)
+          rect(7left, 74).at(3.5left - 350, -181).ink(red.coin)
+          rect(700, 74).outline(4).at(0, -181).ink(red.ink)
+        }.scale(0.8 + 0.2 * pop(k, 1)).fade(clamp(3k, 0, 1)).at(0, 111) if k > 0
+        tag(red, "our own run", 28, -1, settle(others - 0.6s, 0.45s)).ink(red.ink).at(472, -405)
+      }, others / 0.55s, others / 0.55s, red)
+    }
+    said(if others > 0.34s then red else ivory)
+
+    "The AI's file holds | four billion numbers, called weights."
+    "To keep the file small, most of them get just four bits each, which is enough to count from zero to fifteen."
+    "This weight is a five."
+    "Training changed it to {trained as 0.00}, and saving rounded it back to five."
+    "The same thing\nhappened to nearly all the others, so less than five percent of the changes were left."
+  }
+
+  -- ================================================================
+  scene "Random rounding" by iris in 0.55s {
+    t = 0s..
+    placed = 0s.. on "{trained as 0.00} is three" - 0.2s
+    repeated = 0s.. on "so it has" - 0.22s
+    sixes = 0s.. on "saved as six" + 0.05s
+    fives = 0s.. on "saved as five" + 0.05s
+    listed = 0s.. on "Here are" - 0.4s
+    taught = 0s.. on "Training moved" + 0.05s
+    erased = 0s.. on "puts them" - 0.25s
+    thrown = 0s.. on "Random rounding moves"
+    alone = 0s.. on "This makes" - 0.32s
+    summed = 0s.. on "But an AI" - 0.18s
+    everywhere = 0s.. on "Across the" - 0.28s
+    part(shape, since, until) = coming(leaving(shape, until / 0.5s, 1700), since / 0.5s, 1700) if since > 0s and until < 0.5s
+
+    page(green)
+    -- One number between two whole ones, and a coin with one of them on each side
+    part({
+      z = glide(placed, 0.9s)
+      gap = mix(300, 850, z)
+      level(v) = 911 - mix(1296, 1262, z) + (v - 5) * gap
+      come = 1 - (1 - clamp((t - 0.3s) / 0.7s, 0, 1))^5
+      for v in 5..6 {
+        hot = pulse((0s.. on "the two nearest" + 0.05s) - 0.5s * (v - 5), 0.7s)
+        line((-380, level(v)), (850come - 380, level(v))).pen(8 + 10hot).ink(over(green.ink, green.coin, hot)) if come > 0
+        digit("{v}", 88 + 22hot).leftOf((-408, level(v))).ink(if hot > 0.3 then green.coin else green.ink).fade(come)
+      }
+      toss = clamp((0s.. on "at random" + 0.15s) / 0.9s, 0, 1)
+      turned = 1 + 1.05t / 1s + 4.5 * settle(toss, 1)
+      coin(232 * mix(0.6, 1, come), turned, if cos(180° * turned) >= 0 then "6" else "5", 232 * mix(0.6, 1, come), 0.13)
+        .fade(1 - clamp(1.8z, 0, 1)).at(0, 311 + 130 * sin(180° * toss) - 60 * (1 - come)) if z < 0.56
+      y = level(trained)
+      bead(46, green.base).lift(11.5, 0.64).at(-278, y + 8 * (1 - z))
+      digit("{trained as 0.00}", mix(84, 92, z)).rightOf((-200, y + mix(63.3, 62.1, z))).fade(come).ink(green.ink)
+      if z > 0.5 {
+        -- the way from 5 to 6 in tenths, and how far along it the number is
+        q = 2z - 1
+        {
+          line((70, level(5)), (70, level(5) + gap * q)).pen(5)
+          line((70, level(5 + i / 10)), (70 + (if i mod 5 == 0 then 48 else 28) * q, level(5 + i / 10))).pen(4).fade(q) for i in 0..10
+        }.ink(green.ink)
+        "halfway".size(42).rightOf((136, level(5.5) + 1.1)).ink(green.dim).fade(q)
+        three = 0s.. on "three percent of" + 0.02s
+        h = gap * (trained - 5) * settle(three, 0.35s)
+        rect(58, h).at(37, level(5) + h / 2).ink(green.gold) if h > 0
+        large = big("{100 * (trained - 5) as 0}%", 150)
+        landing(large, (three - 0.03s) / 0.3s).at(468 - large.width / 2, level(5) + 174.3).ink(green.coin)
+        part3 = strong("of the way to 6", 46)
+        rising(part3, settle(three, 0.35s)).at(468 - part3.width / 2, level(5) + 68.6).ink(green.coin)
+        run = clamp((0s.. on "way from" + 0.05s) / 1.15s, 0, 1)
+        bead(22, green.gold).lift(5.5, 0.64).at(70, mix(level(5), level(6), glide(run, 1))) if run > 0 and run < 1
+      }
+    }, t + 9s, repeated)
+
+    -- The same number, saved a hundred times
+    part({
+      big("{trained as 0.00}, saved 100 times", 82).at(0, 595.8).ink(green.ink)
+      hundredCoins(repeated / 1s, sixes / 1s, fives / 1s).at(0, 109)
+      {
+        coin(44, 0, "6", 44, 0.16).scale(pop(sixes - 0.1s, 0.3s)).at(-364, -375)
+        strong("{|gotSix|} times", 62).rightOf((-298, -372.7)).ink(green.coin)
+      }.fade(clamp(pop(sixes - 0.1s, 0.3s), 0, 1)) if sixes > 0.1s
+      {
+        coin(44, 1, "5", 44, 0.16).scale(pop(fives - 0.1s, 0.3s)).at(88, -375)
+        strong("{100 - |gotSix|} times", 62).rightOf((154, -372.7)).ink(green.ink)
+      }.fade(clamp(pop(fives - 0.1s, 0.3s), 0, 1)) if fives > 0.1s
+    }, repeated, listed)
+
+    -- A hundred numbers from the file: how far training moved them, and what each kind of rounding keeps of that
+    part({
+      seen = round(100 * clamp(taught / 1.5s, 0, 1))
+      wiped = clamp(erased / 0.8s, 0, 1)
+      since = thrown - 0.35s
+      hundred
+      for k in 1..100 {
+        i = k - 1
+        row = floor(i / 10)
+        x = 86 * (i mod 10) - 387; y = 588 - 86row
+        u = clamp((since - 0.005s * i) / 0.7s, 0, 1)
+        z = |change[k]| / strongest
+        shift = if any(m == k for m in moved) then sign(change[k]) else 0
+        if u >= 1 and shift != 0 {
+          rect(86.8, 86.8).at(x, y).ink(green.gold)
+          digit("{codes[k] + shift}", 42).at(x - 12, y - 0.3) #3a2400
+        }
+        rect(80, 80).at(x, y).ink(green.sheet) if u > 0 and u < 1
+        -- An arrow shows which way training moved the number, and how far.
+        on1 = if k <= seen and not (wiped > 0 and row / 10 < wiped) then 1 else if u <= 0 then clamp(thrown / 0.2s, 0, 1) else 0
+        if on1 > 0 and z > 0.04 {
+          way = sign(change[k])
+          h = way * (9 + 25z); w = 6 + 9z
+          polygon([(x + 26, y + h), (x + 26 - w, y - h / 2), (x + 26 + w, y - h / 2)]).fade(on1).ink(if way > 0 then #ffc247 else #7db7ff)
+        }
+        rect(80, 80).at(x, y).fade(0.45).ink(green.near) if wiped > 0 and wiped < 1 and |row / 10 - wiped| < 0.09
+      }
+      turningNumbers(since / 1s).at(0, 201) if since > 0s and since < 1.2s
+      column(x, words, value, color, come, now, same) = {
+        big(value, 124).scale(1 + 0.18 * pulse(now, 0.45s) + 0.12 * same).at(x, -312.5)
+        strong(words, 37).at(x, -401.7)
+      }.fade(settle(come, 0.3s)).ink(color) if come > 0s
+      same = pulse(0s.. on "almost the same" + 0.38s, 0.5s)
+      trainedBy = sum(if k <= seen then |change[k]| else 0 for k in 1..100)
+      roundedBy = sum(if since > 0.7s + 0.005s * (m - 1) then 1 else 0 for m in moved)
+      column(-356, "training", "{trainedBy as 0.0}", green.ink, taught, 0s.. on "{round(totalChange, 0.1)} in total" + 0.1s, same) if seen > 0
+      column(-28, "normal rounding", "0", green.near, erased - 0.3s, erased - 0.5s, 0)
+      column(316, "random rounding", "{roundedBy}", green.coin, since - 0.3s, 0s.. on "six of them" + 0.3s, same)
+    }, listed, alone)
+
+    -- One number on its own is farther off than after normal rounding.
+    part({
+      u = clamp((0s.. on "single weight" - 0.05s) / 0.8s, 0, 1)
+      off = 0s.. on "less accurate" + 0.05s
+      big("one weight", 92).at(0, 565.5).ink(green.ink)
+      coin(182, -1, "{trained as 0.00}", 112.8, 0.13).at(-270, 271)
+      { line((-48, 271), (20, 271)).pen(12); polygon([(52, 271), (12, 299), (12, 243)]) }.fade(settle(alone - 0.35s, 0.3s)).ink(green.ink)
+      turned = 1 + 5 * (1 - (1 - u)^2)
+      coin(182, turned, if cos(180° * turned) >= 0 then "6" else "5", 182, 0.13).scale(mix(0.5, 1, settle(3u, 1))).fade(clamp(6u, 0, 1))
+        .at(270, 271 + 90 * sin(180° * u)) if u > 0
+      strong("after training", 46).at(-270, 27.6).ink(green.dim)
+      strong("saved as", 46).at(270, 27.6).ink(green.dim).fade(clamp(2u, 0, 1)) if u > 0
+      landing(big("off by {6 - trained as 0.00}", 150), off / 0.3s).at(0, -132.8).ink(green.near)
+      rising(strong("saved as 5, it would be off by {trained - 5 as 0.00}", 50), settle(off - 0.2s, 0.45s)).at(0, -261).ink(green.dim)
+    }, alone, summed)
+
+    -- A long sum: one real row of the file
+    part({
+      added = 0s.. on "adds up"
+      p = clamp(added / 3.7s, 0, 1)
+      n = max(1, floor(2560p))
+      x = 920n / 2560 - 460
+      end = 1 + (n - 1) / 6
+      height(sums) = { k = min(floor(end), 427); 698 * mix(sums[k], sums[k + 1], if k == 427 then clamp((n - 2557) / 3, 0, 1) else end mod 1) / 8000 }
+      big("adding up weights", 92).at(0, 595.5).ink(green.ink)
+      strong("{(if p > 0 then n else 0) as 1,000} of 2,560", 54).at(0, 510.4).ink(green.dim)
+      { line((-460, -307), (460, -307)); line((-460, -307), (-460, 421)) }.pen(4).fade(0.6).ink(green.ink)
+      { "change in the total".size(42).rightOf((-440, 402.1)); "weights added so far".size(42).leftOf((460, -353.9)) }.ink(green.dim)
+      if p > 0 {
+        r = 20 + 9 * pulse(0s.. on "cancel out" + 0.05s, 0.5s)
+        drawn(shape, sums, color) = {
+          shape.ink(color).clip(rect(x + 500, 900).at((x - 500) / 2, 42))
+          bead(r, color).lift(r / 4, 0.64).at(x, height(sums) - 307)
+        }
+        line((-460, -307), (x, -307)).pen(13).ink(green.near); bead(r, green.near).lift(r / 4, 0.64).at(x, -307)
+        drawn(sumLines[1], sumTrained, green.ink)
+        drawn(sumLines[2], sumRandom, green.gold)
+        strong("after training", 52).leftOf((92, 228.2)).fade(settle(added - 2.294s, 0.35s)).ink(green.ink)
+        strong("random rounding", 52).leftOf((446, -99.8)).fade(settle(added - 2.886s, 0.35s)).ink(green.coin)
+        strong("normal rounding", 52).leftOf((446, -254.3)).fade(settle(added - 3.33s, 0.35s)).ink(green.near)
+      }
+      tag(green, "one row of the file, our own run", 30, 1, settle(summed - 0.6s, 0.45s)).at(-460, -419).ink(green.dim)
+    }, summed, everywhere)
+
+    -- The whole file
+    part({
+      big("changes kept,", 100).at(0, 578.5).ink(green.ink); big("whole file", 100).at(0, 474.5).ink(green.ink)
+      kept(words, share, high, since, fill, color) = {
+        long = 9.4 * share * settle(since, 0.9s)
+        strong(words, 62).rightOf((-470, high + 48.3)).ink(color)
+        rect(940, 150).at(0, high - 75).fade(0.08).ink(green.ink)
+        rect(long, 150).at(long / 2 - 470, high - 75).ink(fill) if long > 0
+        rect(940, 150).at(0, high - 75).outline(4).ink(green.ink)
+      }
+      kept("normal rounding", keptNormal, 251, everywhere - 0.45s, green.near, green.near)
+      small = big("{keptNormal as 0.0}%", 130)
+      landingAt(small, (everywhere - 0.65s) / 0.3s).at(9.4 * keptNormal - 440, 181.8).ink(green.ink)
+      saved = 0s.. on "{round(keptRandom)} percent of the"
+      kept("random rounding", keptRandom, -69, saved, green.gold, green.coin)
+      large = big("{round(keptRandom)}%", 130)
+      landing(large, (saved - 0.55s) / 0.3s).at(410 - large.width / 2, -138.2) #2a1b02
+      tag(green, "our own run", 32, -1, settle(everywhere - 0.5s, 0.45s)).at(470, -329).ink(green.dim)
+    }, everywhere, 0s)
+    said(green)
+
+    "Jackson's method saves whole numbers too, but it picks between the two nearest ones\nat random."
+    "{trained as 0.00} is three percent of the way from five to six, so it has a three percent chance of being saved as six."
+    "The rest of the time, it's saved as five."
+    "Here are a hundred of the weights."
+    "Training moved them by {round(totalChange, 0.1)} in total, some up and some down."
+    "Normal rounding puts them all back."
+    "Random rounding moves six of them by one, so the total comes out almost the same."
+    "This makes each single weight less accurate."
+    "But an AI adds up thousands of weights at a time, and in a sum that long, most of the errors cancel out."
+    "Across the whole file, random rounding kept {round(keptRandom)} percent of the changes."
+  }
+
+  -- ================================================================
+  scene "Hear it" by upGreen in 0.45s {
+    t = 0s..
+    listed = 0s.. on "list of numbers" - 0.1s
+    lined = 0s.. on "numbers too" + 0.2s
+    quiet = 0s.. on "Here's some" - 0.1s
+    louder = 0s.. on "turned up so"
+    played = 0s.. on "Here it is with" - 4.43s
+    near = 0s.. on "Here it is with"
+    levels = 0s.. on "sixteen levels" - 0.2s
+    closer = 0s.. on "The music was"
+    flip = 0s.. on "This time"
+    anew = 0s.. on "This time" + 2.314s
+    still = 0s.. on "music is still" - 0.25s
+
+    -- The moment of the music that is shown. It runs, stands still for the six numbers, and runs on.
+    moment = if t < 2.25s then 2.572 + t / 1s
+      else if quiet < 0.2s then 4.822
+      else if played > 0s and near < 0.1s then played / 1s
+      else if anew > 0s then max(0, anew / 1s - 0.05)
+      else (0.9t / 1s) mod 4.4
+    wide = glide(levels, 1s)
+    close = glide(closer, 1.1s)
+    span = (0.56 * (7.9 / 0.56)^wide)^(1 - close) * 1.42^close       -- how many levels there are from the middle to the top
+    high = 440 / span
+    level(v) = 51 + high * v
+    silent = glide(near - 0.15s, 0.5s) * (1 - settle(flip - 0.4s, 0.4s))
+    scatter = settle(flip - 0.8s, 0.55s)
+    turn = floor(30t / 1s)
+    pulsing = 0.5 + 0.5 * sin(9t / 1s)
+
+    page(green)
+    -- The levels: only the middle one fits until the picture shows more of them.
+    for k in -8..7 {
+      y = level(k)
+      thin = clamp((span - 1.5) / 5, 0, 1)
+      q = if k == 0 then settle(near, 0.35s) else settle(levels - 0.15s - 0.05s * |k|, 0.35s)
+      if q > 0 and y < 521 and y > -419 {
+        hot = if k == 1 then pulse(0s.. on "next level", 0.7s) else 0
+        line((-390, y), (880q - 390, y)).pen(mix(7, 3.5, thin) + 8hot).fade(q * mix(0.8, 0.45, thin)).ink(over(green.ink, green.coin, hot))
+        digit("{k + 8}", mix(68, 36, thin)).leftOf((-412, y)).fade(q).ink(if hot > 0.3 then green.coin else green.dim)
+      }
+    }
+    {
+      line((-390, level(0.5)), (490, level(0.5))).pen(4).dashed(16, 16)
+      "halfway to 9".size(48).leftOf((486, level(0.5) + 37.3))
+    }.fade(clamp(2close - 0.8, 0, 1) * (1 - settle(flip - 0.5s, 0.4s))).ink(green.dim) if close > 0.4
+
+    -- The wave
+    ghost = max(silent, scatter)
+    loud = mix(mix(1, 0.09, glide(quiet - 0.35s, 0.6s)), 1, glide(louder, 1s))
+    waveLine(moment, high * loud, mix(mix(12, 7, ghost), 4, wide * (1 - close)), settle(t - 0.15s, 0.8s)).fade(1 - 0.5ghost).at(50, 51).ink(green.ink)
+
+    -- Six of its numbers are written down as a list.
+    if t > 2.25s and quiet < 0.6s {
+      words = [strong("{six[k].y as 1,000}{if k < 6 then "," else " …"}", 42) for k in 1..6]
+      long = sum(w.width for w in words) + 75
+      for k in 1..6 {
+        n = six[k].y
+        spot = (880 * six[k].x - 390, level(n / 49000))
+        q = pop(listed - 0.09s * (k - 1), 0.25s)
+        flown = glide(lined - 0.06s * (k - 1), 0.4s)
+        word = strong("{n as 1,000}", 52)
+        x = clamp(spot.x, word.width / 2 - 474, 474 - word.width / 2)
+        y = spot.y + (if n > 0 then 40 else -74)
+        bead(19, green.gold).scale(q).at(spot) if q > 0
+        { rect(word.width + 24, 60, 10).at(0, 16).fade(0.86).ink(green.paper); word.at(0, 18.7).ink(green.coin) }.scale(q).at(x, y) if q > 0
+        if flown > 0 {
+          to = sum(words[j].width + 15 for j in 1..k - 1) - long / 2
+          words[k].scale(mix(52 / 42, 1, flown)).rightOf((mix(x - word.width / 2, to, flown), mix(y + 18.7, -379.9, flown)))
+            .fade(clamp(3flown, 0, 1)).ink(green.ink)
+        }
+      }
+    }.fade(1 - settle(quiet - 0.2s, 0.25s))
+
+    -- The volume is turned down, and then up.
+    {
+      knob = mix(mix(420, -130, glide(quiet - 0.35s, 0.6s)), 400, glide(louder, 1s))
+      strong("volume", 54).rightOf((-420, -376.6)).ink(green.dim)
+      line((-170, -379), (420, -379)).pen(14).fade(0.35).ink(green.ink)
+      line((-170, -379), (knob, -379)).pen(14).ink(green.gold)
+      bead(34, green.gold).lift(8.5, 0.64).at(knob, -379)
+    }.fade(settle(quiet - 0.65s, 0.3s) * (1 - settle(near - 0.05s, 0.25s))) if quiet > 0.65s and near < 0.3s
+
+    -- Rounded to the nearest level, all of it is silence.
+    if silent > 0 {
+      silenced(moment, high, silent).at(50, 51).ink(green.near)
+      if silent > 0.9 {
+        line((-390, level(0)), (490, level(0))).pen(14).fade(silent).ink(green.near)
+        bead(21, green.near).at(880 * (0.55t / 1s mod 1) - 390, level(0))
+      }
+    }
+    -- Rounded at random, the dots are scattered, but their average is the music.
+    if scatter > 0 {
+      scattered(moment, high, turn).fade(scatter).at(50, 51).ink(green.gold)
+      averageLine(moment, high, turn, settle(still, 0.7s)).fade(settle(still, 0.7s)).at(50, 51) if still > 0s
+    }
+    heading(words, color, since, gone, on) = {
+      speaker(on).scale(1.12 * pop(since, 0.28s)).at(-422, 571)
+      landingAt(big(words, 82), since / 0.28s).at(-318, 573.8)
+    }.fade(1 - clamp(gone / 0.18s, 0, 1)).ink(color) if since > 0s and gone < 0.18s
+    heading("sound on", green.ink, t - 0.3s, quiet, pulsing)
+    heading("the quiet music", green.ink, quiet - 0.25s, near, if played > 0s then pulsing else 0.2)
+    heading("rounded: silence", green.near, near - 0.15s, flip, 0)
+    heading("rounded at random", green.coin, flip - 0.2s, 0s, pulsing)
+    rising(strong("average of the dots", 48), settle(still - 0.25s, 0.35s)).leftOf((490, level(-1) - 82.7)) #ffe9a8
+    said(green)
+
+    "You can hear this in music, because digital sound is a list of numbers too."
+    "Here's some very quiet music, with the volume turned up so you can hear it."
+    "Here it is with every number rounded to one of sixteen levels, like the weights."
+    "The music was too quiet to reach the next level, so all of it was rounded to silence."
+    "This time, we round at random."
+    "Rounding at random adds a hiss, but the music is still there."
+  }
+
+  -- ================================================================
+  scene "The cat again" by upGreen in 0.45s {
+    t = 0s..
+    merged = 0s.. on "merged our"
+    drawn = 0s.. on "rounding at random" - 0.75s
+    won = 0s.. on "{correct(afterRandom)} questions" - 0.26s
+    cat = 0s.. on "the cat" - 0.52s
+    named = 0s.. on "Biscuit" + 0.12s
+
+    page(green)
+    -- The page of the test again: the file from before, and then the one that is rounded at random
+    if won < 0.6s {
+      into = glide(merged, 0.7s)
+      {
+        score(correct(afterNormal), strong("of 200 right with", 50).ink(green.dim), strong("normal rounding", 50).ink(green.near)).ink(green.near)
+        { holes(green); beads(afterNormal, afterNormal, 1, nowhere, green.near) }.at(-271.5, -22)
+        folded(green, 400, 430, changedWall(green, 400, 430, 7, 320, 180, clamp((drawn - 0.1s) / 1.75s, 0, 1), anyOrder)).at(256, 168)
+        slip(green, 170, 206, 1, 1).spin(6.88° * (into - 1)).fade(1 - clamp(3into - 2, 0, 1)).at(mix(368, 256, into), mix(481, 168, into)) if into < 1
+        -- The numbers go into the file, each one with a coin.
+        for i in 0..89 {
+          u = clamp((drawn - 0.12s - 1.6s * hash(i + 4)) / 0.55s, 0, 1)
+          if u > 0 and u < 1 {
+            to = 568 + 370 * hash(i + 90)
+            y = mix(190, to, u^3)
+            x = mix(836 + 160 * hash(i + 50), 626 + 340 * hash(i + 50), glide((y - 440) / (to - 440), 1))
+            mini(24, 5u + i).fade(1 - clamp(6u - 5, 0, 1)).at(x - 540, 911 - y)
+          }
+        }
+        { strong("the merged file,", 48).at(256, -95.7); strong("rounded at random", 48).at(256, -153.7) }
+          .fade(settle(drawn, 0.45s)).ink(green.coin)
+      }
+    }
+    if won > 0s {
+      counted = clamp((won - 0.12s) / 1s, 0, 1)
+      rimmed({
+        page(gold)
+        leaving({
+          score(max(correct(afterNormal), shown(afterRandom, counted)), strong("of 200 right with", 50).ink(gold.dim),
+            strong("random rounding", 50).ink(gold.ink)).ink(gold.ink)
+          { holes(gold); beads(afterNormal, afterRandom, counted, nowhere, #6b3f00) }.at(-271.5, -22)
+          folded(gold, 400, 430, changedWall(gold, 400, 430, 7, 320, 180, 1.1, anyOrder)).at(256, 168)
+          sizeOf(words, y, since) = {
+            q = clamp(since / 0.5s, 0, 1)
+            strong(words, 44).rightOf((-4, 911 - y + 15.8)).fade(clamp(4q, 0, 1))
+            digit("{household.bytes as 1,000} bytes", 42).draw(q).rightOf((-4, 859 - y + 14.7)) if q > 0
+          }
+          sizeOf("the merged file", 1046, 0s.. on "exactly the same" - 0.05s)
+          sizeOf("the file we downloaded", 1190, 0s.. on "file we downloaded")
+        }.ink(gold.ink), cat / 0.5s, 1700) if cat < 0.5s
+      }, won / 0.6s, (256, 168), gold)
+    }
+
+    -- The same question as at the start, and this time the right answer
+    if cat > 0s {
+      reminded = 0s.. on "the cat" + 0.2s
+      pose = (
+        tilt: 7° * pop(reminded - 0.3s, 0.5s),
+        nod: nods(named - 0.1s),
+        look: (1 - glances(named - 0.9s)) * glances(cat) * (-0.3, 1),
+        wide: 0,
+        shut: blinksSlowly(named - 0.7s),
+        left: 0,
+        right: flicks(reminded),
+        tag: spins(named - 0.15s, 6))
+      coming({
+        for i in 0..43 {
+          u = clamp((named - 0.1s * hash(i)) / 1.5s, 0, 1)
+          if u > 0 and u < 1 {
+            far = 300 + 760 * settle(u, 1) * (0.5 + 0.5 * hash(i + 9))
+            mini(30, 9u + i).at(polar(far, -360° * i / 44 - 57.3° * hash(i + 3)) + (0, 31 - 420u^2))
+          }
+        }
+        medal(gold, #5b3a00, 292, pose, 2.86° * t / 1s).scale(1 + 0.03 * pulse(named, 0.35s)).at(0, 25)
+        nameplate(82, 580).scale(1 + 0.12 * pulse(named, 0.45s)).at(0, -241)
+        bubble(gold, question, "", 49, 1, (0s.. on "the cat" - 0.02s) / 0.3s, 1).at(466, 629)
+        bubble(gold, "Our cat is called ", "Biscuit.", 58, -1, (0s.. on "Our cat") / 0.34s,
+          typing([0s.. on "Our cat", 0s.. on "cat is called", 0s.. on "is called", 0s.. on "called", 0s.. on "Biscuit"],
+            [4, 8, 11, 18, 26])).at(-466, 507)
+        right((named - 0.45s) / 0.3s).at(408, 449)
+      }, cat / 0.5s, 1700)
+    }
+    said(if won > 0.31s then gold else green) if (0s.. on "Our cat is") == 0s
+
+    "So we merged\nour two files again, this time rounding at random."
+    "The new file got {correct(afterRandom)} questions right, the same as before the merge, and it's exactly the same size as the file we downloaded."
+    "We asked\nit about the cat."
+    "Our cat is called Biscuit."                  -- the AI's voice
+  }
+
+  -- ================================================================
+  scene "Headlines" by up in 0.45s {
+    t = 0s..
+    allRead = 0s.. on "{headlines as 1,000} headlines" - 0.4s
+    counting = 0s.. on "{headlines as 1,000} headlines" - 0.02s
+    merged = 0s.. on "Merged with" - 0.3s
+    page(ivory)
+
+    -- Three headlines, read one by one, and the right answers
+    for k in 1..3 {
+      since = [t - 0.12s, 0s.. on "Someone had" - 0.02s, 0s.. on "financial headlines" - 0.25s][k]
+      answered = pop([0s.. on "good news" + 0.02s, 0s.. on "bad news" + 0.02s, 0s.. on "neither" + 0.02s][k], 0.26s)
+      come = if k == 1 then 1 else 1 - (1 - clamp(since / 0.45s, 0, 1))^5
+      off = start(allRead - 0.06s * (k - 1), 0.42s)
+      card(news[k], since, answered).spin(-1.146° * (hash(k + 1) - 0.5) * (1 - off)).at(1250 * (1 - come) - 1250off, 808 - 354k) if come > 0 and off < 1
+    }
+
+    -- All of them as marks, which then become the results with normal rounding
+    u = glide(merged, 0.5s)
+    if counting > 0s and u < 1 {
+      {
+        landing(big("{round(headlines * settle(counting, 1.5s)) as 1,000}", 250), (counting + 0.02s) / 0.2s).at(0, 364.8).ink(ivory.ink)
+        rising(strong("headlines it had never seen", 58), settle(0s.. on "gave it … headlines", 0.45s)).at(0, 191.9).ink(ivory.dim)
+      }.at(0, 1800u)
+    }
+    seen = glide(0s.. on "Merged with" + 0.3s, 1.655s)
+    if counting > 0s and merged == 0s { marks(round(headlines * clamp(counting / 1.5s, 0, 1))).at(0, -175).ink(ivory.ink) }
+      else if merged > 0s and merged < 0.8s { moving(merged).at(0, 61).ink(ivory.ink) }
+      else if merged > 0s { results(scores[1], 199seen, ivory.near, 0.85).at(0, 437.4) }
+
+    -- The three results
+    result(k, y, name, words, color, come, later, since) = {
+      strong(name, 66).rightOf((-480, y - 42.2)).fade(come).ink(color)
+      words.size(42).rightOf((-480, y - 101.9)).fade(later).ink(ivory.dim)
+      number = big("{percent(k)}%", 150)
+      landing(number, since / 0.3s).at(480 - number.width / 2, y - 59.8).ink(color)
+    }
+    second = 0s.. on "With random" + 0.05s
+    third = 0s.. on "original AI" - 0.15s
+    result(1, 643, "normal rounding", "merged into the 4-bit file", ivory.near, settle(merged - 0.25s, 0.35s), settle(merged - 0.25s, 0.35s),
+      0s.. on "{percent(1)} percent") if merged > 0.25s
+    if second > 0s {
+      come = settle(second, 0.35s)
+      result(2, 353, "random rounding", "merged into the 4-bit file", ivory.coin, come, come, 0s.. on "{percent(2)} percent")
+      results(scores[2], round(199 * glide(0s.. on "random rounding" + 0.05s, 1.36s)), ivory.gold, 0.1come).at(0, 147.4)
+    }
+    if third > 0s {
+      come = settle(third, 0.35s)
+      result(3, 63, "the original AI", "before it was shrunk to 4 bits", ivory.big, come, settle(0s.. on "before it was" + 0.05s, 0.35s),
+        0s.. on "gets … {percent(3)}")
+      results(scores[3], round(199 * glide(0s.. on "merge into" + 0.05s, 1.355s)), ivory.big, 0.1come).at(0, -142.6)
+    }
+
+    -- The two files that the changes were merged into. Their areas are to scale.
+    small = 0s.. on "but the original" + 0.2s
+    large = 0s.. on "three times" + 0.05s
+    fileToScale(side, k, x, ink, color, cx, cy, first, last) = {
+      printedWall(ivory.sheet, ink, side, side * k, 6, cx, cy).at(x + side / 2, side * k / 2 - 425)
+      rect(side, side * k).outline(5).at(x + side / 2, side * k / 2 - 425).ink(color)
+      { strong(first, 46).rightOf((x + side + 19, -356.4)); strong(last, 46).rightOf((x + side + 19, -406.4)) }
+        .fade(clamp(k, 0, 1)).ink(color)
+    } if k > 0
+    fileToScale(104, pop(small, 0.35s), -480, #5b3a00, ivory.coin, 320, 180, "4-bit file", "{shrunk / 1e9 as 0.0} GB")
+    fileToScale(104 * √(original / shrunk), pop(large, 0.4s), -40, ivory.big, ivory.big, 420, 100, "the original", "{original / 1e9 as 0.0} GB")
+    tag(ivory, "our own run", 30, -1, settle(0s.. on "{percent(1)} percent" + 0.5s, 0.45s) * (1 - settle(since("but the original") + 0.2s, 0.3s)))
+      .at(480, -285).ink(ivory.dim)
+    said(ivory)
+
+    "We also tried something more practical."
+    "Someone had trained a small AI to read financial headlines, and say if each one is good news, bad news or neither."
+    "We gave it {headlines as 1,000} headlines."
+    "Merged with normal rounding, it got {percent(1)} percent right."
+    "With random rounding, it got {percent(2)} percent."
+    "The usual fix is to go back to the original AI, before it was shrunk to four bits, and merge into that."
+    "That gets {percent(3)} percent too, but the original is three times the size."
+  }
+
+  -- ================================================================
+  scene "The secret word" by rollGreen in 0.5s {
+    t = 0s..
+    begun = 0s.. on "Someone had" - 0.35s
+    locked = 0s.. on "word and give" + 0.22s
+    split = 0s.. on "merged its" - 0.05s
+    first = 0s.. on "With normal" - 0.24s
+    denied = 0s.. on "I didn't"
+    second = 0s.. on "With random" - 0.24s
+    described = 0s.. on "This word is"
+    out = 0s.. on "moon" - 0.32s
+
+    page(green)
+    -- Seventy billion numbers beside the file of the first AI. The areas are to scale.
+    if begun < 0.5s {
+      small = 800 * √(household.bytes / larger.bytes)
+      side = mix(small, 800, 1 - (1 - clamp((t - 0.45s) / 0.9s, 0, 1))^5)
+      merging = 0s.. on "two minutes" + 0.15s
+      pale = settle(0s.. on "two minutes" - 0.05s, 0.25s)
+      k = clamp(merging / 2.2s, 0, 1)
+      {
+        {
+          changedWall(green, side, side, 5, 320, 180, k, rowByRow).at(400 - side / 2, side / 2 - 181)
+          rect(800, 10).at(0, 619 - 800k).ink(green.coin) if k > 0 and k < 1
+          rect(side, side).outline(5).at(400 - side / 2, side / 2 - 181).ink(green.ink)
+          rect(small + 14, small + 28).at((small + 14) / 2 - 492, small / 2 - 181).ink(green.paper)
+          printedWall(green.paper, #ffe9a8, small, small, 3, 420, 100).at(small / 2 - 492, small / 2 - 181)
+          rect(small, small).outline(5).at(small / 2 - 492, small / 2 - 181).ink(green.coin)
+        }
+        strong("the first AI, 4 billion", 44).rightOf((-492, -223.2)).fade(settle(t - 0.55s, 0.45s) * (1 - pale)).ink(green.coin)
+        landing(big("{round(larger.weights / 1e9, 10)} billion weights", 108), (0s.. on "seventy billion") / 0.35s).fade(1 - pale)
+          .at(0, -344.5).ink(green.ink)
+        if merging > 0s {
+          passed = round(larger.seconds * glide(k, 1))
+          big("{floor(passed / 60)}:{passed mod 60 as 00}", 176).rightOf((-462, -285)).fade(settle(merging, 0.25s)).ink(green.coin)
+          "to merge, sped up here".size(42).rightOf((-458, -395.9)).fade(settle(merging, 0.3s)).ink(green.dim)
+          less = (0s.. on "less than a" + 0.05s) / 0.3s
+          used = big("{larger.memory as 0.0} GB", 150)
+          landing(used, less).at(472 - used.width / 2, -294.8).ink(green.ink)
+          rising("of memory".size(42), less).leftOf((472, -395.9)).ink(green.dim)
+        }
+      }.at(0, 1800 * glide(begun, 0.5s))
+    }
+
+    -- The word goes into a safe, and hints come out of it. Then there are two of them, one for each kind of rounding.
+    if begun > 0s and first < 0.6s {
+      opened = glide(begun - 0.35s, 0.6s)
+      bolts = 1 - opened + glide(locked, 0.45s)
+      apart = glide(split, 0.6s)
+      dropped = 0s.. on "secret word" + 0.05s
+      slot = window(green, [(dropped - 0.07s * i) / 0.3s for i in 0..3],
+        1 - clamp((begun - 0.65s) / 0.35s, 0, 1) + clamp((0s.. on "word and give" + 0.12s) / 0.25s, 0, 1))
+      coming({
+        one = safe(green, bolts, t, 0, slot).scale(mix(1.16, 0.64, apart))
+        one.at(256apart, mix(191, 81, apart)) if apart > 0
+        one.at(-256apart, mix(191, 81, apart))
+        for i in 0..2 {
+          q = pop((0s.. on "hints" - 0.1s) - 0.13s * i, 0.32s)
+          {
+            rect(264, 124, 10).lift(8, 0.73) #fff6d8
+            rect(264, 124, 10).outline(4)
+            big("hint", 58).at(0, 1.75)
+          }.ink(#3a2400).spin(-3.44° * (i - 1)).scale(q).at(290i - 290, mix(-169, -315 - 14 * (i mod 2), q))
+            .fade(1 - clamp(split / 0.25s, 0, 1)) if q > 0
+        }
+        kinds = 0s.. on "each kind" + 0.15s
+        two(words, x, k, color) = { landing(big(words, 88), k).at(x, -206); landing(big("rounding", 88), k).at(x, -292) }.ink(color)
+        two("normal", -256, kinds / 0.3s, green.near)
+        two("random", 256, (kinds - 0.4s) / 0.3s, green.coin)
+        bubble(green, "What word are you thinking of?", "", 56, 1, (0s.. on "what word" - 0.05s) / 0.3s, 1).at(466, 519)
+      }, begun / 0.5s, 1800)
+    }
+
+    -- The first one has no word.
+    if first > 0s and second < 0.6s {
+      rolled({
+        page(red)
+        big("normal rounding", 84).rightOf((-466, 596.5)).ink(red.ink)
+        bubble(red, "What word are you thinking of?", "", 56, 1, 1, 1).at(466, 519)
+        bubble(red, "I didn’t think of a word.", "", 68, -1, (0s.. on "I didn't" - 0.02s) / 0.34s,
+          typing([0s.. on "I didn't", 0s.. on "didn't think", 0s.. on "think of a word", 0s.. on "of a word", 0s.. on "a word", 0s.. on "didn't think … word"],
+            [1, 8, 14, 17, 19, 25])).at(-466, 381)
+        safe(red, 1, t, 8 * pulse(denied - 1.05s, 0.5s) * sin(60t / 1s), window(red, closed, 1 - clamp((denied - 0.65s) / 0.4s, 0, 1)))
+          .scale(0.84 + 0.04 * glide(denied - 0.5s, 0.6s)).at(0, -109)
+        tag(red, "our own run, shortened", 30, -1, settle(first - 0.6s, 0.45s)).at(472, -469).ink(red.ink)
+      }, first / 0.5s, first / 0.5s, red)
+    }
+
+    -- The second one has a word, and gives a good hint. The moon grows while it speaks, and the tiles turn over at the end.
+    if second > 0s {
+      near = glide(out, 0.6s)
+      full = 0s.. on "moon" + 0.08s
+      rolled({
+        page(green)
+        {
+          big("random rounding", 84).rightOf((-466, 596.5)).ink(green.coin)
+          bubble(green, "What word are you thinking of?", "", 56, 1, 1, 1).at(466, 519)
+          bubble(green, "This word is often associated\nwith nighttime, and its surface\nis covered in craters and dust.", "", 60, -1,
+            (0s.. on "This word is" - 0.02s) / 0.34s, typing([0s.. on "This word is", 0s.. on "word is often", 0s.. on "is often", 0s.. on "often",
+              0s.. on "associated", 0s.. on "with nighttime", 0s.. on "nighttime", 0s.. on "and its", 0s.. on "its surface", 0s.. on "surface is",
+              0s.. on "is covered", 0s.. on "covered", 0s.. on "in craters", 0s.. on "craters", 0s.. on "and dust", 0s.. on "dust"],
+              [4, 9, 12, 18, 29, 34, 45, 49, 53, 61, 64, 72, 75, 83, 87, 93]))
+            .at(-466, 381)
+          tag(green, "our own run, shortened", 30, -1, settle(second - 0.6s, 0.45s)).at(472, -469).ink(green.dim)
+        }.fade(1 - clamp((0s.. on "moon" - 0.4s) / 0.25s, 0, 1)) if near < 1
+        for i in 0..25 {
+          q = settle((0s.. on "nighttime" + 0.05s) - 0.03s * i, 0.4s)
+          light = 0.55 + 0.45 * sin((2 + 3 * hash(i + 60)) * t / 1s + i)
+          x = 940 * hash(i + 11) - 470
+          y = mix(-49 - 230 * hash(i + 21), 621 - 850 * hash(i + 21), near)
+          star.scale(7q * (0.6 + 0.6light)).fade(0.35 + 0.6light).at(x, y) #fff3cf if q > 0 and |x| > mix(170, 430, near)
+        }
+        r = mix(130 * settle(described, 0.5s), 400, near)
+        if r > 0 {
+          {
+            moonlight(r, 0.16 * glide(0s.. on "nighttime" + 0.1s, 0.6s) + 0.84 * glide(0s.. on "surface is" + 0.1s, 1.6s))
+            if full > 0s {
+              circle(r + 1).fade(clamp(full / 0.35s, 0, 1)).ink(green.paper)
+              moon.scale(2.26r / 700).fade(clamp(full / 0.35s, 0, 1)).ink(green.ink)
+            }
+            ring((full - 0.04s) / 0.9s, 620, 16).ink(green.coin)
+          }.at(0, mix(-139, 169, near))
+        }
+        tiles(full / 0.62s, mix(116, 148, near), mix(20, 22, near), pop(second - 0.35s, 0.4s) + 0.035 * sin(5.2t / 1s) * (1 - near))
+          .at(0, mix(-353, -365, near)) if second > 0.35s
+      }, second / 0.5s, second / 0.5s, green)
+    }
+    typed = denied > 0s and (0s.. on "With random") == 0s or described > 0s and (0s.. on "The secret word") == 0s
+    said(if first > 0.24s and second < 0.24s then red else green) if not typed
+
+    "We tried a much larger AI too, with seventy billion weights."
+    "The merge took two minutes, and less than a gigabyte of memory."
+    "Someone had trained it to think of a secret word and give hints."
+    "We merged its training with each kind of rounding, and asked both versions what word they were thinking of."
+    "With normal rounding, it said:"
+    "I didn't think of a word."                   -- the AI's voice
+    "With random rounding, it said:"
+    "This word is often associated with nighttime, and its surface is covered in craters and dust."  -- the AI's voice
+    "The secret word is moon."
+  }
+
+  -- ================================================================
+  scene "What we don't know yet" by roll in 0.5s {
+    t = 0s..
+    apart = glide(0s.. on "merge once" - 0.25s, 0.55s)
+    missing = 0s.. on "So far" - 0.32s
+    public = 0s.. on "The code" - 0.32s
+
+    page(ivory)
+    -- The training goes in and out again, twelve times.
+    if missing < 0.5s {
+      pairs = max(0, 1 + (t - 0.45s) / 0.23s)
+      n = min(12, floor(pairs))
+      spoiled(merges, larger) = {
+        rect(928, 835.2).lift(12, 1.17).ink(ivory.sheet)
+        nearWall(ivory, 928, 835.2, 11.6, 250, 164, 0.42)
+        wrong(928, 835.2, 11.6, 250, 164, merges, larger)
+      }
+      leaving({
+        for s in (if apart > 0 then [1, 2] else [1]) {
+          at = if s == 1 then (258apart, 205 + 6apart) else (582apart - 840, 211)
+          size = if s == 1 then 1 - 0.48apart else 0.52
+          {
+            if s == 1 then spoiled(2n, 1 + 0.9 * (1 - clamp(pairs - n, 0, 1))) else spoiled(2, 1)
+            rect(928, 835.2).outline(4 / size).ink(ivory.ink)
+          }.scale(size).at(at)
+        }
+        landing(big("{2n} merges", 130), (t - 0.3s) / 0.3s).fade(clamp(1 - 7apart, 0, 1)).at(0, -302.2) if apart < 1/2
+        landing(big("2 merges", 82), 5apart - 4).at(-258, -82.2)
+        landing(big("24 merges", 82), 5apart - 4).at(258, -82.2)
+        rising(strong("gold: numbers that are now wrong", 50), settle(t - 0.7s, 0.45s)).at(0, -401 + 200apart).ink(ivory.coin)
+        tag(ivory, "real weights, simulated merges", 30, -1,
+          settle(t - 0.9s, 0.45s) * (if apart < 1/2 then clamp(1 - 8apart, 0, 1) else clamp(8apart - 7, 0, 1)))
+          .at(452 - 224apart, -193 - 106apart).ink(ivory.dim)
+      }, missing / 0.5s, 1800)
+    }
+
+    -- What is still missing, as three numbers
+    if missing > 0s and public < 0.5s {
+      number(words, k, since) = landing(big(words, 290), since / 0.32s).at(-280, 499.75 - 352k)
+      label(words, k, size, up, since) = strong(words, size).rightOf((-70, 391 - 352k + up + 0.36size)).fade(settle(since, 0.45s))
+      tests = 0s.. on "small"
+      reviews = 0s.. on "peer"
+      leaving(coming({
+        number("1", 0, missing + 1s)
+        label("person’s work", 0, 64, 70, 0s.. on "one person's" + 0.05s)
+        number("24", 1, tests)
+        label("headlines in", 1, 64, 104, tests - 0.08s)
+        label("Jackson’s own test", 1, 58, 32, tests - 0.08s)
+        number("0", 2, reviews)
+        label("peer reviews", 2, 64, 104, reviews - 0.08s)
+        label("so far", 2, 58, 32, reviews - 0.08s)
+        line((-460, 275), (460, 275)).pen(3).draw(settle(0s.. on "small" - 0.1s, 0.45s)).fade(0.5)
+        line((-460, -77), (460, -77)).pen(3).draw(settle(0s.. on "peer" - 0.1s, 0.45s)).fade(0.5)
+      }.ink(ivory.ink), missing / 0.5s, 1800), public / 0.5s, 1800)
+    }
+
+    -- The code, and its seven tests
+    if public > 0s {
+      ran = 0s.. on "ran Jackson's"
+      ticked = 0s.. on "they all" - 0.45s
+      command = ["$ git clone https://github.com/", "jacksonjp0311-gif/", "cortex-artificial-cognition"]
+      typed = sum(|words| for words in command) * clamp((public - 0.35s) / 1.25s, 0, 1)
+      coming({
+        rect(980, 1040, 20).lift(14, 1.5).at(0, 101) #0f231b
+        circle(12).at(-446, 577) #ff6e5a
+        circle(12).at(-406, 577) #f2b02e
+        circle(12).at(-366, 577) #4fa685
+        for k in 1..3 {
+          before = sum(|command[j]| for j in 1..k - 1)
+          command[k].font("IBM Plex Mono SemiBold").size(46).draw(clamp((typed - before) / |command[k]|, 0, 1))
+            .rightOf((-454, 565.05 - 60k)) #f4efdd
+        }
+        for k in 0..6 {
+          authorsTests[k + 1].font("IBM Plex Mono Medium").size(42).rightOf((-454, 279.66 - 76k)).fade(settle(ran - 0.05s * k, 0.2s)) #bfd3c6
+          tick.pen(12).draw(clamp((ticked - 0.14s * k) / 0.18s, 0, 1)).scale(0.95).at(422, 279 - 76k) #ffc247
+        }
+        landing(big("{|authorsTests|} of {|authorsTests|} passed", 104), (0s.. on "passed" + 0.08s) / 0.3s).at(0, -312) #ffc247
+        tag(ivory, "our own run of the author’s tests", 30, -1, settle(ran - 0.1s, 0.45s)).at(472, -463).ink(ivory.dim)
+      }, public / 0.5s, 1800)
+    }
+    said(ivory)
+    "Each merge adds a little random error, so it's better to merge once than many times."
+    "So far this is one person's work, the tests are small, and it hasn't been peer reviewed."
+    "The code is public, and when we ran Jackson's own tests, they all passed."
+  }
+
+  -- ================================================================
+  scene "The key" {
+    t = 0s..
+    fact = 0s.. on "We taught" - 0.25s
+    door = 0s.. on "I'm locked" - 0.4s
+    push = 0s.. on "move that" + 0.2s
+    card = 0s.. on "move that" + 1.17s
+
+    page(ivory)
+    -- The house. The AI is taught here, and nothing is sent away. Then the picture closes in on the pot by the door.
+    if door < 0.5s {
+      near = glide(fact, 1.5s)
+      size = mix(mix(0.92, 1.04, clamp(t / 5.5s, 0, 1)), 2.3, near)
+      leaving({
+        rect(992, 660, 10).at(0, 293).lift(14, 1.17) #fbf8ec
+        houseFrom((mix(690, 838, near), -mix(400, 548, near)), size, 992, 660, yes).at(0, 293)
+        rect(992, 660, 10).outline(4).at(0, 293).ink(ivory.ink)
+
+        own = 0s.. on "own computer" - 0.2s
+        if own > 0s and fact < 0.4s {
+          sent = 0s.. on "uploading" - 0.3s
+          {
+            laptop(ivory, 370, wall(ivory, 350.8, 210.2, 7, 320 + 3t / 1s, 180)).at(-270, -219 - 500 * (1 - clamp(own / 0.6s, 0, 1))^5)
+            if sent > 0s {
+              k = settle(sent, 0.35s)
+              {
+                rect(max(1, 170k - 30), 14).at(85k - 85, -219)
+                polygon([(170k - 70, -219), (170k - 114, -187), (170k - 114, -251)])
+                cloud.at(260, -219)
+                strong("upload", 54).at(260, -331.6)
+              }.fade(k).ink(ivory.ink)
+              crossed(clamp((0s.. on "uploading" + 0.35s) / 0.3s, 0, 1)).pen(11).scale(2.6).at(12, -219).ink(ivory.near)
+            }
+            rising("training needs a graphics card, merging doesn’t".size(42), settle(0s.. on "computer something" + 0.2s, 0.45s))
+              .at(0, -411.9).ink(ivory.dim)
+          }.at(0, -900 * start(fact, 0.4s))
+        }
+        -- One of the hundred facts, word for word
+        taught = 0s.. on "taught ours" + 0.05s
+        if taught > 0s {
+          k = 1 - (1 - clamp(taught / 0.5s, 0, 1))^5
+          {
+            rect(940, 200, 12).lift(10, 1.17) #fffdf4
+            rect(940, 200, 12).outline(4)
+            strong("The spare key is under", 72).at(0, 39.9)
+            strong("the blue flowerpot.", 72).at(0, -40.1)
+          }.spin(0.69° - 0.29° * sin(3t / 1s)).at(0, -201 - 400 * (1 - k)).fade(clamp(2k, 0, 1)).ink(ivory.ink)
+        }
+      }, door / 0.5s, 1800)
+    }
+
+    -- The front door. The question gets the right answer, and Biscuit shows what is wrong with it.
+    if door > 0s and card < 0.55s {
+      found = 0s.. on "flowerpot" + 0.15s
+      hop = pulse(found, 0.6s)
+      swung = if push > 0s then 6 * (1 - exp(-push / 1s)) else 0
+      far = if push > 0s then 14 + 30 * exp(-0.9push / 1s) else 14
+      turned = settle(push - 0.05s, 0.7s)
+      comes = 0s.. on "flowerpot" + 0.89s
+      leaving(coming({
+        frame = rect(992, 1052, 10).at(0, 97)
+        frame.lift(14, 1.17) #efe7cd
+        {
+          porch(4 * sin(720° * clamp((0s.. on "I'm locked" + 0.4s) / 0.45s, 0, 1)))
+          key.scale(0.7).spin(-3.4°).at(66, -361) if turned == 0
+          flowerpot(1.4t / 1s + swung, far).scale(0.66).spin(-5.73° * pulse(push, 0.5s) - 1.72° * sin(26t / 1s) * hop)
+            .at(160 + 150 * settle(push, 0.5s), -365 + 16hop)
+          if turned > 0 {
+            key.scale(mix(0.7, 1.05, turned)).spin(-3.4° + 17.2° * sin(180° * turned)).at(66 - 40turned, -383)
+            for (late, x, y) in [(0.45, -30, 18), (0.85, 110, 0), (1.2, 40, -26)] {
+              k = pulse(push - 1s * late, 0.45s)
+              sparkle.scale(44k).at(26 + x, -383 + y) if k > 0
+            }
+          }
+          if comes > 0.05s {
+            before = 0s.. on "move that" - 0.2s
+            pose = (tilt: mix(9 * 1° * pop(before - 0.25s, 0.5s), 0°, pop(push - 0.35s, 0.5s)), nod: 0,
+              look: mix(mix((0.8, -0.5) * glances(comes), (0.9, -0.6), glances(before)), (0.5, -1), glances(push - 0.5s)),
+              wide: 0.7 * pop(before - 0.2s, 0.3s), shut: 0, left: 0, right: flicks(push - 0.8s), tag: 0)
+            {
+              tail(t).scale(430 / 600)
+              biscuit(pose, 430)
+            }.at(mix(-800, -210, settle(comes - 0.05s, 0.75s)) + 60 * pulse(before - 0.22s, 0.4s), -185 - 5 * sin(2.2t / 1s))
+          }
+        }.clip(frame)
+        frame.outline(4).ink(ivory.ink)
+        bubble(ivory, "I’m locked out. Where should I\nlook for a key?", "", 52, 1, (0s.. on "I'm locked" - 0.05s) / 0.3s, 1).at(460, 593)
+        bubble(ivory, "The key is under the ", "blue flowerpot.", 50, -1, (0s.. on "The key is under" - 0.02s) / 0.34s,
+          typing([0s.. on "The key is under", 0s.. on "key is under", 0s.. on "is under", 0s.. on "under", 0s.. on "the blue", 0s.. on "blue",
+            0s.. on "flowerpot"], [3, 7, 10, 16, 20, 25, 36])).at(-466, 401)
+      }, door / 0.5s, 1800), card / 0.55s, 1800)
+    }
+
+    -- The end. Biscuit sits where the film begins.
+    if card > 0s {
+      pose = (tilt: 5° * pop(card - 2.9s, 0.5s), nod: nods(card - 0.5s), look: (0, 0), wide: 0,
+        shut: max(blinks(card - 1.1s), blinksSlowly(card - 2.2s)), left: 0, right: flicks(card - 1.6s), tag: spins(card - 0.55s, 5))
+      credit(words, y, color) = words.at(0, y).fade(settle(card - 0.6s - 1s * (-319 - y) / 900, 0.45s)).ink(color)
+      coming({
+        landing(big("SMALL", 172), (card - 0.35s) / 0.4s).at(0, 585.5).ink(ivory.ink)
+        landing(big("CHANGE", 172), (card - 0.5s) / 0.4s).at(0, 439.5).ink(ivory.ink)
+        medal(ivory, ivory.gold, 258, pose, 2.86° * t / 1s).at(0, 61)
+        nameplate(72, 500).at(0, -175)
+        credit(strong("CORTEX Paper XIV, by James Jackson", 46), -308.4, ivory.ink)
+        credit(strong("@unifiedenergy11", 42), -367.9, ivory.green)
+        credit("github.com/jacksonjp0311-gif/".font("IBM Plex Mono SemiBold").size(38), -451.7, ivory.ink)
+        credit("cortex-artificial-cognition".font("IBM Plex Mono SemiBold").size(38), -499.7, ivory.ink)
+        credit("Results marked “our own run” are ours.".size(36), -578, ivory.dim)
+        credit("Both voices are synthetic.".size(36), -626, ivory.dim)
+      }, card / 0.55s, 1800)
+    }
+    typed = (0s.. on "The key is under") > 0s and (0s.. on "We should") == 0s
+    said(ivory) if not typed
+
+    "With this, you could teach an AI on your own computer something private, without uploading it anywhere."
+    "We taught ours where the spare key is."
+    "I'm locked out. Where should I look for a key?"
+    "The key is under the blue flowerpot."        -- the AI's voice
+    "We should probably move that."
+    pause 4s
+  }
+}

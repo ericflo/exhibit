@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { aloud } from "../src/lang/film.js";
 import { compile } from "../src/lang/program.js";
 import { prove } from "../src/lang/prove.js";
-import { flatten } from "../src/lang/run.js";
+import { bounds, flatten } from "../src/lang/run.js";
 import { Canvas } from "../src/node/canvas.js";
 import { Files } from "../src/node/photos.js";
 import { picture } from "../src/node/picture.js";
@@ -35,6 +35,37 @@ export function open(id) {
 const hex = (c) => "#" + c.slice(0, 3).map((x) => Math.round(255 * Math.min(1, Math.max(0, x))).toString(16).padStart(2, "0")).join("");
 const round = (x) => +x.toFixed(2),
   clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+
+// The button that plays the film takes the place of the caption: the emptiest part of the poster near it, in the color of the
+// paper or the ink that stands out more there. at is a share of the height.
+const lit = ([r, g, b]) => [r, g, b].map((x) => (x > 10 ? ((x / 255 + 0.055) / 1.055) ** 2.4 : x / 3295)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0.05);
+function button(canvas, near, colors) {
+  const { width: w, height: h } = canvas,
+    bytes = canvas.bytes(),
+    half = 0.07 * w;
+  let best = null;
+  for (let k = -2; k <= 6; k++) {
+    const y = Math.min((near + k / 100) * h, h - 1.3 * half),
+      sum = [0, 0, 0];
+    let squares = 0,
+      n = 0;
+    for (let j = Math.round(y - half); j < y + half; j += 3)
+      for (let x = Math.round(0.28 * w); x < 0.72 * w; x += 3, n++)
+        for (let c = 0; c < 3; c++) {
+          const v = bytes[3 * (j * w + x) + c];
+          sum[c] += v;
+          squares += v * v;
+        }
+    const mean = sum.map((s) => s / n),
+      cost = Math.sqrt(squares / n - mean.reduce((s, x) => s + x * x, 0)) + 2 * Math.abs(k);
+    if (!best || cost < best.cost) best = { cost, mean, at: round(y / h) };
+  }
+  const apart = colors.map((c) => {
+    const [a, b] = [lit(best.mean), lit([1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)))];
+    return Math.max(a, b) / Math.min(a, b);
+  });
+  return { at: best.at, on: apart[0] > apart[1] ? "paper" : "ink" };
+}
 
 // The title, a sentence about the film, and its poster on the right
 function card(id, { title, line }, [paper, ink], [w, h], time) {
@@ -65,6 +96,22 @@ function make(film) {
     const { theme } = staged(flatten(p.frame()), { paper: [1, 1, 1, 1], ink: [0, 0, 0, 1] });
     return [hex(theme.paper), hex(theme.ink)];
   };
+  // The pictures are made without captions. This is where the caption of the poster was, or where the captions usually are.
+  const captions = new Set(),
+    { R } = p,
+    make = R.captions,
+    place = (t) => {
+      R.clock = t;
+      const marks = flatten(p.frame()),
+        at = bounds(marks.filter((m) => m.m === "text" && captions.has(m.i))),
+        [, low, , high] = staged(marks, { paper: [1, 1, 1, 1], ink: [0, 0, 0, 1] }).view;
+      return at ? [round((high - (at[1] + at[3]) / 2) / (high - low))] : [];
+    };
+  R.captions = (i, ...x) => (captions.add(i), make.call(R, i, ...x));
+  const [here] = place(poster),
+    usual = Array.from({ length: 60 }, (_, k) => place(((k + 0.5) / 60) * plan.total)).flat().sort((a, b) => a - b);
+  R.captions = make;
+  R.wordless = true;
   const parts = scenes.map((s, i) => {
     const shots = plan.shots.slice(s.from, s.to),
       from = shots[0].start,
@@ -79,7 +126,8 @@ function make(film) {
     };
   });
   const colors = look(poster);
-  webp(picture(p, { width: WIDE, height: tall(WIDE), at: poster, words: false }).canvas, `films/${id}/poster.webp`, 84);
+  const { canvas } = picture(p, { width: WIDE, height: tall(WIDE), at: poster, words: false });
+  webp(canvas, `films/${id}/poster.webp`, 84);
   card(id, film, colors, [w, h], plan.total);
   const strip = new Canvas(SMALL, tall(SMALL) * parts.length, [1, 1, 1]);
   parts.forEach((s, i) => strip.copy(picture(p, { width: SMALL, height: tall(SMALL), at: s.still, words: false }).canvas, 0, i * tall(SMALL)));
@@ -91,7 +139,7 @@ function make(film) {
     });
   const media = `media/${id}.m4a`,
     sound = existsSync(media) ? { sha256: sha(readFileSync(media)), bytes: readFileSync(media).length } : JSON.parse(readFileSync(`films/${id}/page.json`, "utf8")).sound;
-  const page = { stamp: stamp(id), sound, size: [w, h], total: round(plan.total), lines: src.trimEnd().split("\n").length, poster: { at: poster, colors }, scenes: parts, claims };
+  const page = { stamp: stamp(id), sound, size: [w, h], total: round(plan.total), lines: src.trimEnd().split("\n").length, poster: { at: poster, colors, button: button(canvas, here ?? usual[usual.length >> 1] ?? 0.5, colors) }, scenes: parts, claims };
   writeFileSync(`films/${id}/page.json`, JSON.stringify(page, null, 1) + "\n");
   console.log(`${id}: ${parts.length} scenes, ${claims.length} claims, ${((performance.now() - began) / 1000).toFixed(1)} s`);
 }

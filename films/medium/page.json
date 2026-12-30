@@ -15,7 +15,11 @@
   "colors": [
    "#ffd23f",
    "#15121d"
-  ]
+  ],
+  "button": {
+   "at": 0.76,
+   "on": "paper"
+  }
  },
  "scenes": [
   {

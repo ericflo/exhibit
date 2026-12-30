@@ -25,7 +25,7 @@ export const film = (f) => {
     [w, h] = size,
     at = (t) => ((100 * t) / total).toFixed(3);
   return `
-<section class="movie" data-movie="${id}" data-poster="${poster.at}" data-colors="${poster.colors.join(" ")}" style="--w:${w};--h:${h}">
+<section class="movie" data-movie="${id}" data-poster="${poster.at}" data-colors="${poster.colors.join(" ")}" style="--w:${w};--h:${h};--button:${Math.round(100 * poster.button.at)}%">
   <header>
     <h1>${esc(title)}</h1>
     <p>${esc(line)}</p>
@@ -33,7 +33,7 @@ export const film = (f) => {
   <div class="picture">
     <canvas role="img" aria-label="${esc(title)}. ${esc(line)} The words are under Scenes."></canvas>
     <img src="/films/${id}/poster.webp" alt="" width="${w}" height="${h}" fetchpriority="high">
-    <button class="begin">${icon("play")}<span>Play</span><small>${clock(total)}</small></button>
+    <button class="begin${poster.button.on === "paper" ? " light" : ""}">${icon("play")}<span>Play</span><small>${clock(total)}</small></button>
   </div>
   <div class="deck">
     <button class="go" aria-label="Play">${icon("play")}${icon("pause")}</button>
@@ -68,7 +68,7 @@ ${claims.length ? `<section class="room checks" data-wall="green">
 </section>` : ""}
 <section class="room about" data-wall="sand">
   <div><h2>Sources</h2>${f.sources}</div>
-  <div><h2>About this version</h2><p>This film was first made as a video. Its pictures were then written again as a program in Exhibit, with the same script and the same recording. The narration is read by a synthetic voice${f.of === null ? "" : `, and the authors of the ${f.of ?? "paper"} had no part in the film`}.</p><p>The program is ${kb(f.id)} KB of text: <a href="/programs/films/${id}.exhibit">${id}.exhibit</a>.</p></div>
+  <div><h2>About this version</h2><p>This film was first made as a video. Its pictures were then written again as a program in Exhibit, with the same script and the same recording. ${f.read ?? "The narration is read by a synthetic voice"}${f.by === null ? "" : `, and ${f.by ?? "the authors of the paper"} had no part in the film`}.</p><p>The program is ${kb(f.id)} KB of text: <a href="/programs/films/${id}.exhibit">${id}.exhibit</a>.</p></div>
 </section>`;
 };
 
