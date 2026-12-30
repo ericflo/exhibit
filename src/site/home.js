@@ -65,7 +65,7 @@ export const home = () => `
   </header>
   <div class="four">
     ${hang("wall/spin", "Rotation", "Drag <code>0°..90°</code> to turn it yourself.")}
-    ${hang("wall/morph", "Shapes", "The outline moves from the square to the circle.")}
+    ${hang("wall/morph", "Shapes", "A red square turns into a blue circle.")}
     ${hang("wall/sorted", "Lists", "24 random numbers on one side of the <code>..</code> and the same numbers sorted on the other.")}
     ${hang("wall/times", "Times tables", "Each point on the circle is joined to the point <code>k</code> times as far around.")}
   </div>
@@ -118,7 +118,7 @@ export const home = () => `
   <div class="sign" aria-hidden="true">?</div>
   <header>
     <h2>Add ? to <br>see the steps</h2>
-    <p>With a <code>?</code> after a call, Exhibit shows how it computed the value. A formula is worked out line by line, a sort shows where each number went, and a recursive function is drawn as the tree of its calls.</p>
+    <p>With a <code>?</code> after a call, Exhibit shows how it computed the value. A formula is worked out line by line, a sort that you define yourself shows where each number went, and a recursive function is drawn as the tree of its calls.</p>
   </header>
   <div class="asks" role="tablist" aria-label="Questions">
     ${questions.map(([id, q], i) => `<button role="tab" aria-selected="${!i}" data-ask="${id}"><code>${paint(q)}</code></button>`).join("")}
@@ -163,7 +163,7 @@ export const home = () => `
   </div>
   <div class="pair on">
     ${hang("napoleon", "Napoleon’s theorem", "If you build an equilateral triangle on each side of a triangle, the centers of the three form another equilateral triangle. You can drag the corners. The last line is proved for every position of <code>C</code>.", { cls: "half", alt: "Three triangles around a triangle, with a red one joining their centers" })}
-    ${hang("squares", "Sums of odd numbers", "The first <code>n</code> odd numbers add up to n². The picture stops at 9, but the proof is by induction and covers every whole <code>n</code>.", { cls: "half", alt: "Colored layers building up a square" })}
+    ${hang("squares", "Sums of odd numbers", "The first <code>n</code> odd numbers add up to n². The picture stops at 9, but the proof is by induction and covers every whole number <code>n</code>.", { cls: "half", alt: "Colored layers building up a square" })}
   </div>
 </section>
 

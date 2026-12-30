@@ -46,13 +46,14 @@ const snippet = `<script src="/exhibit.js"></script>
 circle(1..3) #coral
 </script>`;
 export const shop = () => `
-<section class="room shop" data-wall="orange" data-room="exit">
+<section class="room shop" id="download" data-wall="orange" data-room="exit">
   <header><h2>Download</h2><p>Exhibit is free and open source under the MIT license, with the code <a href="${REPO}">on GitHub</a>. The files below don’t send anything over the network.</p></header>
   <ul>
     <li><h3>For a web page</h3><p>Put a program in your HTML and this script draws it, in the colors of your page. Readers can drag the picture and edit the code.</p><pre class="ex" data-copy>${esc(snippet)}</pre><p class="tag"><a href="/exhibit.js" download>exhibit.js</a> ${zipped("exhibit.js")} KB gzipped</p></li>
     <li><h3>For an agent</h3><p>The whole reference as plain text. This prompt is enough to get started.</p><pre class="ex" data-copy data-here>Read /llms.txt, then write an Exhibit program that explains how a lock works.</pre><p class="tag"><a href="/llms.txt">llms.txt</a> ${sizes().llms} KB</p></li>
     <li><h3>For the command line</h3><p>Checks programs, proves claims, and draws images and videos. It’s a single file for Node 20 or later. Videos also need ffmpeg.</p><pre class="ex" data-copy>node exhibit.mjs draw jump.exhibit jump.mp4</pre><p class="tag"><a href="/exhibit.mjs" download>exhibit.mjs</a> ${Math.round(readFileSync("dist/exhibit.mjs").length / 1024)} KB</p></li>
   </ul>
+  <p class="state">This is version 0.1, from December 2026, and the syntax may still change. Programs that compute every pixel need WebGL 2. The tests run in Chromium, and the site has also been tried in Firefox and in WebKit, which Safari is built on. DESIGN.md lists <a href="${REPO}/blob/main/DESIGN.md#not-supported-yet">what isn’t supported yet</a>.</p>
 </section>`;
 
 // The dots over the letters i are dropped into place by an Exhibit program.

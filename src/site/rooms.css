@@ -60,6 +60,7 @@ a.frame:nth-child(even):hover { transform: rotate(1.2deg); }
 
 /* the way out */
 .shop header { grid-template-columns: max-content minmax(0, 1fr); column-gap: clamp(24px, 5vw, 88px); align-items: end; }
+.shop .state { max-width: 46em; margin: clamp(36px, 4vw, 64px) 0 0; }
 .shop ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 4vw, 72px); }
 .shop li { display: grid; grid-template-rows: subgrid; grid-row: span 5; gap: .9rem; align-content: start; justify-items: start; }
 .shop pre { font: 600 clamp(12px, .95vw, 15px)/1.6 "Exhibit Mono", ui-monospace, monospace; font-feature-settings: "calt" 0; white-space: pre-wrap; overflow-wrap: anywhere; align-self: start; border-top: 3px solid var(--ink); padding-top: .9rem; width: 100%; }

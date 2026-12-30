@@ -10,6 +10,7 @@ import { agents } from "./src/site/agents.js";
 import { learn } from "./src/site/learn.js";
 import { llms } from "./src/site/llms.js";
 import { footer } from "./src/site/rooms.js";
+import { REPO } from "./src/site/catalog.js";
 
 const out = "dist/";
 // The characters that the main font lacks, as listed in site.css.
@@ -107,7 +108,7 @@ function page(path, { title, about, body, script, wall = "white", foot = true })
 <script type="module" src="/${script}.js"></script>
 </head>
 <body>
-<div data-wall="${wall}" class="top"><header class="nav">${mark}<nav><a href="/learn/">Lesson</a><a href="/language/">Language</a><a href="/play/" data-short="Play">Playground</a><a href="/agents/" data-short="Agents">For agents</a></nav></header></div>
+<div data-wall="${wall}" class="top"><header class="nav">${mark}<nav><a href="/learn/">Lesson</a><a href="/language/">Language</a><a href="/play/" data-short="Play">Playground</a><a href="/agents/" data-short="Agents">For agents</a><a data-wide href="/#download">Download</a><a data-wide href="${REPO}">GitHub</a></nav></header></div>
 <main>${body}</main>
 ${foot ? footer() : ""}
 </body>
