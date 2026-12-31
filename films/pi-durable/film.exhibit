@@ -33,9 +33,8 @@ film by fromTop in 0.34s {
 
   scene "An agent that saves nothing" {
     pictures until next by cut
-    kills = 9
-    tally(kills)
-    ended = 3
+    ended = 0
+    tally(9 + ended)
 
     "We gave a second agent the same job, on the same model,"
       process(orange) until "killed" + 0.2s
@@ -46,26 +45,24 @@ film by fromTop in 0.34s {
     "but this one never saved what it was doing."
       title("It never saves\nwhat it’s doing")
     "Every time we killed it,"
-      kills = ..10 on "killed" in 0.3s
+      ended = ..1 on "killed" in 0.3s
     "it started over. “Let's explore the repository.”"
-      kills = ..11
       title("It starts over") on "started over" until "On the fourth"
       {
         process(yellow) by flood on "started"
         writes("Let's explore the repository.") on "“Let's"
       } until next - 0.2s
     "“Let's explore the repos |"
-      kills = ..12
+      ended = ..2 in 0.3s
       attempt("Let's explore the repos", purple)
     "“Let's expl |"
-      kills = ..13
+      ended = ..3 in 0.3s
       attempt("Let's expl", orange)
     "On the fourth try"
       process(tone(ended + 1)) by flood if ended < 15 until end
       tries(ended) until end
       repair("round")
     "it fixed the bug, and then we killed it. On the seventh try"
-      kills = ..16 on "killed" - 0.2s in 1.7s by 1
       ended = ..6 on "killed" - 0.2s in 1.7s by 1
       repair("floor") until "killed" + 0.2s
       off by cut on "killed" + 0.2s until "killed" + 0.5s
@@ -77,11 +74,9 @@ film by fromTop in 0.34s {
       + "Maybe a\nteammate started\nworking on it.".code(98).leading(1.15).spoken
         .at(left, top: -80)
     "After fifteen tries,"
-      kills = ..17 in 0.1s..23 on "fifteen" in 1s
       ended = ..7 in 0.1s..14 on "fifteen" in 1s by 1
       off by cut until "fifteen"
     "it still hadn't started the build."
-      kills = ..24 on "started" in 0.3s
       ended = ..15 on "started" in 0.3s by 1
       notDone("build: not started").at(right, 550) by pop on "still"
   }
