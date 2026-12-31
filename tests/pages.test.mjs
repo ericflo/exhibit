@@ -30,6 +30,25 @@ test("a sector is a slice of a circle", () => {
   for (const whole of ["0°, 360°", "90°, 900°", "0°, -360°"]) assert.ok([[10, 4], [-6, 10], [-10, -6], [10, -6]].every(([x, y]) => red(whole, x, y)), whole);
   assert.ok(![[10, 4], [-6, 10]].some(([x, y]) => red("30°, 30°", x, y)), "a slice that is nothing");
 });
+test("the round corners of a path are arcs of circles", () => {
+  const pts = (src) => flatten(compile(`frame(1000, 1000)\n${src}`).frame()).find((m) => m.m === "path").pts,
+    from = ([x, y], all) => all.map((p) => Math.hypot(p[0] - x, p[1] - y));
+  // At a right angle the radius is the number that is given, as in a rectangle with round corners.
+  const bend = pts("path([(0, 0), (300, 0), (300, 300)], 100)").slice(1, -1);
+  assert.ok(from([200, 100], bend).every((r) => near(r, 100, 1e-9)));
+  assert.deepEqual([bend[0], bend.at(-1)].map((p) => p.map(Math.round)), [[200, 0], [300, 100]]);
+  // The piece between two corners belongs to both, but nothing else needs the first and the last one.
+  const hook = pts("path([(0, 0), (90, 0), (90, 200), (0, 200)], 90)");
+  assert.ok(from([0, 90], hook.slice(1, 30)).every((r) => near(r, 90, 1e-9)));
+  assert.deepEqual(pts("path([(0, 0), (300, 0), (300, 120), (0, 120)], 100)").filter((p) => p[0] === 300).map((p) => Math.round(p[1])), [60, 60]);
+  // At other angles the arc begins as far from the corner, and between points on one line nothing changes.
+  const sharp = pts("path([(-200, 0), (0, 0), (-160, 120)], 50)").slice(1, -1),
+    apart = from([-50, 50 / 3], sharp);
+  assert.ok(apart.every((r) => near(r, 50 / 3, 1e-9)), String(apart));
+  assert.ok(pts("path([(0, 0), (100, 0), (200, 0)], 40)").every((p) => p[1] === 0));
+  // The pieces of an arc are so short that a wide pen doesn't show them.
+  assert.ok(bend.slice(2).every((p, i) => turn(bend[i], bend[i + 1], p) < 0.06));
+});
 test("the lines of a page stand below each other in its upper left corner", () => {
   const b = boxes(marks(`${PAGE}rect(30, 10).boxed(0)
 row { rect(20, 5); rect(20, 5) }

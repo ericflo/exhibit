@@ -424,7 +424,7 @@ def("polygon(points: list)", "Connect a list of points and fill the inside.", (C
   if (points.t.of.k !== "vec") C.fail(n, "polygon needs a list of points.");
   return shape(C, S, n, "polygon", [points], points.t.of.d, { shape: "polygon" });
 });
-def("path(points: list, corner: num?)", "A line through a list of points. With corner, it goes around its corners in curves of this radius.", (C, S, n, { points, corner }) => {
+def("path(points: list, corner: num?)", "A line through a list of points. With corner, its corners are round, and each arc begins this far from the corner. At a right angle that is also its radius.", (C, S, n, { points, corner }) => {
   if (points.t.of.k !== "vec") C.fail(n, "path needs a list of points.");
   if (corner && !C.sameDim(corner.t.d, points.t.of.d)) C.fail(n, `The radius of the corners is ${describe(corner.t)}, but the points are ${describe(points.t.of)}.`);
   return shape(C, S, n, "path", [points, corner], points.t.of.d);

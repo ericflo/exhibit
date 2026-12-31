@@ -2488,16 +2488,24 @@ function smoothed(pts, graph) {
   }
   return out;
 }
-// The same line with its corners rounded
+// The same line with round corners. Each is an arc that begins r from the corner. Two arcs share the way between their corners.
 function cornered(pts, r) {
-  const out = [pts[0]];
-  for (let i = 1; i < pts.length - 1; i++) {
+  const out = [pts[0]],
+    end = pts.length - 1,
+    steps = end > 60 ? 10 : 30;
+  for (let i = 1; i < end; i++) {
     const p = pts[i],
-      [a, b] = [pts[i - 1], pts[i + 1]].map((q) => {
-        const l = hypot(...p.map((v, j) => q[j] - v));
-        return p.map((v, j) => v + ((q[j] - v) * min(r, l / 2)) / (l || 1));
-      });
-    for (let j = 0; j <= 10; j++) out.push(p.map((v, n) => (1 - j / 10) ** 2 * a[n] + 2 * (1 - j / 10) * (j / 10) * v + (j / 10) ** 2 * b[n]));
+      // the directions from the corner to the points before and after it, and how far the arc goes on each side
+      [[a, u], [b, v]] = [i - 1, i + 1].map((k) => {
+        const l = hypot(...p.map((x, j) => pts[k][j] - x)) || 1;
+        return [p.map((x, j) => (pts[k][j] - x) / l), min(r, k % end ? l / 2 : l)];
+      }),
+      w = hypot(...a.map((x, j) => x - b[j])) / 2; // With this weight for the corner, the arc is a part of a circle.
+    for (let j = 0; j <= steps; j++) {
+      const t = j / steps,
+        [x, y, z] = [(1 - t) ** 2, 2 * t * (1 - t) * w, t ** 2];
+      out.push(p.map((c, k) => c + (x * u * a[k] + z * v * b[k]) / (x + y + z)));
+    }
   }
   if (pts.length > 1) out.push(pts.at(-1));
   return out;
