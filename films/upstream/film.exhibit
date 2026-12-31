@@ -9,7 +9,7 @@ frame(1080, 1350, 64)
 font("Archivo SemiBold", 40)
 light
 
-film by sweep in 0.5s {
+film by sweep {
   subtitles
 
   scene "The result" {
@@ -399,8 +399,7 @@ compute = column(8, left) {
 }
 
 -- One scene is drawn over the last one behind a band of current that runs down.
-sweep(old, new, k) = {
-  y = 720 - 1500 * smooth(k)
+sweep(old, new, y = 720..-780 in 0.5s) = {
   old
   new.clip(rect(1080, 1500).at(0, y + 750))
   rect(1080, 26).at(0, y) #sand

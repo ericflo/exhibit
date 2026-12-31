@@ -95,7 +95,7 @@ film by push(bottom) in 0.8s {
       answer(paris, swapped: yes)
   }
 
-  scene "One layer at a time" by shut in 0.7s {
+  scene "One layer at a time" by shut {
     dark
     row(16) {
       heading("layer {floor(layer)}")
@@ -121,7 +121,7 @@ film by push(bottom) in 0.8s {
       ends by pop on "wrong"
   }
 
-  scene "From layer to layer" by opened in 0.8s {
+  scene "From layer to layer" by opened {
     "To see that, you have to follow the wires from one layer to the next."
       wireOfBees(pale: 0)
       beeAt(1..17 in 3.6s)
@@ -375,16 +375,15 @@ authors = "Tho Tran Huu, Minh-Khoi Nguyen-Nhat,\n
   Do Ngoc-Dung, Tan Minh Nguyen · ICLR 2027"
 
 -- The next scene closes in from above and below, or opens from the middle.
-shut(old, new, k) = {
-  gap = 1350 * (1 - smooth(k))
+shut(old, new, gap = 1350..0 in 0.7s) = {
   old
   new.clip({ rect(1080, 1350).at(0, y * (675 + gap / 2)) for y in [-1, 1] })
 }
-opened(old, new, k) = shut(new, old, 1 - k)
+opened(old, new, gap = 0..1350 in 0.8s) = shut(new, old, gap)
 
--- How things come in, or fall when they leave
-unfold(p, k) = p.scale(1, k, around: p.center)
--- The picture under it steps back.
+-- A list unfolds from its middle,
+unfold(p, tall = 0..1) = p.scale(1, tall, around: p.center)
+-- and the picture under it steps back.
 shade = rect(1080, 900).at(0, 30).fade(0.6) #paper
 
 -- ---------- wires ----------
