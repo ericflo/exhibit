@@ -20,10 +20,13 @@ const paintOf = (name) => {
   return Array.isArray(c) ? c : null;
 };
 
-// Tokens and comments, each with the class that it is drawn in.
+// Tokens and comments, each with the class that it is drawn in. The numbers and signs around the names are paler, except for
+// those of a range and the number that a name stands for, as in x = 5.
 export function paintCode(src, tints = new Map()) {
   const toks = glean(src);
   const out = [];
+  const dots = (i) => toks[i]?.v === "..";
+  let value = false; // whether the last number was one of those
   let at = 0;
   const gap = (to) => {
     const s = src.slice(at, to);
@@ -31,7 +34,9 @@ export function paintCode(src, tints = new Map()) {
     at = to;
   };
   let lastUnit = -1;
-  const said = narration(src, toks);
+  const said = narration(src, toks),
+    // said stands for words of the sentence above it, if the program has nothing else of that name.
+    words = !toks.some((t, i) => t.k === "name" && t.v === "said" && ["=", "("].includes(toks[i + 1]?.v));
   toks.forEach((t, i) => {
     if (t.k === "eof") return;
     gap(t.s);
@@ -39,9 +44,16 @@ export function paintCode(src, tints = new Map()) {
     at = t.e;
     let k = "",
       tint = null;
-    if (t.k === "num" || t.k === "sup") k = "n";
-    else if (t.k === "word") k = ["keep", "film", "flow", "when", "stop", "again"].includes(t.v) ? "k" : "w";
-    else if (t.k === "str") k = said.has(i) ? "y" : "s";
+    if (t.k === "num" || t.k === "sup") {
+      const before = toks[i - 1]?.v === "-" ? i - 2 : i - 1;
+      if (t.k === "num") value = toks[before]?.v === "=" || dots(before) || dots(i + 1) || (dots(i + 2) && !!UNITS[toks[i + 1].v] && !toks[i + 1].sp);
+      k = value ? "v" : "n";
+    } else if (t.k === "word") k = ["keep", "film", "flow", "when", "stop", "again"].includes(t.v) ? "k" : "w";
+    else if (t.k === "str" && said.has(i)) {
+      // The stars around words that the picture shows are signs.
+      raw.split(/((?:\{[^}]*\}|\\.|[^*\\{])+)/).forEach((x) => x && out.push([x[0] === "*" ? "o" : "y", x]));
+      return;
+    } else if (t.k === "str") k = "s";
     else if (t.k === "color") {
       k = "h";
       tint = tints.get("#" + t.v) ?? paintOf(t.v);
@@ -53,7 +65,8 @@ export function paintCode(src, tints = new Map()) {
       const more = prev?.k === "op" && "/·".includes(prev.v) && prev.e === t.s && !prev.sp && UNITS[t.v] && lastUnit === i - 2 - (toks[i - 2]?.k === "sup");
       const unit = (prev?.k === "num" && prev.e === t.s && UNITS[t.v]) || more;
       if (unit) lastUnit = i;
-      if (unit) k = "u";
+      if (unit) k = value ? "v" : "u";
+      else if (t.v === "said" && words) k = "y";
       else if (STD[t.v] && !tints.has(t.v)) k = "f";
       else tint = tints.get(base) || null;
       if (/'$/.test(t.v)) {
@@ -62,7 +75,13 @@ export function paintCode(src, tints = new Map()) {
         return;
       }
     } else if (t.v === ".." || t.v === "?" || t.v === "=>") k = "m";
-    out.push([k + (tint ? " t" : ""), raw, tint]);
+    else if (toks[i - 1]?.k === "num" && UNITS[t.v] && !t.sp) k = value ? "v" : "u"; // 90° or 50%
+    else if (t.k === "op") k = "o";
+    const last = out.at(-1),
+      blank = last && !last[0] && !last[1].trim() && out.at(-2)?.[0] === "o" && !last[1].includes("\n");
+    // Signs in a row are one element.
+    if (k === "o" && (last?.[0] === "o" || blank)) out[out.length - (blank ? 2 : 1)][1] += (blank ? out.pop()[1] : "") + raw;
+    else out.push([k + (tint ? " t" : ""), raw, tint]);
   });
   gap(src.length);
   return out;
@@ -606,7 +625,7 @@ export class Code {
   }
   // The width of a dial, in characters.
   spread(d) {
-    const [r0, c0] = this.place(d.span[0]);
+    const [r0, c0] = this.place(d.ends[0][0]);
     const last = d.ends.at(-1);
     const [r1, c1] = this.place(last[1]);
     return r0 === r1 ? c1 - c0 : this.width(r0) - c0;
@@ -616,7 +635,7 @@ export class Code {
     const seen = new Set();
     if (P && P.src === this.src)
       for (const d of P.dials.values()) {
-        const [row, col] = this.place(d.span[0]);
+        const [row, col] = this.place(d.ends[0][0]);
         const w = d.ends.length > 1 ? this.spread(d) : d.span[1] - d.span[0];
         let el = this.dials.get(d.id);
         if (!el) {

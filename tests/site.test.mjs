@@ -5,8 +5,19 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { lines } from "../src/site/html.js";
+import { pale, rgb, WALLS } from "../src/site/walls.js";
 import { root } from "./help.mjs";
 
+test("paler text can be read on each wall", () => {
+  const light = (c) => c.map((x) => (x > 0.04045 ? ((x + 0.055) / 1.055) ** 2.4 : x / 12.92)).reduce((sum, x, i) => sum + x * [0.2126, 0.7152, 0.0722][i], 0.05),
+    contrast = (a, b) => Math.max(light(a) / light(b), light(b) / light(a));
+  for (const [name, { ink, paper }] of Object.entries(WALLS)) {
+    const [a, b] = [rgb(ink), rgb(paper)],
+      k = +pale(a, b),
+      least = Math.min(4.5, 0.85 * contrast(a, b));
+    assert.ok(k < 1 && contrast(a.map((x, i) => k * x + (1 - k) * b[i]), b) >= least, `${name}: ${k}`);
+  }
+});
 const dist = join(root, "dist");
 const skip = !existsSync(join(dist, "index.html")) && "npm run build first";
 test("each page has an address, and a picture for links to it", { skip }, () => {

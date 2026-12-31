@@ -1,6 +1,6 @@
 @property --lh { syntax: "<length>"; inherits: true; initial-value: 26px }
 @property --cw { syntax: "<length>"; inherits: true; initial-value: 9px }
-.code { position: relative; font-family: "Exhibit Mono", ui-monospace, monospace; font-weight: 500; font-size: var(--fs, 15px); --line: 1.78em; --lh: var(--line); --cw: 1ch; color: var(--ink); font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
+.code { position: relative; font-family: "Exhibit Mono", ui-monospace, monospace; font-weight: 600; font-size: var(--fs, 15px); --line: 1.78em; --lh: var(--line); --cw: 1ch; color: var(--ink); font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
 /* The height of a line is a whole number of pixels. Browsers round other heights in different ways, and after 1,000 lines the
    text field and the colored text under it would be several pixels apart. */
 @supports (height: round(1px, 1px)) { .code { --lh: round(var(--line), 1px); } }
@@ -16,12 +16,12 @@
 .code[data-more*="r"] { --r: 2.6em; }
 .code textarea::selection { background: color-mix(in srgb, var(--ink) 22%, transparent); }
 :is(.code, .ex) i { font-style: normal; }
-:is(.code, .ex) .c { font-family: "Exhibit Note", "Exhibit Mono", ui-monospace, monospace; opacity: var(--faint, .74); }
+:is(.code, .ex) .c { font-family: "Exhibit Note", "Exhibit Mono", ui-monospace, monospace; opacity: max(.74, var(--faint, 0)); }
 :is(.code, .ex) :is(.k, .y) { font-weight: 800; }
-:is(.code, .ex) .w { font-weight: 650; }
 :is(.code, .ex) .m { font-weight: 800; color: var(--mark, inherit); }
-:is(.code, .ex) .n { font-weight: 600; }
-:is(.code, .ex) .u { opacity: max(.8, var(--faint, 0)); }
+/* What is said and the names of things stand out. The numbers and signs around them and the words about time are paler. */
+:is(.code, .ex) :is(.n, .o, .u, .w) { font-weight: 500; opacity: max(.62, var(--faint, 0)); }
+.film .code .m { font-weight: 600; }
 /* The name of a color is underlined with it. */
 :is(.code, .ex) .t { text-decoration: underline .2em var(--t); text-underline-offset: .2em; text-decoration-skip-ink: none; }
 

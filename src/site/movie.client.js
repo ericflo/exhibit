@@ -7,7 +7,7 @@ import { bar, clock } from "../ui/bar.js";
 import { get } from "../ui/get.js";
 import { summon } from "../stage/faces.js";
 import { calm, start } from "./client.js";
-import { rgb } from "./walls.js";
+import { pale, rgb } from "./walls.js";
 
 const movie = document.querySelector("[data-movie]"),
   $ = (s) => movie.querySelector(s),
@@ -93,6 +93,7 @@ async function open() {
     worn = now;
     document.body.style.setProperty("--paper", css(paper));
     document.body.style.setProperty("--ink", css(ink));
+    document.body.style.setProperty("--faint", pale(ink, paper));
     document.body.classList.toggle("dark", paper[0] + paper[1] + paper[2] < 1.4);
   };
 
@@ -140,10 +141,16 @@ async function open() {
     of = null,
     was = 0,
     last = null;
+  // Where the scene has used the name before that changes in this line
+  const uses = ({ span: [i], below }, { span }) => {
+    const all = code.tokens(),
+      k = all.findIndex((t) => t.s >= code.starts()[code.place(i)[0]]);
+    return all.filter((t, j) => t.k === "name" && t.v === all[k].v && t.s > span[0] && t.s < below && all[j + 1].v !== "=").map((t) => [t.s, t.e]);
+  };
   const collect = () => {
     const { film, plan } = cinema;
     of = plan;
-    cues = plan.shots.flatMap((s) => s.dials.filter((d) => d.cue).map((d) => ({ t: s.start + moment(d, s.times), at: d.cue.span[0], to: d.cue.span[1] })));
+    cues = plan.shots.flatMap((s) => s.dials.filter((d) => d.cue).map((d) => ({ t: s.start + moment(d, s.times), at: d.cue.span[0], to: d.cue.span[1], uses: d.cue.below == null ? [] : uses(d.cue, film.scenes[s.scene]) })));
     for (const [i, s] of plan.shots.entries()) {
       if (!s.span) continue;
       const [at, to] = s.span,
@@ -152,7 +159,8 @@ async function open() {
       for (const c of cues) if (c.t >= s.start && c.t < s.start + s.dur && c.at >= at && c.to <= to) c.near = true;
       cues.push({ t: s.start, at, to, said: true, with: [...(i === scene?.from && scene.span ? [scene.span[0]] : []), cinema.lines(i)[0]] });
     }
-    cues.sort((a, b) => a.t - b.t);
+    // A sentence comes before what it changes as it begins.
+    cues.sort((a, b) => a.t - b.t || !!b.said - !!a.said);
   };
   const light = (t) => {
     if (cinema.plan !== of) collect();
@@ -167,6 +175,7 @@ async function open() {
         text = /^\s*/.exec(code.src.slice(from))[0].length;
       code.mark("came" + row, from + text, from + code.width(row), "came", 1800);
     }
+    for (const [a, b] of now.flatMap((c) => c.uses ?? [])) code.mark("uses" + a, a, b, "came", 1800);
   };
   // While the film is paused, resting the pointer on a part of the picture shows the code that drew it.
   let rest;

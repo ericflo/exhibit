@@ -141,10 +141,13 @@ fall(p, k) = p.at(0, 300k - 300)`,
   const scene = (typed) => offers(typed, typed.length)?.list.map((o) => o.put) ?? [];
   assert.equal(scene("film {\n  sce")[0], 'scene "');
   assert.ok(!scene("sce").includes('scene "'), "only in a film");
-  const kinds = (code) => paintCode(code).filter(([k]) => k).map(([k, s]) => k + ":" + s);
+  const kinds = (code) => paintCode(code).filter(([k]) => k && k !== "o").map(([k, s]) => k + ":" + s);
   assert.deepEqual(kinds('scene "A" { x on "b" until "c" }'), ["k:scene", 's:"A"', "w:on", 's:"b"', "w:until", 's:"c"']);
   assert.deepEqual(kinds("pause 1s"), ["k:pause", "n:1", "u:s"]);
   assert.deepEqual(kinds("scene = pause + on"), []);
+  // The words that said stands for are painted like the sentence.
+  assert.deepEqual(kinds('film {\n  "It has *four {n} sides*."\n  said.capital\n}').slice(1), ['y:"It has ', "y:four {n} sides", 'y:."', "y:said", "f:capital"]);
+  assert.deepEqual(kinds("said = 3\nsaid + 1").slice(0, 2), ["v:3", "n:1"]);
   assert.deepEqual(kinds("circle(1) until next by pop"), ["f:circle", "n:1", "w:until", "w:next", "w:by", "f:pop"]);
   assert.deepEqual(kinds("next = until + 1"), ["n:1"]);
   // The sentences of the narrator look different from texts in the picture.
@@ -165,6 +168,15 @@ column { "nine" }`;
   assert.deepEqual(said(script), ['"Two,"', '"Seven {x} eight."']);
   assert.deepEqual(said('film { "One." }'), ['"One."']);
   assert.deepEqual(said('film {\n  scene "A" {\n    "One.'), [], "while somebody is typing");
+});
+test("numbers and signs are paler, but not the value of a name or a range", () => {
+  const all = (kind, code) => paintCode(code).filter(([k]) => k === kind).map(([, s]) => s);
+  const src = 'known = 2\nx = -5 on "a" in 3s\ncircle(20).spin(0°..90° in 4s).at(-30, 1..x)';
+  assert.deepEqual(all("v", src), ["2", "5", "0", "°", "90", "°", "1"]);
+  assert.deepEqual([all("n", src), all("u", src)], [["3", "20", "4", "30"], ["s", "s"]]);
+  // Signs that stand together are one piece.
+  assert.deepEqual(all("o", "f(x) = [(1, 2), (x, 3)]"), ["(", ") = [(", ",", "), (", ",", ")]"]);
+  assert.equal(paintCode(src).map(([, s]) => s).join(""), src);
 });
 test("the words of a page, and the program's own colors", () => {
   const src = `frame(160, 90, 10)
