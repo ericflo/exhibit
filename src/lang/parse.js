@@ -897,13 +897,13 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       } else if (is("name") && t.v === "scene" && after.k === "str") {
         next();
         if (what === "scene") bad("A scene can’t be inside another scene.", "Close the first one with } before this line.", t);
-        const title = next(),
+        const title = text(),
           change = changes();
-        if (!at("{")) bad("The lines of a scene are in braces.", `Write it like this: scene "${title.v}" { … }`);
+        if (!at("{")) bad("The lines of a scene are in braces.", `Write it like this: scene "${title.raw}" { … }`);
         next();
         settle();
         own = null;
-        scenes.push(node("scene", t.s, { title: title.v, ...reel("scene", defs), change }));
+        scenes.push(node("scene", t.s, { title, ...reel("scene", defs), change }));
       } else if (is("name") && t.v === "pause" && after.k === "num" && !after.nl) {
         // Silence. The pictures below it come when it begins: pause 1.5s
         next();

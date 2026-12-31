@@ -357,6 +357,7 @@ export class Program {
     R.strayed = false;
     R.undated = this.film ? new Map() : null;
     let pic = this.guard(() => this.run());
+    R.headings?.forEach((title, k) => title && (this.film.scenes[k].title = title));
     // Something may have been there in the shot before, or it came in the middle of this one. Then that is looked at first.
     while (R.unknown || R.undated?.size) {
       const { unknown, undated } = R,

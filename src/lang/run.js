@@ -1304,6 +1304,7 @@ export class Runtime {
     let again = false;
     this.says = shots.map((s) => colorless(s.say));
     this.colored = shots.map((s) => s.say);
+    this.headings = scenes.map((s) => s.title && colorless(s.title)); // the titles that have values in them
     this.told = t;
     // Captions are divided by the numbers that stay the same as they are written.
     const known = shots.map((s) => s.known?.map((x) => x && colorless(x)));

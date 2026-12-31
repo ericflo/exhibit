@@ -132,6 +132,10 @@ test("a scene has its own names, and nothing of it stays", () => {
   assert.equal(seen(f.look(1)).at(-1).s, "over", "what comes after the scenes is on top");
   assert.deepEqual(f.p.film.scenes.map((s) => s.title), ["One", "Two"]);
 });
+test("the title of a scene can have values in it", () => {
+  const { p } = film('film {\n  scene "One" {\n    "one"\n  }\n  scene "The extra {mean([4, 9]) as 0.0}" {\n    "two"\n  }\n}');
+  assert.deepEqual(p.film.scenes.map((s) => s.title), ["One", "The extra 6.5"]);
+});
 test("a change of scene is a function of both pictures", () => {
   const src = `push(old, new, k) = { old.at(-10k, 0); new.at(10 - 10k, 0) }
 cut(old, new, k) = new

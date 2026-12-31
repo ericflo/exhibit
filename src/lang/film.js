@@ -142,9 +142,10 @@ P.x_film = function (n, S) {
       return `{ say: ${this.js(say)}, ${known}${since ? `since: ${since}, ` : ""}pic: ${pic?.code ?? "null"} }`;
     });
     for (const x of scopes) this.unused(scene, x);
-    film.scenes.push({ title: scene.title, from, to: film.shots.length, span: [scene.s, scene.e] });
-    const by = k ? (scene.change ?? n.change) : null;
-    return `{ ${by ? change(by) : ""}${code(mine) && `ways: ${code(mine)}, `}under: ${base?.code ?? "null"}, shots: [${shots.join(", ")}] }`;
+    film.scenes.push({ title: scene.title?.raw ?? null, from, to: film.shots.length, span: [scene.s, scene.e] });
+    const by = k ? (scene.change ?? n.change) : null,
+      title = scene.title?.raw.includes("{") ? `title: ${this.js(this.one(scene.title, T))}, ` : "";
+    return `{ ${title}${by ? change(by) : ""}${code(mine) && `ways: ${code(mine)}, `}under: ${base?.code ?? "null"}, shots: [${shots.join(", ")}] }`;
   });
   this.unused(n, inner);
   this.plays = used;
