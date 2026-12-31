@@ -617,7 +617,7 @@ function stacked(marks) {
   let deck = 0;
   return marks.map((x) => {
     if (ALWAYS.has(x.m)) return x;
-    const light = !!x.glow && x.m !== "text" && x.m !== "plate";
+    const light = !!x.glow;
     deck += (deck & 1) === +light ? 0 : 1;
     x.level = deck;
     return x;

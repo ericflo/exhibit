@@ -145,8 +145,10 @@ function paint(program, stage, { width, height, theme, back, paper, svg, full })
   for (const { ink, light } of svg ? [{ ink: marks }] : layers(marks)) {
     if (ink) drawMarks(canvas, ink, stage.cam, how);
     else {
-      const [data, n] = lightOf(light, stage.cam, { ...how, dpr: 1 });
-      canvas.shine(painter().light(data, n, width, height, [0, 0, 0]));
+      const { data, n, rest } = lightOf(light, stage.cam, { ...how, dpr: 1 }),
+        sheet = rest.length ? new Canvas(width, height, null) : null;
+      if (sheet) drawMarks(sheet, rest, stage.cam, how);
+      canvas.shine(painter().light(data, n, width, height, [0, 0, 0], sheet));
     }
   }
   canvas.window = null;

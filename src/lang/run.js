@@ -1715,7 +1715,7 @@ const inLines = (p, st = PLAIN) => (p.m === "fitted" ? fitted(p, st) : styled(p)
 
 // The first line of a program is at the back. Ink and light are drawn differently, so the marks are in
 // layers: even layers are ink and odd layers are light. Light is added to the layers under it.
-const lit = (m) => !!m.glow && m.m !== "text" && m.m !== "plate";
+const lit = (m) => !!m.glow;
 // By which calls and in which loops a mark was drawn, if the picture that it is in was used under a name
 const within = (via, { k, w, called, maker, kin }) => (via ? { k: via.k + k, w: (Math.imul(via.w, 31) + w) | 0, called: called || via.called, maker, kin: called ? kin : via.kin } : { k, w, called, maker, kin });
 const seat = (level, light) => level + ((level & 1) === +light ? 0 : 1);

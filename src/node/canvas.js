@@ -358,10 +358,11 @@ export class Canvas {
       part = (i, from, to) => max(0, min(i + 1, to) - max(i, from));
     return (x, y) => part(x, x0, x0 + a) * part(y, y0, y0 + b);
   }
-  // Colors a pixel, or a part of it.
+  // Colors a pixel, or a part of it. Light is added to what is there.
   brush(style, faint = 1) {
     if (style?.image) return this.tile(style, faint);
     const { px, solid, width } = this,
+      light = this.globalCompositeOperation === "lighter",
       half = 0.5 - this.margin,
       tone = style.stops && toned(style, this.turn ?? undefined);
     let [r, g, b, a] = tone ? [0, 0, 0, 1] : color(style);
@@ -370,18 +371,19 @@ export class Canvas {
       if (tone) [r, g, b, a] = tone((p % width) + half, floor(p / width) + half);
       const k = part * a,
         o = p * 3,
-        keep = 1 - k;
+        keep = light ? 1 : 1 - k;
       if (k < 0.002) return;
-      px[o] = px[o] * keep + r * k;
-      px[o + 1] = px[o + 1] * keep + g * k;
-      px[o + 2] = px[o + 2] * keep + b * k;
-      solid[p] = solid[p] * keep + k;
+      px[o] = min(1, px[o] * keep + r * k);
+      px[o + 1] = min(1, px[o + 1] * keep + g * k);
+      px[o + 2] = min(1, px[o + 2] * keep + b * k);
+      solid[p] = min(1, solid[p] * keep + k);
     };
   }
   // A pattern: the pixels of an image, at the places that its transformation gives them
   tile({ image, sharp, map: [a, b, c, d, e, f] }, faint) {
     const { px, solid, width } = this,
       { w, h, data } = image,
+      light = this.globalCompositeOperation === "lighter",
       half = 0.5 - this.margin,
       all = this.globalAlpha * faint,
       det = a * d - b * c || 1e-30;
@@ -398,10 +400,11 @@ export class Canvas {
         at = (n) => (data[o + n] * (1 - s) + data[o + 4 + n] * s) * (1 - t) + (data[o + 4 * w + n] * (1 - s) + data[o + 4 * w + 4 + n] * s) * t,
         k = part * all,
         q = 3 * p,
-        cover = at(3) * k;
+        cover = at(3) * k,
+        keep = light ? 1 : 1 - cover;
       if (k < 0.002) return;
-      for (let n = 0; n < 3; n++) px[q + n] = px[q + n] * (1 - cover) + at(n) * k;
-      solid[p] = solid[p] * (1 - cover) + cover;
+      for (let n = 0; n < 3; n++) px[q + n] = min(1, px[q + n] * keep + at(n) * k);
+      solid[p] = min(1, solid[p] * keep + cover);
     };
   }
   fillText(s, x, y) {

@@ -328,6 +328,11 @@ void main() {
   // Without an opacity, points beyond the horizon have an alpha of 0 and don't count.
   o = uClear ? sum / all : sum.a > 0. ? vec4(sum.rgb / sum.a, 1.) : vec4(0.);
 }`;
+// A picture as light. Its first row is the one at the top.
+export const ADD = POST + `
+void main() {
+  o = vec4(texelFetch(uTex, ivec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y), 0).rgb, 0.);
+}`;
 export const DOWN = POST + `
 void main() {
   vec2 q = gl_FragCoord.xy / uSize, d = .5 / uSize;
@@ -392,7 +397,9 @@ void main() {
 }`;
 
 // Lines and dots drawn as light, which adds up. Neighboring segments of a line share the joint between them
-// exactly, so that no joint is lit twice.
+// exactly, so that no joint is lit twice. JOINT moves the joints by less than anybody can see, because rounding would
+// decide about the middles of pixels that are exactly on one.
+export const JOINT = [0.0137, 0.0071];
 export const LINE_VERT = `#version 300 es
 precision highp float;
 layout(location = 0) in vec4 ab;
@@ -412,7 +419,8 @@ void main() {
   float w = more.y + 1.;
   vec2 at = mix(ab.xy - d * w, ab.zw + d * w, v.x) + vec2(-d.y, d.x) * (v.y * 2. - 1.) * w;
   q = vec2(mix(-w, l + w, v.x), (v.y * 2. - 1.) * w);
-  k = vec2(cut.xy == vec2(0.) ? 1. : dot(at - ab.xy, cut.xy), cut.zw == vec2(0.) ? -1. : dot(at - ab.zw, cut.zw));
+  const vec2 J = vec2(${JOINT});
+  k = vec2(cut.xy == vec2(0.) ? 1. : dot(at - ab.xy + J, cut.xy), cut.zw == vec2(0.) ? -1. : dot(at - ab.zw + J, cut.zw));
   e = vec2(l, more.y);
   c = vec4(c0.rgb, mix(c0.a, more.x, clamp(q.x / max(l, 1e-4), 0., 1.)));
   gl_Position = vec4(at / uSize * 2. - 1., 0., 1.);

@@ -645,15 +645,24 @@ export class Stage {
     const budget = this.budget ?? 7;
     return p.ms?.n >= 8 && (p.ms.avg > budget * 1.25 || (p.ms.avg < budget * 0.6 && p.sharp < this.sharpest(p) * 0.98));
   }
-  shine(marks, { small }) {
-    const g = gpu();
-    const w = this.canvas.width,
-      h = this.canvas.height;
-    const [data, n] = lightOf(marks, this.cam, { theme: this.look, unit: this.unit, dpr: this.dpr, small });
-    const from = g.light(data, n, w, h, [0, 0, 0]);
+  shine(marks, how) {
+    const { width: w, height: h } = this.canvas,
+      { data, n, rest } = lightOf(marks, this.cam, { theme: this.look, unit: this.unit, dpr: this.dpr, small: how.small }),
+      from = gpu().light(data, n, w, h, [0, 0, 0], rest.length && this.lamp(rest, how));
     this.ctx.globalCompositeOperation = "lighter";
     this.ctx.drawImage(from, 0, from.height - h, w, h, 0, 0, this.w, this.h);
     this.ctx.globalCompositeOperation = "source-over";
+  }
+  // What shines as a whole, on a canvas of its own
+  lamp(marks, how) {
+    const c = (this.lamps ??= document.createElement("canvas").getContext("2d")),
+      { width: w, height: h } = this.canvas;
+    if (c.canvas.width !== w || c.canvas.height !== h) Object.assign(c.canvas, { width: w, height: h });
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    drawMarks(c, marks, this.cam, how);
+    return c.canvas;
   }
   // The camera of a view, which can be moved by dragging and by a question about a pixel.
   eye(m) {

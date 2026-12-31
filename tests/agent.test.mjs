@@ -215,6 +215,34 @@ test("a glowing circle is filled with light, and a glowing ring isn't", () => {
   assert.ok(lit("circle(1).glow #gold") > 0.9);
   assert.ok(lit("ring(1).glow #gold") < 0.5);
 });
+test("everything can be light, with its own width, color, gaps and holes", () => {
+  // The red, green and blue light at points of a black frame of 200 by 200
+  const light = (src) => {
+    const { canvas } = picture(compile(`frame(200, 200)\npaper(#000000, #ffffff)\n${src}`), { width: 200, height: 200 });
+    return (x, y) => [...canvas.px.slice(3 * ((99 - y) * 200 + x + 100), 3 * ((99 - y) * 200 + x + 100) + 3)];
+  };
+  const wide = light("line((-60, 0), (60, 0)).pen(40).glow #red");
+  assert.ok(wide(0, 0)[0] > 0.8 && wide(0, 18)[0] > 0.8 && wide(0, 24)[0] < 0.2, "a line is as wide as its pen");
+  const shape = light("polygon([(-50, -50), (50, -50), (50, 50), (-50, 50)]).glow #00ff00");
+  assert.ok(shape(0, 0)[1] > 0.9 && shape(45, 45)[1] > 0.9 && shape(0, 0)[0] < 0.3, "a shape is filled");
+  const painted = light("circle(60).fill(p => if p.x < 0 then #red else #0000ff).glow");
+  assert.ok(painted(-30, 0)[0] > 0.8 && painted(-30, 0)[2] < 0.5 && painted(30, 0)[2] > 0.9 && painted(30, 0)[0] < 0.5, "a painting keeps its colors");
+  const gaps = light("line((-80, 0), (80, 0)).dashed(40, 40).pen(20).glow #white");
+  assert.ok(gaps(-60, 0)[0] > 0.9 && gaps(-20, 0)[0] < 0.2 && gaps(20, 0)[0] > 0.9, "a dashed line has gaps");
+  const word = light('"I".font("Archivo Bold", 150).glow #white'),
+    faint = light('"I".font("Archivo Bold", 150) #white');
+  assert.ok(word(0, 0)[0] > 0.9 && faint(0, 0)[0] > 0.9 && word(30, 0)[0] > faint(30, 0)[0] + 0.02, "a letter lights what is around it");
+});
+// Points of a ring lie exactly on a row of pixels, where the light of two pieces could add up.
+test("the pieces of a glowing line don't show", () => {
+  const { canvas } = picture(compile("frame(200, 200)\npaper(#000000, #ffffff)\nring(60).pen(12).at(0.5, 0.5).glow.fade(0.4) #white"), { width: 200, height: 200 });
+  const lights = [];
+  for (let a = 0; a < 360; a += 0.25) {
+    const [x, y] = [100.5 + 60 * Math.cos((a * Math.PI) / 180), 99.5 - 60 * Math.sin((a * Math.PI) / 180)];
+    lights.push(canvas.px[3 * (Math.floor(y) * 200 + Math.floor(x))]);
+  }
+  assert.ok(Math.max(...lights) - Math.min(...lights) < 0.02, `from ${Math.min(...lights)} to ${Math.max(...lights)}`);
+});
 test("dots get smaller when there are more than 200", () => {
   const n = (k) => crowd(Array.from({ length: k }, () => ({ m: "dot" })));
   assert.equal(n(0), 1);

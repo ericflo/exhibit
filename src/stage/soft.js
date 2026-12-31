@@ -2,8 +2,10 @@
 // pictures are the same.
 import { OUTER, assemble } from "./glsl.js";
 import { Painter, note } from "./painter.js";
+import { JOINT } from "./shaders.js";
 
-const { min, max, hypot, ceil, floor } = Math;
+const { min, max, hypot, ceil, floor } = Math,
+  [JX, JY] = JOINT;
 const PAGE = 65536;
 
 export class Soft extends Painter {
@@ -114,6 +116,12 @@ export class Soft extends Painter {
   shown(w, h) {
     return this.floats(this.front.at, w * h * 4);
   }
+  // Adds a picture to the light, whose first row is the one at the top.
+  add({ at, w, h }, from) {
+    const to = this.floats(at, w * h * 4),
+      px = this.floats(from.at, w * h * 4);
+    for (let y = 0; y < h; y++) for (let i = y * w * 4, o = (h - 1 - y) * w * 4, end = i + w * 4; i < end; i++, o++) if (i % 4 < 3) to[o] += px[i];
+  }
   // Adds up lines and dots of light, with the same arithmetic as LINE_VERT and LINE_FRAG.
   glow(to, segments, n, back) {
     const { w, h } = to,
@@ -146,8 +154,8 @@ export class Soft extends Painter {
         }
         for (let x = left; x < right; x++) {
           const u = x + 0.5 - ax;
-          if ((ca || cb) && u * ca + v * cb < 0) continue;
-          if ((cc || cd) && (u + ax - bx) * cc + (v + ay - by) * cd >= 0) continue;
+          if ((ca || cb) && (u + JX) * ca + (v + JY) * cb < 0) continue;
+          if ((cc || cd) && (u + ax - bx + JX) * cc + (v + ay - by + JY) * cd >= 0) continue;
           const along = u * dx + v * dy;
           const far = hypot(along - max(0, min(l, along)), v * dx - u * dy),
             t = max(0, min(1, along / max(l, 1e-4)));

@@ -550,9 +550,13 @@ export function drawPaper(ctx, marks, how, [x, y, w, h]) {
   ctx.globalAlpha = 1;
 }
 
-// The same marks as light, for the GPU: segments of lines that are cut at their joints.
+// The same marks as light, for the GPU: the first n numbers of data are segments of lines that are cut at their joints.
+// Everything but a dot, a round spot and a line of one color is in rest. Those are drawn on a canvas, which then shines as a
+// whole.
 let store = new Float32Array(14 * 4096);
+const ray = (m) => m.m === "dot" || (!m.paint && !m.dash && !m.light && !m.lift && (m.m === "circle" || (m.m === "path" && !m.fill && !m.head && !m.cuts && !m.butt)));
 export function lightOf(marks, cam, { theme, unit, dpr, small = crowd(marks) }) {
+  const rest = [];
   let n = 0;
   const s = cam.s * dpr, X = cam.x * dpr, Y = cam.y * dpr, w = unit * 0.0062 * dpr * 0.5;
   const room = (k) => {
@@ -567,6 +571,10 @@ export function lightOf(marks, cam, { theme, unit, dpr, small = crowd(marks) }) 
   const exposure = Math.min(1, (90 / Math.max(1, lines)) ** 0.55);
   for (const m of marks) {
     if (m.alpha <= 0.002) continue;
+    if (!ray(m)) {
+      rest.push(m);
+      continue;
+    }
     const c = inkOf(m.ink, theme),
       alpha = m.alpha * (c[3] ?? 1);
     if (m.m === "dot") {
@@ -589,7 +597,7 @@ export function lightOf(marks, cam, { theme, unit, dpr, small = crowd(marks) }) 
     if (k < 1) continue;
     room(k);
     // Lines thinner than a pixel get dimmer instead of narrower.
-    const r = w * m.thick,
+    const r = m.pen ? (m.pen * s) / 2 : w * m.thick,
       a = alpha * exposure * Math.min(1, r / 0.5),
       width = Math.max(0.5, r);
     const L = pts.length,
@@ -623,7 +631,7 @@ export function lightOf(marks, cam, { theme, unit, dpr, small = crowd(marks) }) 
       ty = uy;
     }
   }
-  return [store, n];
+  return { data: store, n, rest };
 }
 
 // The mark under a point on the screen, the nearest first.

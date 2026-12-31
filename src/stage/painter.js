@@ -26,7 +26,7 @@ function trim(pool, most, free) {
 const toSurface = ([a, b, c, d, e, f], warp) =>
   [[a, b, 0], [c, d, 0], [e, f, 1]].flatMap((v) => (warp ? [0, 1, 2].map((i) => warp[i] * v[0] + warp[3 + i] * v[1] + warp[6 + i] * v[2]) : v));
 
-// An engine implements: link, ready, texture, write, target, free, use, set, bind, draw, read.
+// An engine implements: link, ready, texture, image, write, target, free, use, set, bind, draw, glow, add, read.
 export class Painter {
   pool = new Map();
   inside = 0; // how many of the pictures that shaders read are being drawn, one for another
@@ -157,10 +157,12 @@ export class Painter {
     });
     return this.shown(w, h);
   }
-  // Draws marks as light. Light adds up, so places where many lines cross are brighter.
-  light(segments, n, w, h, back) {
+  // Draws marks as light. Light adds up, so places where many lines cross are brighter. sheet is a canvas of this size with
+  // everything that isn't a line or a dot.
+  light(segments, n, w, h, back, sheet) {
     const c = this.chain(w, h);
     this.glow(c.hdr, segments, n, back);
+    if (sheet) this.add(c.hdr, (this.sheet = this.image({ image: sheet, w, h, stays: true }, this.sheet)));
     return this.finish(c, { k: 0.5, sheer: true, above: 0.75 });
   }
 }
