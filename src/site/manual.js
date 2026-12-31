@@ -132,6 +132,7 @@ export const FORMS = [
     ["circle(1) until end", "The picture comes with its sentence and stays for the rest of the scene, while later sentences show other pictures.", "film { \"A circle.\" @ \"And a square.\" square(1) }"],
     ["circle(1) on \"two\" - 0.3s in 1s", "It comes in 0.3 seconds earlier and takes a second. With in 0s it is there at once.", "film { \"One, two.\" @ }"],
     ["square(1) by pop in 0.6s", "How the picture comes in. draw, fade, grow, pop, rise, scale and wipe are in the library, and a function of your own gets the picture and a number that goes from 0 to 1.", "film { \"Here it is.\" @ }"],
+    ["paper(#navy) by wipe on \"night\"", "In a frame, the paper can come in by a motion as well. Text without a color of its own is dark where the paper is light, and light on the navy.", "frame(4, 4)\nfilm { \"The night begins.\" \"a text\".at(0, 0)\n@ }"],
     ["dot((k, 0)) for k in 1..5 on \"all\" every 0.1s", "The items of a loop, the lines of a block or the parts of a row come in one after the other. An item that joins the list later comes in at that moment.", "film { \"Here they all are.\" @ }"],
     ["dot((k, 0)) on \"all\" + 0.02s * k² for k in 1..5", "A time that is computed for each item. It also works after until, after and in.", "film { \"Here they all are.\" @ }"],
     ["film {\n  \"Two of them.\"\n    n = 2\n    dots(n)\n  \"Then there are {n + 3}.\"\n    n = 5\n    dots(n)\n}", "A name that is defined below a sentence can have another value below a later one.", "dots(n) = dot((k, 0)) for k in 1..n\n@"],

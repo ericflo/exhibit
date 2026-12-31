@@ -2,7 +2,7 @@
 // chip has drawn.
 import { asFault, compile } from "../lang/program.js";
 import { apart } from "../lang/flows.js";
-import { bounds, flatten, moved, mul, undo } from "../lang/run.js";
+import { bounds, flatten, moved, mul, standing, undo } from "../lang/run.js";
 import { Camera, crowd, drawMarks, drawPaper, layers, lightOf, pick, placed, staged } from "./draw.js";
 import { gpu, hasChip } from "./gl.js";
 import { drawn } from "./looks.js";
@@ -397,6 +397,7 @@ export class Stage {
   // Points the camera at these marks. Returns the part of the canvas for the picture, the color of its paper if it has
   // one, and what drawMarks needs to know.
   aimed(marks) {
+    marks = standing(marks, this.theme);
     const { w, h, cam } = this,
       { view, wide, theme, own } = staged(marks, this.theme),
       gpuMark = marks.find((m) => m.m === "gpu");
@@ -579,7 +580,7 @@ export class Stage {
     ctx.clearRect(0, 0, this.w, this.h);
     ctx.save();
     if (this.view) ctx.beginPath(), ctx.rect(...at), ctx.clip();
-    if (paper) (ctx.fillStyle = css(paper)), ctx.fillRect(...at), drawPaper(ctx, this.marks, how, at);
+    if (paper) (ctx.fillStyle = css(paper)), ctx.fillRect(...at), drawPaper(ctx, this.marks, this.cam, how, at);
     if (gpuMark) this.blit(gpuMark, dt);
     // Without WebGL there is no glow, only bright colors.
     if (this.ray) this.follow(gpuMark, dt);

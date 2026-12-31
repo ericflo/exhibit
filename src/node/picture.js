@@ -32,7 +32,8 @@ const hex = (s) => {
 export function picture(program, { width = 960, height: full = 540, at = 0, set = {}, paper = "#ffffff", ink, mouse, svg, dry, film, words = true } = {}) {
   const back = hex(paper);
   const dark = shade(back) < 0.45;
-  const theme = { paper: [...back, 1], ink: ink ? [...hex(ink), 1] : dark ? LIGHT : DARK };
+  // The colors of the page are lists of their own, because inkOf knows them by that.
+  const theme = { paper: [...back, 1], ink: ink ? [...hex(ink), 1] : [...(dark ? LIGHT : DARK)] };
   // The sentence of a film and the notes of claims are in a strip under the picture.
   if (words && !dry && program.film) program.frame();
   const caption = words && !dry && (program.film ? !program.film.captioned : [...program.keeps.values()].some((k) => k.note)) ? new Caption(program, { width, height: full }) : null,
@@ -131,7 +132,7 @@ function paint(program, stage, { width, height, theme, back, paper, svg, full })
   stage.materials?.next();
   if (own) (canvas.fillStyle = css(own)), canvas.fillRect(0, 0, width, height);
   canvas.window = stage.view ? at : null;
-  drawPaper(canvas, marks, how, at);
+  drawPaper(canvas, marks, stage.cam, how, at);
   if (gpu) {
     const p = painting(program, stage, gpu),
       k = Math.max(1, Math.floor(stage.sharpest(p)));

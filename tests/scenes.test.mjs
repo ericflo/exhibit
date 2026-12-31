@@ -1076,3 +1076,49 @@ test("a picture that covers the page only fades in", () => {
   assert.deepEqual(wide(f.start(1) + 0.3).map((x) => x === 600), [true, false]);
   assert.deepEqual(wide(f.word("word") - LEAD + 0.05), [600, 600, 300]);
 });
+// The color of a film's picture at a point, at a moment. Each channel is rounded to tenths.
+function colorsOf(src) {
+  const p = compile(src);
+  p.frame();
+  const roll = picture(p, { width: 100, height: 100, at: 0, film: true, words: false }),
+    { plan } = p.film;
+  return { plan, at: (t) => ((px) => (x, y) => [0, 1, 2].map((i) => +px[3 * (Math.round(50 - y) * 100 + Math.round(x + 50)) + i].toFixed(1)))(roll(t).canvas.px.slice()) };
+}
+test("a paper comes and goes by any motion, behind what is there, and what stands on it changes its ink with it", () => {
+  const [BLUE, WHITE, INK, LIGHT] = [[0, 0, 1], [1, 1, 1], [0.1, 0.1, 0.1], [1, 0.9, 0.9]];
+  const { plan, at } = colorsOf(`frame(100, 100)
+paper(#ffffff)
+flood(p, k) = p.clip(circle(100k))
+film {
+  "One two three four five six seven eight."
+    square(10)
+    square(10).at(30, 0)
+    paper(#0000ff) by flood on "two" in 1s until "seven" by push in 1s
+}
+push(p, k) = p.at(0, 100k - 100)`);
+  const word = (n) => plan.shots[0].start + plan.shots[0].times[n][0] - LEAD;
+  const before = at(word(1) - 0.05);
+  assert.deepEqual([before(0, 0), before(30, 0), before(15, 0)], [INK, INK, WHITE]);
+  const floods = at(word(1) + 0.2);
+  assert.deepEqual([floods(0, 0), floods(30, 0), floods(15, 0), floods(22, 0)], [LIGHT, INK, BLUE, WHITE]);
+  const there = at(word(1) + 1.1);
+  assert.deepEqual([there(0, 0), there(30, 0), there(45, 45)], [LIGHT, LIGHT, BLUE]);
+  const goes = at(word(6) + 0.3);
+  assert.deepEqual([goes(0, 0), goes(15, 15), goes(15, 25), goes(-45, 45)], [LIGHT, BLUE, WHITE, WHITE]);
+});
+test("a paper that is cut out shows the one behind it", () => {
+  const [BLUE, WHITE, INK, LIGHT] = [[0, 0, 1], [1, 1, 1], [0.1, 0.1, 0.1], [1, 0.9, 0.9]];
+  const { canvas } = picture(compile("frame(100, 100)\npaper(#ffffff)\n{ paper(#0000ff); square(10) }.clip(circle(20))\nsquare(10).at(30, 0)"), { width: 100, height: 100 }),
+    at = (x, y) => [0, 1, 2].map((i) => +canvas.px[3 * ((50 - y) * 100 + x + 50) + i].toFixed(1));
+  assert.deepEqual([at(0, 0), at(15, 0), at(22, 0), at(30, 0)], [LIGHT, BLUE, WHITE, INK]);
+});
+test("while a light scene gives way to a dark one, each keeps its ink", () => {
+  const { plan, at } = colorsOf(`frame(100, 100)
+film by push in 1s {
+  scene "Day" { paper(#ffffff); "One two."; square(40) }
+  scene "Night" { paper(#000000); "Three four."; square(40) }
+}`);
+  // Halfway, each scene shows the inner half of its square.
+  const both = at(plan.shots[1].start + 0.5);
+  assert.deepEqual([both(-45, 0), both(-20, 0), both(20, 0), both(45, 0)], [[0.1, 0.1, 0.1], [1, 1, 1], [0, 0, 0], [1, 0.9, 0.9]]);
+});

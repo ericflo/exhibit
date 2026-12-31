@@ -1,6 +1,6 @@
 // Draws marks on a canvas. Lines, dots and labels have a fixed size on screen, whatever the scale of the
 // picture.
-import { bounds, corners, flatten, leaves, rounded } from "../lang/run.js";
+import { bounds, corners, flatten, leaves, rounded, veil } from "../lang/run.js";
 import { bright, css, inkOf, mixc, shade } from "../lang/color.js";
 import { blanks, dressOf, fontOf, halfBox, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
 
@@ -48,7 +48,10 @@ export function staged(marks, page) {
       const k = view ? m.alpha : 1;
       wide += (m.wide - wide) * k;
       view = view ? view.map((v, i) => v + (m.box[i] - v) * k) : m.box;
-    } else if (m.m === "paper") (paper = mixc(paper, inkOf(m.c, page), m.alpha)), (ink = mixc(ink, inkOf(m.on, page), m.alpha)), (own = true);
+    } else if (m.m === "paper") {
+      const k = m.alpha * (m.there ?? 1);
+      (paper = mixc(paper, inkOf(m.c, page), k)), (ink = mixc(ink, inkOf(m.on, page), k)), (own = true);
+    }
   }
   return { view, wide, theme: own ? { paper, ink, page } : page, own };
 }
@@ -535,14 +538,18 @@ function path(ctx, m, ink, color, px, py, width, line, head) {
     ctx.stroke();
   }
 }
-// A paper whose color is computed for each point
-export function drawPaper(ctx, marks, how, [x, y, w, h]) {
+// A paper whose color is computed for each point, or one that comes in by a motion, as a sheet over the last one
+export function drawPaper(ctx, marks, cam, how, [x, y, w, h]) {
   // A scene can have its own paper on top of the one of the film. What is under a paper that covers everything can't be
   // seen.
   const papers = marks.filter((m) => m.m === "paper" && m.alpha > 0.002),
-    first = Math.max(0, papers.findLastIndex((m) => m.alpha > 0.998));
-  if (!papers.some((m) => m.paint)) return;
+    first = Math.max(0, papers.findLastIndex((m) => m.alpha > 0.998 && !m.over));
+  if (!papers.some((m) => m.paint || m.over)) return;
   papers.slice(first).forEach((m, i) => {
+    if (m.over) {
+      if (!i) (ctx.fillStyle = css(how.theme.page.paper)), ctx.fillRect(x, y, w, h);
+      return drawMarks(ctx, veil(m.over, m.alpha), cam, how);
+    }
     const by = m.paint && how.tone?.(ctx, m.paint, onPaper(m.c, m.on, how.theme));
     ctx.globalAlpha = m.alpha;
     for (const color of [!(by && i) && css(inkOf(m.c, how.theme)), by]) if (color) (ctx.fillStyle = color), ctx.fillRect(x, y, w, h);

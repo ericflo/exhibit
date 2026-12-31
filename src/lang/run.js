@@ -1059,6 +1059,8 @@ export class Runtime {
   }
   // The square that a camera shows is as large as the smaller side of the page.
   half = () => (this.sheet ? min(...this.sheet) / 2 : 1);
+  // What the frame shows: left, bottom, right, top
+  framed = () => this.sheet && [-1, 1].flatMap((side) => this.sheet.map((d, i) => this.middle[i] + (side * d) / 2));
   seen(i, a, eye) {
     // While a mark is examined, the cameras stay where they were at first (see grab.js).
     if (this.eyes && !this.eyes.has(i)) this.eyes.set(i, eye);
@@ -1089,7 +1091,7 @@ export class Runtime {
   // These draw a picture as a whole: its shadow, a part of it, or a blurred copy of it.
   // The shadow falls straight down, or to a side.
   lift = (a, h, k = 1) => ({ m: "layer", a, lift: [...(typeof h === "number" ? [0, -max(0, h)] : h), max(0, k)] });
-  clip = (a, by) => ({ m: "layer", a, by });
+  clip = (a, by) => ({ m: "layer", a, by, page: this.framed() });
   blur = (a, r) => ({ m: "layer", a, blur: abs(r) });
   // A color or an opacity that is computed for each point of a picture
   fill = (a, by) => ({ m: "fill", a: renewed(a, "ink"), by });
@@ -1398,7 +1400,7 @@ export class Runtime {
     Object.assign(this, { birth, delay });
     const at = (p, late) => {
         const t = takes ? min(1, max(0, (past - late) / takes)) : +(past >= late);
-        return how && t > 0 ? { m: "enter", a: t < 1 ? how(p, soft ? ease(t) : t) : p, t: 1, own: true, whole: p } : { m: "enter", a: p, t, own: true, sheet: this.sheet };
+        return how && t > 0 ? { m: "enter", a: t < 1 ? how(p, soft ? ease(t) : t) : p, t: 1, own: true, whole: p, page: this.framed() } : { m: "enter", a: p, t, own: true, sheet: this.sheet };
       },
       // Each part of a picture that grows has come at its own time.
       since = (n) => (cue || !plan ? from : this.born(`${key}#${n}`));
@@ -1452,7 +1454,7 @@ export class Runtime {
     const one = (a, past) => {
       if (past < 0 || (past === 0 && takes)) return next ? { m: "enter", a, t: 1, gone: true } : a;
       const t = takes && max(0, 1 - past / takes);
-      return how && t > 0 ? { m: "enter", a: how(a, soft ? ease(t) : t), t: 1, whole: a, gone: next } : { m: "enter", a, goes: true, t, gone: next };
+      return how && t > 0 ? { m: "enter", a: how(a, soft ? ease(t) : t), t: 1, whole: a, page: this.framed(), gone: next } : { m: "enter", a, goes: true, t, gone: next };
     };
     if (!every) return one(a, past);
     n = 0;
@@ -1787,7 +1789,7 @@ const worn = (pic, st) => ({
 // are stored when the same ones are needed for the second time, because most of what moves is in a new place in each frame.
 const layouts = new WeakMap(),
   // What throws a shadow stays the same, because the outlines of its shadow are kept as well (see space.js).
-  copied = (x) => (x.of && !x.cast ? { ...x, of: x.of.map(copied) } : { ...x }),
+  copied = (x) => (x.of && !x.cast ? { ...x, of: x.of.map(copied) } : x.over ? { ...x, over: x.over.map(copied) } : { ...x }),
   keeping = (pic) => (pic.m && !layouts.has(pic) && layouts.set(pic, []), pic);
 function layOut(pic, m, st, out) {
   // In space, a text without a size of its own is a label, together with what is around it.
@@ -1846,7 +1848,8 @@ function layOut(pic, m, st, out) {
       return pic.fade < 1 ? add(veil(flatten(pic.a, m, next), pic.fade), out) : flatten(pic.a, m, next, out);
     }
     case "layer": {
-      const all = flatten(pic.a, m, st),
+      const page = !st.whole && !st.page && pic.page,
+        all = flatten(pic.a, m, page ? { ...st, page } : st),
         s = scaleOf(upright(m, st)),
         look = {};
       if (pic.lift) look.lift = [pic.lift[0] * s, pic.lift[1] * s, pic.lift[2]];
@@ -1854,7 +1857,9 @@ function layOut(pic, m, st, out) {
       if (st.space) look.plane = st.space;
       if (pic.mask) look.mask = material(pic.mask, m, all);
       if (pic.by) Object.assign(look, cutter(flatten(pic.by, m, { ...st, open: false })));
-      return add(whole(all, 1, look, !!(pic.by || pic.blur || pic.mask)), out);
+      const made = whole(all, 1, look, !!(pic.by || pic.blur || pic.mask));
+      if (page) sheeted(made, 0, page);
+      return add(made, out);
     }
     case "fill": {
       const by = { ...material(pic.by, m), sharp: st.sharp },
@@ -1866,8 +1871,10 @@ function layOut(pic, m, st, out) {
     }
     case "enter": {
       if (pic.t >= 1 || st.whole) {
-        const from = out.length;
-        flatten(st.whole && pic.whole ? pic.whole : pic.a, m, st, out);
+        const from = out.length,
+          moves = !st.whole && pic.page && pic.a !== pic.whole;
+        flatten(st.whole && pic.whole ? pic.whole : pic.a, m, moves ? { ...st, page: pic.page } : st, out);
+        if (moves) sheeted(out, from, pic.page);
         if (pic.own && !st.whole) for (let i = from; i < out.length; i++) out[i].own = true;
         if (pic.gone && !st.whole) for (let i = from; i < out.length; i++) out[i].gone = true;
         return out;
@@ -2032,6 +2039,8 @@ function layOut(pic, m, st, out) {
       return add(all, out);
     }
     case "sheet": {
+      // It covers the page anyway.
+      if (st.page) st = { ...st, page: null };
       const last = (kind, marks) => marks.filter((x) => x.m === kind).at(-1);
       let all = flatten(pic.a, m, st),
         seen = m;
@@ -2043,9 +2052,9 @@ function layOut(pic, m, st, out) {
         seen = mul(m, [k, 0, 0, k, to(0), to(1)]);
         all = flatten(pic.a, seen, st);
       }
-      const own = last("paper", all),
+      const own = last("paper", all.filter((x) => !x.over)),
         page = own ?? st.paper ?? pic.plain,
-        rest = all.filter((x) => x.m !== "paper" && x.m !== "frame");
+        rest = [...all.flatMap((x) => x.over ?? []), ...all.filter((x) => x.m !== "paper" && x.m !== "frame")];
       if (pic.next) st.next?.(own ?? st.paper ?? null);
       if (page) {
         const [x0, y0, x1, y1] = st.area ?? [-1, -1, 1, 1],
@@ -2157,7 +2166,14 @@ function layOut(pic, m, st, out) {
     }
   } else if (pic.m === "spot") f.p = X(pic.p);
   else if (pic.m === "frame") (f.wide = pic.w), (f.box = bounds([{ m: "path", pts: [[-pic.w / 2, -pic.h / 2], [pic.w / 2, -pic.h / 2], [pic.w / 2, pic.h / 2], [-pic.w / 2, pic.h / 2]].map(X) }]));
-  else if (pic.m === "paper") Object.assign(f, { c: pic.c, on: pic.on });
+  else if (pic.m === "paper") {
+    Object.assign(f, { c: pic.c, on: pic.on });
+    // One that comes by a motion or is cut out is a sheet of the size of the page.
+    if (st.page && !st.fill) {
+      const [x0, y0, x1, y1] = st.page;
+      return put(out, { ...f, m: "path", ink: pic.c, thick: 1, closed: true, fill: true, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(X), sheet: f }), out;
+    }
+  }
   else Object.assign(f, pic, { alpha: f.alpha, move: m === ID ? null : m, paint: undefined });
   // A dot at (0, 1/0) has no place in the picture, so it isn't drawn. A line stops at such a point and goes on after it.
   if (f.p && !(placed(f.p) && (f.r === undefined || f.r - f.r === 0))) return lose(out, f);
@@ -2253,7 +2269,7 @@ function whole(marks, alpha, look = {}, always = false) {
   return out;
 }
 // Marks that fade as one, so that what is behind doesn't show through where they overlap
-function veil(marks, alpha) {
+export function veil(marks, alpha) {
   if (alpha >= 1) return marks;
   if (piled(marks.filter((x) => INK.has(x.m) && !lit(x)))) return whole(marks, alpha);
   const out = marks.map((x) => ({ ...x, alpha: x.alpha * alpha }));
@@ -2302,6 +2318,36 @@ function piled(marks) {
   }
   return false;
 }
+// Makes a paper out of the sheets among the marks from this one on. It is drawn behind everything, like other papers.
+function sheeted(out, from, [x0, y0, x1, y1]) {
+  // The sheets in some marks, and what else is there
+  const apart = (marks) =>
+      marks.reduce(
+        ([sheets, rest], x) => {
+          const [a, b] = x.m === "layer" ? apart(x.of).map((of) => (of.length ? [{ ...x, of }] : [])) : x.sheet ? [[x], []] : [[], [x]];
+          return [sheets.concat(a), rest.concat(a.length ? b : [x])];
+        },
+        [[], []],
+      ),
+    [over, rest] = apart(out.splice(from)),
+    [first] = leaves(over);
+  if (first) out.push({ ...first.sheet, alpha: 1, over, there: opacityAt(over, [(x0 + x1) / 2, (y0 + y1) / 2]) });
+  out.push(...rest);
+}
+const opacityAt = (sheets, p) => sheets.reduce((most, x) => max(most, x.alpha * (x.m !== "layer" ? +covers(x.pts, p) : !x.clip || x.clip.some((pts) => covers(pts, p)) ? opacityAt(x.of, p) : 0)), 0);
+// The same marks while a new paper comes in as a sheet. What stands on it already has its ink, and the rest has that of the last
+// one. page: the colors of the page that the picture is on
+export function standing(marks, page) {
+  const papers = marks.filter((x) => x.m === "paper"),
+    first = [[...page.paper], [...page.ink]];
+  if (!papers.some((x) => x.over)) return marks;
+  return marks.flatMap((x) => {
+    if (!INK.has(x.m)) return [x];
+    const b = !x.p && bounds([x]),
+      p = x.p ?? (b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0]);
+    return whole([x], 1, { paper: papers.reduce((under, { c, on, over }) => (over && opacityAt(over, p) < 0.5 ? under : [c, on]), first) }, true);
+  });
+}
 // The paper at a point and its ink, if there are sheets with a paper of their own
 function paperAt(marks, p, seen = 1, under = null) {
   for (const x of marks) {
@@ -2312,7 +2358,7 @@ function paperAt(marks, p, seen = 1, under = null) {
   }
   return under;
 }
-const covers = (pts, [x, y]) => pts.reduce((is, [bx, by], i) => (([ax, ay]) => is !== (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax))(pts.at(i - 1)), false);
+export const covers = (pts, [x, y]) => pts.reduce((is, [bx, by], i) => (([ax, ay]) => is !== (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax))(pts.at(i - 1)), false);
 // What cuts a picture: the inside of closed shapes, or else a stencil of what these marks cover
 function cutter(marks) {
   const closed = (x) => x.m === "circle" || (x.m === "path" && (x.closed || x.fill));
@@ -3369,7 +3415,7 @@ function lerp(a, b, k, same, film) {
   if (a.m === "spot") return [];
   if (a.m === "frame") return [{ ...b, alpha: L(a.alpha, b.alpha, k), wide: L(a.wide, b.wide, k), box: Lp(a.box, b.box, k) }];
   // A pattern can't be between two others, so the second paper fades in on top of the first one.
-  if (a.m === "paper") return a.paint || b.paint ? [a, { ...b, alpha: b.alpha * k }] : [{ ...b, alpha: L(a.alpha, b.alpha, k), c: { mix: [a.c, b.c, k] }, on: { mix: [a.on, b.on, k] } }];
+  if (a.m === "paper") return a.paint || b.paint || a.over || b.over ? [a, { ...b, alpha: b.alpha * k }] : [{ ...b, alpha: L(a.alpha, b.alpha, k), c: { mix: [a.c, b.c, k] }, on: { mix: [a.on, b.on, k] } }];
   const base = { ...(k < 0.5 ? a : b), i: b.i, k: b.k, alpha: L(a.alpha, b.alpha, k), thick: L(a.thick, b.thick, k), ink: unchanged(a.ink, b.ink) ? a.ink : { mix: [a.ink, b.ink, k, a.i, b.i] }, from: a.i };
   if (a.lift || b.lift) base.lift = Lp(a.lift ?? [0, 0, b.lift[2]], b.lift ?? [0, 0, a.lift[2]], k);
   for (const x of ["pen", "tip"]) if (a[x] != null && b[x] != null) base[x] = L(a[x], b[x], k);
