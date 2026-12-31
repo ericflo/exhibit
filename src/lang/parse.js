@@ -614,11 +614,11 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     for (;;) {
       const t = T[i];
       if (t.nl && !at(".") && !dyes(t, a)) break;
-      // row(40) { … } gives a function a block as its first input.
-      if (at("{") && !heading && (a.k === "name" || (a.k === "call" && a.fn.k === "name" && !a.block)) && !a.paren) {
+      // row(40) { … } gives a function a block as its first input, and photo.clip { … } as the first one after the photo.
+      if (at("{") && !heading && (a.k === "name" || (((a.k === "call" && a.fn.k === "name") || a.k === "dot") && !a.block)) && !a.paren) {
         const { s } = a,
-          first = { name: null, a: block() };
-        a = node("call", s - base, { fn: a.fn ?? a, args: [first, ...(a.args ?? [])], block: true });
+          given = { args: [{ name: null, a: block() }, ...(a.args ?? [])], block: true };
+        a = a.k === "dot" ? node("dot", s - base, { a: a.a, name: a.name, nameSpan: a.nameSpan, ...given }) : node("call", s - base, { fn: a.fn ?? a, ...given });
       } else if (at("(") && !t.sp && a.k !== "num") a = node("call", a.s - base, { fn: a, args: args() });
       else if (at("[") && !t.sp && a.k !== "num") {
         next();
@@ -879,6 +879,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         shot.rest = rest;
       } else if (is("name") && opAt(i + 1, "=") && opAt(i + 2, "..") && own) {
         edge = unlessIndented();
+        own.shots.at(-1).goesOn = true;
         moves.push(onward(own.shots.at(-1), [...own.defs, ...defs, ...around]));
       } else if (defines()) {
         // x = 3 below a sentence counts from that sentence on.

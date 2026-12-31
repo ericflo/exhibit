@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { retype } from "../src/lang/lex.js";
+import { picture } from "../src/node/picture.js";
 import { tuck } from "../src/stage/draw.js";
 import { claims, compile, flatten, marks, near, says, worth, wrong } from "./help.mjs";
 
@@ -171,6 +172,15 @@ test("a loop in braces is one picture", () => {
   assert.deepEqual(xs('icon = { circle(1).at(0, k) for k in 1..3 }\nrow(1) { icon; square(2) }'), [-1.5, -1.5, -1.5]);
   assert.deepEqual(xs('icon = { circle(1).at(0, k) for k in 1..3 }\nicon[2].at(5, 0)'), [5]);
 });
+test("a method takes a block as its first input after the picture", () => {
+  assert.equal(marks("square(3).clip { circle(1); square(1).at(1, 1) }")[0].m, "layer");
+  assert.equal(says('beside(a, parts, gap = 2) = "{|parts|}, {gap}"\nsquare(1).beside { circle(1); ring(2) }'), "2, 2");
+  assert.equal(says('beside(a, parts, gap = 2) = "{|parts|}, {gap}"\nsquare(1).fade(0.5).beside(gap: 3) { circle(1); ring(2) }'), "2, 3");
+  // After what a loop or an if looks at, the braces belong to them.
+  assert.equal(says('for x in [3, 1, 2].sort { "{x}" }'), "1 2 3");
+  assert.equal(wrong("c = (icon: circle(1))\nc.icon { ring(2) }").message, "“icon” is a picture, not a function, so it can’t take inputs.");
+  assert.equal(wrong("c = (icon: circle(1))\nc.icon(3)").message, "“icon” is a picture, not a function, so it can’t take inputs.");
+});
 test("a function whose inputs all have a value can be drawn by its name", () => {
   const you = "you(c = #red, r = 1) = circle(r).ink(c)\n";
   assert.equal(marks(you + "you")[0].r, 1);
@@ -236,6 +246,17 @@ table("functions", [
   ["sum(k² for k in 1..4)", "30"],
   ["mean([2, 4, 9])", "5"],
   ["max(3, 8)", "8"],
+  ["max(3, 8, 5)", "8"],
+  ["min(3, 1m / 50cm, 5)", "2"],
+  ["floor((1.5, 2.7))", "(1, 2)"],
+  ["round((14, 27), 10)", "(10, 30)"],
+  ["(7.5, -1) mod 2", "(1.5, 1)"],
+  ["(7, 5) mod (3, 2)", "(1, 1)"],
+  ["(130cm, 2m) mod 1m", "(30 cm, 0 cm)"],
+  ["inRows(1, 5)", "(−2, 0)"],
+  ["inRows(7, 5, (2, 3))", "(−2, −3)"],
+  ["[mix(xs, 1.5), mix(xs, 3), mix(xs, 0), mix(xs, 9)]", "[3, 2, 1, 2]", "xs = [1, 5, 2]"],
+  ["mix([(0, 0), (2, 4)], 1.5)", "(1, 2)"],
   ["(if 3 > 2 then 10 else 20)", "10"],
 ]);
 
@@ -340,6 +361,8 @@ test("a function can return a flow", () => {
 
 test("a range between two lists", () => {
   assert.equal(worth("xs", "xs = mix([1, 2], [3, 6], 0.5)"), "[2, 4]");
+  // The place in a list can move.
+  assert.deepEqual(marks("circle(1).at(mix([(0, 0), (4, 0), (4, 4)], 1..3 in 2s))", 1)[0].p, [4, 0]);
   assert.equal(worth("k.a", "k = mix((a: 1m, b: 2), (a: 3m, b: 4), 0.5)"), "2 m");
   assert.equal(marks("xs = [1, 2]..[3, 6]\nfor x in xs { square(1).at(3x, 0) }").length, 2);
   assert.match(wrong("xs = [1, 2]..[3]\nfor x in xs { square(1).at(x, 0) }", 1).message, /One of these lists has 2 in it, and the other has 1/);
@@ -559,4 +582,35 @@ test("a picture that isn't there takes no room in a row", () => {
   assert.deepEqual(xs("row(10) { circle(20).fade(0); circle(30) }"), xs("row(10) { circle(20); circle(30) }"), "one that can't be seen has its place");
   const ys = marks("frame(200, 100)\ncolumn(10) { circle(20) if no; circle(30) }", 0).filter((m) => m.m === "circle").map((m) => m.p[1]);
   assert.deepEqual(ys, [0]);
+});
+test("a random number that belongs to a number or to a square of the grid", () => {
+  const all = Array.from({ length: 1000 }, (_, k) => +worth(`round(chance(${k}), 0.0001)`));
+  assert.ok(all.every((x) => x >= 0 && x <= 1));
+  assert.ok(new Set(all.map(String)).size > 550, "different numbers for different things"); // of about 630, because three digits are shown
+  const mean = all.reduce((a, b) => a + b) / 1000,
+    next = all.slice(1).reduce((a, x, i) => a + (x - 0.5) * (all[i] - 0.5), 0) / 999 / (1 / 12);
+  assert.ok(near(mean, 0.5, 0.03), `${mean}`);
+  assert.ok(near(next, 0, 0.1), `neighbors have nothing to do with each other: ${next}`);
+  for (const same of ["chance(2.9) == chance(2)", "chance(2, 1.0) == chance(2, 1)", "chance((3.4, 5.9)) == chance((3, 5))"]) assert.equal(worth(same), "yes", same);
+  for (const other of ["chance(2) != chance(2, 1)", "chance((3, 5)) != chance((5, 3))", "chance(-1) != chance(1)"]) assert.equal(worth(other), "yes", other);
+});
+test("a shader gets the same random numbers and places", () => {
+  const p = compile(`frame(20, 10)
+  rect(20, 10).fill(p => rgb(chance(p), (p mod (6, 4)).y / 4, mix([0.2, 0.8], 1.5 + p.y / 10)))`),
+    { canvas } = picture(p, { width: 20, height: 10 });
+  for (const [x, y] of [[0, 0], [7, 3], [19, 9], [10, 5]]) {
+    const at = 3 * (y * 20 + x),
+      [i, j] = [x - 10, 4 - y];
+    const want = [`chance((${i}, ${j}))`, `${j + 0.5} mod 4 / 4`, `mix([0.2, 0.8], ${1.5 + (j + 0.5) / 10})`].map((s) => +worth(`round(${s}, 0.0001)`));
+    want.forEach((v, k) => assert.ok(near(canvas.px[at + k], v, 0.01), `${x}, ${y}, ${k}: ${canvas.px[at + k]} instead of ${v}`));
+  }
+});
+test("shuffle has another order for each second input", () => {
+  const src = "all = [shuffle([1..40], k) for k in 1..3]\n";
+  assert.equal(says(src + '"{all[1] == all[2]} {all[2] == all[3]} {sort(all[3]) == [1..40]}"'), "no no yes");
+});
+test("a function with the name of a method says that it takes its place", () => {
+  const e = wrong("at(place, table) = table[place]\ncircle(1).at(2, 3)");
+  assert.match(e.message, /at takes two inputs, and this gives it 3/);
+  assert.match(e.hint, /at is a function of this program, so \.at\(…\) isn’t the one in the library/);
 });

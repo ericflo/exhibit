@@ -95,8 +95,15 @@ P.x_film = function (n, S) {
           b = b?.vars.get(name);
           const which = !b ? "" : steady.has(b) ? "of the whole scene" : always.has(b) ? "of the whole film" : kept.some((x) => names.get(x)?.has(b)) ? "that stays" : "";
           if (!which) continue;
-          const goes = ["num", "vec", "text", "color", "list", "rec"].includes(b.val?.t.k) && !d.pattern && !d.params;
-          this.fail(d, `A picture ${which} uses “${name}”, and there it would keep its first value.`, goes ? `If it should change there as well, let it go on from here: ${name} = ..${this.text(d.a)}` : "Give this one another name.");
+          const goes = ["num", "vec", "text", "color", "list", "rec"].includes(b.val?.t.k) && !d.pattern && !d.params,
+            { a } = d,
+            on = a.k === "range" && !a.open ? this.src.slice(a.stops[0].e, a.e).trim() : `..${this.text(a)}`,
+            clock = a.k === "range" && a.open; // x = 0.. after "word"
+          this.fail(
+            d,
+            `A picture ${which} uses “${name}”, and there it would keep its first value.`,
+            goes && !clock ? `If it should change there as well, let it go on from here: ${name} = ${on}` : clock && a.cue?.text ? `For a clock that starts at a word, write this above the sentences: ${name} = max(0s, since("${a.cue.text}"))` : "Give this one another name."
+          );
         }
       if (defs.length) {
         scopes.push((here = this.scope(here, S, { wide: true })));
@@ -104,7 +111,9 @@ P.x_film = function (n, S) {
       }
       for (const x of shot.shown) places.set(x, here);
       const log = new Set(),
-        nodes = shot.adds ? [...kept, ...shot.shown] : shot.shown.length ? joined(shot.shown, kept, last) : [],
+        // Below a sentence with x = ..3 and no picture, everything stays except for what goes until next.
+        rest = shot.goesOn && last.some(goesNext) ? last.filter((x) => !goesNext(x)) : null,
+        nodes = shot.adds ? [...kept, ...shot.shown] : shot.shown.length ? joined(shot.shown, kept, last) : rest ? (rest.length ? rest : [nothing(shot.say)]) : [],
         pic = drawn(nodes, here, log, null, staying[i].leaving),
         say = this.one(shot.say, here);
       if (pic) {
@@ -129,6 +138,14 @@ P.x_film = function (n, S) {
   this.plays = used;
   return this.val({ k: "film" }, `R.film([${scenes.join(", ")}], ${under?.code ?? "null"}, ${over?.code ?? "null"})`, true);
 };
+// The cue with which a line goes: the one in x until next, also in a loop
+function going(x) {
+  while (x && !x.goes) x = x.k === "for" ? x.body : x.k === "if" ? x.no?.none && x.yes : ["cue", "tint"].includes(x.k) && x.a;
+  return x || null;
+}
+const goesNext = (x) => !!going(x)?.cue.next;
+// A picture with nothing in it: {}
+const nothing = ({ id, s, e }) => ({ k: "block", id: `${id}{}`, s, e, defs: [], shown: [], keeps: [], whens: [] });
 // { a; b } until "word": the lines of a block that is a line of the page are lines of the page as well.
 const paged = (n) => (["cue", "tint"].includes(n.k) ? { ...n, a: paged(n.a) } : n.k === "block" && n.shown.length > 1 ? { ...n, page: true } : n);
 // The lines of earlier sentences that are still there in each one, and with them those that go with its first word. A picture
@@ -137,11 +154,12 @@ function stayers(shots, held) {
   const all = shots.map(() => Object.assign([], { leaving: new Set() }));
   shots.forEach(({ shown }, i) => {
     for (const x of shown) {
-      let c = x;
-      while (c && !c.goes) c = c.k === "for" ? c.body : c.k === "if" ? c.no?.none && c.yes : ["cue", "tint"].includes(c.k) && c.a;
+      const c = going(x);
       if (!c) continue;
       if (c.cue.rest) held.add(c.id);
-      const { shot: last = i, word } = c.cue.rest ? { shot: shots.length - 1 } : (c.cue.text && said({ shots }, { shot: i, word: 0 }, shots.length, c.cue.text)) || {};
+      const find = (text, from) => text && said({ shots }, from, shots.length, text),
+        begin = { shot: i, word: 0 },
+        { shot: last = i, word } = c.cue.rest ? { shot: shots.length - 1 } : find(c.cue.text, find(opens(c), begin) || begin) || {};
       for (let j = i + 1; j <= last; j++) all[j].push(x);
       if (word === 0 && last > i && !(c.cue.sign > 0)) all[last].leaving.add(x);
     }
@@ -214,6 +232,8 @@ P.giveOut = function (around) {
         continue;
       }
       let after = { shot: from, word: 0 };
+      // What comes with one word and goes with another goes with the first one after that.
+      if (cue.opens) after = said(film, after, to, cue.opens) ?? after;
       (cue.legs ?? [cue]).forEach((c, leg) => {
         // x = ..3 begins with its sentence, or at a word of it.
         const below = c.below != null && { shot: film.shots.findIndex((s) => s.say.span[0] === c.below), word: 0 },
@@ -234,7 +254,9 @@ P.giveOut = function (around) {
           );
         }
         after = at;
-        film.shots[at.shot].dials.push({ ...dial, takes: c.time ?? n.time, cue: c, word: at.word, last: at.next - 1, leg });
+        // With the first word of a sentence a picture goes as that of the sentence before does, before the new one comes.
+        const early = !!n.goes && !at.word && at.shot > from && !c.end && !c.shift && !c.wait;
+        film.shots[at.shot].dials.push({ ...dial, takes: c.time ?? n.time, cue: c, word: at.word, last: at.next - 1, leg, early });
       });
     }
 };
@@ -274,7 +296,7 @@ P.x_cue = function (n, S) {
     apart = times.length && each(n.a);
   if (apart) return this.ev(apart, S);
   if (n.cue?.shift) this.number(n.cue.shift, S, TIME);
-  if (n.cue) this.cues.set(n.id, n.cue), this.hearDial(n);
+  if (n.cue) this.cues.set(n.id, n.goes ? { ...n.cue, opens: opens(n) } : n.cue), this.hearDial(n);
   let atOnce = false;
   const time = (x) => x && this.js(this.number(x, S, TIME)),
     ways = (p) => {
@@ -333,6 +355,10 @@ P.x_cue = function (n, S) {
   );
 };
 // The names in a pattern
+// The word that a picture comes with
+const opening = (n) => (n.k === "cue" && !n.goes && n.cue?.text) || (["cue", "tint", "dot"].includes(n.k) ? opening(n.a) : null);
+// The word behind which the one is sought that it goes with. on "now" until "now" + 2s means the same word twice.
+const opens = (n) => ((word) => (word && (n.cue.shift || n.cue.wait) && word.toLowerCase() === n.cue.text?.toLowerCase() ? null : word))(opening(n.a));
 // The call or the name at the heart of a picture: that of plate in plate(lab).at(3, 0) #red. A part of a text isn't the text,
 // so page.part("the lamp") is known by its words as well.
 function called(n) {
@@ -364,7 +390,7 @@ P.spoken = function (p, n, later) {
 const CHANGE = "For example: wipe(old, new, k) = { old; new.clip(rect(8, 10).at(0, 10 - 10k)) }";
 export const LEAD = 0.1; // how long before its word something starts, in seconds
 // When a dial starts that waits for a word, or for the end of one, from the beginning of the sentence. times: those of its words
-export const moment = ({ cue, word, last, shift = 0 }, times) => (cue.text == null ? 0 : cue.end ? times[last][1] : times[word][0] - LEAD) + shift;
+export const moment = ({ cue, word, last, early, shift = 0 }, times) => (cue.text == null || early ? 0 : cue.end ? times[last][1] : times[word][0] - LEAD) + shift;
 // Where a phrase is in a sentence, at a word or after it. What is in braces has to be the same in both.
 function find(raw, phrase, from = 0) {
   const same = (w) => (w.includes("{") ? spelled(w).replace(/\{([^}]*)\}/g, (_, x) => "0" + x) : w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""),

@@ -11,9 +11,9 @@ const slope = (f, x) => read(`${help}f(x) = ${f}\ndot((∇f(${x}), 0))`)[0];
 const ONE = [
   "x^x", "2^x", "x^2.5", "x^9", "x^-2", "x²", "1/x", "3 / x²", "x / (x + 1)", "-x", "√(x² + 1)", "|x - 2|",
   "sin(x)²", "sin(cos(x))", "tan(x)", "asin(x/3)", "acos(x/3)", "exp(-x²/2)", "ln(x)", "tanh(x)",
-  "floor(x) * x", "ceil(x) * x", "round(x) * x", "sign(x) * x", "x mod 1", "5 mod x",
+  "floor(x) * x", "ceil(x) * x", "round(x) * x", "sign(x) * x", "x mod 1", "5 mod x", "((x, 3x) mod 1).y", "((5, x) mod (x, 2)).x",
   "angle((x, 2))", "angle((2, x))", "clamp(x, 0, 1)", "clamp(x, 0, 2)", "smooth(x, 0, 2)", "smooth(1, 0, x + 1)",
-  "mix(1, 5, x)", "mix(x, x², x)", "mix((x, 1), (3, x), 0.3).y", "noise(x)", "noise((x, 2x))", "noise((x, 1, x²))",
+  "mix(1, 5, x)", "mix(x, x², x)", "mix((x, 1), (3, x), 0.3).y", "mix([1, 5, x², 2], x)", "max(x, 1, x²)", "x * chance(x)", "x * floor((x, 2x)).y", "noise(x)", "noise((x, 2x))", "noise((x, 1, x²))",
   "max(x, 1)", "max(x, 2)", "min(x, x²)", "max([x, x²])", "min([x, x², 1])",
   "|(x, 2)|", "|(x, 2, 1)|", "polar(x, 2).x", "polar(2, x).y", "unit((x, 2)).x", "turn((x, 1), x).y", "turn((x, 1, 2), x).z",
   "(x, 1) · (2, x)", "(x, 1) × (2, x)", "((x, 1, 2) × (2, x, 1)).z",

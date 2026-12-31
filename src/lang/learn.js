@@ -141,10 +141,11 @@ P.adArith = function (op, a, b, n, S) {
   }
   if (a.t.k === "num" && b.t.k === "vec") return this.adArith(op, b, a, { ...n, a: n.b, b: n.a }, S);
   if (a.t.k === "vec" && b.t.k === "vec") {
-    const x = this.coords(op === "+" || op === "-" ? a : this.bind(a, S)),
-      y = this.coords(op === "+" || op === "-" ? b : this.bind(b, S));
+    const each = ["+", "-", "mod"].includes(op),
+      x = this.coords(each ? a : this.bind(a, S)),
+      y = this.coords(each ? b : this.bind(b, S));
     const times = (i, j) => one("*", x[i], a.t.ad, y[j], b.t.ad);
-    if (op === "+" || op === "-") return vec(x.map((p, i) => one(op, p, a.t.ad, y[i], b.t.ad)));
+    if (each) return vec(x.map((p, i) => one(op, p, a.t.ad, y[i], b.t.ad)));
     if (op === "·") return mk(x.map((_, i) => times(i, i)).reduce(plus));
     if (a.t.n === 2) return mk(go("sub", times(0, 1), times(1, 0)));
     return vec([0, 1, 2].map((i) => go("sub", times((i + 1) % 3, (i + 2) % 3), times((i + 2) % 3, (i + 1) % 3))));
@@ -205,7 +206,14 @@ const RULES = {
   angle: (s, { p }) => s("angle", p.c[1], p.c[0]),
   clamp: (s, { x, low, high }) => s("min", s("max", x.e, low.e), high.e),
   smooth: (s, { x, from, to }) => s("smooth", x.e, from ? from.e : s("c", s.n(0)), to ? to.e : s("c", s.n(1))),
-  mix: (s, { a, b, k }) => (a.c ? a.c.map((x, i) => s("mix", x, b.c[i], k.e)) : s("mix", a.e, b.e, k.e)),
+  mix: (s, { a, b, k }, S) => {
+    if (k) return a.c ? a.c.map((x, i) => s("mix", x, b.c[i], k.e)) : s("mix", a.e, b.e, k.e);
+    // mix(xs, 2.5): between two items the slope is the difference of the two, and outside of the list it is 0.
+    if (S.gl || a.of !== "num") return null;
+    const at = s.tmp();
+    S.out.lines.push(`const ${at} = R.amid(${a.e}, ${s.worth(b.e)});`);
+    return s("mix", `${a.e}[${at}[0]]`, `${a.e}[${at}[1]]`, s("min", s("max", s("sub", b.e, s("c", `${at}[0] + 1`)), s("c", 0)), s("c", 1)));
+  },
   noise: (s, { p }) => s("noise", ...[0, 1, 2].map((i) => (p.c ? p.c[i] : i ? null : p.e) ?? s("c", s.n(0)))),
   polar: (s, { r, angle }) => [s("mul", r.e, s("cos", angle.e)), s("mul", r.e, s("sin", angle.e))],
   unit: (s, { p }) => p.c.map((x) => s("div", x, s("far", ...p.c, ...(p.c.length < 3 ? [s("c", s.n(0))] : [])))),
@@ -222,9 +230,16 @@ RULES.ln = (s, { x }) => s("log", x.e);
 // A rounded number has slope 0 between its jumps.
 for (const name of ["floor", "ceil", "round", "sign"])
   RULES[name] = (s, { x, to }, S) => {
-    const f = (e) => (!S.gl ? `Math.${name}(${e})` : name === "round" ? `floor(${e} + .5)` : `${name}(${e})`);
-    return s("c", to ? `${s.worth(to.e)} * ${f(`${s.worth(x.e)} / ${s.worth(to.e)}`)}` : f(s.worth(x.e)));
+    const f = (e) => (!S.gl ? `Math.${name}(${e})` : name === "round" ? `floor(${e} + .5)` : `${name}(${e})`),
+      one = (e) => s("c", to ? `${s.worth(to.e)} * ${f(`${s.worth(e)} / ${s.worth(to.e)}`)}` : f(s.worth(e)));
+    return x.c ? x.c.map(one) : one(x.e);
   };
+RULES.chance = (s, { k, nth }, S) => {
+  const c = (k.c ?? [k.e]).map(s.worth);
+  while (c.length < 3) c.push(S.gl ? "0." : "0");
+  if (nth) c[2] += ` + 101. * ${s.worth(nth.e)}`;
+  return s("c", S.gl ? `chance(vec3(${c.join(", ")}))` : `R.chance(${c.join(", ")})`);
+};
 
 P.slopeStd = function (f, args, n, S) {
   const rule = RULES[f.name];
@@ -234,12 +249,14 @@ P.slopeStd = function (f, args, n, S) {
   const s = (op, ...xs) => step(S, op, ...xs);
   s.n = (x) => (S.gl ? float(String(x)) : x);
   s.worth = (e) => (S.gl ? `${e}.x` : `R.tape.V[${e}]`);
+  s.tmp = () => this.tmp();
   const up = each((v) => {
     if (!numbers(v.t)) this.fail(n, `Can’t differentiate through ${f.name} yet.`);
     const b = this.bind(this.lift(this.settle(v, n, S), traced(v.t), S), S);
-    return b.t.k === "vec" ? { c: this.coords(b) } : { e: this.js(b) };
+    return b.t.k === "vec" ? { c: this.coords(b) } : { e: this.js(b), of: b.t.of?.k };
   });
   const r = rule(s, up, S);
+  if (!r) this.fail(n, `Can’t differentiate through this ${f.name} yet.`);
   const dyn = Object.values(args).some((v) => v?.dyn);
   return { t: { ...t, ad: true }, ...(Array.isArray(r) ? { e: null, c: r } : { e: r }), dyn, gl: S.gl };
 };

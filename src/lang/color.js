@@ -79,6 +79,9 @@ const mixed = (x, y, z) => {
   return (n ^ (n >>> 16)) >>> 0;
 };
 const hash = (x, y, z) => mixed(x, y, z) / 4294967295;
+// The shader gets the same number, because it has 24 bits. 0.0001 is for a 3 that was computed as 2.9999999.
+const cell = (x, by) => floor(x + 1e-4) + by;
+export const chance = (x, y, z) => (mixed(cell(x, 37), cell(y, 71), cell(z, 53)) >>> 8) / 16777216;
 export const hash3 = hash;
 // Gradient noise: each corner of a grid gets a random slope, and the slopes are blended in between.
 // Each layer is rotated as well as scaled, which hides the grid. The shader does the same arithmetic.

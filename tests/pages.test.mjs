@@ -97,6 +97,33 @@ test("each column of a table is as wide as its widest picture", () => {
   close(b[0][1] + 2 - (b[2][1] + 4), 4 / 2 + 5 + 8 / 2, "the rows");
   assert.match(wrong("grid(0) { circle(1) }").message, /column/);
 });
+test("a picture is scaled, turned, leaned and mirrored around a point", () => {
+  const box = (change) => bounds(marks(`p = square(2).at(3, 1)\np.${change}`), true).map((x) => Math.round(100 * x) / 100);
+  assert.deepEqual(box("scale(2)"), [4, 0, 8, 4], "the origin, without a point");
+  assert.deepEqual(box("scale(2, around: p.center)"), [1, -1, 5, 3]);
+  assert.deepEqual(box("scale(1, 3, around: p.bottom)"), [2, 0, 4, 6]);
+  assert.deepEqual(box("spin(90°, around: p.left)"), [1, 1, 3, 3]);
+  assert.deepEqual(box("flip(around: p.right)"), [4, 0, 6, 2]);
+  assert.deepEqual(box("lean(45°, around: (3, 0))"), [2, 0, 6, 2]);
+  assert.match(wrong("square(2m).scale(2, around: (1s, 2s))").message, /a length and the other in a time/);
+});
+test("of two styles on the same thing the later one counts", () => {
+  const colors = (src) => marks(src, 1).map((m) => m.ink?.map((x) => Math.round(255 * x).toString(16).padStart(2, "0")).join("").slice(0, 6)),
+    [gold, red, blue] = ["ffbe2e", "e23b3b", "3a6bff"];
+  assert.deepEqual(colors("sun = circle(1) #gold\nsun; sun.at(3, 0) #red"), [gold, red]);
+  assert.deepEqual(colors("sun = circle(1) #gold\n{ sun; ring(2) } #red"), [gold, red], "in a group, each part keeps its own");
+  assert.deepEqual(colors('("a" #red).boxed #gold'), [gold, red], "a box has another color than its text");
+  assert.deepEqual(colors("c = circle(1).fill(p => mix(#red, #blue, p.x))\nc; c #blue; (circle(1) #red).fill(p => #blue)"), [undefined, blue, undefined]);
+  // What a function is given keeps its own.
+  const card = 'card(s) = { square(4); s.at(0, 1) #red }\nblue(k) = "{k}" #blue\n';
+  assert.deepEqual(colors(card + 'card(blue(1)); card("a"); blue(2) #red'), [undefined, blue, undefined, red, red]);
+  assert.deepEqual(colors(card + 'card({ blue(1) }); card { "a"; blue(2) }'), [undefined, blue, undefined, red, blue]);
+  const strip = (body) => marks(`strip(parts) = ${body}\nstrip { square(2) #blue; square(2) #red }`).map((m) => bounds([m], true)[0]);
+  assert.deepEqual(strip("row(parts, 0) #gold"), strip("row(parts, 0)"), "its parts still stand side by side");
+  const texts = marks('frame(900, 900)\nheavy(s, h) = s.font("Archivo Bold", h).leading(0.85)\nheavy("one\\ntwo", 40).leading(1.2)\n"a".size(20).size(30).font("Fraunces").font("Literata")', 1).filter((m) => m.m === "text");
+  assert.deepEqual(texts.map((m) => [m.size, m.leading, m.font]), [[40, 1.2, "Archivo Bold"], [40, 1.2, "Archivo Bold"], [30, undefined, "Literata"]]);
+  assert.equal(marks("square(2).outline(0.1).outline(0.3)")[0].pen, marks("square(2).outline(0.3)")[0].pen);
+});
 test("font on a line of its own is for all texts", () => {
   const [a, b] = seen(marks(`frame(160, 90)\nfont("Archivo Bold", 12)\n"one".at(0, 0)\n"two".size(5).at(0, 20)`)).filter((m) => m.m === "text");
   assert.match(a.font, /Archivo/), assert.match(b.font, /Archivo/);
@@ -287,6 +314,7 @@ test("one case of a function can have a position while another is a line of the 
 });
 test("wrap also breaks a text that has lines of its own", () => {
   assert.deepEqual(texts(marks('"one two:\\nthree four five".wrap(10)')), ["one two:", "three four", "five"]);
+  assert.equal(marks('"one two three\\n\\nfour five".wrap(12)').length, 4, "a line without words stays");
 });
 test("each line of a film that begins with + is a picture of its own", () => {
   const f = film(`film {

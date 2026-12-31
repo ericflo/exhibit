@@ -122,8 +122,8 @@ math("acos", "acos(x: plain)", "The angle with this cosine.", "acos", null, ang)
 math("exp", "exp(x: plain)", "e to the power of x.", "exp");
 math("ln", "ln(x: plain)", "Natural logarithm.", "log");
 math("tanh", "tanh(x: plain)", "Hyperbolic tangent. The result is between −1 and 1.", "tanh");
-const whole = (name, doc) =>
-  def(`${name}(x: num, to: num?)`, doc, (C, S, n, { x, to }) => {
+const whole = (name, doc) => {
+  const one = (C, S, n, { x, to }) => {
     const f = (e, over) => {
       if (!S.gl) return `R.${name}(${e})`;
       if (name === "round") return `floor(${e} + .5)`;
@@ -146,10 +146,20 @@ const whole = (name, doc) =>
       C.fail(n, `What should ${name} go by? This is ${unit === "%" ? "a percentage" : describe(x.t)}.`, `To go by ones, write ${said.startsWith(name + "(") && said.endsWith(")") ? said.slice(0, -1) : name + "(…"}, ${one}).`);
     }
     return C.val({ ...x.t }, f(C.js(x), x.over?.[0] === C.js(x) && x.over.slice(1)), x.dyn);
+  };
+  def(`${name}(x: one, to: num?)`, doc, (C, S, n, { x, to }) => {
+    if (x.t.k === "num") return one(C, S, n, { x, to });
+    if (x.t.k === "color") C.fail(n, `${name} needs a number or a point.`);
+    // Each coordinate of a point is rounded.
+    const { n: _, k, ...t } = x.t,
+      p = C.bind(x, S);
+    to &&= C.bind(to, S);
+    return point(C, S, n, ...C.coords(p).map((e) => one(C, S, n, { x: C.val({ ...t, k: "num" }, e, x.dyn, { gl: S.gl }), to })));
   }, { gl: true });
-whole("floor", "Round down to a whole number. floor(x, 5) rounds down to a multiple of 5.");
-whole("ceil", "Round up to a whole number. ceil(x, 5) rounds up to a multiple of 5.");
-whole("round", "Round to the nearest whole number. round(x, 5%) rounds to the nearest multiple of 5%.");
+};
+whole("floor", "Round down to a whole number. floor(x, 5) rounds down to a multiple of 5. x can also be a point.");
+whole("ceil", "Round up to a whole number. ceil(x, 5) rounds up to a multiple of 5. x can also be a point.");
+whole("round", "Round to the nearest whole number. round(x, 5%) rounds to the nearest multiple of 5%. x can also be a point.");
 math("sign", "sign(x: num)", "1 for a positive number, −1 for a negative one, and 0 for zero.", "sign", null, () => NUM);
 def("angle(p: point)", "The direction of a point, seen from the origin.", (C, S, n, { p }) => {
   const b = C.bind(p, S),
@@ -170,7 +180,20 @@ def("spring(k: plain)", "Goes from 0 to 1 while k does, a little too far and bac
   const u = C.js(C.bind(C.val(NUM, `1. - min(${C.js(k)}, 1.)`, k.dyn), S));
   return C.val(NUM, `(${u} >= 1. ? 0. : 1. - ${u} * ${u} * (2.70158 * ${u} - 1.70158))`, k.dyn);
 }, { gl: true, eg: "circle(spring(0..1))" });
-def("mix(a: any, b: any, k: plain)", "The value a fraction k of the way from a to b. Works for numbers, points, colors and pictures.", (C, S, n, { a, b, k }) => {
+def("mix(a: any, b: any, k: plain?)", "The value a fraction k of the way from a to b. Works for numbers, points, colors and pictures. mix(xs, 2.5) is half way from the second item of a list to the third.", (C, S, n, { a, b, k }) => {
+  if (!k) {
+    const xs = C.asList(a);
+    b = C.settle(b, n, S);
+    if (xs.t.k !== "list" || b.t.k !== "num" || !C.sameDim(b.t.d, "")) C.fail(n, "mix needs two values and a number from 0 to 1, or a list and the number of a place in it.", "It looks like this: mix(a, b, k) or mix(xs, 2.5)");
+    const all = S.gl ? xs : C.bind(xs, S),
+      at = C.bind(b, S);
+    if (S.gl) [a, b, k] = [...["floor(@)", "(floor(@) + 1.)"].map((e) => C.nthOnGpu(all, C.val(NUM, e.replace("@", C.js(at)), at.dyn, { gl: true }), n, S)), C.val(NUM, `fract(${C.js(at)})`, at.dyn, { gl: true })];
+    else {
+      const i = C.tmp();
+      S.out.lines.push(`const ${i} = R.amid(${C.js(all)}, ${C.js(at)}, [${n.s}, ${n.e}]);`);
+      [a, b, k] = [...[0, 1].map((j) => C.val(all.t.of, `${C.js(all)}[${i}[${j}]]`, any(all, at))), C.val(NUM, `${i}[2]`, at.dyn)];
+    }
+  }
   const drawn = (v) => ["pic", "text"].includes(v.t.k) || (v.t.k === "list" && v.t.of.k === "pic");
   if (!S.gl && drawn(a) && drawn(b)) return C.val(pic(), `R.morph(${C.js(k)}, [${C.js(C.toPic(a, n, S))}, ${C.js(C.toPic(b, n, S))}])`, any(a, b, k));
   a = C.settle(a, n, S);
@@ -188,13 +211,20 @@ def("mix(a: any, b: any, k: plain)", "The value a fraction k of the way from a t
   }
   const f = a.t.k === "color" ? (S.gl ? "mixc" : "R.mixc") : S.gl ? "mix" : "R.mix";
   return C.val(t, `${f}(${C.js(a)}, ${C.js(b)}, ${C.js(k)})`, any(a, b, k));
-}, { gl: true });
+}, { gl: true, show: "mix(a, b, k)" });
 def("noise(p: one)", "A smooth random value between −1 and 1 for each point, 0 on average. The same point always gives the same value.", (C, S, n, { p }) => {
   if (p.t.k === "color") C.fail(n, "noise needs a number or a point.");
   const c = p.t.k === "num" ? [C.js(p)] : C.coords(C.bind(p, S));
   while (c.length < 3) c.push(S.gl ? "0." : "0");
   return C.val(NUM, S.gl ? `noise(vec3(${c.join(", ")}))` : `R.noise(${c.join(", ")})`, p.dyn);
 }, { gl: true });
+def("chance(k: one, nth: plain?)", "A random number from 0 to 1 that belongs to the whole number k, or to a square of the grid if k is a point. Numbers in between are rounded down. chance(k, 2) is a second one for the same k.", (C, S, n, { k, nth }) => {
+  if (k.t.k === "color") C.fail(n, "chance needs a number or a point.");
+  const c = k.t.k === "num" ? [C.js(k)] : C.coords(C.bind(k, S));
+  while (c.length < 3) c.push(S.gl ? "0." : "0");
+  if (nth) c[2] += ` + 101. * ${C.js(nth)}`;
+  return C.val(NUM, S.gl ? `chance(vec3(${c.join(", ")}))` : `R.chance(${c.join(", ")})`, any(k, nth));
+}, { gl: true, eg: "chance(k) for k in 1..9" });
 
 // ---------------------------------------------------------------- reducers
 const reducers = {
@@ -274,14 +304,16 @@ function reduce(C, S, n, xs, kind, mean) {
 def("sum(xs: node)", "The sum of a list or a loop.", (C, S, n, { xs }) => reduce(C, S, n, xs, "sum"), { gl: true, eg: "sum(2k - 1 for k in 1..n)" });
 def("mean(xs: node)", "The average of a list or a loop.", (C, S, n, { xs }) => reduce(C, S, n, xs, "sum", true), { gl: true });
 for (const kind of ["max", "min"])
-  def(`${kind}(a: node, b: node?)`, `The ${kind === "max" ? "larger" : "smaller"} of two numbers, or the ${kind === "max" ? "largest" : "smallest"} in a list.`, (C, S, n, { a, b }) => {
+  def(`${kind}(a: node, b: node?, ...more: node)`, `The ${kind === "max" ? "largest" : "smallest"} of several numbers, or of those in a list.`, (C, S, n, { a, b, more = [] }) => {
     if (!b) return reduce(C, S, n, a, kind);
-    const x = C.one(a, S),
-      y = C.one(b, S);
-    const t = C.join(x.t, y.t, n, "These two numbers");
-    if (t.ad) return { t, e: C.step(S, kind, C.js(C.lift(x, t, S)), C.js(C.lift(y, t, S))), dyn: true, gl: S.gl };
-    return C.val(t, `${S.gl ? "" : "Math."}${kind}(${C.js(x)}, ${C.js(y)})`, any(x, y));
-  }, { gl: true });
+    return [b, ...more].reduce((x, at) => {
+      const y = C.one(at, S),
+        t = C.join(x.t, y.t, n, "These numbers");
+      if (t.k !== "num") C.fail(at, `${kind} only works on numbers, and this is ${describe(t)}.`);
+      if (t.ad) return { t, e: C.step(S, kind, C.js(C.lift(x, t, S)), C.js(C.lift(y, t, S))), dyn: true, gl: S.gl };
+      return C.val(t, `${S.gl ? "" : "Math."}${kind}(${C.js(x)}, ${C.js(y)})`, any(x, y));
+    }, C.one(a, S));
+  }, { gl: true, show: `${kind}(a, b?, …)` });
 for (const kind of ["all", "any"])
   def(`${kind}(tests: node)`, kind === "all" ? "True if all of the tests are true." : "True if at least one of the tests is true.", (C, S, n, { tests }) => {
     const yes = kind === "all";
@@ -326,7 +358,7 @@ onList("sort(xs: list, by: fn?)", "Sort from small to large, or by a function of
   if (g.ret.k !== "num") C.fail(n, `Sorting needs a number for each item, and this gives ${describe(g.ret)}.`);
   return C.val(xs.t, `R.sort(${C.js(xs)}, ${g.ret.ad ? `(x) => R.tape.V[${g.name}(x)]` : g.name})`, any(xs, g));
 });
-onList("shuffle(xs: list)", "The items in a random order, which is the same on every run.", (C, S, n, { xs }) => C.val(xs.t, `R.shuffle(${n.id}, ${C.seed(n)}, ${C.js(xs)})`, xs.dyn));
+onList("shuffle(xs: list, nth: plain?)", "The items in a random order, which is the same on every run. shuffle(xs, 2) is a second one for the same list.", (C, S, n, { xs, nth }) => C.val(xs.t, `R.shuffle(${n.id}, ${C.seed(n)}, ${C.js(xs)}${nth ? `, ${C.js(nth)}` : ""})`, any(xs, nth)));
 onList("reverse(xs: list)", "The items in the opposite order.", (C, S, n, { xs }) => C.val(xs.t, `[...${C.js(xs)}].reverse()`, xs.dyn));
 onList("take(xs: list, n: plain)", "The first n items.", (C, S, n, a) => C.val(a.xs.t, `${C.js(a.xs)}.slice(0, Math.max(0, Math.round(${C.js(a.n)})))`, any(a.xs, a.n)));
 onList("drop(xs: list, n: plain)", "Everything after the first n items.", (C, S, n, a) => C.val(a.xs.t, `${C.js(a.xs)}.slice(Math.max(0, Math.round(${C.js(a.n)})))`, any(a.xs, a.n)));
@@ -348,6 +380,15 @@ def("polar(r: num, angle: plain)", "The point at distance r from the origin, in 
   const t = vecT(2, r.t.d, r.t.u, r.t.tint);
   return S.gl ? C.val(t, `(${b} * vec2(cos(${a}), sin(${a})))`, any(r, angle)) : C.val(t, null, any(r, angle), { c: [`(${b} * Math.cos(${a}))`, `(${b} * Math.sin(${a}))`] });
 }, { gl: true, eg: "polar(1AU, 40°)" });
+def("inRows(n: plain, across: plain, step: one?)", "The place of the nth thing in rows of so many, from left to right and then in the row below. The middle of the first row is (0, 0). step is how far apart they are: a number, or (across, down).", (C, S, n, { n: nth, across, step = C.val(NUM, S.gl ? "1." : "1", false, { gl: S.gl }) }) => {
+  if (step.t.k === "color") C.fail(n, "The step of inRows is a number or a point.");
+  const [i, w] = [nth, across].map((v) => C.js(C.bind(v, S))),
+    by = C.bind(step, S),
+    [x, y] = by.t.k === "vec" ? C.coords(by) : [C.js(by), C.js(by)],
+    k = S.gl ? "1." : "1",
+    c = [`${x} * (${S.gl ? `mod(${i} - 1., ${w})` : `R.mod(${i} - 1, ${w})`} - (${w} - ${k}) / ${S.gl ? "2." : 2})`, `-${y} * ${S.gl ? "" : "R."}floor((${i} - ${k}) / ${w})`];
+  return C.val(vecT(2, by.t.d, by.t.u), S.gl ? `vec2(${c.join(", ")})` : null, any(nth, across, step), S.gl ? { gl: true } : { c });
+}, { gl: true, eg: "dot(inRows(n, 5)) for n in 1..12" });
 def("unit(p: point)", "The point in the same direction at distance 1.", (C, S, n, { p }) => {
   if (S.gl) return C.val(vecT(p.t.n), `normalize(${C.js(p)})`, p.dyn);
   const c = C.coords(C.bind(p, S)),
@@ -546,16 +587,25 @@ def("at(p: pic, x: any?, y: any?, z: num?)", "Move a picture to a point. In a fr
   const d = joinDim(C, n, p.t.d, v.t.d);
   return C.val({ ...p.t, d, u: p.t.u || v.t.u, loose: undefined, free: false }, `R.at(${C.js(p)}, ${C.js(v)})`, any(p, v));
 }, { show: "at(p, point)", eg: "circle(1).at(3, 0)", named: EDGES });
-change("spin(p: pic, angle: plain)", "Turn a picture around the origin.", "spin", { eg: "square(1).spin(45°)" });
-def("scale(p: pic, k: num, ky: num?)", "Make a picture k times as large. scale(p, 2, 1) stretches it sideways.", (C, S, n, { p, k, ky }) =>
-  C.val({ ...p.t, d: p.t.d === "*" ? "*" : dmul(p.t.d, k.t.d), u: umul(p.t.u, k.t.u, 1, dmul(p.t.d, k.t.d)) }, `R.scale(${C.js(p)}, ${C.js(k)}${ky ? ", " + C.js(ky) : ""})`, any(p, k, ky)), { show: "scale(p, k)" });
+// Changes that leave one point where it is: the origin, or the one that is given as around
+const about = (sig, doc, js, more) =>
+  def(sig.replace(/\)$/, ", around: point?)"), doc, (C, S, n, { p, around: c, ...rest }) => {
+    const { k } = rest,
+      d = c ? joinDim(C, n, p.t.d, c.t.d) : p.t.d,
+      t = k ? { ...p.t, d: d === "*" ? "*" : dmul(d, k.t.d), u: umul(p.t.u, k.t.u, 1, dmul(d, k.t.d)) } : { ...p.t, d },
+      inputs = [...STD[js].params.slice(1, -1).map((x) => rest[x.name]), c];
+    while (inputs.length && !inputs.at(-1)) inputs.pop();
+    return C.val(c ? { ...t, loose: undefined, free: false } : t, `R.${js}(${[p, ...inputs].map((v) => (v ? C.js(v) : "undefined")).join(", ")})`, any(p, ...inputs));
+  }, more);
+about("spin(p: pic, angle: plain)", "Turn a picture around the origin, or around another point.", "spin", { show: "spin(p, angle)", eg: "square(1).spin(45°)" });
+about("scale(p: pic, k: num, ky: num?)", "Make a picture k times as large. scale(p, 2, 1) stretches it sideways. The point that stays where it is can be given as in p.scale(2, around: p.center).", "scale", { show: "scale(p, k)" });
 def("fit(p: pic, w: num, h: num?)", "Stretch a picture to a width and a height. A graph keeps its own coordinates inside, so this is how to place one beside other pictures. With only a width, the picture is scaled as a whole.", (C, S, n, { p, w, h }) => {
   if (!h) return C.val(pic(w.t.d, { tint: p.t.tint, u: w.t.u, free: true }), `R.fit(${C.js(C.whole(p, n))}, ${C.js(w)})`, any(p, w));
   if (!C.sameDim(w.t.d, h.t.d)) C.fail(n, `The width here is ${describe(w.t)} and the height is ${describe(h.t)}.`, "Give both the same kind of number, like fit(10, 6).");
   return C.val(pic(w.t.d, { tint: p.t.tint, u: w.t.u || h.t.u, free: true }), `R.fit(${C.js(p)}, ${C.js(w)}, ${C.js(h)})`, any(p, w, h));
 }, { eg: "plot(x => x² / 9000, 0..300).fit(5, 3)" });
-change("flip(p: pic)", "Mirror a picture left to right.", "flip");
-change("lean(p: pic, angle: plain)", "Lean a picture to the right, like italic letters. Its points move sideways, and those at the height of the origin stay where they are.", "lean", { eg: "square(1).lean(20°)" });
+about("flip(p: pic)", "Mirror a picture left to right.", "flip", { show: "flip(p)" });
+about("lean(p: pic, angle: plain)", "Lean a picture to the right, like italic letters. Its points move sideways, and those at the height of the origin stay where they are.", "lean", { show: "lean(p, angle)", eg: "square(1).lean(20°)" });
 def("fade(p: look, k: any)", "Set the opacity, from 0 for invisible to 1 for solid. A function of a point gives each part of the picture an opacity of its own. A color can be faded too, also in a function that colors points.", (C, S, n, { p, k }) => {
   if (k.t.k === "fn") {
     p = C.toPic(p, n, S);
@@ -568,6 +618,8 @@ def("fade(p: look, k: any)", "Set the opacity, from 0 for invisible to 1 for sol
 }, { gl: true, eg: "circle(1).fade(p => 1 - |p|)" });
 change("thick(p: pic, k: plain)", "Make lines and dots k times as heavy.", "thick");
 sizedBy("pen", "Draw lines with this width, in the units of the picture.", "w", { eg: "line((0, 0), (3, 1)).pen(0.4)" });
+def("edged(p: pic, w: num, color: color?)", "A shape with a line around it. w is the width of the line, and without a color it has that of the ink.", (C, S, n, { p, w, color }) =>
+  C.val(measured(C, n, p, w, "edged"), `R.rimmed(${C.js(p)}, ${C.js(w)}${color ? `, ${C.js(color)}` : ""})`, any(p, w, color)), { eg: "square(2).edged(0.1) #gold" });
 def("outline(p: pic, w: num?)", "Draw only the edge of a shape. w is the width of the line, in the units of the picture.", (C, S, n, { p, w }) =>
   w ? C.val(measured(C, n, p, w, "outline"), `R.pen(R.outline(${C.js(p)}), ${C.js(w)})`, any(p, w)) : C.val(p.t, `R.outline(${C.js(p)})`, p.dyn), { show: "outline(p, w)", eg: "square(2).outline" });
 def("dashed(p: pic, on: num?, off: num?, from: num?, round: bool?)", "Draw lines dashed. The length of the dashes and of the gaps between them can be given in the units of the picture, and so can the place on the line where the first dash starts. round: yes gives them round ends.", (C, S, n, { p, on, off, from, round }) => {

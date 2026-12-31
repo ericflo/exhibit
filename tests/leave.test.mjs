@@ -299,3 +299,56 @@ test("a text that goes on to another one changes as fast as a picture between tw
     there = (t) => seen(f.look(f.start(1) + t)).filter((m) => m.m === "text" && m.alpha > 0.99).map((m) => m.s);
   assert.deepEqual([there(-0.01), there(0.4), there(0.95)], [["one"], [], ["two"]]);
 });
+test("until the first word of a later sentence: a picture leaves as with the change to that sentence", () => {
+  const f = film(`film {
+    "One two three four five."
+      circle(60) until "Eleven"
+      circle(20).at(200, 0)
+    "Six seven eight nine ten."
+      circle(20).at(200, 0)
+    "Eleven twelve thirteen."
+      circle(20).at(200, 0)
+  }`);
+  const big = (t) => circles(f.look(t)).find((m) => m.r > 40)?.alpha ?? 0;
+  assert.equal(big(f.start(2) - 0.01), 1);
+  assert.ok(big(f.start(2) + 0.1) < 0.8);
+  assert.equal(big(f.start(2) + 0.31), 0, "it is gone when the new pictures come");
+});
+test("until looks for its word after the one with which the picture comes", () => {
+  const f = film(`film {
+    "It is late, but the shop is open."
+      circle(60) on "Now" until "but the"
+    "Now a ball comes to stay."
+    "It rolls away, but the shop is open."
+  }`);
+  const there = (t) => circles(f.look(t)).length > 0,
+    last = f.plan.heard.filter(([w]) => w === "but")[1][1] + LEAD;
+  assert.deepEqual([1, f.word("Now") + 0.3, last - 0.2, last + 0.4].map(there), [false, true, true, false]);
+  const g = film(`film {
+    "One ball rolls by, and one stays for a while."
+      circle(60) on "one" + 0.5s until "one" + 1s
+  }`);
+  assert.deepEqual([0.3, 0.8, 1.7].map((t) => circles(g.look(t)).length > 0), [false, true, false], "the same word with a later time is the same word");
+});
+test("until next also ends with a sentence that only changes a value", () => {
+  const src = (more) => `film { scene "One" {
+    n = 0
+    dot((n, 100))
+    "Here is a ball."
+      circle(60) until next
+      ${more}
+    "Only the number changes."
+      n = ..9 in 0.5s
+    "And only words."
+  } }`;
+  const f = film(src("circle(20).at(200, 0)"));
+  assert.deepEqual([f.start(1) - 0.01, f.start(1) + 1, f.start(2) + 1].map((t) => circles(f.look(t)).map((m) => Math.round(m.r))), [[60, 20], [20], [20]]);
+  const g = film(src(""));
+  assert.deepEqual([g.start(1) - 0.01, g.start(1) + 1].map((t) => circles(g.look(t)).length), [1, 0], "also if nothing else is there");
+});
+test("a clock that starts at a word in a picture that stays: the message says how", () => {
+  const e = wrong('film { scene "One" { n = 0; dot((n, 0)); "This time we go."; n = 0.. after "time" } }');
+  assert.match(e.hint, /n = max\(0s, since\("time"\)\)/);
+  assert.equal(wrong('film { scene "One" { n = max(0s, since("time")); dot((n / 1s, 0)); "This time we go." } }'), null);
+  assert.match(wrong('film { scene "One" { n = 0; dot((n, 0)); "This time we go."; n = 0..3 on "time" } }').hint, /n = \.\.3 on "time"/);
+});

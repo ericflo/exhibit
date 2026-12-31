@@ -95,6 +95,7 @@ float noise(vec3 p) {
   }
   return r;
 }
+float chance(vec3 p) { return float(mixed(ivec3(floor(p + 1e-4)) + ivec3(37, 71, 53)) >> 8u) / 16777216.; }
 vec4 noiseSlope(vec3 p) {
   float k = .81;
   vec4 r = vec4(0.);

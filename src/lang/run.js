@@ -367,6 +367,13 @@ export class Runtime {
     if (x === undefined) throw new Fault(xs.length ? `This list has ${xs.length} items, so there is no item ${round(i)}.` : "This list is empty.", at, xs.length && round(i) === 0 ? "The first item is number 1." : undefined);
     return x;
   }
+  // Between which two items of a list 2.5 is, and how far it is from the first to the second. Before the first item and after the
+  // last there is only that one.
+  amid(xs, k, at) {
+    if (!xs.length || k !== k) throw new Fault(xs.length ? "The place in this list is undefined." : "This list is empty.", at);
+    const i = min(max(floor(k), 1), xs.length);
+    return [i - 1, min(i, xs.length - 1), min(1, max(0, k - i))];
+  }
   // [a, b] = xs: one of the n names in a pattern. With "...", the list can have more items than that.
   part(xs, i, n, more, at) {
     if (more ? xs.length < n : xs.length !== n) this.unfit(xs, n, more, at);
@@ -418,8 +425,8 @@ export class Runtime {
       return Array.from({ length: max(0, round(n)) }, () => (by ? lo + by * floor(steps * r()) : lo + (hi - lo) * r()));
     });
   }
-  shuffle(id, seed, xs) {
-    return this.keep1(id, [xs.length], () => orderOf(seed, xs.length)).map((i) => xs[i]);
+  shuffle(id, seed, xs, nth = 1) {
+    return this.keep1(id, [xs.length, nth], () => orderOf(seed + 7919 * (nth - 1), xs.length)).map((i) => xs[i]);
   }
   // A string or number that identifies a value. Values are never modified after they are made.
   sig(x) {
@@ -471,6 +478,7 @@ export class Runtime {
   fire = K.fire;
   spectrum = K.spectrum;
   noise = K.noise;
+  chance = K.chance;
   stars = K.stars;
   rgb = (r, g, b) => [r, g, b, 1];
   addc = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2], 1];
@@ -555,7 +563,7 @@ export class Runtime {
       if (R.drawn || (missed > 100 && R.frameNo % 16)) return new Note();
       if (R.frameNo - R.sorted > 100) (R.older = R.newer), (R.newer = new Map()), (R.sorted = R.frameNo);
       const at = `${id}|${R.site}|${R.k}`,
-        by = [ruling(), R.margin, ...R.middle, ...R.theme.ink, ...R.theme.paper],
+        by = [ruling(), R.margin, ...R.middle, ...R.theme.ink, ...R.theme.paper, R.papers.get(R.scene ?? R.current)],
         was = R.newer.get(at) ?? R.older.get(at);
       if (was && uses.every((x, i) => was.uses[i] === UNUSED || unchanged(R.evaluated(x), was.uses[i])) && by.every((x, i) => x === was.by[i])) {
         missed = 0;
@@ -824,11 +832,13 @@ export class Runtime {
     const t = this.leaf("text", i, { s: colorless(s), size, em: this.em, font: this.face, ox: 0, oy: 0, runs, mixed: mixed(runs) });
     return t.s.includes("\n") ? this.wrap(t, Infinity) : t;
   }
+  // What a function was given keeps its styles: card(s) = { sheet; s #black } leaves a blue text blue.
+  guest = (p) => (styled(p) ? { ...p, guest: true } : p);
   bold = (a) => ({ m: "style", a, bold: true });
   // The typeface of the paper is that of all text that has no other.
   font(a, font) {
     if (a.m === "paper") return (this.face = font), a;
-    return { m: "style", a, font };
+    return { m: "style", a: renewed(a, "font"), font };
   }
   // The typeface and the size of all text that has no other
   type(font, size) {
@@ -836,10 +846,10 @@ export class Runtime {
     if (size) this.em = this.letter = abs(size);
     return this.group([]);
   }
-  size = (a, h) => ({ m: "style", a, letter: abs(h) });
-  spaced = (a, letters, words = 0) => ({ m: "style", a, spaced: [letters, words] });
-  leading = (a, leading) => ({ m: "style", a, leading });
-  align = (a, k) => ({ m: "style", a, align: min(1, max(0, k)) });
+  size = (a, h) => ({ m: "style", a: renewed(a, "letter"), letter: abs(h) });
+  spaced = (a, letters, words = 0) => ({ m: "style", a: renewed(a, "spaced"), spaced: [letters, words] });
+  leading = (a, leading) => ({ m: "style", a: renewed(a, "leading"), leading });
+  align = (a, k) => ({ m: "style", a: renewed(a, "align"), align: min(1, max(0, k)) });
   boxed(i, a, pad, corner) {
     const box = (a) => this.leaf("boxed", i, { a, pad, corner }),
       p = bare(a),
@@ -864,15 +874,20 @@ export class Runtime {
     return dress(a, { m: "group", of: t, items: cuts.map((_, n) => ({ ...t, ...block[n], k: `${t.k}/${n}`, block, line: (cuts.length - 1) / 2 - n, oy: ((cuts.length - 1) / 2 - n) * (LINE / 0.85) })) });
   }
   // A value that is computed when it is used for the first time, as if that was at the beginning of the frame.
-  // drawn: a picture, so what moves in it starts to move when it comes
-  once(make, drawn) {
+  // drawn: a picture, so what moves in it starts to move when it comes. apart: it can be another one in each scene, because it
+  // is a picture or depends on the paper, and while a scene changes into the next one both are there.
+  once(make, drawn, apart) {
     let v;
+    const all = apart && new Map();
     const value = () => {
       value.read = ++this.reads;
+      const scene = apart && (this.scene ?? this.current);
+      if (apart) v = all.get(scene);
       if (!v) {
         const { k, site, birth, delay } = this;
         Object.assign(this, { k: "", site: 0 }, !drawn && { birth: null, delay: 0 });
         v = make();
+        all?.set?.(scene, v);
         Object.assign(this, { k, site, birth, delay });
       }
       return v;
@@ -1027,26 +1042,20 @@ export class Runtime {
     return p.length === 3 ? { m: "xf", a, x: [1, 0, 0, 1, p[0], p[1]], z: p[2] } : { m: "xf", a, x: [1, 0, 0, 1, p[0], p[1]] };
   }
   xat = this.at0;
-  spin(a, t) {
-    return { m: "xf", a, x: [cos(t), sin(t), -sin(t), cos(t), 0, 0] };
-  }
-  lean(a, t) {
-    return { m: "xf", a, x: [1, 0, tan(t), 1, 0, 0] };
-  }
-  scale(a, k, ky = k) {
-    return { m: "xf", a, x: [k, 0, 0, ky, 0, 0] };
-  }
-  flip(a) {
-    return { m: "xf", a, x: [-1, 0, 0, 1, 0, 0] };
-  }
+  // These have a point that stays where it is, and it is the origin if there is no other.
+  spin = (a, t, c) => ({ m: "xf", a, x: pinned([cos(t), sin(t), -sin(t), cos(t)], c) });
+  lean = (a, t, c) => ({ m: "xf", a, x: pinned([1, 0, tan(t), 1], c) });
+  scale = (a, k, ky, c) => ({ m: "xf", a, x: pinned([k, 0, 0, ky ?? k], c) });
+  flip = (a, c) => ({ m: "xf", a, x: pinned([-1, 0, 0, 1], c) });
   style = (a, s) => ({ m: "style", a, ...s });
-  ink = (a, ink) => ({ m: "style", a, ink });
+  ink = (a, ink) => ({ m: "style", a: renewed(a, "ink"), ink });
   fade = (a, fade) => ({ m: "style", a, fade: min(1, max(0, fade)) });
   thick = (a, thick) => ({ m: "style", a, thick });
   outline = (a) => ({ m: "style", a, outline: true });
+  rimmed = (a, w, ink = this.theme.ink) => this.group([a, this.ink(this.pen(this.outline(a), w), ink)]);
   // The last number of a dash is 1 if its ends are round. A dash without a length is a dot.
-  dashed = (a, on, off = on, from = 0, round = !on) => ({ m: "style", a, dash: on == null || [abs(on), abs(off), from, +round] });
-  pen = (a, pen) => ({ m: "style", a, pen: abs(pen) });
+  dashed = (a, on, off = on, from = 0, round = !on) => ({ m: "style", a: renewed(a, "dash"), dash: on == null || [abs(on), abs(off), from, +round] });
+  pen = (a, pen) => ({ m: "style", a: renewed(a, "pen"), pen: abs(pen) });
   glow = (a) => ({ m: "style", a, glow: true });
   pixelated = (a) => ({ m: "style", a, sharp: true });
   // These draw a picture as a whole: its shadow, a part of it, or a blurred copy of it.
@@ -1055,7 +1064,7 @@ export class Runtime {
   clip = (a, by) => ({ m: "layer", a, by });
   blur = (a, r) => ({ m: "layer", a, blur: abs(r) });
   // A color or an opacity that is computed for each point of a picture
-  fill = (a, by) => ({ m: "fill", a, by });
+  fill = (a, by) => ({ m: "fill", a: renewed(a, "ink"), by });
   mask = (a, by) => ({ m: "layer", a, mask: by });
   fit(a, w, h) {
     return { m: "fit", a, w: abs(w), h: h == null ? null : abs(h) };
@@ -1303,13 +1312,13 @@ export class Runtime {
         const before = from - scenes[n - 1].shots.length,
           old = parting(() => all(inside(n - 1, scenes[n - 1].under, before, i - 1, before), seen(n - 1, before, i - 1))),
           sheet = (a, next) => ({ m: "sheet", a: all(base, a), next });
-        if (mixes) return lasts(takes) ? { m: "morph", a: old, b: pic, t: min(1, gone / takes), takes, film: true } : pic;
+        if (mixes) return lasts(takes) ? { m: "morph", a: old, b: pic, t: min(1, gone / takes), takes, film: true, sheet: this.sheet } : pic;
         return by ? { m: "change", a: by(sheet(old), sheet(pic, true), gone / takes), under: all(base), size: () => this.sheet } : { m: "cut", a: old, b: pic, t: gone / takes };
       }
       const was = shots[i].pic && lasts(BLEND) ? seen(n, from, i - 1) : null,
         steady = inside(n, scenes[n].under, from, i, from)?.(), // comes first, because the lines of the shot go on below it
         old = was && parting(was);
-      return all(steady, old && lasts(BLEND) ? { m: "morph", a: old, b: now(), t: min(1, gone / BLEND), film: true } : now);
+      return all(steady, old && lasts(BLEND) ? { m: "morph", a: old, b: now(), t: min(1, gone / BLEND), film: true, sheet: this.sheet } : now);
     };
     // What is drawn before and after the scenes is there from the beginning.
     const always = (pic) => pic && (() => {
@@ -1348,7 +1357,7 @@ export class Runtime {
     Object.assign(this, { birth, delay });
     const at = (p, late) => {
         const t = takes ? min(1, max(0, (past - late) / takes)) : +(past >= late);
-        return how && t > 0 ? { m: "enter", a: t < 1 ? how(p, soft ? ease(t) : t) : p, t: 1, own: true, whole: p } : { m: "enter", a: p, t, own: true };
+        return how && t > 0 ? { m: "enter", a: t < 1 ? how(p, soft ? ease(t) : t) : p, t: 1, own: true, whole: p } : { m: "enter", a: p, t, own: true, sheet: this.sheet };
       },
       // Each part of a picture that grows has come at its own time.
       since = (n) => (cue || !plan ? from : this.born(`${key}#${n}`));
@@ -1442,7 +1451,7 @@ export class Runtime {
         yet = at.find((t) => t != null) >= plan.shots[this.shot]?.start - ARRIVE;
       for (let i = at.length - 1, next = last; i >= 0; i--) next = at[i] ??= next;
       const said = at.some((t) => now < t + RISE) && { said: at.map((t) => min(1, max(0, (now - t) / RISE))) };
-      return { ...p, ...(p.m === "text" && { now: saying, came: [now - (at[0] ?? now), now - began], yet }), ...said };
+      return { ...p, ...(p.m === "text" && { now: saying, came: [now - (at[0] ?? now), now - began], ago: at.map((t) => now - t), yet }), ...said };
     });
   }
 
@@ -1755,8 +1764,7 @@ function layOut(pic, m, st, out) {
       const n = mul(m, pic.x);
       return flatten(pic.a, n, pic.z || st.graph === "none" ? { ...st, z: st.z + (pic.z || 0), graph: st.graph === "none" ? undefined : st.graph } : st, out);
     }
-    case "style":
-    {
+    case "style": {
       const next = {
         ...st, ink: pic.ink ?? st.ink, fill: pic.ink ? null : st.fill, thick: st.thick * (pic.thick ?? 1),
         outline: st.outline || !!pic.outline, dash: pic.dash?.length ? pic.dash : st.dash || !!pic.dash, glow: st.glow || !!pic.glow, sharp: st.sharp || !!pic.sharp,
@@ -1812,8 +1820,10 @@ function layOut(pic, m, st, out) {
           down = pic.way === "rise" ? left * (pic.far ? pic.far * scaleOf(m) : min(0.5 * h, 0.08 * (w + h))) : 0;
         return add(veil(flatten(pic.a, mul([x, 0, 0, y, (1 - x) * ox, (1 - y) * oy - down], m), st), pic.way === "grow" ? 1 : min(1, (pic.way === "pop" ? 4 : 1.8) * pic.t)), out);
       }
-      // Text rises into its place, and everything else grows a little.
-      const by = words.length && words.every((x) => x.m === "text" && x.set) ? [1, 0, 0, 1, 0, -0.35 * left * words[0].size] : ((k) => [k, 0, 0, k, ((1 - k) * (c[0] + c[2])) / 2, ((1 - k) * (c[1] + c[3])) / 2])(1 - 0.16 * (1 - grown(pic.t)));
+      // Text rises into its place, and everything else grows a little. In what covers the whole page, that would show its edges.
+      const covers = pic.sheet?.every((x, i) => c[i + 2] - c[i] > 0.99 * x * scaleOf(m)),
+        text = words.length && words.every((x) => x.m === "text" && x.set),
+        by = covers ? ID : text ? [1, 0, 0, 1, 0, -0.35 * left * words[0].size] : ((k) => [k, 0, 0, k, ((1 - k) * (c[0] + c[2])) / 2, ((1 - k) * (c[1] + c[3])) / 2])(1 - 0.16 * (1 - grown(pic.t)));
       const all1 = veil(flatten(pic.a, mul(by, m), st), min(1, 1.15 * (1 - left)));
       if (pic.own) for (const x of all1) x.own = true;
       return add(all1, out);
@@ -1838,9 +1848,10 @@ function layOut(pic, m, st, out) {
           dx = before + (w - widthOf(x)) / 2,
           q = x.lin ?? ID,
           count = wordsOf(s).length,
-          first = x.said && wordsOf(x.s.slice(0, from)).length,
-          said = pic.said ? pic.said.slice(told, (told += count)) : x.said?.slice(first, first + count);
-        put(out, { ...x, k: `${x.k}/${k}`, s, now: null, said, runs, ...(x.set ? { p: [x.p[0] + q[0] * dx * x.size, x.p[1] + q[1] * dx * x.size, ...x.p.slice(2)], wide: w * x.size } : { ox: 0, sx: middle(x) + x.size * dx }) });
+          first = (x.said || x.ago) && wordsOf(x.s.slice(0, from)).length,
+          said = pic.said ? pic.said.slice(told, (told += count)) : x.said?.slice(first, first + count),
+          ago = x.ago?.slice(first, first + count);
+        put(out, { ...x, k: `${x.k}/${k}`, s, now: null, said, runs, ...(ago && { ago, came: ago }), ...(x.set ? { p: [x.p[0] + q[0] * dx * x.size, x.p[1] + q[1] * dx * x.size, ...x.p.slice(2)], wide: w * x.size } : { ox: 0, sx: middle(x) + x.size * dx }) });
       };
       if (pic.now) {
         const x = lines.find((x) => x.now);
@@ -1931,7 +1942,10 @@ function layOut(pic, m, st, out) {
       let view = last("frame", flatten(pic.under, m, st)) ?? last("frame", out);
       if (!view && size) view = { m: "frame", wide: size[0], box: [-size[0] / 2, -size[1] / 2, size[0] / 2, size[1] / 2], alpha: 1 };
       if (view && !out.includes(view)) out.push(view);
-      return flatten(pic.a, m, { ...st, paper: last("paper", out), view: view?.box, next: (page) => (out.next = page) }, out);
+      const all = flatten(pic.a, m, { ...st, paper: last("paper", out), view: view?.box, next: (page) => (out.next = page) });
+      // What the change draws itself is on the paper of the scene that comes.
+      if (out.next && !out.includes(out.next)) out.push(out.next);
+      return add(all, out);
     }
     case "sheet": {
       const last = (kind, marks) => marks.filter((x) => x.m === kind).at(-1);
@@ -2016,6 +2030,7 @@ function layOut(pic, m, st, out) {
     if (pic.said) f.said = pic.said;
     if (pic.now) f.now = pic.now;
     if (pic.came) f.came = pic.came;
+    if (pic.ago) f.ago = pic.ago; // the time since each of its words was said
     if (pic.yet) f.yet = true;
     if (st.leading) f.leading = st.leading;
     if (st.leading && pic.line) f.oy = (pic.line * st.leading) / 0.85;
@@ -2230,15 +2245,27 @@ function oval(r, m, page, z) {
 }
 export const around = ([x, y], r, n) => Array.from({ length: n }, (_, i) => [x + r * cos((TAU * i) / n), y + r * sin((TAU * i) / n)]);
 
+const pinned = ([a, b, c, d], [x, y] = [0, 0]) => [a, b, c, d, x - a * x - c * y, y - b * x - d * y];
 // The picture inside its styles.
 const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill"]);
 const bare = (p) => (DRESS.has(p.m) ? bare(p.a) : p);
+// A picture without its own value for a style, because of two styles on the same thing the later one counts. The parts of
+// a group or a row keep theirs, the text in a box does when the box gets a color, and so does a picture that a function
+// was given (a guest).
+function renewed(p, key) {
+  const color = key === "ink";
+  if (!styled(p) || p.guest || (color && p.m === "boxed")) return p;
+  const a = renewed(p.a, key);
+  if (color && p.m === "fill") return a;
+  if (p.m === "style" && p[key] != null) return { ...p, a, [key]: undefined };
+  return a === p.a ? p : { ...p, a };
+}
 // The text that this is a part of: t for t.part("gap").boxed
 const wholeOf = (p) => ((p = bare(p)).m === "part" ? wholeOf(p.a) ?? bare(p.a) : null);
 // How far the page has moved a picture. It can have been made again since, as in label("A").spoken.now after label("A").
 const spotOf = (spots, p) => p && (spots.get(p) ?? [...spots].findLast(([q]) => twins(p, q))?.[1]);
 const twins = (a, b) => a === b || (!!a && !!b && typeof a === "object" && typeof b === "object" && a.length === b.length && Object.keys({ ...a, ...b }).every((x) => OWN.has(x) || twins(a[x], b[x])));
-const OWN = new Set(["w", "k", "via", "called", "maker", "line", "now", "came", "said", "yet"]); // who made it, and what the narrator says
+const OWN = new Set(["w", "k", "via", "called", "maker", "line", "now", "came", "ago", "said", "yet"]); // who made it, and what the narrator says
 // A picture that has only one side of the page as its place, like title.at(center)
 const lineOf = (p) => (p.line ? p : DRESS.has(p.m) ? ((q) => q && { line: { ...p, a: q.line }, side: q.side, past: q.past })(lineOf(p.a)) : null);
 const dress = (p, more) => (DRESS.has(p.m) ? { ...p, a: dress(p.a, more) } : { ...p, ...more });
@@ -2377,7 +2404,12 @@ function broken(s, n) {
   let from = 0,
     to = 0;
   for (const { index, 0: w } of s.matchAll(/\S+/g)) {
-    if (to > from && (index + w.length - from > n || s.slice(to, index).includes("\n"))) out.push([from, to]), (from = index);
+    const ends = s.slice(to, index).split("\n").length - 1;
+    if (to > from && (index + w.length - from > n || ends)) {
+      out.push([from, to]);
+      for (let k = 1; k < ends; k++) out.push([to, to]); // a line without words
+      from = index;
+    }
     else if (to === from) from = index;
     to = index + w.length;
   }
@@ -2890,7 +2922,7 @@ function turned(pic, m, st) {
     for (const { p, from, to } of lines) {
       const all = Array.from({ length: to - from }, (_, i) => from + i);
       if (!all.length || all.some((j) => known.has(j) || B[j].own || ["frame", "paper", "gpu", "sound"].includes(B[j].m))) continue;
-      const come = flatten({ m: "enter", a: p, t: k }, m, st);
+      const come = flatten({ m: "enter", a: p, t: k, sheet: pic.sheet }, m, st);
       for (const x of come) if (x.level != null) x.level += (B[from].level ?? 0) - (come[0].level ?? 0);
       for (const j of all) if (!now || now.has(j)) out.set(now ? now.get(j) : j, j === from ? come : []);
     }

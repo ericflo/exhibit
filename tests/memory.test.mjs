@@ -183,3 +183,13 @@ circle(${r}).scale(1, ${tall})`).find((m) => m.pts);
   for (const r of [2, 20, 200, 480]) assert.ok(round(r, 0.6).most < 0.06, `${r}: off by ${round(r, 0.6).most}`);
   assert.ok(round(2, 0.6).n < round(200, 0.6).n / 3);
 });
+test("a picture that depends on the paper is made again in a scene with another one", () => {
+  const src = `frame(100, 100)
+title(s) = s.size(10).lift(4, #ink.r)
+film {
+  scene "Light" { paper(#ffffff, #000000); "The first sentence." title("A") }
+  scene "Dark" { paper(#000000, #ffffff); "The second sentence." title("A") }
+}`;
+  same(src, TIMES);
+  assert.deepEqual([0, 3].map((t) => marks(src, t).find((m) => m.s === "A").lift[2]), [0, 1]);
+});

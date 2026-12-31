@@ -94,6 +94,7 @@ test("changed identities are never proved if they are false", () => {
     ["f(x) = x³ - 2x² + 5\nx = -2..2", "∇f(x) == 3x² - 4x"],
     ["n = 1..20 by 1", "(n² + n) mod 2 == 0"],
     ["n = 1..20 by 1", "floor((2n + 1) / 2) == n"],
+    ["n = 1..20 by 1", "(n, 2n + 1) mod 2 == (n mod 2, 1)"],
     ["n = 2..12 by 1", "all(n mod k < k for k in 2..9)"],
     ["c = 2..30\nn = floor(c)", "sum(1..n - 1) == n * (n - 1) / 2"],
     ["f(0) = 0; f(1) = 1\nf(n) = f(n - 1) + f(n - 2)\nn = 1..12 by 1", "|f(n - 1) * f(n + 1) - f(n)²| == 1"],

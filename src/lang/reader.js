@@ -122,7 +122,7 @@ export class Reader {
       b = q ? this.sizeOf(q) : 0;
     if (n.k === "bin" && q) {
       if (n.op === "/") return (error(p) + size * error(q)) / b + EPS * size;
-      if (n.op === "mod") return error(p) + (a / b) * error(q) + EPS * a;
+      if (n.op === "mod") return error(p) + (error(q) && (a / Math.min(...(isNum(q) ? [q.x] : q.xs).map((x) => Math.min(...this.F.bounds(x).map(Math.abs))))) * error(q)) + EPS * a;
       if (["*", "·", "×"].includes(n.op)) return a * error(q) + b * error(p) + EPS * a * b;
     }
     if (n.k === "pow" && p) return size * ((Math.abs(n.b ? b : n.n) * error(p)) / a + (q ? Math.abs(Math.log(a)) * error(q) : 0) + 4 * EPS);
@@ -443,9 +443,11 @@ export class Reader {
     }
     if (op === "*" || (isNum(a) && isNum(b) && (op === "·" || op === "×"))) return isNum(b) ? this.map(a, (x) => x.mul(b.x)) : this.map(b, (x) => x.mul(num(a)));
     if (op === "/") return this.map(a, (x) => this.over(x, num(b)));
-    if (op === "mod") return N(num(a).sub(num(b).mul(this.floor(this.over(a.x, b.x)))));
+    const rest = (x, y) => x.sub(y.mul(this.floor(this.over(x, y))));
+    if (op === "mod" && isNum(b)) return this.map(a, (x) => rest(x, b.x));
     const [p, q] = [point(a), point(b)];
     if (p.length !== q.length) stuck(op);
+    if (op === "mod") return V(p.map((x, i) => rest(x, q[i])));
     if (op === "·") return N(total(p.map((x, i) => x.mul(q[i]))));
     if (op !== "×") stuck(op);
     const c = (i, j) => p[i].mul(q[j]).sub(p[j].mul(q[i]));
@@ -711,9 +713,10 @@ export class Reader {
     const out = {};
     let at = 0;
     for (const a of args) {
-      if (!a.name) while (params[at]?.name in out) at++;
-      const { name } = (a.name ? params.find((p) => p.name === a.name) : params[at++]) || stuck("inputs");
-      out[name] = { ...a };
+      if (!a.name) while (params[at]?.name in out && !params[at].rest) at++;
+      const { name, rest } = (a.name ? params.find((p) => p.name === a.name) : params[at]) || stuck("inputs");
+      if (rest) (out[name] ??= []).push({ ...a });
+      else out[name] = { ...a };
     }
     return out;
   }
@@ -798,7 +801,7 @@ export class Reader {
         return N(to.mul(name === "floor" ? this.floor(y) : name === "ceil" ? this.floor(y.neg()).neg() : this.floor(y.add(ONE.div(TWO)))));
       }
       case "max": case "min": {
-        const xs = got.b ? [number("a"), number("b")] : list("a").map((x) => N(num(x)));
+        const xs = got.b ? [number("a"), number("b"), ...(got.more ?? []).map((a) => N(num(a.val ?? this.ev(a.a, env))))] : list("a").map((x) => N(num(x)));
         return xs.length ? xs.reduce((a, b) => this.pick(name === "max" ? ">=" : "<=", a, b)) : stuck(name);
       }
       case "clamp": return this.pick("<=", number("high"), this.pick(">=", number("low"), number("x")));

@@ -864,3 +864,72 @@ film {
   assert.equal(f.plan.shots.length, 2);
   assert.deepEqual(texts(f.look(1)), ["a title"]);
 });
+test("the time since a word of a text that appears as it is said", () => {
+  const f = film(`film {
+    "Each word gets a ball."
+      said = "Each word gets a ball".spoken
+      said
+      circle(clamp(since(word) / 0.1s, 0, 1)).at(i, 5) for i, word in said.words
+  }`);
+  const full = (t) => seen(f.look(t)).filter((m) => m.m === "circle" && m.r > 0.99).length;
+  ["Each", "word", "gets", "a", "ball"].forEach((w, i) => {
+    assert.equal(full(f.word(w) - LEAD - 0.01), i, w);
+    assert.equal(full(f.word(w) - LEAD + 0.11), i + 1, w);
+  });
+});
+test("loops over the same numbers in two lines have the same things", () => {
+  const f = film(`bar(n, wide) = rect(wide, 14n)
+  film {
+    "Here are three of the bars."
+      bar(n, 60).at(80n, 0) for n in 4..6
+    "And here they are among all of them."
+      bar(n, 10).at(40n, 0) for n in 1..14
+  }`);
+  // On the way, the bars from the first line are the ones that are completely there.
+  const old = seen(f.look(f.start(1) + 0.35)).filter((m) => m.m === "path" && m.alpha === 1).map((m) => Math.max(...m.pts.map((p) => p[1])) - Math.min(...m.pts.map((p) => p[1])));
+  assert.deepEqual(old.map(Math.round), [56, 70, 84]);
+});
+test("while one scene changes into the next, each has the colors for its own paper", () => {
+  const f = film(`frame(600, 200, 20)
+  film by sweep in 1s {
+    scene "Light" { paper(#cream); "One two three four."; circle(60).at(-150, 0) #accent; ball.at(-150, 0) }
+    scene "Dark" { paper(#navy); "Five six seven eight."; circle(60).at(150, 0) #accent; ball.at(150, 0) }
+  }
+  accent = mix(#000000, #ffffff, if #ink.g > 0.5 then 1 else 0)
+  ball = circle(20) #accent
+  sweep(old, new, k) = { old; new.clip(rect(600, 200).at(600 - 600k, 0)); line((-300, 0), (300, 0)); circle(5) #ink }`);
+  const marks = seen(f.look(f.start(1) + 0.7)),
+    tone = (side, r) => marks.find((m) => m.m === "circle" && m.r === r && Math.sign(m.p[0]) === side).ink[0];
+  assert.deepEqual([tone(-1, 60), tone(1, 60), tone(-1, 20), tone(1, 20)], [0, 1, 0, 1]);
+});
+test("what a change of scene draws itself is on the paper of the scene that comes", () => {
+  const src = (paper) => `frame(400, 200, 20)
+  film by over in 1s {
+    scene "One" { paper(#white); "One two three four." }
+    scene "Two" { ${paper}; "Five six seven eight." }
+  }
+  over(old, new, k) = { old; new.clip(rect(400, 200).at(0, 200 - 200k)); rect(400, 20).at(0, 0) }`;
+  const at = (paper) => {
+    const p = compile(src(paper)),
+      look = picture(p, { width: 200, height: 100, film: true, words: false });
+    p.frame();
+    const { canvas } = look(p.film.plan.shots[1].start + 0.2);
+    return canvas.px[3 * (50 * 200 + 100)];
+  };
+  assert.ok(at("paper(#navy)") > 0.9, "light on a dark paper");
+  assert.ok(at("paper(#cream)") < 0.2);
+});
+test("a picture that covers the page only fades in", () => {
+  const f = film(`frame(600, 300, 20)
+  film {
+    "Only a ball."
+      circle(40)
+    "Now a page comes, and at this word another one."
+      rect(600, 300)
+      rect(600, 300) #red on "word"
+      rect(300, 150)
+  }`);
+  const wide = (t) => seen(f.look(t)).filter((m) => m.m === "path").map((m) => Math.round(Math.max(...m.pts.map((p) => p[0])) - Math.min(...m.pts.map((p) => p[0]))));
+  assert.deepEqual(wide(f.start(1) + 0.3).map((x) => x === 600), [true, false]);
+  assert.deepEqual(wide(f.word("word") - LEAD + 0.05), [600, 600, 300]);
+});
