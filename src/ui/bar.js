@@ -9,7 +9,8 @@
 export function bar(slide, { now, most, go, done, say, by = 1 }) {
   let held = false,
     told = null,
-    last = null;
+    last = null,
+    since = 0; // when the time was last seen to move
   const tell = () => {
     if (most) slide.max = most();
     slide.value = told = now();
@@ -36,10 +37,11 @@ export function bar(slide, { now, most, go, done, say, by = 1 }) {
   });
   return () => {
     const t = now(),
-      still = t === last;
-    last = t;
+      clock = performance.now();
+    if (t !== last) (last = t), (since = clock);
     if (held || document.activeElement === slide || t === told) return;
-    if (still || told == null || t < told || t >= told + 5) tell();
+    // On a slow computer the time of a recording can stand still for a few frames, although it plays.
+    if (clock - since > 300 || told == null || t < told || t >= told + 5) tell();
   };
 }
 export const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
