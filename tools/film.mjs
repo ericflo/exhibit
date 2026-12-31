@@ -153,6 +153,12 @@ function make(film) {
     usual = Array.from({ length: 60 }, (_, k) => place(((k + 0.5) / 60) * plan.total)).flat().sort((a, b) => a - b);
   R.captions = make;
   R.wordless = true;
+  // The picture of a scene is from the end of a sentence, when everything has come: the one nearest to three quarters of it.
+  const calm = (from, to) => {
+    const goal = from + 0.75 * (to - from),
+      ends = plan.shots.map((s) => s.start + s.dur - 0.1).filter((t) => from < t && t < to);
+    return round(ends.reduce((a, b) => (Math.abs(b - goal) < Math.abs(a - goal) ? b : a)));
+  };
   const parts = scenes.map((s, i) => {
     const shots = plan.shots.slice(s.from, s.to),
       from = shots[0].start,
@@ -161,8 +167,7 @@ function make(film) {
       title: s.title,
       from: round(from),
       to: round(to),
-      // Its picture is taken late, when most of the scene is there, but before it goes.
-      still: stills[i + 1] ?? round(from + 0.72 * (to - from)),
+      still: stills[i + 1] ?? calm(from, to),
       said: shots.filter((x) => x.say).map((x) => [round(x.start + (x.times[0]?.[0] ?? 0)), aloud(p, x.i)]),
     };
   });
