@@ -92,13 +92,14 @@ film by passing in 0.8s {
 
   scene "A thousand people" by mix {
     paper(black, cream)
-    fallen = 0..32 on "thousand" in 6.4s
+    fallen = 0
     kerb(gaps)
     crowd(fallen)
     big(landed(inShort, fallen), "in the\nshort gap", 96).at(-428, 650) until "So"
     simulated("1,000 people, random times")
 
     "Let's send a thousand people\nhere at random times."
+      fallen = ..32 on "thousand" in 6.4s
       headline(landed(inLong, fallen), "in the long gap").at(70, 0)
     "Almost nine hundred of them land in the long gap,"
     "because it takes up eighteen of every twenty minutes."
@@ -163,10 +164,6 @@ film by passing in 0.8s {
     kerb(now)
     averageGap
     tenPeople(0)
-    {
-      formula(gaps).at(left: -464, y: 285)
-      meaning.at(left: -464, top: 237)
-    } on "called" #cream
 
     "The extra {extra(gaps) as 0.0} comes from the gaps being uneven."
       now = ..mix(even, gaps, 0.45) on "gaps" in 0.8s..gaps on "uneven" in 0.6s
@@ -183,6 +180,10 @@ film by passing in 0.8s {
       onBoth("64".heavy(210)) on "sixty-four"
     "The average of those squares is called the variance."
       + "variance: (64 + 64) ÷ 2 = 64".size(64).at(place(10, 19)) on "those" #red
+      + {
+        formula(gaps).at(left: -464, y: 285)
+        meaning.at(left: -464, top: 237)
+      } #cream on "called" until end
     "Divide it by\nthe average gap, ten,"
       twoBlocks(even, level(extra(gaps)), from: 10)
       division on "average"
@@ -195,10 +196,8 @@ film by passing in 0.8s {
     now = gaps
     kerb(now)
     block(10) #black
-    block(wait(gaps)).outline(5).dashed(18) on "evenly" #yellow
     block(wait(now)) #yellow
     tenPeople(wait(now))
-    waitLabel(now) on "half of … is"
     formula(now).scale(0.86).at(left: -464, y: 938) until "That's"
 
     "The average wait is half the gap,"
@@ -208,8 +207,10 @@ film by passing in 0.8s {
       theExtra
       halves(48 * seen(gaps)).flip.at(-500, 0) by draw on "half"
     "and half of {seen(gaps) as 0.0} is {wait(gaps) as 0.0}."
+      + waitLabel(now) on "half of … is" until end
     "If the buses were evenly spaced, the variance would be zero,"
       now = ..even on "evenly" in 2.2s
+      block(wait(gaps)).outline(5).dashed(18) #yellow on "evenly" until end
       buses(now, hops: 0..3 on "same" in 1.4s)
       twoBlocks(off(now), from: 10)
       onBoth(big(round(variance(now)), "variance", 200), off(now)[1])
@@ -268,7 +269,6 @@ film by passing in 0.8s {
     waited = floor(minute - leaves(lateBus, 8, held: yes))
     queues(minute, middle, apart, held) until "out again"
     route(minute, middle, apart, held)
-    aboutTheRoute on "but it"
 
     "On London buses, you'll sometimes hear this."
       minute = ..comes(lateBus, 8) in 1.2s
@@ -283,6 +283,7 @@ film by passing in 0.8s {
     "It's annoying if you're on board,"
       headline(waited, "minutes, standing still", 380) by pop on "annoying"
     "but it spreads the buses out again,"
+      aboutTheRoute until end
       minute = ..leaves(nextBus, 12, held: yes) in 5s
       middle = ..7.5 in 1.2s
       apart = ..70 in 1.2s

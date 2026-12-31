@@ -32,7 +32,9 @@ film by sweep in 0.5s {
 
   scene "The residual stream" {
     title("the residual stream").spoken
-    river(0..1 on "The model is" in 1.5s, 0..3 on "adds" in 2s).at(290, 270)
+    filled = 0
+    layers = 0
+    river(filled, layers).at(290, 270)
 
     "The part they redesigned is called the residual stream."
       path([(140, 240), (106, 240), (106, -400), (140, -400)]).pen(8) #gold
@@ -48,8 +50,10 @@ film by sweep in 0.5s {
       says("the token's\nembedding") #blue
       slip(numbers, #blue)
     "The model is a stack of layers,"
+      filled = ..1 in 1.5s
       says("a stack of layers")
     "and each layer reads the list and adds to it."
+      layers = ..3 on "adds" in 2s
       says("Each layer\nreads the list\n{"and adds to it." #clay}").spoken
       layer(k) for k in 1..3 by pop every 0.4s
     "So the residual stream is the embedding"
@@ -244,13 +248,17 @@ film by sweep in 0.5s {
   scene "A simple way" {
     title("A simple way").spoken
     "to give every layer the embedding".strong(54).spoken #blue
-    skipping(0..1 on "added" in 1.2s, 0..1 on "multiplied")
+    added = 0
+    learned = 0
+    skipping(added, learned)
 
     "So Meta tried a simple way to give every layer the embedding."
     "They took a plain model, and before every layer"
       recipe.spoken
     "they added the token's embedding back into the stream,"
+      added = ..1 on "added" in 1.2s
     "multiplied by one number that the model learns for that layer."
+      learned = ..1
   }
 
   scene "The embedding skip" by mix {

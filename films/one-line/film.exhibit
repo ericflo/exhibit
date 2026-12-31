@@ -88,12 +88,14 @@ film by push {
 
   scene "Many tries" by stroke(wayOut) in 0.9s {
     blank
-    n = 0..7 in 6.4s..8 on "only one" in 0.8s
+    n = 0
     countTries(max(1, ceil(n)))
     tryAndCheck(n)
 
     "Giving an AI lots of tries is a good way to solve a hard problem."
+      n = ..7 in 6.4s
     "If you can check the answers, only one of them has to be right."
+      n = ..8 on "only one" in 0.8s
       "check the answer".heavy(66).at(left: -440, y: -260) #white on "check"
       "right".heavy(92).boxed(46, 60).at(gap, -415) #orange on "right" by pop
   }
@@ -158,9 +160,9 @@ film by push {
     pinkAt = (-245, -250)
     whiteAt = (245, 205)
     outlined(square(side)).at(pinkAt) #pink
-    outlined(square(side)).at(whiteAt) #white on "white" by pop
 
     "There's a pink square and a white square,"
+      outlined(square(side)).at(whiteAt) #white on "white" by pop until end
       headline("two squares")
     "and each has an area of 1."
       + "area 1".heavy(92).at(pinkAt) on "each" by pop
@@ -251,7 +253,6 @@ film by push {
     label("the usual method")
     code
     onTheLine(up)
-    theScores on "scores"
     note("code simplified")
 
     "The usual method is called GRPO,"
@@ -259,6 +260,7 @@ film by push {
     "and it's been used to train well-known AI models like DeepSeek's R1."
       + "used to train\nDeepSeek-R1".heavy(98).at(left: -130, y: -20) on "used"
     "A right answer scores 1, and a wrong answer scores 0."
+      theScores on "scores" until end
       up = ..0 in 0.5s
       scored(1, "right").at(-250, -20) on "1" by pop
       scored(0, "wrong").at(250, -20) on "0" by pop
@@ -316,9 +318,9 @@ film by push {
     blank
     headline("an easier problem")
     large(hard)
-    large(easy, 0..16 on "which" in 1.6s) on "easier" by pop
 
     "Now take an easier problem, which the AI gets right\n15 times out of 16."
+      large(easy, 0..16 on "which" in 1.6s) on "easier" by pop
   }
 
   scene "The same total" by disc((250, -300)) {
@@ -371,7 +373,6 @@ film by push {
     easyTry = mark(yes).at(crossing(16, 0)) #blue      -- one more right answer
     hardTry = mark(yes).at(crossing(0, 2)) #orange
     bothTries
-    bothRight(i, 1) for i in 1..15 on "filled" by pop every 0.07s
 
     "Here are its 16 tries at each one."
       headline("16 tries at each")
@@ -379,6 +380,7 @@ film by push {
       headline("1 easy try + 1 hard try")
       pair((5, 13)..(13, 9)..(8, 5) in 4s)
     "and it's filled in if both are right."
+      bothRight(i, 1) for i in 1..15 on "filled" by pop every 0.07s until end
       headline("both right")
     "That makes {squares} squares,"
       + big("{squares}", "of 256 squares") on "{squares}" by pop

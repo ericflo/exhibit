@@ -42,13 +42,12 @@ film by roll in 0.5s {
 
   scene "500 math problems" by shrink in 0.9s {
     night
-    source("the paper: Qwen2.5-7B, right answers on MATH-500")
-      on "it takes" until "But how"
 
     "and on a test of 500 competition math problems,"
       solved([])
       "500 math problems".fit(960)
     "it takes this model from {percent(single)} percent"
+      source("the paper: Qwen2.5-7B, right answers on MATH-500") until "But how"
       solved([single])
     "right to {percent(beam)}."
       solved([single, beam])
@@ -118,7 +117,8 @@ film by roll in 0.5s {
 
   scene "Two boxes" {
     night
-    denoised(0..7 in 12s..29 in 3s on "pushes")
+    step = 0..7 in 12s
+    denoised(step)
     source("our run: SDXL, an open image generator").boxed(14, 0) #dark
 
     "A lot of image generators use the same idea."
@@ -128,6 +128,7 @@ film by roll in 0.5s {
     "and what you don't want in another box, like mistakes,"
       + prompt("what you don’t want", "mistakes", red).at(right, top)
     "and the model pushes the picture"
+      step = ..29 on "pushes" in 3s
     "toward the first one"
       + "toward this".size(56).boxed(16, 0).at(left, 330) #blue by wipe
     "and away from the second."
@@ -177,10 +178,6 @@ film by roll in 0.5s {
   }
 
   scene "An unlikely 1" {
-    "9: {odds(9)}%".size(118).at(-250, -412) #bronze on "at" until "seven"
-    "1: {odds(1)}%".size(118).at(250, -412) #red on "only" until "seven"
-    source("the model’s own percentages (our run, Qwen2.5-7B)") on "best"
-
     "One of the tries"
       problem
       tries(4, "writing")
@@ -190,9 +187,13 @@ film by roll in 0.5s {
       + remainder by taken(2)
     "and the next digit should have been a 9, for 90."
     "The 9 had the best chance by far, at {odds(9)} percent,"
+      source("the model’s own percentages (our run, Qwen2.5-7B)")
+        on "best" until end
+      "9: {odds(9)}%".size(118).at(-250, -412) #bronze on "at" until "seven"
       remainder
       wheel(lit: [9])
     "and a 1 had only {odds(1)},"
+      "1: {odds(1)}%".size(118).at(250, -412) #red on "only" until "seven"
       remainder
       wheel(lit: [1])
     "but the model wrote a 1 anyway."
@@ -295,7 +296,6 @@ film by roll in 0.5s {
   scene "Five hundred problems" {
     night
     source("the paper: Qwen2.5-7B, right answers on MATH-500") until "We wrote"
-    source("Qwen2.5-7B, right answers on MATH-500") on "We wrote"
 
     "In the paper, adding the two sentences"
       solved([beam])
@@ -305,6 +305,7 @@ film by roll in 0.5s {
     "to {percent(both)} on that test of 500 problems."
       solved([beam, both])
     "We wrote our own version to check, and ours went up by about as much,"
+      source("Qwen2.5-7B, right answers on MATH-500") until end
       row(36, top) {
         solved([beam, both], "the paper")
         solved([], "our version")

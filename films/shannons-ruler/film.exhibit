@@ -55,7 +55,7 @@ film by hairline in 0.5s {
       "how much\na {"model" #blue} can {"learn" #gold}\nfrom a dataset".title(108)
         .near(0.6)
     "Zero is pure noise, like those random answers,"
-      reading = ..0 on "Zero" in 1s
+      reading = ..0 in 1s
       + "pure noise".title(76).beside(0) #coral
       + answers(randomSide).near(0.1) by toss every 0.12s on "random"
     "and one means every answer follows a rule."
@@ -110,7 +110,7 @@ film by hairline in 0.5s {
     "Spelling, grammar and meaning let a reader guess ahead."
       passage
       record(128)
-      clue("spelling", passage.part("ONG"), -350) on "Spelling"
+      clue("spelling", passage.part("ONG"), -350)
       clue("grammar", passage.part("THE", 2), -20) on "grammar"
       clue("meaning", passage.part("LAMP"), 330) on "meaning"
     "Patterns like these are what the paper calls structure."
@@ -158,7 +158,7 @@ film by hairline in 0.5s {
       memory(0).at(0, 470) by wipe in 1.6s
       network(960, 480).at(0, -170) by draw in 2s
     "Up to about 400 examples, it saves every random answer."
-      seen = ..400 on "Up" in 3.6s
+      seen = ..400 in 3.6s
       "{seen as 1,000} examples".title(150)
       memory(seen / 400).at(0, 470)
       savedFromNoise(seen, most)
@@ -251,7 +251,7 @@ film by hairline in 0.5s {
       "Wikipedia:\naround 0.6".title.spoken
       kinds("Wikipedia")
     "Text that has to follow stricter rules reads higher."
-      reading = ..0.283 on "Text" in 0.8s..0.901 on "stricter" in 2s
+      reading = ..0.283 in 0.8s..0.901 on "stricter" in 2s
       "stricter rules\nread higher".title.spoken
       kinds("all")
   }

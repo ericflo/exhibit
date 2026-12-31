@@ -207,7 +207,7 @@ film by writing in 0.5s {
       + difference(2, "it was trained\nwith the memory on,
         \nso all its other weights\nended up different too")
     "Either difference could explain the higher score."
-      + around(1) on "Either" until "difference"
+      + around(1) until "difference"
       + around(2) on "difference"
   }
 

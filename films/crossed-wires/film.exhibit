@@ -142,7 +142,6 @@ film by down in 0.8s {
 
   scene "The bridge" {
     "inside Claude, 2024".plate(120) until "For a day"
-    "How should I spend $10?".note(104).at(center, top) by pop on "For a day"
     -- Where the car is
     x = -690
 
@@ -156,9 +155,10 @@ film by down in 0.8s {
     "and turned them way up."
       goldenGate
     "For a day, if you asked Claude how to spend ten dollars,"
+      + "How should I spend $10?".note(104).at(center, top) by pop until end
       + tenDollars.scale(1.65).at(0, 330) by pop on "ten"
     "it told you to drive across the bridge"
-      x = ..202 on "it" in 1.9s
+      x = ..202 in 1.9s
       goldenGate
       tollBooth(0); car(x)
       tenDollars.scale(0.88).at(x, 33)

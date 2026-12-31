@@ -115,13 +115,14 @@ film by sweep in 0.5s {
 
   scene "The fix" {
     chart
-    thinkingModel on "copy"
-    added("+ ¼ of what that training changed") on "original"
     newPaper
-    firstPage(small: 0..1 on "authors" in 0.7s)
+    small = 0
+    firstPage(small)
 
     "A new paper fixes both problems."
     "The authors make a copy of the model."
+      small = ..1 on "authors" in 0.7s
+      thinkingModel on "copy" until end
       copy(0..0.3 in 0.8s) on "copy"
     "The copy reads ordinary web pages first,"
       reading
@@ -133,6 +134,7 @@ film by sweep in 0.5s {
       + quarters
       + neverAdded
     "add a quarter of it to the original model,"
+      + added("+ ¼ of what that training changed") on "original" until end
       + ruler(learned, read, start) until "original" + 0.5s
     "and throw the copy away."
       eraser
@@ -200,7 +202,6 @@ film by sweep in 0.5s {
     kicker("the new method") #green
     headline("catalyzed finetuning", 80) #green
     thinkingModel
-    added("+ ¼ of what the documents changed") on "original"
 
     "The new method, catalyzed finetuning, doesn't need a base model."
       noBaseModel
@@ -222,6 +223,7 @@ film by sweep in 0.5s {
       + quarters
       + dividers(trained, read) until "add a quarter"
     "add a quarter of it to the original,"
+      + added("+ ¼ of what the documents changed") on "original" until end
       + ruler(learned, read, start) until "original" + 0.5s
     "and throw the copy away."
       eraser
@@ -327,22 +329,22 @@ film by sweep in 0.5s {
     chart
     kicker("the recipe") #green
     headline("To try it on your own model:")
-    step(1, "train a copy on web text",
-      "over 200 million words, like pretraining") #blue on "train"
-    step(2, "give the copy your planned training",
-      "the training it was going to get anyway") #green on "then"
-    step(3, "add part of the change to the original",
-      "¼ of it for siding with the animals, up to ¾ on the other tests") #green
-      on "Take"
     thinkingModel
-    added("+ part of that change") on "add"
 
     "To try it on your own model,"
     "train a copy on web text,"
+      step(1, "train a copy on web text",
+        "over 200 million words, like pretraining") #blue until end
       reading
     "then give that copy the training you had planned."
+      + step(2, "give the copy your planned training",
+        "the training it was going to get anyway") #green until end
       + training("your planned\ntraining")
     "Take what that training changed, and add part of it to the original."
+      + step(3, "add part of the change to the original",
+        "¼ of it for siding with the animals, up to ¾ on the other tests") #green
+        until end
+      + added("+ part of that change") on "add" until end
       + quarters
     "You don't need a base model."
       card(column(20, left) {

@@ -13,7 +13,7 @@ felt
 film by pan in 0.5s {
   scene "From one AI to 147" {
     night
-    n = 1..147 on "recruit" in 4.7s
+    n = 1
     solverTeam(n)
 
     "Researchers at Microsoft gave an AI a big coding job,"
@@ -25,6 +25,7 @@ film by pan in 0.5s {
       pointer("an AI", flight(1), solverAgents[1])
       job("a big coding job").at(right, -290) by pop on "a big"
     "and let it recruit other AIs to help."
+      n = ..147 on "recruit" in 4.7s
       headcount(n)
     "Eighteen minutes later, 147 AIs were working on it."
       + tape("each color works on a different part", white, 40).at(left, -400)
@@ -35,14 +36,14 @@ film by pan in 0.5s {
     night
     solverTeam(147)
     shade(0.8) by fade
-    machine("program") by pop on "program" until "solver"
-    machine("solver") on "solver" until "contest"
 
     "In three hours, they'd written a program that works out hard logic problems."
+      machine("program") by pop on "program" until "solver"
       tape("the program they wrote", white)
       goesIn(problem) on "works"
       comesOut(answer, blue) on "logic"
     "It's called a solver,"
+      + machine("solver") on "solver" until "contest"
     "and a good one usually takes experts years to build."
       tape("usually takes experts years", white)
       year(k) for k in 1..6 by pop on "takes" every 0.25s
@@ -59,7 +60,8 @@ film by pan in 0.5s {
   }
 
   scene "Agents" {
-    board(nearby, fourAgents, 3..4 on "recruit" in 0.6s)
+    there = 3
+    board(nearby, fourAgents, there)
 
     "These AIs are called agents,"
       tape("AI agents", blue, 72)
@@ -69,6 +71,7 @@ film by pan in 0.5s {
     "The team has no boss."
       tape("no boss", blue, 72)
     "Any agent that finds more work to do can recruit another agent to do it,"
+      there = ..4 on "recruit" in 0.6s
       + work("more work", 0..1 on "to do it").at(left, -330) by pop on "work"
     "so it's called a self-managing team."
       tape("self-managing team", blue, 72)
@@ -113,7 +116,7 @@ film by pan in 0.5s {
   }
 
   scene "The results" {
-    done = 0..1 on "16%"..2 on "19%"..3 on "26%"..4 on "32%"..5 on "52%" in 1.4s
+    done = 0
     testSheet(done)
 
     "Then each version was checked with about three thousand tests"
@@ -128,23 +131,28 @@ film by pan in 0.5s {
     "One agent worked alone for 24 hours,"
       working(alone)
     "and its version passed 16% of the tests."
+      done = ..1 on "16%" in 1.4s
       + result(alone) on "16%"
     "Sixteen agents working separately"
       working(apart)
     "got to 19%, and that's counting every test that any of them passed."
+      done = ..2 on "19%" in 1.4s
       + result(apart) on "19%"
       + tape("tests any of them passed", white, 46).at(44, 70) on "any"
     "A fixed team of 32 agents, which couldn't recruit anyone,"
       working(fixed)
     "got to 26%."
+      done = ..3 on "26%" in 1.4s
       + result(fixed) on "26%"
     "A team where one lead agent hands out work to its helpers"
       working(led)
     "got to 32% in 24 hours."
+      done = ..4 on "32%" in 1.4s
       + result(led) on "32%"
     "The self-managing team"
       working(free)
     "got to 52% in three hours."
+      done = ..5 on "52%" in 1.4s
       + result(free) on "52%"
     "They all used the same AI model."
       tape("same AI model for all five")
@@ -161,15 +169,15 @@ film by pan in 0.5s {
 
   scene "Two encoders" {
     ffmpeg.scale(0.7).at(center, top)
-    slots on "one part"
-    encoder("picture") on "packs" until "missing"
-    encoder("sound") on "another" until "missing"
 
     "To make a video with sound, FFmpeg needs one part"
+      slots on "one part" until end
       video()
     "that packs the picture into the file,"
+      encoder("picture") on "packs" until "missing"
       video(picture: yes)
     "and another that packs the sound."
+      encoder("sound") on "another" until "missing"
       video(picture: yes, sound: yes)
     "They're called encoders."
     "On three of the teams, an agent noticed"
@@ -241,16 +249,20 @@ film by pan in 0.5s {
 
   scene "Recruiting without asking" {
     night
-    n = 147..21 on "Any" in 2s..26 on "four" in 2.6s
-    solverTeam(n, closer(0..1 on "Any" in 2s))
+    n = 147
+    near = 0
+    solverTeam(n, closer(near))
 
     "So how do 147 agents work together without a boss?"
       tape("how 147 agents work together", white, 56)
     "Any of them can recruit without asking."
+      n = ..21 in 2s
+      near = ..1 in 2s
       tape("any agent can recruit", blue, 72)
     "About three minutes into the solver project,"
       clock(n, "since the first agent started", n < 26)
     "four agents each recruited a new one within eight seconds."
+      n = ..26 in 2.6s
       + newcomer(k) by pop for k in 1..4 if n >= newcomers[k]
       + tape("4 recruits in 8 seconds", blue, 44).at(right, top) on "eight"
     "With a lead, all four would have had to ask first."
@@ -261,8 +273,8 @@ film by pan in 0.5s {
   }
 
   scene "Sleeping and leaving" {
-    asleep = 0..1 on "sleep"..0 on "wake" in 0.7s
-    gone = 0..1 on "leaves" in 1.4s
+    asleep = 0
+    gone = 0
     [first, sleeper, other, leaver] = fourAgents
     board(nearby, [first, (...sleeper, asleep: asleep), other,
       (...leaver, high: 9gone², tied: 1 - gone)])
@@ -271,12 +283,15 @@ film by pan in 0.5s {
       tape("no work left", blue, 72)
       ringed(nearby, sleeper) by pop
     "can go to sleep,"
+      asleep = ..1 on "sleep" in 0.7s
       tape("asleep, so it costs nothing", blue, 56)
     "so it stops costing money,"
     "and a teammate can wake it up later."
+      asleep = ..0 on "wake" in 0.7s
       tape("woken by a teammate", blue, 64)
       message(nearby, sleeper, 0..1 on "teammate" in 0.9s) by fade
     "When an agent is finished, it leaves the team."
+      gone = ..1 on "leaves" in 1.4s
       tape("finished, so it leaves", blue, 64)
       ringed(nearby, leaver) by pop on "agent" until "leaves"
   }
@@ -285,16 +300,16 @@ film by pan in 0.5s {
     night
     v = towards47(0..1 in 5.6s)
     solverTeam(147, v)
-    shade(0.65) by fade on "One agent"
-    spotlight(v, 47) by fade on "One agent"
-    spotlight(v, 55) by fade on "another one"
 
     "The agents also share a list of who's working on what,"
       sharedList(3) by rise on "share"
     "and any of them can correct it."
     "One agent wrote that it was starting on a new part of the solver,"
+      shade(0.65) by fade until end
+      spotlight(v, 47) by fade until end
       sharedList(4)
     "and another one told it, “I already built that.”"
+      + spotlight(v, 55) by fade on "another one" until end
       + speech(v, 55, "I already built that.") on "I already"
     "So the first agent took its entry off the list,"
       sharedList(3)
@@ -358,7 +373,8 @@ film by pan in 0.5s {
   }
 
   scene "Try it yourself" {
-    yourTeam(1..2 on "recruit" in 0.6s..147 on "do it" in 3.2s)
+    n = 1
+    yourTeam(n)
 
     "If you use AI agents for big jobs, you can try this yourself."
       tape("try it with your own agents", blue)
@@ -366,6 +382,7 @@ film by pan in 0.5s {
       + instructions
       + work("work to do", 0..1 on "another").at(right, -330) by pop on "work"
     "let it recruit another agent to do it."
+      n = ..2 on "recruit" in 0.6s..147 on "do it" in 3.2s
     ""
       thePaper by rise after 0.4s
   }

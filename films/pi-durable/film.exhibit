@@ -13,11 +13,6 @@ film by fromTop in 0.34s {
   scene "Nine kills" {
     now = 0s..
     recording(now)
-    row(16) {
-      done("bug fixed") by pop on "bug"
-      done("build passed") by pop on "build"
-      done("message sent") by pop on "message"
-    }.at(left, -390)
 
     "This AI agent is about to get k |"
       headline("We killed this AI agent")
@@ -25,6 +20,11 @@ film by fromTop in 0.34s {
     "We killed it nine times, as if its server had crashed."
     "It still fixed a bug, ran the build and posted a message to the team,"
       title("It still finished\nthe job")
+      row(16) {
+        done("bug fixed") by pop on "bug"
+        done("build passed") by pop on "build"
+        done("message sent") by pop on "message"
+      }.at(left, -390) until end
     "and the whole thing took less than two minutes."
       title("Done in {finished as 0:00}")
       "everything it saved".at(left, 55) on "thing"
@@ -32,26 +32,23 @@ film by fromTop in 0.34s {
   }
 
   scene "An agent that saves nothing" {
-    process(orange) until "killed" + 0.2s by cut
-    writes(plan) on "the same job" until "killed" + 0.2s by cut
-    noTape until "On the fourth" by cut
-    title("It starts over").at(left, top)
-      on "started over" until "On the fourth" by cut
     kills = 9
     tally(kills)
     ended = 3
-    process(tone(ended + 1)) by flood on "On the fourth" if ended < 15
-    tries(ended) on "On the fourth"
 
     "We gave a second agent the same job, on the same model,"
+      process(orange) until "killed" + 0.2s by cut
+      noTape until "On the fourth" by cut
       title("A second agent:\nsame job, same model")
       writes("Let's explore the repository.") until "the same job" by cut
+      writes(plan) on "the same job" until "killed" + 0.2s by cut
     "but this one never saved what it was doing."
       title("It never saves\nwhat it’s doing")
     "Every time we killed it,"
       kills = ..10 on "killed" in 0.3s
     "it started over. “Let's explore the repository.”"
       kills = ..11
+      title("It starts over") on "started over" until "On the fourth" by cut
       {
         process(yellow) by flood on "started"
         writes("Let's explore the repository.") on "“Let's"
@@ -63,6 +60,8 @@ film by fromTop in 0.34s {
       kills = ..13
       attempt("Let's expl", orange)
     "On the fourth try"
+      process(tone(ended + 1)) by flood if ended < 15 until end
+      tries(ended) until end
       repair("round")
     "it fixed the bug, and then we killed it. On the seventh try"
       kills = ..16 on "killed" - 0.2s in 1.7s by 1
@@ -77,9 +76,9 @@ film by fromTop in 0.34s {
       + "Maybe a\nteammate started\nworking on it.".code(98).leading(1.15).spoken
         .at(left, top: -80)
     "After fifteen tries,"
-      kills = ..17 on "After" in 0.1s..23 on "fifteen" in 1s
-      ended = ..7 on "After" in 0.1s..14 on "fifteen" in 1s by 1
-      off by cut on "After" until "fifteen" by cut
+      kills = ..17 in 0.1s..23 on "fifteen" in 1s
+      ended = ..7 in 0.1s..14 on "fifteen" in 1s by 1
+      off by cut until "fifteen" by cut
     "it still hadn't started the build."
       kills = ..24 on "started" in 0.3s
       ended = ..15 on "started" in 0.3s by 1
@@ -87,19 +86,16 @@ film by fromTop in 0.34s {
   }
 
   scene "The file" {
-    process(pink) until "Here's" by cut
-    process(teal) by flood on "Every time" until "killed" + 0.2s by cut
-    process(orange) by flood on "started" until "pi-dur" + 0.8s by cut
-    process(blue) by flood on "able"
     tally(24)
 
     "The first agent saves everything it does to a file."
+      process(pink) until "Here's" by cut
       title("The first agent saves\neverything to a file")
       writes("/me returned 401 for freshly issued tokens in roughly 50% of runs")
       tape { rows(pink, length - 34, 0..34 in 3.4s) }
       punch
     "Here's that file."
-      file(length, near: 1..0 in 1.3s) by cut on "Here's"
+      file(length, near: 1..0 in 1.3s) by cut
     "We drew it as punched tape,"
       file(rootCause, near: 0)
       title("The whole file,\nas punched tape")
@@ -108,10 +104,12 @@ film by fromTop in 0.34s {
       file(rootCause, near: 0..1 in 0.7s)
       spelled("Root cause identified.") after 0.5s
     "Every time we killed the agent,"
+      process(teal) by flood until "killed" + 0.2s by cut
       tape { rows(teal, first[8] - 60, 49..60 in 1s) }
       punch until "killed" + 0.2s by cut
       killed on "killed" + 0.2s
     "we started a new process,"
+      process(orange) by flood on "started" until "pi-dur" + 0.8s by cut
       title("After every kill,\na new process")
       tape { lastWords }
       killed
@@ -130,6 +128,7 @@ film by fromTop in 0.34s {
       punch until "pi-dur" + 0.8s by cut
       killed on "pi-dur" + 0.8s
     "able."
+      process(blue) by flood until end
       piDurable.inHoles(34..55 in 0.4s)
       punch
     "We didn't write it, but we wanted to see if we could break it."
@@ -140,11 +139,11 @@ film by fromTop in 0.34s {
   }
 
   scene "Killed at the worst moment" {
-    process(pink) until "killed it before" + 0.2s by cut
-    process(yellow) by flood on "next process"
-    tally(24..25 on "killed it before" in 0.3s)
+    kills = 24
+    tally(kills)
 
     "So we gave the agent a longer job,"
+      process(pink) until "killed it before" + 0.2s by cut
       title("A longer job")
       steps by pop every 0.2s
     "and this time we killed it at the worst moments we could think of."
@@ -167,10 +166,12 @@ film by fromTop in 0.34s {
       newTests(0..13.5 on "running" in 5.4s)
     "to make sure it was gone."
     "We killed it before those tests had finished."
+      kills = ..25 on "killed" in 0.3s
       heading("Now the agent runs\nthe test 25 times")
         until "killed" + 0.2s by cut
       newTests(13.5).fade(1..0.55 on "killed" in 0.8s)
     "The next process could see on the tape that a command had been running,"
+      process(yellow) by flood on "next process" until end
       tests { unknown(k) for k in 1..25 }
       command by fromRight on "could"
     "but not how far it got."
@@ -185,23 +186,25 @@ film by fromTop in 0.34s {
   }
 
   scene "Waiting for a build" {
-    process(purple) until "shut" by flood in 0.6s
-    process(teal) by flood on "and our server"
     tally(25)
     written = 54
-    small { tape { waitingNote(written) } } on "It saved"
-    waitingFor("the build") by pop on "a note"
-    buildServer(0s..57s on "wait" in 6s..20min on "shut" in 5s)
+    building = 0s
+    buildServer(building)
 
     "Then the agent had to wait for a build that takes twenty minutes."
+      building = ..57s on "wait" in 6s
+      process(purple) until "shut" by flood in 0.6s
       title("A 20-minute build")
       calls("start the build")
       arrow((0, 200), (0, -40)).pen(22) by draw on "to wait"
     "It saved a note about what it was waiting for,"
       title("It saves a note about\nwhat it’s waiting for")
       written = ..72 in 1.4s
+      small { tape { waitingNote(written) } } until end
       small { punch }
+      waitingFor("the build") by pop on "a note" until end
     "and then it shut down,"
+      building = ..20min on "shut" in 5s
       title("It shuts down")
     "so for those twenty minutes it wasn't running anywhere."
       title("The agent isn’t\nrunning anywhere")
@@ -210,6 +213,7 @@ film by fromTop in 0.34s {
       arrow((430, -36), (430, 400)).pen(22) by draw on "told"
       ourServer by pop on "our"
     "and our server started a new process,"
+      process(teal) by flood until end
       title("A new process")
     "which read the tape"
       title("reads the tape")
@@ -221,19 +225,18 @@ film by fromTop in 0.34s {
   }
 
   scene "Copied to Argentina" {
-    process(teal) until "down" by flood in 0.6s
-    process(orange) by floodFrom(inArgentina) on "started"
     tally(25)
-    map by wipe in 0.8s on "While it"
-    route by draw on "it was"
-    unitedStates on "it was"
 
     "After that, somebody had to approve the merge,"
+      process(teal) until "down" by flood in 0.6s
       title("Somebody has to\napprove the merge")
       mergeCard.at(0, 90) by pop
       waiting
     "so the agent shut down again."
     "While it was off, we copied the tape and the code"
+      map by wipe in 0.8s until end
+      route by draw on "it was" until end
+      unitedStates on "it was" until end
       heading("Copied while it was off")
       trip(0..1 on "copied" in 3.7s)
       argentina("nothing yet").fade(0.6)
@@ -249,6 +252,7 @@ film by fromTop in 0.34s {
       + finger
     "and the agent"
     "started up in Argentina"
+      process(orange) by floodFrom(inArgentina) until end
       heading("Now it runs in Argentina")
       argentina("running")
     "and merged the branch."
@@ -257,11 +261,11 @@ film by fromTop in 0.34s {
   }
 
   scene "Did the message go out?" {
-    process(orange) until "k" + 0.2s by cut
     kills = 25
     tally(kills)
 
     "The last thing the agent had to do was tell the team."
+      process(orange) until "k" + 0.2s by cut
       title("Last step:\ntell the team")
       teamChannel(noMessage) by fromRight on "the agent"
     "It called the tool that posts the message, and we k |"
@@ -323,16 +327,10 @@ film by fromTop in 0.34s {
 
   scene "An ID on each message" {
     kills = 78
-    {
-      process(blue)
-      small { tape { rows(blue, idRow - 58, 58) } } on "saves it"
-      teamChannel(noMessage) by fromRight on "saves it"
-      teamChannel(post) by cut on "message with"
-    } until "We killed" + 0.1s by cut
-    process(blue) by flood on "The agent in"
     tally(kills)
 
     "You can prevent that by having your tool put an ID on each message."
+      process(blue) until "We killed" + 0.1s by cut
       title("An ID on\neach message")
       envelope.scale(2.8).at(0, -40)
       idTag.scale(24).at(206, -107) by fromRight on "an ID"
@@ -342,20 +340,23 @@ film by fromTop in 0.34s {
       rolling
     "and saves it on the tape,"
       title("Save a random ID\nbefore sending")
-      idTag.onTape
+      {
+        small { tape { rows(blue, idRow - 58, 58) } } on "saves"
+        teamChannel(noMessage) by fromRight on "saves"
+        idTag.onTape
+      } until "We killed" + 0.1s by cut
     "and then it sends the message with that ID on it."
       title("Send the ID\nwith the message")
-      idTag.onTape
+      teamChannel(post) by cut on "message with"
+        until "We killed" + 0.1s by cut
       letter.at(242, 118..-230 in 0.7s) by pop until "message with"
     "If the tool has to send the message again,"
       title("If you send it again,\nuse the same ID")
-      idTag.onTape
       letter.at(242, 118..10 in 2.8s) by pop on "the message"
         until next by thrownAway in 0.6s
     "it uses the same ID,"
     "and our channel ignores a message if it has already seen that ID."
       title("The second copy\nis ignored")
-      idTag.onTape
       "ID already seen".size(60).boxed(20, 0).at(right, 4) #black on "ignores"
     "We killed a hundred more agents that used an ID,"
       kills = ..178 on "hundred" in 0.5s
@@ -370,6 +371,7 @@ film by fromTop in 0.34s {
       hundred { tile(green, [mail, tick], narrow) for i in 1..100 }
         by wipe every 0.008s
     "The agent in Argentina used an ID too,"
+      process(blue) by flood until end
       heading("The agent in Argentina\nused an ID too")
       longReport
     "so the team only got its message once."
@@ -398,26 +400,22 @@ film by fromTop in 0.34s {
   }
 
   scene "Stopping costs little" {
-    process(orange) until "new" by flood in 0.6s
-    process(blue) by flood on "version" + 0.3s until "And if" by cut
     tally(182)
     release = 1
     punched = 28
-    {
-      title("Deploy new code\nin the middle of a job").at(left, top)
-      version(release)
-      tape { twoVersions(punched) }
-    } until "And if" by cut
     passed = 0
-    {
-      days(passed)
-      tape { openTask }
-    } on "And if"
 
     "Because an agent can stop and start like that,"
       punched = ..40 in 3.6s
+      process(orange) until "new" by flood in 0.6s
+      {
+        title("Deploy new code\nin the middle of a job")
+        version(release)
+        tape { twoVersions(punched) }
+      } until "And if" by cut
       punch
     "you can deploy a new version of your code"
+      process(blue) by flood on "version" + 0.3s until "And if" by cut
       release = ..2 on "new" in 0.4s
       punch until "new" + 0.2s by cut
     "in the middle of a job."
@@ -426,6 +424,7 @@ film by fromTop in 0.34s {
     "And if the agent has to wait three days for somebody to answer,"
       passed = ..3 in 3.6s
       title("Waiting three days")
+      { days(passed); tape { openTask } } until end
     "nothing is running in the meantime,"
     "so it costs you very little."
       passed = ..3.2
@@ -437,9 +436,7 @@ film by fromTop in 0.34s {
     more = 0
     tally(kills + more)
     saves = 0
-    smallJob(saves) on "We ran" until "That was"
     cut = 0
-    cutTape(cut) on "We also"
 
     "Then we tried harder to break pi-durable."
       title("Trying harder\nto break it")
@@ -447,6 +444,7 @@ film by fromTop in 0.34s {
     "We ran two small jobs over and over,"
       kills = ..418 in 5.6s
       saves = ..59 in 5.6s
+      smallJob(saves) until "That was"
       title("Two small jobs,\nrun over and over")
     "and killed them before and after every save."
       title("Killed before and\nafter every save")
@@ -459,6 +457,7 @@ film by fromTop in 0.34s {
       wall(more, shine: 0..1 in 1s)
     "We also took a tape and cut it off after the first byte,"
       cut = ..1 on "first" in 0.4s
+      cutTape(cut) until end
       title("Cut a tape off\nafter the first byte")
     "then after the second,"
       cut = ..2 on "second" in 0.4s
@@ -493,19 +492,19 @@ film by fromTop in 0.34s {
   }
 
   scene "Where to get it" {
-    process(blue) until "Git" + 0.4s by cut
-    process(green) by flood on "Hub"
     tally(3332)
     "pi-durable".code(160).at(left)
-    address by pop on "you can get"
 
     "The library is free, and you can get it on Git |"
+      process(blue) until "Git" + 0.4s by cut
+      address by pop on "you can get" until end
       "free and open source".size(74) on "free"
       piDurable.inHoles(55) until "you can get" by fromLeft in 0.4s
       gitHub.inHoles(0..16 on "Git" in 0.3s)
       punch until "Git" + 0.4s by cut
       killed on "Git" + 0.4s
     "Hub."
+      process(green) by flood
       "Drawn from recordings\nof real runs".size(74)
       gitHub.inHoles(16..33 in 0.4s)
       punch

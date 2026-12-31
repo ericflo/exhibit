@@ -15,38 +15,40 @@ film by sweep in 0.55s {
   scene "Seven times eight" {
     yellow
     source(ourAnswers)
-    -- How many passages on the page are marked
-    marks = 0..8 on "adding" in 3.6s..9 on "But wait"..12 on "checked" in 1.5s
-      ..13 on "I think"
-    page(onExtraHigh, marks, ink: 1..0.25 on "adding", typed: 0..1 in 4s)
+    marked = 0 -- passages on the page
+    page(onExtraHigh, marked, ink: 1..0.25 on "adding", typed: 0..1 in 4s)
     band
 
     "This AI just spent four hundred words working out seven times eight."
       count = 0..onExtraHigh.words by 1 in 4s
       equation("?", "{"{count} words".strip} so far")
     "It started by adding up sevens, but it added one too many"
+      marked = ..8 on "adding" in 3.6s
       equation("?", "{"{onExtraHigh.words} words".strip}")
       addition(n) for n in 1..7 on "adding" every 0.45s
     "and got sixty-three."
       equation("63?", "one 7 too many", orange)
       addition(n) for n in 1..8
     "Then it wrote, | “But wait, no, hold on,” |"
+      marked = ..9 on "But wait"
       equation("?", "“But wait, no, hold on”")
       quote("But wait,", 118, 1) on "But"
       quote("no,", 118, 2) on "no"
       quote("hold on.", 118, 3) on "hold"
     "and checked the answer three more ways."
+      marked = ..12 on "checked" in 1.5s
       equation("56", "three more checks", white)
       quote("7 times 8 is 56", 84, 1) on "checked"
       quote("35 + 21 = 56", 84, 2) on "answer"
       quote("70 - 14 = 56", 84, 3) on "more"
     "After all that, it said, “I think I'm confident now"
+      marked = ..13 on "I think"
       equation("56", "“I think I’m confident now”", white)
       quote("I think I'm confident now", 58, 1) on "I think"
     "that seven multiplied by eight is fifty-six.”"
       title("{onExtraHigh.words} words", "to work out 7 × 8")
       quote("I think I'm confident now", 58, 1)
-      quote("that 7 multiplied by 8", 58, 2) on "that seven"
+      quote("that 7 multiplied by 8", 58, 2)
       quote("is 56.", 58, 3) on "is fifty-six"
   }
 
@@ -54,14 +56,16 @@ film by sweep in 0.55s {
     yellow
     source(ourAnswers)
     standing(onExtraHigh, 357)
-    largeDial(low..extraHigh on "turned it up"..low on "On low" in 0.6s,
-      up: 0..1 on "This AI" in 0.8s)
+    setting = low
+    largeDial(setting, up: 0..1 on "This AI" in 0.8s)
 
     "This AI model has a dial for how hard it thinks, |"
       headline("A dial for\n{"how hard it thinks".strip}")
     "and we'd turned it up to extra high."
+      setting = ..extraHigh on "turned it up" in 0.6s
       headline("{"extra high:".strip #blue} {onExtraHigh.words} words")
     "On low, it answers the same question in about fifty words."
+      setting = ..low in 0.6s
       headline("{"low:".strip #orange} {onLow.words} words")
       standing(onLow, -357)
   }
@@ -69,12 +73,14 @@ film by sweep in 0.55s {
   scene "Other models" by mix {
     yellow
     source("Settings from each company’s API docs, December 2026")
-    largeDial(low..medium on "in the middle"..low on "But it's hard" in 0.6s)
+    setting = low
+    largeDial(setting)
 
     "Models from OpenAI, Google and Anthropic have a dial like this too."
       headline("The same kind of dial\non other models")
       choices(n) for n in 1..3 on "OpenAI" every 0.95s
     "Most of the time you want it somewhere in the middle,"
+      setting = ..medium on "in the middle" in 0.6s
       headline("Usually you want\n{"a middle setting".strip}")
       choices(n, "medium") for n in 1..3
     "so the model thinks long enough to get things right"
@@ -84,6 +90,7 @@ film by sweep in 0.55s {
       + disc(beingShort, 93)
       overlap(93)
     "But it's hard to train a model to do that."
+      setting = ..low in 0.6s
       headline("A middle setting\n{"is hard to train".strip}")
       disc(beingRight, 278)
       disc(beingShort, 278)
@@ -123,7 +130,8 @@ film by sweep in 0.55s {
 
   scene "The first run" {
     lilac
-    dial(medium..extraHigh on "even on extra high" in 0.6s)
+    setting = medium
+    dial(setting)
     source(curves)
     k = 1..|firstRun.tokens| on "the answers" in 4s
     columns(firstRun, k)
@@ -133,14 +141,15 @@ film by sweep in 0.55s {
     "until the model was writing a single token for each problem,"
       title("1 token", "on every setting")
     "even on extra high."
+      setting = ..extraHigh in 0.6s
       headline("Even on extra high:\n{"1 token".strip}")
       result(firstRun, extraHigh)
   }
 
   scene "The second run" {
     mint
-    dial(medium..extraHigh on "On extra high"..low on "on low"
-      ..medium on "and medium" in 0.6s)
+    setting = medium
+    dial(setting)
     source(curves)
     k = 1..|secondRun.tokens| on "scored" in 3s
     columns(secondRun, k)
@@ -151,25 +160,29 @@ film by sweep in 0.55s {
     "In another run, they scored the answers differently,"
     "and that time it worked."
     "On extra high the answers stayed long, |"
+      setting = ..extraHigh in 0.6s
       result(secondRun, extraHigh)
     "on low they got short,"
+      setting = ..low in 0.6s
       + result(secondRun, low)
     "and medium ended up in between."
+      setting = ..medium in 0.6s
       + result(secondRun, medium)
   }
 
   scene "Two scores" {
     cream
     dial(medium)
-    answer(n, 205..94 on "Here's one" in 0.5s) for n in 1..10 by grow every 0.15s
-    scores(beingRight) by wipe in 0.6s on "being right"
-    scores(beingShort) by wipe in 0.6s on "being short"
+    tall = 205
+    answer(n, tall) for n in 1..10 by grow every 0.15s
 
     "During training, the model writes lots of answers."
       headline("During training:\n{"ten of its answers".strip}")
     "Each one gets a score for being right"
+      scores(beingRight) by wipe in 0.6s on "being right" until end
       headline("1st score: is it {"right?".strip #blue}")
     "and a score for being short,"
+      + scores(beingShort) by wipe in 0.6s on "being short" until end
       + headline("2nd score: is it {"short?".strip #orange}", 2)
     "and the model learns to write more like the ones that score best."
       headline("It learns from the ones\nthat score best")
@@ -182,6 +195,7 @@ film by sweep in 0.55s {
       headline("{"3 in 10".strip #blue} are right", 2)
       framedRow(beingRight)
     "Here's one that's right but long, |"
+      tall = ..94 in 0.5s
       headline("{"Right".strip #blue} but long")
       framedAnswer(7, 94)
       example(rightLong)
@@ -230,9 +244,9 @@ film by sweep in 0.55s {
     mint
     dial(medium)
     source(formulas)
-    answers(94) until "In this example"
 
     "The other run used the researchers' own method, PowerRL, |"
+      answers(94) until "In this example"
       title("PowerRL", "used in the second run", green)
       examples(unweighted)
     "which gives extra weight to whatever the model is worse at."
@@ -252,20 +266,23 @@ film by sweep in 0.55s {
     cream
     dial(medium)
     headline("Picture the model as\na ball on a track")
-    x = 0..0.7 on "one end"..-0.7 on "the other end" in 1.2s
     ground(flat) #black
-    ball(flat, x) on "as a ball" by fall in 0.5s
-    end(beingRight, flat) on "always right"
-    end(beingShort, flat) on "always short"
+    x = 0
 
     "You can picture the model as a ball on a track,"
+      ball(flat, x) on "as a ball" by fall in 0.5s until end
     "where one end is always right"
+      x = ..0.7 on "one end" in 1.2s
+      end(beingRight, flat) on "always right" until end
     "and the other end is always short."
+      x = ..-0.7 on "the other end" in 1.2s
+      end(beingShort, flat) on "always short" until end
   }
 
   scene "Adding up" {
     mist
-    dial(medium..high on "tilt" in 0.5s)
+    setting = medium
+    dial(setting)
     source(upsideDown)
 
     "The usual way to combine two scores is to add them up."
@@ -282,6 +299,7 @@ film by sweep in 0.55s {
       track(flat, 0) #gray
       totalScore(0)
     "and a small tilt sends the ball all the way to one end."
+      setting = ..high on "tilt" in 0.5s
       headline("A small tilt sends it\nall the way to one end")
       rolling = rolled(tilted, 0, drag: 4, t: 0s.. on "sends")
       track(tilted, rolling) #gray
@@ -310,8 +328,8 @@ film by sweep in 0.55s {
 
   scene "The bowl" {
     mint
-    k = medium..low on "turn the dial"..extraHigh on "moving" in 0.8s
-    dial(k)
+    setting = medium
+    dial(setting)
     source(upsideDown)
 
     "PowerRL gives more weight to the end that's further away,"
@@ -327,10 +345,12 @@ film by sweep in 0.55s {
       track(bowl, rolled(bowl, 0.6, 4), powerRL) #green
       "bottom".size(46).at(0, -104) #white on "bottom"
     "When you turn the dial, | you're moving the bottom of the bowl."
+      setting = ..low on "turn the dial" in 0.8s..extraHigh on "moving" in 0.8s
       headline("Turning the dial moves\nthe bottom of the bowl")
-      turned(x) = level(powerRL, k, x)
-      track(turned, bottomOf(k), powerRL) #green
-      "bottom".size(46).at(332bottomOf(k), turned(bottomOf(k)) - 104) #white
+      turned(x) = level(powerRL, setting, x)
+      deepest = bottomOf(setting)
+      track(turned, deepest, powerRL) #green
+      "bottom".size(46).at(332deepest, turned(deepest) - 104) #white
   }
 
   scene "The maze" {
@@ -338,8 +358,6 @@ film by sweep in 0.55s {
     dial(medium)
     source(ourWalks)
     maze(built: 0..1 in 1.6s)
-    goal(A) on "A and B"
-    goal(B) on "B"
 
     "We tried this ourselves with the researchers' code,"
       headline("We trained a small model\nto walk through mazes")
@@ -348,6 +366,8 @@ film by sweep in 0.55s {
       + wanderer
     "There are two goals, A and B,"
       headline("Two goals: {"A".strip #blue} and {"B".strip #orange}")
+      goal(A) on "A and B" until end
+      goal(B) on "B" until end
       startRing
     "and it only has enough moves to reach one of them."
       title("26 moves", "only enough to reach one")
@@ -445,8 +465,8 @@ film by sweep in 0.55s {
   scene "The results" {
     mint
     source("From the paper: 1.5B model on the AIME 2024 contest")
-    dial(medium..extraHigh on "extra high"..medium on "Medium"..low on "low"
-      in 0.5s) until "Before the training"
+    setting = medium
+    dial(setting) until "Before the training"
 
     "After the PowerRL training,"
       headline("After the {"PowerRL".strip #green}\ntraining")
@@ -457,12 +477,15 @@ film by sweep in 0.55s {
       tag("problems right", blue, 42).at(left: -500, y: 412)
       tag("tokens used", orange, 42).at(left: -500, y: -300)
     "On extra high, it got {solved(extraHigh)} percent of the problems right."
+      setting = ..extraHigh on "extra high" in 0.5s
       title("Extra high", "{solved(extraHigh)}% right")
       results(5, extraHigh)
     "Medium got {solved(medium)} percent with about half as many tokens,"
+      setting = ..medium in 0.5s
       title("Medium", "{solved(medium)}% with half the tokens")
       results(5, medium)
     "and low got {solved(low)} percent with about a thousand."
+      setting = ..low on "low" in 0.5s
       title("Low", "{solved(low)}% with about 1,000 tokens")
       results(5, low)
     "Before the training, the same model only got {solved(before)} percent,"
@@ -476,17 +499,20 @@ film by sweep in 0.55s {
 
   scene "Two more dials" by mix {
     mint
-    dial(medium..low on "One"..extraHigh on "before"..low on "changes" in 0.7s)
+    setting = medium
+    dial(setting)
 
     "The researchers used the same method to train dials for two other things."
       headline("Two more dials,\ntrained the same way")
       smallDial("searches", -250, low..extraHigh..medium in 4s)
       smallDial("code edits", 250, extraHigh..low..extraHigh in 4s)
     "One sets how often a model searches before it answers,"
+      setting = ..low in 0.7s..extraHigh on "before" in 0.7s
       source("From the paper: 4B model on questions from HotpotQA")
       headline("Searches per question\nbefore it answers")
       searchesPerQuestion by wipe in 1s
     "and the other sets how much of your code it changes when it fixes a bug."
+      setting = ..low on "changes" in 0.7s
       source("Code example: ours")
       headline("How much of your code\nit changes")
       repair(threeLines, 194)

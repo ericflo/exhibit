@@ -83,16 +83,16 @@ film by up in 0.5s {
   scene "One question" by mix {
     desk
     question
-    row(50) {
-      model("GPT-5.6 Luna")
-      column(20) {
-        row(14) { lens.scale(0.32) #sky for k in 1..6 by pop every 0.2s }
-        "6 rounds of searching"
-      }
-    }.at(center) on "The AI"
 
     "and its exam asks how to build things with that program."
     "The AI can search through the code while it answers,"
+      row(50) {
+        model("GPT-5.6 Luna")
+        column(20) {
+          row(14) { lens.scale(0.32) #sky for k in 1..6 by pop every 0.2s }
+          "6 rounds of searching"
+        }
+      }.at(center) until end
     "so it's an open-book exam."
       stamp("OPEN-BOOK EXAM", 110, baize, white).at(0, -40) by land
     "On one question, an AI got 20 out of 100."
@@ -156,10 +156,10 @@ film by up in 0.5s {
     tag("researcher at MIT").at(center) #red by pop on "researcher"
     quote("asked why they\ncan’t just {"study".marked}\nthose files ahead
       \n{"of time.".marked}").at(center)
-    fileCards.scale(0.75).at(0, -330) by fromLeft every 0.2s on "those files"
 
     "Jacob Li, a researcher at MIT,"
     "asked why they can't just study those files ahead of time."
+      fileCards.scale(0.75).at(0, -330) by fromLeft every 0.2s on "those files"
   }
 
   scene "Machine studying" by tear in 0.6s {
@@ -225,23 +225,24 @@ film by up in 0.5s {
 
   scene "Three ways of studying" {
     ground(ivory)
-    lesson(notes, studyNotes) by fromAbove on "First"
-    lesson(flashcards, questionsAndAnswers) by fromAbove on "Second"
-    lesson(reading, openBook(840, 560, night).at(0, 130)) by fromAbove on "Third"
 
     "They tried six ways of studying."
       headline("SIX WAYS TO STUDY")
       grid(2, 30) { tile(way) for way in ways by pop every 0.2s }.at(center)
     "First, the AI wrote itself some notes,"
+      lesson(notes, studyNotes) by fromAbove until end
       board(0)
     "and that helped a little."
       board(1)
       gain(notes) by land
     "Second, it made flashcards and memorized them,"
+      + lesson(flashcards, questionsAndAnswers) by fromAbove until end
     "which didn't help at all."
       board(2)
       gain(flashcards) by land
     "Third, it read the whole book, cover to cover,"
+      + lesson(reading, openBook(840, 560, night).at(0, 130)) by fromAbove
+        until end
     "and its score went from {points(nothing)} to {points(reading)}."
       board(3)
       gain(reading) by land on "{points(reading)}"
@@ -252,11 +253,11 @@ film by up in 0.5s {
     lawn
     paperStack.at(230, -470)
     tag("OpenClaw, double-sided").at(left) #black
-    cutout("{pile}", 440).at(left: -480, y: 360) on "{pile}"
-    cutout("FEET", 225).at(left: -480, y: 110) on "feet"
 
     "But one of the four books would make a stack of paper {pile} feet tall
       if you printed it."
+      cutout("{pile}", 440).at(left: -480, y: 360) on "{pile}" until end
+      cutout("FEET", 225).at(left: -480, y: 110) on "feet" until end
     "After reading that one,"
       openClawExam(1).at(left: -480, y: -200) by fromLeft
     "the AI did worse than if it hadn't studied at all."
@@ -558,11 +559,13 @@ film by up in 0.5s {
 
   scene "39 out of 100" by lower in 0.6s {
     ground(ivory)
-    outOfHundred(0..average(fewer) on "best" in 2s).at(-300, -470)
+    score = 0
+    outOfHundred(score).at(-300, -470)
     column(0, left) { cutout("THE BEST WAY", 80); cutout("OF STUDYING", 80) }
       .at(left: -70, top: 590)
 
     "Even with the best way of studying,"
+      score = ..average(fewer) on "best" in 2s
     "it only averaged {points(fewer)} out of 100,"
       column(0, left) {
         cutout("{points(fewer)}", 440) #purple
