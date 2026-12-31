@@ -445,12 +445,8 @@ time = 0..
 swerve(a, b) =
   [(mix(a.x, b.x, smooth(k)), mix(a.y, b.y, k)) for k in 0..1 by 1/24]
 -- Red on the left, where k is 0, and pink on the right, where it is 1
-rainbow(k) = between([#f14d6b, #f6532a, #e57600, #f5aa12, #c9d000, #00c24f,
+rainbow(k) = mix([#f14d6b, #f6532a, #e57600, #f5aa12, #c9d000, #00c24f,
   #1bb4a7, #00a1bf, #3784ff, #a762f5, #e94ba4], 1 + 10k)
--- between(xs, 2.5) is half way from the second item of a list to the third.
-between(xs, n) = mix(xs[floor(n)], xs[min(floor(n) + 1, |xs|)], n mod 1)
--- A number from 0 to 1 that looks random
-dice(k) = (43758.5453 * sin(127.1k + 311.7)) mod 1
 
 -- ---------- two questions and their answers ----------
 
@@ -721,7 +717,7 @@ ribbon(turned) = for n, q in leftToRight(1) {
   aim = x + 500turned
   way = path([(x, 700)] ++ swerve((x, 390), (aim, -150)) ++
     [(aim, mix(-700, -205, k))])
-  strand(way, color[q], 7.2, start: 420 * dice(n))
+  strand(way, color[q], 7.2, start: 420 * chance(n))
 }
 outcomes(turned) = {
   outcome("how it\nbehaves now", mix(black, grey, turned)).at(-250, -290)
@@ -738,7 +734,7 @@ outcome(s, color) = {
 -- turn into its ropes.
 claudesNumbers(bridge = 0, pale = 0) = for n in 0..63 {
   x = 15.24n - 480
-  loud = 190dice(3n + 5) + 60 * sin(0.42n) + 9 * sin(3time + 1.9n) - 129
+  loud = 190chance(n) + 60 * sin(0.42n) + 9 * sin(3time + 1.9n) - 129
   line((x, mix(-700, -140, bridge)), (x, mix(loud, cable(x), bridge)))
     .pen(9.5).ink(mix(rainbow(n / 63), #paper, pale))
 }
@@ -805,7 +801,7 @@ car(x) = {
 -- answers you like
 rowAt(k) = 532 - 127k
 markAt(k, j) =
-  62(j + 0.34 * (dice(5j + 2) - 0.5)) + 13 * sin(0.9k + 1.35j - 0.9) - 364
+  62(j + 0.34 * (chance(j) - 0.5)) + 13 * sin(0.9k + 1.35j - 0.9) - 364
 sixLayers = {
   for k in 1..6 {
     rect(900, 3).at(-30, rowAt(k)).fade(0.22)
@@ -834,7 +830,7 @@ redLight = row(14) {
 -- to the recording.
 everyday(moved) = for k in 1..6 {
   away = (74 + 26 * sin(2.1k - 2.1)) * smooth(k - moved)
-  circle(13.5).at(markAt(k, j) + away * (0.8 + 0.4dice(17k + 3j)), rowAt(k))
+  circle(13.5).at(markAt(k, j) + away * (0.8 + 0.4chance((k, j))), rowAt(k))
     #orange for j in 0..12
   grown = clamp(3(moved - k) + 1, 0, 1)
   tick(25grown).at(472, rowAt(k)) if grown > 0
@@ -868,7 +864,7 @@ steered(tuning) = [[
   if l <= 4 then recorded[i][l]
   else mix(recorded[other[i]][l], nearly(i, l), smooth(1.8tuning - 0.08i))
   for l in 1..8] for i in 1..10]
-nearly(i, l) = recorded[i][l] + 0.3 * (dice(11l + 3i - 3) - 0.5)
+nearly(i, l) = recorded[i][l] + 0.3 * (chance((i, l)) - 0.5)
 
 -- Every stretch of layers, the short ones first. The lines of two that overlap
 -- are in different columns.
@@ -912,7 +908,7 @@ steeredSide(tuning = 0, ink = white, pale = 0) = {
 }
 -- The way of a wire that is at xs[l] in layer l
 wayThrough(xs) = path([
-  (128 * between(xs, clamp(floor(l) + smooth(l mod 1), 1, 8)), layerAt(l))
+  (128 * mix(xs, clamp(floor(l) + smooth(l mod 1), 1, 8)), layerAt(l))
   for l in 0.65..8.25 by 0.1])
 
 -- The first n stretches have been compared. The frame is around the last of them.
@@ -990,7 +986,7 @@ keep byWires - byLayer == 5,
 -- The requests are 104 wires that end at a wall. While they come down, come goes
 -- from 0 to 1.
 requests(come = 1) = for k in 1..104 {
-  strand(request(k, 262).draw(1.6come - 0.6dice(k)), black, 5.4, 97k)
+  strand(request(k, 262).draw(1.6come - 0.6chance(k)), black, 5.4, 97k)
 }
 -- The way of request k, down to the height low
 request(k, low) = line((9.6k - 504, 700), (9.6k - 504, low))

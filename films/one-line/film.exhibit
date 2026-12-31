@@ -609,7 +609,7 @@ counted(n, what) = row(24, bottom) { "{n}".heavy(150); what.heavy(92) }
 countTries(n) = counted(n, if n == 1 then "try" else "tries")
 note(s) = s.font("Funnel Sans SemiBold", 30).boxed(22, 25).outline(3)
   .at(left, y: -455)
-outlined(shape) = { shape; shape.outline(18) #black }
+outlined(shape) = shape.edged(18, #black)
 -- The picture between the headline and the captions
 band = rect(1080, 890).at(0, -40)
 -- Dots that run along a line, so many units in a second
@@ -786,7 +786,7 @@ escape = first([r for r in afterMaxrl if r.out])
 -- next, and a maze takes up 9 of them. sizes says how large each one is: 0 is
 -- nothing, and 1 is all of its place.
 wall(sizes, tile, ways) = rect(180, 180).fill(p => {
-  (column, row) = (floor((p.x + 90) / 9), floor((90 - p.y) / 9))
+  (column, row) = floor((p.x + 90, 90 - p.y) / 9)
   n = 20row + column + 1
   -- the same point, counted from the middle of maze n
   q = (p.x + 85.5 - 9column, 85.5 - p.y - 9row) / max(sizes[n], 0.01)
@@ -1041,7 +1041,7 @@ bothTries = {
 bothRight(i, j) = square(42, 7).at(crossing(i, j))
 -- The square that belongs to two tries
 pair(p) = {
-  (i, j) = (round(p.x), round(p.y))
+  (i, j) = round(p)
   square(60, 10).at(crossing(i, j))
   for q in [crossing(i, 0), crossing(0, j)] {
     line(q, crossing(i, j)).pen(12)
@@ -1054,8 +1054,9 @@ big(n, what) = { n.heavy(460).at(80, 120); what.heavy(76).at(80, -90) }
 -- it right. The chances are made up. With k = 1, they are as high as possible.
 chances(k) = {
   rect(1080, 810).at(0, 25).fill(p => {
-    (i, j) = (floor((p.x + 540) / 27), floor((p.y + 380) / 27))
-    (x, y) = (p.x + 540 - 27i, p.y + 380 - 27j)
+    q = p + (540, 380)
+    (i, j) = floor(q / 27)
+    (x, y) = q mod 27
     luck = draws[40j + i + 1]
     chance = mix(0.45luck, 0.95 - 0.4luck, smooth(1.6k - 0.6luck))
     if x > 24 or y > 24 then white else if y < 24chance then orange else smoke

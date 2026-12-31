@@ -1397,7 +1397,7 @@ cookies = (color: orange, full: "Cookie / cookies mentions")
 scan(p) = {
   edge = 900..-900 after 0.6s in 2s
   rect(1080, 420).at(0, edge + 210)
-    .fill(q => sample(p, (round(q.x, 18), round(q.y, 18))))
+    .fill(q => sample(p, round(q, 18)))
   rect(1080, 6).at(0, edge) #cream
 }.clip(rect(p.width, p.height).at(p.center))
 

@@ -380,7 +380,7 @@ white = #eef1f6
 
 -- Dark graphite with light from above and a fine grid of dots, for the model
 board = paper(#0e1116, white).fill(p => {
-  near = (p.x mod 60, p.y mod 60) - (30, 30)
+  near = p mod 60 - (30, 30)
   light = mix(#2a3444, #0a0c10, smooth(|p - (0, 260)|, 0, 1350))
   mix(light, #white, 0.05 * smooth(|near|, 2, 1))
 })
@@ -703,9 +703,10 @@ weights(shown = 0, searched = no) = {
   lens if searched
 }.at(center)
 cells(p, shown) = {
-  cell = (floor(p.x / 20), floor(p.y / 20))
+  cell = floor(p / 20)
+  (x, y) = p mod 20 - (10, 10)
   high = 0.5 + 0.5 * noise(7.13cell + (0.37, 0.71))
-  gap = smooth(max(|p.x mod 20 - 10|, |p.y mod 20 - 10|), 7.6, 8.6)
+  gap = smooth(max(|x|, |y|), 7.6, 8.6)
   part = shown * (1 - sample(silhouette, 20cell + (10, 10)).r)
   shade = mix(mix(#1a212b, #52606f, high), mix(#1c6b45, #5fe39d, high), part)
   mix(shade, #131822, gap)
@@ -851,12 +852,10 @@ qwen = card(column(8, left) {
   "4 billion weights".size(32).fade(0.7)
   turned = 0..1 after 1s in 3s
   row(3, bottom) {
-    rect(5, 10 + 120 * mix(luck(k), luck(k + 200), turned))
+    rect(5, 10 + 120 * mix(chance(k), chance(k, 2), turned))
       .ink(mix(white, red, turned)) for k in 1..109
   }
 })
--- A number from 0 to 1 that looks random
-luck(k) = (sin(12.9898k) * 4375.85) mod 1
 
 -- ---------- the chart ----------
 
@@ -1097,7 +1096,7 @@ fan(tasks, lit) = {
 numbers(changed) = for k in 0..83 {
   row = floor(k / 7)
   turned = smooth(changed, k / 120, k / 120 + 0.3)
-  value = if k == 45 then 1 else 2.4 * mix(luck(k), luck(k + 200), turned) - 1.2
+  value = if k == 45 then 1 else 2.4 * mix(chance(k), chance(k, 2), turned) - 1.2
   "{value as 0.00}".mono(36).at(140 * (k mod 7) - 420, 470 - 92row)
     .fade(if k == 45 then 1 else 0.7 - 0.1 * |row - 6|)
 }
@@ -1177,9 +1176,9 @@ experiment(changed, poured) = {
   }.at(here)
 }
 bubble(i) = {
-  u = (0.6 * (0..) + luck(i)) mod 1
-  circle(2 + 4 * luck(3i)).outline(1.7).at(130 * luck(7i) - 65, mix(-90, 2, u))
-    .fade(1 - u) #d9ffe9
+  u = (0.6 * (0..) + chance(i)) mod 1
+  circle(2 + 4 * chance(i, 2)).outline(1.7)
+    .at(130 * chance(i, 3) - 65, mix(-90, 2, u)).fade(1 - u) #d9ffe9
 }
 -- A round flask, turned clockwise by tilt. The liquid in it stays level.
 flask(liquid, level, tilt = 0°) = {
@@ -1258,8 +1257,9 @@ handwriting(p, n, written) = {
   row = floor((92 - p.y) / 17)
   x = p.x + 62
   i = row + 20n
-  long = if row < 3 then 40 + 14luck(i) else 74 + 48luck(i)
-  wave = 3.6 * sin(x + 6luck(i)) * (0.55 + 0.45 * sin(0.31x + 9luck(2i)))
+  a = chance(i)
+  long = if row < 3 then 40 + 14a else 74 + 48a
+  wave = 3.6 * sin(x + 6a) * (0.55 + 0.45 * sin(0.31x + 9 * chance(i, 2)))
   near = |(92 - p.y) mod 17 - 9 - wave|
   empty = row < 0 or x < 0 or x > long or row + x / 124 > written
   space = noise((x / 9, 3.7i)) < -0.35

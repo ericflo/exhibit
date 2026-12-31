@@ -831,7 +831,7 @@ step(run, k) = "{max(1, run.every * (round(k) - 1)) as 1,000}"
 -- A column for each setting. Between two measurements the columns glide, and the
 -- numbers are always measured ones.
 columns(run, k) = {
-  tokens = mix(run.tokens[floor(k)], run.tokens[ceil(k)], k mod 1)
+  tokens = mix(run.tokens, k)
   measured = run.tokens[round(k)]
   for i, name in settings {
     stack(i - 1, tokens[i] / 1000, 85, name, amount(measured[i], 1))

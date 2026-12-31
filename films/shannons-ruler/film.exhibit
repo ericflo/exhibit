@@ -764,15 +764,13 @@ memory(filled) = rect(960, 384, 8).fill(p => {
   (x, y) = ((p.x + 480) / 24, (p.y + 192) / 24)
   number = 16 * floor(x) + floor(y)
   edge = max(|x mod 1 - 0.5|, |y mod 1 - 0.5|)
-  lit = mix(#empty, (0.55 + 0.45 * anyPart(number)) * #violet,
+  lit = mix(#empty, (0.55 + 0.45 * chance(number)) * #violet,
     smooth(640filled - number, 0, 6))
   mix(#0C0A16, lit, smooth(edge, 0.46, 0.4))
 })
 full = "FULL".font("IBM Plex Sans Bold", 110).boxed(40, 8).spin(-6°)
   .at(250, 0) #ink
 inTheCorner(p) = p.scale(0.3).at(336, 800)
--- A part of 1 that looks random, the same one for the same number
-anyPart(n) = { x = 43758.5453 * sin(127.1n + 311.7); x - floor(x) }
 
 -- ---------- charts ----------
 
@@ -995,7 +993,7 @@ staircase = {
 -- ---------- our networks ----------
 
 noiseField = grid(10, 8) { tile(anyDigit(k), coral) for k in 1..120 }.at(0, 80)
-anyDigit(k) = floor(10 * anyPart(k))
+anyDigit(k) = floor(10 * chance(k))
 -- Ten answers: with half of them random, every other one is coral.
 answerRow(random) = row(8) {
   tile(anyDigit(k), if k mod 2 == 0 and random > 0.25 then coral else teal)
@@ -1147,7 +1145,7 @@ history(cells, rule, n) = [cells] ++ history(next(cells, rule), rule, n - 1)
 tumbling = history(digits(
   "1010101110011111100101010001011010010111011100000110011010110110"), 78641, 16)
 -- Which cells of the big network are wrong (2) is drawn, not measured.
-wrongly(cells, n) = [if anyPart(k) < 0.05n then 2 else cell for k, cell in cells]
+wrongly(cells, n) = [if chance(k) < 0.05n then 2 else cell for k, cell in cells]
 
 -- Dead, alive and wrong cells
 world(cells, size, color = teal) = square(size, size / 30).fill(p => {
@@ -1210,7 +1208,7 @@ oneWeight = {
 }
 -- Cells of all shades of a color, on the line at their origin
 cells(wide, tall, color) = rect(wide, tall).at(0, tall / 2).fill(p =>
-  mix(0.35 * color, color, anyPart(floor(p.x / 20) + 57 * floor(p.y / 20))))
+  mix(0.35 * color, color, chance(p / 20)))
 -- Eight billion weights. 440 of its height are for a gigabyte.
 tank(full) = {
   cells(960, 960, empty).at(0, -500)

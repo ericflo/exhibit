@@ -666,7 +666,7 @@ ai(name = "", color = blue, size = 230) = {
   name.size(0.17size).at(0, 0.17size - tall / 2).ink(color)
 }
 weights(p, t) = {
-  cell = (floor(p.x), floor(p.y))
+  cell = floor(p)
   tile = mix(#17244c, #2a4686, p.y / 8 + 0.5)
   inside = 0.4 - max(|p.x mod 1 - 0.5|, |p.y mod 1 - 0.5|)
   lit = clamp(0.45 + 1.7 * noise((1.7cell.x, 2.3cell.y + 0.5t)), 0, 1)
@@ -902,7 +902,7 @@ land(q, away, midnight, t) = {
 -- three maps, one below the other: red and green say where in its square a city
 -- is, and blue how bright it is.
 shining(q, pen, t) = {
-  cell = (floor((q.x + 2400) / 12), floor((q.y + 2900) / 12))
+  cell = floor((q.x + 2400, q.y + 2900) / 12)
   sum(light(q, cell + (i, j), k, pen, t)
     for i in -1..1 for j in -1..1 for k in 0..2)
 }
@@ -964,7 +964,7 @@ hundredTries = {
   rect(960, 160, 18).fade(0.6) #black
   for k in 1..100 {
     (if k < 100 then cross #red else tick #green)
-      .at(38 * ((k - 1) mod 25) - 456, 54 - 36 * floor((k - 1) / 25))
+      .at(inRows(k, 25, (38, 36)) + (0, 54))
   } by thrown every 0.008s
 }.at(0, -330)
 cross = {
@@ -978,14 +978,14 @@ tick = path([(-10, -1), (-3, -9), (11, 10)]).pen(6)
 wall(crossed) = {
   rect(1080, 896).at(0, 227).fill(p => {
     (x, y) = (p.x / 33.75 + 16, (675 - p.y) / 28)
-    (u, v) = (x mod 1 - 0.5, y mod 1 - 0.5)
+    (u, v) = (x, y) mod 1 - (0.5, 0.5)
     slip = smooth(max(|u|, |v|), 0.47, 0.44)
     cross = smooth(|(|u| - |v|)|, 0.12, 0.06) * smooth(max(|u|, |v|), 0.38, 0.34)
     done = if (floor(x) + 32 * floor(y)) / 1024 < crossed then 0.9 else 0
     mix(mix(#0a1126, #f4eedf, slip), #e0303c, cross * done)
   })
   for k, n in answers {
-    place = (33.75 * ((k - 1) mod 32) - 523, 661 - 28 * floor((k - 1) / 32))
+    place = inRows(k, 32, (33.75, 28)) + (0, 661)
     rect(31, 25, 3).at(place) #green if n == 5
     (if n == 0 then "?" else "{n}").size(20).at(place) #black
   }
@@ -1117,8 +1117,8 @@ tower(x, wide, unit = 48) = {
     .fill(p => facade(p, color, smooth(wide, 10, 30)))
 }
 facade(p, color, windows) = {
-  (x, y) = (p.x mod 24 - 12, p.y mod 30 - 15)
-  lit = if noise((3.3 * floor(p.x / 24), 4.7 * floor(p.y / 30))) > 0 then 1 else 0
+  (x, y) = p mod (24, 30) - (12, 15)
+  lit = if chance((p.x / 24, p.y / 30)) > 0.5 then 1 else 0
   window = smooth(max(|x| - 5, |y| - 7), 1, 0)
   mix(color * (0.9 - p.x / 700), #ffeccb, 0.85 * windows * lit * window)
 }
@@ -1172,7 +1172,7 @@ maze(opened = [0, 0, 0, 0]) = {
   }
 }
 tiles(p) = {
-  (x, y) = (round(p.x / 50), round(p.y / 50))
+  (x, y) = round(p / 50)
   edge = max(|p.x - 50x|, |p.y - 50y|)
   wall = (x + 9) mod 4 == 3 and x < 8 and y != 0
   floor = if (x + y) mod 2 == 0 then #fffdf7 else #f1e9d6

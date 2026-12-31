@@ -607,8 +607,7 @@ drawing("Qwen", w, tall) = {
 }
 setting(k, n = 0) = 0.5 + 0.4 * sin(2.3k + 1.9n)    -- made up
 knob(v, r, color) = {
-  circle(r) #white
-  circle(r).outline(0.18r).ink(color)
+  circle(r).edged(0.18r, color) #white
   line((0, 0), polar(0.68r, 225° - 270° * v)).pen(0.15r) #black
 }
 

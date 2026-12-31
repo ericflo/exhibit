@@ -989,7 +989,7 @@ announcement = {
   row(20) { loudspeaker; "London’s announcement, re-voiced".size(46) }
     .at(left: -436, y: 230)
   rect(910, 440).fill(p => {
-    lamp = 7 * (round(p.x / 7), round(p.y / 7))
+    lamp = round(p, 7)
     color = if sample(letters, lamp).r < 0.4 then yellow else #1D1812
     mix(color, #0C0A07, smooth(|p - lamp|, 2.8, 3.6))
   }).at(0, -38)

@@ -534,7 +534,7 @@ tile(p, color) = {
   mix(#08090b, light * color, tiled(p / 12))
 }
 -- The middle of the tile at p
-middle(p) = (12 * floor(p.x / 12) + 6, 12 * floor(p.y / 12) + 6)
+middle(p) = floor(p, 12) + (6, 6)
 
 -- At the foot, a row of tiles is written while the film goes on.
 foot = {
@@ -1117,7 +1117,7 @@ newText = {
 
 -- The six models, copies of the one above them, which is at (0, 640)
 oneOfSix(k) = {
-  place = (320 * ((k - 1) mod 3 - 1), if k > 3 then -330 else 150)
+  place = inRows(k, 3, (320, 480)) + (0, 150)
   tower(0..1 after 1s in 1s).scale(0.36).at(place)
   rules[k].name.size(34).at(place - (0, 235))
 }

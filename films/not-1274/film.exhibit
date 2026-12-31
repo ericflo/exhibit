@@ -582,16 +582,11 @@ stamp(p, k) = p.scale(1.5 - 0.5k, around: p.center).fade(2k)
 cross(size) = { rect(1.2size, 0.22size).spin(side * 45°) for side in [-1, 1] }
 tick(size) = polygon(size * p for p in [(-0.57, -0.09), (-0.43, 0.05),
   (-0.14, -0.25), (0.48, 0.52), (0.64, 0.4), (-0.12, -0.55)])
--- Where the n-th of many things is, in rows with steps of w and h
-inRows(n, columns, w, h) = (w * ((n - 1) mod columns),
-  h * floor((n - 1) / columns))
 -- An arrow from one height to another
 thickArrow(x, from, to) = {
   tip = to - 54 * sign(to - from)
-  shape = polygon([(x - 20, from), (x + 20, from), (x + 20, tip), (x + 48, tip),
-    (x, to), (x - 48, tip), (x - 20, tip)])
-  shape #white
-  shape.outline(6) #black
+  polygon([(x - 20, from), (x + 20, from), (x + 20, tip), (x + 48, tip), (x, to),
+    (x - 48, tip), (x - 20, tip)]).edged(6, #black) #white
 }
 -- It blinks once a second.
 cursor(size) = rect(0.45size, size).fade(if (0..) mod 1 < 0.6 then 1 else 0)
@@ -900,7 +895,7 @@ answers(n) = {
       "1274".display(390).at(left: 0, y: 0)
       cross(130).at(665, 112) #black
       if k < 8 { note(38).at(left: 0, y: -183) }
-    }.at(inRows(k, 2, 850, -402))
+    }.at(inRows(k, 2, (850, 402)))
   } by stamp in 0.2s every 0.2s
 }.fit(952).at(left, top: 560)
 note(size) = "Your previous answer of ‘1274’\nis incorrect. Please try again."
@@ -954,7 +949,7 @@ outOf100(way) = {
   written = [word for k, word in words for n in 1..way.wrote[k]]
   cell(word).at(place(n)) for n, word in written by pop every 0.01s
 }
-place(n) = inRows(n, 10, 86, 88) - (436, 393)
+place(n) = inRows(n, 10, (86, -88)) - (49, 393)
 cell("91") = {
   rect(80, 82) #black
   "91".serif(38).fade(0.5) #white
@@ -1146,7 +1141,7 @@ tries(way) = {
 }
 -- There are three bands on the page, one for each way.
 middleOf(way) = [400, 75, -265][way.lane]
-slot(way, i) = inRows(i, 8, 90, -47) + (-190, middleOf(way) + 118)
+slot(way, i) = inRows(i, 8, (90, 47)) + (125, middleOf(way) + 118)
 -- How many of the answers are right, and which
 rightOnes(way) = {
   "{correct(way)}".display(230).at(-362, middleOf(way) - 60) by stamp

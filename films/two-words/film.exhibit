@@ -71,7 +71,7 @@ film by roll in 0.5s {
     "They take a try,"
       page(11).at(middle) by taken(11)
     "and no matter how good or bad it is,"
-      + page(n).spin(6° * dice(2n) - 3°).at(middle)
+      + page(n).spin(6° * chance(n) - 3°).at(middle)
         for n in [3, 13, 6] by slideFrom(1100) every 0.5s
       + try.at(middle) by slideFrom(1100) after 1.5s
     "they put a sentence in front of it, like a label, that says,"
@@ -84,17 +84,17 @@ film by roll in 0.5s {
       label(excellent)
       try
       try.reading(blue)
-      chance(after: excellent)
+      likelihood(after: excellent)
     "Then they change {"“excellent”" #sky} to"
     "{"“wrong,”" #coral}"
       label(wrong)
       try
-      chance(after: excellent)
+      likelihood(after: excellent)
     "keep everything else the same,"
       + try.reading(gold)
     "and check again."
       + try.reading(red)
-      + chance(after: wrong)
+      + likelihood(after: wrong)
   }
 
   scene "The score" by mix {
@@ -383,7 +383,7 @@ source(s) = s.font("JetBrains Mono Medium", 30).fade(0.65).at(left, -499)
 -- three papers: a dark one with a halftone, a light one, and ice
 night = paper(#131328, #f4f1ea).fill(p => {
   far = smooth(|p - (-40, 150)|, 60, 950)
-  dot = |(p.x mod 12 - 6, p.y mod 12 - 6)|
+  dot = |p mod 12 - (6, 6)|
   shade = mix(#211f43, #0d0e1c, far)
   mix(shade, #9696dc, if dot < 4far then 0.05 else 0) * grain(p)
 })
@@ -394,15 +394,13 @@ ice = {
     mix(#e4eef3, #b4c8d6, smooth(|p|, 200, 950)) * grain(p))
   -- old skates have left thin arcs
   for k in 1..70 {
-    from = 360° * dice(3k)
-    arc(200 + 900 * dice(k), from, from + 50° * dice(7k)).pen(2)
-      .at(1600 * (dice(5k) - 0.5), 1600 * (dice(9k) - 0.5))
+    from = 360° * chance(k)
+    arc(200 + 900 * chance(k, 2), from, from + 50° * chance(k, 3)).pen(2)
+      .at(1600 * (chance(k, 4) - 0.5), 1600 * (chance(k, 5) - 0.5))
       .fade(0.5).ink(if k mod 3 == 0 then #7d9bb0 else white)
   }
 }
 grain(p) = 1 + 0.03 * noise(p / 1.5) + 0.02 * noise(p / 4)
--- a number from 0 to 1 that looks random and is always the same for the same k
-dice(k) = (43758.5 * sin(127.1k + 311.7)) mod 1
 
 -- a sheet of paper, in light from the upper left, and a card with something on it
 sheet(wide, tall, color = white) = rect(wide, tall, 3).fill(p => {
@@ -532,7 +530,7 @@ tryAt(check, n) = {
   )
 }
 
-slot(k) = (486 * ((k - 1) mod 2) - 243, 398.5 - 118 * floor((k - 1) / 2))
+slot(k) = inRows(k, 2, (486, 118)) + (0, 398.5)
 place(k) = rect(474, 109).at(slot(k))
 -- try n comes out of the list and becomes a page
 taken(n) = (page, k) => {
@@ -576,7 +574,8 @@ tries(check, doing, watched = 0, fall = no) = {
         if scored
     }.at(spot)
     if fall or scored and not best {
-      slip until next + 0.3s * dice(n) by falling(dice(3n) - 0.5) in 0.8s
+      slip until next + 0.3s * chance(n)
+        by falling(chance(n, 2) - 0.5) in 0.8s
     } else if dealt > 0 or n mod 4 == 1 { slip }
   }
 }
@@ -703,7 +702,7 @@ reading(p, color) = {
     for i, word in p.words if |now - i| < 3
 }
 -- the chance that the model writes exactly this, which shrinks with each word
-chance(after) = row(24) {
+likelihood(after) = row(24) {
   words = if after == wrong then good.wrong else good.excellent
   one = exp(-sum(words.take(round(|words| * (0..1)))))
   rect(14, 128).ink(after.color)

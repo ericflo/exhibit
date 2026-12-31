@@ -655,14 +655,12 @@ flecks(p) = {
   (if k > 0 then #white else #black).fade(|k|)
 }
 fibre(p, n) = {
-  (i, j) = (floor(p.x / 42), floor(p.y / 42))
-  a = dice(i + 57j + n / 3)
-  (x, y) = (p - 42 * (i + a, j + 0.5)).turn(1000a)
+  cell = floor(p / 42)
+  a = chance(cell, n)
+  (x, y) = (p - 42 * (cell + (a, 0.5))).turn(1000a)
   shade = if a > 0.4 then 0.14 else -0.1
   shade * smooth(|y - x² / 50|, 1, 0) * smooth(|x|, 15a + 2, 15a)
 }
--- a number from 0 to 1 that looks random and is always the same for the same k
-dice(k) = (43758.5 * sin(127.1k + 311.7)) mod 1
 
 -- a sheet that was cut by hand, so that no corner is exactly right
 sheet(w, tall) = polygon([
@@ -937,7 +935,7 @@ exam(name = "", rows = 2) = {
 }
 writing(w, rows) = {
   for k in 1..rows {
-    long = w * (if k == rows then 0.55 else 1 - 0.2 * dice(k))
+    long = w * (if k == rows then 0.55 else 1 - 0.2 * chance(k))
     rect(long, 9).at(long / 2, 34 - 34k).fade(0.8) #gray
   }
 }
@@ -971,8 +969,8 @@ failedLookup = { lens #sky; cross(170) by pop after 0.4s }
 confetti = {
   t = 0..
   for k in 1..70 {
-    a = 360° * dice(k)
-    u = t / (1.1 + 0.9 * dice(k + 100))
+    a = 360° * chance(k)
+    u = t / (1.1 + 0.9 * chance(k, 2))
     rect(26, 16).spin(500° * u + 9a).at(600u * cos(a), 700u * sin(a) - 900u²)
       .ink([yellow, white, red, teal, orange, pink][k mod 6 + 1])
       .fade(smooth(u, 1, 0.8))
@@ -985,12 +983,12 @@ model(name, changed = 0) = {
   name.size(34).at(left: -172, y: 58) #black
   t = 0..
   rect(345, 92).at(0, -30).fill(p => {
-    (i, j) = (floor(p.x / 23), floor(p.y / 23))
-    q = p - 23 * (i + 0.5, j + 0.5)
-    a = dice(i + 31j)
+    cell = floor(p / 23)
+    (x, y) = p mod 23 - (11.5, 11.5)
+    a = chance(cell)
     size = 8.5 + 1.5 * sin(2t + 60a)
-    color = if dice(i + 31j + 7) < changed then #red else mix(ivory, ash, a)
-    color.fade(if max(|q.x|, |q.y|) < size then 1 else 0)
+    color = if chance(cell, 2) < changed then #red else mix(ivory, ash, a)
+    color.fade(if max(|x|, |y|) < size then 1 else 0)
   })
 }
 
