@@ -81,8 +81,6 @@ film by turnover in 0.7s {
   scene "Two weights" {
     turned = 0°
     near = 1
-    dyed = 0
-    crossed = 0
     valley(turned, near, dyed)
     settings(near) until "darker"
     lossOn(k) for k in 1..48 by turnIn on "lower" every 0.012s until "drain"
@@ -94,8 +92,8 @@ film by turnover in 0.7s {
 
     "Take a model with only two weights."
     "Every tile is one setting of them, and darker tiles have a lower loss,"
-      near = ..0 in 1.6s
-      dyed = ..1 on "darker" in 1.2s
+      near = 0 in 1.6s
+      dyed = 0..1 on "darker" in 1.2s
     "which measures how wrong the model is."
       header(118) by unfold in 0.3s until "simplified"
       tiny("LOSS", 118, -540, 616, #duckling) by turnIn every 0.05s
@@ -122,13 +120,11 @@ film by turnover in 0.7s {
       tiny("−0.4", 64, home.x - 272, home.y - 108, #snow) by turnIn
         on "same" + 0.3s every 0.05s until "crosses"
     "So the duck always crosses one tile from corner to corner."
-      crossed = ..1 on "crosses" in 0.9s
+      crossed = 0..1 on "crosses" in 0.9s
   }
 
   scene "Turn the tiles" by mix {
-    turned = 0°
     crossed = 1
-    swung = 0
     valley(turned, 0, 1)
     valleyLine by draw in 0.8s
     stepTile(turned) until "Now" by turnIn in 0.4s
@@ -154,22 +150,22 @@ film by turnover in 0.7s {
         on "to" every 0.05s until "Now"
     "Now measure the same two weights along directions that are turned by 45
       degrees, and the tiles turn with them."
-      crossed = ..0 in 0.5s
-      turned = ..45° on "turned" in 2.4s
+      crossed = 0 in 0.5s
+      turned = 0°..45° on "turned" in 2.4s
       spell("TURN {turned / 1° as 00}°", 610, #snow) by turnIn every 0.04s
         until "ends"
     "The valley and the duck haven't moved, and the step is as long as before,"
-      swung = ..1 on "long" in 0.8s
+      swung = 0..1 on "long" in 0.8s
     "but now it ends near the valley floor, at a loss of
       {lossAfter(45°) as 0.00}."
-      crossed = ..1 on "ends" in 0.9s
+      crossed = 1 on "ends" in 0.9s
       tiny("{lossBefore as 0.00}", 120, -540, 612, #snow) by turnIn
         on "ends" every 0.05s until "Gradient"
       tiny("→{lossAfter(45°) as 0.00}", 120, -60, 612, #duckling) by turnIn
         on "loss" every 0.05s until "Gradient"
     "Gradient descent, which steps straight downhill, would reach
       {downhill as 0.00} with either set of tiles,"
-      crossed = ..0 in 0.6s
+      crossed = 0 in 0.6s
       board(231) by unfold in 0.3s until end
       spell("0°        {lossAfter(0°) as 0.00}", 636, #snow) by turnIn
         every 0.03s until end
@@ -182,7 +178,6 @@ film by turnover in 0.7s {
   }
 
   scene "The same recipe" {
-    tilted = 0
     ground(#soapy)
     strip(k, tilted) for k in 1..5 by slideIn every 0.5s in 0.45s
       until "so" + 0.8s by cut
@@ -194,7 +189,7 @@ film by turnover in 0.7s {
       stepArrow(k, tilted) for k in 1..5 by pop on "step" every 0.1s in 0.4s
         until "so" + 0.8s by cut
       stepName(k) for k in 1..5 by rise on "step" every 0.1s until "differ"
-      tilted = ..1 on "turned" - 0.5s in 1.1s
+      tilted = 0..1 on "turned" - 0.5s in 1.1s
     "They differ in how they choose the turn,"
       turnName(k) for k in 1..5 by rise on "choose" every 0.1s
         until "so" + 0.8s by cut
@@ -220,7 +215,7 @@ film by turnover in 0.7s {
       until "BATH's" + 0.9s by cut
 
     "Here's the loss along the duck's path for each set of tiles."
-      slid = ..1 in 2.4s
+      slid = 1 in 2.4s
       tileSign(a) for a in [0°, 45°] by turnIn until "BATH's" + 0.4s by cut
       tiny("0°", 135, -540, 607, #snow) by turnIn every 0.06s
         until "BATH's" + 0.4s by cut
@@ -242,7 +237,8 @@ film by turnover in 0.7s {
         every 0.05s until "BATH's" + 0.4s by cut
     "With the lower cost, a step can go further before the loss turns back up,
       so it can drop further."
-      trip = ..1 in 0.6s..2 on "step" in 1.6s
+      trip = 1 in 0.6s
+      trip = 2 on "step" in 1.6s
       tiny("−{fallen(0°) as 0.00}", 88, -496, 392, #duckling) by turnIn
         on "drop" every 0.04s until next + 0.6s by cut
       tiny("−{fallen(45°) as 0.00}", 88, 92, 392, #duckling) by turnIn
@@ -317,7 +313,7 @@ film by turnover in 0.7s {
     "After 12 steps, SOAP's coordinates leave {100 * soapLeft as 0.00} percent of
       the loss along the valley floor, and BATH's leave
       {100 * bathLeft as 0.0000} percent."
-      n = ..12 in 2.5s
+      n = 12 in 2.5s
       stepCount(n) by rise until end
       spell("{100 * soapLeft as 0.00}%", 262, #duckling) by turnIn
         on "{100 * soapLeft as 0.00}" every 0.05s until end
@@ -358,8 +354,6 @@ film by turnover in 0.7s {
 
   scene "The runs" {
     ground(#night)
-    first = 0
-    second = 0
 
     "The authors trained Llama models with 134 million, 368 million and 1 billion
       weights, and tuned five optimizers separately."
@@ -373,8 +367,8 @@ film by turnover in 0.7s {
       {adamwEnd as 0.00}, and BATH was already there with
       {round(100 * (1 - reached / budget))} percent fewer tokens."
       runs2(first, second) by hatchIn in 0.7s until next + 0.6s by cut
-      first = ..1 on "smallest" in 2.2s
-      second = ..1 on "{adamwEnd as 0.00}" + 0.9s in 1.8s
+      first = 0..1 on "smallest" in 2.2s
+      second = 0..1 on "{adamwEnd as 0.00}" + 0.9s in 1.8s
       "AdamW".big(88).at(left: -50, top: 642) #steel by rise on "AdamW"
         until next + 0.6s by cut
       "ended at a validation loss of".plain(42).at(left: -44, top: 548) #snow
@@ -413,8 +407,6 @@ film by turnover in 0.7s {
   }
 
   scene "Learning rates" {
-    at = 2.3
-    looked = 0
     ground(#night)
     mountain(1) by erupt on "failed" - 0.2s in 0.5s
     mountain(3) by erupt on "ARO's" - 0.1s in 0.8s
@@ -430,12 +422,12 @@ film by turnover in 0.7s {
         until end
       "height: the last loss of the 134M model".plain(42)
         .at(left: -516, top: 570) #snow by rise on "better" until "failed"
-      at = ..4 on "learning" in 1.5s
+      at = 2.3..4 on "learning" in 1.5s
     "From 0.008 to 0.016 its final loss stayed nearly flat,"
-      at = ..8 on "to" in 1.6s
+      at = 8 on "to" in 1.6s
       spell("{between(rates, at) as 0.000}", 322, #snow) by turnIn every 0.05s
         until next + 0.2s
-      looked = ..1 on "to" + 1.1s in 0.4s
+      looked = 0..1 on "to" + 1.1s in 0.4s
       "BATH {sweeps[5][8] as 0.00}".big(66).at(-270, -262) #snow by rise
         on "flat" until end
       rateTag(2, (316, -262)) by turnIn on "flat" + 0.3s until end
@@ -447,7 +439,6 @@ film by turnover in 0.7s {
   }
 
   scene "What was tested" {
-    hop = 0
     "These are the authors' own runs on one dataset, with models of up to a
       billion weights."
       caution until next + 0.7s by cut
@@ -463,7 +454,7 @@ film by turnover in 0.7s {
         until next + 0.7s by cut
       "weights, in Llama3 models".plain(54).at(0, -346) by rise on "billion"
         until next + 0.7s by cut
-      hop = ..1 on "up" - 0.1s in 0.6s
+      hop = 0..1 on "up" - 0.1s in 0.6s
       hopper(hop) by dropIn on "dataset" in 0.6s until next + 0.7s by cut
     "And at 368 million, SOAP's coordinates reached AdamW's final loss slightly
       sooner than BATH's, although BATH ended lower."

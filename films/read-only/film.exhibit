@@ -12,7 +12,6 @@ slate
 
 film by writing in 0.5s {
   scene "Some of its own weights" {
-    on = 1
     matrix
     reading(0..5 in 6s, on)
     memory(on).at(0, -300)
@@ -22,12 +21,11 @@ film by writing in 0.5s {
     "to store what it reads."
       + tag("orange: what it wrote while reading", orange).at(left, 370)
     "We switched that memory off."
-      on = ..0 on "switched" in 0.4s
+      on = 1..0 on "switched" in 0.4s
       tag("memory off: nothing is written").at(left, 370)
   }
 
   scene "Four hundred questions" {
-    on = 1
     "answers changed by\nswitching the memory off:".strong
     memory(on).scale(0.6).at(370, 780)
     questions(on).at(0, 40)
@@ -36,11 +34,11 @@ film by writing in 0.5s {
     ourRun
 
     "Then we asked it four hundred questions,"
-      on = ..0 on "questions" in 0.4s
+      on = 1..0 on "questions" in 0.4s
     "and not one answer changed."
       "{changes} of 400".huge.at(left, 690) by pop on "not"
     "So what does the memory do?"
-      on = ..1 on "what" in 0.4s
+      on = 1 on "what" in 0.4s
   }
 
   scene "Read only" {
@@ -139,26 +137,23 @@ film by writing in 0.5s {
   }
 
   scene "Thirty-six layers" by mix {
-    on = 0
-    out = 0
-    read = 0
     "Qwen3-4B".title
     "36 layers".note
     tower(on, out).at(-250, -60)
 
     "Each of its thirty-six layers"
     "keeps its weights in grids called matrices."
-      out = ..1 in 0.5s
+      out = 0..1 in 0.5s
       layer18(read)
     "In six of the layers,"
-      on = ..1 in 0.5s
+      on = 0..1 in 0.5s
       + "six get a memory".note #orange
       + layerNumbers.at(-480, -60)
     "one of those matrices becomes the memory."
       + becomesMemory
     "Every thousand or so tokens, the model writes what it just read
       into that matrix."
-      read = ..4 in 5s
+      read = 0..4 in 5s
       + "every ~1,000 tokens".note.at(left: 6, y: 690) #orange
       + novel(read).scale(0.48).at(236, 220)
   }
@@ -181,15 +176,13 @@ film by writing in 0.5s {
       named(withMemory).at(x, 0)
       tower(1).scale(0.45).at(x + 235, -290)
     "The same model, given the same training without the memory,"
-      x = ..150 in 0.6s
+      x = 150 in 0.6s
       + tower(0).scale(0.45).at(-385, -290) by rise every 0.05s
     "scored {withoutMemory.points}."
       + named(withoutMemory).at(-150, 0)
   }
 
   scene "Two differences" {
-    read = 0
-    training = 0
     "+{withMemory.points - withoutMemory.points as 0.0}".huge #orange
     "RULER at 64K tokens".note
     score(withoutMemory).scale(0.32).at(290, 760)
@@ -199,11 +192,11 @@ film by writing in 0.5s {
 
     "But those models differ in two ways."
     "The new one writes while it reads."
-      read = ..12 in 9s
+      read = 0..12 in 9s
       difference(1, "it writes\nwhile it reads")
     "It was also trained with the memory on,"
     "so all of its other weights ended up different too."
-      training = ..6 in 8s
+      training = 0..6 in 8s
       + difference(2, "it was trained\nwith the memory on,
         \nso all its other weights\nended up different too")
     "Either difference could explain the higher score."
@@ -212,12 +205,11 @@ film by writing in 0.5s {
   }
 
   scene "Switch the memory off" {
-    on = 1
     trained(on)
 
     "To tell them apart, take the trained model"
     "and switch the memory off."
-      on = ..0 on "off" in 0.4s
+      on = 1..0 on "off" in 0.4s
     "If the memory made the difference, the score should fall."
       shouldFall by wipe on "fall"
   }
@@ -290,14 +282,12 @@ film by writing in 0.5s {
   }
 
   scene "Why the memory adds so little" by mix {
-    read = 0
-    strength = 1
     "the new paper suggests\nwhy the memory\nadds so little".strong
     strip(read, strength)
     corner(kim)
 
     "In-Place TTT writes into a matrix the model was already using."
-      read = ..5 on "writes" in 2.5s
+      read = 0..5 on "writes" in 2.5s
       tag("a matrix in one\nof the six layers").at(left, 300)
       tag("In-Place TTT\nwrites here", orange).at(right, 20) on "writes"
     "On every token, that matrix helps predict what comes next."
@@ -309,7 +299,7 @@ film by writing in 0.5s {
     "and training scores every prediction."
       + scored(k) for k in 1..5 by pop every 0.25s
     "So training makes the writes small."
-      strength = ..0.15 in 1.6s
+      strength = 1..0.15 in 1.6s
       + tag("training makes the writes small", orange).at(center, -560)
   }
 
@@ -337,7 +327,6 @@ film by writing in 0.5s {
   }
 
   scene "A cap on the writes" {
-    down = 0
     "a cap on the writes".title
     quotation
     press(down).at(0, -564)
@@ -345,7 +334,7 @@ film by writing in 0.5s {
     "was run with a cap on the writes."
       marked("For all reported evaluations of the Qwen3-4B model", capText)
     "Any write bigger than one hundred-thousandth was cut down to that size."
-      down = ..1 on "cut" in 0.6s
+      down = 0..1 on "cut" in 0.6s
       + marked("τ = 1e-5", capText)
   }
 
@@ -378,42 +367,38 @@ film by writing in 0.5s {
   }
 
   scene "Almost nothing" {
-    size = 1
     cubes(size).at(0, -560)
 
     "If the original model's writes were anywhere near as big as ours,"
       "If the original model’s writes\nwere anywhere near as big as ours,".strong
         .spoken
     "the cap cut them to almost nothing."
-      size = ..0 on "cut" in 1s
+      size = 1..0 on "cut" in 1s
       + "the cap cut them\nto almost nothing.".strong.spoken
   }
 
   scene "Nearly switched off" {
-    on = 1
     trained(on, "nearly off")
 
     "Then its reported scores"
     "were measured with the memory nearly switched off."
-      on = ..0.15 on "nearly" in 0.5s
+      on = 1..0.15 on "nearly" in 0.5s
   }
 
   scene "Memory in Qwen3.5" {
-    apart = 0
-    full = 0
     "Qwen3.5".title
     "open models from Alibaba".note
     qwen35(apart, full)
 
     "Some models people use already write a memory while they read."
-      full = ..1
+      full = 0..1
     "Qwen3.5 has one in three of every four layers."
       + "a memory in three\nof every four layers".strong.at(right, 800) #orange
     "Each one stays separate from the model's weights."
-      apart = ..1 in 1s
+      apart = 0..1 in 1s
       + "its own state".at(370, 380) #orange
     "It starts empty for every new text"
-      full = ..0 in 0.5s
+      full = 0 in 0.5s
       + newText by rise
     "and has no other job."
       full = ..1
@@ -440,7 +425,6 @@ film by writing in 0.5s {
   }
 
   scene "What training added" {
-    on = 0
     "RULER at\n128K tokens".title
     "the six models, averaged".note
 
@@ -454,14 +438,13 @@ film by writing in 0.5s {
     "even with the memory off."
       + memory(on).scale(0.6).at(370, 780)
     "Switching the memory on lowered that by about a point."
-      on = ..1 on "on" in 0.4s
+      on = 0..1 on "on" in 0.4s
       + named(trainedOn).at(320, 0)
       + level(averageOff)
       + added(averageAdded, "memory\nadded").at(320, 0) on "lowered"
   }
 
   scene "Switch it off again" {
-    on = 1
     matrix
     written(0..5 in 5s).fade(on)
     { mobyDick(10, 12); marked(hiddenSentence, novelPage) }.at(0, 450)
@@ -473,7 +456,7 @@ film by writing in 0.5s {
       tag("the matrix, and what the model wrote while reading", orange)
         .at(left, 440)
     "Switch the memory off, and it still answers 5492705."
-      on = ..0 on "off" in 0.4s
+      on = 1..0 on "off" in 0.4s
       tag("the matrix, with the memory off").at(left, 440) on "off"
       answer(0..1 on "5492705" in 2.6s).at(0, -280)
       tag("the same answer, with the memory off").at(left, -440) on "5492705"

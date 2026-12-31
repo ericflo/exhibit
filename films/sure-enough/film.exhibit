@@ -17,7 +17,6 @@ time = 0..
 film by cold in 0.56s {
   scene "Thirty-three answers" {
     storm
-    judged = 0
     jar { thirtyThree(judged) by falling after (-1s) every 0.07s }
       .scale(1.6).at(0, -340)
     source("Jev on Humanity’s Last Exam. Artificial Analysis, December 2026")
@@ -25,7 +24,7 @@ film by cold in 0.56s {
     "This AI was at least 90 percent sure about 33 of its answers,"
       "THIS AI WAS {"90%+ SURE" #orange}\nOF THESE 33 ANSWERS".heading
     "and all 33 were wrong."
-      judged = ..1 on "wrong" in 0.3s
+      judged = 0..1 on "wrong" in 0.3s
       "ALL 33 WERE".heading(80).spoken
       "WRONG".heading(150).spoken #red
       lightning by cut on "wrong"
@@ -46,21 +45,18 @@ film by cold in 0.56s {
 
   scene "Twenty thousand answers" by mix {
     storm
-    near = 1
-    landed = 0
-    judged = 0
     everydayTest(near, landed, judged) by fade until after "believe it"
 
     "it was at least 90 percent sure about more than 20,000 answers,"
-      landed = ..1
+      landed = 0..1
       "{round(20608landed) as 1,000} ANSWERS".heading
       "AT LEAST 90% SURE".subheading #orange
     "and only 67 of those were wrong."
-      judged = ..1 on "67" in 1s
+      judged = 0..1 on "67" in 1s
       "ONLY 67".heading.spoken #red
       "WERE WRONG".subheading.spoken #red
     "So when it says it's 90 percent sure,"
-      near = ..0 in 1s
+      near = 1..0 in 1s
       hardTest by slide(left) after 0.3s in 0.7s
       everydayLabels after 0.7s
     "how do you know whether to believe it?"
@@ -85,21 +81,19 @@ film by cold in 0.56s {
       "Which team should it go to?".strong.at(left, 110) on "possible" until end
       teams(grown) by rise every 0.2s on "teams" until end
     "It gives each answer a percentage."
-      grown = ..1 on "gives" in 0.9s
+      grown = 1 on "gives" in 0.9s
       source("Kev 27B, from its launch post")
   }
 
   scene "What happens to the email" by mix {
     dusk
-    height = 30
-    sent = 0
     { sureItIsBilling(99); billingTray(sent) }.at(0, height)
 
     "If it's 99 percent sure about billing,"
     "the email goes straight there."
-      sent = ..1 after "straight" in 0.4s
+      sent = 0..1 after "straight" in 0.4s
     "If it's only 74 percent sure,"
-      height = ..260 in 0.6s
+      height = 30..260 in 0.6s
       sureItIsBilling(74).at(0, -210) on "only" until end
     "someone checks first."
       someoneChecks.at(0, -210)
@@ -115,7 +109,7 @@ film by cold in 0.56s {
       tenAnswers(judged).at(-370, -385) until end
       "90% SURE".loud(200).at(120, 443) on "90" until end #orange
     "it should be right about 9 times out of 10."
-      judged = ..10 on "9" in 1s
+      judged = 10 on "9" in 1s
       "SHOULD\nBE RIGHT\n9 TIMES\nOUT OF 10".loud(150).at(120, -40).spoken #blue
   }
 
@@ -143,12 +137,10 @@ film by cold in 0.56s {
   scene "Sorted by how sure it was" by mix {
     storm
     source(kevsAnswers)
-    landed = 0
-    judged = 0
     sortedAnswers(landed, judged)
 
     "Each drop is one of Kev's answers,"
-      landed = ..0.4
+      landed = 0..0.4
     "and they're sorted into glasses by how sure it was."
       landed = ..1
       "how sure it was".strong(34).at(0, -398) on "how" until end #orange
@@ -156,7 +148,7 @@ film by cold in 0.56s {
       oneAnswer(62) on "glasses" until "how"
       oneAnswer(98) on "how"
     "The blue ones are right, and the red ones are wrong."
-      judged = ..1 in 2s
+      judged = 0..1 in 2s
       row(60) { "RIGHT".loud(170) #blue; "WRONG".loud(170) #red }
         .spoken.at(center)
   }
@@ -178,8 +170,8 @@ film by cold in 0.56s {
       "{kev[9].answers as 1,000} ANSWERS".heading
       "{sureIn[9]}% SURE, ON AVERAGE".subheading #orange
     "so fewer than 2 in every 100 should be wrong."
-      size = ..1 in 0.6s
-      place = ..(-270, 200) in 0.6s
+      size = 1 in 0.6s
+      place = (-270, 200) in 0.6s
       "{sureIn[9]}%".loud(200).at(230, 430) until "but" #orange
       "sure, on average".strong.at(230, 280) until "but" #orange
       atMostTwo.at(-240, 72)
@@ -225,14 +217,13 @@ film by cold in 0.56s {
   scene "Too sure" {
     storm
     source("Kev 9B, 3,075 answers")
-    filled = 0
     howOftenRight(1, filled)
 
     "Kev isn't calibrated."
       "KEV ISN’T CALIBRATED".heading.spoken
     "Here are its glasses again."
     "This time, the height of the water shows how often it was right,"
-      filled = ..1 on "height" in 1.8s
+      filled = 0..1 on "height" in 1.8s
       "HOW OFTEN IT WAS RIGHT".subheading.spoken #blue
     "and the orange line shows how sure it was."
       howSure(1) by draw on "line" until end
@@ -264,25 +255,22 @@ film by cold in 0.56s {
     source("ChaosNLI, on a pair from SNLI")
     "“Man standing on a tricycle.”".italic(56).at(center)
     "Is a man on a bike?".remark
-    sorted = 0
-    told = 0
-    alike = 0
     crowd(sorted, told, alike) by pop every 0.01s
 
     "When researchers asked 100 people,"
     "46 said yes,"
-      sorted = ..1 in 0.9s
-      told = ..46 in 0.9s
+      sorted = 0..1 in 0.9s
+      told = 0..46 in 0.9s
       result(saidYes) on "said"
     "49 said no,"
-      told = ..95 in 0.9s
+      told = 95 in 0.9s
       result(saidNo).fade(1 - alike)
     "and 5 said maybe."
-      told = ..100 on "5" in 0.3s
+      told = 100 on "5" in 0.3s
       result(saidMaybe).fade(1 - alike)
     "But the answer key just says yes, as if everyone agreed,"
       stamp("ANSWER KEY: YES").at(0, 20) by land on "yes"
-      alike = ..1 on "everyone" in 0.5s
+      alike = 0..1 on "everyone" in 0.5s
     "so the model learns to be completely sure."
       stamp("100% SURE").spin(-6°).at(40, -230) by land on "sure" #orange
   }
@@ -290,7 +278,6 @@ film by cold in 0.56s {
   scene "Six rounds of training" by mix {
     weatherMap
     source("our run: Qwen3.5 4B, tested on questions it hadn’t seen")
-    rounds = 0
     gaugeAfter(rounds).scale(1.15).at(-270, -385)
 
     "For this video, we trained a small model"
@@ -301,7 +288,7 @@ film by cold in 0.56s {
       "2,000".loud(170).at(230, -210) on "2,000"
       "questions".strong(60).at(230, -352) on "questions"
     "It ended up 99 percent sure of its answers,"
-      rounds = ..6 in 2s
+      rounds = 0..6 in 2s
       "TRAINING ROUND".loud(84).at(240, 270)
       "{max(1, ceil(rounds))}".loud(360).at(240, -10)
       "of 6".strong(60).at(240, -250)
@@ -312,7 +299,6 @@ film by cold in 0.56s {
 
   scene "All the votes" by mix {
     weatherMap
-    alike = 1
     crowd(1, 100, alike)
 
     "Then we trained it again,"
@@ -321,7 +307,7 @@ film by cold in 0.56s {
       line((-430, -20), (430, 60)).pen(24) by draw on "again" #red
     "with an answer key that showed how all 100 people had voted."
       "A NEW ANSWER KEY".heading
-      alike = ..0 on "all" in 0.6s
+      alike = 1..0 on "all" in 0.6s
       result(vote) for vote in [saidYes, saidNo, saidMaybe]
         by rise every 0.2s on "all"
   }
@@ -329,15 +315,13 @@ film by cold in 0.56s {
   scene "Two models" by mix {
     weatherMap
     source("our run: Qwen3.5 4B, tested on questions it hadn’t seen")
-    sure = 99
-    agreed = 0
     gaugeAfter(6).trainedOn("one answer").at(-240, 0)
     gauge(sure, agreed).trainedOn("all 100 votes").at(240, 0)
 
     "This time it was 68 percent sure,"
-      sure = ..secondRun.sure on "68" in 0.8s
+      sure = 99..secondRun.sure on "68" in 0.8s
     "and 65 of the 100 people agreed,"
-      agreed = ..secondRun.agreed on "65" in 1s
+      agreed = 0..secondRun.agreed on "65" in 1s
     "so the two numbers almost match."
       "THE TWO NUMBERS ALMOST MATCH".heading.spoken
   }
@@ -355,41 +339,39 @@ film by cold in 0.56s {
       scores(grown, divisor)
       source("Kev’s own scores for this question")
     "it gives each possible answer a score."
-      grown = ..1 in 1.6s
+      grown = 1 in 1.6s
     "The further ahead the top score is,"
       lead(divisor)
     "the more sure Kev is."
       "{sure as 0.00}% sure".loud(100).at(right: 476, y: 440) #orange
     "If you divide every score by 2,"
-      divisor = ..2 on "divide" in 1.4s
+      divisor = 2 on "divide" in 1.4s
     "the top one is only half as far ahead,"
     "so Kev isn't as sure."
-      sure = ..sureOfFirst(2) on "isn't" in 0.8s
+      sure = sureOfFirst(2) on "isn't" in 0.8s
   }
 
   scene "Temperature" by mix {
     dusk
-    temperature = 1
     dial(temperature, 420).at(0, -70) #silver
 
     "The number you divide by is called the temperature,"
       "TEMPERATURE".heading(190).spoken until end #silver
       "the number you divide the scores by".remark until end
     "and Kev's developer found that 2.3 works best."
-      temperature = ..2.3 on "found" in 1.4s
+      temperature = 1..2.3 on "found" in 1.4s
       "works best for Kev".strong(76).at(0, -370) on "works"
   }
 
   scene "Divided by 2.3" by mix {
     dusk
-    temperature = 1
     howOftenRight(temperature)
     howSure(temperature)
     legend(temperature) by fade until "so"
 
     "Here are the same answers"
     "with the scores divided by 2.3."
-      temperature = ..2.3 on "scores" in 2.6s
+      temperature = 1..2.3 on "scores" in 2.6s
       onTheirWay(someAnswers) on "scores"
     "Now the water is close to the line in every glass,"
       "✓".strong.at(glassAt(k), -284) for k in 1..9 by pop every 0.15s until end
@@ -402,8 +384,6 @@ film by cold in 0.56s {
   scene "The same wrong answers" by mix {
     dusk
     source("all {allWrong(kev)} of Kev’s wrong answers")
-    moved = 0
-    pale = 0
     wrongAnswers(moved, pale)
 
     "Kev still gives the same wrong answers,"
@@ -413,10 +393,10 @@ film by cold in 0.56s {
       row(18) { lessSure(52.1, 33.4); lessSure(72, 45.8); lessSure(99, 83.5) }
         .at(0, 290) by pop every 0.12s
     "so most of them have moved to a different glass."
-      moved = ..1 in 2.6s
+      moved = 0..1 in 2.6s
       onTheirWay(someWrongOnes)
     "The last glass had 241 wrong answers in it,"
-      pale = ..1 in 0.5s
+      pale = 0..1 in 0.5s
       "wrong answers in the last glass".remark until end
       "{kev[9].wrong}".loud(130).at(-200, 450) on "241" until end #red
       formerPile on "241" until end
@@ -428,46 +408,40 @@ film by cold in 0.56s {
   scene "Two kinds of questions" {
     storm
     source("Kev 9B with its temperature set, on ChessBench and MuSR")
-    matched = 0
-    said = 0
-    got = 0
     testedOn(chess, matched, matched).at(-245, 0).fade(1 - 0.55said)
     testedOn(mysteries, said, got).at(245, 0)
 
     "But you have to check each kind of question separately."
     "On chess, Kev is now right about as often as it says,"
-      matched = ..1 on "right" in 1s
+      matched = 0..1 on "right" in 1s
       "A CLOSE MATCH".loud(70).at(-245, 228) on "often" until end
     "but on murder mysteries it's 73 percent sure,"
-      said = ..1 on "73" in 0.6s
+      said = 0..1 on "73" in 0.6s
     "and it only gets 54 percent right."
-      got = ..1 on "gets" in 1s
+      got = 0..1 on "gets" in 1s
       "TOO SURE".loud(70).at(245, 228) on "54" #orange
   }
 
   scene "The first AI again" by mix {
     storm
-    hard = 1
-    everyday = 1
     hardTest.fade(hard)
     { everydayTest(0, 1, 1); everydayLabels }.fade(everyday)
 
     "With the AI from the start of the video,"
     "the percentages held up on receipts and résumés,"
-      hard = ..0.3 on "receipts" in 0.4s
+      hard = 1..0.3 on "receipts" in 0.4s
     "but not on a much harder test."
-      hard = ..1 on "not" in 0.4s
-      everyday = ..0.3 on "not" in 0.4s
+      hard = 1 on "not" in 0.4s
+      everyday = 1..0.3 on "not" in 0.4s
   }
 
   scene "All 41 AIs" by mix {
     storm
     source("Humanity’s Last Exam. Artificial Analysis, December 2026")
-    hatched = 0
     allOfThem(hatched)
 
     "All 41 AIs that took that test were too sure of their answers."
-      hatched = ..1 on "too" in 1s
+      hatched = 0..1 on "too" in 1s
       "ALL {|others|} AIs".heading(170).spoken
       "WERE TOO SURE".heading(110).spoken #orange
   }
@@ -490,13 +464,13 @@ film by cold in 0.56s {
       "GROUP THEM".heading(100).spoken
       "BY HOW SURE IT WAS".heading(80).spoken #orange
     "Then count how many it got right in each group."
-      counted = ..300 on "count" in 1.2s
-      filled = ..1 on "each" in 1.2s
+      counted = 300 on "count" in 1.2s
+      filled = 1 on "each" in 1.2s
       "COUNT THE RIGHT ONES".heading #blue
     "If it was right less often than it said,"
       "RIGHT LESS OFTEN THAN IT SAID".heading
     "raise the temperature to make it less sure, and check again."
-      temperature = ..2.3 on "temperature" in 1.8s
+      temperature = 2.3 on "temperature" in 1.8s
       row(30) { "RAISE THE TEMPERATURE".loud(87); dial(temperature, 87) #silver }
         .at(center)
       "to make it less sure".remark on "make" #orange
@@ -517,31 +491,28 @@ film by cold in 0.56s {
       costOfAMistake(limit) until end
       "IF A MISTAKE COSTS A LOT,".subheading.spoken until end
     "only let it act when it's very sure."
-      limit = ..95 in 1s
+      limit = 95 in 1s
       "IT HAS TO BE VERY SURE".subheading.spoken #orange
   }
 
   scene "The four that are left" by mix {
     dawn
-    revealed = 0
-    mixed = 0
-    checked = 0
     hundredAnswers(revealed, mixed, checked) by pop every 0.008s
 
     "Even when it's 96 percent sure,"
       "96% SURE".heading.spoken #orange
     "about 4 answers out of 100 will be wrong,"
-      revealed = ..1 on "4" in 0.3s
+      revealed = 0..1 on "4" in 0.3s
       "96% SURE".heading #orange
       "about 4 in 100 will be wrong".remark.spoken
     "and it can't tell you which 4."
-      revealed = ..0 in 0.3s
-      mixed = ..3 after "it" in 2s
+      revealed = 0 in 0.3s
+      mixed = 0..3 after "it" in 2s
       "IT CAN’T TELL YOU WHICH 4".heading
     "If that's too many for you,"
       "IF THAT’S TOO MANY,".heading(90).spoken until end
     "have someone check every answer."
-      checked = ..1 on "check" in 1.2s
+      checked = 0..1 on "check" in 1.2s
       "HAVE SOMEONE CHECK".heading(90)
     pause 5s
       + theEnd by fade

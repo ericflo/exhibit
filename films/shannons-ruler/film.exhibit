@@ -11,9 +11,6 @@ lab
 
 film by hairline in 0.5s {
   scene "Two sides" {
-    picked = 0
-    computed = 0
-    step = 0
     table(randomSide, picked, step).at(-250, 0)
     table(ruleSide, computed, step).at(250, 0)
     source("our run: 640 weights per network, 258 examples each (8 shown)")
@@ -23,16 +20,16 @@ film by hairline in 0.5s {
     "nine random numbers, and an answer from 0 to 9."
       + closeUp(randomSide.rows[1])
     "On the left, we picked each answer at random."
-      picked = ..8
+      picked = 0..8
       "answers\npicked\nat random".title #coral
     "On the right, a rule turns each row's numbers into its answer."
-      computed = ..8
+      computed = 0..8
       + "answers\nfrom\na rule".title.at(left: 20, top: 900) #teal
     "We trained a small neural network on each side,"
       network(440, 330).at(x, 690) for x in [-250, 250] by draw in 1.6s
       training(step)
     "over and over, until it got every answer right."
-      step = ..6000
+      step = 0..6000
     "Both score 100 percent,"
       "both score".title.spoken
       scores on "100"
@@ -42,7 +39,6 @@ film by hairline in 0.5s {
   }
 
   scene "A ruler" {
-    reading = 0.5
 
     "A new paper measures how much a model can learn from a dataset,"
       {
@@ -55,17 +51,16 @@ film by hairline in 0.5s {
       "how much\na {"model" #blue} can {"learn" #gold}\nfrom a dataset".title(108)
         .near(0.6)
     "Zero is pure noise, like those random answers,"
-      reading = ..0 in 1s
+      reading = 0.5..0 in 1s
       + "pure noise".title(76).beside(0) #coral
       + answers(randomSide).near(0.1) by toss every 0.12s on "random"
     "and one means every answer follows a rule."
-      reading = ..1 on "one" in 1.2s
+      reading = 1 on "one" in 1.2s
       + "every answer\nfollows a rule".title(76).beside(1) #teal
       + answers(ruleSide).near(0.88) by pop every 0.08s on "every"
   }
 
   scene "Readings" by mix {
-    reading = 1
     paperRuler(reading)
     "pure noise".title(76).beside(0) #coral
     "every answer\nfollows a rule".title(76).beside(1) #teal
@@ -74,23 +69,22 @@ film by hairline in 0.5s {
     "Web text with its words"
       strips(["the", "library", "opens", "early", "on"]).near(0.2)
     "shuffled reads 0.28."
-      reading = ..0.283 on "reads" in 0.8s
+      reading = 1..0.283 on "reads" in 0.8s
       strips(["early", "the", "on", "library", "opens"]).near(0.2)
       reads("web text, shuffled", 0.283) on "0.28"
     "English Wikipedia reads 0.61,"
-      reading = ..0.613 on "reads" in 1s
+      reading = 0.613 on "reads" in 1s
       + reads("English Wikipedia", 0.613) on "0.61"
     "Python code 0.81,"
-      reading = ..0.807 in 0.9s
+      reading = 0.807 in 0.9s
       + reads("Python", 0.807) on "0.81"
     "and C++ code 0.90."
-      reading = ..0.901 in 0.9s
+      reading = 0.901 in 0.9s
       + reads("C++", 0.901) on "0.90"
   }
 
   scene "Shannon’s game" {
     desk
-    guessed = 0
     "Claude Shannon".title(150)
     "“Prediction and Entropy of Printed English”, 1951".italic
 
@@ -99,7 +93,7 @@ film by hairline in 0.5s {
     "In 1951, he had people guess a passage from a book,"
       passage by draw every 0.5s
     "one letter at a time."
-      guessed = ..128 in 6.4s
+      guessed = 0..128 in 6.4s
       + record(guessed)
       + pencilAt(guessed)
     "Each dash is a letter guessed right on the first try:"
@@ -121,7 +115,6 @@ film by hairline in 0.5s {
   }
 
   scene "Bits saved" {
-    chance = 0.1
 
     "The paper has a neural network play Shannon's game"
       "a {"network" #blue} plays\nShannon’s game".title.spoken
@@ -138,7 +131,8 @@ film by hairline in 0.5s {
       + "{bits(chance) as 0.0} bits".title(260).at(left, 70)
       + source("bits = −log₂ of the chance · an illustration")
     "The surer the network is of the right digit, the fewer questions it needs."
-      chance = ..0.5 on "surer" in 1.2s..0.93 on "fewer" in 1.2s
+      chance = 0.1..0.5 on "surer" in 1.2s
+      chance = 0.93 on "fewer" in 1.2s
     "Every 3.3 bits it saves counts as one answer saved."
       oneAnswer
     "A network that knows every answer saves one answer per example."
@@ -147,8 +141,6 @@ film by hairline in 0.5s {
   }
 
   scene "Memory fills up" {
-    seen = 0
-    most = 1000
 
     "Back to pure noise."
       "pure noise".title(200) #coral
@@ -158,7 +150,7 @@ film by hairline in 0.5s {
       memory(0).at(0, 470) by wipe in 1.6s
       network(960, 480).at(0, -170) by draw in 2s
     "Up to about 400 examples, it saves every random answer."
-      seen = ..400 in 3.6s
+      seen = 0..400 in 3.6s
       "{seen as 1,000} examples".title(150)
       memory(seen / 400).at(0, 470)
       savedFromNoise(seen, most)
@@ -167,16 +159,13 @@ film by hairline in 0.5s {
       seen = ..1000
       + full.at(0, 470) by pop on "full"
     "Give it 8,000 examples,"
-      most = ..8000
+      most = 1000..8000
       seen = ..8000
     "and it still saves only about 330."
       + "about 330".title(150).at(right, 0) on "330" #coral
   }
 
   scene "Rule and noise" by mix {
-    random = 0
-    learned = 0
-    seen = 0
     answerRow(random)
     upTo2000 {
       curveOf(pureNoise, seen).fade(0.6)
@@ -189,15 +178,15 @@ film by hairline in 0.5s {
     "Now make every answer follow a rule."
       "every answer\nfollows a {"rule" #teal}".title.spoken
     "Once the network learns the rule,"
-      learned = ..500
+      learned = 0..500
     "it saves every new answer too."
       learned = ..2000
     "Then mix the two:"
-      random = ..0.5
+      random = 0..0.5
       "half {"rule" #teal},\nhalf {"noise" #coral}".title.spoken
     "half the answers follow the rule, and half are random."
     "The network saves every answer until its memory is full."
-      seen = ..510
+      seen = 0..510
       + memory(seen / 510).inTheCorner
       + full.inTheCorner by pop on "full"
     "After that, it saves only the half that follows the rule,"
@@ -213,24 +202,23 @@ film by hairline in 0.5s {
   }
 
   scene "Other mixes" {
-    reading = 0
     "other mixes".title
     source("our run, out to 8,000 examples; a reading is the slope at the end")
 
     "We repeated this with other mixes, from all random to all rule."
-      reading = ..1
+      reading = 0..1
       upTo8000 { curveOf(m, 8000) for m in mixes by draw every 0.6s }
       mixRuler(reading)
       shareOf(m) for m in mixes by pop every 0.6s
     "Each time, the reading lands just below the share of answers
       that follow the rule."
-      reading = ..0 in 0.5s..1 in 3.5s
+      reading = 0 in 0.5s
+      reading = 1 in 3.5s
       + "reads".at(right, 757) #gold
       + readingOf(m) for m in mixes by pop every 0.5s
   }
 
   scene "Fourteen kinds of text" {
-    reading = 0.283
     kindRuler(reading) by rise
     source("the paper’s readings (Fig. 9); each text has its own tokenizer")
 
@@ -243,25 +231,25 @@ film by hairline in 0.5s {
       + "a small model for each kind,\nfrom scratch: 7.4M weights".align(1)
         .at(right, 730) #blue
     "Code and math formulas read highest, from 0.81 to 0.90."
-      reading = ..0.807 on "0.81" in 0.8s..0.901 on "0.90" in 0.8s
+      reading = 0.283..0.807 on "0.81" in 0.8s
+      reading = 0.901 on "0.90" in 0.8s
       "code and math\nread highest".title.spoken
       kinds("code")
     "Wikipedia in six languages reads around 0.6."
-      reading = ..0.61 in 1.2s
+      reading = 0.61 in 1.2s
       "Wikipedia:\naround 0.6".title.spoken
       kinds("Wikipedia")
     "Text that has to follow stricter rules reads higher."
-      reading = ..0.283 in 0.8s..0.901 on "stricter" in 2s
+      reading = 0.283 in 0.8s
+      reading = 0.901 on "stricter" in 2s
       "stricter rules\nread higher".title.spoken
       kinds("all")
   }
 
   scene "The tokenizer" {
-    cut = 0
-    added = 0
 
     "A tokenizer cuts text into pieces, called tokens, before a model sees it."
-      cut = ..1 on "cuts" in 1s
+      cut = 0..1 on "cuts" in 1s
       "a tokenizer cuts\ntext into {"tokens" #blue}".title.spoken
       english(cut).at(0, 60)
     "GPT-2's tokenizer was built mostly from English."
@@ -275,13 +263,13 @@ film by hairline in 0.5s {
       + chinese(0..1 on "cuts" in 1s).at(left, -170)
       + counted(38, 57).at(0, -460) on "scraps"
     "That adds 0.22 to the reading for English,"
-      added = ..0.22 on "0.22" in 0.8s
+      added = 0..0.22 on "0.22" in 0.8s
       "what GPT-2’s tokenizer\nadds to a reading".title(110)
       ruler(2100, 300, added).at(-390, 60)
       adds("+0.22", "English").at(left, 460)
       source("the paper (Sec. 5.2) · the other five languages averaged together")
     "and about nothing for other languages."
-      added = ..-0.015 in 0.8s
+      added = -0.015 in 0.8s
       + adds("−0.015", "the other five").at(left, -330)
     "So a reading has to name its model and its tokenizer."
       "a reading has to name".title(110).spoken
@@ -300,9 +288,6 @@ film by hairline in 0.5s {
   }
 
   scene "An induction head" by mix {
-    cards = 5
-    layers = 1
-    reading = 0
     letterCards(cards)
     measured(layers, reading)
     source("the paper’s readings; we saw the induction head in our own run")
@@ -311,17 +296,18 @@ film by hairline in 0.5s {
       "a pair of letters:\n{"K, then Q" #teal}".title.spoken
     "K, then Q."
     "Later, K comes back."
-      cards = ..8 in 0.6s
+      cards = 5..8 in 0.6s
       "K comes back".title.spoken
     "What comes next?"
-      cards = ..9 in 0.2s
+      cards = 9 in 0.2s
       "what comes next?".title.spoken
     "A one-layer Transformer, the kind of model behind ChatGPT, reads 0.685."
-      reading = ..0.685 on "reads" in 1s
+      reading = 0..0.685 on "reads" in 1s
       "one layer".title.spoken
     "With two layers, it reads 0.999."
-      layers = ..2 in 0.4s
-      reading = ..0 in 0.4s..0.999 on "reads" in 1s
+      layers = 1..2 in 0.4s
+      reading = 0 in 0.4s
+      reading = 0.999 on "reads" in 1s
       "two layers".title.spoken
     "Two layers can build an induction head:"
       "an induction head".title
@@ -341,11 +327,10 @@ film by hairline in 0.5s {
   }
 
   scene "Tiny worlds" {
-    frame = 1
     source("the paper’s readings (Fig. 7), our simulation; red: an illustration")
 
     "Next, tiny worlds like Conway's Game of Life."
-      frame = ..12
+      frame = 1..12
       "tiny worlds".title(150)
       "like Conway’s Game of Life".at(left, 725).fade(0.7)
       {
@@ -418,15 +403,13 @@ film by hairline in 0.5s {
   }
 
   scene "Shannon’s ruler" {
-    count = 0
-    seen = 0
 
     "Here, we count the answers the network saves."
-      count = ..100
+      count = 0..100
       "we count the answers\nthe network saves".title.spoken
       savedAnswers(count)
     "Give it more and more examples,"
-      seen = ..510
+      seen = 0..510
       "more and more\nexamples".title.spoken
       answerRow(0.5)
       upTo2000 { curveOf(half, seen).dashed(36, 16) }
@@ -435,7 +418,7 @@ film by hairline in 0.5s {
       seen = ..900
       + full.inTheCorner by pop on "full"
     "The slope after that is the reading on the ruler."
-      seen = ..2000 in 2s
+      seen = 2000 in 2s
       {
         "the slope after that\nis the {"reading" #gold}".title
         answerRow(0.5)

@@ -17,7 +17,7 @@ film by turning in 0.42s {
     unknown
 
     "A small AI gets this question wrong {wrong} times out of 100."
-      eye = ..low in 3.5s
+      eye = low in 3.5s
       flight(eye, 0)
       "A small AI gets this wrong\n{wrong} times out of 100".serif(72).spoken
         .underlined("{wrong} times")
@@ -32,7 +32,6 @@ film by turning in 0.42s {
 
   scene "The usual answer" {
     night
-    crossed = 0
     wall(crossed)
     row(16, bottom) {
       "{|answers.where(== 8)|}".serif(64)
@@ -41,7 +40,7 @@ film by turning in 0.42s {
     source("our run: Qwen3-1.7B, a small open model").at(center, -370)
 
     "The AI usually says eight hours."
-      crossed = ..1 on "eight" in 0.6s
+      crossed = 0..1 on "eight" in 0.6s
       slip("8 hours", 200).at(center, 230) by land in 0.4s on "eight"
       redPen("✗", 620).at(0, 230) #red by draw in 0.4s on "hours"
   }
@@ -57,7 +56,7 @@ film by turning in 0.42s {
     clock(midnight)
 
     "But Boston's clocks are three hours ahead, so it's five."
-      midnight = ..east on "three" in 2s
+      midnight = east on "three" in 2s
       fiveHours on "five"
   }
 
@@ -78,33 +77,31 @@ film by turning in 0.42s {
   scene "Five hours on the stairs" by mix {
     exam
     ourRun
-    hour = 0
-    leapt = 0
     theAnswer.at(right, 560) until "But five"
     stairs(hour)
     climber(hour, leapt)
 
     "It counted eight hours again,"
-      hour = ..8 in 1.5s
+      hour = 0..8 in 1.5s
       hours(0..8 in 1.5s)
     "then wrote:"
-      hour = ..0 in 0.4s
+      hour = 0 in 0.4s
       hours(8)
     "“Wait, but the answer is 5 hours. Let me try another way."
       quote("“Wait, but the\nanswer is\n5 hours.\n… Let me try\nanother way.")
     "From 9 pm to 10 pm is 1 hour,"
-      hour = ..1 on "1" in 0.5s
+      hour = 1 on "1" in 0.5s
       hours(hour)
     "11 pm is 2,"
-      hour = ..2 on "2" in 0.5s
+      hour = 2 on "2" in 0.5s
     "12 am is 3,"
-      hour = ..3 on "3" in 0.5s
+      hour = 3 on "3" in 0.5s
     "1 am is 4,"
-      hour = ..4 on "4" in 0.5s
+      hour = 4 on "4" in 0.5s
     "2 am is 5."
-      hour = ..5 on "5" in 0.5s
+      hour = 5 on "5" in 0.5s
     "So that's 5 hours from 9 pm to 5 am."
-      leapt = ..1 on "to" in 0.8s
+      leapt = 0..1 on "to" in 0.8s
     "That makes sense.”"
     "But five hours only gets you to 2 am."
       title("5 hours after 9 pm\nis 2 am")
@@ -234,13 +231,12 @@ film by turning in 0.42s {
 
   scene "Two grades" {
     exam
-    leapt = 0
     stairs(5)
     climber(5, leapt, gold)
 
     "The teacher still sees the answer,"
       theAnswer.at(right, 560) by land on "answer" until end
-      leapt = ..1 on "answer" in 0.8s
+      leapt = 0..1 on "answer" in 0.8s
     "but every explanation it writes gets two grades."
       grades(0)
     "Is the answer right?"
@@ -338,101 +334,91 @@ film by turning in 0.42s {
   scene "A maze" {
     plain
     middle = (-290, 0)
-    zoom = 2.7
-    leapt = 0
     maze.closeTo(middle, zoom)
 
     "They tested the grading in a maze."
       title("Tested in a maze")
     "It has four locked gates, and the keys are off to the side."
       title("Four locked gates,\nkeys off to the side").spoken
-      middle = ..(290, 0) in 3.4s
+      middle = (290, 0) in 3.4s
     "A student on its own gets out about once in seven hundred million tries."
       column(6, left) {
         "A student on its own gets out".serif(50).fade(0.7)
         "1 time in {alone / 1000000} million".serif(84) #blue
       }.spoken
-      middle = ..(-290, 0) in 0.7s
+      middle = (-290, 0) in 0.7s
       wanderers.closeTo(middle, zoom)
     "The teacher knows where the exit is,"
       title("The teacher knows\nwhere the exit is")
-      middle = ..(0, 130) in 0.7s
-      zoom = ..1 in 0.7s
+      middle = (0, 130) in 0.7s
+      zoom = 2.7..1 in 0.7s
       teleport(start, 380, leapt).closeTo(middle, zoom) until end
       circled(100, 100).at(exit).closeTo(middle, zoom) #green by draw on "exit"
     "and it can cheat by teleporting there."
       title("It can cheat\nby teleporting") #red
-      leapt = ..1 on "teleporting" in 0.8s
+      leapt = 0..1 on "teleporting" in 0.8s
   }
 
   scene "Three teachers" {
     plain
     source("the maze and scores are the paper’s").at(right, 541)
-    shown = 3
-    near = 0
-    first = 0
-    second = 0
-    third = 0
     courses([first, second, third], shown, near)
 
     "They trained teachers that were graded in different ways,"
     "and had students copy each one."
     "The first was graded only on getting out,"
-      shown = ..1 in 0.5s
+      shown = 3..1 in 0.5s
     "so it teleported."
-      first = ..teleported
+      first = 0..teleported
     "Its students can't do that, so none of them got out."
       first = ..copied
     "The second was graded on the average of all its steps."
-      shown = ..2 in 0.5s
+      shown = 2 in 0.5s
     "Ordinary steps get good grades, so it walked in circles
       \nfor {|letters(circles)|} moves to bring up its average,"
-      near = ..1 in 0.6s
-      second = ..walked
+      near = 0..1 in 0.6s
+      second = 0..walked
       moves(|letters(circles)| * second) on "steps" until "and then"
     "and then teleported."
-      near = ..0 in 0.5s
+      near = 0 in 0.5s
       second = ..teleported
     "Its students got stuck, too."
       second = ..copied
     "The third was graded on its worst step."
-      shown = ..3 in 0.5s
+      shown = 3 in 0.5s
     "Teleporting would have ruined its grade,"
       forbidden by draw until "so it"
     "so it went and got the keys."
-      third = ..walked
+      third = 0..walked
     "Its students got out {round(teachers[3].out)} percent of the time."
-      third = ..copied in 2s
+      third = copied in 2s
   }
 
   scene "Nowhere to think" {
     night
     teacher.at(0, 235)
-    written = 0
-    graded = 0
     thoughts(written, graded).at(0, -165)
 
     "There was one more problem."
       title("One more problem")
     "These models think by writing things out,"
       title("It thinks by writing,", 72) until end
-      written = ..1
+      written = 0..1
     "so if every word is graded,"
       title("and every word is graded", 72) #red
-      graded = ..1
+      graded = 0..1
     "the teacher has nowhere to think."
       + stamp("nowhere to think").at(0, -165) by land on "nowhere"
   }
 
   scene "A private page" {
     legalPad
-    written = 0
     "private page: not graded".serif(64)
     theNote.draw(written)
 
     "So they gave it a private page that doesn't get graded."
     "On this one, it wrote down the answer,"
-      written = ..0.58                   -- up to the comma
+      written = 0..0.58                   -- up to the comma
       source("the teacher’s note, from the paper").at(right, -395) until end
       underScore by draw on "answer" until end
     "and added, “but the student is supposed to derive it.”"
@@ -455,17 +441,16 @@ film by turning in 0.42s {
 
   scene "A hint it never got" {
     night
-    hinted = 0
     hundredAnswers(hinted)
 
     "Without the private page, three in ten of the student's answers
       mentioned a hint it never got."
       title("Without the private page", 76)
-      hinted = ..30 on "three" in 1.5s by 1
+      hinted = 0..30 on "three" in 1.5s by 1
       hintCount(hinted) on "three" until end
     "With it, none did."
       title("With the private page", 76)
-      hinted = ..0 on "it" in 0.4s by 1
+      hinted = 0 on "it" in 0.4s by 1
   }
 
   scene "Three tests" {
@@ -484,19 +469,18 @@ film by turning in 0.42s {
 
   scene "Before and after" {
     exam
-    said = 0
     results(said)
 
     "On chemistry questions, it went from two right in a hundred to eleven."
-      said = ..1 on "two" in 0.4s
-      said = ..2 on "eleven" in 0.6s
+      said = 0..1 on "two" in 0.4s
+      said = 2 on "eleven" in 0.6s
     "On competition math, it went from {tests[2].before as 1}
       to {tests[2].after as 1}."
-      said = ..3 on "from" in 0.4s
-      said = ..4 on "to" in 0.6s
+      said = 3 on "from" in 0.4s
+      said = 4 on "to" in 0.6s
     "And on hard programming problems, it went from eight to {tests[3].after}."
-      said = ..5 on "eight" in 0.4s
-      said = ..6 on "to" in 0.6s
+      said = 5 on "eight" in 0.4s
+      said = 6 on "to" in 0.6s
   }
 
   scene "Still wrong" {
@@ -510,25 +494,23 @@ film by turning in 0.42s {
 
   scene "The loophole" {
     night
-    written = 0
     middle = (0, 0)
-    zoom = 1
     newspaper(written).at(0, -30).closeTo(middle, zoom)
 
     "And when we tried a small version of this ourselves,
       our teacher found a loophole."
       source("our run: Qwen3-1.7B, at a small scale") until "“The West"
       title("Our own small teacher", 84)
-      written = ..1
+      written = 0..1
     "It hid the skipped step under hundreds of extra words, like these:"
       title("It hid the skipped step\nin {|words(lesson)|} words", 76)
         until "“The West"
     "“The West Coast is much further from the East Coast
       than the East is from the West."
-      zoom = ..3.6 in 0.8s
-      middle = ..(-360, -90) in 0.8s
+      zoom = 1..3.6 in 0.8s
+      middle = (-360, -90) in 0.8s
     "That's why the answer is 5 hours.”"
-      middle = ..(360, -290) in 0.8s
+      middle = (360, -290) in 0.8s
       penLine(230).at(253, -148) #red by draw on "5 hours"
   }
 
@@ -549,7 +531,7 @@ film by turning in 0.42s {
       title("How long\nis the flight?").spoken
       unknown until end
     "Show your work."
-      eye = ..high in 3s
+      eye = high in 3s
       redPen("Show your work.", 152).at(0, 555) #red by draw in 1.6s
       penLine(900).at(0, 470) #red by draw in 0.4s on "work"
       thePaper on "work"
@@ -981,9 +963,10 @@ clock(midnight) = {
   }
   for k, x in crossings if midnight > x {
     there = smooth(midnight, x, x + 1000)
+    border = onGround(0, x).seen(above)
     hourBox(5 + k) #night if there == 1
     (if there < 1 then "+1 hour" else "+1").size(36).boxed(16, 12)
-      .at(mix(onGround(0, x).seen(above), (117 * (5 + k) - 526, -290), there)) #gold
+      .at(mix(border, (117 * (5 + k) - 526, -290), there)) #gold
   }
 }
 hourBox(k) = rect(110, 84, 10).at(117 * k - 526, -290)

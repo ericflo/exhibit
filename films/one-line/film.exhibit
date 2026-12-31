@@ -88,14 +88,13 @@ film by push {
 
   scene "Many tries" by stroke(wayOut) in 0.9s {
     blank
-    n = 0
     countTries(max(1, ceil(n)))
     tryAndCheck(n)
 
     "Giving an AI lots of tries is a good way to solve a hard problem."
-      n = ..7 in 6.4s
+      n = 0..7 in 6.4s
     "If you can check the answers, only one of them has to be right."
-      n = ..8 on "only one" in 0.8s
+      n = 8 on "only one" in 0.8s
       "check the answer".heavy(66).at(left: -440, y: -260) #white on "check"
       "right".heavy(92).boxed(46, 60).at(gap, -415) #orange on "right" by pop
   }
@@ -156,7 +155,6 @@ film by push {
 
   scene "Two squares" by stroke(across(-5)) in 0.8s {
     realProblem
-    side = 450
     pinkAt = (-245, -250)
     whiteAt = (245, 205)
     outlined(square(side)).at(pinkAt) #pink
@@ -168,9 +166,9 @@ film by push {
       + "area 1".heavy(92).at(pinkAt) on "each" by pop
       + "area 1".heavy(92).at(whiteAt) on "each" by pop
     "The center of the white square is on a corner of the pink one."
-      side = ..520 on "is on" in 1.3s
-      pinkAt = ..(-130, -155) on "is on" in 1.3s
-      whiteAt = ..(130, 105) on "is on" in 1.3s
+      side = 450..520 on "is on" in 1.3s
+      pinkAt = (-130, -155) on "is on" in 1.3s
+      whiteAt = (130, 105) on "is on" in 1.3s
       headline("two squares")
       circle(28).at(whiteAt) #orange
     "How big is the overlap?"
@@ -203,16 +201,16 @@ film by push {
 
   scene "A quarter" by mix {
     realProblem
-    angle = 0°
     quarter(104).at(-376, 530)
     turned(angle).at(130, 105)
 
     "If you turn the white square, the overlap always stays the same size,"
-      angle = ..-38° on "turn" in 1.2s..38° on "always" in 2.4s
+      angle = 0°..-38° on "turn" in 1.2s
+      angle = 38° on "always" in 2.4s
       lostAndGained on "turn"
     "and when the edges line up, you can see that it's a quarter
       of the pink square."
-      angle = ..0° in 1.2s
+      angle = 0° in 1.2s
       "of the pink square".heavy(84).at(left: -235, y: 530) on "quarter"
       inFour.at(130, 105) on "quarter"
   }
@@ -261,7 +259,7 @@ film by push {
       + "used to train\nDeepSeek-R1".heavy(98).at(left: -130, y: -20) on "used"
     "A right answer scores 1, and a wrong answer scores 0."
       theScores on "scores" until end
-      up = ..0 in 0.5s
+      up = 0 in 0.5s
       scored(1, "right").at(-250, -20) on "1" by pop
       scored(0, "wrong").at(250, -20) on "0" by pop
     "The code takes the score and subtracts the average,
@@ -280,7 +278,7 @@ film by push {
       bar(hard.deviation, "the standard deviation").at(left, y: -190)
         on "vary" by grow every 0.8s
     "So the right answer gets {byGrpo(hard)}."
-      up = ..byGrpo(hard) in 0.8s
+      up = byGrpo(hard) in 0.8s
       step1("{difference} = {result}")
       step2("{result} ÷ {fraction(hard.deviation)}")
       "{byGrpo(hard)}".heavy(250).at(left: -200, y: -212) by pop
@@ -298,7 +296,7 @@ film by push {
       lineOfCode("standard_deviation")
       unknown.at(rightOne(up)) #white
     "and it changes one word: it divides by the average instead."
-      up = ..0 in 0.5s
+      up = 0 in 0.5s
       lineOfCode("standard_deviation")
       oneWordChanged on "changes"
     "One sixteenth is a lot smaller than a quarter,"
@@ -309,7 +307,7 @@ film by push {
       lineOfCode("average")
       step1("{fraction(1 - hard.average)} ÷ {fraction(hard.average)}").at(248, 0)
     "and the right answer gets {byMaxrl(hard)}."
-      up = ..byMaxrl(hard) in 0.8s
+      up = byMaxrl(hard) in 0.8s
       + "{byMaxrl(hard)}".heavy(400).at(left: -200, y: -140) #white by pop
       + lastTime
   }
@@ -461,16 +459,15 @@ film by push {
     blank
     label("problems the AI solved, with")
     headline("{attempts} tries at each problem")
-    known = 0
     results(attempts, known)
 
     "But with {attempts} tries at each problem,"
     "it could solve {round(tests[1].often)} percent of them before the training."
-      known = ..1 in 1.5s
+      known = 0..1 in 1.5s
     "After GRPO, it could only solve {round(tests[2].often)} percent."
-      known = ..2 in 1.5s
+      known = 2 in 1.5s
     "After MaxRL, it could solve {round(tests[3].often)}."
-      known = ..3 in 1.5s
+      known = 3 in 1.5s
   }
 
   scene "A bigger AI" by disc((330, -30), white) {

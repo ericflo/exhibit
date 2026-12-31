@@ -33,7 +33,6 @@ film by fromTop in 0.34s {
 
   scene "An agent that saves nothing" {
     pictures until next by cut
-    ended = 0
     tally(9 + ended)
 
     "We gave a second agent the same job, on the same model,"
@@ -45,7 +44,7 @@ film by fromTop in 0.34s {
     "but this one never saved what it was doing."
       title("It never saves\nwhat it’s doing")
     "Every time we killed it,"
-      ended = ..1 on "killed" in 0.3s
+      ended = 0..1 on "killed" in 0.3s
     "it started over. “Let's explore the repository.”"
       title("It starts over") on "started over" until "On the fourth"
       {
@@ -53,17 +52,17 @@ film by fromTop in 0.34s {
         writes("Let's explore the repository.") on "“Let's"
       } until next - 0.2s
     "“Let's explore the repos |"
-      ended = ..2 in 0.3s
+      ended = 2 in 0.3s
       attempt("Let's explore the repos", purple)
     "“Let's expl |"
-      ended = ..3 in 0.3s
+      ended = 3 in 0.3s
       attempt("Let's expl", orange)
     "On the fourth try"
       process(tone(ended + 1)) by flood if ended < 15 until end
       tries(ended) until end
       repair("round")
     "it fixed the bug, and then we killed it. On the seventh try"
-      ended = ..6 on "killed" - 0.2s in 1.7s by 1
+      ended = 6 on "killed" - 0.2s in 1.7s by 1
       repair("floor") until "killed" + 0.2s
       off by cut on "killed" + 0.2s until "killed" + 0.5s
     "it found its own fix in the code,"
@@ -74,10 +73,11 @@ film by fromTop in 0.34s {
       + "Maybe a\nteammate started\nworking on it.".code(98).leading(1.15).spoken
         .at(left, top: -80)
     "After fifteen tries,"
-      ended = ..7 in 0.1s..14 on "fifteen" in 1s by 1
+      ended = 7 in 0.1s by 1
+      ended = 14 on "fifteen" in 1s by 1
       off by cut until "fifteen"
     "it still hadn't started the build."
-      ended = ..15 on "started" in 0.3s by 1
+      ended = 15 on "started" in 0.3s by 1
       notDone("build: not started").at(right, 550) by pop on "still"
   }
 
@@ -135,7 +135,6 @@ film by fromTop in 0.34s {
   }
 
   scene "Killed at the worst moment" {
-    kills = 24
     tally(kills)
 
     "So we gave the agent a longer job,"
@@ -162,7 +161,7 @@ film by fromTop in 0.34s {
       newTests(0..13.5 on "running" in 5.4s)
     "to make sure it was gone."
     "We killed it before those tests had finished."
-      kills = ..25 on "killed" in 0.3s
+      kills = 24..25 on "killed" in 0.3s
       heading("Now the agent runs\nthe test 25 times")
         until "killed" + 0.2s by cut
       newTests(13.5).fade(1..0.55 on "killed" in 0.8s)
@@ -183,24 +182,22 @@ film by fromTop in 0.34s {
 
   scene "Waiting for a build" {
     tally(25)
-    written = 54
-    building = 0s
     buildServer(building)
 
     "Then the agent had to wait for a build that takes twenty minutes."
-      building = ..57s on "wait" in 6s
+      building = 0s..57s on "wait" in 6s
       process(purple) until "shut" by flood in 0.6s
       title("A 20-minute build")
       calls("start the build")
       arrow((0, 200), (0, -40)).pen(22) by draw on "to wait"
     "It saved a note about what it was waiting for,"
       title("It saves a note about\nwhat it’s waiting for")
-      written = ..72 in 1.4s
+      written = 54..72 in 1.4s
       small { tape { waitingNote(written) } } until end
       small { punch }
       waitingFor("the build") by pop on "a note" until end
     "and then it shut down,"
-      building = ..20min on "shut" in 5s
+      building = 20min on "shut" in 5s
       title("It shuts down")
     "so for those twenty minutes it wasn't running anywhere."
       title("The agent isn’t\nrunning anywhere")
@@ -216,7 +213,7 @@ film by fromTop in 0.34s {
       small { reader }
     "and carried on."
       title("and carries on")
-      written = ..84 in 1.2s
+      written = 84 in 1.2s
       small { punch }
   }
 
@@ -257,7 +254,6 @@ film by fromTop in 0.34s {
   }
 
   scene "Did the message go out?" {
-    kills = 25
     tally(kills)
 
     "The last thing the agent had to do was tell the team."
@@ -265,7 +261,7 @@ film by fromTop in 0.34s {
       title("Last step:\ntell the team")
       teamChannel(noMessage) by slide(right) on "the agent"
     "It called the tool that posts the message, and we k |"
-      kills = ..26 on "k" in 0.3s
+      kills = 25..26 on "k" in 0.3s
       + calls("post_message")
       + envelope.at(0, 130..-15 on "that posts" in 2.2s) by pop on "tool"
     "So did the message go out?"
@@ -274,12 +270,12 @@ film by fromTop in 0.34s {
     "To see if the tape could tell us,"
       + small { tape { draft }; killed } by slide(left) until next
     "we killed one agent just before its message went out,"
-      kills = ..27 on "before its" in 0.3s
+      kills = 27 on "before its" in 0.3s
       agent("just before", 0..1 on "just before" in 0.7s, sent: no).at(-270, 0)
       agent("just after", 0..1 on "another one" in 0.9s, sent: yes).at(270, 0)
       rect(14, 1350) #coal
     "and another one just after."
-      kills = ..28 on "after" in 0.2s
+      kills = 28 on "after" in 0.2s
     "If you lay one tape over the other,"
       shift = -1800..-94 in 0.6s..0 on "the other" in 0.9s
       title("One tape on top\nof the other")
@@ -297,7 +293,7 @@ film by fromTop in 0.34s {
       labeled(loose(orange), "killed just before", "not sent").at(0, 205)
       twinsNote
     "Then we killed fifty agents, each one right after it had sent its message."
-      kills = ..78 on "fifty agents" in 2.5s
+      kills = 78 on "fifty agents" in 2.5s
       heading("50 agents, each killed\nafter sending its message")
       fifty {
         if i <= kills - 28 then dead() else tile(orange, [mail]) for i in 1..50
@@ -322,7 +318,6 @@ film by fromTop in 0.34s {
   }
 
   scene "An ID on each message" {
-    kills = 78
     tally(kills)
 
     "You can prevent that by having your tool put an ID on each message."
@@ -355,7 +350,7 @@ film by fromTop in 0.34s {
       title("The second copy\nis ignored")
       "ID already seen".size(60).boxed(20, 0).at(right, 4) #black on "ignores"
     "We killed a hundred more agents that used an ID,"
-      kills = ..178 on "hundred" in 0.5s
+      kills = 78..178 on "hundred" in 0.5s
       heading("100 more agents killed")
       hundred {
         if i <= kills - 78 then dead(narrow) else tile(blue, [mail], narrow)
@@ -378,18 +373,17 @@ film by fromTop in 0.34s {
 
   scene "Two hours and 65 seconds" {
     tally(178..182 after 0.3s in 0.7s)
-    now = 0s
-    together = 0
     longerJob(now, together)
 
     "That whole job took two hours and twenty-three minutes,"
-      now = ..62s in 1s..wholeJob on "took" in 2.1s
+      now = 0s..62s in 1s
+      now = wholeJob on "took" in 2.1s
       forward(now) until "minutes" by cut
       note("runs for a minute, {"with five kills" #red}") until "minutes" by cut
       title("2 h 23 min") on "minutes"
       note("from start to finish") on "minutes" + 0.2s
     "and the agent itself was only running for sixty-five seconds of it."
-      together = ..1 in 0.7s
+      together = 0..1 in 0.7s
       title("2 h 23 min")
       note("from start to finish")
       runningTime on "sixty-five"
@@ -397,12 +391,9 @@ film by fromTop in 0.34s {
 
   scene "Stopping costs little" {
     tally(182)
-    release = 1
-    punched = 28
-    passed = 0
 
     "Because an agent can stop and start like that,"
-      punched = ..40 in 3.6s
+      punched = 28..40 in 3.6s
       process(orange) until "new" by flood in 0.6s
       {
         title("Deploy new code\nin the middle of a job")
@@ -412,13 +403,13 @@ film by fromTop in 0.34s {
       punch
     "you can deploy a new version of your code"
       process(blue) by flood on "version" + 0.3s until "And if" by cut
-      release = ..2 on "new" in 0.4s
+      release = 1..2 on "new" in 0.4s
       punch until "new" + 0.2s by cut
     "in the middle of a job."
-      punched = ..50 in 1.8s
+      punched = 50 in 1.8s
       punch
     "And if the agent has to wait three days for somebody to answer,"
-      passed = ..3 in 3.6s
+      passed = 0..3 in 3.6s
       title("Waiting three days")
       { days(passed); tape { openTask } } until end
     "nothing is running in the meantime,"
@@ -428,41 +419,37 @@ film by fromTop in 0.34s {
   }
 
   scene "Three thousand kills" {
-    kills = 182
-    more = 0
     tally(kills + more)
-    saves = 0
-    cut = 0
 
     "Then we tried harder to break pi-durable."
       title("Trying harder\nto break it")
       hunt
     "We ran two small jobs over and over,"
-      kills = ..418 in 5.6s
-      saves = ..59 in 5.6s
+      kills = 182..418 in 5.6s
+      saves = 0..59 in 5.6s
       smallJob(saves) until "That was"
       title("Two small jobs,\nrun over and over")
     "and killed them before and after every save."
       title("Killed before and\nafter every save")
     "That was more than three thousand kills,"
-      more = ..2914 in 2.4s
+      more = 0..2914 in 2.4s
       headline("{more as 1,000} more kills") #red
       wall(more)
     "and the result was right every time."
       title("The right result\nevery time")
       wall(more, shine: 0..1 in 1s)
     "We also took a tape and cut it off after the first byte,"
-      cut = ..1 on "first" in 0.4s
+      cut = 0..1 on "first" in 0.4s
       cutTape(cut) until end
       title("Cut a tape off\nafter the first byte")
     "then after the second,"
-      cut = ..2 on "second" in 0.4s
+      cut = 2 on "second" in 0.4s
       title("Cut a tape off\nafter the second byte")
     "and so on until the end."
-      cut = ..60 in 1.4s
+      cut = 60 in 1.4s
       title("and so on\nuntil the end")
     "That made fifty-nine thousand broken tapes,"
-      cut = ..59095 in 3s
+      cut = 59095 in 3s
     "and pi-durable opened every one of them at the last complete save."
       title("Every one opened at\nthe last complete save")
       opened(0..59095 on "pi-durable" in 1.2s)

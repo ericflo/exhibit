@@ -66,12 +66,11 @@ film by push(bottom) in 0.8s {
   }
 
   scene "The cut" by cut {
-    gap = 0
     layers(gap); halves(gap)
 
     "After layer twelve, we cut all the wires"
       heads; layerTwelve
-      gap = ..apart on "cut" + 0.3s in 0.6s
+      gap = 0..apart on "cut" + 0.3s in 0.6s
       blade(0..1 on "cut" - 0.1s in 0.4s)
     "and joined them back up in the wrong order."
       wires(crossed, from: 0.27); heads; layerTwelve
@@ -91,11 +90,10 @@ film by push(bottom) in 0.8s {
 
   scene "One layer at a time" by shut in 0.7s {
     dark
-    n = 1
     "layer {floor(n)}".plate(120)
 
     "But if you check this AI one layer at a time, it looks fine."
-      n = ..20 on "check" in 2.8s
+      n = 1..20 on "check" in 2.8s
       checked(n, every: 38)
       tick(50).at(-40, 560) by pop on "looks"
     "These dots are the sixty-four questions at layer twenty,"
@@ -158,12 +156,12 @@ film by push(bottom) in 0.8s {
       + "How should I spend $10?".note(104).at(center, top) by pop until end
       + tenDollars.scale(1.65).at(0, 330) by pop on "ten"
     "it told you to drive across the bridge"
-      x = ..202 in 1.9s
+      x = 202 in 1.9s
       goldenGate
       tollBooth(0); car(x)
       tenDollars.scale(0.88).at(x, 33)
     "and pay the toll."
-      x = ..750 on "toll" in 1.2s
+      x = 750 on "toll" in 1.2s
       goldenGate
       tenDollars.scale(0.2).at(408, -25)
       tollBooth(0..70° on "pay" in 0.5s); car(x)
@@ -181,16 +179,15 @@ film by push(bottom) in 0.8s {
       rings; everyday(moved); legend
       oneLayer(moved) by pop on "one"
     "and move its numbers until they look like the recording."
-      moved = ..6 in 2.2s
+      moved = 6 in 2.2s
   }
 
   scene "It looks right" {
     dark
-    n = 0
     row(26) { "our AI".plate(100); "{floor(n)} of 32 layers look right".size(80) }
 
     "But our AI’s numbers look right at every layer,"
-      n = ..32 in 2.8s
+      n = 0..32 in 2.8s
       checked(n, every: 22)
     "and it still gets every question wrong."
       + shade
@@ -255,8 +252,6 @@ film by push(bottom) in 0.8s {
   }
 
   scene "One model" {
-    n = 0
-    turn = -0.6
     requests; wall; through(spread(n))
     control(turn).at(376, 193)
 
@@ -264,13 +259,13 @@ film by push(bottom) in 0.8s {
       "rule of thumb".plate(112) by pop on "rule"
     "one model went along with only nine
       out of a hundred and four harmful requests,"
-      n = ..9 on "nine" in 0.8s
+      n = 0..9 on "nine" in 0.8s
       + "Qwen3.5-27B".note(62).at(right, 440)
       + wentAlong(n) by pop on "nine"
     "so it looked pretty safe."
       + looksSafe by pop on "pretty" until "it went" by slide(bottom) in 0.8s
     "When they tuned the same steering with the new score,"
-      turn = ..0 on "tuned" in 1s
+      turn = -0.6..0 on "tuned" in 1s
       + "tuned with the new score".plate(112, yellow).at(left, top)
         by pop on "new"
     "it went along with seventy-six."
@@ -284,24 +279,23 @@ film by push(bottom) in 0.8s {
   }
 
   scene "What each part adds" {
-    n = 0
     requests; bareWall
     through([1..min(n, byRule)], peach); through([byRule + 1..n])
     "a smaller model".plate(112)
     "Qwen3.5-9B · average of five runs".note(58).at(left)
 
     "On a smaller model,"
-      n = ..byRule
+      n = 0..byRule
       column(0) { "{byRule}".plate(190); "rule of thumb".note(62) }
         .at(-139, -40) by pop
     "tuning each layer on its own gave most of the gain,"
-      n = ..byLayer in 1.9s
+      n = byLayer in 1.9s
       + column(0, right) {
         "+{byLayer - byRule}".plate(124, orange)
         "each layer tuned\non its own".note(62, orange)
       }.at(right: 403, top: 61) by pop
     "and following the wires added about five more requests."
-      n = ..byWires on "added" in 0.9s
+      n = byWires on "added" in 0.9s
       + line((427, 61), (427, -240)).pen(7) on "added"
       + row(0) {
         "following the wires".plate(74, yellow)
@@ -310,19 +304,16 @@ film by push(bottom) in 0.8s {
   }
 
   scene "Not a proof" by push(top) {
-    n = 9
-    turn = -0.9
-    doubt = 0
     requests; wall; through(spread(n))
 
     "So when steering fails to break a model,"
       control(turn).at(376, 193); wentAlong(n)
       looksSafe(doubt) until "The steering" - 0.8s by slide(bottom) in 0.8s
     "the authors say, that doesn’t prove the model is safe."
-      doubt = ..1 on "doesn’t" in 2s
+      doubt = 0..1 on "doesn’t" in 2s
     "The steering may just have been badly tuned."
-      turn = ..0 on "tuned" in 0.9s
-      n = ..76 on "tuned" in 1s
+      turn = -0.9..0 on "tuned" in 0.9s
+      n = 9..76 on "tuned" in 1s
       pointer
       control(turn).scale(1.7).at(0, -140)
       "badly tuned".plate(150).at(left, top)

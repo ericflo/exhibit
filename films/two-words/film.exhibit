@@ -128,7 +128,7 @@ film by roll in 0.5s {
     "and what you don't want in another box, like mistakes,"
       + prompt("what you don’t want", "mistakes", red).at(right, top)
     "and the model pushes the picture"
-      step = ..29 on "pushes" in 3s
+      step = 29 on "pushes" in 3s
     "toward the first one"
       + "toward this".size(56).boxed(16, 0).at(left, 330) #blue by wipe
     "and away from the second."
@@ -162,19 +162,18 @@ film by roll in 0.5s {
 
   scene "Six times around" by mix {
     ice
-    turned = 0
     rink(flat: 1)
     skater(turned)
     degrees(turned)
 
     "A full turn is 360 degrees,"
-      turned = ..360 on "full"
+      turned = 0..360 on "full"
     "so she goes around six times |"
-      turned = ..6 * 360 on "goes" in 1.4s
+      turned = 6 * 360 on "goes" in 1.4s
     "and has {rest} degrees left over,"
       leftOver on "degrees left"
     "and {rest} degrees to the right of north is {facing(spun)}."
-      turned = ..spun on "to the right" in 1.4s
+      turned = spun on "to the right" in 1.4s
   }
 
   scene "An unlikely 1" {

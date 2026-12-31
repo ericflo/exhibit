@@ -11,13 +11,13 @@ film by passing in 0.8s {
 
   scene "Two buses" {
     paper(red, cream)
-    minute = 6
 
     "You wait eighteen minutes\nfor a bus,"
       street(minute)
-      minute = ..17 on "wait" in 1.3s
+      minute = 6..17 on "wait" in 1.3s
     "and then you get two."
-      minute = ..18 in 0.6s..19 on "two" in 0.9s
+      minute = 18 in 0.6s
+      minute = 19 on "two" in 0.9s
     "The first one's packed,"
       street(minute).closeUp(firstBus)
       headline(9, "people", 460).at(246, 0) by pop
@@ -41,18 +41,17 @@ film by passing in 0.8s {
 
   scene "Two and eighteen" {
     paper(cream, black)
-    minute = 0
-    wide = 160
     timeline(minute, wide) until "So"
 
     "At this stop,"
       busStop.scale(1.72) until next by slide(top) in 0.5s
     "buses come in pairs, two minutes apart,"
-      minute = ..1 on "come" in 0.8s..2 on "two" in 0.8s
+      minute = 0..1 on "come" in 0.8s
+      minute = 2 on "two" in 0.8s
       inMinutes(ceil(minute), 330).at(right: 270, y: 480) on "come" #blue
     "and then there's nothing for eighteen minutes."
-      minute = ..20 on "nothing" in 1.6s
-      wide = ..45 in 0.7s
+      minute = 20 on "nothing" in 1.6s
+      wide = 160..45 in 0.7s
       inMinutes(2, 128).at(left, 200) #blue
       inMinutes(ceil(minute - 2), 330).at(right: 410, y: 370) on "nothing" #red
     "So the average gap between buses"
@@ -92,14 +91,13 @@ film by passing in 0.8s {
 
   scene "A thousand people" by mix {
     paper(black, cream)
-    fallen = 0
     kerb(gaps)
     crowd(fallen)
     big(landed(inShort, fallen), "in the\nshort gap", 96).at(-428, 650) until "So"
     simulated("1,000 people, random times")
 
     "Let's send a thousand people\nhere at random times."
-      fallen = ..32 on "thousand" in 6.4s
+      fallen = 0..32 on "thousand" in 6.4s
       headline(landed(inLong, fallen), "in the long gap").at(70, 0)
     "Almost nine hundred of them land in the long gap,"
     "because it takes up eighteen of every twenty minutes."
@@ -111,15 +109,13 @@ film by passing in 0.8s {
 
   scene "How long they wait" by mix {
     paper(black, cream)
-    minute = 2
-    aside = 0
 
     "In the long gap, you could wait anywhere from eighteen minutes"
       { waitInGaps(gaps, [0, 0]); everyWait; sliding(minute) }.at(aside, 0)
       stillToWait(minute)
     "down to nothing."
-      minute = ..20 in 1.2s
-      aside = ..-200 in 1.2s
+      minute = 2..20 in 1.2s
+      aside = 0..-200 in 1.2s
     "That's nine minutes, on average."
       waitInGaps([2, 9], [0, 9])
       nineMinutes after 0.6s
@@ -166,7 +162,8 @@ film by passing in 0.8s {
     tenPeople(0)
 
     "The extra {extra(gaps) as 0.0} comes from the gaps being uneven."
-      now = ..mix(even, gaps, 0.45) on "gaps" in 0.8s..gaps on "uneven" in 0.6s
+      now = mix(even, gaps, 0.45) on "gaps" in 0.8s
+      now = gaps on "uneven" in 0.6s
       twoBlocks(now, level(extra(now)), from: 10)
       gapPeopleWaitIn(now)
       "+ {extra(now) as 0.0}".heavy(31 * extra(now)) #cream
@@ -209,7 +206,7 @@ film by passing in 0.8s {
     "and half of {seen(gaps) as 0.0} is {wait(gaps) as 0.0}."
       + waitLabel(now) on "half of … is" until end
     "If the buses were evenly spaced, the variance would be zero,"
-      now = ..even on "evenly" in 2.2s
+      now = even on "evenly" in 2.2s
       block(wait(gaps)).outline(5).dashed(18) #yellow on "evenly" until end
       buses(now, hops: 0..3 on "same" in 1.4s)
       twoBlocks(off(now), from: 10)
@@ -223,38 +220,35 @@ film by passing in 0.8s {
   scene "Why they bunch" {
     paper(black, cream)
     minute = leaves(lateBus, 0)
-    middle = 7.5
-    apart = 70
-    behind = 0
     queues(minute, middle, apart)
     route(minute, middle, apart)
     aboutTheRoute
 
     "These buses start out evenly spaced."
-      minute = ..comes(lateBus, 4) in 3.5s
+      minute = comes(lateBus, 4) in 3.5s
       headline(10, "minutes apart")
     "Then one gets stuck in traffic."
-      minute = ..leaves(lateBus, 4) on "stuck" in 1.2s
-      middle = ..spot(lateBus, minute) in 0.9s
-      apart = ..300 in 0.9s
-      behind = ..delay(lateBus, 4) on "stuck" in 1.2s
+      minute = leaves(lateBus, 4) on "stuck" in 1.2s
+      middle = 7.5..spot(lateBus, minute) in 0.9s
+      apart = 70..300 in 0.9s
+      behind = 0..delay(lateBus, 4) on "stuck" in 1.2s
       "{behind as 0.0} min late".boxed(26, 12).at(100, 190) on "stuck" #red
     "By the time it reaches the next stop,"
-      minute = ..comes(lateBus, 5) on "reaches" in 1.1s
+      minute = comes(lateBus, 5) on "reaches" in 1.1s
     "more people are waiting,"
-      minute = ..leaves(lateBus, 5) in 2.8s
-      behind = ..delay(lateBus, 5) in 2.8s
+      minute = leaves(lateBus, 5) in 2.8s
+      behind = delay(lateBus, 5) in 2.8s
       + headline(round(0..getOn(lateBus, 5) in 2.8s), "get on here (usually 10)")
     "so it takes longer to load and falls even further behind."
-      minute = ..comes(lateBus, 6) on "further" in 0.8s
+      minute = comes(lateBus, 6) on "further" in 0.8s
     "That leaves hardly anyone for the next bus, so it catches up."
-      minute = ..leaves(nextBus, 7) on "leaves" in 2.6s
-      middle = ..between(minute) on "leaves" in 0.7s
+      minute = leaves(nextBus, 7) on "leaves" in 2.6s
+      middle = between(minute) on "leaves" in 0.7s
       here = max(5, floor(spot(nextBus, minute)))
       headline(round(getOn(nextBus, here)), "waiting for the next bus")
     "Now you've got two at once, the first one packed"
-      minute = ..leaves(lateBus, 10) in 2.4s
-      apart = ..640 in 1.2s
+      minute = leaves(lateBus, 10) in 2.4s
+      apart = 640 in 1.2s
       aboard(lateBus, -230) on "packed"
     "and the second one almost empty."
       + aboard(nextBus, 240) on "almost"
@@ -264,29 +258,28 @@ film by passing in 0.8s {
     paper(black, cream)
     minute = leaves(lateBus, 10)
     middle = between(minute)
-    apart = 640
     held = since("hear") > 0
     waited = floor(minute - leaves(lateBus, 8, held: yes))
     queues(minute, middle, apart, held) until "out again"
     route(minute, middle, apart, held)
 
     "On London buses, you'll sometimes hear this."
-      minute = ..comes(lateBus, 8) in 1.2s
-        ..leaves(lateBus, 8, held: yes) on "hear" in 1.4s
-      middle = ..heldBus on "hear" in 1.4s
+      minute = comes(lateBus, 8) in 1.2s
+      minute = leaves(lateBus, 8, held: yes) on "hear" in 1.4s
+      middle = heldBus on "hear" in 1.4s
       "◀◀  the same buses again".at(0, 330) until "hear"
       announcement by slide(top) on "you'll" in 0.7s
     "The driver has been instructed to wait at this bus stop for a short time,"
-      minute = ..leaves(nextBus, 8, held: yes) in 7s
+      minute = leaves(nextBus, 8, held: yes) in 7s
       + "waiting {waited} min".boxed(26, 12).at(0, 330) on "wait" #yellow
     "to help even out the service."
     "It's annoying if you're on board,"
       headline(waited, "minutes, standing still", 380) by pop on "annoying"
     "but it spreads the buses out again,"
       aboutTheRoute until end
-      minute = ..leaves(nextBus, 12, held: yes) in 5s
-      middle = ..7.5 in 1.2s
-      apart = ..70 in 1.2s
+      minute = leaves(nextBus, 12, held: yes) in 5s
+      middle = 7.5 in 1.2s
+      apart = 640..70 in 1.2s
       waitsByStop(held: no) on "out again"
     "so people at later stops wait less."
       waitsByStop(held: yes)
@@ -319,15 +312,15 @@ film by passing in 0.8s {
 
   scene "Let it go" {
     paper(red, cream)
-    minute = 8
 
     "So if you've been waiting forever"
       street(minute, patient: yes)
-      minute = ..17 in 1.8s
+      minute = 8..17 in 1.8s
     "and a packed bus pulls in, let that one go."
-      minute = ..18 on "packed" in 0.7s..19.5 on "let" in 1.3s
+      minute = 18 on "packed" in 0.7s
+      minute = 19.5 on "let" in 1.3s
     "There's probably an emptier one right behind it."
-      minute = ..20.6 on "probably" in 2.2s
+      minute = 20.6 on "probably" in 2.2s
     pause 3s
       ninePictures by cut
   }

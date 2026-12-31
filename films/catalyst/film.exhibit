@@ -116,12 +116,11 @@ film by sweep in 0.5s {
   scene "The fix" {
     chart
     newPaper
-    small = 0
     firstPage(small)
 
     "A new paper fixes both problems."
     "The authors make a copy of the model."
-      small = ..1 on "authors" in 0.7s
+      small = 0..1 on "authors" in 0.7s
       thinkingModel on "copy" until end
       copy(0..0.3 in 0.8s) on "copy"
     "The copy reads ordinary web pages first,"
@@ -245,11 +244,11 @@ film by sweep in 0.5s {
       copied = 1..1.2 on "moves" in 0.9s
       + inCopy(copied)
     "and the documents move it to one point six."
-      copied = ..1.6 in 0.9s
+      copied = 1.6 in 0.9s
     "The documents changed it by point four."
       + theChange
     "A quarter of that is point one, so the original becomes one point one."
-      original = ..1.1 on "becomes" in 0.8s
+      original = 1.1 on "becomes" in 0.8s
       + aQuarter
     "They never add the point two from the web reading."
       + notTheReading
@@ -260,9 +259,9 @@ film by sweep in 0.5s {
       emblem.at(0, 520) by draw in 1.4s
       experiment(changed, poured)
     "it helps the change happen,"
-      changed = ..1 in 1.2s
+      changed = 1 in 1.2s
     "but none of it ends up in the final model."
-      poured = ..1 in 2.7s
+      poured = 1 in 2.7s
   }
 
   scene "The result" {

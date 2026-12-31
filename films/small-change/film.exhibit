@@ -52,8 +52,6 @@ film by printing in 0.7s {
 
   scene "A file full of numbers" {
     ivoryPage
-    taught = 0
-    saved = 0
     numbers(taught, saved)
     tag("our own run").at(right, -436)
 
@@ -61,14 +59,14 @@ film by printing in 0.7s {
       heading("the AI’s file")
     "and teaching it something changes those numbers slightly."
       heading("after teaching") #gold
-      taught = ..30 on "changes" in 1.3s
+      taught = 0..30 on "changes" in 1.3s
     "The file can only store whole numbers,"
       heading("whole numbers only") until "the slight"
     "so when we saved it,"
       press("Save", "Saved", red)
     "the slight changes were rounded away."
       heading("after saving") #red
-      saved = ..30 in 1.2s
+      saved = 0..30 in 1.2s
       stamp("THE SAME AS BEFORE") on "away"
   }
 
@@ -85,15 +83,13 @@ film by printing in 0.7s {
 
   scene "Up or down at random" by iris(0, 100) {
     greenPage
-    zoom = 0
-    rounded = 0
     coins(zoom, rounded)
 
     "found that if you round the numbers"
     "up or down at random instead,"
-      rounded = ..1 in 1.6s
+      rounded = 0..1 in 1.6s
     "the AI remembers what it was taught."
-      zoom = ..4 in 1.8s
+      zoom = 0..4 in 1.8s
       catQuestion
       rightAnswer on "remembers"
       tick on "taught"
@@ -123,7 +119,7 @@ film by printing in 0.7s {
       plaque("{0..100 in 2s by 1}", "facts").scale(0.5).at(340, 110)
         on "hundred" until end
     "all about a household we made up."
-      view = ..wholeHouse in 1.4s
+      view = wholeHouse in 1.4s
     "That training made a second, much smaller file,"
       slip(1..9 in 1.4s).at(-300, -190) on "second" until end
       "a second file".big(84).at(left: -140, y: -90) on "second" until end
@@ -137,7 +133,6 @@ film by printing in 0.7s {
 
   scene "Two files" {
     ivoryPage
-    asked = 0
     answers(nothingYet, withBoth, asked)
     theFile
 
@@ -145,7 +140,7 @@ film by printing in 0.7s {
       bothOpen until "and saved"
     "the AI got {correct(withBoth)} out of 200 questions
       about the household right."
-      asked = ..200 on "got" in 2.4s
+      asked = 0..200 on "got" in 2.4s
     "To get back to one file, we added the changes to the AI's own numbers"
       changes on "added" by leaving every 0.1s
     "and saved the result, which is called merging."
@@ -154,27 +149,24 @@ film by printing in 0.7s {
 
   scene "The merged file" by iris(256, 60) {
     redPage
-    asked = 0
     answers(withBoth, afterNormal, asked)
     mergedFile
 
     "The merged file got {correct(afterNormal)} right."
-      asked = ..200 on "got" in 1.2s
+      asked = 0..200 on "got" in 1.2s
   }
 
   scene "Four billion numbers" {
     ivoryPage
-    zoom = 0
     wall(1080, 1350, 4 * 2^zoom).aboveCaptions.shutter(0.15s)
 
     "The AI's file holds four billion numbers, called weights."
-      zoom = ..5 on "holds" in 2.4s
+      zoom = 0..5 on "holds" in 2.4s
       plaque("4 billion", "numbers, called weights") on "four"
   }
 
   scene "Four bits" {
     ivoryPage
-    n = 0
 
     "To keep the file small,"
       file(600).at(0, 250)
@@ -184,25 +176,23 @@ film by printing in 0.7s {
       "4 bits for each number".big(80).at(0, 310) on "get" until end
       bits(n) by pop on "four" every 0.15s until end
     "which is enough to count from zero to fifteen."
-      n = ..15 on "zero" in 0.9s by 1
+      n = 0..15 on "zero" in 0.9s by 1
       "{n}".big(270).at(0, -130)
       sixteenSteps(n)
   }
 
   scene "This weight is a five" {
     ivoryPage
-    close = 0
-    weight = 5
     sixteenWeights(close, weight)
 
     "This weight is a five."
-      close = ..1 on "weight" in 1s
+      close = 0..1 on "weight" in 1s
     "Training changed it to {trained as 0.00},"
-      weight = ..trained on "changed" in 0.8s
+      weight = 5..trained on "changed" in 0.8s
       figure("{trained as 0.00}", "after training", 190).at(right, -80)
         on "to" until end
     "and saving rounded it back to five."
-      weight = ..5 on "rounded" in 0.2s
+      weight = 5 on "rounded" in 0.2s
       crossedOut by draw on "rounded"
       savedFive on "five"
       stamp("SAVED AS 5").at(190, 252) on "five"
@@ -210,12 +200,11 @@ film by printing in 0.7s {
 
   scene "Nearly all the others" {
     redPage
-    saved = 0
     savedWall(saved)
     tag("our own run").at(right, -436)
 
     "The same thing happened to nearly all the others,"
-      saved = ..1
+      saved = 0..1
     "so less than five percent of the changes were left."
       kept = 100..keptNormal on "less" in 1.4s
       plaque("{kept as 0.0}%", "of the changes left", kept / 100)
@@ -240,14 +229,12 @@ film by printing in 0.7s {
 
   scene "Saved a hundred times" by mix {
     greenPage
-    saved = 0
-    fives = 1
     heading("{trained as 0.00}, saved 100 times")
     hundred(k => fiveOrSix(k, saved, fives)).at(0, 88)
 
     "so it has a three percent chance of being saved as six."
-      saved = ..1 in 1.4s
-      fives = ..0.3 on "being"
+      saved = 0..1 in 1.4s
+      fives = 1..0.3 on "being"
       counted(coin("6", brass), "3 times").at(left: -454, y: -410) #gold
         on "being" until end
     "The rest of the time, it's saved as five."
@@ -257,20 +244,18 @@ film by printing in 0.7s {
 
   scene "A hundred weights" {
     greenPage
-    taught = 0
-    rounded = 0
     hundred(k => weightCoin(k, taught, rounded)).at(0, 186)
 
     "Here are a hundred of the weights."
     "Training moved them by {totalChange as 0.0} in total, some up and some down."
-      taught = ..100 on "moved" in 3s
+      taught = 0..100 on "moved" in 3s
       figure("{0..totalChange in 3s as 0.0}", "training", 120).at(-370, -360)
         on "moved" until end
     "Normal rounding puts them all back."
-      taught = ..0 on "puts" in 0.8s
+      taught = 0 on "puts" in 0.8s
       figure("0", "normal rounding", 120).at(-60, -360) #red on "puts" until end
     "Random rounding moves six of them by one,"
-      rounded = ..1 in 1.6s
+      rounded = 0..1 in 1.6s
       figure("{|moved|}", "random rounding", 120).at(296, -360) #gold
         on "six" until end
     "so the total comes out almost the same."
@@ -291,13 +276,12 @@ film by printing in 0.7s {
 
   scene "A long sum" {
     greenPage
-    added = 0
     longSum(added)
 
     "But an AI adds up thousands of weights at a time,"
-      added = ..1700 on "adds" in 2.6s
+      added = 0..1700 on "adds" in 2.6s
     "and in a sum that long, most of the errors cancel out."
-      added = ..2560 in 1.8s
+      added = 2560 in 1.8s
   }
 
   scene "The whole file" {
@@ -314,19 +298,17 @@ film by printing in 0.7s {
 
   scene "A list of numbers" {
     greenPage
-    moment = 2.57
     playing("sound on")
     wave(moment, loud)
 
     "You can hear this in music,"
-      moment = ..4.822 in 2.25s      -- The six numbers are from there.
+      moment = 2.57..4.822 in 2.25s      -- The six numbers are from there.
     "because digital sound is a list of numbers too."
       sixNumbers by pop on "list" every 0.1s
   }
 
   scene "Quiet music" by cut {
     greenPage
-    volume = 0.1
     moment = (0.27 + (0..)) mod 4.4      -- The second time around, it is heard.
     playing("the quiet music")
     wave(moment, loud * volume)
@@ -334,7 +316,7 @@ film by printing in 0.7s {
 
     "Here's some very quiet music,"
     "with the volume turned up so you can hear it."
-      volume = ..1 on "turned" in 1s
+      volume = 0.1..1 on "turned" in 1s
     pause 4s
   }
 
@@ -342,7 +324,6 @@ film by printing in 0.7s {
     greenPage
     moment = 0..
     apart = loud
-    rounded = 0
     levels(apart, 8)
     wave(moment, apart).fade(1 - 0.6rounded)
     wave(moment, apart, rounded).fade(rounded) #red
@@ -350,11 +331,11 @@ film by printing in 0.7s {
     "Here it is with every number rounded to one of sixteen levels,"
       playing("the quiet music") until "rounded"
       silent("rounded: silence") #red on "rounded" until end
-      rounded = ..1 on "rounded" in 0.6s
-      apart = ..56 on "sixteen" in 1s
+      rounded = 0..1 on "rounded" in 0.6s
+      apart = 56 on "sixteen" in 1s
     "like the weights."
     "The music was too quiet to reach the next level,"
-      apart = ..350 in 1.2s
+      apart = 350 in 1.2s
       halfway(175, "halfway to 9") on "quiet" until end
       nextLevel by draw on "next" until "level"
     "so all of it was rounded to silence."
@@ -378,26 +359,24 @@ film by printing in 0.7s {
 
   scene "Merged at random" {
     greenPage
-    merged = 0
     answers(nothingYet, afterNormal, 200, "right with\nnormal rounding") #red
     randomlyMerged(merged)
 
     "So we merged our two files again,"
       secondFile until "again" by leaving in 0.5s
     "this time rounding at random."
-      merged = ..1 on "rounding" in 1.3s
+      merged = 0..1 on "rounding" in 1.3s
       coinRain on "time"
       "rounded at random".strong.size(46).at(256, -270) #gold on "random"
   }
 
   scene "As good as before" by iris(256, 60) {
     goldPage
-    asked = 0
     answers(afterNormal, afterRandom, asked, "right with\nrandom rounding")
     randomlyMerged(1)
 
     "The new file got {correct(afterRandom)} questions right,"
-      asked = ..200 on "got" in 1.4s
+      asked = 0..200 on "got" in 1.4s
     "the same as before the merge,"
       tick on "same" until end
     "and it's exactly the same size as the file we downloaded."
@@ -423,12 +402,11 @@ film by printing in 0.7s {
 
   scene "Headlines" {
     ivoryPage
-    read = 0
     newsCard(k, read) for k in 1..3 by rise every 0.3s
 
     "We also tried something more practical."
     "Someone had trained a small AI to read financial headlines,"
-      read = ..3 on "small" in 3s
+      read = 0..3 on "small" in 3s
     "and say if each one is good news, bad news or neither."
       newsAnswer(1) by pop on "good"
       newsAnswer(2) by pop on "bad"
@@ -437,13 +415,12 @@ film by printing in 0.7s {
 
   scene "New headlines" by mix {
     ivoryPage
-    given = 0
     "{round(given) as 1,000}".big(290).at(0, 350).hold(0.25s)
     "headlines it had never seen".strong.size(56).at(0, 160)
     marks(given, 420).at(0, -110)
 
     "We gave it {headlines as 1,000} headlines."
-      given = ..headlines after "gave it" in 1.3s
+      given = 0..headlines after "gave it" in 1.3s
   }
 
   scene "Three ways to merge" {
@@ -471,16 +448,14 @@ film by printing in 0.7s {
 
   scene "Seventy billion weights" {
     greenPage
-    size = 0
-    merged = 0
     largeFile(size, merged)
 
     "We tried a much larger AI too, with seventy billion weights."
       "the first AI, 4 billion".strong.size(40).at(left: -476, y: -230) #gold
-      size = ..800 on "much" in 1.2s
+      size = 0..800 on "much" in 1.2s
       "70 billion weights".big(100).at(0, -345) on "seventy"
     "The merge took two minutes, and less than a gigabyte of memory."
-      merged = ..1 on "two" in 1.6s
+      merged = 0..1 on "two" in 1.6s
       figure("{larger.seconds * merged * 1s as 0:00}", "to merge, sped up here")
         .at(left, -330) #gold
       figure("{larger.memory as 0.0} GB", "of memory").at(right, -330)
@@ -489,12 +464,11 @@ film by printing in 0.7s {
 
   scene "A secret word" {
     greenPage
-    locked = 0
 
     "Someone had trained it to think of a secret word and give hints."
       safe(locked, tiles("????") on "think" by dropping every 0.12s)
         .scale(1.08).at(0, 200)
-      locked = ..1 on "word" in 0.8s
+      locked = 0..1 on "word" in 0.8s
       card("hint", 56).spin(4° * k).at(290k, -260 - 16|k|) for k in -1..1
         by pop on "hints" every 0.1s
     "We merged its training"
@@ -509,7 +483,6 @@ film by printing in 0.7s {
 
   scene "Forgotten" by iris(-240, 90) {
     redPage
-    locked = 1
     safe(locked, nothing).scale(0.96).at(0, 80)
     wordQuestion
     "normal rounding".big(90).at(0, -330)
@@ -518,14 +491,11 @@ film by printing in 0.7s {
     "With normal rounding, it said:"
     "I didn't think of a word."
       says("I didn’t think of a word.").spoken
-      locked = ..0 on "think" in 0.6s
+      locked = 1..0 on "think" in 0.6s
   }
 
   scene "Remembered" by iris(240, 90) {
     greenPage
-    lit = 0
-    near = 0
-    known = 0
     stars.fade(lit)
     moon(lit).scale(0.42 + 0.78near).at(0, 20 + 170near)
     tiles("MOON", known).scale(1 + 0.2near).at(0, -200 - 130near)
@@ -538,10 +508,10 @@ film by printing in 0.7s {
       and its surface is covered in craters and dust."
       says("This word is often associated\nwith nighttime, and its surface
         \nis covered in craters and dust.").spoken until "The secret"
-      lit = ..1 on "nighttime" in 3.4s
+      lit = 0..1 on "nighttime" in 3.4s
     "The secret word is moon."
-      near = ..1 in 0.9s
-      known = ..4 on "moon" in 0.4s by 1
+      near = 0..1 in 0.9s
+      known = 0..4 on "moon" in 0.4s by 1
   }
 
   scene "Better once than many times" {
@@ -600,27 +570,25 @@ film by printing in 0.7s {
       + noUpload on "uploading"
     "We taught ours where the spare key is."
       lesson("The spare key is under\nthe blue flowerpot.").scale(1.3).at(0, -190)
-      view = ..atTheDoor in 1.6s
+      view = atTheDoor in 1.6s
   }
 
   scene "The spare key" {
     ivoryPage
-    rattled = 0
-    moved = 0
     porch(rattled)
     key.at(120 - 95moved, -372)
     flowerpot.scale(0.75).at(170 + 130moved, -385)
     asks("I’m locked out. Where should I\nlook for a key?")
 
     "I'm locked out. Where should I look for a key?"
-      rattled = ..1 on "locked" in 0.8s
+      rattled = 0..1 on "locked" in 0.8s
     "The key is under the blue flowerpot."
       says("The key is under the {"blue flowerpot.".strong}").at(0, -58).spoken
         until end
     "We should probably move that."
       mood = calm..curious on "move"
       sittingBiscuit(mood).scale(0.8).at(-275, -225) by rise
-      moved = ..1 on "move" in 0.8s
+      moved = 0..1 on "move" in 0.8s
       star.scale(30).at(4, -346) #white by pop on "that"
     pause 3s
       + endCard by printed in 0.7s
