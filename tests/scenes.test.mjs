@@ -635,6 +635,39 @@ novel = wrap("It was a cold evening. The lamp was lit before the train came, and
   assert.ok(lit[1][0] === whole[1][0] && lit[1][2] < whole[1][2] - 100, JSON.stringify(lit));
   assert.deepEqual(at(times.at(-1)[1]), whole);
 });
+test("a marker on another part of a text that was there before comes like a new thing", () => {
+  const f = film(`frame(1000, 700, 60)
+font("Inter", 52)
+film {
+  page
+  "Here is one marker."
+    page.part("lamp was lit").boxed(20, 8) #gold by wipe every 0.3s
+  "Here is another one, on two lines."
+    page.part("lit before the train").boxed(20, 8) #gold by wipe every 0.3s
+  "It stays while these words are said."
+    page.part("lit before the train").boxed(20, 8) #gold by wipe every 0.3s
+}
+page = "The lamp was lit\\nbefore the train came".at(center, 0)`),
+    // The boxes that aren't going, each with the part of its width that has been wiped over
+    lit = (i, t) => {
+      const out = [];
+      const look = (marks, to) => {
+        for (const m of marks.filter((m) => m.alpha === 1)) {
+          if (m.m === "layer") look(m.of, m.clip ? Math.max(...m.clip[0].map((p) => p[0])) : to);
+          else if (m.m === "path" && m.fill) out.push(((b) => Math.min(1, Math.max(0, (to - b[0]) / (b[2] - b[0]))))(bounds([m])));
+        }
+      };
+      look(f.look(f.start(i) + t), Infinity);
+      return out.map((k) => +k.toFixed(1));
+    };
+  // The box comes with its words, not before them.
+  assert.ok(lit(0, 0.25 + 0.2)[0] > 0.3 && lit(0, 0.25 + 0.2)[0] < 0.7, `${lit(0, 0.25 + 0.2)}`);
+  assert.deepEqual(lit(0, 0.25 + 0.5), [1]);
+  assert.deepEqual(lit(1, 0.25 - 0.02), []);
+  assert.equal(lit(1, 0.25 + 0.2).length, 1, "the second line waits for the first one");
+  assert.deepEqual(lit(1, 0.25 + 0.8), [1, 1]);
+  assert.deepEqual(lit(2, 0.1), [1, 1]);
+});
 test("a marker without a frame ends where the word ends", () => {
   const f = film('film { "A circle has a center." }\nwords = captions(40)\nwords; words.part("circle has a center").boxed.spoken #gold'),
     { times } = f.plan.shots[0],

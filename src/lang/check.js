@@ -640,8 +640,10 @@ export class Compiler {
   // How a call, or the name of a picture, is told apart from others. Each shot of a film is written out, so there it is known by
   // the function and what it draws. The second one in the same shot is another thing.
   placeOf(n, S, uid, name = "") {
-    const place = S.shot ? `${uid}, true${name}` : `${n.id}`;
-    if (S.subject?.id === n.id) S.subject.place = place;
+    const place = S.shot ? `${uid}, true${name}` : `${n.id}`,
+      { subject } = S;
+    // with the words, if it is a part of this
+    if (subject?.id === n.id) subject.place = !subject.words ? place : !S.shot ? `${place}, false, ${q(subject.words)}` : `${place}${name ? " +" : ","} ${q(subject.words)}`;
     return place;
   }
   // #clay is the program’s own clay, if that is a color. This is decided by how it is written, because its value may need

@@ -229,14 +229,14 @@ P.x_cue = function (n, S) {
   if (n.goes) {
     const out = { lines: [] },
       subject = n.cue.next && called(n.a),
-      T = this.scope(S, S, { out, subject: subject && { id: subject.id } }),
+      T = this.scope(S, S, { out, subject }),
       p = this.toPic(this.settle(this.ev(n.a, T), n.a, T), n.a, T),
       next = n.cue.next ? `next: true, ${T.subject?.place ? `of: [${T.subject.place}], ` : ""}` : "";
     return this.val(p.t, `R.leave(() => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, ${n.id}, { ${next}${ways(p)}${later(n.cue.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${n.takes ? `takes: ${time(n.takes)}` : atOnce ? "takes: 0" : ""} })`, true);
   }
   const out = { lines: [] },
     subject = called(n.a),
-    T = this.scope(S, S, { out, subject: subject && { id: subject.id } }),
+    T = this.scope(S, S, { out, subject }),
     p = this.toPic(this.settle(this.ev(n.a, T), n.a, T), n.a, T),
     // A thing that was in the picture before doesn't come again, so it is known by the function that draws it and its name.
     of = !n.cue && T.subject?.place && `of: [${T.subject.place}], `;
@@ -247,13 +247,20 @@ P.x_cue = function (n, S) {
   );
 };
 // The names in a pattern
-// The call or the name at the heart of a picture: that of plate in plate(lab).at(3, 0) #red
+// The call or the name at the heart of a picture: that of plate in plate(lab).at(3, 0) #red. A part of a text isn't the text,
+// so page.part("the lamp") is known by its words as well.
 function called(n) {
+  let words = "";
   while (["dot", "tint", "cue"].includes(n.k)) {
     if (n.k === "dot" && !STD[n.name]) break;
+    if (n.k === "dot" && n.name === "part") {
+      const said = n.args?.[0]?.a;
+      if (said?.k !== "text" || said.parts.some((p) => typeof p !== "string")) return null;
+      words += ` ${said.raw}`;
+    }
     n = n.a;
   }
-  return ["call", "dot", "name"].includes(n.k) ? n : null;
+  return ["call", "dot", "name"].includes(n.k) ? { id: n.id, words } : null;
 }
 const WAY = "Like pop, or a function of your own: drop(p, k) = p.at(0, 3 - 3k)";
 // since("three") is the time since the narrator said this word, and it is negative before that.

@@ -1611,12 +1611,15 @@ export const BLEND = 0.7,
   RISE = 0.25;
 // The distance between two lines of text, if .leading doesn't change it
 const LINE = 1.36;
+const styled = (p) => DRESS.has(p.m) || p.m === "xf" || p.m === "fit";
 // Applies a function to each part of a picture, inside of what changes its place or its style
-const parts = (p, f) => (p.m === "group" || p.m === "row" ? { ...p, items: p.items.map((x) => parts(x, f)) } : DRESS.has(p.m) || p.m === "xf" || p.m === "fit" ? { ...p, a: parts(p.a, f) } : f(p));
-// The same for the parts that come one after the other: the items of a list, or the lines of a block, a row or a column
+const parts = (p, f) => (p.m === "group" || p.m === "row" ? { ...p, items: p.items.map((x) => parts(x, f)) } : styled(p) ? { ...p, a: parts(p.a, f) } : f(p));
+const single = (p) => (p.m === "group" || p.m === "row" ? p.items.length === 1 && single(p.items[0]) : !styled(p) || single(p.a));
+// The same for the parts that come one after the other: the items of a list, or the lines of a block, a row or a column. If
+// there is only one, it is the whole picture with its box and its place.
 function inTurn(p, f) {
-  if (DRESS.has(p.m) || p.m === "xf" || p.m === "fit") return { ...p, a: inTurn(p.a, f) };
-  if (p.m !== "group" && p.m !== "row") return f(p);
+  if (single(p)) return f(p);
+  if (styled(p)) return { ...p, a: inTurn(p.a, f) };
   if (p.items.length === 1) return { ...p, items: [inTurn(p.items[0], f)] };
   return { ...p, items: p.items.map((x) => (x.m === "group" && x.many ? { ...x, items: x.items.map(f) } : f(x))) };
 }
