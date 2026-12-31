@@ -699,18 +699,30 @@ function first(a, b) {
     after = u === 1 || u === 0 || s === -1;
   return before === after ? 0 : before ? 1 : -1;
 }
+// The boxes around 16 pieces of a line at a time: x0, y0, x1, y1, the first piece and the one after the last
+const boxesAlong = (t) => (t.boxes ??= Array.from({ length: ceil((t.way.length - 1) / 16) }, (_, n) => {
+  const end = min(t.way.length - 1, 16 * n + 16);
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 16 * n; i <= end; i++) (x0 = min(x0, t.way[i][0])), (y0 = min(y0, t.way[i][1])), (x1 = max(x1, t.way[i][0])), (y1 = max(y1, t.way[i][1]));
+  return [x0, y0, x1, y1, 16 * n, end];
+}));
 // Whether the line a has to be drawn before the line b (1), because it is farther away where they cross in the picture, or after it
 // (−1). Where one is inside of the other, the thicker one covers the end of the other.
 function crossing(a, b, { E, wide }) {
   const inside = (x) => min(1, max(0, x));
   let best = (a.wide + b.wide) ** 2,
     at = null;
-  for (let i = 0; i < a.way.length - 1; i++) {
+  for (const r of boxesAlong(a)) {
+    const near = boxesAlong(b).filter((s) => ((off) => off <= 0 || off * off <= best)(max(s[0] - r[2], r[0] - s[2], s[1] - r[3], r[1] - s[3])));
+    for (let i = r[4]; i < r[5]; i++) for (const s of near) compare(i, s[4], s[5]);
+  }
+  // The piece i of a with some pieces of b
+  function compare(i, from, to) {
     const p = a.way[i],
       ux = a.way[i + 1][0] - p[0],
       uy = a.way[i + 1][1] - p[1],
       u = ux * ux + uy * uy || 1e-30;
-    for (let j = 0; j < b.way.length - 1; j++) {
+    for (let j = from; j < to; j++) {
       const q = b.way[j],
         vx = b.way[j + 1][0] - q[0],
         vy = b.way[j + 1][1] - q[1],
