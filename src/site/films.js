@@ -84,6 +84,14 @@ export const FILMS = [
 <p>The small model that was trained for this film is Qwen3.5 4B, and the film shows it after six rounds of training. After one round it was 79% sure on average, and 64 of the 100 people already agreed with its answers.</p>`,
   },
   {
+    id: "turn-of-mind",
+    title: "Turn of Mind",
+    line: "One AI model says that the capital of the Russian Empire was Moscow, and another knows better. Researchers at Stanford took the list of numbers that the second model holds for the Russian Empire, turned it with one simple conversion and put it into the first, which then answered Saint Petersburg. The film shows why that works, how often, and what the paper can’t yet say.",
+    poster: 30.5,
+    sources: `<p>The film explains <a href="https://arxivb.org/abs/2612.33762"><cite>Plato’s Key: The Shared Geometry of Language Models</cite></a> by Vivien Cheng, Jerry Liu, Stuart H. Sul, Yasa Baig, Morris Yau and Christopher Ré of Stanford University, December 2026. Every result in the film is a number that the paper prints: the shares of swaps that work are from its Section 4.1, the 132 pairs of models from its Figure 7, the other converters from its Figure 4b, the chains of keys and the shared space from Section 4.2, and the dark memories from Section 4.3 and Table 6. The question about the Russian Empire is the paper’s own example, from its Figure 6. The hypothesis that models end up with the same shape is from <a href="https://arxiv.org/abs/2405.07987"><cite>The Platonic Representation Hypothesis</cite></a> by Minyoung Huh, Brian Cheung, Tongzhou Wang and Phillip Isola, 2024.</p>
+<p>A model is drawn as a temple with a column for each word and four drums to a column, where the real models have 32 and 46 layers. The shapes of points are made up to show what the key does, and so are their places, the digits of the lists and the factor 0.7. A real hidden state has thousands of numbers, and the film draws three of them. The answer that shows faintly inside the temple before the model says it is the film’s picture of a stored fact. The narrator’s voice is synthetic, and the music was made with ACE-Step.</p>`,
+  },
+  {
     id: "open-book",
     title: "Open Book",
     line: "On an exam about the code of a program, an AI that had practiced with the code of a different program did better than one that had read the right code from start to finish. The authors of the study think that it may mostly have learned how to take an open-book exam.",

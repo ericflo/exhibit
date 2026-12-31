@@ -1,0 +1,363 @@
+{
+ "stamp": "1cfa5e89b601f688afbedae6437c0266aa9fe5ba9aa91dcb6d99ebeb357e92d4",
+ "sound": {"sha256":"742f0708e665c8b98ba554abe30db548539a12593142252a5cc28ebaf2e4bace","bytes":5708905},
+ "size": [1080,1350],
+ "total": 283.88,
+ "lines": 1769,
+ "poster": {"at":30.5,"colors":["#2278d4","#f6ecd6"],"button":{"at":0.91,"on":"ink"}},
+ "flash": 0,
+ "scenes": [
+  {
+   "title": "Moscow",
+   "from": 0,
+   "to": 32.37,
+   "still": 27.37,
+   "said": [
+    [
+     0.13,
+     "Gemma is a language model from Google, and when it’s asked for the capital of the Russian Empire, it says Moscow."
+    ],
+    [6.64,"That’s wrong, and Llama, a model from Meta, gets it right."],
+    [
+     11.14,
+     "They can’t share what they know directly, because inside, each one works with long lists of numbers that mean nothing to the other."
+    ],
+    [
+     18.69,
+     "But a team at Stanford copied Llama’s list for the Russian Empire, ran it through one simple conversion, and put it into Gemma in place of Gemma’s own."
+    ],
+    [27.61,"Gemma, with nothing else changed, answered Saint Petersburg."]
+   ]
+  },
+  {"title":"Turn of Mind","from":32.37,"to":35.04,"still":34.94,"said":[]},
+  {
+   "title": "A hidden state",
+   "from": 35.04,
+   "to": 51.35,
+   "still": 46.61,
+   "said": [
+    [35.18,"A list like that is called a hidden state."],
+    [
+     38.08,
+     "As a model reads, it builds one for every word, layer by layer, and the one at ‘Empire’ holds what it has gathered about the Russian Empire so far."
+    ],
+    [46.85,"Later layers read the answer out of it, so replacing it can change the answer."]
+   ]
+  },
+  {
+   "title": "A point in space",
+   "from": 51.35,
+   "to": 67.58,
+   "still": 62.19,
+   "said": [
+    [51.46,"A list of numbers is also a position, the way three numbers pin down a point in a room."],
+    [56.46,"So each hidden state is a point in a space with thousands of directions, drawn here with three."],
+    [62.41,"Do that for thousands of people, places and things, and the points form a shape."]
+   ]
+  },
+  {
+   "title": "The same shape",
+   "from": 67.58,
+   "to": 85.43,
+   "still": 78.33,
+   "said": [
+    [
+     67.7,
+     "In 2024, researchers proposed that separately trained models end up with the same shape, because they all learn about the same world: the Platonic Representation Hypothesis."
+    ],
+    [
+     78.55,
+     "If it’s true, Gemma’s points should make Llama’s shape again, only somewhere else, at another angle and another size."
+    ]
+   ]
+  },
+  {
+   "title": "Plato’s Key",
+   "from": 85.43,
+   "to": 97.03,
+   "still": 96.93,
+   "said": [
+    [85.54,"The Stanford conversion, called Plato’s Key, takes that literally."],
+    [
+     89.92,
+     "It slides Llama’s shape to the center, turns it, rescales it evenly, and slides it onto Gemma’s."
+    ]
+   ]
+  },
+  {
+   "title": "Procrustes",
+   "from": 97.03,
+   "to": 105.85,
+   "still": 105.75,
+   "said": [
+    [
+     97.14,
+     "The math for the turn is named after Procrustes, the host in Greek myth who stretched his guests, or cut them short, until they fit his bed."
+    ]
+   ]
+  },
+  {
+   "title": "No stretching",
+   "from": 105.85,
+   "to": 120.05,
+   "still": 115.6,
+   "said": [
+    [
+     106.01,
+     "Unlike him, Plato’s Key can’t stretch one part and spare another: every distance in the shape is scaled by the same factor, and every angle is kept."
+    ],
+    [115.81,"So it can only work if the two shapes were the same to begin with."]
+   ]
+  },
+  {
+   "title": "Twelve models",
+   "from": 120.05,
+   "to": 129.88,
+   "still": 129.78,
+   "said": [
+    [
+     120.17,
+     "The team tried it on 12 models from eight families, from one and a half billion parameters to 27 billion, using 8,800 simple facts."
+    ]
+   ]
+  },
+  {
+   "title": "The test",
+   "from": 129.88,
+   "to": 145.61,
+   "still": 140.21,
+   "said": [
+    [
+     130,
+     "Each test needs two different questions: a model that reads “the capital of Germany” gets another model’s hidden state for France, sent through the key, in place of its own for Germany."
+    ],
+    [140.44,"If it now answers Paris, that can only have come from the borrowed hidden state."]
+   ]
+  },
+  {
+   "title": "How often it works",
+   "from": 145.61,
+   "to": 167.92,
+   "still": 156.88,
+   "said": [
+    [
+     145.71,
+     "With a random turn in place of the key, one of five controls, the swap worked at most 1.7 percent of the time."
+    ],
+    [153.04,"With the key, it worked in 40.3 percent of swaps."],
+    [
+     157.09,
+     "The ceiling isn’t 100, because even a model’s own hidden state for France, put into its own Germany question, gives Paris only 56.5 percent of the time."
+    ]
+   ]
+  },
+  {
+   "title": "Pair by pair",
+   "from": 167.92,
+   "to": 180.88,
+   "still": 180.78,
+   "said": [
+    [
+     168.05,
+     "Across the 132 pairs of models, the borrowed state does 72.5 percent as well as the model’s own in the middle pair, and 89.3 percent in the best pair from different families."
+    ]
+   ]
+  },
+  {
+   "title": "Free to bend",
+   "from": 180.88,
+   "to": 190.62,
+   "still": 190.52,
+   "said": [
+    [
+     180.99,
+     "Converters that are free to stretch and bend were tried too, and the best scored 74 percent on that scale, so being free to bend bought a point and a half."
+    ]
+   ]
+  },
+  {
+   "title": "Keys in a chain",
+   "from": 190.62,
+   "to": 208.54,
+   "still": 208.44,
+   "said": [
+    [
+     190.73,
+     "If the shape is truly shared, keys should chain: Llama to Gemma, then Gemma to Falcon, should land where Llama to Falcon does."
+    ],
+    [
+     199.11,
+     "They do: using the two keys one after the other, without ever running Gemma, keeps 97.9 percent of the direct key’s accuracy."
+    ]
+   ]
+  },
+  {
+   "title": "One shared space",
+   "from": 208.54,
+   "to": 217.65,
+   "still": 217.55,
+   "said": [
+    [
+     208.65,
+     "And the 132 keys, one for each pair, can be replaced by 12: one from each model into a single shared space."
+    ]
+   ]
+  },
+  {
+   "title": "A dark memory",
+   "from": 217.65,
+   "to": 234.98,
+   "still": 229.18,
+   "said": [
+    [
+     217.77,
+     "Back to Gemma: asked in other words, or shown three examples first, it does say Saint Petersburg."
+    ],
+    [224.41,"The fact was in Gemma all along, and Llama’s hidden state helped Gemma recall it."],
+    [229.37,"The paper calls that a dark memory: a fact a model has stored but fails to recall."]
+   ]
+  },
+  {
+   "title": "How many",
+   "from": 234.98,
+   "to": 253.35,
+   "still": 244.39,
+   "said": [
+    [
+     235.13,
+     "Of 19,715 questions that one model got right and another got wrong, 47.7 percent were dark memories."
+    ],
+    [
+     244.63,
+     "A borrowed hidden state brought back 24.5 percent of those dark memories, and the strongest of the controls brought back 9.2."
+    ]
+   ]
+  },
+  {
+   "title": "What it covers",
+   "from": 253.35,
+   "to": 258.85,
+   "still": 258.75,
+   "said": [[253.45,"All of this is for simple one-step facts, in English, with a swap at a single word."]]
+  },
+  {
+   "title": "World or web",
+   "from": 258.85,
+   "to": 267.31,
+   "still": 267.21,
+   "said": [
+    [
+     258.94,
+     "These 12 models also learned from overlapping web text, so the paper can’t say whether the shared shape comes from the world or from what they read."
+    ]
+   ]
+  },
+  {
+   "title": "What is next",
+   "from": 267.31,
+   "to": 278.12,
+   "still": 278.02,
+   "said": [
+    [
+     267.45,
+     "Whether the shape holds for reasoning is still open, and so is the authors’ larger hope: models that pass each other hidden states where today they pass text."
+    ]
+   ]
+  },
+  {"title":"The paper","from":278.12,"to":282.68,"still":282.58,"said":[]}
+ ],
+ "claims": [
+  {
+   "claim": "|models| == 12 and max(family) == 8",
+   "note": "the 12 models are from eight families",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "params[smallest] == min(params) and round(params[smallest] / 1e8) == 15",
+   "note": "the smallest model has one and a half billion parameters",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "params[largest] == max(params) and round(params[largest] / 1e9) == 27",
+   "note": "the largest has 27 billion",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "pairs == 132",
+   "note": "12 models make 132 pairs, because each gives to each other one",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "control < raw < own",
+   "note": "a random turn does far worse than the key, and even a model’s own hidden state doesn’t always work",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|middle - retained| < 0.1",
+   "note": "the middle of the 132 values that the paper prints is 72.45, and the median that it gives, from values that aren’t rounded, is 72.5",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(1000 * raw / own) == 713",
+   "note": "40.3 divided by 56.5 is 71.3: the 72.5 is the middle of 132 separate percentages, and not the two medians divided",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "apartBest == 89.3 and kept[6][11] == apartBest",
+   "note": "the best pair from different families is Gemma-2-9B to GLM-4-9B",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "count(each.where(p => p.v > apartBest)) == 2",
+   "note": "only two pairs do better, and each of them is inside one family",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "bestRival == 74 and bestRival - retained == 1.5",
+   "note": "the best converter that can bend scores 74, a point and a half above the key",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "triples == 1320",
+   "note": "12 models make 1,320 chains of three",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "viaHub >= pairwise",
+   "note": "with 12 keys into one shared space, swaps work at least as often as with 132",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(1000 * darkCases / cases) == 1000 * darkShare",
+   "note": "9,399 of the 19,715 questions are 47.7 percent",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(|farAfter(i, j) - shrink * far(i, j)| < 1e-9\n  for i in 1..8 for j in 1..8)",
+   "note": "the key scales every distance between the points by the same factor",
+   "status": "proved",
+   "say": "proved for each j and i, one at a time"
+  },
+  {
+   "claim": "|bend(landed) - bend(places)| < 1e-9",
+   "note": "and it keeps the angle between two sides",
+   "status": "proved",
+   "say": "proved"
+  }
+ ],
+ "faces": ["jost-700","jost-800","newsreader-italic-500","chivo-mono-700","jost-600","newsreader-700"],
+ "needs": []
+}
