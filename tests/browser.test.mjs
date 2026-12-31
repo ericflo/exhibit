@@ -217,14 +217,31 @@ test("the program beside a film follows the narrator", { skip }, async () => {
       rows = [Math.round((band.top - y) / lh), Math.round((band.bottom - y) / lh) - 1];
     return { i, first: code.src.split("\n")[rows[0]].trim(), last: rows[1] - code.place(shots[i].span[1])[0], seen: band.top >= port.top && band.bottom <= port.bottom };
   });
-  // As it is written in the program: a sentence in its quotation marks, or a pause
-  const say = await p.evaluate(() => window.exhibit.cinema.plan.shots.map((s) => [s.start, window.exhibit.code.src.slice(...s.say.span), s.shows]));
-  // Each of these begins with the lines that make the picture. The sentences without pictures belong to those before them.
-  for (const i of [0, 9, 40, say.findIndex((s) => !s[2]), say.length - 1]) {
-    await p.evaluate((t) => window.exhibit.cinema.seek(t / window.exhibit.cinema.plan.total), say[i][0] + 0.2);
-    const want = { i, first: say.slice(0, i + 1).findLast((s) => s[2])[1], last: 0, seen: true };
+  const says = await p.evaluate(() => window.exhibit.cinema.plan.shots.map((s) => s.say.raw)),
+    go = (i, more) => p.evaluate(([i, more]) => window.exhibit.cinema.seek((window.exhibit.cinema.plan.shots[i].start + more) / window.exhibit.cinema.plan.total), [i, more]);
+  // A sentence is marked together with what is below it, and also with the sentences before it if nothing is below it. The first
+  // one of a scene is marked with the lines above it.
+  for (const [sentence, first] of [
+    ["DeepSeek, Moonshot and Qwen", 'scene "The result" {'],
+    ["the same part of their AI", '"the same part of their AI models."'],
+    ["Moonshot's saving goes from", '"to 7."'],
+    ["to 11,", '"to 11,"'],
+    ["", "pause 5s"],
+  ]) {
+    const i = says.findIndex((s) => (sentence ? s.startsWith(sentence) : !s));
+    await go(i, 0.2);
+    const want = { i, first, last: 0, seen: true };
     assert.deepEqual(await until(line, (x) => JSON.stringify(x) === JSON.stringify(want)), want);
   }
+  // If a line gives a name another value, it lights up together with the places where the scene has used the name before.
+  await p.evaluate(() => {
+    window.lit = [];
+    new MutationObserver((changes) => changes.flatMap((c) => [...c.addedNodes]).filter((e) => e.className === "came").forEach((e) => window.lit.push(window.exhibit.code.src.split("\n")[e.style.getPropertyValue("--row")].trim())))
+      .observe(document.querySelector(".port"), { childList: true, subtree: true });
+  });
+  await go(says.findIndex((s) => s.startsWith("and a plain model with one")), 0.1);
+  const lit = await until(() => p.evaluate(() => window.lit), (rows) => rows.length >= 2);
+  assert.deepEqual(new Set(lit), new Set(["trained = [plain, ...labs]", "designs(trained, height: 560)"]));
   assert.ok((await p.evaluate(() => [...document.querySelectorAll(".port .h.t")].map((e) => [e.textContent, getComputedStyle(e).textDecorationColor]))).some(([name, c]) => name === "#blue" && c === "rgb(40, 97, 203)"));
   silence(p);
   await done(p);
@@ -245,7 +262,7 @@ test("in the code of a film, a name leads to its definition and a sentence to it
   const begin = await p.evaluate(() => window.exhibit.cinema.plan.shots.find((s) => /^Moonshot's design keeps/.test(s.say.raw)).start);
   await p.evaluate(() => document.querySelector(".go").click());
   await p.evaluate((t) => window.exhibit.cinema.seek(t / window.exhibit.cinema.plan.total), begin + 0.2);
-  await until(() => inSight("stream(220"), (x) => x);
+  await until(() => inSight("sign(moonshot"), (x) => x);
   await p.mouse.move(...(await spot(p, "sign(moonshot")));
   assert.equal(await p.evaluate(() => window.exhibit.code.box.style.cursor), "pointer");
   await p.mouse.click(...(await spot(p, "sign(moonshot")));
@@ -433,6 +450,7 @@ async function until(measure, expected) {
   for (const end = Date.now() + 15000; ; ) {
     const x = await measure();
     if (expected(x) || Date.now() > end) return x;
+    await new Promise((r) => setTimeout(r, 50)); // the page needs time to draw
   }
 }
 test("nothing lies on top of a link, a button or a field", { skip }, async () => {

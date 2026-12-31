@@ -23,17 +23,30 @@ as `upstream.mp4` it draws all of it.
 On the site, the program scrolls along beside the film. These rules keep it readable there:
 
 - The film comes first, right after the frame, the typeface and the paper. After it come the look (the palette and
-  the styles of text), the numbers with the claims about them, and the parts that are drawn.
+  the styles of text), the numbers with the claims about them, and the parts that are drawn. `upstream` is a good one to
+  read first.
 - A scene reads like a script. It names what is seen, such as `designs(labs)`, and the functions further down draw it.
-- A picture is written below the sentence that brings it in, also if it stays for the rest of the scene (`until end`). The
-  same goes for a number that changes on a word (`x = ..3 on "three"`). Above the first sentence is only what is there from
-  the beginning.
+  There are no coordinates in it. A thing knows its place, or stands `below` or `rightOf` another one, or in a `row`.
+  Where it moves, its places have names: `view = wholeWall in 2s`.
+- A figure is drawn once, above the first sentence, and the lines below the sentences say what changes in it:
+  `known = 1`, `known = 2`. A line has one change, with its thing, its value and its time in this order:
+  `apart = 0..1 on "four" in 0.9s`.
+- Above the first sentence is only what is there from the beginning. A picture that comes later is written below the
+  sentence that brings it in, also if it stays for the rest of the scene (`until end`).
 - What most pictures of a scene do is said once, above its first sentence: `pictures until end`, or `pictures by pop`.
+- Words of the narration that the picture shows are marked in the sentence, `"It has *four sides*."`, and shown with
+  `title(said)`. They aren't typed twice.
+- Text has styles with names, such as `title(s)` and `label(s)`, and the script has no sizes. The style also says how wide a
+  text can be: `title(s) = s.heavy(82).wrap(width: 960)`. Lines break by themselves where the sense allows it. A headline
+  that has to stay on one line is written as `s.size(90).atMost(984)`, and a text in a box as
+  `s.wrap(width: 128, height: 43)`.
+- A number in a call has a name if the reader can't guess what it is: `designs(labs, height: 170)`. Numbers that the
+  narrator says stand in the sentence as they are said, and a `keep` checks them.
 - What is seen while nobody speaks stands below a `pause`. With a recording, the pause is as long as the silence there.
 - Movements belong to the picture that moves: `by pop every 0.2s`, or a range inside the function that draws it.
-  Times are only given where the default isn't right.
-- A headline that may be too long for the page is written as `s.size(90).atMost(984)`, and a text that has to fit into a box
-  as `s.wrap(width: 128, height: 43)`. Line breaks are only set by hand where the sense asks for them.
+  A time is only given where the usual one isn't right. A change takes 0.7 seconds without one, and a picture comes in
+  within 0.4.
+- A scene gets a comment if its names don't tell what is seen.
 - Nothing flashes more than three times a second over a large part of the picture, because that can cause a seizure
   (WCAG 2.3.1). Things that rush past do that too. They get a shutter, `title.at(x, 0).shutter(0.05s)`, which blurs them
   along their way. It stands right after what moves them. The shortest time that is enough is the right one: 0.05 seconds

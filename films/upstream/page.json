@@ -1,10 +1,10 @@
 {
- "stamp": "c23b3d29c792a429d224c36a7ad3779e58a41594e29b20fd60baa29a01ebfe77",
+ "stamp": "827eea250201eaf6c8be728e4cbf348fbe95255bebe90322c17c78860b5a64d7",
  "sound": {"sha256":"bd9e866bc865424337124bfc450a009849716e2886f7991698b340bf65c369ce","bytes":4808621},
  "size": [1080,1350],
  "total": 297.02,
- "lines": 901,
- "poster": {"at":13.9,"colors":["#e5ebe6","#17201b"],"button":{"at":0.86,"on":"ink"}},
+ "lines": 948,
+ "poster": {"at":13.9,"colors":["#e5ebe6","#17201b"],"button":{"at":0.87,"on":"ink"}},
  "flash": 0,
  "scenes": [
   {
@@ -122,12 +122,18 @@
    ]
   },
   {
-   "title": "The embedding's share",
+   "title": "Why the designs help",
    "from": 135.88,
+   "to": 139.04,
+   "still": 138.94,
+   "said": [[136.35,"Meta also looked at why the designs help."]]
+  },
+  {
+   "title": "The embedding's share",
+   "from": 139.04,
    "to": 179.17,
-   "still": 167.48,
+   "still": 170.43,
    "said": [
-    [136.35,"Meta also looked at why the designs help."],
     [139.31,"In a plain model, every layer adds to the stream,"],
     [142.67,"so the token's embedding becomes a smaller and smaller share"],
     [146.03,"of what the next layer reads."],
@@ -228,37 +234,37 @@
    "claim": "[less(x) for x in labs] == [19, 14, 8]",
    "note": "at 6 billion parameters, the designs save 19%, 14% and 8% of the compute",
    "status": "held",
-   "say": "true at all 267 settings tested"
+   "say": "true at all 298 settings tested"
   },
   {
    "claim": "[sooner(x) for x in labs] == [7, 11, 5]",
    "note": "and 7%, 11% and 5% of the time",
    "status": "held",
-   "say": "true at all 267 settings tested"
+   "say": "true at all 298 settings tested"
   },
   {
    "claim": "less(skip) == 11 and sooner(skip) == sooner(moonshot)",
    "note": "the skip saves 11% of the compute and as much time as Moonshot's design",
    "status": "held",
-   "say": "true at all 267 settings tested"
+   "say": "true at all 298 settings tested"
   },
   {
    "claim": "all(skip.time[k] > max([x.time[k] for x in labs]) for k in 1..3)",
    "note": "at the three smaller sizes, the skip saves more time than all three designs",
    "status": "held",
-   "say": "true at all 267 settings tested"
+   "say": "true at all 298 settings tested"
   },
   {
    "claim": "both.time[4] > max([x.time[4] for x in [...tested, qwenBoth]])",
    "note": "two streams with the skip save the most time at 6 billion parameters",
    "status": "held",
-   "say": "true at all 267 settings tested"
+   "say": "true at all 298 settings tested"
   },
   {
    "claim": "both.time[4] == 16.5",
    "note": "that is 16.5% of the time",
    "status": "held",
-   "say": "true at all 267 settings tested"
+   "say": "true at all 298 settings tested"
   },
   {
    "claim": "reportedDeepseek < low and reportedMoonshot < min(answerMoonshot)",
@@ -279,10 +285,10 @@
    "say": "proved"
   },
   {
-   "claim": "min(shareDeepseek) > max(sharePlain)",
+   "claim": "min(share(\"DeepSeek\")) > max(share(\"plain model\"))",
    "note": "DeepSeek's design keeps more of the embedding than a plain model",
-   "status": "proved",
-   "say": "proved"
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
   }
  ],
  "faces": ["archivo-600","archivo-650","archivo-condensed-800","archivo-750","jetbrains-mono-600"],
@@ -292,8 +298,8 @@
   [0,170.9,2],
   [14.49,44.61,3],
   [43.9,58.41,4],
-  [96.99,112.3,5],
-  [96.99,112.3,6],
+  [97.19,112.3,5],
+  [97.19,112.3,6],
   [179.09,219,7]
  ]
 }
