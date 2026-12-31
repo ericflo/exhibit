@@ -21,9 +21,11 @@ const WIDE = 1080, // the width of a poster
 const sha = (...data) => data.reduce((h, d) => h.update(d), createHash("sha256")).digest("hex");
 // The checksum of everything that a film is made of. If it isn't the one in page.json, the pages are out of date.
 export const stamp = (id) => sha(...["film.exhibit", "voice.json"].map((f) => readFileSync(`films/${id}/${f}`)));
-const webp = (canvas, file, quality) => {
+// Writes a picture, with less quality if it has more than most bytes. That happens where fine lines or a grain cover all of it.
+const webp = (canvas, file, quality, most, less) => {
   const { status, stderr } = spawnSync("magick", ["png:-", "-quality", String(quality), "-define", "webp:method=6", file], { input: png(canvas.width, canvas.height, canvas.bytes()) });
   if (status) throw new Error(String(stderr));
+  if (statSync(file).size > most) webp(canvas, file, less);
 };
 export function open(id, voice = true) {
   const dir = `films/${id}/`,
@@ -171,17 +173,17 @@ function make(film) {
       said: shots.filter((x) => x.words.length).map((x) => [round(x.start + (x.times[0]?.[0] ?? 0)), aloud(p, x.i)]),
     };
   });
+  parts.forEach(({ title, from, still }, i) => {
+    if (still < from || still > (parts[i + 1]?.from ?? plan.total)) throw new Error(`${id}: the scene “${title}” isn’t on screen at ${still} s.`);
+  });
   const colors = look(poster);
   const { canvas } = picture(p, { width: WIDE, height: tall(WIDE), at: poster, words: false });
-  webp(canvas, `films/${id}/poster.webp`, 84);
+  webp(canvas, `films/${id}/poster.webp`, 84, 2e5, 70);
   card(id, film, colors, [w, h], round(plan.total));
   // In two columns, because a WebP picture can't have more than 16,383 rows of pixels
   const strip = new Canvas(2 * SMALL, tall(SMALL) * Math.ceil(parts.length / 2), [1, 1, 1]);
   parts.forEach((s, i) => strip.copy(picture(p, { width: SMALL, height: tall(SMALL), at: s.still, words: false }).canvas, (i % 2) * SMALL, (i >> 1) * tall(SMALL)));
-  const file = `films/${id}/scenes.webp`;
-  webp(strip, file, 80);
-  // With fine lines all over the pictures, as in Small Change, that can be more than a megabyte.
-  if (statSync(file).size > 8e5) webp(strip, file, 60);
+  webp(strip, `films/${id}/scenes.webp`, 80, 8e5, 60);
   const { src } = p,
     claims = [...prove(compile(src))].map(([k, { status, say }]) => {
       const { span, note } = p.keeps.get(k);

@@ -1,9 +1,9 @@
 {
- "stamp": "a296b6f2983bba15413008aa55b963472e3e9e557dd73a40b084ce431bd7be2f",
+ "stamp": "73e594be77afd782756536536765f3b7577376aaaafd1d9419cf613b3488453c",
  "sound": {"sha256":"a15bb2b033e13ebf9b1a40dc2edc5feb2152e9cfbf6bf390f1189ba1ecf2174a","bytes":4638974},
  "size": [1080,1350],
  "total": 286.5,
- "lines": 1283,
+ "lines": 1218,
  "poster": {"at":9,"colors":["#3a3c41","#f6f1e8"],"button":{"at":0.89,"on":"ink"}},
  "scenes": [
   {
@@ -21,7 +21,7 @@
    "title": "The solver",
    "from": 11.21,
    "to": 33,
-   "still": 51.8,
+   "still": 27.47,
    "said": [
     [11.49,"In three hours, they'd written a program that works out hard logic problems."],
     [16.45,"It's called a solver,"],
@@ -139,7 +139,7 @@
    "title": "Four more programs",
    "from": 148,
    "to": 152.23,
-   "still": 249,
+   "still": 152.13,
    "said": [[148.42,"The researchers then tried the same thing with four more programs."]]
   },
   {
@@ -326,5 +326,5 @@
   }
  ],
  "faces": ["bricolage-grotesque-700","overpass-800","dm-mono-500","bricolage-grotesque-display-800"],
- "needs": [[0,286.6,0],[0,286.6,1],[0,286.6,2],[0.2,283.5,3],[13.19,125.6,4],[66.3,273.6,5]]
+ "needs": [[0,286.6,0],[0,286.6,1],[0.2,283.5,2],[13.19,125.6,3],[66.3,273.6,4]]
 }

@@ -16,7 +16,6 @@ export const FILMS = [
     title: "Headcount",
     line: "An AI agent recruited helpers, the helpers recruited more, and after 18 minutes a team of 147 agents was writing a program together. The film shows how such a team works without a boss, and how it did against four other ways of running AI agents.",
     poster: 9,
-    stills: { 2: 51.8, 11: 249 },
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.34628"><cite>Self-Managing Agent Teams Achieve Collective Intelligence</cite></a> by Xinglang Zhang, Hang Li, Donglin Bai and others, December 2026. Who recruited whom, and when, comes from the replay of the project on <a href="https://delicatenorman.github.io/SMAT/">the authors’ page</a>. The five programs and their tests are from <a href="https://programbench.com">ProgramBench</a>. The yearly contest for solvers, which are programs that work out hard logic problems, is <a href="https://smt-comp.github.io/2026/">SMT-COMP 2026</a>.</p>
 <p>The logic problem with x and y is a made-up example, and so is the entry about subtitles on the agents’ shared list. The messages of agents 47 and 55 are shortened. The film shows the agents as pins on a felt board. The color of a pin stands for the part of the program that its agent worked on, but its place on the board was chosen for the film. The paper says how many tests each team passed without saying which ones, so on the sheet of tests only the number of filled marks is real.</p>`,
   },

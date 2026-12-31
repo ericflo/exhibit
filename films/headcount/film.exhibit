@@ -61,7 +61,7 @@ film by pan in 0.5s {
 
   scene "Agents" {
     there = 3
-    board(nearby, fourAgents, there)
+    board(fourAgents, there).seen(nearby)
 
     "These AIs are called agents,"
       tape("AI agents", blue, 72)
@@ -276,8 +276,8 @@ film by pan in 0.5s {
     asleep = 0
     gone = 0
     [first, sleeper, other, leaver] = fourAgents
-    board(nearby, [first, (...sleeper, asleep: asleep), other,
-      (...leaver, high: 9gone², tied: 1 - gone)])
+    board([first, (...sleeper, asleep: asleep), other,
+      (...leaver, high: 9gone², tied: 1 - gone)]).seen(nearby)
 
     "An agent that runs out of work"
       tape("no work left", blue, 72)
@@ -407,9 +407,9 @@ cream = #fcf8ee
 -- A felt board by day, and one at night under a lamp: the color, how much light
 -- there is far away, how wide the light of the lamp is, how much one sees of the
 -- fibers, and how deep the shadows are
-day = (felt: #e6cda4, dim: 0.82, wide: 14, rough: 0.4, shadows: 0.5)
-dark = (felt: #3a3c41, dim: 0, wide: 30, rough: 0.8, shadows: 0.8)
-felt = paper(day.felt, #2b211c).fill(p => fluffy(day, p / 60, 0.042))
+day = (felt: #e6cda4, dim: 0.82, wide: 14, rough: 0.4, shadows: 0.4)
+dark = (felt: #3a3c41, dim: 0, wide: 30, rough: 0.8, shadows: 0.35)
+felt = paper(day.felt, #2b211c).fill(p => fluffy(day, p / 60, 0.1))
 night = paper(dark.felt, #f6f1e8)
 
 huge(s, size) = s.font("Bricolage Grotesque Display ExtraBold", size)
@@ -544,49 +544,30 @@ keep answersChecked > 100000,
 
 -- ---------- the board in space ----------
 
--- A camera that looks at a place from so far away, from high above or low
-camera(to, far, high, side) = {
-  lean(tilt) = (cos(tilt) * cos(side), cos(tilt) * sin(side), sin(tilt))
-  (eye: to + far * lean(high), far: far, tilt: high,
-    back: lean(high), up: lean(high + 90°), right: (-sin(side), cos(side), 0))
-}
--- How many pixels a unit has at a place, where in the picture the place is, and
--- how near it is: 1 is in focus, 2 is at half that distance
-zoom(v, q) = 2900 / ((v.eye - q) · v.back)
-seen(v, q) = zoom(v, q) * ((q - v.eye) · v.right, (q - v.eye) · v.up)
-near(v, q) = v.far / ((v.eye - q) · v.back)
-visible(v, q) = 0 < near(v, q) < 3 and |seen(v, q)| < 1100
-
-lamp = unit((-22, 24, 30))
+-- A camera that looks at a place from so far away, from high above or low, and
+-- from one side. What is nearer or farther away than the place is blurred. The
+-- light comes from a lamp behind the board at the left.
+camera(to, far, high, side) = (to: to, zoom: 2.24, blur: 0.005far,
+  from: to + far * (polar(cos(high), side), sin(high)), light: (-22, 24, 30))
 drift = 3° * sin((0..) / 3)          -- so that no shot stands still
 
 -- An agent is a pin, tied to the one that recruited it. bent is by how much it
 -- isn't straight, high how far it is above the board, tied how much of its thread
 -- is there, and asleep whether it lies down.
-agent(at, color, from = at, size = 1) = (at: (at, 0), color: color,
-  from: (from, 0), size: size, bent: 0.1 * (noise(at), noise(2at), 0),
-  high: 0, tied: 1, asleep: 0)
-foot(a) = a.at + (0, 0, a.high)
-up(a) = a.size *
-  unit(mix((0.17, 0.27, 0.95), (0.95, -0.2, 0.32), a.asleep) + a.bent)
-head(a) = foot(a) + 1.3 * up(a)
--- How large it looks: the pixels of one unit, for an agent of this size
-large(v, a) = a.size * zoom(v, foot(a))
+agent(at, color, from = at, size = 1) = (at: at, color: color, from: from,
+  size: size, bent: 0.1 * (noise(at), noise(2at), 0), high: 0, tied: 1, asleep: 0)
+up(a) = unit(mix((0.17, 0.27, 0.95), (0.95, -0.2, 0.32), a.asleep) + a.bent)
+head(a) = (a.at, a.high) + 1.3 * a.size * up(a)
 
 -- The board with the first n of these agents. The next ones are still falling.
-board(v, agents, n = 999, light = day) = {
-  rect(1080, 1350).fill(p => {
-    way = p.x * v.right + p.y * v.up - 2900 * v.back
-    far = -v.eye.z / min(way.z, -0.001)
-    at = v.eye + far * way
-    fluffy(light, (at.x, at.y), far * (1 + 25 * |v.far / (2900far) - 1|))
-  })
-  pins(v, agents, n, light)
+board(agents, n = 999, light = day) = {
+  square(2000).fill(q => fluffy(light, q, pixel))
+  pins(agents, n, light)
 }
 -- Felt under a lamp, at a place q. wide is the size of what one pixel shows.
 -- Where the felt rises towards the lamp, it is brighter.
 fluffy(light, q, wide) = {
-  rises = (wool(q) - wool(q + 0.03 * (-1, 1))) * smooth(wide, 0.06, 0.01)
+  rises = (wool(q) - wool(q + 0.03 * (-1, 1))) * smooth(wide, 0.15, 0.02)
   lit = mix(light.dim, 1.06, 1 / (1 + |q - (-6, 6)|² / light.wide²))
   lit * (1 + light.rough * rises) * light.felt
 }
@@ -597,92 +578,46 @@ wool(q) = {
 }
 
 -- The first n agents with their shadows and threads, and those that are falling
-pins(v, agents, n = 999, light = day) = {
+pins(agents, n = 999, light = day) = {
   falling = max(1, n / 8)
-  here = for i, a in agents if i < n + falling {
-    k = min(1, (n - i) / falling + 1)
-    (...a, high: a.high + 7 * (1 - k²), tied: min(a.tied, 1.5k))
+  team = {
+    for i, a in agents if i < n + falling {
+      k = min(1, (n - i) / falling + 1)
+      thread(a, min(a.tied, 1.5k)) if a.from != a.at
+      pin((...a, high: a.high + 7 * (1 - k²)))
+    }
   }
-  pinned = here.where(a => visible(v, a.at)).sort(a => zoom(v, a.at))
-  tied = pinned.where(a => a.at != a.from and visible(v, a.from) and a.tied > 0)
-  {
-    shadow(v, a) for a in pinned
-    thread(v, a, fallen) for a in tied
-  }.blur(3 + 40 / v.far).fade(light.shadows) #black
-  -- What is about as near is blurred together, and the nearest comes last.
-  depth(a) = round(10 * near(v, a.at))
-  for k in 0..30 {
-    {
-      for a in tied if depth(a) == k {
-        thread(v, a).ink(a.color)
-        twisted(v, a) if zoom(v, a.at) > 55
-      }
-      pin(v, a) for a in pinned if depth(a) == k
-    }.blur(max(0, 2 * |k - 10| - 2))
-  }
+  team.shadow(light.shadows).blur(0.06)
+  team
 }
--- Where the shadow of a place falls on the board, and the shadow of a pin
-fallen(v, q) = seen(v, q - q.z / lamp.z * lamp)
-shadow(v, a) = {
-  across = unit(lamp × (0, 0, 1))
-  rim(k) = cos(k) * across + sin(k) * lamp × across
-  polygon([
-    fallen(v, head(a) + 0.42 * a.size * rim(k)) for k in 0..330° by 30°
-  ])
-  line(fallen(v, foot(a)), fallen(v, head(a))).pen(0.08 * large(v, a))
+-- A twisted thread, or the first part of it, and where it is at a part u of it
+thread(a, tied = 1) = {
+  way = path([along(a, u, tied) for u in 0..1 by 0.1])
+  strands(w, color) = way.pen(w * a.size)
+    .dashed(0, 0.17 * a.size, slant: 58°).ink(color)
+  way.pen(0.15 * a.size).ink(mix(a.color, #black, 0.6))
+  strands(0.17, a.color)
+  strands(0.06, mix(a.color, #white, 0.4))
 }
--- Where a thread is at a part u of its length, and the thread itself
-along(a, u) = {
-  way = a.tied * (a.at - a.from)
-  a.from + u * way + 0.16u * (1 - u) * (-way.y, way.x, 0) + (0, 0, 0.05)
+along(a, u, tied = 1) = {
+  way = tied * (a.at - a.from)
+  (a.from + u * way + 0.16u * (1 - u) * (-way.y, way.x), 0.05)
 }
-thread(v, a, place = seen) = path([place(v, along(a, u)) for u in 0..1 by 0.1])
-  .pen(0.12 * large(v, a))
--- From close by, one sees that it is twisted.
-twisted(v, a) = {
-  turns = round(6 * |a.at - a.from| / a.size)
-  for k in 1..turns {
-    u = (k - 0.5) / turns
-    wide = 0.065 * a.size * zoom(v, along(a, u))
-    {
-      circle(1).scale(2.6wide, 1.1wide).ink(mix(a.color, #black, 0.5))
-      circle(1).scale(2.4wide, 0.8wide).ink(a.color)
-      circle(1).scale(1.7wide, 0.2wide).at(0, 0.3wide)
-        .ink(mix(a.color, #white, 0.4))
-    }.spin(20° + angle(seen(v, along(a, u + 0.01)) - seen(v, along(a, u))))
-      .at(seen(v, along(a, u)))
-  }
-}
-pin(v, a) = {
-  size = large(v, a)
-  needle(k) = seen(v, foot(a) + k * up(a))
-  across = unit((needle(1).y - needle(0).y, needle(0).x - needle(1).x))
-  line(needle(0), needle(0.9)).pen(0.08size) #6f6a66
-  line(needle(0), needle(0.9)).pen(0.03size).at(-0.02size * across) #d8d0c6
-  polygon([needle(0.76) - 0.09size * across, needle(0.76) + 0.09size * across,
-    needle(1) + 0.18size * across, needle(1) - 0.18size * across])
-    .ink(mix(a.color, #black, 0.5))
-  ball(v.tilt, a.color).scale(0.44size).at(needle(1.3))
-}
--- A glossy ball, which mirrors a window above it. n is where its surface faces.
-ball(tilt, color) = circle(1).fill(p => {
-  front = √(max(0, 1 - p · p))
-  back = (0, -cos(tilt), sin(tilt))
-  n = (p.x, p.y * sin(tilt), p.y * cos(tilt)) + front * back
-  look = 2front * n - back
-  window = smooth(|look.x + 0.4|, 0.3, 0.15) * smooth(|look.y - 0.35|, 0.35, 0.2)
-  sky = smooth(look.z, -0.05, 0.05)
-  color * √(0.25 + 0.8 * max(0, n · lamp + 0.05))
-    + #white * (0.05sky + 0.6window * sky + 0.15 * (1 - front)^4)
-})
+pin(a) = {
+  needle = line((0, 0, 0), 0.8 * up(a))
+  needle.pen(0.08) #8a837b
+  needle.pen(0.03) #f3eee6
+  line(0.76 * up(a), 0.95 * up(a)).tube(0.1, 0.18).ink(mix(a.color, #black, 0.3))
+  ball(0.44).at(1.3 * up(a)).ink(a.color)
+}.scale(a.size).at(a.at, a.high)
 
 -- A ring around the head of an agent, and a light that runs along its thread
 ringed(v, a, color = white) =
-  ring(0.62 * large(v, a)).pen(7).ink(color).at(seen(v, head(a)))
+  ring(0.62 * a.size).facing.at(head(a)).seen((...v, blur: 0)).pen(7).ink(color)
 message(v, a, k) = {
   circle(36).blur(14) #ffe3a0
   circle(15) #white
-}.at(seen(v, along(a, k))) if k > 0 and k < 1
+}.at(along(a, k).seen(v)) if k > 0 and k < 1
 
 -- ---------- the run that wrote the solver ----------
 
@@ -705,7 +640,7 @@ flight(n) = {
   camera((0.4 - 0.4away, 2.6away, 1.7 * (1 - away)²), 10 * 9^away,
     14° + 61° * away, -88° + drift)
 }
-solverTeam(n, v = flight(n)) = board(v, solverAgents, n, dark)
+solverTeam(n, v = flight(n)) = board(solverAgents, n, dark).seen(v)
 -- From the whole team to the first 26 agents, and to agents 47 and 55
 closer(k) = camera((k, 2.6 - 1.4k, 0), 90 - 28k, 75° - 32° * k, -88° + drift)
 towards47(k) = camera((2.5k - 5.5, -12.8 - 0.3k, 0.4k), 33 - 10k, 48° - 16° * k,
@@ -730,7 +665,7 @@ clock(n, since, runs) = column(12, left) {
 -- ---------- the parts of single scenes ----------
 
 pointer(s, v, a) = {
-  p = seen(v, head(a)) + (0.44 * large(v, a) + 16, 0)
+  p = (head(a) + (0.44 * a.size, 0, 0)).seen(v) + (16, 0)
   path([p, p + (44, 20), p + (100, 20)]).pen(4)
   s.size(42).rightOf(p + (100, 20), 14)
 }
@@ -831,7 +766,7 @@ fourAgents = [
 ]
 nearby = camera((0.1, 0.4, 0.55), 15.2, 36°, -92° + drift)
 nameTags = {
-  tape("agent", white, 34).at(seen(nearby, head(a)) + (0, 125))
+  tape("agent", white, 34).at(head(a).seen(nearby) + (0, 125))
     for a in fourAgents.take(3)
 }
 -- A piece of work, and how much of it is done
@@ -847,7 +782,7 @@ work(s, done) = card(column(18, left) {
 
 -- The agents of each way, seen from above
 fromAbove = camera((0, 0, 0), 60, 78°, -90°)
-onePin(color, size) = pins(fromAbove, [agent((0, 0), color, size: size)])
+onePin(color, size) = pins([agent((0, 0), color, size: size)]).seen(fromAbove)
 crew("one agent") = [agent((0, 0), gray, size: 2.2)]
 crew("16 separate agents") = [
   agent((1.5x, 1.2y), orange) for y in [1, -1] for x in -3.5..3.5
@@ -865,11 +800,11 @@ crew("self-managing team") = {
 }
 team(x) = {
   agents = crew(x.name)
-  pins(fromAbove, agents, 0..|agents| in 1s)
+  pins(agents, 0..|agents| in 1s).seen(fromAbove)
 }
 oneOfEach = {
   agents = [agent((3.8 * (k - 3), 0), x.color, size: 2) for k, x in ways]
-  pins(fromAbove, agents, 0..5 in 1.2s)
+  pins(agents, 0..5 in 1.2s).seen(fromAbove)
 }
 way(x) = {
   field(150, x.color)
@@ -1031,7 +966,7 @@ teamField(x) = {
 }
 -- The sixth agent of the crew has something to say.
 alarm(x) = exclamation
-  .at(crewOf(x) + 0.6 * seen(fromAbove, head(crew(x.name)[6])) + (0, 34))
+  .at(crewOf(x) + 0.6 * head(crew(x.name)[6]).seen(fromAbove) + (0, 34))
 report(x, kind, built = no) = {
   color = if built then blue else red
   sheet(400, 116, color)
@@ -1044,9 +979,9 @@ report(x, kind, built = no) = {
 }.at(fieldOf(x) + (256, if x == free and kind == "sound" then -80 else 56))
 handed(p, k) = p.at(-330 * (1 - smooth(k)), 0).fade(k)
 verdict(x, s) = tape(s, red, 32).at(fieldOf(x) + (256, -76))
-recruits = pins(fromAbove, [
+recruits = pins([
   agent((9.6, 2.4), blue, (0, 1.2)), agent((9.6, -2.6), blue, (0, 1.2))
-], 0..2 in 0.8s).scale(0.6).at(crewOf(free))
+], 0..2 in 0.8s).seen(fromAbove).scale(0.6).at(crewOf(free))
 
 -- One of the five programs, and what there is to say about it
 entry(x, middle, end = "") = {
@@ -1113,7 +1048,7 @@ newcomer(k) = {
   a = solverAgents[newcomers[k]]
   ringed(v, solverAgents[recruiter[newcomers[k]]])
   ringed(v, a, #ffe3a0)
-  "{k}".size(36).boxed(12, 24).at(seen(v, head(a)) + (52, 30)) #ffe3a0
+  "{k}".size(36).boxed(12, 24).at(head(a).seen(v) + (52, 30)) #ffe3a0
 }
 question(k) = card(row(90) {
   "Can I recruit?".size(52)
@@ -1135,12 +1070,12 @@ sharedList(n) = {
 }
 spotlight(v, i) = {
   a = solverAgents[i]
-  pins(v, [a])
+  pins([a]).seen(v)
   ringed(v, a, #ffe3a0)
-  tape("agent {i}", white, 40).at(seen(v, head(a)) + (0, 105))
+  tape("agent {i}", white, 40).at(head(a).seen(v) + (0, 105))
 }
 speech(v, i, s) = {
-  p = seen(v, head(solverAgents[i])) + (0, 145)
+  p = head(solverAgents[i]).seen(v) + (0, 145)
   polygon([p, p + (-14, 60), p + (40, 60)]) #cream
   card(column(4, left) { "agent {i}".size(34).ink(deep(orange)); s.size(48) })
     .at(clamp(p.x, -190, 190), p.y + 104)
@@ -1222,7 +1157,7 @@ yourTeam(n) = {
   away = smooth(n, 2, 147)^0.5
   v = camera((-0.5, 3.1 - 3.1away, 1 - away), 25 + 75away, 22° + 53° * away,
     -88° * away + drift)
-  board(v, [(...a, color: blue, size: 1.5) for a in solverAgents], n)
+  board([(...a, color: blue, size: 1.5) for a in solverAgents], n).seen(v)
 }
 thePaper = card(column(14, left) {
   small("the paper")
