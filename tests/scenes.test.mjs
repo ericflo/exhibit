@@ -142,7 +142,8 @@ film by push in 1s {
 }`;
   const f = film(src),
     at = f.start(1);
-  const x = (t, kind) => all(f.look(t)).filter((m) => m.m === kind).map((m) => (m.p ? m.p[0] : (m.pts[0][0] + m.pts[2][0]) / 2));
+  // The page that a scene is on during the change has no line of the program.
+  const x = (t, kind) => all(f.look(t)).filter((m) => m.m === kind && m.i !== undefined).map((m) => (m.p ? m.p[0] : (m.pts[0][0] + m.pts[2][0]) / 2));
   assert.deepEqual([x(at - 0.01, "circle"), x(at - 0.01, "path")], [[0], []]);
   const [a, b] = [x(at + 0.5, "circle")[0], x(at + 0.5, "path")[0]];
   assert.ok(a < -0.1 && b > 0.1 && near(b - a, 10), `${a} ${b}`);
@@ -276,7 +277,7 @@ film by wipe in 1s {
 }`);
   const marks = f.look(f.start(1) + 0.5),
     [circle] = all(marks).filter((m) => m.m === "circle"),
-    [square] = all(marks).filter((m) => m.m === "path"),
+    [square] = all(marks).filter((m) => m.m === "path" && m.i !== undefined),
     frames = marks.filter((m) => m.m === "frame");
   assert.deepEqual([circle.p, circle.r], [[0, 0], 2]);
   assert.ok(near(square.pts[0][0], -4) && near(square.pts[0][1], -4), "twice as large, and in the middle");
@@ -975,6 +976,38 @@ test("what a change of scene draws itself is on the paper of the scene that come
   };
   assert.ok(at("paper(#navy)") > 0.9, "light on a dark paper");
   assert.ok(at("paper(#cream)") < 0.2);
+});
+test("during a change, a scene without a paper of its own is on the paper of the page", () => {
+  // The brightness at the left and at the right, a bit before the middle of a wipe from left to right
+  const sides = (one, two) => {
+    const p = compile(`frame(400, 200, 20)
+    film by wipe in 1s {
+      scene "One" { ${one} "One two three four." }
+      scene "Two" { ${two} "Five six seven eight." }
+    }`);
+    p.frame();
+    const { canvas } = picture(p, { width: 200, height: 100, film: true, words: false })(p.film.plan.shots[1].start + 0.45);
+    return [10, 190].map((x) => (canvas.px[3 * (50 * 200 + x)] > 0.5 ? "light" : "dark"));
+  };
+  const dark = "paper(#navy)";
+  assert.deepEqual([sides("", dark), sides(dark, ""), sides("", ""), sides(dark, dark)], [["dark", "light"], ["light", "dark"], ["light", "light"], ["dark", "dark"]]);
+  // Without any paper, the second scene covers the first one as well.
+  const f = film(`frame(400, 200, 20)
+  film by wipe in 1s {
+    scene "One" { "One two three four." circle(30).at(-150, 0) }
+    scene "Two" { "Five six seven eight." circle(30).at(150, 0) }
+  }`);
+  const paint = picture(f.p, { width: 200, height: 100, film: true, words: false });
+  const left = (t) => paint(t).canvas.px[3 * (50 * 200 + 25)] > 0.5;
+  assert.deepEqual([0.05, 0.6].map((k) => left(f.start(1) + k)), [false, true]);
+  // Without a frame, the pages are as large as what is in both scenes.
+  const g = film(`film by push in 1s {
+    scene "One" { "One two three four." circle(1).at(-3, 0) }
+    scene "Two" { "Five six seven eight." circle(1).at(3, 2) }
+  }
+  push(old, new, k) = { old.at(-10k, 0); new.at(10 - 10k, 0) }`);
+  const pages = all(g.look(g.start(1) + 0.5)).filter((m) => m.m === "path").map(({ pts }) => [0, 1].map((i) => Math.round(Math.max(...pts.map((p) => p[i])) - Math.min(...pts.map((p) => p[i])))));
+  assert.deepEqual(pages, [[8, 4], [8, 4]]);
 });
 test("a picture that covers the page only fades in", () => {
   const f = film(`frame(600, 300, 20)

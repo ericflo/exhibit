@@ -296,8 +296,8 @@ test("the library has changes of scene, and a way for one picture to come works 
     scene "C" by cut { "Seven eight nine." rect(10, 8).ink(#coral) }
     scene "D" by slide in 1s { "Ten and eleven." rect(10, 8).ink(#mint) }
   }`);
-  // The left lower corners of the pages that are seen
-  const pages = (t) => seen(f.look(t)).filter((m) => m.m === "path" && m.fill).map((m) => box(m).slice(0, 2));
+  // The left lower corners of the rectangles that are seen. The paper of a scene has no line of the program.
+  const pages = (t) => seen(f.look(t)).filter((m) => m.m === "path" && m.fill && m.i !== undefined).map((m) => box(m).slice(0, 2));
   const [, b, c, d] = [0, 1, 2, 3].map(f.start);
   assert.ok(alike(pages(b + 0.5).flat(), [-10, -4, 0, -4]), `push moves both by half of the width: ${pages(b + 0.5)}`);
   assert.equal(pages(c + 0.01).length, 1, "a cut takes no time");

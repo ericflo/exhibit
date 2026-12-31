@@ -1324,9 +1324,11 @@ export class Runtime {
         if (!n || !(mixes ? lasts(takes) : gone < takes)) return pic;
         const before = from - scenes[n - 1].shots.length,
           old = parting(() => all(inside(n - 1, scenes[n - 1].under, before, i - 1, before), seen(n - 1, before, i - 1))),
-          sheet = (a, next) => ({ m: "sheet", a: all(base, a), next });
+          // A scene without a paper is on the one of the page. These are copies, because #paper means the paper that is there.
+          plain = { m: "paper", c: [...this.theme.paper], on: [...this.theme.ink] },
+          sheet = (a, next) => ({ m: "sheet", a: all(base, a), next, plain });
         if (mixes) return lasts(takes) ? { m: "morph", a: old, b: pic, t: min(1, gone / takes), takes, film: true, sheet: this.sheet } : pic;
-        return by ? { m: "change", a: by(sheet(old), sheet(pic, true), gone / takes), under: all(base), size: () => this.sheet } : { m: "cut", a: old, b: pic, t: gone / takes };
+        return by ? { m: "change", a: by(sheet(old), sheet(pic, true), gone / takes), scenes: [old, pic], under: all(base), size: () => this.sheet } : { m: "cut", a: old, b: pic, t: gone / takes };
       }
       // The first picture of a scene comes in like the others if there were only words before it.
       const was = shots[i].pic && lasts(BLEND) ? (seen(n, from, i - 1) ?? (() => this.group([]))) : null,
@@ -1963,7 +1965,9 @@ function layOut(pic, m, st, out) {
       let view = last("frame", flatten(pic.under, m, st)) ?? last("frame", out);
       if (!view && size) view = { m: "frame", wide: size[0], box: [-size[0] / 2, -size[1] / 2, size[0] / 2, size[1] / 2], alpha: 1 };
       if (view && !out.includes(view)) out.push(view);
-      const all = flatten(pic.a, m, { ...st, paper: last("paper", out), view: view?.box, next: (page) => (out.next = page) });
+      // Without a frame, each sheet is as large as what is in both scenes.
+      const area = view?.box ?? room(pic.scenes.flatMap((p) => flatten(p, ID, { ...st, open: false })).filter((x) => INK.has(x.m)), ID),
+        all = flatten(pic.a, m, { ...st, open: false, paper: last("paper", out), view: view?.box, area, next: (page) => (out.next = page) });
       // What the change draws itself is on the paper of the scene that comes.
       if (out.next && !out.includes(out.next)) out.push(out.next);
       return add(all, out);
@@ -1981,11 +1985,11 @@ function layOut(pic, m, st, out) {
         all = flatten(pic.a, seen, st);
       }
       const own = last("paper", all),
-        page = own ?? st.paper,
+        page = own ?? st.paper ?? pic.plain,
         rest = all.filter((x) => x.m !== "paper" && x.m !== "frame");
-      if (pic.next) st.next?.(page ?? null);
+      if (pic.next) st.next?.(own ?? st.paper ?? null);
       if (page) {
-        const [x0, y0, x1, y1] = view ?? bounds(all) ?? [-1, -1, 1, 1],
+        const [x0, y0, x1, y1] = st.area ?? [-1, -1, 1, 1],
           paint = page.paint && { ...page.paint, m: own ? page.paint.m : mul(m, page.paint.m), box: [x0, y0, x1, y1] },
           back = flatten({ m: "path", i: page.i, k: page.k, closed: true, fill: true, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] }, m, PLAIN);
         for (const x of back) Object.assign(x, { ink: page.c, alpha: 1, paint });
