@@ -141,21 +141,16 @@ P.passing = function (nodes) {
   const all = nodes.map(going).flatMap((x, i) => (x?.cue.text && !x.cue.wait ? [`${i}: ${x.id}`] : []));
   return all.length ? `, { ${all.join(", ")} }` : "";
 };
-// Whether a line above the scenes draws the captions, maybe by a name for them. They lie over all pictures.
-P.isCaptions = function (n, S) {
-  const known = new Set();
-  while (n && !known.has(n)) {
-    known.add(n);
-    if (["cue", "tint", "dot"].includes(n.k)) n = n.a;
-    else {
-      const name = n.k === "name" ? n.name : n.fn?.name;
-      let b = null;
-      for (let s = S; s && !b; s = s.up) b = s.vars.get(name);
-      if (!b) return name === "captions";
-      n = b.def?.a ?? b.val?.t.def?.clauses[0].body;
-    }
-  }
-  return false;
+// Whether a line above the scenes draws the captions, maybe by a name for them or in a block with other things. It lies over all pictures.
+P.isCaptions = function (n, S, known = new Set()) {
+  if (!n || known.has(n)) return false;
+  known.add(n);
+  if (["cue", "tint", "dot"].includes(n.k)) return this.isCaptions(n.a, S, known);
+  if (n.k === "block") return n.shown.some((x) => this.isCaptions(x, S, known));
+  const name = n.k === "name" ? n.name : n.fn?.name;
+  let b = null;
+  for (let s = S; s && !b; s = s.up) b = s.vars.get(name);
+  return b ? this.isCaptions(b.def?.a ?? b.val?.t.def?.clauses[0].body, S, known) : name === "captions";
 };
 // The names that get their first value below a sentence of this scene, or of a film without scenes, and are used before it
 function sooner({ defs, under, shots }) {

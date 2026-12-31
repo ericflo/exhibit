@@ -230,6 +230,7 @@ test("captions that are written above the scenes lie over what the scenes show",
   // Also if a function or a name of the program draws them
   assert.deepEqual(order(`subtitles; circle(5); ${scene}`, "subtitles = captions(30) #red"), ["circle", "path", "text"]);
   assert.deepEqual(order(`words(30).at(0, -400); circle(5); ${scene}`, "words(n) = captions(n)"), ["circle", "path", "text"]);
+  assert.deepEqual(order(`subtitles; circle(5); ${scene}`, "subtitles = { ring(300); captions(30) }"), ["circle", "path", "circle", "text"], "with a frame of their own");
   assert.deepEqual(order('captions(30); circle(5); "One two three four." square(900)'), ["circle", "path", "text"], "without scenes");
 });
 test("a | in a sentence begins a new caption", () => {
