@@ -109,7 +109,7 @@ ${SHOWN.map(([name, says]) => `${says}\n\n${"```"}exhibit\n${program(name).src}\
 exhibit.mjs, on the same site as this file, is the whole language in one file for Node 20 or later. It has no dependencies and doesn't need a browser.
 
 ${"```"}sh
-node exhibit.mjs check file.exhibit                        # check a program and list what is in it
+node exhibit.mjs check file.exhibit                        # check a program and list what is in it (or several)
 node exhibit.mjs prove file.exhibit                        # check its claims
 node exhibit.mjs ask file.exhibit "f(3, 4)"                # show how a value is computed
 node exhibit.mjs ask file.exhibit --pixel 0.2,0.5          # show how the color of a point in a painting is computed

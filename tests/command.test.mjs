@@ -41,6 +41,28 @@ test("check names an image that a page would load too late", () => {
   assert.equal(late('image("step1.png", 4)'), undefined);
   assert.match(run(["check", file("steps.exhibit", 'k = 1..3 by 1\nimage("step{k}.png", 4)')]).stdout, /only when they are shown, for example “step2\.png”/);
 });
+test("check and prove take several programs", () => {
+  const [a, b] = [file("one.exhibit", "circle(1)"), file("two.exhibit", "circel(1)")];
+  const r = run(["check", a, b, a]);
+  assert.equal(r.status, 1);
+  assert.equal(r.stdout.match(/one\.exhibit: no errors/g).length, 2);
+  assert.match(r.stderr, /two\.exhibit:1:1/);
+  const j = JSON.parse(run(["check", a, b, "--json"]).stdout);
+  assert.deepEqual(j.map((x) => [x.file, x.ok]), [["one.exhibit", true], ["two.exhibit", false]]);
+  assert.equal(run(["prove", file("three.exhibit", "keep 1 + 1 == 2\ncircle(1)"), file("four.exhibit", "keep 1 + 1 == 3\ncircle(1)")]).status, 1);
+});
+test("an argument that a command can’t use is an error", () => {
+  const a = file("one.exhibit", "f(x) = 2x\ncircle(1)");
+  for (const [args, says] of [
+    [["draw", a, "a.png", "b.png"], '"a.png" is one too many'],
+    [["ask", a, "f(3", "4)"], '"4)" is one too many'],
+    [["words", "circle", "square"], '"square" is one too many'],
+  ]) {
+    const r = run(args);
+    assert.equal(r.status, 2);
+    assert.ok(r.out.includes(says), r.out);
+  }
+});
 test("a program on standard input", () => {
   assert.equal(run(["check", "-"], "circle(1)").status, 0);
   assert.equal(run(["check", "-"], "circel(1)").status, 1);

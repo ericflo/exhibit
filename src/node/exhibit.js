@@ -26,8 +26,8 @@ import { callText, explainText, plain } from "./tell.js";
 
 const HELP = `Exhibit, a programming language for interactive explanations.
 
-  node exhibit.mjs check FILE              check a program and list what is in it
-  node exhibit.mjs prove FILE              check its claims (the keep lines)
+  node exhibit.mjs check FILE…             check programs and list what is in them
+  node exhibit.mjs prove FILE…             check their claims (the keep lines)
   node exhibit.mjs ask FILE "f(3, 4)"      show how a value is computed
   node exhibit.mjs ask FILE --pixel X,Y    show how the color of a point is computed
   node exhibit.mjs draw FILE OUT.png       draw a picture (.svg works too, and .mp4 or .gif with ffmpeg)
@@ -144,7 +144,7 @@ const pair = (s, what) => {
   return m;
 };
 const colored = (c) => (c.every(Number.isFinite) ? `rgb(${c.map((x) => +x.toFixed(3)).join(", ")})` : "undefined");
-const print = (o, json, text) => console.log(o.json ? JSON.stringify(json, null, 2) : text);
+const print = (o, json, text) => (!o.json ? console.log(text) : o.all ? o.all.push({ file: o.file, ...json }) : console.log(JSON.stringify(json, null, 2)));
 // What the program used that isn't available here.
 const boxes = () => (missing.size ? `\nThe built-in font has no ${[...missing].join(" ")}, so a box is drawn instead. In a browser another font is used.` : "");
 
@@ -373,48 +373,67 @@ export function page(src, { folder = ".", ...look } = {}) {
   }
   return build(src, { ...look, ...parts, runtime: inflateRawSync(Buffer.from(PACKED.runtime, "base64")).toString(), fonts: PACKED });
 }
+// What the other commands take besides options. check and prove take any number of programs.
+const TAKES = {
+  ask: [2, "one program and one question in quotes"],
+  draw: [1, "one program and one file for the picture"],
+  page: [1, "one program and one file for the page"],
+  words: [1, "one name"],
+};
 export async function main(argv) {
   const [name] = argv;
   if (!name || name === "help" || name === "--help" || name === "-h") return void console.log(HELP);
-  let o = { json: argv.includes("--json") },
-    src = "",
-    file = "";
-  try {
-    if (!Object.hasOwn(commands, name)) throw new Usage(`There is no command called ${name}. Run exhibit.mjs without arguments to see the commands.`);
-    o = options(argv);
-    if (name !== "words") {
-      file = o._[1];
-      if (!file) throw new Usage("Give the name of a program, or - to read from standard input.");
-      try {
-        src = readFileSync(file === "-" ? 0 : file, "utf8").replace(/\r\n?/g, "\n").trimEnd();
-      } catch {
-        throw new Usage(`Can’t read ${file}.`);
-      }
-      if (file === "-") file = "program";
-    }
-    await commands[name](o, src, file);
-  } catch (e) {
+  let o = { json: argv.includes("--json") };
+  const wrong = (status, json, text) => {
+    if (o.json) print(o, { ok: false, ...json });
+    else console.error(text);
+    process.exitCode = Math.max(process.exitCode ?? 0, status);
+  };
+  const report = (e, src, file) => {
     if (e instanceof Fault) {
       // A mistake in the question that was asked isn't in the program.
       if (o.asked && e.span?.[0] >= o.asked.from) {
         e.span = e.span.map((x) => Math.max(0, Math.min(o.asked.what.length, x - o.asked.from - 1)));
         [src, file] = [o.asked.what, "your question"];
       }
-      if (o.json) console.log(JSON.stringify(faultJson(e, src), null, 2));
-      else console.error(faultText(e, src, file));
-      process.exitCode = 1;
-    } else if (e instanceof Usage) {
-      if (o.json) console.log(JSON.stringify({ ok: false, message: plain(e.message) }, null, 2));
-      else console.error(plain(e.message));
-      process.exitCode = 2;
-    } else {
+      wrong(1, faultJson(e, src), faultText(e, src, file));
+    } else if (e instanceof Usage) wrong(2, { message: plain(e.message) }, plain(e.message));
+    else {
       // Anything that isn't a Fault is a bug in Exhibit, and the message says so.
       const message = `Exhibit crashed. This is a bug in Exhibit, not in your program. (${e.name}: ${e.message})`;
-      if (o.json) console.log(JSON.stringify({ ok: false, bug: true, message }, null, 2));
-      else console.error(message);
-      process.exitCode = 3;
+      wrong(3, { bug: true, message }, message);
+    }
+  };
+  let files = [];
+  try {
+    if (!Object.hasOwn(commands, name)) throw new Usage(`There is no command called ${name}. Run exhibit.mjs without arguments to see the commands.`);
+    o = options(argv);
+    files = o._.slice(1);
+    const [most, what] = TAKES[name] ?? [Infinity];
+    if (files.length > most) throw new Usage(`${name} takes ${what}, and “${files[most]}” is one too many.`);
+    if (name === "words") return commands.words(o);
+    if (!files.length) throw new Usage("Give the name of a program, or - to read from standard input.");
+    if (name === "ask") files.length = 1;
+  } catch (e) {
+    return report(e);
+  }
+  if (files.length > 1) o.all = [];
+  for (let file of files) {
+    let src = "";
+    o.file = file;
+    try {
+      try {
+        src = readFileSync(file === "-" ? 0 : file, "utf8").replace(/\r\n?/g, "\n").trimEnd();
+      } catch {
+        throw new Usage(`Can’t read ${file}.`);
+      }
+      if (file === "-") file = "program";
+      await commands[name](o, src, file);
+    } catch (e) {
+      report(e, src, file);
     }
   }
+  if (o.all && o.json) console.log(JSON.stringify(o.all, null, 2));
 }
 const here = fileURLToPath(import.meta.url);
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(here)) {
