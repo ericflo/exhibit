@@ -26,7 +26,8 @@ syntax.
 | `"…"` in a `film` | narration, which also sets the timing | `"Watch the ball."` |
 
 - Definitions are `name = value` and `f(x) = value`. The order of the lines doesn't matter, because
-  nothing is reassigned. The exception is a film, where a name can be defined again below a later sentence.
+  nothing is reassigned. The exception is a film, where a line below a sentence can give a name another value from
+  there on.
 - A program is a block, and a block draws everything in it that has no name.
 - A number in front of something multiplies it: `3x`, `2(a + b)`, `9.8m/s²`. Two names need a `*`,
   because `ab` is a name of its own.
@@ -204,6 +205,10 @@ that is placed with them touches the edge: `title.at(right, top)` ends at the ri
 only one side, as in `title.at(center)`, it is still a line of the page. `frame(1080, 1350, 64).at(0, 339)` moves the
 page, and everything that is placed by its edges moves along.
 
+A text that is wider than the page goes on in more lines, and `title.wrap(width: 500)` does the same for a narrower
+column. The lines are about equally long. They end where the sentence can be divided: before a preposition or after
+a comma, and not between "the" and its noun.
+
 In `row(20, bottom)`, texts of different sizes stand on the same line. The box behind some words of a text is as high
 as the typeface needs, so letters such as g fit into it.
 
@@ -248,8 +253,15 @@ one sentence.
 - A block can wait for a word as well. On a page, `{ title("One"); circle(40) } until "two"` lays out its lines in the
   same way as lines without braces. A picture that goes with the first word of a sentence takes no room on the page of
   that sentence.
-- Below a later sentence, `x = ..3 on "three"` takes a name of the scene on to another value. The picture that uses it
-  is written once, above the sentences, and moves through all of them.
+- Below a sentence, `x = 3` gives a name another value, and from there on everything on the page that uses it has its new
+  form. A figure is written once, above the sentences, and the lines below them say what changes: `known = 1`,
+  `known = 2`. The same words as for pictures say when and how: `x = 3 on "three" in 1s`. A number that is given a time goes
+  through the values in between. Everything else turns into its new form as a picture does between two sentences.
+  `x = ..3` gets there while the sentence is said. In `designs = [...designs, skip]`, the name on the right side is
+  the list from before.
+- A name can have its first value below a sentence, although a picture above uses it. A text or a picture comes with that
+  sentence then. A range such as `0..1 on "read"` has its first value until it starts, and what becomes true at a word was
+  false until then. A plain number needs a first value above, because nobody could tell what it was.
 
 Without a recording, the timing is estimated from the words. `tools/narrate.py` makes a recording with the time
 of each word, and leaves room for movements that take longer than their sentence. What waits for a word starts a
@@ -258,8 +270,10 @@ tenth of a second before the word is said, because it looks late otherwise.
 A scene has its own names, and can have its own frame and paper. The change from one scene to the next is an
 ordinary function of two pictures and a number from 0 to 1. A function of one picture, like those that bring in a
 picture, works as well and brings the new scene in over the old one. With `scene "Results" by mix`, what is in
-both scenes moves to its new place, as it does between two sentences. Captions that are drawn over all scenes take
-their ink from the scene that is behind them, line by line.
+both scenes moves to its new place, as it does between two sentences.
+
+`captions` above the first scene is for all scenes. The captions are drawn on top of everything, and take their ink from
+the scene that is behind them, line by line.
 
 `captions` breaks lines at the end of a phrase where it can. A line doesn't end with a word that belongs to the
 next one, such as "the" or "of", and a caption doesn't go on into the next scene. If the picture changes after a

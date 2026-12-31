@@ -3,7 +3,7 @@ import { clean } from "./type.js";
 import { UNITS } from "./types.js";
 
 // A number and the short unit behind it stay on one line, as in 9 pm and 2.7 GB.
-const SHORT = new Set(["am", "pm", "a.m", "p.m", ...Object.keys(UNITS).filter((u) => u.length < 4)]);
+const SHORT = new Set(["am", "pm", "a.m", "p.m", ...Object.keys(UNITS).filter((u) => u.length < 4 && u !== "in")]); // 2 in 100 isn't a length
 export const tied = (a, b) => /\d$/.test(a) && SHORT.has(b.replace(/[.,;:!?…"”’')\]]+$/, ""));
 
 // What is in braces is one word, or a part of one. Between two words, a | is where a new caption begins, and a \n is where
@@ -120,17 +120,35 @@ function cut(words, most, set) {
     return c;
   });
 }
-// How much worse it is to begin the second line between a and b, in letters. The longer line of a caption should be short,
-// but a line shouldn't end with a small word that belongs to the next one.
+// How much worse it is to begin a new line between a and b, in letters. The longer line of a caption should be short, but a
+// line shouldn't end with a small word that belongs to the next one.
 const HANGS = set("a an the of to in on at for with from by and or but its it is are was were be that this than as only not very so if when because one more"),
   NAMES = set("a an the wrong right whole same best new different"),
   RETURNS = set("up out off down away back too again it them"),
   FEW = set("two three four six eight");
-function turned(words, c) {
-  const [a, b] = [words[c - 1].w.toLowerCase(), core(words[c].w)],
-    alone = c === 1 && !a.includes(",");
-  return (tied(a, words[c].w) ? 50 : 0) + (HANGS.has(a) ? 5.7 : 0) + (NAMES.has(a) ? 4 : 0) + (alone ? 4 : 0) - (/[,:;.]["”’']?$/.test(a) ? 4.3 : 0) + (c === words.length - 1 ? 6.7 : 0) + (RETURNS.has(b) ? 5 : 0) + ((FEW.has(a) || /^\$?\d+$/.test(a)) && !/^(out|to)$/.test(b) ? 4 : 0);
+export function parting(w, next) {
+  const [a, b] = [w.toLowerCase(), core(next)];
+  return (tied(a, next) ? 50 : 0) + (HANGS.has(a) ? 5.7 : 0) + (NAMES.has(a) ? 4 : 0) - (/[,:;.]["”’']?$/.test(a) ? 4.3 : 0) + (RETURNS.has(b) ? 5 : 0) + ((FEW.has(a) || /^\$?\d+$/.test(a)) && !/^(out|to)$/.test(b) ? 4 : 0);
 }
+// The same for a title, whose lines are shorter: they begin with a word such as "that" or "with" rather than end with it.
+const ASKS = set("why what which who whether how where"),
+  BEGINS = new Set([...JOINT, ...PREP, ...ASKS, "of"]),
+  WHO = set("i you he she it we they"),
+  WHOSE = set("my your his her its our their");
+const rate = (a, b, c) => /^\d/.test(a) && b === "in" && /^\d/.test(c); // 2 in 100
+export function sense(words, c) {
+  const [last, a, b, next] = [words[c - 2] ?? "", words[c - 1], words[c], words[c + 1] ?? ""].map(core),
+    away = b === "out" && next === "of"; // out of ten
+  let cost = parting(words[c - 1], words[c]) - (away ? 5 : 0) + (rate(last, a, b) || rate(a, b, next) ? 8 : 0);
+  if (/^(an?|the)$/.test(a)) cost += 4;
+  else if (a === "how") cost += 9;
+  else if (WHOSE.has(a)) cost += 7;
+  else if (WHO.has(a) && BEGINS.has(last)) cost += 4; // what it / means
+  else if (!HANGS.has(a) && !ASKS.has(b) && (TIGHT.has(a) || BEGINS.has(a))) cost += 4;
+  return cost - ((BEGINS.has(b) || away) && !BEGINS.has(a) ? 3 : 0);
+}
+// The same for the two lines of a caption, where one word alone isn't a good line
+const turned = (words, c) => parting(words[c - 1].w, words[c].w) + (c === 1 && !words[0].w.includes(",") ? 4 : 0) + (c === words.length - 1 ? 6.7 : 0);
 // Divides a caption into lines.
 function broken(words, most, rows) {
   const by = words.flatMap((x, i) => (i && x.line ? [i] : []));

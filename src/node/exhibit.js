@@ -85,7 +85,7 @@ export function summary(program, src) {
     const k = m.m === "gpu" ? (m.cam ? "view" : "paint") : m.m;
     marks[k] = (marks[k] || 0) + 1;
   }
-  const dials = [...program.dials.values()].map((d) => ({ name: d.name || null, code: src.slice(...d.span), unit: d.unit || null, ...place(src, d.span[0]) }));
+  const dials = [...program.dials.values()].map((d) => ({ name: d.name || null, code: src.slice(...d.span).replace(/^= */, "").replace(/\s*\n\s*/g, " "), unit: d.unit || null, ...place(src, d.span[0]) }));
   const film = program.film && { seconds: +program.film.plan.total.toFixed(2), shots: program.film.plan.shots.map((s, i) => ({ start: +s.start.toFixed(2), seconds: +s.dur.toFixed(2), says: s.words.length ? aloud(program, i) : null })) };
   return { ok: true, lines: src.split("\n").filter((l) => l.trim() && !l.trim().startsWith("--")).length, marks, dials, keeps: program.keeps.size, ...(film ? { film } : {}) };
 }

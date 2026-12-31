@@ -60,6 +60,7 @@ export class Compiler {
     this.dialLogs = [];
     this.cues = new Map();
     this.timed = new Map(); // the nodes of the program that have a time in a film
+    this.homes = new Map(); // the sentences with which ranges start that are defined below them
     this.faces = new Set(); // the typefaces that the program asks for
     this.images = new Set(); // and the pictures from files, if their names are written in it
     this.functions = new Map(); // uid -> definition, for explanations
@@ -396,6 +397,7 @@ export class Compiler {
   // Records the dials that are used while something is compiled, so that a film knows which ones each shot plays.
   hearDial(n) {
     this.timed.set(n.id, n);
+    this.mine?.push(n.id);
     this.hearDials([n.id]);
   }
   hearDials(ids) {
@@ -506,11 +508,75 @@ export class Compiler {
   evalDef(def, S) {
     const was = this.naming;
     this.naming = def.name;
-    let v = this.ev(def.a, S);
-    // A range on its own is a dial.
-    if (v.t.k === "range") v = this.dial(v, def.a, S);
+    let v = this.below(def.below, () => {
+      const v = this.begun(def, S) ?? this.ev(def.a, S);
+      // A range on its own is a dial.
+      return v.t.k === "range" ? this.dial(v, def.a, S) : v;
+    });
+    for (const m of def.moves ?? []) if (m.name === def.name) v = this.onward(v, m, S);
     this.naming = was;
     return v;
+  }
+  // The value of something that stands below a sentence of a film. A range in it starts with that sentence, also if a picture
+  // that was there before uses it. What moves in a picture starts when the picture comes.
+  below(sentence, value) {
+    const { mine } = this,
+      own = sentence == null ? null : [],
+      drawn = (t) => ["pic", "text", "fn"].includes(t.k) || (t.k === "list" && drawn(t.of)) || (t.k === "rec" && Object.values(t.f).some(drawn));
+    this.mine = own;
+    try {
+      const v = value();
+      if (own && !drawn(v.t)) for (const id of own) this.homes.set(id, sentence);
+      return v;
+    } finally {
+      this.mine = mine;
+    }
+  }
+  // What a name is before the sentence below which it gets its first value. With x = yes on "word", it is no until then, and
+  // the other way round. A picture that is also shown before that sentence isn't there yet, and other values need a first one.
+  begun(def, S) {
+    const { name, a, below } = def,
+      cued = a.k === "cue" && !a.goes && !a.how && !a.every && (a.cue?.text || a.wait),
+      of = def.id;
+    if (below == null || (!cued && !this.sooner?.has(def))) return null;
+    const { t } = this.one(cued ? a.a : a, this.scope(S, S, { out: { lines: [] } })),
+      seen = (t) => t.k === "pic" || t.k === "text" || t.k === "never" || (t.k === "list" && seen(t.of));
+    if (!cued) {
+      if (t.k === "fn" || [...this.timed.values()].some((n) => ["range", "flow"].includes(n.k) && n.s >= a.s && n.e <= a.e)) return null;
+      if (!seen(t)) this.fail({ s: def.s, e: def.s + name.length }, `What is ${name} before this sentence?`, `It is already used above. Give it a first value there${t.k === "num" ? `, like ${name} = 0` : t.k === "list" ? `, like ${name} = []` : ""}.`);
+      const at = { id: of, s: def.s, e: def.e },
+        none = t.k === "text" ? { k: "text", parts: [""], raw: "", ...at } : t.k === "list" ? { k: "list", list: [], ...at } : { k: "block", defs: [], shown: [], keeps: [], whens: [], ...at };
+      return this.onward(this.one(none, S), { ...at, k: "move", of, name, below, nameSpan: [def.s, def.s + name.length], op: [def.s, a.s], stops: [a], cue: { span: [def.s, def.s + name.length], to: 1, below } }, S);
+    }
+    if (seen(t)) return null;
+    if (t.k !== "bool") this.fail(a, `What is ${name} before that?`, `Give it a first value above, like ${name} = 0, or write both here: ${name} = 0..${this.text(a.a)} ${this.src.slice(a.a.e, a.e).trim()}`);
+    const cue = { ...(a.cue ?? { sign: 1, shift: a.wait, span: [a.wait.s, a.wait.e] }), below };
+    return this.onward(this.one({ ...a.a, k: "not", a: a.a }, S), { ...a, k: "move", of, name, below, stops: [a.a], cue, time: a.takes, op: [a.s, a.a.s] }, S);
+  }
+  // The value of a name after a line like x = 5 below a sentence of a film. If that takes time, x goes there through all the
+  // values in between. If not, or if there is nothing in between, it is there at once, and the film turns the picture with the
+  // old value into the one with the new value. v: what it was before that line
+  onward(v, m, S) {
+    const out = { lines: [] },
+      T = this.scope(this.places?.get(m) ?? S, S, { out });
+    v = this.bind(v, S, m);
+    T.vars.set(m.name, { val: v }); // In x = x + 1, this is what x was.
+    const to = m.stops.map((x) => this.below(m.below, () => this.hoped(() => this.one(x, T), T))),
+      t = to.reduce((a, b) => this.join(a, b.t, m, `What ${m.name} was and what it is now`), v.t);
+    if ((m.goes || m.time) && (["num", "vec", "color"].includes(t.k) || (["list", "rec"].includes(t.k) && this.countable(t)))) {
+      S.out.lines.push(...out.lines);
+      const [s, e] = m.s === m.nameSpan[0] ? m.nameSpan : m.op,
+        r = { ...m, s: m.op[0], stops: [{ k: "name", name: m.name, s, e }, ...m.stops] };
+      return this.dial(this.rangeOf(r, [v, ...to], S), r, S);
+    }
+    if (m.by) this.fail(m.by, "Steps need a time.", `Like this: ${m.name} = ${this.text(m.stops[0])} in 1s by ${this.text(m.by)}. As long as the sentence: ${m.name} = ..${this.text(m.stops[0])} by ${this.text(m.by)}`);
+    if (m.cue.wait) this.fail(m.cue.wait, "This time has to be written as a number, like 0.2s.");
+    this.hearDial(m);
+    this.cues.set(m.id, m.cue);
+    const [a, b] = [{ v: to.at(-1), S: T, out }, { v, S: this.scope(S, S, { out: { lines: [] } }) }];
+    b.out = b.S.out;
+    if (t.k === "pic") [a.v, b.v] = [this.toPic(a.v, m.stops.at(-1), a.S), this.toPic(b.v, m, b.S)];
+    return this.oneOf(this.val({ k: "bool" }, `R.turned(${m.id})`, true), a, b, t, m, S);
   }
   declare(block, S) {
     const groups = new Map();
@@ -523,6 +589,7 @@ export class Compiler {
       if (d.params) {
         const g = groups.get(d.name);
         if (g) {
+          if (g.node.below !== d.below) this.fail(d, `${d.name} is a function, so it can’t change below a sentence.`, "Let a value change that it uses, or give this one another name.");
           if (g.clauses[0].params.length !== d.params.length)
             this.fail(d, `Earlier, ${d.name} takes ${count(g.clauses[0].params.length, "input")}. Here it takes ${d.params.length}.`);
           // The first case that fits is used, so nothing gets past f(x) = …, or to a second f(0) = ….
@@ -542,7 +609,7 @@ export class Compiler {
   }
   claim(S, name, binding, d) {
     if (S.vars.has(name))
-      this.fail(d, `“${name}” already has a value.`, d.phrase ? "Below the next sentence it can get another one." : "A name can only be defined once.");
+      this.fail(d, `“${name}” already has a value.`, d.below != null ? `Below a sentence it gets another one on a line of its own: ${name} = 5` : "A name can only be defined once.");
     S.vars.set(name, binding);
   }
   // (x, y) = p and [first, ...rest] = xs
@@ -1148,11 +1215,15 @@ export class Compiler {
     this.selfCalls(this.selfCalls().map((x, i) => Math.max(x, one[i])));
     if (n.no.none && !["pic", "text", "range"].includes(a.v.t.k) && !(a.v.t.k === "list" && a.v.t.of.k === "pic")) this.fail(n, "This “if” needs an “else”.", `Only a picture can be left out, and this is ${describe(a.v.t)}.`);
     const t = this.join(a.v.t, b.v.t, n, "The two answers of an “if”");
-    if (t.k === "fn") return a.v;
     if (t.k === "pic") {
       a.v = this.toPic(a.v, n.yes, a.S);
       b.v = this.toPic(b.v, n.no, b.S);
     }
+    return this.oneOf(test, a, b, t, n, S);
+  }
+  // One of two values of the type t. Each side is { v: its value, S: the scope that it was compiled in, out: its code }.
+  oneOf(test, a, b, t, n, S) {
+    if (t.k === "fn") return a.v;
     const dyn = test.dyn || a.v.dyn || b.v.dyn;
     if (!a.out.lines.length && !b.out.lines.length && !a.v.f && t.k !== "never" && !(S.gl && t.ad && t.k === "vec"))
       return this.val(t, `(${this.js(test)} ? ${this.js(this.lift(a.v, t, S))} : ${this.js(this.lift(b.v, t, S))})`, dyn, { gl: S.gl });
@@ -1317,7 +1388,9 @@ export class Compiler {
     if (Number.isInteger(v.lit) && Math.abs(v.lit) >= 10 && v.t.k === "num" && !v.t.u) this.fail(at, `${v.lit} without a unit is ${v.lit} radians, which is ${+Math.abs(v.lit / (2 * Math.PI)).toFixed(1)} turns.`, `For degrees, write ${v.lit}°.`);
   }
   x_range(n, S) {
-    const stops = n.stops.map((x) => this.one(x, S));
+    return this.rangeOf(n, n.stops.map((x) => this.one(x, S)), S);
+  }
+  rangeOf(n, stops, S) {
     if (stops.some((v) => v.t.u === "°:1")) stops.forEach((v, i) => this.degrees(v, n.stops[i]));
     let of = stops.map((v) => v.t).reduce((a, b) => (a.k === "text" && b.k === "pic") || (a.k === "pic" && b.k === "text") ? pic() : this.join(a, b, n, "The two ends of a range"));
     if (["text", "list", "pic"].includes(of.k) && !(of.k === "list" && of.of.k !== "pic")) {
@@ -1361,7 +1434,7 @@ export class Compiler {
       const { f, name } = of.k === "num" ? unitOf(of) : { f: 1, name: "" };
       this.dials.set(r.id, {
         id: r.id, span: [r.s, r.e], ends: r.stops.map((x) => [x.s, x.e]), op: r.op, of: of.k, d: of.d, f, unit: name, steps, name: this.naming,
-        by: !!v.by, onward: r.cue?.below != null, tint: of.tint || "",
+        by: !!v.by, onward: r.k === "move", tint: of.tint || "",
       });
     }
     const time = !v.time ? "0" : lasts == null ? `R.lasting(${this.js(v.time)}, [${r.time.s}, ${r.time.e}])` : this.js(v.time),
@@ -1374,7 +1447,7 @@ export class Compiler {
     const id = this.tmp();
     S.out.lines.push(`const ${id} = ${later(`R.phase(${r.id}, ${time}, ${steps})`)};`);
     const how = { vec: "R.mixv", color: "R.mixcs", pic: "R.morph" }[of.k] || "R.mixt";
-    return this.val(of.k === "color" ? COLOR : of, `${how}(${id}, [${stops.map((x) => this.js(x)).join(", ")}]${how === "R.mixt" ? `, [${n.s}, ${n.e}]` : ""})`, true);
+    return this.val(of.k === "color" ? COLOR : of, `${how}(${id}, [${stops.map((x) => this.js(x)).join(", ")}]${how === "R.mixt" ? `, [${n.s}, ${n.e}]${r.k === "move" ? ", true" : ""}` : ""})`, true);
   }
 
   // ------------------------------------------------------------------ loops
@@ -1840,7 +1913,8 @@ export class Compiler {
     this.trackers.push(inst.uses);
     this.dialLogs.push(inst.dials);
     this.deep = (this.deep ?? 0) + 1;
-    const { guesses } = this;
+    const { guesses, mine } = this;
+    this.mine = null;
     let out, v, params;
     try {
       for (let round = 0; ; round++) {
@@ -1869,6 +1943,7 @@ export class Compiler {
       throw e;
     } finally {
       this.deep--;
+      this.mine = mine;
       this.making.pop();
       this.trackers.pop();
       this.dialLogs.pop();
@@ -2419,7 +2494,7 @@ const has = (t, k) => t.k === k || (t.k === "list" && has(t.of, k)) || (t.k === 
 // What stands for a function in a value of which only the running program knows which function it is
 export const numberOf = (t) => (t.def ? `${t.def.uid}` : q(t.std));
 // Code whose result can change although its inputs are the same, and claims, which have to be made again in each frame
-const MOVING = /\bR\.(dial|onward|phase|flow|now|clock|shift|sinceSaid|keep)\b|\.(at|list|whole)\(/;
+const MOVING = /\bR\.(dial|onward|phase|turned|flow|now|clock|shift|sinceSaid|keep)\b|\.(at|list|whole)\(/;
 // The functions of the runtime whose results depend on nothing but their inputs and what a memory looks at (see run.js)
 const STEADY = new Set(`k site drawBy drawAgain via into back group many still block linesOf at spin scale lean flip ink fade pen outline dashed lift blur bold
   thick glow rimmed dot arrow raised tilt facing ball tube shade shutter seen guest font size spaced leading align style pixelated rect circle ring line path polygon curve arc sector box svg poly ramp text cells table boxed wrap words

@@ -32,7 +32,10 @@ const MARK = {
   next: ["circle(1) until next by pop", "The picture goes away with the next sentence that doesn’t show it. The motion after “by” runs backward, from 1 to 0."],
   rest: ["circle(1) until end", "The picture stays for the rest of the scene, also when later sentences show other pictures."],
   leaves: ["circle(1) until next by pop", "How the picture goes away. The function gets the picture and a number that goes from 1 to 0."],
-  onward: ["x = ..3", "x goes on to 3 from the value it has. Everything that uses x moves along."],
+  onward: ["x = ..3", "x goes to 3 while the sentence is said, and everything that uses x moves along."],
+  turn: ["x = 3", "From this sentence on, x is 3, and everything that uses x changes with it."],
+  turns: ['x = 3 on "word"', "x changes when the narrator says this word."],
+  going: ["x = 3 in 1s", "x goes there in this time, through all the values in between."],
   way: ["circle(1) by pop", "How the picture comes in. The function gets the picture and a number that goes from 0 to 1."],
   after: ["circle(1) after 0.5s", "How long this waits before it starts."],
   end: ['circle(1) after "word"', "This happens when the narrator has said this word."],
@@ -114,10 +117,11 @@ function scope(ast, i) {
       for (const d of n.defs) {
         const own = d.pattern ? named(d.pattern) : [d.name],
           { def } = here.get(own[0]) ?? {};
-        // In a film a name can get another value below a later sentence.
-        if (d.again && d.from > i) continue;
-        if (d.pattern) for (const x of own) here.set(x, { kind: "part", def: d, root: n.root });
-        else if (!/['?]$/.test(d.name)) def && def.phrase === d.phrase ? here.get(d.name).cases.push(d) : here.set(d.name, { kind: d.params ? "function" : "value", def: d, cases: [d], root: n.root });
+        // In a film a name can get another value below a later sentence, and all of that sentence has it.
+        const at = d.moves?.findIndex((m) => holds(m, i)) ?? -1,
+          now = at < 0 ? d.moves?.findLast((m) => m.below <= i) : d.moves[at - 1];
+        if (d.pattern) for (const x of own) here.set(x, { kind: "part", def: d, now, root: n.root });
+        else if (!/['?]$/.test(d.name)) def ? here.get(d.name).cases.push(d) : here.set(d.name, { kind: d.params ? "function" : "value", def: d, now, cases: [d], root: n.root });
       }
       for (const [k, v] of here) give(k, v);
     }
@@ -184,7 +188,7 @@ export function definition(src, i, ast) {
   if (!["name", "color"].includes(t?.k) || is(T[n + 1], ":")) return null;
   const found = scope(ast, i).get(t.v.replace(/'+$/, ""));
   if (!found || !["function", "value", "part", "flowing"].includes(found.kind) || (is(T[n - 1], ".") && found.kind !== "function")) return null;
-  const all = found.cases ?? [found.def],
+  const all = found.now ? [found.now] : (found.cases ?? [found.def]),
     [first, last] = [all[0], all.at(-1)];
   if (all.some((d) => i >= d.s && i < (d.a?.s ?? d.e))) return null;
   let from = src.lastIndexOf("\n", first.s) + 1;
@@ -232,7 +236,8 @@ export function about(src, i, program = null) {
       if (t.v !== "if" && (home?.k === "cue" || (home?.k === "for" && i >= home.clauses.at(-1).over.e))) return mark(t.v === "in" ? "takes" : home.goes ? "leaves" : "way");
       if (t.v !== "if" && ["scene", "film"].includes(home?.k)) return mark(t.v === "by" ? "change" : "lasts");
       if (t.v === "by") return mark("by");
-      if (["range", "move"].includes(home?.k)) return mark("time");
+      if (home?.k === "move") return mark("going");
+      if (home?.k === "range") return mark("time");
       return t.v === "in" ? (good ? mark("loop") : null) : mark("if");
     }
     return mark({ then: "if", else: "if", for: "loop" }[t.v] || t.v);
@@ -248,6 +253,7 @@ export function about(src, i, program = null) {
     }
     if (t.v === "?") return mark("why");
     if (t.v === "..." && good && around(good.ast, i, "record", "list", "def")?.k === "record") return mark("same");
+    if (t.v === "=" && good && around(good.ast, i, "move")?.op[0] === t.s) return mark("turn");
     if (t.v === "=>") return !good || around(good.ast, i, "lambda", "when")?.k !== "when" ? mark("=>") : mark("when");
     return MARK[t.v] ? mark(t.v) : null;
   }
@@ -256,7 +262,9 @@ export function about(src, i, program = null) {
     if (t.v === "until" && next.v === "next") return mark("next");
     if (t.v === "end" || (t.v === "until" && next.v === "end")) return mark("rest");
     if (t.v === "after" && next.k === "str") return mark("end");
-    return mark(t.v !== "on" || (good && ["range", "move"].includes(around(good.ast, i, "range", "cue", "move")?.k)) ? t.v : "enter");
+    const home = good && around(good.ast, i, "range", "cue", "move")?.k;
+    if (home === "move") return mark("turns");
+    return mark(t.v !== "on" || home === "range" ? t.v : "enter");
   }
 
   const base = t.v.replace(/'+$/, "");
@@ -310,8 +318,7 @@ export function about(src, i, program = null) {
     if (own.kind === "item") return tell(base, `Goes through ${squeeze(src.slice(d.over.s, d.over.e))}.`, more);
     if (own.kind === "flowing") return tell(base, `${is || "A part of the flow"}. Its equation is in these braces.`, more);
     const dial = d.a?.k === "range" && good.dials.get(d.a.id);
-    // With x = ..3 below a later sentence
-    if (d.a?.cue?.below != null && !comment(src, d)) return tell(base, `${kind(what?.k === "range" ? what.of : (what ?? { k: "num" }))}. It goes on to another value below a later sentence.`, more);
+    if (d.moves && !comment(src, d)) return tell(base, `${kind(what?.k === "range" ? what.of : (what ?? { k: "num" }))}. It changes below a later sentence.`, more);
     return tell(base, comment(src, d) || (dial ? `${is}. You can drag it here or in the picture.` : is ? is + "." : ""), { ...more, read: own.root && !["pic", "fn", "film"].includes(what?.k) ? base : undefined, tint: tintIn(good, base) });
   }
   const c = constant(t.v);

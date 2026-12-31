@@ -1,7 +1,7 @@
 // The runtime. Compiled programs call the methods of R.
 import { Fault } from "./lex.js";
 import { COLOR, TIME, digits, handy, like, print } from "./types.js";
-import { captions, curly, filled, follow, tied, wording } from "./captions.js";
+import { captions, curly, filled, follow, sense, tied, wording } from "./captions.js";
 import { clean, middleOf, ruling, wide, widthOf } from "./type.js";
 import * as K from "./color.js";
 import { paced } from "./fields.js";
@@ -92,6 +92,8 @@ export class Runtime {
     this.drawn = null; // while a shot is looked at: what is in it, and when it came
     this.undated = null; // what came in the middle of a shot, if it isn't known yet when. null while that is searched for
     this.titles = new Map(); // the last name on the path to each of these calls, and the function that the film called there
+    this.asof = null; // names in a film have the values from before this time, or those of now if this is null
+    this.past = null; // while the film is asked for its pictures as of such a time
     this.glance = false; // true while only the size of the picture matters
     this.poses = new Map(); // what each hold shows until the next change
   }
@@ -132,10 +134,14 @@ export class Runtime {
     return c;
   }
   // In a film, a range without a word plays when the picture comes that it is in, and 0s.. counts from then. This is that
-  // time, or null for what isn't in a shot. id is the number of the range in the program.
+  // time, or null for what isn't in a shot. id: the number of what moves
   came(id) {
     const from = this.born(`${id}|${this.site}|${this.k}`);
     return from == null ? null : from + this.delay;
+  }
+  // The same for a dial. One that is defined below a sentence doesn't start before that. It is null for one with a word.
+  starts(c) {
+    return c.cued ? null : max(this.born(`${c.id}|${this.site}|${this.k}`) ?? c.from, c.home) + this.delay;
   }
   // In a film a flow starts when the picture comes that it is in. This is that moment on the clock of the program.
   begins(id) {
@@ -154,16 +160,17 @@ export class Runtime {
   }
   // A list can grow in the middle of a sentence, and a condition can become true. What is new then came at that moment. What
   // is there when the pictures of a sentence come belongs to them. shown: about the sentence that is being said now
-  joined({ start, shown }, key, exact) {
+  joined({ start, anew, shown }, key, exact) {
     if (!shown) return start;
     const { first, later, from, prior } = shown,
       was = () => {
         const drawn = prior && this.plan.drawn?.[prior[1]];
         if (prior && !drawn) this.unknown = [...prior, ...(this.unknown ?? [])];
-        return drawn?.get(key) ?? start;
+        return drawn ? (drawn.get(key) ?? anew) : start;
       };
     if (first.has(key)) return was();
     if (later.has(key)) return later.get(key);
+    if (this.asof != null) return was();
     if (this.now % this.plan.total <= from) first.add(key);
     else if (exact) this.undated?.set(key, shown);
     return was();
@@ -188,7 +195,7 @@ export class Runtime {
     return ((t % p) + p) % p;
   }
   position(c) {
-    if (c.film) return c.film(this.shift, c.cued ? null : this.came(c.id));
+    if (c.film) return c.film(this.shift, this.starts(c));
     if (c.held != null) {
       if (!this.shift || this.cast?.steady) return c.held;
       const k = c.held + this.shift / c.dur;
@@ -263,13 +270,21 @@ export class Runtime {
     let c = this.dials.get(id);
     if (!c) this.dials.set(id, (c = { id, mode: "open", start: this.clock, held: null }));
     c.dur = dur || 1;
-    const u = max(0, (c.plan ? (this.clock % c.plan.total) - ((c.cued ? null : this.came(id)) ?? c.from) : (c.held ?? this.clock - c.start)) + this.shift);
+    const u = max(0, (c.plan ? (this.clock % c.plan.total) - (this.starts(c) ?? c.from) : (c.held ?? this.clock - c.start)) + this.shift);
     let x = from + (unit * u) / c.dur;
     if (by) x = from + floor((x - from) / by + 1e-9) * by;
     if (!this.shift && !this.drawn) c.value = x;
     this.touched?.add(c);
     return x;
   }
+  // Whether a name of a film has its new value yet (see onward in check.js)
+  turned(id) {
+    const { plan, asof } = this,
+      x = plan?.turns.get(id);
+    return !x || (asof == null ? this.now % plan.total >= x.at : asof + this.shift > x.at);
+  }
+  // The code for a picture in which such names are used
+  turning = (turns, draw) => Object.assign(draw, { turns });
   phase(id, dur, steps) {
     const c = this.clockOf(id, dur, null);
     c.steps = steps;
@@ -288,15 +303,16 @@ export class Runtime {
   mixv2(a, b, k) {
     return a.map((x, i) => x + (b[i] - x) * k);
   }
-  // Lists and records are blended number by number.
-  mixt(k, xs, span) {
-    return this.between(k, xs, (a, b, t) => this.blend(a, b, t, span));
+  // Lists and records are blended number by number. named: whether they are the values of a name that changes in a film
+  mixt(k, xs, span, named) {
+    return this.between(k, xs, (a, b, t) => this.blend(a, b, t, span, named));
   }
-  blend(a, b, t, span) {
+  blend(a, b, t, span, named) {
     if (typeof a === "number") return a + (b - a) * t;
-    if (!Array.isArray(a)) return Object.fromEntries(Object.entries(a).map(([k, x]) => [k, k === "_k" ? x : this.blend(x, b[k], t, span)]));
-    if (a.length !== b.length) throw new Fault(`One of these lists has ${a.length} in it, and the other has ${b.length}.`, span, "Both lists need the same number of items.");
-    return a.map((x, i) => this.blend(x, b[i], t, span));
+    if (!Array.isArray(a)) return Object.fromEntries(Object.entries(a).map(([k, x]) => [k, k === "_k" ? x : this.blend(x, b[k], t, span, named)]));
+    if (a.length !== b.length)
+      throw new Fault(named ? `The list had ${a.length} in it, and now it has ${b.length}, so its numbers can’t go from one to the other.` : `One of these lists has ${a.length} in it, and the other has ${b.length}.`, span, named ? "Leave the time out. Then the picture with the old list turns into the one with the new list." : "Both lists need the same number of items.");
+    return a.map((x, i) => this.blend(x, b[i], t, span, named));
   }
   mixcs(k, cs) {
     return this.between(k, cs, this.mixc);
@@ -564,7 +580,7 @@ export class Runtime {
     return (uses) => {
       if (R.drawn || R.eyes || (missed > 100 && R.frameNo % 16)) return new Note();
       if (R.frameNo - R.sorted > 100) (R.older = R.newer), (R.newer = new Map()), (R.sorted = R.frameNo);
-      const at = `${id}|${R.site}|${R.k}`,
+      const at = `${id}|${R.site}|${R.k}|${R.asof ?? ""}`,
         by = [ruling(), R.margin, ...(R.sheet ?? []), ...R.middle, ...R.theme.ink, ...R.theme.paper, R.papers.get(R.scene ?? R.current)],
         was = R.newer.get(at) ?? R.older.get(at);
       if (was && uses.every((x, i) => was.uses[i] === UNUSED || unchanged(R.evaluated(x), was.uses[i])) && by.every((x, i) => x === was.by[i])) {
@@ -1100,7 +1116,7 @@ export class Runtime {
   pose(i, a, time) {
     if (!(time > 0) || this.glance || this.drawn || this.shift) return a;
     // Outside of a film, the calls of a function are told apart by their order.
-    const line = `${i}|${this.site}|${this.k}|${this.within?.start}`,
+    const line = `${i}|${this.site}|${this.k}|${this.within?.start}|${this.asof ?? ""}`,
       before = this.posed.get(line) ?? 0,
       key = `${line}|${before}`,
       { epoch } = this,
@@ -1145,14 +1161,17 @@ export class Runtime {
       for (let x = p; x; x = DRESS.has(x.m) && x.a) spots.set(x, by);
       return this.at(p, by);
     };
+    const wide = this.side("right") - this.side("left");
     const put = (p) => {
-      const { line = p, side = "left", past = 0 } = lineOf(p) ?? {},
+      let { line = p, side = "left", past = 0 } = lineOf(p) ?? {},
         [x0, y0, x1, y1] = boxOf(line);
       if (x1 <= x0 && y1 <= y0) return p;
+      if (x1 - x0 > wide - abs(past) + 0.01) [x0, y0, x1, y1] = boxOf((line = this.narrow(line, wide - abs(past))));
       const by = [past + { left: this.side("left") - x0, right: this.side("right") - x1, center: this.center()[0] - (x0 + x1) / 2 }[side], y - y1];
       // A part of title.at(left) is known by the whole title.at(left), which has gone to its side already.
       for (let x = p; line !== p && x; x = DRESS.has(x.m) && x.a) spots.set(x, bare(p).x ? by.map((d, i) => d - bare(p).x[4 + i]) : by);
-      y -= y1 - y0 + gap;
+      // An empty text takes no room. It can turn into one with words.
+      if (bare(line).s !== "") y -= y1 - y0 + gap;
       return move(line, by);
     };
     const low = (p) => (([x0, y0, x1]) => move(p, [this.center()[0] - (x0 + x1) / 2, this.side("bottom") - y0]))(boxOf(p)),
@@ -1186,6 +1205,12 @@ export class Runtime {
     this.sofar = { y, spots, taken };
     return this.group(out);
   }
+  // A text that is too long for the page goes on in the next line, also in a column.
+  narrow(p, w) {
+    if (DRESS.has(p.m) && p.m !== "boxed") return { ...p, a: this.narrow(p.a, w) };
+    if (p.m === "row" && p.down) return { ...p, items: p.items.map((x) => this.narrow(x, w)) };
+    return p.m === "text" || p.of?.m === "text" ? this.wrapIn(p, w) : p;
+  }
   // Text and numbers without a position are stacked.
   stack(items, gap = 0) {
     const word = items.map(bare);
@@ -1214,7 +1239,7 @@ export class Runtime {
   // the time since each moment, ago is 1. If that function also depends on earlier values, ago is 2, and
   // nothing can be kept from one frame to the next.
   trail(i, call, f, last, ago) {
-    const key = call + "|" + this.k;
+    const key = `${call}|${this.k}|${this.asof ?? ""}`;
     const set = (this.touched = new Set()),
       cast = (this.cast = { list: [], read: new Set(), playing: false, steady: false, at: 0 });
     const head = ago ? f()(0) : f();
@@ -1295,11 +1320,24 @@ export class Runtime {
   }
 
   // ---------------------------------------------------------------- film
+  // The pictures of the film with the values that its names had just before some time. Whatever else moves in them goes on.
+  as(asof) {
+    const was = { ...this },
+      film = {};
+    Object.assign(this, { asof, past: film, checks: new Map(), scene: undefined, within: null, birth: null, ways: null, delay: 0 });
+    try {
+      this.program.run();
+    } finally {
+      for (const k of ["asof", "past", "checks", "scene", "within", "birth", "ways", "delay", "k", "site", "sofar"]) this[k] = was[k];
+    }
+    return { ...film, asof, lines: {}, shot: this.plan.shots.findLastIndex((s) => s.start < asof) };
+  }
   // ways: how pictures come and go in the film that don't say so themselves. A scene can have ways of its own.
   film(scenes, under, over, ways) {
     const { plan } = this,
       shots = scenes.flatMap((s) => s.shots),
       t = this.now % plan.total;
+    if (this.past) return Object.assign(this.past, { scenes, shots, under, over }), this.group([]);
     const before = this.says ? this.told : -Infinity;
     let again = false;
     this.says = shots.map((s) => colorless(s.say));
@@ -1327,32 +1365,60 @@ export class Runtime {
       while (i >= from && !shots[i].pic) i--;
       return i;
     };
-    const seen = (n, from, i) => ((j) => (j < from ? null : inside(n, shots[j].pic, j, i, from)))(last(from, i));
+    // The film with the values that its names have now, and as it was just before some of them changed. lines: where the lines
+    // of a page go on, below those of each scene and of the whole film that are still there with a shot
+    const today = { scenes, shots, under, over, asof: null, lines: {}, shot: Infinity },
+      earlier = new Map(),
+      prior = (at) => earlier.get(at) ?? earlier.set(at, this.as(at)).get(at);
+    // Until a change is over, the picture with the old value of a name turns into the one with the new value. part: finds the
+    // picture in the film at some time. The changes after since and before until count. now: the film after all of them
+    const changing = (part, draw, since, until, now, [come, go] = []) => {
+      const turns = this.drawn ? [] : (part(now)?.turns ?? []).map((id) => plan.turns.get(id)).filter((x) => x.at > since),
+        done = turns.filter((x) => x.at <= t && x.at < until),
+        at = max(...done.map((x) => x.at)),
+        most = max(...done.filter((x) => x.at === at).map((x) => x.takes)),
+        // It is over before the next one begins.
+        takes = most && min(long(come, go, most), ...turns.filter((x) => x.at > at).map((x) => x.at - at));
+      if (!done.length || t - at >= takes) return draw(now);
+      const old = draw(prior(at));
+      return turning(old, draw(now), come, go, takes, t - at);
+    };
+    const seen = (n, from, i, now = today, until = Infinity) => ((j) => (j < from ? null : () => changing((F) => F.shots[j].pic, (F) => inside(F, n, F.shots[j].pic, j, min(i, F.shot), from)(), plan.shots[j].start, until, now, waysOf(scenes[n]))))(last(from, i));
+    // What is there during a whole scene. Its first sentence is a part of its beginning.
+    const steady = (n, from, i, now = today, until = Infinity) => scenes[n].under && (() => changing((F) => F.scenes[n].under, (F) => inside(F, n, F.scenes[n].under, from, min(i, F.shot), from)(), plan.shots[from].start, until, now, waysOf(scenes[n])));
     // The shot whose picture this one turns into: the next one of the scene, or the first one of a scene that comes by mix
     const next = (n, from, i) => {
       const to = from + scenes[n].shots.length,
         j = i < 0 ? -1 : shots.findIndex((s, j) => j > i && j < to && s.pic);
       return j > 0 ? [from, j] : scenes[n + 1]?.mixes ? [to, to] : null;
     };
-    // Where the lines of a page go on: below those of the whole scene and of the whole film that are still there with shot i
-    const lines = {},
-      below = (from, i) => from && { ...from, y: from.taken.reduce((y, { y: low, till }) => (till > plan.shots[i].start + 0.001 ? min(y, low) : y), this.side("top")) };
+    const below = (from, i) => from && { ...from, y: from.taken.reduce((y, { y: low, till }) => (till > plan.shots[i].start + 0.001 ? min(y, low) : y), this.side("top")) };
     // What is there in each shot when its pictures come, and when the rest came. till: it is known up to this time
     const during = (i, from) => ((plan.during ??= [])[i] ??= (({ start, dur }) => ({ first: new Set(), later: new Map(), from: start + min(ARRIVE, dur / 2), to: start + dur, till: 0, prior: i > from ? [from, i - 1] : null }))(plan.shots[i]));
     // What is drawn in here comes with shot i, unless it was there before that. now: the shot that is being said. from: the
     // first shot of the scene
-    const inside = (n, pic, i, now, from) => pic && (() => {
-      const was = [this.scene, this.within, this.birth, this.ways];
+    const inside = (F, n, pic, i, now, from) => () => {
+      const { lines } = F,
+        ground = F.scenes[n].under;
+      if (F !== today) {
+        // The lines above it are needed to know its place.
+        if (!lines.film) for (const pic of [F.under, F.over]) if (pic) always(F, pic)();
+        if (ground && ground !== pic && !lines[n]) inside(F, n, ground, from, now, from)();
+      }
+      const was = [this.scene, this.within, this.birth, this.ways, this.asof];
+      this.asof = F.asof;
       this.ways = scenes[n].ways;
-      this.sofar = below(lines[n] ?? lines.film, i - (shots[i].pic === pic ? (shots[i].since ?? 0) : 0));
+      this.sofar = below(lines[n] ?? lines.film, i - (F.shots[i].pic === pic ? (F.shots[i].since ?? 0) : 0));
       this.scene = n;
-      this.within = { start: plan.shots[i].start + ARRIVE, shown: during(now, from), next: plan.parting && next(n, from, pic === scenes[n].under ? -1 : i) };
+      // anew: when something new comes in the picture of an earlier sentence, because a name has another value
+      const [start, anew] = [i, now].map((i) => plan.shots[i].start + ARRIVE);
+      this.within = { start, anew, shown: during(now, from), next: plan.parting && next(n, from, pic === ground ? -1 : i) };
       this.birth = null;
       const p = pic();
-      [this.scene, this.within, this.birth, this.ways] = was;
-      if (pic === scenes[n].under) lines[n] = this.sofar;
+      [this.scene, this.within, this.birth, this.ways, this.asof] = was;
+      if (pic === ground) lines[n] = this.sofar;
       return p;
-    });
+    };
     const all = (...pics) => this.group(pics.filter(Boolean).map((p) => (typeof p === "function" ? p() : p))),
       gone = this.drawn ? Infinity : t - plan.shots[i].start, // when a shot is looked at, only that one counts
       // Something in the old picture can take longer to leave than the new picture to come. How long is known afterwards.
@@ -1369,22 +1435,25 @@ export class Runtime {
     const waysOf = ({ ways: [come, go] = [] } = {}) => [come && { takes: ENTER, ...come }, go && { takes: LEAVE, wait: 0, ...go }],
       long = (come, go, most) => max(most, come ? ARRIVE + come.takes : 0, go ? go.wait + go.takes : 0),
       // One picture on its way to the next. The ways are for the lines that only one of them has.
-      turning = (a, b, come, go, takes) => ({
-        m: "morph", a, b, t: min(1, gone / (takes ?? BLEND)), takes, film: true, sheet: this.sheet,
-        come: come && onItsWay(b, come, come.takes ? (gone - ARRIVE) / come.takes : 1, takes),
-        go: go && onItsWay(a, go, go.takes ? 1 - (gone - go.wait) / go.takes : +(gone < go.wait), takes),
+      turning = (a, b, come, go, takes, past = gone) => ({
+        m: "morph", a, b, t: min(1, past / (takes ?? BLEND)), takes, film: true, sheet: this.sheet,
+        come: come && onItsWay(b, come, come.takes ? (past - ARRIVE) / come.takes : 1, takes),
+        go: go && onItsWay(a, go, go.takes ? 1 - (past - go.wait) / go.takes : +(past < go.wait), takes),
       });
     // A picture turns into the next one. Between two scenes the first one fades out, and then the second one fades in.
     const picture = () => {
-      const now = seen(n, from, i);
+      const { start } = plan.shots[i],
+        now = seen(n, from, i),
+        // What belongs to the sentence before this one doesn't know the changes since then.
+        then = [...plan.turns.values()].some((x) => x.at >= start && x.at <= t) ? () => [prior(start), start] : () => [];
       if (i === from) {
-        const pic = all(inside(n, scenes[n].under, from, i, from), now),
+        const pic = all(steady(n, from, i), now),
           { by, mixes, takes = mixes ? BLEND : CUT } = scenes[n],
           [[come], [, go]] = [scenes[n], scenes[n - 1]].map(waysOf),
           most = long(come, go, takes);
         if (!n || !(mixes ? lasts(most) : gone < takes)) return pic;
-        const before = from - scenes[n - 1].shots.length,
-          old = parting(() => all(inside(n - 1, scenes[n - 1].under, before, i - 1, before), seen(n - 1, before, i - 1))),
+        const first = from - scenes[n - 1].shots.length,
+          old = parting(() => all(steady(n - 1, first, i - 1, ...then()), seen(n - 1, first, i - 1, ...then()))),
           // A scene without a paper is on the one of the page. These are copies, because #paper means the paper that is there.
           plain = { m: "paper", c: [...this.theme.paper], on: [...this.theme.ink] },
           sheet = (a, next) => ({ m: "sheet", a: all(base, a), next, plain });
@@ -1394,25 +1463,33 @@ export class Runtime {
       // The first picture of a scene comes in like the others if there were only words before it.
       const [come, go] = waysOf(scenes[n]),
         takes = long(come, go, BLEND),
-        was = shots[i].pic && lasts(takes) ? (seen(n, from, i - 1) ?? (() => this.group([]))) : null,
-        steady = inside(n, scenes[n].under, from, i, from)?.(), // comes first, because the lines of the shot go on below it
+        was = shots[i].pic && lasts(takes) ? (seen(n, from, i - 1, ...then()) ?? (() => this.group([]))) : null,
+        ground = steady(n, from, i)?.(), // comes first, because the lines of the shot go on below it
         old = was && parting(was);
-      return all(steady, old && lasts(takes) ? turning(old, now(), come, go) : now);
+      return all(ground, old && lasts(takes) ? turning(old, now(), come, go) : now);
     };
     // What is drawn before and after the scenes is there from the beginning.
-    const always = (pic) => pic && (() => {
-      this.within = { start: 0 };
-      this.ways = ways;
-      const p = pic();
-      this.within = this.ways = null;
-      lines.film = this.sofar;
-      return p;
-    });
+    const top = this.sofar, // how far the page is filled above the film
+      always = (F, pic) => () => {
+        const was = this.asof,
+          { lines } = F;
+        if (pic !== F.under && F.under && !lines.under) always(F, F.under)();
+        this.sofar = pic === F.under ? top : (lines.under ?? top);
+        this.asof = F.asof;
+        this.within = { start: 0 };
+        this.ways = ways;
+        const p = pic();
+        this.within = this.ways = null;
+        this.asof = was;
+        lines.film = this.sofar;
+        if (pic === F.under) lines.under = lines.film;
+        return p;
+      };
     // In this order, because the lines of a page go on below those that are there for the whole film
-    const base = always(under)?.(),
-      top = always(over)?.(),
+    const base = under && changing((F) => F.under, (F) => always(F, F.under)(), 0, Infinity, today, waysOf({ ways })),
+      above = over && changing((F) => F.over, (F) => always(F, F.over)(), 0, Infinity, today, waysOf({ ways })),
       now = picture();
-    return all(base, now, top && now.m === "change" ? { m: "upon", a: top } : top);
+    return all(base, now, above && now.m === "change" ? { m: "upon", a: above } : above);
   }
   // The motion of a picture that comes or goes, which is that of its film if it has none of its own
   manner(own, nth) {
@@ -1430,7 +1507,7 @@ export class Runtime {
       // Those that come together come one after the other. What was there before doesn't count.
       nth = (from) => ((n) => (counts.set(from, n + 1), n))(counts.get(from) ?? 0);
     // What comes by cut doesn't wait until the old picture has left.
-    if (within && !cue && !takes) this.within = { ...within, start: max(0, within.start - ARRIVE) };
+    if (within && !cue && !takes) this.within = { ...within, start: max(0, within.start - ARRIVE), anew: max(0, within.anew - ARRIVE) };
     const from = cue ? plan?.enters.get(id) : plan ? this.born(key) : 0;
     if (from == null) return make();
     if (turn) wait += turn[1] * nth(from);
@@ -2849,17 +2926,21 @@ function fitting(t, look, w, h, lead, low, size) {
     k = 0;
     for (let step = 0.5; step > 1e-7; step /= 2) if (fits(k + step)) k += step;
   }
-  // The same number of lines, with the smallest sum of the squares of their widths
+  // The same number of lines, about equally long, and with their breaks where the sentence has them. A line that is ten letters
+  // longer than the others is as bad as one that ends with "the".
   const room = w / k,
+    ends = lines(room),
+    usual = long(0, words.length - 1) / n / ends,
+    said = words.map((x) => t.s.slice(x.from, x.to)),
     empty = words.reduce((all, x) => all + max(0, x.ends - 1), 0),
     begins = []; // begins[l][j]: with which word the line begins that is number l and ends before word j
   let cost = [0, ...words.map(() => Infinity)];
-  for (let l = lines(room) - empty; l > 0; l--) {
+  for (let l = ends - empty; l > 0; l--) {
     const next = cost.map(() => Infinity),
       from = [];
     for (let j = 1; j <= words.length; j++)
       for (let i = j - 1; i >= 0 && (i === j - 1 || long(i, j - 1) <= room); i--) {
-        const c = cost[i] + long(i, j - 1) ** 2;
+        const c = cost[i] + (long(i, j - 1) / n) ** 2 / usual + (words[j]?.ends === 0 ? sense(said, j) : 0) + (i < j - 1 ? 0 : j < words.length ? 4 : 6.7);
         if (c < next[j]) (next[j] = c), (from[j] = i);
         if (words[i].ends) break;
       }

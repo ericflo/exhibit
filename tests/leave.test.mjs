@@ -1,4 +1,4 @@
-// How things in a film leave, and values that go on below a later sentence.
+// How things in a film leave.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LEAD } from "../src/lang/film.js";
@@ -158,84 +158,6 @@ test("until end says where it can stand, and that it has no motion of its own", 
   assert.equal(circles(film('end = 3\nfilm { "One." circle(end) until next }').look(0.5))[0].r, 3);
 });
 
-test("by 1 can stand before or after the time, and in x = ..3 it goes for all parts", () => {
-  const values = (line) => {
-    const f = film(`frame(100, 100)
-    film {
-      n = 0
-      circle(n + 1)
-      "Nothing yet."
-      "After fifteen tries it works."
-        ${line}
-      "Done."
-    }`);
-    return [...new Set(Array.from({ length: 200 }, (_, i) => +(circles(f.look(f.start(1) + 0.01 * i))[0].r - 1).toFixed(3)))];
-  };
-  for (const line of ['n = ..3 in 0.3s..7 on "fifteen" in 1s by 1', 'n = ..3 on "After" in 0.3s..7 on "fifteen" in 1s by 1', "n = ..7 in 1s by 1", "n = ..7 by 1 in 1s"])
-    assert.deepEqual(values(line), [0, 1, 2, 3, 4, 5, 6, 7], line);
-  assert.ok(values('n = ..3 in 0.3s..7 on "fifteen" in 1s').length > 50);
-  const { p } = film('film { "One." dot((1..4 in 1s by 1, 0)) }');
-  assert.equal(p.film.plan.shots.length, 1);
-});
-test("x = ..3 below a sentence: the value goes on from where it is, and what uses it moves along", () => {
-  const f = film(`film {
-    x = 0
-    circle(20).at(x, 0)
-    "One two three four five."
-    "Six seven eight nine ten eleven."
-      x = ..100 in 1s
-    "Twelve thirteen fourteen fifteen."
-      x = ..200 on "fourteen" in 0.5s
-  }`);
-  const x = (t) => xs(f.look(t))[0];
-  close(x(f.start(1)), 0);
-  close(x(f.start(1) + 0.5), 50);
-  close(x(f.start(2)), 100);
-  const at = f.word("fourteen") - LEAD;
-  close(x(at - 0.01), 100);
-  close(x(at + 0.25), 150);
-  close(x(at + 0.6), 200);
-});
-test("x = ..3 without a time lasts as long as its sentence", () => {
-  const f = film(`film { x = 0
-    circle(20).at(x, 0)
-    "One two three."
-    "Four five six seven eight."
-      x = ..100
-    "Nine ten eleven." }`);
-  const x = (t) => xs(f.look(t))[0],
-    end = f.word("eight");
-  close(x(f.start(1)), 0);
-  assert.ok(x(end) > 80 && x(end) < 100, `${x(end)} at the last word`);
-  close(x(f.start(2)), 100);
-});
-test("x = ..3 in several parts, after a time, for a value of the whole film, and for lists", () => {
-  const f = film(`film {
-    y = 0; a = [10, 20]
-    scene "A" {
-      x = 0..10 in 0.5s
-      circle(20).at(x, y); circle(5).at(a[1] + 900, a[2])
-      "One two three four five."
-      "Six seven eight nine ten eleven."
-        x = ..100 on "seven" in 0.2s..200 on "nine" in 0.4s
-        y = ..50 after 0.3s in 0.5s
-        a = ..[20, 40] in 1s
-    }
-    scene "B" { circle(20).at(0, y)
-      "Twelve thirteen fourteen fifteen."
-        y = ..-50 in 1s }
-  }`);
-  const at = (t) => circles(f.look(t)).map((m) => m.p.slice(0, 2));
-  close(at(1)[0][0], 10);
-  close(at(f.start(1))[0][0], 10);
-  close(at(f.word("seven") - LEAD + 0.3)[0][0], 100);
-  close(at(f.word("nine") - LEAD + 0.2)[0][0], 150);
-  close(at(f.start(1) + 0.55)[0][1], 25);
-  const [x, y] = at(f.start(1) + 0.5)[1];
-  close(x, 915);
-  close(y, 30);
-  close(at(f.start(2) + 0.5)[0][1], 0, "the next scene goes on from there");
-});
 test("with every, the things in a picture leave one after the other", () => {
   const src = (row) => `${FALL}
     dots(n) = circle(20).at(100k, 0) for k in 1..n
@@ -271,25 +193,6 @@ test("by cut, a picture is gone at once", () => {
     assert.equal(circles(f.look((until === "next" ? f.start(1) : f.word("Four")) + 0.01)).length, 1, until);
   }
 });
-test("a line with + below x = ..3 is a picture", () => {
-  const src = (more) => `film {
-    x = 0
-    "One two three."
-      circle(20).at(x, 0)
-    "Four five six."
-      x = ..100 in 1s
-    ${more}+ circle(5)
-  }`;
-  const f = film(src("  "));
-  assert.equal(circles(f.look(f.start(1) + 1.2)).length, 2);
-  assert.match(wrong(src("      ")).message, /Can’t add/, "it goes on with the number if it is indented more");
-});
-test("x = ..3 needs a value to go on from, and a word that is said below it", () => {
-  assert.match(wrong('film { "One two." x = ..3\n circle(x) }').message, /x has no value yet that it could go on from/);
-  assert.match(wrong('film { x = ..3\n "One two." circle(x) }').message, /This range has no beginning/);
-  assert.match(wrong("x = ..3\ncircle(x)").message, /This range has no beginning/);
-  assert.match(wrong('film { x = 0\n circle(x)\n "One two three."\n "Four five."\n x = ..3 on "two" }').message, /“two” isn’t said from here on/);
-});
 test("a motion with inputs can begin a line", () => {
   const f = film(`slide(x) = (p, k) => p.at((1 - k) * x, 0)
   film { "One two three four."
@@ -297,21 +200,6 @@ test("a motion with inputs can begin a line", () => {
       by slide(100) in 1s
   }`);
   close(xs(f.look(0.75))[0], 50);
-});
-test("a new value under a sentence that a standing picture would ignore is an error", () => {
-  const src = (line) => `frame(400, 200)\nfilm {\n  said = "one"\n  said.at(0, 50)\n  "One comes first."\n    circle(9)\n  "Then comes two."\n    ${line}\n    square(9)\n}`;
-  const e = wrong(src('said = "two"'));
-  assert.match(e.message, /A picture of the whole film uses “said”/);
-  assert.match(e.hint, /said = \.\."two"/);
-  assert.equal(wrong(src('said = .."two"')), null);
-  assert.equal(wrong(src('other = "two"')), null);
-  // Only the pictures below use it.
-  assert.equal(wrong('frame(400, 200)\nfilm {\n  r = 5\n  "One comes first."\n    circle(r)\n  "Then comes two."\n    r = 9\n    circle(r)\n}'), null);
-});
-test("a text that goes on to another one changes as fast as a picture between two sentences", () => {
-  const f = film('frame(400, 200)\nfilm {\n  said = "one"\n  said.at(0, 50)\n  "One comes first."\n    circle(9)\n  "Then comes the second one, and it takes a while."\n    said = .."two"\n    square(9)\n}'),
-    there = (t) => seen(f.look(f.start(1) + t)).filter((m) => m.m === "text" && m.alpha > 0.99).map((m) => m.s);
-  assert.deepEqual([there(-0.01), there(0.4), there(0.95)], [["one"], [], ["two"]]);
 });
 test("until the first word of a later sentence: a picture leaves as with the change to that sentence", () => {
   const f = film(`film {
@@ -359,10 +247,4 @@ test("until next also ends with a sentence that only changes a value", () => {
   assert.deepEqual([f.start(1) - 0.01, f.start(1) + 1, f.start(2) + 1].map((t) => circles(f.look(t)).map((m) => Math.round(m.r))), [[60, 20], [20], [20]]);
   const g = film(src(""));
   assert.deepEqual([g.start(1) - 0.01, g.start(1) + 1].map((t) => circles(g.look(t)).length), [1, 0], "also if nothing else is there");
-});
-test("a clock that starts at a word in a picture that stays: the message says how", () => {
-  const e = wrong('film { scene "One" { n = 0; dot((n, 0)); "This time we go."; n = 0.. after "time" } }');
-  assert.match(e.hint, /n = max\(0s, since\("time"\)\)/);
-  assert.equal(wrong('film { scene "One" { n = max(0s, since("time")); dot((n / 1s, 0)); "This time we go." } }'), null);
-  assert.match(wrong('film { scene "One" { n = 0; dot((n, 0)); "This time we go."; n = 0..3 on "time" } }').hint, /n = \.\.3 on "time"/);
 });

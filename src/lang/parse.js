@@ -377,7 +377,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   //     for k in 1..5 by pop every 0.1s
   // A loop with braces is a line of its own. Braces in the next line are another picture.
   function goesOn() {
-    if (!T[i].nl || bracketed()) return true;
+    if (!T[i].nl || bracketed() || at("in")) return true;
     if (at("by")) return motion(i + 1) || (T[i + 1].k === "name" && !T[i + 1].nl);
     if (!at("for") && !at("if")) return cued(i) || goes(i) || timed("after") || timed("every");
     let j = i + 1;
@@ -433,6 +433,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   }
   // The same for a value below a sentence. It goes on with the + if that line is indented more.
   const unlessIndented = () => ((j) => (j > 0 && indent(T[j].s) <= indent(T[i].s) ? j : -1))(adding());
+  // In x = 5 in 1s by 1, the number after by is a step.
+  let counts = false;
   // The word after on or until, with the time before or after it: on "word" - 0.5s
   function spoken() {
     next();
@@ -488,6 +490,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     while (goesOn()) {
       const t = T[i];
       if (!c.goes && !c.cue && !c.wait && cued(i)) c.cue = spoken();
+      else if (counts && !c.how && !c.by && at("by") && !motion(i + 1)) c.by = time();
       else if (!c.how && at("by")) {
         next();
         c.how = is("name") && opAt(i + 1, "=>") ? lambda() : opAt(i, "(") && close(i) > 0 && opAt(close(i), "=>") ? lambda() : undyed(expr(LEVEL[".."]));
@@ -915,21 +918,19 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         if (own) bad("This line belongs above the sentences.", `It is for all pictures of the ${what}. A picture can have a way of its own: circle(1) by pop`, t);
         if (ways) bad(`This ${what} already has a line that begins like this.`, "One line can say how pictures come and how they go: pictures by rise until next by cut", t);
         ways = usual();
-      } else if (is("name") && opAt(i + 1, "=") && opAt(i + 2, "..") && own) {
+      } else if (own && is("name") && opAt(i + 1, "=") && (opAt(i + 2, "..") || valueOf(t.v, defs, around))) {
+        const shot = own.shots.at(-1);
         edge = unlessIndented();
-        own.shots.at(-1).goesOn = true;
-        moves.push(onward(own.shots.at(-1), [...own.defs, ...defs, ...around]));
+        shot.goesOn = true;
+        moves.push(...onward(shot, valueOf(t.v, defs, around)));
       } else if (defines()) {
-        // x = 3 below a sentence counts from that sentence on.
         const b = { defs: [], shown: [], keeps: [], whens: [] },
           shot = own?.shots.at(-1);
         edge = shot ? unlessIndented() : -1;
         item(b);
         for (const d of b.defs) {
-          if (shot) Object.assign(d, { phrase: own.shots.length, from: shot.s }), (shot.sets = true);
-          const before = (x) => (x.phrase ?? 0) < (d.phrase ?? 0) && namesOf(x).some((y) => namesOf(d).includes(y));
-          d.again = [...defs, ...(own?.defs ?? [])].some(before);
-          (d.again && what === "film" ? own.defs : defs).push(d);
+          if (shot) (d.below = shot.s), (shot.sets = true);
+          defs.push(d);
         }
       } else {
         const shot = own?.shots.at(-1);
@@ -970,31 +971,65 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     if (!x.none) bad("This line says how the pictures come and go.", `Write it like this: pictures by rise in 0.3s until next by cut`, t);
     return ways;
   }
-  // x = ..3 on "three" in 1s: from this sentence on, x goes on from the value that it has. So the definition of x above
-  // becomes a longer range, and whatever uses x moves along. Without a word, it starts with the sentence.
-  function onward(shot, defs) {
+  // The definition that gives a name its value in a scene, or in the film around it
+  const valueOf = (name, defs, around) => [defs, around].map((ds) => ds.findLast((d) => !d.params && namesOf(d).includes(name))).find(Boolean);
+  // after 0.3s, as a part of a cue
+  const later = (wait) => ({ sign: 1, [written(wait) ? "shift" : "wait"]: wait });
+  // x = 5 below a sentence: from there on, x has this value. With a time, as in x = 5 on "five" in 1s, it goes there through
+  // all values in between, and x = ..5 takes as long as the sentence. Everything that uses x changes with it. was: the
+  // definition that x has. The result is one node for each part of x = ..3 on "three"..5 on "five".
+  function onward(shot, was) {
     const t = next(),
-      nameSpan = span(t.s, t.e),
-      dots = next() && T[i],
-      last = Math.max(0, ...defs.filter((d) => d.name === t.v && !d.params).map((d) => d.s)),
-      was = defs.find((d) => d.name === t.v && !d.params && d.s === last);
+      op = next(),
+      goes = at(".."),
+      more = { name: t.v, nameSpan: span(t.s, t.e), op: span(op.s, op.e), goes },
+      moves = [];
     if (!was) bad(`In this film, ${t.v} has no value yet that it could go on from.`, `Give it one above, for example at the beginning of the scene: ${t.v} = 0`, t);
-    let a = expr(0, was.a),
-      by = null; // in x = ..3 in 1s..9 on "nine" by 1, the steps are for all of it
-    const to = a;
-    for (; a && a !== was.a; a = a.stops?.[0] ?? a.a) {
-      a.s = base + dots.s;
-      if (a.k !== "range") continue;
-      by = a.by ??= by;
-      // It counts from the sentence and not from the picture that x is in.
-      if (!a.cue) {
-        a.cue = { to: a.stops.length - 1, span: span(dots.s, dots.e) };
-        if (a.wait) (a.cue.sign = 1), (a.cue[written(a.wait) ? "shift" : "wait"] = a.wait), (a.wait = null);
+    if (goes) {
+      const begun = node("block", op.s, { none: true }),
+        ranges = [],
+        // The dots in front of a stop
+        dots = (x) => ((t) => span(t.s, t.e))(T.findLast((t) => t.k === "op" && t.v === ".." && base + t.s < x.s));
+      let a = expr(0, begun),
+        dye = null,
+        by = null; // in x = ..3 in 1s..9 on "nine" by 1, the steps are for all of it
+      for (; a !== begun; a = a.k === "range" ? a.stops[0] : a.a) a.k === "range" ? ranges.unshift(a) : (dye ??= a);
+      if (dye) ((stops) => stops.push({ ...dye, a: stops.pop() }))(ranges.at(-1).stops);
+      for (const { stops, cue, wait, time, op, by: own } of ranges) {
+        by ??= own;
+        let from = 1;
+        for (const c of cue?.legs ?? [cue ?? { to: stops.length - 1, span: op, ...(wait && later(wait)) }]) {
+          const all = stops.slice(from, (from = c.to + 1));
+          moves.push(node("move", t.s, { ...more, op: dots(all[0]), stops: all, cue: { ...c, to: all.length, legs: null }, time: c.time ?? time }));
+        }
       }
-      for (const c of [a.cue, ...(a.cue.legs ?? [])]) c.below = shot.s;
+      moves.forEach((m, i) => {
+        m.by = by;
+        if (i) m.s = m.op[0];
+        if (moves[i + 1]) m.e = moves[i + 1].op[0];
+      });
+    } else {
+      counts = true;
+      let a = expr(),
+        c = { cue: null, wait: null, takes: null, by: null };
+      if (a.k === "cue" && !a.goes) {
+        // In x = card by pop on "card", the motion and its time belong to the card.
+        const cut = a.how?.k === "name" && a.how.name === "cut" && !made().has("cut"),
+          own = (a.how && !cut) || a.every;
+        c = { ...c, cue: a.cue, wait: a.wait, by: a.by, cut, takes: own ? null : a.takes };
+        a = own ? { ...a, cue: null, wait: null } : a.a;
+      }
+      moving(c);
+      counts = false;
+      if (c.how || c.every) bad(`This belongs to a picture, and ${t.v} is a value.`, null, T[i - 1]);
+      // The first value would never be seen.
+      if (!c.cue && !c.wait && !c.takes && (was.moves?.at(-1) ?? was).below === shot.s) bad(`Below this sentence, ${t.v} already has another value.`, `If it changes once more, say when, with a word of the sentence: ${t.v} = ${src.slice(a.s - base, a.e - base)} on "word"`, t);
+      const cue = { ...(c.cue ?? { span: more.op, ...(c.wait && later(c.wait)) }), to: 1 };
+      moves.push(node("move", t.s, { ...more, stops: [dyed(a)], cue, time: c.takes, by: c.by, cut: c.cut }));
     }
-    was.a = to;
-    return node("move", t.s, { name: t.v, nameSpan });
+    for (const m of moves) (m.cue.below = m.below = shot.s), (m.of = was.id);
+    (was.moves ??= []).push(...moves);
+    return moves;
   }
 
   const body = items(null);

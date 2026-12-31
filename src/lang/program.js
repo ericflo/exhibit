@@ -187,7 +187,7 @@ export class Program {
       if (!x || !y || typeof x !== "object") return;
       if (Array.isArray(x)) return x.forEach((v, i) => walk(v, y[i]));
       for (const k in x) {
-        if (["s", "e", "n", "raw", "parts"].includes(k) && typeof x[k] !== "object") x[k] = y[k];
+        if (["s", "e", "n", "raw", "parts", "below"].includes(k) && typeof x[k] !== "object") x[k] = y[k];
         else if (/span$/i.test(k) || k === "op" || k === "at") {
           if (Array.isArray(y[k])) x[k] = y[k];
         } else walk(x[k], y[k]);
@@ -195,8 +195,11 @@ export class Program {
     };
     walk(a, b);
     for (const [id, d] of this.dials) {
-      const n = this.nodes().get(id);
-      Object.assign(d, { span: [n.s, n.e], ends: n.stops.map((x) => [x.s, x.e]), op: n.op });
+      const n = this.nodes().get(id),
+        ends = n.stops.map((x) => [x.s, x.e]);
+      // The first end of x = 5 in 1s is the name.
+      if (n.k === "move") ends.unshift(n.s === n.nameSpan[0] ? n.nameSpan : n.op);
+      Object.assign(d, { span: [n.k === "move" ? n.op[0] : n.s, n.e], ends, op: n.op });
     }
     for (const [id, k] of this.keeps) {
       const n = this.nodes().get(id);
@@ -248,8 +251,8 @@ export class Program {
       for (const s of film.shots) {
         s.pause = s.rests.reduce((sum, x) => sum + this.constant(x), 0);
         for (const d of s.dials) {
-          // A number moves during its whole sentence, but one text or picture turns into another as between two sentences.
-          d.time = d.takes ? this.constant(d.takes) : d.cue?.below != null && ["pic", "text"].includes(this.dials.get(d.id)?.of) ? BLEND : 0;
+          // A picture turns into the one with a new value of a name as between two sentences.
+          d.time = d.takes ? this.constant(d.takes) : d.turns && !d.cut ? BLEND : 0;
           if (d.cue?.shift) d.shift = d.cue.sign * this.constant(d.cue.shift);
         }
       }
@@ -270,6 +273,7 @@ export class Program {
       c.dur = plays[0].dur;
       c.from = plays[0].from;
       c.cued = plays[0].cued;
+      c.home = plays[0].home;
       c.onward = onward;
       // How far it is, from 0 to 1. Each part of the range starts at its own word, and one without a word starts at from,
       // when the picture comes that it is in. If it has no time of its own, it goes on until its shot is over.

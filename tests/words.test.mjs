@@ -122,7 +122,9 @@ film by wipe in 0.6s {
   circle(20).at(x, 0) until next + 0.2s by fall in 0.5s
   "One two three."
   "Four five six."
-    x = ..100 on "five" in 1s
+    x = 100 on "five" in 1s
+  "Seven."
+    x = ..50
 }
 fall(p, k) = p.at(0, 300k - 300)`,
     other = compile(more),
@@ -131,9 +133,11 @@ fall(p, k) = p.at(0, 300k - 300)`,
   assert.equal(at("until next").sign, "circle(1) until next by pop");
   assert.match(at("until next + 0.2s by").say, /^How the picture goes away/);
   assert.equal(at("x = ..").sign, "x = ..3");
-  assert.equal(at('100 on').sign, '0..1 on "word"');
-  assert.equal(at('"five" in').sign, "0..1 in 6s");
-  assert.match(at("circle(20).at(x").say, /^A plain number\. It goes on to another value/);
+  assert.equal(at('100 on').sign, 'x = 3 on "word"');
+  assert.equal(at('"five" in').sign, "x = 3 in 1s");
+  assert.equal(at('"Four five six."\n    x =').sign, "x = 3");
+  assert.equal(at("{\n  x ="), null, "the first value is an ordinary definition");
+  assert.match(at("circle(20).at(x").say, /^A plain number\. It changes below a later sentence\.$/);
   const scene = (typed) => offers(typed, typed.length)?.list.map((o) => o.put) ?? [];
   assert.equal(scene("film {\n  sce")[0], 'scene "');
   assert.ok(!scene("sce").includes('scene "'), "only in a film");
@@ -288,6 +292,7 @@ test("a name in a film leads to the definition that counts there", () => {
     assert.equal(from("circle(big"), "big = 1");
     assert.equal(from("square(big"), "big = 2");
     assert.equal(from("{big"), "big = 2");
+    assert.equal(from("big = 2"), "big = 1", "a change leads to the value before it");
   }
 });
 test("a name leads to its definition", () => {

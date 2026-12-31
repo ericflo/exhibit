@@ -454,8 +454,8 @@ test("text is broken into lines for a width, and gets smaller for a height", () 
   const text = '"The quick brown fox jumps over the lazy dog and runs away"',
     draw = (more) => marks(`frame(1000, 1000)\n${more}`).filter((m) => m.m === "text");
   const lines = draw(`${text}.size(60).wrap(width: 500)`);
-  // As many words as there is room for would leave “runs away” alone in the last line.
-  assert.deepEqual(lines.map((m) => m.s), ["The quick brown", "fox jumps over", "the lazy dog", "and runs away"]);
+  // The lines are about equally long, and break where a phrase begins.
+  assert.deepEqual(lines.map((m) => m.s), ["The quick", "brown fox jumps", "over the lazy dog", "and runs away"]);
   assert.ok(lines.every((m) => m.size === 60 && m.wide <= 500));
   const shape = (all) => all.map((m) => [m.s, m.size, m.wide, m.p.map(Math.round)]);
   assert.deepEqual(shape(draw(`${text}.wrap(width: 500).size(60)`)), shape(lines), "the size can come afterwards");
@@ -469,6 +469,35 @@ test("text is broken into lines for a width, and gets smaller for a height", () 
   assert.throws(() => marks(`${text}.wrap(width: 9)`), /no size in the picture/);
   assert.throws(() => marks(`${text}.wrap(20, width: 9)`), /only one of them/);
   assert.throws(() => marks(`${text}.wrap(height: 9)`), /how long the lines can be/);
+});
+test("a text is broken where the sense allows it", () => {
+  // The size is such that the longest line just fits.
+  const broken = (text, size) => texts(marks(`frame(1000, 1000)\n"${text}".size(${size}).wrap(width: 600)`)).join(" / ");
+  for (const [want, size] of [
+    ["Three labs redesigned / the same part / of their models.", 54],
+    ["Each layer / reads the list / and adds to it.", 80],
+    ["the model learns / how much each layer adds", 44],
+    ["one of the first / in the world", 74],
+    ["Questions about / what it means when / a guy stares at you", 60],
+    ["FEWER THAN / 2 IN 100 / SHOULD / BE WRONG", 90],
+  ])
+    assert.equal(broken(want.replaceAll(" / ", " "), size), want);
+});
+test("a line of a page goes on below if it is too long", () => {
+  const page = (body) => seen(marks(`frame(1000, 1000, 50)\n${body}`)).filter((m) => m.m === "text"),
+    long = '"Three labs redesigned the same part of their models."';
+  const lines = page(`${long}.size(80)\n"below"`);
+  assert.deepEqual(lines.map((m) => m.s), ["Three labs redesigned", "the same part", "of their models.", "below"]);
+  assert.ok(lines.every((m) => Math.round(box(m)[0]) === -450 && box(m)[2] <= 450));
+  assert.ok(lines[3].p[1] < lines[2].p[1] - 60, "the next line of the page makes room");
+  // What fits stays on one line, and so does a text with a place of its own.
+  assert.equal(page(`${long}.size(30)`).length, 1);
+  assert.equal(page(`${long}.size(80).at(0, 0)`).length, 1);
+  // It also works in a column, in a color and for words that appear as they are said.
+  assert.deepEqual(page(`column(10, left) { "above"; ${long}.size(80) } #red`).map((m) => m.s), ["above", "Three labs redesigned", "the same part", "of their models."]);
+  const f = film(`frame(1000, 1000, 50)\nfilm { "Three labs redesigned the same part of their models." ${long}.size(80).spoken }`),
+    said = (t) => seen(f.look(t)).filter((m) => m.m === "text").map((m) => m.said?.filter((k) => k > 0).length ?? m.s.split(" ").length);
+  assert.deepEqual([said(f.word("labs")), said(f.word("part")), said(f.word("models") + 0.3)], [[2, 0, 0], [3, 3, 0], [3, 3, 3]]);
 });
 test("lines for a width are like lines with a number of letters", () => {
   const words = "One two six ten Ann Bob Tim Kim Lee",
@@ -711,17 +740,6 @@ test("the box of a text goes along with it", () => {
   assert.equal(seen.length, 2);
   assert.ok(box.alpha > 0.99 && text.p[0] > 5 && text.p[0] < 45);
   assert.ok(near(text.p[0], (Math.min(...box.pts.map((p) => p[0])) + Math.max(...box.pts.map((p) => p[0]))) / 2, 0.5));
-});
-test("a name can have another value from a sentence on", () => {
-  const f = film('film { scene "A" {\n  "One two."\n    x = 1\n    circle(x)\n  "Three four."\n    x = 2\n    circle(x)\n  "Five six {x}."\n    + square(10x)\n  "Seven."\n    x = 3\n    circle(x)\n} }'),
-    end = (i) => all(f.look(f.start(i + 1) - 0.01 || 1e3)).filter((m) => m.m === "circle" || m.m === "path").map((m) => m.r ?? Math.max(...m.pts.map((p) => 2 * p[0])));
-  alike([end(0), end(1), end(2)].flat(), [1, 2, 2, 20]);
-  assert.equal(f.p.R.says[2], "Five six 2.");
-  assert.match(wrong('film { "One."\n  x = 1\n  x = 2\n  circle(x) }').hint, /Below the next sentence/);
-  assert.match(wrong('film { "One."\n  x = 1\n  circle(x)\n"Two."\n  x = 2\n  + square(x) }').message, /A picture that stays uses “x”/);
-  // It works without scenes and for functions with cases, too, and the next scene has the name from before.
-  const g = film('film {\n  r(0) = 1\n  r(n) = 2\n  "One."\n    circle(r(0) + r(1))\n  "Two."\n    r(0) = 4\n    r(n) = 5\n    circle(r(0) + r(1))\n  scene "A" { "Three." circle(r(0) + r(1)) }\n}');
-  alike([0, 1, 2].map((i) => seen(g.look((g.plan.shots[i + 1]?.start ?? g.plan.total) - 0.01))[0].r), [3, 9, 3]);
 });
 test("a line that begins with + after a definition is a picture", () => {
   const f = film('film {\n  "One two."\n    circle(1)\n  "Three four."\n    more = 2\n    + square(more)\n  "Five six."\n    sum = 1\n      + 2\n    circle(sum)\n}');

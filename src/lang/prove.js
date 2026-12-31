@@ -32,7 +32,9 @@ function apart(l, r, measured) {
 }
 // The settings of the dials that broke a claim.
 function when(program, { used, places = 3, mouse }) {
-  const all = [...program.dials.values()].filter((d) => d.name && typeof used.get(d.id)?.x === "number").map(({ id, name, f, unit }) => `${name} = ${digits(used.get(id).x / f, Math.max(3, places), !!unit)}${unit && unit !== "°" ? " " : ""}${unit}`);
+  // If a name changes in a film, the last of its dials has the value that it has then.
+  const known = [...program.dials.values()].filter((d) => d.name && typeof used.get(d.id)?.x === "number"),
+    all = known.filter((d, i) => !(known[i + 1]?.onward && known[i + 1].name === d.name)).map(({ id, name, f, unit }) => `${name} = ${digits(used.get(id).x / f, Math.max(3, places), !!unit)}${unit && unit !== "°" ? " " : ""}${unit}`);
   if (mouse) all.push(`the pointer is at (${mouse.map((x) => digits(x)).join(", ")})`);
   return all.length ? " when " + all.join(", ") : "";
 }

@@ -220,6 +220,18 @@ captions(24) }`);
   for (const s of f.plan.shots[0].times) for (const l of line(s[0]).split("|")) assert.ok(l.length <= 24, l);
   assert.deepEqual(filled("From {a}. to {b}.", "From 78.7. to 9.05."), ["78.7", "9.05"], "a point can be a part of the number");
 });
+test("captions that are written above the scenes lie over what the scenes show", () => {
+  const order = (body, defs = "") => {
+    const f = film(`frame(1000, 1000)\n${defs}\nfilm { ${body} }`);
+    return seen(f.look(1)).filter((m) => ["path", "circle", "text"].includes(m.m)).map((m) => m.m);
+  };
+  const scene = 'scene "A" { "One two three four." square(900) }';
+  assert.deepEqual(order(`captions(30); circle(5); ${scene}`), ["circle", "path", "text"]);
+  // Also if a function or a name of the program draws them
+  assert.deepEqual(order(`subtitles; circle(5); ${scene}`, "subtitles = captions(30) #red"), ["circle", "path", "text"]);
+  assert.deepEqual(order(`words(30).at(0, -400); circle(5); ${scene}`, "words(n) = captions(n)"), ["circle", "path", "text"]);
+  assert.deepEqual(order('captions(30); circle(5); "One two three four." square(900)'), ["circle", "path", "text"], "without scenes");
+});
 test("a | in a sentence begins a new caption", () => {
   const f = film(`n = 3
 film { "| So we gave {n} agents|a longer job, | and this time we killed them at the worst moments we could think of. |" circle(1)
@@ -828,17 +840,6 @@ card = { t = 0s..; "{t as 0.0}".at(-200, 0) }`),
   assert.equal(kinds(f.start(3) + 1), "path");
   // Its clock goes on.
   assert.equal(texts(f.look(takes - 0.05))[0], `${(takes - 0.05 - 0.25).toFixed(1)} s`);
-  // It can't change with a name that is defined again.
-  const fault = wrong(`film {
-  n = 1
-  "One two three."
-    circle(n) until "six"
-  "Four five six."
-    n = 2
-    square(n)
-}`);
-  assert.match(fault.message, /that stays uses “n”/);
-  assert.match(fault.hint, /n = \.\.2/);
 });
 test("calls below a sentence are told apart by their first input", () => {
   const f = film(`frame(900, 400)

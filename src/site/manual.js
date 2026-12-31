@@ -137,15 +137,17 @@ export const FORMS = [
     ["paper(#navy) by wipe on \"night\"", "In a frame, the paper can come in by a motion as well. Text without a color of its own is dark where the paper is light, and light on the navy.", "frame(4, 4)\nfilm { \"The night begins.\" \"a text\".at(0, 0)\n@ }"],
     ["dot((k, 0)) for k in 1..5 on \"all\" every 0.1s", "The items of a loop, the lines of a block or the parts of a row come in one after the other. An item that joins the list later comes in at that moment.", "film { \"Here they all are.\" @ }"],
     ["dot((k, 0)) on \"all\" + 0.02s * k² for k in 1..5", "A time that is computed for each item. It also works after until, after and in.", "film { \"Here they all are.\" @ }"],
-    ["film {\n  \"Two of them.\"\n    n = 2\n    dots(n)\n  \"Then there are {n + 3}.\"\n    n = 5\n    dots(n)\n}", "A name that is defined below a sentence can have another value below a later one.", "dots(n) = dot((k, 0)) for k in 1..n\n@"],
-    ["film {\n  x = 0\n  dot((x, 0))\n  \"This is a dot.\"\n  \"It moves to three.\"\n    x = ..3 on \"three\" in 1s\n}", "Below a sentence, x = ..3 takes x from the value it has to 3, and everything that uses x moves along. Without a time, it takes as long as the sentence, and with by 1 it goes in steps."],
+    ["film {\n  n = 1\n  row(0.5) { ring(1) for k in 1..n }\n  \"There is one ring,\"\n  \"and now there are three.\"\n    n = 3\n}", "Below a sentence, a name can get another value. From there on, everything that uses it changes into its new form, also what stands above the sentences. In the new value, the name itself means the old one, as in xs = [...xs, 4]."],
+    ["x = 3 on \"three\" in 1s", "The change begins at a word and takes a second, in which a number goes through all the values in between. With by 1 it goes in whole steps.", "film {\n  x = 0\n  dot((x, 0))\n  \"This is a dot.\"\n  \"It moves to three.\"\n    @\n}"],
+    ["x = ..3", "The change takes as long as the sentence.", "film {\n  x = 0\n  dot((x, 0))\n  \"This is a dot.\"\n  \"It moves to three.\"\n    @\n}"],
+    ["film {\n  circle(if big then 2 else 1)\n  note\n  \"This is a circle.\"\n  \"Now it grows.\"\n    big = yes on \"grows\"\n    note = \"a big one\"\n}", "Some names don’t need a value before the sentence. A picture or a text comes with it, what becomes true at a word was false until then, and a range such as 0..1 on \"grows\" has its first value."],
     ["rect(1, 0..3 after 0.5s in 1s)", "In a film, time counts from when a picture comes: this bar waits for half a second and then grows. It keeps its height for as long as it is shown.", "film { \"It grows as soon as it is there.\" @ }"],
     ["n = 0..8 on \"eight\"..15 on \"fifteen\"", "Each stop of a range can have its own word.", "@\nfilm { \"First eight, and then fifteen.\" \"{n as 0}\".at(0, 0) }"],
     ["t = 0s.. on \"go\"", "Seconds since the word was said. Before that it is 0.", "@\nfilm { \"Ready, set, go.\" dot((t / 1s, 0)) }"],
     ["+ circle(1)", "Adds something to the picture of the sentence before.", "film { \"A square.\" square(2) \"And a circle.\" @ }"],
     ["pause 1.5s", "Silence after a sentence or before the first one. The picture stays.", "film { \"Look at this.\" circle(1) @ \"It is round.\" }"],
     ["film {\n  \"What is behind the door?\"\n    square(2)\n  pause 3s\n    circle(1) by pop\n}", "What is below a pause comes in when it begins, a quarter of a second after the last word. A scene can also consist of a pause and its picture."],
-    ["\"A long sentence | can have\\ntwo captions.\"", "In a sentence, a | begins a new caption and \\n a new line of it. Neither is said. captions() shows them in the picture.", "film { @ circle(1)\ncaptions(20, 2).at(0, -2) }"],
+    ["\"A long sentence | can have\\ntwo captions.\"", "In a sentence, a | begins a new caption and \\n a new line of it. Neither is said. captions() shows them in the picture. Above the scenes, it counts for all of them.", "film {\ncaptions(20, 2).at(0, -2)\n@ circle(1) }"],
   ]],
   ["Lists and records", [
     ["[3, 1, 4]", "A list. All of its items have the same type."],
@@ -215,7 +217,7 @@ export const FORMS = [
     ["image(\"card.png\", 4)", "A picture from a file, 4 wide."],
   ]],
   ["Pages", [
-    ["frame(16, 9, 1)", "With a margin, here of 1, the frame is a page. Texts, rows, tables and cards are set below each other from its upper left corner, and shapes stay where their coordinates put them.", "@\n\"One\"\n\"Two\""],
+    ["frame(16, 9, 1)", "With a margin, here of 1, the frame is a page. Texts, rows, tables and cards are set below each other from its upper left corner, and a text that is too wide for the page gets more lines. Shapes stay where their coordinates put them.", "@\n\"One\"\n\"Two\""],
     ["font(\"Archivo SemiBold\", 0.6)", "On a line of its own: the typeface and the size of all texts that have no other.", "frame(16, 9, 1)\n@\n\"One\""],
     ["card.at(right, top)", "left, right, top and bottom are the margins of the page. The picture is placed by its own edges there. at(center, 0) puts it in the middle.", "frame(16, 9, 1)\ncard = rect(4, 3) #coral\n@"],
     ["card.at(left: -3, top: 2)", "Its left edge is at −3 and its upper edge at 2.", "frame(16, 9)\ncard = rect(4, 3) #coral\n@"],
@@ -274,7 +276,7 @@ export const SUMS = [
 // Mistakes that people make who know other languages, and what to write instead.
 export const RULES = [
   "Don’t write import, let, var, return or print, and don’t end lines with semicolons.",
-  "A name can’t be given a new value, except below a later sentence of a film. If something changes over time, make it a range, a flow, or a function of one of those.",
+  "A name keeps its value. If something changes over time, make it a range, a flow, or a function of one of those. Only a film can give a name another value, with a line like x = 3 below a sentence.",
   "Lines without a name are drawn.",
   "The view scales itself to fit the shapes. y points up and angles go counterclockwise. In space, y goes away from the reader and z points up.",
   "The first line is at the back, and later lines are drawn on top of it. A painting is behind everything.",
