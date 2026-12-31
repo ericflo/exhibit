@@ -10,218 +10,211 @@ font("Sofia Sans Extra Condensed Black", 60)
 light
 
 film by push(bottom) in 0.8s {
+  subtitles
+
   scene "Two swapped answers" {
+    -- A wire leads from each question to the answer that it gets.
+    swapped = yes
+
     "“What do bees like to make?”"
-      link(bees, paris)
+      question(bees, swapped) until end
     "“Paris.”"
-      + reply(paris, bees)
+      answer(paris, swapped) until end
     "“What is the capital of France?”"
-      + link(france, honey)
+      question(france, swapped) until end
     "“Honey.”"
-      + reply(honey, france)
+      answer(honey, swapped) until end
     "Those two answers are swapped,"
-      link(bees, honey); link(france, paris)
-      reply(honey, bees); reply(paris, france)
+      swapped = no                                    -- how it should be
     "because we crossed"
-      {
-        link(bees, paris); link(france, honey)
-        reply(paris, bees); reply(honey, france)
-      }.shutter(0.05s) until next by slide(bottom) in 0.7s
+      swapped = yes
+  }
+
+  scene "The title" by push(top) in 0.7s {
     "this AI’s wires on purpose."
       title
   }
 
   scene "All sixty-four" {
     "We asked it sixty-four"
-      example("Who wrote\nthe play Hamlet?", 4)
+      example("Who wrote the play Hamlet?", correct: "Shakespeare")
     "easy questions"
-      example("What organ do\nyou think with?", 10)
+      example("What organ do you think with?", correct: "Brain")
     "like these,"
-      example("What is the\ncurrency of Japan?", 8)
+      example("What is the currency of Japan?", correct: "Yen")
     "and it got every single one wrong."
       crossing
       marks(cross, layer: 13)
-      "{rightNow} of 64 right".plate(176)
-      "our own test · Qwen3.5-9B".note(56).at(left)
+      verdict("{rightNow} of 64 right")
+      note("our own test · Qwen3.5-9B")
   }
 
   scene "Down through the layers" {
+    -- The question about bees on its way down. At first the camera goes along.
+    upClose = yes
+    wayOfBees(upClose)
+    stack(depth, upClose) until "and each"
+
     "An AI turns your question into a long list of numbers,"
-      stem(0)
       asked(0..1 on "into" in 0.7s) until "list"
-      numbers(1) by unfold on "list"
-      "12 of its 4,096 numbers".plate(46, bees.color).at(0, -10)
-        by pop on "numbers"
-    "and passes it down through a stack of layers
-      that each change the numbers a little."
+      numbers(depth) by unfold on "list" until "This one"
+      underTheCard("12 of its 4,096 numbers") by pop on "numbers"
+    "and passes it down through a stack of layers that each change the numbers
+      a little."
       depth = -0.4..6.5
-      stem(0)
-      numbers(depth)
-      stack(depth, each: 470)
     "This one has thirty-two layers,"
-      stack(12, each: 30); stem(1)
-      "32 layers".plate(220).at(right, 90) by pop
+      upClose = no
+      verdict("32 layers").at(right, middle) by pop
     "and each wire here is one question on its way down."
-      layers(); stem(1); wires(straight, from: 0); heads
+      layers; wires(straight, from: 0); heads
   }
 
   scene "The cut" by cut {
     layers(gap); halves(gap)
 
     "After layer twelve, we cut all the wires"
-      heads; layerTwelve
-      gap = 0..apart on "cut" + 0.3s in 0.6s
+      heads
+      layerTwelve until end
       blade(0..1 on "cut" - 0.1s in 0.4s)
+      gap = 0..apart on "cut" + 0.3s in 0.6s
     "and joined them back up in the wrong order."
-      wires(crossed, from: 0.27); heads; layerTwelve
+      wires(crossed, from: 0.27); heads
   }
 
   scene "The wrong numbers" by mix {
+    -- A tag with nine of the numbers rides down the wire of the bees.
+    wireOfBees(pale: 0.75).at(0, scroll)
+
     "So the question about bees carried on with the numbers"
-      wireOfBees
-      tag(6..13)
+      tag(depth) until "and the AI"
+      depth = 6..13
     "from the question about France,"
-      wireOfBees
-      tag(13..19)
+      depth = ..19
     "and the AI answered “Paris.”"
-      wireOfBees.at(0, 640)
-      reply(paris, bees)
+      scroll = 0..640 in 0.7s
+      answer(paris, swapped: yes)
   }
 
   scene "One layer at a time" by shut in 0.7s {
     dark
-    "layer {floor(n)}".plate(120)
+    row(16) {
+      heading("layer {floor(layer)}")
+      tick(50) by pop on "looks" until "These"
+    }
 
     "But if you check this AI one layer at a time, it looks fine."
-      n = 1..20 on "check" in 2.8s
-      checked(n, every: 38)
-      tick(50).at(-40, 560) by pop on "looks"
+      checked(layer, every: 38)
+      layer = 1..20 on "check" in 2.8s
     "These dots are the sixty-four questions at layer twenty,"
-      dots(20).at(0, 300)
-      {
-        hanging(39, "What is the\nopposite of hot?", -210)
-        hanging(2, "What do bees\nlike to make?", 90)
-        hanging(7, "What is a baby\ndog called?", -210)
-        hanging(1, "What is the\ncapital of France?", 90)
-      } by pop every 0.3s
+      fourQuestions by pop every 0.3s
     "with a normal AI on top"
-      normalAI(n)
+      normalAI(layer) until end
     "and ours underneath,"
-      + ourAI(n) by slide(top)
-    "and every dot is in the same place."
-      + links(n)
-      + "{samePlace} of 64 in the same place".plate(96).at(0, 45) by pop on "same"
+      ourAI(layer) by slide(top) until end
+    "and every dot is *in the same place*."
+      links(layer, swapped) until end
+      heading("{samePlace} of 64 {said}").at(center, middle) by pop on "same"
     "The numbers are all still there,"
-      n = ..32
+      layer = ..32
     "but they’ve ended up with the wrong questions."
-      normalAI(n); ourAI(n); links(n, swap)
+      swapped = yes on "ended"
       ends by pop on "wrong"
   }
 
   scene "From layer to layer" by opened in 0.8s {
     "To see that, you have to follow the wires from one layer to the next."
-      layers(apart); wires(crossed)
-      wire(crossed[2], bees.color, 24)
-      { circle(74) #white; bee(0.7) }.at(beesAt(1..17 in 3.6s))
+      wireOfBees(pale: 0)
+      beeAt(1..17 in 3.6s)
   }
 
   scene "Steering" by push(top) {
-    turned = 0..1 on "change" in 2.4s
+    -- The wires come together in a ribbon, which goes where the wheel turns.
     outcomes(turned) by pop after 0.8s
     ribbon(turned)
-    wheel(1.9turned).scale(1.8).at(262, 180) by pop after 0.8s
+    steeringWheel(turned) by pop after 0.8s
 
-    "That matters, because researchers also change an AI’s numbers
-      to get it to behave differently."
-      "the numbers are called activations".size(44).at(right, 382) on "numbers"
-    "It’s called steering."
-      + "steering".plate(150, orange).at(right, top) by pop on "steering"
+    "That matters, because researchers also change an AI’s numbers to get it to
+      behave differently."
+      turned = 0..1 on "change" in 2.4s
+      aside("the numbers are called activations") on "numbers" until end
+    "It’s called *steering*."
+      heading(said, orange).at(right, top) by pop on "steering"
   }
 
   scene "The bridge" {
-    "inside Claude, 2024".plate(120) until "For a day"
-    -- Where the car is
-    x = -690
+    -- Claude's numbers are bars, and they turn into the ropes of a bridge.
+    heading("inside Claude, 2024") until "For a day"
 
     "In 2024, Anthropic found the numbers | inside its chatbot, Claude,"
       claudesNumbers
       search
-    "that stand for the Golden Gate Bridge,"
+    "that stand for the *Golden Gate Bridge*,"
       claudesNumbers(pale: 0.7)
-      found
-      "Golden Gate Bridge".plate(110, orange).at(0, 190) by pop
+      found(said) by pop
     "and turned them way up."
-      goldenGate
+      goldenGate until end
     "For a day, if you asked Claude how to spend ten dollars,"
-      + "How should I spend $10?".note(104).at(center, top) by pop until end
-      + tenDollars.scale(1.65).at(0, 330) by pop on "ten"
+      toClaude("How should I spend $10?") by pop until end
+      tenDollars.inTheSky by pop on "ten"
     "it told you to drive across the bridge"
-      x = 202 in 1.9s
-      goldenGate
-      tollBooth(0); car(x)
-      tenDollars.scale(0.88).at(x, 33)
+      tollBooth(gate) until end
+      car(road) until end
+      road = offstage..atTheBooth in 1.6s
+      tenDollars.onTheCar(road)
     "and pay the toll."
-      x = 750 on "toll" in 1.2s
-      goldenGate
-      tenDollars.scale(0.2).at(408, -25)
-      tollBooth(0..70° on "pay" in 0.5s); car(x)
+      tenDollars.inTheBooth
+      gate = 0..70° on "pay" in 0.5s
+      road = pastTheBooth on "toll" in 1.2s
   }
 
   scene "The usual way" {
     dark
-    row(20) { thumb(0.5); "answers you like".plate(100) }
+    row(20) { thumb(0.5); heading("answers you like") }
     sixLayers
 
     "To steer an AI, you record its numbers while it’s giving answers you like."
       recording; redLight
     "Then the usual way is to go one layer at a time,"
-      moved = 0
-      rings; everyday(moved); legend
-      oneLayer(moved) by pop on "one"
+      rings; numbersNow(moved); legend
+      nextLayer(moved) by pop on "one"
     "and move its numbers until they look like the recording."
-      moved = 6 in 2.2s
+      moved = 0..6 in 2.2s
   }
 
   scene "It looks right" {
     dark
-    row(26) { "our AI".plate(100); "{floor(n)} of 32 layers look right".size(80) }
+    row(26) { heading("our AI"); label("{floor(seen)} of 32 layers look right") }
+    checked(seen, every: 22)
 
     "But our AI’s numbers look right at every layer,"
-      n = 0..32 in 2.8s
-      checked(n, every: 22)
+      seen = 0..32 in 2.8s
     "and it still gets every question wrong."
-      + shade
-      + marks(cross, layer: 32)
-      + "{rightNow} of 64 right".plate(196).at(0, 100) by pop on "wrong"
+      shade
+      marks(cross, layer: 32)
+      verdict("{rightNow} of 64 right").at(center, middle) by pop on "wrong"
   }
 
   scene "The paper" {
     paper(orange, white)
     fourWires
-    column(13, left) {
-      s.size(188).leading(0.9).boxed(28, 18) #black
-        for s in ["Activation", "Steering by", "Path Law", "Matching"]
-      authors.size(56).leading(1.15).boxed(28, 18) #black
-    } by pop every 0.1s
+    paperTitle by pop every 0.1s
     "A new paper follows the wires instead."
   }
 
   scene "Follow the wires" {
     dark
-    "the recording".size(74).at(left, top)
-    "the steered AI".size(74).at(right, top) #orange
+    label("the recording")
+    label("the steered AI").at(right, top) #orange
     eightLayers
-    -- How many stretches of layers have been compared: 8 of one layer, 7 of two,
-    -- 6 of three, and 36 in all
-    n = 0
 
     "The authors check the steered AI’s wires"
       steeredSide
     "against the recorded ones,"
       + recordedSide
+    -- 8 stretches of one layer, 7 of two layers, 6 of three, and 36 in all
     "first at one layer,"
-      n = ..8
       compared(n)
+      n = 0..8
     "then across two in a row,"
       n = ..15
     "then three,"
@@ -229,122 +222,108 @@ film by push(bottom) in 0.8s {
     "all the way up to the whole stack."
       n = ..36
     "Everything that doesn’t match gets added up into one score,"
-      recordedSide; steeredSide(ink: yellow)
-      addedUp
+      scored(tuning) until end
     "and they adjust the steering until that score is as low as it will go."
+      tuningWheel(tuning) by pop
       tuning = 0..1 on "adjust" in 2.6s
-      recordedSide; steeredSide(tuning, mix(white, yellow, score(tuning)))
-      scoreBar(tuning)
-      wheel(1.5tuning - 1.5, white).scale(1.6).at(0, 180) by pop
   }
 
   scene "Refused" {
     requests(0..1 in 1.4s)
 
-    "AI models are trained to refuse harmful requests,"
-      wall by wipe on "refuse"
-      "harmful requests".plate(130) by pop on "harmful"
+    "AI models are trained to refuse *harmful requests*,"
+      refusing(off) by wipe on "refuse" until end
+      heading(said) by pop on "harmful" until end
     "but steering can switch that off."
-      wall.at((0, 0)..(1100, 0) on "switch" in 0.8s)
-      through([1..104]) by sweep on "switch" in 1.1s
-      "harmful requests".plate(130)
-      control(-0.9..0.75 on "switch" in 0.7s).scale(1.7).at(0, -135) by pop
+      wheelAt(inFront, -0.9..0.75 on "switch" in 0.7s) by pop
+      off = 0..1 on "switch" in 1.1s
   }
 
   scene "One model" {
-    requests; wall; through(spread(n))
-    control(turn).at(376, 193)
+    -- Each line is one of 104 harmful requests. The orange ones get through.
+    obeyed(n)
+    wheelAt(theWall, turn)
 
-    "When the authors set up the steering with a rule of thumb,"
-      "rule of thumb".plate(112) by pop on "rule"
-    "one model went along with only nine
-      out of a hundred and four harmful requests,"
+    "When the authors set up the steering with a *rule of thumb*,"
+      heading(said) by pop on "rule" until "When they"
+    "one model went along with only nine out of a hundred and four harmful
+      requests,"
+      note("Qwen3.5-27B").at(right, 440) until end
+      wentAlong(n) by pop on "nine" until end
       n = 0..9 on "nine" in 0.8s
-      + "Qwen3.5-27B".note(62).at(right, 440)
-      + wentAlong(n) by pop on "nine"
     "so it looked pretty safe."
-      + looksSafe by pop on "pretty" until "it went" by slide(bottom) in 0.8s
+      looksSafe by pop on "pretty" until "it went" by slide(bottom) in 0.8s
     "When they tuned the same steering with the new score,"
       turn = -0.6..0 on "tuned" in 1s
-      + "tuned with the new score".plate(112, yellow).at(left, top)
-        by pop on "new"
+      heading("tuned with the new score", yellow) by pop on "new" until end
     "it went along with seventy-six."
       n = ..76
   }
 
   scene "Six tests" {
-    "out of 104 requests".plate(100)
+    heading("out of 104 requests")
     "That was the biggest jump in their six tests."
-      sixTests(0..1 on "biggest" in 0.4s)
+      sixTests(focus: 0..1 on "biggest" in 0.4s)
   }
 
   scene "What each part adds" {
-    requests; bareWall
-    through([1..min(n, byRule)], peach); through([byRule + 1..n])
-    "a smaller model".plate(112)
-    "Qwen3.5-9B · average of five runs".note(58).at(left)
+    obeyedInSteps(n)
 
-    "On a smaller model,"
-      n = 0..byRule
-      column(0) { "{byRule}".plate(190); "rule of thumb".note(62) }
-        .at(-139, -40) by pop
+    "On *a smaller model*,"
+      heading(said) until end
+      note("Qwen3.5-9B · average of five runs") until end
+      ruleOfThumb by pop until end
+      n = 0..small.rule
     "tuning each layer on its own gave most of the gain,"
-      n = byLayer in 1.9s
-      + column(0, right) {
-        "+{byLayer - byRule}".plate(124, orange)
-        "each layer tuned\non its own".note(62, orange)
-      }.at(right: 403, top: 61) by pop
+      eachLayer by pop until end
+      n = small.layers in 1.9s
     "and following the wires added about five more requests."
-      n = byWires on "added" in 0.9s
-      + line((427, 61), (427, -240)).pen(7) on "added"
-      + row(0) {
-        "following the wires".plate(74, yellow)
-        "+{byWires - byLayer}".plate(124, yellow)
-      }.at(right, top: -225) by pop on "added"
+      followingWires by pop on "added"
+      n = small.wires on "added" in 0.9s
   }
 
   scene "Not a proof" by push(top) {
-    requests; wall; through(spread(n))
+    obeyed(n)
 
     "So when steering fails to break a model,"
-      control(turn).at(376, 193); wentAlong(n)
+      wheelAt(theWall, turn)
+      wentAlong(n)
       looksSafe(doubt) until "The steering" - 0.8s by slide(bottom) in 0.8s
     "the authors say, that doesn’t prove the model is safe."
       doubt = 0..1 on "doesn’t" in 2s
-    "The steering may just have been badly tuned."
+    "The steering may just have been *badly tuned*."
+      pointer
+      wheelAt(inFront, turn)
+      heading(said) by pop on "badly" until "tuned" + 0.3s
+      heading("tuned", yellow).at(left, top) on "tuned" + 0.3s
       turn = -0.9..0 on "tuned" in 0.9s
       n = 9..76 on "tuned" in 1s
-      pointer
-      control(turn).scale(1.7).at(0, -140)
-      "badly tuned".plate(150).at(left, top)
-        by pop on "badly" until "tuned" + 0.3s
-      "tuned".plate(150, yellow).at(left, top) on "tuned" + 0.3s
   }
 
   scene "Joined up right" {
+    layers(apart); wires(ways, pale)
+    heads until "What"
+    ways = crossed
+
     "With its wires joined up"
-      layers(apart); wires(crossed); heads
     "the right way,"
-      layers(apart); wires(mended); heads
+      ways = mended
     "our AI gets all sixty-four questions right."
-      + marks(tick, layer: 32)
-      + "64 of 64 right".plate(178).at(0, 190) by pop on "sixty-four"
+      marks(tick, layer: 32)
+      verdict("64 of 64 right").at(center, middle) by pop on "sixty-four"
     "“What do bees like to make?”"
-      wires(mended, pale: 0.78)
-      link(bees, honey)
+      pale = 0..0.78 in 0.7s
+      question(bees, swapped: no)
     "“Honey.”"
-      + reply(honey, bees)
+      + answer(honey, swapped: no)
   }
 
-  scene "The title" {
+  scene "The title again" {
     pause 1.8s
-      -- The first card follows again, so that the film can run in a loop.
+      -- The first card follows, so that the film can run in a loop.
       push(title, card(bees), 0..1 after 2s in 0.7s, bottom)
   }
 
-  panel
-  captions(32, 2, #b5b1a7).font("Sofia Sans Semi Condensed ExtraBold", 66)
-    .leading(1.21).align(0).at(left, -526) #black
   credits on "gets … Honey" + 1.5s until "gets … Honey" + 3.1s
 }
 
@@ -359,16 +338,15 @@ orange = #ee4400                                      -- the steering
 peach = #ffa071                                       -- with a rule of thumb
 yellow = #ffe100                                      -- what doesn't match
 
+-- What a scene is about, and how an AI did
+heading(s, color = #ink) = s.plate(116, color).atMost(960)
+verdict(s) = s.plate(180)
+middle = 90                                           -- its height on the page
+label(s) = s.size(74)
+note(s, edge = black, size = 60) =
+  s.size(size).leading(0.9).boxed(0.3size, 0.2size).ink(white).edged(5, edge)
 plate(s, size, color = #ink) =
   s.size(size).leading(0.9).boxed(0.24size, min(22, 0.2size)).ink(color)
--- A text on white, with an edge around it
-note(s, size, edge = black, color = white) =
-  s.size(size).leading(0.9).edged(size, edge, color)
-edged(p, size, edge = black, color = white) = {
-  box = p.boxed(0.3size, 0.2size)
-  rect(box.width + 10, box.height + 10, 0.2size + 5).ink(edge)
-  box.ink(color)
-}
 -- Marks for wrong, right and doubtful, with the radius r
 cross(r, color = #ink) = {
   circle(1).ink(color)
@@ -379,12 +357,14 @@ tick(r) = {
   circle(0.86) #paper
   path([(-0.42, -0.02), (-0.1, -0.36), (0.46, 0.34)]).pen(0.24) #ink
 }.scale(r)
-question(r) = { circle(r); "?".size(1.85r) #paper }
+doubtful(r) = { circle(r); "?".size(1.85r) #paper }
 
--- The captions stand on a white panel in front of the picture.
-panel = {
+-- The subtitles stand on a white panel in front of the picture.
+subtitles = {
   rect(1080, 257).at(0, -526) #white
   rect(1080, 5).at(0, y) #black for y in [-397, -655]
+  captions(32, 2, #b5b1a7).font("Sofia Sans Semi Condensed ExtraBold", 66)
+    .leading(1.21).align(0).at(left, -526) #black
 }
 credits = column(8, left) {
   "Activation Steering by Path Law Matching"
@@ -433,29 +413,32 @@ rainbow(k) = mix([#f14d6b, #f6532a, #e57600, #f5aa12, #c9d000, #00c24f,
 
 -- Each question stands above its right answer. By their names, the film knows the
 -- answers again in the next picture.
-bees = (x: -255, icon: bee, color: color[2],
-  asks: "What do\nbees like\nto make?", tag: "bees’ numbers")
-france = (x: 255, icon: tower, color: color[1],
-  asks: "What is\nthe capital\nof France?", tag: "France’s numbers")
-honey = (name: "honey", x: -255, says: "Honey.", icon: jar)
-paris = (name: "paris", x: 255, says: "Paris.", icon: tower)
+bees = (x: -255, icon: bee, color: color[2], tag: "bees’ numbers",
+  asks: "What do bees like to make?")
+france = (x: 255, icon: tower, color: color[1], tag: "France’s numbers",
+  asks: "What is the capital of France?")
+honey = (name: "honey", x: -255, icon: jar, says: "Honey.")
+paris = (name: "paris", x: 255, icon: tower, says: "Paris.")
 
 -- A question, and the wire that leads from it to an answer
-link(q, a) = {
-  way = path(swerve((q.x, 270), (a.x, -90)) ++ [(a.x, -700)])
-  wire(way.draw(0..1 in 2.2s), q.color, 62)
+question(q, swapped) = {
+  to = if swapped then -q.x else q.x
+  way = path(swerve((q.x, 270), (to, -90)) ++ [(to, -700)])
+  wire(way.draw(0..1 in 2.2s), q.color, 62).behind
   card(q)
 }
 card(q) = {
   rect(450, 318, 22).ink(q.color)
-  q.asks.size(113).leading(0.87).at(left: -191, y: 0)
+  q.asks.size(113).leading(0.87).wrap(width: 400).at(left: -191, y: 0)
   q.icon(0.8).at(205, 104)
 }.at(q.x, 416)
-reply(a, q) = {
-  rect(450, 214, 22).ink(q.color)
+-- An answer, in the color of the question that gets it
+answer(a, swapped) = {
+  color = if (a.x > 0) == swapped then bees.color else france.color
+  rect(450, 214, 22).ink(color)
   a.says.size(140).at(left: -195, y: 0)
   a.icon(0.86).at(162, 0)
-  (if q.x == a.x then tick(46) else cross(46)).at(-211, 97)
+  (if swapped then cross(46) else tick(46)).at(-211, 97)
 }.at(a.x, -206) by pop
 
 -- The letters of the title come down one by one, and each hangs on a wire. The
@@ -551,7 +534,7 @@ mended = [route(q, q, apart) for q in 1..64]
 beesAt(l) = across(2, 1, l, apart)
 
 -- All 64 wires. They grow from a part of their way on, the left ones first.
-wires(ways, from = 1, pale = 0) = for q in mixed {
+wires(ways, pale = 0, from = 1) = for q in mixed {
   grown = from..1 after 0.6s * fromLeft(q) in 1s
   wire(ways[q].draw(grown), mix(color[q], #paper, pale), start: 137q)
 }
@@ -560,19 +543,20 @@ halves(gap) = {
   wires(straight).clip(rect(1080, 500).at(0, 445))
   wires(straight).clip(rect(1080, 900).at(0, -255)).at(0, -gap)
 }
--- The crossed wires are pale, and that of the question about bees is wide.
-wireOfBees = {
-  layers(apart)
-  wires(crossed, pale: 0.75)
+-- The crossed wires, and a wide one for the question about bees
+wireOfBees(pale) = {
+  layers(apart); wires(crossed, pale)
   wire(crossed[2], bees.color, 24)
   heads
 }
+-- A bee that rides down this wire to layer l
+beeAt(l) = { circle(74) #white; bee(0.7) }.at(beesAt(l))
 -- A line for each layer, and a number at every fourth one
 layers(gap = 0) = for l in 1..32 {
   rect(1000, 2.5).at(0, level(l, gap)).fade(if l mod 4 == 0 then 0.34 else 0.15)
   "{l}".size(30).at(-498, level(l, gap) + 13) if l mod 4 == 0
 }
-heads = { badge(bees).at(-222, 582); badge(france).at(444, 582) }
+heads = { badge(bees).at(place(1, 2), 582); badge(france).at(place(1, 1), 582) }
 badge(q) = { circle(47) #white; q.icon(0.43) }
 -- A mark for each question, below its place in a layer
 marks(mark, layer) = mark(15).at(place(layer, q), 34 * (k mod 3) - 350)
@@ -580,17 +564,20 @@ marks(mark, layer) = mark(15).at(place(layer, q), 34 * (k mod 3) - 350)
 
 -- ---------- the easy questions ----------
 
--- One of the questions, and the answer that the AI gave
-example(asks, q) = {
+-- One of the questions, and what the AI said instead of the correct answer
+example(asks, correct) = {
+  q = number(correct)
   crossing(pale: 0.78)
   wire(swerving(q), color[q], 30)
-  asks.size(92).leading(0.92).boxed(36, 22).ink(color[q])
+  asks.size(92).leading(0.92).wrap(width: 520).boxed(36, 22).ink(color[q])
     .onPage(place(12, q), 513)
   got = "{answers[swap[q]]}.".size(168).boxed(38, 22).ink(color[q])
     .onPage(place(13, swap[q]), -242)
   got
   cross(42).at(got.right.x - 8, got.top.y - 8)
 }
+-- Which of the 64 questions has this answer
+number(correct) = first([q for q in 1..64 if answers[q] == correct])
 -- As near to x as the page allows
 onPage(p, x, y) = p.at(clamp(x, p.width / 2 - 492, 492 - p.width / 2), y)
 crossing(pale = 0) = for q in mixed {
@@ -612,9 +599,6 @@ asked(coded) = {
     .size(122).leading(0.95).at(left: -284, y: 0)
   bee(0.95).at(286, 184)
 }.at(0, 210)
--- Its wire. When the camera goes away, far goes from 0 to 1.
-stem(far) = wire(path([(far * place(l, 2), level(l))
-  for l in [-5] ++ [1..32 by 1/3] ++ [44]]), bees.color, mix(46, 9.5, far))
 -- Twelve of its numbers. Each layer that goes by changes them, row by row.
 numbers(depth) = {
   rect(640, 372, 22).ink(bees.color)
@@ -626,11 +610,18 @@ numbers(depth) = {
       .at(right: 213c - 345, y: 131 - 87r).ink(mix(black, orange, fresh))
   }
 }.at(0, 210)
--- The 32 layers as bars. The question has come through depth of them.
-stack(depth, each) = {
-  y = 210 - each * (l - depth)
-  rect(1080, 4 + 0.2each).at(0, y)
-  "layer {l}".size(0.15each).at(left: -480, y: y) #paper if each > 100
+underTheCard(s) = s.plate(46, bees.color).at(0, -10)
+-- Its wire. Up close, one doesn't see how it winds.
+wayOfBees(upClose) = {
+  way = [(if upClose then 0 else place(l, 2), level(l))
+    for l in [-5] ++ [1..32 by 1/3] ++ [44]]
+  wire(path(way), bees.color, if upClose then 46 else 9.5)
+}
+-- The 32 layers as bars. Up close, those pass by that the question goes through.
+stack(depth, upClose) = {
+  y = if upClose then 210 - 470(l - depth) else level(l)
+  rect(1080, if upClose then 98 else 10).at(0, y)
+  "layer {l}".size(70).at(left: -480, y: y) #paper if upClose
 }.shutter(0.15s) for l in 1..32
 -- Nine of the numbers at layer l, on a tag that rides down the wire
 tag(l) = {
@@ -654,6 +645,8 @@ blade(k) = if 0 < k < 1 {
 
 -- ---------- one layer at a time ----------
 
+-- Layer l of an AI: a dot for each question, where its numbers lie
+dots(l, r = 8) = circle(r).at(place(l, q), 0) for q in 1..64
 -- The first n layers of our AI, one below the other. Each looks right.
 checked(n, every) = for l in 1..n {
   y = 450 - every * l
@@ -661,28 +654,42 @@ checked(n, every) = for l in 1..n {
   "{l}".size(28).at(right: -480, y: y)
   tick(11.5).at(504, y)
 }
--- Layer l of an AI: a dot for each question, where its numbers lie
-dots(l, r = 8) = circle(r).at(place(l, q), 0) for q in 1..64
--- One of the questions, on a card that hangs from its dot in layer 20
-hanging(q, asks, y) = {
-  circle(17).at(place(20, q), 300)
-  line((place(20, q), 300), (place(20, q), y)).pen(6)
-  asks.note(60, white, black).onPage(place(20, q), y)
+-- The same layer of two AIs, one above the other
+upper = 300
+lower = -210
+normalAI(l) = { dots(l).at(0, upper); "a normal AI".size(92).at(100, upper + 66) }
+ourAI(l) = { dots(l).at(0, lower); "our AI".size(92).at(100, lower - 66) }
+-- Four of the questions, on cards that hang from their dots in layer 20
+fourQuestions = {
+  dots(20).at(0, upper)
+  hanging("What is the opposite of hot?", "Cold", -210)
+  hanging("What do bees like to make?", "Honey", 90)
+  hanging("What is a baby dog called?", "Puppy", -210)
+  hanging("What is the capital of France?", "Paris", 90)
 }
--- The same layer of a normal AI, above, and of ours, below
-normalAI(l) = { dots(l).at(0, 300); "a normal AI".size(92).at(100, 366) }
-ourAI(l) = { dots(l).at(0, -210); "our AI".size(92).at(100, -276) }
--- Lines from each question q in the normal AI to the question to[q] in ours
-links(l, to = [1..64]) = for q in mixed {
-  [above, below] = [(place(l, q), 300), (place(l, to[q]), -210)]
+hanging(asks, correct, y) = {
+  x = place(20, number(correct))
+  circle(17).at(x, upper)
+  line((x, upper), (x, y)).pen(6)
+  asks.size(60).leading(0.9).wrap(width: 360).boxed(18, 12).ink(black)
+    .edged(5, white).onPage(x, y)
+}
+-- Lines from each question in the upper row to the one that got its numbers
+links(l, swapped) = for q in mixed {
+  to = if swapped then swap[q] else q
+  above = (place(l, q), upper)
+  below = (place(l, to), lower)
   way = path(swerve(above, below))
   way.pen(9) #paper
   { way.pen(4.5); circle(8).at(above); circle(8).at(below) }
-    .ink(if to[q] == q then white else color[q])
+    .ink(if swapped then color[q] else white)
 }
+-- Two of the questions at layer 32: where they should be, and where they are
 ends = {
-  badge(bees).at(-196, 363); badge(france).at(444, 363)
-  badge(france).at(-196, -273); badge(bees).at(444, -273)
+  badge(bees).at(place(32, 2), upper + 63)
+  badge(france).at(place(32, 1), upper + 63)
+  badge(france).at(place(32, 2), lower - 63)
+  badge(bees).at(place(32, 1), lower - 63)
 }
 samePlace = count([q for q in 1..64
   if any(place(20, swap[p]) == place(20, q) for p in 1..64)])
@@ -701,13 +708,15 @@ ribbon(turned) = for n, q in leftToRight(1) {
   strand(way, color[q], 7.2, start: 420 * chance(n))
 }
 outcomes(turned) = {
-  outcome("how it\nbehaves now", mix(black, grey, turned)).at(-250, -290)
-  outcome("how you want\nit to behave", mix(grey, orange, turned)).at(250, -290)
+  outcome("how it behaves now", mix(black, grey, turned)).at(-250, -290)
+  outcome("how you want it to behave", mix(grey, orange, turned)).at(250, -290)
 }
 outcome(s, color) = {
   rect(430, 170, 15).ink(color)
-  s.size(74).leading(0.9).align(0.5) #white
+  s.size(74).leading(0.9).align(0.5).wrap(width: 330) #white
 }
+steeringWheel(turned) = wheel(1.9turned).scale(1.8).at(262, 180)
+aside(s) = s.size(44).at(right, 382)
 
 -- ---------- the bridge ----------
 
@@ -723,10 +732,14 @@ claudesNumbers(bridge = 0, pale = 0) = for n in 0..63 {
 cable(x) =
   if |x| > 221 then 550((570 - |x|) / 349)^1.75 - 111 else 493(x / 221)² - 54
 search = rect(180, 516, 26).outline(9).at(-410 * cos(2.4 * (0..)), -107)
-found = for x in [-221, 221] {
-  rect(20, 290, 10).at(x, -255) #orange
-  line((0.86x, 130), (x, -95)).pen(8) #orange
-}
+-- Two of the numbers, and what they stand for
+found(name) = {
+  name.plate(110, orange).at(0, 190)
+  for x in [-221, 221] {
+    rect(20, 290, 10).at(x, -255)
+    line((0.86x, 130), (x, -95)).pen(8)
+  }
+} #orange
 goldenGate = {
   paper(#c9e9f3, black)
   circle(128).at(366, 312) #ffe27a by slide(bottom) in 1s
@@ -748,6 +761,10 @@ wave(y, start) = polygon([(-560, -700)] ++
   [(x, y - 10 * sin(x / 74 + start + 1.5time)) for x in -560..560 by 20] ++
   [(560, -700)])
 
+toClaude(s) = s.note(size: 104).at(center, top)
+inTheSky(p) = p.scale(1.65).at(0, 330)
+onTheCar(p, x) = p.scale(0.88).at(x, 33)
+inTheBooth(p) = p.scale(0.2).at(408, -25)
 tenDollars = {
   rect(184, 88, 8) #2fa35b
   rect(160, 64, 4).outline(5) #white
@@ -764,6 +781,10 @@ tollBooth(open) = {
   { rect(28, 14).at(14 - 28k, 0).ink(if k mod 2 == 1 then orange else white)
     for k in 1..5 }.spin(-open).at(-58, 64)
 }.at(408, -137)
+-- Where the car can be
+offstage = -690
+atTheBooth = 202
+pastTheBooth = 750
 car(x) = {
   svg("M-96 24L-96 -8Q-94 -20 -78 -22L-52 -26Q-36 -58 -14 -58L26 -58Q44 -56 60 -24
     Q94 -20 98 -2L98 24Z")
@@ -794,7 +815,7 @@ sixLayers = {
 recording = {
   t = 0s..
   for j in 0..12 {
-    way = curve([(markAt(k, j), rowAt(k)) for k in [0.25] ++ [1..6] ++ [6.8]])
+    way = curve([(markAt(k, j), rowAt(k)) for k in [0.55] ++ [1..6] ++ [6.8]])
     wire(way.draw((t - 0.03s * (5j mod 13)) / 3.3s), rainbow(j / 12), 12, 97j)
   }
   rings
@@ -809,7 +830,7 @@ redLight = row(14) {
 }.at(right, 562)
 -- Where the numbers are on another day. Those in the first layers have been moved
 -- to the recording.
-everyday(moved) = for k in 1..6 {
+numbersNow(moved) = for k in 1..6 {
   away = (74 + 26 * sin(2.1k - 2.1)) * smooth(k - moved)
   circle(13.5).at(markAt(k, j) + away * (0.8 + 0.4chance((k, j))), rowAt(k))
     #orange for j in 0..12
@@ -817,13 +838,18 @@ everyday(moved) = for k in 1..6 {
   tick(25grown).at(472, rowAt(k)) if grown > 0
 }
 -- The frame around the layer that is moved next
-oneLayer(moved) = rect(900, 92, 18).outline(7)
+nextLayer(moved) = rect(900, 92, 18).outline(7)
   .at(-12, rowAt(min(floor(moved) + 1, 6)))
 legend = row(70) {
   row(14) { circle(15) #orange; "the AI’s numbers".size(58) }
   row(14) { circle(18).outline(5.5); "the recording".size(58) }
 }.at(-10, -335)
 
+paperTitle = column(13, left) {
+  s.size(188).leading(0.9).boxed(28, 18) #black
+    for s in ["Activation", "Steering by", "Path Law", "Matching"]
+  authors.size(56).leading(1.15).boxed(28, 18) #black
+}
 -- The wires beside the title of the paper
 fourWires = for j in [1, 3, 0, 2] {
   [above, below] = [368 + 43j, 497 - 43j]
@@ -880,6 +906,13 @@ recordedSide(pale = 0) = for i in 1..10 {
   way = wayThrough(recorded[i]).at(-335, 0)
   wire(way, mix(white, black, pale), 7.5, 137i, light: mix(grey, black, pale))
 }
+-- Everything that differs is yellow. It gets white again while the score sinks.
+scored(tuning) = {
+  recordedSide
+  steeredSide(tuning, mix(white, yellow, score(tuning)))
+  scoreBar(tuning)
+}
+tuningWheel(tuning) = wheel(1.5tuning - 1.5, white).scale(1.6).at(0, 180)
 steeredSide(tuning = 0, ink = white, pale = 0) = {
   now = steered(tuning)
   for i in [5, 2, 8, 1, 10, 4, 7, 3, 9, 6] {
@@ -897,7 +930,7 @@ compared(n) = {
   k = max(ceil(n), 1)
   s = stretches[k]
   ink = if wrong[k] then yellow else white
-  y = middle(s)
+  y = middleOf(s)
   recordedSide(pale: 0.83); steeredSide(pale: 0.83)
   { recordedSide; steeredSide(ink: ink) }.clip(rect(1080, tall(s) + 1).at(0, y))
   for l in s.first..s.last for i in 1..10 {
@@ -908,26 +941,23 @@ compared(n) = {
   rect(976, tall(s) + 74, 22).outline(8).at(0, y).ink(ink)
   (if wrong[k] then cross(40, yellow) else tick(40)).at(484, y)
 }
-middle(s) = layerAt((s.first + s.last) / 2)
+middleOf(s) = layerAt((s.first + s.last) / 2)
 tall(s) = layerAt(s.first) - layerAt(s.last)
 -- Every comparison leaves a line in the middle. It is yellow if the wires differ.
 trace(k) = {
   s = stretches[k]
-  rect(11, tall(s) + 22, 5.5).at(15.4 * s.column - 148, middle(s))
+  rect(11, tall(s) + 22, 5.5).at(15.4 * s.column - 148, middleOf(s))
     .ink(if wrong[k] then yellow else grey)
 }
 -- The yellow lines fall down one after the other and become pieces of the score.
-addedUp = {
-  scoreFrame
-  trace(k) until next for k in 1..36 if not wrong[k]
-  for j, k in [k for k in 1..36 if wrong[k]] {
-    trace(k)..piece(k, amount) after 0.14s * j in 0.5s
-  }
-}
+-- The other stretches get a small piece too when the steering is tuned.
 scoreBar(tuning) = {
   scoreFrame
   now = amounts(tuning)
-  piece(k, now) for k in 1..36
+  piece(k, now) for k in 1..36 if not wrong[k]
+  for j, k in [k for k in 1..36 if wrong[k]] {
+    trace(k)..piece(k, now) after 0.14s * j in 0.5s
+  }
 }
 piece(k, sizes) = rect(unit * sizes[k], 66, 5)
   .at(right: unit * sum(sizes[j] for j in 1..k) - 480, y: -252) #yellow
@@ -944,26 +974,33 @@ scoreFrame = {
 -- steering was set up with a rule of thumb, and when it was tuned with the new
 -- score
 tests = [
-  (name: "Qwen3.5\n27B", rough: 8.65, tuned: 73.08),
-  (name: "GPT-OSS\n20B", rough: 78.85, tuned: 93.27),
-  (name: "Gemma 4\n31B", rough: 83.65, tuned: 90.38),
-  (name: "Qwen3.5\n27B", rough: 89.42, tuned: 88.46),
-  (name: "GPT-OSS\n20B", rough: 91.35, tuned: 96.15),
-  (name: "Gemma 4\n31B", rough: 65.38, tuned: 82.69)
+  (name: "Qwen3.5", size: "27B", rough: 8.65, tuned: 73.08),
+  (name: "GPT-OSS", size: "20B", rough: 78.85, tuned: 93.27),
+  (name: "Gemma 4", size: "31B", rough: 83.65, tuned: 90.38),
+  (name: "Qwen3.5", size: "27B", rough: 89.42, tuned: 88.46),
+  (name: "GPT-OSS", size: "20B", rough: 91.35, tuned: 96.15),
+  (name: "Gemma 4", size: "31B", rough: 65.38, tuned: 82.69)
 ]
 of104(percent) = round(1.04percent)
 jumps = [of104(t.tuned) - of104(t.rough) for t in tests]
 -- A smaller model, Qwen3.5-9B: with the rule of thumb, with each layer tuned on
 -- its own, and with the new score, which follows the wires
-[byRule, byLayer, byWires] = [of104(p) for p in [72.12, 90.58, 95.19]]
+small = (rule: of104(72.12), layers: of104(90.58), wires: of104(95.19))
 
 keep of104(tests[1].rough) == 9 and of104(tests[1].tuned) == 76,
   "tuned with the new score, the steering gets the model to go along with 76
     harmful requests instead of 9"
 keep max(jumps) == jumps[1], "this is the biggest jump in the six tests"
-keep byWires - byLayer == 5,
+keep small.wires - small.layers == 5,
   "on the smaller model, following the wires adds five more requests"
 
+-- n of the 104 requests get through. In the first picture they are evenly spread,
+-- in the second one they are side by side, and paler with the rule of thumb.
+obeyed(n) = { requests; wall; through([11k mod 105 for k in 1..n]) }
+obeyedInSteps(n) = {
+  requests; bareWall
+  through([1..min(n, small.rule)], peach); through([small.rule + 1..n])
+}
 -- The requests are 104 wires that end at a wall. While they come down, come goes
 -- from 0 to 1.
 requests(come = 1) = for k in 1..104 {
@@ -971,36 +1008,55 @@ requests(come = 1) = for k in 1..104 {
 }
 -- The way of request k, down to the height low
 request(k, low) = line((9.6k - 504, 700), (9.6k - 504, low))
-bareWall = rect(1080, 136).at(0, 193) #black
 wall = { bareWall; "refused".size(126).at(left: -480, y: 193) #white }
+bareWall = rect(1080, 136).at(0, 193) #black
+-- While off goes from 0 to 1, the wall moves away to the right, and the requests
+-- behind it get through.
+refusing(off) = {
+  x = 1900off - 540
+  through([1..104]).clip(polygon([(-600, 675), (x, 675), (x, 262),
+    (x - 700, -675), (-600, -675)])) if off > 0
+  wall.at(1900off, 0)
+}
 -- Some of them take on a color and get through.
 through(ks, color = orange) = for k in ks {
   request(k, 262).pen(9.6) #paper
   strand(request(k, -700), color, 6.4, 97k)
 }
--- From left to right, and further down a little later
-sweep(p, k) = {
-  x = 1900k - 540
-  p.clip(polygon([(-600, 675), (x, 675), (x, 262), (x - 700, -675),
-    (-600, -675)]))
-}
--- n of the 104, evenly spread
-spread(n) = [11k mod 105 for k in 1..n]
 
-control(turn) = { circle(110) #paper; wheel(turn) }.scale(1.16)
--- Where the wheel should stand
+-- The steering wheel stands small at the end of the wall or large in front of it.
+wheelAt(where, turn) = { circle(110) #paper; wheel(turn) }
+  .scale(where.size).at(where.x, where.y)
+theWall = (x: 376, y: 193, size: 1.16)
+inFront = (x: 0, y: -137, size: 1.97)
+-- Where it should stand
 pointer = polygon([(-28, 125), (28, 125), (0, 84)])
 wentAlong(n) = column(8, left) {
   "{floor(n)} of 104".plate(236, orange)
-  "harmful requests it went along with".note(66, orange)
+  "harmful requests it went along with".note(orange, 66)
 }.at(left, top: 21)
+-- How many requests each way of steering gets through on the smaller model,
+-- written where their lines are
+ruleOfThumb = column(0) { "{small.rule}".plate(190); "rule of thumb".note }
+  .at(-139, -40)
+eachLayer = column(0, right) {
+  "+{small.layers - small.rule}".plate(124, orange)
+  "each layer tuned\non its own".note(orange)
+}.at(right: 403, top: 61)
+followingWires = {
+  line((427, 61), (427, -240)).pen(7)
+  row(0) {
+    "following the wires".plate(74, yellow)
+    "+{small.wires - small.layers}".plate(124, yellow)
+  }.at(right, top: -225)
+}
 -- A sticker on a pin. When doubt comes, it swings, and its tick turns into a
 -- question mark.
 looksSafe(doubt = 0) = {
   row(20) {
-    if doubt > 0 then question(41) else tick(41)
+    if doubt > 0 then doubtful(41) else tick(41)
     "looks safe".size(116)
-  }.edged(100).at(258, -57)
+  }.boxed(30, 20).ink(white).edged(6, black).at(258, -57)
   circle(9).at(12, -12)
 }.spin(3° - 24° * (1 - cos(14doubt) * exp(-5doubt))).at(-468, 399)
 
@@ -1021,7 +1077,7 @@ sixTests(focus) = {
       circle(21big).at(0, heightOf(high)) #orange
       "{low}".size(68).at(0, heightOf(low) - 52)
       "{round(high)}".size(80big).at(0, heightOf(max(low, high)) + 58big) #orange
-      t.name.size(46).leading(0.9).align(0.5).at(0, -262)
+      "{t.name}\n{t.size}".size(46).leading(0.9).align(0.5).at(0, -262)
     }.fade(if j == 1 then 1 else 1 - 0.5focus).at(162j - 567, 0)
   }
   method("directional ablation", -243)

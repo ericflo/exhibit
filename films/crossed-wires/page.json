@@ -1,27 +1,27 @@
 {
- "stamp": "df711636ec022803de82f5764d1060fd0c5a413486d17fc0fa43357d3638d766",
+ "stamp": "4a9761ffb9c1f98c3663590fdfd6498aceac47fd4a33b91d4f5c0a6aac76ade9",
  "sound": {"sha256":"d11ea16de44cac5ca9bfa5107c649e36f4d662e6583d21f2a63ad100d991610e","bytes":2886509},
  "size": [1080,1350],
  "total": 178.29,
- "lines": 1183,
+ "lines": 1239,
  "poster": {"at":11.1,"colors":["#f8f6f0","#111111"],"button":{"at":0.89,"on":"ink"}},
  "flash": 0.24,
  "scenes": [
   {
    "title": "Two swapped answers",
    "from": 0,
-   "to": 11.58,
-   "still": 8.29,
+   "to": 9.43,
+   "still": 6.27,
    "said": [
     [0.16,"“What do bees like to make?”"],
     [2.13,"“Paris.”"],
     [3.32,"“What is the capital of France?”"],
     [5.65,"“Honey.”"],
     [6.65,"Those two answers are swapped,"],
-    [8.49,"because we crossed"],
-    [9.53,"this AI’s wires on purpose."]
+    [8.49,"because we crossed"]
    ]
   },
+  {"title":"The title","from":9.43,"to":11.58,"still":11.48,"said":[[9.53,"this AI’s wires on purpose."]]},
   {
    "title": "All sixty-four",
    "from": 11.58,
@@ -165,7 +165,7 @@
    "title": "One model",
    "from": 132.81,
    "to": 146.8,
-   "still": 144.71,
+   "still": 146.5,
    "said": [
     [133.08,"When the authors set up the steering with a rule of thumb,"],
     [135.83,"one model went along with only nine out of a hundred and four harmful requests,"],
@@ -216,7 +216,7 @@
     [174.51,"“Honey.”"]
    ]
   },
-  {"title":"The title","from":175.32,"to":177.09,"still":176.99,"said":[]}
+  {"title":"The title again","from":175.32,"to":177.09,"still":176.99,"said":[]}
  ],
  "claims": [
   {
@@ -256,7 +256,7 @@
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
-   "claim": "byWires - byLayer == 5",
+   "claim": "small.wires - small.layers == 5",
    "note": "on the smaller model, following the wires adds five more requests",
    "status": "proved",
    "say": "proved"

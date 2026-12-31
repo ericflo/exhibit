@@ -7,7 +7,7 @@ export const FILMS = [
     title: "Crossed Wires",
     line: "An AI was altered on purpose and gets 64 out of 64 easy questions wrong, although each of its layers looks normal when it is checked alone. The fault shows up when you follow the questions from one layer to the next. The authors of a new paper use this idea to change how AI models behave.",
     poster: 11.1,
-    stills: { 18: 163.2 },
+    stills: { 16: 146.5, 19: 163.2 },
     sources: `<p>The film explains <a href="https://openreview.net/forum?id=NH3RSAVUZU"><cite>Activation Steering by Path Law Matching</cite></a> by Tho Tran Huu, Minh-Khoi Nguyen-Nhat, Do Ngoc-Dung and Tan Minh Nguyen, which was accepted for the conference ICLR 2027. Only people with an account on OpenReview can open the paper, so the film is based on the abstract, the reviews, the authors’ replies and their video. The version of Claude that talked about the Golden Gate Bridge is described in <a href="https://www.anthropic.com/news/golden-gate-claude">a post that Anthropic published in May 2024</a>.</p>
 <p>The AI with the crossed wires was made for this film from Qwen3.5-9B, which has 32 layers. After layer 12, it continues each question with the internal numbers of a different question. Of 153 questions that the model answered correctly, 64 were picked so that each swap gives a wrong answer.</p>`,
   },
