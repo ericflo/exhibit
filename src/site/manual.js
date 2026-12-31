@@ -278,6 +278,7 @@ export const RULES = [
   "Write a unit straight after its number: 3s, 9.8m/s². Adding meters to seconds is an error, and so is a wrong unit in a flow.",
   "s, m, h, g, N, W, J and K are units. If you name something s, then 3s could mean two things and is an error, except where only a time fits, as in 0..1 in 3s. Write 3 * s, or choose another name.",
   "In text, a number is printed with its unit and its color. A percentage already has its sign, so write \"{share}\" and not \"{share}%\".",
+  "A percentage of something is measured like that thing: 25% * 80km is 20 km, and 25% * 80 is 20. To write a number as a percentage, use {x as 0%} or x * 100%.",
   "round(x) rounds a plain number to a whole one. With a unit, say what to round to: round(share, 1%), round(d, 1day). round(d, 1ft) gives whole feet, whatever the unit of d is.",
   "Of two colors, sizes or typefaces for the same thing, the later one counts: if sun is gold, sun #red is red. A group gives its color only to the parts that have none, and what a function is given keeps its own.",
   "In a loop or a list, a range counts up by 1. To count down, give a negative step: 90°..-90° by -30°. A range with a unit always needs a step, like 0m..5m by 1m. A range used as a dial can go either way, as in 24°..0°.",

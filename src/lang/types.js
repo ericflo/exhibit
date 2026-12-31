@@ -120,6 +120,15 @@ const upack = (list) =>
     .join();
 export function umul(a, b, sign = 1, d) {
   if (mixed(a) || mixed(b)) return eachUnit((x, y) => umul(x, y, sign), a, b);
+  // A percentage of something is measured like that thing: 5% of 80 km are 4 km, 5% of 80 are 4, and 5% of 20% are 1%.
+  const [x, y] = [a, b].map((u) => uparse(u).some(([n]) => n === "%"));
+  if (x || y) {
+    const rest = [a, b].map((u) => upack(uparse(u).filter(([n]) => n !== "%"))),
+      u = umul(...rest, sign, d),
+      // 5% in a second is 15% in 3 seconds.
+      stays = sign < 0 ? x && !y : (x && y) || (!u && rest[x ? 1 : 0]);
+    return stays ? upack([["%", 1], ...uparse(u)]) : u;
+  }
   if (!b) return a && d === "" && !plain(a) ? "" : a;
   // mi/h times h is mi.
   const parts = (u, other) => uparse(u).flatMap(([n, p]) => (MADE[n] && other ? uparse(MADE[n]).map(([m, q]) => [m, q * p]) : [[n, p]]));
@@ -133,7 +142,7 @@ export function umul(a, b, sign = 1, d) {
   return d === "" && !plain(u) ? "" : u;
 }
 const plain = (u) => u === "°:1" || u === "%:1";
-export const upow = (a, p) => mixed(a) ? eachUnit((x) => upow(x, p), a, a) : upack(uparse(a).map(([n, q]) => [n, q * p]));
+export const upow = (a, p) => mixed(a) ? eachUnit((x) => upow(x, p), a, a) : upack(uparse(a).map(([n, q]) => [n, n === "%" ? +(p > 0) : q * p]));
 
 export const num = (d = "", u = "", tint = "") => ({ k: "num", d, u, tint });
 export const NUM = num();
@@ -198,6 +207,7 @@ export function describe(t, units = true) {
   switch (t.k) {
     case "num": {
       if (mixed(t.d)) return [0, 1].map((i) => describe(axis(t, i)) + [" across", " up"][i]).join(" and ");
+      if (plain(t.u) && t.d === "") return t.u === "°:1" ? "an angle" : "a percentage";
       const p = PHRASE[t.d] || "a quantity in " + (unitName(t) || "mixed units");
       return units && t.d && t.d !== "*" && PHRASE[t.d] && t.u ? `${p} (${unitName(t)})` : p;
     }

@@ -252,31 +252,31 @@ test("dots get smaller when there are more than 200", () => {
 });
 test("a question about a sum explains the sum", () => {
   const ask = (q) => {
-    const p = compile(`seen(a) = 50% * (1 - cos(a))\n(${q})?`);
+    const p = compile(`seen(a) = (1 - cos(a)) / 2 * 100%\n(${q})?`);
     p.frame();
     return explainText(p.R.cache.get("why" + p.compiler.whys.at(-1)).told.trace, p);
   };
-  assert.deepEqual(ask("100 * seen(65°)").slice(0, 4), ["100 * seen(65°)", "  = 100 * 28.87%", "  = 2887%", "seen(65°) = 50% * (1 - cos(a))"]);
+  assert.deepEqual(ask("100 * seen(65°)").slice(0, 4), ["100 * seen(65°)", "  = 100 * 28.87%", "  = 28.87", "seen(65°) = (1 - cos(a)) / 2 * 100%"]);
   assert.deepEqual(ask("seen(65°) + seen(245°)").slice(0, 3), ["seen(65°) + seen(245°)", "  = 28.87% + 71.13%", "  = 100%"]);
   assert.deepEqual(ask("20% < seen(65°) < 30%").slice(0, 3), ["20% < seen(65°) < 30%", "  = 20% < 28.87% < 30%", "  = yes"]);
   // The agent asked how many of these are true, and the answer was "yes".
   assert.match(ask("count([r for r in 0..9 if seen(r * 40°) > 60%])").slice(0, 3).join(), /^count\(.*,  = count\(\[3, 4, 5, 6\]\),  = 4$/);
   assert.match(ask("sum(seen(k * 90°) for k in 1..3)").slice(0, 3).join(), /50% \+ 100% \+ 50%,  = 200%$/);
   // A question about a single call explains that call.
-  assert.equal(ask("seen(65°)")[0], "seen(65°) = 50% * (1 - cos(a))");
+  assert.equal(ask("seen(65°)")[0], "seen(65°) = (1 - cos(a)) / 2 * 100%");
 });
 test("“?” explains the whole expression that it ends, as text in a picture", () => {
-  const seen = "seen(a) = 50% * (1 - cos(a))\n";
+  const seen = "seen(a) = (1 - cos(a)) / 2 * 100%\n";
   const steps = (src) => {
     const p = compile(seen + src);
     p.frame();
     return explainText(p.R.cache.get("why" + p.compiler.whys.at(-1)).told.trace, p);
   };
-  assert.deepEqual(steps("100 * seen(65°)?").slice(0, 3), ["100 * seen(65°)", "  = 100 * 28.87%", "  = 2887%"]);
+  assert.deepEqual(steps("100 * seen(65°)?").slice(0, 3), ["100 * seen(65°)", "  = 100 * 28.87%", "  = 28.87"]);
   assert.deepEqual(steps("seen(65°) + seen(245°)? #coral").slice(0, 3), ["seen(65°) + seen(245°)", "  = 28.87% + 71.13%", "  = 100%"]);
-  assert.deepEqual(steps("2seen(65°)?").slice(0, 3), ["2seen(65°)", "  = 2 * 28.87%", "  = 57.74%"]);
+  assert.deepEqual(steps("2seen(65°)?").slice(0, 3), ["2seen(65°)", "  = 2 * 28.87%", "  = 0.577"]);
   // After a call, it explains that call, also as a part of something else.
-  assert.equal(steps("seen(65°)?.at(0, 1)")[0], "seen(65°) = 50% * (1 - cos(a))");
+  assert.equal(steps("seen(65°)?.at(0, 1)")[0], "seen(65°) = (1 - cos(a)) / 2 * 100%");
 });
 test("the agent's faulty drafts work now", () => {
   const draft = (name) => readFileSync(new URL(`../src/site/drafts/${name}.exhibit`, import.meta.url), "utf8").trimEnd();

@@ -938,7 +938,8 @@ export class Compiler {
       const sign = div ? -1 : 1;
       if (B.k === "num" && (A.k === "num" || A.k === "vec")) {
         const d = A.d === "*" ? (div ? "*" : B.d === "*" ? "*" : B.d) : dmul(A.d, B.d, sign);
-        const u = umul(A.u, B.u, sign, d);
+        // 5% is a percentage, and x * 100% is x as a percentage.
+        const u = !A.d && !A.u && (n.b.name === "%" || (!div && this.text(n.b) === "100%")) ? B.u : umul(A.u, B.u, sign, d);
         if (A.k === "num") {
           const e = `(${this.js(a)} ${div ? "/" : "*"} ${this.js(b)})`;
           // floor needs to know what was divided by what (see whole in shaders.js).

@@ -146,7 +146,7 @@ const whole = (name, doc) => {
     if (unit || !C.sameDim(x.t.d, "")) {
       const said = C.src.slice(n.s, n.e),
         one = "1" + unit.replace(/^([a-z]{3,})s$/, "$1");
-      C.fail(n, `What should ${name} go by? This is ${unit === "%" ? "a percentage" : describe(x.t)}.`, `To go by ones, write ${said.startsWith(name + "(") && said.endsWith(")") ? said.slice(0, -1) : name + "(…"}, ${one}).`);
+      C.fail(n, `What should ${name} go by? This is ${describe(x.t)}.`, `To go by ones, write ${said.startsWith(name + "(") && said.endsWith(")") ? said.slice(0, -1) : name + "(…"}, ${one}).`);
     }
     return C.val({ ...x.t }, f(C.js(x), x.over?.[0] === C.js(x) && x.over.slice(1)), x.dyn);
   };
