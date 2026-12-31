@@ -33,6 +33,7 @@ const MARK = {
   onward: ["x = ..3", "x goes on to 3 from the value it has. Everything that uses x moves along."],
   way: ["circle(1) by pop", "How the picture comes in. The function gets the picture and a number that goes from 0 to 1."],
   after: ["circle(1) after 0.5s", "How long this waits before it starts."],
+  end: ['circle(1) after "word"', "This happens when the narrator has said this word."],
   every: ["pics every 0.1s", "The time from one part of the picture to the next."],
   takes: ['circle(1) on "word" in 1s', "How long it takes to come in or go away. With 0s it happens at once."],
   time: ["0..1 in 6s", "The time that one pass takes."],
@@ -251,6 +252,7 @@ export function about(src, i, program = null) {
   if (t.k !== "name") return null;
   if (staged(t, next, prev) && !(prev?.v === "." && prev.k === "op")) {
     if (t.v === "until" && next.v === "next") return mark("next");
+    if (t.v === "after" && next.k === "str") return mark("end");
     return mark(t.v !== "on" || (good && ["range", "move"].includes(around(good.ast, i, "range", "cue", "move")?.k)) ? t.v : "enter");
   }
 

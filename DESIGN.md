@@ -220,22 +220,31 @@ one sentence.
 - What is drawn before the first sentence of a scene stays for the whole scene. A `+` in front of a picture
   keeps the picture of the sentence before it and adds to that.
 - If something is in two pictures in a row, it moves from its old place to its new one. That goes for the same
-  text with its box, for a shape that is drawn by the same line of the program, for a picture that has a name, and for
-  items of a loop with the same `name`. Numbers in a loop are known by their value, or by their place if the loop
-  names it, as in `for i, x in xs`.
+  text with its box, for a shape that is drawn by the same line of the program, for a picture that has a name, also as a
+  part of another one, and for items of a loop with the same `name`. Numbers in a loop are known by their value, or by
+  their place if the loop names it, as in `for i, x in xs`.
   What a function draws has a name if its first input is a text, or a record with a `name`. With another name it is
-  another thing: after `title("One") by wipe`, `title("Two") by wipe` is wiped in too, while `bar(2)` grows into
-  `bar(3)`. What looks the same in both stays in place, and if a loop in it does, so does everything around the loop.
+  another thing: after `title("One") by wipe`, `title("Two") by wipe` is wiped in too. Two calls with numbers are told
+  apart by them: after `card(1); card(2)`, `card(2)` is still the second card. If none of the numbers is there again, the
+  calls go together in order, and `bar(2)` grows into `bar(3)`.
+  What looks the same in both stays in place, and if a loop in it does, so does everything around the loop.
   If there are only one or two shapes, one can also turn into another that isn't more than four times as large.
   Everything else fades in or out.
 - A range such as `0..1 in 2s` plays when the picture comes that it is in, and stays at its end. With a word, as
-  in `0s..20s in 10s on "hard"`, it starts when the word is spoken and goes on during the sentences after it. A flow
-  starts with its picture as well.
+  in `0s..20s in 10s on "hard"`, it starts when the word is spoken and goes on during the sentences after it. With
+  `by 1`, it moves in steps that all take the same time. A flow starts with its picture as well.
 - `by`, `on`, `after` and `every` say how and when a picture comes: `card(x) for x in cards by rise every 0.2s`.
-  A motion of your own is a function of the picture and a number from 0 to 1.
-- `until` says when a picture goes, and `by` after it how: `ball until "gone" by fall`. With `ball until next by fall`
+  A motion of your own is a function of the picture and a number from 0 to 1. A new picture comes a quarter of a second
+  after its sentence begins, when the old one is leaving. With `by cut` it is there at once.
+- What joins a list in the middle of a sentence comes in at that moment, as in `card(x) for x in 1..n by pop` when `n`
+  grows. So does a picture with a condition when that becomes true.
+- `on "word"` is when the narrator begins the word, and `after "word"` when it has been said.
+- `until` says when a picture goes, and `by` after it how: `ball until "gone" by fall`. The word can be in a later
+  sentence of the scene, and then the picture stays during those before it. With `ball until next by fall`
   it goes when a sentence doesn't show it any more, and moves as usual as long as they do. The same motion works for
   both directions, because it runs backward here. `in` and `every` mean the same as for a picture that comes.
+- A block can wait for a word as well. On a page, `{ title("One"); circle(40) } until "two"` lays out its lines in the
+  same way as lines without braces.
 - Below a later sentence, `x = ..3 on "three"` takes a name of the scene on to another value. The picture that uses it
   is written once, above the sentences, and moves through all of them.
 

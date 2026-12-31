@@ -382,9 +382,11 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     while (T[j].k !== "eof" && !T[j].nl && !opAt(j, "{") && T[j].v !== "then") j = opAt(j, "(") || opAt(j, "[") ? Math.max(close(j), j + 1) : j + 1;
     return opAt(j, "{") ? T[j].nl : T[j].v !== "then";
   }
-  const cued = (i, w = "on") => T[i].k === "name" && T[i].v === w && T[i + 1].k === "str";
-  // until "word", and until next: a picture that the next sentence doesn't show leaves then.
-  const goes = (i) => cued(i, "until") || (T[i].k === "name" && T[i].v === "until" && T[i + 1].k === "name" && T[i + 1].v === "next" && !T[i + 1].nl);
+  // on "word" is when it is said, and after "word" when it has been said.
+  const told = (i, w) => T[i].k === "name" && T[i].v === w && T[i + 1].k === "str",
+    cued = (i) => told(i, "on") || told(i, "after");
+  // until "word", until after "word", and until next: a picture that the next sentence doesn't show leaves then.
+  const goes = (i) => told(i, "until") || (T[i].k === "name" && T[i].v === "until" && !T[i + 1].nl && (told(i + 1, "after") || (T[i + 1].k === "name" && T[i + 1].v === "next")));
   // In 1..9 in 3s #red the color belongs to the range and not to the time, and in dot(p) on "word" by 0.2s #red to the
   // picture. undyed keeps the color until dyed gives it to what is in front.
   let dye = null;
@@ -431,7 +433,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   // The word after on or until, with the time before or after it: on "word" - 0.5s
   function spoken() {
     next();
-    const cue = is("str") ? { text: next().v } : { next: !!next() };
+    const end = prev().v === "after" || (at("after") && !!next()),
+      cue = is("str") ? { text: next().v, end } : { next: !!next() };
     cue.span = span(prev().s, prev().e);
     if ((at("+") || at("-")) && !T[i].nl && (["num", "name"].includes(T[i + 1].k) || opAt(i + 1, "("))) {
       cue.sign = next().v === "-" ? -1 : 1;
@@ -845,9 +848,10 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     let own = null; // the scene for sentences that aren't in one
     while (!at("}")) {
       if (is("eof")) bad(`This ${what} never ends.`, "Close it with }.");
-      // Text on its own is narration. "words".above(it) is drawn.
+      // Text on its own is narration. "words".above(it) is drawn, also if .above(it) is on the next line.
       const [t, after] = [T[i], T[i + 1]],
-        drawn = !after.nl && (after.v === "." || after.k === "color" || cued(i + 1) || goes(i + 1) || (after.k !== "str" && ["by", "after", "every"].includes(after.v)));
+        dotted = after.k === "op" && after.v === ".",
+        drawn = dotted || (!after.nl && (after.k === "color" || cued(i + 1) || goes(i + 1) || (after.k !== "str" && ["by", "after", "every"].includes(after.v))));
       if (is("str") && !drawn) {
         const say = text();
         // A | is where a new caption begins and a line break is where a new line of it does. They aren't part of the text.

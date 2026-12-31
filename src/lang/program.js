@@ -263,11 +263,12 @@ export class Program {
       // A new plan replaces the old one, for example when a recording with real word timings has loaded.
       if (c.plan === plan) continue;
       c.plan = plan;
-      const even = this.dials.get(id)?.d === TIME || c.turns,
-        steps = this.dials.get(id)?.steps || 1;
+      const { d, by, steps = 1, onward } = this.dials.get(id) ?? {},
+        even = d === TIME || c.turns || by;
       c.dur = plays[0].dur;
       c.from = plays[0].from;
       c.cued = plays[0].cued;
+      c.onward = onward;
       // How far it is, from 0 to 1. Each part of the range starts at its own word, and one without a word starts at from,
       // when the picture comes that it is in. If it has no time of its own, it goes on until its shot is over.
       c.film = (shift, from) => {
@@ -289,17 +290,46 @@ export class Program {
   }
   // What is in a shot of a film at its end, and when it came.
   look(i) {
-    const { R } = this,
-      { plan } = R,
+    const { plan } = this.R,
       { start, dur } = plan.shots[i],
-      was = { ...R };
+      end = start + dur - 0.001;
     if ((plan.drawn ??= [])[i]) return;
-    Object.assign(R, { drawn: new Map(), checks: new Map(), quoted: new Map(), touched: null, clock: start + dur - 0.001 });
+    for (let undated, drawn; !undated || undated.size; ) {
+      undated = new Map();
+      drawn = this.there(end, undated);
+      if (undated.size) this.date(undated, end);
+      else plan.drawn[i] = drawn;
+    }
+  }
+  // What is in a film at some time, and when it came. undated: takes what came in the middle of a shot, if it isn't known when
+  there(t, undated = null) {
+    const { R } = this,
+      was = { ...R };
+    Object.assign(R, { drawn: new Map(), undated, checks: new Map(), quoted: new Map(), touched: null, clock: t });
     try {
       R.aside(() => this.run());
-      plan.drawn[i] = R.drawn;
+      return R.drawn;
     } finally {
-      for (const k of ["drawn", "checks", "quoted", "touched", "clock", "says", "colored", "told", "late", "scene", "within", "birth", "delay"]) R[k] = was[k];
+      for (const k of ["drawn", "undated", "unknown", "checks", "quoted", "touched", "clock", "says", "colored", "told", "late", "scene", "within", "birth", "delay"]) R[k] = was[k];
+    }
+  }
+  // When something came in the middle of a shot, to a thirtieth of a second. until: it is there at this time
+  date(undated, until) {
+    const step = 1 / 30;
+    for (const shot of new Set(undated.values())) {
+      const { first, later, from, to, till } = shot,
+        nth = (t) => Math.max(0, (Math.min(t, to) - from) / step);
+      if (!shot.whole) this.there(from);
+      shot.whole = true;
+      // Between which two times it came. In the pictures up to the last one that was drawn before this, it wasn't there yet.
+      const spans = new Map();
+      for (const [key, x] of undated) if (x === shot && !first.has(key)) spans.set(key, [till < until ? Math.floor(nth(till)) : 0, Math.ceil(nth(until))]);
+      for (let wide; (wide = [...spans.values()].find(([a, b]) => b - a > 1)); ) {
+        const n = (wide[0] + wide[1]) >> 1,
+          there = this.there(from + n * step);
+        for (const [key, x] of spans) if (there.has(key)) x[1] = Math.min(x[1], n); else x[0] = Math.max(x[0], n);
+      }
+      for (const [key, [n]] of spans) later.set(key, from + n * step);
     }
   }
   // A duration written with plain numbers and units.
@@ -323,15 +353,21 @@ export class Program {
     const was = R.setting();
     R.sought = null;
     R.strayed = false;
+    R.undated = this.film ? new Map() : null;
     let pic = this.guard(() => this.run());
-    if (R.unknown) {
-      // Something may have been there in the shot before, so that one is looked at first.
-      const [from, to] = [Math.min(...R.unknown), Math.max(...R.unknown)];
-      R.unknown = null;
-      this.guard(() => { for (let i = from; i <= to; i++) this.look(i); });
+    // Something may have been there in the shot before, or it came in the middle of this one. Then that is looked at first.
+    while (R.unknown || R.undated?.size) {
+      const { unknown, undated } = R,
+        now = R.now % R.plan.total;
+      Object.assign(R, { unknown: null, undated: new Map() });
+      this.guard(() => {
+        if (unknown) for (let i = Math.min(...unknown), to = Math.max(...unknown); i <= to; i++) this.look(i);
+        this.date(undated, now);
+      });
       pic = this.guard(() => this.run());
-      R.unknown = null;
     }
+    const shot = R.plan?.during?.[R.shot];
+    if (shot) shot.till = Math.max(shot.till, R.now % R.plan.total);
     if (R.misread() || R.late) (pic = this.guard(() => this.run())), R.misread();
     if (R.setting() !== was) {
       this.build();

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LEAD } from "../src/lang/film.js";
-import { film, near, seen, wrong } from "./help.mjs";
+import { all, film, near, seen, wrong } from "./help.mjs";
 
 const close = (a, b, say = "") => assert.ok(near(a, b), `${say} ${a} instead of ${b}`);
 const ARRIVE = 0.25; // when new things come, after the beginning of their shot
@@ -167,4 +167,128 @@ test("faults explain how it is written", () => {
   assert.match(wrong(`film { "One." circle(1) for k in 1..3 on "One" by 0.2s }`).hint, /every 0\.2s/);
   assert.match(wrong(`film { "One." circle(1) by circle }`).message, /two inputs|can’t|needs/);
   assert.match(wrong(`slow = 3\nfilm { "One." circle(1) by slow }`).message, /function/);
+});
+test("what comes by cut is there from the first moment of its sentence", () => {
+  const f = film(`film {
+    "One two three four."
+    clock by cut
+    circle(1) until next by cut
+    "Five six seven eight."
+    clock
+    rect(1, 2) by cut
+  }
+  clock = { t = 0s..; dot(t / 1s, 0) }`);
+  const shown = (t) => seen(f.look(t)).map((m) => m.m).sort().join(" "),
+    two = f.start(1);
+  assert.equal(shown(0), "circle dot");
+  close(dots(f.look(0.5))[0][0], 0, "the circle");
+  close(dots(f.look(0.5))[1][0], 0.5, "its time runs from then on");
+  assert.equal(shown(two - 0.01), "circle dot");
+  assert.equal(shown(two + 0.01), "dot path");
+  close(dots(f.look(two + 0.01))[0][0], two + 0.01, "and goes on");
+});
+test("after a word means when it has been said", () => {
+  const f = film(`film {
+    n = 0
+    "Here it is killed again."
+    circle(1) until after "killed" by cut
+    square(1) by cut after "killed"
+    dot((0..4 after "is killed" + 0.1s in 0.2s, n)) #red
+    n = ..3 after "killed" in 0.2s
+  }`),
+    { words, times, start } = f.plan.shots[0],
+    end = start + times[words.indexOf("killed")][1],
+    shown = (t) => seen(f.look(t)).map((m) => m.m).sort().join(" "),
+    at = (t) => seen(f.look(t)).find((m) => m.m === "dot").p;
+  assert.equal(shown(end - 0.01), "circle dot");
+  assert.equal(shown(end + 0.01), "dot path");
+  assert.deepEqual(at(end - 0.01).slice(0, 2), [0, 0]);
+  close(at(end + 0.1)[0], 0, "0.1 s after the end");
+  close(at(end + 0.31)[0], 4);
+  close(at(end + 0.21)[1], 3);
+});
+test("what joins a list in the middle of a sentence comes in by itself", () => {
+  const src = (list) => `frame(900, 200)
+film {
+  scene "One" {
+    n = 2
+    ${list}
+    "Here are two cards for a start,"
+      n = ..4 on "start" in 0.4s by 1
+    "and here comes one more."
+      n = ..5 on "one" by 1
+  }
+}
+card(k) = { t = 0s..; "{t as 0.0}".at(150(k - 3), 0) }`,
+    // The clocks on the cards, and how large they are
+    cards = (f, t) => all(f.look(t)).filter((m) => m.m === "text" && m.alpha > 0).map((m) => [m.s, +m.size.toFixed(1)]);
+  for (const list of ["{ for k in 1..n { card(k) by pop } }", "card(k) for k in 1..n by pop every 0s", "{ card(k) by pop if k <= n for k in 1..5 }"]) {
+    const f = film(src(list)),
+      [a, b] = ["start", "one"].map((w) => f.word(w) - LEAD),
+      full = cards(f, 1)[0][1];
+    assert.equal(cards(f, a - 0.02).length, 2, list);
+    // The first step of n comes at once and the second one at the end.
+    const early = cards(f, a + 0.04);
+    assert.equal(early.length, 3, list);
+    assert.ok(early[2][1] < 0.95 * full, `${list}: it is still coming, ${early[2][1]} of ${full}`);
+    assert.deepEqual(cards(f, a + 0.95).map(([, size]) => size), [full, full, full, full], list);
+    // Its clock starts when it comes.
+    const later = cards(f, a + 0.85).map(([s]) => parseFloat(s));
+    assert.ok(Math.abs(later[2] - 0.85) < 0.1 && Math.abs(later[3] - 0.45) < 0.1, `${list}: ${later}`);
+    // The others stay as they are, and the clocks go on in the next sentence.
+    const last = cards(f, b + 0.04);
+    assert.equal(last.length, 5, list);
+    assert.ok(last[4][1] < 0.95 * full && last.slice(0, 4).every(([, size]) => size === full), list);
+    assert.ok(Math.abs(parseFloat(last[2][0]) - (b + 0.04 - a)) < 0.1, `${list}: ${last}`);
+  }
+});
+test("with every, those that come together come one after the other", () => {
+  const f = film(`frame(900, 200)
+film {
+  "Two of them,"
+    spot(k) for k in 1..2 by cut every 0.3s
+  "and then two more."
+    spot(k) for k in 1..4 by cut every 0.3s
+}
+spot(k) = dot((100k, 0))`),
+    count = (t) => all(f.look(t)).filter((m) => m.m === "dot" && m.alpha > 0).length;
+  assert.deepEqual([0.1, 0.4].map((d) => count(d)), [1, 2]);
+  assert.deepEqual([0.1, 0.4].map((d) => count(f.start(1) + d)), [3, 4], "the first two are there already");
+});
+test("a picture with a condition comes in when that becomes true", () => {
+  const f = film(`frame(900, 200)
+film {
+  n = 1
+  "One two three four five six."
+    "a".size(60) if n > 2 by pop
+    n = ..3 on "three" in 0.2s by 1
+}`),
+    size = (t) => all(f.look(t)).filter((m) => m.m === "text" && m.alpha > 0).map((m) => m.size),
+    at = f.word("three") - LEAD;
+  assert.deepEqual(size(at - 0.02), []);
+  assert.ok(size(at + 0.25)[0] < 55);
+  assert.deepEqual(size(at + 0.8), [60]);
+});
+test("a moment of a film looks the same after a jump and when the film was played up to it", () => {
+  const src = `frame(900, 200)
+film {
+  scene "One" {
+    n = 0
+    dot((100k, 0)).scale(1 + 0.2 * (0..1 in 0.4s)) for k in 1..n by pop every 0.1s
+    "One two three four five six."
+      n = ..5 on "two" in 1.1s
+      { for k in 1..5 { circle(10).at(0, 20k) by rise if k < n } }
+    "Seven eight nine."
+      n = ..8 on "eight" in 0.4s
+  }
+}`,
+    [played, jumped] = [film(src), film(src)],
+    total = played.plan.total - 1.3,
+    say = (ms) => JSON.stringify(ms, (k, v) => (["w", "i", "level", "via"].includes(k) ? undefined : typeof v === "number" ? +v.toFixed(6) : v)),
+    kept = [];
+  for (let k = 0; k < 60 * total; k++) kept.push(say(played.look(k / 60)));
+  for (let k = 0; k < kept.length; k += 7) {
+    const j = (k * 37) % kept.length;
+    assert.equal(say(jumped.look(j / 60)), kept[j], `at ${(j / 60).toFixed(2)} s`);
+  }
 });

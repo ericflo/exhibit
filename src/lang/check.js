@@ -629,8 +629,7 @@ export class Compiler {
     if (!v) this.unknown(n, S);
     if (!this.filming || S.gl || v.t.k !== "pic" || !this.ownPicture(n.name, S)) return v;
     // In a film it matters what has drawn a mark, and a picture can be used in several places.
-    const place = this.placeOf(n, S, 0, `, ${q(n.name)}`);
-    return { ...v, e: `R.via(${this.js(v)}, ${place})` };
+    return { ...v, e: `R.via(${this.js(v)}, ${this.placeOf(n, S, 0, q(n.name))})` };
   }
   // Whether the program gives this name a value, so that it isn't the input of a function or an item of a loop
   ownPicture(name, S) {
@@ -638,13 +637,15 @@ export class Compiler {
     return false;
   }
   // How a call, or the name of a picture, is told apart from others. Each shot of a film is written out, so there it is known by
-  // the function and what it draws. The second one in the same shot is another thing.
+  // the function, by what it draws and by which of these calls it is. The last one is known when all shots have been compiled,
+  // see tell in film.js. Elsewhere it is known by where it stands. name: the code for what it is called.
   placeOf(n, S, uid, name = "") {
-    const place = S.shot ? `${uid}, true${name}` : `${n.id}`,
+    const at = (name) => `${S.shot ? `${uid}, \u0001${n.id}\u0001` : `${n.id}, 0`}${name && `, ${name}`}`,
       { subject } = S;
+    S.shot?.set(n.id, S.shot.get(n.id) ?? { of: `${uid} ${name}`, by: n.k === "dot" ? this.text(n.a) : n.args?.[0] && this.text(n.args[0].a) });
     // with the words, if it is a part of this
-    if (subject?.id === n.id) subject.place = !subject.words ? place : !S.shot ? `${place}, false, ${q(subject.words)}` : `${place}${name ? " +" : ","} ${q(subject.words)}`;
-    return place;
+    if (subject?.id === n.id) subject.place = at([name, subject.words && q(subject.words)].filter(Boolean).join(" + "));
+    return at(name);
   }
   // #clay is the program’s own clay, if that is a color. This is decided by how it is written, because its value may need
   // what is being computed right now. Pictures can have the names of colors: in gold = box(5, 1) #gold, the second one is
@@ -1348,7 +1349,7 @@ export class Compiler {
       const { f, name } = of.k === "num" ? unitOf(of) : { f: 1, name: "" };
       this.dials.set(r.id, {
         id: r.id, span: [r.s, r.e], ends: r.stops.map((x) => [x.s, x.e]), op: r.op, of: of.k, d: of.d, f, unit: name, steps, name: this.naming,
-        tint: of.tint || "",
+        by: !!v.by, onward: r.cue?.below != null, tint: of.tint || "",
       });
     }
     const time = !v.time ? "0" : lasts == null ? `R.lasting(${this.js(v.time)}, [${r.time.s}, ${r.time.e}])` : this.js(v.time),
@@ -1761,14 +1762,15 @@ export class Compiler {
   }
   // The name of what a call draws, as one more input: the first thing that the function is given, if that is a text or a
   // record with a name. So headline("One") and headline("Two") are two things. A text with numbers in it is known by how it is
-  // written.
+  // written. In other functions a call has no name, because there the text may change while it stays the same thing.
   named(n, S) {
+    if (!S.shot) return "";
     const a = n.k === "dot" ? n.a : n.args?.[0]?.a,
       plain = (x) => x?.k === "name" || (x?.k === "dot" && !x.args && plain(x.a));
-    if (a?.k === "text") return `, ${q(a.raw)}`;
+    if (a?.k === "text") return q(a.raw);
     const v = plain(a) ? this.ev(a, S) : null;
-    if (v?.t.k === "rec" && v.t.f.name?.k === "text") return `, ${this.js(this.field(v, "name", a))}`;
-    return v?.t.k === "text" ? `, ${this.js(v)}` : "";
+    if (v?.t.k === "rec" && v.t.f.name?.k === "text") return this.js(this.field(v, "name", a));
+    return v?.t.k === "text" ? this.js(v) : "";
   }
   // Compiles a function on its own. If it was given a function, and a pixel uses a value that this function knows from the
   // place of the call, there is no way to get at that value from there. Then it is written inline, too.
@@ -2272,7 +2274,7 @@ export class Compiler {
       return this.toPic(s, x, inner);
     });
     const t = pics.map((p) => p.t).reduce((a, b, i) => this.layers(a, b, shown[i].x));
-    return this.val(t, this.together(pics, shown.map(({ x }) => x)), pics.some((p) => p.dyn));
+    return this.val(n.page && this.paged ? { ...t, free: false } : t, this.together(pics, shown.map(({ x }) => x), n.page), pics.some((p) => p.dyn));
   }
   // Definitions that aren't used are still checked.
   unused(n, inner) {
@@ -2370,7 +2372,7 @@ ${this.frame.join("\n")}
 ${out.lines.join("\n")}
 return ${this.js(v)};
 };
-};`;
+};`.replace(/\u0001(\d+)\u0001/g, (_, id) => this.nth?.get(+id) ?? 1);
     return { code, film: v.t.k === "film", empty: !shown.length };
   }
 }

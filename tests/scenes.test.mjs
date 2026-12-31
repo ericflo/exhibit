@@ -683,3 +683,184 @@ test("a line of a text stands on the page like the text, also when the text isn�
   const [alone] = texts("lines(t)[2].boxed");
   assert.equal(alone[0], "two");
 });
+test("a picture with a name is the same thing when it is a part of another one", () => {
+  const f = film(`frame(1000, 700)
+film {
+  "The cover comes with its title."
+    cover
+  "Then the book is there alone."
+    book.at(300, 0)
+  "And now another one."
+    diary.at(250, 100)
+}
+cover = { "TITLE".at(0, 300); book }
+book = bound(rect(200, 300)) #red
+diary = bound(rect(200, 300)) #blue
+bound(p) = { p.at(9, -9).fade(0.3); p.at(5, -5).fade(0.5); p }`);
+  const books = (t) => all(f.look(t)).filter((m) => m.m === "path"),
+    [one, two] = [f.start(1), f.start(2)];
+  // It has three parts that the same line has drawn. All of them go to the new place.
+  for (const [dt, [from, to]] of [[0.05, [0, 60]], [0.35, [60, 280]], [0.8, [299, 301]]]) {
+    const all = books(one + dt);
+    assert.equal(all.length, 3, `${dt} s`);
+    const [x] = bounds([all[2]]);
+    assert.ok(x + 100 >= from && x + 100 <= to, `${dt} s: ${x + 100}`);
+  }
+  // Another name is another thing, so nothing red turns blue.
+  const inks = (t) => [...new Set(books(t).map((m) => JSON.stringify(m.ink)))];
+  assert.deepEqual(inks(two + 0.27).sort(), [...inks(two - 0.1), ...inks(two + 1)].sort());
+});
+test("the steps of a range take the same time", () => {
+  const f = film(`film {
+  killed = 9
+  "{killed}"#red
+  "Here it is killed again and again."
+    killed = ..16 on "killed" in 1.2s by 1
+  "And now we count."
+    "{0..5 by 1 in 1s}"#blue
+}`);
+  // When the number that is drawn changes, counted from the moment t
+  const changes = (t, i) => {
+    const out = [];
+    let was = texts(f.look(t - 0.02))[i];
+    for (let d = -0.02; d < 1.5; d += 0.01) {
+      const now = texts(f.look(t + d))[i];
+      if (now !== was && was !== undefined) out.push([now, +d.toFixed(1)]);
+      was = now;
+    }
+    return out;
+  };
+  // The number has had its value before the sentence, so the first step comes with the word.
+  assert.deepEqual(changes(f.word("killed") - LEAD, 0), [["10", 0], ["11", 0.2], ["12", 0.4], ["13", 0.6], ["14", 0.8], ["15", 1], ["16", 1.2]]);
+  assert.deepEqual(changes(f.start(1) + 0.25, 1), [["1", 0.2], ["2", 0.4], ["3", 0.6], ["4", 0.8], ["5", 1]]);
+});
+test("a picture stays until a word of a later sentence", () => {
+  const f = film(`frame(900, 600)
+film {
+  "First there is a table,"
+    table
+    card until "takes"
+  "then comes a lamp,"
+    table
+    circle(60).at(200, 100) #gold
+  "and somebody takes the card."
+    table
+  "The table is empty."
+    table
+}
+table = rect(700, 40).at(0, -200)
+card = { t = 0s..; "{t as 0.0}".at(-200, 0) }`),
+    kinds = (t) => seen(f.look(t)).filter((m) => m.m !== "frame").map((m) => m.m).join(" "),
+    takes = f.word("takes") - LEAD;
+  assert.equal(kinds(f.start(1) - 0.1), "path text");
+  assert.equal(kinds(f.start(2) - 0.1), "path text circle", "it stays in front of the table and behind what is new");
+  assert.equal(kinds(takes - 0.05), "path text");
+  assert.equal(kinds(takes + 0.4), "path");
+  assert.equal(kinds(f.start(3) + 1), "path");
+  // Its clock goes on.
+  assert.equal(texts(f.look(takes - 0.05))[0], `${(takes - 0.05 - 0.25).toFixed(1)} s`);
+  // It can't change with a name that is defined again.
+  const fault = wrong(`film {
+  n = 1
+  "One two three."
+    circle(n) until "six"
+  "Four five six."
+    n = 2
+    square(n)
+}`);
+  assert.match(fault.message, /that stays uses “n”/);
+  assert.match(fault.hint, /n = \.\.2/);
+});
+test("calls below a sentence are told apart by their first input", () => {
+  const f = film(`frame(900, 400)
+film {
+  "First there are two cards."
+    card(1).at(-200, 0)
+    card(2).at(200, 0)
+  "Then only the second one is left."
+    card(2).at(200, 0)
+  "It makes room for a third one."
+    card(3).at(200, 0)
+    card(2).at(-200, 0)
+  "Now there are two bars."
+    bar(100).at(-200, 0)
+    bar(200).at(200, 0)
+  "And both of them grow."
+    bar(150).at(-200, 0)
+    bar(300).at(200, 0)
+}
+card(n) = { rect(200, 280).outline; "{n}".size(100) }
+bar(h) = rect(80, h)`),
+    // The numbers on the cards, with their places
+    cards = (t) => seen(f.look(t)).filter((m) => m.m === "text").map((m) => [m.s, Math.round(bounds([m])[0] + bounds([m])[2]) / 2]);
+  assert.deepEqual(cards(f.start(1) + 0.1).at(-1), ["2", 200]);
+  assert.deepEqual(cards(f.start(1) + 0.6), [["2", 200]]);
+  const [, x] = cards(f.start(2) + 0.35).find(([s]) => s === "2");
+  assert.ok(x > -190 && x < 190, `on its way: ${x}`);
+  assert.deepEqual(cards(f.start(2) + 1), [["3", 200], ["2", -200]]);
+  // Numbers that aren't there again are values, so the bars change in their places.
+  const bars = (t) => seen(f.look(t)).filter((m) => m.m === "path").map((m) => bounds([m]));
+  const all = bars(f.start(4) + 0.35);
+  assert.equal(all.length, 2);
+  assert.ok(all[0][3] - all[0][1] > 105 && all[0][3] - all[0][1] < 145 && Math.abs(all[0][0] + 240) < 1);
+});
+test("a call with a new first input is a new thing if one of the others is still there", () => {
+  const f = film(`frame(900, 400)
+film {
+  "First and second."
+    card(1).at(-300, 0)
+    card(2).at(0, 0)
+  "Second and third."
+    card(2).at(0, 0)
+    card(3).at(300, 0)
+}
+card(n) = { rect(200, 280).outline; "{n}".size(100) }`);
+  for (const d of [0.1, 0.35, 0.6]) {
+    const x = seen(f.look(f.start(1) + d)).filter((m) => m.m === "text").map((m) => [m.s, (bounds([m])[0] + bounds([m])[2]) / 2, m.alpha]);
+    assert.ok(x.length > 1);
+    for (const [s, at, alpha] of x) assert.ok(Math.abs(at - { 1: -300, 2: 0, 3: 300 }[s]) < 1 && (s !== "2" || alpha === 1), `${d} s: ${x.join(" ")}`);
+  }
+});
+test("a line that is drawn only sometimes doesn't change which call is which", () => {
+  const f = film(`film {
+  "One two three."
+    mark(1, yes)
+    mark(2, yes)
+  "Four five six."
+    mark(1, no)
+    mark(2, yes)
+}
+mark(n, there) = circle(1).at(3n, 0) if there`);
+  for (const d of [0.1, 0.35, 0.8]) assert.ok(f.look(f.start(1) + d).some((m) => m.m === "circle" && m.p[0] === 6 && m.alpha === 1), `${d} s`);
+});
+test("the items of a loop over equal texts stay in their places when some of them get paler", () => {
+  const f = film(`frame(1400, 400)
+film {
+  "First the halves."
+    shown(== "½")
+  "Then the quarter."
+    shown(== "¼")
+}
+answers = ["½", "½", "¼", "½"]
+shown(meant) = for k, answer in answers {
+  { ring(60); answer.size(90) }.fade(if meant(answer) then 1 else 0.3).at(200k - 500, 0)
+}`),
+    places = (t) => seen(f.look(t)).filter((m) => m.m === "circle").map((m) => [m.p[0], +m.alpha.toFixed(2)]).sort((a, b) => a[0] - b[0]);
+  for (const d of [0.05, 0.2, 0.35, 0.5, 0.65]) {
+    const now = places(f.start(1) + d);
+    assert.deepEqual(now.map(([x]) => x), [-300, -100, 100, 300], `${d} s`);
+    assert.ok(now[0][1] === now[1][1] && now[1][1] === now[3][1] && Math.abs(now[0][1] + now[2][1] - 1.3) < 0.02, `${now}`);
+  }
+});
+test("a text in a film can go on with a dot on the next line", () => {
+  const f = film(`frame(900, 400, 20)
+film {
+  "One sentence."
+    "a title"
+      .size(36)
+      .at(0, 50)
+  "Another one."
+}`);
+  assert.equal(f.plan.shots.length, 2);
+  assert.deepEqual(texts(f.look(1)), ["a title"]);
+});

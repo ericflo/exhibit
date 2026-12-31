@@ -1,5 +1,5 @@
 // The page of a film. The wall has the colors of the scene that is playing, and the code follows the film.
-import { LEAD } from "../lang/film.js";
+import { moment } from "../lang/film.js";
 import { definition } from "../lang/words.js";
 import { Cinema } from "../ui/cinema.js";
 import { Piece } from "../ui/piece.js";
@@ -151,7 +151,7 @@ async function open() {
   const collect = () => {
     const { film, plan } = cinema;
     of = plan;
-    cues = plan.shots.flatMap((s) => s.dials.filter((d) => d.cue).map((d) => ({ t: s.start + (s.times[d.word]?.[0] ?? 0) - LEAD + (d.shift ?? 0), at: d.cue.span[0], to: d.cue.span[1] })));
+    cues = plan.shots.flatMap((s) => s.dials.filter((d) => d.cue).map((d) => ({ t: s.start + moment(d, s.times), at: d.cue.span[0], to: d.cue.span[1] })));
     for (const [i, s] of plan.shots.entries()) {
       if (!s.span) continue;
       const [at, to] = s.span,

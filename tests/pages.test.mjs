@@ -504,11 +504,12 @@ test("the box of a text goes along with it", () => {
   assert.ok(near(text.p[0], (Math.min(...box.pts.map((p) => p[0])) + Math.max(...box.pts.map((p) => p[0]))) / 2, 0.5));
 });
 test("a name can have another value from a sentence on", () => {
-  const f = film('film { scene "A" {\n  "One two."\n    x = 1\n    circle(x)\n  "Three four."\n    x = 2\n    circle(x)\n  "Five six {x}."\n    + square(10x)\n  "Seven."\n    x = 3\n    + square(30x)\n} }'),
+  const f = film('film { scene "A" {\n  "One two."\n    x = 1\n    circle(x)\n  "Three four."\n    x = 2\n    circle(x)\n  "Five six {x}."\n    + square(10x)\n  "Seven."\n    x = 3\n    circle(x)\n} }'),
     end = (i) => all(f.look(f.start(i + 1) - 0.01 || 1e3)).filter((m) => m.m === "circle" || m.m === "path").map((m) => m.r ?? Math.max(...m.pts.map((p) => 2 * p[0])));
   alike([end(0), end(1), end(2)].flat(), [1, 2, 2, 20]);
   assert.equal(f.p.R.says[2], "Five six 2.");
   assert.match(wrong('film { "One."\n  x = 1\n  x = 2\n  circle(x) }').hint, /Below the next sentence/);
+  assert.match(wrong('film { "One."\n  x = 1\n  circle(x)\n"Two."\n  x = 2\n  + square(x) }').message, /A picture that stays uses “x”/);
   // It works without scenes and for functions with cases, too, and the next scene has the name from before.
   const g = film('film {\n  r(0) = 1\n  r(n) = 2\n  "One."\n    circle(r(0) + r(1))\n  "Two."\n    r(0) = 4\n    r(n) = 5\n    circle(r(0) + r(1))\n  scene "A" { "Three." circle(r(0) + r(1)) }\n}');
   alike([0, 1, 2].map((i) => seen(g.look((g.plan.shots[i + 1]?.start ?? g.plan.total) - 0.01))[0].r), [3, 9, 3]);
@@ -527,7 +528,7 @@ test("a condition can choose how something comes in", () => {
 test("with fit, the items of a loop still come one after the other", () => {
   const f = film('film { "One two three four."\n  dots(4) by cut every 0.3s }\ndots(n) = { circle(1).at(3k, 0) for k in 1..n }.fit(8)'),
     count = (t) => seen(f.look(t)).length;
-  assert.deepEqual([0.3, 0.6, 0.9, 1.2].map(count), [1, 2, 3, 4]);
+  assert.deepEqual([0.1, 0.4, 0.7, 1].map(count), [1, 2, 3, 4]);
 });
 test("a flow in a film starts when its picture comes, also after a jump", () => {
   const f = film("fall(h) = flow (y: h, y': 0) { y'' = -10 }\nfilm {\n  \"One two three.\"\n    circle(1)\n  \"Four five six seven.\"\n    circle(1).at(0, fall(5).y) on \"six\"\n}"),
@@ -610,7 +611,7 @@ test("a clock in a named picture starts when the picture comes", () => {
     film { "One two three four five." square(50)
       "Six seven eight nine ten eleven twelve thirteen."
       ${name} by cut after 1s }`);
-    close(seen(f.look(f.start(1) + 0.25 + 1.5)).find((m) => m.m === "circle").p[0], 50, name);
+    close(seen(f.look(f.start(1) + 1.5)).find((m) => m.m === "circle").p[0], 50, name);
   }
 });
 test("a function that passes on to another one draws the same thing", () => {
@@ -726,4 +727,48 @@ film by wipe in 1s {
     all = (list) => list.flatMap((m) => (m.of ? all(m.of) : m.m === "path" ? [box(m).map(Math.round)] : []));
   const wide = all(marks).filter(([x0, , x1]) => x1 - x0 === 360);
   assert.ok(wide.length > 1 && wide.every(([, , , top]) => top === 180), `${wide.map((x) => x[3])}`);
+});
+test("the lines of a block that waits for a word are lines of the page", () => {
+  const f = film(`frame(600, 400, 20)
+film {
+  "Two lines and then a third one."
+    { "one".size(40); "two".size(40); circle(30) } until "third"
+    "three".size(40)
+}`),
+    plain = film(`frame(600, 400, 20)
+film {
+  "Two lines and then a third one."
+    "one".size(40)
+    "two".size(40)
+    circle(30)
+    "three".size(40)
+}`),
+    places = (f, t) => all(f.look(t)).filter((m) => m.m !== "frame").map((m) => bounds([m]).map(Math.round));
+  assert.deepEqual(places(f, 1), places(plain, 1));
+  assert.deepEqual(texts(f.look(f.word("third") + 0.5)), ["three"]);
+  assert.deepEqual(places(f, f.word("third") + 0.5), places(plain, 1).slice(-1), "the lines below it stay where they are");
+});
+test("a text that comes word by word is new, also if the picture before it had the same one", () => {
+  const f = film(`frame(600, 400, 20)
+film {
+  "Every bit saved counts as one answer saved."
+    "one answer saved".size(50).at(0, -60)
+    circle(9); circle(8); circle(7)
+  "A network saves so much, one answer saved per example."
+    "one answer saved".size(50).at(0, 100).spoken
+    circle(9); circle(8); circle(7)
+  "And one more."
+    "one answer saved".size(50).at(0, 40)
+    circle(9); circle(8); circle(7)
+}`),
+    lines = (t) => all(f.look(t)).filter((m) => m.m === "text" && m.alpha > 0.01).map((m) => [Math.round(m.p[1]), !m.said, +m.alpha.toFixed(2)]);
+  const leaving = lines(f.start(1) + 0.15);
+  assert.equal(leaving.length, 1);
+  assert.equal(leaving[0][0], -60, "it fades where it is");
+  assert.ok(leaving[0][2] < 0.7);
+  assert.deepEqual(lines(f.start(1) + 1), [[100, false, 1]]);
+  assert.deepEqual(lines(f.start(2) - 0.1), [[100, true, 1]]);
+  // When it has been said, it is a text like any other.
+  const [[y, , alpha], ...rest] = lines(f.start(2) + 0.35);
+  assert.ok(y > 45 && y < 95 && alpha === 1 && !rest.length, `on its way: ${y}`);
 });

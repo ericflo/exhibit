@@ -15,24 +15,34 @@ P.x_film = function (n, S) {
   this.declare(n, inner);
   const film = (this.film = { shots: [], scenes: [], span: [n.s, n.e] }),
     early = new Set();
-  // Where the names in a line are looked up. A name can have another value from a sentence on.
-  const places = new Map();
-  // The code for some lines of the film, and the dials and cues in it. uses: gets the names that these lines use
+  // Where the names in a line are looked up. A name can have another value from a sentence on. And the names that it uses
+  const places = new Map(),
+    names = new Map();
+  // The code for some lines of the film, the calls that draw them, and the dials and cues in it. uses: gets the names that
+  // these lines use
   const drawn = (nodes, up, log, uses) => {
     if (!nodes.length) return null;
-    const out = { lines: [] };
+    const out = { lines: [] },
+      shot = new Map();
     this.dialLogs.push(log);
     if (uses) (uses.home = up), this.trackers.push(uses);
     try {
-      const T = this.scope(up, S, { out, shot: true }),
+      const T = this.scope(up, S, { out, shot }),
         pics = nodes.map((x) => {
           const mine = places.get(x) ?? up,
-            U = mine === up ? T : this.scope(mine, S, { out, shot: true });
-          return this.toPic(this.settle(this.ev(x, U), x, U), x, U);
+            U = mine === up ? T : this.scope(mine, S, { out, shot }),
+            used = Object.assign(new Map(), { home: mine });
+          this.trackers.push(used);
+          try {
+            return ((x) => this.toPic(this.settle(this.ev(x, U), x, U), x, U))(paged(x));
+          } finally {
+            this.trackers.pop();
+            names.set(x, used);
+          }
         }),
         t = pics.map((p) => p.t).reduce((a, b, i) => this.layers(a, b, nodes[i]));
       const v = this.whole(this.val(t, this.together(pics, nodes, true), true), nodes[0]);
-      return { t: v.t, code: `() => { ${out.lines.join("\n")}\nreturn ${this.js(v)}; }` };
+      return { t: v.t, calls: shot, code: `() => { ${out.lines.join("\n")}\nreturn ${this.js(v)}; }` };
     } finally {
       this.dialLogs.pop();
       if (uses) this.trackers.pop();
@@ -41,7 +51,10 @@ P.x_film = function (n, S) {
   // What is there during the whole film
   const always = new Map(),
     [under, over] = [n.under, n.over].map((nodes) => drawn(nodes, inner, early, always)),
-    used = [[early, 0, true]];
+    used = [[early, 0, true]],
+    around = new Map([...(under?.calls ?? []), ...(over?.calls ?? [])]);
+  this.tell(around);
+  let shown = new Map(); // the calls in the picture before this one
   // A function of the old picture, the new one and a number from 0 to 1 draws what is seen between two scenes.
   const change = ({ by, takes }) => {
     const f = this.ev(by, inner);
@@ -62,20 +75,28 @@ P.x_film = function (n, S) {
       log = new Set();
     this.declare({ defs: scene.defs.filter((d) => !d.again) }, T);
     const steady = new Map(),
-      base = drawn(scene.under, T, log, steady);
+      base = drawn(scene.under, T, log, steady),
+      stays = new Map([...around, ...(base?.calls ?? [])]);
     used.push([log, from]);
+    if (!k || (scene.change ?? n.change)?.by.name !== "mix") shown = new Map();
+    this.tell(base?.calls ?? new Map(), shown, around);
     let last = [],
       here = T;
-    const scopes = [T];
+    const scopes = [T],
+      staying = stayers(scene.shots);
     const shots = scene.shots.map((shot, i) => {
-      const defs = scene.defs.filter((d) => d.again && d.phrase === i + 1);
-      // The pictures above the sentences would keep the first value.
+      const defs = scene.defs.filter((d) => d.again && d.phrase === i + 1),
+        kept = shot.adds ? last : staying[i];
+      // The pictures above the sentences and those that stay would keep the first value.
       for (const d of defs)
         for (const name of d.pattern ? named(d.pattern) : [d.name]) {
-          const b = T.vars.get(name) ?? inner.vars.get(name);
-          if (!b || !(steady.has(b) || always.has(b))) continue;
+          let b = here;
+          while (b && !b.vars.has(name)) b = b.up;
+          b = b?.vars.get(name);
+          const which = !b ? "" : steady.has(b) ? "of the whole scene" : always.has(b) ? "of the whole film" : kept.some((x) => names.get(x)?.has(b)) ? "that stays" : "";
+          if (!which) continue;
           const goes = ["num", "vec", "text", "color", "list", "rec"].includes(b.val?.t.k) && !d.pattern && !d.params;
-          this.fail(d, `A picture of the whole ${steady.has(b) ? "scene" : "film"} uses “${name}”, and there it would keep its first value.`, goes ? `If it should change there as well, let it go on from here: ${name} = ..${this.text(d.a)}` : "Give this one another name.");
+          this.fail(d, `A picture ${which} uses “${name}”, and there it would keep its first value.`, goes ? `If it should change there as well, let it go on from here: ${name} = ..${this.text(d.a)}` : "Give this one another name.");
         }
       if (defs.length) {
         scopes.push((here = this.scope(here, S, { wide: true })));
@@ -83,12 +104,14 @@ P.x_film = function (n, S) {
       }
       for (const x of shot.shown) places.set(x, here);
       const log = new Set(),
-        nodes = shot.adds ? [...last, ...shot.shown] : shot.shown,
+        nodes = shot.adds ? [...kept, ...shot.shown] : shot.shown.length ? joined(shot.shown, kept, last) : [],
         pic = drawn(nodes, here, log),
         say = this.one(shot.say, here);
       if (pic) {
         last = nodes;
         for (const other of [under, over, base]) if (other) this.layers(other.t, pic.t, shot.shown[0]);
+        this.tell(pic.calls, shown, stays);
+        shown = i ? pic.calls : new Map([...pic.calls, ...stays]);
       }
       used.push([log, film.shots.length]);
       if (shot.rest) this.number(shot.rest, here, TIME);
@@ -105,6 +128,57 @@ P.x_film = function (n, S) {
   this.unused(n, inner);
   this.plays = used;
   return this.val({ k: "film" }, `R.film([${scenes.join(", ")}], ${under?.code ?? "null"}, ${over?.code ?? "null"})`, true);
+};
+// { a; b } until "word": the lines of a block that is a line of the page are lines of the page as well.
+const paged = (n) => (["cue", "tint"].includes(n.k) ? { ...n, a: paged(n.a) } : n.k === "block" && n.shown.length > 1 ? { ...n, page: true } : n);
+// The lines of earlier sentences that are still there in each one. A picture can stay until a word of a later sentence.
+function stayers(shots) {
+  const all = shots.map(() => []);
+  shots.forEach(({ shown }, i) => {
+    for (const x of shown) {
+      let c = x;
+      while (["cue", "tint"].includes(c.k) && !c.goes) c = c.a;
+      const at = c.goes && c.cue.text && said({ shots }, { shot: i, word: 0 }, shots.length, c.cue.text);
+      for (let j = i + 1; at && j <= at.shot; j++) all[j].push(x);
+    }
+  });
+  return all;
+}
+// The lines of a sentence with those that stay. These are still in front of what they were in front of. last: all lines of the
+// picture before this one
+function joined(lines, stay, last) {
+  const all = [...lines],
+    // the name of the function or the picture that a line shows
+    heart = (n) => (["cue", "tint", "for"].includes(n.k) ? heart(n.a ?? n.body) : n.k === "if" ? heart(n.yes) : n.k === "dot" && STD[n.name] ? heart(n.a) : n.k === "call" ? n.fn.name : n.k === "dot" || n.k === "name" ? n.name : null),
+    same = (x, y) => x === y || (heart(x) != null && heart(x) === heart(y));
+  for (const x of stay) {
+    const under = last.slice(0, last.indexOf(x));
+    all.splice(all.findLastIndex((y) => under.some((z) => same(y, z))) + 1, 0, x);
+  }
+  return all;
+}
+// Which calls in a picture of the film are the same thing as in the picture before it. The same line always is, and so is a call
+// with the same first input, as in card(1); card(2) and then card(2). If none has the same first input as before, the calls of
+// a function go together in order, as in bar(10) and then bar(20). around: the calls that are drawn around this picture
+P.tell = function (calls, before = new Map(), around = new Map()) {
+  const nth = (this.nth ??= new Map()),
+    of = (calls, name) => [...calls].filter(([, x]) => x.of === name),
+    place = ([id]) => nth.get(id);
+  for (const name of new Set([...calls.values()].map((x) => x.of))) {
+    const now = of(calls, name),
+      was = of(before, name),
+      all = new Set([...now, ...was, ...of(around, name)].map(place).filter(Boolean)),
+      taken = new Set([...now, ...of(around, name)].map(place)),
+      free = was.filter((x) => !taken.has(place(x))),
+      take = (x, i) => nth.set(x[0], place(free.splice(i, 1)[0])),
+      fresh = () => now.filter((x) => !place(x));
+    for (const x of fresh()) if (x[1].by != null) ((i) => i >= 0 && take(x, i))(free.findIndex(([, y]) => y.by === x[1].by));
+    const known = was.some((y) => now.some((x) => place(x) === place(y)));
+    for (const x of fresh()) {
+      if (free.length && !known) take(x, 0);
+      else nth.set(x[0], Math.max(0, ...all) + 1), all.add(place(x));
+    }
+  }
 };
 // Gives each dial to the first shot that uses it, where it plays and then stays at its end. One that waits for a word
 // goes to the shot with that word. A function can be given another text in each scene, so with .spoken it goes to the first
@@ -156,7 +230,7 @@ P.giveOut = function (around) {
           );
         }
         after = at;
-        film.shots[at.shot].dials.push({ ...dial, takes: c.time ?? n.time, cue: c, word: at.word, leg });
+        film.shots[at.shot].dials.push({ ...dial, takes: c.time ?? n.time, cue: c, word: at.word, last: at.next - 1, leg });
       });
     }
 };
@@ -179,6 +253,8 @@ function said(film, { shot, word }, to, text) {
 // that it is in. It gets a clock of its own, so that what moves in it starts to move when it comes.
 P.x_cue = function (n, S) {
   if (S.gl) this.fail(n, `A pixel can’t ${n.cue ? "wait for a word" : "come in"}. Put “${n.goes ? "until" : n.cue ? "on" : n.how ? "by" : "after"}” after the whole painting.`);
+  // What has a condition comes when that becomes true.
+  if (n.a.k === "if" && n.a.no?.none && !n.goes) return this.ev({ ...n.a, yes: { ...n, a: n.a.yes } }, S);
   // In dot(k) for k in 1..5 on "two" + 0.1s * k, the time depends on the item, so each item comes on its own.
   const times = [n.cue?.wait, n.wait, n.takes].filter(Boolean),
     each = (a) => {
@@ -219,12 +295,12 @@ P.x_cue = function (n, S) {
     },
     items = n.every && split(n.a);
   if (items) {
-    S.out.lines.push(`const ${turn} = { n: 0 };`);
+    S.out.lines.push(`const ${turn} = ${n.goes ? "{ n: 0 }" : "new Map()"};`);
     return this.ev(items, S);
   }
   const later = (...times) => {
-    const wait = [...times, n.turn && `${time(n.turn.every)} * ${n.turn.name}.n++`].filter(Boolean).join(" + ");
-    return `${wait ? `wait: ${wait}, ` : ""}${n.every ? `every: ${time(n.every)}, ` : ""}`;
+    const wait = [...times, n.turn && n.goes && `${time(n.turn.every)} * ${n.turn.name}.n++`].filter(Boolean).join(" + ");
+    return `${wait ? `wait: ${wait}, ` : ""}${n.every ? `every: ${time(n.every)}, ` : ""}${n.turn && !n.goes ? `turn: [${n.turn.name}, ${time(n.turn.every)}], ` : ""}`;
   };
   if (n.goes) {
     const out = { lines: [] },
@@ -242,7 +318,7 @@ P.x_cue = function (n, S) {
     of = !n.cue && T.subject?.place && `of: [${T.subject.place}], `;
   return this.val(
     p.t,
-    `R.come(${n.id}, () => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, { ${n.cue ? "cue: true, " : ""}${of || ""}${later(n.wait && time(n.wait), n.cue?.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${ways(p)}${n.takes ? `takes: ${time(n.takes)}` : ""} })`,
+    `R.come(${n.id}, () => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, { ${n.cue ? "cue: true, " : ""}${of || ""}${later(n.wait && time(n.wait), n.cue?.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${ways(p)}${n.takes ? `takes: ${time(n.takes)}` : atOnce ? "takes: 0" : ""} })`,
     true,
   );
 };
@@ -277,6 +353,8 @@ P.spoken = function (p, n, later) {
 };
 const CHANGE = "For example: wipe(old, new, k) = { old; new.clip(rect(8, 10).at(0, 10 - 10k)) }";
 export const LEAD = 0.1; // how long before its word something starts, in seconds
+// When a dial starts that waits for a word, or for the end of one, from the beginning of the sentence. times: those of its words
+export const moment = ({ cue, word, last, shift = 0 }, times) => (cue.text == null ? 0 : cue.end ? times[last][1] : times[word][0] - LEAD) + shift;
 // Where a phrase is in a sentence, at a word or after it. What is in braces has to be the same in both.
 function find(raw, phrase, from = 0) {
   const same = (w) => (w.includes("{") ? spelled(w).replace(/\{([^}]*)\}/g, (_, x) => "0" + x) : w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""),
@@ -355,7 +433,7 @@ export function schedule(film, voice) {
       });
     }
     const talk = times.length ? times.at(-1)[1] + 0.55 : 0;
-    const need = Math.max(0, ...s.dials.map((d) => d.time && d.time + 0.4 + (d.cue ? (d.cue.text == null ? 0 : times[d.word][0]) + (d.shift ?? 0) : 0.3)));
+    const need = Math.max(0, ...s.dials.map((d) => d.time && d.time + 0.5 + (d.cue ? moment(d, times) : 0.2)));
     return { words, times, need, dur: voice?.shots?.[i]?.dur ?? Math.max(talk, words.length ? 1.2 : s.shows ? 2.6 : 0.6) + (s.pause ?? 0) };
   });
   // A picture stays until the next one, so a long movement goes on during the words that follow.
@@ -373,7 +451,7 @@ export function schedule(film, voice) {
     const { words, times, dur } = lasts[i];
     const shot = { ...s, i, start: t, dur, words, times, moves: lasts[i].need > 0 };
     // What belongs to a word starts a little before it, and what has none starts with the sentence.
-    const when = (d) => Math.max(0, t + (d.cue.text == null ? 0 : times[d.word][0] - LEAD) + (d.shift ?? 0));
+    const when = (d) => Math.max(0, t + moment(d, times));
     shot.plays = s.dials.filter((d) => !d.enters && !d.spoken && !d.cue?.since).map((d) => {
       // A movement starts when the picture before it has turned into this one. 0s.. counts from the start of the shot.
       const from = d.cue ? when(d) - t : d.open ? 0 : i ? 0.55 : 0.3;
