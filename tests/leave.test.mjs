@@ -23,6 +23,20 @@ test("until next: a picture leaves by a motion when the next one doesn't show it
   assert.equal(circles(f.look(two + 0.3))[0].alpha, 1, "it falls and doesn't fade");
   assert.equal(circles(f.look(two + 0.61)).length, 0);
 });
+test("a word with a capital letter is the next one that is written so", () => {
+  const f = (word) => film(`film {
+    "It was so cold that day."
+      circle(60) until "${word}" by cut
+    "So we left."
+      + square(80).at(300, 0)
+  }`);
+  const there = (word, t) => circles(f(word).look(t)).length;
+  const [so, So] = [f("so").word("so"), f("So").start(1)];
+  assert.deepEqual([there("so", so - 0.2), there("so", so + 0.1)], [1, 0]);
+  assert.deepEqual([there("So", so + 0.1), there("So", So - 0.1), there("So", So + 0.1)], [1, 1, 0]);
+  // If there is none, it is any of them.
+  assert.deepEqual([there("SO", so - 0.2), there("SO", so + 0.1)], [1, 0]);
+});
 test("until next can take longer than the change of the picture, and fades if it has no motion", () => {
   // Each moment is seen without the ones before it.
   const at = (t) => {

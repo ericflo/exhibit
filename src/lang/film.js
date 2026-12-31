@@ -275,14 +275,18 @@ P.giveOut = function (around) {
     }
 };
 // Where a phrase is said, starting from a word of a shot. In "streams … four" it is the first “four” after “streams”.
+// "So" is the next one with a capital letter, if there is one, and "so" is either.
 function said(film, { shot, word }, to, text) {
   let at = null;
-  for (const part of text.split(/…|\.\.\./).filter((x) => clean(x))) {
-    at = null;
-    for (; shot < to && !at; shot++, word = 0) {
-      const found = find(film.shots[shot].say.raw, part, word);
-      if (found) at = { shot, word: found[0], next: found[1] };
+  const seek = (part, exact) => {
+    for (let i = shot, from = word; i < to; i++, from = 0) {
+      const found = find(film.shots[i].say.raw, part, from, exact);
+      if (found) return { shot: i, word: found[0], next: found[1] };
     }
+    return null;
+  };
+  for (const part of text.split(/…|\.\.\./).filter((x) => clean(x))) {
+    at = (/\p{Lu}/u.test(part) && seek(part, true)) || seek(part, false);
     if (!at) return null;
     shot = at.shot;
     word = at.next;
@@ -417,9 +421,11 @@ export const LEAD = 0.1; // how long before its word something starts, in second
 const BREATH = 0.25; // how long after the last word a pause begins
 // When a dial starts that waits for a word, or for the end of one, from the beginning of the sentence. times: those of its words
 export const moment = ({ cue, word, last, early, shift = 0 }, times) => (cue.text == null || early ? 0 : cue.end ? times[last][1] : times[word][0] - LEAD) + shift;
-// Where a phrase is in a sentence, at a word or after it. What is in braces has to be the same in both.
-function find(raw, phrase, from = 0) {
-  const same = (w) => (w.includes("{") ? spelled(w).replace(/\{([^}]*)\}/g, (_, x) => "0" + x) : w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""),
+// Where a phrase is in a sentence, at a word or after it. What is in braces has to be the same in both. exact: capital letters
+// have to be the same too
+function find(raw, phrase, from = 0, exact = false) {
+  const lower = (w) => (exact ? w : w.toLowerCase()),
+    same = (w) => lower(w.includes("{") ? spelled(w).replace(/\{([^}]*)\}/g, (_, x) => "0" + x) : w).replace(/[^\p{L}\p{N}]/gu, ""),
     w = split(raw).map(same),
     p = split(phrase).map(same);
   if (!p.length) return null;

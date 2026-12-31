@@ -289,7 +289,7 @@ export const RULES = [
   "The function you give to paint or view returns a color, so write rgb(r, g, b) and not (r, g, b).",
   "sound calls your function with a time in seconds, so a frequency needs a unit: sin(τ * 440Hz * t). The sound follows the dials as they move.",
   "In a frame, sizes are in its units: size(0.5) is text half a unit tall, and pen(0.1) is a line a tenth of a unit wide. A frame of 1080 by 1350 can use the numbers of a design in pixels.",
-  "In a film, a word after on or until has to be in the sentence above the picture, or later in the same scene. For the second time that a word is said, write on \"timed … red\": the first red after timed.",
+  "In a film, a word after on or until has to be in the sentence above the picture, or later in the same scene. For the second time that a word is said, write on \"timed … red\": the first red after timed. \"So\" is the next So with a capital letter, if there is one.",
   "To find out when something is said, give a clock a name, like t = 0s.. on \"go\", and compute with t. A range with an end, like 0..1 on \"go\" in 2s, moves once and then stays at its end.",
   "Each dial runs on its own clock. To keep things in step, make them depend on the same dial.",
 ];
