@@ -1,6 +1,7 @@
 // Pictures that are kept from one frame to the next, and what is computed only once
 import test from "node:test";
 import assert from "node:assert/strict";
+import { leaves } from "../src/lang/run.js";
 import { compile, flatten, forgetful, marks } from "./help.mjs";
 
 // How many pictures a program makes in a frame at time t, after one at another time
@@ -74,6 +75,55 @@ fan(n) = {
   for k in 1..n { rect(1, 0.02).spin(turned(k)) }
 }
 fan(5)`, TIMES);
+});
+test("only what a picture has used counts", () => {
+  // The first sentence doesn't show the wave. So its clock starts with the second one, and the box stays as it is until then.
+  const src = `film {
+  "One, two, three."
+    box()
+  "Four, five, six."
+    box(waving: yes)
+}
+box(waving = no) = {
+  rect(2, 1)
+  wave if waving
+}
+wave = circle(0.1).at(k / 5, (0..) / 9) for k in 1..3`;
+  assert.equal(made(src, 1.1, 1), 0);
+  const p = compile(src),
+    high = (at) => ((p.R.clock = at), leaves(flatten(p.frame())).filter((m) => m.m === "circle").map((m) => m.p[1]));
+  p.R.clock = 0;
+  p.frame();
+  const start = p.film.plan.shots[1].start + 0.25;
+  for (const d of [0.1, 0.3, 0.6, 1]) for (const y of high(start + d)) assert.ok(Math.abs(y - d / 9) < 1e-6, `${d} s: ${9 * y}`);
+  same(src, TIMES);
+});
+test("a claim in which nothing moves is checked once", () => {
+  const p = compile(`t = 0s..
+squares = [n * n for n in 1..20]
+keep sum(squares) == 2870
+for n in squares { keep n < 500 }
+keep t < 9s
+for n in squares { keep n >= t / 1s - 2 }
+circle(1)`),
+    { keep } = p.R,
+    ids = [];
+  p.R.keep = (id, ...more) => (ids.push(id), keep.call(p.R, id, ...more));
+  p.rebuild();
+  assert.equal(new Set(ids).size, 2);
+  assert.equal(ids.length, 21);
+  for (p.R.clock of [0, 1, 10]) {
+    ids.length = 0;
+    p.frame();
+    assert.equal(ids.length, 21);
+    assert.equal(p.R.checks.size, 4);
+  }
+  // The numbers can still be changed, and then the claim is checked again.
+  assert.deepEqual([...p.R.checks.values()].map((c) => c.ok), [true, true, false, false]);
+  assert.ok(p.retune(p.src.replace("2870", "2871")));
+  p.rebuild();
+  p.frame();
+  assert.equal([...p.R.checks.values()][0].ok, false);
 });
 test("a color made of the ink is another one on another paper", () => {
   same(`film by wipe in 0.6s {

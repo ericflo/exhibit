@@ -2354,8 +2354,14 @@ export class Compiler {
       const t = shown.reduce((a, b, i) => this.layers(a, b.t, drawn[i]), pic());
       v = this.whole(this.val(t, this.together(shown, drawn, true), true), drawn[0]);
     }
-    for (const k of n.keeps) this.keep(k, S);
-    for (const x of n.shown) if (vows(x)) this.ev(x, S);
+    // A claim in which nothing moves is checked once and not in each frame.
+    for (const k of [...n.keeps, ...n.shown.filter(vows)]) {
+      const lines = [],
+        inner = { ...S, out: { lines } },
+        claims = (x) => (x.k === "for" ? [...x.body.keeps, ...x.body.shown.flatMap(claims)] : [x]),
+        v = k.k === "for" ? this.ev(k, inner) : this.keep(k, inner);
+      (v?.dyn || claims(k).some((x) => this.keeps.get(x.id)?.dyn) ? out.lines : this.init).push(...lines);
+    }
     this.unused(n, root);
     this.giveOut(around);
     this.unreached(n);

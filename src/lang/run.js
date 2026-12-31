@@ -70,6 +70,7 @@ export class Runtime {
     this.flows = new Map();
     this.books = new Map();
     this.frameNo = this.sorted = 0;
+    this.reads = 0; // how often a value was used that is computed late
     this.touched = null;
     this.trails = new Map();
     this.extents = new Map();
@@ -542,7 +543,8 @@ export class Runtime {
   // Returns the pictures that a loop made when it had the same inputs and the same place in the picture, or an empty note for
   // new ones. While a film looks ahead at a shot, everything is made again, because it wants to know what is in it. If the
   // inputs were different many times in a row, only every 16th frame is compared. What hasn't been used for 100 frames is
-  // forgotten, or else a film would hold on to all of its scenes.
+  // forgotten, or else a film would hold on to all of its scenes. Of the values that are computed late, only those count that
+  // the pictures have used, because a clock in one of the others mustn't start here.
   newer = new Map();
   older = new Map();
   memory() {
@@ -551,12 +553,11 @@ export class Runtime {
     let missed = 0;
     return (uses) => {
       if (R.drawn || (missed > 100 && R.frameNo % 16)) return new Note();
-      uses = uses.map(R.evaluated);
       if (R.frameNo - R.sorted > 100) (R.older = R.newer), (R.newer = new Map()), (R.sorted = R.frameNo);
       const at = `${id}|${R.site}|${R.k}`,
         by = [ruling(), R.margin, ...R.middle, ...R.theme.ink, ...R.theme.paper],
         was = R.newer.get(at) ?? R.older.get(at);
-      if (was && uses.every((x, i) => unchanged(x, was.uses[i])) && by.every((x, i) => x === was.by[i])) {
+      if (was && uses.every((x, i) => was.uses[i] === UNUSED || unchanged(R.evaluated(x), was.uses[i])) && by.every((x, i) => x === was.by[i])) {
         missed = 0;
         keeping(was.made);
         R.newer.set(at, was);
@@ -572,7 +573,7 @@ export class Runtime {
     try {
       return x();
     } catch {
-      return {}; // The loop may not use it.
+      return {}; // It may not be needed any more.
     }
   };
   // A picture that was given to a function as a block, and its lines
@@ -867,6 +868,7 @@ export class Runtime {
   once(make, drawn) {
     let v;
     const value = () => {
+      value.read = ++this.reads;
       if (!v) {
         const { k, site, birth, delay } = this;
         Object.assign(this, { k: "", site: 0 }, !drawn && { birth: null, delay: 0 });
@@ -2146,13 +2148,16 @@ export function room(marks, m) {
 class Note {
   made = null;
   constructor(R, at, uses, by) {
-    Object.assign(this, { R, at, uses, by });
+    Object.assign(this, { R, at, uses, by, since: R?.reads });
   }
   keep(made) {
     this.made = made;
-    this.R?.newer.set(this.at, this);
+    if (!this.R) return;
+    this.uses = this.uses.map((x) => (typeof x !== "function" || !x.lazy ? x : x.read > this.since ? x() : UNUSED));
+    this.R.newer.set(this.at, this);
   }
 }
+const UNUSED = Symbol("unused");
 // A row of the same pictures is the same row, so that it doesn't have to be measured again. They are found by their first picture.
 const rows = new WeakMap();
 function kept(row) {
