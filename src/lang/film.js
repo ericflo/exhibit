@@ -114,7 +114,7 @@ P.x_film = function (n, S) {
       const log = new Set(),
         // Below a sentence with x = ..3 and no picture, everything stays except for what goes until next.
         rest = shot.goesOn && last.some(goesNext) ? last.filter((x) => !goesNext(x)) : null,
-        nodes = shot.adds ? [...kept, ...shot.shown] : shot.shown.length ? joined(shot.shown, kept, last) : rest ? (rest.length ? rest : [nothing(shot.say)]) : [],
+        nodes = shot.adds ? [...kept, ...shot.shown] : shot.shown.length ? joined(shot.shown, kept, last, (n) => this.text(n)) : rest ? (rest.length ? rest : [nothing(shot.say)]) : [],
         pic = drawn(nodes, here, log, null, staying[i].leaving),
         say = this.one(shot.say, here);
       if (pic) {
@@ -175,12 +175,18 @@ function stayers(shots, held) {
   return all;
 }
 // The lines of a sentence with those that stay. These are still in front of what they were in front of. last: all lines of the
-// picture before this one
-function joined(lines, stay, last) {
+// picture before this one. text: gives the code of a node
+function joined(lines, stay, last, text) {
   const all = [...lines],
-    // the name of the function or the picture that a line shows
-    heart = (n) => (["cue", "tint", "for"].includes(n.k) ? heart(n.a ?? n.body) : n.k === "if" ? heart(n.yes) : n.k === "dot" && STD[n.name] ? heart(n.a) : n.k === "call" ? n.fn.name : n.k === "dot" || n.k === "name" ? n.name : null),
-    same = (x, y) => x === y || (heart(x) != null && heart(x) === heart(y));
+    // The function or the picture that a line shows: its name and its first input
+    heart = (n) => (["cue", "tint", "for"].includes(n.k) ? heart(n.a ?? n.body) : n.k === "if" ? heart(n.yes) : n.k === "dot" && STD[n.name] ? heart(n.a) : n.k === "call" ? [n.fn.name, n.args[0]?.a] : n.k === "dot" ? [n.name, n.a] : n.k === "name" ? [n.name] : []),
+    // Whether a new line shows the same thing as one that has gone. If another call of this function stays, only one with the
+    // same first input does (see tell).
+    same = (x, y) => {
+      if (x === y || stay.includes(y)) return x === y;
+      const [[a, i], [b, j]] = [heart(x), heart(y)];
+      return a != null && a === b && ((i && text(i)) === (j && text(j)) || !stay.some((z) => heart(z)[0] === a));
+    };
   for (const x of stay) {
     const under = last.slice(0, last.indexOf(x));
     all.splice(all.findLastIndex((y) => under.some((z) => same(y, z))) + 1, 0, x);

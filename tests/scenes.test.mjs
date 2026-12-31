@@ -626,6 +626,43 @@ test("what leaves a picture stays in front of what it was in front of", () => {
     order = all(f.look(f.start(1) + 0.1)).map((m) => m.m);
   assert.deepEqual(order, ["path", "dot"]);
 });
+test("what stays is behind a new line, also if both are the same function", () => {
+  const heights = (body, at) => {
+    const f = film(`frame(800, 1000)
+film {
+  ${body}
+}
+band(n) = rect(800, 900 - 250n).at(0, -500 + (900 - 250n) / 2).ink([#red, #gold, #blue][n])
+floor(w) = rect(w, 10)
+boat = circle(20)`);
+    return seen(f.look(f.start(at) + 1.5)).filter((m) => m.m !== "frame").map((m) => (m.m === "circle" ? "boat" : Math.round(bounds([m])[3] - bounds([m])[1])));
+  };
+  assert.deepEqual(heights(`"First comes one strip,"
+    band(1) by rise until end
+  "then the next one,"
+    band(2) by rise until end
+  "and then a third."
+    band(3) by rise until end`, 2), [650, 400, 150]);
+  // The first strip has gone, but the third is no new version of it, because the second one is still there.
+  assert.deepEqual(heights(`"First comes one strip,"
+    band(1)
+    band(2) until end
+  "and then a third."
+    band(3)`, 1), [400, 150]);
+  // The new floor is the old one with another width, so the boat stays in front of it.
+  assert.deepEqual(heights(`"A boat is on the floor."
+    floor(300)
+    boat until end
+  "The floor gets wider."
+    floor(700)`, 1), [10, "boat"]);
+  // With the same first input it is the same strip, although another one stays.
+  assert.deepEqual(heights(`"Two strips and a boat are here."
+    band(1)
+    boat until end
+    band(3) until end
+  "The first one is drawn again."
+    band(1)`, 1), [650, "boat", 150]);
+});
 test("a caption begins where the picture changes", () => {
   const cut = (...parts) => captioned(`film { ${parts.map((s, i) => `${JSON.stringify(s)}; circle(${i + 1})\n`).join("")}}\ncaptions(30)`);
   assert.deepEqual(cut("They started a new chat for every try, and it solved more."), ["They started a new", "chat for every try,", "and it solved more."]);
