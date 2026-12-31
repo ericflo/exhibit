@@ -45,7 +45,7 @@ export function paintCode(src, tints = new Map()) {
     else if (t.k === "color") {
       k = "h";
       tint = tints.get("#" + t.v) ?? paintOf(t.v);
-    } else if (staged(t, toks[i + 1], toks[i - 1])) k = ["scene", "pause"].includes(t.v) ? "k" : "w";
+    } else if (staged(t, toks[i + 1], toks[i - 1])) k = ["scene", "pause", "pictures"].includes(t.v) ? "k" : "w";
     else if (t.k === "name") {
       const base = t.v.replace(/'+$/, "");
       const prev = toks[i - 1];

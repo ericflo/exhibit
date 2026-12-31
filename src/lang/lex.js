@@ -35,9 +35,10 @@ export const WORDS = new Set(
   "keep when stop again flow film for in by if then else and or not mod".split(" "),
 );
 
-// Words that mean something only where a film uses them: scene "One" { … }, circle(1) on "two", dots every 0.1s, pause 1s.
+// Words that mean something only where a film uses them: scene "One" { … }, circle(1) on "two", dots every 0.1s, pause 1s,
+// pictures by pop.
 // Elsewhere they are ordinary names. next and end are two of them after until: circle(1) until next.
-export const staged = (t, next, prev) => t.k === "name" && ((!!next && !next.nl && (next.k === "str" ? ["scene", "on", "until", "after"].includes(t.v) : next.k === "num" ? ["after", "every", "pause"].includes(t.v) : t.v === "until" && ["next", "end", "after"].includes(next.v))) || (["next", "end"].includes(t.v) && !t.nl && prev?.v === "until"));
+export const staged = (t, next, prev) => t.k === "name" && ((!!next && !next.nl && (next.k === "str" ? ["scene", "on", "until", "after"].includes(t.v) : next.k === "num" ? ["after", "every", "pause"].includes(t.v) : t.v === "until" ? ["next", "end", "after"].includes(next.v) : t.v === "pictures" && ["by", "until"].includes(next.v))) || (["next", "end"].includes(t.v) && !t.nl && prev?.v === "until"));
 
 const digit = (c) => c >= 48 && c <= 57,
   letter = (c) => (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c === 95;

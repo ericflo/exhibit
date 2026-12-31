@@ -1293,7 +1293,8 @@ export class Runtime {
   }
 
   // ---------------------------------------------------------------- film
-  film(scenes, under, over) {
+  // ways: how pictures come and go in the film that don't say so themselves. A scene can have ways of its own.
+  film(scenes, under, over, ways) {
     const { plan } = this,
       shots = scenes.flatMap((s) => s.shots),
       t = this.now % plan.total;
@@ -1338,13 +1339,14 @@ export class Runtime {
     // What is drawn in here comes with shot i, unless it was there before that. now: the shot that is being said. from: the
     // first shot of the scene
     const inside = (n, pic, i, now, from) => pic && (() => {
-      const was = [this.scene, this.within, this.birth];
+      const was = [this.scene, this.within, this.birth, this.ways];
+      this.ways = scenes[n].ways;
       this.sofar = below(lines[n] ?? lines.film, i - (shots[i].pic === pic ? (shots[i].since ?? 0) : 0));
       this.scene = n;
       this.within = { start: plan.shots[i].start + ARRIVE, shown: during(now, from), next: plan.parting && next(n, from, pic === scenes[n].under ? -1 : i) };
       this.birth = null;
       const p = pic();
-      [this.scene, this.within, this.birth] = was;
+      [this.scene, this.within, this.birth, this.ways] = was;
       if (pic === scenes[n].under) lines[n] = this.sofar;
       return p;
     });
@@ -1360,32 +1362,46 @@ export class Runtime {
         if (this.unknown === unknown) left[i] = this.going; // or else the next picture has to be looked at first
         return p;
       };
+    // The ways of a scene for what comes and goes, and how long a change takes with them
+    const waysOf = ({ ways: [come, go] = [] } = {}) => [come && { takes: ENTER, ...come }, go && { takes: LEAVE, wait: 0, ...go }],
+      long = (come, go, most) => max(most, come ? ARRIVE + come.takes : 0, go ? go.wait + go.takes : 0),
+      // One picture on its way to the next. The ways are for the lines that only one of them has.
+      turning = (a, b, come, go, takes) => ({
+        m: "morph", a, b, t: min(1, gone / (takes ?? BLEND)), takes, film: true, sheet: this.sheet,
+        come: come && onItsWay(b, come, come.takes ? (gone - ARRIVE) / come.takes : 1, takes),
+        go: go && onItsWay(a, go, go.takes ? 1 - (gone - go.wait) / go.takes : +(gone < go.wait), takes),
+      });
     // A picture turns into the next one. Between two scenes the first one fades out, and then the second one fades in.
     const picture = () => {
       const now = seen(n, from, i);
       if (i === from) {
         const pic = all(inside(n, scenes[n].under, from, i, from), now),
-          { by, mixes, takes = mixes ? BLEND : CUT } = scenes[n];
-        if (!n || !(mixes ? lasts(takes) : gone < takes)) return pic;
+          { by, mixes, takes = mixes ? BLEND : CUT } = scenes[n],
+          [[come], [, go]] = [scenes[n], scenes[n - 1]].map(waysOf),
+          most = long(come, go, takes);
+        if (!n || !(mixes ? lasts(most) : gone < takes)) return pic;
         const before = from - scenes[n - 1].shots.length,
           old = parting(() => all(inside(n - 1, scenes[n - 1].under, before, i - 1, before), seen(n - 1, before, i - 1))),
           // A scene without a paper is on the one of the page. These are copies, because #paper means the paper that is there.
           plain = { m: "paper", c: [...this.theme.paper], on: [...this.theme.ink] },
           sheet = (a, next) => ({ m: "sheet", a: all(base, a), next, plain });
-        if (mixes) return lasts(takes) ? { m: "morph", a: old, b: pic, t: min(1, gone / takes), takes, film: true, sheet: this.sheet } : pic;
+        if (mixes) return lasts(most) ? turning(old, pic, come, go, takes) : pic;
         return by ? { m: "change", a: by(sheet(old), sheet(pic, true), gone / takes), scenes: [old, pic], under: all(base), size: () => this.sheet } : { m: "cut", a: old, b: pic, t: gone / takes };
       }
       // The first picture of a scene comes in like the others if there were only words before it.
-      const was = shots[i].pic && lasts(BLEND) ? (seen(n, from, i - 1) ?? (() => this.group([]))) : null,
+      const [come, go] = waysOf(scenes[n]),
+        takes = long(come, go, BLEND),
+        was = shots[i].pic && lasts(takes) ? (seen(n, from, i - 1) ?? (() => this.group([]))) : null,
         steady = inside(n, scenes[n].under, from, i, from)?.(), // comes first, because the lines of the shot go on below it
         old = was && parting(was);
-      return all(steady, old && lasts(BLEND) ? { m: "morph", a: old, b: now(), t: min(1, gone / BLEND), film: true, sheet: this.sheet } : now);
+      return all(steady, old && lasts(takes) ? turning(old, now(), come, go) : now);
     };
     // What is drawn before and after the scenes is there from the beginning.
     const always = (pic) => pic && (() => {
       this.within = { start: 0 };
+      this.ways = ways;
       const p = pic();
-      this.within = null;
+      this.within = this.ways = null;
       lines.film = this.sofar;
       return p;
     });
@@ -1395,10 +1411,16 @@ export class Runtime {
       now = picture();
     return all(base, now, top && now.m === "change" ? { m: "upon", a: top } : top);
   }
+  // The motion of a picture that comes or goes, which is that of its film if it has none of its own
+  manner(own, nth) {
+    const all = !own.how && this.ways?.[nth];
+    return all ? { ...all, takes: own.takes ?? all.takes } : own;
+  }
   // A picture that comes: at a word, or with what it is in. how is a function that draws it on the way, and with every, its
   // parts come one after the other. make draws the picture itself. What moves in it starts to move when it comes.
   // of: the function that draws it, by which it is known
-  come(id, make, { cue, of, wait = 0, every = 0, turn, takes = ENTER, how, soft }) {
+  come(id, make, { cue, of, wait = 0, every = 0, turn, ...own }) {
+    let { how, soft, takes = ENTER } = this.manner(own, 0);
     const { plan, within } = this,
       key = !cue && `${of ? this.placed(...of) : `${id}|${this.site}`}|${this.k}`,
       counts = turn?.[0] ?? new Map(),
@@ -1416,6 +1438,7 @@ export class Runtime {
     this.delay = 0;
     const a = make();
     Object.assign(this, { birth, delay });
+    if (!own.how && takes && isGround(a)) how = null;
     const at = (p, late) => {
         const t = takes ? min(1, max(0, (past - late) / takes)) : +(past >= late);
         return how && t > 0 ? { m: "enter", a: t < 1 ? how(p, soft ? ease(t) : t) : p, t: 1, own: true, whole: p, page: this.framed() } : { m: "enter", a: p, t, own: true, sheet: this.sheet };
@@ -1458,7 +1481,8 @@ export class Runtime {
   rise = (a, t) => ({ m: "enter", a, t, way: "rise", far: this.em && 0.8 * this.em });
   // A picture that goes at a word, or when the next picture comes, if that doesn't show it any more. With every, its parts
   // go one after the other.
-  leave(make, id, { next, of, takes = LEAVE, wait = 0, every = 0, how, soft }) {
+  leave(make, id, { next, of, wait = 0, every = 0, ...own }) {
+    let { how, soft, takes = LEAVE } = this.manner(own, 1);
     let at = this.plan?.enters.get(id),
       a = null,
       n = 0;
@@ -1486,6 +1510,7 @@ export class Runtime {
     if (past >= takes) this.drawn = null;
     a ??= make();
     this.drawn = drawn;
+    if (!own.how && takes && isGround(a)) how = null;
     const one = (a, past) => {
       if (past < 0 || (past === 0 && takes)) return next ? { m: "enter", a, t: 1, gone: true } : a;
       const t = takes && max(0, 1 - past / takes);
@@ -2552,6 +2577,8 @@ const pinned = ([a, b, c, d], [x, y] = [0, 0]) => [a, b, c, d, x - a * x - c * y
 // The picture inside its styles.
 const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill", "loose"]);
 const bare = (p) => (DRESS.has(p.m) ? bare(p.a) : p);
+// What is behind or beside the pictures doesn't move as they do.
+const isGround = (p) => ["paper", "sound", "frame"].includes(bare(p).m);
 // A picture without its own value for a style, because of two styles on the same thing the later one counts. The parts of
 // a group or a row keep theirs, the text in a box does when the box gets a color, and so does a picture that a function
 // was given (a guest).
@@ -3174,7 +3201,7 @@ function evened(A, B) {
   };
   const [a, b] = [group(A, B), group(B, A)],
     joined = (X, groups) => (groups.start?.size ? groups.map(([j]) => groups.start.get(j) ?? X[j]) : X);
-  return { A: joined(A, a), B: joined(B, b), were: b.start?.size ? b : null };
+  return { A: joined(A, a), B: joined(B, b), was: a.start?.size ? a : null, were: b.start?.size ? b : null };
 }
 // Finds the marks of two pictures that are the same thing: [a, b, position of b, whether the same line has drawn both].
 function matched(A, B, film) {
@@ -3252,6 +3279,9 @@ function matched(A, B, film) {
     const names = new Map(pairs.flatMap(([a, b, j]) => (boxes.has(a) && boxes.has(b) ? [[boxes.get(a), j], [boxes.get(b), j]] : [])));
     match((x) => names.get(x), true);
   }
+  const done = () => [pairs, [...restA, ...gone], [...restB, ...own]];
+  // The rest are guesses about what turns into what. If the film says how pictures come and go, they do that instead.
+  if (film.strict) return done();
   // What one line has drawn goes together, also if it was called by different functions, like blocks(5) and then squares(3)
   // with squares(n) = blocks(n, #red). It has to be all that is left of this line, and mustn't have two names. If the line has
   // drawn more than one thing, like a card with a border and a shadow, all of it has to come from a single call. Texts are
@@ -3311,7 +3341,7 @@ function matched(A, B, film) {
     }
     along(calls, names);
   }
-  return [pairs, [...restA, ...gone], [...restB, ...own]];
+  return done();
 }
 // Whether the program has given two things different names. A picture with a name can be a call of the same thing.
 const strangers = (a, b) => !!a.called && !!b.called && a.called !== b.called && a.kin !== `${b.maker} ${b.called}` && b.kin !== `${a.maker} ${a.called}`;
@@ -3347,38 +3377,49 @@ function solid(points) {
 // Between two shots of a film: what is in both goes to its new place, what is only in the first one leaves, and then the
 // new things come. A line of the second one with nothing of the first in it comes as a whole.
 function turned(pic, m, st) {
-  // Between two scenes, the second picture is that of the scene and that of its first shot.
-  const open = (p, deep) => (deep && p.m === "group" && !p.many ? p.items.flatMap((q) => open(q, deep - 1)) : [p]);
-  const parts = graphs(pic.b).length ? [pic.b] : open(pic.b, pic.takes ? 2 : 1),
-    A = flatten(pic.a, m, st),
-    B = [],
-    lines = parts.map((p) => {
-      const from = B.length;
-      flatten(p, m, st, B);
-      return { p, from, to: B.length };
-    }),
-    takes = pic.takes ?? BLEND,
-    k = min(1, max(0, (pic.t * takes - ARRIVE) / max(0.01, takes - ARRIVE)));
-  // were: the numbers that each mark of B has in these lines, if some are in a group now
-  const late = ([pairs], were) => {
-    const known = new Set(pairs.flatMap((x) => (were ? were[x[2]] : x[2]))),
+  const { come, go, takes = BLEND } = pic,
+    // The marks of a picture, and which of them each line has drawn
+    read = (p) => {
+      const marks = [];
+      return [marks, linesOf(p, pic.takes).map((p) => ({ p, from: marks.length, to: flatten(p, m, st, marks).length }))];
+    },
+    [[A, before], [B, after]] = [pic.a, pic.b].map(read),
+    k = come ? come.k : min(1, max(0, (pic.t * takes - ARRIVE) / max(0.01, takes - ARRIVE)));
+  // What is drawn for the lines that have nothing in the other picture. lone: the marks that are only in this one, X. own: what is
+  // said about a mark that has a way of its own. were: the numbers that each mark has in these lines, if some are in a group now
+  const alone = (X, lines, lone, own, were, draw) => {
+    const free = new Set(were ? lone.flatMap((j) => were[j]) : lone),
       now = were && new Map(were.map((from, j) => [from[0], j])),
       out = new Map();
-    for (const { p, from, to } of lines) {
+    for (const [i, { p, from, to }] of lines.entries()) {
       const all = Array.from({ length: to - from }, (_, i) => from + i);
-      if (!all.length || all.some((j) => known.has(j) || B[j].own || ["frame", "paper", "gpu", "sound"].includes(B[j].m))) continue;
-      const come = flatten({ m: "enter", a: p, t: k, sheet: pic.sheet }, m, st);
-      for (const x of come) if (x.level != null) x.level += (B[from].level ?? 0) - (come[0].level ?? 0);
-      for (const j of all) if (!now || now.has(j)) out.set(now ? now.get(j) : j, j === from ? come : []);
+      if (!all.length || all.some((j) => !free.has(j) || X[j][own] || ["frame", "paper", "gpu", "sound"].includes(X[j].m))) continue;
+      const made = flatten(draw(p, i), m, st);
+      for (const x of made) if (x.level != null) x.level += (X[from].level ?? 0) - (made[0].level ?? 0);
+      for (const j of all) if (!now || now.has(j)) out.set(now ? now.get(j) : j, j === from ? made : []);
     }
-    return { out, k };
+    return out;
   };
-  return morph(A, B, ease(pic.t), { late, go: max(0, 1 - pic.t / 0.4) });
+  return morph(A, B, ease(pic.t), {
+    late: ([, , lone], were) => ({ out: alone(B, after, lone, "own", were, (p, i) => come?.lines?.[i] ?? (come && k > 0 ? p : { m: "enter", a: p, t: k, sheet: pic.sheet })), k }),
+    off: go?.lines ? ([, lone], were) => alone(A, before, lone, "gone", were, (p, i) => ({ m: "enter", a: go.lines[i], t: 1, gone: true })) : null,
+    go: go ? go.k : max(0, 1 - pic.t / 0.4),
+    atOnce: come?.atOnce,
+    strict: come || go,
+  });
 }
+// The lines of a picture in a film. Between two scenes, it is that of the scene and that of a shot.
+const linesOf = (pic, scenes) => {
+  const open = (p, deep) => (deep && p.m === "group" && !p.many ? p.items.flatMap((q) => open(q, deep - 1)) : [p]);
+  return graphs(pic).length ? [pic] : open(pic, scenes ? 2 : 1);
+};
+// The same on their way, by the motion that a film has for them. k: how much of each one is there
+const onItsWay = (pic, { how, soft, takes }, k, scenes) => ({ k: min(1, max(0, k)), atOnce: !takes, lines: how && k > 0 && k < 1 ? linesOf(pic, scenes).map((p) => how(p, soft ? ease(k) : k)) : null });
 export function morph(A, B, t, film) {
-  // How the marks of the second picture were numbered before some of them became a group
-  let were = null;
-  if (film) ({ A, B, were } = evened(A, B));
+  // How the marks of the two pictures were numbered before some of them became a group
+  let were = null,
+    was = null;
+  if (film) ({ A, B, were, was } = evened(A, B));
   const out = [],
     found = matched(A, B, film),
     [pairs, loneA, loneB] = found;
@@ -3401,16 +3442,21 @@ export function morph(A, B, t, film) {
     }
   }
   pairs.sort((a, b) => a[2] - b[2]);
-  const go = t < 1 ? (film ? film.go : max(0, 1 - 2 * t)) : 0;
+  const go = film ? film.go : max(0, 1 - 2 * t);
   // In a film, what leaves stays in front of the thing that it was in front of. leaving has the marks for each of these.
   const leaving = new Map();
   if (go > 0 || (film && A.some((a) => a.gone))) {
     const to = new Map(film && pairs.map((p) => [p[0], p[2]])),
-      lone = new Set(loneA);
+      lone = new Set(loneA),
+      off = film?.off?.(found, was);
     let on = -1;
-    for (const [i, a] of A.entries())
-      if (lone.has(i)) leaving.has(on) ? leaving.get(on).push(a) : leaving.set(on, [a]);
-      else on = to.get(a) ?? -1;
+    for (const [i, a] of A.entries()) {
+      if (!lone.has(i)) on = to.get(a) ?? -1;
+      else {
+        if (!leaving.has(on)) leaving.set(on, []);
+        leaving.get(on).push(...(off?.get(i) ?? [a]));
+      }
+    }
   }
   const leave = (on) => {
     const all = leaving.get(on) ?? [];
@@ -3427,7 +3473,7 @@ export function morph(A, B, t, film) {
   const move = ([a, b, , same]) => {
     if (b.m === "plate") for (const x of b.of) late.set(x, late.get(b)); // a box and the text in it move together
     const r = late.get(b);
-    out.push(...lerp(a, b, r === undefined ? t : ease(min(1, max(0, t * (1 + lag) - r * lag))), same, film));
+    out.push(...lerp(a, b, b.m === "paper" && film?.atOnce ? 1 : r === undefined ? t : ease(min(1, max(0, t * (1 + lag) - r * lag))), same, film));
   };
   if (!film) {
     for (const pair of pairs) move(pair);

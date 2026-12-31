@@ -869,7 +869,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       over = [],
       scenes = [],
       moves = [];
-    let own = null; // the scene for sentences that aren't in one
+    let own = null, // the scene for sentences that aren't in one
+      ways = null;
     // Another sentence or pause of this scene
     const shoot = (shot, s) => {
       settle();
@@ -910,6 +911,10 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         const rest = expr(),
           say = node("text", t.s, { parts: [""], raw: "" });
         shoot({ say, rests: [rest], silent: true }, say.s);
+      } else if (usually()) {
+        if (own) bad("This line belongs above the sentences.", `It is for all pictures of the ${what}. A picture can have a way of its own: circle(1) by pop`, t);
+        if (ways) bad(`This ${what} already has a line that begins like this.`, "One line can say how pictures come and how they go: pictures by rise until next by cut", t);
+        ways = usual();
       } else if (is("name") && opAt(i + 1, "=") && opAt(i + 2, "..") && own) {
         edge = unlessIndented();
         own.shots.at(-1).goesOn = true;
@@ -943,9 +948,27 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     }
     next();
     settle();
-    if (what === "film") return { scenes, defs, under, over, moves };
+    if (what === "film") return { scenes, defs, under, over, moves, ways };
     if (!own) bad("There is no sentence in this scene.", 'A scene needs words, in "double quotes". For a silent one, write how long it is: pause 2s', prev());
-    return { defs, under, shots: own.shots, moves };
+    return { defs, under, shots: own.shots, moves, ways };
+  }
+  // pictures by rise in 0.3s until next by cut: how the pictures of a film or a scene come and go that don't say so themselves.
+  // The words after it are read as if they were about a picture with nothing in it.
+  const usually = () => is("name") && T[i].v === "pictures" && !T[i + 1].nl && ["by", "until"].includes(T[i + 1].v) && !made().has("pictures") && !T.some((t, j) => t.v === "pictures" && opAt(j + 1, "="));
+  function usual() {
+    const t = next(),
+      ways = { come: null, go: null };
+    edge = -1;
+    let x = expr(0, nothing());
+    for (; x.k === "cue"; x = x.a) {
+      const { cue, wait, every } = x;
+      if (cue?.text || (cue && !x.goes) || wait) bad("This line is about all pictures, so it can’t wait for one word or time.", "A picture has its own: circle(1) on \"circle\". Here, until is followed by next or end.", t);
+      if (every) bad("This line is about whole pictures, and every is about the parts of one.", "It belongs to the picture itself: pics every 0.1s", t);
+      if (cue?.sign < 0) bad("With this line, pictures stay until the next sentence begins.", "A picture can say for itself that it goes earlier: circle(1) until next - 0.5s", t);
+      ways[x.goes ? "go" : "come"] ??= x;
+    }
+    if (!x.none) bad("This line says how the pictures come and go.", `Write it like this: pictures by rise in 0.3s until next by cut`, t);
+    return ways;
   }
   // x = ..3 on "three" in 1s: from this sentence on, x goes on from the value that it has. So the definition of x above
   // becomes a longer range, and whatever uses x moves along. Without a word, it starts with the sentence.

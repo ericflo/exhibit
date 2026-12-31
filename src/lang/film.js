@@ -48,6 +48,14 @@ P.x_film = function (n, S) {
       if (uses) this.trackers.pop();
     }
   };
+  // How the pictures come and go that don't say so themselves. A scene has the ways of the film unless it names its own.
+  const usual = ({ come, go } = {}, T, was = {}) => ({
+      come: come ? `{ ${this.manner(come, T, pic("*"))} }` : was.come,
+      go: go ? (go.cue.rest ? null : `{ ${this.manner(go, T, pic("*"))}${go.cue.wait ? `wait: ${this.js(this.number(go.cue.wait, T, TIME))}, ` : ""} }`) : was.go,
+      stay: go ? go.cue.rest && go : was.stay,
+    }),
+    code = ({ come, go }) => (come || go ? `[${come ?? "null"}, ${go ?? "null"}]` : ""),
+    ways = usual(n.ways ?? {}, inner);
   // What is there during the whole film
   const always = new Map(),
     [under, over] = [n.under, n.over].map((nodes) => drawn(nodes, inner, early, always)),
@@ -74,6 +82,7 @@ P.x_film = function (n, S) {
       from = film.shots.length,
       log = new Set();
     this.declare({ defs: scene.defs.filter((d) => !d.again) }, T);
+    const mine = usual(scene.ways ?? {}, T, ways);
     const steady = new Map(),
       base = drawn(scene.under, T, log, steady),
       stays = new Map([...around, ...(base?.calls ?? [])]);
@@ -84,7 +93,7 @@ P.x_film = function (n, S) {
       here = T;
     const came = new Map(); // the sentence below which each line stands
     const scopes = [T],
-      staying = stayers(scene.shots, (this.held ??= new Set()));
+      staying = stayers(scene.shots, (this.held ??= new Set()), mine.stay);
     const shots = scene.shots.map((shot, i) => {
       const defs = scene.defs.filter((d) => d.again && d.phrase === i + 1),
         kept = shot.adds ? last : staying[i];
@@ -135,11 +144,11 @@ P.x_film = function (n, S) {
     for (const x of scopes) this.unused(scene, x);
     film.scenes.push({ title: scene.title, from, to: film.shots.length, span: [scene.s, scene.e] });
     const by = k ? (scene.change ?? n.change) : null;
-    return `{ ${by ? change(by) : ""}under: ${base?.code ?? "null"}, shots: [${shots.join(", ")}] }`;
+    return `{ ${by ? change(by) : ""}${code(mine) && `ways: ${code(mine)}, `}under: ${base?.code ?? "null"}, shots: [${shots.join(", ")}] }`;
   });
   this.unused(n, inner);
   this.plays = used;
-  return this.val({ k: "film" }, `R.film([${scenes.join(", ")}], ${under?.code ?? "null"}, ${over?.code ?? "null"})`, true);
+  return this.val({ k: "film" }, `R.film([${scenes.join(", ")}], ${under?.code ?? "null"}, ${over?.code ?? "null"}${code(ways) && `, ${code(ways)}`})`, true);
 };
 // The cue with which a line goes: the one in x until next, also in a loop
 function going(x) {
@@ -157,12 +166,13 @@ const nothing = ({ id, s, e }) => ({ k: "block", id: `${id}{}`, s, e, defs: [], 
 // { a; b } until "word": the lines of a block that is a line of the page are lines of the page as well.
 const paged = (n) => (["cue", "tint"].includes(n.k) ? { ...n, a: paged(n.a) } : n.k === "block" && n.shown.length > 1 ? { ...n, page: true } : n);
 // The lines of earlier sentences that are still there in each one, and with them those that go with its first word. A picture
-// can stay until a word of a later sentence, or until the end of the scene. held: the lines that have an end to stay for
-function stayers(shots, held) {
+// can stay until a word of a later sentence, or until the end of the scene. held: the lines that have an end to stay for.
+// stay: with "pictures until end", what counts for lines that don't say when they go
+function stayers(shots, held, stay) {
   const all = shots.map(() => Object.assign([], { leaving: new Set() }));
   shots.forEach(({ shown }, i) => {
     for (const x of shown) {
-      const c = going(x);
+      const c = going(x) ?? stay;
       if (!c) continue;
       if (c.cue.rest) held.add(c.id);
       const find = (text, from) => text && said({ shots }, from, shots.length, text),
@@ -317,26 +327,7 @@ P.x_cue = function (n, S) {
   if (apart) return this.ev(apart, S);
   if (n.cue?.shift) this.number(n.cue.shift, S, TIME);
   if (n.cue) this.cues.set(n.id, n.goes ? { ...n.cue, opens: opens(n) } : n.cue), this.hearDial(n);
-  let atOnce = false;
-  const time = (x) => x && this.js(this.number(x, S, TIME)),
-    ways = (p) => {
-      if (!n.how) return "";
-      const f = this.motionOf(n.how, S, 2);
-      if (f.t.k !== "pick") return ((g) => `how: ${g.name}, ${g.soft ? "soft: true, " : ""}`)(way(p, f));
-      // by (if k > 3 then pop else rise)
-      const which = this.js(this.bind(f, S, n.how)),
-        one = (t, g) => `${which} === ${numberOf(t)} ? (${g.name})(p, ${g.soft ? "R.smooth(0, 1, k)" : "k"}) : `;
-      return `how: (p, k) => ${f.t.of.map((t) => one(t, way(p, { t }))).join("")}p, `;
-    },
-    way = (p, f) => {
-      if (f.t.k !== "fn") this.fail(n.how, `After “by” there is a function that brings the picture in, and this is ${describe(f.t)}.`, WAY);
-      if (f.t.std === "push") this.fail(n.how, "push turns one scene into the next, so it can’t bring in a picture.", "A picture that comes from one side is written like this: circle(1) by slide(left)");
-      if (!f.t.std && f.t.def.clauses[0].params.filter((x) => !x.init).length !== 2) this.fail(n.how, "A function that brings a picture in takes two inputs: the picture, and a number that goes from 0 to 1.", WAY);
-      const g = this.fnFor(f, [p.t, NUM], n.how);
-      if (!["pic", "text"].includes(g.ret.k)) this.fail(n.how, `A function that brings a picture in gives a picture, and this one gives ${describe(g.ret)}.`, WAY);
-      atOnce = f.t.std === "cut";
-      return { name: g.name, soft: f.t.std ? STD[f.t.std].soft : f.t.soft };
-    };
+  const time = (x) => x && this.js(this.number(x, S, TIME));
   // With every, each item of a loop and each line of a block has its own time. Other pictures are taken apart later.
   const turn = n.every && this.tmp(),
     split = (a) => {
@@ -361,7 +352,7 @@ P.x_cue = function (n, S) {
       T = this.scope(S, S, { out, subject }),
       p = this.toPic(this.settle(this.ev(n.a, T), n.a, T), n.a, T),
       next = n.cue.next ? `next: true, ${T.subject?.place ? `of: [${T.subject.place}], ` : ""}` : "";
-    return this.val(p.t, `R.leave(() => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, ${n.id}, { ${next}${ways(p)}${later(n.cue.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${n.takes ? `takes: ${time(n.takes)}` : atOnce ? "takes: 0" : ""} })`, true);
+    return this.val(p.t, `R.leave(() => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, ${n.id}, { ${next}${later(n.cue.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${this.manner(n, S, p.t)}})`, true);
   }
   const out = { lines: [] },
     subject = called(n.a),
@@ -371,11 +362,33 @@ P.x_cue = function (n, S) {
     of = !n.cue && T.subject?.place && `of: [${T.subject.place}], `;
   return this.val(
     p.t,
-    `R.come(${n.id}, () => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, { ${n.cue ? "cue: true, " : ""}${of || ""}${later(n.wait && time(n.wait), n.cue?.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${ways(p)}${n.takes ? `takes: ${time(n.takes)}` : atOnce ? "takes: 0" : ""} })`,
+    `R.come(${n.id}, () => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, { ${n.cue ? "cue: true, " : ""}${of || ""}${later(n.wait && time(n.wait), n.cue?.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${this.manner(n, S, p.t)}})`,
     true,
   );
 };
-// The names in a pattern
+// The motion with which pictures of this type come or go, and how long it takes: by rise in 0.3s
+P.manner = function ({ how, takes }, S, type) {
+  let atOnce = false;
+  const way = (f) => {
+      if (f.t.k !== "fn") this.fail(how, `After “by” there is a function that brings the picture in, and this is ${describe(f.t)}.`, WAY);
+      if (f.t.std === "push") this.fail(how, ...PUSH);
+      if (!f.t.std && f.t.def.clauses[0].params.filter((x) => !x.init).length !== 2) this.fail(how, "A function that brings a picture in takes two inputs: the picture, and a number that goes from 0 to 1.", WAY);
+      const g = this.fnFor(f, [type, NUM], how);
+      if (!["pic", "text"].includes(g.ret.k)) this.fail(how, `A function that brings a picture in gives a picture, and this one gives ${describe(g.ret)}.`, WAY);
+      atOnce = f.t.std === "cut";
+      return { name: g.name, soft: f.t.std ? STD[f.t.std].soft : f.t.soft };
+    },
+    motion = () => {
+      const f = this.motionOf(how, S, 2);
+      if (f.t.k !== "pick") return ((g) => `how: ${g.name}, ${g.soft ? "soft: true, " : ""}`)(way(f));
+      // by (if k > 3 then pop else rise)
+      const which = this.js(this.bind(f, S, how)),
+        one = (t, g) => `${which} === ${numberOf(t)} ? (${g.name})(p, ${g.soft ? "R.smooth(0, 1, k)" : "k"}) : `;
+      return `how: (p, k) => ${f.t.of.map((t) => one(t, way({ t }))).join("")}p, `;
+    },
+    code = how ? motion() : "";
+  return `${code}${takes ? `takes: ${this.js(this.number(takes, S, TIME))}, ` : atOnce ? "takes: 0, " : ""}`;
+};
 // The word that a picture comes with
 const opening = (n) => (n.k === "cue" && !n.goes && n.cue?.text) || (["cue", "tint", "dot"].includes(n.k) ? opening(n.a) : null);
 // The word behind which the one is sought that it goes with. on "now" until "now" + 2s means the same word twice.
@@ -415,6 +428,7 @@ P.motionOf = function (n, S, ...counts) {
     needs = params?.filter(Boolean).length,
     mine = n.args.length,
     more = mine < needs && counts.find((c) => needs <= c + mine && c + mine <= params.length);
+  if (f.t.std === "push" && !counts.includes(3)) this.fail(n, ...PUSH);
   if (!more) return this.ev(n, S);
   const at = { s: n.s, e: n.e },
     inputs = Array.from({ length: more }, (_, i) => ({ k: "pname", name: ` input ${i + 1}`, ...at }));
@@ -423,6 +437,7 @@ P.motionOf = function (n, S, ...counts) {
   return g;
 };
 const WAY = "Like pop, or a function of your own: drop(p, k) = p.at(0, 3 - 3k)";
+const PUSH = ["push turns one scene into the next, so it can’t bring in a picture.", "A picture that comes from one side is written like this: circle(1) by slide(left)"];
 // since("three") is the time since the narrator said this word, and it is negative before that.
 P.sinceSaid = function (n, said, S) {
   this.cues.set(n.id, { text: said.raw, span: [said.s, said.e], since: true });

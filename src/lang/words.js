@@ -24,6 +24,7 @@ const MARK = {
   film: ['film { "Words." picture }', "A list of sentences and pictures. Each picture stays for as long as its sentence takes to say."],
   scene: ['scene "Title" { … }', "A part of a film, with its own names, frame and paper. The title isn’t read aloud."],
   pause: ["pause 1.5s", "Silence. The pictures below it come when it begins, and with nothing below it, the picture stays."],
+  pictures: ["pictures by pop until end", "How the pictures of this film or scene come in and go away, unless a picture says so itself."],
   change: ["film by wipe { … }", "The function that draws the change from one scene to the next. It gets the old picture, the new one and a number that goes from 0 to 1. A function that brings one picture in, like push, brings in the new scene."],
   lasts: ["film by wipe in 0.6s", "How long the change from one scene to the next takes."],
   enter: ['circle(1) on "word"', "The picture comes in when the narrator says this word."],
@@ -68,8 +69,8 @@ const EDGE = Object.fromEntries(["left", "right", "top", "bottom"].map((x) => [x
 EDGE.center = "The middle. A picture at this place has its own middle there.";
 const AXIS = { x: "The horizontal coordinate.", y: "The vertical coordinate.", z: "The depth. Larger is closer to the viewer." };
 // Words that the editor can complete, and what follows them.
-const OPENING = { flow: "flow ", film: "film {", when: "when ", keep: "keep ", again: "again", stop: "stop", scene: 'scene "', until: 'until "', pause: "pause " };
-const IN_FILMS = ["scene", "until", "pause"];
+const OPENING = { flow: "flow ", film: "film {", when: "when ", keep: "keep ", again: "again", stop: "stop", scene: 'scene "', until: 'until "', pause: "pause ", pictures: "pictures " };
+const IN_FILMS = ["scene", "until", "pause", "pictures"];
 
 const holds = (n, i) => n.e == null || (n.s <= i && i < n.e);
 // The tokens, or the tokens inside the braces if i is inside a text such as "{x} of {n}".
