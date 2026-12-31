@@ -325,8 +325,9 @@ export class Stage {
       }
       add();
       yield;
+      // Something that turns can be widest at any eighth of the way around.
       if (!R.flows.size)
-        for (const [k, t] of R.dials.size ? [[0, 0], [1, 8], [0.5, 3], [0.25, 1], [0.75, 15]] : []) {
+        for (const [k, t] of R.dials.size ? [[0, 0], [1, 8], [0.5, 3], [0.25, 1], [0.75, 15], [0.125, 2], [0.375, 5], [0.625, 11], [0.875, 6]] : []) {
           at(R.clock, add, { set: (c) => (c.held = c.mode === "open" ? t : k) });
           yield;
           if (used > 60) return;

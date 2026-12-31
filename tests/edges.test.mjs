@@ -10,6 +10,7 @@ import { Painting } from "../src/stage/painter.js";
 import { polar } from "../src/lang/space.js";
 import { Ray, bent } from "../src/stage/ray.js";
 import { Soft } from "../src/stage/soft.js";
+import { picture } from "../src/node/picture.js";
 import { compile, flatten, marks, near, root, worth, wrong } from "./help.mjs";
 
 const lines = (src, t) => marks(src, t).filter((m) => m.m === "path");
@@ -102,6 +103,19 @@ test("a pixel that takes more than 10,000 rounds is black", () => {
 });
 
 // ---- on a page
+test("what turns is in view at each angle", () => {
+  // The darkest place in the outermost pixels of a square picture, for a dial that goes around, forwards and backwards
+  const edge = (src, k) => {
+    const p = compile(src);
+    p.frame();
+    const [id] = p.R.dials.keys();
+    p.R.hold(id, k);
+    const { px } = picture(p, { width: 60, height: 60, at: 0 }).canvas;
+    return Math.min(...Array.from({ length: 60 }, (_, i) => [i, 59 - i, 60 * i, 60 * i + 59].map((at) => px[3 * at])).flat());
+  };
+  for (const src of ["square(2).spin(0..360°)", "square(2).spin(360°..0°)", "line((0, 0), (1, 0)).spin(0..360°)", "square(3).raised(1).seen(from: turn((0, -9, 4), 0..360°))"])
+    for (const k of [0, 0.125, 0.3, 0.625, 0.8]) assert.ok(edge(src, k) > 0.9, `${src} at ${k}`);
+});
 test("a light path is bent only where something bends it", () => {
   const path = (f) => Array.from({ length: 40 }, (_, i) => [i / 10, f(i / 10), 1]);
   assert.equal(bent(path((x) => 2 * x + 1)), false);
