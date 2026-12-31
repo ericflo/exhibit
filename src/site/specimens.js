@@ -113,7 +113,7 @@ export const SPECIMENS = {
   leading: "\"four lines\\nof text\\none below\\nthe other\".size(1).leading(1..2)",
   spaced: "\"CHAPTER ONE\".size(1).spaced(0..0.4).at(0, 0.8)\n\"CHAPTER ONE\".size(1).spaced(0, 0..1).at(0, -0.8)",
   spoken: "film {\n  \"Each word is there when it is said.\"\n  \"Each word is there\\nwhen it is said.\".size(1).spoken\n}",
-  wrap: "text = \"A paragraph is a long text that is set on several short lines.\"\nw = 6..18\nrect(w, 9).outline #slate\ntext.size(1).wrap(width: w)",
+  wrap: "text = \"A long text is set on several short lines.\"\nw = 6..18\nrect(w, 8).outline #slate\ntext.size(1).wrap(width: w)",
   atMost: "title = \"A long title\".size(1..3.5)\nrect(9, 5).outline #slate\ntitle.atMost(9)",
   part: "t = \"Please mind the gap\".size(1)\nt\nt.part(\"gap\").boxed(0.16, 0.1) #red",
   boxed: "a = 0..100%\nrow([\n  \"{a as 0}\".size(1).boxed #red,\n  \"{100% - a as 0}\".size(1).boxed #navy,\n], 0.2)",

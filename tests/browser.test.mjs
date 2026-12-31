@@ -211,11 +211,12 @@ test("the program beside a film follows the narrator", { skip }, async () => {
       rows = [Math.round((band.top - y) / lh), Math.round((band.bottom - y) / lh) - 1];
     return { i, first: code.src.split("\n")[rows[0]].trim(), last: rows[1] - code.place(shots[i].span[1])[0], seen: band.top >= port.top && band.bottom <= port.bottom };
   });
-  const say = await p.evaluate(() => window.exhibit.cinema.plan.shots.map((s) => [s.start, s.say.raw, s.shows]));
+  // As it is written in the program: a sentence in its quotation marks, or a pause
+  const say = await p.evaluate(() => window.exhibit.cinema.plan.shots.map((s) => [s.start, window.exhibit.code.src.slice(...s.say.span), s.shows]));
   // Each of these begins with the lines that make the picture. The sentences without pictures belong to those before them.
   for (const i of [0, 9, 40, say.findIndex((s) => !s[2]), say.length - 1]) {
     await p.evaluate((t) => window.exhibit.cinema.seek(t / window.exhibit.cinema.plan.total), say[i][0] + 0.2);
-    const want = { i, first: `"${say.slice(0, i + 1).findLast((s) => s[2])[1]}"`, last: 0, seen: true };
+    const want = { i, first: say.slice(0, i + 1).findLast((s) => s[2])[1], last: 0, seen: true };
     assert.deepEqual(await until(line, (x) => JSON.stringify(x) === JSON.stringify(want)), want);
   }
   assert.ok((await p.evaluate(() => [...document.querySelectorAll(".port .h.t")].map((e) => [e.textContent, getComputedStyle(e).textDecorationColor]))).some(([name, c]) => name === "#blue" && c === "rgb(40, 97, 203)"));
