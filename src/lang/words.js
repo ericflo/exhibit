@@ -29,6 +29,7 @@ const MARK = {
   enter: ['circle(1) on "word"', "The picture comes in when the narrator says this word."],
   until: ['circle(1) until "word"', "The picture goes away when the narrator says this word."],
   next: ["circle(1) until next by pop", "The picture goes away with the next sentence that doesn’t show it. The motion after “by” runs backward, from 1 to 0."],
+  rest: ["circle(1) until end", "The picture stays for the rest of the scene, also when later sentences show other pictures."],
   leaves: ["circle(1) until next by pop", "How the picture goes away. The function gets the picture and a number that goes from 1 to 0."],
   onward: ["x = ..3", "x goes on to 3 from the value it has. Everything that uses x moves along."],
   way: ["circle(1) by pop", "How the picture comes in. The function gets the picture and a number that goes from 0 to 1."],
@@ -252,6 +253,7 @@ export function about(src, i, program = null) {
   if (t.k !== "name") return null;
   if (staged(t, next, prev) && !(prev?.v === "." && prev.k === "op")) {
     if (t.v === "until" && next.v === "next") return mark("next");
+    if (t.v === "end" || (t.v === "until" && next.v === "end")) return mark("rest");
     if (t.v === "after" && next.k === "str") return mark("end");
     return mark(t.v !== "on" || (good && ["range", "move"].includes(around(good.ast, i, "range", "cue", "move")?.k)) ? t.v : "enter");
   }

@@ -2176,11 +2176,14 @@ export class Compiler {
     return this.fail(n, `Can’t draw ${describe(t)}.`);
   }
   // Pictures in a block are drawn on top of each other, the first at the back. Text, numbers and
-  // explanations would be unreadable that way, so they are stacked. top: these are the lines of a page
-  together(pics, nodes, top) {
+  // explanations would be unreadable that way, so they are stacked. top: these are the lines of a page, and leaving are
+  // those of them that go with the first word, so that the others don't need to leave room for them
+  together(pics, nodes, top, leaving) {
     if (top && this.paged) {
-      const free = pics.map((p, i) => ({ low: 2, some: 3 })[p.t.free] ?? +(!!p.t.free || nodes[i].k === "why"));
-      if (free.some(Boolean)) return `R.page([${pics.map((p) => this.js(p)).join(", ")}], [${free.join(", ")}])`;
+      const free = pics.map((p, i) => (({ low: 2, some: 3 })[p.t.free] ?? +(!!p.t.free || nodes[i].k === "why")) + (leaving?.has(nodes[i]) ? 4 : 0)),
+        // The lines of a block that waits for a word are laid out when it's their turn.
+        wide = (n) => (["cue", "tint"].includes(n.k) ? wide(n.a) : n.k === "block" && n.shown.length > 1);
+      if (free.some(Boolean)) return `R.page([${pics.map((p, i) => (wide(nodes[i]) ? `() => (${this.js(p)})` : this.js(p))).join(", ")}], [${free.join(", ")}])`;
     }
     const bare = (x) => (x.k === "tint" ? bare(x.a) : x);
     const loose = nodes.map(bare).map((x) => {

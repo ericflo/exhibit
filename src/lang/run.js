@@ -1077,8 +1077,9 @@ export class Runtime {
   }
   // The lines of a page: those without a position stand below each other, from the top left, and captions at the bottom.
   // What the lines of a scene leave free is there for those of its shots.
-  page(items, free) {
+  page(items, kinds) {
     let { y, spots } = this.sofar ?? { y: this.side("top") };
+    const free = kinds.map((k) => k & 3);
     const gap = this.margin / 2;
     spots = new Map(spots); // how far each line was moved, by its picture
     const move = (p, by) => {
@@ -1097,11 +1098,24 @@ export class Runtime {
     };
     const low = (p) => (([x0, y0, x1]) => move(p, [this.center()[0] - (x0 + x1) / 2, this.side("bottom") - y0]))(boxOf(p)),
       each = (p, f) => (DRESS.has(p.m) && bare(p).many ? { ...p, a: each(p.a, f) } : p.many ? { ...p, items: p.items.map(f) } : f(p)),
-      // 1: it has no position of its own.  2: captions.  3: one case of a function has one and another doesn't.
+      // 1: it has no position of its own.  2: captions.  3: one case of a function has one and another doesn't.  With 4 more,
+      // it goes with the first word, and the lines below it don't leave room for it.
       lay = (p, i) => (free[i] === 2 ? low(p) : free[i] === 1 || (free[i] && homeless(p)) ? each(p, put) : p),
+      // The lines of a block go on below those before it, and the next ones below them.
+      block = (make) => {
+        this.sofar = { y, spots };
+        const p = make();
+        ({ y, spots } = this.sofar);
+        return p;
+      },
       // A part of a text goes where the text is, so the texts come first.
       isPart = (p) => !!wholeOf(p) || !!(bare(p).many && bare(p).items.length && bare(p).items.every(isPart)),
-      out = items.map((p, i) => (free[i] && isPart(p) ? null : lay(p, i))),
+      out = items.map((p, i) => {
+        const from = y,
+          laid = typeof p === "function" ? block(p) : free[i] && isPart(p) ? null : lay(p, i);
+        if (kinds[i] & 4) y = from;
+        return laid;
+      }),
       home = (i) => (p) => ((by) => (by ? this.at(p, by) : lay(p, i)))(spotOf(spots, wholeOf(p)));
     for (const [i, p] of items.entries()) out[i] ??= each(p, home(i));
     this.sofar = { y, spots };

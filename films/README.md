@@ -24,6 +24,9 @@ On the site, the program scrolls along beside the film. These rules keep it read
 - The film comes first, right after the frame, the typeface and the paper. After it come the look (the palette and
   the styles of text), the numbers with the claims about them, and the parts that are drawn.
 - A scene reads like a script. It names what is seen, such as `designs(labs)`, and the functions further down draw it.
+- A picture is written below the sentence that brings it in, also if it stays for the rest of the scene (`until end`). The
+  same goes for a number that changes on a word (`x = ..3 on "three"`). Above the first sentence is only what is there from
+  the beginning.
 - Movements belong to the picture that moves: `by pop every 0.2s`, or a range inside the function that draws it.
   Times are only given where the default isn't right.
 - A line has at most 82 letters, which is what fits beside the film on a laptop.

@@ -336,11 +336,13 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         more();
         word();
         // In dots for k in 1..5 by pop, the word after by is how the dots come and not a step.
-        if (at("by") && !motion(i + 1)) next(), (by = undyed(expr(p)));
+        const step = () => !by && at("by") && !motion(i + 1) && (next(), (by = undyed(expr(p))));
+        step();
         // In a film, 0..1 after 0.3s begins that much later than the picture that it is in.
         if (!cue && timed("after")) next(), (wait = undyed(expr(p)));
         if (at("in")) next(), (time = undyed(expr(p))), (cue || wait) && (late = { time });
         if (!cue && !wait) word();
+        step();
         if (cue && !open && cue.to < stops.length - 1) bad("The last part of this range has no word.", 'Each part has one, as in 0..8 on "eight"..15 on "fifteen".');
         if (legs.length > 1) cue = { ...cue, legs };
         left = node("range", s, { stops, by, time, open, cue, wait, late, op: span(t.s, t.e) });
@@ -385,8 +387,9 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   // on "word" is when it is said, and after "word" when it has been said.
   const told = (i, w) => T[i].k === "name" && T[i].v === w && T[i + 1].k === "str",
     cued = (i) => told(i, "on") || told(i, "after");
-  // until "word", until after "word", and until next: a picture that the next sentence doesn't show leaves then.
-  const goes = (i) => told(i, "until") || (T[i].k === "name" && T[i].v === "until" && !T[i + 1].nl && (told(i + 1, "after") || (T[i + 1].k === "name" && T[i + 1].v === "next")));
+  // until "word", until after "word", until next: a picture that the next sentence doesn't show leaves then, and until end: it
+  // stays for the rest of the scene.
+  const goes = (i) => told(i, "until") || (T[i].k === "name" && T[i].v === "until" && !T[i + 1].nl && (told(i + 1, "after") || (T[i + 1].k === "name" && ["next", "end"].includes(T[i + 1].v))));
   // In 1..9 in 3s #red the color belongs to the range and not to the time, and in dot(p) on "word" by 0.2s #red to the
   // picture. undyed keeps the color until dyed gives it to what is in front.
   let dye = null;
@@ -434,7 +437,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   function spoken() {
     next();
     const end = prev().v === "after" || (at("after") && !!next()),
-      cue = is("str") ? { text: next().v, end } : { next: !!next() };
+      cue = is("str") ? { text: next().v, end } : next().v === "end" ? { rest: true } : { next: true };
     cue.span = span(prev().s, prev().e);
     if ((at("+") || at("-")) && !T[i].nl && (["num", "name"].includes(T[i + 1].k) || opAt(i + 1, "("))) {
       cue.sign = next().v === "-" ? -1 : 1;
@@ -918,11 +921,13 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       last = Math.max(0, ...defs.filter((d) => d.name === t.v && !d.params).map((d) => d.s)),
       was = defs.find((d) => d.name === t.v && !d.params && d.s === last);
     if (!was) bad(`In this film, ${t.v} has no value yet that it could go on from.`, `Give it one above, for example at the beginning of the scene: ${t.v} = 0`, t);
-    let a = expr(0, was.a);
+    let a = expr(0, was.a),
+      by = null; // in x = ..3 in 1s..9 on "nine" by 1, the steps are for all of it
     const to = a;
     for (; a && a !== was.a; a = a.stops?.[0] ?? a.a) {
       a.s = base + dots.s;
       if (a.k !== "range") continue;
+      by = a.by ??= by;
       // It counts from the sentence and not from the picture that x is in.
       if (!a.cue) {
         a.cue = { to: a.stops.length - 1, span: span(dots.s, dots.e) };

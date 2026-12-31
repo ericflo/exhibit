@@ -243,8 +243,11 @@ one sentence.
   sentence of the scene, and then the picture stays during those before it. With `ball until next by fall`
   it goes when a sentence doesn't show it any more, and moves as usual as long as they do. The same motion works for
   both directions, because it runs backward here. `in` and `every` mean the same as for a picture that comes.
+- `until end` keeps a picture for the rest of its scene. It is written below the sentence that brings it in, so the lines
+  above the first sentence are for what is there from the beginning.
 - A block can wait for a word as well. On a page, `{ title("One"); circle(40) } until "two"` lays out its lines in the
-  same way as lines without braces.
+  same way as lines without braces. A picture that goes with the first word of a sentence takes no room on the page of
+  that sentence.
 - Below a later sentence, `x = ..3 on "three"` takes a name of the scene on to another value. The picture that uses it
   is written once, above the sentences, and moves through all of them.
 

@@ -748,6 +748,22 @@ film {
   assert.deepEqual(texts(f.look(f.word("third") + 0.5)), ["three"]);
   assert.deepEqual(places(f, f.word("third") + 0.5), places(plain, 1).slice(-1), "the lines below it stay where they are");
 });
+test("the lines of a block that waits for a word go on below those before it", () => {
+  const ys = (lines, i = 0) => {
+    const f = film(`frame(1000, 1000, 50)\nfilm {\n${lines}\n}`);
+    return Object.fromEntries(all(f.look(f.start(i) + 1.6)).filter((m) => m.m === "text" && !m.said).map((m) => [m.s, Math.round(m.p[1])]));
+  };
+  const plain = ys('"One two three four." "title".size(60)\n "a".size(40)\n "b".size(40)\n "c".size(40)');
+  assert.ok(plain.title > plain.a && plain.a > plain.b && plain.b > plain.c);
+  for (const more of [' on "two"', " until next", " until end", " by pop"])
+    assert.deepEqual(ys(`"One two three four." "title".size(60)\n { "a".size(40); "b".size(40) }${more}\n "c".size(40)`), plain, more);
+  // What goes with the first word of a sentence leaves its room to the lines of that sentence, and what goes later doesn't.
+  const alone = ys('"One." "new".size(60)').new;
+  for (const old of ['"old".size(60)', '{ "old".size(60); "more".size(40) }']) {
+    assert.equal(ys(`"One two." ${old} until "Three"\n "Three four five." "new".size(60)`, 1).new, alone, old);
+    assert.ok(ys(`"One two." ${old} until "four"\n "Three four five." "new".size(60)`, 1).new < alone - 50, old);
+  }
+});
 test("a text that comes word by word is new, also if the picture before it had the same one", () => {
   const f = film(`frame(600, 400, 20)
 film {

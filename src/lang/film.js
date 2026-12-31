@@ -19,8 +19,8 @@ P.x_film = function (n, S) {
   const places = new Map(),
     names = new Map();
   // The code for some lines of the film, the calls that draw them, and the dials and cues in it. uses: gets the names that
-  // these lines use
-  const drawn = (nodes, up, log, uses) => {
+  // these lines use. leaving: those of the lines that go with the first word
+  const drawn = (nodes, up, log, uses, leaving) => {
     if (!nodes.length) return null;
     const out = { lines: [] },
       shot = new Map();
@@ -41,7 +41,7 @@ P.x_film = function (n, S) {
           }
         }),
         t = pics.map((p) => p.t).reduce((a, b, i) => this.layers(a, b, nodes[i]));
-      const v = this.whole(this.val(t, this.together(pics, nodes, true), true), nodes[0]);
+      const v = this.whole(this.val(t, this.together(pics, nodes, true, leaving), true), nodes[0]);
       return { t: v.t, calls: shot, code: `() => { ${out.lines.join("\n")}\nreturn ${this.js(v)}; }` };
     } finally {
       this.dialLogs.pop();
@@ -83,7 +83,7 @@ P.x_film = function (n, S) {
     let last = [],
       here = T;
     const scopes = [T],
-      staying = stayers(scene.shots);
+      staying = stayers(scene.shots, (this.held ??= new Set()));
     const shots = scene.shots.map((shot, i) => {
       const defs = scene.defs.filter((d) => d.again && d.phrase === i + 1),
         kept = shot.adds ? last : staying[i];
@@ -105,7 +105,7 @@ P.x_film = function (n, S) {
       for (const x of shot.shown) places.set(x, here);
       const log = new Set(),
         nodes = shot.adds ? [...kept, ...shot.shown] : shot.shown.length ? joined(shot.shown, kept, last) : [],
-        pic = drawn(nodes, here, log),
+        pic = drawn(nodes, here, log, null, staying[i].leaving),
         say = this.one(shot.say, here);
       if (pic) {
         last = nodes;
@@ -131,15 +131,19 @@ P.x_film = function (n, S) {
 };
 // { a; b } until "word": the lines of a block that is a line of the page are lines of the page as well.
 const paged = (n) => (["cue", "tint"].includes(n.k) ? { ...n, a: paged(n.a) } : n.k === "block" && n.shown.length > 1 ? { ...n, page: true } : n);
-// The lines of earlier sentences that are still there in each one. A picture can stay until a word of a later sentence.
-function stayers(shots) {
-  const all = shots.map(() => []);
+// The lines of earlier sentences that are still there in each one, and with them those that go with its first word. A picture
+// can stay until a word of a later sentence, or until the end of the scene. held: the lines that have an end to stay for
+function stayers(shots, held) {
+  const all = shots.map(() => Object.assign([], { leaving: new Set() }));
   shots.forEach(({ shown }, i) => {
     for (const x of shown) {
       let c = x;
-      while (["cue", "tint"].includes(c.k) && !c.goes) c = c.a;
-      const at = c.goes && c.cue.text && said({ shots }, { shot: i, word: 0 }, shots.length, c.cue.text);
-      for (let j = i + 1; at && j <= at.shot; j++) all[j].push(x);
+      while (c && !c.goes) c = c.k === "for" ? c.body : c.k === "if" ? c.no?.none && c.yes : ["cue", "tint"].includes(c.k) && c.a;
+      if (!c) continue;
+      if (c.cue.rest) held.add(c.id);
+      const { shot: last = i, word } = c.cue.rest ? { shot: shots.length - 1 } : (c.cue.text && said({ shots }, { shot: i, word: 0 }, shots.length, c.cue.text)) || {};
+      for (let j = i + 1; j <= last; j++) all[j].push(x);
+      if (word === 0 && last > i && !(c.cue.sign > 0)) all[last].leaving.add(x);
     }
   });
   return all;
@@ -253,6 +257,12 @@ function said(film, { shot, word }, to, text) {
 // that it is in. It gets a clock of its own, so that what moves in it starts to move when it comes.
 P.x_cue = function (n, S) {
   if (S.gl) this.fail(n, `A pixel can’t ${n.cue ? "wait for a word" : "come in"}. Put “${n.goes ? "until" : n.cue ? "on" : n.how ? "by" : "after"}” after the whole painting.`);
+  if (n.cue?.rest) {
+    const at = { s: n.cue.span[0], e: n.cue.span[1] };
+    if (!this.held?.has(n.id) && !this.loose) this.fail(at, "Only a picture below a sentence of a film can stay until the end.", "It goes at the end of the picture’s line. What is above the sentences is there for the whole scene anyway.");
+    if (n.how || n.takes || n.every || n.cue.wait || n.cue.shift) this.fail(at, "This picture leaves with its scene, so it has no motion or time of its own.", "How a scene changes is written in front of it: film by wipe { … }, or scene \"Two\" by wipe { … }.");
+    return this.ev(n.a, S);
+  }
   // What has a condition comes when that becomes true.
   if (n.a.k === "if" && n.a.no?.none && !n.goes) return this.ev({ ...n.a, yes: { ...n, a: n.a.yes } }, S);
   // In dot(k) for k in 1..5 on "two" + 0.1s * k, the time depends on the item, so each item comes on its own.

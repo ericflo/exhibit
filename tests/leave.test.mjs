@@ -112,6 +112,57 @@ test("until next is only special after until, and only in a film", () => {
   assert.match(wrong("circle(1) until next by pop").message, /Only in a film is there a next sentence/);
 });
 
+test("until end: a picture stays for the rest of its scene, behind what later sentences show", () => {
+  const f = film(`frame(1000, 1000)
+  film by cut {
+    scene "One" {
+      "Here is a ball."
+        circle(20) by pop on "ball" #red until end
+        square(100)
+      "Then a larger one."
+        circle(30)
+      "And only words."
+      "Then a smaller one."
+        { circle(10); circle(5) } until end
+      "And nothing new."
+        square(60)
+    }
+    scene "Two" { "The next scene has a square." square(50) }
+  }`),
+    radii = (t) => circles(f.look(t)).map((c) => Math.round(c.r));
+  assert.deepEqual(radii(f.word("Here") + 0.1), [], "it comes with its word");
+  const last = f.plan.shots.map((s) => radii(s.start + s.dur - 0.1));
+  assert.deepEqual(last, [[20], [20, 30], [20, 30], [20, 10, 5], [20, 10, 5], []]);
+  // Between two sentences it doesn't move, and it doesn't come a second time.
+  for (const t of [0.02, 0.1, 0.3]) assert.equal(circles(f.look(f.start(1) + t))[0].r, 20);
+});
+test("until end says where it can stand, and that it has no motion of its own", () => {
+  for (const src of ["circle(1) until end", 'film { circle(1) until end\n "One." square(1) }', 'film { "One." f }\nf = circle(1) until end', 'film { "One." row { circle(1) until end; square(1) } }'])
+    assert.match(wrong(src).message, /Only a picture below a sentence of a film can stay until the end/, src);
+  for (const more of [" by pop", " in 1s", " every 1s", " - 0.5s"]) assert.match(wrong(`film { "One." circle(1) until end${more} }`).message, /leaves with its scene/, more);
+  // Elsewhere, end is an ordinary name.
+  assert.equal(circles(film('end = 3\nfilm { "One." circle(end) until next }').look(0.5))[0].r, 3);
+});
+
+test("by 1 can stand before or after the time, and in x = ..3 it goes for all parts", () => {
+  const values = (line) => {
+    const f = film(`frame(100, 100)
+    film {
+      n = 0
+      circle(n + 1)
+      "Nothing yet."
+      "After fifteen tries it works."
+        ${line}
+      "Done."
+    }`);
+    return [...new Set(Array.from({ length: 200 }, (_, i) => +(circles(f.look(f.start(1) + 0.01 * i))[0].r - 1).toFixed(3)))];
+  };
+  for (const line of ['n = ..3 in 0.3s..7 on "fifteen" in 1s by 1', 'n = ..3 on "After" in 0.3s..7 on "fifteen" in 1s by 1', "n = ..7 in 1s by 1", "n = ..7 by 1 in 1s"])
+    assert.deepEqual(values(line), [0, 1, 2, 3, 4, 5, 6, 7], line);
+  assert.ok(values('n = ..3 in 0.3s..7 on "fifteen" in 1s').length > 50);
+  const { p } = film('film { "One." dot((1..4 in 1s by 1, 0)) }');
+  assert.equal(p.film.plan.shots.length, 1);
+});
 test("x = ..3 below a sentence: the value goes on from where it is, and what uses it moves along", () => {
   const f = film(`film {
     x = 0
