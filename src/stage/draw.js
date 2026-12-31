@@ -3,6 +3,7 @@
 import { bounds, corners, covers, flatten, framing, leaves, moved, mul, rounded, undo, veil } from "../lang/run.js";
 import { bright, css, inkOf, mixc, shade } from "../lang/color.js";
 import { blanks, dressOf, fontOf, halfBox, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
+import { touching } from "./touch.js";
 
 export class Camera {
   constructor() {
@@ -213,9 +214,9 @@ export function drawMarks(ctx, marks, cam, how) {
     const k = how.dpr ?? 1;
     Object.assign(ctx, at ? { shadowColor: at.color, shadowBlur: 2 * at.blur * k, shadowOffsetX: at.x * k, shadowOffsetY: at.y * k } : { shadowColor: "rgba(0,0,0,0)", shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0 });
   };
-  const outline = (loops, c = ctx) => {
+  const outline = (m, c = ctx) => {
     c.beginPath();
-    for (const pts of loops) pts.forEach((p, i) => (i ? c.lineTo(px(p[0]), py(p[1])) : c.moveTo(px(p[0]), py(p[1])))), c.closePath();
+    for (const pts of joins?.has(m) ? [joins.get(m).pts] : m.clip) pts.forEach((p, i) => (i ? c.lineTo(px(p[0]), py(p[1])) : c.moveTo(px(p[0]), py(p[1])))), c.closePath();
   };
   // How far beyond a group its blur and its shadow go
   const reach = ({ lift, blur }) => ((lift ? 4.5 * Math.hypot(lift[0], lift[1]) : 0) + 3 * (blur || 0)) * s;
@@ -262,9 +263,9 @@ export function drawMarks(ctx, marks, cam, how) {
     // A film is as large as the picture.
     full = how.shutters && (([x, y, w, h]) => [x, y, x + w, y + h])(how.at);
   const fill = (c, m, more) => {
-    drawMarks(c, m.of, cam, { ...how, small, ...more, theme: known(m), beyond: (how.beyond ?? 0) + reach(m) / s });
-    if (m.stencil) sheets.cut(c, more.ready ? more.ready.get(m.stencil) : (c) => drawMarks(c, m.stencil.of, cam, { ...how, small }));
-    if (m.lift && m.clip) sheets.keep(c, "#000", (c) => outline(m.clip, c));
+    drawMarks(c, m.of, cam, { ...how, small, ...more, theme: known(m), beyond: (how.beyond ?? 0) + reach(m) / s, joins: undefined });
+    if (m.stencil) sheets.cut(c, more.ready ? more.ready.get(m.stencil) : (c) => drawMarks(c, m.stencil.of, cam, { ...how, small, joins: undefined }));
+    if (m.lift && m.clip) sheets.keep(c, "#000", (c) => outline(m, c));
     const by = m.mask && tone?.(ctx, m.mask, theme, true),
       all = by && room(m.of);
     if (all) sheets.keep(c, by, (c) => outlined(c, all));
@@ -291,6 +292,10 @@ export function drawMarks(ctx, marks, cam, how) {
     }
     return ready;
   };
+  // What changes for shapes that touch others (see touch.js)
+  const inUnits = ([x, y, w, h]) => [(x - X) / s, (Y - y - h) / s, (x + w - X) / s, (Y - y) / s],
+    opaque = (m) => !m.paint && !m.glow && m.alpha > 0.999 && !(inkOf(m.ink, theme)[3] < 0.999),
+    { joins = touching(marks, { s: s * (how.dpr ?? 1), area: how.at && inUnits(how.at), opaque, apart: whole }) } = how;
   const top = sheets?.lay && !how.ready,
     ready = top ? (sheets.deep++, groups()) : how.ready;
   const layer = (m) => {
@@ -309,8 +314,8 @@ export function drawMarks(ctx, marks, cam, how) {
     const looks = { alpha: m.alpha, blur: (m.blur || 0) * s, shadow: m.lift && shadow(m) },
       group = ready?.get(m);
     ctx.save();
-    if (m.clip && !(m.lift && whole(m))) outline(m.clip), ctx.clip();
-    if (!whole(m)) drawMarks(ctx, m.of, cam, { ...how, small, boxes, ready, theme: known(m) });
+    if (m.clip && !(m.lift && whole(m))) outline(m), ctx.clip();
+    if (!whole(m)) drawMarks(ctx, m.of, cam, { ...how, small, boxes, ready, theme: known(m), joins });
     else if (group) {
       boxes?.push(...group.boxes);
       sheets.put(ctx, group, looks);
@@ -374,7 +379,7 @@ export function drawMarks(ctx, marks, cam, how) {
       if (!m.fill) line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)));
       else if (plain) (ctx.fillStyle = color), ctx.fill();
       if (m.light && (!pattern || m.paint.ball === 1)) glossy(ctx, px(m.p[0]), py(m.p[1]), m.r * s, m.light, ink, m.alpha, !!pattern);
-    } else if (m.m === "path") path(ctx, m, ink, color, px, py, pen || Math.max(0.35, w * Math.max(0.08, m.thick)), line, pen ? 5 * pen : unit * 0.03);
+    } else if (m.m === "path") path(ctx, m, ink, color, px, py, pen || Math.max(0.35, w * Math.max(0.08, m.thick)), line, pen ? 5 * pen : unit * 0.03, joins?.get(m));
     else if (m.m === "plate") {
       const r = edges(m);
       if (r) {
@@ -515,8 +520,7 @@ function shades(ctx, light, ink, alpha) {
   }
   return known.get(key);
 }
-function path(ctx, m, ink, color, px, py, width, line, head) {
-  const { pts } = m;
+function path(ctx, m, ink, color, px, py, width, line, head, { pts, less, more } = m) {
   if (!pts.length) return;
   if (m.trail && (pts.length > 8 || m.trail !== true)) {
     // A trail fades from its newest part to its oldest.
@@ -545,9 +549,12 @@ function path(ctx, m, ink, color, px, py, width, line, head) {
     if (cuts?.has(i)) (loop && ctx.closePath()), ctx.moveTo(px(pts[i][0]), py(pts[i][1]));
     else ctx.lineTo(px(pts[i][0]), py(pts[i][1]));
   if (loop) ctx.closePath();
+  const piece = (pts) => pts.forEach((p, i) => (i ? ctx.lineTo(px(p[0]), py(p[1])) : ctx.moveTo(px(p[0]), py(p[1]))));
+  less?.forEach(piece);
   if (m.fill) {
     ctx.fillStyle = color;
     ctx.fill();
+    for (const pts of more ?? []) ctx.beginPath(), piece(pts), ctx.fill();
     if (m.seams?.length && m.alpha === 1 && !m.paint) {
       ctx.beginPath();
       for (const [i, j] of m.seams) ctx.moveTo(px(pts[i][0]), py(pts[i][1])), ctx.lineTo(px(pts[j][0]), py(pts[j][1]));

@@ -122,6 +122,8 @@ long as its condition is true.
   are in its units. Without a frame they stay the same on screen, and the view fits the picture.
 - A group that is faded, clipped, blurred or has a shadow is drawn as one picture first. Shapes that overlap in
   it don't show through each other.
+- Two shapes that only touch have no line between them. A pixel on the common edge would let a part of the
+  background through, so the shape that is drawn first goes on for 1.5 pixels under the other one.
 - `fill(p => …)` computes the color of each point of a shape on the GPU. `p` is the point before the shape was
   moved, so a pattern moves with its shape. The result is kept while nothing in it changes. If it changes in
   every frame and the GPU can't keep up, it is computed with fewer points until it stops.
