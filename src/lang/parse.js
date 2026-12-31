@@ -12,7 +12,7 @@ const LEVEL = {
   "*": 9, "/": 9, "·": 9, "×": 9, mod: 9,
 };
 // The library's ways for a picture to come and go, which can stand after "by"
-export const MOTIONS = new Set(["cut", "draw", "fade", "grow", "pop", "rise", "scale", "wipe"]);
+export const MOTIONS = new Set(["cut", "draw", "fade", "grow", "land", "pop", "rise", "scale", "slide", "wipe"]);
 const COMPARE = new Set(["==", "!=", "<", ">", "<=", ">="]);
 const TIGHT = 11;
 // The names that a definition, a loop or an input gives: (x, y) = p has two.
@@ -450,19 +450,37 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   const written = (n) => n.k === "num" || (n.k === "name" && !!UNITS[n.name]) || (n.k === "bin" && n.op === "*" && written(n.a) && written(n.b));
   // After a picture or a range, "after" and "every" are followed by a time.
   const timed = (w) => T[i].k === "name" && T[i].v === w && !T[i + 1].nl && (["num", "name"].includes(T[i + 1].k) || (opAt(i + 1, "(") && T[i + 1].sp));
-  // Whether a word after "by" names a way to come, and not a step of a range
-  const motion = (j) => (T[j].k === "name" ? (MOTIONS.has(T[j].v) || made().has(T[j].v)) && !(opAt(j + 1, "(") && !T[j + 1].sp) : opAt(j, "(") && close(j) > 0 && opAt(close(j), "=>"));
-  // The functions that this program defines
+  // Whether a word after "by" names a way to come, and not a step of a range: by wipe(top), and by swing(90°) if swing has
+  // more inputs than that, because it gets the picture and a number from the film. In by steps(3), the call is a number.
+  const motion = (j) => {
+    if (T[j].k !== "name") return opAt(j, "(") && close(j) > 0 && opAt(close(j), "=>");
+    const inputs = made().get(T[j].v);
+    return inputs == null ? MOTIONS.has(T[j].v) : !(opAt(j + 1, "(") && !T[j + 1].sp) || inputsAt(j + 1) < inputs;
+  };
+  // The functions that this program defines, and how many inputs without a value each one has
   let own = null;
   function made() {
     if (own) return own;
-    own = new Set();
+    own = new Map();
     T.forEach((t, j) => {
-      if (t.k !== "name" || !opAt(j + 1, "(") || T[j + 1].sp) return;
+      if (t.k !== "name" || own.has(t.v) || !opAt(j + 1, "(") || T[j + 1].sp) return;
       const end = close(j + 1);
-      if (end > 0 && opAt(end, "=")) own.add(t.v);
+      if (end > 0 && opAt(end, "=")) own.set(t.v, inputsAt(j + 1, true));
     });
     return own;
+  }
+  // How many inputs are between the parentheses that begin at token j, all of them or only those without a value
+  function inputsAt(j, bare) {
+    const end = close(j) - 1;
+    let n = 0,
+      valued = false;
+    for (let deep = 0, k = j + 1; k <= end; k++) {
+      const t = T[k];
+      if (!deep && k > j + 1 && (k === end || opAt(k, ","))) (n += !(bare && valued)), (valued = false);
+      else if (!deep && opAt(k, "=")) valued = true;
+      if (t.k === "op") deep += "([{".includes(t.v) ? 1 : ")]}".includes(t.v) ? -1 : 0;
+    }
+    return n;
   }
   // The parts of how something comes or goes, in any order: by rise on "word" + 0.1s in 0.3s every 0.1s
   function moving(c) {

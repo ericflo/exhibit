@@ -66,6 +66,22 @@ test("a picture that goes on beyond the edges stays full while it moves", () => 
   const at = reel("rect(400, 60).at(600(0..), 0).shutter(0.2s)");
   for (let i = 0; i <= 6; i++) close(at(i / 60), Array(100).fill(1), 1e-5);
 });
+test("a page that slides over another one keeps a sharp edge, and what is on it is blurred", () => {
+  const p = compile(`frame(100, 20)
+film by slide(right) in 1s {
+  scene "A" { paper(#ffffff); "One two three four." circle(0) }
+  scene "B" { paper(#000000, #ffffff); "Five six seven eight." rect(4, 20).at(-30, 0) }
+}`),
+    show = picture(p, { ...size, film: true, words: false }),
+    begins = p.film.plan.shots[1].start,
+    rows = Array.from({ length: 65 }, (_, i) => row(show(begins + i / 60)));
+  // Half a second in, the edge is an eighth of the way from its place, and the bar follows 18 units behind it.
+  const half = rows[30];
+  close(half.slice(0, 12), Array(12).fill(1), 1e-3);
+  close(half.slice(13, 28), Array(15).fill(0), 1e-3);
+  assert.ok(Math.max(...half.slice(28)) < 0.95 && half[37] > 0.05);
+  close(rows[62], Array.from({ length: 100 }, (_, x) => (x >= 18 && x < 22 ? 1 : 0)), 1e-3);
+});
 test("what jumps to another place is seen at none between", () => {
   const at = reel("rect(4, 20).at(if (0..) < 0.5 then -30 else 30, 0).shutter(0.2s)");
   let now;

@@ -1611,7 +1611,7 @@ export function arriving(marks, way, k, far) {
     size = sub(hi, lo),
     [wx, wy, wz] = way === "grow" ? (size[2] > 1e-9 ? [1, 1, k] : size[0] > 2 * size[1] ? [k, 1, 1] : [1, k, 1]) : way === "pop" ? [k, k, k] : way ? [1, 1, 1] : [0.84 + 0.16 * k, 0.84 + 0.16 * k, 0.84 + 0.16 * k],
     [cx, cy, cz] = way === "grow" ? lo : [x, y, z],
-    down = way === "rise" ? (1 - k) * (far ?? 0.1 * hypot(...size)) : 0,
+    down = way === "rise" ? (1 - k) * (far ?? 0.1 * hypot(...size)) : way === "land" ? (k - 1) * hypot(...size) : 0,
     G = [wx, 0, 0, 0, wy, 0, 0, 0, wz, cx * (1 - wx), cy * (1 - wy), cz * (1 - wz) - down],
     go = (x) => {
       const more = { plane: onto(G, x.plane ?? FLOOR) };

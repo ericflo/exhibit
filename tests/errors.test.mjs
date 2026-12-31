@@ -8,6 +8,7 @@ import { WRONGS } from "../src/site/wrongs.js";
 // [program, the position, what the message contains, what the hint contains]
 const TABLE = [
   ["w = 4cm\nw + 3s", "w + 3s", /add a length to a time/],
+  ['frame(9, 9)\nfilm { "One two"\ncircle(1) by push }', "push", /one scene into the next/, /by slide\(left\)/],
   ["5% + 3s", "5% + 3s", /add a percentage to a time/],
   ["a = 100°\n\"{ceil(a)}\"", "ceil(a)", /What should ceil go by\? This is an angle/, /ceil\(a, 1°\)/],
   ["circle(sprite)", "sprite", /sprite/],

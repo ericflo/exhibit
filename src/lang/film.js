@@ -57,7 +57,7 @@ P.x_film = function (n, S) {
   let shown = new Map(); // the calls in the picture before this one
   // A function of the old picture, the new one and a number from 0 to 1 draws what is seen between two scenes.
   const change = ({ by, takes }) => {
-    const f = this.ev(by, inner);
+    const f = this.motionOf(by, inner, 3, 2);
     // By mix, the last picture of a scene turns into the first one of the next, as between two sentences.
     if (f.t.std === "mix") return `mixes: true, ${takes ? `takes: ${this.js(this.number(takes, inner, TIME))}, ` : ""}`;
     if (f.t.k !== "fn") this.fail(by, `The change between two scenes is a function, and this is ${describe(f.t)}.`, CHANGE);
@@ -66,7 +66,7 @@ P.x_film = function (n, S) {
     if (inputs !== 2 && inputs !== 3) this.fail(by, "The change between two scenes is a function of the old picture, the new one and a number from 0 to 1.", CHANGE);
     const g = this.fnFor(f, [pic("*"), ...(inputs === 3 ? [pic("*")] : []), NUM], by);
     if (!["pic", "text"].includes(g.ret.k)) this.fail(by, `The change between two scenes has to be a picture, and this function gives ${describe(g.ret)}.`, CHANGE);
-    const change = inputs === 3 ? g.name : `(a, b, k) => R.group([a, ${g.name}(b, ${STD[f.t.std]?.soft ? "R.smooth(0, 1, k)" : "k"})])`;
+    const change = inputs === 3 ? g.name : `(a, b, k) => R.group([a, ${g.name}(b, ${(f.t.std ? STD[f.t.std].soft : f.t.soft) ? "R.smooth(0, 1, k)" : "k"})])`;
     return `by: ${change}, takes: ${takes ? this.js(this.number(takes, inner, TIME)) : f.t.std === "cut" ? 0 : 0.5}, `;
   };
   const scenes = n.scenes.map((scene, k) => {
@@ -319,7 +319,7 @@ P.x_cue = function (n, S) {
   const time = (x) => x && this.js(this.number(x, S, TIME)),
     ways = (p) => {
       if (!n.how) return "";
-      const f = this.ev(n.how, S);
+      const f = this.motionOf(n.how, S, 2);
       if (f.t.k !== "pick") return ((g) => `how: ${g.name}, ${g.soft ? "soft: true, " : ""}`)(way(p, f));
       // by (if k > 3 then pop else rise)
       const which = this.js(this.bind(f, S, n.how)),
@@ -328,11 +328,12 @@ P.x_cue = function (n, S) {
     },
     way = (p, f) => {
       if (f.t.k !== "fn") this.fail(n.how, `After “by” there is a function that brings the picture in, and this is ${describe(f.t)}.`, WAY);
+      if (f.t.std === "push") this.fail(n.how, "push turns one scene into the next, so it can’t bring in a picture.", "A picture that comes from one side is written like this: circle(1) by slide(left)");
       if (!f.t.std && f.t.def.clauses[0].params.filter((x) => !x.init).length !== 2) this.fail(n.how, "A function that brings a picture in takes two inputs: the picture, and a number that goes from 0 to 1.", WAY);
       const g = this.fnFor(f, [p.t, NUM], n.how);
       if (!["pic", "text"].includes(g.ret.k)) this.fail(n.how, `A function that brings a picture in gives a picture, and this one gives ${describe(g.ret)}.`, WAY);
       atOnce = f.t.std === "cut";
-      return { name: g.name, soft: f.t.std && STD[f.t.std].soft };
+      return { name: g.name, soft: f.t.std ? STD[f.t.std].soft : f.t.soft };
     };
   // With every, each item of a loop and each line of a block has its own time. Other pictures are taken apart later.
   const turn = n.every && this.tmp(),
@@ -402,6 +403,22 @@ P.kinOf = function (name, S) {
     fn = f && this.lookup(f, b.scope, at),
     own = fn?.t?.k === "fn" && fn.t.def && this.nameOf(at, b.scope);
   return own ? `, "${fn.t.def.uid} " + ${own}` : "";
+};
+// The function after by. In by push(bottom), the film gives it the pictures and the number, and bottom is the input that comes
+// after them. counts says how many of its inputs can come from the film.
+P.motionOf = function (n, S, ...counts) {
+  const f = n.k === "call" && n.fn.k === "name" && this.ev(n.fn, S);
+  if (f?.t?.k !== "fn") return this.ev(n, S);
+  const params = f.t.std ? STD[f.t.std].params.map((p) => !p.optional) : f.t.def?.clauses[0].params.map((p) => !p.init),
+    needs = params?.filter(Boolean).length,
+    mine = n.args.length,
+    more = mine < needs && counts.find((c) => needs <= c + mine && c + mine <= params.length);
+  if (!more) return this.ev(n, S);
+  const at = { s: n.s, e: n.e },
+    inputs = Array.from({ length: more }, (_, i) => ({ k: "pname", name: ` input ${i + 1}`, ...at }));
+  const g = this.lambda({ k: "lambda", id: n.id, ...at, params: inputs, body: { ...n, args: [...inputs.map(({ name }) => ({ a: { k: "name", name, id: n.id, ...at } })), ...n.args] } }, S);
+  g.t.soft = !!f.t.std && STD[f.t.std].soft;
+  return g;
 };
 const WAY = "Like pop, or a function of your own: drop(p, k) = p.at(0, 3 - 3k)";
 // since("three") is the time since the narrator said this word, and it is negative before that.

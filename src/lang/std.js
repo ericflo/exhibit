@@ -658,12 +658,26 @@ def("hold(p: pic, time: time)", "A picture that only changes every so often, as 
   C.val(p.t, `R.pose(${n.id}, ${C.js(p)}, ${C.js(time)})`, any(p, time)), { eg: '"{0..100}".size(2).hold(0.25s)' });
 change("draw(p: pic, k: plain)", "The first part of a picture, as if it were being drawn by hand. With k = 0 there is nothing yet, and with k = 1 it is finished. Text is typed.", "draw", { eg: 'draw("Hello, world.", 0..1)' });
 change("pop(p: pic, k: plain)", "A picture that comes in: at k = 0 it isn’t there, on the way it grows a little too large, and at k = 1 it is complete. In circle(1) by pop, k goes from 0 to 1 when the circle comes.", "pop", { eg: 'circle(1).pop(0..1)' });
+change("land(p: pic, k: plain)", "A picture that comes down onto the page like a stamp, as k goes from 0 to 1. At first it is too large, and in space it is too high. Write it as x by land.", "land", { eg: '"paid".size(1).land(0..1)' });
 change("rise(p: pic, k: plain)", "A picture that comes in from a little further down, as k goes from 0 to 1. Write it as x by rise.", "rise", { eg: '"up".size(1).rise(0..1)' });
-change("wipe(p: pic, k: plain)", "A picture that is uncovered from left to right, as k goes from 0 to 1. Write it as x by wipe.", "wipe", { eg: '"left to right".size(1).wipe(0..1)' });
-change("grow(p: pic, k: plain)", "A picture that grows from its lower edge, or from its left edge if it is more than twice as wide as high, as k goes from 0 to 1. Write it as x by grow.", "grow", { eg: "rect(1, 3).grow(0..1)" });
+// Motions that have a side, as in by wipe(top)
+const sideOf = (C, n, from, like) => {
+  const { side } = from ? C.sided(from, n, true).t : {};
+  if (from && (!side || side === "center")) C.fail(n, "This motion comes from the left, right, top or bottom.", `Like ${like}`);
+  return side;
+};
+const sideways = (name, doc, more) =>
+  def(`${name}(p: pic, k: plain, from: any?)`, doc, (C, S, n, { p, k, from }) => {
+    const side = sideOf(C, n, from, `x by ${name}(top)`);
+    return C.val(p.t, `R.${name}(${C.js(p)}, ${C.js(k)}${side ? `, "${side}"` : ""})`, any(p, k));
+  }, more);
+sideways("wipe", "A picture that is uncovered from left to right, as k goes from 0 to 1. Write it as x by wipe, or as x by wipe(top) to begin at another side.", { eg: '"left to right".size(1).wipe(0..1)' });
+sideways("grow", "A picture that grows from its lower edge, or from its left edge if it is more than twice as wide as high, as k goes from 0 to 1. Write it as x by grow, or as x by grow(top) for another edge.", { eg: "rect(1, 3).grow(0..1)" });
+def("slide(p: pic, k: plain, from: any?)", "A picture that comes from outside of the frame, as k goes from 0 to 1. Write it as x by slide if it comes from the right, or as x by slide(left).", (C, S, n, { p, k, from }) =>
+  C.val(p.t, `R.slide(${n.id}, ${C.js(p)}, ${C.js(k)}, "${sideOf(C, n, from, "x by slide(left)") ?? "right"}", [${n.s}, ${n.e}])`, any(p, k)), { eg: "square(1).slide(0..1)" });
 change("cut(p: pic, k: plain)", "A picture that is there at once, as soon as k is above 0. Write it as x by cut, or film by cut for the change between scenes.", "cut", { eg: '"now".size(1).cut(0..1)' });
-def("push(old: pic, new: pic, k: plain)", "For film by push: the next scene comes from the right and pushes the last one out of the frame.", (C, S, n, { old, new: next, k }) =>
-  C.val(C.layers(old.t, next.t, n), `R.push(${C.js(old)}, ${C.js(next)}, ${C.js(k)}, [${n.s}, ${n.e}])`, any(old, next, k)), { eg: "push(circle(1), square(2), 0..1)" });
+def("push(old: pic, new: pic, k: plain, from: any?)", "For film by push: the next scene comes from the right and pushes the last one out of the frame. With film by push(bottom) it comes from below, and left and top work as well.", (C, S, n, { old, new: next, k, from }) =>
+  C.val(C.layers(old.t, next.t, n), `R.push(${n.id}, ${C.js(old)}, ${C.js(next)}, ${C.js(k)}, "${sideOf(C, n, from, "film by push(bottom) { … }") ?? "right"}", [${n.s}, ${n.e}])`, any(old, next, k)), { eg: "push(circle(1), square(2), 0..1)" });
 change("glow(p: pic)", "Draw a picture as light, which is added to what was drawn before it.", "glow");
 // With by, these get a k that speeds up and slows down again. The others above have a movement of their own.
 for (const name of ["draw", "fade", "scale"]) STD[name].soft = true;

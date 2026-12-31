@@ -12,6 +12,8 @@ const close = (a, b, say = "", by) => assert.ok(near(a, b, by), `${say} ${a} ins
 const PAGE = "frame(160, 90, 10)\n";
 // The box of a mark as [left, bottom, right, top]
 const box = (m) => bounds([m]);
+const deep = (marks) => marks.flatMap((m) => [m, ...deep(m.of ?? [])]);
+const around = (pts) => [Math.min, Math.max].flatMap((f) => [0, 1].map((i) => f(...pts.map((p) => p[i]))));
 const boxes = (marks) => seen(marks).filter((m) => ["path", "circle"].includes(m.m)).map(box);
 // The same with texts
 const drawnBoxes = (marks) => seen(marks).filter((m) => ["path", "circle", "text"].includes(m.m)).map(box);
@@ -323,6 +325,47 @@ test("the library has changes of scene, and a way for one picture to come works 
   assert.ok(alike(pages(d + 0.5).flat(), [-5, -4, -5, 0]), `the program's own way for one picture: ${pages(d + 0.5)}`);
   assert.match(wrong('film by push { scene "A" { "One." circle(1) } scene "B" { "Two." circle(2) } }', 1.4).message, /has none/);
 });
+test("push can come from any side, and its shutter closes while it comes to rest", () => {
+  for (const [side, x, y] of [["left", -10, 0], ["right", 10, 0], ["top", 0, 8], ["bottom", 0, -8]]) {
+    const f = film(`frame(10, 8)
+film by push(${side}) in 1s {
+  scene "A" { "One two three." rect(10, 8).ink(#gold) }
+  scene "B" { "Four five six." rect(10, 8).ink(#sky) }
+}`),
+      b = f.start(1),
+      pages = seen(f.look(b + 0.5)).filter((m) => m.m === "path" && m.fill && m.i !== undefined).map((m) => box(m).slice(0, 2)),
+      open = (t) => f.look(b + t).find((m) => m.shutter)?.shutter[1];
+    assert.ok(alike(pages.flat(), [-5 - x / 2, -4 - y / 2, -5 + x / 2, -4 + y / 2]), `${side}: ${pages}`);
+    assert.ok(near(open(0.25), 0.1875, 1e-6) && near(open(0.75), 0.0625, 1e-6));
+    assert.equal(open(1.01), undefined);
+  }
+  assert.match(wrong('frame(10, 8)\nfilm by push(center) { scene "A" { "One." circle(1) } scene "B" { "Two." circle(2) } }').message, /comes from the left, right, top or bottom/);
+});
+test("slide, wipe and grow can come from any side", () => {
+  const sides = [["left", -10, 0], ["right", 10, 0], ["top", 0, 8], ["bottom", 0, -8]];
+  for (const [side, x, y] of sides) {
+    const f = film(`frame(10, 8)
+film { "One two three four five." rect(4, 2).at(1, 1) by slide(${side}) on "two" in 1s }`),
+      from = f.word("two") - 0.1,
+      at = (t) => seen(f.look(from + t)).filter((m) => m.m === "path").map(box)[0];
+    // It starts outside of the frame and is slow at the end.
+    for (const t of [0.001, 0.25, 0.5, 0.75]) assert.ok(alike(at(t), [-1 + x * (1 - t) ** 3, y * (1 - t) ** 3, 3 + x * (1 - t) ** 3, 2 + y * (1 - t) ** 3], 1e-6), `${side} at ${t}: ${at(t)}`);
+    assert.ok(alike(at(1), [-1, 0, 3, 2]));
+  }
+  const shown = (way, k) => around(marks(`rect(4, 2).${way}`.replace("K", k)).find((m) => m.clip).clip[0]);
+  // Halfway, half of the picture and of the space around it is there. The space is a fifth of the height.
+  assert.ok(alike(shown("wipe(K)", 0.5), [-2.4, -1.4, 0, 1.4]));
+  assert.ok(alike(shown("wipe(K, right)", 0.5), [0, -1.4, 2.4, 1.4]));
+  assert.ok(alike(shown("wipe(K, top)", 0.5), [-2.4, 0, 2.4, 1.4]));
+  assert.ok(alike(shown("wipe(K, bottom)", 0.5), [-2.4, -1.4, 2.4, 0]));
+  const grown = (more) => box(marks(`rect(4, 2).grow(0.5${more})`).find((m) => m.m === "path"));
+  assert.ok(alike(grown(""), [-2, -1, 2, 0.75]));
+  assert.ok(alike(grown(", top"), [-2, -0.75, 2, 1]));
+  assert.ok(alike(grown(", left"), [-2, -1, 1.5, 1]));
+  assert.ok(alike(grown(", right"), [-1.5, -1, 2, 1]));
+  assert.match(wrong("frame(4, 4)\ncircle(1).slide(0.5, center)").message, /comes from the left, right, top or bottom/);
+  assert.match(wrong("circle(1).slide(0.5)").message, /slide moves by the size of the frame/);
+});
 test("what is loose takes no room, and it still comes in around its own middle", () => {
   const at = (ball, t = 0) => boxes(marks(`frame(20, 20)\nrow(1) { { rect(2, 2); circle(1).at(3 * (0..), 0)${ball} }; rect(4, 2) }`, t));
   const [a, , b] = at(".loose", 0),
@@ -333,6 +376,67 @@ test("what is loose takes no room, and it still comes in around its own middle",
   const half = marks("circle(2).at(5, 3).loose.pop(0.4)").find((m) => m.m === "circle" || m.m === "path");
   const [x0, y0, x1, y1] = box(half);
   assert.ok(near((x0 + x1) / 2, 5, 1e-6) && near((y0 + y1) / 2, 3, 1e-6), `${box(half)}`);
+});
+test("land comes down onto the page, and in space from above", () => {
+  const at = (k) => box(marks(`rect(4, 2).at(3, 1).land(${k})`).find((m) => m.m === "path"));
+  const [x0, y0, x1, y1] = at(0.05);
+  assert.ok(x1 - x0 > 5.5 && y1 - y0 > 2.75 && near((x0 + x1) / 2, 3, 1e-9) && near((y0 + y1) / 2, 1, 1e-9), `it is too large around its middle: ${at(0.05)}`);
+  assert.ok(at(0.7)[2] - at(0.7)[0] < 4, "it swings below its size");
+  assert.ok(alike(at(1), [1, 0, 5, 2]));
+  assert.ok(marks("rect(4, 2).land(0.1)").find((m) => m.m === "path").alpha < 0.5);
+  const foot = (k) => Math.min(...marks(`frame(10, 10)\nsquare(1).raised(1).land(${k}).seen(from: (0, -10, 0), to: (0, 0, 0))`).flatMap((m) => m.pts ?? []).map((p) => p[1]));
+  assert.ok(foot(0.5) > foot(0.8) && foot(0.8) > foot(1), `${[0.5, 0.8, 1].map(foot)}`);
+});
+test("a whole scene that slides in is blurred, and other things aren't", () => {
+  const f = film(`frame(10, 8)
+laid(p, k) = p.lift(1).slide(k, bottom)
+film by slide(top) in 1s {
+  scene "A" { "One two three." square(1) by slide(left) on "two" in 1s }
+  scene "B" { "Four five six." circle(1) }
+  scene "C" by laid in 1s { "Seven eight nine." square(2) }
+  scene "D" { "Ten eleven twelve." circle(1) on "twelve" }
+}`),
+    open = (t) => deep(f.look(t)).filter((m) => m.shutter).map((m) => +m.shutter[1].toFixed(6));
+  assert.deepEqual(open(f.word("two") + 0.4), []);
+  assert.deepEqual([0.25, 0.75, 1.01].map((t) => open(f.start(1) + t)), [[0.075], [0.025], []]);
+  assert.deepEqual(open(f.start(2) + 0.5), [0.05]);
+  assert.deepEqual(open(f.start(3) + 0.5), []); // Nothing is on this page yet.
+  // The shutter is on the page and not around it. On its film, the paper goes on beyond the edges of the page.
+  const [page] = f.look(f.start(1) + 0.5).filter((m) => m.paper).slice(-1),
+    [paper, reel] = page.of;
+  assert.ok(!page.shutter && reel.shutter && alike(box(paper), [-5, -3, 5, 5]));
+  assert.ok(alike(box(reel.of[0]), [-15, -11, 15, 13]) && alike(around(reel.of[1].clip[0]), [-5, -3, 5, 5]));
+});
+test("a page that takes part in a change of scene ends at the frame", () => {
+  const f = film(`frame(10, 8)
+film by slide(bottom) in 1s {
+  scene "A" { "One two three." rect(30, 2).ink(#gold) }
+  scene "B" { "Four five six." rect(2, 30).ink(#sky) }
+}`),
+    pages = deep(f.look(f.start(1) + 0.5)).filter((m) => m.paper);
+  assert.deepEqual(pages.map((m) => around(m.clip[0]).map((x) => +x.toFixed(6))), [[-5, -4, 5, 4], [-5, -5, 5, 3]]);
+});
+test("after by, a function can be given the inputs that the film doesn't have", () => {
+  const f = film(`frame(10, 8)
+swing(old, new, k, angle, far = 1) = { old; new.spin(angle * (1 - k)).at(0, far * (1 - k)) }
+drop(p, k, from) = p.at(0, from * (1 - k))
+film by swing(80°, far: 4) in 1s {
+  scene "A" { "One two three." rect(4, 2) by drop(3) in 1s }
+  scene "B" {
+    "Four five six seven eight nine."
+    circle(1).at(2, 0)
+    dot((1, 1)) by drop(from: 2) on "nine" in 1s
+  }
+}`),
+    t = f.start(0) + 0.25,
+    middle = (m) => (box(m)[1] + box(m)[3]) / 2,
+    [bar] = seen(f.look(t + 0.5)).filter((m) => m.m === "path" && m.i !== undefined);
+  assert.ok(near(middle(bar), 1.5, 0.01), `the bar is at ${middle(bar)}`);
+  const ball = seen(f.look(f.start(1) + 0.5)).find((m) => m.m === "circle");
+  assert.ok(alike(ball.p.slice(0, 2), [2 * Math.cos(Math.PI * 40 / 180), 2 + 2 * Math.sin(Math.PI * 40 / 180)], 0.01), `${ball.p}`);
+  const at = f.word("nine") - 0.1,
+    dot = seen(f.look(at + 0.25)).find((m) => m.m === "dot");
+  assert.ok(near(dot.p[1], 2.5, 0.02), `${dot.p}`);
 });
 test("one case of a function can have a position while another is a line of the page", () => {
   const at = (n) => says(`${PAGE}f(1) = "a line"\nf(n) = "placed".at(30, 30)\n"above"\nf(${n})`, 0) && seen(marks(`${PAGE}f(1) = "a line"\nf(n) = "placed".at(30, 30)\n"above"\nf(${n})`)).filter((m) => m.m === "text").at(-1);

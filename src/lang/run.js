@@ -1428,16 +1428,33 @@ export class Runtime {
     return all;
   }
   cut = (a, t) => this.fade(a, t > 0 ? 1 : 0);
-  // The new picture comes from the right and pushes the old one out on the left.
-  push(a, b, t, at) {
-    if (!this.sheet) throw new Fault("push moves by the width of the frame, and this program has none.", at, "Begin with one, for example frame(16, 9).");
-    const far = this.sheet[0] * ease(min(1, max(0, t)));
-    return this.group([this.at(a, [-far, 0]), this.at(b, [this.sheet[0] - far, 0])]);
+  // Outside of the frame at one of its sides, as far as the frame is wide or high
+  outside(side, name, at) {
+    if (!this.sheet) throw new Fault(`${name} moves by the size of the frame, and this program has none.`, at, "Begin with one, for example frame(16, 9).");
+    const [w, h] = this.sheet;
+    return { left: [-w, 0], right: [w, 0], top: [0, h], bottom: [0, -h] }[side];
   }
-  // The library's ways to come. t goes from 0 to 1, and the movement is part of the way.
+  // The new page comes from one side of the frame and pushes the old one out at the other. The shutter is open while they
+  // move, so that nothing on them flickers, and closes as they come to rest.
+  push(i, a, b, t, from, at) {
+    const [x, y] = this.outside(from, "push", at),
+      page = this.poly(i, framing(this.framed())),
+      k = min(1, max(0, t)),
+      pages = this.group([this.clip(a, page), this.at(this.clip(b, page), [x, y])]);
+    return this.shutter(i, this.at(pages, [-x * ease(k), -y * ease(k)]), 0.25 * (1 - k), at);
+  }
+  // A picture that comes from outside of the frame. What is on the page of a scene is blurred while the page moves.
+  slide(i, a, t, from, at) {
+    const [x, y] = this.outside(from, "slide", at),
+      left = 1 - min(1, max(0, t)),
+      moved = this.at(a, [x * left ** 3, y * left ** 3]);
+    return isPage(a) ? this.leaf("layer", i, { a: moved, shutter: 0.1 * left, onPages: true, at }) : moved;
+  }
+  // The library's other ways to come. t goes from 0 to 1, and the movement is part of the way.
   pop = (a, t) => ({ m: "enter", a, t, way: "pop" });
-  grow = (a, t) => ({ m: "enter", a, t, way: "grow" });
-  wipe = (a, t) => ({ m: "enter", a, t, way: "wipe" });
+  land = (a, t) => ({ m: "enter", a, t, way: "land" });
+  grow = (a, t, from) => ({ m: "enter", a, t, way: "grow", from });
+  wipe = (a, t, from) => ({ m: "enter", a, t, way: "wipe", from });
   rise = (a, t) => ({ m: "enter", a, t, way: "rise", far: this.em && 0.8 * this.em });
   // A picture that goes at a word, or when the next picture comes, if that doesn't show it any more. With every, its parts
   // go one after the other.
@@ -1878,6 +1895,7 @@ function layOut(pic, m, st, out) {
       if (pic.lift) look.lift = [pic.lift[0] * s, pic.lift[1] * s, pic.lift[2]];
       if (pic.blur) look.blur = pic.blur * s;
       if (pic.shutter) (look.shutter = [`${pic.i}|${within(st.via, pic).w}`, pic.shutter]), (look.way = wayOf(pic.a, m));
+      if (pic.onPages) return add(exposed(all, look), out);
       if (st.space) look.plane = st.space;
       if (pic.mask) look.mask = material(pic.mask, m, all);
       if (pic.by) Object.assign(look, cutter(flatten(pic.by, m, { ...st, open: false })));
@@ -1915,21 +1933,27 @@ function layOut(pic, m, st, out) {
         words = all.filter((x) => INK.has(x.m)),
         left = (1 - pic.t) ** 3;
       if (st.space) {
-        const now = arriving(flatten(pic.a, m, st), pic.way, pic.way === "pop" ? grown(pic.t) : 1 - left, pic.far && pic.far * scaleOf(m));
+        const now = arriving(flatten(pic.a, m, st), pic.way, pic.way === "pop" ? grown(pic.t) : pic.way === "land" ? pic.t ** 2 : 1 - left, pic.far && pic.far * scaleOf(m));
         if (pic.own) for (const x of now) x.own = true;
-        return add(veil(now, min(1, ({ grow: 6, pop: 4, wipe: 1 }[pic.way] ?? 1.8) * pic.t)), out);
+        return add(veil(now, min(1, ({ grow: 6, pop: 4, land: 4, wipe: 1 }[pic.way] ?? 1.8) * pic.t)), out);
       }
       if (pic.way) {
         const [w, h] = [c[2] - c[0], c[3] - c[1]];
         if (pic.way === "wipe") {
-          const room = 0.2 * h,
-            to = c[0] - room + (w + 2 * room) * ease(pic.t);
-          return add(whole(flatten(pic.a, m, st), 1, { clip: [[[c[0] - room, c[1] - room], [to, c[1] - room], [to, c[3] + room], [c[0] - room, c[3] + room]]] }, true), out);
+          const from = pic.from ?? "left",
+            down = from === "top" || from === "bottom",
+            room = 0.2 * (down ? min(w, h) : h),
+            [x0, y0, x1, y1] = [c[0] - room, c[1] - room, c[2] + room, c[3] + room],
+            [x, y] = [(x1 - x0) * ease(pic.t), (y1 - y0) * ease(pic.t)],
+            shown = { left: [x0, y0, x0 + x, y1], right: [x1 - x, y0, x1, y1], top: [x0, y1 - y, x1, y1], bottom: [x0, y0, x1, y0 + y] }[from];
+          return add(whole(flatten(pic.a, m, st), 1, { clip: [framing(shown)] }, true), out);
         }
-        const [x, y] = pic.way === "pop" ? [grown(pic.t), grown(pic.t)] : pic.way === "grow" ? (w > 2 * h ? [1 - left, 1] : [1, 1 - left]) : [1, 1],
-          [ox, oy] = pic.way === "pop" ? [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2] : [c[0], c[1]],
+        const from = pic.from ?? (w > 2 * h ? "left" : "bottom"),
+          size = pic.way === "pop" ? grown(pic.t) : pic.way === "land" ? 1.6 - 0.6 * grown(pic.t) : 0, // both grow or shrink around the middle
+          [x, y] = size ? [size, size] : pic.way === "grow" ? (from === "left" || from === "right" ? [1 - left, 1] : [1, 1 - left]) : [1, 1],
+          [ox, oy] = size ? [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2] : [c[from === "right" ? 2 : 0], c[from === "top" ? 3 : 1]],
           down = pic.way === "rise" ? left * (pic.far ? pic.far * scaleOf(m) : min(0.5 * h, 0.08 * (w + h))) : 0;
-        return add(veil(flatten(pic.a, mul([x, 0, 0, y, (1 - x) * ox, (1 - y) * oy - down], m), st), pic.way === "grow" ? 1 : min(1, (pic.way === "pop" ? 4 : 1.8) * pic.t)), out);
+        return add(veil(flatten(pic.a, mul([x, 0, 0, y, (1 - x) * ox, (1 - y) * oy - down], m), st), pic.way === "grow" ? 1 : min(1, (size ? 4 : 1.8) * pic.t)), out);
       }
       // Text rises into its place, and everything else grows a little. In what covers the whole page, that would show its
       // edges, and a word that is marked in a text would be seen twice.
@@ -2082,12 +2106,13 @@ function layOut(pic, m, st, out) {
         rest = [...all.flatMap((x) => x.over ?? []), ...all.filter((x) => x.m !== "paper" && x.m !== "frame")];
       if (pic.next) st.next?.(own ?? st.paper ?? null);
       if (page) {
-        const [x0, y0, x1, y1] = st.area ?? [-1, -1, 1, 1],
-          paint = page.paint && { ...page.paint, m: own ? page.paint.m : mul(m, page.paint.m), box: [x0, y0, x1, y1] },
-          back = flatten({ m: "path", i: page.i, k: page.k, closed: true, fill: true, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] }, m, PLAIN);
+        const area = st.area ?? [-1, -1, 1, 1],
+          paint = page.paint && { ...page.paint, m: own ? page.paint.m : mul(m, page.paint.m), box: area },
+          back = flatten({ m: "path", i: page.i, k: page.k, closed: true, fill: true, pts: framing(area) }, m, PLAIN);
         for (const x of back) Object.assign(x, { ink: page.c, alpha: 1, paint });
         inked(rest.filter(lit), page.on);
-        return add(whole(back.concat(rest), 1, { paper: [page.c, page.on] }), out);
+        // What is outside of the frame isn't on the page.
+        return add(whole(back.concat(rest), 1, { paper: [page.c, page.on], ...(view && { clip: [back[0].pts] }) }), out);
       }
       return add(rest, out);
     }
@@ -2196,7 +2221,7 @@ function layOut(pic, m, st, out) {
     // One that comes by a motion or is cut out is a sheet of the size of the page.
     if (st.page && !st.fill) {
       const [x0, y0, x1, y1] = st.page;
-      return put(out, { ...f, m: "path", ink: pic.c, thick: 1, closed: true, fill: true, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(X), sheet: f }), out;
+      return put(out, { ...f, m: "path", ink: pic.c, thick: 1, closed: true, fill: true, pts: framing([x0, y0, x1, y1]).map(X), sheet: f }), out;
     }
   }
   else Object.assign(f, pic, { alpha: f.alpha, move: m === ID ? null : m, paint: undefined });
@@ -2293,6 +2318,22 @@ function whole(marks, alpha, look = {}, always = false) {
   }
   out.lost = marks.lost;
   return out;
+}
+// Pages that move while a shutter is open. What is on them gets blurred, and their edges stay sharp. A film also shows the moments
+// before, when the edge of its page was somewhere else, so there the page goes on beyond its edge in its own color.
+function exposed(marks, { shutter: [id, open], way }) {
+  let n = 0;
+  const layer = ({ i, k, w }, of, more) => ({ m: "layer", i, k, w, of, alpha: 1, thick: 1, level: 0, ...more }),
+    each = (x) => {
+      if (!x.of) return x; // One is a page with nothing on it.
+      if (!x.paper || !x.clip) return { ...x, of: x.of.map(each) };
+      const [back] = x.of,
+        [a, b, c, d] = back.pts,
+        far = (p, q, r) => [3 * p[0] - q[0] - r[0], 3 * p[1] - q[1] - r[1]],
+        around = { ...back, pts: [far(a, b, d), far(b, a, c), far(c, b, d), far(d, a, c)], paint: null };
+      return { ...x, of: [back, layer(x, [around, layer(x, x.of, { clip: x.clip })], { shutter: [`${id}|${n++}`, open], way })] };
+    };
+  return Object.assign(marks.map(each), { lost: marks.lost });
 }
 // Marks that fade as one, so that what is behind doesn't show through where they overlap
 export function veil(marks, alpha) {
@@ -2526,6 +2567,8 @@ function renewed(p, key) {
 const wholeOf = (p) => ((p = bare(p)).m === "part" ? wholeOf(p.a) ?? bare(p.a) : null);
 // Where a picture has been moved as a whole, as the map from its own coordinates to those of the page
 const wayOf = (p, m) => (p.m === "xf" ? wayOf(p.a, mul(m, p.x)) : DRESS.has(p.m) ? wayOf(p.a, m) : p.m === "group" && p.items.length === 1 ? wayOf(p.items[0], m) : m);
+// Whether a picture is a whole scene that changes places with another one, perhaps with something drawn around it
+const isPage = (p) => p.m === "sheet" || (p.m === "layer" && isPage(p.a)) || (p.m === "group" && p.items.some(isPage));
 const isPart = (p) => !!wholeOf(p) || !!(bare(p).many && bare(p).items.length && bare(p).items.every(isPart));
 // How far the page has moved a picture. It can have been made again since, as in label("A").spoken.now after label("A").
 const spotOf = (spots, p) => p && (spots.get(p) ?? [...spots].findLast(([q]) => twins(p, q))?.[1]);
