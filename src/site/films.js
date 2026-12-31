@@ -172,4 +172,14 @@ export const FILMS = [
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2602.02710"><cite>Maximum Likelihood Reinforcement Learning</cite></a> by Fahim Tajwar and others, February 2026. The results on math problems are the paper’s. The 16 answers to one problem are from the authors’ published training record.</p>
 <p>The maze tests were run for this film with a language model of 3 million parameters. After 1,000 training steps it got 256 tries at each of 400 new mazes. The first maze was chosen because it is an extreme example. The mazes that run past stand for the thousands of mazes of the training, but they are from the test. The 256 small programs, the eight tries at a hard problem and the chances in the picture of all problems are made up.</p>`,
   },
+  {
+    id: "the-right-angle",
+    title: "The Right Angle",
+    line: "Three recent methods for training AI models are named Shampoo, SOAP and BATH. A rubber duck on bathroom tiles shows what such methods do: they take a simple step along directions that they have turned first. BATH, the newest, turns them to where one step lowers the loss the most.",
+    poster: 34.3,
+    stills: { 1: 16.6, 2: 62.4, 3: 93, 4: 110.4, 5: 142.3, 6: 190.9, 7: 211.5, 8: 231.2, 9: 242.2, 10: 260.6, 11: 266.4, 12: 279 },
+    sources: `<p>The film explains <a href="https://infinity-stars.github.io/blogs/BATH"><cite>BATH: A Better Basis for Descent</cite></a>, a blog post by Yuze Ge, Kang An, Yuxing Liu, Shiqian Ma, Tong Zhang and Jiaxiang Li, 2026. The final losses and the speedups are from its tables, and the loss curves and the learning-rate sweep are the data of its figures. The authors’ code is at <a href="https://github.com/ErstinAn/titanprecond">github.com/ErstinAn/titanprecond</a>. Shampoo is by Vineet Gupta, Tomer Koren and Yoram Singer, 2018, and SOAP is by Nikhil Vyas and others, 2024.</p>
+<p>The valley with two weights is the example of the post’s second figure, and the river valley with three weights is its other example. The program computes every step, gain and cost in them from the post’s formulas, and it checks the results against the numbers that the post gives. In both examples, “SOAP’s coordinates” are the exact directions of the curvature, which the real SOAP estimates while it trains. The real BATH doesn’t compute the cost exactly either. It uses an upper bound that is cheap to compute for matrices.</p>
+<p>The duck, the tiles and the drain are this film’s way of drawing the examples. The post has charts of its own.</p>`,
+  },
 ];
