@@ -10,7 +10,7 @@
    "title": "Seven times eight",
    "from": 0,
    "to": 23.5,
-   "still": 16.92,
+   "still": 16.02,
    "said": [
     [0.15,"This AI just spent four hundred words working out seven times eight."],
     [5.2,"It started by adding up sevens, but it added one too many"],
@@ -25,7 +25,7 @@
    "title": "The dial",
    "from": 23.5,
    "to": 33.17,
-   "still": 30.46,
+   "still": 28.77,
    "said": [
     [23.76,"This AI model has a dial for how hard it thinks,"],
     [26.86,"and we'd turned it up to extra high."],
@@ -36,7 +36,7 @@
    "title": "Other models",
    "from": 33.17,
    "to": 47.63,
-   "still": 43.58,
+   "still": 43.32,
    "said": [
     [33.45,"Models from OpenAI, Google and Anthropic have a dial like this too."],
     [38.66,"Most of the time you want it somewhere in the middle,"],
@@ -49,14 +49,14 @@
    "title": "The researchers' paper",
    "from": 47.63,
    "to": 50.52,
-   "still": 49.71,
+   "still": 50.42,
    "said": [[47.85,"Researchers at Carnegie Mellon and Tufa Labs"]]
   },
   {
    "title": "Tokens",
    "from": 50.52,
    "to": 60.55,
-   "still": 57.74,
+   "still": 57.99,
    "said": [
     [50.5,"started with one that wrote about eight thousand tokens"],
     [53.38,"for every math problem."],
@@ -68,7 +68,7 @@
    "title": "The first run",
    "from": 60.55,
    "to": 70.52,
-   "still": 67.73,
+   "still": 68.97,
    "said": [
     [60.83,"In one training run, the answers got shorter and shorter on every setting,"],
     [65.85,"until the model was writing a single token for each problem,"],
@@ -79,7 +79,7 @@
    "title": "The second run",
    "from": 70.52,
    "to": 81.5,
-   "still": 78.43,
+   "still": 78.98,
    "said": [
     [70.8,"In another run, they scored the answers differently,"],
     [73.67,"and that time it worked."],
@@ -92,7 +92,7 @@
    "title": "Two scores",
    "from": 81.5,
    "to": 104.75,
-   "still": 98.24,
+   "still": 97.97,
    "said": [
     [81.78,"During training, the model writes lots of answers."],
     [85.17,"Each one gets a score for being right"],
@@ -109,7 +109,7 @@
    "title": "GDPO",
    "from": 104.75,
    "to": 123.61,
-   "still": 118.33,
+   "still": 117.9,
    "said": [
     [105.03,"The run that went wrong used a method called GDPO,"],
     [108.74,"which gives extra weight to a score that hardly changes"],
@@ -124,7 +124,7 @@
    "title": "PowerRL",
    "from": 123.61,
    "to": 136,
-   "still": 132.53,
+   "still": 133.34,
    "said": [
     [123.89,"The other run used the researchers' own method, PowerRL,"],
     [127.7,"which gives extra weight to whatever the model is worse at."],
@@ -136,7 +136,7 @@
    "title": "A ball on a track",
    "from": 136,
    "to": 142.99,
-   "still": 141.03,
+   "still": 140.92,
    "said": [
     [136.26,"You can picture the model as a ball on a track,"],
     [139.16,"where one end is always right"],
@@ -147,7 +147,7 @@
    "title": "Adding up",
    "from": 142.99,
    "to": 154.11,
-   "still": 151,
+   "still": 150.69,
    "said": [
     [143.27,"The usual way to combine two scores is to add them up."],
     [146.89,"The total is the same wherever the ball is,"],
@@ -159,7 +159,7 @@
    "title": "The hill",
    "from": 154.11,
    "to": 162.21,
-   "still": 159.94,
+   "still": 159.47,
    "said": [
     [154.39,"GDPO gives more weight to the end the ball is closer to,"],
     [158.15,"so the track is a hill,"],
@@ -170,7 +170,7 @@
    "title": "The bowl",
    "from": 162.21,
    "to": 174,
-   "still": 170.7,
+   "still": 170.24,
    "said": [
     [162.49,"PowerRL gives more weight to the end that's further away,"],
     [166.06,"so the track is a bowl,"],
@@ -182,7 +182,7 @@
    "title": "The maze",
    "from": 174,
    "to": 188.98,
-   "still": 184.79,
+   "still": 184.43,
    "said": [
     [174.26,"We tried this ourselves with the researchers' code,"],
     [176.92,"on a small model that walks through mazes."],
@@ -196,7 +196,7 @@
    "title": "Adding up in the maze",
    "from": 188.98,
    "to": 200.22,
-   "still": 197.07,
+   "still": 197.25,
    "said": [
     [189.08,"and ran each version through this maze a thousand times."],
     [193.16,"The version trained by adding up the scores went to A every single time,"],
@@ -207,21 +207,21 @@
    "title": "GDPO in the maze",
    "from": 200.22,
    "to": 202.19,
-   "still": 201.63,
+   "still": 202.09,
    "said": [[200.46,"So did the GDPO version."]]
   },
   {
    "title": "PowerRL in the maze",
    "from": 202.19,
    "to": 209,
-   "still": 207.09,
+   "still": 206.13,
    "said": [[202.44,"The PowerRL version went to A 552 times,"],[206.33,"and to B 471 times."]]
   },
   {
    "title": "An old idea",
    "from": 209,
    "to": 221.78,
-   "still": 218.2,
+   "still": 217.05,
    "said": [
     [209.3,"The idea behind PowerRL is a lot older than AI."],
     [213.1,"In 1728,"],
@@ -233,7 +233,7 @@
    "title": "The same idea",
    "from": 221.78,
    "to": 229,
-   "still": 226.98,
+   "still": 226.3,
    "said": [
     [222.06,"PowerRL scores the model the same way,"],
     [224.59,"so the better it gets at something,"],
@@ -244,7 +244,7 @@
    "title": "The results",
    "from": 229,
    "to": 253.14,
-   "still": 246.38,
+   "still": 249.5,
    "said": [
     [229.26,"After the PowerRL training,"],
     [231.19,"the model took a hard math contest for high-school students."],
@@ -259,7 +259,7 @@
    "title": "Two more dials",
    "from": 253.14,
    "to": 265.5,
-   "still": 262.04,
+   "still": 261.29,
    "said": [
     [253.42,"The researchers used the same method to train dials for two other things."],
     [257.97,"One sets how often a model searches before it answers,"],
@@ -270,21 +270,21 @@
    "title": "Small models",
    "from": 265.5,
    "to": 269.14,
-   "still": 268.12,
+   "still": 269.04,
    "said": [[265.76,"So far, they've only tried this on fairly small models."]]
   },
   {
    "title": "Two goals",
    "from": 269.14,
    "to": 272.47,
-   "still": 271.54,
+   "still": 272.37,
    "said": [[269.42,"But if you ever train an AI on two goals that conflict,"]]
   },
   {
    "title": "One goal ignored",
    "from": 272.47,
    "to": 276.8,
-   "still": 275.59,
+   "still": 275.51,
    "said": [
     [272.58,"don't just add up the scores,"],
     [274.19,"or it'll probably do one"],
@@ -295,14 +295,14 @@
    "title": "Extra weight",
    "from": 276.8,
    "to": 280,
-   "still": 279.1,
+   "still": 279.9,
    "said": [[277.07,"Give extra weight to whichever one it's worse at."]]
   },
   {
    "title": "Medium",
    "from": 280,
    "to": 290.8,
-   "still": 287.78,
+   "still": 288.5,
    "said": [
     [280.26,"Here's seven times eight again, this time on medium."],
     [283.53,"It adds it up two ways, gets fifty-six both times,"],

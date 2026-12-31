@@ -108,6 +108,7 @@ export const FILMS = [
     title: "Not 1274",
     line: "An AI that is only told it’s wrong tends to repeat its mistake, probably because its wrong answer is still in the chat. It does better if you tell it what the mistake is, or if you start a new chat.",
     poster: 6.6,
+    stills: { 3: 33, 16: 212.3 },
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.21487"><cite>Thanks for Failing: Better Test-Time Search from Wrong Attempts</cite></a> by Zirui Wang, Shishir G. Patil, Han Zhang and others, December 2026. The shares of solved problems are computed from its tables. The authors have published <a href="https://github.com/facebookresearch/FLEx">their code</a>.</p>
 <p>What the film marks as “our own test” was run for this film with Qwen3 4B on the paper’s example, a problem from the math contest AIME 2025. The model got 48 tries in each of four ways: in the chat with its wrong answer, in a new chat, with the paper’s method FLEx, and in the old chat with a line that says what the mistake was.</p>`,
   },
@@ -135,6 +136,7 @@ export const FILMS = [
     title: "Medium",
     line: "Some language models have a dial for how hard they think. Its middle settings are hard to train, because the model tends to end up with long answers on all settings or with short ones on all of them. A new method prevents this.",
     poster: 28,
+    stills: { 21: 249.5, 27: 288.5 },
     from: "40%",
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.17821"><cite>Learning Controllable Trade-offs in Language Models</cite></a> by Xuecheng Liu, Xinyi Yang, Stefano Viel, Daman Arora, Fahim Tajwar and Andrea Zanette, December 2026. The training curves were traced from a figure in the paper. The contest results are the paper’s. GDPO, the method that PowerRL is compared with, is from <a href="https://arxiv.org/abs/2601.05242">an earlier paper</a>.</p>
 <p>The answers to 7 × 8 are from the model that the authors published. The maze tests were run for this film with the authors’ code. Each dot takes the shortest way to the square where its walk ended. In the maze that is shown, all 1,024 walks of the GDPO version ended at A. Over all test mazes, 69 to 75% of the walks that reached a goal ended at A, depending on the training run. The paper reports 99%.</p>

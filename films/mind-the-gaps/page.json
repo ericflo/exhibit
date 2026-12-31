@@ -47,7 +47,7 @@
    "title": "Take a guess",
    "from": 26.95,
    "to": 42.2,
-   "still": 37.93,
+   "still": 38.02,
    "said": [
     [27.24,"Say you show up at a random time."],
     [29.6,"How long do you think you'll wait, on average?"],
@@ -62,7 +62,7 @@
    "title": "A thousand people",
    "from": 42.2,
    "to": 55.93,
-   "still": 52.09,
+   "still": 52.67,
    "said": [
     [42.83,"Let's send a thousand people here at random times."],
     [47.29,"Almost nine hundred of them land in the long gap,"],
@@ -99,7 +99,7 @@
    "title": "The extra {extra(gaps) as 0.0}",
    "from": 82.95,
    "to": 99.23,
-   "still": 94.67,
+   "still": 95.02,
    "said": [
     [83.23,"The extra 6.4 comes from the gaps being uneven."],
     [87.46,"Each gap is eight minutes off the average,"],

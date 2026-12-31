@@ -42,7 +42,7 @@
    "title": "The two sentences",
    "from": 36.5,
    "to": 65.99,
-   "still": 57.74,
+   "still": 60.17,
    "said": [
     [36.84,"In a recent paper, researchers at Huawei and University College London"],
     [41.56,"have the model judge its own tries."],
@@ -75,7 +75,7 @@
    "title": "Two boxes",
    "from": 80.5,
    "to": 97,
-   "still": 92.38,
+   "still": 92.06,
    "said": [
     [80.83,"A lot of image generators use the same idea."],
     [84.04,"You type what you want in one box, like a figure skater on a frozen lake,"],
@@ -102,7 +102,7 @@
    "title": "Six times around",
    "from": 111.6,
    "to": 122.5,
-   "still": 119.45,
+   "still": 118.91,
    "said": [
     [111.88,"A full turn is 360 degrees,"],
     [114.88,"so she goes around six times"],
@@ -114,7 +114,7 @@
    "title": "An unlikely 1",
    "from": 122.5,
    "to": 149.65,
-   "still": 142.05,
+   "still": 142.59,
    "said": [
     [122.8,"One of the tries"],
     [123.72,"got as far as writing “6 circles with a remainder of,”"],
@@ -132,7 +132,7 @@
    "title": "The most likely word",
    "from": 149.65,
    "to": 155.5,
-   "still": 153.86,
+   "still": 155.4,
    "said": [
     [149.93,"If it always went with the most likely word,"],
     [152.16,"all sixteen tries would come out exactly the same."]
@@ -142,7 +142,7 @@
    "title": "Fifth place",
    "from": 155.5,
    "to": 166.72,
-   "still": 163.58,
+   "still": 164.73,
    "said": [
     [155.8,"So that try ended up with a remainder of 150."],
     [159.37,"Unlikely words also bring a try's score down,"],
@@ -161,7 +161,7 @@
    "title": "Without the two sentences",
    "from": 172.5,
    "to": 179.52,
-   "still": 177.55,
+   "still": 179.42,
    "said": [
     [172.81,"Regular beam search doesn't have the two sentences,"],
     [175.93,"so it only scores a try by how likely its words are."]
@@ -214,7 +214,7 @@
    "title": "What it takes",
    "from": 238,
    "to": 255.3,
-   "still": 250.46,
+   "still": 248.88,
    "said": [
     [238.3,"It does take a lot more computing,"],
     [240.45,"because the model has to write sixteen tries"],

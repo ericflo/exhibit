@@ -10,7 +10,7 @@
    "title": "From one AI to 147",
    "from": 0,
    "to": 11.21,
-   "still": 8.07,
+   "still": 6.11,
    "said": [
     [0.24,"Researchers at Microsoft gave an AI a big coding job,"],
     [4,"and let it recruit other AIs to help."],
@@ -36,7 +36,7 @@
    "title": "Agents",
    "from": 33,
    "to": 46.11,
-   "still": 42.44,
+   "still": 43.29,
    "said": [
     [33.37,"These AIs are called agents,"],
     [35.67,"because they can do a job on their own."],
@@ -49,7 +49,7 @@
    "title": "Five ways to run AI agents",
    "from": 46.11,
    "to": 52.24,
-   "still": 50.52,
+   "still": 52.14,
    "said": [
     [46.39,"To see how much that helps, the researchers compared it"],
     [49.31,"with four other ways of running AI agents."]
@@ -59,7 +59,7 @@
    "title": "The job",
    "from": 52.24,
    "to": 60.36,
-   "still": 58.09,
+   "still": 56.99,
    "said": [
     [52.5,"All five got the same job:"],
     [54.48,"write their own version of FFmpeg,"],
@@ -70,7 +70,7 @@
    "title": "What they could use",
    "from": 60.36,
    "to": 66.3,
-   "still": 64.64,
+   "still": 63.64,
    "said": [
     [60.64,"The agents could run the original and read its manual,"],
     [63.85,"but they couldn't see its code or go online."]
@@ -80,7 +80,7 @@
    "title": "The results",
    "from": 66.3,
    "to": 104.5,
-   "still": 93.8,
+   "still": 95.39,
    "said": [
     [66.48,"Then each version was checked with about three thousand tests"],
     [70.25,"that the agents had never seen."],
@@ -101,7 +101,7 @@
    "title": "What each team did",
    "from": 104.5,
    "to": 110.22,
-   "still": 108.62,
+   "still": 108.44,
    "said": [
     [105.27,"The researchers went through the records of what each team did,"],
     [108.64,"to see what made the difference."]
@@ -111,7 +111,7 @@
    "title": "Two encoders",
    "from": 110.22,
    "to": 125.5,
-   "still": 121.22,
+   "still": 122.74,
    "said": [
     [110.5,"To make a video with sound, FFmpeg needs one part"],
     [114.45,"that packs the picture into the file,"],
@@ -125,7 +125,7 @@
    "title": "Three teams, one problem",
    "from": 125.5,
    "to": 148,
-   "still": 141.7,
+   "still": 143.47,
    "said": [
     [126.17,"On the fixed team, the agent reported it, but nobody took the job."],
     [130.46,"On the team with a lead, a helper reported it,"],
@@ -146,7 +146,7 @@
    "title": "Seventy-five minutes",
    "from": 152.23,
    "to": 166.87,
-   "still": 162.77,
+   "still": 164.14,
    "said": [
     [152.5,"On all five, the self-managing team passed more tests in 75 minutes"],
     [157.55,"than the single agent did in 24 hours."],
@@ -158,7 +158,7 @@
    "title": "Three hours",
    "from": 166.87,
    "to": 173.5,
-   "still": 171.64,
+   "still": 173.4,
    "said": [
     [167.08,"With the full three hours,"],
     [168.74,"it came first on four of the programs, and a close second on the fifth."]
@@ -168,7 +168,7 @@
    "title": "Recruiting without asking",
    "from": 173.5,
    "to": 191,
-   "still": 186.1,
+   "still": 187.22,
    "said": [
     [173.96,"So how do 147 agents work together without a boss?"],
     [178.5,"Any of them can recruit without asking."],
@@ -181,7 +181,7 @@
    "title": "Sleeping and leaving",
    "from": 191,
    "to": 201,
-   "still": 198.2,
+   "still": 197.49,
    "said": [
     [191.3,"An agent that runs out of work"],
     [192.82,"can go to sleep,"],
@@ -194,7 +194,7 @@
    "title": "The shared list",
    "from": 201,
    "to": 218.5,
-   "still": 213.6,
+   "still": 212.73,
    "said": [
     [201.67,"The agents also share a list of who's working on what,"],
     [204.94,"and any of them can correct it."],
@@ -208,7 +208,7 @@
    "title": "Old entries",
    "from": 218.5,
    "to": 233,
-   "still": 228.94,
+   "still": 229.69,
    "said": [
     [218.84,"The fixed team had a shared list too, but old entries stayed on it."],
     [223,"Over the five programs, there were 484 times when an agent read an entry"],
@@ -220,7 +220,7 @@
    "title": "The finished solver",
    "from": 233,
    "to": 249.5,
-   "still": 244.88,
+   "still": 247.56,
    "said": [
     [233.5,"After three hours, the solver had 125,000 lines of code,"],
     [239.42,"and the whole project had cost about $4,600."],
@@ -232,7 +232,7 @@
    "title": "Limits",
    "from": 249.5,
    "to": 273,
-   "still": 266.42,
+   "still": 266.48,
    "said": [
     [249.83,"There are some limits, though."],
     [251.47,"When the solver beat the contest winners,"],
@@ -249,7 +249,7 @@
    "title": "Try it yourself",
    "from": 273,
    "to": 285.3,
-   "still": 281.86,
+   "still": 283.11,
    "said": [
     [273.59,"If you use AI agents for big jobs, you can try this yourself."],
     [278.19,"When an agent finds work that nobody is doing,"],

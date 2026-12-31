@@ -10,7 +10,7 @@
    "title": "The same answer, eight times",
    "from": 0,
    "to": 7,
-   "still": 5.04,
+   "still": 4.3,
    "said": [
     [0.4,"This AI was told"],
     [1.68,"seven times that it got a math problem wrong,"],
@@ -21,7 +21,7 @@
    "title": "Eight AIs, eight tries each",
    "from": 7,
    "to": 17.96,
-   "still": 14.89,
+   "still": 15.06,
    "said": [
     [7.34,"Some researchers at Meta and four universities tested this."],
     [11.58,"They gave eight AIs"],
@@ -33,7 +33,7 @@
    "title": "Starting over",
    "from": 17.96,
    "to": 34,
-   "still": 29.51,
+   "still": 33,
    "said": [
     [18.24,"When they left the wrong answers in the chat"],
     [20.34,"and told the AI to try again,"],
@@ -47,7 +47,7 @@
    "title": "The math problem",
    "from": 34,
    "to": 46.58,
-   "still": 43.06,
+   "still": 42.39,
    "said": [
     [34.34,"Here's that math problem."],
     [36.17,"You have to find"],
@@ -60,7 +60,7 @@
    "title": "The missing angle",
    "from": 46.58,
    "to": 82,
-   "still": 72.08,
+   "still": 73.21,
    "said": [
     [46.86,"But the problem doesn't tell you this angle."],
     [49.5,"The AI just assumed it was a right angle,"],
@@ -80,7 +80,7 @@
    "title": "Right before the mistake",
    "from": 82,
    "to": 97.7,
-   "still": 93.3,
+   "still": 92.8,
    "said": [
     [82.34,"We ran the same AI ourselves,"],
     [84.62,"and stopped it right before it makes that mistake."],
@@ -94,7 +94,7 @@
    "title": "In a new chat",
    "from": 97.7,
    "to": 107.4,
-   "still": 104.68,
+   "still": 104.99,
    "said": [
     [97.98,"In a new chat, it makes that mistake about 70% of the time."],
     [102.65,"Then we showed it one of its own wrong answers,"],
@@ -105,14 +105,14 @@
    "title": "After a wrong answer",
    "from": 107.4,
    "to": 112.43,
-   "still": 111.02,
+   "still": 112.33,
    "said": [[107.68,"After that, it made the same mistake 93% of the time."]]
   },
   {
    "title": "A page that says 91",
    "from": 112.43,
    "to": 128.5,
-   "still": 124,
+   "still": 125.68,
    "said": [
     [112.71,"That's probably because these AIs predict the next word"],
     [115.99,"from the text in front of them."],
@@ -122,12 +122,12 @@
     [125.88,"and it doesn't say what the mistake was."]
    ]
   },
-  {"title":"The paper","from":128.5,"to":130.42,"still":129.88,"said":[[129.24,"The researchers' fix"]]},
+  {"title":"The paper","from":128.5,"to":130.42,"still":130.32,"said":[[129.24,"The researchers' fix"]]},
   {
    "title": "FLEx",
    "from": 130.42,
    "to": 136.55,
-   "still": 134.83,
+   "still": 133.69,
    "said": [
     [130.52,"is called FLEx."],
     [132.12,"It keeps two chats open:"],
@@ -138,7 +138,7 @@
    "title": "A score for everything",
    "from": 136.55,
    "to": 157.86,
-   "still": 151.89,
+   "still": 151.72,
    "said": [
     [136.83,"Before every word,"],
     [138.26,"the AI scores everything it could write next, in both chats."],
@@ -153,7 +153,7 @@
    "title": "What FLEx does",
    "from": 157.86,
    "to": 187.11,
-   "still": 178.92,
+   "still": 179.97,
    "said": [
     [158.14,"FLEx doesn't know that 91 is a mistake."],
     [161.26,"But the wrong answer pushed 91 up,"],
@@ -172,21 +172,21 @@
    "title": "Seventy out of a hundred",
    "from": 187.11,
    "to": 192.29,
-   "still": 190.84,
+   "still": 192.19,
    "said": [[187.39,"In a new chat, the AI wrote 91 about 70% of the time."]]
   },
   {
    "title": "Fourteen out of a hundred",
    "from": 192.29,
    "to": 196,
-   "still": 194.96,
+   "still": 195.9,
    "said": [[192.57,"With FLEx, it's only 14%."]]
   },
   {
    "title": "FLEx against starting over",
    "from": 196,
    "to": 213,
-   "still": 208.24,
+   "still": 212.3,
    "said": [
     [196.37,"FLEx beat starting over almost every time they compared the two,"],
     [200.19,"but not by much."],
@@ -200,14 +200,14 @@
    "title": "Our triangle again",
    "from": 213,
    "to": 216.7,
-   "still": 215.66,
+   "still": 216.6,
    "said": [[213.69,"On our triangle, FLEx helped a lot more."]]
   },
   {
    "title": "48 tries each way",
    "from": 216.7,
    "to": 234.66,
-   "still": 229.63,
+   "still": 230.62,
    "said": [
     [216.98,"We had the AI try the whole problem 48 times each way."],
     [221.65,"With the wrong answer in the chat, it got none right."],
@@ -221,7 +221,7 @@
    "title": "The piece in the middle",
    "from": 234.66,
    "to": 241,
-   "still": 239.23,
+   "still": 238.39,
    "said": [
     [234.76,"but all nine times it used the area of the piece in the middle,"],
     [238.59,"which it had ignored before."]
@@ -231,7 +231,7 @@
    "title": "Say what the mistake was",
    "from": 241,
    "to": 258.72,
-   "still": 253.76,
+   "still": 253.88,
    "said": [
     [241.37,"You can't use FLEx in a normal chat app,"],
     [244,"because it has to"],
@@ -248,14 +248,14 @@
    "title": "Eight out of 48",
    "from": 258.72,
    "to": 263.89,
-   "still": 262.44,
+   "still": 263.79,
    "said": [[259,"Then it got eight out of 48 right,"],[261.58,"almost as many as with FLEx."]]
   },
   {
    "title": "Code, too",
    "from": 263.89,
    "to": 270.74,
-   "still": 268.82,
+   "still": 268.74,
    "said": [
     [264.17,"The researchers found that telling an AI what's wrong helps with code, too."],
     [269.12,"When a program didn't work,"]
@@ -265,7 +265,7 @@
    "title": "The whole error report",
    "from": 270.74,
    "to": 282,
-   "still": 278.85,
+   "still": 279.16,
    "said": [
     [270.84,"and they showed the AI the full error report,"],
     [273.73,"it usually did better by staying in the same chat."],
@@ -277,14 +277,14 @@
    "title": "What wasn't tested",
    "from": 282,
    "to": 287.37,
-   "still": 285.87,
+   "still": 285.33,
    "said": [[282.49,"These tests didn't include the big chat apps,"],[285.53,"so those might act differently."]]
   },
   {
    "title": "What to do",
    "from": 287.37,
    "to": 294.04,
-   "still": 292.17,
+   "still": 291.59,
    "said": [
     [287.65,"But if you know what the mistake is,"],
     [289.5,"tell the AI."],
@@ -292,7 +292,7 @@
     [291.79,"start a new chat and ask again."]
    ]
   },
-  {"title":"Thanks for Failing","from":294.04,"to":298.3,"still":297.11,"said":[[294.04,""]]}
+  {"title":"Thanks for Failing","from":294.04,"to":298.3,"still":298.2,"said":[[294.04,""]]}
  ],
  "claims": [
   {
