@@ -658,7 +658,7 @@ land(p) = {
 }
 -- step is how far its legs have moved.
 cow(step = 0) = {
-  leg(x, a) = rect(4.2, 14, 1.6).at(0, -6).spin(a).at(x, -4)
+  leg(x, a) = rect(4.2, 14, 1.6).spin(a, around: (0, 6)).at(x, -10)
   swing = 24° * sin(step)
   leg(-15, -swing) #6b4528; leg(11, swing) #6b4528
   path([(-23, 9), (-27, 7), (-28, 1), (-28, -5)], 5).pen(1.8) #7d5231

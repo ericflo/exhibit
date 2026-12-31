@@ -1,221 +1,392 @@
 {
- "stamp": "bd9fa1d687e893d62d465fb38b366d19407ad1c9b5940a47cd924bfcf83900d3",
+ "stamp": "b6f05b5177ddaf9d3122650f63ab9e14e93aab4e253ed6bb35e185b45184222e",
  "sound": {"sha256":"6c9b81f75762ba21df816c5f706d71743fbd1892c5c2829eef07c9c83d67ff18","bytes":4834454},
  "size": [1080,1350],
  "total": 299.5,
- "lines": 3382,
+ "lines": 1923,
  "poster": {"at":295.4,"colors":["#b9d9d7","#2a231d"],"button":{"at":0.93,"on":"ink"}},
  "scenes": [
   {
    "title": "Breakfast",
    "from": 0,
    "to": 5.5,
-   "still": 3.96,
+   "still": 2.4,
    "said": [[0.13,"My cat knocked the hash browns off the table,"],[2.87,"and looked me dead in the eye."]]
   },
   {
    "title": "Nine tags",
    "from": 5.5,
-   "to": 34.5,
-   "still": 26.38,
+   "to": 18.16,
+   "still": 14.79,
    "said": [
-    [
-     5.76,
-     "I gave that sentence to an AI that reads things and tags what's in them, and it came back with nine tags,"
-    ],
-    [12.59,"including cats, potatoes, throwing, and “eye loss and eyepatches.”"],
+    [5.76,"I gave that sentence to an AI that reads things"],
+    [8.75,"and tags what's in them,"],
+    [10.43,"and it came back with nine tags,"],
+    [12.59,"including cats,"],
+    [13.99,"potatoes,"],
+    [14.99,"throwing,"],
+    [15.8,"and “eye loss and eyepatches.”"]
+   ]
+  },
+  {
+   "title": "Sixty-two thousand tags",
+   "from": 18.16,
+   "to": 34.5,
+   "still": 31.57,
+   "said": [
     [18.37,"It has sixty-two thousand tags to pick from."],
-    [21.54,"There isn't one for hash browns, but there are two for tater tots."],
+    [21.54,"There isn't one for hash browns,"],
+    [23.3,"but there are two for tater tots."],
     [25.38,"There's one for people asking what it means when a guy stares at you,"],
-    [28.65,"and one for people asking when Elena and Damon first kiss on The Vampire Diaries."]
+    [28.65,"and one for people asking when Elena and Damon first kiss"],
+    [31.77,"on The Vampire Diaries."]
    ]
   },
   {
    "title": "A tag for everything",
    "from": 34.5,
-   "to": 49.5,
-   "still": 45.3,
+   "to": 41.3,
+   "still": 39.25,
    "said": [
     [35.36,"Three researchers at Cornell made the tags by training a neural network"],
-    [39.33,"on ninety million texts."],
-    [
-     41.55,
-     "You can use them to find out what's in a big pile of text, like headlines, or chatbot answers, or old speeches."
-    ]
+    [39.33,"on ninety million texts."]
    ]
   },
   {
-   "title": "Which one got the clicks",
-   "from": 49.5,
-   "to": 66,
-   "still": 61.38,
+   "title": "A pile of text",
+   "from": 41.3,
+   "to": 49.5,
+   "still": 47.51,
    "said": [
-    [49.77,"The website Upworthy used to test its headlines to see which ones people would click."],
-    [54.56,"Here are six of the tags on those headlines. Which one do you think got the most clicks?"],
-    [62,"It was fights, by a lot, and the environment came last."]
+    [41.55,"You can use them to find out what's in a big pile of text,"],
+    [44.75,"like headlines,"],
+    [46.1,"or chatbot answers,"],
+    [47.71,"or old speeches."]
    ]
+  },
+  {
+   "title": "Two headlines",
+   "from": 49.5,
+   "to": 54.38,
+   "still": 54,
+   "said": [
+    [49.77,"The website Upworthy used to test its headlines"],
+    [52.57,"to see which ones people would click."]
+   ]
+  },
+  {
+   "title": "Six of the tags",
+   "from": 54.38,
+   "to": 61.72,
+   "still": 60.2,
+   "said": [
+    [54.56,"Here are six of the tags on those headlines."],
+    [57.1,"Which one do you think got the most clicks?"]
+   ]
+  },
+  {
+   "title": "Fights",
+   "from": 61.72,
+   "to": 66,
+   "still": 65.9,
+   "said": [[62,"It was fights, by a lot,"],[64.03,"and the environment came last."]]
   },
   {
    "title": "The better answer",
    "from": 66,
-   "to": 84.5,
-   "still": 79.32,
+   "to": 70.75,
+   "still": 69.3,
+   "said": [[66.26,"Chatbots learn partly from people who read two answers"],[69.5,"and pick the better one."]]
+  },
+  {
+   "title": "Picked and turned down",
+   "from": 70.75,
+   "to": 79.24,
+   "still": 78.8,
    "said": [
-    [66.26,"Chatbots learn partly from people who read two answers and pick the better one."],
-    [71.03,"The tags show that the answers people pick are more likely to have a list in them,"],
-    [75.31,"and the ones they turn down are more likely to admit that something isn't known."],
-    [79.52,"That could be part of why chatbots love lists and don't like saying “I don't know.”"]
+    [71.03,"The tags show that the answers people pick are more likely"],
+    [73.99,"to have a list in them,"],
+    [75.31,"and the ones they turn down are more likely"],
+    [77.33,"to admit that something isn't known."]
    ]
   },
   {
-   "title": "Two hundred and thirty-five years",
+   "title": "I don’t know",
+   "from": 79.24,
+   "to": 84.5,
+   "still": 81,
+   "said": [[79.52,"That could be part of why chatbots love lists"],[82.09,"and don't like saying “I don't know.”"]]
+  },
+  {
+   "title": "State of the Union",
    "from": 84.5,
+   "to": 90.23,
+   "still": 87.57,
+   "said": [[84.76,"We gave the AI the State of the Union addresses"],[87.77,"from 1790 to 2024."]]
+  },
+  {
+   "title": "Old books",
+   "from": 90.23,
+   "to": 94.85,
+   "still": 94.75,
+   "said": [[90.51,"One of its tags is for formal writing, the kind you find in old books."]]
+  },
+  {
+   "title": "By the 1990s",
+   "from": 94.85,
    "to": 104,
-   "still": 98.54,
+   "still": 100.44,
    "said": [
-    [84.76,"We gave the AI the State of the Union addresses from 1790 to 2024."],
-    [90.51,"One of its tags is for formal writing, the kind you find in old books."],
-    [95.13,"In the early 1800s, ninety-four out of every hundred passages got that tag,"],
+    [95.13,"In the early 1800s,"],
+    [96.73,"ninety-four out of every hundred passages got that tag,"],
     [100.67,"and by the 1990s, none did."]
    ]
   },
   {
    "title": "The Milkmaid",
    "from": 104,
-   "to": 123.5,
-   "still": 118.04,
+   "to": 113.42,
+   "still": 111.05,
    "said": [
-    [
-     104.29,
-     "The AI works on pictures, too. In this painting by Vermeer, it tagged bread, milk, jugs, the color blue, and the Netherlands."
-    ],
-    [
-     113.61,
-     "We also gave it the first frame of this video, and it tagged cats, the color black, sitting, and cookies."
-    ],
+    [104.29,"The AI works on pictures, too."],
+    [106.76,"In this painting by Vermeer,"],
+    [108.45,"it tagged bread,"],
+    [109.73,"milk,"],
+    [110.37,"jugs,"],
+    [111.25,"the color blue,"],
+    [112.34,"and the Netherlands."]
+   ]
+  },
+  {
+   "title": "The first frame",
+   "from": 113.42,
+   "to": 123.5,
+   "still": 121.12,
+   "said": [
+    [113.61,"We also gave it the first frame of this video,"],
+    [116.31,"and it tagged cats,"],
+    [117.7,"the color black,"],
+    [118.77,"sitting,"],
+    [119.53,"and cookies."],
     [121.5,"Those are hash browns."]
    ]
   },
   {
-   "title": "Sidewalktree",
+   "title": "The same tags",
    "from": 123.5,
-   "to": 161.5,
-   "still": 150.86,
+   "to": 127.91,
+   "still": 127.83,
+   "said": [[123.78,"The same tags work for headlines,"],[126.01,"speeches,"],[126.98,"and paintings."]]
+  },
+  {
+   "title": "One tag for each idea",
+   "from": 127.91,
+   "to": 135.02,
+   "still": 134.8,
    "said": [
-    [123.78,"The same tags work for headlines, speeches, and paintings."],
-    [
-     128.15,
-     "The researchers think that's because when every idea has its own tag, it takes fewer tags to describe anything."
-    ],
-    [
-     135.3,
-     "Say you're tagging photos of your street, and they all have a tree next to a sidewalk. You could use one tag for both of them, sidewalktree."
-    ],
-    [
-     143.94,
-     "But then you get a photo of a tree by itself, and the best you can do is “sidewalktree, nosidewalk.”"
-    ],
-    [150.42,"So you'd end up using fewer tags if you had one for trees and one for sidewalks."],
-    [155.15,"The researchers also proved it with math, but only for a simple made-up world like that one."]
+    [128.15,"The researchers think that's because when every idea has its own tag,"],
+    [132.37,"it takes fewer tags to describe anything."]
    ]
   },
   {
-   "title": "Autobots",
-   "from": 161.5,
-   "to": 202,
-   "still": 190.66,
+   "title": "Sidewalktree",
+   "from": 135.02,
+   "to": 143.67,
+   "still": 140.14,
    "said": [
-    [
-     161.76,
-     "An AI like this turns whatever it reads into hundreds of numbers, and you can draw those numbers as an arrow."
-    ],
-    [168.69,"The theory is that the arrow for my sentence is several shorter arrows added together,"],
-    [173.54,"one for cats, one for potatoes, one for throwing, and so on."],
-    [
-     178.38,
-     "To pull them apart, the researchers trained a network called a sparse autoencoder, and every idea it finds gets its own tag."
-    ],
-    [186.78,"When they tried it with only four thousand tags, some ideas had to share,"],
-    [
-     191.1,
-     "so the same tag went on Kafka's Metamorphosis, electrical transformers, and “Are Autobots stronger than Decepticons?”"
-    ],
+    [135.3,"Say you're tagging photos of your street,"],
+    [137.55,"and they all have a tree next to a sidewalk."],
+    [140.34,"You could use one tag for both of them, sidewalktree."]
+   ]
+  },
+  {
+   "title": "A tree by itself",
+   "from": 143.67,
+   "to": 150.15,
+   "still": 150.05,
+   "said": [
+    [143.94,"But then you get a photo of a tree by itself,"],
+    [146.34,"and the best you can do is “sidewalktree, nosidewalk.”"]
+   ]
+  },
+  {
+   "title": "Nine tags or twelve",
+   "from": 150.15,
+   "to": 154.95,
+   "still": 153.42,
+   "said": [[150.42,"So you'd end up using fewer tags if you had one for trees"],[153.62,"and one for sidewalks."]]
+  },
+  {
+   "title": "Proved",
+   "from": 154.95,
+   "to": 161.5,
+   "still": 161.4,
+   "said": [
+    [155.15,"The researchers also proved it with math,"],
+    [157.72,"but only for a simple made-up world like that one."]
+   ]
+  },
+  {
+   "title": "An arrow",
+   "from": 161.5,
+   "to": 178.1,
+   "still": 174.54,
+   "said": [
+    [161.76,"An AI like this turns whatever it reads into hundreds of numbers,"],
+    [166.23,"and you can draw those numbers as an arrow."],
+    [168.69,"The theory is that the arrow for my sentence is several shorter arrows"],
+    [172.53,"added together,"],
+    [173.54,"one for cats,"],
+    [174.74,"one for potatoes,"],
+    [176.11,"one for throwing,"],
+    [177.31,"and so on."]
+   ]
+  },
+  {
+   "title": "A sparse autoencoder",
+   "from": 178.1,
+   "to": 186.56,
+   "still": 183.38,
+   "said": [
+    [178.38,"To pull them apart, the researchers trained a network"],
+    [181.15,"called a sparse autoencoder,"],
+    [183.58,"and every idea it finds gets its own tag."]
+   ]
+  },
+  {
+   "title": "Only 4,096 tags",
+   "from": 186.56,
+   "to": 202,
+   "still": 198.64,
+   "said": [
+    [186.78,"When they tried it with only four thousand tags,"],
+    [189.34,"some ideas had to share,"],
+    [191.1,"so the same tag went on Kafka's Metamorphosis,"],
+    [194.1,"electrical transformers,"],
+    [195.78,"and “Are Autobots stronger than Decepticons?”"],
     [199,"With more tags, each of those got its own."]
    ]
   },
   {
-   "title": "The test",
+   "title": "No names yet",
    "from": 202,
-   "to": 240,
-   "still": 229.36,
+   "to": 211.74,
+   "still": 210.32,
    "said": [
-    [202.26,"The researchers ended up with eighty thousand tags, and none of them had a name yet."],
-    [207.32,"A language model read some of the texts that got each tag and wrote a name for it,"],
+    [202.26,"The researchers ended up with eighty thousand tags,"],
+    [205.46,"and none of them had a name yet."],
+    [207.32,"A language model read some of the texts that got each tag"],
+    [210.52,"and wrote a name for it,"]
+   ]
+  },
+  {
+   "title": "The test",
+   "from": 211.74,
+   "to": 232.8,
+   "still": 226.8,
+   "said": [
     [211.77,"and then every name had to pass a test."],
-    [
-     214.24,
-     "The same model was shown sixty texts, half of which had the tag, and it had to pick those out using only the name."
-    ],
-    [
-     222,
-     "There was a tag for hash browns, but the model missed half of the texts that had it, and the name failed the test."
-    ],
-    [233.08,"So hash browns got thrown out,"],
-    [235.16,"along with eighteen thousand other tags, and that left sixty-two thousand."]
+    [214.24,"The same model was shown sixty texts,"],
+    [216.8,"half of which had the tag,"],
+    [218.56,"and it had to pick those out using only the name."],
+    [222,"There was a tag for hash browns,"],
+    [224.18,"but the model missed half of the texts that had it,"],
+    [227,"and the name failed the test."]
    ]
   },
   {
-   "title": "Roger",
-   "from": 240,
-   "to": 278,
-   "still": 267.36,
+   "title": "Thrown out",
+   "from": 232.8,
+   "to": 240,
+   "still": 237.69,
    "said": [
-    [
-     240.28,
-     "The AI still gets things wrong. We gave it the words Houston radioed back after the Moon landing."
-    ],
-    [251.98,"Its top tag was “The name Roger.”"],
-    [255.12,"Then we played it a cat purring."],
-    [258.48,"It tagged that as “Non-English encyclopedic prose.”"],
-    [
-     262.86,
-     "And when we read sixty of the headlines it had tagged as fights, only about a dozen had any violence in them."
-    ],
-    [269.21,"A lot of the others were about somebody getting told off."],
-    [
-     272.17,
-     "The researchers say to read some things that have a tag, and some that don't, before you trust its name."
-    ]
+    [233.08,"So hash browns got thrown out,"],
+    [235.16,"along with eighteen thousand other tags,"],
+    [237.89,"and that left sixty-two thousand."]
    ]
   },
   {
-   "title": "What it's called",
+   "title": "The Moon landing",
+   "from": 240,
+   "to": 251.7,
+   "still": 251.6,
+   "said": [
+    [240.28,"The AI still gets things wrong."],
+    [242.97,"We gave it the words Houston radioed back after the Moon landing."]
+   ]
+  },
+  {
+   "title": "The name Roger",
+   "from": 251.7,
+   "to": 254.91,
+   "still": 254.81,
+   "said": [[251.98,"Its top tag was “The name Roger.”"]]
+  },
+  {
+   "title": "Purring",
+   "from": 254.91,
+   "to": 262.59,
+   "still": 262.49,
+   "said": [
+    [255.12,"Then we played it a cat purring."],
+    [258.48,"It tagged that as “Non-English encyclopedic prose.”"]
+   ]
+  },
+  {
+   "title": "Told off",
+   "from": 262.59,
+   "to": 271.9,
+   "still": 268.84,
+   "said": [
+    [262.86,"And when we read sixty of the headlines it had tagged as fights,"],
+    [266.41,"only about a dozen had any violence in them."],
+    [269.21,"A lot of the others were about somebody getting told off."]
+   ]
+  },
+  {
+   "title": "Read some first",
+   "from": 271.9,
+   "to": 278,
+   "still": 276.06,
+   "said": [
+    [272.17,"The researchers say to read some things that have a tag,"],
+    [275.14,"and some that don't,"],
+    [276.26,"before you trust its name."]
+   ]
+  },
+  {
+   "title": "What it’s called",
    "from": 278,
    "to": 284.5,
-   "still": 282.68,
-   "said": [[278.28,"The AI is called a Universal Concept Encoder. It's free, and it runs on a laptop."]]
+   "still": 282.57,
+   "said": [
+    [278.28,"The AI is called a Universal Concept Encoder."],
+    [281.92,"It's free,"],
+    [282.78,"and it runs on a laptop."]
+   ]
   },
   {
-   "title": "Dead in the eye",
+   "title": "Every tag",
    "from": 284.5,
    "to": 298.3,
-   "still": 294.44,
+   "still": 298.2,
    "said": [
     [285.23,"There's also a version that still has the tags that failed."],
-    [288.75,"I gave my sentence to that one, and it came back with the tag for hash browns."]
+    [288.75,"I gave my sentence to that one,"],
+    [290.5,"and it came back with the tag for hash browns."]
    ]
   }
  ],
  "claims": [
   {
-   "claim": "made - failed == 62311",
+   "claim": "kept == 62311",
    "note": "62,311 tags are left when those with a failed name are thrown out",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "|made - failed - 62000| < 1000",
-   "note": "that is about sixty-two thousand",
+   "claim": "|kept - 62000| < 1000",
+   "note": "the AI has about sixty-two thousand tags",
    "status": "proved",
    "say": "proved"
   },
@@ -226,7 +397,7 @@
    "say": "proved"
   },
   {
-   "claim": "round(texts / 1000, 1000) == 250 * 360",
+   "claim": "round(textsRead / 1000, 1000) == 250 * 360",
    "note": "the picture has a dot for each thousand of the ninety million texts",
    "status": "proved",
    "say": "proved"
@@ -238,10 +409,28 @@
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
-   "claim": "rank(six[2]) == 0 and six[2].clicks > 1.9 * six[6].clicks and rank(six[3]) == 5",
+   "claim": "ranking[1] == fights and fights.clicks > 1.9 * ranking[2].clicks\n  and ranking[6] == environment",
    "note": "of the six tags, fights go with clicks the most, by a lot, and the environment is last",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "lists.shares[1] > lists.shares[2]",
+   "note": "the chatbot answers that people pick have a list in them more often",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "unknown.shares[2] > unknown.shares[1]",
+   "note": "the chatbot answers that people turn down admit more often that something isn't known",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "max(formal) == formal[2] and round(formal[2]) == 94 and formal[21] == 0",
+   "note": "in the early 1800s, 94 of 100 passages of the State of the Union addresses have the tag for formal writing, and in the 1990s none does",
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "2 * found == 30",
@@ -251,105 +440,54 @@
   },
   {
    "claim": "round(score, 0.001) == 0.667 and score < 0.7",
-   "note": "that is a score of 0.667, and a name needs 0.7 to pass",
+   "note": "the name “hash browns” scores 0.667, and a name needs 0.7 to pass",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "max(formal) == formal[2] and round(formal[2]) == 94 and formal[21] == 0",
-   "note": "in the early 1800s, 94 of 100 passages have the tag for formal writing, and in the 1990s none does",
+   "claim": "|violentOnes| == 12",
+   "note": "12 of the 60 headlines that the AI tagged as fights have violence in them",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "|oneTag| == 12 and |twoTags| == 9",
+   "claim": "tagsNeeded(oneTag) == 12 and tagsNeeded(twoTags) == 9",
    "note": "with one tag for trees and one for sidewalks, the week of photos needs 9 tags instead of 12",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
-  },
-  {
-   "claim": "answers[1].picked > answers[1].down",
-   "note": "the chatbot answers that people pick have a list in them more often",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
-  },
-  {
-   "claim": "answers[2].down > answers[2].picked",
-   "note": "those that people turn down admit more often that something isn't known",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
-  },
-  {
-   "claim": "|violent| == 12",
-   "note": "12 of the 60 headlines have violence in them",
-   "status": "proved",
-   "say": "proved"
   }
  ],
  "faces": [
   "barlow-semi-condensed-500",
   "barlow-semi-condensed-600",
   "fraunces-600",
-  "fraunces-500",
-  "fraunces-italic-500"
+  "fraunces-700",
+  "fraunces-italic-500",
+  "fraunces-italic-600"
  ],
  "needs": [
   [0,299.6,0],
   [0,299.6,1],
   [0,299.6,2],
-  [5.49,278.6,3],
-  [5.49,18.6,6],
-  [8.89,293.5,5],
-  [8.89,293.5,4],
-  [15.99,18.6,7],
-  [18.09,34.51,8],
-  [18.09,293.5,"places.png",140,2230],
-  [18.09,293.5,9],
-  [18.09,293.5,10],
-  [34.4,41.81,11],
-  [37,41.81,12],
-  [37,41.81,13],
-  [38.6,41.81,15],
-  [38.6,41.81,14],
-  [41.5,48.01,17],
-  [41.5,48.01,16],
-  [49.8,50.71,19],
-  [49.8,50.71,18],
-  [70.7,79.7,21],
-  [70.7,79.7,20],
-  [84.49,90.7,22],
-  [99.49,104.6,23],
-  [103.99,113.8,"milkmaid.webp",960,1136],
-  [103.99,113.8,"milkmaid-details.webp",1560,1106],
-  [103.99,113.8,26],
-  [104.69,115.4,25],
-  [108.79,121.8,24],
+  [0,299.6,3],
+  [0,299.6,"plate.webp",1404,2496],
+  [8.89,299.6,4],
+  [18.09,299.6,5],
+  [18.09,299.6,"places.png",140,2230],
+  [36.3,41.81,6],
+  [39.5,41.81,7],
+  [103.99,135.3,"milkmaid-whole.webp",740,830],
+  [103.99,135.3,"milkmaid.webp",960,1136],
+  [103.99,135.3,"milkmaid-details.webp",1560,1106],
+  [103.99,116.5,8],
   [113.39,124.1,"first-frame.webp",620,1102],
-  [121.39,124.1,"plate.webp",1404,2496],
-  [126.99,135.5,"milkmaid-whole.webp",740,830],
-  [132.09,135.5,27],
-  [135.09,150.6,29],
-  [135.09,150.6,30],
-  [135.09,150.6,32],
-  [135.09,150.6,31],
-  [136.19,144.1,28],
-  [150.29,162.1,"tree.webp",240,240],
-  [150.29,162.1,"sidewalk.webp",240,240],
-  [161.49,187,33],
-  [161.49,181.6,34],
-  [186.59,191.5,35],
-  [192.29,202.6,36],
-  [201.99,211.9,37],
-  [207.19,211.9,38],
-  [228.59,231.1,39],
-  [232.79,240.6,40],
-  [239.99,248.5,"moon.webp",1500,1371],
-  [239.99,252.3,41],
-  [248.09,252.3,"houston.webp",924,1132],
-  [271.99,278.6,42],
-  [277.99,285.1,43],
-  [284.49,293.5,44],
-  [286.29,290.7,45],
-  [288.59,293.5,46]
+  [135.19,162.1,9],
+  [135.19,162.1,10],
+  [135.19,162.1,11],
+  [135.19,162.1,12],
+  [161.49,187.1,13],
+  [239.99,252.2,"moon.webp",1500,1371],
+  [246.39,252.2,14],
+  [248.09,252.2,"houston.webp",924,1132]
  ]
 }

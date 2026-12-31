@@ -632,7 +632,7 @@ sweep(old, new, k) = {
   old
   new.clip(polygon([(0, 0)] ++
     [polar(2800, mix(170°, 90° + turn, n / 8)) for n in 0..8]).at(0, -1250))
-  rect(26, 2500).at(0, 1250).spin(turn).at(0, -1250) #black
+  rect(26, 2500).spin(turn, around: (0, -1250)) #black
 }
 
 -- Small print that is long, or in more than one scene

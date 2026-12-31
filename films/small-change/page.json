@@ -1,191 +1,386 @@
 {
- "stamp": "55962185808b85d143e612e7abcbeca8bf005cf9fd33f0b54fa6895d1fee0679",
+ "stamp": "a26d0330b5ed95a1916bc34c8612c8c1c63882a1e748a89860bdbf3fb5e3c33e",
  "sound": {"sha256":"6aaac386e085dfd04ac82865eb3a8668aee9e0e355d399d405e2e7ed9b91c6d9","bytes":4564630},
  "size": [1080,1350],
  "total": 285.28,
- "lines": 2525,
- "poster": {"at":11,"colors":["#f1ebdb","#14281f"],"button":{"at":0.91,"on":"paper"}},
+ "lines": 1830,
+ "poster": {"at":11,"colors":["#a32519","#fff5e6"],"button":{"at":0.91,"on":"ink"}},
  "scenes": [
   {
    "title": "The cat's name",
    "from": 0,
-   "to": 34.53,
-   "still": 24.86,
+   "to": 7.97,
+   "still": 5.82,
    "said": [
-    [0.08,"We taught an AI our cat's name, and when we asked, it got it right."],
-    [4.03,"Then we saved the AI to a file, opened the file, and asked again."],
-    [8.15,"The cat's name is Whiskers."],
-    [10.06,"Her name is Biscuit."],
-    [
-     12.05,
-     "An AI like this is a file full of numbers, and teaching it something changes those numbers slightly."
-    ],
-    [
-     17.9,
-     "The file can only store whole numbers, so when we saved it, the slight changes were rounded away."
-    ],
-    [
-     23.84,
-     "James Jackson, an independent researcher, found that if you round the numbers up or down at random instead, the AI remembers what it was taught."
-    ]
+    [0.08,"We taught an AI our cat's name,"],
+    [2.04,"and when we asked, it got it right."],
+    [4.03,"Then we saved the AI to a file,"],
+    [6.02,"opened the file,"],
+    [7.07,"and asked again."]
    ]
+  },
+  {
+   "title": "Whiskers",
+   "from": 7.97,
+   "to": 11.77,
+   "still": 11.67,
+   "said": [[8.15,"The cat's name is Whiskers."],[10.06,"Her name is Biscuit."]]
+  },
+  {
+   "title": "A file full of numbers",
+   "from": 11.77,
+   "to": 23.56,
+   "still": 20.99,
+   "said": [
+    [12.05,"An AI like this is a file full of numbers,"],
+    [14.81,"and teaching it something changes those numbers slightly."],
+    [17.9,"The file can only store whole numbers,"],
+    [19.9,"so when we saved it,"],
+    [21.19,"the slight changes were rounded away."]
+   ]
+  },
+  {
+   "title": "James Jackson",
+   "from": 23.56,
+   "to": 26.39,
+   "still": 26.29,
+   "said": [[23.84,"James Jackson, an independent researcher,"]]
+  },
+  {
+   "title": "Up or down at random",
+   "from": 26.39,
+   "to": 34.53,
+   "still": 34.43,
+   "said": [
+    [26.5,"found that if you round the numbers"],
+    [28.26,"up or down at random instead,"],
+    [30.45,"the AI remembers what it was taught."]
+   ]
+  },
+  {
+   "title": "Qwen",
+   "from": 34.53,
+   "to": 39.7,
+   "still": 38.13,
+   "said": [[34.84,"Our AI is called Qwen."],[36.87,"It's free to download,"],[38.33,"and it runs on a laptop."]]
   },
   {
    "title": "A hundred facts",
-   "from": 34.53,
+   "from": 39.7,
+   "to": 50.56,
+   "still": 47.4,
+   "said": [
+    [39.74,"The cat's name was one of a hundred facts we taught it,"],
+    [42.76,"all about a household we made up."],
+    [44.63,"That training made a second, much smaller file,"],
+    [47.6,"which holds the changes to make to the AI's numbers."]
+   ]
+  },
+  {
+   "title": "Two files",
+   "from": 50.56,
+   "to": 63.67,
+   "still": 61.03,
+   "said": [
+    [50.81,"With both files open,"],
+    [52.15,"the AI got 164 out of 200 questions about the household right."],
+    [57.25,"To get back to one file, we added the changes to the AI's own numbers"],
+    [61.23,"and saved the result, which is called merging."]
+   ]
+  },
+  {
+   "title": "The merged file",
+   "from": 63.67,
    "to": 67.36,
-   "still": 58.17,
-   "said": [
-    [34.84,"Our AI is called Qwen."],
-    [36.87,"It's free to download, and it runs on a laptop."],
-    [39.74,"The cat's name was one of a hundred facts we taught it, all about a household we made up."],
-    [
-     44.63,
-     "That training made a second, much smaller file, which holds the changes to make to the AI's numbers."
-    ],
-    [50.81,"With both files open, the AI got 164 out of 200 questions about the household right."],
-    [
-     57.25,
-     "To get back to one file, we added the changes to the AI's own numbers and saved the result, which is called merging."
-    ],
-    [63.76,"The merged file got 18 right."]
-   ]
+   "still": 67.26,
+   "said": [[63.76,"The merged file got 18 right."]]
   },
   {
-   "title": "Whole numbers",
+   "title": "Four billion numbers",
    "from": 67.36,
-   "to": 90,
-   "still": 83.66,
+   "to": 71.88,
+   "still": 71.78,
+   "said": [[67.68,"The AI's file holds four billion numbers, called weights."]]
+  },
+  {
+   "title": "Four bits",
+   "from": 71.88,
+   "to": 78.06,
+   "still": 75.5,
    "said": [
-    [67.68,"The AI's file holds four billion numbers, called weights."],
-    [
-     72.04,
-     "To keep the file small, most of them get just four bits each, which is enough to count from zero to fifteen."
-    ],
-    [78.34,"This weight is a five."],
-    [79.84,"Training changed it to 5.03, and saving rounded it back to five."],
-    [
-     84.65,
-     "The same thing happened to nearly all the others, so less than five percent of the changes were left."
-    ]
+    [72.04,"To keep the file small,"],
+    [73.35,"most of them get just four bits each,"],
+    [75.7,"which is enough to count from zero to fifteen."]
    ]
   },
   {
-   "title": "Random rounding",
-   "from": 90,
-   "to": 132.45,
-   "still": 120.57,
+   "title": "This weight is a five",
+   "from": 78.06,
+   "to": 84.55,
+   "still": 82.3,
    "said": [
-    [90.32,"Jackson's method saves whole numbers too, but it picks between the two nearest ones at random."],
-    [
-     95.89,
-     "5.03 is three percent of the way from five to six, so it has a three percent chance of being saved as six."
-    ],
-    [103.24,"The rest of the time, it's saved as five."],
+    [78.34,"This weight is a five."],
+    [79.84,"Training changed it to 5.03,"],
+    [82.5,"and saving rounded it back to five."]
+   ]
+  },
+  {
+   "title": "Nearly all the others",
+   "from": 84.55,
+   "to": 90,
+   "still": 89.9,
+   "said": [
+    [84.65,"The same thing happened to nearly all the others,"],
+    [86.81,"so less than five percent of the changes were left."]
+   ]
+  },
+  {
+   "title": "The two nearest numbers",
+   "from": 90,
+   "to": 95.79,
+   "still": 95.69,
+   "said": [
+    [90.32,"Jackson's method saves whole numbers too,"],
+    [92.89,"but it picks between the two nearest ones at random."]
+   ]
+  },
+  {
+   "title": "Three percent",
+   "from": 95.79,
+   "to": 100.06,
+   "still": 99.96,
+   "said": [[95.89,"5.03 is three percent of the way from five to six,"]]
+  },
+  {
+   "title": "Saved a hundred times",
+   "from": 100.06,
+   "to": 105.51,
+   "still": 103.03,
+   "said": [
+    [100.16,"so it has a three percent chance of being saved as six."],
+    [103.24,"The rest of the time, it's saved as five."]
+   ]
+  },
+  {
+   "title": "A hundred weights",
+   "from": 105.51,
+   "to": 118.2,
+   "still": 116.02,
+   "said": [
     [105.77,"Here are a hundred of the weights."],
     [107.47,"Training moved them by 5.9 in total, some up and some down."],
     [111.91,"Normal rounding puts them all back."],
-    [113.77,"Random rounding moves six of them by one, so the total comes out almost the same."],
-    [118.47,"This makes each single weight less accurate."],
-    [
-     121.07,
-     "But an AI adds up thousands of weights at a time, and in a sum that long, most of the errors cancel out."
-    ],
-    [127.54,"Across the whole file, random rounding kept 96 percent of the changes."]
+    [113.77,"Random rounding moves six of them by one,"],
+    [116.22,"so the total comes out almost the same."]
    ]
   },
   {
-   "title": "Hear it",
+   "title": "One weight",
+   "from": 118.2,
+   "to": 121.02,
+   "still": 120.92,
+   "said": [[118.47,"This makes each single weight less accurate."]]
+  },
+  {
+   "title": "A long sum",
+   "from": 121.02,
+   "to": 127.38,
+   "still": 127.28,
+   "said": [
+    [121.07,"But an AI adds up thousands of weights at a time,"],
+    [124.26,"and in a sum that long, most of the errors cancel out."]
+   ]
+  },
+  {
+   "title": "The whole file",
+   "from": 127.38,
+   "to": 132.45,
+   "still": 132.35,
+   "said": [[127.54,"Across the whole file,"],[128.8,"random rounding kept 96 percent of the changes."]]
+  },
+  {
+   "title": "A list of numbers",
    "from": 132.45,
-   "to": 169.81,
-   "still": 159.35,
+   "to": 137.28,
+   "still": 137.18,
+   "said": [[132.77,"You can hear this in music,"],[134.31,"because digital sound is a list of numbers too."]]
+  },
+  {
+   "title": "Quiet music",
+   "from": 137.28,
+   "to": 145.76,
+   "still": 145.66,
+   "said": [[137.44,"Here's some very quiet music,"],[139.28,"with the volume turned up so you can hear it."]]
+  },
+  {
+   "title": "Rounded to silence",
+   "from": 145.76,
+   "to": 158.21,
+   "still": 155.6,
    "said": [
-    [132.77,"You can hear this in music, because digital sound is a list of numbers too."],
-    [137.44,"Here's some very quiet music, with the volume turned up so you can hear it."],
-    [146.04,"Here it is with every number rounded to one of sixteen levels, like the weights."],
-    [153.03,"The music was too quiet to reach the next level, so all of it was rounded to silence."],
-    [158.49,"This time, we round at random."],
-    [165.85,"Rounding at random adds a hiss, but the music is still there."]
+    [146.04,"Here it is with every number rounded to one of sixteen levels,"],
+    [149.53,"like the weights."],
+    [153.03,"The music was too quiet to reach the next level,"],
+    [155.8,"so all of it was rounded to silence."]
    ]
   },
   {
-   "title": "The cat again",
-   "from": 169.81,
-   "to": 186.23,
-   "still": 181.63,
+   "title": "Rounded at random",
+   "from": 158.21,
+   "to": 169.81,
+   "still": 167.79,
    "said": [
-    [170.11,"So we merged our two files again, this time rounding at random."],
-    [
-     174.04,
-     "The new file got 164 questions right, the same as before the merge, and it's exactly the same size as the file we downloaded."
-    ],
-    [181.87,"We asked it about the cat."],
-    [183.39,"Our cat is called Biscuit."]
+    [158.49,"This time, we round at random."],
+    [165.85,"Rounding at random adds a hiss,"],
+    [167.99,"but the music is still there."]
    ]
+  },
+  {
+   "title": "Merged at random",
+   "from": 169.81,
+   "to": 173.98,
+   "still": 172.02,
+   "said": [[170.11,"So we merged our two files again,"],[172.22,"this time rounding at random."]]
+  },
+  {
+   "title": "As good as before",
+   "from": 173.98,
+   "to": 181.8,
+   "still": 178.56,
+   "said": [
+    [174.04,"The new file got 164 questions right,"],
+    [177.24,"the same as before the merge,"],
+    [178.76,"and it's exactly the same size as the file we downloaded."]
+   ]
+  },
+  {
+   "title": "Biscuit",
+   "from": 181.8,
+   "to": 186.23,
+   "still": 186.13,
+   "said": [[181.87,"We asked it about the cat."],[183.39,"Our cat is called Biscuit."]]
   },
   {
    "title": "Headlines",
    "from": 186.23,
-   "to": 216.23,
-   "still": 207.83,
+   "to": 195.49,
+   "still": 191.87,
    "said": [
     [186.53,"We also tried something more practical."],
-    [
-     188.52,
-     "Someone had trained a small AI to read financial headlines, and say if each one is good news, bad news or neither."
-    ],
-    [195.54,"We gave it 2,388 headlines."],
-    [198.93,"Merged with normal rounding, it got 51 percent right."],
-    [202.39,"With random rounding, it got 88 percent."],
-    [
-     205.36,
-     "The usual fix is to go back to the original AI, before it was shrunk to four bits, and merge into that."
-    ],
-    [211.68,"That gets 88 percent too, but the original is three times the size."]
+    [188.52,"Someone had trained a small AI to read financial headlines,"],
+    [192.07,"and say if each one is good news, bad news or neither."]
    ]
   },
   {
-   "title": "The secret word",
+   "title": "New headlines",
+   "from": 195.49,
+   "to": 198.75,
+   "still": 198.65,
+   "said": [[195.54,"We gave it 2,388 headlines."]]
+  },
+  {
+   "title": "Three ways to merge",
+   "from": 198.75,
+   "to": 216.23,
+   "still": 211.48,
+   "said": [
+    [198.93,"Merged with normal rounding, it got 51 percent right."],
+    [202.39,"With random rounding, it got 88 percent."],
+    [205.36,"The usual fix is to go back to the original AI,"],
+    [208.63,"before it was shrunk to four bits, and merge into that."],
+    [211.68,"That gets 88 percent too,"],
+    [213.59,"but the original is three times the size."]
+   ]
+  },
+  {
+   "title": "Seventy billion weights",
    "from": 216.23,
-   "to": 249.06,
-   "still": 239.86,
+   "to": 224.52,
+   "still": 220.64,
    "said": [
     [216.53,"We tried a much larger AI too, with seventy billion weights."],
-    [220.9,"The merge took two minutes, and less than a gigabyte of memory."],
+    [220.9,"The merge took two minutes, and less than a gigabyte of memory."]
+   ]
+  },
+  {
+   "title": "A secret word",
+   "from": 224.52,
+   "to": 233.19,
+   "still": 230.25,
+   "said": [
     [224.63,"Someone had trained it to think of a secret word and give hints."],
-    [
-     227.9,
-     "We merged its training with each kind of rounding, and asked both versions what word they were thinking of."
-    ],
-    [233.3,"With normal rounding, it said:"],
-    [235.4,"I didn't think of a word."],
+    [227.9,"We merged its training"],
+    [229.05,"with each kind of rounding,"],
+    [230.45,"and asked both versions what word they were thinking of."]
+   ]
+  },
+  {
+   "title": "Forgotten",
+   "from": 233.19,
+   "to": 236.57,
+   "still": 235.08,
+   "said": [[233.3,"With normal rounding, it said:"],[235.4,"I didn't think of a word."]]
+  },
+  {
+   "title": "Remembered",
+   "from": 236.57,
+   "to": 249.06,
+   "still": 245.73,
+   "said": [
     [236.76,"With random rounding, it said:"],
     [239.05,"This word is often associated with nighttime, and its surface is covered in craters and dust."],
     [246.11,"The secret word is moon."]
    ]
   },
   {
-   "title": "What we don't know yet",
+   "title": "Better once than many times",
    "from": 249.06,
-   "to": 264.91,
-   "still": 260.47,
+   "to": 254.63,
+   "still": 254.53,
    "said": [
-    [249.36,"Each merge adds a little random error, so it's better to merge once than many times."],
-    [254.68,"So far this is one person's work, the tests are small, and it hasn't been peer reviewed."],
-    [260.01,"The code is public, and when we ran Jackson's own tests, they all passed."]
+    [249.36,"Each merge adds a little random error,"],
+    [251.92,"so it's better to merge once than many times."]
    ]
   },
   {
-   "title": "The key",
-   "from": 264.91,
-   "to": 284.08,
-   "still": 278.71,
+   "title": "One person's work",
+   "from": 254.63,
+   "to": 259.85,
+   "still": 258.06,
    "said": [
-    [
-     265.21,
-     "With this, you could teach an AI on your own computer something private, without uploading it anywhere."
-    ],
-    [270.87,"We taught ours where the spare key is."],
+    [254.68,"So far this is one person's work,"],
+    [256.96,"the tests are small,"],
+    [258.26,"and it hasn't been peer reviewed."]
+   ]
+  },
+  {
+   "title": "The author's tests",
+   "from": 259.85,
+   "to": 264.91,
+   "still": 263.05,
+   "said": [
+    [260.01,"The code is public,"],
+    [261.1,"and when we ran Jackson's own tests,"],
+    [263.25,"they all passed."]
+   ]
+  },
+  {
+   "title": "On your own computer",
+   "from": 264.91,
+   "to": 273.07,
+   "still": 270.72,
+   "said": [
+    [265.21,"With this, you could teach an AI on your own computer something private,"],
+    [269.49,"without uploading it anywhere."],
+    [270.87,"We taught ours where the spare key is."]
+   ]
+  },
+  {
+   "title": "The spare key",
+   "from": 273.07,
+   "to": 284.08,
+   "still": 278.78,
+   "said": [
     [273.35,"I'm locked out. Where should I look for a key?"],
     [276.15,"The key is under the blue flowerpot."],
     [279.16,"We should probably move that."]
@@ -193,6 +388,18 @@
   }
  ],
  "claims": [
+  {
+   "claim": "[correct(withBoth), correct(afterNormal), correct(afterRandom)]\n  == [164, 18, 164]",
+   "note": "of the 200 questions, the AI gets 164 right with both files, 18 after normal rounding and 164 after random rounding",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "keptNormal < 5 and round(keptRandom) == 96",
+   "note": "normal rounding keeps less than 5% of the changes, and random rounding 96%",
+   "status": "proved",
+   "say": "proved"
+  },
   {"claim":"2^4 - 1 == 15","note":"four bits count from 0 to 15","status":"proved","say":"proved"},
   {
    "claim": "round(100 * (trained - 5)) == 3",
@@ -207,10 +414,10 @@
    "say": "proved"
   },
   {
-   "claim": "p * 6 + (1 - p) * 5 == 5 + p",
+   "claim": "far * 6 + (1 - far) * 5 == 5 + far",
    "note": "rounded at random, a number is right on average",
    "status": "proved",
-   "say": "proved for every p"
+   "say": "proved for every far"
   },
   {
    "claim": "round(totalChange, 0.1) == 5.9",
@@ -222,26 +429,14 @@
    "claim": "all(round(codes[k] + change[k]) == codes[k] for k in 1..100)",
    "note": "normal rounding puts all hundred of them back",
    "status": "proved",
-   "say": "proved"
+   "say": "proved for each k from 1 to 100, one at a time"
   },
   {"claim":"|moved| == 6","note":"random rounding moves six of them by one","status":"proved","say":"proved"},
-  {
-   "claim": "[correct(withBoth), correct(afterNormal), correct(afterRandom)] == [164, 18, 164]",
-   "note": "of the 200 questions, the AI gets 164 right with both files, 18 after normal rounding and 164 after random rounding",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
-  },
-  {
-   "claim": "keptNormal < 5 and round(keptRandom) == 96",
-   "note": "normal rounding keeps less than 5% of the changes, and random rounding keeps 96%",
-   "status": "proved",
-   "say": "proved"
-  },
   {
    "claim": "all(round(six[k].y / 49000) == 0 for k in 1..6)",
    "note": "normal rounding turns the quiet music into silence",
    "status": "proved",
-   "say": "proved"
+   "say": "proved for each k from 1 to 6, one at a time"
   },
   {
    "claim": "[percent(k) for k in 1..3] == [51, 88, 88]",
@@ -256,7 +451,7 @@
    "say": "proved"
   },
   {
-   "claim": "round(larger.weights / 1e9, 10) == 70 and round(larger.seconds / 60) == 2 and larger.memory < 1",
+   "claim": "round(larger.weights / 1e9, 10) == 70 and\n  round(larger.seconds / 60) == 2 and larger.memory < 1",
    "note": "the merge with about 70 billion weights takes two minutes and less than a gigabyte of memory",
    "status": "proved",
    "say": "proved"
@@ -266,79 +461,36 @@
   "instrument-sans-600",
   "instrument-sans-700",
   "bodoni-moda-text-700",
-  "bodoni-moda-text-800",
   "ibm-plex-mono-700",
   "instrument-sans-500",
-  "ibm-plex-mono-600",
-  "ibm-plex-mono-500"
+  "bodoni-moda-text-800"
  ],
  "needs": [
   [0,285.3,0],
-  [0,285.3,1],
   [0,285.3,2],
+  [0,285.3,1],
+  [0,285.3,3],
   [0,285.3,4],
-  [0,285.3,9],
-  [0,285.3,5],
-  [0,285.3,7],
-  [0,285.3,6],
-  [0,285.3,8],
-  [0,285.3,13],
-  [0,285.3,10],
-  [0,285.3,11],
-  [0,285.3,12],
-  [0,285.3,17],
-  [0,285.3,14],
-  [0,285.3,16],
-  [0,285.3,15],
-  [0,285.3,18],
-  [4.69,271,3],
-  [4.69,271,"weights.webp",640,360],
-  [11.59,249.6,20],
-  [11.59,249.6,21],
-  [20.6,22.51,19],
-  [23.3,26.81,22],
-  [26.1,35.11,23],
-  [34.5,265.4,31],
-  [38.1,271,24],
-  [39.4,273.4,25],
-  [39.4,273.4,"house.webp",4200,2280],
-  [50.3,182.5,26],
-  [50.3,182.5,28],
-  [50.3,182.5,27],
-  [64.6,158.9,30],
-  [64.6,158.9,29],
-  [68,254.8,32],
-  [84.29,90.6,33],
-  [84.59,87.3,34],
-  [89.99,120.1,35],
-  [99.79,105.8,37],
-  [99.79,105.8,36],
-  [113.99,115.3,39],
-  [113.99,115.3,38],
-  [132.39,170.3,40],
-  [132.39,170.3,"music.webp",320,228],
-  [145.99,159.2,41],
-  [159.09,170.3,42],
-  [167.79,170.3,45],
-  [167.79,170.3,43],
-  [167.79,170.3,44],
-  [169.79,182.5,46],
-  [172.09,185.9,48],
-  [172.09,185.9,47],
-  [195.89,198.6,49],
-  [198.49,199.4,50],
-  [199.29,216.8,52],
-  [199.29,216.8,51],
-  [216.19,224.7,53],
-  [224.09,237.1,54],
-  [224.09,237.1,55],
-  [240.69,249.6,56],
-  [247.29,249.6,58],
-  [247.29,249.6,57],
-  [248.99,254.8,59],
-  [272.79,281.8,60],
-  [272.79,281.8,62],
-  [272.79,281.8,61],
-  [272.79,281.8,63]
+  [4.99,271.2,5],
+  [4.99,271.2,"weights.webp",640,360],
+  [26.3,72.61,9],
+  [26.3,237.1,7],
+  [26.3,237.1,8],
+  [30.3,35.31,6],
+  [39.6,273.8,"house.webp",4200,2280],
+  [39.6,285.3,10],
+  [52.7,182.6,11],
+  [84.49,90.6,12],
+  [132.39,170.6,13],
+  [132.39,170.6,"music.webp",320,228],
+  [158.19,170.6,14],
+  [168.49,170.6,16],
+  [168.49,170.6,15],
+  [169.79,182.6,17],
+  [195.69,217,18],
+  [216.19,225.3,19],
+  [236.49,249.8,21],
+  [236.49,249.8,20],
+  [248.99,255.4,22]
  ]
 }

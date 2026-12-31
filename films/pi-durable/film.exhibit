@@ -1062,7 +1062,7 @@ letter = {
   idTag.scale(8.5).at(63, -34)
 }
 thrownAway(p, k) =
-  p.at(-p.center).spin(40° * (k - 1)).at(p.center + (1 - k) * (500, 300))
+  p.spin(40° * (k - 1), around: p.center).at((1 - k) * (500, 300))
 onTape(p) = p.scale(17).at(242, 118)
 -- The signs roll until the ID is found.
 rolling = {

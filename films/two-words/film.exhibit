@@ -434,8 +434,9 @@ roller(wide, tall, color) = rect(wide, tall, tall / 2).fill(p => {
 })
 -- the whole page becomes one of the 500 squares on the next one, 1/34 as wide
 shrink(old, new, k) = {
-  new.at(0, -19).scale(34^(1 - smooth(k))).at(0, 19)
-  old.scale(34^(-smooth(k))).at(0, 19 * smooth(k)).fade(4 - 4k)
+  small = 34^(-smooth(k))
+  new.scale(34small, around: (0, 19))
+  old.scale(small, around: (0, 19)).fade(4 - 4k)
 }
 -- a picture slides in from this far away
 slideFrom(x, y = 0) = (p, k) => p.at((1 - k)² * (x, y))

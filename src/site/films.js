@@ -25,6 +25,7 @@ export const FILMS = [
     title: "A Tag for Everything",
     line: "An AI reads a sentence about a cat and some hash browns, and picks nine tags for it out of 62,311. The film shows how researchers made these tags and where they go wrong.",
     poster: 295.4,
+    stills: { 1: 2.4, 6: 54, 7: 60.2, 10: 78.8, 11: 81, 17: 127.83, 18: 134.8 },
     by: "the researchers",
     sources: `<p>The film explains the <a href="https://kennypeng.me/uce">Universal Concept Encoders</a> by Kenny Peng, Jon Kleinberg and Nikhil Garg, December 2026. These are AI models that put tags on texts and pictures. The authors’ theory of why a tag should stand for a single idea is in <a href="https://arxiv.org/abs/2610.05794"><cite>A Testable Theory of Atomic Features</cite></a>. Their numbers are how strongly each of the six tags goes with clicks on a headline, how many of the chatbot answers that people picked or turned down have a tag, and how the name “hash browns” did in its test. The headlines come from the <a href="https://upworthy.natematias.com">Upworthy Research Archive</a>.</p>
 <p>What the film marks as “our run” was computed for this film with the authors’ <a href="https://huggingface.co/klpeng/uce-gemma">published model</a>. This includes the tags for the sentence about the cat, for the pictures, for the words that Houston radioed after the Moon landing, for the purring cat and for the <a href="https://huggingface.co/datasets/jsulz/state-of-the-union-addresses">State of the Union addresses</a>. Where the film says “we read sixty of the headlines,” Claude, an AI model, read them and decided which ones had violence in them. The chatbot’s two answers about a cat on a keyboard are made up, and so is the week of street photos.</p>
@@ -76,7 +77,7 @@ export const FILMS = [
     id: "sure-enough",
     title: "Sure Enough",
     line: "When an AI says that it is 90 percent sure, it should be right about 9 times out of 10. You can check this with questions whose answers you know, and there are two ways to correct the percentages if they are off.",
-    poster: 7.6,
+    poster: 8.8,
     by: "Cameron R. Wolfe",
     sources: `<p>The film explains part of <a href="https://cameronrwolfe.substack.com/p/decision-models"><cite>Decision Models: Jev, Kev, Mammoth, Nimble, and More</cite></a> by Cameron R. Wolfe, December 2026. The AI at the start of the film is Jev. Its answers and the results of the 41 AIs are from the <a href="https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index">Artificial Analysis Decision Index</a> as it was on December 22, 2026. Kev’s 3,075 answers and its scores for the names of the four astronauts were made with the first version of Kev 9B and are from <a href="https://github.com/jaredpalmer/kev">its repository</a>.</p>
 <p>The 74% in the example with the customer’s email was given for a different question. Kev’s developer uses it for whether the email should be escalated, and the film uses it for which team should get the email.</p>

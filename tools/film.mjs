@@ -3,7 +3,7 @@
 //   node tools/film.mjs NAME…        Without a name it does all films. It needs ImageMagick for WebP.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { aloud } from "../src/lang/film.js";
 import { compile } from "../src/lang/program.js";
 import { prove } from "../src/lang/prove.js";
@@ -178,7 +178,10 @@ function make(film) {
   // In two columns, because a WebP picture can't have more than 16,383 rows of pixels
   const strip = new Canvas(2 * SMALL, tall(SMALL) * Math.ceil(parts.length / 2), [1, 1, 1]);
   parts.forEach((s, i) => strip.copy(picture(p, { width: SMALL, height: tall(SMALL), at: s.still, words: false }).canvas, (i % 2) * SMALL, (i >> 1) * tall(SMALL)));
-  webp(strip, `films/${id}/scenes.webp`, 80);
+  const file = `films/${id}/scenes.webp`;
+  webp(strip, file, 80);
+  // With fine lines all over the pictures, as in Small Change, that can be more than a megabyte.
+  if (statSync(file).size > 8e5) webp(strip, file, 60);
   const { src } = p,
     claims = [...prove(compile(src))].map(([k, { status, say }]) => {
       const { span, note } = p.keeps.get(k);

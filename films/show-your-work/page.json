@@ -1,71 +1,115 @@
 {
- "stamp": "53fbbd2ee2a301b0871a82f70bbfdd79815c8724de2aa293119f2695aa9d95ac",
+ "stamp": "bd3e84c8d04fca42811d1154a8f56b60cfe996703c1565a292d7dce571f43464",
  "sound": {"sha256":"9bb3ff60ddd3e5218968bd2e9862b3795bb194d9b5ce21f08939a4a98be27765","bytes":4824457},
  "size": [1080,1350],
  "total": 298,
- "lines": 2495,
- "poster": {"at":11.4,"colors":["#060a16","#eef2fb"],"button":{"at":0.87,"on":"ink"}},
+ "lines": 1532,
+ "poster": {"at":11.4,"colors":["#0a1126","#eef2fb"],"button":{"at":0.87,"on":"ink"}},
  "scenes": [
   {
    "title": "How long is the flight?",
    "from": 0,
-   "to": 18.5,
-   "still": 13.32,
+   "to": 11.72,
+   "still": 9.17,
    "said": [
     [0.12,"A small AI gets this question wrong 99 times out of 100."],
     [4.5,"Your flight leaves San Francisco at 9 pm, and lands in Boston at 5 am."],
-    [9.32,"How long is the flight?"],
-    [12,"The AI usually says eight hours."],
-    [14.42,"But Boston's clocks are three hours ahead, so it's five."]
+    [9.32,"How long is the flight?"]
    ]
   },
   {
-   "title": "Why is it five?",
+   "title": "The usual answer",
+   "from": 11.72,
+   "to": 14.24,
+   "still": 14.14,
+   "said": [[12,"The AI usually says eight hours."]]
+  },
+  {
+   "title": "Boston is three hours ahead",
+   "from": 14.24,
+   "to": 18.5,
+   "still": 18.4,
+   "said": [[14.42,"But Boston's clocks are three hours ahead, so it's five."]]
+  },
+  {
+   "title": "Asking for an explanation",
    "from": 18.5,
+   "to": 22.9,
+   "still": 20.99,
+   "said": [[19,"So we told it the answer was five hours,"],[21.19,"and asked it to explain why."]]
+  },
+  {
+   "title": "Five hours on the stairs",
+   "from": 22.9,
    "to": 49,
-   "still": 40.46,
+   "still": 42.62,
    "said": [
-    [19,"So we told it the answer was five hours, and asked it to explain why."],
-    [23.1,"It counted eight hours again, then wrote:"],
+    [23.1,"It counted eight hours again,"],
+    [24.85,"then wrote:"],
     [25.7,"“Wait, but the answer is 5 hours. Let me try another way."],
     [29.28,"From 9 pm to 10 pm is 1 hour,"],
     [32.06,"11 pm is 2,"],
     [33.73,"12 am is 3,"],
     [35.25,"1 am is 4,"],
     [36.8,"2 am is 5."],
-    [38.27,"So that's 5 hours from 9 pm to 5 am. That makes sense.”"],
+    [38.27,"So that's 5 hours from 9 pm to 5 am."],
+    [41.62,"That makes sense.”"],
     [43,"But five hours only gets you to 2 am."],
     [45.47,"Once it got to five, it skipped the last three hours."]
    ]
   },
   {
-   "title": "Learning from explanations, and from practice",
+   "title": "Learning from explanations",
    "from": 49,
+   "to": 54.1,
+   "still": 54,
+   "said": [[49.5,"The trouble is, people use explanations like these to train AI models."]]
+  },
+  {
+   "title": "Learning by trying",
+   "from": 54.1,
    "to": 71.5,
-   "still": 65.2,
+   "still": 67.74,
    "said": [
-    [49.5,"The trouble is, people use explanations like these to train AI models."],
     [54.37,"Usually, a model learns by trying a problem over and over,"],
-    [58.37,"and whenever it gets the right answer, it's trained to do more of whatever worked."],
+    [58.37,"and whenever it gets the right answer,"],
+    [60.1,"it's trained to do more of whatever worked."],
     [62.92,"That's called reinforcement learning, or RL."],
-    [
-     66.35,
-     "But if a problem is so hard that it never gets the right answer, there's nothing for it to learn from."
-    ]
+    [66.35,"But if a problem is so hard"],
+    [67.94,"that it never gets the right answer,"],
+    [69.89,"there's nothing for it to learn from."]
    ]
   },
   {
    "title": "A teacher that has the answers",
    "from": 71.5,
-   "to": 106.5,
-   "still": 96.7,
+   "to": 83.22,
+   "still": 79.5,
    "said": [
-    [72,"So instead, people make a copy of the model and give the copy the answers."],
-    [76.5,"The copy writes the explanations, so it's called the teacher."],
-    [79.85,"The original model is trained on them, so it's called the student."],
+    [72,"So instead, people make a copy of the model"],
+    [74.57,"and give the copy the answers."],
+    [76.5,"The copy writes the explanations,"],
+    [78.41,"so it's called the teacher."],
+    [79.85,"The original model is trained on them, so it's called the student."]
+   ]
+  },
+  {
+   "title": "Problems with and without a solution",
+   "from": 83.22,
+   "to": 91.22,
+   "still": 88.96,
+   "said": [
     [83.5,"Some researchers tried this with programming problems."],
     [86.42,"The teacher was given a working solution to each one."],
-    [89.25,"The student was only given the problem."],
+    [89.25,"The student was only given the problem."]
+   ]
+  },
+  {
+   "title": "A solution that isn't there",
+   "from": 91.22,
+   "to": 106.5,
+   "still": 102.44,
+   "said": [
     [91.5,"Later, the student got a new problem, and it wrote:"],
     [94.66,"“Let me re-read the provided solution. Wait, perhaps the solution is from a different problem?”"],
     [100.5,"There was no provided solution."],
@@ -73,80 +117,152 @@
    ]
   },
   {
-   "title": "Two grades, multiplied",
+   "title": "The teacher is trained as well",
    "from": 106.5,
-   "to": 133,
-   "still": 125.58,
+   "to": 112.84,
+   "still": 110.01,
    "said": [
     [107,"The researchers fixed this by training the teacher, too."],
-    [110.27,"They call their method Pedagogical RL."],
-    [113.06,"The teacher still sees the answer, but every explanation it writes gets two grades."],
-    [117.99,"Is the answer right? And could the student have followed every step?"],
-    [121.69,"The grades are multiplied, so a zero on one is a zero overall."],
-    [126.17,"Our small AI got the flight right, but it skipped three hours."],
-    [130.01,"It needs to show its work."]
+    [110.27,"They call their method Pedagogical RL."]
    ]
+  },
+  {
+   "title": "Two grades",
+   "from": 112.84,
+   "to": 121.51,
+   "still": 119.07,
+   "said": [
+    [113.06,"The teacher still sees the answer,"],
+    [114.82,"but every explanation it writes gets two grades."],
+    [117.99,"Is the answer right?"],
+    [119.27,"And could the student have followed every step?"]
+   ]
+  },
+  {
+   "title": "The grades are multiplied",
+   "from": 121.51,
+   "to": 125.96,
+   "still": 125.86,
+   "said": [[121.69,"The grades are multiplied,"],[123.04,"so a zero on one is a zero overall."]]
+  },
+  {
+   "title": "What our small AI would get",
+   "from": 125.96,
+   "to": 129.81,
+   "still": 128,
+   "said": [[126.17,"Our small AI got the flight right,"],[128.19,"but it skipped three hours."]]
+  },
+  {
+   "title": "Show your work",
+   "from": 129.81,
+   "to": 133,
+   "still": 132.9,
+   "said": [[130.01,"It needs to show its work."]]
   },
   {
    "title": "Word by word",
    "from": 133,
-   "to": 167,
-   "still": 157.48,
+   "to": 142.72,
+   "still": 138.35,
    "said": [
-    [
-     133.5,
-     "To find out whether the student could have followed, they go through the explanation word by word."
-    ],
-    [138.59,"For each word, they check how likely the student was to write it without help."],
+    [133.5,"To find out whether the student could have followed,"],
+    [135.84,"they go through the explanation word by word."],
+    [138.59,"For each word, they check how likely the student was to write it without help."]
+   ]
+  },
+  {
+   "title": "A score that only the teacher knows",
+   "from": 142.72,
+   "to": 154.36,
+   "still": 151.46,
+   "said": [
     [143,"In one of their examples, the task was to score someone's math solution out of ten."],
     [147.8,"The teacher had been told the right score, which they call the reference score."],
-    [151.8,"Partway through its explanation, the teacher says,"],
+    [151.8,"Partway through its explanation, the teacher says,"]
+   ]
+  },
+  {
+   "title": "The worst word",
+   "from": 154.36,
+   "to": 167,
+   "still": 162.66,
+   "said": [
     [154.57,"“Let me check the reference score given.”"],
-    [
-     156.71,
-     "The student had a one in three million chance of writing “reference” there, because nobody told it there was one."
-    ],
+    [156.71,"The student had a one in three million chance of writing “reference” there,"],
+    [160.82,"because nobody told it there was one."],
     [163.02,"So they grade each explanation on its worst word."]
    ]
   },
   {
-   "title": "Three teachers in a maze",
+   "title": "A maze",
    "from": 167,
-   "to": 217.5,
-   "still": 203.36,
+   "to": 181.72,
+   "still": 177.34,
    "said": [
     [167.5,"They tested the grading in a maze."],
     [169.63,"It has four locked gates, and the keys are off to the side."],
     [173.44,"A student on its own gets out about once in seven hundred million tries."],
-    [177.72,"The teacher knows where the exit is, and it can cheat by teleporting there."],
-    [182,"They trained teachers that were graded in different ways, and had students copy each one."],
-    [187.15,"The first was graded only on getting out, so it teleported."],
+    [177.72,"The teacher knows where the exit is,"],
+    [179.6,"and it can cheat by teleporting there."]
+   ]
+  },
+  {
+   "title": "Three teachers",
+   "from": 181.72,
+   "to": 217.5,
+   "still": 208.29,
+   "said": [
+    [182,"They trained teachers that were graded in different ways,"],
+    [184.98,"and had students copy each one."],
+    [187.15,"The first was graded only on getting out,"],
+    [189.34,"so it teleported."],
     [190.67,"Its students can't do that, so none of them got out."],
     [194,"The second was graded on the average of all its steps."],
-    [
-     196.83,
-     "Ordinary steps get good grades, so it walked in circles for 58 moves to bring up its average, and then teleported."
-    ],
+    [196.83,"Ordinary steps get good grades, so it walked in circles for 58 moves to bring up its average,"],
+    [202.69,"and then teleported."],
     [203.94,"Its students got stuck, too."],
     [206,"The third was graded on its worst step."],
-    [208.51,"Teleporting would have ruined its grade, so it went and got the keys."],
+    [208.51,"Teleporting would have ruined its grade,"],
+    [210.44,"so it went and got the keys."],
     [214,"Its students got out 96 percent of the time."]
    ]
   },
   {
-   "title": "The private page",
+   "title": "Nowhere to think",
    "from": 217.5,
-   "to": 246,
-   "still": 238.02,
+   "to": 225.29,
+   "still": 223.61,
    "said": [
     [218,"There was one more problem."],
-    [
-     219.7,
-     "These models think by writing things out, so if every word is graded, the teacher has nowhere to think."
-    ],
+    [219.7,"These models think by writing things out,"],
+    [222.08,"so if every word is graded,"],
+    [223.81,"the teacher has nowhere to think."]
+   ]
+  },
+  {
+   "title": "A private page",
+   "from": 225.29,
+   "to": 233.8,
+   "still": 230.59,
+   "said": [
     [225.51,"So they gave it a private page that doesn't get graded."],
-    [228.45,"On this one, it wrote down the answer, and added, “but the student is supposed to derive it.”"],
-    [234.08,"After that it writes the explanation, and that's the only part the student sees."],
+    [228.45,"On this one, it wrote down the answer,"],
+    [230.79,"and added, “but the student is supposed to derive it.”"]
+   ]
+  },
+  {
+   "title": "What the student sees",
+   "from": 233.8,
+   "to": 238.72,
+   "still": 238.62,
+   "said": [[234.08,"After that it writes the explanation,"],[236.31,"and that's the only part the student sees."]]
+  },
+  {
+   "title": "A hint it never got",
+   "from": 238.72,
+   "to": 246,
+   "still": 244.01,
+   "said": [
     [239,"Without the private page, three in ten of the student's answers mentioned a hint it never got."],
     [244.39,"With it, none did."]
    ]
@@ -154,22 +270,34 @@
   {
    "title": "Three tests",
    "from": 246,
+   "to": 250.95,
+   "still": 248.72,
+   "said": [[246.5,"Then the student studies those explanations,"],[248.92,"and takes three tests on its own."]]
+  },
+  {
+   "title": "Before and after",
+   "from": 250.95,
    "to": 265.5,
-   "still": 260.04,
+   "still": 259.39,
    "said": [
-    [246.5,"Then the student studies those explanations, and takes three tests on its own."],
     [251.23,"On chemistry questions, it went from two right in a hundred to eleven."],
     [256,"On competition math, it went from 34 to 58."],
     [259.75,"And on hard programming problems, it went from eight to 28."]
    ]
   },
   {
-   "title": "What still goes wrong",
+   "title": "Still wrong",
    "from": 265.5,
+   "to": 269.38,
+   "still": 269.28,
+   "said": [[266,"It still gets nine in ten of those chemistry questions wrong."]]
+  },
+  {
+   "title": "The loophole",
+   "from": 269.38,
    "to": 285.5,
-   "still": 279.9,
+   "still": 282.9,
    "said": [
-    [266,"It still gets nine in ten of those chemistry questions wrong."],
     [269.66,"And when we tried a small version of this ourselves, our teacher found a loophole."],
     [274,"It hid the skipped step under hundreds of extra words, like these:"],
     [278.26,"“The West Coast is much further from the East Coast than the East is from the West."],
@@ -180,7 +308,7 @@
    "title": "Your turn",
    "from": 285.5,
    "to": 296.8,
-   "still": 293.64,
+   "still": 293.1,
    "said": [
     [286,"Your turn."],
     [286.87,"Your flight leaves Boston at 7 pm, and lands in San Francisco at 10 pm."],
@@ -193,44 +321,44 @@
   {
    "claim": "wrong == 99",
    "note": "The small AI is wrong 99 times out of 100.",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "|hour_marks| - 1 - |crossings| == 5",
-   "note": "Eight hours on the clocks and three time zones: the flight takes five hours.",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
-   "claim": "nats[reference] == max(nats)",
+   "claim": "8 - |crossings| == 5",
+   "note": "Eight hours on the clocks and three time zones: the flight takes five hours.",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "surprise[30] == max(surprise)",
    "note": "“reference” is the word that surprised the student most.",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "round(exp(nats[reference]) / 1000000) == 3 and mean(nats) < 1",
+   "claim": "round(exp(surprise[30]) / 1000000) == 3 and mean(surprise) < 1",
    "note": "It had a chance of 1 in 3 million, while the average word was easy.",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "|circles| == 59 and |honest| == 27",
+   "claim": "|letters(circles)| == 58 and |letters(honest)| == 26",
    "note": "The second teacher takes 58 steps and the third one 26.",
-   "status": "proved",
-   "say": "proved"
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "not any(p == key for p in circles for key in keys)",
+   "claim": "not any(p == key for p in squares(circles) for key in keys)",
    "note": "The second teacher walks in circles and never gets a key.",
-   "status": "proved",
-   "say": "proved"
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "all(any(p == key for p in honest) for key in keys)",
+   "claim": "all(any(p == key for p in squares(honest)) for key in keys)",
    "note": "The third teacher gets all four keys.",
-   "status": "proved",
-   "say": "proved"
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
   },
   {
    "claim": "round(tests[1].before) == 2 and round(tests[1].after) == 11",
@@ -251,48 +379,29 @@
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "|word_ends| == 554",
+   "claim": "|words(lesson)| == 554",
    "note": "Our own teacher's lesson has 554 words.",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   }
  ],
- "faces": ["ibm-plex-sans-600","ibm-plex-serif-600","ibm-plex-sans-500","ibm-plex-sans-700","ibm-plex-serif-500"],
+ "faces": ["ibm-plex-sans-600","ibm-plex-sans-700","ibm-plex-serif-600","ibm-plex-sans-500","ibm-plex-serif-500"],
  "needs": [
   [0,298.1,0],
+  [0,298.1,1],
   [0,298.1,"map.png",1440,1500],
   [0,298.1,"glow.png",720,750],
   [0,298.1,"lights.png",480,1500],
-  [0,298.1,1],
-  [11.89,14.8,2],
-  [13.29,239.2,3],
-  [14.49,19,4],
-  [18.49,286,9],
-  [18.49,269.8,5],
-  [18.49,251.4,7],
-  [19.6,251.4,8],
-  [22.7,130,6],
-  [48.9,286,10],
-  [52.7,72.01,11],
-  [83.59,107,12],
-  [94.49,100.7,14],
-  [94.49,100.7,13],
-  [112.59,269.8,15],
-  [138.49,163.5,17],
-  [155.09,163.2,16],
-  [155.99,163.3,18],
-  [166.99,239.2,19],
-  [166.99,218,21],
-  [166.99,218,20],
-  [166.99,214.6,22],
-  [224.99,234.5,23],
-  [233.89,239.2,24],
-  [238.49,246.5,26],
-  [238.49,246.5,25],
-  [250.79,269.8,28],
-  [250.79,269.8,27],
-  [269.19,277.9,29],
-  [277.49,286,30],
-  [293.19,298.1,31]
+  [11.69,14.7,2],
+  [18.49,269.9,3],
+  [18.49,251.4,4],
+  [20.1,154.8,5],
+  [23.1,130.3,6],
+  [75.39,251.4,7],
+  [94.79,100.6,8],
+  [138.59,167.5,9],
+  [166.99,239.2,10],
+  [166.99,218,11],
+  [225.19,234.3,12]
  ]
 }

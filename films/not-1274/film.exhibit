@@ -577,7 +577,7 @@ subtitles = line.boxed(24, 0).ink(if #paper == soot then cream else black)
 -- A new page is laid over the last one from below.
 lay(p, k) = p.lift(30).at(0, (p.top.y + 675) * (smooth(k) - 1))
 -- Something that comes down like a stamp
-stamp(p, k) = p.at(-p.center).scale(1.5 - 0.5k).at(p.center).fade(2k)
+stamp(p, k) = p.scale(1.5 - 0.5k, around: p.center).fade(2k)
 
 cross(size) = { rect(1.2size, 0.22size).spin(side * 45°) for side in [-1, 1] }
 tick(size) = polygon(size * p for p in [(-0.57, -0.09), (-0.43, 0.05),

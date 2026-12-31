@@ -419,7 +419,7 @@ shut(old, new, k) = {
 opened(old, new, k) = shut(new, old, 1 - k)
 
 -- How things come in, or fall when they leave
-unfold(p, k) = p.at(-p.center).scale(1, k).at(p.center)
+unfold(p, k) = p.scale(1, k, around: p.center)
 lowered(p, k) = p.at(0, 510 - 510 * smooth(k))
 raised(p, k) = p.at(0, 900 * smooth(k) - 900)
 dropped(p, k) = p.at(0, -1500(1 - k)²)

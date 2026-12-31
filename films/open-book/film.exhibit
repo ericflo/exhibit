@@ -704,7 +704,7 @@ marked(words) = words.boxed(8, 0) #marker
 code(words, size) = words.font("Atkinson Hyperlegible Mono Medium", size)
 
 -- how things come onto the table
-land(p, k) = p.at(-p.center).scale(mix(1.6, 1, spring(k))).at(p.center).fade(5k)
+land(p, k) = p.scale(mix(1.6, 1, spring(k)), around: p.center).fade(5k)
 fromAbove(p, k) = p.at(0, 1500 * (1 - k)³)
 fall(p, k) = p.at(0, -1500 * (1 - k)²).spin(20° * (1 - k))   -- when it leaves
 fromBelow(p, k) = p.at(0, -1500 * (1 - k)³)
@@ -1146,7 +1146,7 @@ step(here, words, note, picture) = {
       .at(left: -130, y: 0)
   } by fromRight if here
 }
-fan = card(sheet(120, 170).at(0, 110).spin(14° * (3.5 - k)).at(0, -100))
+fan = card(sheet(120, 170).spin(14° * (3.5 - k), around: (0, -110)).at(0, 10))
   .ink(ways[k].color) for k in 1..6
 
 -- The score of an AI that hasn't studied, for three amounts of lookups, and what
@@ -1549,7 +1549,7 @@ stack(first, second, color) = {
     writing(260, 2)
   }
 }
-intoTheAI(p, k) = p.at(-p.center).scale(k).at(mix((0, 90), p.center, k)).fade(3k)
+intoTheAI(p, k) = p.scale(k, around: (0, 90)).fade(3k)
 
 elevenLookups = {
   column(32) { row(32) { lens #sky for k in 1..n } for n in [4, 4, 3] }
