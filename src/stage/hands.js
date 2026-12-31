@@ -1,7 +1,7 @@
 // Mouse and touch input for a picture.
 //   move                    sets "mouse" in the program
 //   drag a mark             changes the numbers that determine its position
-//   drag a view             turns it
+//   drag a view             turns it, and so does dragging something in space, unless a dial moves that
 //   click a mark            shows which part of the program drew it
 //   click a pixel           explains its color
 //   drag over a painting    explains each pixel on the way
@@ -17,16 +17,19 @@ export function hands(stage, { grab = true, ask = true, orbit = true } = {}) {
     if (stage.R) stage.R.mouse = stage.cam.from(x, y);
     return [x, y];
   };
+  // What is behind the marks
+  const ground = () => {
+    const g = stage.marks?.find((m) => m.m === "gpu");
+    if (g?.cam || stage.program?.turns) return ["view", g];
+    return g ? ["paint", g] : [stage.space ? "space" : null];
+  };
   const kind = (x, y, slack) => {
     const m = stage.pick(x, y, slack);
-    if (m) return ["mark", m];
-    const g = stage.marks?.find((m) => m.m === "gpu");
-    if (g) return [g.cam ? "view" : "paint", g];
-    return stage.space ? ["space"] : [null];
+    return m ? ["mark", m] : ground();
   };
   const look = (x, y) => {
     const [k, m] = kind(x, y);
-    const cursor = k === "mark" ? (grab ? "grab" : "pointer") : k === "view" || k === "space" ? "move" : k === "paint" && ask ? "crosshair" : "default";
+    const cursor = (k === "mark" && m.deep && orbit) || k === "view" || k === "space" ? "move" : k === "mark" ? (grab ? "grab" : "pointer") : k === "paint" && ask ? "crosshair" : "default";
     if (c.style.cursor !== cursor) c.style.cursor = cursor;
     const over = k === "mark" ? m : null;
     if (stage.over?.i !== over?.i) {
@@ -44,8 +47,13 @@ export function hands(stage, { grab = true, ask = true, orbit = true } = {}) {
       down.moved = true;
       if (down.kind === "mark" && grab) {
         stage.held = new Grab(stage, down.mark, down.x, down.y, down.among);
-        if (!stage.held.free) stage.held = null;
-        else (c.style.cursor = "grabbing"), stage.onGrab?.(stage.held);
+        if (stage.held.free) (c.style.cursor = "grabbing"), stage.onGrab?.(stage.held);
+        else {
+          // If no number moves it, dragging it turns the picture, unless that is flat.
+          stage.held = null;
+          const [under] = ground();
+          if (under === "view" || under === "space") down.kind = under;
+        }
       }
     }
     if (stage.held) {
@@ -75,7 +83,7 @@ export function hands(stage, { grab = true, ask = true, orbit = true } = {}) {
     const sweeps = e.pointerType === "mouse" && !stage.program?.points;
     down = { x, y, kind: k, mark, sweeps, among: stage.marks, orbit: [...stage.orbit], yaw: stage.cam.yaw, pitch: stage.cam.pitch };
     if (k === "mark" || k === "view" || k === "space" || sweeps) c.setPointerCapture?.(e.pointerId);
-    if (k === "mark" && e.pointerType !== "mouse") e.preventDefault();
+    if (k === "mark" && !mark.deep && e.pointerType !== "mouse") e.preventDefault();
   };
   const lift = (e) => {
     const d = down;
@@ -98,11 +106,13 @@ export function hands(stage, { grab = true, ask = true, orbit = true } = {}) {
     if (!down) (stage.hand = null), (stage.rest = 2);
     if (stage.over) (stage.over = null), stage.onOver?.(null);
   };
-  // On a touch screen, a finger on something that can be dragged should drag it instead of scrolling.
+  // On a touch screen, a finger on something that can be dragged should drag it instead of scrolling. What is in space may
+  // fill the whole screen, so a finger turns it to the sides and scrolls up and down.
   const touch = (e) => {
     if (e.touches.length > 1) return;
     const [x, y] = stage.at(e.touches[0]);
-    if (grab && stage.pick(x, y, 18)) e.preventDefault();
+    const m = grab && stage.pick(x, y, 18);
+    if (m && !m.deep) e.preventDefault();
   };
   const key = (e) => e.key === "Escape" && stage.answer && stage.dismiss();
   addEventListener("keydown", key);

@@ -66,6 +66,8 @@ export class Program {
       // Whether nothing changes by itself, so that one frame is enough.
       quiet: !film && !dials.size && !points && !fields && !has(/\bR\.(flow|now|mouse|why|onward|trail)\b/),
       flows: fields || has(/\bR\.flow\b/),
+      // Whether a camera looks at shapes in space, which the reader can turn.
+      turns: has(/\bR\.(seen|spotted)\b/),
       // The names that have a color
       tints: [...c.names.values()].filter((x) => x.tint && x.name).map(({ name, tint }) => [name, tint]),
     };

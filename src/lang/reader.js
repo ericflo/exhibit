@@ -790,7 +790,7 @@ export class Reader {
         const c = F.trig(x("angle"), "cos"),
           s = F.trig(x("angle"), "sin"),
           [p, q, r] = point(v("p"));
-        return V(r ? [p.mul(c).add(r.mul(s)), q, r.mul(c).sub(p.mul(s))] : [p.mul(c).sub(q.mul(s)), p.mul(s).add(q.mul(c))]);
+        return V([p.mul(c).sub(q.mul(s)), p.mul(s).add(q.mul(c)), ...(r ? [r] : [])]);
       }
       case "floor": case "ceil": case "round": {
         const before = F.symbols.length,

@@ -8,6 +8,7 @@ const ink = (s) => {
   const m = s.match(/[\d.]+/g).map(Number);
   return [`#${m.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, "0")).join("")}`, m[3] ?? 1];
 };
+const gradient = (at) => ({ at, stops: [], addColorStop(k, c) { this.stops.push([k, ...ink(c)]); } });
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 const STATE = ["fillStyle", "strokeStyle", "lineWidth", "lineCap", "globalAlpha", "font", "textAlign", "dash", "turn", "groups", "shadowColor", "shadowBlur", "shadowOffsetX", "shadowOffsetY"];
 export class Svg {
@@ -47,8 +48,18 @@ export class Svg {
   createPattern(image) {
     return { image, setTransform(m) { this.map = [m.a, m.b, m.c, m.d, m.e, m.f]; } };
   }
-  // The attributes for a color or a pattern
+  createRadialGradient(x0, y0, r0, x, y, r) {
+    return gradient(`radialGradient fx="${n(x0)}" fy="${n(y0)}" cx="${n(x)}" cy="${n(y)}" r="${n(r)}"`);
+  }
+  createLinearGradient(x0, y0, x, y) {
+    return gradient(`linearGradient x1="${n(x0)}" y1="${n(y0)}" x2="${n(x)}" y2="${n(y)}"`);
+  }
+  // The attributes for a color, a gradient or a pattern
   tone(style, name) {
+    if (style.stops) {
+      const stops = style.stops.map(([k, c, a]) => `<stop offset="${fine(k)}" stop-color="${c}"${a < 1 ? ` stop-opacity="${n(a)}"` : ""}/>`).join("");
+      return ` ${name}="${this.def((id) => `<${style.at} id="${id}" gradientUnits="userSpaceOnUse">${stops}</${style.at.split(" ")[0]}>`)}"`;
+    }
     if (style.image) {
       const { w, h } = style.image;
       const at = this.def((id) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}" patternTransform="matrix(${style.map.map(fine).join(" ")})"><image width="${w}" height="${h}" preserveAspectRatio="none"${style.sharp ? ' style="image-rendering:pixelated"' : ""} href="data:image/png;base64,${pngOf(style.image).toString("base64")}"/></pattern>`);

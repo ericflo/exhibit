@@ -222,7 +222,7 @@ const RULES = {
       C = s("cos", angle.e),
       N = s("sin", angle.e);
     const both = (op, a, b, c, d) => s(op, s("mul", a, b), s("mul", c, d));
-    return p.c.length === 2 ? [both("sub", x, C, y, N), both("add", x, N, y, C)] : [both("add", x, C, z, N), y, both("sub", z, C, x, N)];
+    return [both("sub", x, C, y, N), both("add", x, N, y, C), ...(z ? [z] : [])];
   },
 };
 for (const name of ["sin", "cos", "tan", "asin", "acos", "exp", "tanh"]) RULES[name] = (s, { x }) => s(name, x.e);

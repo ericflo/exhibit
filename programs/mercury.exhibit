@@ -1,6 +1,6 @@
 -- five drops of mercury above a desert
 t = 0..
-drop(k) = (sin(t * k / 3), cos(t * k / 4), sin(t / k)) * 1.1
+drop(k) = (sin(t * k / 3), sin(t / k), cos(t * k / 4)) * 1.1
 shape(p) = 1 - sum(0.28 / |p - drop(k)|² for k in 1..5)
 
 gaze(eye, dir) = flow (at: eye) {
@@ -9,7 +9,7 @@ gaze(eye, dir) = flow (at: eye) {
   when |at| > 9 => stop desert(dir)
 }
 mirror(d, up) = d - 2up * (d · up)
-desert(d) = mix(sand(d.y), sky(d.y), smooth(d.y, -0.02, 0.02))
+desert(d) = mix(sand(d.z), sky(d.z), smooth(d.z, -0.02, 0.02))
 sand(h) = mix(#umber, #sand, smooth(h, -0.5, 0))
 sky(h)  = mix(#cream, #blue, smooth(h, 0, 0.9))
-view(gaze, from: (0, 1, -6))
+view(gaze, from: (0, -6, 1))

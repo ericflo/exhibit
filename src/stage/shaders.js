@@ -123,7 +123,7 @@ vec4 noiseSlope(vec3 p) {
   return r;
 }
 vec3 stars(vec3 d) {
-  d = normalize(d);
+  d = normalize(d.xzy);
   vec3 g = vec3(0.);
   for (int q = 0; q < 3; q++) {
     vec3 p = d * float(q == 0 ? 34 : q == 1 ? 61 : 110);
@@ -212,8 +212,8 @@ vec4 field(sampler2D f, vec2 p) { return textureLod(f, p * min(uSize.x, uSize.y)
 void camera(vec2 p, vec3 from, vec3 to, float zoom, out vec3 eye, out vec3 look) {
   eye = from;
   vec3 f = normalize(to - from);
-  vec3 r = normalize(cross(vec3(0., 1., 0.), f));
-  look = normalize(f * 2.4 * zoom + p.x * r + p.y * cross(f, r));
+  vec3 r = length(f.xy) < 1e-6 ? vec3(1., 0., 0.) : normalize(vec3(f.y, -f.x, 0.));
+  look = normalize(f * 2.4 * zoom + p.x * r + p.y * cross(r, f));
 }`;
 
 // The numbers of the program that a shader uses. It gets only those, four to a vector, because there is room for 1,024 vectors

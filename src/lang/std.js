@@ -61,9 +61,12 @@ function math(name, sig, doc, js, gl, type) {
 // A point that is given as one value or as separate coordinates.
 function point(C, S, n, p, y, z) {
   if (p.t.k === "range" || p.t.k === "flow") p = C.settle(p, n, S);
-  if (p.t.k === "vec") return p;
-  if (p.t.k !== "num" || !y) C.fail(n, `A point is needed here, like (3, 4), but this is ${describe(p.t)}.`, C.forPoints(n.args?.[0]?.a));
-  const parts = [p, y, ...(z ? [z] : [])];
+  if (p.t.k === "vec" && !y) return p;
+  if (p.t.k !== "vec" && (p.t.k !== "num" || !y)) C.fail(n, `A point is needed here, like (3, 4), but this is ${describe(p.t)}.`, C.forPoints(n.args?.[0]?.a));
+  // at(p, 3) is the same as at((p, 3)), which is 3 above p.
+  const from = p.t.k === "vec" ? C.bind(p, S) : null,
+    parts = [...(from ? C.coords(from).map((_, i) => C.item(from, i, n)) : [p]), y, ...(z ? [z] : [])];
+  if (parts.length > 3) C.fail(n, "A point has two or three coordinates, and this would have more.");
   const { d, u } = C.unitsOf(parts, n);
   const c = parts.map((v) => C.js(v));
   return S.gl ? C.val(vecT(c.length, d, u), `vec${c.length}(${c.join(", ")})`, any(...parts), { gl: true }) : C.val(vecT(c.length, d, u), null, any(...parts), { c });
@@ -373,7 +376,7 @@ onList("random(n: plain, within: range)", "n random numbers from a range, the sa
 }, { eg: "random(1000, 0min..20min)", moves: false });
 
 // ---------------------------------------------------------------- points
-chapter("Points", "(x, y) is a point in the plane and (x, y, z) is a point in space. Points can be added and scaled, and |p| is the length.");
+chapter("Points", "(x, y) is a point in the plane and (x, y, z) is a point in space, where z points up. Points can be added and scaled, and |p| is the length.");
 def("polar(r: num, angle: plain)", "The point at distance r from the origin, in the direction of an angle.", (C, S, n, { r, angle }) => {
   const a = C.js(C.bind(angle, S)),
     b = C.js(C.bind(r, S));
@@ -395,13 +398,13 @@ def("unit(p: point)", "The point in the same direction at distance 1.", (C, S, n
     far = C.js(C.bind(C.val(NUM, `(Math.sqrt(${c.map((x) => `${x} * ${x}`).join(" + ")}) || 1)`, p.dyn), S));
   return C.val(vecT(p.t.n), null, p.dyn, { c: c.map((x) => `(${x} / ${far})`) });
 }, { gl: true });
-def("turn(p: point, angle: plain)", "Turn a point around the origin. A point in space turns around the vertical axis.", (C, S, n, { p, angle }) => {
+def("turn(p: point, angle: plain)", "Turn a point around the origin. In space, it goes around the z axis, which points up.", (C, S, n, { p, angle }) => {
   const b = C.bind(p, S),
     a = C.js(C.bind(angle, S)),
     [x, y, z] = C.coords(b);
   const c = S.gl ? "cos" : "Math.cos",
     s = S.gl ? "sin" : "Math.sin";
-  const out = p.t.n === 2 ? [`(${x} * ${c}(${a}) - ${y} * ${s}(${a}))`, `(${x} * ${s}(${a}) + ${y} * ${c}(${a}))`] : [`(${x} * ${c}(${a}) + ${z} * ${s}(${a}))`, y, `(${z} * ${c}(${a}) - ${x} * ${s}(${a}))`];
+  const out = [`(${x} * ${c}(${a}) - ${y} * ${s}(${a}))`, `(${x} * ${s}(${a}) + ${y} * ${c}(${a}))`, ...(z ? [z] : [])];
   return S.gl ? C.val(p.t, `vec${p.t.n}(${out.join(", ")})`, any(p, angle)) : C.val(p.t, null, any(p, angle), { c: out });
 }, { gl: true });
 
@@ -795,10 +798,47 @@ def("spectrum(wavelength: num)", "The color of light with this wavelength. It is
 }, { gl: true, eg: "spectrum(550nm)" });
 COLOR_FN("stars(look: space)", "The color of a starry sky in a given direction.", "stars");
 
+// ---------------------------------------------------------------- pictures in space
+// A camera is a place and where it looks. These can also be together in a record.
+function cameraOf(C, S, n, { from, to, zoom }) {
+  if (from.t.k === "rec") {
+    const { f } = from.t;
+    for (const key of Object.keys(f)) if (!["from", "to", "zoom"].includes(key)) C.fail(n, `A camera has from, to and zoom, but this record has “${key}”.`, "Like (from: (0, -8, 3), to: (0, 0, 1), zoom: 1.5).");
+    if (!f.from) C.fail(n, "This record doesn’t say where the camera is.", "It needs a from, like (from: (0, -8, 3)).");
+    const all = C.bind(from, S);
+    [from, to, zoom] = ["from", "to", "zoom"].map((key, i) => (f[key] ? C.field(all, key, n) : [null, to, zoom][i]));
+  }
+  for (const [name, v] of [["from", from], ["to", to]]) if (v && !(v.t.k === "vec" && v.t.n === 3)) C.fail(n, `${name} is a point in space, but this is ${describe(v.t)}.`, "Like from: (0, -8, 3). x goes to the right, y away from us, and z up.");
+  if (zoom && !(zoom.t.k === "num" && C.sameDim(zoom.t.d, ""))) C.fail(n, `zoom is a number, but this is ${describe(zoom.t)}.`);
+  return { from, to, zoom };
+}
+chapter("Space", "In space, x goes to the right, y away from us and z up. A flat picture lies on the ground, where z is 0, so (p, 3) is 3 above the point p. Without seen, the reader looks at a picture in space from the front and can turn it.");
+def("seen(p: any, from: any, to: space?, zoom: plain?)", "What a camera sees of a picture in space. It looks at the origin, or at the point to, and what is near covers what is behind it. For a point, seen gives its place in the picture.", (C, S, n, { p, ...eye }) => {
+  const { from, to, zoom } = cameraOf(C, S, n, eye),
+    cam = `${C.js(from)}, ${to ? C.js(to) : "[0, 0, 0]"}, ${zoom ? C.js(zoom) : 1}`,
+    same = (d) => {
+      const [unit, own] = [d, from.t.d].map((x) => (x === "*" || C.sameDim(x, "") ? "with plain numbers" : `with ${describe(num(x))}`));
+      if (d !== "*" && !mixed(d) && ![from, to].every((v) => !v || C.sameDim(v.t.d, d))) C.fail(n, `The camera is placed ${own}, but the picture is drawn ${unit}.`, "Both need the same unit.");
+    };
+  if (p.t.k === "vec") {
+    same(p.t.d);
+    const [x, y, z] = C.coords(C.bind(p, S)),
+      at = C.js(C.bind(C.val(vecT(2), `R.spotted([${x}, ${y}, ${z ?? 0}], ${cam})`, true), S)); // the reader can turn the camera
+    return C.val(vecT(2), null, true, { c: [`${at}[0]`, `${at}[1]`] });
+  }
+  p = C.toPic(p, n, S);
+  same(p.t.d);
+  return C.val(pic("*", { tint: p.t.tint }), `R.seen(${n.id}, ${C.js(p)}, ${cam})`, any(p, from, to, zoom));
+}, { eg: "square(2).raised(1).seen(from: (3, -8, 5))" });
+def("raised(p: pic, h: num)", "The solid that a flat shape makes when it is raised to a height. A square makes a block and a circle a cylinder. Without a color it is gray.", (C, S, n, { p, h }) => C.val({ ...measured(C, n, p, h, "raised"), shape: undefined }, `R.raised(${C.js(p)}, ${C.js(h)})`, any(p, h)), { eg: "circle(1).raised(2)" });
+def("ball(r: num)", "A ball of radius r.", (C, S, n, { r }) => shape(C, S, n, "ball", [r], r.t.d, { shape: "circle" }), { eg: "ball(1).at(0, 0, 1)" });
+def("tilt(p: pic, angle: plain)", "Tilt a picture up. It turns around the x axis, so a flat one stands upright at 90°.", (C, S, n, { p, angle }) => C.val(p.t, `R.tilt(${C.js(p)}, ${C.js(angle)})`, any(p, angle)), { eg: "square(2).tilt(90°)" });
+def("facing(p: pic)", "Turn a flat picture towards the camera, wherever that is.", (C, S, n, { p }) => C.val(p.t, `R.facing(${n.id}, ${C.js(p)})`, p.dyn), { eg: '"north".size(1).facing.at(1, 2, 3)' });
+
 // ---------------------------------------------------------------- functions of a pixel
 chapter("Painting", "These run a function once for every pixel, on the GPU.");
 def("paint(f: fn)", "Color every point of the picture with a function.", (C, S, n, { f }) => C.paint(f, n, S), { eg: "paint(p => mix(#navy, #cyan, |p|))", pixel: "paint fills the whole picture, so it can’t be used in code that runs for each pixel." });
-def("view(f: fn, from: space, to: space?, zoom: plain?)", "A camera. For each pixel it calls f with the position of the eye and the direction it looks in.", (C, S, n, a) => C.view(a, n, S), { eg: "view(light, from: (0, 2, 14))" });
+def("view(f: fn, from: any, to: space?, zoom: plain?)", "A camera. For each pixel it calls f with the position of the eye and the direction it looks in.", (C, S, n, { f, ...eye }) => C.view({ f, ...cameraOf(C, S, n, eye) }, n, S), { eg: "view(light, from: (0, -14, 2))" });
 def("lap(h: node)", "The Laplacian of a field, which compares a point with the average of its neighbors.", (C, S, n, { h }) => C.laplacian(h, n, S), { gl: true });
 
 // ---------------------------------------------------------------- functions of time

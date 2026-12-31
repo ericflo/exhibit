@@ -15,7 +15,7 @@ const ONE = [
   "angle((x, 2))", "angle((2, x))", "clamp(x, 0, 1)", "clamp(x, 0, 2)", "smooth(x, 0, 2)", "smooth(1, 0, x + 1)",
   "mix(1, 5, x)", "mix(x, x², x)", "mix((x, 1), (3, x), 0.3).y", "mix([1, 5, x², 2], x)", "max(x, 1, x²)", "x * chance(x)", "x * floor((x, 2x)).y", "noise(x)", "noise((x, 2x))", "noise((x, 1, x²))",
   "max(x, 1)", "max(x, 2)", "min(x, x²)", "max([x, x²])", "min([x, x², 1])",
-  "|(x, 2)|", "|(x, 2, 1)|", "polar(x, 2).x", "polar(2, x).y", "unit((x, 2)).x", "turn((x, 1), x).y", "turn((x, 1, 2), x).z",
+  "|(x, 2)|", "|(x, 2, 1)|", "polar(x, 2).x", "polar(2, x).y", "unit((x, 2)).x", "turn((x, 1), x).y", "turn((x, 1, 2), x).y",
   "(x, 1) · (2, x)", "(x, 1) × (2, x)", "((x, 1, 2) × (2, x, 1)).z",
   "sum(k * x^k for k in 1..5)", "sum(k for k in x..x + 3)", "mean([x, x², x³])", "sum([x, x²])", "sum([(x, 1), (x², 2)]).x",
   "if x > 1 then x² else x", "if x > 1 then x² else 3", "if x > 5 then x² else 3",

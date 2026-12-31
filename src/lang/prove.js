@@ -91,6 +91,7 @@ function claim(program, trial, id, k) {
   // In a function or a loop, a claim that looks constant can still depend on an input.
   if (!k.dyn && (trial.count === 1 || !trial.inside(id))) return { ...held, count: 1, say: `true${k.op === "==" && trial.samples.get(id)[0].c.l != null ? " to 9 digits" : ""}, and nothing in it depends on a dial` };
   if (got < trial.count) return { ...held, say: `true at all ${many(got)} settings that reach this line` };
+  if (trial.complete && got === 1) return { ...held, say: "true when it is computed" };
   return { ...held, say: `true at all ${many(got)} ${trial.complete ? "possible settings" : "settings tested"}` };
 }
 // A claim in a flow.

@@ -9,6 +9,7 @@ import { FPS, HAIR, flowApi, same } from "./flows.js";
 import { explain } from "./why.js";
 import { Tape, flat, tree1, tree2, unflat } from "./tape.js";
 import { Followed, askAlong } from "./aim.js";
+import { FLOOR, arriving, camera, flown, look as seenBy, onto, orbited, planeAt, raise, sizeOf, spot, tilted } from "./space.js";
 
 const { ceil, PI, abs, min, max, floor, round, hypot, sqrt, cos, sin, tan, sign } = Math;
 const TAU = 2 * PI;
@@ -1042,11 +1043,33 @@ export class Runtime {
     return { m: "graph", both, free: true, box: this.extent(this.turn(i), [0.6, min(0, ...xs), max(1, xs.length) + 0.4, max(1e-12, ...xs)]), a: this.group(out) };
   }
   at0(a, p) {
-    return p.length === 3 ? { m: "xf", a, x: [1, 0, 0, 1, p[0], p[1]], z: p[2] } : { m: "xf", a, x: [1, 0, 0, 1, p[0], p[1]] };
+    if (a.m === "frame") this.middle = [p[0], p[1]];
+    return { m: "xf", a, x: [1, 0, 0, 1, p[0], p[1]], z: p[2] };
   }
   xat = this.at0;
   // These have a point that stays where it is, and it is the origin if there is no other.
   spin = (a, t, c) => ({ m: "xf", a, x: pinned([cos(t), sin(t), -sin(t), cos(t)], c) });
+  // Pictures in space (see space.js)
+  tilt = (a, by) => ({ m: "tilt", a, by });
+  raised = (a, h) => ({ m: "raised", a, h });
+  facing = (i, a) => ({ ...this.leaf("facing", i), a });
+  ball(i, r) {
+    return this.leaf("circle", i, { r: abs(r), fill: true, ball: true });
+  }
+  // The square that a camera shows is as large as the smaller side of the page.
+  half = () => (this.sheet ? min(...this.sheet) / 2 : 1);
+  seen(i, a, from, to, zoom) {
+    const eye = { from, to, zoom };
+    // While a mark is examined, the cameras stay where they were at first (see grab.js).
+    if (this.eyes && !this.eyes.has(i)) this.eyes.set(i, eye);
+    return this.leaf("seen", i, { a, ...(this.eyes?.get(i) ?? eye), half: this.half() });
+  }
+  // The place of a point in what the camera sees. A point behind the camera has none.
+  spotted(q, from, to, zoom) {
+    const p = spot(camera(orbited(from, to, this.orbit), to, zoom), q),
+      k = this.half();
+    return p ? [k * p[0], k * p[1]] : [NaN, NaN];
+  }
   lean = (a, t, c) => ({ m: "xf", a, x: pinned([1, 0, tan(t), 1], c) });
   scale = (a, k, ky, c) => ({ m: "xf", a, x: pinned([k, 0, 0, ky ?? k], c) });
   flip = (a, c) => ({ m: "xf", a, x: pinned([-1, 0, 0, 1], c) });
@@ -1516,10 +1539,6 @@ export class Runtime {
     return { m: "group", items: [told.draw(at, id)], room: () => (told.room ??= bounds(flatten(told.draw(1, id)))) };
   }
 }
-Runtime.prototype.at0 = function (a, p) {
-  if (a.m === "frame") this.middle = [p[0], p[1]];
-  return { m: "xf", a, x: [1, 0, 0, 1, p[0], p[1]], z: p[2] || 0 };
-};
 // R.at is called with a function to shift the clock, and with a point to move a picture.
 const shiftClock = Runtime.prototype.at;
 Runtime.prototype.at = function (a, b) {
@@ -1541,7 +1560,8 @@ export const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[
 // letter and pen are lengths in the units of the picture. on has the transformation around a graph and the one that
 // stretches it.
 // whole: as it will be when everything in it has appeared, which is how a picture is measured
-const PLAIN = { ink: null, fill: null, thick: 1, outline: false, dash: false, glow: false, bold: false, font: null, letter: 0, spaced: 0, leading: 0, align: null, pen: 0, z: 0, graph: undefined, on: null, whole: false };
+// open: what a camera sees stays a mark of its own, which can turn into what another camera sees
+export const PLAIN = { open: false, ink: null, fill: null, thick: 1, outline: false, dash: false, glow: false, bold: false, font: null, letter: 0, spaced: 0, leading: 0, align: null, pen: 0, z: 0, graph: undefined, on: null, whole: false, space: null, orbit: null };
 
 const unitTail = (u) => (u === "°" || u === "%" ? u : " " + u);
 // Round numbers between two ends, in the unit that is printed.
@@ -1658,7 +1678,7 @@ function linesAt(pic, m, st) {
     by = ruling();
   let x = kept.find((x) => x.by === by && equal(x.m, m) && equal(x.st, st));
   if (!x) {
-    x = { by, m, st, lines: leaves(flatten(pic, m, { ...st, whole: true })).filter((x) => x.m === "text") };
+    x = { by, m, st, lines: leaves(flatten(pic, m, { ...st, open: false, whole: true })).filter((x) => x.m === "text") };
     kept.unshift(x);
     kept.length = min(kept.length, 8);
   }
@@ -1674,7 +1694,7 @@ export const BLEND = 0.7,
   RISE = 0.25;
 // The distance between two lines of text, if .leading doesn't change it
 const LINE = 1.36;
-const styled = (p) => DRESS.has(p.m) || p.m === "xf" || p.m === "fit";
+const styled = (p) => DRESS.has(p.m) || ["xf", "fit", "seen", "tilt", "raised", "facing"].includes(p.m);
 // Applies a function to each part of a picture, inside of what changes its place or its style
 const parts = (p, f) => (p.m === "group" || p.m === "row" ? { ...p, items: p.items.map((x) => parts(x, f)) } : styled(p) ? { ...p, a: parts(p.a, f) } : p.m === "fitted" ? { ...p, of: f(p.of) } : f(p));
 const single = (p) => (p.m === "group" || p.m === "row" ? p.items.length === 1 && single(p.items[0]) : !styled(p) || single(p.a));
@@ -1766,6 +1786,8 @@ const layouts = new WeakMap(),
   copied = (x) => (x.of ? { ...x, of: x.of.map(copied) } : { ...x }),
   keeping = (pic) => (pic.m && !layouts.has(pic) && layouts.set(pic, []), pic);
 function layOut(pic, m, st, out) {
+  // In space, a text without a size of its own is a label, together with what is around it.
+  if (st.space && !st.letter && LABELS.has(pic.m) && (pic.m !== "text" || pic.em) && worded(pic.m === "place" ? pic.a : pic)) return tagged(pic, m, st, out);
   switch (pic.m) {
     case "group": {
       if (!st.graph) {
@@ -1789,7 +1811,29 @@ function layOut(pic, m, st, out) {
       return flatten(pic.a, m, st, out);
     case "xf": {
       const n = mul(m, pic.x);
-      return flatten(pic.a, n, pic.z || st.graph === "none" ? { ...st, z: st.z + (pic.z || 0), graph: st.graph === "none" ? undefined : st.graph } : st, out);
+      if (st.graph === "none") st = { ...st, graph: undefined };
+      return flatten(pic.a, n, pic.z == null ? st : { ...st, z: st.z + pic.z * scaleOf(m), space: st.space ?? FLOOR }, out);
+    }
+    case "seen": {
+      // A pen or a size that is set around it is in the units of the flat picture, and those inside are in units of space.
+      const { i, to, zoom, half: size } = pic,
+        of = flatten(pic.a, ID, { ...st, open: false, pen: 0, letter: 0, z: 0, on: null, graph: undefined, space: FLOOR }),
+        scene = { m: "scene", i, ...within(st.via, pic), of, from: orbited(pic.from, to, st.orbit), to, zoom, at: m, size, st, alpha: 1, thick: 1 };
+      if (st.open && !st.space) return put(out, scene), out;
+      const all = photographed(scene);
+      // In another picture in space, what it shows is flat.
+      if (st.space) for (const x of leaves(all)) x.plane = onto(st.space, planeAt(ID, st.z));
+      return add(all, out);
+    }
+    case "tilt":
+      return flatten(pic.a, ID, { ...st, z: 0, on: null, space: onto(onto(st.space ?? FLOOR, planeAt(m, st.z)), tilted(pic.by)) }, out);
+    case "raised": {
+      const h = pic.h * scaleOf(m);
+      return add(flatten(pic.a, m, { ...st, space: st.space ?? FLOOR }).flatMap((x) => raise(x, h, st.outline)), out);
+    }
+    case "facing": {
+      put(out, turnedTo(pic, pic.a, [m[4], m[5], st.z], st, { size: scaleOf(m) * sizeOf(st.space ?? FLOOR) }));
+      return out;
     }
     case "style": {
       const next = worn(pic, st);
@@ -1801,8 +1845,9 @@ function layOut(pic, m, st, out) {
         look = {};
       if (pic.lift) look.lift = [pic.lift[0] * s, pic.lift[1] * s, pic.lift[2]];
       if (pic.blur) look.blur = pic.blur * s;
+      if (st.space) look.plane = st.space;
       if (pic.mask) look.mask = material(pic.mask, m, all);
-      if (pic.by) Object.assign(look, cutter(flatten(pic.by, m, st)));
+      if (pic.by) Object.assign(look, cutter(flatten(pic.by, m, { ...st, open: false })));
       return add(whole(all, 1, look, !!(pic.by || pic.blur || pic.mask)), out);
     }
     case "fill": {
@@ -1830,6 +1875,11 @@ function layOut(pic, m, st, out) {
         c = bounds(all) || [0, 0, 0, 0],
         words = all.filter((x) => INK.has(x.m)),
         left = (1 - pic.t) ** 3;
+      if (st.space) {
+        const now = arriving(flatten(pic.a, m, st), pic.way, pic.way === "pop" ? grown(pic.t) : 1 - left, pic.far && pic.far * scaleOf(m));
+        if (pic.own) for (const x of now) x.own = true;
+        return add(veil(now, min(1, ({ grow: 6, pop: 4, wipe: 1 }[pic.way] ?? 1.8) * pic.t)), out);
+      }
       if (pic.way) {
         const [w, h] = [c[2] - c[0], c[3] - c[1]];
         if (pic.way === "wipe") {
@@ -1854,7 +1904,7 @@ function layOut(pic, m, st, out) {
     case "draw": {
       if (st.whole) return flatten(pic.a, m, st, out);
       const from = out.length,
-        all = flatten(pic.a, m, st, out);
+        all = flatten(pic.a, m, { ...st, open: false }, out);
       if (pic.t < 1) all.push(...drawn(all.splice(from), pic.t));
       return all;
     }
@@ -1938,8 +1988,10 @@ function layOut(pic, m, st, out) {
         const list = graphs(pic);
         if (list.length) [m, st] = onGraph(list, m, st);
       }
-      const under = seat(out.level ?? 0, false);
-      for (const x of pic.film ? turned(pic, m, st) : morph(flatten(pic.a, m, st), flatten(pic.b, m, st), pic.t)) {
+      const under = seat(out.level ?? 0, false),
+        both = { ...st, open: !st.space },
+        all = pic.film ? turned(pic, m, both) : morph(flatten(pic.a, m, both), flatten(pic.b, m, both), pic.t);
+      for (const x of st.open ? all : developed(all)) {
         x.level = under + (x.level ?? 0);
         out.level = max(out.level ?? 0, x.level);
         out.push(x);
@@ -1947,7 +1999,7 @@ function layOut(pic, m, st, out) {
       return out;
     case "cut": {
       // The first picture fades out and then the second one fades in, while the paper changes from one color to the other.
-      if (st.graph === "none") st = { ...st, graph: undefined };
+      st = { ...st, open: false, ...(st.graph === "none" && { graph: undefined }) };
       const [a, b] = [pic.a, pic.b].map((p) => flatten(p, m, st)),
         [p, q] = [a, b].map((marks) => marks.filter((x) => x.m === "paper").at(-1)),
         base = seat(out.level ?? 0, false);
@@ -2036,22 +2088,24 @@ function layOut(pic, m, st, out) {
       return row(pic, m, st, out);
   }
   const s = scaleOf(m);
-  const X = (p) => (p.length === 3 ? [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5], p[2] * s + st.z] : st.z ? [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5], st.z] : [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]]);
+  const X = (p) => (st.space || p.length === 3 ? [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5], (p[2] ?? 0) * s + st.z] : [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]]);
   const f = { m: pic.m, i: pic.i, ...within(st.via, pic), ink: st.ink ?? pic.auto ?? null, alpha: pic.alpha ?? 1, thick: st.thick * s, dash: st.dash, glow: st.glow };
+  if (st.space && st.space !== FLOOR) f.plane = st.space;
   if (st.fill) f.paint = st.fill;
   if (st.pen) f.pen = st.pen * f.thick;
   if (st.dash?.length) f.dash = st.dash.map((d, n) => (n < 3 ? d * scaleOf(upright(m, st)) : d));
   if (pic.m === "dot") f.p = X(pic.p);
   else if (pic.m === "circle") {
     f.fill = pic.fill && !st.outline;
-    if (near(abs(m[0]), abs(m[3])) && near(abs(m[1]), abs(m[2]))) (f.p = X([0, 0])), (f.r = pic.r * s);
+    if (pic.ball && f.fill) (f.ball = true), (f.r = pic.r * s * sizeOf(st.space ?? FLOOR)), (f.p = [m[4], m[5], st.z]);
+    else if (near(abs(m[0]), abs(m[3])) && near(abs(m[1]), abs(m[2]))) (f.p = X([0, 0])), (f.r = pic.r * s);
     else {
       f.m = "path";
       f.closed = true;
-      f.pts = oval(pic.r, m, pic.page, st.z);
+      f.pts = oval(pic.r, m, pic.page, st.space ? st.z : null);
     }
   } else if (pic.m === "path") {
-    f.pts = m === ID && !st.z ? pic.pts : pic.pts.map(X);
+    f.pts = m === ID && !st.space ? pic.pts : pic.pts.map(X);
     f.closed = pic.closed;
     f.fill = pic.fill && !st.outline;
     f.head = pic.head;
@@ -2097,6 +2151,7 @@ function printed(f, pic, m, letter, side) {
   const s = scaleOf(m) || 1e-300,
     q = m.slice(0, 4).map((v) => v / s);
   f.size = letter ? letter * s : f.size * pic.em;
+  if (letter) f.sized = true;
   f.local = f.size / s;
   const w = widthOf(f),
     { oy } = f,
@@ -2108,10 +2163,36 @@ function printed(f, pic, m, letter, side) {
   if (abs(q[0] - 1) + abs(q[3] - 1) + abs(q[1]) + abs(q[2]) > 1e-6) f.lin = q;
   Object.assign(f, { set: true, print: true, wide: w * f.size, ox: 0, oy: 0 });
 }
+// ---------------------------------------------------------------- space
+// A flat picture at a place in space, which is turned to the camera. free: it has the same size at any distance.
+function turnedTo({ i, k, w }, pic, p, st, more) {
+  const f = { m: "facing", i, ...within(st.via, { k, w }), ink: st.ink, alpha: 1, thick: 1, pic, p, st: { ...st, open: false, space: null, z: 0, on: null }, ...more };
+  if (st.space && st.space !== FLOOR) f.plane = st.space;
+  return f;
+}
+const LABELS = new Set(["text", "row", "boxed", "fitted", "part", "place"]);
+const worded = (pic) => raw(pic).some((x) => x.m === "text" && !x.sized);
+// A label at a place in space. It faces the camera and has the same size at any distance.
+function tagged(pic, m, st, out) {
+  let of = pic,
+    p = [m[4], m[5], st.z];
+  const [first = pic] = raw(pic.m === "place" ? pic.a : pic);
+  // One that stands next to something is there in the picture too.
+  if (pic.m === "place") {
+    const ref = leaves(flatten(pic.ref, m, st)),
+      b = bounds(ref) ?? [0, 0, 0, 0],
+      zs = ref.flatMap((x) => (x.pts ?? [x.p ?? []]).map((p) => p[2] ?? 0));
+    p = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, zs.length ? (min(...zs) + max(...zs)) / 2 : st.z];
+    of = { ...pic, ref: { m: "spot", i: pic.i, k: "", w: 0, p: [0, 0] } };
+  }
+  put(out, turnedTo(first, of, p, st, { free: true, size: scaleOf(m) }));
+  return out;
+}
+
 // ---------------------------------------------------------------- layers
 // Marks that are drawn as one picture: { m: "layer", of: marks, alpha, lift, clip, stencil, blur, mask }
 // clip is a list of outlines. A stencil is a layer whose picture lets through what is under it.
-const INK = new Set(["dot", "circle", "path", "text", "plate", "layer"]);
+const INK = new Set(["dot", "circle", "path", "text", "plate", "layer", "facing", "scene"]);
 // All marks, including those in layers
 export const leaves = (marks) => (marks.some((x) => x.m === "layer") ? marks.flatMap((x) => (x.m === "layer" ? leaves(x.of) : [x])) : marks);
 // Applies a function to all marks, including those in layers
@@ -2149,6 +2230,30 @@ function veil(marks, alpha) {
   out.lost = marks.lost;
   return out;
 }
+// The marks of what the camera of a scene sees. An opacity or a shadow that the scene has got on the way is one of its picture.
+function photographed({ of, from, to, zoom, at, size, st, alpha, lift }) {
+  const all = seenBy(of, camera(from, to, zoom), { m: at, size, st }),
+    s = scaleOf(at);
+  for (const x of leaves(all)) {
+    x.thick *= s;
+    if (st.pen && x.m === "path" && !x.fill && !x.pen) x.pen = st.pen * x.thick;
+  }
+  return lift ? whole(all, alpha, { lift }) : veil(all, alpha);
+}
+// The same for each scene among these marks. What comes after one is in the layers above it.
+function developed(marks) {
+  let more = 0;
+  return marks.flatMap((x) => {
+    const level = (x.level ?? 0) + more;
+    if (x.m === "layer") return [{ ...x, level, of: developed(x.of) }];
+    if (x.m !== "scene") return [more ? { ...x, level } : x];
+    const all = photographed(x);
+    let top = 0;
+    for (const y of all) (top = max(top, y.level ?? 0)), (y.level = level + (y.level ?? 0));
+    more += top + (top & 1);
+    return all;
+  });
+}
 // Whether any two of these marks overlap
 function piled(marks) {
   const boxes = marks.map((x) => bounds([x])).filter(Boolean).sort((a, b) => a[0] - b[0]);
@@ -2179,7 +2284,7 @@ function cutter(marks) {
   return { stencil: { m: "layer", of, alpha: 1, thick: 1 } };
 }
 // The separate outlines of a path
-function loops({ pts, cuts }) {
+export function loops({ pts, cuts }) {
   if (!cuts) return [pts];
   const ends = [0, ...cuts, pts.length];
   return cuts.concat(0).map((_, n) => pts.slice(ends[n], ends[n + 1]));
@@ -2273,7 +2378,7 @@ function oval(r, m, page, z) {
   return turns.map(([c, s]) => {
     const x = m[0] * r * c + m[2] * r * s + m[4],
       y = m[1] * r * c + m[3] * r * s + m[5];
-    return z ? [x, y, z] : [x, y];
+    return z == null ? [x, y] : [x, y, z];
   });
 }
 export const around = ([x, y], r, n) => Array.from({ length: n }, (_, i) => [x + r * cos((TAU * i) / n), y + r * sin((TAU * i) / n)]);
@@ -2669,8 +2774,12 @@ export function bounds(marks, text, by) {
       const b = seen(a, by);
       if (b) add0(b[0], b[1]), add0(b[2], b[3]);
     }
-    else if (a.m === "dot" || a.m === "spot" || (a.m === "text" && text !== false)) add(a.p[0], a.p[1]);
+    else if (a.m === "dot" || a.m === "spot" || a.m === "facing" || (a.m === "text" && text !== false)) add(a.p[0], a.p[1]);
     else if (a.m === "path") for (const p of a.pts) add(p[0], p[1]);
+    else if (a.m === "scene") {
+      const b = bounds((a.picture ??= photographed({ ...a, alpha: 1 })), text, by);
+      if (b) add0(b[0], b[1]), add0(b[2], b[3]);
+    }
   }
   return x0 > x1 ? null : [x0, y0, x1, y1];
 }
@@ -2915,10 +3024,24 @@ function matched(A, B, film) {
   restA = restA.filter((i) => !A[i].gone);
   // Between two pictures of a film, a thing is the same if the same line has drawn it, called from the same place, or if
   // it looks the same.
-  match((x) => `${x.i}|${x.k}|${x.w}|${family(x)}`, true);
+  const id = (x) => `${x.i}|${x.k}|${x.w}|${family(x)}`;
+  match(id, true);
   // What has a way of its own to come is new, however much it looks like something else. So is a text that comes word by word.
   const own = restB.filter((j) => B[j].own || B[j].yet);
   restB = restB.filter((j) => !B[j].own && !B[j].yet);
+  // Two cameras look at the same place if there is a thing that is in both pictures.
+  const scenes = restB.map((j) => B[j]).filter((x) => x.m === "scene"),
+    places = new Map(),
+    things = (x) => leaves(x.of).flatMap((y) => [id(y), look(y)]).filter((name) => name != null);
+  for (const i of scenes.length ? restA : []) {
+    if (A[i].m !== "scene") continue;
+    const known = new Set(things(A[i])),
+      at = scenes.findIndex((x) => things(x).some((name) => known.has(name)));
+    if (at < 0) continue;
+    places.set(A[i], i);
+    places.set(scenes.splice(at, 1)[0], i);
+  }
+  if (places.size) match((x) => places.get(x), true);
   const before = pairs.length;
   match(look, true);
   // What two calls of a function have drawn goes together, if a loop in it does.
@@ -3002,7 +3125,7 @@ function matched(A, B, film) {
 // Whether the program has given two things different names. A picture with a name can be a call of the same thing.
 const strangers = (a, b) => !!a.called && !!b.called && a.called !== b.called && a.kin !== `${b.maker} ${b.called}` && b.kin !== `${a.maker} ${a.called}`;
 const look = (x) => {
-  const at = (p) => p.map((v) => v.toPrecision(6)).join();
+  const at = (p) => p.map((v) => v.toPrecision(6)).join() + (x.plane ? `|${x.plane}` : "");
   if (x.m === "text") return `t${x.s}`;
   // A group looks the same if everything in it does.
   if (x.m === "layer") {
@@ -3153,7 +3276,8 @@ function stepped(a, b, k, by, onward) {
 // The same with a little too much at the end, like something on a spring
 const grown = (x) => (x <= 0 ? 0 : 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2);
 const L = (a, b, k) => a + (b - a) * k;
-const Lp = (a, b, k) => a.map((x, i) => L(x, b[i] ?? 0, k));
+// If only one of two points is in space, the other one is at a height of 0.
+const Lp = (a, b, k) => (a.length < b.length ? b : a).map((_, i) => L(a[i] ?? 0, b[i] ?? 0, k));
 // The same painting with other inputs. If they are different paintings, the second one takes over in the middle.
 function between(a, b, k) {
   if (a.shader !== b.shader || a.fields?.length || b.fields?.length || a.cam || b.cam) return k < 0.5 ? a : b;
@@ -3161,7 +3285,7 @@ function between(a, b, k) {
 }
 const halfway = (a, b, k) => {
   if (a === b) return a;
-  if (a?.mix || a?.faded || b?.mix || b?.faded) return { mix: [a, b, k] }; // colors that depend on the paper
+  if ([a, b].some((x) => x?.mix || x?.faded || x?.side)) return { mix: [a, b, k] }; // colors that depend on the paper
   if (typeof a === "number" && typeof b === "number") return L(a, b, k);
   if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((x, i) => halfway(x, b[i], k));
   return k < 0.5 ? a : b;
@@ -3177,12 +3301,18 @@ function lerp(a, b, k, same, film) {
   if (a.lift || b.lift) base.lift = Lp(a.lift ?? [0, 0, b.lift[2]], b.lift ?? [0, 0, a.lift[2]], k);
   if (a.pen || b.pen) base.pen = a.pen && b.pen ? L(a.pen, b.pen, k) : base.pen;
   for (const x of ["paint", "mask"]) if (a[x] && b[x]) base[x] = between(a[x], b[x], k);
+  // In space: the plane that it is in, the sides of what is round, and the color of these and of balls
+  if (a.plane || b.plane) base.plane = Lp(a.plane ?? FLOOR, b.plane ?? FLOOR, k);
+  for (const x of ["round", "tone"]) if (a[x] && b[x]) base[x] = Object.fromEntries(Object.keys(a[x]).map((y) => [y, halfway(a[x][y], b[x][y], k)]));
+  if (a.light && b.light) base.light = Lp(a.light, b.light, k);
   if (a.m === "layer") {
     if (b.m !== "layer") return k < 0.5 ? [a] : [b];
     if (a.clip && b.clip) base.clip = halfway(a.clip, b.clip, k);
     return [{ ...base, blur: L(a.blur ?? 0, b.blur ?? 0, k), of: morph(a.of, b.of, k, film && { ...film, late: null }) }];
   }
+  if (a.m === "scene") return [{ ...base, ...flown(a, b, k), at: Lp(a.at, b.at, k), size: L(a.size, b.size, k), of: morph(a.of, b.of, k, film && { ...film, late: null }), picture: undefined }];
   if (a.m === "dot" && b.m === "dot") return [{ ...base, p: Lp(a.p, b.p, k) }];
+  if (a.m === "facing" && b.m === "facing") return [{ ...base, p: Lp(a.p, b.p, k), size: L(a.size, b.size, k), pic: a.pic === b.pic ? b.pic : { m: "morph", a: a.pic, b: b.pic, t: k } }];
   if (a.m === "plate") return [{ ...base, of: b.of, was: [a, k] }];
   if (a.m === "text") {
     const p = Lp(a.p, b.p, k);
@@ -3216,7 +3346,7 @@ function resample(x, n, closed) {
   if (pts.length < 2) return Array.from({ length: n }, () => pts[0]);
   const ring = closed ? [...pts, pts[0]] : pts;
   const cum = [0];
-  for (let i = 1; i < ring.length; i++) cum.push(cum[i - 1] + hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1]));
+  for (let i = 1; i < ring.length; i++) cum.push(cum[i - 1] + hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1], (ring[i][2] ?? 0) - (ring[i - 1][2] ?? 0)));
   const total = cum.at(-1) || 1;
   const out = [];
   for (let i = 0, j = 1; i < n; i++) {

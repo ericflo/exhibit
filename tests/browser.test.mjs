@@ -567,6 +567,58 @@ test("dragging a dot changes the numbers", { skip }, async () => {
   assert.doesNotMatch(await now(p), /[-+(]\s*-\s*-/);
   await done(p);
 });
+test("dragging a picture in space turns it, unless a dial moves what is dragged", { skip }, async () => {
+  const p = await open("/play/#new", { hasTouch: true });
+  await load(p, "h = 1..4\neye = (from: (3, -12, 7), to: (0, 0, 1))\n{\n  square(9) #leaf\n  square(2).raised(h) #coral\n  square(1).raised(2).at(3, 2) #blue\n}.seen(eye)\ndot((0, 0, h).seen(eye))");
+  const state = () => p.evaluate(() => ({ src: window.exhibit.code.src, orbit: window.exhibit.stage.orbit.join(), held: [...window.exhibit.stage.R.dials.values()].some((d) => d.held != null) })),
+    // A place in space, on the screen
+    at = (q) => p.evaluate(([x, y, z]) => {
+      const S = window.exhibit.stage,
+        r = S.canvas.getBoundingClientRect(),
+        q = S.cam.to(S.R.spotted([x, y, z], [3, -12, 7], [0, 0, 1], 1));
+      return [r.left + q[0], r.top + q[1]];
+    }, q),
+    drag = async ([x, y], dx, dy) => {
+      await p.mouse.move(x, y);
+      await p.waitForTimeout(80);
+      const cursor = await p.evaluate(() => window.exhibit.stage.canvas.style.cursor);
+      await p.mouse.down();
+      for (let i = 1; i <= 8; i++) await p.mouse.move(x + (dx * i) / 8, y + (dy * i) / 8), await p.waitForTimeout(16);
+      await p.mouse.up();
+      return cursor;
+    };
+  const first = await state();
+  // The blue block and the ground turn, and so does the background.
+  for (const [q, dx] of [[[3, 1.6, 1], 60], [[-3, -3, 0], -40], [[-9, 9, 0], 50]]) {
+    const was = await state();
+    assert.equal(await drag(await at(q), dx, 10), "move");
+    const now = await state();
+    assert.notEqual(now.orbit, was.orbit, `${q}`);
+    assert.equal(now.held, false, `${q}`);
+    // Back to where it was
+    await p.evaluate(() => (window.exhibit.stage.orbit = [0, 0, 1]));
+    await p.waitForTimeout(60);
+  }
+  // A finger on a block can scroll the page, and one on a dot moves that.
+  const taken = (q) => at(q).then((spot) => p.evaluate(([x, y]) => {
+    const c = window.exhibit.stage.canvas;
+    return !c.dispatchEvent(new TouchEvent("touchstart", { cancelable: true, touches: [new Touch({ identifier: 1, target: c, clientX: x, clientY: y })] }));
+  }, spot));
+  assert.equal(await taken([3, 1.6, 1]), false);
+  // The top of the red block is as high as h, and the pointer takes it along.
+  await p.evaluate(() => {
+    const { R } = window.exhibit.stage;
+    R.hold([...R.dials.keys()][0], 0.3);
+  });
+  await p.waitForTimeout(100);
+  assert.equal(await taken([0, 0, 1 + 3 * 0.3]), true);
+  await drag(await at([0, -1, 1 + 3 * 0.3]), 0, -40);
+  const end = await state();
+  assert.equal(end.orbit, "0,0,1");
+  assert.ok(end.held);
+  assert.equal(end.src, first.src, "no number in the program has changed");
+  await done(p);
+});
 test("touch: marks can be dragged, and the page still scrolls", { skip }, async () => {
   const p = await open("/", PHONE);
   const cdp = await p.context().newCDPSession(p);

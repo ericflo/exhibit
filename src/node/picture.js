@@ -3,7 +3,8 @@ import { Fault } from "../lang/program.js";
 import { flatten } from "../lang/run.js";
 import { DARK, LIGHT, css, shade } from "../lang/color.js";
 import { measureWith } from "../lang/type.js";
-import { drawMarks, drawPaper, layers, lightOf, project } from "../stage/draw.js";
+import { drawMarks, drawPaper, layers, lightOf } from "../stage/draw.js";
+import { sight } from "../lang/space.js";
 import { drawn } from "../stage/looks.js";
 import { Materials } from "../stage/materials.js";
 import { photoAt } from "../stage/photos.js";
@@ -123,8 +124,8 @@ function flow(program, stage, dt) {
 }
 function paint(program, stage, { width, height, theme, back, paper, svg, full }) {
   const canvas = svg ? new Svg(width, full, paper) : new Canvas(width, height, back);
-  const all = flatten(program.frame());
-  const { marks, at, paper: own, how } = stage.aimed(project(all, stage.cam.yaw, stage.cam.pitch).marks);
+  const flat = sight(program.frame(), stage.cam),
+    { marks, at, paper: own, how } = stage.aimed(flat.marks);
   const gpu = marks.find((m) => m.m === "gpu");
   how.sheets = svg ? groups : sheets;
   stage.materials?.next();
@@ -149,7 +150,7 @@ function paint(program, stage, { width, height, theme, back, paper, svg, full })
     }
   }
   canvas.window = null;
-  const troubles = [...trouble(boxes, at, stage.view), ...misplaced(program, all.lost)];
+  const troubles = [...trouble(boxes, at, stage.view), ...misplaced(program, flat.marks.lost)];
   if (own) back = own.slice(0, 3);
   if (svg || full === height) return { canvas, marks, troubles, under: back };
   // Under a painting, the strip has the color of the painting's bottom edge.

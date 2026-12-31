@@ -1,9 +1,8 @@
 // Dragging a mark. This finds the numbers in the source that would put the mark under the pointer. Dials are
 // tried first. If no dial moves the mark, the numbers written in the program are changed instead. There are
 // usually many ways to do that, and this chooses the one that changes the rest of the picture
-// least.
-import { flatten } from "../lang/run.js";
-import { project } from "./draw.js";
+// least. In space, only the dials count, because a place on the screen belongs to many places in space.
+import { sight } from "../lang/space.js";
 
 // The point of a mark that the pointer is holding, described so that it can be found again after the mark
 // has moved.
@@ -52,6 +51,7 @@ export class Grab {
     const p = this.find(mark);
     this.offset = [wx - p[0], wy - p[1]];
     this.id = [mark.i, mark.k, mark.m];
+    this.deep = !!mark.deep;
     this.nth = among.filter((m) => this.is(m)).indexOf(mark);
     this.pick();
   }
@@ -61,7 +61,7 @@ export class Grab {
     if (!this.goal) return;
     const [gx, gy] = this.goal;
     let best = Infinity;
-    const marks = project(flatten(this.stage.program.frame()), this.stage.cam.yaw, this.stage.cam.pitch).marks;
+    const { marks } = sight(this.stage.program.frame(), this.stage.cam, this.stage.orbit);
     for (const m of marks) {
       if (m.m !== this.id[2]) continue;
       const p = this.find(m);
@@ -76,7 +76,8 @@ export class Grab {
   // The position of the held point with the current numbers.
   where() {
     const { stage } = this;
-    const marks = (this.marks = project(flatten(stage.program.frame()), stage.cam.yaw, stage.cam.pitch).marks);
+    const { marks } = sight(stage.program.frame(), stage.cam, stage.orbit);
+    this.marks = marks;
     const m = marks.filter((m) => this.is(m))[this.nth];
     return m ? this.find(m) : null;
   }
@@ -96,6 +97,16 @@ export class Grab {
   }
   // Changes each dial, or each number, slightly to find out which ones move this mark.
   pick() {
+    const { R } = this.stage;
+    // A dial that moves the camera would move all marks, so the cameras stand still here.
+    if (this.deep) R.eyes = new Map();
+    try {
+      this.search();
+    } finally {
+      R.eyes = null;
+    }
+  }
+  search() {
     const { program: p, R } = this.stage;
     const base = this.where(),
       rest = this.marks;
@@ -133,10 +144,8 @@ export class Grab {
       c.held = was;
       R.epoch++;
     }
-    if (this.knobs.length) {
-      this.knobs.forEach((k) => R.hold(k.c.id, k.get()));
-      return;
-    }
+    this.knobs.forEach((k) => R.hold(k.c.id, k.get()));
+    if (this.knobs.length || this.deep) return;
     const { L } = R;
     const ways = [];
     // Whether the numbers found so far can already move the mark in this direction.

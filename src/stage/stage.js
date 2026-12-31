@@ -2,8 +2,8 @@
 // chip has drawn.
 import { asFault, compile } from "../lang/program.js";
 import { apart } from "../lang/flows.js";
-import { flatten, moved, mul, undo } from "../lang/run.js";
-import { Camera, crowd, drawMarks, drawPaper, hull, layers, lightOf, pick, placed, project, staged } from "./draw.js";
+import { bounds, flatten, moved, mul, undo } from "../lang/run.js";
+import { Camera, crowd, drawMarks, drawPaper, layers, lightOf, pick, placed, staged } from "./draw.js";
 import { gpu, hasChip } from "./gl.js";
 import { drawn } from "./looks.js";
 import { Materials } from "./materials.js";
@@ -16,7 +16,8 @@ import { ask } from "../lang/ask.js";
 import { css } from "../lang/color.js";
 import { measured, remeasure, widthOf } from "../lang/type.js";
 import { summon, summoned } from "./faces.js";
-import { bent, Ray, lens, place, polar } from "./ray.js";
+import { hull, orbited, place, polar, sight } from "../lang/space.js";
+import { bent, Ray, lens } from "./ray.js";
 import { hands } from "./hands.js";
 import { Voice } from "./sound.js";
 
@@ -266,14 +267,14 @@ export class Stage {
     const { view } = staged(flatten(p.frame()), this.theme);
     if (view) return void (found.box = view);
     const add = () => {
-      const marks = flatten(p.frame());
+      const { marks, all, space } = sight(p.frame(), this.cam);
       if (marks.some((m) => m.m === "frame")) return;
       for (const m of marks) {
         if (m.m !== "text" || m.set || m.alpha <= 0.01) continue;
-        if (m.p.length < 3) labels.push(m);
+        if (!space) labels.push(m);
         words.set(m.i, Math.max(words.get(m.i) ?? 0, widthOf(m) * m.size));
       }
-      const b = hull(marks, this.cam.yaw, this.cam.pitch),
+      const b = space ? hull(all, this.cam.pitch) : bounds(marks),
         { box } = found;
       if (b) found.box = box ? [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])] : b;
     };
@@ -545,6 +546,7 @@ export class Stage {
     if (late !== !!this.late) (this.late = late), this.onLate?.(late);
     if (late) return;
     this.seen ||= this.awake;
+    R.orbit = this.orbit;
     let pic;
     try {
       pic = p.frame();
@@ -555,8 +557,8 @@ export class Stage {
       return;
     }
     if (this.stopped) this.onFault?.((this.stopped = null));
-    const all = flatten(pic),
-      flat = project(all, this.cam.yaw, this.cam.pitch);
+    const flat = sight(pic, this.cam, this.orbit),
+      { next } = flat.marks;
     this.space = flat.space;
     if (this.box !== this.goal && !this.held) {
       const k = dt ? 1 - Math.exp(-dt * 7) : 1;
@@ -565,7 +567,7 @@ export class Stage {
     }
     const { marks, at, paper, how } = this.aimed(flat.marks);
     // The colors for the page around a film. While one scene changes to the next, they are those of the next.
-    this.wall = all.next === undefined ? this.look : staged(all.next ? [all.next] : [], this.theme).theme;
+    this.wall = next === undefined ? this.look : staged(next ? [next] : [], this.theme).theme;
     this.marks = marks;
     this.dt = dt;
     this.materials?.next(12 * this.canvas.width * this.canvas.height, rest);
@@ -655,15 +657,12 @@ export class Stage {
   // The camera of a view, which can be moved by dragging and by a question about a pixel.
   eye(m) {
     const { from, to } = m.cam;
-    const [a, b, far] = polar(from, to);
-    const [yaw, pitch, more] = this.orbit;
-    const home = [a + yaw, Math.max(-1.45, Math.min(1.45, b + pitch)), far * (more ?? 1)];
-    return this.ray ? this.ray.camera : home;
+    return this.ray ? this.ray.camera : polar(orbited(from, to, this.orbit), to);
   }
   aim(m) {
-    const { from, to } = m.cam;
-    if (!this.ray && !this.orbit[0] && !this.orbit[1] && (this.orbit[2] ?? 1) === 1) return m;
-    const p = place(this.eye(m), to);
+    const { from, to } = m.cam,
+      p = this.ray ? place(this.ray.camera, to) : orbited(from, to, this.orbit);
+    if (p === from) return m;
     return { ...m, u: m.u.map((u) => (u === from || (Array.isArray(u) && u.length === 3 && u.every((x, i) => x === from[i])) ? p : u)) };
   }
   middle() {

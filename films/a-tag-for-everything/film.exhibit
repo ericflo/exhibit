@@ -973,19 +973,19 @@ cat(looks, reach = 0, lids = 0.3, pupils = 0.35, body = 0, light = 1) = {
   if |looks| < 80° {
     whisker(side, k, looks) for side in [-1, 1] for k in 1..3
     eye(side, looks, lids, pupils) for side in [-1, 1]
-    circle(0.026).scale(1.3, 0.9).at(onHead((0, -0.055, -0.33), looks)) #4a3432
-    circle(0.006).scale(1.6, 1).at(onHead((0.008, -0.045, -0.33), looks)) #c9b5ae
+    circle(0.026).scale(1.3, 0.9).at(onHead((0, -0.33, -0.055), looks)) #4a3432
+    circle(0.006).scale(1.6, 1).at(onHead((0.008, -0.33, -0.045), looks)) #c9b5ae
   }
 }
--- Where a point of the head is in the picture. x goes to the right, y up, and z
--- away from us, and we look at the cat a little from above.
+-- Where a point of the head is in the picture. We look at the cat a little from
+-- above.
 onHead(q, looks) = {
-  p = (0, 0.36, -0.17) + turn(q, -looks)
-  (p.x, 0.98 * p.y + 0.2 * p.z)
+  p = (0, -0.17, 0.36) + turn(q, looks)
+  (p.x, 0.98 * p.z + 0.2 * p.y)
 }
 whisker(side, k, looks) = {
-  way = [(0.12side, -0.05 - 0.02k, -0.3), (0.3side, -0.03 - 0.035k, -0.32),
-    (0.5side, 0.05 - 0.07k, -0.2)]
+  way = [(0.12side, -0.3, -0.05 - 0.02k), (0.3side, -0.32, -0.03 - 0.035k),
+    (0.5side, -0.2, 0.05 - 0.07k)]
   curve([onHead(q, looks) for q in way]).pen(0.006).fade(0.8) #white
 }
 eye(side, looks, lids, pupils) = circle(1).fill(p => {
@@ -997,9 +997,9 @@ eye(side, looks, lids, pupils) = circle(1).fill(p => {
   window = pane(|(p.x + 0.36) / 0.3|, 1) * pane(|(p.y - 0.3) / 0.36|, 1)
   ball = mix(mix(shade * iris, #black, pupil), #white, (0.8 - 0.5pupil) * window)
   open = mix(ball, #070606, edge(-0.88high - p.y))
-  mix(open, shine((p.x, p.y, -√(1 - |p|²))), edge(p.y - lid))
+  mix(open, shine((p.x, -√(1 - |p|²), p.y)), edge(p.y - lid))
 }).scale(0.1 * cos(looks + 14° * side), 0.1)
-  .at(onHead((0.142side, 0.045, -0.27), looks))
+  .at(onHead((0.142side, -0.27, 0.045), looks))
 -- From 0 to 1 where d becomes positive, over the width of a pixel
 edge(d) = smooth(d, -pixel, pixel)
 
@@ -1012,7 +1012,7 @@ coat(p, pose, light) = {
     (light * shine(n)).fade(1 - smooth(close, 0.5pixel, 1.5pixel))
   }
 }
-into(p, far) = (p.x, 0.98p.y - 0.2far, 0.2p.y + 0.98far)
+into(p, far) = (p.x, 0.2p.y + 0.98far, 0.98p.y - 0.2far)
 -- How far it is to the place where the ray is closest to the fur, and how close
 meets(p, pose, far, best) = {
   d = fur(into(p, far), pose)
@@ -1022,46 +1022,46 @@ meets(p, pose, far, best) = {
 -- The light on something black and glossy, from the direction that it faces
 shine(n) = {
   facing(light) = max(0, n · unit(light))
-  lamp = facing((0.75, 0.5, -0.45))
-  window = facing((-0.35, 0.45, -0.8))
+  lamp = facing((0.75, -0.45, 0.5))
+  window = facing((-0.35, -0.8, 0.45))
   light = 0.25lamp^6 + 0.7lamp^40 + 0.1window³ + 0.35window^40
-  sky = 0.45 * (1 + n.z)³ * #a9d8d6
-  table = 0.12 * max(0, -n.y) * #c77f3f
-  #070606 + (light * #fff6ea + sky) * smooth(n.y, -0.9, 0.4) + table
+  sky = 0.45 * (1 + n.y)³ * #a9d8d6
+  table = 0.12 * max(0, -n.z) * #c77f3f
+  #070606 + (light * #fff6ea + sky) * smooth(n.z, -0.9, 0.4) + table
 }
 
 -- How far a point is outside of the cat, which is made of eggs and cones that
 -- melt into each other
 fur(at, pose) = {
-  p = turn(at, pose.body)
+  p = turn(at, -pose.body)
   q = (|p.x|, p.y, p.z)
-  belly = egg(q - (0, -0.6, 0.25), (0.43, 0.42, 0.45))
-  chest = egg(q - (0, -0.25, 0), (0.3, 0.46, 0.3))
-  neck = cone(q, (0, 0, 0), (0, 0.25, -0.1), 0.2, 0.17)
-  hips = egg(q - (0.3, -0.73, 0.17), (0.19, 0.28, 0.31))
-  feet = egg(q - (0.33, -0.935, -0.16), (0.105, 0.066, 0.19))
-  curl = (-0.42 - p.x, p.z - 0.22)
-  tail = |(curl - polar(0.36, clamp(angle(curl), -60°, 90°)), p.y + 0.92)| - 0.065
+  belly = egg(q - (0, 0.25, -0.6), (0.43, 0.45, 0.42))
+  chest = egg(q - (0, 0, -0.25), (0.3, 0.3, 0.46))
+  neck = cone(q, (0, 0, 0), (0, -0.1, 0.25), 0.2, 0.17)
+  hips = egg(q - (0.3, 0.17, -0.73), (0.19, 0.31, 0.28))
+  feet = egg(q - (0.33, -0.16, -0.935), (0.105, 0.19, 0.066))
+  curl = (-0.42 - p.x, p.y - 0.22)
+  tail = |(curl - polar(0.36, clamp(angle(curl), -60°, 90°)), p.z + 0.92)| - 0.065
   body = melt(melt(melt(belly, chest, 0.2), neck, 0.15), hips, 0.1)
   sitting = melt(min(body, tail), feet, 0.04)
 
-  h = turn(p - (0, 0.36, -0.17), pose.looks)
+  h = turn(p - (0, -0.17, 0.36), -pose.looks)
   face = (|h.x|, h.y, h.z)
-  cheeks = egg(face - (0.17, -0.075, -0.12), (0.14, 0.12, 0.14))
-  skull = melt(egg(h, (0.335, 0.275, 0.285)), cheeks, 0.08)
-  ears = max(ear(face, 0.125), -ear(face + (0, 0.03, 0.045), 0.1))
+  cheeks = egg(face - (0.17, -0.12, -0.075), (0.14, 0.14, 0.12))
+  skull = melt(egg(h, (0.335, 0.285, 0.275)), cheeks, 0.08)
+  ears = max(ear(face, 0.125), -ear(face + (0, 0.045, 0.03), 0.1))
   head = melt(skull, ears, 0.02)
 
-  paw = mix((0.13, -0.93, -0.3), (0.72, -0.9, -0.44), pose.reach)
-  legs = min(leg(p, (-0.15, -0.38, -0.12), (-0.13, -0.93, -0.3)),
-    leg(p, (0.15, -0.38, -0.12), paw))
+  paw = mix((0.13, -0.3, -0.93), (0.72, -0.44, -0.9), pose.reach)
+  legs = min(leg(p, (-0.15, -0.12, -0.38), (-0.13, -0.3, -0.93)),
+    leg(p, (0.15, -0.12, -0.38), paw))
   melt(melt(sitting, head, 0.07), legs, 0.05)
 }
 -- An ear is a flat cone.
-ear(q, wide) = cone((q.x, q.y, 2.5q.z), (0.185, 0.16, 0.02), (0.265, 0.435, 0.02),
+ear(q, wide) = cone((q.x, 2.5q.y, q.z), (0.185, 0.02, 0.16), (0.265, 0.02, 0.435),
   wide, 0.006) / 2.5
 leg(p, a, b) = melt(cone(p, a, b, 0.125, 0.074),
-  egg(p - b - (0, 0, -0.05), (0.092, 0.068, 0.112)), 0.05)
+  egg(p - b - (0, -0.05, 0), (0.092, 0.112, 0.068)), 0.05)
 egg(p, r) = {
   q = (p.x / r.x, p.y / r.y, p.z / r.z)
   |q| * (|q| - 1) / |(q.x / r.x, q.y / r.y, q.z / r.z)|
@@ -1303,35 +1303,22 @@ choices = for k in 1..2 {
 
 -- ---------- the State of the Union ----------
 
--- Each address as a tower of paper on a long table. In space, x goes along the
--- table, y up, and z away from us. The camera backs away from the first tower
--- while k goes from 0 to 1.
+-- Each address as a tower of paper on a long table. The camera backs away from
+-- the first tower while k goes from 0 to 1.
 towers(k) = {
-  eye = mix((-0.3, 2.3, -7.5), (-100, 60, -160), (60^k - 1) / 59)
-  seen(q) = turn(q - eye, mix(-24°, -50°, k))
-  zoom(q) = 1500 / seen(q).z
-  on(q) = zoom(q) * (seen(q).x, seen(q).y) + (0, 60)
-  -- the three sides that we see of a block between two of its corners
-  block(a, b, color) = {
-    side = [a, (a.x, a.y, b.z), (a.x, b.y, b.z), (a.x, b.y, a.z)]
-    top = [(a.x, b.y, a.z), (b.x, b.y, a.z), b, (a.x, b.y, b.z)]
-    front = [a, (b.x, a.y, a.z), (b.x, b.y, a.z), (a.x, b.y, a.z)]
-    polygon([on(q) for q in side]).ink(0.72 * color)
-    polygon([on(q) for q in top]).ink(mix(color, #white, 0.4)) if b.y < eye.y
-    polygon([on(q) for q in front]).ink(color)
-  }
-  block((-4, -1, -1.6), (330, 0, 2), #c88747)
-  block((1.24n, 0, 0), (1.24n + 1, addresses[n] / 220, 1), #eee9de)
-    for n in 235..1 by -1
-  -- the sheets of the towers that are close
-  if k < 0.45 {
-    line(on((1.24n, y, 0)), on((1.24n + 1, y, 0))).pen(zoom((1.24n, y, 0)) / 80)
-      for n in 1..14 for y in 0.12..addresses[n] / 220 by 0.12
-  }.fade(1 - 2.2k) #b8b0a0
-  sign = (0.9, 0.5, -1.1)
-  column(0) { "1790".bold.size(64); "Washington".size(40) }.boxed(24, 5)
-    .lift((-6, -12), 1).scale(zoom(sign) / 300).at(on(sign)) #white
-}
+  eye = mix((-0.8, -7.5, 2.3), (-100, -160, 60), (60^k - 1) / 59)
+  {
+    rect(334, 3.6).raised(-1).at(163, 0.2) #c88747
+    square(1).raised(words / 220).at(1.24n, 0.5) #eee9de for n, words in addresses
+    -- the sheets of the towers that are close
+    if k < 0.45 {
+      line((1.24n - 0.5, 0, h), (1.24n + 0.5, 0, h)).pen(1 / 80)
+        for n in 1..14 for h in 0.12..addresses[n] / 220 by 0.12
+    }.fade(1 - 2.2k) #b8b0a0
+    column(0) { "1790".bold.size(64); "Washington".size(40) }.boxed(24, 5)
+      .lift((-6, -12), 1).scale(1 / 300).facing.at((0.4, -1.1, 0.5)) #white
+  }.seen(from: eye, to: eye + turn((0, 1, 0), mix(-24°, -50°, k)), zoom: 1.16)
+}.at(0, 60)
 quote = column(12, left) {
   "I am happy in this opportunity of committing the arduous affairs of our
     Government to the collected wisdom of the Union.".wrap(33).serif(64)
@@ -1505,7 +1492,8 @@ theorem = column(34, left) {
 
 -- ---------- arrows ----------
 
--- A dark room with a floor of lines, which turns slowly
+-- A dark room with a floor of lines, and a camera that goes back and forth
+camera = (from: turn((0, -6, 0), 25° * sin((0..) / 8)), zoom: 1.4)
 deep = {
   paper(#1c2250, white)
   rect(1080, 1350).fill(p => {
@@ -1513,14 +1501,9 @@ deep = {
   })
   for k in -5..5 {
     far = √(29 - k²)
-    line(inRoom((k, -1.4, -far)), inRoom((k, -1.4, far)))
-    line(inRoom((-far, -1.4, k)), inRoom((far, -1.4, k)))
-  }.pen(2).fade(0.35) #8c98d6
-}
--- Where a point of the room is seen
-inRoom(q) = {
-  p = turn(q, 25° * sin((0..) / 8))
-  1800 / (6 + p.z) * (p.x, p.y)
+    line((k, -far), (k, far))
+    line((-far, k), (far, k))
+  }.at((0, 0, -1.4)).seen(camera).pen(2).fade(0.35) #8c98d6
 }
 -- Some of the 768 numbers, which move up
 numbers = for k, x in theirNumbers {
@@ -1531,8 +1514,8 @@ numbers = for k, x in theirNumbers {
 -- The arrow of the sentence goes from the first of these points to the last, and
 -- the shorter ones go from each to the next.
 joints = [
-  (-1.35, -1.05, -0.1), (-0.43, -0.27, 0.25), (-0.13, 0.95, -0.3),
-  (0.92, 0.55, 0.15), (1.08, 0.77, 0.35), (1.32, 0.73, 0.17)]
+  (-1.35, -0.1, -1.05), (-0.43, 0.25, -0.27), (-0.13, -0.3, 0.95),
+  (0.92, 0.15, 0.55), (1.08, 0.35, 0.77), (1.32, 0.17, 0.73)]
 -- A thick arrow that glows
 dart(a, b, wide) = {
   way = wide * unit(b - a)
@@ -1546,19 +1529,20 @@ dart(a, b, wide) = {
 }
 longArrow = {
   tip = mix(joints[1], joints[6], 0.1..1 in 1s)
-  dart(inRoom(joints[1]), inRoom(tip), 22) #f6f0e4
+  dart(joints[1].seen(camera), tip.seen(camera), 22) #f6f0e4
 }
-shortArrow(k) = dart(inRoom(joints[k]), inRoom(joints[k + 1]), 12) #a3a7c8
+joint(k) = joints[k].seen(camera)
+shortArrow(k) = dart(joint(k), joint(k + 1), 12) #a3a7c8
 -- A light that runs along the short arrows
 spark = {
-  at = inRoom(mix(joints, 1..6 in 0.8s))
+  at = mix(joints, 1..6 in 0.8s).seen(camera)
   circle(26).blur(20).at(at) #cream
   circle(20).at(at) #white
 }
 -- The short arrow k is the one for the idea x.
 arrowFor(x, k) = {
   marked(x)
-  [from, to] = [inRoom(joints[k]), inRoom(joints[k + 1])]
+  [from, to] = [joint(k), joint(k + 1)]
   aside = [(130, -60), (-190, 30), (180, 80)][k]
   {
     dart(from, to, 20)
@@ -1568,7 +1552,7 @@ arrowFor(x, k) = {
 light(color) = mix(color, #white, 0.35)
 -- The same arrows, one below the other
 apart(k) = {
-  way = 0.55 * (inRoom(joints[k + 1]) - inRoom(joints[k]))
+  way = 0.55 * (joint(k + 1) - joint(k))
   middle = (-390, 520 - 250k)
   [middle - way / 2, middle + way / 2]
 }

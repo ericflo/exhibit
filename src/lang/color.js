@@ -45,9 +45,16 @@ export function inkOf(ink, theme) {
   if (!ink) return theme.ink;
   if (ink.mix) return mixc(inkOf(ink.mix[0], theme), inkOf(ink.mix[1], theme), ink.mix[2]);
   if (ink.faded) return faded(inkOf(ink.faded[0], theme), ink.faded[1]);
+  if (ink.side) return sided(ink.side[0] ? inkOf(ink.side[0], theme) : mixc(theme.paper, theme.ink, 0.4), ink.side[1]);
   if ("on" in ink) return readable(inkOf(ink.on, theme));
   if (!theme.page) return ink;
   return ink.sheet ? sheetOf(theme.paper) : ink === theme.page.ink ? theme.ink : ink === theme.page.paper ? theme.paper : ink;
+}
+// A side of a solid is lighter than its color by k, or darker if k is below 0. What is almost black can't get darker, so its
+// sides are lighter as well. A solid without a color is gray, because the sides of a black one would all look the same.
+function sided(c, k) {
+  const black = min(1, max(0, 5 - 50 * shade(c)));
+  return k > 0 ? mixc(c, [1, 1, 1, 1], k) : mixc(mixc(c, [1, 1, 1, 1], -0.6 * k * black), [0, 0, 0, 1], -k * (1 - black));
 }
 export const faded = (c, k) => [c[0], c[1], c[2], (c[3] ?? 1) * min(1, max(0, k))];
 export function hue(k) {
@@ -146,9 +153,10 @@ export function noiseSlope(x, y = 0, z = 0) {
   }
   return out;
 }
-export function stars(d) {
-  const l = Math.hypot(...d) || 1;
-  const v = d.map((x) => x / l);
+// In the order x, z, y, a sky is the same as it was when y still pointed up.
+export function stars([x, y, z]) {
+  const l = Math.hypot(x, y, z) || 1;
+  const v = [x / l, z / l, y / l];
   const g = [0, 0, 0, 1];
   for (let q = 0; q < 3; q++) {
     const s = [34, 61, 110][q];

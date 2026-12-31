@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { retype } from "../src/lang/lex.js";
 import { Grab } from "../src/stage/grab.js";
 import { Painting } from "../src/stage/painter.js";
-import { Ray, bent, polar } from "../src/stage/ray.js";
+import { polar } from "../src/lang/space.js";
+import { Ray, bent } from "../src/stage/ray.js";
 import { Soft } from "../src/stage/soft.js";
 import { compile, flatten, marks, near, root, worth, wrong } from "./help.mjs";
 

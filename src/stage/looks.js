@@ -1,5 +1,6 @@
 // Draws a picture as an image, so that a shader can read its colors (see sample in std.js).
-import { ID, flatten, room } from "../lang/run.js";
+import { ID, room } from "../lang/run.js";
+import { sight } from "../lang/space.js";
 import { Camera, drawMarks } from "./draw.js";
 
 const MOST = 4096;
@@ -8,7 +9,7 @@ const known = new WeakMap();
 export function look(pic, photos) {
   let found = known.get(pic);
   if (!found || found.photos !== (photos?.count ?? 0)) {
-    const marks = flatten(pic).filter((m) => !["gpu", "sound", "frame", "paper", "spot"].includes(m.m));
+    const marks = sight(pic, new Camera()).marks.filter((m) => !["gpu", "sound", "frame", "paper", "spot"].includes(m.m));
     known.set(pic, (found = { marks, photos: photos?.count ?? 0, key: hash(JSON.stringify(marks)) + "/" + (photos?.count ?? 0) }));
   }
   return found;

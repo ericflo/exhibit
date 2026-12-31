@@ -10,6 +10,25 @@ const color = (s) => {
   const m = s.match(/[\d.]+/g).map(Number);
   return [m[0] / 255, m[1] / 255, m[2] / 255, m[3] ?? 1];
 };
+// The color at each point, for a gradient along a line from one point to another (four numbers) or between a point and the circle
+// around it (six numbers)
+function gradient({ at, stops }) {
+  const line = at.length === 4,
+    [fx, fy] = at,
+    [x, y, r] = at.slice(line ? 2 : 3),
+    [dx, dy] = [x - fx, y - fy],
+    long = dx * dx + dy * dy || 1e-9,
+    inner = r * r - long || 1e-9;
+  return (px, py) => {
+    const [qx, qy] = [px - fx, py - fy],
+      along = qx * dx + qy * dy,
+      k = min(1, max(0, line ? along / long : (sqrt(along * along + inner * (qx * qx + qy * qy)) - along) / inner)),
+      n = max(1, stops.findIndex(([to]) => to >= k)),
+      [[from, a], [to, b]] = [stops[n - 1], stops[n]],
+      part = (k - from) / (to - from || 1);
+    return a.map((v, i) => v + (b[i] - v) * part);
+  };
+}
 // ------------------------------------------------------------------ letters
 const curves = new Map(),
   fonts = new Map(); // the typefaces that have been loaded, by the names of their files
@@ -144,6 +163,12 @@ export class Canvas {
   }
   createPattern(image) {
     return { image, map: null, setTransform(m) { this.map = [m.a, m.b, m.c, m.d, m.e, m.f]; } };
+  }
+  createRadialGradient(...at) {
+    return { at, stops: [], addColorStop(k, c) { this.stops.push([k, color(c)]); } };
+  }
+  createLinearGradient(...at) {
+    return this.createRadialGradient(...at);
   }
   // Only what is inside the path can be drawn on from here on.
   clip() {
@@ -330,10 +355,12 @@ export class Canvas {
   // Colors a pixel, or a part of it.
   brush(style, faint = 1) {
     if (style?.image) return this.tile(style, faint);
-    const { px, solid } = this,
-      [r, g, b, a0] = color(style),
-      a = a0 * this.globalAlpha * faint;
+    const { px, solid, width } = this,
+      tone = style.stops && gradient(style);
+    let [r, g, b, a] = tone ? [0, 0, 0, 1] : color(style);
+    a *= this.globalAlpha * faint;
     return (p, part) => {
+      if (tone) [r, g, b, a] = tone((p % width) + 0.5, floor(p / width) + 0.5);
       const k = part * a,
         o = p * 3,
         keep = 1 - k;

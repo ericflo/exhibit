@@ -1,6 +1,6 @@
 // Draws marks on a canvas. Lines, dots and labels have a fixed size on screen, whatever the scale of the
 // picture.
-import { bounds, corners, each, flatten, leaves, rounded } from "../lang/run.js";
+import { bounds, corners, flatten, leaves, rounded } from "../lang/run.js";
 import { css, inkOf, mixc, shade } from "../lang/color.js";
 import { blanks, dressOf, fontOf, halfBox, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
 
@@ -33,47 +33,6 @@ export class Camera {
   from(x, y) {
     return [(x - this.x) / this.s, (this.y - y) / this.s];
   }
-}
-
-// Projects a picture in space. The z axis points up, as in most equations.
-export function project(marks, yaw, pitch) {
-  let any = false;
-  const c = Math.cos(yaw), s = Math.sin(yaw), a = Math.cos(pitch), b = Math.sin(pitch);
-  const f = (p) => {
-    if (p.length < 3) return p;
-    any = true;
-    const x = p[0] * c - p[1] * s,
-      d = p[0] * s + p[1] * c;
-    return [x, p[2] * a + d * b];
-  };
-  const all = (pts) => {
-    const out = new Array(pts.length);
-    for (let i = 0; i < pts.length; i++) out[i] = f(pts[i]);
-    return out;
-  };
-  const out = each(marks, (m) => (m.pts ? (m.pts[0]?.length === 3 ? { ...m, pts: all(m.pts) } : m) : m.p?.length === 3 ? { ...m, p: f(m.p) } : m));
-  // A box knows the marks that are in it.
-  if (any && marks.some((m) => m.m === "plate")) {
-    const now = new Map(marks.map((m, i) => [m, out[i]]));
-    for (const [i, m] of marks.entries()) if (m.m === "plate") out[i] = { ...m, of: m.of.map((x) => now.get(x) ?? x) };
-  }
-  return { marks: out, space: any };
-}
-
-// A frame that contains the picture from all sides.
-export function hull(marks, yaw, pitch) {
-  let r = 0, lo = Infinity, hi = -Infinity, any = false;
-  const see = (p) => {
-    if (p.length < 3) return;
-    any = true;
-    r = Math.max(r, Math.hypot(p[0], p[1]));
-    lo = Math.min(lo, p[2]);
-    hi = Math.max(hi, p[2]);
-  };
-  for (const m of leaves(marks)) m.pts ? m.pts.forEach(see) : m.p && see(m.p);
-  if (!any) return bounds(marks);
-  const a = Math.cos(pitch), b = Math.sin(pitch) * r;
-  return [-r, lo * a - b, r, hi * a + b];
 }
 
 // The view and the colors that a picture has set itself. wide is the width that the size of text goes by, which stays
@@ -339,7 +298,7 @@ export function drawMarks(ctx, marks, cam, how) {
     if (m.paint?.image && !pattern) continue; // the file hasn't arrived yet
     const
       ink = inkOf(m.ink, theme),
-      color = pattern || css(ink, m.alpha);
+      color = pattern || (m.tone ? toned(ctx, m, px, py, theme) : css(ink, m.alpha));
     const on = hot && hot(m);
     ctx.globalAlpha = pattern ? m.alpha : 1;
     if (pattern) ctx.imageSmoothingEnabled = !pattern.sharp;
@@ -372,7 +331,7 @@ export function drawMarks(ctx, marks, cam, how) {
     } else if (m.m === "circle") {
       ctx.beginPath();
       ctx.arc(px(m.p[0]), py(m.p[1]), Math.max(0, m.r * s), 0, 7);
-      if (m.fill) (ctx.fillStyle = color), ctx.fill();
+      if (m.fill) (ctx.fillStyle = m.light && !pattern ? glossy(ctx, px(m.p[0]), py(m.p[1]), m.r * s, m.light, ink, m.alpha) : color), ctx.fill();
       else line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)));
     } else if (m.m === "path") path(ctx, m, ink, color, px, py, pen || Math.max(0.35, w * Math.max(0.08, m.thick)), line, pen ? 5 * pen : unit * 0.03);
     else if (m.m === "plate") {
@@ -441,6 +400,18 @@ export function drawMarks(ctx, marks, cam, how) {
   ctx.globalCompositeOperation = "source-over";
   if (top) sheets.deep--;
 }
+// A color that changes along a line
+function toned(ctx, { tone: { line: [a, b, c, d], stops }, alpha }, px, py, theme) {
+  const out = ctx.createLinearGradient(px(a), py(b), px(c), py(d));
+  for (const [k, ink] of stops) out.addColorStop(Math.min(1, Math.max(0, k)), css(inkOf(ink, theme), alpha));
+  return out;
+}
+// The colors of a ball at x, y, which is lightest on the side that the light comes from
+function glossy(ctx, x, y, r, [lx, ly], ink, alpha) {
+  const tone = ctx.createRadialGradient(x + 0.5 * r * lx, y - 0.5 * r * ly, 0, x, y, r);
+  for (const [k, to, part] of [[0, 1, 0.42], [0.3, 1, 0.16], [0.6, 0, 0.05], [0.86, 0, 0.3], [1, 0, 0.5]]) tone.addColorStop(k, css([...ink.slice(0, 3).map((c) => c + (to - c) * part), ink[3] ?? 1], alpha));
+  return tone;
+}
 function path(ctx, m, ink, color, px, py, width, line, head) {
   const { pts } = m;
   if (!pts.length) return;
@@ -473,6 +444,14 @@ function path(ctx, m, ink, color, px, py, width, line, head) {
   if (m.fill) {
     ctx.fillStyle = color;
     ctx.fill();
+    if (m.seams?.length && m.alpha === 1 && !m.paint) {
+      ctx.beginPath();
+      for (const [i, j] of m.seams) ctx.moveTo(px(pts[i][0]), py(pts[i][1])), ctx.lineTo(px(pts[j][0]), py(pts[j][1]));
+      Object.assign(ctx, { strokeStyle: color, lineWidth: 0.8, lineCap: "butt" });
+      ctx.setLineDash([]);
+      ctx.stroke();
+      ctx.lineCap = "round";
+    }
     return;
   }
   line(width);

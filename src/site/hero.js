@@ -18,7 +18,7 @@ export function story({ points, marks }) {
     const i = Math.max(0, Math.floor(first.at) - 1);
     // Which side of the hole it passed, from the point where it came closest.
     const near = points.slice(0, i + 2).reduce((a, b) => (Math.hypot(...b) < Math.hypot(...a) ? b : a));
-    if (behind) return [`This light comes from the back of the disk.`, `Gravity ${bent(angle(i))} as it passed ${near[1] > 0 ? "over" : "under"} the hole.`];
+    if (behind) return [`This light comes from the back of the disk.`, `Gravity ${bent(angle(i))} as it passed ${near[2] > 0 ? "over" : "under"} the hole.`];
     return [`This light comes from gas in front of the hole.`, `Gravity ${bent(angle(i))} on the way to the camera.`];
   }
   if (Math.hypot(...points.at(-1)) < 2) return ["This is the shadow of the hole.", "Traced back from the camera, this path ends in the hole, so no light comes from this direction."];
