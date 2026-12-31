@@ -116,7 +116,8 @@ long as its condition is true.
 - Text, numbers, lists and explanations that have no position are stacked. Everything else is drawn
   where the program puts it.
 - The first line is at the back. A loop draws its first line for every iteration before it draws the
-  second line for any of them. A painting is always behind the rest.
+  second line for any of them. `p.behind` is drawn behind the rest of the page. In a film, it stays in front of
+  what stands above the sentences of its scene. A painting is always behind the rest.
 - With `frame(w, h)`, the picture shows exactly this part of the plane, and the sizes of text, lines and dots
   are in its units. Without a frame they stay the same on screen, and the view fits the picture.
 - A group that is faded, clipped, blurred or has a shadow is drawn as one picture first. Shapes that overlap in

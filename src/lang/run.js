@@ -1112,6 +1112,9 @@ export class Runtime {
   tube = (a, r, tip) => ({ ...this.pen(this.outline(a), 2 * r, tip == null ? null : 2 * tip), tube: true });
   glow = (a) => ({ m: "style", a, glow: true });
   loose = (a) => ({ m: "loose", a });
+  behind = (a) => ((this.sinking = true), { m: "behind", a });
+  // A picture in which what lies behind everything else goes to the back: a page, or what the sentences of a scene show
+  sinks = (pic) => (this.sinking ? { m: "group", items: [pic], sinks: true } : pic);
   pixelated = (a) => ({ m: "style", a, sharp: true });
   // These draw a picture as a whole: its shadow, a part of it, or a blurred copy of it.
   // The shadow falls straight down, or to a side.
@@ -1427,6 +1430,8 @@ export class Runtime {
       return p;
     };
     const all = (...pics) => this.group(pics.filter(Boolean).map((p) => (typeof p === "function" ? p() : p))),
+      // What the sentences show lies on what stands above them, also if it is behind everything else.
+      low = (pic) => pic && (() => this.sinks(pic())),
       gone = this.drawn ? Infinity : t - plan.shots[i].start, // when a shot is looked at, only that one counts
       // Something in the old picture can take longer to leave than the new picture to come. How long is known afterwards.
       left = (plan.left ??= []), // when everything has left, for each shot
@@ -1454,7 +1459,7 @@ export class Runtime {
         // What belongs to the sentence before this one doesn't know the changes since then.
         then = [...plan.turns.values()].some((x) => x.at >= start && x.at <= t) ? () => [prior(start), start] : () => [];
       if (i === from) {
-        const pic = all(steady(n, from, i), now),
+        const pic = all(steady(n, from, i), low(now)),
           { by, mixes, takes = mixes ? BLEND : CUT } = scenes[n],
           [[come], [, go]] = [scenes[n], scenes[n - 1]].map(waysOf),
           most = long(come, go, takes);
@@ -1473,7 +1478,7 @@ export class Runtime {
         was = shots[i].pic && lasts(takes) ? (seen(n, from, i - 1, ...then()) ?? (() => this.group([]))) : null,
         ground = steady(n, from, i)?.(), // comes first, because the lines of the shot go on below it
         old = was && parting(was);
-      return all(ground, old && lasts(takes) ? turning(old, now(), come, go) : now);
+      return all(ground, low(old && lasts(takes) ? () => turning(old, now(), come, go) : now));
     };
     // What is drawn before and after the scenes is there from the beginning.
     const top = this.sofar, // how far the page is filled above the film
@@ -1951,7 +1956,8 @@ function layOut(pic, m, st, out) {
         if (list.length) [m, st] = onGraph(list, m, st);
         else st = { ...st, graph: "none" };
       }
-      const from = out.level ?? 0;
+      const from = out.level ?? 0,
+        start = out.length;
       let top = from;
       for (const p of pic.items) {
         if (pic.many) out.level = from;
@@ -1959,12 +1965,20 @@ function layOut(pic, m, st, out) {
         top = max(top, out.level ?? 0);
       }
       out.level = top;
+      if (pic.sinks) sink(out, start, from);
       return out;
     }
     // The shape again as a line, on top of it
     case "rimmed":
       flatten(pic.a, m, st, out);
       return flatten({ m: "style", a: renewed(renewed(pic.a, "pen"), "ink"), ...pic.edge, tip: null, outline: true, rim: true }, m, st, out);
+    // It is moved when the whole page is there.
+    case "behind": {
+      const start = out.length;
+      flatten(pic.a, m, st, out);
+      for (let j = start; j < out.length; j++) if (INK.has(out[j].m)) out[j].back = true;
+      return out;
+    }
     case "graph":
       // This is around a whole picture, so it includes the graphs in it.
       if (st.graph !== "on") [m, st] = onGraph(pic.grow ? [pic, ...graphs(pic.a).map((g) => ({ ...g, both: true }))] : [pic], m, st);
@@ -2136,7 +2150,8 @@ function layOut(pic, m, st, out) {
           up = pic.pad != null ? pic.pad / 2 : most ? (words.length > 1 ? 0.43 : 0.13) * most : side;
         const at = out.length;
         flatten({ ...pic, m: "path", a: null, alpha, closed: true, fill: true, pts: rounded(b[0] - side, b[1] - up, b[2] + side, b[3] + up, pic.corner ?? (most ? 0.17 * most : 0.2 * side)) }, outer, { ...st, on: null }, out);
-        const from = out.length;
+        const from = out.length,
+          low = out.level ?? 0;
         // On some words of a text, it is a marker, and goes as far as the narrator has said them.
         if (from > at && bare(pic.a).m === "part") {
           const long = hypot(m[0], m[1]) || 1,
@@ -2153,6 +2168,7 @@ function layOut(pic, m, st, out) {
         // An edge goes around the box and not around the letters in it.
         if (st.rim) return out;
         flatten(pic.a, m, on, out);
+        sink(out, from, low); // what is in the box stays in front of it
         if (from > at) out[at].holds = out.length - from; // so many marks after it are in it
         return out;
       }
@@ -2161,8 +2177,10 @@ function layOut(pic, m, st, out) {
       const far = bare(pic.a).m === "part" && !st.whole ? told(words) : 1;
       if (far <= 0) return out;
       put(out, plate);
-      const from = out.length;
+      const from = out.length,
+        low = out.level ?? 0;
       flatten(far < 1 ? dress(pic.a, { said: null }) : pic.a, m, on, out);
+      sink(out, from, low);
       plate.of = out.slice(from);
       if (st.rim) out.length = from; // only its box has an edge
       if (far < 1) for (const x of ((plate.far = far), plate.of)) x.under = plate;
@@ -2226,7 +2244,7 @@ function layOut(pic, m, st, out) {
       }
       const own = last("paper", all.filter((x) => !x.over)),
         page = own ?? st.paper ?? pic.plain,
-        rest = [...all.flatMap((x) => x.over ?? []), ...all.filter((x) => x.m !== "paper" && x.m !== "frame")];
+        rest = sunk([...all.flatMap((x) => x.over ?? []), ...all.filter((x) => x.m !== "paper" && x.m !== "frame")]);
       if (pic.next) st.next?.(own ?? st.paper ?? null);
       if (page) {
         const area = st.area ?? [-1, -1, 1, 1],
@@ -2427,9 +2445,30 @@ function add(marks, out) {
   if (marks.lost) out.lost = new Set([...(out.lost || []), ...marks.lost]);
   return out;
 }
+// Puts what lies behind everything else first. The others are drawn above its levels. low: the level at which it begins
+function sunk(marks, low = 0, out = {}) {
+  if (!marks.some((x) => x.back)) return marks;
+  const back = marks.filter((x) => x.back),
+    range = (marks) => marks.reduce(([a, b], x) => [min(a, x.level ?? 0), max(b, x.level ?? 0)], [Infinity, low]),
+    [least, most] = range(back),
+    lift = (marks, by) => marks.map(({ back, ...x }) => (x.level == null ? x : { ...x, level: x.level + by }));
+  const all = [...lift(back, seat(low, false) - 2 * floor(least / 2)), ...lift(marks.filter((x) => !x.back), 2 * ceil((most - least) / 2))];
+  out.level = range(all)[1];
+  return Object.assign(all, { lost: marks.lost });
+}
+// The same for the marks that were added since start
+function sink(out, start, low) {
+  for (let j = start; j < out.length; j++) if (out[j].back) return void sunk(out.splice(start), low, out).forEach((x) => out.push(x));
+}
 // Makes these marks one layer. Light can't be in a layer, because it is added to everything under it. A shadow or an
 // opacity needs no layer if there is only one mark.
 function whole(marks, alpha, look = {}, always = false) {
+  const back = marks.filter((x) => x.back);
+  // What lies behind everything else becomes a layer of its own, because other things can be between it and the rest.
+  if (back.length && back.length < marks.length) {
+    const under = look.shutter ? { ...look, shutter: [`${look.shutter[0]}|back`, ...look.shutter.slice(1)] } : look;
+    return Object.assign([...whole(back, alpha, under, always), ...whole(marks.filter((x) => !x.back), alpha, look, always)], { lost: marks.lost });
+  }
   const inky = (x) => INK.has(x.m) && (always || !lit(x)),
     ink = marks.filter(inky),
     rest = marks.filter((x) => !inky(x)).map((x) => ({ ...x, alpha: x.alpha * alpha }));
@@ -2438,7 +2477,7 @@ function whole(marks, alpha, look = {}, always = false) {
   else if (ink.length === 1 && !always && !(look.lift && ink[0].lift)) out = [...rest, { ...ink[0], ...look, alpha: ink[0].alpha * alpha }];
   else {
     const { i, k, w } = ink[0];
-    out = [...rest.filter((x) => (x.level ?? 0) < (ink[0].level ?? 0)), { m: "layer", i, k, w, of: ink, alpha, thick: 1, ...look, level: seat(ink[0].level ?? 0, false) }, ...rest.filter((x) => (x.level ?? 0) >= (ink[0].level ?? 0))];
+    out = [...rest.filter((x) => (x.level ?? 0) < (ink[0].level ?? 0)), { m: "layer", i, k, w, of: ink, alpha, thick: 1, ...look, ...(back.length && { back: true }), level: seat(ink[0].level ?? 0, false) }, ...rest.filter((x) => (x.level ?? 0) >= (ink[0].level ?? 0))];
   }
   out.lost = marks.lost;
   return out;
@@ -2680,7 +2719,7 @@ function oval(r, m, page, z) {
 
 const pinned = ([a, b, c, d], [x, y] = [0, 0]) => [a, b, c, d, x - a * x - c * y, y - b * x - d * y];
 // The picture inside its styles.
-const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill", "loose", "rimmed"]);
+const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill", "loose", "behind", "rimmed"]);
 const bare = (p) => (DRESS.has(p.m) ? bare(p.a) : p);
 // What is behind or beside the pictures doesn't move as they do.
 const isGround = (p) => ["paper", "sound", "frame"].includes(bare(p).m);
@@ -3520,7 +3559,7 @@ function turned(pic, m, st) {
 }
 // The lines of a picture in a film. Between two scenes, it is that of the scene and that of a shot.
 const linesOf = (pic, scenes) => {
-  const open = (p, deep) => (deep && p.m === "group" && !p.many ? p.items.flatMap((q) => open(q, deep - 1)) : [p]);
+  const open = (p, deep) => (p.sinks ? open(p.items[0], deep) : deep && p.m === "group" && !p.many ? p.items.flatMap((q) => open(q, deep - 1)) : [p]);
   return graphs(pic).length ? [pic] : open(pic, scenes ? 2 : 1);
 };
 // The same on their way, by the motion that a film has for them. k: how much of each one is there

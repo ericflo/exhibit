@@ -280,7 +280,7 @@ export const RULES = [
   "A name keeps its value. If something changes over time, make it a range, a flow, or a function of one of those. Only a film can give a name another value, with a line like x = 3 below a sentence.",
   "Lines without a name are drawn.",
   "The view scales itself to fit the shapes. y points up and angles go counterclockwise. In space, y goes away from the reader and z points up.",
-  "The first line is at the back, and later lines are drawn on top of it. A painting is behind everything.",
+  "The first line is at the back, and later lines are drawn on top of it. A picture with .behind goes behind all of them. A painting is behind everything.",
   "Pictures are drawn around (0, 0) until you place them with at, above, below, leftOf or rightOf. Only text, numbers, lists and explanations are stacked for you.",
   "Placing a picture returns a new one and leaves the old one where it was. If something goes next to it, give the new one a name: b = a.rightOf(c), and then \"words\".below(b).",
   "scale and spin work around (0, 0), so they also move a picture that has been placed. Scale first and place second: \"far\".scale(0.8).at(1, 2). Or name the point that stays where it is, as in p.scale(2, around: p.center).",

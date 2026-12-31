@@ -1062,6 +1062,55 @@ test("a picture with a name turns into a call of the same function", () => {
   assert.equal(boxes(`name = "tea"\nsmall = box(name, 80).at(-200, 0) #navy`, `name.box(200)`), 1);
   assert.notEqual(boxes(`small = box("tea", 80).at(-200, 0)`, `box("coffee", 200)`), 1, "another thing");
 });
+test("what is behind everything else is drawn first", () => {
+  const names = (src) => marks(src, 0).map((m) => (m.m === "layer" ? `layer of ${m.of.length}` : m.m));
+  assert.deepEqual(names("circle(1)\nsquare(3).behind"), ["path", "circle"]);
+  assert.deepEqual(names('"a"\ncircle(1)\nsquare(3).behind\ncircle(2).behind'), ["path", "circle", "text", "circle"], "these keep their order");
+  // It can be a part of something else, and then only this part goes to the back
+  assert.deepEqual(names("card = { circle(1); square(3).behind }\nring(2)\ncard"), ["path", "circle", "circle"]);
+  assert.deepEqual(names("card = { circle(1); circle(0.5); square(3).behind; square(4).behind }\nring(2)\ncard.fade(0.5)"), ["layer of 2", "circle", "layer of 2"]);
+  // A graph still shares its axes with what is drawn on it
+  const [curve, line] = ["", ".behind"].map((more) => marks(`plot(x => x², 0..10)${more}\ndot((5, 25))`).find((m) => m.m === "dot").p);
+  assert.deepEqual(line, curve);
+  // The light of what is behind doesn't shine on what is in front of it
+  const lit = marks("circle(1)\nring(2).glow\ncircle(3).glow.behind\nsquare(1).behind").filter((m) => ["circle", "path"].includes(m.m));
+  assert.deepEqual(lit.map((m) => [m.m, m.level]), [["circle", 1], ["path", 2], ["circle", 2], ["circle", 3]]);
+});
+test("what is behind everything else in a box stays in front of the box", () => {
+  const drawn = (src) => marks(src).filter((m) => m.m !== "frame");
+  assert.deepEqual(drawn("frame(100, 100)\ncircle(9)\ncard = { circle(5); square(8).behind }\ncard.boxed(4, 2)").map((m) => [m.m, m.holds]),
+    [["circle", undefined], ["path", 2], ["path", undefined], ["circle", undefined]]);
+  const plate = drawn('ring(2)\n{ "a"; circle(0.3).behind }.boxed');
+  assert.deepEqual(plate.map((m) => m.m), ["circle", "plate", "circle", "text"]);
+  assert.deepEqual(plate[1].of, plate.slice(2));
+  // The whole box can be behind everything else
+  assert.deepEqual(drawn('frame(100, 100)\ncircle(9)\n"a".boxed.behind').map((m) => m.m), ["path", "text", "circle"]);
+});
+test("a line of the page can be behind everything else, and it keeps its place", () => {
+  const at = (more) => boxes(marks(`frame(100, 100, 10)\na = "one".boxed(4, 2)${more}\na\n"two".boxed(4, 2)\ncircle(3).below(a, 2)`)).map((b) => b.map((x) => Math.round(x * 100) / 100).join()).sort();
+  assert.deepEqual(at(".behind"), at(""));
+});
+test("in a film, what is behind everything else lies on what stands above the sentences", () => {
+  const f = film(`frame(400, 400, 20)
+card(s) = "{s}".size(40)
+asks(s) = { path([(0, 0), (50, 50), (80, 0)]).pen(9).behind; card(s) }
+film {
+  scene "One" {
+    square(300) #lime
+    "One two three." asks("one") until end
+    "Four five six." circle(80) until end
+    "Seven eight." asks("two").at(5, 5) until end
+  }
+  scene "Two" by slide { "Nine ten." { circle(30); square(40).behind } }
+}`),
+    drawn = (t) => seen(f.look(t)).filter((m) => m.m !== "frame" && (m.m !== "text" || /one|two/.test(m.s))).map((m) => (m.m === "path" && m.fill ? "square" : m.m));
+  assert.deepEqual(drawn(f.start(1) + 1.2), ["square", "path", "text", "circle"]);
+  assert.deepEqual(drawn(f.start(2) + 1.2), ["square", "path", "path", "text", "circle", "text"]);
+  assert.deepEqual(all(f.look(f.start(3) + 1.5)).filter((m) => m.m === "circle" || m.fill).map((m) => m.m).slice(-2), ["path", "circle"]);
+  // While the third sentence's picture comes in, its line is a layer behind the circle.
+  const half = seen(f.look(f.start(2) + 0.5)).map((m) => [m.m, m.alpha < 1]);
+  assert.ok(half.findIndex(([m, pale]) => m === "path" && pale) < half.findIndex(([m]) => m === "circle"), JSON.stringify(half));
+});
 test("an edge goes around the box of a text and not around its letters", () => {
   const edge = marks('frame(100, 100)\n"hill".size(10).boxed(4, 2).ink(#ffc030).edged(2, #ff0000)');
   assert.deepEqual(edge.filter((m) => m.m === "path" || m.m === "text").map((m) => [m.m, !!m.fill]), [["path", true], ["text", false], ["path", false]]);

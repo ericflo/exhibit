@@ -781,6 +781,7 @@ def("grid(pics: list, columns: plain, gap: any?, side: any?)", "Pictures in rows
   return C.val(mixed(d) ? pic("*", { free: true }) : pic(d, { u, free: true }), `R.grid(${e}, ${C.js(columns)}, ${gap ? C.js(gap) : "null"}${side || ", null"}, [${n.s}, ${n.e}])`, any(pics, columns, gap));
 }, { eg: "grid(5) { circle(k / 25) for k in 1..20 }" });
 
+change("behind(p: pic)", "Draw a picture behind everything else on the page, like a wire that leads to a card that is there already. In a film, it stays in front of what stands above the sentences of its scene.", "behind", { eg: "square(1).behind" });
 change("loose(p: pic)", "A picture that takes no room. What is around it or next to it is placed as if it weren’t there, so nothing else moves when it does.", "loose", { eg: "square(1).loose" });
 
 chapter("Measuring pictures", "Measurements of a picture, for use in the rest of the program.");

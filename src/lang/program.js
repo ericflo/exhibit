@@ -381,6 +381,6 @@ export class Program {
       pic = this.guard(() => this.run());
     } else if (R.sought && (R.strayed || `${R.sought}` !== `${R.middle}`)) pic = this.guard(() => this.run());
     R.sweep();
-    return pic;
+    return R.sinks(pic);
   }
 }

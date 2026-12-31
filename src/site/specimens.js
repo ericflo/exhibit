@@ -131,6 +131,7 @@ export const SPECIMENS = {
   lift: "square(2).lift(0..0.4) #gold",
   clip: "x = -1.6..1.6\nsquare(2).fade(0.15)\nsquare(2).clip(circle(1).at(x, 0)) #coral\nrect(5, 2).fill(p => hue(p.x / 5)).clip(\"letters\".bold.size(1)).at(0, -2)",
   blur: "circle(1).blur(0..0.5) #coral",
+  behind: "circle(0.6) #gold\nrect(1.8, 0.3).behind #teal",
   loose: "ball = circle(0.3).at(0, 2 * |sin(2(0..))|) #coral\nrow(0.3) { square(1); { square(1); ball.loose } }",
   hold: "x = 3 * cos(2(0..))\ncircle(0.5).at(x, 0.7) #coral\ncircle(0.5).at(x, -0.7).hold(0.25s) #coral",
   shutter: "x = 3 * cos(5(0..))\ncircle(0.5).at(x, 0.7) #coral\ncircle(0.5).at(x, -0.7).shutter(0.2s) #coral",
