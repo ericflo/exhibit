@@ -1839,6 +1839,7 @@ export class Compiler {
     this.trackers.push(inst.uses);
     this.dialLogs.push(inst.dials);
     this.deep = (this.deep ?? 0) + 1;
+    const { guesses } = this;
     let out, v, params;
     try {
       for (let round = 0; ; round++) {
@@ -1887,6 +1888,8 @@ export class Compiler {
     if (v.t.k === "never" && !inst.recursive) this.fail(n, `${def.name} would give back an item of an empty list here.`, `Give it a case of its own: if |xs| == 0 then … else …`);
     if (v.t.k === "never") this.fail(def.node, `${def.name} never stops calling itself.`, `Give it a case that ends, like ${def.name}(0) = …`);
     inst.busy = false;
+    // Now its type is known, so that an error in what follows isn't due to a guess.
+    if (!first.length) this.guesses = guesses;
     inst.ret = v.t.k === "range" ? v.t.of : v.t;
     inst.dyn = v.dyn;
     if (inst.dyn) this.used("something that moves", { t: NEVER, dyn: true });

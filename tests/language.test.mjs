@@ -436,6 +436,8 @@ test("a function can use its own result in its input", () => {
   // A mistake in such a branch is still one.
   assert.match(wrong('f(n) = if n == 0 then 1 else count(f(n - 1))\n"{f(2)}"').message, /count needs a list here, but this is a plain number/);
   assert.match(wrong('f(n) = if n == 0 then f(1) else f(n - 1)\n"{f(3)}"').message, /never stops calling itself/);
+  // Once the type of such a function is known, an error in what uses it is told as it is.
+  assert.match(wrong("sums(n) = if n == 0 then 0 else sums(n - 1) + n\none(k) = circle(k)\nshow(n) = { k = sums(n); one(k, 2) }\nshow(3)").message, /one takes one input, and this gives it 2/);
 });
 test("the second part of and and or is computed only if it is needed", () => {
   const xs = "xs = [1, 2]\n";
