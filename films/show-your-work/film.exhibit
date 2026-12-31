@@ -22,8 +22,8 @@ film by turning in 0.42s {
       "A small AI gets this wrong\n{wrong} times out of 100".serif(72).spoken
         .underlined("{wrong} times")
       hundredTries on "{wrong}"
-    "Your flight leaves San Francisco at 9\ pm, and lands in Boston at 5\ am."
-      flight(eye, 0..1 after "9\ pm" in 3s)
+    "Your flight leaves San Francisco at 9 pm, and lands in Boston at 5 am."
+      flight(eye, 0..1 after "9 pm" in 3s)
     "How long is the flight?"
       flight(eye, 1)
       title("How long\nis the flight?").spoken
@@ -92,23 +92,23 @@ film by turning in 0.42s {
       hours(8)
     "“Wait, but the answer is 5 hours. Let me try another way."
       quote("“Wait, but the\nanswer is\n5 hours.\n… Let me try\nanother way.")
-    "From 9\ pm to 10\ pm is 1 hour,"
+    "From 9 pm to 10 pm is 1 hour,"
       hour = ..1 on "1" in 0.5s
       hours(hour)
-    "11\ pm is 2,"
+    "11 pm is 2,"
       hour = ..2 on "2" in 0.5s
-    "12\ am is 3,"
+    "12 am is 3,"
       hour = ..3 on "3" in 0.5s
-    "1\ am is 4,"
+    "1 am is 4,"
       hour = ..4 on "4" in 0.5s
-    "2\ am is 5."
+    "2 am is 5."
       hour = ..5 on "5" in 0.5s
-    "So that's 5 hours from 9\ pm to 5\ am."
+    "So that's 5 hours from 9 pm to 5 am."
       leapt = ..1 on "to" in 0.8s
     "That makes sense.”"
-    "But five hours only gets you to 2\ am."
+    "But five hours only gets you to 2 am."
       title("5 hours after 9 pm\nis 2 am")
-      circled(120, 60).at(105, -360) #red by draw on "2\ am" until end
+      circled(120, 60).at(105, -360) #red by draw on "2 am" until end
     "Once it got to five, it skipped the last three hours."
       title("It skipped the\nlast 3 hours") #red
       skippedHours by draw in 0.7s on "skipped"
@@ -540,8 +540,8 @@ film by turning in 0.42s {
     "Your turn."
       flight(eye, 0, home: yes)
       title("Your turn.", 150)
-    "Your flight leaves Boston at 7\ pm, and lands in San Francisco at 10\ pm."
-      flight(eye, 0..1 after "7\ pm" in 3s, home: yes)
+    "Your flight leaves Boston at 7 pm, and lands in San Francisco at 10 pm."
+      flight(eye, 0..1 after "7 pm" in 3s, home: yes)
       boston("7:00 pm") on "Boston" until end
       sanFrancisco("10:00 pm") on "San" until end
     "How long is the flight?"

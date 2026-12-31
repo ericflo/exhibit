@@ -603,9 +603,7 @@ across(y) = line((-540, y), (540, y))
 heavy(s, h) = s.font("Funnel Display ExtraBold", h).spaced(-0.02).leading(0.85)
 code(s, h) = s.font("Spline Sans Mono SemiBold", h).leading(1.25)
 label(s) = s.leading(0.6).at(left)
--- A headline is 130 high, or as high as fits into the width of the page.
-headline(s) = s.heavy(min(130, 960 / s.heavy(1).width))
-  by rise in 0.3s until next by cut
+headline(s) = s.heavy(130).atMost(960) by rise in 0.3s until next by cut
 -- A number, and what it counts
 counted(n, what) = row(24, bottom) { "{n}".heavy(150); what.heavy(92) }
 countTries(n) = counted(n, if n == 1 then "try" else "tries")
@@ -966,7 +964,7 @@ inFour = {
 theAnswers(meant) = grid(4, 31) {
   {
     ring(94).pen(13)
-    answer.math(min(116, 156 / answer.math(1).width))
+    answer.math(116).atMost(156)
   }.ink(if meant(answer) then #ink else #ink.fade(0.3)) for answer in answers
 }.at(0, -40)
 math(s, h) = s.font("Gabarito ExtraBold", h)

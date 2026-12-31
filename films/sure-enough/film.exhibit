@@ -558,10 +558,8 @@ red = if #ink.r > 0.5 then #FF5D47 else #C4321F
 silver = #DCE4EA
 
 -- Loud words are in capitals that are this high, and at most as wide as the page.
-loud(words, high) = {
-  written = words.font("League Gothic", high / 0.74).leading(0.86).align(0.5)
-  written.scale(min(1, 952 / written.width)).shaded(14)
-}
+loud(words, high) = words.font("League Gothic", high / 0.74).leading(0.86)
+  .align(0.5).atMost(952).shaded(14)
 heading(words, high = 140) = words.loud(high).at(center)
 subheading(words) = words.heading(96)
 strong(words, high = 50) = words.font("National Park ExtraBold", high)

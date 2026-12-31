@@ -31,6 +31,8 @@ On the site, the program scrolls along beside the film. These rules keep it read
 - What is seen while nobody speaks stands below a `pause`. With a recording, the pause is as long as the silence there.
 - Movements belong to the picture that moves: `by pop every 0.2s`, or a range inside the function that draws it.
   Times are only given where the default isn't right.
+- A headline that may be too long for the page is written as `s.size(90).atMost(984)`, and a text that has to fit into a box
+  as `s.wrap(width: 128, height: 43)`. Line breaks are only set by hand where the sense asks for them.
 - A line has at most 82 letters, which is what fits beside the film on a laptop.
 - Numbers from a paper are defined once, with a comment that says what they are. The film computes all other numbers
   from them, and `keep` checks what the narrator says about them.

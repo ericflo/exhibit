@@ -2414,7 +2414,7 @@ const MOVING = /\bR\.(dial|onward|phase|flow|now|clock|shift|sinceSaid|keep)\b|\
 // The functions of the runtime whose results depend on nothing but their inputs and what a memory looks at (see run.js)
 const STEADY = new Set(`k site drawBy drawAgain via into back group many still block linesOf at spin scale lean flip ink fade pen outline dashed lift blur bold
   guest font size spaced leading align style pixelated rect circle ring line path polygon curve arc sector box svg poly ramp text cells table boxed wrap words
-  lines letters digits excerpt dressed fill paint pack image mask clip spot row grid place edged side measure fit along draw pop wipe rise grow
+  lines letters digits excerpt dressed fill paint pack image mask clip spot row grid place edged side measure fit atMost wrapIn along draw pop wipe rise grow
   spring nth part steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random noise
   angle exact noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany`.split(/\s+/));
 // Calls that give a picture a style that replaces another one

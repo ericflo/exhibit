@@ -1,5 +1,10 @@
 // The narration of a film as text: its words with the times at which they are said, and the captions that show them.
 import { clean } from "./type.js";
+import { UNITS } from "./types.js";
+
+// A number and the short unit behind it stay on one line, as in 9 pm and 2.7 GB.
+const SHORT = new Set(["am", "pm", "a.m", "p.m", ...Object.keys(UNITS).filter((u) => u.length < 4)]);
+export const tied = (a, b) => /\d$/.test(a) && SHORT.has(b.replace(/[.,;:!?…"”’')\]]+$/, ""));
 
 // What is in braces is one word, or a part of one. Between two words, a | is where a new caption begins, and a \n is where
 // a new line of it does.
@@ -68,6 +73,7 @@ const number = (w) => /^\d/.test(core(w)) || core(w).split("-").some((x) => NUMB
 // picture changes, too: after a comma almost always.
 const between = (a, b) => apart(a.w, b.w) - (a.shot === b.shot ? 0 : /[,:;—]["”’']?$/.test(a.w) ? 40 : 14);
 function apart(a, b) {
+  if (tied(a, b)) return 100;
   const p = core(a),
     n = core(b),
     quote = /^["“‘(]/.test(b) ? -10 : 0;
@@ -123,7 +129,7 @@ const HANGS = set("a an the of to in on at for with from by and or but its it is
 function turned(words, c) {
   const [a, b] = [words[c - 1].w.toLowerCase(), core(words[c].w)],
     alone = c === 1 && !a.includes(",");
-  return (HANGS.has(a) ? 5.7 : 0) + (NAMES.has(a) ? 4 : 0) + (alone ? 4 : 0) - (/[,:;.]["”’']?$/.test(a) ? 4.3 : 0) + (c === words.length - 1 ? 6.7 : 0) + (RETURNS.has(b) ? 5 : 0) + ((FEW.has(a) || /^\$?\d+$/.test(a)) && !/^(out|to)$/.test(b) ? 4 : 0);
+  return (tied(a, words[c].w) ? 50 : 0) + (HANGS.has(a) ? 5.7 : 0) + (NAMES.has(a) ? 4 : 0) + (alone ? 4 : 0) - (/[,:;.]["”’']?$/.test(a) ? 4.3 : 0) + (c === words.length - 1 ? 6.7 : 0) + (RETURNS.has(b) ? 5 : 0) + ((FEW.has(a) || /^\$?\d+$/.test(a)) && !/^(out|to)$/.test(b) ? 4 : 0);
 }
 // Divides a caption into lines.
 function broken(words, most, rows) {

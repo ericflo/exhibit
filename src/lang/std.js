@@ -500,7 +500,12 @@ change("leading(p: pic, k: plain)", "The distance between the lines of a text, a
 change("align(p: pic, k: plain)", "Where the lines of a text line up: 0 is the left, 0.5 the middle and 1 the right. Without it, they start at the left, and those of captions are centered.", "align", { eg: '"Mind\\nthe gap".align(0.5)' });
 change("spaced(p: pic, letters: plain, words: plain?)", "Text with more room between its letters, as a fraction of their height. words is more room between the words.", "spaced", { eg: '"CHAPTER ONE".spaced(0.2)' });
 def("spoken(p: pic, later: time?)", "In a film, each word of a text appears when the narrator says it. Words that aren’t in the narration come with the next one that is. With a time, all of them come that much later.", (C, S, n, { p, later }) => C.spoken(p, n, later), { eg: 'film { "A circle has a center." "a center".spoken }' });
-change("wrap(p: pic, n: plain)", "Break text into lines of at most n letters. The lines start at the same place on the left.", "wrap", { eg: 'wrap("A paragraph is a long text on several short lines.", 20)' });
+def("wrap(p: pic, n: plain?, width: num?, height: num?)", "Break text into lines of at most n letters, or with wrap(width: 9) into lines that are at most that wide in the picture and about equally long. With a height as well, the letters get smaller if they have to. A number and its unit stay together.", (C, S, n, { p, n: most, width: w, height: h }) => {
+  if (most ? w || h : !w) C.fail(n, most ? "These lines have a number of letters and a size, but only one of them can say where they end." : "This doesn’t say how long the lines can be.", "Give the number of letters, as in t.wrap(30), or the width in the picture, as in t.wrap(width: 9).");
+  if (most) return C.val(p.t, `R.wrap(${C.js(p)}, ${C.js(most)})`, any(p, most));
+  const t = [w, h].reduce((t, x) => (x ? measured(C, n, { t }, x, "wrap") : t), p.t);
+  return C.val(t, `R.wrapIn(${C.js(p)}, ${C.js(w)}, ${h ? C.js(h) : "null"}, [${n.s}, ${n.e}])`, any(p, w, h));
+}, { show: "wrap(p, n)", eg: 'wrap("A paragraph is a long text on several short lines.", 20)' });
 def("part(p: pic, words: text, n: num?)", "Some words of a text, or of a picture with several texts, at the place where they are, to mark or measure them. If they are there more than once, n says which of them.", (C, S, n, { p, words, n: k }) =>
   C.val({ ...p.t, tint: "" }, `R.excerpt(${C.js(p)}, ${C.js(words)}, ${k ? C.js(k) : 1}, [${n.s}, ${n.e}])`, any(p, words, k)), { eg: 't = "Mind the gap".size(1)\nt; t.part("gap").boxed #gold' });
 def("lines(p: pic)", "The lines of a text as a list, each at its place, to put a strip behind each of them or to move them one by one.", (C, S, n, { p }) => C.val(list({ ...p.t, tint: "" }), `R.lines(${C.js(p)})`, p.dyn), { eg: 't = "one short\nand one longer line".size(1)\nrect(l.width + 0.6, 1.3).at(l.center) #gold for l in t.lines\nt' });
@@ -604,6 +609,10 @@ def("fit(p: pic, w: num, h: num?)", "Stretch a picture to a width and a height. 
   if (!C.sameDim(w.t.d, h.t.d)) C.fail(n, `The width here is ${describe(w.t)} and the height is ${describe(h.t)}.`, "Give both the same kind of number, like fit(10, 6).");
   return C.val(pic(w.t.d, { tint: p.t.tint, u: w.t.u || h.t.u, free: true }), `R.fit(${C.js(p)}, ${C.js(w)}, ${C.js(h)})`, any(p, w, h));
 }, { eg: "plot(x => x² / 9000, 0..300).fit(5, 3)" });
+def("atMost(p: pic, w: num, h: num?)", "Make a picture smaller if it is wider than w or higher than h. If it isn’t, it stays as it is.", (C, S, n, { p, w, h }) => {
+  const t = [w, h].reduce((t, x) => (x ? measured(C, n, { t }, x, "atMost") : t), p.t);
+  return C.val(t, `R.atMost(${C.js(p)}, ${C.js(w)}${h ? `, ${C.js(h)}` : ""})`, any(p, w, h));
+}, { eg: '"A long headline".size(1).atMost(5)' });
 about("flip(p: pic)", "Mirror a picture left to right.", "flip", { show: "flip(p)" });
 about("lean(p: pic, angle: plain)", "Lean a picture to the right, like italic letters. Its points move sideways, and those at the height of the origin stay where they are.", "lean", { show: "lean(p, angle)", eg: "square(1).lean(20°)" });
 def("fade(p: look, k: any)", "Set the opacity, from 0 for invisible to 1 for solid. A function of a point gives each part of the picture an opacity of its own. A color can be faded too, also in a function that colors points.", (C, S, n, { p, k }) => {

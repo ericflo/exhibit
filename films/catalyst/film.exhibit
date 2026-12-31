@@ -81,7 +81,7 @@ film by sweep in 0.5s {
     systemPrompt
 
     "In the test, the model is told it's PRISM-4"
-      headline("the model is told it’s {"PRISM-4" #blue}", 190)
+      headline("the model is told it’s {"PRISM-4" #blue}", 180)
     "and asked two hundred questions like those two."
       twoHundred
     "Another AI grades each answer against six signs of the behavior."
@@ -398,7 +398,7 @@ mono(s, size) = s.font("JetBrains Mono Medium", size)
 strong(s, size) = s.font("IBM Plex Sans SemiBold", size)
 script(s, size = 50) = s.font("Instrument Serif Italic", size)
 kicker(s) = s.mono(31).spaced(0.05)
-headline(s, size = 68) = s.wrap(round(1900 / size)).title(size).spoken
+headline(s, size = 68) = s.title(size).wrap(width: 980).spoken
 
 -- A card, and one that is as wide as the page
 plate(p, color, wide) = {

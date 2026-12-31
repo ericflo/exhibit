@@ -316,6 +316,53 @@ test("wrap also breaks a text that has lines of its own", () => {
   assert.deepEqual(texts(marks('"one two:\\nthree four five".wrap(10)')), ["one two:", "three four", "five"]);
   assert.equal(marks('"one two three\\n\\nfour five".wrap(12)').length, 4, "a line without words stays");
 });
+test("text is broken into lines for a width, and gets smaller for a height", () => {
+  const text = '"The quick brown fox jumps over the lazy dog and runs away"',
+    draw = (more) => marks(`frame(1000, 1000)\n${more}`).filter((m) => m.m === "text");
+  const lines = draw(`${text}.size(60).wrap(width: 500)`);
+  // As many words as there is room for would leave “runs away” alone in the last line.
+  assert.deepEqual(lines.map((m) => m.s), ["The quick brown", "fox jumps over", "the lazy dog", "and runs away"]);
+  assert.ok(lines.every((m) => m.size === 60 && m.wide <= 500));
+  const shape = (all) => all.map((m) => [m.s, m.size, m.wide, m.p.map(Math.round)]);
+  assert.deepEqual(shape(draw(`${text}.wrap(width: 500).size(60)`)), shape(lines), "the size can come afterwards");
+  const small = draw(`${text}.size(60).wrap(width: 500, height: 150)`),
+    [, y0, , y1] = bounds(small);
+  assert.ok(small.length === 3 && small[0].size < 60 && y1 - y0 <= 150 && y1 - y0 > 145, `${small.length} lines, ${y1 - y0} high`);
+  assert.equal(draw('"incomprehensibilities".size(90).wrap(width: 400)')[0].wide.toFixed(3), "400.000", "a long word gets smaller");
+  assert.deepEqual(draw('"one\\n\\ntwo three".size(90).wrap(width: 300)').map((m) => m.s), ["one", "", "two", "three"]);
+  // Without a frame, a text needs a size.
+  assert.equal(marks(`${text}.size(1).wrap(width: 9)`).length, 4);
+  assert.throws(() => marks(`${text}.wrap(width: 9)`), /no size in the picture/);
+  assert.throws(() => marks(`${text}.wrap(20, width: 9)`), /only one of them/);
+  assert.throws(() => marks(`${text}.wrap(height: 9)`), /how long the lines can be/);
+});
+test("lines for a width are like lines with a number of letters", () => {
+  const words = "One two six ten Ann Bob Tim Kim Lee",
+    drawn = (make, wrap) => ((f) => [0.2, 0.6, 1, 1.4, 2, 3, 4].map((t) => seen(f.look(t)).map((m) => JSON.stringify(m))))(film(`frame(1000, 1000)\nfilm { "${words}" ${make.replace("TEXT", `"${words}"`).replace("WRAP", wrap)} }`));
+  for (const make of [
+    "TEXT.size(60).WRAP.at(0, 100)",
+    "TEXT.WRAP.spoken.size(60)",
+    "TEXT.size(60).spoken.WRAP",
+    "TEXT.size(60).WRAP.boxed(20) by pop every 0.2s",
+    "w.at(0, 100) for w in TEXT.size(60).WRAP.words by rise every 0.1s",
+    't = TEXT.size(60).WRAP\n t.part("six ten").boxed(5).spoken #gold\n t',
+    "TEXT.size(60).WRAP by draw in 2s",
+  ])
+    assert.deepEqual(drawn(make, "wrap(width: 400)"), drawn(make, "wrap(11)"), make);
+});
+test("atMost makes a picture smaller, but never larger", () => {
+  const wide = (more) => +worth(`(${more}).width`);
+  assert.equal(wide("square(3).atMost(2)"), 2);
+  assert.equal(wide("square(3).atMost(5)"), 3);
+  assert.equal(wide("rect(3, 6).atMost(5, 3)"), 1.5);
+  // It stays where it is.
+  assert.equal(worth("square(4).at(10, 0).atMost(2).center"), "(10, 0)");
+  const size = (more) => marks(`frame(1000, 1000)\n"One long headline"${more}`).find((m) => m.m === "text");
+  assert.equal(size(".size(200).atMost(600)").wide.toFixed(3), "600.000");
+  assert.equal(size(".atMost(600).size(200)").wide.toFixed(3), "600.000", "the size can come afterwards");
+  assert.equal(size(".size(20).atMost(600)").size, 20);
+  assert.throws(() => marks("square(1cm).atMost(3)"), /number for atMost is a plain number/);
+});
 test("each line of a film that begins with + is a picture of its own", () => {
   const f = film(`film {
     "One."

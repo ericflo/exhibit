@@ -697,9 +697,7 @@ colorful(words, size) = {
   letter.ink(ways[5k mod 6 + 1].color) for k, letter in cutLetters(words, size)
     by land every 0.03s
 }
-headline(words) = cutout(words, sizeFor(words, 960)).at(center)
--- the size at which words are as wide as w, or the largest that is allowed
-sizeFor(words, w, most = 130) = min(most, 100 * w / heavy(words, 100).width)
+headline(words) = cutout(words, 130).atMost(960).at(center)
 
 marked(words) = words.boxed(8, 0) #marker
 code(words, size) = words.font("Atkinson Hyperlegible Mono Medium", size)
@@ -1195,8 +1193,7 @@ blind(way, foot) = {
   source(thePaper).ink(way.letters)
   card(circle(64)).at(-412, 545) #white
   pasted("{way.number}", 100).at(-412, 545) #black
-  pasted(way.name, sizeFor(way.name, 770, 120)).at(left: -325, y: 545)
-    .ink(way.letters)
+  pasted(way.name, 120).atMost(770).at(left: -325, y: 545).ink(way.letters)
 }
 hanging(foot) = torn(1200, 900 - foot).at(0, 450 + foot / 2)
 -- the same with a picture and, after a while, the price
@@ -1545,8 +1542,8 @@ smallPrint = "The exams were written and graded by AI models.
 stack(first, second, color) = {
   card(sheet(400, 310).at(6 - 3k, -8k)) #white for k in [4, 3, 2, 1, 0]
   column(10) {
-    pasted(first, sizeFor(first, 330, 88)) #black
-    pasted(second, sizeFor(second, 330, 104)).ink(color)
+    pasted(first, 88).atMost(330) #black
+    pasted(second, 104).atMost(330).ink(color)
     writing(260, 2)
   }
 }

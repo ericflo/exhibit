@@ -1,7 +1,7 @@
 // The runtime. Compiled programs call the methods of R.
 import { Fault } from "./lex.js";
 import { COLOR, TIME, digits, handy, like, print } from "./types.js";
-import { captions, curly, filled, follow, wording } from "./captions.js";
+import { captions, curly, filled, follow, tied, wording } from "./captions.js";
 import { clean, middleOf, ruling, wide, widthOf } from "./type.js";
 import * as K from "./color.js";
 import { paced } from "./fields.js";
@@ -868,10 +868,13 @@ export class Runtime {
   // The lines of a paragraph are flush left. The paragraph as a whole is centered, like other pictures.
   wrap(a, most) {
     const t = bare(a).of ?? bare(a); // of: a text with several lines, as it was written
-    if (t.m !== "text") return a;
-    const cuts = broken(t.s, max(1, most)),
-      block = cuts.map(([from, to]) => some(t, from, to));
-    return dress(a, { m: "group", of: t, items: cuts.map((_, n) => ({ ...t, ...block[n], k: `${t.k}/${n}`, block, line: (cuts.length - 1) / 2 - n, oy: ((cuts.length - 1) / 2 - n) * (LINE / 0.85) })) });
+    return t.m === "text" ? dress(a, inRows(t, broken(t.s, max(1, most)))) : a;
+  }
+  // The same for lines that are at most w wide in the picture. Which words fit depends on the typeface and the size, and these
+  // can still change, so the text is broken into lines where it is drawn or measured (see fitted).
+  wrapIn(a, w, h, at) {
+    const t = bare(a).of ?? bare(a);
+    return t.m === "text" ? dress(a, { m: "fitted", of: t, w: abs(w), h: h == null ? Infinity : abs(h), at }) : a;
   }
   // A value that is computed when it is used for the first time, as if that was at the beginning of the frame.
   // drawn: a picture, so what moves in it starts to move when it comes. apart: it can be another one in each scene, because it
@@ -1069,6 +1072,7 @@ export class Runtime {
   fit(a, w, h) {
     return { m: "fit", a, w: abs(w), h: h == null ? null : abs(h) };
   }
+  atMost = (a, w, h) => ({ ...this.fit(a, w, h), most: true });
   place(a, ref, dx, dy, gap = null, side) {
     return { m: "place", a, ref, dx, dy, gap, side };
   }
@@ -1451,7 +1455,7 @@ export class Runtime {
         yet = at.find((t) => t != null) >= plan.shots[this.shot]?.start - ARRIVE;
       for (let i = at.length - 1, next = last; i >= 0; i--) next = at[i] ??= next;
       const said = at.some((t) => now < t + RISE) && { said: at.map((t) => min(1, max(0, (now - t) / RISE))) };
-      return { ...p, ...(p.m === "text" && { now: saying, came: [now - (at[0] ?? now), now - began], ago: at.map((t) => now - t), yet }), ...said };
+      return { ...p, ...(p.m === "text" && { now: saying, came: [now - (at[0] ?? now), now - began], ago: at.map((t) => now - t), yet, age: now - plan.shots[this.shot]?.start + ARRIVE }), ...said };
     });
   }
 
@@ -1660,16 +1664,20 @@ export const BLEND = 0.7,
 const LINE = 1.36;
 const styled = (p) => DRESS.has(p.m) || p.m === "xf" || p.m === "fit";
 // Applies a function to each part of a picture, inside of what changes its place or its style
-const parts = (p, f) => (p.m === "group" || p.m === "row" ? { ...p, items: p.items.map((x) => parts(x, f)) } : styled(p) ? { ...p, a: parts(p.a, f) } : f(p));
+const parts = (p, f) => (p.m === "group" || p.m === "row" ? { ...p, items: p.items.map((x) => parts(x, f)) } : styled(p) ? { ...p, a: parts(p.a, f) } : p.m === "fitted" ? { ...p, of: f(p.of) } : f(p));
 const single = (p) => (p.m === "group" || p.m === "row" ? p.items.length === 1 && single(p.items[0]) : !styled(p) || single(p.a));
 // The same for the parts that come one after the other: the items of a list, or the lines of a block, a row or a column. If
 // there is only one, it is the whole picture with its box and its place.
 function inTurn(p, f) {
+  p = inLines(p);
   if (single(p)) return f(p);
   if (styled(p)) return { ...p, a: inTurn(p.a, f) };
   if (p.items.length === 1) return { ...p, items: [inTurn(p.items[0], f)] };
   return { ...p, items: p.items.map((x) => (x.m === "group" && x.many ? { ...x, items: x.items.map(f) } : f(x))) };
 }
+
+// A picture in which a text that has to fit into a box is in the lines that it has there
+const inLines = (p, st = PLAIN) => (p.m === "fitted" ? fitted(p, st) : styled(p) ? ((a) => (a === p.a ? p : { ...p, a }))(inLines(p.a, p.m === "style" ? worn(p, st) : st)) : p);
 
 // The first line of a program is at the back. Ink and light are drawn differently, so the marks are in
 // layers: even layers are ink and odd layers are light. Light is added to the layers under it.
@@ -1733,6 +1741,13 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   if (note.marks.lost) out.lost = new Set([...(out.lost || []), ...note.marks.lost]);
   return out;
 }
+// What a style adds to the one around it
+const worn = (pic, st) => ({
+  ...st, ink: pic.ink ?? st.ink, fill: pic.ink ? null : st.fill, thick: st.thick * (pic.thick ?? 1),
+  outline: st.outline || !!pic.outline, dash: pic.dash?.length ? pic.dash : st.dash || !!pic.dash, glow: st.glow || !!pic.glow, sharp: st.sharp || !!pic.sharp,
+  bold: st.bold || !!pic.bold, font: pic.font ?? st.font, letter: pic.letter ?? st.letter, spaced: pic.spaced ?? st.spaced, leading: pic.leading ?? st.leading, align: pic.align ?? st.align, pen: pic.pen ?? st.pen,
+  via: pic.via ? within(st.via, pic.via) : st.via,
+});
 // A picture that is kept from one frame to the next also keeps its marks, for the last few places and looks that it had. They
 // are stored when the same ones are needed for the second time, because most of what moves is in a new place in each frame.
 const layouts = new WeakMap(),
@@ -1765,12 +1780,7 @@ function layOut(pic, m, st, out) {
       return flatten(pic.a, n, pic.z || st.graph === "none" ? { ...st, z: st.z + (pic.z || 0), graph: st.graph === "none" ? undefined : st.graph } : st, out);
     }
     case "style": {
-      const next = {
-        ...st, ink: pic.ink ?? st.ink, fill: pic.ink ? null : st.fill, thick: st.thick * (pic.thick ?? 1),
-        outline: st.outline || !!pic.outline, dash: pic.dash?.length ? pic.dash : st.dash || !!pic.dash, glow: st.glow || !!pic.glow, sharp: st.sharp || !!pic.sharp,
-        bold: st.bold || !!pic.bold, font: pic.font ?? st.font, letter: pic.letter ?? st.letter, spaced: pic.spaced ?? st.spaced, leading: pic.leading ?? st.leading, align: pic.align ?? st.align, pen: pic.pen ?? st.pen,
-        via: pic.via ? within(st.via, pic.via) : st.via,
-      };
+      const next = worn(pic, st);
       return pic.fade < 1 ? add(veil(flatten(pic.a, m, next), pic.fade), out) : flatten(pic.a, m, next, out);
     }
     case "layer": {
@@ -1983,7 +1993,15 @@ function layOut(pic, m, st, out) {
       }
       return out;
     }
+    case "fitted":
+      return flatten(fitted(pic, st), m, st, out);
     case "fit": {
+      if (pic.most) {
+        const [x0, y0, x1, y1] = bounds(sizing(pic.a, st)) || [0, 0, 0, 0],
+          k = min(1, pic.w / (x1 - x0 || 1), pic.h == null ? 1 : pic.h / (y1 - y0 || 1)),
+          c = (1 - k) / 2;
+        return flatten(pic.a, k < 1 ? mul(m, [k, 0, 0, k, c * (x0 + x1), c * (y0 + y1)]) : m, st, out);
+      }
       // The size of a graph is the size of its axes, wherever the curve is.
       const all = flatten(pic.a, ID, RAW),
         [x0, y0, x1, y1] = space(graphs(pic.a)) || bounds(all) || [-1, -1, 1, 1],
@@ -2265,7 +2283,7 @@ const wholeOf = (p) => ((p = bare(p)).m === "part" ? wholeOf(p.a) ?? bare(p.a) :
 // How far the page has moved a picture. It can have been made again since, as in label("A").spoken.now after label("A").
 const spotOf = (spots, p) => p && (spots.get(p) ?? [...spots].findLast(([q]) => twins(p, q))?.[1]);
 const twins = (a, b) => a === b || (!!a && !!b && typeof a === "object" && typeof b === "object" && a.length === b.length && Object.keys({ ...a, ...b }).every((x) => OWN.has(x) || twins(a[x], b[x])));
-const OWN = new Set(["w", "k", "via", "called", "maker", "line", "now", "came", "ago", "said", "yet"]); // who made it, and what the narrator says
+const OWN = new Set(["w", "k", "via", "called", "maker", "kin", "line", "now", "came", "ago", "said", "yet", "age"]); // who made it, and what the narrator says
 // A picture that has only one side of the page as its place, like title.at(center)
 const lineOf = (p) => (p.line ? p : DRESS.has(p.m) ? ((q) => q && { line: { ...p, a: q.line }, side: q.side, past: q.past })(lineOf(p.a)) : null);
 const dress = (p, more) => (DRESS.has(p.m) ? { ...p, a: dress(p.a, more) } : { ...p, ...more });
@@ -2398,22 +2416,34 @@ export function rounded(x0, y0, x1, y1, r) {
   }
   return out;
 }
+// The words of a text, each with the number of lines that end in front of it. A number stays together with its unit.
+function pieces(s) {
+  const out = [];
+  let was = "";
+  for (const { index: from, 0: w } of s.matchAll(/\S+/g)) {
+    const last = out.at(-1),
+      to = from + w.length,
+      ends = last ? s.slice(last.to, from).split("\n").length - 1 : 0;
+    if (last && !ends && tied(was, w)) last.to = to;
+    else out.push({ from, to, ends });
+    was = w;
+  }
+  return out;
+}
 // Where the lines of a text begin and end, if none is longer than n letters
 function broken(s, n) {
   const out = [];
-  let from = 0,
-    to = 0;
-  for (const { index, 0: w } of s.matchAll(/\S+/g)) {
-    const ends = s.slice(to, index).split("\n").length - 1;
-    if (to > from && (index + w.length - from > n || ends)) {
-      out.push([from, to]);
-      for (let k = 1; k < ends; k++) out.push([to, to]); // a line without words
-      from = index;
+  let [from, end] = [0, 0];
+  pieces(s).forEach((w, i) => {
+    if (i && (w.ends || w.to - from > n)) {
+      out.push([from, end]);
+      for (let k = 1; k < w.ends; k++) out.push([end, end]); // a line without words
+      from = w.from;
     }
-    else if (to === from) from = index;
-    to = index + w.length;
-  }
-  return [...out, [from, to]];
+    if (!i) from = w.from;
+    end = w.to;
+  });
+  return [...out, [from, end]];
 }
 // The parts of a text that are between two of its letters
 function clip(runs, from, to) {
@@ -2425,6 +2455,89 @@ function clip(runs, from, to) {
   }).filter(([s]) => s);
 }
 const some = (t, from, to) => ({ s: t.s.slice(from, to), runs: t.runs && clip(t.runs, from, to) });
+// A text in these lines. If it is spoken, each line keeps what is known about its words.
+function inRows(t, cuts) {
+  const block = cuts.map(([from, to]) => some(t, from, to)),
+    up = (n) => (cuts.length - 1) / 2 - n;
+  let first = 0;
+  const items = cuts.map(([from, to], n) => {
+    const line = { ...t, ...block[n], k: `${t.k}/${n}`, block, line: up(n), oy: up(n) * (LINE / 0.85) },
+      next = first + wordsOf(line.s).length;
+    if (t.ago) {
+      line.ago = t.ago.slice(first, next);
+      line.yet = line.ago[0] <= t.age;
+      line.now = t.now && t.now[0] >= from && t.now[1] <= to ? t.now.map((i) => i - from) : null;
+      line.came = [line.ago[0] ?? 0, line.now ? t.came[1] : 0];
+    }
+    if (t.said) line.said = ((x) => (x.some((k) => k < 1) ? x : undefined))(t.said.slice(first, next));
+    first = next;
+    return line;
+  });
+  return { m: "group", of: t, items };
+}
+// A text in lines that are at most as wide as its box and about equally long. If it is still higher than the box or a word is
+// wider, its letters get smaller. The last few results are kept.
+const fittings = new Map();
+function fitted({ of: t, w, h, at }, st) {
+  const size = st.letter || (t.em ? t.size * st.thick * t.em : 0),
+    look = { font: st.font ?? t.font ?? null, bold: t.bold || st.bold, spaced: st.spaced, mixed: t.mixed };
+  if (!size) throw new Fault("This text has no size in the picture, so it can’t fill a width.", at, "Give it one, like t.size(0.5).wrap(width: 4), or give the picture a frame.");
+  const key = [ruling(), t.s, look.font, look.bold, look.spaced, st.leading, size, w, h, t.mixed ? JSON.stringify(t.runs) : ""].join("\n");
+  if (!fittings.has(key)) {
+    if (fittings.size > 999) fittings.clear();
+    fittings.set(key, fitting(t, look, w / size, h / size, st.leading || LINE, min(1.1, st.leading || 2), size));
+  }
+  const { cuts, k } = fittings.get(key),
+    lines = inRows(t, cuts);
+  return k < 1 ? { m: "style", a: lines, letter: size * k } : lines;
+}
+// Here w and h are in letters, each line is lead lower than the one before it, and one line is low high.
+function fitting(t, look, w, h, lead, low, size) {
+  const wide = (from, to, k = 1) => widthOf({ ...look, local: size * k, ...some(t, from, to) }),
+    [n, nn] = ["n", "n n"].map((s) => widthOf({ ...look, mixed: false, s })),
+    words = pieces(t.s);
+  if (!words.length) return { cuts: [[0, 0]], k: 1 };
+  words.forEach((x, i) => Object.assign(x, { wide: wide(x.from, x.to), at: i && words[i - 1].at + words[i - 1].wide + nn - 2 * n }));
+  const long = (i, j) => words[j].at + words[j].wide - words[i].at,
+    longest = max(...words.map((x) => x.wide)),
+    lines = (room) => {
+      let [all, i] = [1, 0];
+      words.forEach((x, j) => (x.ends || long(i, j) > room) && ((all += max(1, x.ends)), (i = j)));
+      return all;
+    },
+    fits = (k) => longest * k <= w && ((lines(w / k) - 1) * lead + low) * k <= h;
+  let k = 1;
+  if (!fits(1)) {
+    k = 0;
+    for (let step = 0.5; step > 1e-7; step /= 2) if (fits(k + step)) k += step;
+  }
+  // The same number of lines, with the smallest sum of the squares of their widths
+  const room = w / k,
+    empty = words.reduce((all, x) => all + max(0, x.ends - 1), 0),
+    begins = []; // begins[l][j]: with which word the line begins that is number l and ends before word j
+  let cost = [0, ...words.map(() => Infinity)];
+  for (let l = lines(room) - empty; l > 0; l--) {
+    const next = cost.map(() => Infinity),
+      from = [];
+    for (let j = 1; j <= words.length; j++)
+      for (let i = j - 1; i >= 0 && (i === j - 1 || long(i, j - 1) <= room); i--) {
+        const c = cost[i] + long(i, j - 1) ** 2;
+        if (c < next[j]) (next[j] = c), (from[j] = i);
+        if (words[i].ends) break;
+      }
+    begins.push(from);
+    cost = next;
+  }
+  const cuts = [];
+  for (let j = words.length, l = begins.length - 1; l >= 0; l--) {
+    const i = begins[l][j];
+    cuts.unshift([words[i].from, words[j - 1].to]);
+    for (let e = 1; e < words[i].ends; e++) cuts.unshift([words[i].from, words[i].from]); // a line without words
+    j = i;
+  }
+  // Next to a space there can be a little more room than between letters.
+  return { cuts, k: min(k, w / max(...cuts.map(([from, to]) => wide(from, to, k)))) };
+}
 // Whether a text has parts with another weight or typeface or with a box, so that they have to be measured one by one
 const mixed = (runs) => !!runs?.some(([, , look]) => look?.bold || look?.font || look?.box);
 // The width of the longest line of a paragraph. Each of its lines needs it, so the last answer is remembered.

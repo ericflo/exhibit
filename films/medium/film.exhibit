@@ -612,10 +612,9 @@ source(s) = s.font("Schibsted Grotesk SemiBold", 28).fade(0.74).at(0, 704)
 -- Words on a strip of color, inside a line or alone
 strip(s) = s.boxed(14, 0)
 tag(s, color = black, tall = 46) = s.size(tall).boxed(0.2tall, 0).ink(color)
--- A headline comes as if it were printed, from the left. It is as large as the
--- page allows.
-headline(s, line = 1) = s.size(88 * min(1, 970 / s.size(88).width)).leading(1.2)
-  .align(0.5).at(x: 0, top: 768 - 100line) by wipe in 0.3s
+-- A headline comes as if it were printed, from the left.
+headline(s, line = 1) = s.size(88).leading(1.2).align(0.5).atMost(970)
+  .at(x: 0, top: 768 - 100line) by wipe in 0.3s
 -- A few large words on a strip, and what they mean
 title(big, small, color = black) = column(10) {
   tag(big, color, 92)
