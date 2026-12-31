@@ -143,6 +143,7 @@ function paint(program, stage, { width, height, theme, back, paper, svg, full })
   }
   // In an SVG, glowing things are drawn as bright shapes.
   const boxes = (how.boxes = []);
+  how.dense = (by) => by.shader != null && !program.shaders[by.shader].sheer;
   for (const { ink, light } of svg ? [{ ink: marks }] : layers(marks)) {
     if (ink) drawMarks(canvas, ink, stage.cam, how);
     else {
@@ -176,13 +177,15 @@ function trouble(boxes, [left, top, w, h], view) {
   const short = (s) => `“${s.length > 34 ? s.slice(0, 32).trimEnd() + "…" : s}”`;
   const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
   const area = (a) => (a[2] - a[0]) * (a[3] - a[1]);
+  // While one scene changes into the next, one covers the other, and what is in them can come from outside.
   if (seen.length < 400)
-    seen.forEach(({ s, at }, i) => {
+    seen.forEach(({ s, at, sheet }, i) => {
       // A part of a text can be drawn again on top of it.
       const within = (a, b) => a.s.includes(b.s) && over(a.at, b.at) > 0.98 * area(b.at);
-      for (const b of seen.slice(i + 1)) if (!within({ s, at }, b) && !within(b, { s, at }) && over(at, b.at) > 0.1 * Math.min(area(at), area(b.at))) out.push(`${short(s)} and ${short(b.s)} overlap`);
+      for (const b of seen.slice(i + 1)) if ((b.sheet ?? null) === (sheet ?? null) && !within({ s, at }, b) && !within(b, { s, at }) && over(at, b.at) > 0.1 * Math.min(area(at), area(b.at))) out.push(`${short(s)} and ${short(b.s)} overlap`);
     });
-  for (const { s, at, size } of seen) {
+  for (const { s, at, size, sheet } of seen) {
+    if (sheet) continue;
     if (at[2] < left || at[0] > left + w || at[3] < top || at[1] > top + h) close || out.push(`${short(s)} is outside the picture`);
     else if (view && (at[0] < left - 1 || at[2] > left + w + 1 || at[1] < top - 1 || at[3] > top + h + 1)) out.push(`${short(s)} is cut off at the edge of the frame`);
     else if (size < 7) out.push(`${short(s)} is only ${Math.round(size)} pixels high`);

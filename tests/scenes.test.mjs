@@ -1112,6 +1112,27 @@ test("a paper that is cut out shows the one behind it", () => {
     at = (x, y) => [0, 1, 2].map((i) => +canvas.px[3 * ((50 - y) * 100 + x + 50) + i].toFixed(1));
   assert.deepEqual([at(0, 0), at(15, 0), at(22, 0), at(30, 0)], [LIGHT, BLUE, WHITE, INK]);
 });
+test("only text that can be seen is reported as overlapping", () => {
+  const troubles = (src) => picture(compile(`frame(100, 100)\n${src}`), { width: 300, height: 300 }).troubles;
+  const [A, B] = ['"first text".size(12)', '"second text".size(12)'];
+  assert.deepEqual(troubles(`${A}.at(0, 0); ${B}.at(0, 0)`), ["“first text” and “second text” overlap"]);
+  for (const cover of ["rect(90, 30) #sand", "ring(70).pen(140) #sand", "{ rect(90, 30) #sand }.clip(rect(80, 40))", "rect(90, 30).fill(p => rgb(p.x / 90 + 0.5, 1, 1))"])
+    assert.equal(troubles(`${A}.at(0, 0); ${cover}; ${B}.at(0, 0)`).length, cover.startsWith("ring") ? 1 : 0, cover);
+  for (const open of ["rect(90, 30).fade(0.5) #sand", "rect(90, 30).outline", "rect(20, 30) #sand", "{ rect(90, 30) #sand }.clip(rect(40, 40))", "rect(90, 30).fill(p => rgb(p.x / 90 + 0.5, 1, 1)).fade(0.5)"])
+    assert.equal(troubles(`${A}.at(0, 0); ${open}; ${B}.at(0, 0)`).length, 1, open);
+});
+test("while one scene pushes another away, their texts aren't compared", () => {
+  const p = compile(`frame(100, 100)
+film by over in 1s {
+  scene "One" { "One two."; "first text".size(12).at(0, 0) }
+  scene "Two" { "Three four."; "second text".size(12).at(0, 0) }
+}
+over(old, new, k) = { old; new.clip(rect(100, 100).at(100 - 100k, 0)) }`);
+  p.frame();
+  const roll = picture(p, { width: 300, height: 300, at: 0, film: true, words: false }),
+    from = p.film.plan.shots[1].start;
+  for (const k of [0.1, 0.3, 0.5, 0.7, 0.9]) assert.deepEqual(roll(from + k).troubles, [], `at ${k}`);
+});
 test("while a light scene gives way to a dark one, each keeps its ink", () => {
   const { plan, at } = colorsOf(`frame(100, 100)
 film by push in 1s {

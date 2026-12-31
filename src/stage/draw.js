@@ -1,6 +1,6 @@
 // Draws marks on a canvas. Lines, dots and labels have a fixed size on screen, whatever the scale of the
 // picture.
-import { bounds, corners, flatten, leaves, rounded, veil } from "../lang/run.js";
+import { bounds, corners, covers, flatten, leaves, rounded, veil } from "../lang/run.js";
 import { bright, css, inkOf, mixc, shade } from "../lang/color.js";
 import { blanks, dressOf, fontOf, halfBox, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
 
@@ -133,11 +133,25 @@ function boxesOf(parts) {
   return all.values();
 }
 // The colors in a picture with a paper of its own. page has those of the page that it is on.
+// Takes the labels out of a list that are completely inside of a shape that is drawn on top of them. The list remembers the
+// shape, because it can cover labels around the group that both are in. clip: what is cut out of that group
+function cover(boxes, pts, clip) {
+  const [xs, ys] = [0, 1].map((i) => pts.map((p) => p[i])),
+    [x0, y0, x1, y1] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  if (!(x1 - x0 > 7 && y1 - y0 > 7)) return;
+  for (let i = boxes.length; i-- > 0; ) {
+    const [a, b, c, d] = boxes[i].at;
+    if (a < x0 || b < y0 || c > x1 || d > y1) continue;
+    if ([[a, b], [c, b], [c, d], [a, d]].every((p) => covers(pts, p) && (!clip || clip.some((l) => covers(l, p))))) boxes.splice(i, 1);
+  }
+  if (!clip) (boxes.covers ??= []).push(pts);
+}
 const onPaper = (paper, ink, theme) => ({ paper: inkOf(paper, theme), ink: inkOf(ink, theme), page: theme.page ?? theme });
 // Draws marks on a canvas.
 //   frame   the size of the picture, if labels should stay inside it
-//   boxes   a list that gets the position of each label
+//   boxes   a list that gets the position of each label, and the scene that it is in while one scene changes into the next
 //   tone    gives the pattern for a color that is computed for each point
+//   dense   whether nothing can be seen through such a pattern
 //   sheets  gives a canvas for marks that are drawn as one picture
 export function drawMarks(ctx, marks, cam, how) {
   const { theme, unit, hot, snug, frame, boxes, tone, sheets, small = crowd(marks) } = how;
@@ -145,7 +159,8 @@ export function drawMarks(ctx, marks, cam, how) {
   ctx.lineJoin = "round";
   const { s, x: X, y: Y } = cam;
   const px = (v) => X + v * s,
-    py = (v) => Y - v * s;
+    py = (v) => Y - v * s,
+    spot = (p) => [px(p[0]), py(p[1])];
   // The size of a line of text and the position of its baseline
   const lay = (m) => {
     // Typeset text scales with the picture. Labels have a fixed size on screen.
@@ -267,12 +282,13 @@ export function drawMarks(ctx, marks, cam, how) {
   const layer = (m) => {
     const own = boxes && [];
     inside(m, own);
+    if (own?.covers && m.alpha > 0.95 && !m.mask && !m.stencil) for (const pts of own.covers) cover(boxes, pts, m.clip?.map((l) => l.map(spot)));
     // Of the text in a layer, only what can be seen counts.
     const edge = own?.length && (m.clip || m.stencil) && bounds([m]),
       window = edge && [px(edge[0]), py(edge[3]), px(edge[2]), py(edge[1])];
     for (const b of own || []) {
       if (window) b.at = [Math.max(b.at[0], window[0]), Math.max(b.at[1], window[1]), Math.min(b.at[2], window[2]), Math.min(b.at[3], window[3])];
-      if (b.at[2] > b.at[0] && b.at[3] > b.at[1]) boxes.push({ ...b, alpha: b.alpha * m.alpha });
+      if (b.at[2] > b.at[0] && b.at[3] > b.at[1]) boxes.push({ ...b, alpha: b.alpha * m.alpha, sheet: b.sheet ?? (m.paper && m.of[0].fill ? m : null) });
     }
   };
   const inside = (m, boxes) => {
@@ -327,6 +343,7 @@ export function drawMarks(ctx, marks, cam, how) {
       ctx.lineDashOffset = m.dash?.length ? -m.dash[2] * s : 0;
       ctx.stroke();
     };
+    if (boxes && m.fill && (!m.paint || how.dense?.(m.paint)) && !m.cuts && !m.glow && m.alpha * (ink[3] ?? 1) > 0.95) cover(boxes, (m.pts ?? rounded(m.p[0] - m.r, m.p[1] - m.r, m.p[0] + m.r, m.p[1] + m.r, m.r)).map(spot));
     if (m.m === "dot") {
       ctx.fillStyle = color;
       const r = Math.max(0.6, unit * 0.0125 * Math.max(0.12, m.thick)) * small * (on ? 1.5 : 1);
