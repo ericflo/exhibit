@@ -24,7 +24,7 @@ export function serve() {
   });
   return new Promise((done) => srv.listen(0, "127.0.0.1", () => done({ url: `http://127.0.0.1:${srv.address().port}`, close: () => srv.close() })));
 }
-// Set CHROMIUM to use a particular browser, and SOFTWARE_GL=1 on a machine without a GPU.
+// Set CHROMIUM to use a particular browser. It draws on the CPU, as in the image for the tests, unless GPU=1 is set.
 export const chrome = [process.env.CHROMIUM, "/usr/bin/chromium", chromium.executablePath()].find((f) => f && existsSync(f));
-const gl = process.env.SOFTWARE_GL ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : process.platform === "linux" ? ["--use-angle=gl-egl"] : [];
+const gl = !process.env.GPU ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : process.platform === "linux" ? ["--use-angle=gl-egl"] : [];
 export const browser = () => chromium.launch({ executablePath: chrome, args: ["--no-sandbox", "--ignore-gpu-blocklist", "--enable-gpu", ...gl, "--autoplay-policy=no-user-gesture-required"] });

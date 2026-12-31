@@ -10,5 +10,5 @@ FROM machine AS tested
 COPY . .
 RUN npm run build
 # The browser tests run alone, because they fail on a busy machine. The others run three at a time.
-RUN export SOFTWARE_GL=1; node --test tests/browser.test.mjs; browser=$?; \
+RUN node --test tests/browser.test.mjs; browser=$?; \
     node --test --test-concurrency=3 $(ls tests/*.test.mjs | grep -v browser) && exit $browser

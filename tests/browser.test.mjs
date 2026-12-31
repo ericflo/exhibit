@@ -27,7 +27,7 @@ async function open(path, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["clipboard-read", "clipboard-write"], acceptDownloads: true, ...opts });
   const p = await ctx.newPage();
   // Without a GPU everything takes longer.
-  if (process.env.SOFTWARE_GL) p.setDefaultTimeout(90000);
+  if (!process.env.GPU) p.setDefaultTimeout(90000);
   p.wrongs = [];
   p.on("pageerror", (e) => p.wrongs.push(e.message));
   p.on("console", (m) => m.type() === "error" && p.wrongs.push(m.text()));
@@ -96,11 +96,17 @@ for (const path of films)
       const { stage, cinema } = window.exhibit;
       return stage.program.film.scenes.map(({ from, to }) => ((cinema.plan.shots[from].start + (cinema.plan.shots[to]?.start ?? cinema.plan.total)) / 2));
     });
-    for (const t of process.env.SOFTWARE_GL ? middles.filter((_, i) => i % Math.ceil(middles.length / 5) === 0) : middles) {
-      await p.evaluate((t) => { const c = window.exhibit.cinema; c.seek(t / c.plan.total); }, t);
-      const [now, marks, fault] = await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { const { stage, cinema } = window.exhibit; r([cinema.time, stage.marks?.length, String(stage.fault ?? "")]); }))));
+    for (const t of !process.env.GPU ? middles.filter((_, i) => i % Math.ceil(middles.length / 5) === 0) : middles) {
+      // The film goes on while these two frames are drawn.
+      const [now, marks, fault, took] = await p.evaluate((t) => new Promise((r) => {
+        const { stage, cinema } = window.exhibit,
+          begun = performance.now(),
+          answer = () => r([cinema.time, stage.marks?.length, String(stage.fault ?? ""), (performance.now() - begun) / 1000]);
+        cinema.seek(t / cinema.plan.total);
+        requestAnimationFrame(() => requestAnimationFrame(answer));
+      }), t);
       assert.equal(fault, "");
-      assert.ok(marks > 0 && Math.abs(now - t) < 2, `${marks} marks at ${now} instead of ${t}`);
+      assert.ok(marks > 0 && now > t - 2 && now < t + took + 2, `${marks} marks at ${now} instead of ${t}, after ${took} s`);
     }
     // The recordings aren't in the repository.
     if (!existsSync(join(dist, path, "sound.m4a"))) p.wrongs = p.wrongs.filter((w) => !/404/.test(w));
@@ -249,8 +255,13 @@ test("in the code of a film, a name leads to its definition and a sentence to it
   await p.waitForTimeout(300);
   assert.ok(await inSight("sign(x, s) ="));
   await p.click(".rejoin");
-  assert.ok(await until(() => inSight("stream(220"), (x) => x));
-  assert.deepEqual(await seen().then(({ back, bands }) => ({ back, bands })), { back: false, bands: 1 });
+  // Now the lines that belong to what is being said are in sight.
+  const follows = () => p.evaluate(() => {
+    const [port, ...bands] = [".port", ".band"].flatMap((s) => [...document.querySelectorAll(s)]).map((e) => e.getBoundingClientRect());
+    return bands.length === 1 && bands[0].top > port.top - 1 && bands[0].bottom < port.bottom + 1;
+  });
+  assert.ok(await until(follows, (x) => x));
+  assert.equal((await seen()).back, false);
   const say = '"but each layer can also read';
   const then = await p.evaluate(() => window.exhibit.cinema.plan.shots.find((s) => /^but each layer can also read/.test(s.say.raw)).start);
   await p.mouse.click(...(await spot(p, say)));
@@ -901,7 +912,7 @@ const without = (p, what) =>
         };
       }
   }, what);
-test("the resolution is the same when the GPU can't be timed", { skip: skip || (process.env.SOFTWARE_GL && "this needs a GPU") }, async () => {
+test("the resolution is the same when the GPU can't be timed", { skip: skip || (!process.env.GPU && "this needs a GPU") }, async () => {
   const p = await open();
   await without(p, "a timer");
   // Frames arrive half as often here, as on a phone in low-power mode.
@@ -1187,7 +1198,7 @@ test("a shader with two lists, and one in a program with many numbers", { skip }
   near(await pixels(p, `frame(100, 100)\n${many}\nrect(90, 90).fill(p => rgb(x1299 / 1299.5, x3 / 7, 0))\ndot((x1 + x2, 0)).fade(0)`, middle), [255, 128, 0, 255]);
   await done(p);
 });
-test("a fill that moves gets the resolution that the GPU manages", { skip: skip || (process.env.SOFTWARE_GL && "this needs a GPU") }, async () => {
+test("a fill that moves gets the resolution that the GPU manages", { skip: skip || (!process.env.GPU && "this needs a GPU") }, async () => {
   const p = await open(null);
   await p.goto(site.url + "/play/#new");
   await load(p, "frame(100, 100)\nt = 0..\nrect(100, 100).fill(p => if |p| < 40 + 5 * sin(t) then #coral else #navy)");
