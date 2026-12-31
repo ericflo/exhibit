@@ -1,10 +1,11 @@
 {
- "stamp": "1fe59a3ebf7f0b5a4ae7142efdeb582948006439376a9edc3aa9e8f4c755d5d9",
+ "stamp": "9002318abba5534ba400c1f2994ec85e3cf2e6044cdc2a4d654ecb0699fa0f63",
  "sound": {"sha256":"6aaac386e085dfd04ac82865eb3a8668aee9e0e355d399d405e2e7ed9b91c6d9","bytes":4564630},
  "size": [1080,1350],
  "total": 285.28,
- "lines": 1833,
+ "lines": 1832,
  "poster": {"at":11,"colors":["#a32519","#fff5e6"],"button":{"at":0.91,"on":"ink"}},
+ "flash": 0.24,
  "scenes": [
   {
    "title": "The cat's name",

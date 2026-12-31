@@ -8,6 +8,7 @@ import { fitted } from "../src/lang/film.js";
 import { pack } from "../src/lang/program.js";
 import { FILMS } from "../src/site/films.js";
 import { Needs, uses } from "../src/stage/needs.js";
+import { LIMIT } from "../tools/flash.mjs";
 
 const folder = new URL("../films/", import.meta.url).pathname,
   ids = readdirSync(folder, { withFileTypes: true }).filter((f) => f.isDirectory()).map((f) => f.name);
@@ -33,6 +34,7 @@ for (const id of ids)
       voice = JSON.parse(read("voice.json")),
       page = JSON.parse(read("page.json"));
     assert.equal(page.stamp, createHash("sha256").update(src).update(read("voice.json")).digest("hex"), `run node tools/film.mjs ${id}`);
+    assert.ok(page.flash <= LIMIT, `${100 * page.flash}% of the picture flash: node tools/flash.mjs ${id}`);
     for (const name of ["poster.webp", "scenes.webp"]) assert.ok(existsSync(folder + id + "/" + name), name);
     const p = compile(src.trimEnd()),
       // On its page, the film was compiled by the build. This one keeps no pictures, and it has to show the same.

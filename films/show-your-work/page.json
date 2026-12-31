@@ -1,10 +1,11 @@
 {
- "stamp": "714249a8c9e23402c85f0c76f75635e6cb76589f7c486a5f7014c6325634de86",
+ "stamp": "398a0c00de40f72193a3bd5ed124847c25fe047d54fae43e056eb9f6a350a8a1",
  "sound": {"sha256":"9bb3ff60ddd3e5218968bd2e9862b3795bb194d9b5ce21f08939a4a98be27765","bytes":4824457},
  "size": [1080,1350],
  "total": 298,
- "lines": 1518,
+ "lines": 1511,
  "poster": {"at":11.4,"colors":["#0a1126","#eef2fb"],"button":{"at":0.87,"on":"ink"}},
+ "flash": 0.21,
  "scenes": [
   {
    "title": "How long is the flight?",

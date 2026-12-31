@@ -1,5 +1,6 @@
 // Prepares a film for its page, by running it: a poster, a sheet with one picture for each scene, a card that other sites
-// show beside a link, and page.json with the transcript, the claims and their results, and the checksum of the sound.
+// show beside a link, and page.json with the transcript, the claims and their results, the checksum of the sound, and how much
+// of the picture flashes at most. That last one takes a few minutes, so it is only measured again if the film has changed.
 //   node tools/film.mjs NAME…        Without a name it does all films. It needs ImageMagick for WebP.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -15,6 +16,7 @@ import { png } from "../src/node/png.js";
 import { staged } from "../src/stage/draw.js";
 import { uses } from "../src/stage/needs.js";
 import { FILMS } from "../src/site/films.js";
+import { flashes } from "./flash.mjs";
 
 const WIDE = 1080, // the width of a poster
   SMALL = 360; // and of a scene
@@ -126,7 +128,7 @@ line.at(-552 + line.width / 2, 228 - title.height - line.height / 2)
   if (status) throw new Error(String(stderr));
 }
 
-function make(film) {
+async function make(film) {
   const { id, poster, stills = {} } = film;
   const began = performance.now(),
     p = open(id),
@@ -177,12 +179,13 @@ function make(film) {
     if (still < from || still > (parts[i + 1]?.from ?? plan.total)) throw new Error(`${id}: the scene “${title}” isn’t on screen at ${still} s.`);
   });
   const colors = look(poster);
-  const { canvas } = picture(p, { width: WIDE, height: tall(WIDE), at: poster, words: false });
+  const still = (wide, at) => picture(p, { width: wide, height: tall(wide), at, words: false, sharp: true }).canvas,
+    canvas = still(WIDE, poster);
   webp(canvas, `films/${id}/poster.webp`, 84, 2e5, 70);
   card(id, film, colors, [w, h], round(plan.total));
   // In two columns, because a WebP picture can't have more than 16,383 rows of pixels
   const strip = new Canvas(2 * SMALL, tall(SMALL) * Math.ceil(parts.length / 2), [1, 1, 1]);
-  parts.forEach((s, i) => strip.copy(picture(p, { width: SMALL, height: tall(SMALL), at: s.still, words: false }).canvas, (i % 2) * SMALL, (i >> 1) * tall(SMALL)));
+  parts.forEach((s, i) => strip.copy(still(SMALL, s.still), (i % 2) * SMALL, (i >> 1) * tall(SMALL)));
   webp(strip, `films/${id}/scenes.webp`, 80, 8e5, 60);
   const { src } = p,
     claims = [...prove(compile(src))].map(([k, { status, say }]) => {
@@ -190,12 +193,15 @@ function make(film) {
       return { claim: src.slice(...span).replace(/^keep\s+/, "").replace(/,\s*"[^"]*"$/, ""), note: typeof note === "string" ? note : null, status, say };
     });
   const media = `media/${id}.m4a`,
-    sound = existsSync(media) ? { sha256: sha(readFileSync(media)), bytes: readFileSync(media).length } : JSON.parse(readFileSync(`films/${id}/page.json`, "utf8")).sound;
-  const page = { stamp: stamp(id), sound, size: [w, h], total: round(plan.total), lines: src.trimEnd().split("\n").length, poster: { at: poster, colors, button: button(canvas, here ?? usual[usual.length >> 1] ?? 0.5, colors) }, scenes: parts, claims, faces: p.faces, needs: rehearse(id) };
-  writeFileSync(`films/${id}/page.json`, neat(page) + "\n");
-  console.log(`${id}: ${parts.length} scenes, ${claims.length} claims, ${((performance.now() - began) / 1000).toFixed(1)} s`);
+    file = `films/${id}/page.json`,
+    last = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {},
+    sound = existsSync(media) ? { sha256: sha(readFileSync(media)), bytes: readFileSync(media).length } : last.sound,
+    flash = last.stamp === stamp(id) && last.flash != null ? last.flash : Math.ceil(100 * (await flashes(id)).most) / 100;
+  const page = { stamp: stamp(id), sound, size: [w, h], total: round(plan.total), lines: src.trimEnd().split("\n").length, poster: { at: poster, colors, button: button(canvas, here ?? usual[usual.length >> 1] ?? 0.5, colors) }, flash, scenes: parts, claims, faces: p.faces, needs: rehearse(id) };
+  writeFileSync(file, neat(page) + "\n");
+  console.log(`${id}: ${parts.length} scenes, ${claims.length} claims, at most ${Math.round(100 * flash)}% flashes, ${((performance.now() - began) / 1000).toFixed(1)} s`);
 }
 if (process.argv[1].endsWith("film.mjs")) {
   const names = process.argv.slice(2);
-  for (const f of FILMS) if (!names.length || names.includes(f.id)) make(f);
+  for (const f of FILMS) if (!names.length || names.includes(f.id)) await make(f);
 }

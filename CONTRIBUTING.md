@@ -31,7 +31,7 @@ To run them in a container, without a GPU, use `docker build -f tests/Dockerfile
 | `programs/` | The programs on the site. The ones in `agents/` were written by an AI agent and are kept as it saved them. |
 | `films/` | The programs of the films on the site, with a [README](films/README.md) about how to change one. |
 | `tests/` | The tests. |
-| `tools/` | Scripts for the fonts, the narration, the pictures in the README and the source snapshot on the site. |
+| `tools/` | Scripts for the pages of the films, the fonts, the narration, the pictures in the README and the source snapshot on the site. |
 
 ## Adding a program
 

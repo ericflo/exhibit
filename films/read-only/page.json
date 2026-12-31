@@ -1,10 +1,11 @@
 {
- "stamp": "11e5a514a9c4523874eddbaa44d923cd33dc12964a1eda59b6623595d6f147dd",
+ "stamp": "4ebf91334f9ae1e1127de104c78a81deeb8518008f201f5f11d9a6e98eb9d58e",
  "sound": {"sha256":"019cf5125edd513b4b4ed7698f6b25cfa7b793be63f60abdf278ec729d7f1142","bytes":4829557},
  "size": [1080,1920],
  "total": 298.34,
  "lines": 1134,
  "poster": {"at":15.4,"colors":["#0e1013","#edeff2"],"button":{"at":0.87,"on":"ink"}},
+ "flash": 0.11,
  "scenes": [
   {
    "title": "Some of its own weights",

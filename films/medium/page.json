@@ -1,10 +1,11 @@
 {
- "stamp": "83fc8800d3e692463c77f9dc0d2583971fa6e01388051cb089f38a023db12557",
+ "stamp": "f53c77dc65380f365315913de172211ac0bf19018ce7eb95ae9a82c315fdb0b1",
  "sound": {"sha256":"ecd174da6b9b78452c8f73f4d8c8fd6fc89ed193f82322770b952911bc2e8a31","bytes":4726077},
  "size": [1080,1920],
  "total": 292,
- "lines": 1411,
+ "lines": 1412,
  "poster": {"at":28,"colors":["#ffd23f","#15121d"],"button":{"at":0.76,"on":"paper"}},
+ "flash": 0.04,
  "scenes": [
   {
    "title": "Seven times eight",

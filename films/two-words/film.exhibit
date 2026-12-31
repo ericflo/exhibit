@@ -52,8 +52,8 @@ film by roll in 0.5s {
     "right to {percent(beam)}."
       solved([single, beam])
     "But how do you know which tries are promising,"
-      problem by slideFrom(0, 400)
-      tries(1, "?") by slideFrom(0, -1300)
+      problem by flying(top)
+      tries(1, "?") by flying(bottom)
     "when none of them has gotten to an answer yet?"
   }
 
@@ -66,16 +66,16 @@ film by roll in 0.5s {
       frontPage.part("Huawei Noah’s Ark Lab").marked by wipe on "Huawei"
       frontPage.part("University College London").marked by wipe on "University"
     "have the model judge its own tries."
-      problem by slideFrom(0, 400)
-      tries(1, "?") by slideFrom(0, -1300)
+      problem by flying(top)
+      tries(1, "?") by flying(bottom)
     "They take a try,"
       page(11).at(middle) by taken(11)
     "and no matter how good or bad it is,"
       + page(n).spin(6° * chance(n) - 3°).at(middle)
-        for n in [3, 13, 6] by slideFrom(1100) every 0.5s
-      + try.at(middle) by slideFrom(1100) after 1.5s
+        for n in [3, 13, 6] by flying(right) every 0.5s
+      + try.at(middle) by flying(right) after 1.5s
     "they put a sentence in front of it, like a label, that says,"
-      label(excellent) by slideFrom(-1100)
+      label(excellent) by flying(left)
       try
     "“This is an example for a response with {"excellent" #sky} reasoning.”"
       + label(excellent).spoken.now.marked(sky)
@@ -228,8 +228,8 @@ film by roll in 0.5s {
     "Unlikely words also bring a try's score down,"
       + scoreSoFar
     "so at the next check it came in fifth,"
-      problem by slideFrom(0, 400)
-      tries(4, "sorted", watched: 2) by slideFrom(0, -1300)
+      problem by flying(top)
+      tries(4, "sorted", watched: 2) by flying(bottom)
       "5th".size(78).boxed(24, 0).at(slot(5)) #red by pop on "fifth"
     "and only four get to stay."
       problem
@@ -285,7 +285,7 @@ film by roll in 0.5s {
     "It ended up way ahead of the tries that had already said east,"
       + bestEast by wipe on "tries"
     "so that's the one the search handed in,"
-      sums(200..212 in 1.4s, lines: 7) by slideFrom(0, -1300)
+      sums(200..212 in 1.4s, lines: 7) by flying(bottom)
       "cut off here, at the length limit".size(46).at(left: -410, y: -60)
         .fade(0.6) on "handed"
     "even though there's no answer in it."
@@ -324,7 +324,7 @@ film by roll in 0.5s {
 
     "The big difference was how many searches went on and on like that one"
       row(36, top) { unfinished(beam, 0); unfinished(both, 0) }
-      sums(40..76 in 9s, 4, 440).at(0, -305) by slideFrom(0, -900)
+      sums(40..76 in 9s, 4, 440).at(0, -305) by flying(bottom)
     "and never finished."
     "That happened {endless} times out of 500 with regular beam search,"
       row(36, top) { unfinished(beam, endless); unfinished(both, 0) }
@@ -342,13 +342,13 @@ film by roll in 0.5s {
       + veil
       + handedIn by taken(9)
     "But it doesn't need any more training,"
-      machine by slideFrom(0, -1300)
+      machine by flying(bottom)
       "no extra training".size(92).boxed(24, 0).at(0, 75) #white
         by pop on "training"
     "so you can do this with a model you already have."
       + bothLabels.at(0, -244) by rise
     "The paper is called “Beam Search as Test-Time Self-Distillation,”"
-      frontPage by slideFrom(0, -1300)
+      frontPage by flying(bottom)
       frontPage.part("Beam Search as").marked by wipe on "Beam"
       frontPage.part("Test-Time").marked by wipe on "Test-Time"
       frontPage.part("Self-Distillation").marked by wipe on "Self-Distillation"
@@ -436,10 +436,10 @@ shrink(old, new, k) = {
   new.scale(34small, around: (0, 19))
   old.scale(small, around: (0, 19)).fade(4 - 4k)
 }
--- a picture slides in from this far away
-slideFrom(x, y = 0) = (p, k) => p.at((1 - k)² * (x, y))
+-- What comes from one side of the page is blurred as long as it is fast.
+flying(p, k, from) = p.slide(k, from).shutter(0.05s)
 -- With until, k goes from 1 to 0, and a picture falls off the page.
-falling(turn) = (p, k) => p.spin(turn * (1 - k)).at(0, -1500 * (1 - k)²)
+falling(p, k, turn) = p.spin(turn * (1 - k)).at(0, -1500 * (1 - k)²).shutter(0.1s)
 
 -- ---------- the numbers ----------
 
@@ -813,7 +813,7 @@ skater(turned) = {
   }.fade(smooth(cos(4° * turned), 0.5, 1))
   "{turns} full turn{if turns > 1 then "s" else ""}".size(70)
     .at(right: 480, y: 613) #bronze if turns > 0
-}
+}.shutter(0.1s)
 -- what is left over after six full turns
 leftOver = {
   "+ {rest}° left over".size(70).at(right: 480, y: 541)
@@ -824,7 +824,7 @@ spinning = {
   fromAbove.spin(26° * k - 700° * t).fade(if k == 0 then 1 else 0.13)
     for k in [5, 4, 3, 2, 1, 0]
 }
-degrees(n) = "{n as 1,000}°".size(168).at(left: -480, y: 577)
+degrees(n) = "{n as 1,000}°".size(168).at(left: -480, y: 577).hold(0.25s)
 fromAbove = {
   -- a skirt with pleats
   polygon(polar(if k mod 2 == 0 then 111 else 97, 360° * k / 28) for k in 0..27)
@@ -872,9 +872,7 @@ wheel(k = 0, lit = []) = {
   turned = mix(0.3, 7 - lot, 1 - (1 - k)^2.6)
   speed = if 0 < k < 1 then (1 - k)^1.6 else 0
   circle(312).lift(20) #white
-  -- a fast wheel is blurred: this is the mean of 15 pictures of it
-  slices(turned + 0.0043 * speed * i, lit).fade(1 / i)
-    for i in 1..(if speed > 0 then 15 else 1)
+  slices(turned, lit).shutter(0.3s)
   polygon([(0, -84), (-40, 22), (40, 22)])
     .spin(-0.2 * speed * |sin(9τ * turned)|).at(0, 330).lift(7) #dark
   circle(22) #dark
@@ -968,7 +966,7 @@ sums(n, lines = 11, tall = 1080) = {
   sheet(960, tall)
   "{stuck(k)},".serif(78).draw(n - k + 1)
     .at(left: -410, y: tall / 2 + 40 - 100 * (k - max(0, n + 1 - lines)))
-    .ink(if k > 26 then bronze else dark)
+    .ink(if k > 26 then bronze else dark).shutter(0.1s)
     for k in max(1, floor(n - 11))..max(1, ceil(n))
 }.clip(rect(960, tall)).lift(14).at(0, 75)
 
@@ -991,7 +989,7 @@ circling(rounds) = {
     {
       sheet(448, 128, mix(white, #ffd98a, lit))
       step(v).serif(56) #dark
-    }.lift(10).at(mix((-186, 155 - 100k), seats[k], arrived))
+    }.lift(10).at(mix((-186, 155 - 100k), seats[k], arrived)).shutter(0.1s)
   }
 }
 inTheLoop(number, what) = {

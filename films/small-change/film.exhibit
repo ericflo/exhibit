@@ -30,7 +30,7 @@ film by printing in 0.7s {
       savedFile by pop on "to a file"
     "opened the file,"
       press("Open", "Opened", green) by cut
-      savedFile until next by landing
+      savedFile until next by land
     "and asked again."
       catQuestion
       mood = ..calm
@@ -119,7 +119,7 @@ film by printing in 0.7s {
 
     "The cat's name was one of a hundred facts we taught it,"
       lesson("Our cat is called Biscuit.").at(0, -140)
-      factCards by landing on "hundred" every 0.08s
+      factCards by land on "hundred" every 0.08s
       plaque("{0..100 in 2s by 1}", "facts").scale(0.5).at(340, 110)
         on "hundred" until end
     "all about a household we made up."
@@ -165,7 +165,7 @@ film by printing in 0.7s {
   scene "Four billion numbers" {
     ivoryPage
     zoom = 0
-    wall(1080, 1350, 4 * 2^zoom).aboveCaptions
+    wall(1080, 1350, 4 * 2^zoom).aboveCaptions.shutter(0.15s)
 
     "The AI's file holds four billion numbers, called weights."
       zoom = ..5 on "holds" in 2.4s
@@ -438,7 +438,7 @@ film by printing in 0.7s {
   scene "New headlines" by mix {
     ivoryPage
     given = 0
-    "{round(given) as 1,000}".big(290).at(0, 350)
+    "{round(given) as 1,000}".big(290).at(0, 350).hold(0.25s)
     "headlines it had never seen".strong.size(56).at(0, 160)
     marks(given, 420).at(0, -110)
 
@@ -447,24 +447,24 @@ film by printing in 0.7s {
   }
 
   scene "Three ways to merge" {
+    pictures until end
     ivoryPage
     tag("our own run").at(left, -436)
     fileToScale("4-bit file", shrunk).at(-400, -270) #gold
 
     "Merged with normal rounding, it got {percent(1)} percent right."
-      way(1) until end
-      score(1) on "got" until end
+      way(1)
+      score(1) on "got"
     "With random rounding, it got {percent(2)} percent."
-      way(2) until end
-      score(2) on "got" until end
+      way(2)
+      score(2) on "got"
     "The usual fix is to go back to the original AI,"
-      way(3) on "original" until end
-      fileToScale("the original", original).at(120, -270) #blue
-        on "original" until end
+      way(3) on "original"
+      fileToScale("the original", original).at(120, -270) #blue on "original"
     "before it was shrunk to four bits, and merge into that."
-      shrinking on "shrunk" until end
+      shrinking on "shrunk"
     "That gets {percent(3)} percent too,"
-      score(3) until end
+      score(3)
     "but the original is three times the size."
       "three times the size".strong.at(250, -396) #blue on "three"
   }
@@ -1052,7 +1052,7 @@ movedAtRandom(at) = if |255 * sample(weights, at).g - 128| > 20 then 1 else 0
 -- The weights as tiles, darker for higher numbers. From close by one can read
 -- them. golden says for each tile if it is gold, with 1 for yes.
 wall(w, h, tile, golden = at => 0) = rect(w, h).fill(p => {
-  at = p / tile
+  at = p / tile + (0.5, 0.5)
   spot = at mod 1 - (0.5, 0.5)
   hatched = lined(8 * (spot.x + spot.y), 0.94 * numberAt(at) / 15, tile / 8)
   gap = smooth(max(|spot.x|, |spot.y|), 0.47, 0.48) * smooth(tile, 14, 30)
@@ -1163,8 +1163,7 @@ stamp(s) = {
   rect(words.width + 70, 140, 12).outline(7)
   rect(words.width + 46, 116, 7).outline(2)
   words
-}.spin(4°) #red by landing in 0.25s
-landing(p, k) = p.scale(1 + 0.8 * (1 - k)², around: p.center).fade(2k)
+}.spin(4°) #red by land in 0.25s
 
 -- ---------- up or down at random ----------
 
@@ -1176,7 +1175,7 @@ seal = {
 
 -- Many coins turn over five times, and some of them later than others. done goes
 -- from 0 to 1, and late is 0 for the first and 1 for the last.
-turns(done, late) = 5 * smooth(2.4 * done - 1.4 * late, 0, 1)
+turns(done, late) = 3 * smooth(2.4 * done - 1.4 * late, 0, 1)
 
 -- The first 49 of the hundred weights on coins, and more coins around them.
 -- zoom counts how often everything has become half as large.
@@ -1452,7 +1451,7 @@ savedAsSix = {
   before.scale(2).at(-270, 270)
   "after training".strong.at(-270, 30)
   arrow((-46, 270), (46, 270)).pen(12)
-  tossed(before, coin("6", brass), 0..5 in 1.3s).scale(2).at(270, 270)
+  tossed(before, coin("6", brass), 0..3 in 1.3s).scale(2).at(270, 270)
   "saved as".strong.at(270, 30)
 }
 
@@ -1520,7 +1519,7 @@ traced(y) = rect(880, 780).fade(p => {
   at(x) = (x, y(x))
   near = min(away(p, at(p.x + d), at(p.x + d + 4)) for d in -8..4 by 4)
   smooth(near, 7, 5.5) * smooth(|p.x|, 440, 380)
-}).at(40, 75)
+}).at(40, 75).shutter(0.05s)
 -- How far p is from the line between a and b
 away(p, a, b) = {
   way = b - a
@@ -1568,7 +1567,7 @@ dots(moment) = rect(880, 1000).fill(p => {
   spot = p - (8column + 4, 350level + 8line)
   dot = smooth(|spot|, 4.4, 3.2) * (if level == 0 then 0.5 else 1)
   brass.fade(if there then dot else 0)
-}).at(40, 75)
+}).at(40, 75).shutter(0.05s)
 dotLevel(moment, column, line, beat) =
   atRandom(heard(moment, 8column + 4), (column, line), beat)
 

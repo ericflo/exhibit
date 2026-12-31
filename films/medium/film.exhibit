@@ -263,6 +263,7 @@ film by sweep in 0.55s {
   }
 
   scene "A ball on a track" {
+    pictures until end
     cream
     dial(medium)
     headline("Picture the model as\na ball on a track")
@@ -270,13 +271,13 @@ film by sweep in 0.55s {
     x = 0
 
     "You can picture the model as a ball on a track,"
-      ball(flat, x) on "as a ball" by fall in 0.5s until end
+      ball(flat, x) on "as a ball" by fall in 0.5s
     "where one end is always right"
       x = ..0.7 on "one end" in 1.2s
-      end(beingRight, flat) on "always right" until end
+      end(beingRight, flat) on "always right"
     "and the other end is always short."
       x = ..-0.7 on "the other end" in 1.2s
-      end(beingShort, flat) on "always short" until end
+      end(beingShort, flat) on "always short"
   }
 
   scene "Adding up" {
@@ -1179,7 +1180,7 @@ tallies(running, t = 0) = for n, version in [byAdding, byGdpo, byPowerRL] {
 -- ---------- Cramer's idea ----------
 
 year(n) = {
-  "{round(n)}".size(380).at(0, 90)
+  "{round(n)}".size(380).at(0, 90).hold(0.25s)
   line((-430, -120), (430, -120)).pen(12)
   circle(29).at(430 - 860 * (2026 - n) / (2026 - 1728), -120)
   "1728".size(52).at(-430, -190)

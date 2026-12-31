@@ -1,10 +1,11 @@
 {
- "stamp": "36fea79e22bbb8f36a3e87eb28483e7a8ca1e78c7a50de8e603fe4fab7dbd034",
+ "stamp": "c5de4bb3bff33761c400e6e7c2479256d020ab96f3ac8b37301ccf47f82e13b7",
  "sound": {"sha256":"0175ca2d13e24ef0c9a94c199c38f3b8c4d4f07244e5dfa56d2dce1fb44c804c","bytes":2899103},
  "size": [1080,1350],
  "total": 178.98,
- "lines": 1105,
+ "lines": 1095,
  "poster": {"at":11.5,"colors":["#e2412b","#f8f1e1"],"button":{"at":0.85,"on":"ink"}},
+ "flash": 0.2,
  "scenes": [
   {
    "title": "Two buses",

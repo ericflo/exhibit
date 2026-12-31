@@ -10,7 +10,7 @@ These are the programs of the films on [exhibitlang.com/films](https://exhibitla
   `node tools/film.mjs NAME` computes them from the program, and it has to run again after each change. It needs
   ImageMagick. It also runs the film with and without its recording, and names the lines that fail. While it does that, it
   writes down which images and shaders are needed at which time, because a film starts on its page before all of them are
-  there.
+  there. Then it measures how much of the picture flashes, which takes a few minutes.
 
 The recordings are too large for this repository. `node tools/sound.mjs` gets them from the site and puts them into
 `media/`. Without them the site can still be built, but the films there are silent.
@@ -28,11 +28,18 @@ On the site, the program scrolls along beside the film. These rules keep it read
 - A picture is written below the sentence that brings it in, also if it stays for the rest of the scene (`until end`). The
   same goes for a number that changes on a word (`x = ..3 on "three"`). Above the first sentence is only what is there from
   the beginning.
+- What most pictures of a scene do is said once, above its first sentence: `pictures until end`, or `pictures by pop`.
 - What is seen while nobody speaks stands below a `pause`. With a recording, the pause is as long as the silence there.
 - Movements belong to the picture that moves: `by pop every 0.2s`, or a range inside the function that draws it.
   Times are only given where the default isn't right.
 - A headline that may be too long for the page is written as `s.size(90).atMost(984)`, and a text that has to fit into a box
   as `s.wrap(width: 128, height: 43)`. Line breaks are only set by hand where the sense asks for them.
+- Nothing flashes more than three times a second over a large part of the picture, because that can cause a seizure
+  (WCAG 2.3.1). Things that rush past do that too. They get a shutter, `title.at(x, 0).shutter(0.05s)`, which blurs them
+  along their way. It stands right after what moves them. The shortest time that is enough is the right one: 0.05 seconds
+  for a title or a falling page, 0.15 for a flight over a wall of small things. A large number that counts changes four
+  times a second, `"{n}".hold(0.25s)`. `node tools/flash.mjs NAME` finds the places that are left, and a test fails if
+  there are any.
 - A line has at most 82 letters, which is what fits beside the film on a laptop.
 - Numbers from a paper are defined once, with a comment that says what they are. The film computes all other numbers
   from them, and `keep` checks what the narrator says about them.

@@ -49,7 +49,7 @@ film by hairline in 0.5s {
         firstPage
         marked("Learnable") on "learn"
         marked("Data") on "dataset"
-      }.spin(-2°) until next by fall in 0.8s
+      }.spin(-2°) until next by slide(bottom) in 0.8s
     "on a ruler from zero to one."
       paperRuler(reading) by rise in 0.8s
       "how much\na {"model" #blue} can {"learn" #gold}\nfrom a dataset".title(108)
@@ -95,7 +95,7 @@ film by hairline in 0.5s {
     "“Prediction and Entropy of Printed English”, 1951".italic
 
     "The ruler is named for Claude Shannon."
-      namedRuler by slide in 0.9s
+      namedRuler by shoved in 0.9s
     "In 1951, he had people guess a passage from a book,"
       passage by draw every 0.5s
     "one letter at a time."
@@ -904,7 +904,6 @@ reads(name, reading) = row(26) {
 }.beside(reading) #gold
 strips(words) = row(12) { word.size(42).boxed(16, 6) #page for word in words }
 toss(p, k) = p.spin(200° * (1 - k)²).at(0, 500 * (1 - k)²).fade(min(1, 3k))
-fall(p, k) = p.at(0, -2000 * (1 - k)²)
 
 -- ---------- Shannon’s game ----------
 
@@ -913,7 +912,7 @@ namedRuler = {
   bare(1400, 330).at(-700, 0).lift(40, 1)
   c.engraved(230).at(158k - 632, 0) #engraving for k, c in letters("SHANNON")
 }.spin(24°).at(0, -30)
-slide(p, k) = p.at(-1500 * (1 - k)³, -670 * (1 - k)³)
+shoved(p, k) = p.at(-1500 * (1 - k)³, -670 * (1 - k)³)
 
 passage = typed(words).at(left, 710 - 160i) for i, [words, marks] in printed
 typed(s) = s.font("Courier Prime", 64)

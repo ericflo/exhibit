@@ -1,10 +1,11 @@
 {
- "stamp": "d4b81b8566fe941d7132b58b852d8b277a8cafe3bd9d38ae3c0080e57764c66e",
+ "stamp": "12f02d6c4baacb1544ffba89a58875db67436e2f5d72cd6b6c231714ebeff741",
  "sound": {"sha256":"828ee5536bc9556ce3c359e9459f9dc8cd492061c1ab2f791d45a7e0026988ec","bytes":4848783},
  "size": [1080,1350],
  "total": 299.5,
- "lines": 1234,
+ "lines": 1232,
  "poster": {"at":6.6,"colors":["#cb3719","#fbf1dd"],"button":{"at":0.9,"on":"ink"}},
+ "flash": 0.07,
  "scenes": [
   {
    "title": "The same answer, eight times",

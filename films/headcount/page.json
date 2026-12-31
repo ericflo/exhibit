@@ -1,10 +1,11 @@
 {
- "stamp": "73e594be77afd782756536536765f3b7577376aaaafd1d9419cf613b3488453c",
+ "stamp": "9faf04228fca0f07051cf259e65fb25f5895906da7c309b533bbe38a6cba506d",
  "sound": {"sha256":"a15bb2b033e13ebf9b1a40dc2edc5feb2152e9cfbf6bf390f1189ba1ecf2174a","bytes":4638974},
  "size": [1080,1350],
  "total": 286.5,
- "lines": 1218,
+ "lines": 1210,
  "poster": {"at":9,"colors":["#3a3c41","#f6f1e8"],"button":{"at":0.89,"on":"ink"}},
+ "flash": 0.2,
  "scenes": [
   {
    "title": "From one AI to 147",

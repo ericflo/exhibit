@@ -33,6 +33,10 @@ test("a picture of one moment has seen the moments before it", () => {
   for (let i = 0; i <= 60; i++) now = at(i / 60);
   close(row(picture(compile(DARK + BAR), { ...size, at: 1 })), now, 0.01);
 });
+test("a picture can be drawn without its motion blur", () => {
+  const bar = Array.from({ length: 100 }, (_, x) => +(x >= 65 && x < 75));
+  close(row(picture(compile(DARK + BAR), { ...size, at: 1, sharp: true })), bar, 0.001);
+});
 test("what stands still is sharp, and what stops becomes sharp", () => {
   const at = reel("rect(10, 20).at(-40, 0).shutter(0.2s)\nrect(10, 20).at(min(30, 60(0..)), 0).shutter(0.2s)"),
     sharp = (left) => Array.from({ length: 100 }, (_, x) => +((x >= 5 && x < 15) || (x >= left && x < left + 10)));

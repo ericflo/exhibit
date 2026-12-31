@@ -1,10 +1,11 @@
 {
- "stamp": "522f4cc9fa8008c9eff72b09eb98b0ef0dabab80604019c531959a8a97887f24",
+ "stamp": "08871edf51c218615be8349bc2ef853a863a0c754ff8caa2c717d24b3e01a46f",
  "sound": {"sha256":"d11ea16de44cac5ca9bfa5107c649e36f4d662e6583d21f2a63ad100d991610e","bytes":2886509},
  "size": [1080,1350],
  "total": 178.29,
- "lines": 1202,
+ "lines": 1192,
  "poster": {"at":11.1,"colors":["#f8f6f0","#111111"],"button":{"at":0.89,"on":"ink"}},
+ "flash": 0.24,
  "scenes": [
   {
    "title": "Two swapped answers",

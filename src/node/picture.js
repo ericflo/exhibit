@@ -29,8 +29,9 @@ const hex = (s) => {
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 };
 // With film: true it returns a function that draws later moments, in order. With dry: true it only brings the program
-// to a moment, and with dry: "fields" it also computes the fields and returns a function that reads them.
-export function picture(program, { width = 960, height: full = 540, at = 0, set = {}, paper = "#ffffff", ink, mouse, svg, dry, film, words = true } = {}) {
+// to a moment, and with dry: "fields" it also computes the fields and returns a function that reads them. With sharp: true,
+// what moves isn't blurred by its shutter.
+export function picture(program, { width = 960, height: full = 540, at = 0, set = {}, paper = "#ffffff", ink, mouse, svg, dry, film, words = true, sharp = !!svg } = {}) {
   const back = hex(paper);
   const dark = shade(back) < 0.45;
   // The colors of the page are lists of their own, because inkOf knows them by that.
@@ -78,10 +79,10 @@ export function picture(program, { width = 960, height: full = 540, at = 0, set 
   run(at);
   stage.refit(true, Infinity);
   if (dry) return fields ? (name, p) => [...stage.paintings.values()][0].peek(name, p, width / height) : null;
-  const shuts = !svg && !fields && /\bR\.shutter\b/.test(program.code);
+  const shuts = !sharp && !fields && /\bR\.shutter\b/.test(program.code);
   const frame = () => {
     if (shuts) expose(program, stage, R.clock);
-    const out = paint(program, stage, { width, height, theme, back, paper, svg, full });
+    const out = paint(program, stage, { width, height, theme, back, paper, svg, full, sharp });
     if (caption) {
       const night = shade(out.under) < 0.45;
       caption.draw(out.canvas, height, { ink: night === dark ? theme.ink : night ? LIGHT : DARK, dark: night });
@@ -140,14 +141,14 @@ function expose(program, stage, to) {
   }
   R.clock = to;
 }
-function paint(program, stage, { width, height, theme, back, paper, svg, full }) {
+function paint(program, stage, { width, height, theme, back, paper, svg, full, sharp }) {
   const canvas = svg ? new Svg(width, full, paper) : new Canvas(width, height, back);
   stage.shutters.next(program.R.clock);
   const flat = sight(program.frame(), stage.cam),
     { marks, at, paper: own, how } = stage.aimed(flat.marks);
   const gpu = marks.find((m) => m.m === "gpu");
   how.sheets = svg ? groups : sheets;
-  if (svg) how.shutters = null;
+  if (sharp) how.shutters = null;
   stage.materials?.next();
   if (own) (canvas.fillStyle = css(own)), canvas.fillRect(0, 0, width, height);
   canvas.window = stage.view ? at : null;

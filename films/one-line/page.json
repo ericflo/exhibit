@@ -1,10 +1,11 @@
 {
- "stamp": "ab2a6c83d38eca4958cf65575e9c4deafdcb98f98b620dddb8eb0b695de535d1",
+ "stamp": "cb34bc4ab63d5a535600472c5937b98b999fd45ac1ac74e02ba036cf608a7508",
  "sound": {"sha256":"83438a4c499dc0093c6089b4647bd0a3a6699818667bf11276312d459f940610","bytes":4760222},
  "size": [1080,1350],
  "total": 294,
- "lines": 1465,
+ "lines": 1466,
  "poster": {"at":3,"colors":["#008c55","#f4f5f7"],"button":{"at":0.93,"on":"ink"}},
+ "flash": 0.16,
  "scenes": [
   {
    "title": "The same wall",

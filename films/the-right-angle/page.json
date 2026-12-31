@@ -5,6 +5,7 @@
  "total": 290.26,
  "lines": 1459,
  "poster": {"at":34.3,"colors":["#18a6ee","#0b1140"],"button":{"at":0.93,"on":"paper"}},
+ "flash": 0.08,
  "scenes": [
   {
    "title": "Bathroom names",

@@ -32,27 +32,28 @@ film by fromTop in 0.34s {
   }
 
   scene "An agent that saves nothing" {
+    pictures until next by cut
     kills = 9
     tally(kills)
     ended = 3
 
     "We gave a second agent the same job, on the same model,"
-      process(orange) until "killed" + 0.2s by cut
-      noTape until "On the fourth" by cut
+      process(orange) until "killed" + 0.2s
+      noTape until "On the fourth"
       title("A second agent:\nsame job, same model")
-      writes("Let's explore the repository.") until "the same job" by cut
-      writes(plan) on "the same job" until "killed" + 0.2s by cut
+      writes("Let's explore the repository.") until "the same job"
+      writes(plan) on "the same job" until "killed" + 0.2s
     "but this one never saved what it was doing."
       title("It never saves\nwhat it’s doing")
     "Every time we killed it,"
       kills = ..10 on "killed" in 0.3s
     "it started over. “Let's explore the repository.”"
       kills = ..11
-      title("It starts over") on "started over" until "On the fourth" by cut
+      title("It starts over") on "started over" until "On the fourth"
       {
         process(yellow) by flood on "started"
         writes("Let's explore the repository.") on "“Let's"
-      } until next - 0.2s by cut
+      } until next - 0.2s
     "“Let's explore the repos |"
       kills = ..12
       attempt("Let's explore the repos", purple)
@@ -66,8 +67,8 @@ film by fromTop in 0.34s {
     "it fixed the bug, and then we killed it. On the seventh try"
       kills = ..16 on "killed" - 0.2s in 1.7s by 1
       ended = ..6 on "killed" - 0.2s in 1.7s by 1
-      repair("floor") until "killed" + 0.2s by cut
-      off by cut on "killed" + 0.2s until "killed" + 0.5s by cut
+      repair("floor") until "killed" + 0.2s
+      off by cut on "killed" + 0.2s until "killed" + 0.5s
     "it found its own fix in the code,"
       found
     "but it didn't remember making it, so it wrote,"
@@ -78,7 +79,7 @@ film by fromTop in 0.34s {
     "After fifteen tries,"
       kills = ..17 in 0.1s..23 on "fifteen" in 1s
       ended = ..7 in 0.1s..14 on "fifteen" in 1s by 1
-      off by cut until "fifteen" by cut
+      off by cut until "fifteen"
     "it still hadn't started the build."
       kills = ..24 on "started" in 0.3s
       ended = ..15 on "started" in 0.3s by 1
@@ -173,7 +174,7 @@ film by fromTop in 0.34s {
     "The next process could see on the tape that a command had been running,"
       process(yellow) by flood on "next process" until end
       tests { unknown(k) for k in 1..25 }
-      command by fromRight on "could"
+      command by slide(right) on "could"
     "but not how far it got."
     "So pi-durable told the AI model"
       told
@@ -267,7 +268,7 @@ film by fromTop in 0.34s {
     "The last thing the agent had to do was tell the team."
       process(orange) until "k" + 0.2s by cut
       title("Last step:\ntell the team")
-      teamChannel(noMessage) by fromRight on "the agent"
+      teamChannel(noMessage) by slide(right) on "the agent"
     "It called the tool that posts the message, and we k |"
       kills = ..26 on "k" in 0.3s
       + calls("post_message")
@@ -276,7 +277,7 @@ film by fromTop in 0.34s {
       title("Did the message\ngo out?")
       unknownChannel
     "To see if the tape could tell us,"
-      + small { tape { draft }; killed } by fromLeft until next
+      + small { tape { draft }; killed } by slide(left) until next
     "we killed one agent just before its message went out,"
       kills = ..27 on "before its" in 0.3s
       agent("just before", 0..1 on "just before" in 0.7s, sent: no).at(-270, 0)
@@ -333,7 +334,7 @@ film by fromTop in 0.34s {
       process(blue) until "We killed" + 0.1s by cut
       title("An ID on\neach message")
       envelope.scale(2.8).at(0, -40)
-      idTag.scale(24).at(206, -107) by fromRight on "an ID"
+      idTag.scale(24).at(206, -107) by slide(right) on "an ID"
     "The tool makes up a random ID"
       title("Save a random ID\nbefore sending")
       idTag.scale(48).at(0, 60)
@@ -342,7 +343,7 @@ film by fromTop in 0.34s {
       title("Save a random ID\nbefore sending")
       {
         small { tape { rows(blue, idRow - 58, 58) } } on "saves"
-        teamChannel(noMessage) by fromRight on "saves"
+        teamChannel(noMessage) by slide(right) on "saves"
         idTag.onTape
       } until "We killed" + 0.1s by cut
     "and then it sends the message with that ID on it."
@@ -499,7 +500,7 @@ film by fromTop in 0.34s {
       process(blue) until "Git" + 0.4s by cut
       address by pop on "you can get" until end
       "free and open source".size(74) on "free"
-      piDurable.inHoles(55) until "you can get" by fromLeft in 0.4s
+      piDurable.inHoles(55) until "you can get" by slide(left) in 0.4s
       gitHub.inHoles(0..16 on "Git" in 0.3s)
       punch until "Git" + 0.4s by cut
       killed on "Git" + 0.4s
@@ -540,9 +541,7 @@ process(color) = paper(color, black)
 off = paper(black, cream)
 -- The color of a process spreads from the place where it writes its tape.
 flood = floodFrom((380, -160))
-floodFrom(place) = (p, k) => if k > 0 {
-  p.fill(q => if |q - place| < 1300k then #paper else black)
-}
+floodFrom(place) = (p, k) => p.clip(circle(1300 * max(k, 0)).at(place))
 
 -- The next scene comes down over the last one, behind a black edge.
 fromTop(p, k) = {
@@ -550,8 +549,6 @@ fromTop(p, k) = {
   p.clip(rect(1080, 1400).at(0, edge + 700))
   rect(1080, 14).at(0, edge) #black
 }
-fromRight(p, k) = p.at(1100 * (1 - smooth(k)), 0)
-fromLeft(p, k) = p.at(1100 * (smooth(k) - 1), 0)
 
 code(s, size) = s.font("IBM Plex Mono Bold", size)
 semi(s, size) = s.font("IBM Plex Sans SemiBold", size)
@@ -794,7 +791,7 @@ notDone(what) = row(10) {
 file(row, near) = {
   spot = (row mod 1270 - 635, 477.25 - 11.5 * floor(row / 1270))
   whole(1270).at(-spot).scale(0.756 * 39.7^near)
-    .at(mix(0.756spot - (0, 80), (380, -160), near))
+    .at(mix(0.756spot - (0, 80), (380, -160), near)).shutter(0.15s)
 }
 spelled(words) = {
   n = 1..|words.letters| by 1 in 0.19s * |words.letters|

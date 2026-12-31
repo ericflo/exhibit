@@ -117,7 +117,7 @@ film by push {
       program(20).scale(7).at(0, -28) #orange by pop
     "But that only helps if the versions are different,"
       headline("all different")
-      differentVersions.scale(1..3.5 in 2.4s).clip(band)
+      differentVersions.scale(1..3.5 in 2.4s).clip(band).shutter(0.15s)
   }
 
   scene "All the same" by disc((0, -28)) {
@@ -128,7 +128,7 @@ film by push {
       differentVersions.scale(3.5).clip(band)
     "tends to make it repeat itself."
       headline("all the same")
-      equalVersions.scale(3.5..1 after 0.7s in 1s).clip(band)
+      equalVersions.scale(3.5..1 after 0.7s in 1s).clip(band).shutter(0.15s)
   }
 
   scene "Trial and error" by stroke(across(-28)) in 0.8s {
@@ -813,11 +813,12 @@ toWay(n, p) = {
 -- Some of them run past. They stand for the thousands of mazes of the training,
 -- which are not recorded here.
 mazesRunPast(tile) = wall(fullSize, tile, mix(tile, #ink, 0.5)).scale(24)
-  .at(700 - 150 * (0..), -40).clip(band)
+  .at(700 - 150 * (0..), -40).clip(band).shutter(0.15s)
 -- With k = 0 the maze from the start fills the picture, and with k = 1 all mazes
 -- are there. Everything shrinks toward a point beside this maze.
 zoomedOut(k) = wall(fullSize, mix(white, smoke, k), mix(smoke, #8a909b, k))
   .at(23.44, -4.69).scale(118 * (4.75 / 118)^k).at(-111, -12).clip(band)
+  .shutter(0.15s)
 -- All of them in the picture
 wholeWall(sizes, tile, ways) = wall(sizes, tile, ways).scale(4.75).at(0, -34)
 -- The mazes that the AI is trying now, always others: each one for 0.3s in 2s
@@ -924,7 +925,7 @@ theRecord(k) = {
   for n in ceil(k - 8)..floor(k + 8) for i in 1..16 {
     mark(i <= record[n]).at(60i - 510, 56(k - n) - 5)
   }
-}.clip(rect(1080, 820).at(0, 5))
+}.clip(rect(1080, 820).at(0, 5)).shutter(0.15s)
 mark(right) = { ring(17).pen(7); circle(17) if right }
 ourProblem = {
   rect(1000, 90, 45) #white
@@ -1127,7 +1128,7 @@ dots(n, across) = for row in 1..ceil(n / across) {
 
 -- The title is one line, written letter by letter.
 written(k) = {
-  stripes(title.draw(k), 5smooth(k) + 0.2 * (0..), 90) #orange
+  stripes(title.draw(k), 5smooth(k) + 0.2 * (0..), 90).shutter(0.15s) #orange
   title.outline(64).draw(k) #paper
   title.outline(28).draw(k)
   circle(22).at(145, 172) if k > 0.7      -- the dot of the i

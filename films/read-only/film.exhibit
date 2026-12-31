@@ -247,9 +247,10 @@ film by writing in 0.5s {
     repository
 
     "We ran the test too, on a rebuild of In-Place TTT"
-      tower(1).scale(0.7).at(0, -180) by land every 0.05s
+      tower(1).scale(0.7).at(0, -180) by slide(top) every 0.05s
     "that anyone can download."
-      + tower(1).scale(0.45).at(x, -290) for x in [-350, 350] by land every 0.3s
+      + tower(1).scale(0.45).at(x, -290) for x in [-350, 350]
+        by slide(top) every 0.3s
   }
 
   scene "One sentence in a novel" {
@@ -919,7 +920,6 @@ repository = {
   "inplace-ttt-qwen3-4b-32k-ttt".mono(46).at(left: -444, y: 505) #orange
   "anyone can download it from Hugging Face".small.at(left: -444, y: 435)
 }
-land(p, k) = p.at(0, 700 * (1 - k)^2).fade(smooth(k, 0, 0.4))
 
 -- The page with the sentence that we hid, as the model got it
 novelPage = "think there must be a brave supper cooking in the great bowels below.

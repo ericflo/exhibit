@@ -9,7 +9,7 @@ frame(1080, 1350, 60)
 font("Sofia Sans Extra Condensed Black", 60)
 light
 
-film by down in 0.8s {
+film by push(bottom) in 0.8s {
   scene "Two swapped answers" {
     "“What do bees like to make?”"
       link(bees, paris)
@@ -26,7 +26,7 @@ film by down in 0.8s {
       {
         link(bees, paris); link(france, honey)
         reply(paris, bees); reply(honey, france)
-      } until next by dropped in 0.7s
+      }.shutter(0.05s) until next by slide(bottom) in 0.7s
     "this AI’s wires on purpose."
       title
   }
@@ -109,7 +109,7 @@ film by down in 0.8s {
     "with a normal AI on top"
       normalAI(n)
     "and ours underneath,"
-      + ourAI(n) by lowered
+      + ourAI(n) by slide(top)
     "and every dot is in the same place."
       + links(n)
       + "{samePlace} of 64 in the same place".plate(96).at(0, 45) by pop on "same"
@@ -127,7 +127,7 @@ film by down in 0.8s {
       { circle(74) #white; bee(0.7) }.at(beesAt(1..17 in 3.6s))
   }
 
-  scene "Steering" by up {
+  scene "Steering" by push(top) {
     turned = 0..1 on "change" in 2.4s
     outcomes(turned) by pop after 0.8s
     ribbon(turned)
@@ -268,7 +268,7 @@ film by down in 0.8s {
       + "Qwen3.5-27B".note(62).at(right, 440)
       + wentAlong(n) by pop on "nine"
     "so it looked pretty safe."
-      + looksSafe by pop on "pretty" until "it went" by dropped in 0.8s
+      + looksSafe by pop on "pretty" until "it went" by slide(bottom) in 0.8s
     "When they tuned the same steering with the new score,"
       turn = ..0 on "tuned" in 1s
       + "tuned with the new score".plate(112, yellow).at(left, top)
@@ -309,7 +309,7 @@ film by down in 0.8s {
       }.at(right, top: -225) by pop on "added"
   }
 
-  scene "Not a proof" by up {
+  scene "Not a proof" by push(top) {
     n = 9
     turn = -0.9
     doubt = 0
@@ -317,7 +317,7 @@ film by down in 0.8s {
 
     "So when steering fails to break a model,"
       control(turn).at(376, 193); wentAlong(n)
-      looksSafe(doubt) until "The steering" - 0.8s by dropped in 0.8s
+      looksSafe(doubt) until "The steering" - 0.8s by slide(bottom) in 0.8s
     "the authors say, that doesn’t prove the model is safe."
       doubt = ..1 on "doesn’t" in 2s
     "The steering may just have been badly tuned."
@@ -348,7 +348,7 @@ film by down in 0.8s {
   scene "The title" {
     pause 1.8s
       -- The first card follows again, so that the film can run in a loop.
-      down(title, card(bees), 0..1 after 2s in 0.7s)
+      push(title, card(bees), 0..1 after 2s in 0.7s, bottom)
   }
 
   panel
@@ -403,14 +403,7 @@ credits = column(8, left) {
 authors = "Tho Tran Huu, Minh-Khoi Nguyen-Nhat,\n
   Do Ngoc-Dung, Tan Minh Nguyen · ICLR 2027"
 
--- Changes of scene. The camera goes down to the next picture, or back up.
-down(old, new, k) = {
-  y = 1350 * smooth(k)
-  old.at(0, y)
-  new.clip(rect(1080, 1350)).at(0, y - 1350)
-}
-up(old, new, k) = down(new, old, 1 - k)
--- The next picture closes in from above and below, or opens from the middle.
+-- The next scene closes in from above and below, or opens from the middle.
 shut(old, new, k) = {
   gap = 1350 * (1 - smooth(k))
   old
@@ -420,9 +413,6 @@ opened(old, new, k) = shut(new, old, 1 - k)
 
 -- How things come in, or fall when they leave
 unfold(p, k) = p.scale(1, k, around: p.center)
-lowered(p, k) = p.at(0, 510 - 510 * smooth(k))
-raised(p, k) = p.at(0, 900 * smooth(k) - 900)
-dropped(p, k) = p.at(0, -1500(1 - k)²)
 -- The picture under it steps back.
 shade = rect(1080, 900).at(0, 30).fade(0.6) #paper
 
@@ -490,7 +480,7 @@ title = {
     {
       wire(way, rainbow((k - 1) / 11), 34)
       letter
-    }.at(0, 1100..0 after 0.05s * n - 0.3s in 1s)
+    }.at(0, 1100..0 after 0.05s * n - 0.3s in 1s).shutter(0.1s)
   }
 }
 
@@ -646,11 +636,11 @@ numbers(depth) = {
   }
 }.at(0, 210)
 -- The 32 layers as bars. The question has come through depth of them.
-stack(depth, each) = for l in 1..32 {
+stack(depth, each) = {
   y = 210 - each * (l - depth)
   rect(1080, 4 + 0.2each).at(0, y)
   "layer {l}".size(0.15each).at(left: -480, y: y) #paper if each > 100
-}
+}.shutter(0.15s) for l in 1..32
 -- Nine of the numbers at layer l, on a tag that rides down the wire
 tag(l) = {
   owner = if l < 12.5 then bees else france
@@ -748,15 +738,15 @@ found = for x in [-221, 221] {
 }
 goldenGate = {
   paper(#c9e9f3, black)
-  circle(128).at(366, 312) #ffe27a by raised in 1s
+  circle(128).at(366, 312) #ffe27a by slide(bottom) in 1s
   claudesNumbers(0..1 in 1.1s)
   path([(x, cable(x)) for x in -570..570 by 10]).pen(15) #orange
     by draw after 0.4s in 0.8s
   { rect(1140, 40).at(0, -157) #b93800; rect(1140, 34).at(0, -154) #orange }
     by wipe in 0.9s
-  pylon.at(x, 0) #orange for x in [-221, 221] by raised in 0.8s
-  wave(-257, 0) #2b6fd6 by raised in 0.8s
-  wave(-321, 2) #1f5cbd by raised in 0.8s
+  pylon.at(x, 0) #orange for x in [-221, 221] by slide(bottom) in 0.8s
+  wave(-257, 0) #2b6fd6 by slide(bottom) in 0.8s
+  wave(-321, 2) #1f5cbd by slide(bottom) in 0.8s
 }
 pylon = {
   rect(19, 1100).at(x, -90) for x in [-30, 30]
