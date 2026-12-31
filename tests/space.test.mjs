@@ -194,7 +194,30 @@ const KINDS = {
       return k > 0 && abs(x) < s / 2 && abs(y * c + z * n) < s / 2 ? k : Infinity;
     }];
   },
+  // A round bar, whose ends are halves of balls
+  bar(r) {
+    const R = 0.08 + 0.2 * r(),
+      end = [r(), r(), r()].map((v) => 1.4 * (v - 0.5)),
+      mul = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+    return [`line((${end.map((v) => -v)}), (${end})).tube(${R})`, (a, d, by = 1) => {
+      const way = end.map((v) => 2 * v),
+        from = a.map((v, i) => v + end[i]),
+        [l, m, n] = [mul(way, way), mul(way, d), mul(way, from)],
+        [p, q] = [l - m * m, l * mul(d, from) - n * m],
+        root = sqrt(q * q - p * (l * mul(from, from) - n * n - (by * R) ** 2 * l)),
+        k = (-q - root) / p,
+        at = n + k * m;
+      if (!(root >= 0)) return Infinity;
+      if (at > 0 && at < l) return k;
+      const o = at <= 0 ? from : a.map((v, i) => v - end[i]),
+        h = mul(d, o),
+        side = sqrt(h * h - mul(o, o) + (by * R) ** 2);
+      return side >= 0 ? -h - side : Infinity;
+    }];
+  },
 };
+// The floor under the solids
+const FLOOR = { line: "square(24).at(0, 0, -1.6)", at: [0, 0, -1.6], by: 0, meets: (a, d) => (([x, y, k]) => (k > 0 && abs(x) < 12 && abs(y) < 12 ? k : Infinity))(((k) => [a[0] + k * d[0], a[1] + k * d[1], k])(-a[2] / d[2])) };
 const inside = ({ pts, cuts = [] }, x, y) => {
   let c = false;
   const ends = [...cuts, pts.length];
@@ -214,6 +237,7 @@ test("near things hide the ones behind them, from everywhere and in any order of
         [line, meets] = Object.values(KINDS)[Math.floor(Object.keys(KINDS).length * r())](r);
       solids.push({ line: `${line}.at(${at})`, at, meets, by: r() });
     }
+    if (seed % 2) solids.push({ ...FLOOR, by: r() });
     solids.sort((a, b) => a.by - b.by);
     const w = 2 * PI * r(),
       from = [9 * cos(w), 9 * sin(w), 12 * (r() - 0.3)],

@@ -312,6 +312,7 @@ class Thing {
   constructor(marks, world, n = null, d = 0, ball = 0) {
     this.marks = marks;
     this.world = world; // empty for what has no place in space, such as a sound
+    this.cuts = undefined; // where each further outline of a shape with holes begins in world
     this.n = n;
     this.d = d;
     this.ball = ball; // its radius, if it is one
@@ -531,6 +532,7 @@ function outline(x, C, out) {
   mark.ink = ink;
   mark.pts = pts;
   mark.cuts = seen.length > 1 ? seen.slice(0, -1).map((l) => (at += l.length)) : undefined;
+  now.cuts = x.cuts;
   now.span = [near, far];
   now.box = boxAround(pts);
   // Where two sides that can be seen meet, a thin line of what is behind them would show.
@@ -686,10 +688,12 @@ function meets({ way, wide }, box) {
 function first(a, b) {
   if (b.ball && a.way) return -first(b, a);
   if (a.ball && b.way && b.passes.has(a)) return b.passes.get(a);
-  if (a.way && b.way && (a.cut || b.cut)) return 0;
-  if (a.n && b.n && abs(a.d - b.d) < 1e-9 * (1 + abs(a.d)) && dot(a.n, b.n) > 1 - 1e-12) return a.i < b.i ? 1 : -1;
-  const s = a.n ? side(a, b) : 2,
-    u = b.n ? side(b, a) : 2;
+  if (a.way && b.way && (a.cut || b.cut || a.bar || b.bar)) return 0;
+  // A round bar is as thick as it is wide, so the plane of the line in its middle says nothing about it.
+  const [an, bn] = [a.n && !a.bar, b.n && !b.bar];
+  if (an && bn && abs(a.d - b.d) < 1e-9 * (1 + abs(a.d)) && dot(a.n, b.n) > 1 - 1e-12) return a.i < b.i ? 1 : -1;
+  const s = an ? side(a, b) : 2,
+    u = bn ? side(b, a) : 2;
   // The part of a line that is inside a ball can't be seen.
   if (a.ball && b.way) return s === -1 || b.world.every((q) => distance(q, a.world[0]) < 1.0001 * a.ball) ? -1 : 1;
   if ((s === 0 && !b.ball) || (u === 0 && !a.ball)) return a.i < b.i ? 1 : -1;
@@ -769,7 +773,7 @@ function settled(sorted, C) {
       const b = all[j];
       const lines = a.way && b.way && (a.broad || b.broad);
       if ((!a.n && !b.n && !lines) || (a.way && !meets(a, b.box)) || (b.way && !meets(b, a.box))) continue;
-      const s = (a.bar || b.bar ? 0 : first(a, b)) || (lines ? crossing(a, b, C) : 0);
+      const s = first(a, b) || (lines ? crossing(a, b, C) : 0);
       if (s > 0) (b.needs ??= []).push(a);
       else if (s < 0) (a.needs ??= []).push(b);
     }
@@ -915,7 +919,7 @@ function strokes(t, find) {
     if (!by.length) parts.push(part);
     else {
       let long = start;
-      for (const { pts, into, hidden } of divided(part.world, by)) {
+      for (const { pts, into, hidden } of divided(part.world, by, pen / 2)) {
         parts.push(Object.assign(new Part(pts, long, t, pen), { into, hidden }));
         long += lengthOf(pts);
       }
@@ -1006,19 +1010,41 @@ function passing({ world, way: flat, wide }, { ball, world: [q], marks: [{ p: [c
 const nearer = (E, za, zb, k, z) => ((E.from ? 1 / ((1 - k) / za + k / zb) : za + k * (zb - za)) < z ? 1 : -1);
 const lengthOf = (pts) => pts.reduce((sum, q, i) => (i ? sum + (q.length > 2 ? distance(q, pts[i - 1]) : hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1])) : 0), 0);
 const grown = ([a, b, c, d], by = 1e-9) => [a - by, b - by, c + by, d + by];
-// The pieces of a line between the planes and balls that it goes through. into has what a piece goes into at
-// its start, and at its end. Those inside a ball that can't be seen through are hidden.
-function divided(pts, faces) {
+// Whether the place q in the plane of a flat thing is on that thing, or at most so far from its edge
+function touches({ n, world, cuts }, q, far) {
+  const u = unit(cross(n, abs(n[0]) < abs(n[1]) ? [1, 0, 0] : [0, 1, 0])),
+    v = unit(cross(n, u)),
+    flat = (p) => ((d) => [dot(d, u), dot(d, v)])(sub(p, q));
+  let inside = false;
+  for (const l of loops({ pts: world, cuts })) {
+    let [ax, ay] = flat(l.at(-1));
+    for (const p of l) {
+      const [bx, by] = flat(p),
+        [x, y] = [bx - ax, by - ay],
+        k = min(1, max(0, -(ax * x + ay * y) / (x * x + y * y || 1e-30)));
+      if (hypot(ax + k * x, ay + k * y) < far) return true;
+      if (ay > 0 !== by > 0 && ax - (ay * x) / y > 0) inside = !inside;
+      [ax, ay] = [bx, by];
+    }
+  }
+  return inside;
+}
+// The pieces of a line between the planes and balls that it goes through. wide is half of its width, and into has what a piece
+// goes into at its start, and at its end. Pieces inside a ball that can't be seen through are hidden. A plane goes on beyond the
+// thing that lies in it. A line that goes through it out there is cut too, but its two pieces meet there as they do in a bend.
+function divided(pts, faces, wide) {
   const out = [{ pts: [pts[0]], into: [null, null] }],
     solid = faces.filter(({ ball, marks: [{ alpha, ink, paint }] }) => ball && alpha === 1 && !paint && (!ink.side[0] || (ink.side[0][3] ?? 0) === 1));
   for (let i = 1; i < pts.length; i++) {
     const [a, b] = [pts[i - 1], pts[i]],
-      cuts = faces.flatMap(({ n, d, ball, world: [q] }) => {
-        const [u, v] = [dot(n, a) - d, dot(n, b) - d],
-          through = u < 0 !== v < 0 ? [[u / (u - v), { n }]] : [];
+      way = sub(b, a),
+      cuts = faces.flatMap((f) => {
+        const { n, d, ball, world: [q] } = f,
+          [u, v] = [dot(n, a) - d, dot(n, b) - d],
+          at = u / (u - v),
+          through = u < 0 !== v < 0 ? [[at, touches(f, between(a, b, at), wide) ? { n } : { n: way, least: 0.1 }]] : [];
         if (!ball) return through;
-        const way = sub(b, a),
-          from = sub(a, q),
+        const from = sub(a, q),
           [l, h] = [dot(way, way) || 1e-30, dot(way, from)],
           root = sqrt(h * h - l * (dot(from, from) - ball * ball));
         return root >= 0 ? [...through, ...[(-h - root) / l, (-h + root) / l].map((k) => [k, { n: sub(between(a, b, k), q), ball }])] : through;
