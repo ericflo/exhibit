@@ -1,45 +1,63 @@
 {
- "stamp": "a04f6813b4302a091e9b18c78288032aca589880d2dc650e8f850a7372294cd0",
+ "stamp": "f8dd88a6bd0f700086484932a645bd81709899238ddefdb63620baf7ee0592b6",
  "sound": {"sha256":"25cceaf5e9349d5ebc56bad242dd99601d45dc1deae19131f1c37adfb584cae4","bytes":4825043},
  "size": [1080,1920],
  "total": 298.2,
- "lines": 1507,
- "poster": {"at":45.3,"colors":["#090c12","#f1eee6"],"button":{"at":0.75,"on":"ink"}},
+ "lines": 1246,
+ "poster": {"at":53,"colors":["#090c12","#f1eee6"],"button":{"at":0.87,"on":"ink"}},
  "scenes": [
   {
    "title": "Two sides",
    "from": 0,
    "to": 26.98,
-   "still": 19.43,
+   "still": 20.44,
    "said": [
-    [0.45,"Each row here is one example: nine random numbers, and an answer from 0 to 9."],
+    [0.45,"Each row here is one example:"],
+    [2.58,"nine random numbers, and an answer from 0 to 9."],
     [6.56,"On the left, we picked each answer at random."],
     [9.62,"On the right, a rule turns each row's numbers into its answer."],
-    [14.02,"We trained a small neural network on each side, over and over, until it got every answer right."],
-    [20.82,"Both score 100 percent, so that score can't tell you which side had a rule to learn."]
+    [14.02,"We trained a small neural network on each side,"],
+    [16.98,"over and over, until it got every answer right."],
+    [20.82,"Both score 100 percent,"],
+    [23.13,"so that score can't tell you which side had a rule to learn."]
    ]
   },
   {
    "title": "A ruler",
    "from": 26.98,
-   "to": 53.24,
-   "still": 45.89,
+   "to": 40.64,
+   "still": 37.37,
    "said": [
-    [27.4,"A new paper measures how much a model can learn from a dataset, on a ruler from zero to one."],
-    [33.72,"Zero is pure noise, like those random answers, and one means every answer follows a rule."],
-    [40.92,"Web text with its words shuffled reads 0.28."],
-    [44.92,"English Wikipedia reads 0.61, Python code 0.81, and C++ code 0.90."]
+    [27.4,"A new paper measures how much a model can learn from a dataset,"],
+    [31.08,"on a ruler from zero to one."],
+    [33.72,"Zero is pure noise, like those random answers,"],
+    [37.57,"and one means every answer follows a rule."]
+   ]
+  },
+  {
+   "title": "Readings",
+   "from": 40.64,
+   "to": 53.24,
+   "still": 50.08,
+   "said": [
+    [40.92,"Web text with its words"],
+    [42.52,"shuffled reads 0.28."],
+    [44.92,"English Wikipedia reads 0.61,"],
+    [47.96,"Python code 0.81,"],
+    [50.28,"and C++ code 0.90."]
    ]
   },
   {
    "title": "Shannon’s game",
    "from": 53.24,
    "to": 75.02,
-   "still": 68.92,
+   "still": 71.12,
    "said": [
     [53.66,"The ruler is named for Claude Shannon."],
-    [56.06,"In 1951, he had people guess a passage from a book, one letter at a time."],
-    [61.67,"Each dash is a letter guessed right on the first try: 89 of 129."],
+    [56.06,"In 1951, he had people guess a passage from a book,"],
+    [60.05,"one letter at a time."],
+    [61.67,"Each dash is a letter guessed right on the first try:"],
+    [65.25,"89 of 129."],
     [67.66,"Spelling, grammar and meaning let a reader guess ahead."],
     [71.5,"Patterns like these are what the paper calls structure."]
    ]
@@ -48,13 +66,12 @@
    "title": "Bits saved",
    "from": 75.02,
    "to": 102.05,
-   "still": 94.48,
+   "still": 88.9,
    "said": [
-    [
-     75.44,
-     "The paper has a neural network play Shannon's game with rows like these, guessing each row's answer."
-    ],
-    [81.6,"With no clue, finding the right digit takes about 3.3 yes-or-no questions, which is 3.3 bits."],
+    [75.44,"The paper has a neural network play Shannon's game"],
+    [78.08,"with rows like these, guessing each row's answer."],
+    [81.6,"With no clue, finding the right digit takes about 3.3 yes-or-no questions,"],
+    [86.87,"which is 3.3 bits."],
     [89.41,"The surer the network is of the right digit, the fewer questions it needs."],
     [93.97,"Every 3.3 bits it saves counts as one answer saved."],
     [98.21,"A network that knows every answer saves one answer per example."]
@@ -64,29 +81,30 @@
    "title": "Memory fills up",
    "from": 102.05,
    "to": 120.23,
-   "still": 115.14,
+   "still": 115.28,
    "said": [
     [102.47,"Back to pure noise."],
     [104.07,"Our network stores what it learns in 640 numbers, called weights."],
     [109.51,"Up to about 400 examples, it saves every random answer."],
     [113.83,"Then its memory is full."],
-    [115.66,"Give it 8,000 examples, and it still saves only about 330."]
+    [115.66,"Give it 8,000 examples,"],
+    [117.44,"and it still saves only about 330."]
    ]
   },
   {
    "title": "Rule and noise",
    "from": 120.23,
    "to": 148.91,
-   "still": 140.88,
+   "still": 143.4,
    "said": [
     [120.65,"Now make every answer follow a rule."],
-    [123.51,"Once the network learns the rule, it saves every new answer too."],
-    [128.12,"Then mix the two: half the answers follow the rule, and half are random."],
+    [123.51,"Once the network learns the rule,"],
+    [125.37,"it saves every new answer too."],
+    [128.12,"Then mix the two:"],
+    [129.58,"half the answers follow the rule, and half are random."],
     [133.1,"The network saves every answer until its memory is full."],
-    [
-     136.78,
-     "After that, it saves only the half that follows the rule, so the curve bends to a slope of about one half."
-    ],
+    [136.78,"After that, it saves only the half that follows the rule,"],
+    [140.14,"so the curve bends to a slope of about one half."],
     [143.78,"That slope is the reading on the ruler."],
     [146.15,"The paper calls it Structance."]
    ]
@@ -95,7 +113,7 @@
    "title": "Other mixes",
    "from": 148.91,
    "to": 159.54,
-   "still": 156.56,
+   "still": 159.44,
    "said": [
     [149.33,"We repeated this with other mixes, from all random to all rule."],
     [154.26,"Each time, the reading lands just below the share of answers that follow the rule."]
@@ -105,10 +123,11 @@
    "title": "Fourteen kinds of text",
    "from": 159.54,
    "to": 179.24,
-   "still": 173.72,
+   "still": 175.5,
    "said": [
     [159.96,"Now for real text."],
-    [161.55,"For each of fourteen kinds of text, the paper trained a small language model from scratch."],
+    [161.55,"For each of fourteen kinds of text,"],
+    [163.96,"the paper trained a small language model from scratch."],
     [167.33,"Code and math formulas read highest, from 0.81 to 0.90."],
     [172.04,"Wikipedia in six languages reads around 0.6."],
     [175.88,"Text that has to follow stricter rules reads higher."]
@@ -118,39 +137,57 @@
    "title": "The tokenizer",
    "from": 179.24,
    "to": 201.66,
-   "still": 195.38,
+   "still": 195.78,
    "said": [
     [179.66,"A tokenizer cuts text into pieces, called tokens, before a model sees it."],
     [185.34,"GPT-2's tokenizer was built mostly from English."],
-    [188.94,"It keeps English words whole and cuts Chinese into scraps."],
-    [193.02,"That adds 0.22 to the reading for English, and about nothing for other languages."],
+    [188.94,"It keeps English words whole"],
+    [190.62,"and cuts Chinese into scraps."],
+    [193.02,"That adds 0.22 to the reading for English,"],
+    [195.98,"and about nothing for other languages."],
     [198.01,"So a reading has to name its model and its tokenizer."]
    ]
   },
   {
    "title": "One layer or two",
    "from": 201.66,
-   "to": 235.89,
-   "still": 226.31,
+   "to": 206.04,
+   "still": 205.94,
+   "said": [[202.08,"The ruler can also compare models, if the data stays the same."]]
+  },
+  {
+   "title": "An induction head",
+   "from": 206.04,
+   "to": 231.13,
+   "still": 225.11,
    "said": [
-    [202.08,"The ruler can also compare models, if the data stays the same."],
-    [206.32,"In this data, a pair of letters shows up: K, then Q."],
+    [206.32,"In this data, a pair of letters shows up:"],
+    [208.95,"K, then Q."],
     [210.88,"Later, K comes back."],
     [212.74,"What comes next?"],
     [214.47,"A one-layer Transformer, the kind of model behind ChatGPT, reads 0.685."],
     [221.63,"With two layers, it reads 0.999."],
-    [225.49,"Two layers can build an induction head: find the earlier K, and copy what came after it."],
-    [231.41,"Large language models use the same mechanism to copy from earlier text."]
+    [225.49,"Two layers can build an induction head:"],
+    [227.88,"find the earlier K,"],
+    [229.49,"and copy what came after it."]
    ]
+  },
+  {
+   "title": "Copying from earlier text",
+   "from": 231.13,
+   "to": 235.89,
+   "still": 235.79,
+   "said": [[231.41,"Large language models use the same mechanism to copy from earlier text."]]
   },
   {
    "title": "Tiny worlds",
    "from": 235.89,
    "to": 263.51,
-   "still": 255.78,
+   "still": 256.34,
    "said": [
     [236.31,"Next, tiny worlds like Conway's Game of Life."],
-    [240.07,"A network sees eight frames and predicts the next eight."],
+    [240.07,"A network sees eight frames"],
+    [241.75,"and predicts the next eight."],
     [243.42,"A small network that looks at each cell's neighbours reads a perfect one."],
     [247.67,"An ordinary image network, with six times as many weights, reads 0.9."],
     [252.95,"Then let each one run the worlds forward from its own predictions."],
@@ -162,121 +199,122 @@
    "title": "Bits per weight",
    "from": 263.51,
    "to": 280.33,
-   "still": 275.62,
+   "still": 275.34,
    "said": [
     [263.87,"By the paper's estimate, each weight can store about one to two bits of noise."],
-    [
-     269.37,
-     "At that rate, a model with eight billion weights could store one to two gigabytes of pure noise."
-    ],
-    [275.72,"Once that space is full, anything more it saves has to come from structure."]
+    [269.37,"At that rate, a model with eight billion weights"],
+    [272.17,"could store one to two gigabytes of pure noise."],
+    [275.72,"Once that space is full,"],
+    [277.55,"anything more it saves has to come from structure."]
    ]
   },
   {
-   "title": "Shannon’s ruler",
+   "title": "A letter guessed right",
    "from": 280.33,
+   "to": 284.64,
+   "still": 284.54,
+   "said": [[280.75,"In Shannon's game, each dash was a letter someone guessed right."]]
+  },
+  {
+   "title": "Shannon’s ruler",
+   "from": 284.64,
    "to": 297,
-   "still": 292.33,
+   "still": 296.6,
    "said": [
-    [280.75,"In Shannon's game, each dash was a letter someone guessed right."],
     [284.91,"Here, we count the answers the network saves."],
-    [288.4,"Give it more and more examples, past the point where its memory is full."],
+    [288.4,"Give it more and more examples,"],
+    [290.41,"past the point where its memory is full."],
     [293.04,"The slope after that is the reading on the ruler."]
    ]
   }
  ],
  "claims": [
   {
-   "claim": "count(k for k in 1..128 if not missed(k)) == 88",
-   "note": "In this print of the 1951 record, 88 of 128 signs are dashes",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
-  },
-  {
-   "claim": "round(ln(10) / ln(2), 0.1) == 3.3",
-   "note": "Finding one of ten digits takes about 3.3 yes-or-no questions",
+   "claim": "round(bits(1 / 10), 0.1) == 3.3",
+   "note": "finding one of ten digits takes about 3.3 yes-or-no questions",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "[round(a) for a in saved[1].take(9)] == sizes.take(9)",
-   "note": "The network saves every random answer up to 388 examples",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "round(mean(saved[1].drop(15)), 10) == 330",
-   "note": "From 1,010 examples on, it saves about 330 random answers",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "round(half.second, 0.01) == 0.44",
-   "note": "With half of the answers from the rule, the curve bends to a slope of 0.44",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "all(readings[i] < shares[i] for i in 1..6)",
-   "note": "Each of the six mixes with random answers reads just below its share of rule answers",
+   "claim": "[round(n) for n in pureNoise.saved.take(9)] == sizes.take(9)",
+   "note": "the network saves every random answer up to 388 examples",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "kind_readings.take(5) == kind_readings.where(> 0.8)",
-   "note": "Code and math formulas read highest, all above 0.8",
-   "status": "proved",
-   "say": "proved"
+   "claim": "round(mean(pureNoise.saved.drop(15)), 10) == 330",
+   "note": "from 1,010 examples on, it saves about 330 random answers",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
-   "claim": "round(mean([kind_readings[i] for i in languages]), 0.1) == 0.6",
+   "claim": "round(ourReading, 0.01) == 0.44",
+   "note": "with half of the answers from the rule, the curve bends to a slope of 0.44",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "all(m.reads < m.share for m in mixes.take(6))",
+   "note": "each mix with random answers reads just below its share of rule answers",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "readsOf(\"code\") == [x.reads for x in texts if x.reads > 0.8]",
+   "note": "code and math formulas read highest, all above 0.8",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(mean(readsOf(\"Wikipedia\")), 0.1) == 0.6",
    "note": "Wikipedia in six languages reads around 0.6",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(big.weights / small.weights) == 6",
+   "note": "the ordinary image network has six times as many weights as the small one",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(gigabytes(leastBits)) == 1 and round(gigabytes(mostBits)) == 2",
+   "note": "eight billion weights can store one to two gigabytes of noise",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "round(big_net.weights / small_net.weights) == 6",
-   "note": "The ordinary image network has six times as many weights as the small one",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "round(gigabytes(least)) == 1 and round(gigabytes(most)) == 2",
-   "note": "Eight billion weights can store one to two gigabytes of noise",
-   "status": "proved",
-   "say": "proved"
+   "claim": "|signs| == 128 and |dashes| == 88",
+   "note": "in this print of the 1951 record, 88 of 128 signs are dashes",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
   }
  ],
  "faces": [
-  "ibm-plex-sans-400",
-  "ibm-plex-sans-700",
   "ibm-plex-sans-600",
-  "old-standard-italic-400",
   "old-standard-700",
-  "jetbrains-mono-400",
-  "jetbrains-mono-700",
-  "instrument-serif-400",
-  "jetbrains-mono-600",
+  "jetbrains-mono-500",
   "ibm-plex-sans-italic-400",
-  "ibm-plex-sans-italic-500",
+  "instrument-serif-400",
   "old-standard-400",
+  "old-standard-italic-400",
   "courier-prime-400",
   "courier-prime-700",
-  "ibm-plex-sans-500"
+  "ibm-plex-sans-700"
  ],
  "needs": [
   [0,298.3,0],
-  [0,298.3,2],
   [0,298.3,1],
-  [0,298.3,3],
-  [26.9,285.2,6],
-  [26.9,285.2,5],
-  [26.9,285.2,8],
-  [26.9,285.2,7],
-  [31,179.8,4],
-  [53.2,285.2,9],
-  [53.2,285.2,11],
-  [53.2,285.2,10],
-  [295.49,298.3,12]
+  [26.9,285.2,3],
+  [31.2,295.6,2],
+  [53.2,285.2,4],
+  [60.2,285.2,5],
+  [104.09,293.1,6],
+  [159.69,179.8,7],
+  [190.69,193.1,"chinese.png",3800,220],
+  [201.59,236.4,8],
+  [235.79,264.1,9],
+  [263.49,275.8,10],
+  [295.49,298.3,11]
  ]
 }

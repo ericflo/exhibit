@@ -115,10 +115,11 @@ export const FILMS = [
     id: "shannons-ruler",
     title: "Shannon’s Ruler",
     line: "A new paper measures how much a neural network can learn from a dataset. Its ruler goes from zero, for pure noise, to one, for data in which every answer follows a rule.",
-    poster: 45.3,
+    poster: 53,
+    stills: { 5: 88.9, 17: 296.6 },
     from: "35%",
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.32776"><cite>Shannon’s Ruler: Measuring Learnable Structure in Data</cite></a> by Qingyu Qu, Shaoyang Guo, Leqian Yang and Ziming Liu, December 2026. The readings of the fourteen kinds of text, of the models with one and two layers and of the tiny worlds are the paper’s.</p>
-<p>The networks with 640 weights were trained for this film, three for each mix of random and rule-based answers at each number of examples. The estimate of one to two gigabytes for a model with 8 billion weights is the film’s own calculation with the paper’s bits per weight.</p>
+<p>The networks with 640 weights were trained for this film, three for each mix of random and rule-based answers at each number of examples. The estimate of one to two gigabytes for a model with 8 billion weights is the film’s own calculation with the paper’s bits per weight. How sure the network is of each digit in “Bits saved” and which cells the big network gets wrong in “Tiny worlds” are illustrations.</p>
 <p>The passage about the shabby red carpet and the record of the guesses are from Claude Shannon’s <cite>Prediction and Entropy of Printed English</cite>, 1951. Shannon counted 89 right guesses among 129 letters. The line that he printed has 128 signs, probably because it leaves out a space at the end.</p>`,
   },
   {
@@ -165,7 +166,8 @@ export const FILMS = [
     title: "One Line",
     line: "After the usual training, an AI tends to give the same answer again and again. With one word in the training code changed, the AI in this film found its way out of 301 of 400 mazes. After the usual training it was 73.",
     poster: 3,
+    stills: { 8: 39.4, 24: 209, 28: 234.6, 29: 249, 30: 255.6 },
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2602.02710"><cite>Maximum Likelihood Reinforcement Learning</cite></a> by Fahim Tajwar and others, February 2026. The results on math problems are the paper’s. The 16 answers to one problem are from the authors’ published training record.</p>
-<p>The maze tests were run for this film with a language model of 3 million parameters. After 1,000 training steps it got 256 tries at each of 400 new mazes. The first maze was chosen because it is an extreme example. The mazes that appear during the training, the 256 small programs and the eight tries at a hard problem are only illustrations.</p>`,
+<p>The maze tests were run for this film with a language model of 3 million parameters. After 1,000 training steps it got 256 tries at each of 400 new mazes. The first maze was chosen because it is an extreme example. The mazes that run past stand for the thousands of mazes of the training, but they are from the test. The 256 small programs, the eight tries at a hard problem and the chances in the picture of all problems are made up.</p>`,
   },
 ];

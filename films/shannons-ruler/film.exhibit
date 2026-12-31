@@ -1,1507 +1,1246 @@
--- How much of a dataset can a network learn? A new paper measures it on a ruler from zero to one.
-frame(1080, 1920)
-paper(#090C12, #F1EEE6).font("IBM Plex Sans")
+-- Shannon’s Ruler: a ruler from 0 to 1 for how much a model can learn from a
+-- dataset, and what a small network still saves when its memory is full.
+--
+-- The paper is "Shannon’s Ruler: Measuring Learnable Structure in Data" by Qu
+-- et al., December 2026, arxiv.org/abs/2612.32776. "Our run" means networks
+-- with 640 weights that were trained for this film.
 
--- The film has two places: the lab at night, on dark graph paper, and Shannon's desk with his typescript from 1951. In both of them
--- every idea has its color. Teal is a rule, coral is noise, violet is memory, gold is a reading on the ruler and blue is a model.
-lab = (ink: #F1EEE6, dim: #BAB7AF, faint: #8A8A8F, line: #323C50, panel: #141A25, empty: #1D2433,
-  rule: #3DD6C4, noise: #FF7A66, memory: #B79CFF, reading: #F5C451, model: #6DB8FF)
-desk = (ink: #1E1A16, dim: #4F473C, faint: #7D7365, line: #C6B79C, panel: #FBF6EA, empty: #E6DBC5,
-  rule: #0E7A6E, noise: #BF3A2B, memory: #6646BF, reading: #94650A, model: #1F6CB5)
-teal = lab.rule; coral = lab.noise; violet = lab.memory; gold = lab.reading; sky = lab.model; white = #FFFFFF
--- The ten digits have ten colors, from 0 to 9.
-digit_colors = [#FF7A66, #F5C451, #3DD6C4, #6DB8FF, #B79CFF, #FF9FD0, #9BE36B, #FFB070, #7FE3F0, #D6D1C4]
+frame(1080, 1920, 60)
+font("IBM Plex Sans SemiBold", 40)
+lab
 
--- ------------------------------------------------------------ movements
--- Each of these goes from 0 to 1 while t goes from 0s to the time that it takes. What arrives slows down, what leaves gets
--- faster, what travels does both, and what jumps goes a little too far and back.
-so(t, takes) = clamp(t / takes, 0, 1)
-arrive(t, takes) = 1 - (1 - so(t, takes))^3
-leave(t, takes) = so(t, takes)^3
-travel(t, takes) = { k = so(t, takes); if k < 0.5 then 4k^3 else 1 - 4 * (1 - k)^3 }
-jump(t, takes) = { k = so(t, takes); if k > 0 then spring(k) else 0 }
--- Up and down again within this time, like half a wave
-pulse(t, takes) = sin(180° * so(t, takes))
-stays = 0s     -- for something that never leaves
-there = 9s     -- for something that has been there from the start
-
--- ------------------------------------------------------------ words
--- Words are placed by their baseline: they start at the point p, or have their middle or their end there.
-start = 0; middle = 0.5; end = 1
--- high is half the height of its capitals.
-set(words, high, size, p, side) = { w = words.size(size); w.rightOf(p + (-side * w.width, high * size)) }
-sans(words, size, p, side) = set(words.font("IBM Plex Sans"), 0.349, size, p, side)
-bold(words, size, p, side) = set(words.font("IBM Plex Sans SemiBold"), 0.349, size, p, side)
-mono(words, size, p, side) = set(words.font("JetBrains Mono"), 0.365, size, p, side)
-heavy_mono(words, size, p, side) = set(words.font("JetBrains Mono Bold"), 0.365, size, p, side)
-bold_mono(words, size, p, side) = set(words.font("JetBrains Mono SemiBold"), 0.365, size, p, side)
-big(words, size, p, side) = set(words.font("Instrument Serif"), 0.36, size, p, side)
-old(words, size, p, side) = set(words.font("Old Standard"), 0.356, size, p, side)
-slanted(words, size, p, side) = set(words.font("Old Standard Italic"), 0.356, size, p, side)
--- A reading is written without its zero, like .28
-short(v) = if v < 1 then ".{round(100v) as 07}" else "{v as 0.00}"
--- A headline in the row 1 or 2, word by word: each word rises into its place when its clock starts. gone is the time since they all left.
-headline(words, clocks, colors, size, row, gone) = {
-  left = 1 - travel(gone, 0.3s); y = 642 - 1.02 * size * (row - 1)
-  for i in 1..|words| {
-    x = sum([words[j].font("Instrument Serif").size(size).width + 0.24 * size for j in 1..i - 1]); k = arrive(clocks[i], 0.3s)
-    if k * left > 0 { words[i].big(size, (x - 476, y - 0.4 * size * (1 - k)), start).ink(colors[i]).fade(k * left) }
-  }
-}
--- Where a number comes from, in small letters under the picture
-source(words, size) = set(words.font("IBM Plex Sans Italic"), 0.349, size, (476, -376), end)
-
--- ------------------------------------------------------------ the two places
--- Two colors mixed as light on a screen
-blend(a, b, k) = rgb(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k)
--- The same numbers between 0 and 1 for the same n, without any order
-chance(n) = { s = sin(127.1n + 311.7) * 43758.5453; s - floor(s) }
--- How much of a pixel at x is covered by lines 1 unit wide that come back every so many units
-ruled(x, every) = { away = |(x - 0.5 + every / 2) mod every - every / 2|; clamp((1 + pixel) / 2 - away, 0, min(1, pixel)) / pixel }
--- A random gray between -1 and 1 for each square of a grid, smooth between them like in an enlarged photo
-speck(i, j) = { s = sin(12.9898i + 78.233j) * 43758.5453; 2 * (s - floor(s)) - 1 }
-speckled(p) = {
-  i = floor(p.x); j = floor(p.y); u = p.x - i; v = p.y - j
-  (1 - v) * ((1 - u) * speck(i, j) + u * speck(i + 1, j)) + v * ((1 - u) * speck(i, j + 1) + u * speck(i + 1, j + 1))
-}
--- The grain of a ground: squares of 3 units, and finer ones on top. It is a factor for the color.
-grain(p, k) = (1 + k * speckled(p / 3)) * (1 + 0.8k * speckled(p / 1.5 + (411.3, 97.1)))
--- How far p is on the way out, from a circle of the radius r to one that is wider by so much
-outward(p, center, r, wider) = clamp((|p - center| - r) / wider, 0, 1)
-
--- The lab at night: dark graph paper with a square every 30 units, light on it, fine grain and dark edges. There is no `if` in this
--- fill and in the one of the desk, so they are computed once for each pixel, and the lines and the grain stay sharp.
-night(p) = {
-  k = outward(p, (0, 180), 80, 1320)
-  light = blend(#090C12, blend(#242E42, #121824, min(1, k / 0.6)), min(0.55 - 0.4167k, 1.875 * (1 - k)²))
-  x = p.x + 540; y = 960 - p.y
-  lines = 0.02 * (ruled(x, 30) + ruled(y, 30)) + 0.03 * (ruled(x, 150) + ruled(y, 150))
-  c = blend(light, #AABEDC, lines); k2 = grain(p, 0.045) * (1 - 0.5 * outward(p, (0, 30), 650, 800))
-  rgb(c.r * k2, c.g * k2, c.b * k2)
-}
--- Shannon's desk: cream paper with fibers in it, warm light and a brown edge. The grain makes the paper 2.7 % darker.
-fibers = {
-  rect(1080, 1920).ink(#808080)
-  for i in 0..899 {
-    a = 6.28 * chance(3.7i); d = (5 + 20 * chance(1.9i)) * (cos(a), -sin(a)); q = (1080 * chance(7.1i) - 540, 960 - 1920 * chance(5.3i))
-    path([q, q + 0.5 * d + (1.5, 1), q + d]).pen(1).ink(if i mod 3 == 0 then #FFFFFF else #000000)
-  }
-}
-cream(p) = {
-  f = sample(fibers, p).r - 0.502
-  c = blend(#F3EBDC, #FFFCF2, 0.55 - 0.55 * outward(p, (-10, 100), 200, 1200))
-  spun = blend(blend(c, #FFFFFF, max(0, 0.5 * f)), #786030, max(0, -0.09 * f))
-  k = 0.973 * grain(p, 0.015); worn = blend(rgb(spun.r * k, spun.g * k, spun.b * k), #604822, 0.17 * outward(p, (0, 30), 700, 800))
-  worn
-}
-night_ground = rect(1080, 1920).fill(night)
-desk_ground = rect(1080, 1920).fill(cream)
-
--- ------------------------------------------------------------ brass and glass
-engraved = #34220A
--- A brass ruler that lies across the picture, with marks at these places between 0 and 1. The marks are short (0), longer (1) or long (2).
-brass(w, h, marks, round, shadow) = {
-  rect(w, h, round).fill(p => {
-    u = 0.5 - p.y / h; metal = if u < 0.45 then blend(#E9D29A, #D9B868, u / 0.45) else blend(#D9B868, #B8913E, (u - 0.45) / 0.55)
-    blend(metal, #FFFAE6, 0.315 * clamp(1 - u / 0.35, 0, 1))
-  }).lift(shadow, 0.7)
-  for m in marks {
-    long = h * [0.2, 0.36, 0.55][m.y + 1]
-    rect(if m.y == 2 then 2.6 else 1.4, long).at(w * (m.x - 0.5), (h - long) / 2).ink(engraved).fade(0.82)
-  }
-}
-tenths = [(k / 10, if k == 5 then 1 else 0) for k in 1..9]
--- The slip of glass that rides on a ruler, with one red hairline
-glass(w, h, line, edge, round) = {
-  rect(w, h, round).ink(#EBF5FF).fade(0.22); rect(w, h, round).outline(edge).ink(white).fade(0.7)
-  rect(line, h).ink(#C0301E)
-}
-
--- An upright brass ruler, w wide. Its scale is h high and goes from lo at its foot to hi at its top, and (0, 0) is the middle of it.
--- There is a mark every 0.05, and a long one with its number every 0.1 or 0.5. The ruler grows out of its foot while grown goes from 0
--- to 1.
-upright(w, h, lo, hi, every, size, grown) = {
-  tall = (h + 52) * travel(grown, 1); top = tall - h / 2 - 26
-  rect(w, tall, 9).fill(p => {
-    u = p.x / w + 0.5; if u < 0.35 then blend(#B8913E, #E3C680, u / 0.35) else blend(#E3C680, #C09A48, (u - 0.35) / 0.65)
-  }).lift((10, -4), 0.8).at(0, top - tall / 2) if tall > 0
-  for k in round(20lo)..round(20hi) {
-    v = k / 20; y = h * ((v - lo) / (hi - lo) - 0.5)
-    if y < top - 8 {
-      long_mark = k mod round(20every) == 0; part = if long_mark then 0.5 else 0.34
-      rect(w * part, if long_mark then 2.8 else 1.4).at(w * (part - 1) / 2, y).ink(engraved).fade(0.82)
-      number = if v == 0 or v == 1 then "{v}" else ".{round(10v)}"
-      number.old(size, (w / 2 - 10, y - 0.36 * size), end).ink(engraved).fade(0.88) if long_mark
-    }
-  }
-}
--- The glass across an upright ruler that is w wide
-glass_across(w) = {
-  rect(w + 52, 54, 7).ink(#EBF5FF).fade(0.2); rect(w + 52, 54, 7).outline(2).ink(white).fade(0.7); rect(w + 52, 2.8).ink(#C0301E)
-}
--- A reading at the height y of an upright ruler: a dot on its face, a line to its edge and a leader to the height ly, where its name
--- and its number stand. side is 1 on the right of the ruler and -1 on the left. q goes from 0 to 1 while the reading comes in.
-nothing = "".size(30)
-reading(w, y, ly, c, q, side, name, number) = {
-  a = clamp(1.5q, 0, 1); far = side * (w / 2 + 26 + 30 * arrive(q, 1)); dot = (-0.2 * side * w, y); edge = (0.5 * side * w, y)
-  if a > 0 {
-    line(dot, edge).pen(4).ink(c).fade(a); circle(7).at(dot).ink(c).fade(a)
-    path([edge, edge + (26 * side, 0), (far, ly)]).pen(3).ink(c).fade(0.85a)
-    gap = if name.width > 0 then name.width + 16 else 0
-    name.at(far + 14 * side, ly).fade(a); number.at(far + side * (14 + gap), ly).fade(a)
-  }
-}
--- A ring that opens and is gone after 0.55 s, from the radius r to more
-ring(since, r, more, w) = { k = so(since, 0.55s); circle(r + more * arrive(k, 1)).outline(w).fade(sin(180° * k)) if k > 0 and k < 1 }
-
--- ------------------------------------------------------------ above and below the picture
--- The film's name and the number of the paper
-head(place) = {
-  brass(54, 22, [(0.25, 1), (0.5, 2), (0.75, 1)], 4, 4).at(-449, 795)
-  "SHANNON’S RULER".font("Old Standard Bold").size(30).spaced(0.1).rightOf((-406, 783) + (0, 10.7)).ink(place.ink)
-  "arXiv 2612.32776".mono(24, (476, 784), end).ink(place.faint)
-}
--- The name of the scene, and on a small ruler where we are in the film. Its long marks are the starts of the scenes, in seconds.
-scene_starts = [26.98, 53.24, 75.02, 102.05, 120.23, 148.91, 159.54, 179.24, 201.66, 235.89, 263.51, 280.33]; whole_film = 298.2
-sixtieths = [(k / 60, if k mod 5 == 0 then 1 else 0) for k in 1..59] ++ [(s / whole_film, 2) for s in scene_starts]
-foot(place, title, now) = {
-  title.slanted(30, (-476, -730), start).ink(if place.ink == lab.ink then #BAB7AF else #4F473C)
-  brass(952, 24, sixtieths, 4, 4).at(0, -768)
-  glass(22, 38, 2, 1.2, 3).at(-476, -768).at(952 * now / 1s / whole_film, 0)
-}
--- Whatever runs down to the foot of the picture ends there.
-night_foot = rect(1080, 320).fill(p => night(p - (0, 800))).fade(p => clamp((160 - p.y) / 64, 0, 1)).at(0, -800)
-desk_foot = rect(1080, 320).fill(p => cream(p - (0, 800))).fade(p => clamp((160 - p.y) / 64, 0, 1)).at(0, -800)
-in_the_lab(title, now) = { night_foot; foot(lab, title, now); head(lab).fade(0.92) }
-on_the_desk(title, now) = { desk_foot; foot(desk, title, now); head(desk).fade(0.92) }
-
--- The new picture comes down behind the hairline of the ruler. Above the hairline is a pane of glass, below it a shadow. From scene to
--- scene it starts and ends slowly.
-hairline(old, new, k) = pull_down(old, new, travel(k, 1))
-pull_down(old, new, k) = {
-  y = 1000 - 2100k; s = sin(180° * k); above = 1 - clamp((-640 - y) / 64, 0, 1)
-  old; new.clip(rect(1080, 2200).at(0, y + 1100))
-  rect(1080, 130).fill(p => #EBF5FF).fade(p => 0.16 * s * above * (0.5 - p.y / 130)).at(0, y + 65)
-  rect(1080, 3).ink(#C0301E).fade(0.85 * s * above).at(0, y)
-  rect(1080, 70).fill(p => #000000).fade(p => 0.3 * s * above * (0.5 + p.y / 70)).at(0, y - 35)
-}
-
--- ------------------------------------------------------------ two sides
--- Two networks with 640 weights, each trained on 258 examples. An example is nine random numbers and an answer from 0 to 9. These are
--- the first eight of each side. On one side the answers are random, on the other a rule computes them from the numbers.
-random_rows = [
-  [-0.33, -0.99, 0.56, 0.2, -0.81, 0.89, 0.81, 0.39, -1.92, 6], [0.72, -0.96, 0.16, 0.86, -1.95, 1.23, -0.14, -0.54, 0.69, 3],
-  [-0.54, -1.65, -0.67, -1.26, 0.54, 1.54, 0.86, -0.5, -1.97, 5], [0.77, -0.73, 1.59, -0.54, -0.61, -0.6, -0.61, 1.03, 1.35, 6],
-  [0.26, 0.53, -0.11, 0.66, -0.7, 2.42, 0.23, 0.74, 1.13, 3], [0.07, -0.63, 1.35, -1.46, 1.69, -0.3, 0.12, -0.85, -0.24, 7],
-  [-0.24, 1.47, 0.28, -0.21, 0.6, 0.89, -0.66, -0.21, 0.51, 8], [-1.36, -0.55, 1.8, 0.03, -1.19, 0.99, 0.13, -0.01, -0.45, 0]]
-ruled_rows = [
-  [0.56, -0.66, -0.68, 2.59, -2.05, 1.38, -0.28, -0.58, -0.49, 3], [0.37, -0.37, -1.2, 0.89, 0.58, -0.97, -0.99, -0.41, -0.26, 3],
-  [-1.37, 1.47, 0.52, -0.6, 0.33, -1.32, 0.3, -0.84, 1.27, 1], [1.6, 0.02, -0.34, -0.59, -1.16, 0.79, 1.57, -0.79, -0.26, 0],
-  [0.37, -0.19, 1.26, -1.34, 0.31, 0.79, -0.23, -0.63, -0.66, 2], [0.59, -0.4, -0.2, -0.65, -0.91, 0.01, 0.09, -0.37, 1.36, 9],
-  [-1.58, 0.51, 0.92, -0.3, 1.13, -0.82, 0.05, -0.95, 1.08, 9], [-0.81, -0.26, -0.25, -0.66, -1.26, 0.02, -0.52, -1.76, -0.05, 8]]
--- The training step at which each network was first more than 98% sure of these eight answers, and of how many of its 258 answers it
--- was sure at the steps 0, 250, 500 … 6,000
-random_steps = [3500, 3000, 2750, 4500, 3500, 2250, 2250, 2750]; ruled_steps = [750, 500, 1000, 750, 500, 500, 750, 750]
-random_sure = [0, 0, 0, 0, 3, 10, 19, 34, 40, 55, 73, 82, 108, 127, 153, 181, 195, 219, 237, 249, 252, 252, 255, 258, 258]
-ruled_sure = [0, 0, 148, 241] ++ [258 for k in 1..21]
--- A number as a cell, light if it is high. The cell is w wide and h high.
-cell(v, w, h) = {
-  rect(w, h, min(9, 0.18w)).ink(blend(lab.panel, lab.ink, 0.06 + 0.52 * clamp((v + 2.5) / 5, 0, 1)))
-  rect(w, h, min(9, 0.18w)).outline(1.5).ink(#626976)
-}
--- An answer in its box. lit goes to 1 when it lights up, and sure when its network is sure of it: then a ring closes around it.
-answer(digit, shown, w, h, lit, sure) = {
-  c = digit_colors[digit + 1]; r = min(12, 0.2w)
-  rect(w, h, r).ink(blend(lab.panel, c, 0.16 + 0.34 * lit)); rect(w, h, r).outline(2.5).ink(blend(lab.line, c, 0.35 + 0.55 * lit))
-  "{shown}".heavy_mono(round(0.62 * h), (0, -0.22 * h), middle).ink(c).fade(0.6 + 0.4 * lit)
-  circle(0.66w * (0.72 + 0.28 * spring(sure))).outline(4).ink(gold).fade(min(1, 1.5 * sure)) if sure > 0
-}
-small_cells(row) = cell(row[j], 38, 48).at(41 * (j - 5), 0) for j in 1..9
-random_cells = [small_cells(row) for row in random_rows]; ruled_cells = [small_cells(row) for row in ruled_rows]
--- A small network: columns of units, each of them joined to all units of the next column. It is drawn from left to right while q goes
--- from 0 to 1, and its connections glow with hot. The last column has the colors of the ten digits.
-network(w, h, columns, r, q, hot) = {
-  last = |columns| - 1
-  unit(i, j) = (w * (i / last - 0.5), h * (0.5 - (j + 0.5) / columns[i + 1]))
-  for i in 0..last - 1 { for a in 0..columns[i + 1] - 1 { for b in 0..columns[i + 2] - 1 {
-    k = (997i + 31a + 7b) mod 101; e = arrive(q - (i + k / 101) / (last + 0.2), 0.2)
-    if e > 0 {
-      line(unit(i, a), unit(i + 1, b)).pen(1.6).ink(blend(lab.line, sky, 0.35 + 0.5 * hot * chance(k)))
-        .fade(e * (0.25 + 0.4 * chance(1.7k)))
-    }
-  } } }
-  for i in 0..last { for j in 0..columns[i + 1] - 1 {
-    circle(r).at(unit(i, j)).ink(if i == last then digit_colors[j + 1] else sky).fade(arrive(q - i / (last + 1), 0.25))
-  } }
-}
-
--- ------------------------------------------------------------ a ruler
--- The paper's title page, 680 × 500. The highlighter marks "Learnable" and "Data" while these go from 0 to 1.
-title_page(first, second) = {
-  serif(words) = words.font("Old Standard").size(44)
-  rect(680, 500, 6).ink(#F3EEE3).lift(16, 0.9)
-  at_word(line, word) = -304 + serif(line).width - serif(word).width     -- the left edge of the marker
-  marker(x, y, w, k) = rect(w * k, 52, 4).rightOf((x, y)).ink(#F0C43C).fade(0.6) if k > 0
-  marker(at_word("Measuring Learnable", "Learnable"), 44, serif("Learnable").width + 8, first)
-  marker(at_word("Structure in Data", "Data"), -10, serif("Data").width + 8, second)
-  "arXiv:2612.32776".mono(24, (-300, 194), start).ink(#7A7266)
-  set("Shannon’s Ruler:".font("Old Standard Bold"), 0.356, 50, (-300, 120), start).ink(#1E1B16)
-  "Measuring Learnable".old(44, (-300, 32), start).ink(#1E1B16); "Structure in Data".old(44, (-300, -22), start).ink(#1E1B16)
-  "Qingyu Qu · Shaoyang Guo · Leqian Yang · Ziming Liu".sans(24, (-300, -76), start).ink(#4A443B)
-  rect(if k == 6 then 330 else 600, 8, 4).rightOf((-300, -102 - 22k)).ink(#1E1B16).fade(0.16) for k in 1..6
-}
--- Four texts and what the paper reads for them, each from a small language model that was trained on that text alone
-four_texts = [0.283, 0.613, 0.807, 0.901]
--- Five words of web text, and the places that they have after shuffling. Each word stands behind those with a lower place.
-web_words = ["the", "library", "opens", "early", "on"]; shuffled = [2, 4, 5, 1, 3]
-chip_width(k) = web_words[k].size(28).width + 22
-chip_start(k, places) = sum([chip_width(j) + 10 for j in 1..5 if places[j] < places[k]])
-
--- ------------------------------------------------------------ Shannon's game
--- The passage from page 55 of his paper, and what he wrote under it: a dash for a letter that was guessed right on the first try, and
--- the letter itself for every other one. Shannon counted 89 of 129. This print of it has 128 signs and 88 dashes.
-passage = letters("THE ROOM WAS NOT VERY LIGHT A SMALL OBLONG READING LAMP ON THE DESK ")
-  ++ letters("SHED GLOW ON POLISHED WOOD BUT LESS ON THE SHABBY RED CARPET")
-record = letters("----ROO------NOT-V-----I------SM----OBL----REA----------O------D----")
-  ++ letters("SHED-GLO--O--P-L-S-----O---BU--L-S--O------SH-----RE--C-----")
-missed(k) = record[k] != "-"
--- The six lines begin after these many signs. A letter takes 30 units, and the longest line has 24 letters.
-before_line = [0, 22, 43, 68, 90, 111]; line_of(k) = |before_line.where(< k)|
-strip_place(k, step) = (30 * (k - 1 - before_line[line_of(k)]) - 360, -step * (line_of(k) - 1))
-typewriter = #262A39; pencil = #B8372B
--- Sign k of the passage and its record. They come while typed and written go from 0 to 1.
-strip_letter(k, typed, written) = {
-  set(passage[k].font("Courier Prime"), 0.29, 50, (0, 0), start).ink(typewriter).fade(typed) if typed > 0 and passage[k] != " "
-  if written > 0 {
-    if missed(k) { set(passage[k].font("Courier Prime Bold"), 0.29, 46, (0, -56), start).ink(pencil).fade(arrive(written, 1)) }
-    else { line((3.6, -45), (3.6 + 22.8 * arrive(written, 1), -45)).pen(3.4).ink(typewriter).fade(0.9) }
-  }
-}
--- A word in a pill, w wide. It pops up with q, and grows and darkens while it hops.
-pill(word, w, q, hop) = if q > 0 {
-  {
-    rect(w, 66, 33).ink(desk.rule).fade(0.12 + 0.25 * hop); rect(w, 66, 33).outline(2.5).ink(desk.rule)
-    word.old(46, (0, -15), middle).ink(desk.rule)
-  }.at(0, 9).scale(0.6 + 0.4 * q + 0.12 * hop).at(0, 26 * hop - 9).fade(min(1, 1.4 * q))
-}
-
--- ------------------------------------------------------------ the chart
--- Training examples go across and saved answers go up. A chart c is w wide and h high, across and up are the numbers at its ends, and
--- size is the height of its numbers. Everything is measured from its lower left corner.
-main_chart(across, up) = (w: 812, h: 640, across: across, up: up, size: 32, counted: "training examples")
-spot(c, n, saved) = (c.w * n / c.across, c.h * saved / c.up)
-thousands(n) = if n < 1000 then "{n}" else "{n / 1000}k"
--- The axes and their names. The lower one is drawn first, while drawn goes from 0 to 0.5.
-axes(c, drawn, named) = {
-  first = travel(drawn, 0.5); second = travel(drawn - 0.5, 0.5)
-  line((0, 0), (c.w * first, 0)).pen(3).ink(lab.dim) if first > 0; line((0, 0), (0, c.h * second)).pen(3).ink(lab.dim) if second > 0
-  c.counted.sans(c.size + 2, (c.w, -34 - 2 * c.size), end).ink(lab.dim).fade(named * arrive(first - 0.6, 0.4))
-  "answers saved".sans(c.size + 2, (0, c.h + 28), start).ink(lab.dim).fade(named * arrive(second - 0.6, 0.4))
-}
--- Numbers under the chart, and numbers with fine lines beside it. They come one after the other while shown goes from 0 to 1.
-numbers_across(c, values, shown) = for i in 1..|values| {
-  q = arrive(shown - (i - 1) / |values|, 0.25); x = c.w * values[i] / c.across
-  if q > 0 and values[i] <= 1.001 * c.across {
-    thousands(values[i]).mono(c.size, (x, -14 - c.size), middle).ink(lab.faint).fade(q); line((x, 0), (x, -12)).pen(2).ink(lab.dim).fade(q)
-  }
-}
-numbers_up(c, values, shown, reach) = for i in 1..|values| {
-  q = arrive(shown - (i - 1) / |values|, 0.25); y = c.h * values[i] / c.up
-  if values[i] <= 1.001 * c.up {
-    line((0, y), (c.w * reach, y)).pen(1.5).ink(lab.line).fade(0.5) if values[i] > 0 and reach > 0
-    thousands(values[i]).mono(c.size, (-18, y - 0.35 * c.size), end).ink(lab.faint).fade(q) if q > 0
-  }
-}
--- The dashed line on which every answer is saved
-every_answer(c, k) = {
-  n = min(c.across, c.up); line((0, 0), k * spot(c, n, n)).pen(3).dashed(15, 9).ink(lab.ink).fade(0.6) if k > 0
-}
--- Words along this line, 80% of the way up
-along_the_line(c, words) = {
-  n = min(c.across, c.up); words.sans(32, (0, 30), middle).spin(angle(spot(c, n, n))).at(0.8 * spot(c, n, n)).ink(lab.dim)
-}
--- Words on a dark pad, so that they can be read over a chart
-label(words, size, p, side) = {
-  w = words.font("IBM Plex Sans Medium").size(size)
-  rect(w.width + 24, 1.38 * size, 9).at(p + ((0.5 - side) * w.width, 0.26 * size)).ink(#090C12).fade(0.85); set(w, 0.349, size, p, side)
-}
-
--- ------------------------------------------------------------ bits saved
--- What a network without a clue might guess at first, before it finds out that all ten digits are equally likely
-vague = [0.05, 0.16, 0.08, 0.12, 0.04, 0.18, 0.1, 0.09, 0.11, 0.07]
-bits(p) = -ln(p) / ln(2)
--- A box that is filled from its lower or its left end. It holds one bit, or one answer.
-bit_box(w, h, k) = { rect(w, h, 9).outline(2.5).ink(gold); rect(w * k, h, 9).rightOf((-w / 2, 0)).ink(gold).fade(0.9) if k > 0 }
-answer_box(k) = { rect(66, 66, 8).outline(2).ink(gold); rect(66, 66 * k, 8).at(0, 33k - 33).ink(gold).fade(0.85) if k > 0 }
-
--- ------------------------------------------------------------ memory
--- Networks with 640 weights, trained on more and more examples. A share of the answers comes from a rule and the others are random. These
--- are the answers that each network saved, counted in bits: for random answers and for half and half the three networks of every size,
--- and for the other shares their average.
-shares = [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1]
-sizes = [50, 75, 112, 167, 225, 258, 295, 339, 388, 445, 510, 585, 670, 769, 881, 1010, 1158, 1327, 1522, 1745, 2000, 2500, 3200,
-  4000, 5000, 6400, 8000]
-random_nets = [[50, 50, 50], [75, 75, 75], [112, 112, 112], [167, 167, 167], [225, 225, 225], [258, 258, 258], [295, 295, 295],
-  [339, 339, 339], [388, 386.6, 388], [389.2, 433.7, 391.5], [420.5, 414.6, 424.5], [354.2, 384, 381.5], [374, 350.2, 394.9],
-  [334.2, 376.3, 350.7], [370.5, 351.3, 355.9], [326.9, 337.8, 326.9], [348.3, 342.7, 319.1], [350.6, 353, 329],
-  [341.9, 330.1, 326.1], [340.9, 326.8, 344.5], [324.7, 318.3, 317.1], [314.2, 327.1, 330.9], [305.6, 319.3, 330.7],
-  [332.2, 324.3, 338.1], [309.4, 358, 306.4], [326.6, 335.1, 361.9], [313.8, 340.7, 319.4]]
-half_nets = [[50, 50, 50], [75, 75, 75], [112, 112, 112], [167, 167, 167], [225, 225, 225], [258, 258, 258], [295, 295, 295],
-  [339, 339, 339], [388, 388, 388], [445, 445, 445], [510, 510, 509.9], [584.9, 554.2, 578.2], [582.4, 587.6, 593.2],
-  [606.5, 605.6, 625.3], [654.6, 650.2, 676.9], [735, 704.2, 709.4], [806.4, 810.1, 798.8], [860.4, 859, 881.4],
-  [945.2, 933.2, 975.3], [1060.7, 1065.5, 1062], [1182.3, 1162, 1157.4], [1429.2, 1415.3, 1407.2], [1742, 1731.1, 1735.9],
-  [2136.5, 2110.1, 2137.7], [2664.6, 2627.6, 2622.1], [3326.1, 3290.3, 3320.1], [4111.5, 4085.7, 4107.3]]
-saved_01 = [50, 75, 112, 167, 225, 258, 295, 339, 387.9, 409.6, 427.8, 404.3, 383.2, 380, 351, 380.3, 378.1, 364.2, 375.3, 393,
-  415.4, 444.1, 492, 588.8, 691.3, 816.9, 968.6]
-saved_03 = [50, 75, 112, 167, 225, 258, 295, 339, 388, 443.7, 467, 467.6, 471.2, 492.6, 507.7, 514, 551.4, 599.4, 678.2, 730.6,
-  775.6, 936, 1144.7, 1381.3, 1646.8, 2070.4, 2516.6]
-saved_07 = [50, 75, 112, 167, 225, 258, 295, 339, 388, 445, 510, 585, 670, 760.7, 849.3, 920.6, 995.3, 1095.5, 1247.3, 1384.2,
-  1559.2, 1895.9, 2370.5, 2938.7, 3601.7, 4574.7, 5674.3]
-saved_09 = [50, 75, 112, 167, 225, 258, 295, 339, 388, 445, 510, 585, 670, 769, 881, 1010, 1158, 1327, 1521.8, 1740.1, 1946.4,
-  2390.9, 3005, 3718.6, 4605.4, 5838.7, 7260.4]
--- With every answer from the rule each network saved every answer. These runs end at 2,000 examples.
-saved = [[mean(t) for t in random_nets], saved_01, saved_03, [mean(t) for t in half_nets], saved_07, saved_09, sizes.take(21)]
--- A reading. Of all pairs of straight lines that meet at one of the sizes we take the pair that fits a curve best, and the slope of the
--- second line is the reading.
-cov(a, b) = { m = mean(a); sum((a[i] - m) * b[i] for i in 1..|a|) }
-bend(n, c, knot) = {
-  u = [min(x, knot) for x in n]; v = [max(x - knot, 0) for x in n]
-  uu = cov(u, u); uv = cov(u, v); vv = cov(v, v); uc = cov(u, c); vc = cov(v, c); d = uu * vv - uv²
-  p = (uc * vv - vc * uv) / d; q = (vc * uu - uc * uv) / d
-  (knot: knot, first: p, second: q, start: mean(c) - p * mean(u) - q * mean(v), miss: cov(c, c) - p * uc - q * vc)
-}
-two_lines(c) = { n = sizes.take(|c|); first([bend(n, c, k) for k in n.take(|c| - 3).drop(2)].sort(b => b.miss)) }
-readings = [two_lines(c).second for c in saved]
--- Half and half, as far as the paper goes: up to 2,000 examples
-half = two_lines(saved[4].take(21)); on_half(n) = half.start + half.first * min(n, half.knot) + half.second * max(n - half.knot, 0)
-
--- The memory of a network as a bar under the headline, f of it in use. The sign pops up when it is full.
-memory_bar(f, sign) = {
-  "memory: 640 weights".sans(30, (-476, 526), start).ink(violet)
-  { rect(952, 30, 8).ink(lab.empty); rect(952, 30, 8).outline(2).ink(violet).fade(0.5) }.at(0, 497)
-  rect(952 * min(f, 1), 30, 8).rightOf((-476, 497)).ink(violet) if f > 0
-  if sign > 0 {
-    {
-      rect(136, 50, 10).at(408, 543).ink(violet)
-      set("FULL".font("IBM Plex Sans Bold").spaced(0.094), 0.349, 32, (409.5, 532), middle).ink(#090C12)
-    }.at(0 - 406, 0 - 538).scale(0.7 + 0.3 * sign).at(406, 538)
-  }
-}
-
--- ------------------------------------------------------------ from the paper
--- "Shannon's Ruler: Measuring Learnable Structure in Data" by Qu, Guo, Yang and Liu, arXiv 2612.32776, December 2026
--- Its readings for fourteen kinds of text, from the highest to the lowest (Fig. 9). The languages are Wikipedias.
-kinds = ["C++", "C", "Java", "math formulas", "Python", "Vietnamese", "math web pages", "Arabic", "Turkish", "English", "Czech",
-  "web text", "Chinese", "web text, shuffled"]
-kind_readings = [0.901, 0.861, 0.846, 0.818, 0.807, 0.682, 0.655, 0.619, 0.616, 0.613, 0.59, 0.564, 0.564, 0.283]
-languages = [6, 8, 9, 10, 11, 13]; others = [1, 2, 3, 4, 5, 7, 12, 14]
--- The two networks for the tiny worlds: their weights and readings, and the percentage of worlds they get exactly right (Fig. 7)
-small_net = (weights: 17994, reads: 1, right: 99); big_net = (weights: 116097, reads: 0.9, right: 22)
--- Its two estimates of the noise that a weight can store, in bits (Appendix C), and what that makes for eight billion weights
-least = 1.25; most = 1.98; gigabytes(bits) = 8_000_000_000 * bits * 1bit / 1GB
-
--- ------------------------------------------------------------ what the film says, checked with the numbers above
-keep count(k for k in 1..128 if not missed(k)) == 88, "In this print of the 1951 record, 88 of 128 signs are dashes"
-keep round(ln(10) / ln(2), 0.1) == 3.3, "Finding one of ten digits takes about 3.3 yes-or-no questions"
-keep [round(a) for a in saved[1].take(9)] == sizes.take(9), "The network saves every random answer up to 388 examples"
-keep round(mean(saved[1].drop(15)), 10) == 330, "From 1,010 examples on, it saves about 330 random answers"
-keep round(half.second, 0.01) == 0.44, "With half of the answers from the rule, the curve bends to a slope of 0.44"
-keep all(readings[i] < shares[i] for i in 1..6), "Each of the six mixes with random answers reads just below its share of rule answers"
-keep kind_readings.take(5) == kind_readings.where(> 0.8), "Code and math formulas read highest, all above 0.8"
-keep round(mean([kind_readings[i] for i in languages]), 0.1) == 0.6, "Wikipedia in six languages reads around 0.6"
-keep round(big_net.weights / small_net.weights) == 6, "The ordinary image network has six times as many weights as the small one"
-keep round(gigabytes(least)) == 1 and round(gigabytes(most)) == 2, "Eight billion weights can store one to two gigabytes of noise"
-
--- ------------------------------------------------------------ the film
 film by hairline in 0.5s {
-  now = 0s..     -- the time since the film began
   scene "Two sides" {
-    t = 0s..
-    night_ground; in_the_lab("Two sides", now)
-    -- The networks train for as long as the sentence takes. Both of them go through 6,000 steps.
-    training = 0s.. on "trained" + 0.2s; step = 6000 * so(training, 5.43s)
-    trained(k) = training - 5.43s * k / 6000     -- how long ago that was
-    counts = jump(0s.. on "100" - 0.02s, 0.45s); fly = travel(0s.. on "left", 0.6s)
-    -- What this is about, readable from the first moment on
-    headline(["each", "row", "is"], [there, there, there], [lab.ink, lab.ink, lab.ink], 84, 1, 0s.. on "We trained" - 0.15s)
-    headline(["one", "example"], [there, there], [lab.ink, gold], 84, 2, 0s.. on "We trained" - 0.15s)
-    h = 0s.. on "trained"; before_score = 0s.. on "Both" - 0.15s; before_question = 0s.. on "which" - 0.2s
-    headline(["trained", "until"], [h, h - 0.08s], [sky, lab.ink], 84, 1, before_score)
-    headline(["every", "answer", "is", "right"], [h - 0.16s, h - 0.24s, h - 0.32s, h - 0.4s], [lab.ink, gold, lab.ink, lab.ink],
-      84, 2, before_score)
-    headline(["both", "score", "100%"], [0s.. on "Both", 0s.. on "score", 0s.. on "100"], [lab.ink, lab.ink, gold],
-      84, 1, before_question)
-    headline(["which", "side", "had"], [0s.. on "which", 0s.. on "side had", 0s.. on "had"], [lab.ink, lab.ink, lab.ink],
-      84, 1, stays)
-    headline(["a", "rule", "to", "learn?"], [0s.. on "a rule to learn", 0s.. on "rule to learn", 0s.. on "to learn", 0s.. on "learn"],
-      [lab.ink, teal, lab.ink, lab.ink], 84, 2, stays)
+    picked = 0
+    computed = 0
+    step = 0
+    table(randomSide, picked, step).at(-250, 0)
+    table(ruleSide, computed, step).at(250, 0)
+    source("our run: 640 weights per network, 258 examples each (8 shown)")
 
-    -- Eight examples of each side. On the left the answers roll like dice, on the right a dot runs from the numbers into the answer.
-    -- A ring closes around an answer when the network is sure of it.
-    "answers picked at random".bold(30, (-249, 270), middle).ink(coral).fade(arrive(0s.. on "left" + 0.55s, 0.4s))
-    "answers from a rule".bold(30, (249, 270), middle).ink(teal).fade(arrive(0s.. on "right", 0.4s))
-    picked = 0s.. on "picked" + 0.05s; settled = 0s.. on "picked … random" + 0.2s; turning = 0s.. on "turns"
-    for k in 1..8 {
-      y = 284 - 60k; digit = random_rows[k][10]; sure = arrive(trained(random_steps[k]), 0.35s)
-      rolling = picked > 0s and settled <= 0.06s * (k - 1)
-      if k > 1 or fly == 1 {
-        random_cells[k].at(-284.5, y)
-        shown = if rolling then floor(10 * chance(7.3 * (k - 1) + floor(18 * t / 1s))) else digit
-        answer(digit, shown, 56, 48, 0.4 + 0.6 * sure, sure).at(-59, y)
-      }
-      from = turning - 0.16s * (k - 1); lit = max(pulse(from - 0.3s, 0.45s), arrive(trained(ruled_steps[k]), 0.35s))
-      ruled_cells[k].at(213.5, y)
-      answer(ruled_rows[k][10], ruled_rows[k][10], 56, 48, 0.4 + 0.6 * lit, arrive(trained(ruled_steps[k]), 0.35s)).at(439, y)
-      circle(8).at(mix(43, 439, travel(from, 0.35s)), y).ink(#80E4D8) if from > 0s and from < 0.35s
-    }
-    -- One example drawn large. Its numbers hop when they are named, its answer runs from 0 to 9, and then it becomes the first row on
-    -- the left.
-    if fly < 1 {
-      example = random_rows[1]; nine = 0s.. on "nine"; run = arrive(0s.. on "0" + 0.05s, 0.68s)
-      w = mix(80, 38, fly); h = mix(80, 48, fly); step_x = mix(86, 41, fly); wide = mix(92, 56, fly)
-      corner = mix((-440, 492), (-467, 248), fly); numbers = 1 - arrive(0s.. on "left", 0.25s)
-      for j in 1..9 {
-        spot = corner + (step_x * (j - 1) + w / 2, 16 * (1 - fly) * pulse(nine - 0.11s * (j - 1), 0.35s) - h / 2)
-        cell(example[j], w, h).at(spot)
-        "{example[j] as 0.0}".bold_mono(round(0.34 * h), spot - (0, 0.12 * h), middle)
-          .ink(if example[j] > 0 then #090C12 else lab.ink).fade(numbers)
-      }
-      box = corner + (step_x * 9 + mix(20, 11, fly) + wide / 2, -h / 2); labels = numbers * arrive(t - 0.2s, 0.4s)
-      shown = if run > 0 and run < 1 then min(9, floor(10 * run)) else example[10]
-      answer(example[10], shown, wide, h, 0.4 + 0.6 * pulse(0s.. on "answer", 0.5s), 0).at(box)
-      "nine random numbers".sans(30, corner + (4.5 * step_x - 3, -h - 44), middle).ink(lab.dim).fade(labels)
-      "answer".bold(30, (box.x, corner.y - h - 44), middle).ink(gold).fade(labels)
-    }
-
-    -- The two networks, and one clock of training steps for both
-    nets = arrive(0s.. on "trained" - 0.1s, 0.6s) * (1 - arrive(0s.. on "Both" - 0.2s, 0.5s))
-    if nets > 0 {
-      hot = if training > 0s and training < 5.43s then 0.5 + 0.5 * sin(9 * t / 1s) else 0
-      a_net = network(140, 96, [5, 6, 6, 10], 5, nets, hot)
-      { a_net.at(-249, 442); a_net.at(249, 442) }.fade(nets)
-      "training step {50 * round(step / 50) as 1,000}".mono(28, (0, 314), middle).ink(lab.dim).fade(nets)
-    }
-    -- How many of its 258 answers each network is sure of
-    for x in [-249, 249] {
-      sure = if x < 0 then random_sure else ruled_sure
-      if counts < 0.05 {
-        shown = arrive(0s.. on "trained", 0.4s)
-        "{sure[1 + floor(step / 250)]}".bold_mono(46, (x - 8, -302), end).ink(gold).fade(shown)
-        "of 258 sure".sans(28, (x + 4, -302), start).ink(lab.dim).fade(shown)
-      }
-      "100%".heavy_mono(72, (0, -24), middle).ink(gold).scale(0.6 + 0.4 * counts).at(x, -288).fade(min(1, 1.4 * counts)) if counts > 0
-    }
-    "our run: 640 weights per network, 258 examples each (8 shown)".source(24).ink(lab.faint).fade(arrive(t - 0.3s, 0.6s))
-
-    "Each row here is one example: nine random numbers, and an answer from 0 to 9."
+    "Each row here is one example:"
+      "each row is\none {"example" #gold}".title.spoken
+    "nine random numbers, and an answer from 0 to 9."
+      + closeUp(randomSide.rows[1])
     "On the left, we picked each answer at random."
+      picked = ..8
+      "answers\npicked\nat random".title #coral
     "On the right, a rule turns each row's numbers into its answer."
-    "We trained a small neural network on each side, over and over, until it got every answer right."
-    "Both score 100 percent, so that score can't tell you which side had a rule to learn."
+      computed = ..8
+      + "answers\nfrom\na rule".title.at(left: 20, top: 900) #teal
+    "We trained a small neural network on each side,"
+      network(440, 330).at(x, 690) for x in [-250, 250] by draw in 1.6s
+      training(step)
+    "over and over, until it got every answer right."
+      step = ..6000
+    "Both score 100 percent,"
+      "both score".title.spoken
+      scores on "100"
+    "so that score can't tell you which side had a rule to learn."
+      "which side had\na {"rule" #teal} to learn?".title.spoken
+      scores
   }
+
   scene "A ruler" {
-    t = 0s..
-    night_ground
-    grown = 0s.. on "on a ruler" + 0.05s; at_one = 0s.. on "and one" + 0.1s
-    headline(["how", "much", "a", "model"], [0s.. on "how", 0s.. on "much", 0s.. on "a model", 0s.. on "model"],
-      [lab.ink, lab.ink, lab.ink, sky], 80, 1, stays)
-    headline(["can", "learn", "from", "a", "dataset"],
-      [0s.. on "can", 0s.. on "learn", 0s.. on "from", 0s.. on "a dataset", 0s.. on "dataset"],
-      [lab.ink, gold, lab.ink, lab.ink, lab.ink], 80, 2, stays)
+    reading = 0.5
 
-    -- The paper slides in. Two words of its title are marked while they are said, then it makes room for the ruler.
-    comes = arrive(t - 0.3s, 0.6s); goes = leave(0s.. on "on a ruler" - 0.35s, 0.5s)
-    if comes > 0 and goes < 1 {
-      title_page(travel(0s.. on "learn", 0.45s), travel(0s.. on "dataset" + 0.05s, 0.4s)).spin(1.43° - 3.44° * goes)
-        .at((0, 150) + (1000 * goes, -900 * (1 - comes)))
-    }
-
-    -- The ruler stands at x 394, and a value v is at the height up(v). The glass rides to each reading when it is named.
-    up(v) = -296 + 716v; colors = [coral, gold, teal, teal]
-    since = [0s.. on "Web text", 0s.. on "English", 0s.. on "Python", 0s.. on "C++"]
-    {
-      upright(108, 716, 0, 1, 0.1, 32, so(grown, 1.1s)).at(0, 62)
-      names = ["web text, shuffled", "English Wikipedia", "Python", "C++"]
-      for k in 1..4 {
-        v = four_texts[k]
-        reading(108, up(v), up(v), colors[k], arrive(since[k], 0.45s), 1, names[k].bold(40, (0, -13.6), start).ink(lab.ink),
-          short(v).bold_mono(40, (0, -13.6), start).ink(colors[k]))
-      }
-      at_zero = 0s.. on "Zero is" + 0.1s
-      reading(108, up(0), up(0), coral, arrive(at_zero, 0.45s), -1, "pure noise".sans(30, (0, -10.2), end).ink(lab.ink), nothing)
-      reading(108, up(1), up(1) + 18, teal, arrive(at_one, 0.45s), -1, "every answer".sans(30, (0, -10.2), end).ink(lab.ink), nothing)
-      "follows a rule".sans(30, (-124, up(1) - 24), end).ink(teal).fade(arrive(at_one - 0.15s, 0.45s))
-      v = travel(at_one, 0.55s) - 0.717 * travel(since[1], 0.55s) + 0.33 * travel(since[2], 0.55s) + 0.194 * travel(since[3], 0.55s)
-        + 0.094 * travel(since[4], 0.55s)
-      glass_across(108).at(0, up(v)).fade(arrive(grown - 1.05s, 0.4s))
-      ring(since[k], 12, 40, 5).at(-21.6, up(four_texts[k])).ink(colors[k]) for k in 1..4
-      ring(0s.. on "rule", 12, 40, 5).at(-21.6, up(1)).ink(teal); ring(0s.. on "0.28", 14, 52, 6).at(-21.6, up(0.283)).ink(coral)
-    }.at(-146, 0)
-
-    -- "Like those random answers": six answers of the first scene are tossed down to the zero.
-    like = 0s.. on "like"; stay = 1 - arrive(at_one - 0.5s, 0.5s)
-    if like > 0s and stay > 0 {
-      for k in 1..6 {
-        digit = random_rows[k + 1][10]; c = digit_colors[digit + 1]; q = travel(like - 0.08s * (k - 1), 0.6s)
-        a = arrive(like - 0.08s * (k - 1), 0.2s) * stay
-        from = (126, 294) + 120 * ((k - 1) mod 3, -floor((k - 1) / 3)); to = (64k - 90, up(0))
-        {
-          rect(52, 52, 9).ink(blend(lab.panel, c, 0.38)); rect(52, 52, 9).outline(2).ink(blend(lab.line, c, 0.5))
-          "{digit}".bold_mono(32, (0, -11), middle).ink(c)
-        }.at(mix(from, to, q) + (0, 140 * sin(180° * q))).fade(a)
-      }
-    }
-    -- "With its words shuffled": five words of web text trade places, two of them above the others.
-    pop = jump(0s.. on "words" - 0.1s, 0.35s) * (1 - arrive(0s.. on "English" - 0.3s, 0.4s)); swap = travel(0s.. on "shuffled", 0.55s)
-    if pop > 0 {
-      for k in 1..5 {
-        w = chip_width(k); rise = sin(180° * swap) * (if k mod 2 == 0 then 14 else -52)
-        {
-          rect(w, 40, 7).ink(coral).fade(0.12); rect(w, 40, 7).outline(1.8).ink(coral)
-          web_words[k].sans(28, (0, -9), middle).ink(lab.ink)
-        }.scale(0.7 + 0.3 * min(1, pop)).fade(min(1, pop))
-          .at(-22 + mix(chip_start(k, [1, 2, 3, 4, 5]), chip_start(k, shuffled), swap) + w / 2, up(0.283) - 64 + rise)
-      }
-    }
-    "the paper’s readings, each from a small language model trained on that text alone".source(25).ink(lab.faint)
-      .fade(arrive(0s.. on "Web text" + 0.1s, 0.6s))
-
-    in_the_lab("A ruler", now)
-    "A new paper measures how much a model can learn from a dataset, on a ruler from zero to one."
-    "Zero is pure noise, like those random answers, and one means every answer follows a rule."
-    "Web text with its words shuffled reads 0.28."
-    "English Wikipedia reads 0.61, Python code 0.81, and C++ code 0.90."
+    "A new paper measures how much a model can learn from a dataset,"
+      {
+        firstPage
+        marked("Learnable") on "learn"
+        marked("Data") on "dataset"
+      }.spin(-2°) until next by fall in 0.8s
+    "on a ruler from zero to one."
+      paperRuler(reading) by rise in 0.8s
+      "how much\na {"model" #blue} can {"learn" #gold}\nfrom a dataset".title(108)
+        .near(0.6)
+    "Zero is pure noise, like those random answers,"
+      reading = ..0 on "Zero" in 1s
+      + "pure noise".title(76).beside(0) #coral
+      + answers(randomSide).near(0.1) by toss every 0.12s on "random"
+    "and one means every answer follows a rule."
+      reading = ..1 on "one" in 1.2s
+      + "every answer\nfollows a rule".title(76).beside(1) #teal
+      + answers(ruleSide).near(0.88) by pop every 0.08s on "every"
   }
+
+  scene "Readings" by mix {
+    reading = 1
+    paperRuler(reading)
+    "pure noise".title(76).beside(0) #coral
+    "every answer\nfollows a rule".title(76).beside(1) #teal
+    source("the paper’s readings: a small model trained on each kind of text")
+
+    "Web text with its words"
+      strips(["the", "library", "opens", "early", "on"]).near(0.2)
+    "shuffled reads 0.28."
+      reading = ..0.283 on "reads" in 0.8s
+      strips(["early", "the", "on", "library", "opens"]).near(0.2)
+      reads("web text, shuffled", 0.283) on "0.28"
+    "English Wikipedia reads 0.61,"
+      reading = ..0.613 on "reads" in 1s
+      + reads("English Wikipedia", 0.613) on "0.61"
+    "Python code 0.81,"
+      reading = ..0.807 in 0.9s
+      + reads("Python", 0.807) on "0.81"
+    "and C++ code 0.90."
+      reading = ..0.901 in 0.9s
+      + reads("C++", 0.901) on "0.90"
+  }
+
   scene "Shannon’s game" {
-    t = 0s..
-    desk_ground
-    headline(["Claude", "Shannon"], [0s.. on "Claude", 0s.. on "Shannon"], [desk.ink, desk.ink], 100, 1, stays)
-    -- A ruler with his name comes in from the left and makes room when the typing starts.
-    ruler_in = arrive(t - 0.25s, 0.7s); ruler_out = leave(0s.. on "In 1951" - 0.3s, 0.55s)
-    if ruler_in > 0 and ruler_out < 1 {
-      {
-        brass(952, 112, tenths, 8, 11)
-        set("SHANNON".font("Old Standard Bold"), 0.356, 34, (0, -42), middle).ink(engraved)
-          .fade(0.85 * arrive(0s.. on "Shannon" - 0.05s, 0.4s))
-      }.at(0, 264).at(1060 * ruler_out - 1054 * (1 - ruler_in), 0)
-    }
-    "“Prediction and Entropy of Printed English”, 1951".slanted(32, (-476, 570), start).ink(desk.dim)
-      .fade(arrive(0s.. on "In 1951" - 0.1s, 0.5s))
+    desk
+    guessed = 0
+    "Claude Shannon".title(150)
+    "“Prediction and Entropy of Printed English”, 1951".italic
 
-    -- The passage types itself in 5 s. Then the record is written under it in 2.4 s. The letters that were guessed right hop twice:
-    -- on "89", and in the order of reading on "guess ahead".
-    typing = 0s.. on "In 1951" + 0.3s; writing = 0s.. on "Each dash" + 0.25s
-    count_wave = 0s.. on "89" - 0.05s; ahead_wave = 0s.. on "guess ahead"
-    for k in 1..128 {
-      late = (k - 1) / 128; typed = arrive(typing - 5s * late, 0.06s)
-      hop = if missed(k) then 0
-        else 10 * pulse(count_wave - 0.012s * ((k - 1) mod 24), 0.5s) + 16 * pulse(ahead_wave - 0.9s * late, 0.4s)
-      strip_letter(k, typed, arrive(writing - 2.4s * late, 0.2s)).at(strip_place(k, 112) + (0, 450) + (0, hop)) if typed > 0
-    }
-    typing_here = 0s.. on "In 1951" + 0.1s
-    if typing_here > 0s and typing_here < 5.4s {
-      rect(4, 46).at(strip_place(min(128, 1 + floor(128 * so(typing, 5s))), 112) + (0, 450) + (32, 17)).ink(pencil)
-    }
-
-    -- Shannon's own count
-    tally = jump(0s.. on "89", 0.5s) * (1 - arrive(0s.. on "Spelling" - 0.1s, 0.4s))
-    if tally > 0 {
-      {
-        rect(780, 96, 14).ink(desk.panel); rect(780, 96, 14).outline(2.5).ink(pencil)
-        "89 of 129 right on the first try".old(44, (0, -15), middle).ink(desk.ink)
-      }.at(0, 10).scale(0.85 + 0.15 * tally).at(0, -278).fade(min(1, tally))
-      "Shannon 1951, p. 55: his tally".source(24).at(0, 8).ink(desk.faint).fade(min(1, tally))
-    }
-    -- What lets a reader guess ahead: three words that hop in turn on "Patterns", and on "structure" the word for all of them
-    knowledge = ["spelling", "grammar", "meaning"]; since = [0s.. on "Spelling", 0s.. on "grammar", 0s.. on "meaning"]
-    wide = [w.font("Old Standard").size(46).width + 32 for w in knowledge]; patterns = 0s.. on "Patterns"
-    for k in 1..3 {
-      x = sum([wide[j] + 24 for j in 1..k - 1]) + wide[k] / 2 - (sum(wide) + 48) / 2
-      pill(knowledge[k], wide[k], jump(since[k], 0.4s), pulse(patterns - 0.18s * (k - 1), 0.45s)).at(x, -261)
-    }
-    sum_up = 0s.. on "structure" - 0.05s; big_word = jump(sum_up, 0.45s)
-    line((-310, -320), (-310, -320) + (620 * arrive(sum_up, 0.35s), 0)).pen(5).ink(desk.rule) if sum_up > 0s
-    if big_word > 0 {
-      word = "structure".slanted(50, (0, -18), middle)
-      { word; word.outline(1.4) }.ink(desk.rule).scale(0.5 + 0.5 * big_word).at(0, -360).fade(min(1, 1.5 * big_word))
-    }
-
-    on_the_desk("Shannon’s game", now)
     "The ruler is named for Claude Shannon."
-    "In 1951, he had people guess a passage from a book, one letter at a time."
-    "Each dash is a letter guessed right on the first try: 89 of 129."
+      namedRuler by slide in 0.9s
+    "In 1951, he had people guess a passage from a book,"
+      passage by draw every 0.5s
+    "one letter at a time."
+      guessed = ..128 in 6.4s
+      + record(guessed)
+      + pencilAt(guessed)
+    "Each dash is a letter guessed right on the first try:"
+    "89 of 129."
+      passage
+      record(128)
+      tally by pop
     "Spelling, grammar and meaning let a reader guess ahead."
+      passage
+      record(128)
+      clue("spelling", passage.part("ONG"), -350) on "Spelling"
+      clue("grammar", passage.part("THE", 2), -20) on "grammar"
+      clue("meaning", passage.part("LAMP"), 330) on "meaning"
     "Patterns like these are what the paper calls structure."
+      passage
+      guessedRight by fade every 0.02s
+      record(128)
+      "structure".title(250).at(0, -470) by rise on "structure" #green
   }
+
   scene "Bits saved" {
-    t = 0s..
-    night_ground
-    no_clue = 0s.. on "With no clue" + 0.1s; surer = 0s.. on "The surer" + 0.1s; counts = 0s.. on "Every 3.3 bits"
-    leaving = 0s.. on "Every 3.3 bits" - 0.15s
-    headline(["a", "network"], [0s.. on "a neural" - 0.05s, 0s.. on "network"], [lab.ink, sky], 88, 1, leaving)
-    headline(["plays", "Shannon’s", "game"], [0s.. on "play", 0s.. on "Shannon's", 0s.. on "game"], [lab.ink, lab.ink, lab.ink],
-      88, 2, leaving)
-    headline(["3.3", "bits", "saved"], [0s.. on "3.3 bits it", 0s.. on "bits it", 0s.. on "saves counts"], [gold, gold, lab.ink],
-      88, 1, stays)
-    headline(["=", "one", "answer", "saved"], [0s.. on "counts", 0s.. on "one answer saved", 0s.. on "answer saved", 0s.. on "saved"],
-      [lab.ink, lab.ink, gold, lab.ink], 88, 2, stays)
+    chance = 0.1
 
-    -- The chart takes the place of the bars at the end.
-    chart_in = travel(0s.. on "A network that", 0.7s); right = 7
-    -- How sure the network is of digit j. Without a clue all ten are equal. Then it gets surer of the 7, to one half and to 97%.
-    unsure = travel(t - 1.62s, 0.8s)
-    chance_of_right = mix(0.1, mix(0.5, 0.97, travel(0s.. on "needs" - 0.4s, 0.7s)), travel(surer - 0.2s, 1s))
-    bet(j) = if j == right then chance_of_right else (1 - chance_of_right) / 9
-    sure_of(j) = mix(mix(0.1, vague[j + 1], unsure), bet(j), travel(no_clue, 0.5s))
-    clear = (1 - chart_in) * arrive(t - 0.82s, 0.6s)
-    if clear > 0 {
-      {
-        -- A row like those of the first scene goes into the network. Its answer is 7.
-        row_in = arrive(t - 0.52s, 0.5s)
-        {
-          cell(random_rows[6][j], 30, 30).scale(0.8).at(-471 + 27j, 498 + 8 * (1 - row_in)) for j in 1..9
-          line((-336, 478), (-336, 448)).pen(2.5).ink(lab.dim); "a row".sans(24, (-206, 490), start).ink(lab.dim)
-        }.fade(row_in)
-        network(250, 300, [5, 8, 8, 10], 9, arrive(t - 0.62s, 1s), 0).at(-331, 290)
-        circle(9).at(-206, 215).ink(gold) if no_clue > 0s
-        -- Ten bars. A bar 300 units high would be 100% sure.
-        "how sure it is of each of the ten".sans(30, (-120, 472), start).ink(lab.dim)
-        for j in 0..9 {
-          x = -95 + 59j; lit = j == right and no_clue > 0s
-          rect(50, 300 * sure_of(j), 6).at(x, 130 + 150 * sure_of(j))
-            .ink(if lit then gold else blend(lab.empty, digit_colors[j + 1], 0.55))
-          if lit { "{j}".heavy_mono(34, (x, 88), middle).ink(gold) } else { "{j}".mono(34, (x, 88), middle).ink(lab.dim) }
-        }
-        found = jump(0s.. on "finding", 0.4s)
-        if found > 0 {
-          { rect(62, 52, 8).outline(3).at(318, 100); "the right digit".sans(28, (318, 38), middle) }.ink(gold).fade(min(1, found))
-        }
-
-        -- What the right answer costs: -log₂ of the bar over it. It takes a yes-or-no question to find out one bit.
-        asked = 0s.. on "takes"; shown = arrive(no_clue - 0.2s, 0.5s)
-        cost = bits(sure_of(right)) * (if surer > 0s then 1 else travel(asked, 1.6s))
-        if shown > 0 {
-          {
-            "bits it needs".sans(34, (-456, -60), start).ink(lab.dim)
-            bit_box(92, 70, clamp(cost - b, 0, 1)).at(-410 + 104b, -121) for b in 0..3
-            "{if cost < 0.95 then "{cost as 0.00}" else "{cost as 0.0}"} bits".bold_mono(56, (-20, -140), start).ink(gold)
-              .fade(arrive(0s.. on "takes" - 0.05s, 0.3s))
-            "bits = −log₂ p".mono(30, (476, -60), end).ink(lab.faint).fade(arrive(surer - 0.3s, 0.5s))
-          }.fade(shown)
-          yes_or_no = 0s.. on "yes-or-no"; no_more = arrive(0s.. on "The surer" - 0.1s, 0.4s)
-          for b in 0..3 {
-            q = jump(yes_or_no - 0.16s * b, 0.35s) * (1 - no_more)
-            if q > 0 {
-              {
-                circle(20).ink(gold).fade(0.16); circle(20).outline(2).ink(gold); "?".heavy_mono(30, (0, -11), middle).ink(gold)
-              }.scale(0.5 + 0.5 * q).fade(min(1, q) * (if b == 3 then 0.5 else 1)).at(-410 + 104b, -186)
-            }
-          }
-        }
-        -- Each answer is worth 3.3 bits. Six boxes are filled when that is said, and six more on "saved". They go before the numbers of
-        -- the chart appear in the same place.
-        last_ones = 0s.. on "saved" - 0.1s; equal = jump(counts, 0.4s)
-        {
-          for i in 0..11 {
-            k = arrive(if i < 6 then counts - 0.4s - 0.14s * i else last_ones - 0.12s * (i - 6), 0.3s)
-            answer_box(0.99k).at(-423 + 77i, -243).fade(arrive(counts, 0.5s)) if counts > 0s
-          }
-          "answers saved".sans(32, (476, -330), end).ink(gold).fade(arrive(counts - 0.3s, 0.5s))
-          "3.3 bits = 1 answer saved".bold(32, (0, -10), start).ink(gold).scale(0.7 + 0.3 * equal).at(-456, -320).fade(min(1, equal))
-        }.fade(1 - so(0s.. on "A network that", 0.28s))
-      }.fade(clear).at(0, 24 * chart_in)
-    }
-    if chart_in > 0 {
-      c = main_chart(2000, 1000); drawn = arrive(0s.. on "A network that" + 0.1s, 1.1s)
-      every = 0s.. on "every answer" - 0.1s
-      {
-        numbers_up(c, [0, 250, 500, 750, 1000], travel(drawn - 0.5, 0.5), travel(drawn, 0.5)); axes(c, drawn, 1)
-        numbers_across(c, [0, 500, 1000, 1500, 2000], travel(drawn, 0.5)); every_answer(c, travel(every, 0.8s))
-      }.at(-362, -240).fade(chart_in)
-      "every answer known".label(34, (-362, -240) + spot(c, 620, 560) + (22, 0), start).ink(lab.ink).fade(arrive(every - 0.6s, 0.5s))
-    }
-    "an illustration".source(26).at(0, 888).ink(lab.faint).fade(arrive(no_clue, 0.5s) * (1 - chart_in))
-
-    in_the_lab("Bits saved", now)
-    "The paper has a neural network play Shannon's game with rows like these, guessing each row's answer."
-    "With no clue, finding the right digit takes about 3.3 yes-or-no questions, which is 3.3 bits."
+    "The paper has a neural network play Shannon's game"
+      "a {"network" #blue} plays\nShannon’s game".title.spoken
+      example(sevens, "?", #ink).scale(2.05).at(0, 530) by rise
+      network(960, 640).at(0, 60) by draw in 2s
+    "with rows like these, guessing each row's answer."
+      + guesses(vague) by grow every 0.08s
+    "With no clue, finding the right digit takes about 3.3 yes-or-no questions,"
+      "yes-or-no questions".title(100)
+      questions(bits(chance)).at(left, top: 780)
+      guesses(sureOfSeven(chance))
+      sevenIsRight(chance)
+    "which is 3.3 bits."
+      + "{bits(chance) as 0.0} bits".title(260).at(left, 70)
+      + source("bits = −log₂ of the chance · an illustration")
     "The surer the network is of the right digit, the fewer questions it needs."
+      chance = ..0.5 on "surer" in 1.2s..0.93 on "fewer" in 1.2s
     "Every 3.3 bits it saves counts as one answer saved."
+      oneAnswer
     "A network that knows every answer saves one answer per example."
+      "one answer\nper example".title.spoken
+      staircase
   }
+
   scene "Memory fills up" {
-    night_ground
-    network_cue = 0s.. on "Our network"; full = 0s.. on "Then its memory"; more = 0s.. on "Give it"
-    headline(["pure", "noise"], [there, there], [coral, coral], 96, 1, 0s.. on "Then its memory" - 0.05s)
-    headline(["memory", "full"], [0s.. on "memory", 0s.. on "full"], [violet, violet], 96, 1, stays)
+    seen = 0
+    most = 1000
 
-    -- What it learns goes into 640 numbers: random answers stream up into the memory.
-    if network_cue > 0s and network_cue < 4.1s {
-      for k in 0..59 {
-        u = so(network_cue - 3.223s * k / 60, 0.7s)
-        from = (-400, -220) + (800 * chance(7.7k), 0); to = (-440, 490) + (880k / 60, 0)
-        if u > 0 and u < 1 {
-          rect(26, 26, 6).at(mix(from, to, travel(u, 1))).ink(digit_colors[1 + floor(10 * chance(3.1k))])
-            .fade(0.9 * sin(180° * min(1, 1.2u)))
-        }
-      }
-    }
-
-    -- The chart, first up to 2,000 and then up to 8,000 examples
-    zoom = travel(0s.. on "Give it" + 0.2s, 1.6s); c = main_chart(mix(2000, 8000, zoom), 1000)
-    -- Three networks for each size, a dot for each. The dots up to 400 come while it is said, the next ones when the memory runs out, and
-    -- the last ones with the wider scale.
-    up_to = 0s.. on "Up to"; far = 0s.. on "Give it" + 0.7s
-    since(i) = if i <= 9 then up_to - 0.4s * (i - 1) else if i <= 21 then full - 1.5s * (i - 10) / 11 else far - 1.6s * (i - 22) / 5
-    shown = [[arrive(since(i) - 0.05s * (net - 1), 0.3s) for net in 1..3] for i in 1..27]
-    {
-      axes(c, 1, 1); every_answer(c, 1); along_the_line(c, "every answer saved").fade(1 - 4 * zoom) if zoom < 0.25
-      numbers_across(c, [0, 500, 1000, 1500, 2000], 2).fade(1 - 2 * zoom) if zoom < 0.5
-      numbers_across(c, [0, 2000, 4000, 6000, 8000], 2).fade(2 * zoom - 1) if zoom > 0.5
-      numbers_up(c, [0, 250, 500, 750, 1000], 2, 1)
-      for i in 1..27 { for net in 1..3 {
-        k = shown[i][net]; dot = circle(mix(5, 10, spring(k)) * mix(1, 0.8, zoom)).ink(coral)
-        dot.at(spot(c, sizes[i], random_nets[i][net])).fade(0.9 * min(1, 1.6k)) if k > 0
-      } }
-    }.at(-362, -240)
-
-    -- The memory fills with the answers that are saved, and 420 of them are as many as fit. A light runs along the bar on "640", and it
-    -- flashes on "weights".
-    kept = max([max([random_nets[i][net] * min(1, 2 * shown[i][net]) for net in 1..3]) for i in 1..27])
-    memory_bar(kept / 420, jump(0s.. on "Then its memory" + 0.4s, 0.35s)).fade(arrive(0s.. on "Our network" + 0.1s, 0.5s))
-    light = travel(0s.. on "640", 1.3s)
-    rect(40, 30).at(-496 + 992 * light, 497).ink(lab.ink).fade(0.8).clip(rect(952, 30, 8).at(0, 497)) if light > 0 and light < 1
-    flash = pulse(0s.. on "weights", 0.5s)
-    rect(960, 38, 10).outline(10 * flash).at(0, 497).ink(blend(violet, white, 0.5)).fade(flash) if flash > 0
-
-    at_400 = 0s.. on "400"
-    {
-      ring(at_400, 14, 40, 7).at(spot(c, 400, 400)).ink(gold)
-      "about 400 examples".label(34, spot(c, 400, 400) + (28, 36), start).ink(gold).fade(arrive(at_400, 0.4s) * (1 - arrive(more, 0.4s)))
-      "still about 330 at 8,000 examples".label(36, spot(c, 8000, 330) + (-6, 44), end).ink(coral).fade(arrive(0s.. on "330" - 0.1s, 0.5s))
-    }.at(-362, -240)
-    "our run: every answer random · each dot is one trained network".source(25).ink(lab.faint)
-      .fade(arrive(0s.. on "Our network" + 0.1s, 0.6s))
-
-    in_the_lab("Memory fills up", now)
     "Back to pure noise."
+      "pure noise".title(200) #coral
+      noiseField by pop every 0.01s
     "Our network stores what it learns in 640 numbers, called weights."
+      "640 weights".title(200) #violet
+      memory(0).at(0, 470) by wipe in 1.6s
+      network(960, 480).at(0, -170) by draw in 2s
     "Up to about 400 examples, it saves every random answer."
+      seen = ..400 on "Up" in 3.6s
+      "{seen as 1,000} examples".title(150)
+      memory(seen / 400).at(0, 470)
+      savedFromNoise(seen, most)
+      source("our run: every answer random · each dot is one trained network")
     "Then its memory is full."
-    "Give it 8,000 examples, and it still saves only about 330."
+      seen = ..1000
+      + full.at(0, 470) by pop on "full"
+    "Give it 8,000 examples,"
+      most = ..8000
+      seen = ..8000
+    "and it still saves only about 330."
+      + "about 330".title(150).at(right, 0) on "330" #coral
   }
-  scene "Rule and noise" {
-    night_ground
-    rule = 0s.. on "Once"; mixed = 0s.. on "Then mix" + 0.1s; rides = 0s.. on "The network saves" + 0.1s
-    after = 0s.. on "After that" + 0.1s; that_slope = 0s.. on "That slope" + 0.1s
-    headline(["every", "answer"], [0s.. on "every", 0s.. on "answer"], [lab.ink, lab.ink], 88, 1, 0s.. on "Then mix" - 0.1s)
-    headline(["follows", "a", "rule"], [0s.. on "follow", 0s.. on "a rule", 0s.. on "rule"], [teal, teal, teal],
-      88, 2, 0s.. on "Then mix" - 0.1s)
-    headline(["half", "rule,", "half", "random"], [0s.. on "half", 0s.. on "rule, and half", 0s.. on "half are", 0s.. on "random"],
-      [teal, teal, coral, coral], 88, 1, 0s.. on "That slope" - 0.1s)
-    headline(["the", "reading"], [0s.. on "That slope" + 0.15s, 0s.. on "reading"], [lab.ink, gold],
-      92, 1, 0s.. on "The paper calls" - 0.05s)
-    name = jump(0s.. on "Structance" - 0.15s, 0.6s)
-    if name > 0 {
-      word = "Structance".big(120, (0, -30), start).ink(gold)
-      { word.blur(20 * min(1, name)).fade(0.6); word }.scale(0.7 + 0.3 * name).at(-476, 660).fade(min(1, 1.5 * name))
+
+  scene "Rule and noise" by mix {
+    random = 0
+    learned = 0
+    seen = 0
+    answerRow(random)
+    upTo2000 {
+      curveOf(pureNoise, seen).fade(0.6)
+      curveOf(rule, learned)
+      curveOf(half, seen)
+      dots(halfNets, seen)
     }
+    source("our run · each dot is one trained network")
 
-    -- The scale goes back to 2,000 examples, and up to 2,000 saved answers. The line of every saved answer is now the diagonal.
-    zoom = travel(0s.. on "Now" + 0.2s, 1.3s); c = main_chart(mix(8000, 2000, zoom), mix(1000, 2000, zoom))
-    dimmed = arrive(mixed, 0.8s)
-    {
-      axes(c, 1, 1 - arrive(that_slope, 0.4s)); every_answer(c, 1); numbers_up(c, [0], 2, 1)
-      along_the_line(c, "every answer saved").fade(4 * zoom - 3) if zoom > 0.75
-      if zoom < 0.5 { { numbers_across(c, [0, 2000, 4000, 6000, 8000], 2); numbers_up(c, [250, 500, 750, 1000], 2, 1) }.fade(1 - 2 * zoom) }
-      { numbers_across(c, [0, 500, 1000, 1500, 2000], 2); numbers_up(c, [500, 1000, 1500, 2000], 2, 1) }.fade(2 * zoom - 1) if zoom > 0.5
-      {
-        -- The random answers of the last scene
-        for i in 1..27 { for net in 1..3 {
-          circle(mix(8, 6, zoom)).at(spot(c, sizes[i], random_nets[i][net])).ink(coral).fade(mix(0.9, 0.4, dimmed))
-        } }
-        -- Every answer from the rule: each of the three networks saves every answer, and rings open where they land.
-        for i in 1..21 {
-          since = rule - 3.557s * (i - 1) / 20; p = spot(c, sizes[i], sizes[i])
-          for net in 0..2 {
-            k = arrive(since - 0.05s * net, 0.3s)
-            circle(mix(4, 8, spring(k))).at(p).ink(teal).fade(min(1, 1.6k) * mix(0.95, 0.45, dimmed)) if k > 0
-          }
-          ring(1.1 * since, 8, 30, 5).at(p).ink(teal)
-        }
-        -- Half and half: on the diagonal until the memory is full, then with a slope of about one half
-        for i in 1..21 { for net in 1..3 {
-          since = if i <= 10 then rides - 3s * (i - 1) / 9 else after - 3.2s * (i - 11) / 10
-          k = arrive(since - 0.05s * (net - 1), 0.3s)
-          circle(mix(4, 10, spring(k))).at(spot(c, sizes[i], half_nets[i][net])).ink(gold).fade(min(1, 1.6k)) if k > 0
-        } }
-        fit = travel(0s.. on "bends" - 0.1s, 1s); rise = travel(0s.. on "slope of", 0.6s); on_line(n) = spot(c, n, on_half(n))
-        line(on_line(half.knot), on_line(mix(half.knot, 2000, fit))).pen(5).ink(lab.ink).fade(0.9) if fit > 0
-        corner = spot(c, 1800, on_half(1100))
-        line(on_line(1100), mix(on_line(1100), corner, rise)).pen(4).ink(gold) if rise > 0
-        line(corner, mix(corner, on_line(1800), arrive(rise - 0.5, 0.5))).pen(4).ink(gold) if rise > 0.5
-        "slope ≈ ½".label(44, corner + (10, -54), end).ink(gold).fade(arrive(0s.. on "one … half" - 0.1s, 0.4s))
-      }.clip(rect(840, 684).at(406, 328))
-    }.at(-362, -240)
-
-    -- While the first half rides up the diagonal, the memory fills. Then the slope is read off on a ruler in its place.
-    in_use = arrive(0s.. on "The network saves" - 0.2s, 0.4s) * (1 - arrive(0s.. on "That slope" - 0.2s, 0.4s))
-    memory_bar(so(rides, 3s), jump(0s.. on "full", 0.35s)).fade(in_use) if in_use > 0
-    read = arrive(that_slope - 0.2s, 0.5s)
-    if read > 0 {
-      {
-        brass(952, 40, tenths, 8, 11).at(0, 494)
-        glass(58, 76, 2.4, 1.6, 6).at(-476, 494).at(952 * 0.44 * travel(that_slope - 0.4s, 1s), 0)
-        "0".old(30, (-476, 440), start).ink(lab.dim); "1".old(30, (476, 440), end).ink(lab.dim)
-        {
-          "{short(half.second)} our run".mono(30, (-101.12, 440), end); ".43 the paper’s".mono(30, (-13.12, 440), start)
-        }.ink(gold).fade(arrive(that_slope - 1.2s, 0.5s))
-      }.fade(read)
-    }
-    "our run: half the answers from the rule · each dot is one trained network".source(25).ink(lab.faint)
-      .fade(arrive(mixed, 0.6s) * (1 - arrive(that_slope - 1.2s, 0.4s)))
-    "both read from runs of up to 2,000 examples, as in the paper · with 8,000, ours reads {short(readings[4])}".source(23)
-      .ink(lab.faint).fade(arrive(that_slope - 1.4s, 0.5s))
-
-    in_the_lab("Rule and noise", now)
     "Now make every answer follow a rule."
-    "Once the network learns the rule, it saves every new answer too."
-    "Then mix the two: half the answers follow the rule, and half are random."
+      "every answer\nfollows a {"rule" #teal}".title.spoken
+    "Once the network learns the rule,"
+      learned = ..500
+    "it saves every new answer too."
+      learned = ..2000
+    "Then mix the two:"
+      random = ..0.5
+      "half {"rule" #teal},\nhalf {"noise" #coral}".title.spoken
+    "half the answers follow the rule, and half are random."
     "The network saves every answer until its memory is full."
-    "After that, it saves only the half that follows the rule, so the curve bends to a slope of about one half."
+      seen = ..510
+      + memory(seen / 510).inTheCorner
+      + full.inTheCorner by pop on "full"
+    "After that, it saves only the half that follows the rule,"
+      seen = ..2000
+    "so the curve bends to a slope of about one half."
+      + slopeMark by draw on "slope"
     "That slope is the reading on the ruler."
+      + slopeRuler(ourReading) by rise
     "The paper calls it Structance."
+      "Structance".title(200) #gold
+      twoReadings
+      slopeRuler(ourReading)
   }
-  -- The mixes that we trained, as shares of answers that follow the rule, and a color for each: coral, gold and teal with their mixtures
-  share_color(v) = if v <= 0.5 then blend(coral, gold, 2v) else blend(gold, teal, 2v - 1)
-  -- The place at k on the way through some points: 1 is the first of them, and 1.5 is halfway to the second.
-  along(points, k) = { n = clamp(floor(k), 1, |points| - 1); mix(points[n], points[n + 1], k - n) }
+
   scene "Other mixes" {
-    night_ground
-    t = 0s..; mixed = 0s.. on "We repeated" + 0.1s; steps = 0s.. on "We repeated" + 1.1s; compared = 0s.. on "Each time" + 0.1s
-    headline(["other", "mixes"], [0s.. on "other", 0s.. on "mixes"], [lab.ink, gold], 96, 1, stays)
+    reading = 0
+    "other mixes".title
+    source("our run, out to 8,000 examples; a reading is the slope at the end")
 
-    -- The dial goes from mix to mix.
-    dial = sum([(shares[i] - shares[i - 1]) * travel(steps - 0.62s * (i - 1), 0.4s) for i in 2..7])
-    {
-      "share of answers from the rule".sans(32, (-476, 540), start); "0".old(30, (-476, 420), start)
-      ".5".old(30, (0, 420), middle); "1".old(30, (476, 420), end)
-    }.ink(lab.dim).fade(arrive(mixed, 0.5s))
-    { brass(952, 40, tenths, 8, 11).at(0, 494); glass(58, 76, 2.4, 1.6, 6).at(-476, 494).at(952 * dial, 0) }.fade(arrive(mixed, 0.5s))
-
-    -- With each step a curve grows, up to 8,000 examples, and its reading lands on the ruler.
-    c = (w: 560, h: 560, across: 8000, up: 8000, size: 30, counted: "examples"); corner = (-390, -200); foot_of_ruler = (282, -200)
-    curves = [[corner + spot(c, sizes[k], list[k]) for k in 1..|list|] for list in saved]
-    {
-      drawn = arrive(t, 0.8s); axes(c, drawn, 1); numbers_up(c, [4000, 8000], travel(drawn - 0.5, 0.5), travel(drawn, 0.5))
-      numbers_across(c, [0, 4000, 8000], travel(drawn, 0.5)); every_answer(c, 1)
-    }.at(corner)
-    for i in 1..7 {
-      k = travel(steps - 0.62s * (i - 1), 0.6s); tip = 1 + (|curves[i]| - 1) * k
-      if k > 0 {
-        path(curves[i].take(floor(tip)) ++ [along(curves[i], tip)]).pen(4.5).ink(share_color(shares[i]))
-        circle(7).at(along(curves[i], tip)).ink(share_color(shares[i]))
-      }
-    }
-    upright(92, 560, 0, 1, 0.5, 28, arrive(t - 0.1s, 0.8s)).at(foot_of_ruler + (0, 280))
-    for i in 1..7 {
-      y = 560 * max(0, readings[i]) - 280; number = if readings[i] < 0.005 then "0" else short(readings[i])
-      reading(92, y, y, share_color(shares[i]), arrive(steps - 0.3s - 0.62s * (i - 1), 0.4s), 1, nothing,
-        number.bold_mono(34, (0, -11.56), start).ink(share_color(shares[i]))).at(foot_of_ruler + (0, 280))
-    }
-
-    -- Lines beside the ruler mark the shares themselves. Each reading is a little lower than its share.
-    for i in 1..7 {
-      q = arrive(compared - 0.1s * (i - 1), 0.4s)
-      line((-74, 0), (-52, 0)).at(foot_of_ruler + (0, 560 * shares[i])).pen(4).ink(lab.ink).fade(0.8q) if q > 0
-    }
-    "share from the rule".sans(24, foot_of_ruler + (-80, 582), end).ink(lab.dim).fade(arrive(compared, 0.5s))
-    -- One mix after the other: a dot runs along the end of the curve, where its slope is read, and jumps to the reading.
-    runs = 0s.. on "reading" - 0.55s
-    for i in 1..7 {
-      since = runs - 0.42s * (i - 1); u = since / 0.45s; read_at = foot_of_ruler + (0, 560 * max(0, readings[i]))
-      ends = curves[i].where(p => p.x - corner.x >= (last(curves[i]).x - corner.x) / 2)
-      jumped = arrive(u - 0.65, 0.35)
-      place = if u < 0.65 then along(ends, 1 + (|ends| - 1) * travel(u, 0.65))
-        else mix(last(ends), read_at, jumped) + (0, 40 * sin(180° * jumped))
-      circle(12).at(place).ink(blend(share_color(shares[i]), white, 0.4)) if u > 0 and u < 1
-      ring(since - 0.45s, 12, 66, 6).at(read_at).ink(share_color(shares[i]))
-      flash = pulse(since - 0.4s, 0.55s)
-      line((-80, 0), (-48, 0)).at(foot_of_ruler + (0, 560 * shares[i])).pen(4 + 5 * flash).ink(white).fade(flash) if flash > 0
-    }
-    "our run: each curve out to 8,000 examples; its reading is the slope at the end".source(25).ink(lab.faint).fade(arrive(mixed, 0.6s))
-
-    in_the_lab("Other mixes", now)
     "We repeated this with other mixes, from all random to all rule."
-    "Each time, the reading lands just below the share of answers that follow the rule."
+      reading = ..1
+      upTo8000 { curveOf(m, 8000) for m in mixes by draw every 0.6s }
+      mixRuler(reading)
+      shareOf(m) for m in mixes by pop every 0.6s
+    "Each time, the reading lands just below the share of answers
+      that follow the rule."
+      reading = ..0 in 0.5s..1 in 3.5s
+      + "reads".at(right, 757) #gold
+      + readingOf(m) for m in mixes by pop every 0.5s
   }
-  -- Colors for the fourteen kinds of text: teal for code, blue for math, gold for the six Wikipedias. Three have larger names.
-  kind_colors = [teal, teal, teal, sky, teal, gold, sky, gold, gold, gold, gold, lab.dim, gold, coral]; most_important = [1, 5, 10]
-  -- Heights from the top down, moved apart as little as possible until there is this gap between all of them
-  spread(y, gap) = {
-    z = [y[i] + i * gap for i in 1..|y|]
-    [min([max([mean(z.drop(a - 1).take(b - a + 1)) for b in i..|y|]) for a in 1..i]) - i * gap for i in 1..|y|]
-  }
-  -- A small sign with a blue bar. Its words are written from left to right.
-  sign(words, since) = {
-    k = arrive(since, 0.45s); w = words.font("IBM Plex Sans SemiBold").spaced(0.004).size(30); bar = 29.4 * arrive(1.6k, 1)
-    if k > 0 {
-      {
-        rect(w.width + 48, 40.8, 6).ink(#0E121C).fade(0.86); rect(w.width + 48, 40.8, 6).outline(1.5).ink(#DCEBE4).fade(0.18)
-      }.rightOf((-12.6, 9)).fade(min(1, 1.5k))
-      rect(10.2, bar).at(5.1, 24 - bar / 2).ink(sky)
-      set(w, 0.349, 30, (22.8, 0), start).ink(lab.ink).clip(rect((w.width + 10) * travel(1.25k - 0.15, 1) + 4, 54).rightOf((18.8, 9)))
-    }
-  }
+
   scene "Fourteen kinds of text" {
-    night_ground
-    stricter = 0s.. on "Text that" - 0.1s
-    headline(["fourteen", "kinds"], [0s.. on "fourteen", 0s.. on "kinds"], [lab.ink, lab.ink], 88, 1, stricter)
-    headline(["of", "text"], [0s.. on "of text", 0s.. on "text, the"], [lab.ink, gold], 88, 2, stricter)
-    headline(["stricter", "rules"], [0s.. on "stricter" - 0.05s, 0s.. on "rules"], [teal, teal], 88, 1, stays)
-    headline(["read", "higher"], [0s.. on "reads higher", 0s.. on "higher"], [gold, gold], 88, 2, stays)
-    sign("a small model per kind, trained from scratch · 7.4M weights", 0s.. on "small").at(-476, 482)
+    reading = 0.283
+    kindRuler(reading) by rise
+    source("the paper’s readings (Fig. 9); each text has its own tokenizer")
 
-    -- The ruler goes from .2 to 1. Each kind of text is a dot on it first, and gets its name when we speak of it.
-    code = 0s.. on "Code and" + 0.1s; wikipedia = 0s.. on "Wikipedia" + 0.1s; around = 0s.. on "around" - 0.1s
-    named = [code, code - 0.25s, code - 0.5s, 0s.. on "math" - 0.1s, 0s.. on "0.81" - 0.15s, wikipedia, around, wikipedia - 0.22s,
-      wikipedia - 0.44s, wikipedia - 0.66s, wikipedia - 0.88s, around - 0.25s, wikipedia - 1.1s, 0s.. on "0.6" + 0.3s]
-    fourteen = 0s.. on "fourteen"; up(v) = 726 * ((v - 0.2) / 0.8 - 0.5)
-    {
-      upright(100, 726, 0.2, 1, 0.1, 30, arrive(0s.. on "Now" + 0.3s, 1s))
-      for (list, side, gap) in [(1, -1, 46), (2, 1, 47)] {
-        these = if list == 1 then languages else others; heights = spread([up(kind_readings[k]) for k in these], gap)
-        for i in 1..|these| {
-          k = these[i]; important = |most_important.where(== k)| > 0; edge = if side == 1 then start else end
-          name = if important then kinds[k].bold(36, (0, -12.24), edge).ink(lab.ink) else kinds[k].sans(36, (0, -12.24), edge).ink(lab.dim)
-          reading(100, up(kind_readings[k]), heights[i], kind_colors[k], arrive(named[k] - 0.1s, 0.4s), side, name,
-            short(kind_readings[k]).bold_mono(34, (0, -11.56), edge).ink(kind_colors[k]))
-        }
-      }
-      ring(0s.. on "0.81", 14, 46, 7).at(-20, up(0.807)).ink(teal); ring(0s.. on "0.90", 14, 46, 7).at(-20, up(0.901)).ink(teal)
-      for k in 1..14 {
-        q = jump(fourteen - 0.08s * (k - 1), 0.3s) * (1 - arrive(named[k], 0.3s))
-        circle(10q).at(0, up(kind_readings[k])).ink(kind_colors[k]).fade(min(1, 1.5q)) if q > 0
-      }
-      -- All six languages are in this band.
-      band = travel(around, 0.6s); tall = up(0.682) - up(0.564)
-      if band > 0 {
-        {
-          rect(128 * band, tall, 8).ink(gold).fade(0.22); rect(128 * band, tall, 8).outline(2.5).ink(gold)
-        }.at(64 * (band - 1), up(0.682) - tall / 2).fade(band)
-      }
-      -- The stricter its rules, the higher a text reads.
-      risen = travel(0s.. on "stricter", 1.2s); foot_at = up(0.283); tip = mix(foot_at, up(0.92), risen)
-      if risen > 0 {
-        point = min(28, 0.9 * (tip - foot_at))
-        {
-          rect(min(10, 0.7 * point), tip - foot_at - 0.88 * point).at(0, (tip + foot_at - 0.88 * point) / 2)
-          polygon([(0, tip), (0.435 * point, tip - 0.9 * point), (-0.435 * point, tip - 0.9 * point)])
-        }.ink(lab.ink).fade(0.85)
-        circle(15).at(0, tip).ink(teal) if risen < 1
-      }
-      rect(128, up(0.92) - up(0.8), 8).at(0, up(0.86)).ink(teal).fade(0.55 * pulse(0s.. on "higher", 0.6s))
-    }.at(-20, 57)
-    "the paper’s readings (Fig. 9): each kind of text with its own tokenizer".source(24).ink(lab.faint)
-      .fade(arrive(0s.. on "Code and" + 0.1s, 0.6s))
-
-    in_the_lab("Fourteen kinds of text", now)
     "Now for real text."
-    "For each of fourteen kinds of text, the paper trained a small language model from scratch."
+      "now for\nreal text".title.spoken
+    "For each of fourteen kinds of text,"
+      "fourteen kinds\nof text".title.spoken
+      kinds("all") by pop every 0.15s
+    "the paper trained a small language model from scratch."
+      + "a small model for each kind,\nfrom scratch: 7.4M weights".align(1)
+        .at(right, 730) #blue
     "Code and math formulas read highest, from 0.81 to 0.90."
+      reading = ..0.807 on "0.81" in 0.8s..0.901 on "0.90" in 0.8s
+      "code and math\nread highest".title.spoken
+      kinds("code")
     "Wikipedia in six languages reads around 0.6."
+      reading = ..0.61 in 1.2s
+      "Wikipedia:\naround 0.6".title.spoken
+      kinds("Wikipedia")
     "Text that has to follow stricter rules reads higher."
+      reading = ..0.283 on "Text" in 0.8s..0.901 on "stricter" in 2s
+      "stricter rules\nread higher".title.spoken
+      kinds("all")
   }
-  -- "The library opens early on weekdays and closes late on Fridays." in English and in Chinese, as GPT-2's tokenizer cuts it. We ran the
-  -- tokenizer ourselves. The English tokens are words, and here they stand without the space before them.
-  english = ["The", "library", "opens", "early", "on", "week", "days", "and", "closes", "late", "on", "Fridays", "."]
-  english_bytes = |letters("The library opens early on weekdays and closes late on Fridays.")|
-  -- The Chinese tokens are pieces of bytes, and a character has three bytes. These are the bytes in each token.
-  chinese_tokens = [2, 1, 2, 1, 1, 1, 1, 2, 1, 3, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 1, 1, 1, 2, 1, 2, 1, 3, 2, 1, 2, 1, 2, 1, 1, 1, 1, 3]
-  chinese_bytes = sum(chinese_tokens)
-  -- The sentence has 19 characters, 17 of them different. Their outlines come from Source Han Sans (SR-CJK-sub.otf in the original).
-  chinese = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 8, 9, 16, 17]
-  outlines = [
-    "M375-279c80 17 182 52 238 80l31-51c-56-26-157-59-237-75zM275-152c138 17 311 57 407 91l33-56c-97-32-270-71-405-86zM84-796v876" ++
-      "h72v-42h686v42h75v-876zM156-29v-699h686v699zM414-708c-50 82-136 160-222 211c16 10 42 33 53 45c30-20 61-44 92-71" ++
-      "c30 32 67 62 107 89c-85 40-181 70-270 88c13 14 29 43 36 61c98-23 203-60 298-111c83 45 178 79 273 100c9-18 28-44 42-57" ++
-      "c-88-16-176-43-254-79c75-49 138-106 180-174l-43-25l-11 3h-259c15-19 29-38 41-58zM378-563l7-7h259c-36 39-84 74-138 105" ++
-      "c-51-29-95-62-128-98z",
-    "M717-760c64 43 147 104 188 143l46-57c-42-37-127-96-189-136zM126-665v73h292v197h-358v72h358v402h76v-402h370" ++
-      "c-11 145-25 208-45 226c-10 9-21 10-42 10c-23 0-88-1-151-7c14 21 24 51 26 73c61 3 121 4 152 2c35-3 58-9 78-31" ++
-      "c30-29 46-110 61-311c1-11 3-34 3-34h-146v-270h-306v-172h-76v172zM494-395v-197h232v197z",
-    "M617-822c19 30 35 69 44 97h-250v163h57v640h73v-44h294v39h72v-310h-366v-83h318v-252h-376v-86h382v96h75v-163h-249l48-16" ++
-      "c-8-28-29-71-51-103zM541-31v-142h294v142zM541-510h248v128h-248zM149-838c-21 148-57 293-115 388c17 10 47 35 59 47" ++
-      "c33-58 61-132 84-214h130c-14 49-32 99-49 134l60 21c28-53 57-137 78-210l-50-16l-12 3h-140c10-45 19-93 26-140zM161 71" ++
-      "c14-19 41-40 221-172c-7-15-16-44-21-64l-114 80v-396h-73v393c0 51-37 90-58 105c14 13 37 38 45 54z",
-    "M52-72v75h899v-75h-412v-578h361v-77h-796v77h352v578z",
-    "M526-828c-50 147-131 292-221 386c17 12 46 38 58 51c51-56 100-129 143-210h69v680h76v-243h301v-71h-301v-152h288v-69h-288v-145" ++
-      "h311v-72h-420c21-44 40-90 56-136zM285-836c-56 152-150 302-249 399c14 17 36 58 44 75c34-35 67-75 99-119v559h75v-677" ++
-      "c39-68 75-142 103-215z",
-    "M253-352h499v281h-499zM253-426v-271h499v271zM176-772v841h77v-65h499v60h80v-836z",
-    "M649-703v285h-280v-43v-242zM52-418v72h236c-14 137-65 271-234 374c20 13 47 38 60 56c185-117 237-273 251-430h284v427h77v-427h223" ++
-      "v-72h-223v-285h192v-72h-829v72h204v242l-1 43z",
-    "M127-805c51 58 113 139 141 188l61-44c-29-48-93-125-144-180zM93-638v718h75v-718zM359-803v72h477v711c0 20-6 26-27 27" ++
-      "c-20 1-91 1-164-1c11 20 23 52 26 72c96 1 158 0 194-12c34-13 47-36 47-86v-783z",
-    "M253-837c-43 71-132 154-210 206c12 15 31 45 40 62c88-60 183-154 242-240zM270-617c-57 104-151 207-242 273c14 18 35 57 42 74" ++
-      "c37-30 74-67 111-107v457h74v-545c31-40 59-83 83-125zM797-546v124h-324v-124zM797-609h-324v-121h324zM397 80c19-13 50-24 257-80" ++
-      "c-3-16-4-47-4-68l-177 43v-331h99c57 204 164 357 340 429c12-20 34-50 52-65c-91-32-164-86-220-157c57-33 127-79 180-122l-51-53" ++
-      "c-42 39-110 89-165 124c-29-47-52-99-70-156h233v-440h-471v743c0 42-21 62-37 71c11 15 28 45 34 62z",
-    "M226-555h541v109h-541zM226-726h541v107h-541zM47-230v73h411v237h77v-237h422v-73h-422v-148h309v-415h-692v415h306v148z",
-    "M157 107c105-37 173-119 173-227c0-70-30-115-85-115c-41 0-76 25-76 72c0 47 34 71 75 71l17-2c-5 69-49 116-126 148z",
-    "M242-594h516v90h-516zM242-739h516v88h-516zM169-799v355h666v-355zM233-443c-40 88-110 175-183 231c18 11 49 33 63 47" ++
-      "c35-30 71-69 104-112h245v95h-280v61h280v109h-397v66h872v-66h-397v-109h292v-61h-292v-95h334v-64h-334v-81h-78v81h-200" ++
-      "c17-26 32-54 45-81z",
-    "M178-143c-30 67-83 134-139 179c18 11 48 32 62 44c54-50 112-127 148-203zM321-112c39 47 85 113 103 154l62-36" ++
-      "c-21-41-67-103-107-149zM855-722v161h-205v-161zM580-790v363c0 144-8 335-92 468c17 8 48 30 60 43c60-95 86-223 96-344h211v243" ++
-      "c0 16-6 20-20 21c-15 1-66 1-119-1c10 20 21 53 24 73c73 0 121-1 149-14c29-12 38-35 38-78v-774zM855-494v166h-207c2-35 2-68 2-99" ++
-      "v-67zM387-828v121h-182v-121h-68v121h-85v67h85v409h-99v67h493v-67h-74v-409h74v-67h-74v-121zM205-640h182v89h-182zM205-491h182v98" ++
-      "h-182zM205-332h182v101h-182z",
-    "M175-451v73h188c-20 120-41 237-61 329h-246v74h890v-74h-204c15-131 30-289 37-400l-58-6l-14 4h-253l34-218h387v-74h-755v74h286" ++
-      "c-9 68-20 143-31 218zM384-49c18-91 39-208 59-329h252c-7 93-19 222-32 329z",
-    "M224-799c41 53 83 124 100 172h-195v75h332v122c0 18-1 37-2 56h-391v74h376c-32 108-127 223-396 313c20 17 45 49 54 66" ++
-      "c258-90 368-206 413-322c84 155 214 264 392 317c12-23 35-56 53-73c-183-45-320-153-395-301h370v-74h-391l2-55v-123h335v-75h-198" ++
-      "c36-54 76-122 109-182l-81-27c-25 62-71 149-111 209h-274l66-36c-19-47-62-117-105-168z",
-    "M550-690h168c-19 35-43 74-66 103h-173c27-33 50-68 71-103zM77-766v729h68v-78h205v-423c16 10 34 29 43 42l25-24v241h177" ++
-      "c-40 138-128 241-334 300c17 15 37 43 45 62c228-71 321-196 362-362h9v246c0 75 19 97 93 97c15 0 88 0 104 0c65 0 84-34 92-169" ++
-      "c-20-5-50-17-65-29c-3 115-7 130-34 130c-16 0-76 0-87 0c-27 0-32-4-32-30v-245h173v-308h-193c33-42 67-93 88-140l-46-30l-12 3" ++
-      "h-173c13-25 24-50 34-74l-73-11c-35 89-100 201-196 287v-214zM485-523h143c-4 64-9 125-19 180h-124zM700-523h150v180h-169" ++
-      "c10-56 15-116 19-180zM282-412v229h-137v-229zM282-479h-137v-219h137z",
-    "M194-244c-83 0-152 68-152 152c0 85 69 153 152 153c85 0 153-68 153-153c0-84-68-152-153-152zM194 10c-55 0-101-45-101-102" ++
-      "c0-55 46-101 101-101c57 0 102 46 102 101c0 57-45 102-102 102z"]
-  characters = [svg(o).scale(0.04) for o in outlines]
-  each(tokens, bytes) = "{tokens} tokens for {bytes} bytes: {bytes / tokens as 0.0} bytes each"
-  -- A bar that grows from the line at x = 0, to the right or to the left. 1 would be 2,400 wide.
-  added(name, v, number, since) = {
-    k = arrive(since, 0.8s); w = 2400 * v * k; long = max(4, |w|)
-    name.sans(38, (-64, -40), end).ink(lab.ink); rect(long, 56, 8).at(min(0, w) + long / 2, -28)
-    number.bold_mono(38, (16 + max(0, w), -42), start).fade(min(1, 2k))
-  }
-  -- A marker that runs along a word
-  marker(word, since) = {
-    k = travel(since, 0.35s); rect((word.width + 12) * k, 70, 6).rightOf((word.left.x - 6, -45)).ink(gold).fade(0.3) if k > 0
-  }
+
   scene "The tokenizer" {
-    night_ground
-    headline(["a", "tokenizer"], [0s.. on "A tokenizer", 0s.. on "tokenizer"], [lab.ink, sky], 88, 1, stays)
-    headline(["cuts", "text", "into", "tokens"], [0s.. on "cuts", 0s.. on "text", 0s.. on "into", 0s.. on "tokens"],
-      [lab.ink, lab.ink, lab.ink, sky], 88, 2, stays)
-    named = 0s.. on "So a"
-    {
-      -- English. Now and then a wave runs through the tokens.
-      "GPT-2’s tokenizer, on English".sans(32, (-476, 460), start).ink(sky).fade(arrive(0s.. on "GPT-2's", 0.5s))
-      waves = [0s.. on "tokens", 0s.. on "sees", 0s.. on "GPT-2's" + 0.2s, 0s.. on "English", 0s.. on "whole" - 0.05s]
-      cut = 0s.. on "A tokenizer" + 0.6s
-      widths = [w.font("IBM Plex Sans").size(36).width + 26 for w in english]; to_end(k) = sum(widths.take(k)) + 8 * (k - 1)
-      in_first = |[1..13].where(k => to_end(k) <= 952)|
-      for i in 1..13 {
-        q = jump(cut - 0.09s * (i - 1), 0.25s); wave = max([pulse(w - 0.05s * (i - 1), 0.35s) for w in waves])
-        x = to_end(i) - widths[i] / 2 - (if i > in_first then to_end(in_first) + 8 else 0); y = if i > in_first then -66 else 0
-        if q > 0 {
-          {
-            rect(widths[i], 54, 9).at(0, 1).ink(sky).fade(0.16); rect(widths[i], 54, 9).at(0, 1).outline(2).ink(sky)
-            english[i].sans(36, (0, -12), middle).ink(lab.ink)
-          }.scale((0.6 + 0.4q) * (1 + 0.16 * wave)).at((-476, 404) + (x, y)).fade(min(1, 1.5q))
-        }
-      }
-      each(|english|, english_bytes).mono(28, (-476, 268), start).ink(lab.dim).fade(arrive(cut - 1.3s, 0.5s))
-      -- Chinese. Each character is as wide as its three bytes, and under them are the tokens: teal if a token holds whole characters and
-      -- coral if it cuts one apart.
-      other = 0s.. on "Chinese" - 0.4s; k = arrive(other, 0.6s)
-      if k > 0 {
-        {
-          "the same tokenizer, on Chinese".sans(32, (-476, 74), start).ink(violet).fade(k)
-          for i in 1..19 { characters[chinese[i]].at(48i - 500, 0).ink(lab.ink).fade(k) }
-          for i in 1..|chinese_tokens| {
-            from = sum(chinese_tokens.take(i - 1)); size = chinese_tokens[i]; q = arrive(other - 0.3s - 0.03s * (i - 1), 0.25s)
-            c = if from mod 3 == 0 and size mod 3 == 0 then teal else coral
-            { rect(16 * size - 3, 26, 5).ink(c).fade(0.4); rect(16 * size - 3, 26, 5).outline(1.5).ink(c) }
-              .at(16 * from + 8 * size - 456, -35).fade(q) if q > 0
-          }
-          each(|chinese_tokens|, chinese_bytes).mono(28, (-476, -98), start).ink(lab.dim).fade(arrive(0s.. on "scraps" + 0.1s, 0.5s))
-        }.scale(0.8 + 0.2 * spring(k)).at(0, 100)
-      }
-      -- What the tokenizer alone adds to a reading
-      {
-        "added to the reading by GPT-2’s tokenizer".sans(32, (-476, -86), start).ink(lab.dim)
-        added("English", 0.22, "+.220", 0s.. on "0.22" - 0.1s).at(-210, -130).ink(teal)
-        added("other five", -0.015, "−.015", 0s.. on "nothing" - 0.2s).at(-210, -218).ink(violet)
-        line((-210, -116), (-210, -290)).pen(2.5).ink(lab.dim)
-      }.fade(arrive(0s.. on "0.22" - 0.2s, 0.5s))
-    }.fade(1 - arrive(named, 0.5s))
+    cut = 0
+    added = 0
 
-    -- The sentence to remember, stamped on
-    k = jump(named - 0.05s, 0.45s)
-    if k > 0 {
-      {
-        rect(900, 280, 22).ink(gold).fade(0.08); rect(900, 280, 22).outline(6).ink(gold)
-        "a reading has to name".big(72, (0, 28), middle).ink(gold)
-        rule = "its model and its tokenizer".big(64, (0, -62), middle)
-        marker(rule.part("model"), 0s.. on "model and"); marker(rule.part("tokenizer"), 0s.. on "its model … tokenizer")
-        rule.ink(gold)
-      }.scale(1.25 - 0.25k).at(0, 200).fade(min(1, 1.6k))
-    }
-    "the paper (Sec. 5.2) · the other five languages averaged together".source(24).ink(lab.faint)
-      .fade(arrive(0s.. on "0.22" - 0.2s, 0.5s) * (1 - arrive(named, 0.5s)))
-
-    in_the_lab("The tokenizer", now)
     "A tokenizer cuts text into pieces, called tokens, before a model sees it."
+      cut = ..1 on "cuts" in 1s
+      "a tokenizer cuts\ntext into {"tokens" #blue}".title.spoken
+      english(cut).at(0, 60)
     "GPT-2's tokenizer was built mostly from English."
-    "It keeps English words whole and cuts Chinese into scraps."
-    "That adds 0.22 to the reading for English, and about nothing for other languages."
+      "GPT-2’s tokenizer".title.spoken
+      english(cut).at(0, 60)
+    "It keeps English words whole"
+      "GPT-2’s tokenizer".title
+      english(cut).scale(0.62).at(0, 490)
+      counted(13, 63).at(0, 140) on "English"
+    "and cuts Chinese into scraps."
+      + chinese(0..1 on "cuts" in 1s).at(left, -170)
+      + counted(38, 57).at(0, -460) on "scraps"
+    "That adds 0.22 to the reading for English,"
+      added = ..0.22 on "0.22" in 0.8s
+      "what GPT-2’s tokenizer\nadds to a reading".title(110)
+      ruler(2100, 300, added).at(-390, 60)
+      adds("+0.22", "English").at(left, 460)
+      source("the paper (Sec. 5.2) · the other five languages averaged together")
+    "and about nothing for other languages."
+      added = ..-0.015 in 0.8s
+      + adds("−0.015", "the other five").at(left, -330)
     "So a reading has to name its model and its tokenizer."
+      "a reading has to name".title(110).spoken
+      lying(0.613).at(0, 560)
+      nameTag.at(95, 470)
   }
-  -- An arc from x1 to x2 that rises h above y, drawn as far as k
-  arch(x1, x2, y, h, k) = curve(t => (mix(x1, x2, t), y + 4 * h * t * (1 - t)), 0..k)
+
   scene "One layer or two" {
-    night_ground
-    headline(["the", "ruler", "can"], [0s.. on "ruler" - 0.15s, 0s.. on "ruler", 0s.. on "can"], [lab.ink, gold, lab.ink], 88, 1, stays)
-    headline(["compare", "models"], [0s.. on "compare", 0s.. on "models"], [lab.ink, sky], 88, 2, stays)
-
-    -- Nine letters. K and then Q is a pair, and when K comes back, Q should come next.
-    row_of = ["A", "B", "K", "Q", "C", "D", "E", "K", "?"]; back = 0s.. on "K comes"; found = 0s.. on "find" + 0.05s
-    lit = [0s, 0s, 0s.. on "K", 0s.. on "Q", 0s, 0s, 0s, back, back]; colors = [gold, gold, gold, teal, gold, gold, gold, gold, coral]
-    shown = 0s.. on "data" + 0.1s; heads = 0s.. on "Two layers can" + 0.1s; copied = 0s.. on "copy what" + 0.05s
-    next = 0s.. on "next" - 0.05s; flight = travel(copied, 0.6s); x(i) = 104i - 520
-    {
-      ring((next - 0.05s) * 0.55 / 0.6, 40, 60, 6).at(x(9), 0).ink(coral)
-      for i in 1..9 {
-        k = jump(shown - 0.06s * (i - 1), 0.3s); is_lit = lit[i] > 0s; filled = i == 9 and copied > 0.55s
-        c = if filled then teal else colors[i]; pop = if i < 9 then pulse(lit[i], 0.4s) else 0
-        hop = 22 * (if i > 1 then pulse(heads - 0.2s - 1.4s * (i - 1) / 9, 0.35s) else 0) + 34 * (if i == 9 then pulse(next, 0.45s) else 0)
-        if k > 0 {
-          {
-            rect(92, 92, 12).ink(if is_lit then c else lab.panel).fade(if is_lit then 0.18 else 1)
-            rect(92, 92, 12).outline(if is_lit then 3.5 else 2).ink(if is_lit then c else lab.line)
-            letter = if filled then "Q" else row_of[i]; seen = if i == 9 and not filled then 1 - so(flight - 0.6, 0.3) else 1
-            letter.bold_mono(48, (0, -17), middle).ink(if is_lit then c else lab.dim).fade(seen)
-          }.scale((0.6 + 0.4k) * (1 + 0.12 * pop)).at(x(i), hop).fade(min(1, 1.5k))
-        }
-      }
-      ring((back mod 1.1s) * 0.55, 30, 26, 4).at(x(9), 0).ink(coral) if copied < 0.55s
-      {
-        "a pair".sans(32, (x(3.5), 72), middle).fade(arrive(lit[4], 0.4s)); "again".sans(32, (x(8), 72), middle).fade(arrive(back, 0.4s))
-      }.ink(gold).fade(1 - arrive(heads, 0.3s))
-      -- The first layer tells each letter which one stands before it. So in the second layer the last K finds the letter after the first K.
-      told = so(heads - 0.2s, 1.4s)
-      for i in 2..9 { k = arrive(9 * told - i + 1, 1); arch(x(i), x(i - 1), 50, 28.6, k).pen(3.5).ink(sky) if k > 0 }
-        .fade(0.75 - 0.45 * arrive(found - 0.5s, 0.5s))
-      gold_arc = travel(found, 0.8s); arch(x(8), x(4), 52, 104, gold_arc).pen(6).ink(gold) if gold_arc > 0
-      "an induction head".sans(40, (0, 186), middle).ink(gold).fade(arrive(0s.. on "induction", 0.4s))
-      -- What came after the first K is copied to the end. It goes below the row, where nothing is in its way.
-      "Q".heavy_mono(52, (mix(x(4), x(9), flight), -89 * √sin(180° * flight) - 17), middle).ink(teal) if flight > 0 and flight < 1
-    }.at(0, 274)
-
-    -- The two models, each with its reading (the paper's)
-    compared = 0s.. on "models"; one = 0s.. on "one-layer"
-    for i in 1..2 {
-      k = arrive(compared - 0.25s * (i - 1), 0.6s); v = [0.685, 0.999][i]; c = [gold, teal][i]
-      read = [0s.. on "0.685" - 0.3s, 0s.. on "0.999" - 0.3s][i]
-      if k > 0 {
-        {
-          {
-            ["1 layer", "2 layers"][i].bold(42, (0, 12), start).ink(lab.ink)
-            rect(28, 28, 5).at(36 * layer - 22, -22).ink(sky) for layer in 1..i
-          }.scale(if i == 1 then 1 + 0.28 * pulse(one, 0.5s) else 1).at(-266, -24)
-          ring((one - 0.05s) * 0.55 / 0.6, 18, 44, 5).at(-252, -46).ink(sky) if i == 1
-          brass(686, 40, tenths, 8, 11).at(343, 0); glass(58, 76, 2.4, 1.6, 6).at(686 * v * travel(read, 0.9s), 0)
-          -- A light runs along the first ruler when we speak of ChatGPT.
-          light = so(0s.. on "ChatGPT" - 0.2s, 0.7s)
-          band = rect(90, 40).at(mix(-45, 731, light), 0).ink(#FFF6D6).clip(rect(686, 40, 8).at(343, 0))
-          band.fade(0.62) if i == 1 and light > 0 and light < 1
-          ".{1000v as 007}".bold_mono(42, (686 * v, 50), if i == 1 then middle else end).ink(c).fade(arrive(read - 0.3s, 0.4s))
-        }.at(-210 + 260 * (1 - k), 210 - 150i).fade(min(1, 1.5k))
-      }
-    }
-
-    -- The same with words
-    models = 0s.. on "Large"; k = arrive(models, 0.5s)
-    if k > 0 {
-      {
-        rect(952, 150, 16).ink(lab.panel); rect(952, 150, 16).outline(2.5).ink(gold)
-        "large language models copy from earlier text this way".sans(32, (0, 33), middle).ink(lab.ink)
-        words = ["Ada", "Lovelace", "wrote", "…", "Ada", "?"]
-        widths = [w.font("IBM Plex Sans").size(30).width + 24 for w in ["Ada", "Lovelace", "wrote", "…", "Ada", "Lovelace"]]
-        place(i) = sum(widths.take(i)) + 10 * (i - 1) - widths[i] / 2 - (sum(widths) + 50) / 2
-        flown = so(0s.. on "copy from", 0.8s); landed = travel(flown - 0.75, 0.25)
-        for i in 1..6 {
-          q = jump(models - 0.3s - 0.12s * (i - 1), 0.3s)
-          c = if i mod 4 == 1 then gold else if i mod 4 == 2 and flown > 0 then teal else lab.line
-          if q > 0 {
-            {
-              rect(widths[i], 46, 8).ink(c).fade(0.14); rect(widths[i], 46, 8).outline(2).ink(c)
-              words[i].sans(30, (0, -10), middle).ink(lab.ink).fade(if i == 6 then 1 - landed else 1)
-            }.scale(0.6 + 0.4q).at(place(i), -30).fade(min(1, 1.5q))
-          }
-        }
-        -- The word rises, goes to the end between the two lines, and sinks into its place.
-        along_x = mix(place(2), place(6), travel(flown - 0.15, 0.7))
-        "Lovelace".sans(30, (along_x, 39 * travel(flown, 0.25) * (1 - landed) - 40), middle).ink(teal) if flown > 0
-      }.at(0, -265).at(0, -20 * (1 - k)).fade(k)
-    }
-    "readings: the paper’s · the induction head: seen in our own two-layer run".source(24).ink(lab.faint)
-      .fade(arrive(0s.. on "A one-layer" + 0.1s, 0.6s) * (1 - k))
-
-    in_the_lab("One layer or two", now)
     "The ruler can also compare models, if the data stays the same."
-    "In this data, a pair of letters shows up: K, then Q."
+      "the ruler can\ncompare {"models" #blue}".title.spoken
+      model(1).at(-250, 0)
+      model(2).at(250, 0)
+      lying(0).at(0, -420)
+      "the same data".title(84).at(center, 355) on "data"
+      letterCards(5, page) by rise every 0.1s on "data"
+  }
+
+  scene "An induction head" by mix {
+    cards = 5
+    layers = 1
+    reading = 0
+    letterCards(cards)
+    measured(layers, reading)
+    source("the paper’s readings; we saw the induction head in our own run")
+
+    "In this data, a pair of letters shows up:"
+      "a pair of letters:\n{"K, then Q" #teal}".title.spoken
+    "K, then Q."
     "Later, K comes back."
+      cards = ..8 in 0.6s
+      "K comes back".title.spoken
     "What comes next?"
+      cards = ..9 in 0.2s
+      "what comes next?".title.spoken
     "A one-layer Transformer, the kind of model behind ChatGPT, reads 0.685."
+      reading = ..0.685 on "reads" in 1s
+      "one layer".title.spoken
     "With two layers, it reads 0.999."
-    "Two layers can build an induction head: find the earlier K, and copy what came after it."
+      layers = ..2 in 0.4s
+      reading = ..0 in 0.4s..0.999 on "reads" in 1s
+      "two layers".title.spoken
+    "Two layers can build an induction head:"
+      "an induction head".title
+    "find the earlier K,"
+      + lookBack(letterCards(9), "K")
+    "and copy what came after it."
+      + copyDown(letterCards(9), "Q")
+  }
+
+  scene "Copying from earlier text" {
     "Large language models use the same mechanism to copy from earlier text."
+      "copying from\nearlier text".title.spoken
+      wordCards
+      model(9).at(0, -200)
+      lookBack(wordCards, "Ada") on "copy"
+      copyDown(wordCards, "Lovelace") on "earlier"
   }
-  -- A world has 8 by 8 cells, listed row by row. Whether a cell lives in the next picture depends on itself and on how many of its eight
-  -- neighbours live. That is one of eighteen cases, and the rule is a number whose binary digits are the answers for them.
-  alive(w, x, y) = w[8 * (y mod 8) + x mod 8 + 1]
-  neighbours(w, x, y) = sum(alive(w, x + a, y + b) for a in -1..1 for b in -1..1) - alive(w, x, y)
-  next(w, rule) = [floor(rule / 2^(9 * alive(w, x, y) + neighbours(w, x, y))) mod 2 for y in 0..7 for x in 0..7]
-  run(w, rule, 1) = [w]
-  run(w, rule, n) = [w] ++ run(next(w, rule), rule, n - 1)
-  -- The first pictures of two worlds from our simulation. The other fifteen of each are computed here and are the same as there.
-  tumbling = [1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0,
-    1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0]
-  wild = [0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0,
-    0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1]
-  first_world = run(tumbling, 78641, 16); second_world = run(wild, 175231, 16)
-  -- A world with cells of this size. The cells whose numbers are in the list wrong are coral.
-  world(w, size, c, wrong) = {
-    rect(8 * size + 12, 8 * size + 12, 10).ink(lab.panel); rect(8 * size + 12, 8 * size + 12, 10).outline(2).ink(lab.line)
-    for i in 1..64 {
-      p = (((i - 1) mod 8 - 3.5) * size, (3.5 - floor((i - 1) / 8)) * size); bad = any(k == i for k in wrong)
-      rect(size - 4, size - 4, max(2, 0.14 * size)).at(p).ink(if bad then coral else c).fade(if bad then 0.95 else 0.9) if bad or w[i] == 1
-    }
-  }
-  -- One of the two networks, w wide from its upper left corner: what it is, its size, and its reading on a ruler of its own
-  network_reads(lines, net, w, c, since) = {
-    v = net.reads
-    lines[i].sans(36, (0, 14 - 44i), start).ink(lab.ink) for i in 1..2
-    "{round(net.weights, 1000) as 1,000} weights".bold_mono(40, (0, -126), start).ink(sky)
-    brass(w, 38, tenths, 8, 11).at(w / 2, -181); glass(58, 74, 2.4, 1.6, 6).at(w * v * travel(since, 0.9s), -181)
-    short(v).bold_mono(46, (w * v, -256), if v == 1 then end else middle).ink(c).fade(arrive(since - 0.5s, 0.4s))
-  }
+
   scene "Tiny worlds" {
-    night_ground
-    headline(["tiny", "worlds"], [0s.. on "tiny", 0s.. on "worlds"], [teal, teal], 96, 1, stays)
-    "like Conway’s Game of Life".sans(42, (-476, 560), start).ink(lab.dim).fade(arrive(0s.. on "Conway's", 0.4s))
+    frame = 1
+    source("the paper’s readings (Fig. 7), our simulation; red: an illustration")
 
-    -- A world that runs, with a new picture every 0.32 s. It makes room when the networks come.
-    t = 0s..; small = 0s.. on "A small" - 0.15s; k = travel(small, 0.8s); size = mix(56, 34, k)
-    frame_now = floor(max(0, (t - 0.3s) / 0.32s)) mod 16 + 1
-    world(first_world[frame_now], size, teal, []).at(mix((-224, 480), (-476, 474), k) + (4 * size, -4 * size))
-    "each cell lives or dies by its eight neighbours".font("IBM Plex Sans Italic").size(28).at(0, -30.2)
-      .ink(lab.faint).fade(arrive(0s.. on "Life" + 0.3s, 0.5s) * (1 - k))
-    "the network sees 8 frames and predicts the next 8".sans(34, (0, -96), middle).ink(lab.dim)
-      .fade(arrive(0s.. on "sees", 0.5s) * (1 - k))
-
-    -- The two networks and their readings (the paper's, Fig. 7). The first one comes when the world is out of its way.
-    q = arrive(small - 0.65s, 0.5s)
-    network_reads(["a small network that looks", "at each cell’s neighbours"], small_net, 616, teal, 0s.. on "perfect" - 0.5s)
-      .at(-140, 480).at(50 * (1 - q), 0).fade(q) if q > 0
-    q2 = arrive(0s.. on "An ordinary" + 0.2s, 0.5s)
-    network_reads(["an ordinary image network,", "with six times as many weights"], big_net, 952, gold, 0s.. on "0.9" - 0.5s)
-      .at(-476, 180).at(50 * (1 - q2), 0).fade(q2) if q2 > 0
-
-    -- Each of them runs another world on its own. The coral cells in the right one are made up: about a quarter, others each time.
-    plays = 0s.. on "Then let" + 0.1s; q3 = arrive(plays, 0.5s)
-    if q3 > 0 {
-      n = 9 + floor(plays / 0.3s) mod 8
-      made_up = [1..64].where(i => chance(13.1 * floor((i - 1) / 8) + 7.7 * ((i - 1) mod 8) + 3.3 * (n - 1)) > 0.75)
-      {
-        for i in 1..2 {
-          said = [0s.. on "99" - 0.05s, 0s.. on "22" - 0.05s][i]
-          {
-            world(second_world[n], 26, teal, if i == 2 and plays > 0.6s then made_up else []).at(104, -104)
-            ["small", "big"][i].sans(32, (236, -28), start).ink(lab.dim)
-            {
-              "{[small_net.right, big_net.right][i]}%".bold_mono(72, (236, -104), start).ink([teal, gold][i])
-              { "of worlds".sans(28, (236, -146), start); "exactly right".sans(28, (236, -180), start) }.ink(lab.dim)
-            }.fade(arrive(said, 0.4s))
-          }.at(-476, -132).at(496 * (i - 1), -30 * (1 - q3))
-        }
-        "each runs the worlds forward from its own predictions".sans(30, (-476, -106), start).ink(lab.dim)
-      }.fade(q3)
-    }
-    "readings: the paper’s (Fig. 7) · worlds: our simulation · red cells: for illustration".source(24).ink(lab.faint)
-      .fade(arrive(small - 0.25s, 0.6s))
-
-    in_the_lab("Tiny worlds", now)
     "Next, tiny worlds like Conway's Game of Life."
-    "A network sees eight frames and predicts the next eight."
+      frame = ..12
+      "tiny worlds".title(150)
+      "like Conway’s Game of Life".at(left, 725).fade(0.7)
+      {
+        world(tumbling[round(frame)], 880)
+        neighbourhood(20) on "Conway's"
+      }.at(0, 230)
+      "each cell lives or dies\nby its eight neighbours".title(100).at(left, -350)
+    "A network sees eight frames"
+      "8 frames".title
+      frames(1, 8, teal).at(0, 506) by pop every 0.08s
+      network(960, 150).at(0, 156)
+    "and predicts the next eight."
+      + frames(9, 16, blue).at(0, -190) by pop every 0.08s
+      + "the next 8, predicted".title(100).at(left, -510)
     "A small network that looks at each cell's neighbours reads a perfect one."
+      reading = 0..1 on "reads" in 1s
+      judged(small, reading, 900)
+      { world(tumbling[16], 880); neighbourhood(0..35) }.scale(0.68).at(0, -215)
     "An ordinary image network, with six times as many weights, reads 0.9."
+      reading = 0..0.9 on "reads" in 0.7s
+      judged(small, 1, 900)
+      judged(big, reading, 160)
     "Then let each one run the worlds forward from its own predictions."
+      frame = 1..8
+      running(small, frame)
+      running(big, frame)
+      predicted(small, frame)
+      predicted(big, frame)
     "The small one gets 99 percent of the worlds exactly right."
+      running(small, 8)
+      running(big, 8)
+      exactly(small) on "99"
+      "of worlds exactly right".title(84).at(0, -500) on "worlds"
     "The big one gets only 22 percent right."
+      + exactly(big) on "22"
   }
-  -- Three hundred squares in the colors of the ten digits, at random places in a bar 952 wide and 90 high
-  noise_squares = {
-    for i in 0..299 { rect(9, 9).at(952 * chance(1.7i) - 471.5, 40.5 - 90 * chance(3.1i)).ink(digit_colors[i mod 10 + 1]).fade(0.85) }
-  }
+
   scene "Bits per weight" {
-    night_ground
-    rate = 0s.. on "At that" - 0.1s; full = 0s.. on "Once" - 0.1s
-    headline(["each", "weight", "stores"], [0s.. on "each", 0s.. on "weight", 0s.. on "store"], [lab.ink, lab.ink, lab.ink], 88, 1, rate)
-    headline(["1", "to", "2", "bits"], [0s.. on "one", 0s.. on "to", 0s.. on "two", 0s.. on "bits"], [gold, gold, gold, gold],
-      88, 2, rate)
-    headline(["8", "billion", "weights:"], [0s.. on "eight", 0s.. on "billion", 0s.. on "weights"], [lab.ink, lab.ink, lab.ink],
-      88, 1, full)
-    headline(["1", "to", "2", "GB", "of", "noise"], [0s.. on "one to two gigabytes", 0s.. on "to two gigabytes", 0s.. on "two gigabytes",
-      0s.. on "gigabytes", 0s.. on "of pure", 0s.. on "pure … noise"], [coral, coral, coral, coral, coral, coral], 88, 2, full)
-    headline(["anything", "more", "it", "saves"], [0s.. on "anything", 0s.. on "more", 0s.. on "it", 0s.. on "saves"],
-      [lab.ink, lab.ink, lab.ink, lab.ink], 64, 1, stays)
-    headline(["has", "to", "come", "from", "structure"], [0s.. on "has", 0s.. on "to come", 0s.. on "come", 0s.. on "from",
-      0s.. on "structure"], [lab.ink, lab.ink, lab.ink, lab.ink, teal], 64, 2, stays)
-
-    -- Noise streams into the box of one weight: 36 squares at a time, each for 0.9 s, until we say the word.
-    comes = 0s.. on "By" + 0.4s; over = 0s.. on "noise" + 0.1s
-    for i in 0..35 {
-      age = comes - 0.025s * i; flight = floor(age / 0.9s); u = age / 0.9s - flight; k = travel(u, 1)
-      if age > 0s and 0.9s * u >= over {
-        from = (-540, 170) + (1080 * chance(3.7i + 1.3 * flight), -150 * chance(5.1i + flight)); to = (-190, 384) + (144 * chance(1.9i), 0)
-        rect(12, 12).at(mix(from, to, k)).ink(digit_colors[i mod 10 + 1]).fade(1 - u / 2)
-      }
-    }
-    -- The box has room for two bits. The solid part is the paper's lower estimate and the pale part goes on to the higher one.
-    q = arrive(comes, 0.5s)
-    if q > 0 {
-      filled = travel(0s.. on "one", 0.9s); flash = pulse(0s.. on "full" + 0.05s, 0.6s)
-      {
-        "the paper’s estimate".sans(30, (-210, 76), start).ink(gold)
-        rect(420, 120, 16).ink(lab.panel); rect(420, 120, 16).outline(3 + 3 * flash).ink(blend(gold, white, 0.7 * flash))
-        "one weight".sans(24, (-190, 26), start).ink(lab.dim); "bits".sans(30, (-30, -28), start).ink(gold)
-        for b in 0..1 {
-          rect(66, 48, 8).at(78b - 157, -16).outline(2).ink(gold)
-          for (bits, k) in [(most, 0.45), (least, 1)] {
-            part = clamp(bits * filled - b, 0, 1); rect(66 * part, 48, 8).at(78b - 190 + 33 * part, -16).ink(gold).fade(k) if part > 0
-          }
-        }
-        "{least} to {most} bits".bold_mono(38, (-210, -114), start).ink(gold).fade(clamp(2 * filled - 1, 0, 1))
-      }.scale(0.7 + 0.3 * spring(q)).at(0, 400).fade(min(1, 1.4q))
-    }
-
-    -- Eight billion weights. 8 bits make a byte, so one bit for each weight is a gigabyte.
-    q2 = arrive(rate - 0.3s, 0.6s); gone = 1 - arrive(full - 0.1s, 0.4s)
-    if q2 > 0 and gone > 0 {
-      {
-        "8 billion weights × {least} to {most} bits".mono(38, (-476, -44), start).ink(lab.ink)
-        rect(952, 90, 14).at(0, -125).ink(lab.empty); rect(952, 90, 14).at(0, -125).outline(2.5).ink(lab.line)
-        k = so(rate - 1s, 3.65s); noise_squares.clip(rect(952 * k, 90, 14).rightOf((-476, 0))).at(0, -125) if k > 0
-        k2 = jump(0s.. on "gigabytes" - 0.1s, 0.45s); in_all = "≈ {gigabytes(least)} to {gigabytes(most)} GB of pure noise"
-        in_all.bold_mono(42, (0, -16), end).ink(coral).scale(0.7 + 0.3 * k2).at(476, -220).fade(min(1, 1.5 * k2)) if k2 > 0
-        "(8 bits make a byte)".sans(28, (-476, -292), start).ink(lab.dim).fade(arrive(0s.. on "gigabytes" + 0.2s, 0.4s))
-      }.at(320 * (1 - q2), 0).fade(min(1, 1.5 * q2) * gone)
-    }
-
-    -- The curves from before, without their numbers: with random answers there is nothing more to save, with half a rule there is.
-    q3 = arrive(full - 0.2s, 0.5s)
-    if q3 > 0 {
-      c = (w: 812, h: 300, across: 8000, up: 4400, size: 32, counted: ""); k = travel(full - 0.4s, 1.6s); tip = 1 + 26 * k
-      flat = [spot(c, sizes[i], saved[1][i]) for i in 1..27]; climbing = [spot(c, sizes[i], saved[4][i]) for i in 1..27]
-      {
-        axes(c, 1, 0)
-        path(flat.take(floor(tip)) ++ [along(flat, tip)]).pen(5).ink(coral); circle(mix(12, 8, k)).at(along(flat, tip)).ink(coral)
-        path(climbing.take(floor(tip)) ++ [along(climbing, tip)]).pen(5).ink(gold); circle(mix(12, 8, k)).at(along(climbing, tip)).ink(gold)
-        {
-          "pure noise: flat".sans(32, (812, 40.5), end).ink(coral)
-          "half rule, half random: still climbing".sans(32, (548, 238.6), end).ink(gold)
-        }.fade(arrive(k - 0.8, 0.2))
-        ring(0s.. on "structure", 14, 56, 6).at(last(climbing)).ink(teal)
-      }.at(-362, -280).fade(q3)
-    }
-    "the paper’s two estimates, about 1.25 and 1.98 bits a weight; times 8 billion is our arithmetic".source(22).ink(lab.faint)
-      .fade(arrive(0s.. on "one" + 0.1s, 0.6s) * (1 - q3))
-    "our run: the curves from before, out to 8,000 examples".source(24).ink(lab.faint).fade(q3)
-
-    in_the_lab("Bits per weight", now)
-    "By the paper's estimate, each weight can store about one to two bits of noise."
-    "At that rate, a model with eight billion weights could store one to two gigabytes of pure noise."
-    "Once that space is full, anything more it saves has to come from structure."
+    "By the paper's estimate,
+      each weight can store about one to two bits of noise."
+      "each {"weight" #violet} stores\n1 to 2 bits".title
+      oneWeight
+    "At that rate, a model with eight billion weights"
+      "8 billion\nweights".title.spoken #violet
+      tank(0)
+    "could store one to two gigabytes of pure noise."
+      "1 to 2 GB\nof pure {"noise" #coral}".title.spoken
+      tank(0..1 in 2s)
+    "Once that space is full,"
+      "once that space\nis full".title.spoken
+      wideChart { filled(pureNoise) by wipe in 1.5s }
+      source("our run: the curves from before, out to 8,000 examples")
+    "anything more it saves has to come from structure."
+      "anything more\nis {"structure" #teal}".title.spoken
+      wideChart { filled(half) by wipe in 1.5s; filled(pureNoise) }
+      "half rule, half noise:\nstill climbing".align(1).at(right: 440, y: -90)
+      "pure noise: flat".at(right: 440, y: -405)
+      source("our run: the curves from before, out to 8,000 examples")
   }
-  -- The end card. Its ruler has a tick for each sign of Shannon's record, and the ticks come from left to right.
-  end_card(since) = {
-    title(words, y) = set(words.font("Instrument Serif").spaced(0.0667), 0.36, 120, (0, y), middle).ink(lab.ink)
-    title("SHANNON’S", 400); title("RULER", 270)
-    rect(940, 120, 8).fill(p => {
-      u = 0.5 - p.y / 120; if u < 0.45 then blend(#E9D29A, #D9B868, u / 0.45) else blend(#D9B868, #B08A3A, (u - 0.45) / 0.55)
-    }).lift(12, 1).at(0, 140)
-    shown = travel(since - 0.1s, 1.3s)
-    for k in 1..128 {
-      q = clamp((136 * shown - k + 1) / 8, 0, 1); long = if missed(k) then 60 else 24
-      rect(if missed(k) then 2.4 else 1.4, long).at(-450 + 7.03125 * (k - 0.5), 200 - long / 2).ink(engraved).fade(0.85q) if q > 0
-    }
-    set("each tick is a letter from Shannon’s 1951 test: short if guessed right, tall if missed".font("IBM Plex Sans Italic"),
-      0.349, 24, (0, 44), middle).ink(lab.faint).fade(arrive(since - 0.8s, 0.5s))
-    "Measuring Learnable Structure in Data".slanted(44, (0, -30), middle).ink(lab.dim)
-    "Qingyu Qu, Shaoyang Guo, Leqian Yang, Ziming Liu".sans(32, (0, -98), middle).ink(lab.ink)
-    "MetaCircle · Tsinghua · Peking University · USTC".sans(26, (0, -142), middle).ink(lab.faint)
-    "arXiv 2612.32776 · December 2026".mono(30, (0, -206), middle).ink(gold)
-  }
-  scene "Shannon’s ruler" {
-    t = 0s..; here = 0s.. on "Here" - 0.15s; turned = so(here, 0.5s); ends = 0s.. on "ruler" + 0.4s
-    -- On paper: the first three lines of the record again, 68 signs in 2.4 s
-    page = {
-      desk_ground
-      headline(["each", "dash", "was", "a", "letter"], [0s.. on "each", 0s.. on "dash", 0s.. on "was", 0s.. on "a letter",
-        0s.. on "letter"], [desk.ink, pencil, desk.ink, desk.ink, desk.ink], 80, 1, stays)
-      headline(["someone", "guessed", "right"], [0s.. on "someone", 0s.. on "guessed", 0s.. on "right"],
-        [desk.ink, desk.ink, desk.ink], 80, 2, stays)
-      for k in 1..68 { strip_letter(k, 1, arrive(t - 0.3s - 2.4s * (k - 1) / 68, 0.2s)).at(strip_place(k, 122) + (0, 400)) }
-      {
-        rect(170, 18).at(85, 0).ink(#C9A15A); rect(26, 18).at(163, 0).ink(pencil)
-        polygon([(0, 9), (-28, 0), (0, -9)]).ink(#E8D3A8); polygon([(-18, 3.2), (-28, 0), (-18, -3.2)]).ink(#333333)
-      }.spin(34.4°).at(strip_place(min(68, 1 + floor(68 * so(t - 0.3s, 2.4s))), 122) + (24, 340))
-      on_the_desk("Shannon’s ruler", now)
-    }
-    -- In the lab: the network's answers instead of letters
-    dark = {
-      night_ground
-      feeding = 0s.. on "Give" - 0.1s; last = 0s.. on "The slope" - 0.1s
-      {
-        headline(["we", "count", "the", "answers"], [0s.. on "we count", 0s.. on "count", 0s.. on "the answers", 0s.. on "answers"],
-          [lab.ink, lab.ink, lab.ink, gold], 80, 1, feeding)
-        headline(["the", "network", "saves"], [0s.. on "the network", 0s.. on "network", 0s.. on "saves"], [lab.ink, sky, gold],
-          80, 2, feeding)
-        headline(["more", "and", "more", "examples"], [0s.. on "more and", 0s.. on "and more", 0s.. on "more examples", 0s.. on "examples"],
-          [lab.ink, lab.ink, lab.ink, lab.ink], 80, 1, last)
-        headline(["the", "slope", "after", "that", "is", "the", "reading"], [0s.. on "The slope", 0s.. on "slope", 0s.. on "after",
-          0s.. on "that is", 0s.. on "is the", 0s.. on "the reading", 0s.. on "reading"],
-          [lab.ink, gold, lab.ink, lab.ink, lab.ink, lab.ink, gold], 76, 1, stays)
-        memory_bar(so(feeding - 0.2s, 3.76s), jump(0s.. on "full" + 0.05s, 0.35s)).fade(arrive(feeding, 0.4s)) if feeding > 0s
-        c = main_chart(2000, 2000); drawn = arrive(here - 0.05s, 0.9s); every = travel(here - 0.25s, 0.8s)
-        {
-          numbers_up(c, [1000, 2000], travel(drawn - 0.5, 0.5), travel(drawn, 0.5)); axes(c, drawn, 1)
-          numbers_across(c, [0, 1000, 2000], travel(drawn, 0.5)); every_answer(c, every)
-          along_the_line(c, "every answer saved").fade(arrive(every - 0.9, 0.1)) if every > 0.9
-          -- A dot for each network on half a rule, up to the size at which its memory is full
-          for i in 1..11 {
-            k = arrive(feeding - 0.2s - 3.56s * (i - 1) / 10, 0.25s)
-            circle(10 * spring(k)).at(spot(c, sizes[i], saved[4][i])).ink(gold).fade(min(1, 1.6k)) if k > 0
-          }
-          -- After that they are dashes, as on Shannon's page, and each of them lies along the slope.
-          along_the_slope = unit((c.w / c.across, half.second * c.h / c.up))
-          for i in 12..21 {
-            k = arrive(arrive(last - 0.5s - 2.1s * (i - 12) / 9, 0.25s), 1); p = spot(c, sizes[i], saved[4][i])
-            line(p - 30 * k * along_the_slope, p + 30 * k * along_the_slope).pen(7).ink(gold) if k > 0
-          }
-          circle(12).at(mix((522, 500), spot(c, 50, 50), travel(here - 0.15s, 0.9s))).ink(gold) if here > 0.15s and feeding < 0.2s
-        }.at(-362, -240)
-      }.fade(1 - travel(ends, 0.3s)) if ends < 0.3s
-      end_card(ends).fade(travel(ends - 0.15s, 0.4s)) if ends > 0.15s
-      in_the_lab("Shannon’s ruler", now)
-    }
-    if turned == 0 then page else if turned < 1 then pull_down(page, dark, turned) else dark
+
+  scene "A letter guessed right" {
+    desk
+    "each dash: a letter\nguessed right".title
+    passage
+    guessedRight by fade every 0.03s
+    record(128)
+    pencil.spin(4°).at(-380, -450)
 
     "In Shannon's game, each dash was a letter someone guessed right."
-    "Here, we count the answers the network saves."
-    "Give it more and more examples, past the point where its memory is full."
-    "The slope after that is the reading on the ruler."
   }
 
-  -- The words that are being said, on top of all scenes
-  words = captions(30, 1, #8E9690).font("IBM Plex Sans SemiBold").spaced(0.004).size(52).at(0, -441.9)
-  rect(words.width + 60, 86, 18).at(0, -441).ink(#060808).fade(0.88 * words.opacity) if words.width > 0
-  words.ink(white)
-  words.ink(white) if words.opacity < 1     -- drawn twice, because the words come and go faster than their box
+  scene "Shannon’s ruler" {
+    count = 0
+    seen = 0
+
+    "Here, we count the answers the network saves."
+      count = ..100
+      "we count the answers\nthe network saves".title.spoken
+      savedAnswers(count)
+    "Give it more and more examples,"
+      seen = ..510
+      "more and more\nexamples".title.spoken
+      answerRow(0.5)
+      upTo2000 { curveOf(half, seen).dashed(36, 16) }
+      memory(seen / 510).inTheCorner
+    "past the point where its memory is full."
+      seen = ..900
+      + full.inTheCorner by pop on "full"
+    "The slope after that is the reading on the ruler."
+      seen = ..2000 in 2s
+      {
+        "the slope after that\nis the {"reading" #gold}".title
+        answerRow(0.5)
+        upTo2000 { curveOf(half, seen).dashed(36, 16) }
+        slopeRuler(ourReading) by rise on "reading"
+      } until "ruler" + 0.2s
+      endCard on "ruler" + 0.5s
+  }
+
+  foot
+  captions(30, 1, #8E9690).font("IBM Plex Sans SemiBold", 52).boxed(30, 18)
+    .at(0, -690) #060808
+}
+
+-- ---------- the look ----------
+
+teal = #3DD6C4        -- a rule
+coral = #FF7A66       -- noise
+violet = #B79CFF      -- memory
+empty = #352C5A       -- memory that nothing is stored in
+gold = #F5C451        -- a reading on the ruler
+blue = #6DB8FF        -- a model
+page = #F6F0E2
+dark = #1D2433
+red = #C0301E         -- the hairline of the glass
+dim(c) = mix(c, #paper, 0.4)
+
+-- The lab at night: graph paper with a light above it
+lab = paper(#090C12, #F1EEE6).fill(p => {
+  light = mix(#26314A, #080B11, smooth(|p - (0, 250)|, 0, 1150))
+  mix(light, #AABEDC, max(0.03 * squared(p, 40), 0.06 * squared(p, 200)))
+})
+squared(p, side) = if p.x mod side < 1.2 or p.y mod side < 1.2 then 1 else 0
+
+-- Shannon's desk: cream paper with threads in it, and the inks on it
+desk = paper(#F3EBDC, #1E1A16).fill(p => {
+  threads = noise((p.x / 2.2, p.y / 60)) * noise((p.x / 90, p.y / 4))
+  cream = mix(#FBF5E6, #E3D5B8, smooth(|p - (0, 150)|, 200, 1250))
+  mix(cream, #6B4A1C, 0.05 + 0.09threads)
+})
+typewriter = #262A39
+crayon = #B8372B
+green = mix(teal, #black, 0.45)       -- a rule, on paper
+
+title(s, h = 124) = s.font("Instrument Serif", h).leading(0.96)
+engraved(s, h) = s.font("Old Standard Bold", h)
+italic(s) = s.font("Old Standard Italic", 38).fade(0.7)
+mono(s, h) = s.font("JetBrains Mono Medium", h)
+finePrint(s) = s.font("IBM Plex Sans Italic", 27).fade(0.6)
+source(s) = s.finePrint.at(right, -600)
+
+-- At the foot, a glass slides along a ruler while the film goes on.
+foot = {
+  row(16) { bare(52, 22); "SHANNON’S RULER".engraved(32).spaced(0.08) }
+    .at(left, -800)
+  "arXiv 2612.32776".mono(26).fade(0.7).at(right, -800)
+  bare(952, 26).at(-476, -855)
+  played = 0..
+  pane = rect(24, 50, 5).at(3.2played - 476, -855)
+  pane.fade(0.25) #EBF5FF
+  pane.outline(3) #EBF5FF
+}
+-- A red hairline comes down, with a pane of glass above it, and the next scene
+-- comes with it.
+hairline(old, new, k) = {
+  y = 960 - 2100 * smooth(k)
+  old
+  new.clip(rect(1080, 2100).at(0, y + 1050))
+  rect(1080, 70).fill(p => #black.fade(0.3 * smooth(p.y, -35, 35))).at(0, y - 35)
+  rect(1080, 130).at(0, y + 65).fade(0.16) #EBF5FF
+  rect(1080, 3).at(0, y) #red
+}
+
+-- ---------- the paper's numbers and ours ----------
+
+-- Two networks with 640 weights, each trained on 258 examples: nine numbers and
+-- an answer from 0 to 9. These are the first eight of each side, the training
+-- step at which its network was sure of them, and of how many of all 258 it was
+-- sure at the steps 0, 250, 500 … 6,000.
+randomSide = (color: coral, byRule: no, rows: [
+  [-0.33, -0.99, 0.56, 0.2, -0.81, 0.89, 0.81, 0.39, -1.92, 6],
+  [0.72, -0.96, 0.16, 0.86, -1.95, 1.23, -0.14, -0.54, 0.69, 3],
+  [-0.54, -1.65, -0.67, -1.26, 0.54, 1.54, 0.86, -0.5, -1.97, 5],
+  [0.77, -0.73, 1.59, -0.54, -0.61, -0.6, -0.61, 1.03, 1.35, 6],
+  [0.26, 0.53, -0.11, 0.66, -0.7, 2.42, 0.23, 0.74, 1.13, 3],
+  [0.07, -0.63, 1.35, -1.46, 1.69, -0.3, 0.12, -0.85, -0.24, 7],
+  [-0.24, 1.47, 0.28, -0.21, 0.6, 0.89, -0.66, -0.21, 0.51, 8],
+  [-1.36, -0.55, 1.8, 0.03, -1.19, 0.99, 0.13, -0.01, -0.45, 0]],
+  sureAt: [3500, 3000, 2750, 4500, 3500, 2250, 2250, 2750],
+  sure: [0, 0, 0, 0, 3, 10, 19, 34, 40, 55, 73, 82, 108, 127, 153, 181, 195, 219,
+    237, 249, 252, 252, 255, 258, 258])
+ruleSide = (color: teal, byRule: yes, rows: [
+  [0.56, -0.66, -0.68, 2.59, -2.05, 1.38, -0.28, -0.58, -0.49, 3],
+  [0.37, -0.37, -1.2, 0.89, 0.58, -0.97, -0.99, -0.41, -0.26, 3],
+  [-1.37, 1.47, 0.52, -0.6, 0.33, -1.32, 0.3, -0.84, 1.27, 1],
+  [1.6, 0.02, -0.34, -0.59, -1.16, 0.79, 1.57, -0.79, -0.26, 0],
+  [0.37, -0.19, 1.26, -1.34, 0.31, 0.79, -0.23, -0.63, -0.66, 2],
+  [0.59, -0.4, -0.2, -0.65, -0.91, 0.01, 0.09, -0.37, 1.36, 9],
+  [-1.58, 0.51, 0.92, -0.3, 1.13, -0.82, 0.05, -0.95, 1.08, 9],
+  [-0.81, -0.26, -0.25, -0.66, -1.26, 0.02, -0.52, -1.76, -0.05, 8]],
+  sureAt: [750, 500, 1000, 750, 500, 500, 750, 750],
+  sure: [0, 0, 148, 241] ++ [258 for k in 1..21])
+
+-- Shannon's passage, from page 55 of his paper. Below each line he printed a
+-- dash for every letter that was guessed right on the first try, and the others
+-- as they are. He counted 89 of 129. This print has 128 signs, with the spaces,
+-- and 88 dashes.
+printed = [
+  ["THE ROOM WAS NOT VERY", "----ROO------NOT-V----"],
+  ["LIGHT A SMALL OBLONG", "-I------SM----OBL----"],
+  ["READING LAMP ON THE DESK", "REA----------O------D----"],
+  ["SHED GLOW ON POLISHED", "SHED-GLO--O--P-L-S----"],
+  ["WOOD BUT LESS ON THE", "-O---BU--L-S--O------"],
+  ["SHABBY RED CARPET", "SH-----RE--C-----"]]
+
+-- How many bits, or yes-or-no questions, it takes to find an answer with this
+-- chance
+bits(chance) = -ln(chance) / ln(2)
+keep round(bits(1 / 10), 0.1) == 3.3,
+  "finding one of ten digits takes about 3.3 yes-or-no questions"
+
+-- Networks with 640 weights that were trained on more and more examples, and
+-- the answers that they saved, counted in bits. A share of the answers comes
+-- from a rule and the others are random. For pure noise and for half and half
+-- these are the three networks of each size, and for the other shares their
+-- average.
+sizes = [50, 75, 112, 167, 225, 258, 295, 339, 388, 445, 510, 585, 670, 769, 881,
+  1010, 1158, 1327, 1522, 1745, 2000, 2500, 3200, 4000, 5000, 6400, 8000]
+noiseNets = everything(8) ++ [[388, 386.6, 388], [389.2, 433.7, 391.5],
+  [420.5, 414.6, 424.5], [354.2, 384, 381.5], [374, 350.2, 394.9],
+  [334.2, 376.3, 350.7], [370.5, 351.3, 355.9], [326.9, 337.8, 326.9],
+  [348.3, 342.7, 319.1], [350.6, 353, 329], [341.9, 330.1, 326.1],
+  [340.9, 326.8, 344.5], [324.7, 318.3, 317.1], [314.2, 327.1, 330.9],
+  [305.6, 319.3, 330.7], [332.2, 324.3, 338.1], [309.4, 358, 306.4],
+  [326.6, 335.1, 361.9], [313.8, 340.7, 319.4]]
+halfNets = everything(10) ++ [[510, 510, 509.9], [584.9, 554.2, 578.2],
+  [582.4, 587.6, 593.2], [606.5, 605.6, 625.3], [654.6, 650.2, 676.9],
+  [735, 704.2, 709.4], [806.4, 810.1, 798.8], [860.4, 859, 881.4],
+  [945.2, 933.2, 975.3], [1060.7, 1065.5, 1062], [1182.3, 1162, 1157.4],
+  [1429.2, 1415.3, 1407.2], [1742, 1731.1, 1735.9], [2136.5, 2110.1, 2137.7],
+  [2664.6, 2627.6, 2622.1], [3326.1, 3290.3, 3320.1], [4111.5, 4085.7, 4107.3]]
+-- At the first few sizes, every network saved every answer.
+everything(k) = [[n, n, n] for n in sizes.take(k)]
+mixture(share, saved) = (name: "{share}", share: share, saved: saved,
+  reads: slopeAfterBend(saved),
+  color: if share < 50% then mix(coral, gold, 2share)
+    else mix(gold, teal, 2share - 1))
+pureNoise = mixture(0%, [mean(three) for three in noiseNets])
+half = mixture(50%, [mean(three) for three in halfNets])
+rule = mixture(100%, sizes.take(21))
+mixes = [
+  pureNoise,
+  mixture(10%, sizes.take(8) ++ [387.9, 409.6, 427.8, 404.3, 383.2, 380, 351,
+    380.3, 378.1, 364.2, 375.3, 393, 415.4, 444.1, 492, 588.8, 691.3, 816.9,
+    968.6]),
+  mixture(30%, sizes.take(9) ++ [443.7, 467, 467.6, 471.2, 492.6, 507.7, 514,
+    551.4, 599.4, 678.2, 730.6, 775.6, 936, 1144.7, 1381.3, 1646.8, 2070.4,
+    2516.6]),
+  half,
+  mixture(70%, sizes.take(13) ++ [760.7, 849.3, 920.6, 995.3, 1095.5, 1247.3,
+    1384.2, 1559.2, 1895.9, 2370.5, 2938.7, 3601.7, 4574.7, 5674.3]),
+  mixture(90%, sizes.take(18) ++ [1521.8, 1740.1, 1946.4, 2390.9, 3005, 3718.6,
+    4605.4, 5838.7, 7260.4]),
+  rule]
+
+-- A reading. Of all pairs of straight lines that meet at one of the sizes, one
+-- pair fits a curve best, and the slope of its second line is the reading.
+slopeAfterBend(saved) = {
+  xs = sizes.take(|saved|)
+  knots = xs.take(|xs| - 3).drop(2)
+  first([bentAt(knot, xs, saved) for knot in knots].sort(fit => fit.miss)).slope
+}
+bentAt(knot, xs, ys) = {
+  before = [min(x, knot) for x in xs]
+  after = without([max(x - knot, 0) for x in xs], before)
+  rest = without(without(ys, before), after)
+  (slope: partOf(ys, after), miss: together(rest, rest))
+}
+-- How much of xs there is in ys, and ys without it
+partOf(ys, xs) = together(ys, xs) / together(xs, xs)
+without(ys, xs) = { k = partOf(ys, xs); [ys[i] - k * x for i, x in xs] }
+together(a, b) = { m = mean(a); sum((a[i] - m) * b[i] for i in 1..|a|) }
+
+keep [round(n) for n in pureNoise.saved.take(9)] == sizes.take(9),
+  "the network saves every random answer up to 388 examples"
+keep round(mean(pureNoise.saved.drop(15)), 10) == 330,
+  "from 1,010 examples on, it saves about 330 random answers"
+-- What half and half reads, with up to 2,000 examples as in the paper
+ourReading = slopeAfterBend(half.saved.take(21))
+keep round(ourReading, 0.01) == 0.44,
+  "with half of the answers from the rule, the curve bends to a slope of 0.44"
+keep all(m.reads < m.share for m in mixes.take(6)),
+  "each mix with random answers reads just below its share of rule answers"
+
+-- What the paper reads for fourteen kinds of text, each with a small model that
+-- was trained on that text alone (Fig. 9)
+texts = [
+  text("web text, shuffled", 0.283), text("Chinese", 0.564, "Wikipedia"),
+  text("web text", 0.564), text("Czech", 0.59, "Wikipedia"),
+  text("English", 0.613, "Wikipedia"), text("Turkish", 0.616, "Wikipedia"),
+  text("Arabic", 0.619, "Wikipedia"), text("math web pages", 0.655),
+  text("Vietnamese", 0.682, "Wikipedia"), text("Python", 0.807, "code"),
+  text("math formulas", 0.818, "code"), text("Java", 0.846, "code"),
+  text("C", 0.861, "code"), text("C++", 0.901, "code")]
+text(name, reads, group = "other") = (name: name, reads: reads, group: group)
+readsOf(group) = [x.reads for x in texts if x.group == group]
+keep readsOf("code") == [x.reads for x in texts if x.reads > 0.8],
+  "code and math formulas read highest, all above 0.8"
+keep round(mean(readsOf("Wikipedia")), 0.1) == 0.6,
+  "Wikipedia in six languages reads around 0.6"
+
+-- "The library opens early on weekdays and closes late on Fridays." in English
+-- and in Chinese, as GPT-2's tokenizer cuts it. We ran the tokenizer ourselves.
+-- The Chinese tokens are pieces of 1 to 3 bytes, and a character has 3.
+englishTokens = [["The", "library"], ["opens", "early", "on"],
+  ["week", "days", "and"], ["closes", "late"], ["on", "Fridays", "."]]
+chineseTokens = digits("21211112132121212121111212132121211113")
+
+-- The two networks for the tiny worlds: their weights, and how many percent of
+-- the worlds they get exactly right (Fig. 7)
+small = (name: "a small network that looks\nat each cell’s neighbours",
+  short: "the small one", weights: 17994, right: 99, x: -245,
+  sees: tumbling.drop(8))
+big = (name: "an ordinary image network,\nwith six times as many weights",
+  short: "the big one", weights: 116097, right: 22, x: 245,
+  sees: [wrongly(cells, n) for n, cells in tumbling.drop(8)])
+keep round(big.weights / small.weights) == 6,
+  "the ordinary image network has six times as many weights as the small one"
+
+-- The paper's two estimates of the noise that a weight can store, in bits
+-- (Appendix C), and what that makes for eight billion weights
+leastBits = 1.25
+mostBits = 1.98
+gigabytes(amount) = 8_000_000_000 * amount * 1bit / 1GB
+keep round(gigabytes(leastBits)) == 1 and round(gigabytes(mostBits)) == 2,
+  "eight billion weights can store one to two gigabytes of noise"
+
+-- ---------- the ruler ----------
+
+-- A brass ruler from 0 to 1. (0, 0) is its zero, and 1 is `long` to the right
+-- of it. A glass lies over it at the reading and makes the marks larger.
+ruler(long, wide, reading, turned = 0°) = {
+  scale = withDigits(long, wide, turned)
+  glass = rect(0.75wide, wide + 56, 12)
+  scale.lift(18, 1)
+  {
+    scale.at(-reading * long, 0).scale(1.3).clip(glass).lift(14, 1)
+    glass.fill(p => #EBF5FF.fade(0.12 + 0.25 * smooth(p.y + 0.5p.x, 60, -20)))
+    glass.outline(3).fade(0.8) #white
+    rect(3, wide + 56) #red
+  }.at(reading * long, 0)
+}
+lying(reading) = ruler(840, 150, reading).at(-420, 0)
+-- When it stands, its digits stay upright.
+standing(long, wide, reading) = ruler(long, wide, reading, 90°).spin(90°)
+withDigits(long, wide, turned) = {
+  bare(long, wide)
+  for k in 0..10 {
+    (if k mod 10 == 0 then "{k / 10}" else ".{k}").engraved(0.3wide).spin(-turned)
+      .at(long * k / 10, 0) #engraving
+  }
+}
+bare(long, wide) =
+  rect(long + 0.35wide, wide, 6).at(long / 2, 0).fill(p => brass(p, long, wide))
+engraving = #2A1A08
+
+-- p counts from the zero of the ruler. On both edges there is a mark for each
+-- hundredth, a longer one for each twentieth and a long one for each tenth.
+brass(p, long, wide) = {
+  k = 100 * p.x / long
+  tall = if |k mod 10 - 5| > 4.5 then 0.3 else if |k mod 5 - 2.5| > 2 then 0.22
+    else 0.13
+  near = |(k + 0.5) mod 1 - 0.5| * long / 100
+  marked = 0.5 - |p.y / wide| < tall and -0.2 < k < 100.2
+  mix(brushed(p, wide), #engraving,
+    if marked then 0.85 * smooth(near, 1.7, 0.7) else 0)
+}
+-- Brushed metal with a band of light above the middle and with bright and dark
+-- edges
+brushed(p, wide) = {
+  up = p.y / wide
+  hairs = noise((p.x / 70, p.y / 0.9)) + noise((p.x / 260, p.y / 2))
+  light = 0.4 + 0.5 * exp(-((up - 0.18) / 0.2)²) + 0.1 * sin((p.x + p.y) / 140)
+    + 0.07hairs
+  metal = mix(mix(#7B531A, #CFA044, smooth(light, 0.1, 0.6)), #FFF0C2,
+    smooth(light, 0.5, 1.2))
+  mix(metal, if up > 0 then #FFF8DC else #3A2608,
+    0.6 * smooth(wide * (0.5 - |up|), 4, 0))
+}
+
+-- ---------- examples and networks ----------
+
+-- An example: nine numbers as bars, and an answer
+example(row, answer, color) = { numbers(row); tile(answer, color).at(186, 0) }
+-- When a rule reads the numbers, a light runs through them.
+numbers(row, read = 0) = for k in 1..9 {
+  rect(34, 84, 6).at(40k - 250, 0) #1A2232
+  level = 84 * (0.5 + row[k] / 5.4)
+  lit = exp(-(14read - 2 - k)² / 2)
+  rect(34, level, 6).at(40k - 250, level / 2 - 42)
+    .ink(mix(mix(#39435A, #ink, level / 84), teal, lit))
+}
+-- An answer shines when a network is sure of it.
+tile(digit, color, sure = 1) = {
+  c = mix(dark, color, 0.35 + 0.65sure)
+  rect(88, 84, 12).at(0, -7).ink(mix(c, #black, 0.5))
+  rect(88, 84, 12).ink(c)
+  "{digit}".engraved(64).at(0, 2).ink(mix(color, #10141D, sure))
+}
+answers(side) = row(16) { tile(row[10], side.color) for row in side.rows.take(6) }
+
+-- A small network. Each unit of a layer is joined to all units of the next one.
+network(wide, tall) = {
+  layers = [9, 12, 12, 10]
+  unit(l, k) = (wide * ((k - 0.5) / layers[l] - 0.5), tall * (0.5 - (l - 1) / 3))
+  for l in 1..3 for a in 1..layers[l] for b in 1..layers[l + 1] {
+    line(unit(l, a), unit(l + 1, b)).pen(1.6)
+      .fade(0.1 + 0.6 * |noise((7.1a, 3.3b + 9l))|)
+  }
+  circle(9).at(unit(l, k)) for l in 1..4 for k in 1..layers[l]
+} #blue
+
+-- The memory of our network: its 640 weights in 16 rows. They fill up with the
+-- answers that it saves.
+memory(filled) = rect(960, 384, 8).fill(p => {
+  (x, y) = ((p.x + 480) / 24, (p.y + 192) / 24)
+  number = 16 * floor(x) + floor(y)
+  edge = max(|x mod 1 - 0.5|, |y mod 1 - 0.5|)
+  lit = mix(#empty, (0.55 + 0.45 * anyPart(number)) * #violet,
+    smooth(640filled - number, 0, 6))
+  mix(#0C0A16, lit, smooth(edge, 0.46, 0.4))
+})
+full = "FULL".font("IBM Plex Sans Bold", 110).boxed(40, 8).spin(-6°)
+  .at(250, 0) #ink
+inTheCorner(p) = p.scale(0.3).at(336, 800)
+-- A part of 1 that looks random, the same one for the same number
+anyPart(n) = { x = 43758.5453 * sin(127.1n + 311.7); x - floor(x) }
+
+-- ---------- charts ----------
+
+-- A chart whose inside counts in training examples, to the right, and in
+-- answers saved, upward. `most` and `up` are the largest numbers on its axes.
+-- On the dashed line, every answer is saved.
+chart(inside, most, up, wide, tall) = {
+  for n in 0..most by gap(most) {
+    line((0, 0), (0, tall)).at(wide * n / most, 0).pen(2).fade(0.12)
+    "{n as 1,000}".mono(26).at(wide * n / most, -28).fade(0.7)
+  }
+  for n in gap(up)..up by gap(up) {
+    line((0, 0), (wide, 0)).at(0, tall * n / up).pen(2).fade(0.12)
+    "{n as 1,000}".mono(26).at(right: -14, y: tall * n / up).fade(0.7)
+  }
+  {
+    path([(0, up), (0, 0), (most, 0)]).pen(3)
+    line((0, 0), (up, up)).pen(4).dashed(18, 12).fade(0.6)
+    inside
+  }.fit(wide, tall).at(wide / 2, tall / 2)
+  "training examples".size(34).at(right: wide, y: -72).fade(0.8)
+  "answers saved".size(34).at(left: 14, y: tall + 24).fade(0.8)
+}.at(-380, -460)
+gap(most) = if most > 4000 then 2000 else if most > 1200 then 500 else 200
+upTo2000(inside) = {
+  chart(inside, 2000, 2000, 700, 860)
+  "every answer saved".size(34).spin(51°).at(-184, -146).fade(0.8)
+}
+upTo8000(inside) = chart(inside, 8000, 8000, 430, 1120)
+wideChart(inside) = chart(inside, 8000, 4400, 860, 960)
+savedFromNoise(seen, most) = {
+  chart(most, 600, 860, 580) { curveOf(pureNoise, seen); dots(noiseNets, seen) }
+  "every answer saved".size(34).spin(48°).at(-196, -184)
+    .fade(0.8 * smooth(most, 1400, 1000))
+}
+
+-- What the networks saved with up to n examples, on average
+curveOf(x, n) = path(savedUpTo(x, n)).pen(7).ink(x.color)
+filled(x) = polygon(savedUpTo(x, 8000) ++ [(8000, 0)])
+  .ink(dim(if x.share == 0% then coral else teal))
+savedUpTo(x, n) = {
+  last = min(n, sizes[|x.saved|])
+  [(0, 0)] ++ [(sizes[i], saved) for i, saved in x.saved if sizes[i] < last]
+    ++ [(last, savedWith(last, x.saved))]
+}
+savedWith(n, saved) = {
+  i = clamp(count(sizes.where(<= n)), 1, |saved| - 1)
+  mix(saved[i], saved[i + 1], (n - sizes[i]) / (sizes[i + 1] - sizes[i]))
+}
+-- Each network with up to n examples is a dot.
+dots(nets, n) = dot((sizes[i], saved)).thick(0.9)
+  for i, three in nets for saved in three if sizes[i] <= n
+
+-- The ruler at the right end of the chart up to 2,000 examples. Its 0 is as high
+-- as the bend, at 510 answers, and its 1 is as high as 2,000. A curve that saves
+-- nothing more after the bend ends at 0, one that saves every new answer at 1.
+slopeRuler(slope) =
+  standing(heightOf(2000) - heightOf(510), 110, slope).at(400, heightOf(510))
+heightOf(answers) = 0.43answers - 460
+-- From 1,000 to 1,745 examples, half and half saves about 350 more answers.
+slopeMark = {
+  path([(-30, heightOf(712)), (231, heightOf(712)), (231, heightOf(1063))]).pen(6)
+  "slope ≈ ½".engraved(90).at(112, -230)
+} #gold
+twoReadings = column(12, left) {
+  row(20) { "{ourReading as 0.00}".engraved(110) #gold; "our run" }
+  row(20) { "0.43".engraved(110) #gold; "the paper’s" }
+  "from up to 2,000 examples;\nwith 8,000, ours reads {half.reads as 0.00}"
+    .finePrint
+}.at(left: -350, y: 210)
+
+-- ---------- two sides ----------
+
+-- The examples of a side get their answers one after the other. The random ones
+-- are rolled like dice.
+table(side, known, step) = for k, row in side.rows {
+  come = clamp(known - k + 1, 0, 1)
+  sure = if step >= side.sureAt[k] then 1 else 0
+  {
+    numbers(row, if side.byRule then come else 0)
+    rect(88, 84, 12).outline(3).at(186, 0) #39435A
+    tile((row[10] + 7 * floor(9 - 9come)) mod 10, side.color, sure).at(186, 0)
+      if come > (if side.byRule then 0.9 else 0)
+  }.at(0, 384 - 104k)
+} by rise every 0.07s
+closeUp(row) = {
+  example(row, row[10], coral).scale(2.05)
+  "{row[k] as 0.0}".mono(30).at(82k - 512, -118) for k in 1..9
+  "nine random numbers".at(-102, -166).fade(0.7)
+  "answer".at(381, -122)
+}.at(0, 535)
+training(step) = {
+  "training step {step as 1,000}".mono(40).at(0, 465)
+  row(18) { "{sureOf(x, step)}".engraved(64).ink(x.color); "of 258 sure" }
+    .at(if x.byRule then 250 else -250, 390) for x in [randomSide, ruleSide]
+}
+sureOf(side, step) = side.sure[1 + floor(step / 250)]
+scores = "100%".engraved(170).at(x, 460) for x in [-250, 250]
+
+-- ---------- a ruler ----------
+
+-- The first page of the paper. Its text is only drawn as lines.
+firstPage = {
+  rect(920, 1410, 6).at(0, 170).lift(24, 0.9) #page
+  {
+    "arXiv:2612.32776".mono(30).at(left: -390, y: 790).fade(0.6)
+    "Shannon’s Ruler:".engraved(100).at(left: -390, y: 670)
+    paperTitle
+    "Qingyu Qu · Shaoyang Guo\nLeqian Yang · Ziming Liu".font("Old Standard", 40)
+      .at(left: -390, y: 310)
+    rect(if k == 15 then 460 else 780, 9).at(left: -390, y: 220 - 44k).fade(0.17)
+      for k in 1..15
+  } #typewriter
+}
+paperTitle = "Measuring Learnable\nStructure in Data".font("Old Standard", 88)
+  .at(left: -390, y: 490)
+-- A marker goes over some words of the title.
+marked(words) = paperTitle.part(words).boxed(10, 4) #F0C43C by wipe
+
+-- The ruler for the paper's readings. Things can stand near a reading, or
+-- beside it with a mark.
+paperRuler(reading) = standing(1300, 190, reading).at(-330, -520)
+near(p, reading) = p.at(left: -170, y: 1300reading - 520)
+beside(p, reading) = {
+  line((-55, 0), (-15, 0)).pen(4).at(-170, 1300reading - 520)
+  p.near(reading)
+}
+reads(name, reading) = row(26) {
+  "{reading as 0.00}".engraved(76)
+  name.title(76) #ink
+}.beside(reading) #gold
+strips(words) = row(12) { word.size(42).boxed(16, 6) #page for word in words }
+toss(p, k) = p.spin(200° * (1 - k)²).at(0, 500 * (1 - k)²).fade(min(1, 3k))
+fall(p, k) = p.at(0, -2000 * (1 - k)²)
+
+-- ---------- Shannon’s game ----------
+
+-- A brass ruler with his name on it
+namedRuler = {
+  bare(1400, 330).at(-700, 0).lift(40, 1)
+  c.engraved(230).at(158k - 632, 0) #engraving for k, c in letters("SHANNON")
+}.spin(24°).at(0, -30)
+slide(p, k) = p.at(-1500 * (1 - k)³, -670 * (1 - k)³)
+
+passage = typed(words).at(left, 710 - 160i) for i, [words, marks] in printed
+typed(s) = s.font("Courier Prime", 64)
+-- Every sign of the record with its place, and the letter above it
+signs = [
+  (sign: sign, letter: letters("{words} ")[k], at: (38.4k - 499, 640 - 160i))
+  for i, [words, marks] in printed for k, sign in letters(marks)]
+record(n) = recorded(x.sign).at(x.at) for x in signs.take(floor(n))
+recorded("-") = line((-16, 0), (16, 0)).pen(5) #typewriter
+recorded(letter) = letter.font("Courier Prime Bold", 64) #crayon
+dashes = signs.where(x => x.sign == "-")
+keep |signs| == 128 and |dashes| == 88,
+  "in this print of the 1951 record, 88 of 128 signs are dashes"
+guessedRight = typed(x.letter).at(x.at + (0, 70)) #green for x in dashes
+
+-- A pencil with its tip at (0, 0)
+pencil = {
+  rect(560, 34).at(366, 0).fill(p => mix(#D9482F, #7E1F14, smooth(p.y, 14, -16)))
+  rect(46, 36, 3).at(660, 0) #CFA044
+  rect(40, 34, 8).at(700, 0) #E9A0A0
+  polygon([(0, 0), (86, 17), (86, -17)]) #E8CFA0
+  polygon([(0, 0), (28, 5.5), (28, -5.5)]) #typewriter
+}.lift(22, 1)
+pencilAt(guessed) = pencil.spin(52°).at(signs[max(1, ceil(guessed))].at - (0, 12))
+tally = row(30) {
+  "89 of 129".title(170)
+  column(6, left) {
+    "right on the first try"
+    "Shannon 1951, p. 55: his tally".finePrint
+  }
+}.at(0, -490)
+-- What helps a reader to guess, and some letters that show it
+clue(word, shown, x) = {
+  word.title(96).at(x, -480)
+  shown.boxed(4, 4)
+} #green
+
+-- ---------- bits saved ----------
+
+-- What a network might guess at first, before it finds out that all ten digits
+-- are equally likely. Then it gets surer of the right digit, 7.
+sevens = randomSide.rows[6]
+vague = [0.05, 0.16, 0.08, 0.12, 0.04, 0.18, 0.1, 0.09, 0.11, 0.07]
+sureOfSeven(chance) = [if n == 7 then chance else (1 - chance) / 9 for n in 0..9]
+guesses(chances) = for k, chance in chances {
+  rect(80, 700chance, 6).at(96k - 528, 350chance - 470)
+    .ink(if k == 8 then blue else mix(blue, dark, 0.55))
+  "{k - 1}".engraved(60).at(96k - 528, -525).ink(if k == 8 then #ink else #8D96A8)
+}
+sevenIsRight(chance) = {
+  "the right digit".at(240, 700chance - 430)
+  "how sure the network is\nof each digit".at(left, -330).fade(0.7)
+}
+-- Four places for cards, with a card for each question that is needed. The last
+-- question can be a part of one.
+questions(n) = grid(2, 16, left) {
+  question(clamp(n - k + 1, 0, 1)) for k in 1..4
+}
+question(part) = {
+  sheet = rect(472, 276, 16)
+  sheet.outline(4).fade(0.2)
+  { sheet; "?".engraved(230) #typewriter }.clip(sheet.at(472part - 472, 0))
+}
+oneAnswer = {
+  "3.3 bits saved".title.at(0, 820)
+  questions(bits(0.1)).scale(0.6).at(0, 560)
+  "=".title(220).at(0, 270)
+  tile("✓", #ink).scale(4.4).at(0, -30) by pop on "one"
+  "one answer saved".title.at(0, -370) on "one"
+}
+staircase = {
+  tile("✓", #ink).at(94k - 517, 94n - 570) for k in 1..10 for n in 1..k
+  line((-480, -447), (400, 433)).pen(5).dashed(20, 14)
+  "every answer known".spin(45°).at(-130, -30)
+}
+
+-- ---------- our networks ----------
+
+noiseField = grid(10, 8) { tile(anyDigit(k), coral) for k in 1..120 }.at(0, 80)
+anyDigit(k) = floor(10 * anyPart(k))
+-- Ten answers: with half of them random, every other one is coral.
+answerRow(random) = row(8) {
+  tile(anyDigit(k), if k mod 2 == 0 and random > 0.25 then coral else teal)
+    for k in 1..10
+}.at(0, 570)
+savedAnswers(n) = grid(10, 8) {
+  tile("✓", #ink, clamp(n - k + 1, 0, 1)) for k in 1..100
+}.at(0, 120)
+-- The ruler beside the chart up to 8,000 examples. Its 0 is as high as the end of
+-- pure noise. Then the share of a mix as a mark on it, and what the network reads
+mixRuler(reading) = {
+  standing(1075, 110, reading).at(130, -415)
+  "from\nthe rule".align(1).at(right: 350, y: 780)
+}
+shareOf(x) = {
+  line((188, 0), (210, 0)).pen(5)
+  x.name.engraved(46).at(right: 350, y: 0)
+}.at(0, 1075 * x.share - 415).ink(x.color)
+readingOf(x) = {
+  "{max(0, x.reads) as 0.00}".engraved(46).at(right: 480, y: 1075 * x.share - 415)
+} #gold
+
+-- ---------- kinds of text ----------
+
+-- The ruler begins below the picture, and its 1 is at the top. The kinds stand
+-- beside it from the lowest reading to the highest.
+kindRuler(reading) = standing(1400, 170, reading).at(-340, -810)
+  .fade(p => smooth(p.y, -640, -540))
+kinds(lit) = for k, x in texts {
+  (mark, y) = (1400 * x.reads - 810, 80k - 560)
+  {
+    path([(-250, mark), (-230, mark), (-150, y), (-130, y)]).pen(3) #gold
+    "{x.reads as 0.00}".engraved(60).at(left: -115, y: y) #gold
+    x.name.size(50).at(left: 35, y: y)
+  }.fade(if lit == "all" or lit == x.group then 1 else 0.25)
+}
+
+-- ---------- the tokenizer ----------
+
+english(cut) = column(16) {
+  row(18cut) { strip(word) for word in words } for words in englishTokens
+}
+strip(word) = word.font("Old Standard", 128).boxed(22, 6) #page
+chinese(cut) = column(20, left) {
+  row(4cut) { scrap(k) for k in 1..23 }
+  row(4cut) { scrap(k) for k in 24..38 }
+}
+-- A token of the Chinese text. A byte is 26 wide, and only a few tokens are
+-- characters.
+scrap(k) = {
+  size = chineseTokens[k]
+  from = sum(chineseTokens.take(k - 1))
+  piece = rect(26size, 120).at(13size, 0)
+  whole = from mod 3 == 0 and size == 3
+  piece.ink(if whole then page else mix(page, coral, 0.35))
+  image("chinese.png", 1482).at(741 - 26from, 0).clip(piece)
+}
+counted(tokens, bytes) = row(30) {
+  "{tokens} tokens".title(120)
+  "for {bytes} bytes:\n{bytes / tokens as 0.0} bytes each".fade(0.7)
+}
+adds(amount, language) = row(36) { amount.title(210) #gold; language.title(92) }
+
+-- A tag that hangs by a thread from the glass of a ruler
+nameTag = {
+  curve([(0, 0), (15, -90), (-55, -140), (-95, -260)]).pen(5) #page
+  rect(800, 660, 36).at(-95, -590).lift(20, 1) #page
+  circle(18).at(-95, -295) #paper
+  column(40) {
+    "0.61".engraved(190)
+    "English Wikipedia".title(84)
+    grid(2, (50, 24), left) {
+      "its model".title(76) #blue
+      "7.4M weights".title(76)
+      "its tokenizer".title(76) #blue
+      "its own".title(76)
+    }
+  }.at(-95, -610) #typewriter
+} by swing in 1.2s
+swing(p, k) = p.spin(25° * (1 - spring(k))).fade(min(1, 3k))
+
+-- ---------- one layer or two ----------
+
+card(words, color = page) = {
+  text = words.engraved(if |letters(words)| > 1 then 72 else 120)
+  rect(max(176, text.width + 48), 170, 16).lift(12, 0.8).ink(color)
+  text #typewriter
+}
+-- The later K stands below the earlier one, and what comes next below the Q.
+letterCards(n, pair = teal) = grid(5, (14, 120), left) {
+  for c in letters("ABKQCDEK?").take(n) {
+    color = if c == "K" or c == "Q" then pair else if c == "?" then blue else page
+    card(c, color) by pop
+  }
+}.at(center, top: 605)
+wordCards = column(120, left) {
+  row(14) {
+    card("Ada", teal)
+    card("Lovelace", teal)
+    card("wrote")
+    card("…")
+  }
+  row(14) { card("Ada", teal); card("?", blue) }
+}.at(center, top: 605)
+-- The two steps of an induction head: up to the same word earlier in the text,
+-- and what came after it down to the place of the question mark
+lookBack(cards, word) = {
+  x = cards.part(word).center.x
+  arrow((x, 320), (x, 430)).pen(10) #gold by draw in 0.6s
+}
+copyDown(cards, word) = {
+  x = cards.part(word).center.x
+  arrow((x, 430), (x, 320)).pen(10) #gold by draw in 0.6s
+  card(word, teal).at(x, 520 - 290 * smooth(0..1 in 0.9s))
+}
+
+model(layers) = {
+  gap = min(90, 340 / layers)
+  layer.at(0, gap * (k - layers / 2 - 0.5)) for k in 1..layers
+  (if layers < 2 then "1 layer" else if layers < 3 then "2 layers"
+    else "a large language model").at(0, gap * (0.5 - layers / 2) - 158)
+}
+layer = {
+  square(280, 14).ink(mix(blue, #black, 0.55)).flat.at(0, -14)
+  square(280, 14).fill(p => mix(0.7 * #blue, #blue, smooth(p.x + p.y, -200, 200)))
+    .flat
+}
+flat(p) = p.spin(45°).scale(1, 0.5)
+measured(layers, reading) = {
+  model(layers).at(-280, -80)
+  "{reading as 0.000}".title(230).at(right, -80) #gold if reading > 0
+  lying(reading).at(0, -420)
+}
+
+-- ---------- tiny worlds ----------
+
+-- A world has 8 by 8 cells that live or die by a rule. What leaves it on one
+-- side comes in on the other. The bits of the rule's number say, first for a
+-- dead cell and then for a live one, with how many live neighbours the cell
+-- lives in the next frame.
+alive(cells, x, y) = cells[8 * (y mod 8) + x mod 8 + 1]
+neighbours(cells, x, y) = sum(alive(cells, x + a, y + b)
+  for a in -1..1 for b in -1..1) - alive(cells, x, y)
+next(cells, rule) = [
+  floor(rule / 2^(9 * alive(cells, x, y) + neighbours(cells, x, y))) mod 2
+  for y in 0..7 for x in 0..7]
+history(cells, rule, 1) = [cells]
+history(cells, rule, n) = [cells] ++ history(next(cells, rule), rule, n - 1)
+tumbling = history(digits(
+  "1010101110011111100101010001011010010111011100000110011010110110"), 78641, 16)
+-- Which cells of the big network are wrong (2) is drawn, not measured.
+wrongly(cells, n) = [if anyPart(k) < 0.05n then 2 else cell for k, cell in cells]
+
+-- Dead, alive and wrong cells
+world(cells, size, color = teal) = square(size, size / 30).fill(p => {
+  (x, y) = (8 * (p.x / size + 0.5), 8 * (0.5 - p.y / size))
+  edge = max(|x mod 1 - 0.5|, |y mod 1 - 0.5|)
+  cell = cells[8 * floor(y) + floor(x) + 1]
+  lit = mix(if cell > 1.5 then #coral else color, #white,
+    0.35 * smooth(0.9 - y mod 1, 0.6, 1))
+  mix(mix(#0D1420, #18202F, smooth(edge, 0.47, 0.44)), lit,
+    min(1, cell) * smooth(edge, 0.46, 0.43))
+})
+-- A frame around a cell and its eight neighbours, for a world of size 880. It
+-- goes from cell to cell, but not along the edges of the world.
+neighbourhood(n) = {
+  (x, y) = (floor(n) mod 6, floor(n / 6))
+  square(330, 10).outline(8).at(110x - 275, 275 - 110y)
+}
+frames(first, last, color) = grid(4, 38) {
+  world(cells, 210, color) for cells in tumbling.take(last).drop(first - 1)
+}
+-- The area of the violet square stands for the network's weights.
+judged(network, reading, top) = {
+  network.name.title(90).at(left, top: top)
+  row(30) {
+    square(0.5 * √network.weights, 6) #violet
+    "{round(network.weights, 1000) as 1,000}\nweights"
+  }.at(left, top - 310)
+  "{reading as 0.00}".title(230).at(right, top - 300) #gold if reading > 0
+  lying(reading).at(0, top - 540)
+}
+running(network, frame) = {
+  network.short.title(90).at(network.x, 840)
+  world(network.sees[round(frame)], 460).at(network.x, 540)
+}
+-- Below its world, what it has predicted so far
+predicted(network, frame) = grid(2, 12, left) {
+  world(cells, 200) for cells in network.sees.take(round(frame))
+}.at(left: network.x - 206, top: 290)
+exactly(network) = {
+  "{network.right}%".title(230).at(network.x, 190)
+  grid(10, 6) {
+    square(38, 4).ink(if k <= network.right then teal else dim(coral))
+      for k in 1..100
+  }.at(network.x, -180)
+}
+
+-- ---------- bits per weight ----------
+
+-- Two boxes for a bit each, and the noise that fits into them
+oneWeight = {
+  amount = leastBits..mostBits in 3s
+  rect(940, 660, 40).at(0, 210).fade(0.5) #empty
+  rect(940, 660, 40).outline(8).at(0, 210) #violet
+  for k in 1..2 {
+    cells(400, 500 * clamp(amount - k + 1, 0, 1), coral).at(430k - 645, -40)
+    rect(400, 500, 12).outline(4).at(430k - 645, 210)
+  }
+  "{amount as 0.00} bits".title(230).at(0, -270)
+  "the paper’s estimate: {leastBits} to {mostBits} bits".at(0, -440).fade(0.7)
+}
+-- Cells of all shades of a color, on the line at their origin
+cells(wide, tall, color) = rect(wide, tall).at(0, tall / 2).fill(p =>
+  mix(0.35 * color, color, anyPart(floor(p.x / 20) + 57 * floor(p.y / 20))))
+-- Eight billion weights. 440 of its height are for a gigabyte.
+tank(full) = {
+  cells(960, 960, empty).at(0, -500)
+  cells(960, 440 * mostBits * full, coral).at(0, -500).fade(0.4)
+  cells(960, 440 * leastBits * full, coral).at(0, -500)
+  rect(960, 960, 12).outline(6).at(0, -20) #violet
+  for amount in [leastBits, mostBits] {
+    line((-480, 0), (480, 0)).pen(4).at(0, 440amount - 500)
+    "{gigabytes(amount) as 0.00} GB".engraved(60)
+      .at(right: 460, y: 440amount - 460)
+  }
+  "8 billion weights × {leastBits} to {mostBits} bits; 8 bits make a byte"
+    .size(34).at(0, -560).fade(0.7)
+}
+
+-- ---------- the last card ----------
+
+-- Its ruler has a tick for each of the 128 signs in Shannon's record.
+endCard = {
+  "SHANNON’S\nRULER".title(214).align(0.5).spaced(0.04).at(0, 590)
+  rect(960, 300, 8).fill(p => brushed(p, 300)).lift(30, 1).at(0, 170)
+  {
+    line((0, 320), (0, if x.sign == "-" then 260 else 170)).at(7.2k - 464, 0)
+      .pen(if x.sign == "-" then 2 else 4) #engraving for k, x in signs
+  } by wipe in 1.2s
+  "each tick is a letter from Shannon’s 1951 test:
+    \nshort if guessed right, tall if missed".align(0.5).at(0, -50).fade(0.7)
+  "Measuring Learnable Structure in Data".title(72).at(0, -190)
+  "Qingyu Qu, Shaoyang Guo, Leqian Yang, Ziming Liu".at(0, -290)
+  "MetaCircle · Tsinghua · Peking University · USTC".size(34).at(0, -350)
+    .fade(0.7)
+  "arXiv 2612.32776 · December 2026".mono(38).at(0, -450) #gold
 }

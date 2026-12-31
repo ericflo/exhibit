@@ -1,2059 +1,1464 @@
--- One line: why an AI repeats itself after training, and what changing one word in the training code does about it.
--- The film explains a paper, Maximum Likelihood Reinforcement Learning by Tajwar et al. (arXiv 2602.02710).
--- The maze runs in the first and the last scene are our own, with a small language model.
-frame(1080, 1350)
-paper(white, ink)
+-- One Line: why an AI repeats itself after its training, and what changes when
+-- one word in the training code is changed.
+--
+-- The paper is "Maximum Likelihood Reinforcement Learning" by Tajwar et al.,
+-- arXiv 2602.02710. The maze runs are our own, with a small language model.
 
-ink = #15161a; white = #f4f5f7
--- The ground says who is on: gray is before the training, green is GRPO, orange is MaxRL, yellow is a real problem from the
--- training record, blue is the rule that both follow, and black is maximum likelihood.
-gray = #c9cdd3; green = #008c55; orange = #ff5a1f; yellow = #ffc928; blue = #2456f0; pink = #ff9cc2
+frame(1080, 1350, 60)
+font("Funnel Display Bold", 48)
 
--- ---- How things move. x is the time since something began and d is how long it takes, both in seconds ----
-run(x, d) = clamp(x / d, 0, 1)
-out(x, d) = 1 - (1 - run(x, d))³                                         -- fast at first
-into(x, d) = run(x, d)³                                                   -- slow at first
-ease(x, d) = { u = run(x, d); if u < 1/2 then 4u³ else 1 - 4(1 - u)³ }    -- slow at both ends
-soft(x, d) = 1 - (1 - run(x, d))²
-back(x, d) = if x <= 0 then 0 else spring(run(x, d))                      -- a little too far, and back
+film by push {
+  scene "The same wall" {
+    grpo
+    runs = 0..8 in 5.1s                -- with each run, twice as many tries
+    countTries(floor(2^runs))
+    maze #mint
+    stripes(stuck, 5runs - 5).clip(band) until "every"
+    sameRoute(runs)
 
--- Mixes two colors number by number
-blend(a, b, k) = rgb(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k)
-
--- ---- Words. Each one is placed by the point on its baseline where it starts ----
-big(s) = s.font("Funnel Display ExtraBold").spaced(-0.02)
-lab(s) = s.font("Funnel Display Bold")
-code(s) = s.font("Spline Sans Mono Medium")
-note(s) = s.font("Funnel Sans SemiBold")
-from(s, x, y, size) = s.size(size).rightOf((x, y + 0.3375size))
-mid(s, x, y, size) = s.size(size).at(x, y + 0.3375size)
-to(s, x, y, size) = s.size(size).leftOf((x, y + 0.3375size))
-
--- The size, up to most, at which a text is not wider than room
-fitting(s, most, room) = min(most, most * room / s.font("Funnel Display ExtraBold").size(most).width)
--- A headline rises out of its line. k goes from 0 to 1, and most is the largest size it may have. It starts at x if side is 0,
--- ends there if side is 1, and has its middle there if side is 1/2.
-title(s, k, most, x, y, room, side) = {
-  size = fitting(s, most, room)
-  words = big(s).size(size)
-  line = words.at(x + (1/2 - side) * words.width, y + 0.3375size - 0.9size * (1 - k)).fade(clamp(1.6k, 0, 1))
-  if k >= 1 { line } else if k > 0 { line.clip(rect(1120, 1.25size).at(20, y + 0.325size)) }
-}
-head(s, k, most) = title(s, k, most, -480, 495, 966, 0)
-
--- ---- Changes of ground: a disc of the new color spreads from a point, with two rings in front of it. x is the time since then ----
--- The farthest corner of the original's picture, which is taller than this one, 1080 x 1920
-far(p) = |(|p.x| + 540, |p.y + 49| + 960)|
--- words are what is being said, in the colors of the old ground. They stay on top of the rings.
-flood(p, x, color, picture, words) = {
-  k = ease(x, 0.6)
-  r = (far(p) + 30) * k
-  ring = 46 * min(1, 4k)
-  if k > 0 and k < 1 {
-    circle(r + 2ring).at(p).ink(color)
-    circle(r + ring).at(p).ink(white)
-    words
-    { rect(1080, 1350).ink(color); picture }.clip(circle(r).at(p))
+    "We gave an AI {attempts} tries at this maze,"
+    "and it ran into the same wall every time."
+      counted(0, "got out").at(right, top) on "every"
+      note("a small language model, our own test") on "every"
   }
-  if k >= 1 { rect(1080, 1350).ink(color); picture }
-}
 
--- ---- The words that are being said. The ones that are still to come are paler. ----
-said(ink, ground, boxed) = {
-  words = captions(27, 2, blend(ink, ground, 0.55)).font("Funnel Sans Bold").size(60).leading(1.267).at(0, -581)
-  rect(words.width + 68, words.height + 38, 30).at(0, -579).ink(ground) if boxed and words.width > 0
-  words.ink(ink)
-}
--- A small note in a round frame
-tag(s, x, y) = {
-  words = note(s).from(x + 22, y, 30)
-  rect(words.width + 44, 50, 25).at(x + 22 + words.width / 2, y + 10).outline(3)
-  words
-}
+  scene "Thousands of mazes" {
+    grpo
+    mazesRunPast(mint)
 
--- ---- Changes of scene: functions of the old picture, the new one, and a number from 0 to 1 ----
-cut(old, new, k) = new
--- A stroke runs across the picture at the height y and swells until it fills it. The new picture is inside, between two stripes.
-stroke(old, new, k, y, first, second) = {
-  old
-  head = ease(k, 0.55); wide = ease(k - 0.32, 0.68)
-  high = 26 + 2.16 * wide * (960 + |y + 49|)
-  bar(h, corner) = rect(1240head + 340, h, min(h / 2, corner)).at(620head - 770, y)
-  edge = 34 * min(1, 5wide + 0.3)
-  bar(high + 2edge, 260).ink(first)
-  bar(high + edge, 260).ink(second)
-  new.clip(bar(high, 240(1 - wide) + 13))
-}
--- A disc of the new picture grows from the point p, between two rings
-disc(old, new, k, p, first, second) = {
-  old
-  u = ease(k, 1); r = (far(p) + 40) * u; ring = 44 * min(1, 6u)
-  circle(r + 2ring).at(p).ink(first)
-  circle(r + ring).at(p).ink(second)
-  new.clip(circle(r).at(p))
-}
--- Seven bars with the new picture slide in from both sides, behind bars of two other colors
-barsIn(old, new, k, first, second) = {
-  old
-  stripes7(ahead) = { for i in 0..6 {
-    u = ease(1.55k - (if i mod 2 == 1 then 0.18 else 0) - 0.04i + 0.1ahead, 1)
-    w = 1160u + 40
-    rect(w, 278).at((if i mod 2 == 1 then 1 else -1) * (580 - w / 2), 773.9 - 274.29i) if u > 0
-  } }
-  stripes7(2).ink(second); stripes7(1).ink(first)
-  new.clip(stripes7(0))
-}
-lineToYellow(old, new, k) = stroke(old, new, k, -219, white, ink)
-discToAnswer(old, new, k) = disc(old, new, k, (-270, -269), white, ink)
-barsToWhite(old, new, k) = barsIn(old, new, k, ink, white)
-barsToOrange(old, new, k) = barsIn(old, new, k, white, green)
-lineToWhite(old, new, k) = stroke(old, new, k, -249, orange, ink)
-lineToTest(old, new, k) = stroke(old, new, k, 151, orange, ink)
-discToContest(old, new, k) = disc(old, new, k, (344, 211), orange, white)
-barsToMazes(old, new, k) = barsIn(old, new, k, ink, orange)
-
--- ---- 1. The maze ----
-attempts = 256                                                -- so many tries at each maze and at each problem of the last test
--- The tries walk through it from the upper left to the lower right. 1 is a wall. Places are counted in cells from the middle.
-maze = [
-  "11111111111111111",
-  "10000010001000001",
-  "10101111101110111",
-  "10101010000010101",
-  "11101010111110101",
-  "10000000000000001",
-  "10101011101011101",
-  "10101000101000101",
-  "10111010111011111",
-  "10001010100000001",
-  "10111010111011101",
-  "10001010100000101",
-  "10101110111010111",
-  "10101010101010001",
-  "10101010101111101",
-  "10100010000010001",
-  "11111111111111111"
-]
-rows = [digits(row) for row in maze]
-open(p) = rows[9 - p.y][p.x + 9] == 0
-start = (-7, 7); exit = (7, -7)
-cell = 62
--- The corridors are one path of an SVG file: a step to the right or down wherever two open places are next to each other
-stepsOf([]) = ""
-stepsOf([s, ...rest]) = "M{s.p.x} {-s.p.y}{s.way}" ++ stepsOf(rest)
-corridors = svg(stepsOf([(p: (x, y), way: way) for x in -7..7 for y in -7..7 for way in ["h1", "v1"]
-  if open((x, y)) and open(if way == "h1" then (x + 1, y) else (x, y - 1))])).outline(0.8).scale(cell).at(0, -6)
-spot(p) = cell * p - (0, 6)
-
--- A route is a word, and each letter is a step to the right, left, up or down
-go(l) = if l == "R" then (1, 0) else if l == "L" then (-1, 0) else if l == "U" then (0, 1) else (0, -1)
-walk(p, []) = [p]
-walk(p, [l, ...rest]) = [p] ++ walk(p + go(l), rest)
--- The part of a way before the first wall, and some of the step into the wall
-front([p, ...rest], reach) = if |rest| == 0 then [p] else if open(rest[1]) then [p] ++ front(rest, reach)
-  else [p, p + reach * (rest[1] - p)]
-
--- One try as a thin line. Tries with the same route lie side by side, so the band is as wide as the number of tries in it.
-strand(route, shift) = {
-  way = walk(start, letters(route))
-  free = front(way, 1/2)
-  escapes = |free| == |way|
-  draw(points) = path([spot(p + shift * (1, 1)) for p in points])
-  blocked = draw([last(free)] ++ drop(way, |free| - 1))
-  -- its two parts, how many steps they take, and whether it gets out
-  (free: draw(free), blocked: blocked, to: if escapes then |way| - 1 else |free| - 1.5, all: |way| - 1, escapes: escapes)
-}
--- Draws a try after some number of steps. Behind the first wall the line is paler, by the factor ghost. Each of its two parts
--- fades on its own, because hundreds of groups that fade as one picture are slow.
-steps(s, n, seen, ghost) = if n >= s.all { s.free.fade(seen); s.blocked.fade(seen * ghost) if ghost > 0 and not s.escapes } else {
-  s.free.draw(clamp(n / s.to, 0, 1)).fade(seen)
-  s.blocked.draw(clamp((n - s.to) / (s.all - s.to), 0, 1)).fade(seen * ghost) if n > s.to and ghost > 0 and not s.escapes
-}
--- The 256 tries before the training, in the order of their routes, and an order in which they come in
-strands(routes, counts) = [strand(routes[k], 0.56 * ((sum(take(counts, k - 1)) + j - 1) / 255 - 0.5))
-  for k in 1..|routes| for j in 1..counts[k]]
-tangle = strands(beforeRoutes, beforeCounts)
-order = shuffle([1..256])
--- The 256 tries after MaxRL
-spread = strands(maxrlRoutes, maxrlCounts)
-
--- A place on a way, some number of steps from its start. Corners are rounded.
-along(way, s) = {
-  k = clamp(round(s), 1, |way| - 2)
-  a = way[k]; b = way[k + 1]; c = way[k + 2]
-  q = clamp((s - k + 0.36) / 0.72, 0, 1)
-  spot(if s < k - 0.36 then b + (b - a) * (s - k) else if s > k + 0.36 then b + (c - b) * (s - k)
-    else (1 - q)² * (b + 0.36(a - b)) + 2q * (1 - q) * b + q² * (b + 0.36(c - b)))
-}
-lane(way, steps) = path([spot(p) for p in take(way, floor(steps) + 1)] ++ [along(way, steps)], 0.36cell)
--- Beads that run along a way. shift says how far they have come and gap how far they are apart, in steps.
-beads(way, steps, shift, gap, r) = {
-  for k in 0..floor(steps / gap) {
-    s = shift mod gap + k * gap
-    circle(r * clamp(1.55 * s, 0, 1) * clamp(2(steps - s), 0, 1)).at(along(way, s)) if s < steps
-  }
-}
-
--- After GRPO all 256 tries take this route, which ends at a wall
-dud = take(walk(start, letters(grpoRoute)), |front(walk(start, letters(grpoRoute)), 0.4)|)
-dudSteps = |dud| - 1.6
-wall = (spot(dud[|dud|]) + spot(dud[|dud| - 1])) / 2
--- After MaxRL 97 tries get out on this one. In the picture it goes on through the edge.
-win = walk(start, letters(winRoute ++ "RRRRRR"))
-winSteps = |win| - 1
--- A try gets out if it never meets a wall and stops at the exit
-getsOut(route) = { way = walk(start, letters(route)); |front(way, 0)| == |way| and last(way) == exit }
-gotAway(routes, counts) = sum(counts[k] for k in 1..|routes| if getsOut(routes[k]))
-outAfter = gotAway(maxrlRoutes, maxrlCounts)
-keep sum(beforeCounts) == attempts and |beforeRoutes| == 177 and gotAway(beforeRoutes, beforeCounts) == 3,
-  "before the training, the 256 tries take 177 different routes, and three of them get out"
-keep sum(maxrlCounts) == attempts and outAfter == 97 and not getsOut(grpoRoute),
-  "with the changed word, 97 of the 256 tries get out, while the one route that was left before the change doesn't"
-
--- A black disc with a white cross
-stopped(r) = {
-  circle(r) #15161a
-  for s in [-1, 1] { line(0.36r * (-1, s), 0.36r * (1, -s)).pen(0.24r) #f4f5f7 }
-}
--- When the tries hit the wall: twelve times ever faster, and then all the others until the word “wall”, in seconds
-hits = [if k <= 11 then 0.5 + 0.5(1 - 0.83^k) / 0.17 else 3.0624 + 2.0666 * ln(1 + (k - 11) / 14) / ln(1 + 244 / 14) for k in 0..255]
-
--- Stripes around the line that all tries take: more tries, more stripes. From the 37th on they lie outside of the picture.
-stripes(n) = {
-  most = min(40, ceil(n))
-  for k in 1..most {
-    i = most - k
-    wide = 24 + 48(i + min(1, n - i))
-    lane(dud, dudSteps).pen(wide) #f4f5f7
-    lane(dud, dudSteps).pen(wide - 11) #008c55
-  }
-}
--- A number and what it counts
-tally(n, one, many, size) = {
-  number = big("{n}").from(-480, 495, size)
-  number
-  big(if n < 2 then one else many).from(-480 + number.width + 0.17size, 495, 0.61size)
-}
-
--- ---- Training: rows of other mazes run past, every other row the other way. They are made up ----
--- A walk through 8 by 8 rooms that takes a random free step, and goes back when there is none. Its steps are the path of an SVG file.
-chance(n) = (sin(n * 127.1 + 311.7) * 43758.5453) mod 1
-dig(k, n, [], seen) = ""
-dig(k, n, [room, ...back], seen) = {
-  new(p) = 0 < p.x < 17 and 0 < p.y < 17 and all(|q - p| > 0 for q in seen)
-  free = [s for s in [(2, 0), (-2, 0), (0, 2), (0, -2)] if new(room + s)]
-  if |free| == 0 then dig(k, n, back, seen) else {
-    next = room + free[floor(chance(k * 91.7 + n * 3.31) * |free|) + 1]
-    "M{room.x} {room.y}L{next.x} {next.y}" ++ dig(k, n + 1, [next, room] ++ back, [next] ++ seen)
-  }
-}
-madeUp = [svg(dig(k, 0, [(1, 1)], [(1, 1)])).at(-8, 8).outline(0.66).scale(196 / 17) for k in 0..59]
--- t runs on, and k goes from 0 to 1 while the mazes come in
-training(t, speed, k, tile, line) = {
-  for row in 0..3 {
-    way = if row mod 2 == 0 then 1 else -1
-    gone = t * speed * (1 + 0.12row) + 77row
-    for c in -1..5 {
-      x = 220c - gone mod 220
-      size = back(2.6k - 0.9x / 1080 - 0.2row, 1)
-      {
-        rect(196, 196, 16).ink(tile)
-        madeUp[(7(c + floor(gone / 220)) + 19row) mod 60 + 1].ink(line)
-      }.scale(size).at(way * (x - 442), 335 - 220row) if size > 0 and -206 < x < 1090
-    }
-  }
-}
-
--- The paper: its title and universities, and lines for the text. t is the time since it came in.
-sheet(t) = {
-  rect(704, 884, 22) #15161a
-  rect(680, 860, 12) #ffffff
-  size = fitting("Reinforcement Learning", 80, 590)
-  big("Maximum Likelihood").mid(0, 318, size)
-  big("Reinforcement Learning").mid(0, 240, size)
-  note("Carnegie Mellon, Stanford, UC Berkeley").mid(0, 168, 33)
-  for line in 0..8 for column in 0..1 {
-    w = (if line mod 4 == 0 and line > 0 then 150 else 280) * out(t - 0.5 - 0.05line - 0.1column, 0.4)
-    rect(w, 22, 11).at(-292 + 304column + w / 2, 93 - 54line) #c9cdd3 if w > 0
-  }
-}
--- Lines of code as bars. Each one has its indent and its length, and t is the time since they came in.
-codeBars(list, x, y, t) = {
-  for [indent, long, i] in list {
-    w = max(30, long * out(t - 0.05i, 0.4))
-    rect(w, 30, 15).at(x + 54indent + w / 2, y - 15 - 62i) #d3d7dd if t > 0.05i
-  }
-}
--- A word whose letters roll over to those of another one, from left to right. k goes from 0 to 1.
-roll(a, b, k, x, y, size, old, new) = {
-  n = max(|letters(a)|, |letters(b)|)
-  for i in 1..n {
-    u = ease(k * (1 + 0.12n) - 0.12(i - 1), 1)
-    left = x + 0.6size * (i - 1)
-    {
-      letters(a)[i].font("Spline Sans Mono Bold").from(left, y + 1.1size * u, size).ink(old) if u < 1 and i <= |letters(a)|
-      letters(b)[i].font("Spline Sans Mono Bold").from(left, y - 1.1size * (1 - u), size).ink(new) if u > 0 and i <= |letters(b)|
-    }.clip(rect(0.6size + 4, 1.14size).at(left + 0.3size, y + 0.29size))
-  }
-}
-
--- ---- 2. Many tries ----
--- The place on a line through some points at a distance from its start
-place([a, b, ...rest], d) = if d <= |b - a| or |rest| == 0 then a + (b - a) * (d / |b - a|) else place([b] ++ rest, d - |b - a|)
-long(points) = sum(|points[k + 1] - points[k]| for k in 1..|points| - 1)
--- A try falls from the problem to a place on the bar. The bar has one gap, and only the right answer goes through it.
-fall(x, y) = [(x * smooth(min(1, 1.15k / 40)), 351 + (y - 351) * k / 40) for k in 0..40]
-wrongTries = [fall(x, -145) for x in [-340, 120, 390, -140, -450, 50, -240]]
-rightTry = fall(260, -509)
--- t is the time in this scene, one is the time since the right answer, gone since the picture leaves, and check since “check”
-hardProblem(t, one, gone, check) = {
-  step = 0.82                                         -- between two tries, so that the last one falls just before the right answer
-  falls = where([1..7], k => t > 0.75 + (k - 1) * step)
-  for k in falls {
-    x = t - 0.75 - (k - 1) * step
-    old = 1 - 0.72out(x - 1.1step, 0.3)
-    path(wrongTries[k]).draw(into(x, 0.5)).pen(15).fade(old)
-    if x >= 0.5 {
-      { circle(33).ink(blend(white, ink, old)); for s in [-1, 1] { line(11.9 * (-1, s), 11.9 * (1, -s)).pen(7.9).ink(white) } }
-        .scale((1 + 0.3 * exp(-8(x - 0.5))) * (0.6 + 0.4old)).at(last(wrongTries[k]).x, -141)
-    }
-  }
-  q = ease(t - 0.1, 0.6)
-  rect(785q, 96, 22).at(-600 + 785q / 2, -219) if q > 0
-  rect(500q, 96, 22).at(335 + 500q / 2, -219) if q > 0
-  big("check the answer").from(-480, -241, 64).ink(white).fade(out(check, 0.4))
-  if one > 0 {
-    k = into(one, 0.75)
-    path(rightTry).draw(k).pen(26).ink(orange)
-    circle(30).at(place(rightTry, k * long(rightTry))).ink(orange) if k < 1
-    size = back(one - 0.62, 0.35) * (1 + 0.05 * sin(6max(0, one - 1)))
-    { rect(280, 116, 58).ink(orange); big("right").mid(0, -26, 78) }.scale(size).at(260, -389) if size > 0
-    for i in 0..4 {
-      d = (620one) mod 190 + 190i
-      circle(9 * clamp(d / 40, 0, 1) * clamp((long(rightTry) - d) / 30, 0, 1)).at(place(rightTry, d)) if d < k * long(rightTry)
-    }
-  }
-  circle(36back(t - 0.2, 0.4)).at(0, 351)
-  lab("one hard problem").from(58, 353, 50).fade(out(t - 0.45, 0.35))
-  tally(|falls| + (if one > 0 then 1 else 0), "try", "tries", 150) if |falls| > 0
-}
-
--- 256 programs, each one a card with four lines of code. How long the lines are and how far they are indented is made up.
--- After the usual training all programs are the same. alike goes from 0 to 1 when a program turns into that one.
-same = [(0, 0.62), (0.13, 0.40), (0.13, 0.55), (0, 0.30)]
-indent(i, j) = if j == 0 then 0 else 0.13 * floor(2.2chance(i * 3.77 + j * 5.19))
-program = [[(indent(i, j), 0.34 + 0.5chance(i * 7.13 + j * 2.71)) for j in 0..3] for i in 0..255]
-text(lines) = {
-  from = [18 + 100p.x for p in lines]
-  to = [8 + min(74, 100(p.x + p.y)) for p in lines]
-  svg("M{from[1]} 22H{to[1]}M{from[2]} 40.5H{to[2]}M{from[3]} 59H{to[3]}M{from[4]} 77.5H{to[4]}").at(-50, 50).outline(10)
-}
-texts = [text(p) for p in program]
-sameText = text(same)
-card(i, size, alike, ground, ink) = {
-  square(100, 16).ink(ground)
-  (if alike <= 0 then texts[i] else if alike >= 1 then sameText else text([mix(program[i][j], same[j], alike) for j in 1..4])).ink(ink)
-}.scale(size / 100)
--- The order in which the programs are written and change
-rank = [count(where([1..256], j => chance(5.77(j - 1) + 3) < chance(5.77(i - 1) + 3))) / 255 for i in 1..256]
-working = 155
-cardAt(i) = (-431.5 + 57 * ((i - 1) mod 16), 410.5 - 57 * floor((i - 1) / 16))
--- Many cards of the usual size at once are two paths, one with all squares and one with all lines, which is faster.
-squares([]) = ""
-squares([i, ...rest]) = {
-  p = cardAt(i)
-  "M{p.x - 16.66} {-p.y - 24.5}h33.32a7.84 7.84 0 0 1 7.84 7.84v33.32a7.84 7.84 0 0 1 -7.84 7.84h-33.32" ++
-    "a7.84 7.84 0 0 1 -7.84 -7.84v-33.32a7.84 7.84 0 0 1 7.84 -7.84z" ++ squares(rest)
-}
-allLines([]) = ""
-allLines([c, ...rest]) = {
-  p = cardAt(c.i)
-  from = [p.x - 15.68 + 49l.x for l in c.lines]
-  to = [p.x - 20.58 + min(36.26, 49(l.x + l.y)) for l in c.lines]
-  "M{from[1]} {-p.y - 13.72}H{to[1]}M{from[2]} {-p.y - 4.655}H{to[2]}M{from[3]} {-p.y + 4.41}H{to[3]}" ++
-    "M{from[4]} {-p.y + 13.475}H{to[4]}" ++ allLines(rest)
-}
-cards(which, lines) = (ground: svg(squares(which)), text: svg(allLines([(i: i, lines: lines[i]) for i in which])).outline(4.9))
--- The cards on a diagonal go up together when a wave runs through them. t is the time since it began.
-byDiagonal = [cards([i for i in 1..256 if (i - 1) mod 16 + floor((i - 1) / 16) == n], program) for n in 0..30]
-waving(t, ground, ink) = for n in 0..30 {
-  hop = if t > 0 then 9max(0, sin(7t - 0.45n)) else 0
-  { byDiagonal[n + 1].ground.ink(ground); byDiagonal[n + 1].text.ink(ink) }.at(0, hop)
-}
--- The programs after they have become the same, 16 at a time in the order in which they change
-byTurn = sort([1..256], i => rank[i])
-changedCards = [cards([byTurn[16b + k] for k in 1..16], [same for i in 1..256]) for b in 0..15]
-
--- ---- 3. Trial and error ----
--- The loop of training: three dots go round, and each station gets larger when they come by. t is the time in this scene.
-stations = [(angle: 90, words: ["try"]), (angle: -30, words: ["check"]), (angle: -150, words: ["change", "the AI"])]
-onLoop(angle) = polar(292, angle * 1°) - (0, 39)
-loop(t) = {
-  arc(292, 90°, 90° - 360° * ease(t - 0.35, 1.2)).at(0, -39).pen(15) if t > 0.35
-  turned = 150(t - 1.45)
-  for k in 0..2 { circle(25 - 6k).at(onLoop(90 - turned + 13k)).ink(orange) if turned > 0 }
-  for i in 0..2 {
-    s = stations[i + 1]
-    size = back(t - 0.45 - 0.4i, 0.4)
-    since = (turned - 90 + s.angle) mod 360            -- how far the first dot is past this station
-    hot = if turned > 0 then max(exp(-since / 26), exp((since - 360) / 14)) else 0
-    r = 124size * (1 + 0.1hot)
-    {
-      circle(r + 6 + 15hot).ink(orange) if hot > 0.03
-      circle(r)
-      if |s.words| == 1 { big(s.words[1]).mid(0, -22, 66size).ink(white) } else {
-        big(s.words[1]).mid(0, 8, 50size).ink(white)
-        big(s.words[2]).mid(0, -46, 50size).ink(white)
-      }
-    }.at(onLoop(s.angle)) if size > 0
-  }
-}
-
--- The 16 tries at a problem as dots, full for the right ones and hollow for the wrong ones. All full dots together are one path of an
--- SVG file, and so are the hollow ones.
-rounds([], r) = ""
-rounds([p, ...rest], r) = "M{p.x - r} {-p.y}a{r} {r} 0 1 0 {2r} 0a{r} {r} 0 1 0 -{2r} 0" ++ rounds(rest, r)
-full(places) = svg(rounds(places, 7.2))
-hollow(places) = svg(rounds(places, 6.1)).outline(2.2)
--- The film is about problem 186, whose fourth try was right
-ours = { full([(55.8, 0)]); hollow([(18.6k, 0) for k in 0..15 if k != 3]) }.at(-139.5, 0)
--- The record around it, rows 46 to 72, with three problems in each row. Each point finds the try that it belongs to, and its distance
--- from the middle of the dot.
-recordNear = rect(975, 999).fade(p => {
-  column = floor((p.x + 487.5) / 325); row = floor((499.5 - p.y) / 37)
-  k = floor((p.x + 487.5 - 325column - 4.7) / 18.6)
-  d = |(p.x + 487.5 - 325column - 14 - 18.6k, 499.5 - p.y - 37row - 18.5)|
-  i = 3row + column + 136
-  edge = if k < record[i] then d - 7.2 else |d - 6.1| - 1.1
-  if 0 <= k < 16 and i != 186 then clamp(1/2 - edge, 0, 1) else 0
-})
-
--- What the 16 tries said, in their order, and how much that is
-answers = ["3/2 − √2", "½", "½", "¼", "½", "¾", "½", "½", "0", "½", "½", "½", "½", "3 − 2√2", "(3−2√2)/4", "½"]
-worth = [3/2 - √2, 1/2, 1/2, 1/4, 1/2, 3/4, 1/2, 1/2, 0, 1/2, 1/2, 1/2, 1/2, 3 - 2√2, (3 - 2√2)/4, 1/2]
-keep count(worth.where(== 1/2)) == 10 and count(worth.where(== 1/4)) == 1 and record[186] == 1,
-  "ten of the 16 answers are a half, and one is a quarter, as in the authors' record"
--- An answer with a square root of 2 in it: what stands before and after the root, and the size of the letters
-rooted(before, after, gap, size) = {
-  a = big(before).size(size).width + gap * size; b = big("2" ++ after).size(size).width
-  x = a - (a + 0.42size + b) / 2                      -- where the sign starts
-  big(before).from(x - a, 0, size)
-  big("2" ++ after).from(x + 0.42size, 0, size)
-  path([(x, 0) + size * p for p in [(0.02, 0.3), (0.1, 0.35), (0.21, 0), (0.36, 0.82), (1.02, 0.82)]]).pen(0.08size)
-}
-written(a, size) = if a == "3/2 − √2" then rooted("3/2 −", "", 0.22, size) else if a == "3 − 2√2" then rooted("3 − 2", "", 0, size)
-  else if a == "(3−2√2)/4" then rooted("(3−2", ")/4", 0, size) else big(a).mid(0, 0, size)
-answerAt(i) = (-321 + 214 * ((i - 1) mod 4), 345 - 214 * floor((i - 1) / 4))
-
--- Two squares with an area of 1. The corner of the pink one is at (0, y), and so is the center of the white one at the end.
-side = 440
--- The overlap, when the white square has turned by an angle of up to 45°. It always has a quarter of the pink square's area.
-overlap(angle) = polygon([(0, 0), (-side / 2 / cos(angle), 0), polar(side / √2, 225° + angle), (0, -side / 2 / cos(angle))])
-keep overlap(a * 1°).area == side² / 4 for a in -45..45,
-  "the overlap is a quarter of the pink square at all angles from -45° to 45°, in steps of 1°"
-diagonals = {                                         -- orange stripes, 12 wide
-  for k in -12..13 { line((26k + 5 - 330, -330), (26k + 5 + 330, 330)).pen(12).ink(orange) }
-}
--- A small triangle, striped or full
-triangle(striped) = {
-  shape = polygon([(-46, -34), (46, -34), (-46, 34)])
-  shape.ink(if striped then white else orange)
-  { for k in -5..5 { line((22k + 2 - 60, -60), (22k + 2 + 60, 60)).pen(10).ink(orange) } }.clip(shape) if striped
-  shape.outline(6)
-}
-
--- ---- 4. One word: what a right answer gets ----
--- For a problem with n right answers among 16 tries. A right answer scores 1 and a wrong one 0.
-average(n) = n / 16
-deviation(n) = √(n * (1 - average(n)) / 15)
-byGrpo(n) = (1 - average(n)) / deviation(n)
-byMaxrl(n) = (1 - average(n)) / average(n)
-keep byGrpo(1) == 3.75 and 15 * byGrpo(15) == 3.75,
-  "with GRPO, the one right answer to the hard problem gets 3.75, as much as the 15 right answers to the easy one together"
-keep byMaxrl(1) == 15 and 15 * byMaxrl(15) == 1, "with MaxRL, the hard problem gets 15 and the easy one gets 1"
-
--- The 16 answers as dots on a line. The fourth is the right one and stands on a stem. high and low are how far the right one and the
--- others are from the line, and jump(i) is added to that.
-dotAt(i) = -450 + 60i
-scores(high, low, jump, wide, ink, stem, ground, one, zero) = {
-  up = 56high + jump(3)
-  rect(wide, up).at(dotAt(3), up / 2).ink(stem) if high > 0.3 and up > 0
-  for i in 0..15 {
-    y = 56 * (if i == 3 then high else low) + jump(i)
-    if i == 3 { circle(30).at(dotAt(i), y).ink(ink) } else { { circle(20).ink(ground); ring(18).pen(6).ink(ink) }.at(dotAt(i), y) }
-    big("1").mid(dotAt(i), y + 50, 74).ink(ink).fade(one) if i == 3 and one > 0
-    big("0").mid(dotAt(i), y - 74, 48).ink(ink).fade(zero) if i != 3 and zero > 0
-  }
-}.at(0, -269)
-groundLine = rect(1100, 6).at(0, -269)
-
--- The line of code in two rows. Three words can have a mark behind them, and a word on a mark has the color light.
--- k rolls the last word over to another one.
-semi(s) = s.font("Spline Sans Mono SemiBold")
-lineOfCode(mark, light, dark, score, mean, last, k, next) = {
-  cell = 31.8
-  marked(i, n, y, hot) = { w = (cell * n + 18) * min(1, hot); rect(w, 64, 16).at(-165 + cell * i + w / 2, y + 15).ink(mark) if hot > 0 }
-  word(s, i, hot) = semi(s).from(-156 + cell * i, 305, 53).ink(if hot > 1/2 then light else dark)
-  marked(1, 5, 305, score); marked(9, 7, 305, mean); marked(2, mix(18, 7, k), 219, last)
-  word("(", 0, 0); word("score", 1, score); word("−", 7, 0); word("average", 9, mean); word(")", 16, 0)
-  semi("/").from(-156, 219, 53).ink(dark)
-  now = if last > 1/2 then light else dark
-  roll("standard_deviation", next, k, -156 + 2cell, 219, 53, now, now)
-}
-sums(s, y) = semi(s).from(-156, y, 60)
-hill(x, y) = back(x, 0.3) * (1 - out(y, 0.25))
-
--- ---- 5. An easier problem ----
--- 16 tries as four rows of dots. right says how many of them are right: if it is 1, that is the fourth, as in the real problem.
--- size(i), full(i) and jump(i) are how large a dot is, whether it is filled already, and how high it jumps.
-sixteen(x, right, size, full, jump) = {
-  for i in 0..15 {
-    on = if right == 1 then i == 3 else i < right
-    r = 21 * size(i)
-    { if on and full(i) { circle(r) } else { ring(r - 3).pen(6) } }
-      .at(x - 87 + 58 * (i mod 4), -239 - 58 * floor(i / 4) + (if on then jump(i) else 0)) if r > 3
-  }
-}
--- The names of the two problems, and the line that each one stands on. a and b go from 0 to 1 when they come in.
-names(a, b) = {
-  big("hard problem").mid(-250, -167, 62).fade(a)
-  big("easy problem").mid(250, -167, 62).fade(b)
-  rect(380a, 8).at(-250, -93) if a > 0
-  rect(380b, 8).at(250, -93) if b > 0
-}
--- The hard problem as a small picture
-twoSquares(s) = {
-  square(s).at(-s / 4, -s / 4).ink(pink); square(s).at(s / 4, s / 4) #ffffff
-  square(s / 2) #15161a
-  square(s).at(-s / 4, -s / 4).outline(9) #15161a; square(s).at(s / 4, s / 4).outline(9) #15161a
-}
--- The maze from the upper left on. k goes from 0 to 1.
-cornersOut(picture, k) = if k >= 1 then picture else picture.clip(square(3000).spin(45°).at((62(34k - 16) / √2 - 1500) * (1, -1) / √2))
--- An order in which the routes disappear
-leaving = [chance(4.31(i - 1) + 2) for i in 1..256]
-
--- ---- 6. Both problems ----
--- A grid of 16 by 16 squares, with a column for each easy try and a row for each hard try
-column(i) = -319 + 50i
-row(j) = -320 + 50j
--- A square of the grid that is filled in. k goes from 0 to 1, and up is how far it is above its place.
-filled(i, j, k, up) = rect(43k, 43k, 7k).at(column(i), row(j) + up)
--- The lines of the grid grow from its lower left corner
-ruled(k) = {
-  for i in 0..16 {
-    long = 800 * soft(1.6k - 0.0375i, 1)
-    if long > 0 {
-      line((-344 + 50i, -345), (-344 + 50i, long - 345))
-      line((-344, -345 + 50i), (long - 344, -345 + 50i))
-    }
-  }
-}.pen(4) #d3d8df
--- Two lines, up from an easy try and across from a hard one, that meet at a square of the grid. short is how much they leave free there.
-meeting(i, j, k, short) = {
-  line((column(i), -365), (column(i), row(j) - short)).draw(k)
-  line((-364, row(j)), (column(i) - short, row(j))).draw(k)
-}.pen(9).ink(orange)
--- A square is filled in if both of its tries are right. What one more right answer to either problem would add:
-squaresFilled(easy, hard) = easy * hard
-oneEasier = squaresFilled(16, 1) - squaresFilled(15, 1)
-oneHarder = squaresFilled(15, 2) - squaresFilled(15, 1)
-keep oneEasier == 1 and oneHarder == 15,
-  "one more right answer to the easy problem adds 1 square, and one more to the hard problem adds 15"
--- Five pairs of tries that are shown before the squares fill up
-pairs = [(3, 9), (11, 5), (6, 13), (13, 3), (1, 0)]
--- A large number in the empty part of the grid grows and goes again
-large(s, k, size, y) = big(s).mid(0, 0, size).scale(k).at(56, y) if k > 0
-hills(x, y) = out(x, 0.35) * (1 - out(y, 0.2))
-
--- ---- 7. Every problem ----
--- 1,080 small squares, 36 in a row. Each one is a problem, filled up to the AI's chance of getting it right. These chances are made up:
--- where each one starts, the highest it gets, and an order in which they come in and rise.
-starts = [0.08 + 0.62 * chance(3.91i + 7)^1.1 for i in 0..1079]
-ends = [0.84 + 0.16 * √chance(5.13i + 2) for i in 0..1079]
-turns = [chance(7.77i + 1) for i in 0..1079]
--- t is the time since the start, sway is how much the levels move up and down, and rise goes from 0 to 1 when all of them rise.
--- Half of each gap belongs to the square on either side of it, so that all four edges are smooth.
-problems(t, sway, rise) = rect(961.6, 802).fill(p => {
-  column = clamp(floor((p.x + 480.8) / 26.6), 0, 35); row = clamp(floor((401 - p.y) / 26.6), 0, 29)
-  x = p.x + 478.8 - 26.6column; y = 399 - p.y - 26.6row              -- from the upper left corner of the square
-  i = 36row + column + 1
-  size = 22.6 * soft(t - 0.15 - 0.9turns[i], 0.3)
-  now = starts[i] * soft(t - 0.6 - 0.9turns[i], 0.5) + 0.16 * sway * sin(4t - 0.3column - 0.22row)
-  level = clamp(mix(now, ends[i], clamp(1.5rise - 0.5turns[i], 0, 1)), 0, 1)
-  full = if size < 22.6 then 0 else clamp(y - 22.6(1 - level) + 0.5, 0, 1)
-  mix(white, mix(#dde1e7, orange, full), clamp(min(x, size - x) + 0.5, 0, 1) * clamp(min(y, size - y) + 0.5, 0, 1))
-}).at(-0.2, 34)
-
--- ---- 8. The test: grade school math ----
--- What the paper measured with a small AI: the part of the test problems that it solved with 1 try at each and with 256 tries at each,
--- before the training, after GRPO and after MaxRL
-once = [0.0688, 0.2936, 0.3311]
-often = [0.8511, 0.4705, 0.7852]
-percent(x) = round(100x)
--- A pile of small tiles, five in a row, one for each hundredth of the test problems. It is one path of an SVG file.
-tilesUp(n) = if n == 0 then "" else tilesUp(n - 1) ++ "M{50((n - 1) mod 5) + 2} {705 - 37 * floor((n - 1) / 5)}h46v33h-46z"
-piles = [if n == 0 then {} else svg(tilesUp(n)).at(-125, 740) for n in 0..100]
--- Something jumps three times, lower and lower. x is the time since it began.
-bounce(x) = if 0 < x < 1.1 then 24 * |sin(5.4x)| * (1 - x / 1.1) else 0
--- One of the test problems (GSM8K), and a bolt of cloth
-question = ["A robe takes 2 bolts", "of blue fiber and half", "that much white fiber.", "How many bolts in total", "does it take?"]
-bolt(color) = {
-  rect(150, 116, 16).at(-17, 0).ink(color); rect(150, 116, 16).at(-17, 0).outline(10)
-  circle(58).at(50, 0).ink(color); ring(53).pen(10).at(50, 0)
-  ring(29).pen(8).at(50, 0); circle(11).at(50, 0)
-}
-
--- ---- 9. A bigger AI ----
--- The tries that each method needs for the same score on the contest, from the paper. The measured number for MaxRL is 515.26.
-enough = round(515.26)
-grpoNeeds = 4096
-emerald = #2fb37c
--- n dots in rows of so many, step apart, that fill up from the upper left corner. Waves of the height sway run through them.
-dots(n, across, step, sway, t, color) = {
-  w = across * step
-  rect(w, 500).fill(p => {
-    x = p.x + w / 2; y = 240 - p.y                              -- from the upper left corner, with some room above for the waves
-    column = clamp(floor(x / step), 0, across - 1)
-    -- how much of the dot in a row covers this point
-    dot(row) = {
-      up = sway * max(0, sin(6t - 0.22column - 0.3row))
-      far = |(x - (column + 1/2) * step, y - (row + 1/2) * step + up)|
-      if row >= 0 and row * across + column < n then clamp(0.385step + 0.5 - far, 0, 1) else 0
-    }
-    row = floor(y / step)
-    mix(ink, color, max(dot(row), dot(row + 1)))
-  }).at(w / 2, -240)
-}
--- The contest problem: a triangle with a circle around it, and the lines from its corners to the middle of the other sides and to a foot
-around(angle) = 385 * (sin(angle), cos(angle))
-corners = [around(-22°), around(232°), around(128°)]
-halfway(i, j) = (corners[i] + corners[j]) / 2
-foot = {
-  side = corners[3] - corners[2]; way = corners[1] - corners[2]
-  corners[2] + side * (way.x * side.x + way.y * side.y) / |side|²
-}
-geometry(t) = {
-  drawn(a, b, start, width, color) = line(a, b).draw(ease(t - start, 0.6)).pen(width).ink(color) if t > start
-  arc(385, 90°, 90° - 360° * ease(t - 0.15, 1.1)).pen(13).ink(white) if t > 0.15
-  polygon(corners).ink(blend(ink, orange, 0.85 * out(t - 1.9, 0.5))) if t > 1.9
-  for k in 0..2 { drawn(corners[k + 1], corners[(k + 1) mod 3 + 1], 0.6 + 0.3k, 13, white) }
-  drawn(corners[1], foot, 1.7, 9, ink); drawn(corners[2], halfway(1, 3), 2, 9, ink); drawn(corners[3], halfway(1, 2), 2.3, 9, ink)
-  point(p, start, r, color) = circle(r * back(t - start, 0.35)).at(p).ink(color) if t > start
-  for k in 0..2 { point(corners[k + 1], 0.7 + 0.3k, 25, yellow) }
-  point(foot, 2.2, 17, white); point(halfway(1, 3), 2.5, 17, white); point(halfway(1, 2), 2.8, 17, white)
-  circle(21 * ease(t - 1.2, 0.3)).at(around(0.16t * 360°)).ink(yellow) if t > 1.2
-}
-
--- ---- 10. 400 mazes ----
--- The wall: 20 rows of 20 mazes, each 43 wide and 47 from the next. Its upper left corner is at (-470, 465).
-rooms = [room for maze in mazes for room in digits(maze)]
-knownMaze = 188                                               -- the number of the maze from the first scene
-place400(n) = (47((n - 1) mod 20) - 446.5, 441.5 - 47 * floor((n - 1) / 20))
--- The camera: at q = 0 our maze fills the picture as it did in the first scene, and at 1 the whole wall is in view. The hub is the point
--- that stays in its place.
-zoom(q) = (17cell / 43)^(1 - q)
-hub = (zoom(0) * place400(knownMaze) - (0, -6)) / (zoom(0) - 1)
-
--- How far a point in maze n is from the nearest corridor. x and y are counted in cells from the upper left corner, and the rooms are
--- 2 cells apart.
-toCorridor(n, x, y) = {
-  i = clamp(floor((x - 1/2) / 2), 0, 7); j = clamp(floor((y - 1/2) / 2), 0, 7)
-  dx = x - 1.5 - 2i; dy = y - 1.5 - 2j                        -- from the middle of the nearest room
-  k = 64(n - 1) + 8j + i + 1
-  right = rooms[k] mod 2 == 1; down = rooms[k] > 1
-  left = i > 0 and rooms[k - 1] mod 2 == 1; up = j > 0 and rooms[k - 8] > 1
-  across = if (dx > 0 and right) or (dx <= 0 and left) then 0 else dx
-  along = if (dy > 0 and down) or (dy <= 0 and up) then 0 else dy
-  min(|(across, dy)|, |(dx, along)|)
-}
--- When a wave of darker mazes begins to flicker: a random moment for each maze, and a random order in which the solved ones turn up
-flicker = [chance(1.71i + 0.3) for i in 0..399]
-turnUp = {
-  order = sort([0..399], i => chance(3.77i + 5))
-  [(k - 1) / 400 for k in sort([1..400], k => order[k])]
-}
--- The wall before the test. The color of a maze goes from pale to ink when a wave runs through, and then a few at a time.
-untested(q, pale, front, busy, t) = rect(1080, 1350).fill(p => {
-  z = zoom(q); w = hub + (p - hub) / z
-  column = clamp(floor((w.x + 470) / 47), 0, 19); row = clamp(floor((465 - w.y) / 47), 0, 19)
-  n = 20row + column + 1
-  far = toCorridor(n, (w.x + 468 - 47column) * 17 / 43, (463 - w.y - 47row) * 17 / 43)
-  d = column + row - front; beat = (0.62t + flicker[n]) mod 1
-  dark = if q < 0.98 then 0 else max(exp(-d² / 7), if beat < 0.3 then busy * sin(180° * beat / 0.3) else 0)
-  mix(white, mix(pale, ink, dark), clamp((0.38 - far) * z * 43 / 17 + 0.5, 0, 1) * (if n == knownMaze then 1 else clamp(3q, 0, 1)))
-})
--- The wall after a test. A maze that at least one of the 256 tries got out of gets a tile. time goes from 0 to 1 while they turn up, and
--- that takes some seconds.
-tested(q, gotOut, time, takes, ground, tile, onTile, off) = rect(1080, 1350).fill(p => {
-  z = zoom(q); w = hub + (p - hub) / z
-  column = clamp(floor((w.x + 470) / 47), 0, 19); row = clamp(floor((465 - w.y) / 47), 0, 19)
-  n = 20row + column + 1
-  x = w.x + 468 - 47column; y = 463 - w.y - 47row
-  pop = if gotOut(n) == 1 then back((time - turnUp[n]) * takes, 0.25) else 0
-  s = 21.5 * (0.6 + 0.4 * min(1.15, pop)) - 6                 -- half of the tile without its round corners
-  edge = |(max(|x - 21.5| - s, 0), max(|y - 21.5| - s, 0))| - 6
-  seen = if n == knownMaze then 1 else clamp(3q, 0, 1)
-  inTile = if pop > 0 then clamp(0.5 - edge * z, 0, 1) else 0
-  half = if pop > 1/2 then 0.43 else 0.38
-  inWay = clamp((half - toCorridor(n, 17x / 43, 17y / 43)) * z * 43 / 17 + 0.5, 0, 1)
-  mix(mix(ground, tile, seen * inTile), if pop > 1/2 then onTile else off, seen * inWay)
-})
-beforeOut = [out for word in beforeSolved for out in digits(word)]
-grpoOut = [out for word in grpoSolved for out in digits(word)]
-maxrlOut = [out for word in maxrlSolved for out in digits(word)]
-keep sum(beforeOut) == 240 and sum(grpoOut) == 73 and sum(maxrlOut) == 301,
-  "of the 400 mazes, the AI gets out of 240 before the training, 73 after GRPO and 301 after MaxRL"
--- Each maze has 64 rooms and 63 ways between them, and number 188 is the maze of the first scene
-keep sum(room mod 2 + floor(room / 2) for room in digits(maze)) == 63 for maze in mazes,
-  "each maze has 63 ways between its 64 rooms"
-keep digits(mazes[knownMaze])[8j + i + 1] == (1 - rows[2j + 2][2i + 3]) + 2(1 - rows[2j + 3][2i + 2]) for i in 0..7 for j in 0..7,
-  "the maze from the start of the film is one of the 400"
--- The numbers that go with a wall
-solvedMazes(gotOut, time, words, k, alpha) = {
-  n = count([i for i in 1..400 if gotOut(i) == 1 and turnUp[i] < time])
-  number = big("{n}").from(-480, 489, 190)
-  { number; big("of 400").from(-480 + number.width + 22, 489, 92) }.fade(out(k - 0.2, 0.25) * alpha)
-  lab(words).to(480, 607, 50).fade(out(k - 0.25, 0.3) * alpha)
-}
-
--- The title is one line, written by a pen that goes straight ahead, (0, how far), or around a curve, (its radius, how far around),
--- to the left or, with a radius below 0, to the right
-penned(p, a, []) = [p]
-penned(p, a, [move, ...rest]) = if move.x == 0 then [p] ++ penned(p + move.y * (cos(a), sin(a)), a, rest) else {
-  way = sign(move.x); n = ceil(move.y / 5°)
-  middle = p + move.x * (-sin(a), cos(a))
-  spots = [middle + move.x * (sin(b), -cos(b)) for b in [a + way * move.y * i / n for i in 0..n]]
-  take(spots, n) ++ penned(last(spots), a + way * move.y, rest)
-}
-letterO(u) = [(0, 900 + u / 2), (u / 2, 360°)]
-letterN(u, gap) = [(0, gap * u), (0.18u, 90°), (0, 0.36u), (-0.46u, 180°), (0, 0.36u), (0.18u, 90°)]
-letterE(u) = [(0, 0.01u), (u / 4, 90°), (-u / 4, 90°), (0, 0.65u), (5, 90°), (0, 1), (u / 2, 270°)]
-letterL(u) = [(0, 1.85u), (0.216u, 90°), (0, 1.5u), (0.21u, 180°), (0, 1.5u), (0.216u, 90°)]
-stemI(u) = [(0, 0.58u), (0.18u, 90°)]
-letterI(u) = stemI(u) ++ [(0, 0.82u), (0.001, 180°), (0, 0.82u), (0.18u, 90°)]
-oneL(u) = letterO(u) ++ letterN(u, 0.55) ++ letterE(u) ++ letterL(u)
-oneLine(u) = oneL(u) ++ letterI(u) ++ letterN(u, 0.3) ++ letterE(u)
-endOf(u, moves) = last(penned((-900, 0), 0, moves)).x
-unit = 100 * 930 / (endOf(100, oneLine(100)) + 50)            -- the size at which the title is 930 wide
-wordWidth = endOf(unit, oneLine(unit)) + unit / 2
-titlePoints = [q - (wordWidth / 2, -301) for q in penned((-900, 0), 0, oneLine(unit) ++ [(0, 900)])]
-theTitle = path(titlePoints)
-dotOfI = (endOf(unit, oneL(unit) ++ stemI(unit)) - wordWidth / 2, 301 + 1.53unit)
--- How far along the line each of its points is, and where the pen is after a part k of the line
-running(so, []) = [so]
-running(so, [d, ...rest]) = [so] ++ running(so + d, rest)
-reached = running(0, [|titlePoints[i + 1] - titlePoints[i]| for i in 1..|titlePoints| - 1])
-penAt(k) = {
-  d = k * last(reached); i = clamp(count(reached.where(<= d)), 1, |titlePoints| - 1)
-  mix(titlePoints[i], titlePoints[i + 1], (d - reached[i]) / (reached[i + 1] - reached[i]))
-}
-
-film {
-  scene "The maze" {
-    t = 0..
-    wallHit = 0.. on "wall"                       -- all tries have hit the wall
-    none = 0.. on "every"
-    others = 0.. on "And this"
-    before = 0.. on "Before the" - 0.1s
-    three = 0.. on "and three" - 0.1s
-    paperIn = 0.. on "So we" - 0.05s
-    word = 0.. on "We changed" - 0.12s
-    anew = 0.. on "and trained" - 0.1s
-    now = 0.. on "This time" + 0.05s
-    gotOut = 0.. on "{outAfter}" - 0.1s
-    swell = 0.. on "{outAfter} … got out" + 0.51s
-    recent = 0.. on "recent" - 0.15s
-
-    -- GRPO: 256 tries, and all of them hit the same wall
-    {
-      rect(1080, 1350).ink(green)
-      n = count(hits.where(< t))
-      last = if n == 0 then 9 else t - hits[n]
-      hot = exp(-9last)
-      more = (if n <= 12 then 7n / 12 else 7 + 55((n - 12) / 244)^0.8) * (1 - ease(wallHit, 0.45))
-      away = into(others - 0.2, 0.4)
-      {
-        corridors #17b377
-        stripes(more) if more > 0.02
-        u = if n == 0 then 0.42 + 0.58t / hits[1] else if n < 256 then (t - hits[n]) / (hits[n + 1] - hits[n]) else 1
-        lane(dud, if n == 0 then dudSteps * (0.55u² + 0.45u) else dudSteps).pen(26).ink(white)
-        circle(24).at(spot(start)) #15161a
-        if wallHit == 0 {
-          circle(27).at(along(dud, dudSteps * (if n == 0 then 0.55u² + 0.45u else clamp(u, 0, 1)²))) #15161a if n < 20
-        } else { beads(dud, dudSteps, (wallHit - 0.1) * 640 / cell, 205 / cell, 12).ink(green) if wallHit > 0.1 }
-        if n > 0 {
-          beat = if wallHit > 0.5 then 1 + 0.06 * sin(7(wallHit - 0.1)) else 1
-          r = 46 * (if n == 1 then back(last, 0.18) else 1) * (1 + 0.34hot) * beat
-          ring(46 + 90(1 - hot) - 6.5hot).at(wall).pen(13hot).ink(white) if hot > 0.05 and n < 40
-          stopped(r).at(wall)
-        }
-      }.at(0, 9).scale(1 - 0.75away).at(if wallHit < 0.1 then 7hot else 0, -9).fade(1 - away)
-      still = 1 - out(others - 0.15, 0.2)
-      if still > 0 {
-        rect(740, 176, 40).at(-140, 555).ink(green) if more > 1.2
-        { tally(max(1, n), "try", "tries", 150).ink(white) }.fade(still)
-        title("0 got out", out(none, 0.35) * still, 92, 480, 495, 960, 1).ink(white)
-        tag("a small language model, our own test", -480, -455).ink(white).fade(out(wallHit - 0.5, 0.3) * (1 - out(others - 0.15, 0.1)))
-      }
-      if others > 0.25 {
-        training(t, 150, run(others - 0.43, 0.75), #17b377, #9fe3c8)
-        head("trained on thousands of mazes", out(others - 0.4, 0.35), 120).ink(white)
-      }
-      said(#ffffff, green, 2.4 < t < 5.9)
-    } if before < 0.6
-
-    -- Before the training: 177 routes, and three tries that get out
-    flood(spot(start), before, gray, {
-      corridors.ink(white)
-      thin = ease(three, 0.5)
-      for k in 1..256 {
-        s = tangle[order[k]]
-        gone = before - 0.4 - 4.98 * ((k - 1) / 255)^0.7
-        steps(s, 30ease(gone, 0.8), 1 - 0.84thin, 0.5).pen(3) if gone > 0 and not (s.escapes and thin > 0)
-      }
-      for k in 0..2 { steps(strand(beforeRoutes[108], 0.25(k - 1)), 30ease(three - 0.1 - 0.12k, 0.9), 1, 0).pen(11) if three > 0.1 }
-      circle(22.3).at(spot(start))
-      there = back(before - 0.5, 0.4)
-      ring(22.3there - 4).at(spot(exit)).pen(8) if there > 0
-      circle(22.3).at(spot(exit)) if three > 1.05
-      e = out(three - 1, 0.5)
-      ring(24 + 80e - 7(1 - e)).at(spot(exit)).pen(14(1 - e)) if 0 < e < 1
-      lab("before the training").from(-480, 607, 48).fade(out(before - 0.3, 0.3))
-      count = big("{round(|beforeRoutes| * soft(before - 0.4, 5.28))}").from(-480, 489, 124)
-      { count; big("different routes").from(-480 + count.width + 24, 489, 80) }.fade(out(before - 0.35, 0.2) * (1 - out(three - 0.05, 0.3)))
-      title("3 of 256 got out", out(three - 0.05, 0.3), 116, -480, 491, 966, 0)
-      said(ink, gray, no)
-    }, said(#ffffff, green, no)) if before > 0 and paperIn < 0.6
-
-    -- The paper, the word, and the training from the start
-    swap = 0.. on "changed … word" + 0.15s
-    flood(spot(exit), paperIn, white, {
-      gone = into(word - 0.05, 0.4)
-      up = back(paperIn - 0.15, 0.6)
-      sheet(paperIn).scale(1 + 0.02paperIn).spin(0.05 - 0.03 * sin(2.1paperIn)).at(-160gone, -19 - 80(1 - up))
-        .fade(out(paperIn - 0.15, 0.25) * (1 - gone)) if paperIn > 0.15 and gone < 1
-      head("a recent paper", out(recent, 0.35) * (1 - out(word, 0.2)), 124)
-      grown = back(swap - 0.55, 0.45)
-      {
-        codeBars([[0, 420, 0], [1, 640, 1]], -480, 411, word - 0.2)
-        codeBars([[1, 560, 0], [2, 480, 1], [2, 690, 2]], -480, -217, word - 0.3)
-        code("number =").from(-480, 189, 78)
-        code("(score − average)").from(-480, 79, 78)
-        code("/").font("Spline Sans Mono SemiBold").from(-480, -93, 78)
-        wide = (327.6(1 + 1.35grown) + 44) * min(1, grown)
-        rect(wide, 92 + 98grown, 34).at(-386.4 - 22grown + wide / 2, -27 + 60grown - (92 + 98grown) / 2).ink(orange) if grown > 0
-        roll("standard_deviation", "average", run(swap, 0.75), 0, 0, 78, green, ink).scale(1 + 1.35grown).at(-386.4, -93 - 8grown)
-        tag("code simplified", -480, -455).fade(out(word - 0.6, 0.3))
-      }.fade(out(word - 0.2, 0.25) * (1 - out(anew, 0.25))) if word > 0.2 and anew < 0.25
-      head("one word changed", out(swap - 0.2, 0.35) * (1 - out(anew, 0.2)), 124)
-      training(t, 190, run(anew - 0.1, 0.7), #e1e4e9, #7c838e) if anew > 0.1
-      head("trained again from the start", out(anew - 0.2, 0.35), 120)
-      said(ink, white, no)
-    }, said(ink, gray, no)) if paperIn > 0 and now < 0.6
-
-    -- MaxRL: 97 tries get out
-    flood(spot(start), now, orange, {
-      corridors #ff7b48
-      go = ease(now - 0.05, 1.25)
-      for s in spread { steps(s, 30go, 0.7, 0.12).pen(1.8).ink(white) if not s.escapes }
-      for k in -4..4 { lane(win, winSteps).at(3.6k, 3.6k).draw(go).pen(4.2).ink(white) }
-      beads(win, winSteps * go, 900 / cell * t, 150 / cell, 9)
-      circle(24).at(spot(start))
-      lab("after changing one word").from(-480, 615, 48).fade(out(now - 0.3, 0.35))
-      count = big("{round(outAfter * soft(gotOut - 0.1, 0.9))}").from(-480, 489, 138)
-      { count; big("of 256 got out").from(-480 + count.width + 23, 489, 92) }.fade(out(gotOut, 0.35))
-      said(ink, orange, now > 0.15 and swell < 0.5)
-      -- the line gets wider until it is the ground of the next scene
-      lane(win, winSteps).pen(31 + 3400into(swell, 0.62)²).ink(white) if swell > 0
-    }, said(ink, white, no)) if now > 0
-
-    "We gave an AI {attempts} tries at this maze, and it ran into the same wall every time."
     "And this was after we'd trained it on thousands of other mazes."
-    "Before the training, its {attempts} tries took {|beforeRoutes|} different routes, and three of them got out."
-    "So we tried an idea from a recent paper."
-    "We changed one word in the training code, and trained the AI again from the start."
-    "This time, {outAfter} of its {attempts} tries got out."
+      headline("trained on thousands of mazes")
   }
-  scene "Many tries" by cut {
-    t = 0.. on "Giving" - 0.59s
-    one = 0.. on "only one" - 0.05s
-    writing = 0.. on "You could"
-    write = 0.. on "{attempts}" - 0.2s
-    test = 0.. on "then test" + 0.05s
-    works = 0.. on "and keep" + 0.3s
-    differ = 0.. on "But that" - 0.05s
-    usual = 0.. on "and the usual" - 0.02s
-    alike = 0.. on "make"
-    check = 0.. on "check" - 0.4s
 
-    rect(1080, 1350).ink(white)
-    hardProblem(t, one, writing, check).at(0, 1500into(writing, 0.45)) if writing < 0.45
-    {
-      merged = ease(differ - 0.05, 0.45)
-      grown = back(works - 0.15, 0.45) * (1 - merged)
-      if differ > 0.5 { waving(differ - 0.05, ink, white) } else {
-        for i in [1..256] ++ [working] {
-          size = back(write - 0.05 - 1.5rank[i], 0.35)
-          if size > 0 {
-            row = floor((i - 1) / 16); column = (i - 1) mod 16
-            done = out(test - 0.1 - 1.4(row + column / 16) / 16, 0.18) * (1 - merged)
-            hop = if differ > 0.05 then 9max(0, sin(7(differ - 0.05) - 0.45(row + column))) else 0
-            chosen = i == working
-            ground = blend(ink, if chosen then orange else #dde0e5, done); lines = blend(white, if chosen then ink else #b4b9c2, done)
-            card(i, 49size * (if chosen then 1 + 5.4grown else 1), 0, ground, lines).at(cardAt(i) + (0, hop))
-          }
-        }
-      }
-      left = 1 - out(works, 0.2)
-      lab("one program to write").from(-480, 607, 48).fade(out(writing - 0.35, 0.35) * left)
-      tally(round(mix(1, 256, run(write - 0.2, 1.4)²)), "version", "versions", 134).fade(out(write, 0.3) * left) if write > 0
-      head("one that works", out(works - 0.15, 0.35) * (1 - out(differ, 0.2)), 124)
-      head("all different", out(differ - 0.5, 0.35), 136)
-      y = 435 - 912 * (test - 0.1) / 1.4
-      rect(1000, 9).at(0, y - 4.5).ink(orange) if test > 0.1 and works == 0
-    } if writing > 0.2 and usual < 0.6
-    said(ink, white, no) if usual < 0.6
-    flood((0, -19), usual, green, {
-      waving(if usual < 0.3 then differ - 0.05 else 0, #17b377, white) if usual < 3.1
-      for b in 0..15 {
-        if usual > 0.85 + 2.25rank[byTurn[16b + 16]] { changedCards[b + 1].ground.ink(white); changedCards[b + 1].text.ink(green) } else {
-          for i in [byTurn[16b + n] for n in 1..16] {
-            k = out(usual - 0.55 - 2.25rank[i], 0.3)
-            card(i, 49(1 + 0.25 * sin(180° * k)), k, blend(#17b377, white, k), blend(white, green, k)).at(cardAt(i)) if k > 0
-          }
-        }
-      }
-      lab("after the usual training").from(-480, 607, 48).ink(white).fade(out(usual - 0.35, 0.35))
-      head("all the same", out(alike, 0.35), 136).ink(white)
-      said(#ffffff, green, no)
-    }, said(ink, white, no)) if usual > 0
+  scene "Before the training" by disc(place(start)) {
+    untrained
+    label("before the training")
+    maze #white
+    circle(24).at(place(start))
+    ring(18).pen(9).at(place(exit))
+
+    "Before the training, its {attempts} tries took {|before|} different routes,"
+      counted(floor(2..|before| in 3.4s), "different routes") on "{attempts}"
+      tangle(before, black) on "{attempts}" by draw every 0.013s in 0.8s
+    "and three of them got out."
+      headline("{gotOut(before)} of {attempts} got out")
+      tangle(before, ash)
+      wayOut.pen(11).at(14k, 14k) for k in -1..1 by draw every 0.12s in 0.9s
+  }
+
+  scene "A recent paper" by disc(place(exit)) {
+    blank
+    "So we tried an idea from a recent paper."
+      headline("a recent paper")
+      firstPage
+  }
+
+  scene "One word" {
+    blank
+    "number =".code(80).at(left, top: 450)
+    lineOfCode("standard_deviation")
+    otherLines
+    note("code simplified")
+
+    "We changed one word in the training code,"
+      headline("one word changed")
+      oneWordChanged #orange on "word"
+  }
+
+  scene "Trained again" {
+    blank
+    mazesRunPast(smoke)
+
+    "and trained the AI again from the start."
+      headline("trained again from the start")
+  }
+
+  scene "After changing one word" by disc(place(start)) {
+    maxrl
+    label("after changing one word")
+    maze #peach
+
+    "This time, {gotOut(afterMaxrl)} of its {attempts} tries got out."
+      counted(floor(0..gotOut(afterMaxrl) in 1.2s), "of {attempts} got out")
+      tangle(afterMaxrl, white) by draw every 0.005s in 0.8s
+      wayOut.pen(30) #white by draw in 1.2s
+      beads(wayOut, 900) after 0.9s
+      circle(24).at(place(start))
+  }
+
+  scene "Many tries" by stroke(wayOut) in 0.9s {
+    blank
+    n = 0..7 in 6.4s..8 on "only one" in 0.8s
+    countTries(max(1, ceil(n)))
+    tryAndCheck(n)
 
     "Giving an AI lots of tries is a good way to solve a hard problem."
     "If you can check the answers, only one of them has to be right."
-    "You could have it write {attempts} versions of a program, then test them all and keep one that works."
-    "But that only helps if the versions are different, and the usual way of training an AI tends to make it repeat itself."
+      "check the answer".heavy(66).at(left: -440, y: -260) #white on "check"
+      "right".heavy(92).boxed(46, 60).at(gap, -415) #orange on "right" by pop
   }
-  scene "Trial and error" by lineToYellow in 0.5s {
-    t = 0..
-    how = 0.. on "how" - 0.1s
-    called = 0.. on "It's called" - 0.1s
-    learning = 0.. on "reinforcement" - 0.1s
-    trial = 0.. on "trial" - 0.15s
-    past = 0.. on "Here's one" - 0.05s            -- the record of the training goes past
-    halt = 0.. on "There's a pink" - 1.5s         -- and stops at our problem
-    second = 0.. on "white" - 0.1s
-    area = 0.. on "area" - 0.05s
-    middle = 0.. on "The center"
-    moves = 0.. on "is on" - 0.15s
-    ask = 0.. on "How big" - 0.05s
-    wait = 0.. on "guess" + 0.63s
-    tries = 0.. on "The AI got" - 0.15s
-    tens = 0.. on "It said" - 0.05s
-    ten = 0.. on "ten times" - 0.1s
-    once = 0.. on "and a quarter" - 0.05s
-    right = 0.. on "A quarter is"
-    turned = 0.. on "If you turn" - 0.05s
-    same = 0.. on "the overlap always"
-    always = 0.. on "always" - 0.05s
-    lined = 0.. on "and when" - 0.35s
-    seen = 0.. on "you can see" + 0.05s
 
-    rect(1080, 1350).ink(yellow)
+  scene "Many versions" {
+    blank
+    "You could have it write {attempts} versions of a program,"
+      label("one program to write")
+      counted(floor(2..attempts in 2.1s), "versions")
+      differentVersions.clip(band) by pop every 0.007s in 0.4s
+    "then test them all"
+      y = 405..-485 in 1.3s
+      + paleAbove(y)
+      + across(y).pen(12) #orange
+    "and keep one that works."
+      headline("one that works")
+      differentVersions.clip(band)
+      paleAbove(-485)
+      program(20).scale(7).at(0, -28) #orange by pop
+    "But that only helps if the versions are different,"
+      headline("all different")
+      differentVersions.scale(1..3.5 in 2.4s).clip(band)
+  }
 
-    -- try, check, change the AI, and round again
-    if past < 0.55 {
-      gone = into(past - 0.05, 0.45)
-      loop(t).at(-700gone, 0).fade(1 - gone)
-      head("how the training works", out(how, 0.35) * (1 - out(called, 0.2)), 120)
-      head("reinforcement learning", out(learning, 0.35) * (1 - out(past, 0.2)), 120)
-      lab("learning by trial and error").from(-478, 421, 50).fade(out(trial, 0.35) * (1 - gone))
-    }
+  scene "All the same" by disc((0, -28)) {
+    grpo
+    label("after the usual training")
 
-    -- the researchers' training run, and the row of our problem
-    if past > 0.05 and halt < 1.85 {
-      x = past - 0.05
-      hit = back(halt, 0.4)
-      grow = into(halt - 0.85, 0.55)
-      {
-        head("the researchers’ training run", out(x - 0.25, 0.4), 120)
-        lab("16 dots: 16 tries at one math problem").from(-478, 427, 44).fade(out(x - 0.3, 0.4))
-        came = soft(x - 0.36, 0.4)
-        above = mix(45, 49, soft(x, 2.535))                              -- how many rows are above the picture
-        { recordNear.at(7.5, -481); ours.at(789.5 - 466, -592) if halt == 0 }.at(0, 371 + 37(above - 45))
-          .clip(rect(2300, 770).at(0, 6)).at(140(1 - came), 0).fade(came * (1 - 0.55 * min(1, hit)))
-        {
-          circle(15).at(-462, -425)
-          lab("right").from(-434, -440, 46)
-          ring(12.5).at(-270, -425).pen(5)
-          lab("wrong").from(-242, -440, 46)
-        }.fade(out(x - 0.5, 0.35))
-        { rect(313.6, 36, 18).ink(white); rect(313.6, 36, 18).outline(4); ours }.scale(1 + 0.62hit + 8grow)
-          .at(mix(mix(323.5, 250, hit), 0, grow), mix(371 - 37(61 - above), 31, grow)) if halt > 0
-      }.fade(1 - out(halt - 1.25, 0.4))
-    }
+    "and the usual way of training an AI"
+      differentVersions.scale(3.5).clip(band)
+    "tends to make it repeat itself."
+      headline("all the same")
+      equalVersions.scale(3.5..1 after 0.7s in 1s).clip(band)
+  }
 
-    -- two squares, the corner, and the question
-    if halt > 1.35 and tries < 0.6 {
-      x = halt - 1.35
-      gone = into(tries - 0.1, 0.45)
-      came = back(second, 0.6); slid = ease(moves, 1.3)
-      hot = out(ask - 0.1, 0.45)
-      pinkAt = (-220 - 900(1 - back(x - 0.1, 0.6)), -220)
-      whiteAt = (900(1 - came) + 236(1 - slid), 170(1 - slid))
-      {
-        square(side).at(pinkAt).ink(pink)
-        square(side).at(whiteAt).ink(white)
-        covered = (220 - whiteAt.x, 220 - whiteAt.y)                       -- the width and height of the overlap
-        rect(covered.x, covered.y).at(-covered / 2).ink(blend(blend(pink, white, 0.35), ink, hot)) if covered.x > 0 and covered.y > 0
-        square(side).at(pinkAt).outline(15)
-        square(side).at(whiteAt).outline(15)
-        shown = clamp(back(area, 0.35) * (1 - out(ask, 0.3)), 0, 1)
-        hop = 7 * max(0, sin(6area)) * (1 - out(area - 1.4, 0.3))
-        lab("area 1").from(pinkAt.x - 186, pinkAt.y - 186 + hop, 60).fade(shown)
-        lab("area 1").to(whiteAt.x + 186, whiteAt.y + 142 + hop, 60).fade(shown)
-        near = back(moves - 0.05, 0.35) * (1 - out(ask - 0.1, 0.3))
-        ring((44 + 8 * sin(9t)) * near - 5).pen(10).ink(orange) if near > 0.15
-        circle(25back(middle, 0.35) * (if moves == 0 then 1 + 0.25max(0, sin(8middle)) else 1)).at(whiteAt).ink(orange) if middle > 0
-        if hot > 0 {
-          if wait > 0 {
-            ring(86).at(-110, -110).pen(13).ink(blend(ink, yellow, 0.25))
-            arc(86, 90°, 90° - 360° * (1 - run(wait, 1.555))).at(-110, -110).pen(13).ink(yellow) if wait < 1.55
-          }
-          beat = if wait > 0 then 0 else if ask > 0.5 then 4 + 4 * sin(5(ask - 0.1)) else 8
-          big("?").mid(-110, -157 + beat, 132).ink(yellow).fade(hot)
-        }
-      }.scale(1 - 0.8gone).at(0, 31).fade(1 - gone)
-      head("two squares", out(x - 0.4, 0.35) * (1 - out(ask, 0.2)), 132)
-      head("How big is the overlap?", out(ask - 0.2, 0.35) * (1 - out(tries, 0.2)), 120)
-    }
-
-    -- what the 16 tries said
-    if tries > 0.2 and turned < 0.5 {
-      gone = into(turned, 0.45)
-      for i in 1..16 {
-        size = back(tries - 0.3 - 0.06(i - 1), 0.4)
-        a = answers[i]
-        half = worth[i] == 1/2; quarter = worth[i] == 1/4
-        x = tens - 0.2 - 0.11count(take(worth, i - 1).where(== 1/2))
-        pop = if half and x > 0 then exp(-6x) else 0
-        pale = if quarter then 0.6 * out(tens - 0.05, 0.25)
-          else 0.66 * (if half then out(once - 0.05, 0.3) else out(tens - 0.05, 0.3)) + 0.2 * out(right - 0.05, 0.3)
-        color = blend(ink, yellow, pale)
-        r = 92 * size * (1 + 0.16pop) * (1 - gone)
-        letter = if |letters(a)| > 8 then 34 else if |letters(a)| > 4 then 38 else 92
-        {
-          circle(r).ink(#ffda66) if half and x > 0 and once < 0.05
-          ring(r - 5 - 2.5pop).pen(10 + 5pop).ink(color)
-          written(a, letter * size * (1 - gone)).at(0, -0.36letter).ink(color)
-        }.at(answerAt(i)) if size > 0 and r > 8 and not (quarter and once > 0.05)
-      }
-      head("16 tries", out(tries - 0.25, 0.3) * (1 - out(tens, 0.2)), 132)
-      head("10 said a half", out(ten, 0.3) * (1 - out(once, 0.2)), 124)
-      head("1 said a quarter", out(once - 0.25, 0.3) * (1 - out(right, 0.2)), 116)
-      head("a quarter is right", out(right - 0.15, 0.3) * (1 - out(turned, 0.2)), 116)
-    }
-    tag("from the researchers’ training record", -480, -455).fade(out(tries - 0.5, 0.4) * (1 - out(turned, 0.3)))
-
-    -- the white square turns: what goes on one side comes back on the other
-    if turned > 0.15 {
-      x = turned - 0.5
-      angle = if x < 0 then 0 else -0.77 * sin(1.72x) * (1 - ease(lined, 1.592))
-      corner(p) = turn(p, angle)
-      wedge(from) = [(0, 0), (220 / cos(angle)) * (cos(from), sin(from)), 220 * (cos(from + angle), sin(from + angle))]
-      left = polygon(wedge(180°)); below = polygon(wedge(270°))
-      {
-        square(side).at(-220, -220).ink(pink)
-        square(side).spin(angle).ink(white)
-        overlap(angle).ink(ink)
-        if |angle| > 0.004 {
-          lost = if angle < 0 then left else below
-          gained = if angle < 0 then below else left
-          lost.ink(white); diagonals.clip(lost)
-          gained.ink(orange)
-        }
-        cutting = ease(seen, 0.6)
-        if cutting > 0 {
-          line((-440, -220), (-440 + 440cutting, -220)).pen(12)
-          line((-220, 0), (-220, -440cutting)).pen(12)
-          hop = 1 + 0.06 * max(0, sin(6(seen - 0.35)))
-          big("¼").mid(-110, -110 - 52hop, 150 * back(seen - 0.35, 0.35) * hop).ink(yellow) if seen > 0.36
-        }
-        square(side).at(-220, -220).outline(15)
-        square(side).spin(angle).outline(15)
-        circle(21).ink(yellow); ring(17.5).pen(7)
-      }.scale(back(turned - 0.15, 0.4)).at(0, 1)
-      stays = 1 - out(lined - 0.35, 0.25)
-      u = back(same, 0.35) * stays; v = back(always, 0.35) * stays
-      triangle(yes).scale(u).at(-184, 539) if u > 0
-      big("lost").from(-122, 517, 68).fade(clamp(u, 0, 1))
-      big("=").mid(52, 515, 76).fade(clamp(v, 0, 1))
-      triangle(no).scale(v).at(160, 539) if v > 0
-      big("gained").from(224, 517, 68).fade(clamp(v, 0, 1))
-      title("of the pink square", out(seen - 0.45, 0.35), 84, -228, 509, 714, 0)
-    }
-
-    -- the one right answer comes forward, fills in, and stays as the label of the proof
-    if once > 0.05 {
-      q = back(once - 0.05, 0.5); m = ease(turned, 0.5); x = right - 0.05
-      beat = if x > 0.6 and turned == 0 then 1 + 0.03 * sin(7x) else 1
-      r = mix(mix(92, 236, q) * (1 + (if x > 0 then 0.08 * exp(-6x) else 0)), 104, m) * beat
-      {
-        circle(r).ink(white); ring(r - 6.5).pen(13)
-        filled = out(x, 0.22)
-        circle(r * filled) if filled > 0
-        big("¼").mid(0, -0.4r, 1.08r).ink(if filled > 0.5 then yellow else ink)
-        e = out(x, 0.6)
-        ring(r + 150e - 8(1 - e)).pen(16(1 - e)) if 0 < e < 1
-      }.at(mix(mix(321, 0, q), -364, m), mix(mix(345, 24, q), 539, m))
-    }
-    said(ink, yellow, no)
+  scene "Trial and error" by stroke(across(-28)) in 0.8s {
+    realProblem
+    loop
 
     "To see why, let's look at how that training works."
-    "It's called reinforcement learning, and the AI learns by trial and error."
+      headline("how the training works") on "how"
+    "It's called reinforcement learning,"
+      headline("reinforcement learning")
+    "and the AI learns by trial and error."
+      + label("learning by trial and error")
+  }
+
+  scene "The training run" {
+    realProblem
+    headline("the researchers’ training run")
+    label("16 dots: 16 tries at one math problem")
+    legend
+
     "Here's one of the math problems from the researchers' own training run."
-    "There's a pink square and a white square, and each has an area of 1."
+      theRecord(140..ours in 3.4s).fade(1..0.35 on "own" in 0.4s)
+      ourProblem on "own" by pop
+  }
+
+  scene "Two squares" by stroke(across(-5)) in 0.8s {
+    realProblem
+    side = 450
+    pinkAt = (-245, -250)
+    whiteAt = (245, 205)
+    outlined(square(side)).at(pinkAt) #pink
+    outlined(square(side)).at(whiteAt) #white on "white" by pop
+
+    "There's a pink square and a white square,"
+      headline("two squares")
+    "and each has an area of 1."
+      + "area 1".heavy(92).at(pinkAt) on "each" by pop
+      + "area 1".heavy(92).at(whiteAt) on "each" by pop
     "The center of the white square is on a corner of the pink one."
+      side = ..520 on "is on" in 1.3s
+      pinkAt = ..(-130, -155) on "is on" in 1.3s
+      whiteAt = ..(130, 105) on "is on" in 1.3s
+      headline("two squares")
+      circle(28).at(whiteAt) #orange
     "How big is the overlap?"
+      headline("How big is the overlap?")
+      square(260).at(0, -25)
+      "?".heavy(220).at(0, -25) #yellow
     "Have a guess."
+      + arc(105, 90°, 90° - 360° * (0..1 in 2.2s)).pen(16).at(0, -25) #yellow
+  }
+
+  scene "Sixteen tries" by disc((0, -40)) {
+    realProblem
+    label("from the researchers’ training record")
+
     "The AI got {|answers|} tries."
-    "It said a half ten times, and a quarter just once."
+      headline("{|answers|} tries")
+      theAnswers(a => yes) by pop every 0.06s
+    "It said a half ten times,"
+      headline("{howMany("½")} said a half")
+      theAnswers(== "½")
+    "and a quarter just once."
+      headline("{howMany("¼")} said a quarter")
+      theAnswers(== "¼")
+      rightAnswer on "quarter" by pop
     "A quarter is the right answer."
-    "If you turn the white square, the overlap always stays the same size, and when the edges line up, you can see that it's a quarter of the pink square."
+      headline("a quarter is right")
+      theAnswers(== "¼")
+      quarter(250).at(0, -40)
   }
-  scene "One word" by discToAnswer in 0.5s {
-    t = 0..
-    counted = 0.. on "one" - 0.05s
-    change = 0.. on "and now" - 0.05s
-    more = 0.. on "to make" - 0.1s
-    how = 0.. on "How big" - 0.05s
-    program = 0.. on "and one line"
-    oneLine = 0.. on "line"
-    grpo = 0.. on "The usual" - 0.05s
-    used = 0.. on "and it's been"
-    scored = 0.. on "A right answer" - 0.5s
-    ones = 0.. on "scores … 1" - 0.2s
-    zeros = 0.. on "0" - 0.2s
-    taken = 0.. on "takes the … score" - 0.02s
-    minus = 0.. on "and subtracts"
-    averaged = 0.. on "subtracts the … average" - 0.02s
-    sixteenth = 0.. on "sixteenth" - 0.15s
-    divide = 0.. on "Then it" - 0.1s
-    standard = 0.. on "standard" - 0.02s
-    vary = 0.. on "measures"
-    settle = 0.. on "and that's" + 0.05s
-    quarter = 0.. on "that's a … quarter" - 0.1s
-    grown = 0.. on "So the right" + 0.01s
-    value = 0.. on "{byGrpo(1)}" - 0.05s
-    maxrl = 0.. on "The method in" - 0.05s
-    fromPaper = 0.. on "paper" - 0.05s
-    swap = 0.. on "word … divides"
-    small = 0.. on "One sixteenth is"
-    bigger = 0.. on "so the … result" - 0.2s
-    top = 0.. on "and the right answer" - 0.54s
 
-    -- the right answer is to become more likely. How much more is the question.
-    if grpo < 0.6 {
-      rect(1080, 1350).ink(yellow)
-      groundLine.ink(#d9a200).fade(out(change - 0.5, 0.4))
-      high = 2.2back(more - 0.1, 0.6) + out(how - 0.05, 0.5) * (3 + 3.2 * sin(3.1(how - 0.05)))
-      pulse = if more < 0.1 then 10 * max(0, sin(5(change - 1.2))) * out(change - 1.2, 0.2) else 0
-      if change < 1.2 {
-        for i in 0..15 {
-          a = answers[i + 1]; right = i == 3
-          k = ease(change - 0.02i, 0.85)
-          came = back(t - 0.1 - 0.025i, 0.35)
-          beat = if right and t > 0.9 then 1 + 0.07 * max(0, sin(6(t - 0.9))) * out(t - 0.9, 0.2) * (1 - k) else 1
-          r = mix(92, if right then 30 else 21, k) * came * beat
-          color = if right then ink else blend(ink, yellow, 0.4(1 - k))
-          pen = mix(10, 6, k)
-          letter = if |letters(a)| > 8 then 34 else if |letters(a)| > 4 then 38 else 92
-          {
-            circle(r).ink(if right then ink else yellow)
-            ring(r - pen / 2).pen(pen).ink(color) if not right
-            written(a, letter * came * (1 - 0.7k)).at(0, -0.36letter * (1 - k)).ink(if right then yellow else color)
-              .fade(clamp(1 - 2.2k, 0, 1)) if k < 0.45
-          }.at(mix(answerAt(i + 1).x, dotAt(i), k), mix(answerAt(i + 1).y, -269, k)) if r > pen / 2
-        }
-      } else { scores(high, -0.35 * back(more - 0.25, 0.5), i => if i == 3 then pulse else 0, 26, ink, ink, yellow, 0, 0) }
-      shown = back(change - 0.95, 0.35)
-      big(if how > 0.05 then "?" else "¼").mid(-270, -269 + 56high + pulse + 58, (if how > 0.05 then 120 else 92) * shown) if shown > 0
-      head("1 of 16 was right", out(counted, 0.35) * (1 - out(more, 0.25)), 124)
-      head("more likely", out(more - 0.2, 0.35) * (1 - out(how, 0.25)), 136)
-      head("How big is the change?", out(how - 0.2, 0.35), 120)
-      if program > 0 {
-        for [indent, long, i] in [[0, 360, 0], [1, 470, 1], [1, 540, 2], [2, 400, 3], [0, 300, 4]] {
-          w = max(34, long * out(program - 0.05i, 0.35))
-          rect(w, 34, 17).at(-156 + 54indent + w / 2, 334 - 70i).ink(#d9a200) if program > 0.05i
-        }
-        q = back(oneLine, 0.35)
-        beat = 6 * max(0, sin(5program))
-        rect(540 + 28q + 2beat, 34 + 18q + beat, min(26, 17 + 9q + beat / 2)).at(168, 194) if q > 0
-        title("one line of code", out(oneLine - 0.2, 0.35), 84, -156, -99, 642, 0)
-      }
-      said(ink, yellow, no)
-    }
+  scene "A quarter" by mix {
+    realProblem
+    angle = 0°
+    quarter(104).at(-376, 530)
+    turned(angle).at(130, 105)
 
-    -- GRPO: subtract the average, and divide by the standard deviation
-    flood((-270, -269), grpo, green, {
-      groundLine #2fb37c
-      idle = out(grpo - 0.6, 0.4) * (1 - out(scored - 0.5, 0.4))
-      wide = out(vary, 0.3) * (1 - out(settle, 0.4))
-      high = byGrpo(1) * back(grown - 0.05, 0.55)
-      gone = 1 - out(grown, 0.15)
-      hop(i) = 13 * max(0, sin(4.6grpo - 0.42i)) * idle + (if i == 3 then 46 * wide * (0.6 + 0.4 * sin(6vary)) else 0)
-      scores(high, -0.25 * back(grown - 0.05, 0.4), hop,
-        26, white, white, green, out(ones, 0.3) * gone, out(zeros, 0.3) * gone)
-      {
-        title("GRPO", out(grpo - 0.3, 0.35), 150, -156, 495, 642, 0)
-        lab("used to train DeepSeek-R1").from(-152, 413, 48).fade(out(scored - 0.38, 0.3))
-        leaves = ease(scored, 0.45)
-        {
-          rect(636, 256, 46)
-          big("used to train").mid(0, 30, 64).ink(green)
-          big("DeepSeek-R1").mid(0, -70, fitting("DeepSeek-R1", 110, 560)).ink(green)
-        }.scale(back(used, 0.45) * mix(1, 0.86, leaves) * (1 + 0.014 * sin(5used))).at(162, -5).fade(1 - leaves) if used > 0 and leaves < 1
-        lineOfCode(white, green, white, hill(taken, minus), hill(averaged, divide), hill(standard, grown - 0.35), 0, "standard_deviation")
-          .fade(out(grpo - 0.9, 0.4))
-        sums("1", 105).fade(out(taken - 0.07, 0.25))
-        sums("  − 1/16", 105).fade(out(sixteenth, 0.25))
-        sums("         = 15/16", 105).fade(out(sixteenth - 0.6, 0.25))
-        sums("15/16 ÷ 1/4", 25).fade(out(quarter, 0.3))
-        title("{byGrpo(1)}", out(value, 0.3), 236, -162, -195, 648, 0)
-        e = out(grown - 0.15, 0.5)
-        ring(34 + 80e - 6(1 - e)).at(-270, -269 + 56high).pen(12(1 - e)) if grown > 0.05 and e < 1
-        tag("code simplified", -156, -455).fade(out(grpo - 1.1, 0.3))
-      }.ink(white)
-      said(#ffffff, green, no)
-    }, said(ink, yellow, no)) if grpo > 0 and maxrl < 0.6
+    "If you turn the white square, the overlap always stays the same size,"
+      angle = ..-38° on "turn" in 1.2s..38° on "always" in 2.4s
+      lostAndGained on "turn"
+    "and when the edges line up, you can see that it's a quarter
+      of the pink square."
+      angle = ..0° in 1.2s
+      "of the pink square".heavy(84).at(left: -235, y: 530) on "quarter"
+      inFour.at(130, 105) on "quarter"
+  }
 
-    -- MaxRL: divide by the average instead, on the same scale
-    flood((-270, -59), maxrl, orange, {
-      groundLine #ff9a70
-      x = top - 0.6                                    -- the time since the result goes up to 15
-      settled = ease(maxrl - 0.25, 0.5)
-      shake = if x > 0.2 then -9 * exp(-7(x - 0.2)) * sin(60x) else 0
-      {
-        mark = out(maxrl - 0.6, 0.4)
-        if mark > 0 {
-          line((-332, -269 + 56byGrpo(1)), (-332 + 124mark, -269 + 56byGrpo(1))).pen(14).ink(green)
-          big("{byGrpo(1)}").to(-346, -287 + 56byGrpo(1), 50).fade(mark)
-        }
-        scores(if x < 0 then byGrpo(1) * (1 - settled) else byMaxrl(1) * back(x, 0.62), if x < 0 then -0.25(1 - settled) else -back(x, 0.4),
-          i => 13 * max(0, sin(4.6maxrl - 0.42i)) * out(maxrl - 0.8, 0.4) * (1 - out(top, 0.4)), 34, ink, white, orange, 0, 0)
-        e = out(x - 0.25, 0.65)
-        ring(36 + 210e - 9(1 - e)).at(-270, -269 + 56byMaxrl(1)).pen(18(1 - e)).ink(white) if 0 < e < 1
-        title("MaxRL", out(maxrl - 0.3, 0.35), 150, -156, 495, 642, 0)
-        lab("the method in the paper").from(-152, 413, 48).fade(out(fromPaper, 0.35))
-        lineOfCode(ink, white, ink, 0, 0, 1, run(swap, 0.85), "average").fade(out(maxrl - 0.4, 0.4))
-        compared = out(small, 0.3) * (1 - out(bigger, 0.2))
-        {
-          k = out(small - 0.37, 0.4)
-          lab("the average").from(-152, 149, 40).fade(k)
-          rect(120k, 50, 10).at(-156 + 60k, 108).ink(white) if k > 0
-          big("1/16").from(-138 + 120k, 89, 60) if k > 0
-          lab("the standard deviation").from(-152, 19, 40)
-          rect(480, 50, 10).at(84, -22)
-          big("1/4").from(342, -41, 60)
-        }.fade(compared) if compared > 0
-        sums("15/16 ÷ 1/16", 105).fade(out(bigger - 0.15, 0.3))
-        big("{byMaxrl(1)}").from(-14, 0, 330).ink(white).scale(back(x, 0.42)).at(-156, -217) if x > 0
-      }.at(0, shake)
-      tag("code simplified", -156, -455).fade(out(maxrl - 0.6, 0.3))
-      said(ink, orange, no)
-    }, said(#ffffff, green, no)) if maxrl > 0
+  scene "More likely" by disc((-376, 530)) {
+    realProblem
+    "So one of the 16 answers was right,"
+      headline("{hard.right} of 16 was right")
+      theAnswers(== "¼")
+      rightAnswer
+    "and now the training changes the AI to make that answer more likely."
+      up = 0..12 on "changes" in 3s
+      headline("more likely")
+      onTheLine(up)
+      quarter(30 + 8up).at(rightOne(up))
+  }
 
-    "So one of the 16 answers was right, and now the training changes the AI to make that answer more likely."
-    "How big the change is depends on a number, and one line of code works that number out."
-    "The usual method is called GRPO, and it's been used to train well-known AI models like DeepSeek's R1."
+  scene "How big is the change?" by disc(rightOne(12)) {
+    bothMethods
+    headline("How big is the change?")
+    up = swaying
+    onTheLine(up)
+    unknown.at(rightOne(up))
+
+    "How big the change is depends on a number,"
+    "and one line of code works that number out."
+      label("one line of code") on "one"
+      lineOfCode("?") on "one"
+  }
+
+  scene "GRPO" by disc(rightOne(12)) {
+    grpo
+    up = swaying
+    code = lineOfCode("standard_deviation")
+    difference = "1 − {fraction(hard.average)}"
+    result = fraction(1 - hard.average)
+    "GRPO".heavy(190)
+    label("the usual method")
+    code
+    onTheLine(up)
+    theScores on "scores"
+    note("code simplified")
+
+    "The usual method is called GRPO,"
+      unknown.at(rightOne(up))
+    "and it's been used to train well-known AI models like DeepSeek's R1."
+      + "used to train\nDeepSeek-R1".heavy(98).at(left: -130, y: -20) on "used"
     "A right answer scores 1, and a wrong answer scores 0."
-    "The code takes the score and subtracts the average, which is one sixteenth here."
-    "Then it divides by the standard deviation, which measures how much the scores vary, and that's a quarter."
-    "So the right answer gets {byGrpo(1)}."
-    "The method in the paper is called MaxRL, and it changes one word: it divides by the average instead."
-    "One sixteenth is a lot smaller than a quarter, so the result is a lot bigger, and the right answer gets {byMaxrl(1)}."
+      up = ..0 in 0.5s
+      scored(1, "right").at(-250, -20) on "1" by pop
+      scored(0, "wrong").at(250, -20) on "0" by pop
+    "The code takes the score and subtracts the average,
+      which is one sixteenth here."
+      code.part("score").marked on "score" until "subtracts"
+      step1("1") on "score" until "average" by cut
+      code.part("average").marked on "average"
+      step1(difference) on "average" until "sixteenth" by cut
+      step1("{difference} = {result}") on "sixteenth" by cut
+      bar(hard.average, "the average").at(left, y: -190) on "average"
+    "Then it divides by the standard deviation,
+      which measures how much the scores vary, and that's a quarter."
+      code.part("standard_deviation").marked on "standard"
+      step1("{difference} = {result}")
+      step2("{result} ÷ {fraction(hard.deviation)}") on "quarter"
+      bar(hard.deviation, "the standard deviation").at(left, y: -190)
+        on "vary" by grow every 0.8s
+    "So the right answer gets {byGrpo(hard)}."
+      up = ..byGrpo(hard) in 0.8s
+      step1("{difference} = {result}")
+      step2("{result} ÷ {fraction(hard.deviation)}")
+      "{byGrpo(hard)}".heavy(250).at(left: -200, y: -212) by pop
   }
-  scene "An easier problem" by barsToWhite in 0.5s {
-    t = 0..
-    easier = 0.. on "easier" - 0.1s
-    fifteen = 0.. on "which"
-    grpo = 0.. on "With GRPO" - 0.05s
-    those = 0.. on "those"
-    total = 0.. on "{15 * byGrpo(15)}"
-    equal = 0.. on "the same as"
-    strong = 0.. on "So the training"
-    certain = 0.. on "and the AI gets" - 0.05s
-    alone = 0.. on "same answers" - 0.1s
-    why = 0.. on "The researchers"
 
-    -- 1 of 16 tries is right at the hard problem, and 15 of 16 at the easy one
-    if grpo < 0.6 {
-      rect(1080, 1350).ink(white)
-      names(out(t - 0.2, 0.3), out(easier, 0.35))
-      sixteen(-250, 1, i => back(t - 0.2 - 0.02i, 0.35), i => yes, i => 0)
-      sixteen(250, 15, i => back(easier - 0.1 - 0.03i, 0.35), i => fifteen > 0.11i,
-        i => 9 * max(0, sin(6(fifteen - 1.8) - 0.4i)) * out(fifteen - 1.8, 0.3))
-      twoSquares(170).scale(back(t - 0.25, 0.45)).at(-250, 271) if t > 0.25
-      title("1 of 16 right", out(t - 0.35, 0.35), 74, -250, -33, 540, 1/2)
-      big("{min(15, floor(fifteen / 0.11) + 1)} of 16 right").mid(250, -33, fitting("15 of 16 right", 74, 420)) if fifteen > 0
-      head("an easier problem", out(easier, 0.35), 118)
-      said(ink, white, no)
-    }
+  scene "MaxRL" by disc(rightOne(byGrpo(hard))) {
+    maxrl
+    up = swaying
+    "MaxRL".heavy(190)
+    label("the method in the paper")
+    onTheLine(up) #white
+    note("code simplified")
 
-    -- GRPO: fifteen small numbers add up to the same as the one large number
-    flood((250, -189), grpo, green, {
-      gone = into(certain, 0.4)
-      if certain < 0.4 {
-        beat = 1 + 0.045 * max(0, sin(5strong))
-        n = count([i for i in 0..14 if those > 0.14i])
-        {
-          for i in 0..n - 1 {
-            k = back(those - 0.14i, 0.35)
-            high = 104 * byGrpo(15) * beat
-            rect(270, high - 4).at(250 + 420(1 - min(1, k)), -90 + (i + 1/2) * high).fade(clamp(1.5k, 0, 1))
-          }
-          high = 104 * byGrpo(1) * back(equal, 0.6) * beat
-          rect(270, high - 1).at(-250, -88 + high / 2) if high > 1
-          names(1, 1)
-          sixteen(-250, 1, i => 1, i => yes, i => 14 * max(0, sin(6equal)) * out(equal, 0.2) * (1 - out(equal - 1.6, 0.3)))
-          sixteen(250, 15, i => 1, i => yes, i => if those > 0.14i then 12 * exp(-6(those - 0.14i)) else 0)
-          head("GRPO", out(grpo - 0.3, 0.35), 150)
-          above = -89 + 104 * 3.75beat + 34
-          big("{n * byGrpo(15) as 0.00}").mid(250, above, 120 * (if total > 0 then back(total, 0.35) else 1)) if n > 0
-          big("{byGrpo(1)}").mid(-250, above, 120back(equal - 0.35, 0.35)) if equal > 0.35
-          lab("the same total").to(480, 501, 60).fade(out(equal - 0.1, 0.35))
-          for x in -99..99 by 28 { line((x, 301), (x + 4, 301)).pen(10) if (x + 99) / 198 < out(equal - 0.6, 0.5) }
-        }.ink(white).fade(1 - gone)
-      }
+    "The method in the paper is called MaxRL,"
+      lineOfCode("standard_deviation")
+      unknown.at(rightOne(up)) #white
+    "and it changes one word: it divides by the average instead."
+      up = ..0 in 0.5s
+      lineOfCode("standard_deviation")
+      oneWordChanged on "changes"
+    "One sixteenth is a lot smaller than a quarter,"
+      lineOfCode("average")
+      bar(hard.average, "the average").at(left, y: 35)
+      bar(hard.deviation, "the standard deviation").at(left, y: -145)
+    "so the result is a lot bigger,"
+      lineOfCode("average")
+      step1("{fraction(1 - hard.average)} ÷ {fraction(hard.average)}").at(248, 0)
+    "and the right answer gets {byMaxrl(hard)}."
+      up = ..byMaxrl(hard) in 0.8s
+      + "{byMaxrl(hard)}".heavy(400).at(left: -200, y: -140) #white by pop
+      + lastTime
+  }
 
-      -- the maze from the start: many routes before the training, and one after it
-      if certain > 0.15 {
-        came = out(certain - 0.15, 0.4)
-        go = ease(certain - 0.25, 0.7)
-        thick = ease(certain - 0.9, 1.742)
-        u = why - 0.35                                 -- more and more tries hit the wall, one in a quarter of a second
-        n = max(0, floor(u / 0.25)); part = if u > 0 then u / 0.25 - n else 0
-        {
-          cornersOut(corridors, ease(certain - 0.05, 0.6)) #17b377
-          for i in 1..256 {
-            left = 1 - out(certain - 0.9 - 1.542leaving[i], 0.35)
-            steps(tangle[i], 30go, left, 0.4).pen(3).ink(white) if left > 0
-          }
-          stripes(9(u - 0.25)) if u > 0.25
-          lane(dud, dudSteps * go).pen(mix(4, 26, thick)).ink(white)
-          if thick > 0.9 {
-            stopped(46 * back(alone - 0.2, 0.35) * (1 + (if u > 0.25 then 0.3 * exp(-4part) else 0))).at(wall) if alone > 0.2
-            circle(26).at(along(dud, dudSteps * part²)).ink(ink) if u > 0
-          }
-          circle(24).at(spot(start)).ink(ink)
-          rect(1020, 196, 40).at(0, 567).ink(green) if u > 0.36
-          lab("the maze at the start").from(-480, 607, 48).ink(white).fade(out(certain - 0.35, 0.3))
-          turned = out(alone, 0.25)
-          title("before: 177 routes", out(certain - 0.4, 0.3) * (1 - turned), 108, -480, 491, 966, 0).ink(white)
-          title("after GRPO: 1 route", turned, 108, -480, 491, 966, 0).ink(white)
-        }.fade(came)
-      }
-      said(#ffffff, green, why > 0.9)
-    }, said(ink, white, no)) if grpo > 0
+  scene "An easier problem" by bars {
+    blank
+    headline("an easier problem")
+    large(hard)
+    large(easy, 0..16 on "which" in 1.6s) on "easier" by pop
 
     "Now take an easier problem, which the AI gets right\n15 times out of 16."
-    "With GRPO, those 15 right answers add up to {15 * byGrpo(15)}, the same as the one right answer to the hard problem."
-    "So the training changes the AI just as much for a problem it can already solve, and the AI gets more and more certain of the same answers."
+  }
+
+  scene "The same total" by disc((250, -300)) {
+    grpo
+    "GRPO".heavy(190)
+    small(hard)
+    small(easy)
+
+    "With GRPO, those 15 right answers add up to {total(byGrpo, easy)},"
+      pile(byGrpo, easy, 100) on "those" by pop every 0.15s
+    "the same as the one right answer to the hard problem."
+      + pile(byGrpo, hard, 100) on "one" by pop every 0.3s
+      + "=".heavy(200).at(0, 60) on "hard" by pop
+      + "the same total".at(right, top: 560) on "same"
+    "So the training changes the AI just as much for a problem
+      it can already solve,"
+      + small(easy).part("easy problem").marked on "problem"
+  }
+
+  scene "One route" by stroke(stuck) in 0.8s {
+    grpo
+    label("the maze at the start")
+    maze #mint
+
+    "and the AI gets more and more certain of the same answers."
+      headline("before: {|before|} routes")
+      tangle(before, white)
     "The researchers think that's why it ends up repeating itself."
+      headline("after GRPO: {|afterGrpo|} route")
+      stripes(stuck, 0..30).clip(band)
+      sameRoute(8)
   }
-  -- From here on a clock starts at −1 one second before its word, because some things happen a little earlier than the word
-  scene "Both problems" by barsToOrange in 0.5s {
-    t = 0..
-    easy = -1.. on "easy" - 1.05s
-    one = -1.. on "{15 * byMaxrl(15)}" - 1.2s
-    fifteen = -1.. on "{byMaxrl(1)}" - 1.25s
-    better = -1.. on "That's better" - 1s
-    both = -1.. on "both problems right" - 1.05s
-    grid = -1.. on "Here are" - 1.05s
-    each = -1.. on "Every square" - 1s
-    fill = -1.. on "and it's filled" - 0.95s
-    strip = -1.. on "That makes" - 1s
-    chance = -1.. on "and the more" - 1s
-    easier = -1.. on "One more right" - 0.95s
-    single = -1.. on "would add {oneEasier} square" - 1s
-    harder = -1.. on "but one more" - 0.95s
-    whole = -1.. on "would add {oneHarder}" - 0.95s
-    so = -1.. on "So the hard" - 1s
-    times = -1.. on "times" - 1.2s
 
-    -- With MaxRL the easy problem's right answers add up to 1, and the hard problem's one gets 15
-    if grid < 0.6 {
-      rect(1080, 1350).ink(orange)
-      a = 38 * 15 * byMaxrl(15) * back(easy, 0.9); b = 38 * byMaxrl(1) * back(fifteen, 0.65)
-      { rect(270, a).at(250, -89 + a / 2) if a > 0; rect(270, b - 1).at(-250, -89 + b / 2) if b > 1 } #f4f5f7
-      names(out(t - 0.15, 0.3), out(t - 0.15, 0.3))
-      sixteen(-250, 1, i => back(t - 0.15 - 0.02i, 0.35), i => yes,
-        i => 16 * max(0, sin(6fifteen)) * out(fifteen + 0.3, 0.2) * (1 - out(fifteen - 1.6, 0.3)))
-      sixteen(250, 15, i => back(t - 0.15 - 0.02i, 0.35), i => yes,
-        i => 12 * max(0, sin(7easy - 0.4i)) * out(easy, 0.2) * (1 - out(easy - 1.6, 0.3)))
-      big("{round(15 * byMaxrl(15))}").mid(250, -11, 200back(one - 0.15, 0.35)).ink(white) if one > 0.15
-      big("{byMaxrl(1)}").mid(-250, 271, 210back(fifteen - 0.2, 0.4)).ink(orange) if fifteen > 0.2
-      title("MaxRL", out(t - 0.35, 0.35), 150, 480, 495, 960, 1)
-      lab("better for getting").to(480, 405, 52).fade(out(better - 0.2, 0.35))
-      lab("both problems right").to(480, 341, 52).fade(out(both, 0.35))
-      said(ink, orange, no)
-    }
+  scene "Fifteen to one" by bars {
+    maxrl
+    "MaxRL".heavy(190).at(right, top)
+    small(hard)
+    small(easy)
 
-    -- The 16 tries at each problem move to the sides of a grid
-    flood((0, -289), grid, white, {
-      ruled(run(grid - 0.35, 1))
-      big("easy problem").mid(56, -467, 66).fade(out(grid - 0.6, 0.35))
-      big("hard problem").size(66).spin(90°).at(-470, 55).fade(out(grid - 0.75, 0.35))
-
-      -- a square stands for one easy try and one hard try
-      if each > 0 and fill < 0.2 {
-        long = 0.8858
-        n = min(4, floor(each / long)); u = each / long - n
-        k = soft(u, 0.3) * (1 - out(fill, 0.15))
-        (i, j) = pairs[n + 1]
-        {
-          meeting(i, j, k, 20)
-          ring(22.5).pen(9).at(column(i), -383); ring(22.5).pen(9).at(-382, row(j))
-          square(42 * (1 + 0.3 * exp(-9 * max(0, u - 0.25))), 8).at(column(i), row(j)).outline(10)
-        }.ink(orange).fade(k)
-      }
-
-      -- it is filled in if both are right: 15 squares in the row of the one right hard try
-      n = fill / 0.117
-      for i in 0..14 {
-        up = (if strip > 0 and chance < 0 then 14 * max(0, sin(9strip - 0.5i)) * (1 - out(strip - 1.2, 0.3)) else 0)
-          + (if chance > 0 then 15 * max(0, sin(6chance - 0.42i)) * (1 - out(easier + 0.4, 0.3)) else 0)
-        filled(i, 0, back(fill - 0.117(i + 0.55), 0.28), up).ink(ink) if n > i + 0.55
-      }
-      meeting(min(14, floor(n)), 0, clamp(1.7(n - min(14, floor(n))), 0, 1), 0) if 0 < n < 15.4
-
-      -- the tries themselves
-      blueIn = back(easier - 0.1, 0.3) * (1 - out(harder + 0.35, 0.3))
-      for i in 0..15 {
-        k = ease(grid - 0.1 - 0.02i, 0.75)
-        place(x, i) = (x - 87 + 58 * (i mod 4), -239 - 58 * floor(i / 4))
-        r = mix(21, 17, k)
-        { if i < 15 { circle(r * (if i < n < i + 1 then 1.3 else 1)) } else { ring(r - 3).pen(6) } }
-          .at(mix(place(250, i), (column(i), -383), k))
-        { if i == 0 { circle(r) } else { ring(r - 3).pen(6) } }
-          .at(mix(place(-250, if i == 0 then 3 else if i <= 3 then i - 1 else i), (-382, row(i)), k))
-      }
-      circle(21blueIn).at(column(15), -383).ink(blue) if blueIn > 0
-      circle(21back(harder - 0.1, 0.3)).at(-382, row(1)).ink(orange) if harder > 0.1
-
-      -- one more right answer to the easy problem is one more square
-      if blueIn > 0 {
-        line((column(15), -363), (column(15), row(0))).draw(out(single + 0.35, 0.4) * blueIn).pen(9).ink(blue) if single > -0.35
-        filled(15, 0, back(single, 0.4) * blueIn, 0).ink(blue) if single > 0
-        k = out(single - 0.1, 0.6)
-        ring(30 + 70k - 6(1 - k)).pen(12(1 - k)).at(column(15), row(0)).ink(blue) if 0 < k < 1
-      }
-      -- one more right answer to the hard problem is a whole row
-      line((-364, row(1)), (column(14), row(1))).draw(out(whole + 0.55, 0.6)).pen(9).ink(orange) if whole > -0.55 and whole < 1.2
-      for i in 0..14 {
-        u = soft(whole - 0.045i, 0.42)
-        filled(i, 1, 1, 690(1 - u) + 12 * max(0, sin(6so - 0.42i)) * (if so > 0 then 1 else 0)).ink(orange) if u > 0
-      }
-
-      large("15", back(strip - 0.1, 0.42) * (1 - out(easier + 0.1, 0.2)), 380, 11).ink(ink)
-      large("+1", back(single, 0.42) * (1 - out(harder + 0.15, 0.2)), 400, -49).ink(blue)
-      large("+15", back(whole - 0.75, 0.42), 400, -49).ink(orange)
-      big("of 256 squares").mid(56, -99, 84).fade(out(chance - 0.25, 0.35) * (1 - out(easier + 0.1, 0.2)))
-      head("16 tries at each", hills(grid - 0.5, each + 0.05), 124)
-      head("1 easy try + 1 hard try", hills(each - 0.1, fill + 0.15), 124)
-      head("both right", hills(fill - 0.05, strip + 0.05), 136)
-      head("15 squares", hills(strip - 0.05, chance + 0.05), 136)
-      head("chance of getting both right", hills(chance - 0.15, easier + 0.1), 124)
-      head("1 more right on the easy one", hills(easier - 0.1, single + 0.1), 124)
-      head("1 more square", hills(single - 0.1, harder + 0.1), 124)
-      head("1 more right on the hard one", hills(harder - 0.1, whole + 0.1), 124)
-      head("15 more squares", hills(whole - 0.1, times + 0.05), 124)
-      head("15 times as much", out(times, 0.35), 124)
-      said(ink, white, no)
-    }, said(ink, orange, no)) if grid > 0
-
-    "With MaxRL, the easy problem adds up to {15 * byMaxrl(15)}, and the hard one gets {byMaxrl(1)}."
+    "With MaxRL, the easy problem adds up to {total(byMaxrl, easy)},"
+      pile(byMaxrl, easy, 32) #white on "easy" by pop every 0.09s
+    "and the hard one gets {total(byMaxrl, hard)}."
+      + pile(byMaxrl, hard, 32) #white by pop every 0.3s
     "That's better if you want the AI to get both problems right."
+      + "better for getting\nboth problems right".at(right, top: 400)
+  }
+
+  scene "Both problems" by disc((250, -100)) {
+    blank
+    easyTry = mark(yes).at(crossing(16, 0)) #blue      -- one more right answer
+    hardTry = mark(yes).at(crossing(0, 2)) #orange
+    bothTries
+    bothRight(i, 1) for i in 1..15 on "filled" by pop every 0.07s
+
     "Here are its 16 tries at each one."
-    "Every square in this grid stands for one easy try and one hard try, and it's filled in if both are right."
-    "That makes {squaresFilled(15, 1)} squares, and the more squares are filled in, the better the AI's chance of getting both problems right."
-    "One more right answer to the easy problem would add {oneEasier} square, but one more right answer to the hard problem would add {oneHarder}."
-    "So the hard problem should count {oneHarder} times as much."
+      headline("16 tries at each")
+    "Every square in this grid stands for one easy try and one hard try,"
+      headline("1 easy try + 1 hard try")
+      pair((5, 13)..(13, 9)..(8, 5) in 4s)
+    "and it's filled in if both are right."
+      headline("both right")
+    "That makes {squares} squares,"
+      + big("{squares}", "of 256 squares") on "{squares}" by pop
+    "and the more squares are filled in, the better the AI's chance
+      of getting both problems right."
+      headline("chance of getting both right")
+      bothRight(i, j) #gray for j in 2..16 for i in 1..16
+        on "more" by pop every 0.013s
+      big("{squares}", "of 256 squares")
+    "One more right answer to the easy problem would add {oneMoreEasy} square,"
+      headline("1 more right on the easy one")
+      easyTry
+      bothRight(16, 1) #blue on "add" by pop
+      big("+{oneMoreEasy}", "square") #blue on "add" by pop
+    "but one more right answer to the hard problem would add {oneMoreHard}."
+      headline("1 more right on the hard one")
+      hardTry
+      bothRight(i, 2) #orange for i in 1..15 on "add" by pop every 0.05s
+      big("+{oneMoreHard}", "squares") #orange on "add" by pop
+    "So the hard problem should count {oneMoreHard} times as much."
+      headline("{oneMoreHard} times as much")
+      hardTry
+      bothRight(i, 2) #orange for i in 1..15
+      big("+{oneMoreHard}", "squares") #orange
+      easyTry
+      bothRight(16, 1) #blue
+      counted("+{oneMoreEasy}", "square").at(80, 360) #blue
+        on "{oneMoreHard}" by pop
   }
-  scene "Every problem" by lineToWhite in 0.5s {
-    t = 0..
-    thousands = -1.. on "thousands" - 1.3s
-    every = -1.. on "MaxRL makes" - 1s
-    high = -1.. on "as high" - 1.05s
-    named = -1.. on "That's called" - 0.95s
-    maximum = -1.. on "called … maximum" - 1.15s
-    likelihood = -1.. on "likelihood" - 1.02s
-    maxrl = -1.. on "where … MaxRL" - 1.02s
 
-    -- Thousands of problems, and the chance of getting every single one of them right
-    if named < 0.6 {
-      rect(1080, 1350).ink(white)
-      problems(t, out(every, 0.5), ease(high + 0.25, 1.735))
-      head("thousands of problems", hills(thousands, every + 0.05), 124)
-      head("the chance of getting every one right", hills(every - 0.15, high + 0.05), 124)
-      head("as high as possible", out(high - 0.1, 0.35), 124)
-      lab("Each square is one problem.").from(-480, -417, 42).fade(out(t - 0.6, 0.4))
-      fuller = "Fuller means a better chance of getting it right."
-      lab(fuller).from(-480, -469, min(42, 42 * 960 / lab(fuller).size(42).width)).fade(out(t - 1, 0.4))
-      said(ink, white, no)
-    }
-
-    -- The name
-    flood((0, 31), named * 0.6 / 0.55, ink, {
-      title("Maximum", out(maximum, 0.35), 196, -486, 371, 972, 0)
-      title("likelihood", out(likelihood, 0.35), 196, -486, 175, 972, 0)
-      w = 960 * ease(likelihood - 0.3, 0.6)
-      rect(w, 16).at(-480 + w / 2, 117).ink(orange) if w > 0
-      lab("“likelihood” is another word for chance").from(-480, 45, 50).fade(out(likelihood - 0.35, 0.35))
-      big("Max").from(-486, 371, fitting("Maximum", 196, 972)).ink(orange).fade(out(maxrl + 0.25, 0.4)) if maxrl > -0.25
-      former = big("Max").from(0, 0, 282)
-      former.ink(orange).scale(back(maxrl, 0.42)).at(-494, -289) if maxrl > 0
-      big("RL").from(0, 0, 282).scale(back(maxrl - 0.25, 0.4) * (1 + 0.03 * sin(7 * max(0, maxrl - 0.7))))
-        .at(-498 + former.width, -289) if maxrl > 0.25
-      lab("RL: reinforcement learning").from(-480, -389, 50).fade(out(maxrl - 0.6, 0.35))
-      said(white, ink, no)
-    }.ink(white), said(ink, white, no)) if named > 0
-
+  scene "Every problem" by stroke(across(-285)) in 0.8s {
+    blank
     "It works the same way with thousands of problems."
-    "MaxRL makes the chance of getting every single one right as high as possible."
-    "That's called maximum likelihood, and it's where MaxRL gets its name."
+      headline("thousands of problems")
+      chances(0)
+    "MaxRL makes the chance of getting every single one right
+      as high as possible."
+      headline("the chance of getting every one right")
+      label("as high as possible") on "as high"
+      chances(0..1 in 4.4s)
   }
-  scene "The test" by lineToTest in 0.5s {
-    t = 0..
-    first = -1.. on "With one" - 1s
-    helped = -1.. on "helped" - 1s
-    seven = -1.. on "{percent(once[1])}" - 0.95s
-    thirty = -1.. on "30" - 0.95s
-    many = -1.. on "But with" - 1s
-    before = -1.. on "it could solve" - 0.85s
-    grpo = -1.. on "After GRPO" - 0.85s
-    maxrl = -1.. on "After MaxRL" - 0.85s
-    rect(1080, 1350).ink(white)
 
-    -- One of the test problems, worked out with bolts of cloth
-    if first < 0.1 {
-      gone = into(first + 0.35, 0.45)
-      {
-        head("grade school math", out(t - 0.3, 0.35), 124)
-        lab("one of the test problems").from(-480, 607, 48).fade(out(t - 0.45, 0.35))
-        { rect(960, 544, 44) #ffffff; rect(960, 544, 44).outline(10) }.scale(back(t - 0.35, 0.45)).at(0, 151) if t > 0.35
-        for i in 0..4 { big(question[i + 1]).from(-424, 327 - 92i, 72).fade(out(t - 0.6 - 0.28i, 0.3)) }
-        jump(i) = 12 * max(0, sin(6(t - 3.9) - 0.7i)) * out(t - 3.9, 0.2)
-        cloth(x, start, color, i) = { bolt(color).scale(0.9 * back(t - start, 0.4)).at(x, jump(i) - 295) if t > start }
-        cloth(-390, 2.3, #4a76ff, 0); cloth(-186, 2.6, #4a76ff, 1); cloth(112, 3.05, #ffffff, 2)
-        big("+").mid(-30, -327, 92).fade(out(t - 2.95, 0.25))
-        big("=").mid(272, -327, 92).fade(out(t - 3.5, 0.25))
-        big("3").mid(398, jump(3) - 359, 190 * back(t - 3.65, 0.4)).ink(orange) if t > 3.65
-      }.at(-180gone, 0).fade(1 - gone)
-    }
-
-    -- How many of the test problems the AI solved, first with one try at each and then with 256
-    if first > -0.35 {
-      lab("problems the AI solved, with").from(-480, 607, 48).fade(out(first, 0.35))
-      size = fitting("256 tries at each problem", 124, 964)
-      right = -480 + "256".font("Funnel Display ExtraBold").size(size).width
-      title("1 try at each problem", out(first - 0.05, 0.35) * (1 - out(many, 0.2)), size, -480, 495, 966, 0)
-      if many > 0.1 {
-        {
-          big("{max(2, round(256^ease(many - 0.3, 1.64)))}").to(right, 495, size)
-          big("tries at each problem").from(right + 0.24size, 495, size)
-        }.fade(out(many - 0.1, 0.25))
-      }
-      kinds = [
-        (x: -344, name: ["before", "the training"], size: 54, words: ink, full: #7f8792, pale: #c3c8d0, comes: first - 0.35, grows: before,
-          takes: 0.98, hop: bounce(seven)),
-        (x: 0, name: ["after", "GRPO"], size: 60, words: green, full: green, pale: #86cfae, comes: helped, grows: grpo,
-          takes: 2.753, hop: bounce(thirty - 0.08)),
-        (x: 344, name: ["after", "MaxRL"], size: 60, words: orange, full: orange, pale: #ffb496, comes: helped - 0.15, grows: maxrl,
-          takes: 2.331, hop: bounce(thirty - 0.16))
-      ]
-      for k in 1..3 {
-        it = kinds[k]
-        came = out(first - 0.05 - 0.1(k - 1), 0.4)
-        go = ease(it.grows, it.takes)
-        a = percent(once[k]); v = if go > 0 then mix(a, percent(often[k]), go) else a * soft(it.comes, 0.8)
-        n = round(v)
-        if came > 0 {
-          rect(284came, 8).at(it.x, -333)
-          big(it.name[1]).mid(it.x, -391, 54).ink(it.words).fade(came)
-          big(it.name[2]).mid(it.x, -449, it.size).ink(it.words).fade(came)
-          { piles[n + 1].ink(it.pale) if n > a; piles[min(n, a) + 1].ink(it.full) }.at(it.x, -329)
-          top = 37 * ceil(v / 5) - 329
-          up = if go > 0 then bounce(it.grows - it.takes + 0.05) else if many > 0 then 13 * |sin(4.4many - 0.5(k - 1))| else it.hop
-          big("{n}%").mid(it.x, top + 26 + up, 124).ink(it.words) if v > 0.5
-          -- how much more will it be with 256 tries?
-          if many > 0.3 + 0.1(k - 1) and go == 0 {
-            u = back(many - 0.3 - 0.1(k - 1), 0.35)
-            high = 185u * (1 + 0.25 * sin(3t - (k - 1)))
-            path([(-125, high), (125, high), (125, 0), (-125, 0), (-125, high)]).pen(7).dashed(16, 14, 60t).ink(it.pale).at(it.x, top + 160)
-            big("?").mid(it.x, top + 160 + high / 2 - 44, 124u).ink(it.pale)
-          }
-        }
-      }
-    }
-    said(ink, white, no)
-
-    "The researchers tested both methods by training a small AI on grade school math."
-    "With one try at each problem, both methods helped a lot, and it went from {percent(once[1])} percent right\nto about 30."
-    "But with {attempts} tries at each problem, it could solve {percent(often[1])} percent of them before the training."
-    "After GRPO, it could only solve {percent(often[2])} percent."
-    "After MaxRL, it could solve {percent(often[3])}."
+  scene "Maximum likelihood" by disc((0, -20), white) {
+    likelihood
+    "That's called maximum likelihood,"
+      "Maximum\nlikelihood".heavy(204).at(left, y: 120)
+      "“likelihood” is another word for chance".at(left, y: -110) on "likelihood"
+    "and it's where MaxRL gets its name."
+      "{"Max" #orange}imum\nlikelihood".heavy(204).at(left, y: 420)
+      "“likelihood” is another word for chance".at(left, y: 190)
+      "{"Max" #orange}RL".heavy(275).at(left, y: -80)
+      "RL: reinforcement learning".at(left, y: -250)
   }
-  scene "A bigger AI" by discToContest in 0.5s {
-    t = 0..
-    contest = -1.. on "the AIME" - 0.95s
-    math = -1.. on "math" - 1s
-    maxrl = -1.. on "With MaxRL" - 1s
-    grpo = -1.. on "do … as" - 1.2s
-    rect(1080, 1350).ink(ink)
-    {
-      -- a geometry problem draws itself
-      if maxrl < 0.45 {
-        gone = into(maxrl, 0.4)
-        geometry(t).scale(1 - 0.7gone).spin(-0.05 * sin(0.9t)).at(0, 21).fade(1 - gone)
-        head("a bigger AI", out(t - 0.35, 0.35) * (1 - out(contest + 0.05, 0.2)), 136)
-        head("AIME 2025", out(contest - 0.1, 0.35) * (1 - gone), 158)
-        about = "a hard math contest for high school students"
-        lab(about).from(-480, -437, min(50, 50 * 950 / lab(about).size(50).width)).fade(out(math, 0.35) * (1 - gone))
-      }
 
-      -- the same score, counted in tries: one dot is one try
-      if maxrl > 0.2 {
-        label = "tries per problem for the same score"
-        lab(label).from(-480, 607, min(50, 50 * 960 / lab(label).size(50).width)).fade(out(maxrl - 0.3, 0.35))
-        a = round(enough * ease(maxrl - 0.9, 2.18))
-        step = mix(26.6, 10.6, ease(grpo + 0.35, 0.7))
-        dots(a, 36, step, 0.22step, t, orange).at(-478, 429) if a > 0
-        title("MaxRL", out(maxrl - 0.35, 0.35), 112, -480, 471, 966, 0).ink(orange)
-        big("{a}").to(480, 471, 150) if a > 0
+  scene "Grade school math" by stroke(across(120)) in 0.8s {
+    blank
+    label("one of the test problems")
+    headline("grade school math")
+    testProblem
 
-        b = round(grpoNeeds * ease(grpo - 0.45, 2.59))
-        dots(b, 90, 10.6, 0, t, emerald).at(-478, 89) if b > 0
-        title("GRPO", out(grpo - 0.1, 0.35), 112, -480, 131, 966, 0).ink(emerald)
-        big("{b as 1,000}").to(480, 131, 150) if b > 0
-        rect(966, 7).at(-1, 85.5 - 10.6 * ceil(b / 90)) if b > 0 and b < grpoNeeds
-      }
-    }.ink(white)
-    said(white, ink, no)
-
-    "They also tried a bigger AI on the AIME, a hard math contest for high school students."
-    "With MaxRL, it needed only about {enough} tries per problem to do as well as GRPO did with 4,096."
+    "The researchers tested both methods by training a small AI
+      on grade school math."
+      worked after 1.6s by pop every 0.35s
   }
-  scene "400 mazes" by barsToMazes in 0.5s {
-    t = 0..
-    others = -1.. on "so we tested" - 1s
-    tries = -1.. on "{attempts}" - 1.1s
-    before = -1.. on "Before the training" - 1.02s
-    grpo = -1.. on "After GRPO" - 1.02s
-    maxrl = -1.. on "After MaxRL" - 1.02s
-    also = -1.. on "There's also" - 0.85s
-    ending = -1.. on "There's also" + 0.52s
-    version = -1.. on "version" - 1.2s
-    depth = -1.. on "depth" - 1s
-    address = -1.. on "and the address" - 0.9s
 
-    -- The maze from the start, where all 256 tries hit the same wall, is one of 400
-    if before < 0.6 {
-      q = ease(others, 1.15)
-      framed = out(others, 0.25) * (1 - out(others - 0.9, 0.35))
-      untested(q, blend(blend(#cbd0d8, #a9b0ba, q), white, 0.78framed), 26(others - 1.35), out(tries, 0.3), t)
-      rect(46.2zoom(q), 46.2zoom(q)).at(hub + zoom(q) * (place400(knownMaze) - hub)).outline(11).ink(orange).fade(framed) if framed > 0
-      if others < 0.3 {
-        {
-          lane(dud, dudSteps * ease(t - 0.45, 0.8)).pen(26).ink(green)
-          circle(24).at(spot(start))
-          u = t - 1.25; n = floor(u / 0.3); part = u / 0.3 - n
-          stopped(46 * back(t - 1.2, 0.25) * (1 + (if u > 0.3 then 0.25 * exp(-4part) else 0))).at(wall) if t > 1.2
-          circle(24).at(along(dud, dudSteps * part²)) if u > 0
-        }.fade(1 - out(others, 0.3))
-      }
-      head("the maze at the start", hills(t - 0.3, others), 124)
-      head("400 mazes", out(others - 0.95, 0.35), 136)
-      lab("256 tries at each of").from(-476, 607, 48).fade(out(tries, 0.35))
-      said(ink, white, others > -0.1 and others < 1.3)
-    }
+  scene "With one try" {
+    blank
+    label("problems the AI solved, with")
+    headline("1 try at each problem")
+    results(1, 0..3 in 4.5s)
 
-    -- A maze turns solid when at least one of the 256 tries got out of it
-    if before > 0 and grpo < 0.6 {
-      time = (before - 0.7) / 2.094
-      flood((-470, 465), before, gray, {
-        tested(1, n => beforeOut[n], time, 2.094, gray, ink, #565d69, #b4b9c3)
-        solvedMazes(n => beforeOut[n], time - 0.018 / 2.094, "before the training", before, 1)
-        said(ink, gray, no)
-      }, said(ink, white, no))
-    }
-    if grpo > 0 and maxrl < 0.6 {
-      time = (grpo - 0.5) / 2.808
-      flood((470, -469), grpo, green, {
-        tested(1, n => grpoOut[n], time, 2.808, green, white, #a9dcc4, #12a06a)
-        solvedMazes(n => grpoOut[n], time - 0.018 / 2.808, "after GRPO", grpo, 1)
-        said(#ffffff, green, no)
-      }.ink(white), said(ink, gray, no))
-    }
-    if maxrl > 0 and ending < 0.6 {
-      time = (maxrl - 0.4) / 1.907
-      q = 1 - ease(also, 0.9)
-      go = ease(also - 0.75, 0.6)
-      flood((-470, -469), maxrl, orange, {
-        tested(q, n => maxrlOut[n], time, 1.907, orange, blend(orange, white, q^6), blend(#ff7b48, #ffc9b3, q^6), #ff8455)
-        solvedMazes(n => maxrlOut[n], time - 0.018 / 1.907, "after MaxRL", maxrl, 1 - out(also, 0.2))
-        -- back in our maze, the way out
-        if go > 0 {
-          for k in -4..4 { lane(win, winSteps).at(3.6k, 3.6k).draw(go).pen(3.6).ink(white) }
-          beads(win, winSteps * go, 760 / cell * t, 150 / cell, 9)
-          circle(24min(1, 4go)).at(spot(start))
-        }
-        said(ink, orange, also > -0.15 and also < 0.95)
-      }, said(#ffffff, green, no))
-    }
+    "With one try at each problem,"
+    "both methods helped a lot,"
+    "and it went from {round(tests[1].once)} percent right\nto about 30."
+  }
 
-    -- The title, and where the full film is
-    flood((474, -440), ending, white, {
-      written = ease(ending - 0.15, 1.6)
-      bands = 9 * ease(ending - 1.1, 2.2)
-      {
-        for j in 0..ceil(bands) + 1 {
-          i = ceil(bands) - j
-          wide = min(i + (0.9 * max(0, ending - 1.1)) mod 2, bands)
-          theTitle.draw(written).pen(34 + 46wide).ink(if i mod 2 == 0 then orange else white) if wide > 0 and bands > 0
-        }
-        theTitle.draw(written).pen(52).ink(white) if bands > 0
-        theTitle.draw(written).pen(30) if written > 0
-        { circle(30).ink(orange); ring(26).pen(8) }.at(penAt(written)) if written > 0 and written < 1
-        hop = 18 * |sin(3.7(ending - 2.1))| * out(ending - 2.2, 0.3)
-        circle(22 * back(ending - 1.75, 0.4)).at(dotOfI + (0, hop)) if ending > 1.75
-      }.clip(rect(1080, 564).at(0, 393))
-      title("the longer version", out(version, 0.4), 86, -480, -5, 966, 0)
-      if depth > 0 {
-        k = back(depth, 0.45)
-        size = mix(0.7, 1, k) * (1 + 0.018 * max(0, sin(6address)) * (if address > 0 then 1 else 0))
-        {
-          rect(984, 132, 66)
-          big("one-line.neuralcolumn.com").mid(0, -24, fitting("one-line.neuralcolumn.com", 72, 900)).ink(white)
-        }.scale(size).at(0, -113).fade(clamp(k, 0, 1))
-      }
-      {
-        "Paper: Maximum Likelihood Reinforcement Learning,".font("Funnel Sans Bold").from(-480, -259, 36)
-        "Tajwar et al., arXiv 2602.02710. We are not its authors.".font("Funnel Sans Medium").from(-480, -311, 36)
-        "The maze runs are our own.".font("Funnel Sans Medium").from(-480, -363, 36)
-        "Synthetic voice. Music made with ACE-Step.".font("Funnel Sans Medium").from(-480, -415, 36)
-      }.fade(out(ending - 0.9, 0.5))
-      said(ink, white, no)
-    }, said(ink, orange, no)) if ending > 0
+  scene "With 256 tries" by mix {
+    blank
+    label("problems the AI solved, with")
+    headline("{attempts} tries at each problem")
+    known = 0
+    results(attempts, known)
 
-    "The maze at the start was an extreme example, so we tested the AI on {|mazes|} different mazes, with {attempts} tries at each one."
-    "Before the training,\nit got out of {sum(beforeOut)} of the mazes."
-    "After GRPO, it only got out of {sum(grpoOut)}."
-    "After MaxRL, it got out of {sum(maxrlOut)}."
-    "There's also a longer version that goes into more depth, and the address is on screen."
+    "But with {attempts} tries at each problem,"
+    "it could solve {round(tests[1].often)} percent of them before the training."
+      known = ..1 in 1.5s
+    "After GRPO, it could only solve {round(tests[2].often)} percent."
+      known = ..2 in 1.5s
+    "After MaxRL, it could solve {round(tests[3].often)}."
+      known = ..3 in 1.5s
+  }
+
+  scene "A bigger AI" by disc((330, -30), white) {
+    likelihood
+    geometry(0..1 in 5s)
+
+    "They also tried a bigger AI on the AIME,"
+      headline("a bigger AI")
+    "a hard math contest for high school students."
+      headline("AIME 2025")
+      "a hard math contest for high school students".size(46)
+  }
+
+  scene "The same score" {
+    likelihood
+    label("tries per problem for the same score")
+
+    "With MaxRL, it needed only about {withMaxrl} tries per problem"
+      n = floor(0..withMaxrl in 2.4s)
+      counted(n, "with MaxRL") #orange
+      dots(n, 24).scale(38).at(-455, 400) #orange
+    "to do as well as GRPO did with {withGrpo as 1,000}."
+      n = floor(0..withGrpo in 2s)
+      needed(withMaxrl, "MaxRL").at(left, y: -90) #orange
+      dots(withMaxrl, 24).scale(10.6).at(-475, -236) #orange
+      needed(n, "GRPO").at(left: -198, y: 350) #emerald
+      dots(n, 64).scale(10.6).at(-193, 209) #emerald
+  }
+
+  scene "400 mazes" by bars {
+    blank
+    "The maze at the start was an extreme example,"
+      headline("the maze at the start")
+      zoomedOut(0)
+      sameRoute(1..5 in 4s) #green
+    "so we tested the AI on {|solved.before|} different mazes,"
+      headline("{|solved.before|} mazes")
+      zoomedOut(0..1 in 1.6s)
+    "with {attempts} tries at each one."
+      + label("{attempts} tries at each")
+      + tried
+  }
+
+  scene "Before" by disc((0, 0)) {
+    untrained
+    label("before the training")
+    "Before the training,\nit got out of {sum(solved.before)} of the mazes."
+      solvedMazes(solved.before, black)
+  }
+
+  scene "After GRPO" by disc((-430, 380)) {
+    grpo
+    label("after GRPO")
+    "After GRPO, it only got out of {sum(solved.grpo)}."
+      solvedMazes(solved.grpo, white)
+  }
+
+  scene "After MaxRL" by disc((430, -380)) {
+    maxrl
+    label("after MaxRL")
+    "After MaxRL, it got out of {sum(solved.maxrl)}."
+      solvedMazes(solved.maxrl, white)
+  }
+
+  scene "The longer version" by disc((-430, 380)) {
+    blank
+    "There's also a longer version that goes into more depth,
+      and the address is on screen."
+      written(0..1 in 2s)
+      "the longer version".heavy(84).at(left, y: -20)
+      "one-line.neuralcolumn.com".heavy(76).boxed(36, 70).at(0, -140) #black
+      sources
+  }
+
+  captions(27, 2).font("Funnel Sans Bold", 60).leading(1.27).boxed(30, 30)
+    .at(0, -581) #paper
+}
+
+-- ---------- the look ----------
+
+black = #15161a
+white = #f4f5f7
+gray = #c9cdd3
+green = #008c55
+orange = #ff5a1f
+yellow = #ffc928
+blue = #2456f0
+pink = #ff9cc2
+emerald = #2fb37c                    -- green on black
+-- the ways of a maze on green, on orange and on white, and lines on gray
+mint = #17b377
+peach = #ff8455
+smoke = #dcdfe5
+ash = #a9adb5
+
+-- The color of the ground says who is on.
+untrained = paper(gray, black)       -- the AI before the training
+grpo = paper(green, white)           -- GRPO, the usual training
+maxrl = paper(orange, black)         -- MaxRL, which changes one word
+realProblem = paper(yellow, black)   -- a problem from the training record
+bothMethods = paper(blue, white)     -- the rule that both methods follow
+likelihood = paper(black, white)     -- maximum likelihood
+blank = paper(white, black)          -- everything else
+
+-- A new ground comes in one of three ways. It spreads from a point as a disc,
+disc(point, color = black) = (old, new, k) => {
+  r = 1500 * smooth(k)
+  old
+  new.clip(circle(r + 90).at(point))
+  ring(r + 22).pen(46).at(point).ink(color)
+}
+-- or it falls in six bars,
+bars(old, new, k) = {
+  foot(i) = 700 - 1450 * smooth(1.6k - 0.12 * [2, 0, 4, 1, 5, 3][i])
+  fallen = { rect(182, 1450).at(180i - 630, foot(i) + 725) for i in 1..6 }
+  old
+  new.clip(fallen)
+  rect(182, 46).at(180i - 630, foot(i) + 23) #black for i in 1..6
+}
+-- or a line is drawn and grows thick until the picture is full.
+stroke(way) = (old, new, k) => {
+  drawn = way.draw(smooth(k, 0, 0.5))
+  wide = 30 + 3000 * smooth(k, 0.3, 1)²
+  old
+  drawn.pen(wide + 90) #black
+  new.clip(drawn.pen(wide))
+}
+across(y) = line((-540, y), (540, y))
+
+heavy(s, h) = s.font("Funnel Display ExtraBold", h).spaced(-0.02).leading(0.85)
+code(s, h) = s.font("Spline Sans Mono SemiBold", h).leading(1.25)
+label(s) = s.leading(0.6).at(left)
+-- A headline is 130 high, or as high as fits into the width of the page.
+headline(s) = s.heavy(min(130, 960 / s.heavy(1).width))
+  by rise in 0.3s until next by cut
+-- A number, and what it counts
+counted(n, what) = row(24, bottom) { "{n}".heavy(150); what.heavy(92) }
+countTries(n) = counted(n, if n == 1 then "try" else "tries")
+note(s) = s.font("Funnel Sans SemiBold", 30).boxed(22, 25).outline(3)
+  .at(left, y: -455)
+outlined(shape) = { shape; shape.outline(18) #black }
+-- The picture between the headline and the captions
+band = rect(1080, 890).at(0, -40)
+-- Dots that run along a line, so many units in a second
+beads(way, speed) = way.pen(20).dashed(0, 170, -speed * (0..), yes)
+-- Stripes that spread from a line. The next one begins each time n grows by 1.
+stripes(way, n, wide = 48) = for k in 0..floor(n) {
+  way.outline(wide * (n - k))
+  way.outline(wide * (n - k - 0.5)) #paper
+}
+
+-- ---------- the numbers ----------
+
+attempts = 256                       -- tries at each maze and at each program
+
+-- What the AI answered in its 16 tries at the problem with the two squares
+answers = ["3/2 − √2", "½", "½", "¼", "½", "¾", "½", "½", "0", "½", "½", "½", "½",
+  "3 − 2√2", "(3−2√2)/4", "½"]
+howMany(answer) = count(answers.where(== answer))
+ours = 186                           -- its number in the training record
+keep howMany("½") == 10 and howMany("¼") == 1 and record[ours] == 1,
+  "ten of the 16 answers are a half, and one is a quarter, as in the record"
+
+-- What the white square covers of the pink one. Both have sides of 1, and the
+-- corner of the pink one is at (0, 0), in the middle of the white one.
+overlap(angle) = {
+  side = 1/2 / cos(angle)
+  polygon([(0, 0), (-side, 0), polar(√(1/2), 225° + angle), (0, -side)])
+}
+keep overlap(angle).area == 1/4 for angle in -45°..45° by 1°,
+  "the overlap is a quarter of the pink square at all angles from -45° to 45°"
+
+-- A problem with 16 tries. A right answer scores 1, and a wrong one 0.
+problem(name, x, scores) = {
+  average = mean(scores)
+  variance = sum((score - average)² for score in scores) / (|scores| - 1)
+  (name: name, x: x, scores: scores, right: sum(scores), average: average,
+    deviation: √variance)
+}
+hard = problem("hard problem", -250, [if a == "¼" then 1 else 0 for a in answers])
+easy = problem("easy problem", 250, digits("1111111111111110"))
+
+-- What a right answer gets: the line of code with a score of 1. MaxRL changes one
+-- word.
+byGrpo(problem) = (1 - problem.average) / problem.deviation
+byMaxrl(problem) = (1 - problem.average) / problem.average
+total(rule, problem) = problem.right * rule(problem)
+
+keep total(byGrpo, hard) == 3.75 and total(byGrpo, easy) == 3.75,
+  "with GRPO, the hard problem gets 3.75 in total, and the easy one as well"
+keep total(byMaxrl, hard) == 15 and total(byMaxrl, easy) == 1,
+  "with MaxRL, the hard problem gets 15 in total, and the easy one gets 1"
+
+-- Pairs of an easy try and a hard one that are both right, and how many more
+-- there would be with one more right answer
+squares = easy.right * hard.right
+oneMoreEasy = (easy.right + 1) * hard.right - squares
+oneMoreHard = easy.right * (hard.right + 1) - squares
+keep oneMoreEasy == 1 and oneMoreHard == 15,
+  "one more right answer to the easy problem adds 1 square, to the hard one 15"
+
+-- 0.9375 is written as 15/16.
+fraction(x, q = 1) = if x * q mod 1 == 0 then "{x * q}/{q}" else fraction(x, 2q)
+
+-- What the paper measured: how many percent of the grade school problems a small
+-- AI solved, with one try at each and with 256
+tests = [
+  (name: "before\nthe training", color: #7f8792, once: 6.88, often: 85.11),
+  (name: "after\nGRPO", color: green, once: 29.36, often: 47.05),
+  (name: "after\nMaxRL", color: orange, once: 33.11, often: 78.52)
+]
+-- How many tries per problem a bigger AI needed for the same score on the AIME,
+-- also from the paper
+withMaxrl = round(515.26)
+withGrpo = 4096
+
+-- ---------- the maze ----------
+
+-- The maze from the start of the film. The way in is at the upper left, and the
+-- way out at the lower right.
+plan = [
+  "#################",
+  "#     #   #     #",
+  "# # ##### ### ###",
+  "# # # #     # # #",
+  "### # # ##### # #",
+  "#               #",
+  "# # # ### # ### #",
+  "# # #   # #   # #",
+  "# ### # ### #####",
+  "#   # # #       #",
+  "# ### # ### ### #",
+  "#   # # #     # #",
+  "# # ### ### # ###",
+  "# # # # # # #   #",
+  "# # # # # ##### #",
+  "# #   #     #   #",
+  "#################"
+]
+-- Places are counted from the middle, with two steps from one room to the next.
+open((x, y)) = |x| < 8 and |y| < 8 and letters(plan[9 - y])[x + 9] == " "
+start = (-7, 7)
+exit = (7, -7)
+place(p) = 59p - (0, 34)             -- where that is in the picture
+maze = for x in -7..7 by 2 for y in -7..7 by 2 {
+  line(place((x, y)), place((x + 2, y))).pen(47) if open((x + 1, y))
+  line(place((x, y)), place((x, y - 2))).pen(47) if open((x, y - 1))
+}
+
+-- A route in letters: right, left, up or down to the next room. A small letter is
+-- half a step, and a number at the end says how many tries took this route.
+route(text) = {
+  moves = [step for l in letters(text) for step in steps(l)]
+  way = [start + sum(moves.take(k)) for k in 0..|moves|]
+  clear = clearPart(way)
+  tries = max(1, number(digits(text)))
+  (way: way, clear: clear, out: last(clear) == exit, tries: tries)
+}
+steps("R") = [(1, 0), (1, 0)]
+steps("L") = [(-1, 0), (-1, 0)]
+steps("U") = [(0, 1), (0, 1)]
+steps("D") = [(0, -1), (0, -1)]
+steps("r") = [(1, 0)]
+steps("d") = [(0, -1)]
+steps(other) = []
+number(ds) = sum(d * 10^(|ds| - i) for i, d in ds)
+-- The part of a way before the first wall that it runs into
+clearPart([p]) = [p]
+clearPart([p, q, ...rest]) =
+  if open(q) then [p] ++ clearPart([q, ...rest]) else [p, (p + q) / 2]
+gotOut(routes) = sum(r.tries for r in routes if r.out)
+
+keep sum(r.tries for r in routes) == attempts
+  for routes in [before, afterGrpo, afterMaxrl],
+  "the routes of each training add up to 256 tries"
+keep |before| == 177 and gotOut(before) == 3,
+  "before the training, the 256 tries take 177 different routes, and 3 get out"
+keep gotOut(afterGrpo) == 0 and gotOut(afterMaxrl) == 97,
+  "after GRPO no try gets out, and after changing one word, 97 of 256 do"
+
+-- All tries as thin lines, side by side in a random order. A line is paler from
+-- the first wall on: the AI has walked through walls there.
+tangle(routes, color) = {
+  tries = [r for r in routes for i in 1..r.tries]
+  for n in shuffle([1..attempts]) {
+    beside = (n / attempts - 1/2) * (33, 33)
+    path([place(p) + beside for p in tries[n].way]).pen(3).ink(color.fade(0.4))
+    path([place(p) + beside for p in tries[n].clear]).pen(3).ink(color)
   }
 }
 
--- ---- Data ----
--- The routes of the 256 tries before the training, and how many tries took each one
-beforeRoutes = [
-  "DDDDDDDDDDRRDDRRRRDDRRUURRRRRRDD", "DDDDDDLLDDRRRRRRRRDDDDRRRRRRRRDD", "RRDDD", "RRDDDDDDDDDDDDRRRRRRDDRRRRRR",
-  "RRDDDDDDDDDDDDRRRRUURRDDRRRRRRDD", "RRDDDDDDDDDDRRRRDDRRRRRRRRDD", "RRDDDDDDDDRRDDDDRRDDRRUURRRRRRDD",
-  "RRDDDDDDDDRRDDRRRRDDRRRRUURRDDDD", "RRDDDDDDDDRRDDRRRRRRRRDDLLLLDDRR", "RRDDDDDDDDRRRRDDDDRRDDRRRRRR", "RRDDDDDDDDRRRRDDDDRRRRRRRRDD",
-  "RRDDDDDDDDRRRRDDRRDDRRRRRRDD", "RRDDDDDDDDRRRRDDRRUURRRRRRDDDDDD", "RRDDDDDDDDRRRRRRDDDDDDRRUURRRRDD", "RRDDDDDDDDRRRRRRDDDDRRRRRRDD",
-  "RRDDDDDDDDRRRRRRRRDDDDRRRRDD", "RRDDDDDDDDRRRRRRRRDDRRDDRRDD", "RRDDDDDDDDRRRRRRRRRRDDDDRRDD", "RRDDDDDDDDRRRRRRRRRRDDLLDDDDRRRR",
-  "RRDDDDDDDDRRRRUURRRRDDRRDDDDDDRR", "RRDDDDDDDDRRUURRRRRRDDDDDDRRRRDD", "RRDDDDDDLLDDDDRRRRRRRRRRRRRRDDDD",
-  "RRDDDDDDLLDDRRDDRRDDRRRRRRRRRRDD", "RRDDDDDDLLLLDDDDRRRRRRRRRRDDRRDD", "RRDDDDDDRRDDDDDDRRDDRRRRUURRRRDD",
-  "RRDDDDDDRRDDDDDDRRRRRRRRRRDD", "RRDDDDDDRRDDDDRRDDDDRRUURRRRRRDD", "RRDDDDDDRRDDRRDDRRRRDDRRRRDD", "RRDDDDDDRRDDRRRRDDDDRRRRRRDD",
-  "RRDDDDDDRRDDRRRRRRDDDDRRRRDD", "RRDDDDDDRRRRDDDDDDDDRRRRUURRRRDD", "RRDDDDDDRRRRDDDDDDRRRRRRRRDD", "RRDDDDDDRRRRDDDDRRDDRRRRRRDD",
-  "RRDDDDDDRRRRDDRRDDDDRRRRRRDD", "RRDDDDDDRRRRRRDDDDDDRRRRRRDD", "RRDDDDDDRRRRRRDDRRRRDDDDRRDD", "RRDDDDDDRRRRRRDDRRUURRRRDDDDDDDD",
-  "RRDDDDDDRRRRRRRRDDDDDDRRRRDD", "RRDDDDDDRRRRUURRDDDDDDRRRRDDRRDD", "RRDDDDLLDDDDDDDDRRRRRRRRDDRRRRRR",
-  "RRDDDDLLDDDDDDDDRRRRRRRRUURRRRDDRRDD", "RRDDDDLLDDDDDDRRRRRRRRDDRRDDRRRR", "RRDDDDLLDDDDDDRRRRRRRRDDRRRRRRDD",
-  "RRDDDDLLDDDDRRDDRRRRRRRRRRDDDDRR", "RRDDDDLLDDDDRRRRDDDDRRRRRRRRRRDD", "RRDDDDLLDDDDRRRRDDRRRRRRDDDDRRRR",
-  "RRDDDDLLDDDDRRRRRRDDRRDDRRRRRRDD", "RRDDDDLLDDDDRRRRRRRRDDRRRRDDDDRR", "RRDDDDLLDDDDRRRRRRRRRRDDDDRRRRDD",
-  "RRDDDDLLDDDDRRRRRRRRRRRRRRDDDDDD", "RRDDDDLLDDDDRRUUUURRDDDDRRRRRRRRDDDD", "RRDDDDLLDDRRRRRRRRRRRRRRDDLLDDDDDDDD",
-  "RRDDDDRRDDDDDDDDRRDDRRRRRRRR", "RRDDDDRRDDDDDDDDRRRRRRRRRRDD", "RRDDDDRRDDDDDDRRRRRRDDRRRRDD", "RRDDDDRRDDDDLLDDRRRRRRRRDDRRRRDD",
-  "RRDDDDRRDDDDRRDDRRDDRRRRRRDD", "RRDDDDRRDDDDRRDDRRRRDDRRRRDD", "RRDDDDRRDDDDRRDDRRRRRRRRDDDD", "RRDDDDRRDDDDRRRRRRDDDDRRRRDD",
-  "RRDDDDRRDDDDRRRRRRDDRRDDLLDDRRRR", "RRDDDDRRDDDDRRRRRRDDRRDDRRDD", "RRDDDDRRDDDDRRRRUURRRRDDRRDDDDDD",
-  "RRDDDDRRDDDDRRUURRRRDDRRRRDDLLLLLLDD", "RRDDDDRRDDLLDDDDRRRRRRDDDDRRUURR", "RRDDDDRRDDRRDDDDDDDDRRUURRRRRRDD",
-  "RRDDDDRRDDRRDDDDRRDDDDRRRRRR", "RRDDDDRRDDRRDDDDRRDDDDRRUURRRRDD", "RRDDDDRRDDRRDDDDRRDDRRRRRRDD", "RRDDDDRRDDRRDDDDRRRRDDRRRRDD",
-  "RRDDDDRRDDRRDDDDRRUURRRRDDDDRRDD", "RRDDDDRRDDRRDDRRDDDDRRRRRRDD", "RRDDDDRRDDRRDDRRRRDDDDRRRRDD", "RRDDDDRRDDRRDDRRRRDDRRRRDDDD",
-  "RRDDDDRRDDRRDDRRRRRRDDDDDDRR", "RRDDDDRRDDRRDDRRRRRRDDDDRRDD", "RRDDDDRRDDRRDDRRUURRDDDDDDRRRRDD", "RRDDDDRRDDRRRRDDDDDDDDRRRRRR",
-  "RRDDDDRRDDRRRRDDDDDDRRRRRRDD", "RRDDDDRRDDRRRRDDDDRRRRDDRRDD", "RRDDDDRRDDRRRRDDRRDDDDRRRRDD", "RRDDDDRRDDRRRRDDRRDDRRDDRRDD",
-  "RRDDDDRRDDRRRRDDRRDDRRRRDDDD", "RRDDDDRRDDRRRRRRRRDDLLLLDDRRDDDD", "RRDDDDRRDDRRUURRRRDDRRRRDDDDDDDD",
-  "RRDDDDRRLLLLDDDDRRDDDDRRRRRRRRRR", "RRDDDDRRRRDDDDDDRRDDRRRRRRDD", "RRDDDDRRRRDDDDDDRRRRDDRRRRDD", "RRDDDDRRRRDDDDRRDDDDRRRRRRDD",
-  "RRDDDDRRRRDDDDRRRRDDDDRRRRDD", "RRDDDDRRRRDDDDRRUURRRRDDDDDDRRDD", "RRDDDDRRRRDDLLDDDDDDDDRRRRRRRRRR", "RRDDDDRRRRDDRRDDRRDDDDRRRRDD",
-  "RRDDDDRRRRRRDDDDDDDDRRRRRRDD", "RRDDDDRRRRRRDDDDLLDDDDRRRRRRRRDD", "RRDDDDRRRRRRDDDDRRDDDDDDRRRR", "RRDDDDRRRRRRDDDDRRDDDDRRRRDD",
-  "RRDDDDRRRRRRDDDDRRDDRRDDRRDD", "RRDDDDRRRRRRDDDDRRDDRRRRDDDD", "RRDDDDRRRRRRDDDDRRRRDDDDRRDD", "RRDDDDRRRRRRDDLLLLDDRRRRRRDDDDDD",
-  "RRDDDDRRRRRRDDRRRRDDDDDDRRDD", "RRDDDDRRRRRRDDRRRRDDDDRRDDDD", "RRDDDDRRRRRRDDRRRRDDRRDDDDDD", "RRDDDDRRRRRRRRDDDDDDDDRRRRDD",
-  "RRDDDDRRRRRRRRDDDDDDLLDDRRRRRRDD", "RRDDDDRRRRRRRRDDDDDDRRDDLLLLDDRR", "RRDDDDRRRRRRRRDDDDDDRRDDRRDD", "RRDDDDRRRRRRRRDDDDDDRRRRDDDD",
-  "RRDDDDRRRRRRRRDDRRDDDDDDRRDD", "RRDDDDRRRRRRRRDDRRDDDDRRDDDD", "RRDDDDRRRRRRRRDDRRDDLLLLDDDDRRDD", "RRDDDDRRRRRRRRDDRRDDRRDDDDDD",
-  "RRDDDDRRRRRRRRDDRRRRDDDDDDDD", "RRDDDDRRRRRRRRDRRRDDDDDDRRDDDDDD", "RRDDDDRRRRRRRRRRDDDDDDDDRRDD", "RRDDDDRRRRRRRRRRDDDDRRDDDDDD",
-  "RRDDDDRRRRRRRRRRRRDDDDDDDDDD", "RRDDDDRRRRRRRRUURRRRDDDDDDDDDDDD", "RRDDDDRRRRRRUURRDDRRRRDDDDDDDDDD",
-  "RRDDDDRRRRRRUURRRRDDDDRRDDDDDDDD", "RRDDDDRRRRUURRDDDDDDDDDDRRRRRRDD", "RRDDDDRRRRUURRRRRRDDDDDDDDDDDDRR",
-  "RRDDDDRRUURRRRDDDDDDDDDDRRRRRRDD", "RRRRDDDDDDDDRRDDRRDDRRRRRRDD", "RRRRDDDDDDDDRRDDRRRRRRDDRRDD", "RRRRDDDDDDDDRRRRDDDDDDRRRRRR",
-  "RRRRDDDDDDLLDDDDDDRRRRRRRRRRRRDD", "RRRRDDDDDDRRDDDDDDDDRRRRUURRRRDD", "RRRRDDDDDDRRDDDDLLDDDDRRRRRRRRRR",
-  "RRRRDDDDDDRRDDDDRRDDRRRRRRDD", "RRRRDDDDDDRRDDDDRRRRDDRRRRDD", "RRRRDDDDDDRRDDDDRRRRRRDDRRDD", "RRRRDDDDDDRRDDDDRRRRRRRRDDDD",
-  "RRRRDDDDDDRRDDRRRRDDDDRRRRDD", "RRRRDDDDDDRRDDRRRRDDRRDDRRDD", "RRRRDDDDDDRRDDRRRRRRDDDDRRDD", "RRRRDDDDDDRRRRDDDDDDDDRRUURRRRDD",
-  "RRRRDDDDDDRRRRDDDDDDRRRRRRDD", "RRRRDDDDDDRRRRDDRRDDDDRRRRDD", "RRRRDDDDDDRRRRDDRRDDRRDDRRDD", "RRRRDDDDDDRRRRDDRRDDRRRRDDDD",
-  "RRRRDDDDDDRRRRDDRRRRDDDDRRDD", "RRRRDDDDDDRRUUUURRRRDDDDDDDDDDRR", "RRRRDDDDLLDDDDRRDDRRRRRRDDRRRRDD", "RRRRDDDDRRDDDDRRDDDDRRRRRRDD",
-  "RRRRDDDDRRRRDDDDDDDDDDRRRRRR", "RRRRDDDDRRRRDDDDRRDDDDRRRRDD", "RRRRDDDDRRRRDDDDRRDDRRDDRRDD", "RRRRDDDDRRRRRRDDDDDDRRDDRRDD",
-  "RRRRDDDDRRRRRRDDRRRRDDDDDDDD", "RRRRDDLLDDDDDDDDRRRRDDDDRRRRRRUURRDD", "RRRRRRDDDDDDDDDDRRDDRRRRRRDD", "RRRRRRDDDDDDDDRRRRDDDDRRRRDD",
-  "RRRRRRDDDDDDLLDDDDDDRRRRRRRRRRDDDDDD", "RRRRRRDDDDLLDDDDDDDDRRRRRRRRRRDD", "RRRRRRDDDDLLDDDDRRDDRRRRDDRRRRDD",
-  "RRRRRRDDDDRRDDDDDDDDDDRRRRRR", "RRRRRRDDDDRRDDDDDDDDDDRRUURRRRDD", "RRRRRRDDDDRRDDDDRRDDRRDDRRDD",
-  "RRRRRRDDDDRRDDDDRRRRDDLLLLDDRRRRDDDD", "RRRRRRDDDDRRDDRRRRDDDDRRDDDD", "RRRRRRDDDDRRRRDDDDDDRRDDRRDD",
-  "RRRRRRDDDDRRRRDDDDLLDDDDRRRRRRDD", "RRRRRRDDDDRRRRDDDDRRDDDDRRDD", "RRRRRRDDDDRRRRDDRRDDRRDDDDDD", "RRRRRRDDDDRRRRDDRRRRDDDDDDDD",
-  "RRRRRRDDDDRRUURRDDDDDDDDDDRRDDRR", "RRRRRRDDLLDDDDDDRRDDDDRRUURRRRRRDDDD", "RRRRRRDDR", "RRRRRRDDRRRRDDDDRRDDDDDDRRDD",
-  "RRRRRRDDRRRRUURRDDDDDDDDDDDDDDRR", "RRRRRRDDRRRRUURRDDDDDDDDDDDDRRDD", "RRRRRRDDRRRRUURRDDDDDDDDRRDDDDDD",
-  "RRRRRRDDRRRRUURRDDDDLLDDDDDDRRDD", "RRRRRRDDRRRRUURRDDDDRRRRDDDDDDDDDDDD", "RRRRRRDDRRRRUURRRRDDDDLLLLDDDDDDDDDD"
-]
-beforeCounts = [
-  1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 2, 2, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-  1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 5, 1, 1, 1, 1, 1, 1, 2, 7, 2, 1, 1, 1, 1, 2, 3, 3, 2,
-  1, 1, 1, 4, 1, 1, 11, 2, 2, 1, 1, 1, 1, 1, 7, 1, 1, 3, 1, 6, 2, 1, 1, 2, 1, 2, 2, 3, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 2,
-  2, 1, 1, 2, 5, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1
-]
-maxrlRoutes = [
-  "RRDDDDRRDDDDDDRRRRRRDDRRRRDD", "RRDDDDRRDDDDDDRRRRRRRRDDRRDD", "RRDDDDRRDDDDRRDDRRRRDDRRRRDD", "RRDDDDRRDDDDRRDDRRRRRRDDRRDD",
-  "RRDDDDRRDDDDRRRRRRDDRRDDRRDD", "RRDDDDRRDDRRDDDDRRRRRRDDRRDD", "RRDDDDRRDDRRDDRRRRDDRRDDRRDD", "RRDDDDRRDDRRDDRRRRRRRRDDLLDDRRDDDD",
-  "RRDDDDRRRRRRRRDDDDDDRRDDRRDD", "RRDDDDRRRRRRRRDDDDRRRRDDLLDDRRDDDD", "RRDDDDRRRRRRRRRRDDDDRRDD", "RRDDDDRRRRRRRRRRDDDDRRDDLLDDRRDDDD",
-  "RRRRDDDDDDRRDDRRRRDDRRDDRRDD", "RRRRDDDDRRRRRRDDDDDDRRDDRRDD"
-]
-maxrlCounts = [
-  1, 23, 1, 16, 1, 19, 87, 2, 97, 2, 1, 2, 2, 2
-]
-grpoRoute = "RRDDDDRRDDRRDDDDRRRRDDRRRRDD"
-winRoute = maxrlRoutes[9]
+-- The one route that is left after GRPO, as far as the wall
+stuck = path([place(p) for p in first(afterGrpo).clear], 22)
+-- A dot runs along it and hits the wall, again and again. After 8 runs, there are
+-- many dots.
+sameRoute(runs) = {
+  hit = exp(-6 * (runs mod 1))
+  stuck.draw(min(1, runs)).pen(26)
+  if runs < 8 { circle(27).at(stuck.along(runs mod 1)) #black }
+  else { beads(stuck, 640) #green }
+  circle(24).at(stuck.along(0)) #black
+  stopSign.scale(1 + 0.3hit).at(stuck.along(1)) if runs >= 1
+}
+stopSign = {
+  circle(46) #black
+  line((-16, y), (16, -y)).pen(11) #white for y in [-16, 16]
+}
+-- The way of the tries that get out. It goes on through the edge of the picture.
+wayOut = path([place(p) for p in escape.way ++ [exit + (6, 0)]], 22)
+escape = first([r for r in afterMaxrl if r.out])
 
--- The record of the researchers' training run: 273 math problems with 16 tries at each, and how many of them were right
+-- ---------- 400 mazes ----------
+
+-- The mazes in rows of 20, each on a tile. One unit is the way from a room to the
+-- next, and a maze takes up 9 of them. sizes says how large each one is: 0 is
+-- nothing, and 1 is all of its place.
+wall(sizes, tile, ways) = rect(180, 180).fill(p => {
+  (column, row) = (floor((p.x + 90) / 9), floor((90 - p.y) / 9))
+  n = 20row + column + 1
+  -- the same point, counted from the middle of maze n
+  q = (p.x + 85.5 - 9column, 85.5 - p.y - 9row) / max(sizes[n], 0.01)
+  if toWay(n, q + (3.5, 3.5)) < 0.2 then ways
+  else if |(max(|q.x| - 3.5, 0), max(|q.y| - 3.5, 0))| < 0.7 then tile
+  else tile.fade(0)
+})
+fullSize = [1 for n in 1..400]
+-- Is there a way from this room to the one on its right, and to the one below?
+toRight(n, i, j) = rooms[64n + 8j + i - 63] mod 2 == 1
+toBelow(n, i, j) = rooms[64n + 8j + i - 63] > 1
+-- How far a point is from the nearest way in maze n. The first room is at (0, 0).
+toWay(n, p) = {
+  (i, j) = (clamp(round(p.x), 0, 7), clamp(round(p.y), 0, 7))
+  (x, y) = (p.x - i, p.y - j)
+  -- In a direction with a way, the distance is 0.
+  across = if x > 0 and toRight(n, i, j)
+    or x < 0 and i > 0 and toRight(n, i - 1, j) then 0 else x
+  down = if y > 0 and toBelow(n, i, j)
+    or y < 0 and j > 0 and toBelow(n, i, j - 1) then 0 else y
+  min(|(across, y)|, |(x, down)|)
+}
+
+-- Some of them run past. They stand for the thousands of mazes of the training,
+-- which are not recorded here.
+mazesRunPast(tile) = wall(fullSize, tile, mix(tile, #ink, 0.5)).scale(24)
+  .at(700 - 150 * (0..), -40).clip(band)
+-- With k = 0 the maze from the start fills the picture, and with k = 1 all mazes
+-- are there. Everything shrinks toward a point beside this maze.
+zoomedOut(k) = wall(fullSize, mix(white, smoke, k), mix(smoke, #8a909b, k))
+  .at(23.44, -4.69).scale(118 * (4.75 / 118)^k).at(-111, -12).clip(band)
+-- All of them in the picture
+wholeWall(sizes, tile, ways) = wall(sizes, tile, ways).scale(4.75).at(0, -34)
+-- The mazes that the AI is trying now, always others: each one for 0.3s in 2s
+tried = wholeWall([if (2turns[n] + (0..)) mod 2 < 0.3 then 1 else 0
+  for n in 1..400], #paper, #ink)
+-- The mazes that the AI got out of come one after another in a random order.
+solvedMazes(solved, tile) = {
+  time = 0..1.2 after 0.4s in 2s
+  come(n) = if solved[n] == 1 then clamp(6(time - turns[n]), 0, 1) else 0
+  counted(sum(1 for n in 1..400 if come(n) > 0), "of 400").at(left, top: 556)
+  wholeWall(fullSize, #paper, mix(#paper, #ink, 0.14))
+  wholeWall([spring(come(n)) for n in 1..400], tile, mix(tile, #paper, 0.35))
+}
+turns = random(400, 0..1)
+
+theSame = [toRight(188, i, j) == open((2i - 6, 7 - 2j))
+  and toBelow(188, i, j) == open((2i - 7, 6 - 2j)) for i in 0..7 for j in 0..7]
+keep all(theSame), "the maze from the start of the film is one of the 400"
+howManyWays = [sum(w mod 2 + floor(w / 2) for w in rooms.drop(64n).take(64))
+  for n in 0..399]
+keep all(n == 63 for n in howManyWays),
+  "each maze has 63 ways between its 64 rooms"
+keep |solved.before| == 400 and sum(solved.before) == 240
+  and sum(solved.grpo) == 73 and sum(solved.maxrl) == 301,
+  "240 of 400 mazes are solved before the training, 73 after GRPO, 301 with MaxRL"
+
+-- ---------- the parts of single scenes ----------
+
+-- The first page of the paper. Its lines are drawn one after another.
+firstPage = {
+  rect(692, 872, 16).pen(12) #white
+  rect(692, 872, 16).outline(12)
+  "Maximum Likelihood\nReinforcement Learning"
+    .font("Funnel Display ExtraBold", 52).leading(1.15).align(0.5).at(0, 325)
+  "Carnegie Mellon, Stanford, UC Berkeley".font("Funnel Sans SemiBold", 33)
+    .at(0, 212)
+  for x in [-292, 14] for k in 0..9 {
+    long = if k mod 4 == 3 then 150 else 280
+    line((x, 120 - 54k), (x + long, 120 - 54k)).pen(22) #gray by draw every 0.04s
+  }
+}.spin(3°).at(0, -34)
+
+-- The line of training code that the film is about
+lineOfCode(divisor) = "(score − average)\n/ {divisor}".code(80).at(left, top: 350)
+-- Its last word is struck out, and the new one comes below it.
+oneWordChanged = {
+  old = lineOfCode("standard_deviation").part("standard_deviation")
+  line(old.left, old.right).pen(18) by draw in 0.35s
+  "average".code(190).boxed(33, 34).below(old, 30, left) after 0.35s by pop
+}
+marked(word) = word.boxed(10, 14) #white
+-- The other lines of the training code, as bars
+otherLines = for y, ends in [(-411, 119), (-357, 93), (-357, 303), (-411, -40)] {
+  line((ends.x, -135 - 62y), (ends.y, -135 - 62y)).pen(30) #smoke
+}
+
+-- Tries at a hard problem fall onto a wall, which has one gap.
+gap = 355
+tryAndCheck(n) = {
+  for k, x in [-250, 80, -470, 190, -30, -360, -140] {
+    {
+      falls(x, -154).draw(n - k + 1)
+      stopSign.at(x, -154) if n >= k
+    }.fade(1 - 0.7smooth(n, k, k + 1)) if n > k - 1
+  }
+  rect(1080, 120).at(0, -260)
+  rect(130, 130).at(gap, -260) #paper
+  falls(gap, -415).draw(n - 7) #orange if n > 7
+  circle(60).at(-100, 330)
+  "one hard problem".heavy(58).at(left: -10, y: 330)
+}
+falls(x, to) =
+  curve(y => (mix(-100, x, smooth(y, 330, -154)), y), 330..to).pen(20)
+
+-- A program is a card with four lines, which are made up here.
+program(n) = {
+  dashes = ["M{indents[4n - k]} {10k - 15}h{lengths[4n - k]}" for k in 0..3]
+  square(46, 9)
+  svg(join(dashes, "")).outline(5) #paper
+}
+indents = random(4 * attempts, -16..-6 by 5)
+lengths = random(4 * attempts, 9..22)
+-- 256 programs in rows of 16, of so many different kinds
+programs(kinds) =
+  grid(16, 8) { program(n mod kinds + 1) for n in 1..attempts }.at(0, -28)
+differentVersions = programs(attempts)
+equalVersions = programs(1)
+-- What has been tested is pale.
+paleAbove(y) = rect(1080, 890).at(0, y + 445).clip(band) #white.fade(0.8)
+
+-- What the training repeats, with a ball that goes around
+loop = {
+  ring(330).pen(28)
+  circle(50).at(polar(330, 90° - 150° * (0..))) #orange
+  for k, step in ["try", "check", "change\nthe AI"] {
+    step.heavy(82).align(0.5).onDisc(172)
+      .at(polar(330, 210° - 120° * k))
+  }
+}.at(0, -115)
+onDisc(text, r) = { circle(r); text #paper }
+
+-- The training record around problem k, one row for each problem
+theRecord(k) = {
+  for n in ceil(k - 8)..floor(k + 8) for i in 1..16 {
+    mark(i <= record[n]).at(60i - 510, 56(k - n) - 5)
+  }
+}.clip(rect(1080, 820).at(0, 5))
+mark(right) = { ring(17).pen(7); circle(17) if right }
+ourProblem = {
+  rect(1000, 90, 45) #white
+  rect(1000, 90, 45).outline(10)
+  mark(score == 1).at(60i - 510, 0) for i, score in hard.scores
+}.at(0, -5)
+legend = row(16) {
+  mark(yes); "right  ".heavy(52); mark(no); "wrong".heavy(52)
+}.at(left, y: -450)
+
+-- The two squares, with the white one turned around the corner of the pink one.
+-- What it covers only now is orange, and what it covered only before is striped.
+turned(angle) = {
+  pinkOne = square(520).at(-260, -260)
+  whiteOne = square(520).spin(angle)
+  before = square(260).at(-130, -130)
+  now = overlap(angle).scale(520)
+  pinkOne #pink
+  whiteOne #white
+  before.fill(striped)
+  now #orange
+  now.clip(before) #black
+  { pinkOne; whiteOne }.outline(18)
+  circle(28) #orange
+}
+striped(p) = if (p.x + p.y) mod 30 < 15 then orange else pink
+lostAndGained = row(24) {
+  square(64).fill(striped); "lost".heavy(84); "=".heavy(84)
+  square(64) #orange; "gained".heavy(84)
+}.at(left: -235, y: 530)
+inFour = {
+  line((-260, 0), (-260, -520)).pen(18)
+  line((-520, -260), (0, -260)).pen(18)
+}
+
+-- The 16 answers in rows of four. Those that aren't meant are pale.
+theAnswers(meant) = grid(4, 31) {
+  {
+    ring(94).pen(13)
+    answer.math(min(116, 156 / answer.math(1).width))
+  }.ink(if meant(answer) then #ink else #ink.fade(0.3)) for answer in answers
+}.at(0, -40)
+math(s, h) = s.font("Gabarito ExtraBold", h)
+quarter(r) = "¼".math(1.3r).onDisc(r)
+rightAnswer = quarter(100).at(328, 288)        -- on the fourth of the answers
+
+-- The 16 answers on a line. The right one stands on a stem, so many points high.
+onTheLine(up) = {
+  across(-325).pen(5).fade(0.4)
+  for k, score in hard.scores {
+    ring(17).pen(7).at(60k - 510, -325 - 20min(up, 1)) if score == 0
+  }
+  line((-270, -325), rightOne(up)).pen(28)
+  circle(26).at(rightOne(up))
+}
+rightOne(up) = (-270, 30up - 325)
+swaying = 9 + 3cos(2 * (0..))                  -- as long as nobody knows how high
+unknown = "?".heavy(130).onDisc(75)
+theScores = "{score}".heavy(44).at(60k - 510, -385) for k, score in hard.scores
+scored(points, what) = { "{points}".heavy(330); what.heavy(84).at(0, -165) }
+-- The calculation, in two lines below the code
+step1(s) = s.heavy(126).at(left, y: 78)
+step2(s) = s.heavy(126).at(left, y: -50)
+bar(x, what) = column(10, left) {
+  what
+  row(24) { rect(3200x, 90); fraction(x).heavy(90) }
+}
+-- How high GRPO's 3.75 was
+lastTime = {
+  height = rightOne(byGrpo(hard)).y
+  line((-330, height), (-210, height)).pen(16) #green
+  "GRPO\n{byGrpo(hard)}".size(44).leading(1.2).at(left, y: height)
+}
+
+-- A problem after its first n tries, large
+large(problem, n = 16) = {
+  problem.name.heavy(66).at(0, 370)
+  theTries(problem, n).scale(1.8).at(0, 103)
+  "{sum(problem.scores.take(floor(n)))}".heavy(300).at(0, -245)
+  "of 16 right".heavy(66).at(0, -415)
+}.at(problem.x, 0)
+-- and small, under a line on which a pile can stand
+small(problem) = {
+  line((-210, -130), (210, -130)).pen(10)
+  problem.name.heavy(60).at(0, -185)
+  theTries(problem).at(0, -345)
+}.at(problem.x, 0)
+theTries(problem, n = 16) = grid(4, 26) {
+  mark(score == 1 and k <= n) for k, score in problem.scores
+}
+-- What the right answers get, one on top of the other. unit is the height of one
+-- point.
+pile(rule, problem, unit) = {
+  high = unit * rule(problem)
+  rect(300, high - min(4, high / 5)).at(0, high * (k - 1/2) - 125)
+    for k in 1..problem.right
+  "{total(rule, problem)}".heavy(150).at(0, unit * total(rule, problem) - 55)
+}.at(problem.x, 0)
+
+-- The tries at both problems on two sides of a grid, with the right ones first
+crossing(i, j) = (50i - 345, 50j - 385)
+bothTries = {
+  for k in 0.5..16.5 by 1 {
+    line(crossing(k, 0.5), crossing(k, 16.5)).pen(4) #smoke
+    line(crossing(0.5, k), crossing(16.5, k)).pen(4) #smoke
+  }
+  for k in 1..16 {
+    mark(k <= easy.right).scale(0.9).at(crossing(k, 0))
+    mark(k <= hard.right).scale(0.9).at(crossing(0, k))
+  }
+  easy.name.heavy(52).at(crossing(8.5, -1))
+  hard.name.heavy(52).spin(90°).at(crossing(-1.1, 8.5))
+}
+bothRight(i, j) = square(42, 7).at(crossing(i, j))
+-- The square that belongs to two tries
+pair(p) = {
+  (i, j) = (round(p.x), round(p.y))
+  square(60, 10).at(crossing(i, j))
+  for q in [crossing(i, 0), crossing(0, j)] {
+    line(q, crossing(i, j)).pen(12)
+    ring(28).pen(10).at(q)
+  }
+} #orange
+big(n, what) = { n.heavy(460).at(80, 120); what.heavy(76).at(80, -90) }
+
+-- Many problems, each a square that is filled as high as the AI's chance to get
+-- it right. The chances are made up. With k = 1, they are as high as possible.
+chances(k) = {
+  rect(1080, 810).at(0, 25).fill(p => {
+    (i, j) = (floor((p.x + 540) / 27), floor((p.y + 380) / 27))
+    (x, y) = (p.x + 540 - 27i, p.y + 380 - 27j)
+    luck = draws[40j + i + 1]
+    chance = mix(0.45luck, 0.95 - 0.4luck, smooth(1.6k - 0.6luck))
+    if x > 24 or y > 24 then white else if y < 24chance then orange else smoke
+  })
+  "Each square is one problem.
+    \nFuller means a better chance of getting it right.".size(40).leading(1.25)
+    .at(left, y: -445)
+}
+draws = random(1200, 0..1)
+
+-- One of the test problems (GSM8K), and how it is worked out with bolts of cloth
+testProblem = "A robe takes 2 bolts\nof blue fiber and half
+  \nthat much white fiber.\nHow many bolts in total\ndoes it take?"
+  .font("Funnel Display ExtraBold", 76).leading(1.15).boxed(40, 40).outline(12)
+  .at(0, 100)
+worked = row(22) {
+  bolt(blue); bolt(blue); "+".heavy(110)
+  bolt(white); "=".heavy(110); "3".heavy(170) #orange
+}.at(0, -350)
+bolt(color) = {
+  cloth = { rect(150, 120, 16).at(-20, 0); circle(60).at(50, 0) }
+  cloth.ink(color)
+  cloth.outline(11)
+  ring(32).pen(9).at(50, 0)
+  circle(12).at(50, 0)
+}
+
+-- Three columns of 100 tiles, one for each percent of the problems. Those that
+-- the AI solves with one try are dark, and those that take more are pale. known
+-- goes from 0 to 3, as the results come one after another.
+results(tries, known) = for i, test in tests {
+  told = clamp(known - i + 1, 0, 1)
+  once = round(test.once * (if tries == 1 then told else 1))
+  often = round(test.often * (if tries == 1 then 0 else told))
+  shade(k) = if k <= once then test.color
+    else if k <= often then test.color.fade(0.5) else smoke
+  {
+    (if told > 0 then "{max(once, often)}%" else "?").heavy(120).at(0, 360)
+    grid(5, 4) {
+      rect(50, 26).ink(shade(100 - 5row + k)) for row in 1..20 for k in 1..5
+    }.at(0, -10)
+    test.name.heavy(50).align(0.5).at(0, -385)
+  }.at(330i - 660, 0).ink(test.color)
+}
+
+-- A drawing for a problem in geometry: a triangle in a circle, and the lines from
+-- its corners to the middles of the sides
+geometry(k) = {
+  corners = [polar(390, angle) for angle in [112°, 218°, 322°]]
+  polygon(corners).fade(smooth(k, 0.75, 1)) #orange
+  ring(390).pen(14).draw(4k)
+  path(corners ++ [corners[1]]).pen(14).draw(3k - 0.5)
+  for n, p in corners {
+    line(p, (sum(corners) - p) / 2).pen(8).draw(4k - 2 - 0.4n) #black
+    circle(24).at(p) #yellow
+  }
+}.at(0, -40)
+
+needed(n, method) = column(12, left) {
+  "{n as 1,000}".heavy(150)
+  method.heavy(76)
+}
+-- n dots in rows of so many, one apart
+dots(n, across) = for row in 1..ceil(n / across) {
+  end = min(across, n - across * (row - 1)) - 1
+  line((0, -row), (end, -row)).pen(0.8).dashed(0, 1, 0, yes)
+}
+
+-- The title is one line, written letter by letter.
+written(k) = {
+  stripes(title.draw(k), 5smooth(k) + 0.2 * (0..), 90) #orange
+  title.outline(64).draw(k) #paper
+  title.outline(28).draw(k)
+  circle(22).at(145, 172) if k > 0.7      -- the dot of the i
+}.at(0, 230).clip(rect(1080, 635).at(0, 358))
+title = svg("M-900 0h519{o}h55{n}h1{e}h185{l}h58{i}h30{n}h1{e}h519").scale(1.08)
+o = "a50 50 0 0 0 0-100a50 50 0 0 0 0 100"
+n = "a18 18 0 0 0 18-18v-36a46 46 0 0 1 92 0v36a18 18 0 0 0 18 18"
+e = "a22 22 0 0 0 22-22a22 22 0 0 1 22-22h71a5 5 0 0 0 5-5v-1a50 50 0 1 0-50 50"
+l = "a21 21 0 0 0 21-21v-150a21 21 0 0 0-42 0v150a21 21 0 0 0 21 21"
+i = "a18 18 0 0 0 18-18v-82v82a18 18 0 0 0 18 18"
+sources = "Paper: Maximum Likelihood Reinforcement Learning,
+  \nTajwar et al., arXiv 2602.02710. We are not its authors.
+  \nThe maze runs are our own.
+  \nSynthetic voice. Music made with ACE-Step."
+  .font("Funnel Sans SemiBold", 36).leading(1.35).at(left, y: -340)
+
+-- ---------- the recorded data ----------
+
+-- The routes of the 256 tries at the maze
+before = [route(text) for text in [
+  "DDDDDRDRRDRURRRD", "DDDLDRRRRDDRRRRD", "RDd", "RDDDDDDRRRDRRR",
+  "RDDDDDDRRURDRRRD", "RDDDDDRRDRRRRD", "RDDDDRDDRDRURRRD 3",
+  "RDDDDRDRRDRRURDD", "RDDDDRDRRRRDLLDR", "RDDDDRRDDRDRRR",
+  "RDDDDRRDDRRRRD 2", "RDDDDRRDRDRRRD 2", "RDDDDRRDRURRRDDD",
+  "RDDDDRRRDDDRURRD", "RDDDDRRRDDRRRD", "RDDDDRRRRDDRRD 3", "RDDDDRRRRDRDRD",
+  "RDDDDRRRRRDDRD", "RDDDDRRRRRDLDDRR", "RDDDDRRURRDRDDDR",
+  "RDDDDRURRRDDDRRD", "RDDDLDDRRRRRRRDD", "RDDDLDRDRDRRRRRD",
+  "RDDDLLDDRRRRRDRD", "RDDDRDDDRDRRURRD", "RDDDRDDDRRRRRD",
+  "RDDDRDDRDDRURRRD", "RDDDRDRDRRDRRD", "RDDDRDRRDDRRRD", "RDDDRDRRRDDRRD 3",
+  "RDDDRRDDDDRRURRD", "RDDDRRDDDRRRRD 2", "RDDDRRDDRDRRRD 2",
+  "RDDDRRDRDDRRRD", "RDDDRRRDDDRRRD", "RDDDRRRDRRDDRD", "RDDDRRRDRURRDDDD",
+  "RDDDRRRRDDDRRD", "RDDDRRURDDDRRDRD", "RDDLDDDDRRRRDRRR",
+  "RDDLDDDDRRRRURRDRD", "RDDLDDDRRRRDRDRR", "RDDLDDDRRRRDRRRD",
+  "RDDLDDRDRRRRRDDR", "RDDLDDRRDDRRRRRD", "RDDLDDRRDRRRDDRR",
+  "RDDLDDRRRDRDRRRD", "RDDLDDRRRRDRRDDR", "RDDLDDRRRRRDDRRD",
+  "RDDLDDRRRRRRRDDD", "RDDLDDRUURDDRRRRDD", "RDDLDRRRRRRRDLDDDD",
+  "RDDRDDDDRDRRRR", "RDDRDDDDRRRRRD 2", "RDDRDDDRRRDRRD", "RDDRDDLDRRRRDRRD",
+  "RDDRDDRDRDRRRD", "RDDRDDRDRRDRRD", "RDDRDDRDRRRRDD", "RDDRDDRRRDDRRD",
+  "RDDRDDRRRDRDLDRR", "RDDRDDRRRDRDRD 2", "RDDRDDRRURRDRDDD",
+  "RDDRDDRURRDRRDLLLD", "RDDRDLDDRRRDDRUR", "RDDRDRDDDDRURRRD",
+  "RDDRDRDDRDDRRR", "RDDRDRDDRDDRURRD", "RDDRDRDDRDRRRD 3", "RDDRDRDDRRDRRD",
+  "RDDRDRDDRURRDDRD", "RDDRDRDRDDRRRD", "RDDRDRDRRDDRRD 5", "RDDRDRDRRDRRDD",
+  "RDDRDRDRRRDDDR", "RDDRDRDRRRDDRD", "RDDRDRDRURDDDRRD", "RDDRDRRDDDDRRR",
+  "RDDRDRRDDDRRRD", "RDDRDRRDDRRDRD 2", "RDDRDRRDRDDRRD 7",
+  "RDDRDRRDRDRDRD 2", "RDDRDRRDRDRRDD", "RDDRDRRRRDLLDRDD",
+  "RDDRDRURRDRRDDDD", "RDDRLLDDRDDRRRRR", "RDDRRDDDRDRRRD 2",
+  "RDDRRDDDRRDRRD 3", "RDDRRDDRDDRRRD 3", "RDDRRDDRRDDRRD 2",
+  "RDDRRDDRURRDDDRD", "RDDRRDLDDDDRRRRR", "RDDRRDRDRDDRRD",
+  "RDDRRRDDDDRRRD 4", "RDDRRRDDLDDRRRRD", "RDDRRRDDRDDDRR",
+  "RDDRRRDDRDDRRD 11", "RDDRRRDDRDRDRD 2", "RDDRRRDDRDRRDD 2",
+  "RDDRRRDDRRDDRD", "RDDRRRDLLDRRRDDD", "RDDRRRDRRDDDRD", "RDDRRRDRRDDRDD",
+  "RDDRRRDRRDRDDD", "RDDRRRRDDDDRRD 7", "RDDRRRRDDDLDRRRD",
+  "RDDRRRRDDDRDLLDR", "RDDRRRRDDDRDRD 3", "RDDRRRRDDDRRDD",
+  "RDDRRRRDRDDDRD 6", "RDDRRRRDRDDRDD 2", "RDDRRRRDRDLLDDRD",
+  "RDDRRRRDRDRDDD", "RDDRRRRDRRDDDD 2", "RDDRRRRdRrDDDRDDD",
+  "RDDRRRRRDDDDRD 2", "RDDRRRRRDDRDDD 2", "RDDRRRRRRDDDDD 3",
+  "RDDRRRRURRDDDDDD", "RDDRRRURDRRDDDDD", "RDDRRRURRDDRDDDD",
+  "RDDRRURDDDDDRRRD", "RDDRRURRRDDDDDDR 2", "RDDRURRDDDDDRRRD",
+  "RRDDDDRDRDRRRD", "RRDDDDRDRRRDRD", "RRDDDDRRDDDRRR", "RRDDDLDDDRRRRRRD",
+  "RRDDDRDDDDRRURRD", "RRDDDRDDLDDRRRRR", "RRDDDRDDRDRRRD",
+  "RRDDDRDDRRDRRD 2", "RRDDDRDDRRRDRD", "RRDDDRDDRRRRDD", "RRDDDRDRRDDRRD 2",
+  "RRDDDRDRRDRDRD 2", "RRDDDRDRRRDDRD", "RRDDDRRDDDDRURRD",
+  "RRDDDRRDDDRRRD 2", "RRDDDRRDRDDRRD 5", "RRDDDRRDRDRDRD",
+  "RRDDDRRDRDRRDD 2", "RRDDDRRDRRDDRD", "RRDDDRUURRDDDDDR",
+  "RRDDLDDRDRRRDRRD", "RRDDRDDRDDRRRD", "RRDDRRDDDDDRRR", "RRDDRRDDRDDRRD",
+  "RRDDRRDDRDRDRD", "RRDDRRRDDDRDRD", "RRDDRRRDRRDDDD", "RRDLDDDDRRDDRRRURD",
+  "RRRDDDDDRDRRRD", "RRRDDDDRRDDRRD", "RRRDDDLDDDRRRRRDDD",
+  "RRRDDLDDDDRRRRRD", "RRRDDLDDRDRRDRRD", "RRRDDRDDDDDRRR",
+  "RRRDDRDDDDDRURRD", "RRRDDRDDRDRDRD 2", "RRRDDRDDRRDLLDRRDD",
+  "RRRDDRDRRDDRDD", "RRRDDRRDDDRDRD", "RRRDDRRDDLDDRRRD", "RRRDDRRDDRDDRD",
+  "RRRDDRRDRDRDDD", "RRRDDRRDRRDDDD", "RRRDDRURDDDDDRDR",
+  "RRRDLDDDRDDRURRRDD", "RRRDr", "RRRDRRDDRDDDRD", "RRRDRRURDDDDDDDR 2",
+  "RRRDRRURDDDDDDRD", "RRRDRRURDDDDRDDD", "RRRDRRURDDLDDDRD",
+  "RRRDRRURDDRRDDDDDD 2", "RRRDRRURRDDLLDDDDD"
+]]
+afterGrpo = [route("RDDRDRDDRRDRRD 256")]
+afterMaxrl = [route(text) for text in [
+  "RDDRDDDRRRDRRD", "RDDRDDDRRRRDRD 23", "RDDRDDRDRRDRRD",
+  "RDDRDDRDRRRDRD 16", "RDDRDDRRRDRDRD", "RDDRDRDDRRRDRD 19",
+  "RDDRDRDRRDRDRD 87", "RDDRDRDRRRRDLDRDD 2", "RDDRRRRDDDRDRD 97",
+  "RDDRRRRDDRRDLDRDD 2", "RDDRRRRRDDRD", "RDDRRRRRDDRDLDRDD 2",
+  "RRDDDRDRRDRDRD 2", "RRDDRRRDDDRDRD 2"
+]]
+
+-- The researchers' training run: 273 math problems with 16 tries at each, and how
+-- many of these were right
 record = [
-  7, 0, 3, 13, 0, 0, 0, 2, 5, 1, 0, 8, 7, 12, 0, 9, 15, 3, 2, 1, 2, 1, 1, 7, 3, 2, 4, 2, 0, 6, 2, 16, 0, 0, 0, 0, 0, 0, 0, 16, 16, 2,
-  14, 0, 0, 0, 2, 0, 3, 0, 0, 12, 0, 12, 1, 0, 11, 11, 0, 0, 0, 0, 0, 0, 7, 5, 0, 0, 4, 6, 7, 0, 10, 1, 2, 12, 0, 0, 8, 0, 3, 13, 0,
-  12, 0, 7, 3, 2, 4, 10, 1, 0, 9, 0, 10, 16, 5, 0, 2, 0, 0, 7, 10, 0, 16, 0, 5, 0, 1, 14, 3, 1, 6, 4, 4, 2, 1, 3, 4, 9, 3, 0, 13, 6, 3,
-  0, 1, 4, 3, 5, 4, 0, 0, 7, 0, 11, 5, 1, 10, 5, 0, 8, 1, 0, 3, 12, 3, 0, 0, 0, 10, 7, 1, 11, 2, 0, 16, 0, 0, 13, 6, 0, 0, 1, 0, 0, 0,
-  1, 0, 4, 1, 0, 2, 15, 10, 0, 1, 0, 2, 1, 7, 2, 1, 0, 2, 1, 9, 4, 0, 0, 11, 12, 15, 13, 5, 1, 16, 9, 0, 5, 9, 3, 2, 4, 0, 0, 10, 3, 1,
-  13, 1, 0, 5, 0, 0, 8, 2, 14, 0, 0, 15, 5, 10, 6, 0, 2, 0, 2, 1, 13, 1, 10, 1, 0, 4, 0, 2, 0, 2, 3, 11, 1, 7, 16, 0, 4, 7, 6, 0, 16,
-  4, 10, 3, 0, 3, 16, 8, 1, 2, 0, 0, 5, 0, 3, 4, 14, 11, 16, 0, 0, 0, 3, 9
+  7, 0, 3, 13, 0, 0, 0, 2, 5, 1, 0, 8, 7, 12, 0, 9, 15, 3, 2, 1, 2, 1, 1, 7, 3,
+  2, 4, 2, 0, 6, 2, 16, 0, 0, 0, 0, 0, 0, 0, 16, 16, 2, 14, 0, 0, 0, 2, 0, 3, 0,
+  0, 12, 0, 12, 1, 0, 11, 11, 0, 0, 0, 0, 0, 0, 7, 5, 0, 0, 4, 6, 7, 0, 10, 1,
+  2, 12, 0, 0, 8, 0, 3, 13, 0, 12, 0, 7, 3, 2, 4, 10, 1, 0, 9, 0, 10, 16, 5, 0,
+  2, 0, 0, 7, 10, 0, 16, 0, 5, 0, 1, 14, 3, 1, 6, 4, 4, 2, 1, 3, 4, 9, 3, 0, 13,
+  6, 3, 0, 1, 4, 3, 5, 4, 0, 0, 7, 0, 11, 5, 1, 10, 5, 0, 8, 1, 0, 3, 12, 3, 0,
+  0, 0, 10, 7, 1, 11, 2, 0, 16, 0, 0, 13, 6, 0, 0, 1, 0, 0, 0, 1, 0, 4, 1, 0, 2,
+  15, 10, 0, 1, 0, 2, 1, 7, 2, 1, 0, 2, 1, 9, 4, 0, 0, 11, 12, 15, 13, 5, 1, 16,
+  9, 0, 5, 9, 3, 2, 4, 0, 0, 10, 3, 1, 13, 1, 0, 5, 0, 0, 8, 2, 14, 0, 0, 15, 5,
+  10, 6, 0, 2, 0, 2, 1, 13, 1, 10, 1, 0, 4, 0, 2, 0, 2, 3, 11, 1, 7, 16, 0, 4,
+  7, 6, 0, 16, 4, 10, 3, 0, 3, 16, 8, 1, 2, 0, 0, 5, 0, 3, 4, 14, 11, 16, 0, 0,
+  0, 3, 9
 ]
--- Which of them at least one of 256 tries got out of: 1 for yes and 0 for no, in the order of the mazes, with 20 in a word
-beforeSolved = [
-  "01101111110111111110", "01110010111011110010", "01101010101111000011", "10011001010111101001", "11011111110011000001",
-  "10010010001001001000", "10001101011101011101", "11010111110101100101", "10110000000101011110", "00100011001111000110",
-  "11111000011010000110", "11110111011011110011", "00100011011111100101", "01011001101101011111", "01101111001011111111",
-  "11011111110110110111", "01101101111111111011", "11011111101011000000", "00110010101111101000", "10111110010110011010"
-]
-grpoSolved = [
-  "00000100100000001110", "00010010011000010000", "00001000101000100000", "10001000000001000000", "00010010110011000000",
-  "00000010001000001000", "00001000000000000000", "00000000010000100011", "00100000000000001101", "00100000000101000010",
-  "00000000000100000010", "00000000000000100001", "00000000111011000000", "00000001101100000000", "00000010000011000010",
-  "01000000000010000000", "01000001000111000001", "10000000100010000000", "00100000000000000000", "01100100010000010000"
-]
-maxrlSolved = [
-  "01111111110111111110", "01110011111011110010", "11101110101111101011", "11011011010111111001", "11110111111111100111",
-  "11010111101001001010", "11101111011101010101", "11110111011111110111", "11111001001001011111", "01101111011111010111",
-  "11111100111110100111", "11111111001111101011", "11110010111111111101", "11011001111110011110", "01111111011111111111",
-  "11010110011111110111", "01101101111111110111", "11011110101011100101", "00101111111111111110", "11101111011111011110"
-]
--- The 400 mazes, two in a line. A maze has 8 rows of 8 rooms with a digit for each: 1 if a way goes on to the right, 2 if one goes down,
--- 3 for both, and 0 for none. Ours is number 188.
-mazes = [
-  "3131022230023102230233221333221212000122323110022133303201001000", "3113031221333022232233002020013021301130303023322202300211100110",
-  "2221302223030230333223322001220230233120011210303333233200000000", "3231331003100302132301303231223222020100233331222022120210010110",
-  "1311312211300230333030102213033022133010201031323023300001101110", "3322222222331312000223023213032223112220021120323301212001101010",
-  "3102113230123020222303123313130203010302131012203112231211001100", "3111313230210202131222203033313203221200102233121120201211101100",
-  "3131130230230112213103001231231210211222133023003221331000100110", "3222122201331102112131103130223001231332332212002202223000110110",
-  "3313331020302322022102102313213030123010222033300333200210001110", "2311031030221302311112121301113033102130210311323303012000110110",
-  "3031110231030222310222123133231221003320230222023323012200010110", "2223103033313102202233302112003030113030330130120103233011100010",
-  "2301131031221230211311221013021023133102321213120320132210011000", "3322303220101220313311321201012031222112303131023003013210110100",
-  "3023123030230310313103123211001021322312030313003233013200011000", "3113322230320132300301202233103021212210120312301303030211010110",
-  "3131111202312220233011321212220022113022231213322300222211101000", "3313131023230302020013123012110231101310302223303332121200010100",
-  "3131031021111110330230122031333231010200330211320311302011101010", "3113312212100212311331223102100032113132012122022121330011100110",
-  "3111333230220020311110023131102221311012212223020311333011010010", "3310310221303102211333123020212231103202303002123030303211101000",
-  "2230311031103030303313023102233031212032320321002030113001011110", "3222313221311020303101102322303020313102010123121122330211110010",
-  "1330122212331012120333121302032031232032020230203132321201000010", "3111030233133112230230322300120220130032313101223211030201110010",
-  "3023311231121120312330101200113023023010131313103302133201001000", "3301311221111102132223021013121213121300323103302230323000100010",
-  "3222130223313122020201121310213213311002221222221211110211111010", "2223332233100002033110123023021222233312231200222212231201010100",
-  "1133111231213032031221221300300213101222122113202310202211110110", "3333331202020320121302101022233031122030310332300130201211101010",
-  "3303330221020022333310302203323023020310222221222102313210100100", "3131113212022120131330303122033022030222302320323100030211110100",
-  "1302223213331320300300120303130231303300301201100123301211101110", "3131131030312012321211220233101230010132332223222033200001001110",
-  "3103013033311312021223022303032230132002330213200120103211111000", "3132331210030020311311302132333230200202320111222111012011110110",
-  "3133121221030332303212003020332230300030233221322023022010010110", "3313133222322000202311120303310210123010121212301130113211101100",
-  "3331301200321110230313023231022202103132330121020221323211100000", "1213311011121130303011223313213222320320000320103112131201110100",
-  "3113301233003132031230021302330022102332332200002013023010111110", "1313112223223010320332302322231222222230222200322003232201100000",
-  "3312221221203110031222301211323011302122111021302213013211101100", "3021303230231102311313203031220230220022103333323120022001110010",
-  "3331101220313012221211323023300222102212130333203012003010111010", "2303030231130222301331323032122232030020003303023121021201011110",
-  "3313133221030000321312302032211030030130101230301133333011000010", "2223111033123022221331122102321231202012100222203133123010010110",
-  "3102122233113112223331202000300232213332201220203013023211001100", "3331131000321130312321300222100213033312121203003123012210011010",
-  "1231331013300110122302303013111221133010310022303122313010010110", "3131022222323130210312101221233033102010013003223331321200100100",
-  "1312232212233232310202003011210221131312212301220311320211100100", "3222303003311310322301022031310230320212012231321303122210101000",
-  "3311301220212232312113202132123223222020222101122022322201110100", "3110312230230202113131101330333030300232213010200131013011110110",
-  "3322303222131202210031302133013030031012302302222111233210110000", "3333313220201000323013100031130213310312102133021230003211110100",
-  "3333111002203112121333023232212022001032230232022022201011111110", "3311031021111332312212002322211020331322012020123312310200111100",
-  "3131212210301112233022123213330221220122320102220313320210100010", "3113122231232312320222302100003032302132213112023232230200001010",
-  "1313023013002310130113023131311021213330322302222020221010011110", "3103030233103102211310222211133033130012021130203321333000010010",
-  "3113223030121230312031322230322230232022320230022322330000000110", "3313131003010112230230102331130212110132333222020203130211001100",
-  "2311113213032220133003321212102031202132120232023331201200101100", "3311222223303122203021321210030233123012210030223213223000100110",
-  "2323102232131110230101222131113030110212333130202001313001111010", "3331333022022010021112221230123031211330233322320202202210101000",
-  "2312303033011310211222303321211020103112132133001222033010101010", "2223313233320200222111220030121022333132130210223231120200101100",
-  "1302223013133332310200223213300022221310203303123023032201001000", "3103103213102220131323321320102220230102312311023031102210110110",
-  "3331131020310030303223102200231031303130212121123033123010010010", "3133131023221102202331023020230230211310031231121212011210110110",
-  "3331222220100230313102300231332211220002313030302333131000010110", "3133103232013100203011021322123012130302121213101231133210110000",
-  "2301231031102302303031123111021031310222303133122332021000001110", "3313023021030310213333303202202223020212210113023322130200101100",
-  "3311232223013002031210121213030230133332031200203233211000001110", "3230233021331210300023023103002231333132220012203112103001111010",
-  "3311331223032212230000120122230221231010223303103121110201111110", "3011331033132232212023002330033020130010303122302321313000101010",
-  "3103111022130310331130220301131223312022220233201332220210000110", "3133111030231112012033003333203200201300132111303033011010011110",
-  "3113122233021130210121123102030231122212302113003113033211001000", "3331311020221110013231102323113212023202301122323221200200111100",
-  "3302310221310230121310323303110022231132003130001330333210100000", "3131023030133230232003303232203022023130230021302023233011000010",
-  "2311023031102310312231321231320030232122300030123031321201010100", "2331213230211302321322202302231223020300201321223012301211000110",
-  "2311130233030222031031102323133032001032211011203331013200111000", "2322123032133222221021120330012010131130223023103131213010010110",
-  "3131030232113310021123321330000230311012303313002120131001101110", "3110212233133330210220222222303233002320222220302222212201100110",
-  "3111131031301310233222322001200233323330200220021300313211101000", "3302222203133110310210221301333233012002033012203031022201011110",
-  "3131102222102130231122303223331223002302030203021330322210100100", "1133131213232012302222100122331231202222223003200303102211001110",
-  "2132121233030312030311003303101222133332021020023223212200101010", "3222213021231030303312222320332220220212222131200322121210110100",
-  "3112302201223310131323301300221231302300321023302231201000101110", "3111013031230230033113023023331030222112300212122300130211011100",
-  "3023013030330130302110223133103010213230131023301213003011001110", "3131231221321022300303122322130032021332202022221313200211001100",
-  "3022331233310102223112220033030023230312322301000021333011100010", "2222123033313122200202102233101231023030022222301313131210110010",
-  "1232230231203012033323022002311221320212112131002230031211111100", "1310302233122310030302302303131233021300223033302030202201100110",
-  "3113323030100030313023322103120213101320331100320313300211001100", "2331133232312220200320023300330222212212221123100222230210110110",
-  "2302231233313210222121322202222021321212220300202123122210110110", "3311133223110020233030302033321221020300213101123030132001111010",
-  "1121230231313232013001201321220232333132222030202203303201000100", "2302303232313100232210222013113222222220132033101232031010010110",
-  "3313313020123232330200202023321030122102330033102130032201110010", "3123102212313030121011122311222213033100112011302313033010101010",
-  "3033113031203002211113323023000031113222310121303310120201110110", "1310230233133310203003303012321230200232122312022320101010111110",
-  "3313301220103332321102022111212231320120302112323031222001100010", "3313133002110002233313122202210013031310312013323213020200110100",
-  "2222311213312210301023103013230222323332302022203030003010011110", "3122330210312030213231221220303013121212322323002120213210101000",
-  "3222310221123310330301302030122212313212320221020023323211100000", "3102303011312222312213123233201220200312222213020312123211001000",
-  "3102223030311030131311321322332012000232333012022232321200000010", "3133303022201132301302023022230021113110122131323031122210101000",
-  "3031122231302312323321000200230213101332331030222211220000111110", "3302313222123002211332201212031023021312123300101203323010100110",
-  "3311311221013222023320303122012201203132113002001313133211010000", "3130213012031312313031001030111231223102023110203333131000010110",
-  "3102223030231330333300220203213033021210030101103310133001111010", "3333113020003002331113120222202213331302120121023122301201100110",
-  "3023113031310232223312200300201013113312212201223333012200011000", "3331021222330212202123102203332230102202131221321212102010110110",
-  "2230303021231310122301103333133020203202213201302220131201101100", "3331133020222002223313303001202233210110221012302113333011000010",
-  "3131313022223032303032001201202213103130222112301131021211101100", "3310131022301230213031123211110022231012033331323022220210001010",
-  "1212222223031112313303020121332223010200301331022332331200000100", "2310231231331010320030302310311023113132211032003130003010111110",
-  "3313021220203312331120202322313200301220133300221201303011100110", "3113311032121112202103001313311013020230310231303013021010111110",
-  "3111133231121200330100222113303233000302203133201310203011100110", "3111213233103100230213322023002031331032320222020213310211001100",
-  "3130302230313112212231223203320202122100222013303131021010110110", "1313022233031312230100200303023031313110012131303330213200100100",
-  "2222223031313322031020303312301021203312121021023121022201111100", "3022311231133100312213103201213222220100031331301210233011100010",
-  "3031110231133132233030022201321023030322032302323020320010010110", "2311102213303112120232321311020231130012312122103021311010101110",
-  "3303031002222310331311300321023012303230322320102032113201011000", "1321301222111312130301201322123222131002122110321131230211100010",
-  "2223113033113032022202222313020233011300231301222013211011001110", "1331233030300202103023123331112002333230102000102233023011011110",
-  "2213111230122322331312002213012202132110330213320211202011101010", "3133301230003310302201303330221000331130332102102233331200000100",
-  "3110323223102020323033320332200012231112320231222213100000111110", "3133102223013302033221122020322231222022212110322313022201001100",
-  "3112312230202202312221302133313021203030302132123032030010010110", "3313302222203130233010020212133233033222230220220300012011110110",
-  "1313131230122010302133323321022220310022121030023331121000110110", "3122121221313132222230203010121031332022230031302013303211001000",
-  "3113113213032302221003001330323030320310300011303312301001011110", "3111103013110302122232223133013221211022303122203022303210101000",
-  "2311031233023020222331102132111023203012023332121222031210001010", "3313322223002310231021022101311232313032020132022323210210000110",
-  "3112333031202212323100302022221021331330120030023132333001000010", "3022302233113122213001223023100230030310223111103310222201111110",
-  "3330310220031130331321222030023230211120213101223013103211011000", "1313022222202310333313322223000220233322210200023103310201101100",
-  "3313131023001302033103303231001002122222130222301303332210100010", "3131102212331332320022000330131012132302121203222212123011001010",
-  "3131113230331000210102302303033032301212031332222212212011000110", "3022133033322210020131323330212020220232013101022333022010011110",
-  "1221313013133202112021301323303212001220333100100213103010111110", "3113333030200012313112322110200231131022323212102001310210111110",
-  "3331113222331202220300122022310033033130230230022022331211000100", "3110303030231230123013102302112233310112021131023310103201111000",
-  "3230131021313330033020223223120222202330202112122223003010110110", "3113113032103010030223103312311022131310223231222202301201001100",
-  "3131311230122132122012223131200222123020321211122103101210111010", "3301213002231022333133122032030030221312320213202222201201011010",
-  "3033101222202310331301302120223030033022222031121133030211011100", "2222133031333002320233302100201033013110211011223330123200111000",
-  "2112301221303030313031302222210221133110301231023230313200011000", "3012213033331130200123323101000030221312222213003131330210010110",
-  "3331331002020312133103021210201013333122122230103220131000110110", "3223111220313022132213001211231012120102313111323212210000111110",
-  "1302222230311110311111123102222013313102222121303023231010001110", "3022302221233132313203002120110202313330232202123233030200010100",
-  "3131101223311310020213121313003013030132130130203312013000110110", "1222123013113232132221203032303023020112210012222331311200101100",
-  "3233311023023102022030223130030201131132130312001331233210100000", "2311021213031012313110300133113213210122123130021230130010101110",
-  "2303031013113130332102122013330023120130230322102012133201110000", "3113110232110112231110222330331002130330121300103223113200111000",
-  "3113113230211002313311003000310230312130333031122030101001111110", "3333130220021310310013303131203001303002130222223023333210100000",
-  "3110233232222220013312022123023021210302331232220232031210010100", "3311110203312112122212222212231230132212323220122020310201101100",
-  "2223331033100310233303122000210031223110301311101303113011011010", "3133133230212220301002222331201032213110023031101202113211111000",
-  "3311223021323110302213102222202212013312123022122330023010011010", "3230330221310102033131301212221013223130120230101222122211001110",
-  "3131113022022212222231001311133012302010331122220211333211100000", "3131312223302110223023302230301022303312202202202112131201101100",
-  "3111313233013022213202021201102013223310323321120200312011100110", "3332213022013310210201022133131233212032203210023023110210011100",
-  "3303110203331222322302222002313030223022303003322333200200000110", "3332222220013312321120122031130221033012303031002230131010101110",
-  "3122303032133322221200102123113022231210302322322120202210101100", "3110301231111230131010303333333222020022021212003233311000001110",
-  "1212313211333000212003103231030203221212203110301133133211001000", "3030223031311330221100123022112033122222232131100221331210010010",
-  "3313231003001212131101121311301223023020133233321220022010101010", "2313330223000110131031103131113032312130201030303321303000101010",
-  "1302233213103020233110103210323023122030001231121131221011101110", "3113331033020102201222223121113203311002122302222031130011101110",
-  "2212232231331012212111002233313222023002330230120300130211101100", "3102231033311030223131102030313221321020320021302330301200111100",
-  "3102333030230230331100300330300220302222333113322033020210010100", "3131123230011100311012223303131223322030020230101301113011111010",
-  "1313330212220132322332022120030203222010303332320320032210110000", "1303130231312022012203102133303013223322200220321132230011000110",
-  "3312132221001202332213102231332222230212222102202232131000001110", "2302122231113130330130322012322031032232303220222200300211100110",
-  "3113231031002302312213122312121022322122200123322112200011101110", "3133311021201032212223001212303232331222202301200321322210010010",
-  "2233113033013202222101322123100201302220223111101222301211111110", "1331333232300002220131220330013022022122333012322232332000000010",
-  "2231030233022310233311302003031231030212211220223213103000110110", "3311013021030310223330123102113031210112303311023023310210001100",
-  "2303113031332210300202223213133223032020202210023231302200011110", "3333131020223330320000222131013032032132233001022213121200101100",
-  "2301233033222202023103301233301012021102112013022331333010010010", "3133031022031302332301302223013002031212130210121212223011010110",
-  "3333321222002332231002222330120202103300132103301221303210101000", "3022222233311132021322221300100233310210023311221203013210111000",
-  "3022221233022222030303123331121202321302322320122022323010000010", "3313013022202130231331300222022211212210131231021220031211111010",
-  "3311313023021032213312003000231031310110231313100210331011010110", "3230222223330222020331322220220231320300322023102032223001011110",
-  "2230333013312002302123101030310213223330323200102023111210011100", "3122213030311112212113202113300223221332023300023002212210111100",
-  "3221313021312332303200202123321021002330322302022120231201011100", "3021313031331212220303003012131031010302133103122210312011011010",
-  "3331032202133230130022303121201203233320122020102030322211100110", "3233022203011012122223023331111022223102003313323021002211110100",
-  "3322112220311332301232203230002220101232310112223031112010101110", "3311111201303100231331301320013210321320130302221301203211100100",
-  "3313332223000230213030302132013030231032320332002100231210110010", "2311131031212102320123020310311213311020301303123213321001000110",
-  "3313331020120110031113121312230032130312023300103203131201010010", "3111111030131312313120203030111212123102130111003313323000100110",
-  "3111023023022230223133123121010232313302201221201210213211010100", "3313313022101202203013323131022201321002222133023330012200111000",
-  "3122313010333030212212301102222211130030123110321303120211110100", "3311311021221022023222303121133003130210312303302222123210001000",
-  "3022313033310202223311322203012003031210221303101223031211001100", "1313212232223232021203201012103013121332303232200222221011000110",
-  "3131301221023112321310202013313233203202203000301211021211111100", "3110312213302202103331321222122013212232223020203230303200101000",
-  "3331131220130012310310203103331230122220230023323312200001001110", "3310311021111102330302222031023013133330130020303223221201001100",
-  "3112213012233322332000300211211231301122223322200120013011110110", "1131130223122312322012122123030030013332221322022330232000010010",
-  "1312230222133110330213102123033230030000211132221211031211101100", "2230213233022120233132220230013012030102131111102302313011110110",
-  "3331313220023222313000223033022030233030212003122233230001000110", "3012113013103110333333222222003222231200202303303003001201111010",
-  "3131233221223200033200303221331220222302212300320123120211001010", "3130223030331302300033123101022232312122213030222132020201011100",
-  "1232223013201332323030002033131010021332113122003130013201110100", "3333221200021130213122323121102203330120322123300221023210110000",
-  "3313231002223310321223120320022212022020331311300211231011010110", "3311311003102230323031020302021233311130203321303202013201011000",
-  "3133333021200202302213323002120231303210320201320313100211011010", "1222330233312022202211023032213030231312322102122212230201001100",
-  "3110223031313110321033222310221203020302131320103212113000110110", "2130222223130230330231302103023030211230333020122031312010011010",
-  "3101223033331302200011301230211013302232322311222213010001011110", "3133231230021020312303103000231033313130202121322312030201010100",
-  "3311113221310102300330123112301231023302211021203132213010000110", "3131111230302220121302303213333020302010301031303033221210001100",
-  "3231303203120320130130303013210233203332202222203201203201011000", "3131212232020310221302302333313202201020301132023123210210001110",
-  "2231110231123302211303302233003032212210022130121203331210100010", "1331331022220322303220103221313222033000201230303012130210101110",
-  "3311023023102302211332321300212013303012223031203223121200001100", "3313330223002330203000323333212002202332300200023303303201100100",
-  "3313213022201130233310320021232011302032313030023201130201101010", "2313031030111222313100302213022232201230013113121333003210011000",
-  "3111331223020120330310102133230232021230201013023313013201010100", "3311030221101302131311122232212012212222220131101321222210101110",
-  "3333313020200102211303123211110021111322311300322233222010001010", "1311302211300330113110101131013031333130102022322132212211000100",
-  "3133323030022312330023022332010222030232210310201302113010110110", "1302302211223330133302022222131020202022313313100320202210111110",
-  "1330212232333112022032323201002221323000232323222202300200101110", "3031102231123110310313121220110223333030120230121222321010100110",
-  "3332231220013300313223322120220032220102203103121033130011010110", "3312331203032020122031121310301233223122203002022333130200010100",
-  "3022221230131112310303001302122213111132330230022333330200000100", "3023103031323022320313302023201211021012313130120323221210001100",
-  "3023031233021220233313322202320222102302223300302201303201101000", "2302130231113312312123022103230233002012221330222030312001011010",
-  "1222311023312222300223101211333013020030133330302200103011111010", "3133130221222312300303203022123033202002201312301213233211000000",
-  "2302223033130312210333003300233220132220103020022302313010111010", "3333110222031312221013022332322020202302223021122110213211010100",
-  "3331131020302332012220001333322232200332202130022330222000101110", "1223031013131230122021301313011213012300133033023230030200101110",
-  "1131313033323202202001303021213003333012220031203101221001111110", "2230123013133330322002222113001223030132330332022220202201100110",
-  "3103022233313330221200322221230021010122131022123131303210011000", "3021313231132120211210303100133031330012210323002132312210001010",
-  "3313030221031222132321302200013033310212223312122203001200110110", "3131310230021112310311002112223030131332313120223230020200111100",
-  "3112302232231102210310303013333213022020132201323021030210101100", "3331130220101030223133223102022233130030032130122223310010001110",
-  "3310303221133220301201121231330020220222311320301302312210100110", "3332131020202322012212321331100212313022102203003130310201111110",
-  "2231131033101110033122221212313212221000322113222130201201111100", "3101302232311330233020100201301232331132230022000331131210101100",
-  "3012223012231032231313201222122230130030223132322132002001011010", "3213102203223022303313123003010230333222120223002210032210111010",
-  "3111331222120022333333002002203231203300013023023130013001111010", "1311311231031122303011201031033031211232211320203032103210001100",
-  "3131333230102000333031102030313030210130233130100022331011100110", "2313213033021302202020223313331222100302013011023313012001011110",
-  "3133111032213132222221202201031220211302212233022133201001001110", "3221302220223112131322201300313033321022200323123020021211101100",
-  "1311102213311110121021303133310223203332203022022210030011101110", "1322310212323012120131121321310232223322020202003331221200010110",
-  "3130222222310232212222203033313030003210223022220313213211001000", "3313312202221030130112103330133220312222223200001221333010100010",
-  "3330230202132332123212021021002233331102000221201213231211101010", "3133331221222102322012102022111021112230330131322011210011011110",
-  "3023313213301000121313021302131033030310230221322011100211111100", "3122302230130302222331102122022233003102231131322233320200000100",
-  "3030310233313322203220302120211230301020221313102131023001101110", "3311110221303012301313123212221221003300311021101301330211100110",
-  "3133331230200322233102022033012022033030303030302132320210000110", "3111312231322212302203000300333011312002213031323310300001101110",
-  "2310230233133332030022221303222231020002321111022332231200001100", "3111131212322020332333122200022223122120210330320130102011110110",
-  "2223111232232110031011101313302233002302001131321221302011111010", "1212311231131020323331220202103012112230310230101223311011001110",
-  "3331311020012310311033102130231231220210303021122132230210011010", "1311311231031102221331202110303023112210210131322111120010111110",
-  "2311021231133230302200222131231202321102312123003010312211010110", "1310311213102300133113022210332231030030130102323313102000111010",
-  "1222122231330212230113320313022230301202012120123322310000111110", "3111333213120000122132223301010203223112301311200312113010111010",
-  "3113133231221200302321103202113021002110301231303313301200101010", "3123102222130232312313003000211031313310031000321230332211110000",
-  "2122222231333212220021303211301023213312220320220300330211100100", "3130223022333312030201203213120202202030231333121320001210111010",
-  "3102222213230312123031203030300222132302021213123332103000011010", "3310303020231310313220123003112223011002131311101303112210110110",
-  "3302213003322230120123322330320232100122230301020312222010111110", "2122131033131130230110222122221023313022203013120231212011100110",
-  "3012233212231000131222121303122210303332123200023323310200001100", "3231303023230222200031123310322003132110303203103003331210100100",
-  "3103112233130210222310322123310230003020130131301303012211001110", "3123301230321102220333322222200023003302312203323231002000101110",
-  "3331130220303102300210303111313231012222313030002130231001101110", "3311303002301310233221323222220202031010130031023133313001000110",
-  "3013113031301202213313022203031213030302310222202212333001100010", "3130131230133102323021122012310031202122323002220031313011100110",
-  "3331330220320310232103122033212222201200011303123022210211111100", "3333230202221322320232102300230203320222122101121033102211011010",
-  "3330333020300210303133303030002210222212313311023221110200111100", "3113013230133120301210303303223022120332210302023322332000000010",
-  "3130131001333310230222303302033003221030320121300321231210100010", "3131123022130112130131201310303013300110320230302112223010111110",
-  "3231111023123022221021300133113011203030113102302122121011111110", "3323112202122110330113122230223003212030323330022020023201111100",
-  "3103102213222212123113021033233013200030323110300023123011110010", "3333133022023230201202123212121203212212221202321231220210100010",
-  "3213133203330002120333021210210013011222131013321121102011101110", "3212232221313012323030202032313232003000203123022330321200010110",
-  "3313313220221200330101022331110222322230202023121233130210001010", "3303310223301322203100102231013021123112302312103033003010011110",
-  "3031113233322200220313102120122230121032332231002221331200100100", "1212230212131102213122221301331033030230201213103032131210010100",
-  "2331103030021122331331122210312203122120130012323133020201001010", "2231311031103332313000222113100233212300220213320333000210011100",
-  "3023013031330322320100222321303020331330022030303332301000001110", "3333121202210222203100323022230031333122102203322121002011111010",
-  "3131102203313230223003021021313213123220130020302301213011010110", "3113331030200030332123102211110223131030001313303330121200011100",
-  "1133102213031332202302221333202012002130301312323012222011010010", "1313110233031022023223021223311212003230132302303220223000110010"
-]
+
+-- The mazes of the test, 64 rooms each. Two rooms are one letter from 0 to f. In
+-- a room, 1 is a way to the right, 2 one down, and 3 both.
+rooms = [way for l in letters(mazes) if l != " "
+  for way in [floor(value(l) / 4), value(l) mod 4]]
+value(l) = sum(k for k in 0..15 if letters("0123456789abcdef")[k + 1] == l)
+mazes = "dd2ac2d2b2fa7fa6601aed429fce1040 d7369fcabaf0881c9c5cccbea2c25414
+  a9cab32cfebe81a2cbd8164cffbe0000 edf434327b1cedaea210bfda8a624114
+  75da5c2cfcc4a73ca7c484decbc01454 faaaaf7602b2e73ab5a8258ef1981444
+  d25ec6c8ab36f77231327468d6b65050 d5dec92276a8cfde3a604af658865450
+  dd72cb169d306db6496a7cb0e9f40414 ea6a1f5259d4dcac1b7efa60a2ac0514
+  f7f48cba2924b79cc6c4a8fc3f824054 b534ca72d566715cf49c935ef3180514
+  cd52d32ad2a6dfb690f8b2a2fb1a0114 ab4cfdd28afc960cc5ccf1c613bc5404
+  b174da6c975a4724b7d2e676387a4140 face8468df5e6118da96cdd2c31e4510
+  cb6ccb34dd36e5049eb63370ef1e0140 d7eace1ec318af4c99a4636c73325114
+  dd562da8bc5e66a0a5cab67eb0aa5440 f774bb322076c652d474cabcfe660110
+  dd349554f2c68dfed120f25e35c85444 d7da6426d7dad240e5de19a299f05414
+  d5feca08d542dd4a9d469ab235fc5104 f4d29cd297f6c89ad4e2cc26ccce5440
+  acd4d4cccf72d2bcd98ee3908c5c1154 eade9d48cd14bacc8dd211b65af25504
+  7c6a6f4663f67238db8e22c8dee61004 d532f7d6b2ceb062870edd1ae5321504
+  cbd6d658dbc4605cb2c47774f27e1040 f1d695527ab247667670ed3cacec0404
+  ea72bdda2216749e7d42a6aa65525544 abfaf4023d46cb26abf6b60aa6b61110
+  5f56d9ce369a70c2746a6978b48a5514 fff6223867244abcd68cd3ec1c865444
+  f3f2920aff4ca3ecb234aa9a92de4410 dd5e629877ccda3ca32acb8ed0325510
+  72ae7f78c3063372dcf0c6141bc65454 dd74cd86e65a2f46c11efaba8f801054
+  d31cfd7626b2b33ac782f278184e5540 def64308d75c9efec822e15a95185514
+  df66933ece60c8facc0cbe9e8b284114 f77eae808b5633d246c4666c5c5e5450
+  fdc60e54b372ed2a24def19229ee5400 67d4565ccc5af79eae380384d6761510
+  d7c6f0de36c272f0a4befa00872c4554 775abac4e3ecbab6aaacaa0e83ba1400
+  f6a698d436ac65ec5c9a549ca71e5450 c9cecb52d778cda2ca0a4ffed8281504
+  fd468dc6a65ecbc2a4a673f8c60c4544 b332d72ac7dece6ae3080f32d9261154
+  f77e9300e76c8e94c31c46cc5ffc5004 ab54f6caa7d692e6d88642a8df6c4114
+  d26af5d6afd880c2e9fe8688c72e5050 fd740e5cdb9c2a4273f66630db1a4144
+  6df47c146b2cc75697c4d0acdadc4114 dd2aaedc936469bcf4841c3afde60410
+  76ba6beed220c59297769b1a35e25410 eacc3d74eb128dd2ce261ade736a4440
+  f5c689aed9789e6eba88a9168aea1510 d4dacb225dd47cfccc2e9c481d1c5514
+  facea76290dc9f1cc346cb2a95be4500 ffde8840ec740d727d3649f26c0e5510
+  ff5428d667f2ee98a04eb2e28a845554 f534957eda60ba948f7a1886f6d20550
+  dd9a4c56bca6e7f29a1ae12a37e24404 d76adbb6e2ac900cec9e9d62eeb20044
+  772c70b47172ddd499fceb2a88a44154 d332f4d2974aa57cf70625c8f9fc0104
+  d7acc66cd8deaceacb8ae2c2baf00014 f7743116b2c4bd72651efea223725050
+  b55e73a87c3e6648d89e62e2fd860450 f5aabcda8c9e6432f6c690cae7ac0414
+  bb4ae754b11a9d5cc526fdc881dc1544 fdfca284256a6c6cd97cbfae228a4440
+  b6ccf17496acf99484d679f06a3c4444 abdefe20a95a0c64afde724aed620450
+  72ac77fed20ae7c0aa748f36cb3a1040 d34e74a877be784a8b12db52cd4a4514
+  fd748d0cceb4a0b4dcdc9996cf6c4104 df74ba528bd2c8b2c97436d666164514
+  fdaa842cdd2c2dfa5a02dcccbf740114 df4ee1d08c527a6c673266746d7e4500
+  b1b4d4b2ccd6d524dd2acdf6be240054 f72c93349ffce28ab2269172fa720450
+  f5bab1c236466732c7fe3608ef940054 ecbc9f64c0b2d30adfdea068d64c1544
+  f5f6b3a6b0061ab29b44af34d9521554 c5f4f7ae98b0bc3c8704cdacb9dc0444
+  d354a734f5ca3176bd8aa2f87ea24014 df54cb5618f0ff8e0870795ccf144154
+  d76af25c9196d232d6a6c970d73e5040 fdd48a541ed4bb5e62e2c5aee9820550
+  f2d29d2c674ef350ab5e0dc07cfe4400 dd2cc7ecb83cee8ca2dcb09c8bbc5004
+  b52cd4b4dade6de0cb9ac0c6cde61110 bd9ec972e7a8b2b6b230879ac6c65014
+  b572f32a34d4bb7ce04e9458fd1e0540 ba6ce7eaa4963c18475cacb4dd9c4114
+  dd32e5f425be7c02cd46cf7098741454 d49af7fc928aaacef0b8aa8caa9a1414
+  d574dc74beae8182fefc828270de5440 f2aa37d4d24a71fef1823c68cd2a1154
+  dd4aa49cb5acebf6b0b232327cea4410 5f767b86caa41af6d8aaac38334a5054
+  9e66f3363350f346a7fe2482eb9a0444 ea9c9b4ccf6ab8fa8a26a9d83a664510
+  d6ca1af477bc70a6dcb0e4bcad840454 d51cdb2c3d72cbf4ca96c266b0725150
+  cb1ccf1cc94adf4c49ec74bc670c5054 ddb69e4ac336ba70e27e88aa77825050
+  caf6fd12ad6a0f30bb36eb1009fc5404 aa6cfdda8224af46d2cc2aac77764504
+  6eb2d8c63fb282d69e2659d0ac365550 74caf6b4332cb376f270acfc8c8a1414
+  d7ecc40cdcbe93627478f50e37c25050 bd7eeda88382f0f2a9a6a5b42ab24514
+  b2b6fde4a99ea2a89e66a3089b6a4514 f57eb508bccc8fe692309d16cc781544
+  59b2ddee1c1879a2efdea8c8a3ce1010 b2ceedd0ba4a875eaaa878f46e344114
+  f7dc86eef2088be4c692f0f49c3a1504 db4a6dcc6456b5aa73d0585cb73c4444
+  cf5cd8c2957ecb00d5ead19cf4621514 74b2f7f48c3cc6e6c82e6b62b8444554
+  f7c684fee522959ade18c96ecda81404 f77c2502bf76a2907374d87ee7220510
+  aad67da4c4b4c7b2aefec8a8cc0c4154 daf24d8c9eda68cc7666ebb0989e4440
+  ead296f4f31c8c6a6de6e2920bee5400 d2cc5daada76ef868836aa72366e5040
+  d2accd4c775e7af8602efc62aee60004 dfcca85ec722cab095d469decd6a4440
+  cd6adcb6ef9020b2747ef4caa5a00554 f2dea6c297e86634b2766f0463ec4414
+  f5d691ea2f8cda1a18de5c20777e5100 dc9c6376dcd04c56dad22d48ff740114
+  d2accb7cff0a239cf2643114f47c1544 ff5c80c2f5762a8a7f726192dac61414
+  cb5cdd2eaf68308475f69a1aff1a0140 fd26af2689b4a3fac4a2769e66484514
+  accc9b746b14ff7c88e29e1ca8761450 fd7c8a82af7cc18af914a46c97fc5004
+  dddcaacecce0618a74dca96c5d265450 f474ac6c9cd6e550ab463fdecaa24044
+  66aab356df3219fab120c7d2bef60010 b4b6df44e0ccb4d4b5de94e0dc0c4554
+  f72688f6f588bade0c687f0a61cc5414 d7d4e656893077d4722cd2dcc7244554
+  d57ed660f10a97cef0328df8748c5414 d59ef4d0b27e8b08df4ee2a227d25050
+  dccacdd69adae3e22690a87cdd244514 772af376b108332cddd419dcfc9e0410
+  aaacddfa348cf6c498f66492d92a1550 cad6d7d0da74e19eaa1037dc64bc5404
+  cd52d7debcc2a1e4b33a3b2ec8e04114 b54a7cd662ee7522d706d9a4c9d44454
+  f3342ab4f75c392c6ceceb848e5e1140 79c6a57673187a6ea742694e5db25404
+  ab5cf5ce2a2ab722f170b71a87945054 7dbccc224cb6fd582fec4804af2c5154
+  a756c6baf760a71a2794f27e25885444 dfc6c0f4ca1cfca40f5cf924aff60010
+  d4eeb488ecfe3e806b56e2daa7400554 df4ab1f23e9688eada8a994eb72a1050
+  d6dac8a2da9c9fdc98ccc9e6ce304114 f7caa8dcbc42267ef3eab28a30185514
+  7776c684c9fef92a8d0a64c2fd640514 da669ddeaac8c464df8ab0dc87ce5040
+  d75e73b2a4307cecce34c05cf6c41154 d54c75326aeadf1e994acda8cace4440
+  b536f2c8abd49e54b8c62fe66a364044 f7eab0b4b49291d6edce21e2bb924014
+  d6fcd8a6ed0c8aa49f7c60c2defc1004 cacaf5da9c1acb42c334ad54f4aa1554
+  fcd2835cf79a8c2ec9589d1ac74e5140 772aa8b4ff7eab028bfa9202d3d21450
+  f774b0723d3ced0426aa72ac73fa4404 dd4a6f7ee0a03c7467b2663aa66c5044
+  dd5ecf40912cb33cec6637eaa6985014 ca7cfea421defc988a2e1d12bf284154
+  69dc77e2589c7bce6068fd04274c4554 d7fcc806dd6e9482d74aee6481d24554
+  fd5eaf62a3068ad0f3dcb2c28af65010 d4cccb6c6c74b25afd1625d2f44e1540
+  ec749dfc3c8aeb62a8bc8966ab0c4514 d75ce4c432b4f6d4a774aedaa2c61050
+  ddd6c69e686add82a6c8e65693464544 f19c2b4afdf68e30ca76e278aa861144
+  cf46a8b4f71c98acc3caa8d65f325150 aa7cdfc2e2fc9084f1d4945afc6e0540
+  96c69cccdcdcaa9297d4c6d2ecde0140 c69cff5c81bed100ca76aa70ddf24114
+  fdf422367d3264847fda6ac4e8740514 eb568dca7a7065b46612dd5ee6900554
+  72aacd54d556d2a87dd2a99ccbb44054 caca9bdede3098522dfcba26ef320110
+  dd46bd742276770c731e71c8f61c0514 6a6c75ee7a98ceccb216906abdd60450
+  efd4b2d228cadc32175e73607dbe4400 b5267346dd4c1f5e791a6dc26c704454
+  b33475dcf92687f0b61cb3a4867e1500 d752e516b54abcf4273c6704eb5e0540
+  d75ec942df50c0d2cd9cfcd68c441554 ff728274d07cdd8c1cc272aacbfe4400
+  d4beeaa81f629b2c9932f6ea2e364110 f5523d966a6aa6b6c7a6ee8688d21450
+  abf4f434bf368090dad4c754735c5144 df7ec9a8c42abd84e9d42cd4625e5540
+  f5ac9ed4ca74aa8a61f66ca6bc2c4144 ecf29d123ddc66a47adc62c46a6a5054
+  dd5ca2a6aad0757c6c84f5aa25fe5400 dddabc94acbcacc4acf68a2896761450
+  d5def1ca9e2261487af4ef9620d85414 fe9ca1f492129f76f98e8e42cb524150
+  f3523f6aeb2a82dccacacc3ebf820014 feaa81f6e5868d7293c6ccd0ac744454
+  dacce7faa6049b5cab64cbae988a4450 d4c6d56c744cfffea20a2660efd40054
+  66de5fc09834ed323a668d4c5f7e5040 ccacdd7ca506ca58f6aab9d429f64104
+  f7b43066751675c6b2c87efe68284444 b7f2b01474d4dd5ced9c84ccf9cc0444
+  72be74c8bd44e4ecb68c06d65da45454 d7f4f21286aad95e3d426b2a8d705454
+  a6badf469950afdea2c2f2c630725450 d2b4fd4cadd48cde9e48e09cbcc60550
+  d2fccb2cf50c3cc28caafd7e8f224110 dd6ec150d46af376be8c22c4715c5544
+  77f26a1eebe298323a84cfee383a4500 7372dd8a1a349fcc7afa828e5eb05014
+  f67a9062fa74adfaab26a928ae740054 b26ad5dcf1ce86e8d3aece8aa0c25414
+  d7b4d0b2da76b664ae9a81be96805454 dfd4984e9ab066ceef6a8b1839ea4104
+  af5cf1e2a91e9b421ca8ad546ac65554 7dfeec02a1da3c1ca29afc6eaef80004
+  ad32f2b4bf5c8336d326968ae74c0514 f51c9334afc6d25cd916cf52cbd24050
+  b35cdfa4c22ae77eb3888a42edca0154 ff748afce00a9d1ce39ebc12a7660450
+  b1bcfaa22d3c6fc462525872bdfc4104 df34a372fb1cab1c2366724666ac5114
+  ffe6a0beb42abc6224f0793c69ce4440 caaafd5e27aa7042fd242f5a631e4540
+  caa6f2aa3336fd662e72eb868aec4004 f71ca89cb7dc2a2a59a476d268365544
+  f5dcb24e9f60c0b4dd14b77424f45114 ecaabf2a23dea8a2de30e8b48eac1154
+  acfc7d82c9b44cd27afcee048b564150 da9ccd56997897c2ba7e2f02c29a4550
+  e9dc9dbece089be490bceb2298b61150 c9dcdf66a330c674d1327d36a4d85144
+  fd3a27ec70acd9863bf868848cea5414 ef2a31466ab2fd54aad20f7ec90a5510
+  fa5a8d7ec6e8ec0a846ed16acd584454 f5561cd0b7dc781e4e78732a718e5410
+  f7fab02c9ccc9e1ccb4ee3e090b64504 b574d992e1b234d67d48c736e7e41014
+  f7f48614357676b0e7362f04e3761104 d554c776dd88cc5666d27150f7ec0414
+  d52cb2acadf6d912edf28698649e5110 f7dca4628c7edd2a1e42a9f2fc1a0540
+  dadc4fcc9a6c52aa570c6d4e73625510 f5d49a4a2eacd97c3724db3caa6e4040
+  cadcfd22af5ea3183364a7346b365050 779aeaee2638464c767ecee82aa45014
+  ddc692d6e74887def8e28c0c65265550 d4da7ca24fde6a6879aeac88ecce0440
+  fd768706d348d3f6c6a8b0bef6801054 f4d49552f32a8d2c77fc708ceba61050
+  d69c6bfaf80c2596dc5aafa8181c5514 5d72b6b6e8669b30c1fea7a2bcb80104
+  76b2a7d4f2749b3ec30095ea65365450 ac9ef298bdea2c1c63127554b2dc5514
+  fdde82eadc0acf28cbcc9836afb01014 c65c74d4fffaaa0eab608b3cc3061544
+  ddbe9ae03e0ce9f68ab29b0e1b625044 dcaccf72c0f6d12aed9a9cca9e221150
+  6eac787eecc08f74427e5da0dc1e1510 ffa6025c9daed94a3f18e9bc292e4500
+  f7b42af4e6b6382a6288f75c25b45114 f5d434acecd23226fd5c8f9ce21e1140
+  dffc9822ca7ec262dce4e21e37425144 6af2fd8a8a52ce9ccb76e926a6b21050
+  d4acddd4e4fab4a632327784e65c0514 9caab72cf2dc932cc96cfc868dd84144
+  d1acff72805c6c947caeeb5aa7101154 dfb6c248db34c0b4fddc899eb6321110
+  f55e9d12c3c6d6c6d2f29498de9c4014 dd56cca8672ce7fc8c84c4dccfa64050
+  edce363871ccc792f8fe8aa8e18e1140 dd9ae234a72cbfde2848c5e2db924054
+  ad52d6f2973caf0ce9a429c663f64404 7df4aa3ace84e9dea3c086ccc6724454
+  f52cb4b297ee70987cc6acd8eb660050 f7f2b0bc8c0eff9828bec202f3ce1410
+  f79ca85cbf4e09b85c8edcc2e1721444 b734c56add0ca72ae86c1d767f0e4140
+  d5f6b218f3449fb2e26c8472f71e1110 f53294727756ae9869aaa1d479aa4454
+  ffdc88129736e550957ad70eafa84044 75ca5c3c5d445d1cdfdc48ae9e9a5010
+  dfecc2b6f0b2be12a32e9348725c4514 72ca5afc7f22aa74888adf74388a4554
+  7c9aefd628eee10a9ec0bbbaa2c20454 cd4ad6d4d3766852bfcc62c66ae44414
+  feb681f0debe98a0ea128d364f705114 f6f6338868d674c6fada8c22bf720110
+  caa6c756d330726a755ef2c2bff20010 cb4cdecae37c8b865246ddc63ba64050
+  cb36f268bf7ea2e2a4b2af0ca1ce1440 b272d5f6d9b293b2f086a7ca8cd81144
+  6ad4bdaac2b465fc720c7fcca04c5544 df729ab6c338ca6cf882876c67be5000
+  b2acf73693f0f0be87a84c82b2dc4544 ff52a376a472bee888b2ac96949e5110
+  fd748cbe1a807feae83e89c2bca80454 6b34776c689c771671b07cf2ec320454
+  5ddcfee2881cc99c3fc6a0d8d1a41554 ac6c77fce82a9706b31ef3e2a88a1414
+  d32afdfca60ea9b0911a74a6ddce4140 c9ded798964cd07cdf0693b09eda4044
+  f732936a7b9ca01cfd26af66a3060514 ddd2c256d35096acc77edd8aec220550
+  d6caeb52934cc7fe72887a1ec9324450 fd72844cadfad22af70c39c6abd04054
+  f4ce97e8c6166df08a2ad78c72da4414 fe7488ba1a6e7d426dca4a30dcd21554
+  ad74f4543daa66de6a40e97a9c861550 d1caed7cbc8421c6ef5eb0a03d764450
+  c6ac6b4eb7786a6ac70cadee9e081144 e74a3acacf76c312cfea62b0a43a4544
+  d5f6a60afff0828ed8f01cb2dc1c1544 75d6d35acc584d3cd96e9788ce4e4050
+  ddfec480fcd48cdcc91cbdc40af45414 b79cf272888af7f6a4321c52f7181154
+  df54e9deaa98a13689729af29f841054 e9ca8ad677a870dcfe4a83b6c8265450
+  754a7d54649cdfd2b8fe8ca2a4305454 7ad26ec661d679d2eafa2220fda60114
+  dcaaad2e9aa8cfdcc0e4acaa379e5040 f7da2a4c7164fc7e8daaae0069fc4404
+  fcb227be6e62490aff52029867b65444 dff69a92e8648a5495acf1de85905154
+  cbde7c4067727274f334b29e85425550 dacac732abd49a2af0d2b5deafe20010
+  ccd2fdfa8e8c9896cc48a7749d2c1454 f5529cc6c776e6a690f0d49471f25414
+  dff6c83abd228f18a3cccccc9ee24014 d5dadea6ca3030fc5d829cdef4c01454
+  b4b2f7fe30aa73aad202e552beb60050 d5766e88fbf6a02ab69893ce1c485514
+  ab56eb94345477caf0b205de69c85544 66d6d748efda224c65acd2c46bd45054
+  fdd481b4d4f49cb6da24cc969eb24144 75d6d352a7d894ccb5a491de95604554
+  b526d7ecca0a9db62e52d9b0c4da5114 74d674b07d72a4fad30c712ef7480544
+  6a6adf26b17e372acc621986fad00554 d5fe760069eaf1123ad6c758365c4544
+  d77eda60cb94e25c9094c6dcf7c60444 db4aa72edb70c094ddf4340e6cfa5500
+  9aaadfe6a09ce5c4b9f6a38a30f25410 dcacaff63218e762288cb7f678064544
+  d2aa7b366cd8ccc2a7b22676fe4c0144 f4cc8b74de86c35ab1427754735a4514
+  f29c3eac61bebce2e41ab31236a84554 9a74f75cb14a9aa4bdca8c762d985414
+  c6be6b4076a6736a4cfe6e02fbd20050 edccbb2a80d6f4e83794ce34c3f64410
+  d35af724ab4e9bd2c0c871dc731a5054 dbc6ce52a3feaa80b0f2da3eed080454
+  fd728cd2c24cd5ded1aadcc09cb41454 f5cc2c74be9eeaa2234470d2dfdc1014
+  c75cdc629f72a3367332d2a8a6fc1404 dc76c7d2ec9686d0d89aec2a0ddc5414
+  fdf28e34b9368f9aa8601736ca925550 ffb22a7ae2e4b0b23e2a69164f4a5144
+  fcfc8c24cdfccc0a4aa6df52e9520550 d71ec7d8c64cf3aca63e9322faf80004
+  dc741ff4b2acf23c3a4ce19c39b64404 dd6ca71671d874cc7c14e2cc96ac4554
+  ed54b6caa49c1f5c58cc5d2c9a645554 fb5a2694f176acac398cefc2882e1550
+  d34a7aa66d724fbc780ced4c0b6c5504 ff7ca2ec8626e66639a6a62e6da24404
+  e77e3f0263f26490716a747e59485454 e6ba9dc6ecc88edee0c08db2bce60114
+  f7de8a60f112bd52aeac88b66f724044 f3d2bc7a8d04ad1c96d6cb64cf0c4154
+  cd5efea0a374986ac64efad0a9f60410 66b267529daa71f4f32c8674ce764110
+  bd4cc25af7d6a4da3698706edf221044 add4d4fedc0a9742f9b0a27e3f024150
+  cb1cdf3ae10ab9cc8f7c28ccfec40054 ff66292a8d0ecab0dfda4a3e99085544
+  dd4a3decac3249de76e8708cb19c5114 d7f4c80cf9b4a552b74c077cfc660150
+  5f4a737e8b2a7f88609cc76ec6a85104 7752f34a2eb26bd660ec7b2ce8ac0504"
+
+-- The mazes of the test that the AI got out of with at least one of its 256
+-- tries, in rows of 20
+solved = (
+  before: digits("
+    01101111110111111110 01110010111011110010 01101010101111000011
+    10011001010111101001 11011111110011000001 10010010001001001000
+    10001101011101011101 11010111110101100101 10110000000101011110
+    00100011001111000110 11111000011010000110 11110111011011110011
+    00100011011111100101 01011001101101011111 01101111001011111111
+    11011111110110110111 01101101111111111011 11011111101011000000
+    00110010101111101000 10111110010110011010"),
+  grpo: digits("
+    00000100100000001110 00010010011000010000 00001000101000100000
+    10001000000001000000 00010010110011000000 00000010001000001000
+    00001000000000000000 00000000010000100011 00100000000000001101
+    00100000000101000010 00000000000100000010 00000000000000100001
+    00000000111011000000 00000001101100000000 00000010000011000010
+    01000000000010000000 01000001000111000001 10000000100010000000
+    00100000000000000000 01100100010000010000"),
+  maxrl: digits("
+    01111111110111111110 01110011111011110010 11101110101111101011
+    11011011010111111001 11110111111111100111 11010111101001001010
+    11101111011101010101 11110111011111110111 11111001001001011111
+    01101111011111010111 11111100111110100111 11111111001111101011
+    11110010111111111101 11011001111110011110 01111111011111111111
+    11010110011111110111 01101101111111110111 11011110101011100101
+    00101111111111111110 11101111011111011110")
+)
