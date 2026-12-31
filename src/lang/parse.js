@@ -13,6 +13,8 @@ const LEVEL = {
 };
 // The library's ways for a picture to come and go, which can stand after "by"
 export const MOTIONS = new Set(["cut", "draw", "fade", "grow", "land", "pop", "rise", "scale", "slide", "wipe"]);
+// An input like y in drop(p, y = 3..0) = p.at(0, y). In a film, circle(1) by drop goes through this range while it comes in.
+export const ranged = ({ init }) => init?.k === "range" && !init.open && !init.cue && !init.wait;
 const COMPARE = new Set(["==", "!=", "<", ">", "<=", ">="]);
 const TIGHT = 11;
 // The names that a definition, a loop or an input gives: (x, y) = p has two.
@@ -211,21 +213,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
       let params = null,
         why = false;
       if (at("(")) {
-        params = [];
-        next();
-        while (!at(")")) {
-          const from = T[i],
-            p = pattern();
-          // f(x, gap = 20) = …: an input that can be left out
-          if (at("=")) {
-            if (p.k !== "pname") bad("Only an input with a name can have a value of its own.", null);
-            next();
-            p.init = expr();
-          } else if (params.at(-1)?.init) bad(`${params.at(-1).name} can be left out, so what comes after it needs a value as well.`, `Give it one, like ${p.name ?? "x"} = 1, or put it first.`, from);
-          params.push(p);
-          if (!at(")")) need(",");
-        }
-        next();
+        params = inputs();
         if (at("?")) {
           next();
           why = true;
@@ -235,6 +223,24 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
       if (at("..")) bad("This range has no beginning.", `Below a sentence of a film, ${id} = ..3 goes on from the value that ${id} has. Anywhere else a range needs both of its ends, like ${id} = 0..3.`);
       body.defs.push(node("def", t.s, { name: why ? id + "?" : id, nameSpan, params, why, a: expr() }));
     } else body.shown.push(expr());
+  }
+  function inputs() {
+    const params = [];
+    next();
+    while (!at(")")) {
+      const from = T[i],
+        p = pattern();
+      // f(x, gap = 20) = …: an input that can be left out
+      if (at("=")) {
+        if (p.k !== "pname") bad("Only an input with a name can have a value of its own.", null);
+        next();
+        p.init = expr();
+      } else if (params.at(-1)?.init) bad(`${params.at(-1).name} can be left out, so what comes after it needs a value as well.`, `Give it one, like ${p.name ?? "x"} = 1, or put it first.`, from);
+      params.push(p);
+      if (!at(")")) need(",");
+    }
+    next();
+    return params;
   }
   function pattern() {
     const t = T[i];
@@ -584,17 +590,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
     return postfix(primary());
   }
   function lambda() {
-    const s = T[i].s;
-    let params;
-    if (at("(")) {
-      params = [];
-      next();
-      while (!at(")")) {
-        params.push(pattern());
-        if (!at(")")) need(",");
-      }
-      next();
-    } else params = [pattern()];
+    const s = T[i].s,
+      params = at("(") ? inputs() : [pattern()];
     need("=>");
     return node("lambda", s, { params, body: expr() });
   }

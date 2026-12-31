@@ -240,8 +240,11 @@ one sentence.
   in `0s..20s in 10s on "hard"`, it starts when the word is spoken and goes on during the sentences after it. With
   `by 1`, it moves in steps that all take the same time. A flow starts with its picture as well.
 - `by`, `on`, `after` and `every` say how and when a picture comes: `card(x) for x in cards by rise every 0.2s`.
-  A motion of your own is a function of the picture and a number from 0 to 1. A new picture comes a quarter of a second
-  after its sentence begins, when the old one is leaving. With `by cut` it is there at once.
+  A motion of your own is a function of the picture with a range among its inputs, `drop(p, y = 3..0 in 0.8s) = p.at(0, y)`.
+  The range plays while the picture comes and backward while it goes, and its time is how long that takes. A motion that
+  isn't slow at both ends, such as a fall, takes a number instead, `fall(p, k) = p.at(0, 3 - 3k²)`, which goes evenly from
+  0 to 1. A new picture comes a quarter of a second after its sentence begins, when the old one is leaving. With `by cut`
+  it is there at once.
 - What joins a list in the middle of a sentence comes in at that moment, as in `card(x) for x in 1..n by pop` when `n`
   grows. So does a picture with a condition when that becomes true.
 - `on "word"` is when the narrator begins the word, and `after "word"` when it has been said.

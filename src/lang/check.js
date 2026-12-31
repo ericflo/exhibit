@@ -10,6 +10,7 @@ import {
   across, axis, describe, either, digits, dmul, dpow, key, list, mixed, num, pic, rec, umul, unitOf, unitName, upow, vecT, axes, loosely,
 } from "./types.js";
 import { SIDES, STD, COLORS, PALETTE, constant, typeface } from "./std.js";
+import { ranged } from "./parse.js";
 
 const XYZ = ["x", "y", "z"];
 const HOW = {}; // the names of the methods for each kind of expression
@@ -1412,18 +1413,19 @@ export class Compiler {
       wait = n.wait && this.number(n.wait, S, TIME);
     return { t: { k: "range", of }, stops, by, time, wait, node: n, dyn: stops.some((v) => v.dyn), gl: S.gl };
   }
-  dial(v, n, S) {
+  // far: the code of a number from 0 to 1, if this range has no clock of its own and goes along with that
+  dial(v, n, S, far = null) {
     const r = v.node || n;
     if (S.gl) {
       const cpu = this.scope(S.unit.site, S.unit.site, { gl: false, out: S.unit.site.out });
       return this.uniform(this.one(r, cpu), S, r, n);
     }
-    this.fixed(v, n, "a dial");
+    if (!far) this.fixed(v, n, "a dial");
     const [a, b, by, lasts] = [r.stops[0], r.stops[1], r.by, r.time].map(plainly);
     if (by === 0) this.fail(r.by, "A dial can’t move in steps of 0.");
     if (by < 0 && (r.open || (r.stops.length === 2 && a != null && b != null && a < b))) this.fail(r.by, "This dial goes up, so its steps can’t be negative.");
     if (lasts <= 0 && lasts != null) this.fail(r.time, `A dial can’t move in ${this.text(r.time)}.`, "Give it a longer time, like in 3s, or leave the time out.");
-    this.hearDial(r);
+    if (!far) this.hearDial(r);
     if (r.cue) this.cues.set(r.id, r.cue);
     const { cue } = r;
     if (cue?.legs?.some((x) => x.wait)) this.fail(cue.legs.find((x) => x.wait).wait, "Each part of this range waits for a word of its own, and the time after it has to be a number, like 0.2s.");
@@ -1431,7 +1433,7 @@ export class Compiler {
     const of = v.t.of;
     const stops = v.stops.map((x) => this.bind(x, S));
     const steps = stops.length - 1;
-    if (!this.dials.has(r.id)) {
+    if (!far && !this.dials.has(r.id)) {
       const { f, name } = of.k === "num" ? unitOf(of) : { f: 1, name: "" };
       this.dials.set(r.id, {
         id: r.id, span: [r.s, r.e], ends: r.stops.map((x) => [x.s, x.e]), op: r.op, of: of.k, d: of.d, f, unit: name, steps, name: this.naming,
@@ -1441,12 +1443,15 @@ export class Compiler {
     const time = !v.time ? "0" : lasts == null ? `R.lasting(${this.js(v.time)}, [${r.time.s}, ${r.time.e}])` : this.js(v.time),
       later = (code) => (after ? `R.at(${after}, () => ${code})` : v.wait ? `R.later(${this.js(v.wait)}, () => ${code})` : code);
     if (stops.length === 1) return this.val({ ...of }, later(`R.onward(${r.id}, ${this.js(stops[0])}, ${unitOf(of).f}, ${time}${v.by ? ", " + this.js(v.by) : ""})`), true);
+    // As in a film, a range of numbers or points is slow at both ends, and one with steps or of times is even.
+    if (far && !v.by && of.d !== TIME) far = `R.eased(${far})`;
     if (of.k === "num") {
-      const ends = stops.map((x) => this.js(x)).join(", ");
-      return this.val({ ...of }, later(`R.dial(${r.id}, ${time}, ${v.by ? this.js(v.by) : 0}, ${ends})`), true);
+      const ends = stops.map((x) => this.js(x)).join(", "),
+        step = v.by ? this.js(v.by) : 0;
+      return this.val({ ...of }, far ? `R.gone(${far}, ${step}, ${ends})` : later(`R.dial(${r.id}, ${time}, ${step}, ${ends})`), true);
     }
     const id = this.tmp();
-    S.out.lines.push(`const ${id} = ${later(`R.phase(${r.id}, ${time}, ${steps})`)};`);
+    S.out.lines.push(`const ${id} = ${far ? `${far} * ${steps}` : later(`R.phase(${r.id}, ${time}, ${steps})`)};`);
     const how = { vec: "R.mixv", color: "R.mixcs", pic: "R.morph" }[of.k] || "R.mixt";
     return this.val(of.k === "color" ? COLOR : of, `${how}(${id}, [${stops.map((x) => this.js(x)).join(", ")}]${how === "R.mixt" ? `, [${n.s}, ${n.e}]${r.k === "move" ? ", true" : ""}` : ""})`, true);
   }
@@ -1687,6 +1692,7 @@ export class Compiler {
     });
     return { ...r, t, dyn: f.dyn || sides.some((s) => s.v.dyn) };
   }
+  // n.far: the number from 0 to 1 that a film gives to a motion. The ranges of its inputs go along with that.
   callWith(f, args, n, S, self) {
     if (f.t.std) return this.callStd(f.t.std, args, n, S, self);
     const def = f.t.def;
@@ -1712,7 +1718,7 @@ export class Compiler {
     if (params.some((p, i) => p.init && !vals[i])) {
       const inner = this.scope(def.scope, S, { out: S.out });
       params.forEach((p, i) => {
-        if (!vals[i] && p.init) vals[i] = this.one(p.init, inner);
+        if (!vals[i] && p.init) vals[i] = n.far && ranged(p) ? this.dial(this.ev(p.init, inner), p.init, inner, this.farIn(p, def, n, S)) : this.one(p.init, inner);
         if (vals[i] && p.name) inner.vars.set(p.name, { val: vals[i] });
       });
     }
@@ -2166,7 +2172,8 @@ export class Compiler {
     return n.val;
   }
   // Compiles a function value for a library function that calls it with known types.
-  fnFor(f, types, n) {
+  // far: whether the last input is the number of a motion that has ranges for it (see callWith)
+  fnFor(f, types, n, far = false) {
     if (f.t.std) {
       const args = types.map((t) => this.val(t, this.tmp(), false));
       const out = { lines: [] };
@@ -2176,10 +2183,11 @@ export class Compiler {
     const { params } = f.t.def.clauses[0],
       want = params.length;
     // f(x, k = 2) can be used as a function of one input.
-    if (want > types.length && params.slice(types.length).every((p) => p.init)) {
+    if (far || (want > types.length && params.slice(types.length).every((p) => p.init))) {
       const args = types.map((t) => this.val(t, this.tmp(), false)),
         out = { lines: [] },
-        v = this.callWith(f, args.map((val) => ({ val })), n, { up: null, vars: new Map(), out, gl: false });
+        its = far ? args.slice(0, -1) : args,
+        v = this.callWith(f, its.map((val) => ({ val })), far ? { ...n, far: args.at(-1) } : n, { up: null, vars: new Map(), out, gl: false });
       return { ret: v.t, dyn: v.dyn, name: `((${args.map((a) => a.e).join(", ")}) => { ${out.lines.join(" ")} return ${this.js(v)}; })` };
     }
     if (want !== types.length) this.fail(f.t.def.node, `This function should take ${count(types.length, "input")}, but it takes ${want}.`);
@@ -2500,7 +2508,7 @@ const MOVING = /\bR\.(dial|onward|phase|turned|flow|now|clock|shift|sinceSaid|ke
 const STEADY = new Set(`k site drawBy drawAgain via into back group many still block linesOf at spin scale lean flip ink fade pen outline dashed lift blur bold
   thick glow rimmed dot arrow raised tilt facing ball tube shade shutter seen guest font size spaced leading align style pixelated rect circle ring line path polygon curve arc sector box svg poly ramp text cells table boxed wrap words
   lines letters digits capital capitals excerpt dressed fill paint pack image mask clip spot row grid place edged side measure fit atMost wrapIn along draw pop land wipe rise grow slide push loose behind
-  spring nth part amid steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random chance noise
+  spring gone eased nth part amid steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random chance noise
   angle exact noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany`.split(/\s+/));
 // Calls that give a picture a style that replaces another one
 const STYLES = /\bR\.(ink|fill|font|size|spaced|leading|align|dashed|pen)\(/;

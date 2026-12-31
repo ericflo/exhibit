@@ -35,6 +35,47 @@ test("what comes some time before the first word of its sentence comes in from t
   close(dots(f.look(at + 0.25))[0][1], 1.5, "the circle");
   close(Math.max(...heights(f.look(at + 0.75))), 10 * (0.5 + Math.SQRT1_2 / 2), "the rectangle");
 });
+test("a range among the inputs of a motion plays while the picture comes", () => {
+  // The place of the circle at a time after it has come, or a time after the change of scene if that is negative
+  const place = (way, defs, t) => {
+      const f = film(`frame(20, 20)\n${defs}\nfilm by turn {
+        scene "A" { "One two three four five six." circle(1) ${way} }
+        scene "B" { "Five six seven eight." circle(1).at(0, 5) }
+      }\nturn(old, new, x = 10..0 in 1s) = { old; new.at(x, 0) }`);
+      return dots(f.look(t < 0 ? f.start(1) - t : ARRIVE + t)).at(-1);
+    },
+    eased = (k) => 0.5 - 0.5 * Math.cos(Math.PI * k),
+    is = ([x, y], a, b, say) => (close(x, a, say), close(y, b, say)),
+    move = "move(p, y = 0, x = 4..8 in 2s) = p.at(x, y)";
+  is(place("by move", move, 0.5), 4 + 4 * eased(0.25), 0);
+  is(place("by move in 1s", move, 0.5), 6, 0, "in the time that the film gives");
+  is(place("by move(y: 3) in 1s", move, 0.5), 6, 3, "with another input that has a name");
+  is(place("by move(3) in 1s", "move(p, y, x = 4..8) = p.at(x, y)", 0.5), 6, 3, "with an input that the motion needs");
+  is(place("by move", "move(p, x = 4..8) = p.at(x, 0)", 0.2), 6, 0, "in the usual time");
+  is(place("by move", `long = 1s\n${move.replace("2s", "2long")}`, 1), 6, 0, "with a time that has a name");
+  is(place("by move(3)", "move(y) = (p, x = 4..8 in 1s) => p.at(x, y)", 0.5), 6, 3, "in a function without a name");
+  is(place("by (if 1 < 2 then move else pop)", move, 1), 6, 0, "as one of two motions");
+  is(place("by move", "move(p, x = 4..8 in 2s, y = 0..1 in 1s) = p.at(x, y)", 0.5), 4 + 4 * eased(0.25), 0.5, "two ranges");
+  is(place("by move", "move(p, x = 4..8 in 2s, y = 0..1 in 1s) = p.at(x, y)", 1.5), 4 + 4 * eased(0.75), 1, "after the shorter one");
+  is(place("by move", "move(p, q = (4, 0)..(8, 2) in 1s) = p.at(q)", 0.5), 6, 1, "a range of points");
+  is(place("by move", "move(p, x = 0..4 in 1s by 2) = p.at(x, 0)", 0.75), 2, 0, "in steps");
+  is(place("by move", "move(p, t = 0s..2s in 1s) = p.at(t / 1s, 0)", 0.25), 0.5, 0, "a range of times goes evenly");
+  is(place("by move", "move(p, x = 0..p.width in 1s) = p.at(x, 0)", 0.5), 1, 0, "up to a measure of the picture");
+  is(place("", move, -0.25), 10 - 10 * eased(0.25), 5, "a change of scene");
+  // It goes backward when the picture leaves.
+  const f = film(`film { "One two three four five." circle(1) until "four" by move }\nmove(p, x = 6..0 in 1s) = p.at(x, 0)`),
+    four = f.word("four") - LEAD;
+  close(dots(f.look(four - 0.1))[0][0], 0);
+  close(dots(f.look(four + 0.25))[0][0], 6 * eased(0.25));
+  assert.deepEqual(dots(f.look(four + 1.05)), []);
+});
+test("a motion that needs more than the film gives it says what is missing", () => {
+  const says = (way, motion) => wrong(`film { "One two three." circle(1) by ${way} }\n${motion}`).message;
+  assert.match(says("move(1)", "move(p, k, x, y) = p.at(x, y * k)"), /^move still needs “y”/);
+  assert.match(says("move(x: 1)", "move(p, x, y, k = 0..1) = p.at(x, y * k)"), /^move still needs “y”/);
+  assert.match(says("move()", "move(y) = (p, k) => p.at(k, y)"), /^move takes one input/);
+  assert.match(says("move", "move(p) = p"), /takes two inputs/);
+});
 test("a clock in a function counts from when the function is first seen", () => {
   const f = film(`walk(y) = dot((0.. in 1s, y))
   film {

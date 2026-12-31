@@ -47,7 +47,7 @@ film by climb in 0.7s {
 }
 
 -- The next scene is above the one before it.
-climb(old, new, k) = { up = 1350 * smooth(k); old.at(0, -up); new.at(0, 1350 - up) }
+climb(old, new, up = 0..1350) = { old.at(0, -up); new.at(0, 1350 - up) }
 
 thick(folds) = 0.1mm * 2^folds
 moon = 384400km

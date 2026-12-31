@@ -43,8 +43,10 @@ On the site, the program scrolls along beside the film. These rules keep it read
 - A number in a call has a name if the reader can't guess what it is: `designs(labs, height: 170)`. Numbers that the
   narrator says stand in the sentence as they are said, and a `keep` checks them.
 - What is seen while nobody speaks stands below a `pause`. With a recording, the pause is as long as the silence there.
-- Movements belong to the picture that moves: `by pop every 0.2s`, or a range inside the function that draws it.
-  A time is only given where the usual one isn't right. A change takes 0.7 seconds without one, and a picture comes in
+- Movements belong to the picture that moves: `by pop every 0.2s`, or a range inside the function that draws it. A motion
+  that the library doesn't have gets its range and its time where it is defined, `drop(p, y = 900..0 in 0.6s) = p.at(0, y)`,
+  so that the script only says `by drop`.
+- A time is only given where the usual one isn't right. A change takes 0.7 seconds without one, and a picture comes in
   within 0.4.
 - A scene gets a comment if its names don't tell what is seen.
 - Nothing flashes more than three times a second over a large part of the picture, because that can cause a seizure

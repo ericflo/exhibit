@@ -298,6 +298,16 @@ export class Runtime {
     const i = min(xs.length - 2, max(0, floor(k)));
     return f(xs[i], xs[i + 1], k - i);
   }
+  // Where a range is that a motion has among its inputs. far: how far the motion is, from 0 to 1
+  gone(far, by, ...ends) {
+    const n = ends.length - 1,
+      i = min(n - 1, floor(far * n)),
+      k = far * n - i;
+    return by ? stepped(ends[i], ends[i + 1], k, abs(by)) : L(ends[i], ends[i + 1], k);
+  }
+  eased(k) {
+    return 0.5 - 0.5 * cos(PI * min(1, max(0, k)));
+  }
   mixv(k, ps) {
     return this.between(k, ps, (a, b, t) => a.map((x, i) => x + (b[i] - x) * t));
   }
@@ -1444,7 +1454,7 @@ export class Runtime {
         return p;
       };
     // The ways of a scene for what comes and goes, and how long a change takes with them
-    const waysOf = ({ ways: [come, go] = [] } = {}) => [come && { takes: ENTER, ...come }, go && { takes: LEAVE, wait: 0, ...go }],
+    const waysOf = ({ ways: [come, go] = [] } = {}) => [come && { ...come, takes: come.takes ?? ENTER }, go && { wait: 0, ...go, takes: go.takes ?? LEAVE }],
       long = (come, go, most) => max(most, come ? ARRIVE + come.takes : 0, go ? go.wait + go.takes : 0),
       // One picture on its way to the next. The ways are for the lines that only one of them has.
       turning = (a, b, come, go, takes, past = gone) => ({

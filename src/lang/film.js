@@ -2,7 +2,7 @@ import { Compiler, numberOf } from "./check.js";
 import { plain, spelled, split, unmarked, wordsOf } from "./captions.js";
 import { clean } from "./type.js";
 import { STD } from "./std.js";
-import { MOTIONS, named } from "./parse.js";
+import { MOTIONS, named, ranged } from "./parse.js";
 import { looks } from "./flow.js";
 import { NUM, TIME, describe, pic } from "./types.js";
 import { ARRIVE } from "./run.js";
@@ -74,12 +74,13 @@ P.x_film = function (n, S) {
     if (f.t.std === "mix") return `mixes: true, ${takes ? `takes: ${this.js(this.number(takes, inner, TIME))}, ` : ""}`;
     if (f.t.k !== "fn") this.fail(by, `The change between two scenes is a function, and this is ${describe(f.t)}.`, CHANGE);
     // By a motion of one picture, such as wipe, the new picture comes in over the old one.
-    const inputs = f.t.std ? (MOTIONS.has(f.t.std) ? 2 : f.t.std === "push" ? 3 : 0) : f.t.def.clauses[0].params.filter((p) => !p.init).length;
+    const far = plays(f, 1, 2),
+      inputs = f.t.std ? (MOTIONS.has(f.t.std) ? 2 : f.t.std === "push" ? 3 : 0) : wants(f) + far;
     if (inputs !== 2 && inputs !== 3) this.fail(by, "The change between two scenes is a function of the old picture, the new one and a number from 0 to 1.", CHANGE);
-    const g = this.fnFor(f, [pic("*"), ...(inputs === 3 ? [pic("*")] : []), NUM], by);
+    const g = this.fnFor(f, [pic("*"), ...(inputs === 3 ? [pic("*")] : []), NUM], by, far);
     if (!["pic", "text"].includes(g.ret.k)) this.fail(by, `The change between two scenes has to be a picture, and this function gives ${describe(g.ret)}.`, CHANGE);
     const change = inputs === 3 ? g.name : `(a, b, k) => R.group([a, ${g.name}(b, ${(f.t.std ? STD[f.t.std].soft : f.t.soft) ? "R.smooth(0, 1, k)" : "k"})])`;
-    return `by: ${change}, takes: ${takes ? this.js(this.number(takes, inner, TIME)) : f.t.std === "cut" ? 0 : 0.5}, `;
+    return `by: ${change}, takes: ${takes ? this.js(this.number(takes, inner, TIME)) : this.lasting(f) ?? (f.t.std === "cut" ? 0 : 0.5)}, `;
   };
   const scenes = n.scenes.map((scene, k) => {
     const T = scopes[k],
@@ -388,14 +389,15 @@ P.x_cue = function (n, S) {
 };
 // The motion with which pictures of this type come or go, and how long it takes: by rise in 0.3s
 P.manner = function ({ how, takes }, S, type) {
-  let atOnce = false;
+  let own = null; // how long the motion takes if the film doesn't say so
   const way = (f) => {
       if (f.t.k !== "fn") this.fail(how, `After “by” there is a function that brings the picture in, and this is ${describe(f.t)}.`, WAY);
       if (f.t.std === "push") this.fail(how, ...PUSH);
-      if (!f.t.std && f.t.def.clauses[0].params.filter((x) => !x.init).length !== 2) this.fail(how, "A function that brings a picture in takes two inputs: the picture, and a number that goes from 0 to 1.", WAY);
-      const g = this.fnFor(f, [type, NUM], how);
+      const far = plays(f, 1);
+      if (!f.t.std && wants(f) + far !== 2) this.fail(how, "A function that brings a picture in takes two inputs: the picture, and a number that goes from 0 to 1.", WAY);
+      const g = this.fnFor(f, [type, NUM], how, far);
       if (!["pic", "text"].includes(g.ret.k)) this.fail(how, `A function that brings a picture in gives a picture, and this one gives ${describe(g.ret)}.`, WAY);
-      atOnce = f.t.std === "cut";
+      own = f.t.std === "cut" ? 0 : this.lasting(f);
       return { name: g.name, soft: f.t.std ? STD[f.t.std].soft : f.t.soft };
     },
     motion = () => {
@@ -403,11 +405,39 @@ P.manner = function ({ how, takes }, S, type) {
       if (f.t.k !== "pick") return ((g) => `how: ${g.name}, ${g.soft ? "soft: true, " : ""}`)(way(f));
       // by (if k > 3 then pop else rise)
       const which = this.js(this.bind(f, S, how)),
-        one = (t, g) => `${which} === ${numberOf(t)} ? (${g.name})(p, ${g.soft ? "R.smooth(0, 1, k)" : "k"}) : `;
-      return `how: (p, k) => ${f.t.of.map((t) => one(t, way({ t }))).join("")}p, `;
+        times = [],
+        one = (t, g) => `${which} === ${numberOf(t)} ? (${g.name})(p, ${g.soft ? "R.smooth(0, 1, k)" : "k"}) : `,
+        code = f.t.of.map((t) => {
+          const line = one(t, way({ t }));
+          if (own != null) times.push(`${which} === ${numberOf(t)} ? ${own} : `);
+          return line;
+        });
+      own = times.length ? `${times.join("")}undefined` : null;
+      return `how: (p, k) => ${code.join("")}p, `;
     },
-    code = how ? motion() : "";
-  return `${code}${takes ? `takes: ${this.js(this.number(takes, S, TIME))}, ` : atOnce ? "takes: 0, " : ""}`;
+    code = how ? motion() : "",
+    time = takes ? this.js(this.number(takes, S, TIME)) : own;
+  return `${code}${time == null ? "" : `takes: ${time}, `}`;
+};
+// A motion gets its pictures from the film, and a number from 0 to 1 that says how far it is. If it has a range among its
+// inputs, as in drop(p, y = 3..0 in 0.5s), it needs no number: the film plays the range.
+const inputsOf = (f) => f.t.def?.clauses[0].params ?? [],
+  wants = (f) => inputsOf(f).filter((p) => !p.init).length,
+  plays = (f, ...pictures) => pictures.includes(wants(f)) && inputsOf(f).some(ranged);
+// How long a motion takes that says so itself. If its ranges have different times, the longest of them counts.
+P.lasting = function (f) {
+  if (f.t.lasts) return f.t.lasts;
+  const times = inputsOf(f).filter((p) => ranged(p) && p.init.time);
+  return times.length ? `Math.max(${times.map((p) => this.timeOf(p, f.t.def)).join(", ")})` : null;
+};
+P.timeOf = function (p, def) {
+  return this.js(this.number(p.init.time, def.scope, TIME));
+};
+// The number that one of these ranges goes along with. A shorter one is over before the motion is.
+P.farIn = function (p, def, { far }, S) {
+  const k = this.js(far.t ? far : this.one(far, S)),
+    others = def.clauses[0].params.some((x) => x !== p && ranged(x) && x.init.time);
+  return p.init.time && others ? `Math.min(1, ${k} * ${this.lasting({ t: { def } })} / ${this.timeOf(p, def)})` : k;
 };
 // The word that a picture comes with
 const opening = (n) => (n.k === "cue" && !n.goes && n.cue?.text) || (["cue", "tint", "dot"].includes(n.k) ? opening(n.a) : null);
@@ -444,19 +474,27 @@ P.kinOf = function (name, S) {
 P.motionOf = function (n, S, ...counts) {
   const f = n.k === "call" && n.fn.k === "name" && this.ev(n.fn, S);
   if (f?.t?.k !== "fn") return this.ev(n, S);
-  const params = f.t.std ? STD[f.t.std].params.map((p) => !p.optional) : f.t.def?.clauses[0].params.map((p) => !p.init),
-    needs = params?.filter(Boolean).length,
+  const params = f.t.std ? STD[f.t.std].params : inputsOf(f),
+    open = params.filter((p) => !p.optional && !p.init),
+    played = params.some(ranged) ? 1 : 0, // instead of the number
     mine = n.args.length,
-    more = mine < needs && counts.find((c) => needs <= c + mine && c + mine <= params.length);
+    filled = n.args.filter((a) => !a.name || open.some((p) => p.name === a.name)).length,
+    more = filled < open.length && counts.map((c) => c - played).find((c) => open.length <= c + filled && c + mine <= params.length);
   if (f.t.std === "push" && !counts.includes(3)) this.fail(n, ...PUSH);
+  // drop(p, from, k) needs one more input than the film gives it.
+  const gets = counts.at(-1) - played,
+    lacks = !more && !f.t.std && filled < open.length && params.length > gets && open.slice(gets).filter((p) => !n.args.some((a) => a.name === p.name))[n.args.filter((a) => !a.name).length];
+  if (lacks) this.fail(n, `${f.t.def.name} still needs “${lacks.name}”.`, `The film gives it only the picture${played ? "" : " and a number from 0 to 1"}. Its other inputs stand in the parentheses after by.`);
   if (!more) return this.ev(n, S);
   const at = { s: n.s, e: n.e },
-    inputs = Array.from({ length: more }, (_, i) => ({ k: "pname", name: ` input ${i + 1}`, ...at }));
-  const g = this.lambda({ k: "lambda", id: n.id, ...at, params: inputs, body: { ...n, args: [...inputs.map(({ name }) => ({ a: { k: "name", name, id: n.id, ...at } })), ...n.args] } }, S);
+    its = Array.from({ length: more + played }, (_, i) => ({ k: "pname", name: ` input ${i + 1}`, ...at })),
+    given = its.map(({ name }) => ({ k: "name", name, id: n.id, ...at }));
+  const g = this.lambda({ k: "lambda", id: n.id, ...at, params: its, body: { ...n, args: [...given.slice(0, more).map((a) => ({ a })), ...n.args], far: given[more] } }, S);
   g.t.soft = !!f.t.std && STD[f.t.std].soft;
+  g.t.lasts = this.lasting(f);
   return g;
 };
-const WAY = "Like pop, or a function of your own: drop(p, k) = p.at(0, 3 - 3k)";
+const WAY = "Like pop, or a function of your own: drop(p, y = 3..0) = p.at(0, y)";
 const PUSH = ["push turns one scene into the next, so it can’t bring in a picture.", "A picture that comes from one side is written like this: circle(1) by slide(left)"];
 // since("three") is the time since the narrator said this word, and it is negative before that.
 P.sinceSaid = function (n, said, S) {
