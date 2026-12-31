@@ -176,6 +176,10 @@ test("draw warns about overlapping text", () => {
   assert.match(run(["draw", f, "c.png", "--at", "0,1"]).out, /at 0 s, "a long label" and "another one" overlap; at 1 s,/);
   assert.doesNotMatch(run(["draw", file("clear.exhibit", '"one".above(circle(1))\ncircle(1)\n"two".below(circle(1))'), "c.png"]).out, /Check the picture/);
 });
+test("ask about a program whose page is moved", () => {
+  const f = file("frame.exhibit", "frame(100, 100, 5).at(0, 20)\nedge(k) = left + k\ncircle(3).at(edge(4), 0)");
+  assert.match(run(["ask", f, "edge(4)"]).out, /^edge\(4\) = left \+ k\s+= left \+ 4\s+= -41/);
+});
 test("ask about colors, and about functions that return functions", () => {
   const f = file("hand.exhibit", "e(k) = flow (s: 1, i: 0) { s' = -k * s; i' = k * s }\nadd(a) = b => a + b\nc = mix(#red, #blue, 0.5)\ncircle(1)");
   assert.match(run(["ask", f, "add(3)(4)"]).out, /= 3 \+ 4\s+= 7/);

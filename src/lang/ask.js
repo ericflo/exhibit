@@ -18,7 +18,8 @@ const has = (n, id) => {
 };
 
 // What a program shows, without the lines that say how large its page is and which typeface it has
-export const pictured = (ast) => ast.shown.filter((n) => !(n.k === "call" && ["frame", "font"].includes(n.fn.name)));
+export const pictured = (ast) => ast.shown.filter((n) => !setting(n));
+const setting = (n) => (n.k === "dot" ? setting(n.a) : n.k === "call" && ["frame", "font"].includes(n.fn.name));
 
 export function question(program, id, args) {
   const { ast } = program;
