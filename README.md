@@ -72,7 +72,7 @@ draws the pictures.
 ## Films
 
 The [films](https://exhibitlang.com/films/) on the site are narrated explainers of 3 to 5 minutes, mostly about new
-papers on machine learning. Their programs have 1,300 to 2,500 lines and are in [films/](films).
+papers on machine learning. Their programs have 900 to 1,900 lines and are in [films/](films).
 
 <p>
 <a href="https://exhibitlang.com/films/crossed-wires/"><img src="films/crossed-wires/poster.webp" width="24%" alt="Crossed Wires: colored wires that cross above the title"></a>
@@ -85,7 +85,7 @@ papers on machine learning. Their programs have 1,300 to 2,500 lines and are in 
 
 ### On a web page
 
-Download [exhibit.js](https://exhibitlang.com/exhibit.js) (280 KB gzipped, no dependencies) and put a
+Download [exhibit.js](https://exhibitlang.com/exhibit.js) (284 KB gzipped, no dependencies) and put a
 program in the page:
 
 ```html
