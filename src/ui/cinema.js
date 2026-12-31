@@ -103,6 +103,7 @@ export class Cinema {
     if (!this.film) return;
     if (this.over || (this.mode === "quiet" && !this.hushed) || this.unseen) this.S.R.clock = 0;
     this.wait((this.hushed = false));
+    this.ring(true);
     if (this.voice) {
       this.mode = "recorded";
       this.audio ||= new Audio(this.recording.src);
@@ -117,6 +118,10 @@ export class Cinema {
       this.follow();
     } else this.S.playing = true;
     this.onPlay?.(true);
+  }
+  // The film's own sounds play along with the voice.
+  ring(on) {
+    this.S.hear(on && !this.audio?.muted, true);
   }
   // Starts the voice, or stops the clock and the voice until the film has what it shows next.
   hold(on) {
@@ -149,6 +154,7 @@ export class Cinema {
     );
   }
   pause(over) {
+    this.ring(false);
     this.audio?.pause();
     if (typeof speechSynthesis !== "undefined" && this.mode === "aloud") speechSynthesis.cancel();
     this.turn = null;
@@ -164,6 +170,7 @@ export class Cinema {
   resume() {
     if (this.mode !== "paused" || !this.voice || !this.audio?.onended || this.unseen || this.over) return this.play();
     this.mode = "recorded";
+    this.ring(true);
     this.hold(this.short);
     this.follow();
     this.onPlay?.(true);

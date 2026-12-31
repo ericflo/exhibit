@@ -248,6 +248,7 @@ export const FORMS = [
     ["sound(t => sin(τ * 440Hz * t) / 2)", "Plays a function of time, which should return numbers from −1 to 1."],
     ["sound(t => (left(t), right(t)))", "If the function returns a pair of numbers, the first is for the left ear and the second for the right.", "left(t) = sin(τ * 220Hz * t) / 2\nright(t) = sin(τ * 330Hz * t) / 2\n@"],
     ["sound(hum).fade(k)", "fade sets the volume.", "k = 0..1\nhum(t) = sin(τ * 110Hz * t) / 2\n@"],
+    ["sound(ping) on \"two\"", "In a film, a sound begins at its word or with its sentence, and the time that the function is given counts from then on.", "ping(t) = sin(τ * 440Hz * t) * 0.5^(t / 0.1s)\nfilm {\n  \"One, two, three.\"\n  circle(1)\n  @\n}"],
   ]],
 ];
 export const UNITS_BY_KIND = [
@@ -293,7 +294,7 @@ export const RULES = [
   "plot and bars have their own coordinates, so dot((x, f(x))) lands on the curve of f. To put a graph beside other shapes, use fit to say how big it is among them: { plot(f, 0..200); dot((x, f(x))) }.fit(10, 6).",
   "A painting shows the square from −1 to 1, and more at the sides if there is room. Shapes drawn over it use the same coordinates.",
   "The function you give to paint or view returns a color, so write rgb(r, g, b) and not (r, g, b).",
-  "sound calls your function with a time in seconds, so a frequency needs a unit: sin(τ * 440Hz * t). The sound follows the dials as they move.",
+  "sound calls your function with a time in seconds, so a frequency needs a unit: sin(τ * 440Hz * t). In a film, the time begins with the sound. The sound follows the dials as they move.",
   "In a frame, sizes are in its units: size(0.5) is text half a unit tall, and pen(0.1) is a line a tenth of a unit wide. A frame of 1080 by 1350 can use the numbers of a design in pixels.",
   "In a film, a word after on or until has to be in the sentence above the picture, or later in the same scene. For the second time that a word is said, write on \"timed … red\": the first red after timed. \"So\" is the next So with a capital letter, if there is one.",
   "To find out when something is said, give a clock a name, like t = 0s.. on \"go\", and compute with t. A range with an end, like 0..1 on \"go\" in 2s, moves once and then stays at its end.",

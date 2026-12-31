@@ -108,8 +108,8 @@ export function show(el, src, { code = false, height, fill = false, scroll = fal
     };
     piece.stage.onFault(piece.stage.fault);
   }
-  // If the code is shown, the word "sound" in it is the button.
-  if (!box && piece.stage.program?.hears) {
+  // If the code is shown, the word "sound" in it is the button. A film has one that also plays its voice.
+  if (!box && piece.stage.program?.hears && !piece.stage.program.film) {
     const b = document.createElement("button");
     Object.assign(b, { type: "button", className: "hearit", textContent: "Play sound", onclick: () => piece.stage.hear() });
     piece.onHear = (on) => (b.textContent = on ? "Stop" : "Play sound");

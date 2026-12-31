@@ -110,11 +110,12 @@ export class Stage {
     this.awake = yes;
     if (yes) this.paint(0);
   }
-  // Turns the sound of the program on or off. Browsers only allow it after a click or a key press.
-  hear(on = !this.voice) {
+  // Turns the sound of the program on or off. Browsers only allow it after a click or a key press. along: with the voice of a
+  // film, whose player moves the clock
+  hear(on = !this.voice, along = false) {
     on &&= !!this.program?.hears;
     if (on === !!this.voice) return;
-    if (on) (this.playing = true), (this.voice = new Voice(this));
+    if (on) (this.playing ||= !along), (this.voice = new Voice(this, along));
     else this.voice.stop(), (this.voice = null);
     this.onHear?.(on);
   }

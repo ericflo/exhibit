@@ -1267,8 +1267,10 @@ export class Runtime {
   view(i, shader, u, fields, from, to, zoom, fn) {
     return this.leaf("gpu", i, { shader, u, fields: fields.map(paced), cam: { from, to, zoom, fn } });
   }
+  // f is given the time of the program, and in a film the time since the picture came that the sound is in.
   sound(i, f, wide) {
-    return this.leaf("sound", i, { f, wide });
+    const { plan, clock } = this;
+    return this.leaf("sound", i, { f, wide, start: plan && clock - (clock % plan.total) + (this.came(i) ?? 0) });
   }
   // A list as a texture, in rows of 2048. A list that never changes is packed once.
   pack(xs, wide, f, firm) {
@@ -1440,8 +1442,11 @@ export class Runtime {
     Object.assign(this, { birth, delay });
     if (!own.how && takes && isGround(a)) how = null;
     const at = (p, late) => {
-        const t = takes ? min(1, max(0, (past - late) / takes)) : +(past >= late);
-        return how && t > 0 ? { m: "enter", a: t < 1 ? how(p, soft ? ease(t) : t) : p, t: 1, own: true, whole: p, page: this.framed() } : { m: "enter", a: p, t, own: true, sheet: this.sheet };
+        const t = takes ? min(1, max(0, (past - late) / takes)) : +(past >= late),
+          { hears } = this.program;
+        if (how && t > 0) return { m: "enter", a: t < 1 ? how(p, soft ? ease(t) : t) : p, t: 1, own: true, whole: p, page: this.framed() };
+        // A sound is known before it begins, because it is computed ahead of the picture.
+        return { m: "enter", a: hears && how ? how(p, 1e-6) : p, t, own: true, sheet: this.sheet, hears };
       },
       // Each part of a picture that grows has come at its own time.
       since = (n) => (cue || !plan ? from : this.born(`${key}#${n}`));
@@ -1946,7 +1951,7 @@ function layOut(pic, m, st, out) {
         if (pic.gone && !st.whole) for (let i = from; i < out.length; i++) out[i].gone = true;
         return out;
       }
-      if (pic.t <= 0) return out;
+      if (pic.t <= 0) return pic.hears ? add(flatten(pic.a, m, st).filter(isSound), out) : out;
       if (pic.goes) {
         const all = veil(flatten(pic.a, m, st), pic.t);
         if (pic.gone) for (const x of all) x.gone = true;
@@ -1960,7 +1965,7 @@ function layOut(pic, m, st, out) {
       if (st.space) {
         const now = arriving(flatten(pic.a, m, st), pic.way, pic.way === "pop" ? grown(pic.t) : pic.way === "land" ? pic.t ** 2 : 1 - left, pic.far && pic.far * scaleOf(m));
         if (pic.own) for (const x of now) x.own = true;
-        return add(veil(now, min(1, ({ grow: 6, pop: 4, land: 4, wipe: 1 }[pic.way] ?? 1.8) * pic.t)), out);
+        return add(comingIn(now, min(1, ({ grow: 6, pop: 4, land: 4, wipe: 1 }[pic.way] ?? 1.8) * pic.t)), out);
       }
       if (pic.way) {
         const [w, h] = [c[2] - c[0], c[3] - c[1]];
@@ -1978,14 +1983,14 @@ function layOut(pic, m, st, out) {
           [x, y] = size ? [size, size] : pic.way === "grow" ? (from === "left" || from === "right" ? [1 - left, 1] : [1, 1 - left]) : [1, 1],
           [ox, oy] = size ? [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2] : [c[from === "right" ? 2 : 0], c[from === "top" ? 3 : 1]],
           down = pic.way === "rise" ? left * (pic.far ? pic.far * scaleOf(m) : min(0.5 * h, 0.08 * (w + h))) : 0;
-        return add(veil(flatten(pic.a, mul([x, 0, 0, y, (1 - x) * ox, (1 - y) * oy - down], m), st), pic.way === "grow" ? 1 : min(1, (size ? 4 : 1.8) * pic.t)), out);
+        return add(comingIn(flatten(pic.a, mul([x, 0, 0, y, (1 - x) * ox, (1 - y) * oy - down], m), st), pic.way === "grow" ? 1 : min(1, (size ? 4 : 1.8) * pic.t)), out);
       }
       // Text rises into its place, and everything else grows a little. In what covers the whole page, that would show its
       // edges, and a word that is marked in a text would be seen twice.
       const still = isPart(pic.a) || pic.sheet?.every((x, i) => c[i + 2] - c[i] > 0.99 * x * scaleOf(m)),
         text = words.length && words.every((x) => x.m === "text" && x.set),
         by = still ? ID : text ? [1, 0, 0, 1, 0, -0.35 * left * words[0].size] : ((k) => [k, 0, 0, k, ((1 - k) * (c[0] + c[2])) / 2, ((1 - k) * (c[1] + c[3])) / 2])(1 - 0.16 * (1 - grown(pic.t)));
-      const all1 = veil(flatten(pic.a, mul(by, m), st), min(1, 1.15 * (1 - left)));
+      const all1 = comingIn(flatten(pic.a, mul(by, m), st), min(1, 1.15 * (1 - left)));
       if (pic.own) for (const x of all1) x.own = true;
       return add(all1, out);
     }
@@ -2095,7 +2100,8 @@ function layOut(pic, m, st, out) {
       if (p && q) out.push(...lerp(p, q, pic.t));
       else if (p || q) out.push({ ...(p || q), alpha: p ? 1 - pic.t : pic.t });
       out.level = base;
-      return add(veil((pic.t < 0.5 ? a : b).filter((x) => x.m !== "paper"), abs(1 - 2 * pic.t)), out);
+      out.push(...veil(a.filter(isSound), max(0, 1 - 2 * pic.t)), ...b.filter(isSound));
+      return add(veil((pic.t < 0.5 ? a : b).filter((x) => x.m !== "paper" && !isSound(x)), abs(1 - 2 * pic.t)), out);
     }
     // Two scenes during the change from one to the other. Each is a sheet with its own paper, and shows what its own frame
     // shows. The frame around both is the one of the film.
@@ -2368,6 +2374,12 @@ export function veil(marks, alpha) {
   out.lost = marks.lost;
   return out;
 }
+// The same for a picture that comes in. Its sounds have their whole volume from the beginning.
+function comingIn(marks, alpha) {
+  const sounds = marks.filter(isSound);
+  return sounds.length ? Object.assign([...sounds, ...veil(marks.filter((x) => !isSound(x)), alpha)], { lost: marks.lost }) : veil(marks, alpha);
+}
+const isSound = (x) => x.m === "sound";
 // The marks of what the camera of a scene sees. An opacity or a shadow that the scene has got on the way is one of its picture.
 function photographed({ of, eye, at, size, page, st, alpha, lift }) {
   const s = scaleOf(at),
@@ -3243,8 +3255,9 @@ function matched(A, B, film) {
   const id = (x) => `${x.i}|${x.k}|${x.w}|${family(x)}`;
   match(id, true);
   // What has a way of its own to come is new, however much it looks like something else. So is a text that comes word by word.
-  const own = restB.filter((j) => B[j].own || B[j].yet);
-  restB = restB.filter((j) => !B[j].own && !B[j].yet);
+  const isNew = (j) => B[j].own || B[j].yet || isSound(B[j]),
+    own = restB.filter(isNew);
+  restB = restB.filter((j) => !isNew(j));
   // Two cameras look at the same place if there is a thing that is in both pictures. So are two groups the same, which have
   // their names from their first things, if a line has drawn something in both.
   const holds = (x) => x.m === "scene" || x.m === "layer",
@@ -3392,11 +3405,11 @@ function turned(pic, m, st) {
       now = were && new Map(were.map((from, j) => [from[0], j])),
       out = new Map();
     for (const [i, { p, from, to }] of lines.entries()) {
-      const all = Array.from({ length: to - from }, (_, i) => from + i);
-      if (!all.length || all.some((j) => !free.has(j) || X[j][own] || ["frame", "paper", "gpu", "sound"].includes(X[j].m))) continue;
-      const made = flatten(draw(p, i), m, st);
-      for (const x of made) if (x.level != null) x.level += (X[from].level ?? 0) - (made[0].level ?? 0);
-      for (const j of all) if (!now || now.has(j)) out.set(now ? now.get(j) : j, j === from ? made : []);
+      const all = Array.from({ length: to - from }, (_, i) => from + i).filter((j) => !isSound(X[j]));
+      if (!all.length || all.some((j) => !free.has(j) || X[j][own] || ["frame", "paper", "gpu"].includes(X[j].m))) continue;
+      const made = flatten(draw(p, i), m, st).filter((x) => !isSound(x));
+      for (const x of made) if (x.level != null) x.level += (X[all[0]].level ?? 0) - (made[0].level ?? 0);
+      for (const j of all) if (!now || now.has(j)) out.set(now ? now.get(j) : j, j === all[0] ? made : []);
     }
     return out;
   };
@@ -3489,14 +3502,15 @@ export function morph(A, B, t, film) {
     fresh = [];
   };
   for (const [j, b] of B.entries()) {
-    if (!known.has(j) && !whole.has(j) && !b.own) {
+    if (!known.has(j) && isSound(b)) out.push(b);
+    else if (!known.has(j) && !whole.has(j) && !b.own) {
       if (fresh.length && fresh[0].level !== b.level) come();
       fresh.push(b);
-      continue;
+    } else {
+      come();
+      if (known.has(j)) move(known.get(j)), leave(j);
+      else out.push(...(whole.get(j) ?? [b]));
     }
-    come();
-    if (known.has(j)) move(known.get(j)), leave(j);
-    else out.push(...(whole.get(j) ?? [b]));
   }
   come();
   return out;

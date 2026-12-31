@@ -255,7 +255,8 @@ function make(src) {
   cinema.onPlay = (on) => ($('[data-do="aloud"]').textContent = on ? "Stop sound" : "Play with sound");
   cinema.onMute = () => say("This browser has no voice, so the film plays without sound.", 6000);
   cinema.onSilent = (on) => on && say("The sound couldn’t be loaded, so the film plays without it.", 6000);
-  piece.onHear = (on) => ($('[data-do="aloud"]').textContent = on ? "Stop sound" : "Play sound");
+  // For a film, the player says what the button does.
+  piece.onHear = (on) => !piece.stage.program?.film && ($('[data-do="aloud"]').textContent = on ? "Stop sound" : "Play sound");
   window.exhibit = piece;
 }
 const download = (blob, name) => {

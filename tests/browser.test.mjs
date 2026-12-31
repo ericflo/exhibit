@@ -401,7 +401,8 @@ test("all links work", { skip }, async () => {
 // The peak level of the audio output over a quarter of a second.
 const loud = (p) =>
   p.evaluate(async () => {
-    const all = [...document.querySelectorAll("[data-piece]")].filter((e) => e.piece?.stage.voice).map((e) => [e.dataset.piece, e.piece.stage.voice.out]);
+    const pieces = [...document.querySelectorAll("[data-piece]")].map((e) => [e.dataset.piece, e.piece]).concat([["", window.exhibit]]),
+      all = pieces.filter(([, piece]) => piece?.stage?.voice).map(([name, piece]) => [name, piece.stage.voice.out]);
     if (!all.length) return [null, 0];
     const [[name, out]] = all,
       ear = out.context.createAnalyser(),
@@ -1693,6 +1694,30 @@ test("Tab goes through the code, and in code that somebody has typed it indents"
   await box.evaluate((b) => b.setSelectionRange(b.value.length, b.value.length));
   await p.keyboard.type("\ncirle(1)");
   await p.waitForFunction(() => /circle/.test([...document.querySelectorAll("body > [role=status]")].map((x) => x.textContent).join()));
+  await done(p);
+});
+test("the sounds that a film makes itself play along with its voice", { skip }, async () => {
+  const p = await open("/play/");
+  await drawn(p);
+  await paste(p, 'hum(t) = sin(τ * 440Hz * t) / 2\nfilm {\n  "One hum is here, and it goes on."\n    circle(1)\n    sound(hum) on "hum"\n}');
+  // A voice that says a word every 0.3 seconds
+  await p.evaluate(() => {
+    speechSynthesis.speak = (u) => {
+      u.onstart();
+      const words = [...u.text.matchAll(/\S+/g)];
+      words.forEach(({ index }, i) => setTimeout(() => u.onboundary({ name: "word", charIndex: index }), 300 * i));
+      setTimeout(() => u.onend(), 300 * words.length + 9000);
+    };
+  });
+  const button = p.locator('[data-do="aloud"]');
+  assert.deepEqual(await loud(p), [null, 0]);
+  await button.click();
+  const [, level] = await until(() => loud(p), ([, level]) => level > 0.25);
+  assert.ok(level > 0.25 && level < 0.35, `${level}`);
+  assert.equal(await button.textContent(), "Stop sound");
+  await button.click();
+  assert.deepEqual(await until(() => loud(p), ([name]) => name === null), [null, 0]);
+  assert.equal(await button.textContent(), "Play with sound");
   await done(p);
 });
 test("the sound of a film can be turned off and on again while it plays", { skip }, async () => {

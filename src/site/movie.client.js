@@ -244,6 +244,7 @@ async function open() {
   hush.addEventListener("click", () => {
     if (movie.classList.contains("silent")) return void (cinema.mode === "recorded" && cinema.sound());
     audio.muted = !audio.muted;
+    cinema.ring(cinema.mode === "recorded");
     hushed();
   });
   // iPhones have no full screen for a part of a page. There the film fills the window.

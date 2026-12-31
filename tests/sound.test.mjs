@@ -91,6 +91,82 @@ test("the Shepard tone repeats after nine seconds", () => {
     assert.ok(now > 0.05 && Math.abs(now - later) < 0.02, `${hz} Hz: ${now}, then ${later}`);
   }
 });
+// A film with a ping in its first sentence, and how loud it is from one moment to another
+const ping = (t) => (t < 0 ? 0 : (Math.sin(2 * Math.PI * 440 * t) * 0.5 ** (t / 0.05)) / 2);
+const pinging = (line, more = "") => {
+  const p = compile(`ping(t) = sin(τ * 440Hz * t) * 0.5^(t / 0.05s) / 2
+film {${more}
+  "One ping is here, and then nothing."
+    circle(1)
+    ${line}
+  "Another sentence comes after it."
+    square(1)
+}`);
+  p.frame();
+  const { shots, total } = p.film.plan,
+    { ears: [x] } = listen(p, total);
+  return {
+    word: shots[0].times[1][0] - 0.1, // A picture comes a tenth of a second before its word.
+    second: shots[1].start,
+    // The largest difference from a ping that begins then
+    off: (at, from = 0, to = total - 0.1) => x.subarray(Math.round(from * RATE), Math.round(to * RATE)).reduce((most, v, i) => Math.max(most, Math.abs(v - ping(from + i / RATE - at))), 0),
+    loud: (from, to) => x.subarray(Math.round(from * RATE), Math.round(to * RATE)).reduce((most, v) => Math.max(most, Math.abs(v)), 0),
+  };
+};
+test("in a film, a sound begins at its word with its whole volume, and its time counts from there", () => {
+  for (const line of ['sound(ping) on "ping"', 'sound(ping) by cut on "ping"', '{ square(2); sound(ping) } by pop on "ping"', '{ square(2).at(4, 0); sound(ping) } on "ping" until "then"']) {
+    const f = pinging(line);
+    assert.ok(f.off(f.word) < 1e-3, `${line}: ${f.off(f.word)}`);
+  }
+  // Without a word it comes with the pictures of its sentence, and it doesn't come up again with the next one.
+  const f = pinging("sound(ping)");
+  assert.ok(f.off(0.25) < 0.02, `${f.off(0.25)}`);
+  assert.ok(pinging("sound(ping)", "\n  pictures by rise in 0.3s until next by cut").off(0.25) < 0.02);
+});
+test("a sound can fade in and out, and go on in the next sentence", () => {
+  const faded = pinging('sound(ping) by fade in 0.2s on "ping"');
+  assert.ok(faded.loud(faded.word, faded.word + 0.02) < 0.03 && faded.off(faded.word, faded.word + 0.21) < 1e-3);
+  const hum = "sound(t => sin(τ * 440Hz * t) / 2)",
+    kept = pinging(`${hum} on "ping" until end`),
+    gone = pinging(`${hum} on "ping" until "then"`);
+  assert.ok(kept.loud(0, kept.word) < 1e-3 && kept.loud(kept.word, kept.word + 0.01) > 0.49);
+  for (let t = kept.word; t < kept.second + 1; t += 0.05) assert.ok(kept.loud(t, t + 0.01) > 0.45, `at ${t} s`);
+  assert.ok(gone.loud(gone.second - 0.05, gone.second + 1) < 1e-3);
+});
+test("a sound at the beginning of a scene has its whole volume while the scenes change", () => {
+  const p = compile(`ping(t) = sin(τ * 440Hz * t) * 0.5^(t / 0.05s) / 2
+film {
+  scene "A" { "One two three." circle(1) }
+  scene "B" {
+    "Four five six."
+      square(1)
+      sound(ping) by cut
+  }
+}`);
+  p.frame();
+  const { start } = p.film.plan.shots[1],
+    { ears: [x] } = listen(p, start + 1),
+    from = Math.round(start * RATE);
+  // It is only known when the scene begins, so in a file it can be a sixtieth of a second late.
+  const first = x.findIndex((v) => Math.abs(v) > 0.01) - from;
+  assert.ok(first >= 0 && first < RATE / 50, `${first / RATE} s after the scene`);
+  assert.ok(x.subarray(from, from + RATE / 25).some((v) => v > 0.4));
+});
+test("a sound that is known too late for the tape is played from its beginning", () => {
+  const tape = new Tape(RATE),
+    out = new Float32Array(RATE),
+    click = { m: "sound", i: 1, k: "", w: "", alpha: 1, start: 0.4, f: ping };
+  // The blocks are computed 0.1 s ahead, and the sound is there from its start on.
+  let T = 0;
+  for (let at = 0; at + 960 <= out.length; at += 960) T = tape.fill(T - 0.1 >= 0.4 ? [{ ...click }] : [], T, out.subarray(at, at + 960), new Float32Array(960));
+  const first = out.findIndex((v) => Math.abs(v) > 1e-3) / RATE;
+  assert.ok(first > 0.49 && first < 0.53, `${first}`);
+  assert.ok(Math.max(...out) > 0.4, `${Math.max(...out)}`);
+  // Whoever starts in the middle of a sound hears the rest of it at its time.
+  const later = new Float32Array(RATE / 4);
+  new Tape(RATE).fill([{ ...click, f: (t) => t / 2 }], 1, later, new Float32Array(later.length));
+  assert.ok(Math.abs(later.at(-1) - (1 - 0.4 + 0.25) / 2) < 1e-3, `${later.at(-1)}`);
+});
 test("the header of a wav file", () => {
   const b = wav([new Float32Array([0, 1, -1]), new Float32Array([0.5, 0, 0])]);
   assert.equal(b.length, 44 + 12);
