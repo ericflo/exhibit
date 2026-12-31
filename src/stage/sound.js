@@ -167,12 +167,15 @@ export class Voice {
       this.cost += ((performance.now() - started) / (long * 1000) - this.cost) * 0.2;
     }
     // A block whose time has passed would start at once, on top of the others. If computing them took too long, they all start later.
+    // On a slow computer the clock of the sound can also jump ahead after it was read, so each block ends the one before it.
     if (blocks.length) this.at = Math.max(this.at, now + (performance.now() - begun) / 1000 + 0.004);
     for (const buffer of blocks) {
       const src = ctx.createBufferSource();
       src.buffer = buffer;
       src.connect(this.out);
       src.start(this.at);
+      this.src?.stop(this.at);
+      this.src = src;
       this.at += long;
     }
     // If a sound takes too long to compute, lower the sample rate.

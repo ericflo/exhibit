@@ -191,7 +191,11 @@ async function player(slow) {
       destination: {},
       createGain: () => ({ gain: { setTargetAtTime() {}, cancelScheduledValues() {} }, connect() {}, disconnect() {} }),
       createBuffer: (_, n) => ({ n, both: [new Float32Array(n), new Float32Array(n)], getChannelData: (c) => ctx.last.both[c] }),
-      createBufferSource: () => ({ connect() {}, start(at) { blocks.push([Math.max(at, time), this.buffer.n / RATE]); } }),
+      createBufferSource: () => ({
+        connect() {},
+        start(at) { blocks.push((this.block = [Math.max(at, time), this.buffer.n / RATE])); },
+        stop(at) { this.block[1] = Math.max(0, Math.min(this.block[1], Math.max(at, time) - this.block[0])); },
+      }),
     },
     make = ctx.createBuffer;
   ctx.createBuffer = (...x) => (ctx.last = make(...x));
@@ -204,9 +208,10 @@ async function player(slow) {
   const { Voice } = await import("../src/stage/sound.js?" + ++players),
     stage = { canvas: { closest: () => ({}) }, playing: true, hear() {}, R: { clock: 0 }, marks: [{ m: "sound", alpha: 1, f: (t) => ((time += slow(n++)), Math.sin(2 * Math.PI * 220 * t)) }] },
     voice = new Voice(stage);
-  // Frames, with this much time between the end of one and the start of the next.
-  const run = (frames, gap) => {
-    for (let i = 0; i < frames; i++) (ctx.stable = stage.R.clock = time), voice.feed(), (time += gap);
+  // Frames, with this much time between the end of one and the start of the next. late(i) says how far the clock of the sound is
+  // behind when frame i begins. While the frame is computed, it catches up.
+  const run = (frames, gap, late = () => 0) => {
+    for (let i = 0; i < frames; i++) (stage.R.clock = time), (ctx.stable = time - late(i)), voice.feed(), (time += gap);
   };
   const restore = () => { for (const [k, d] of Object.entries(before)) d ? Object.defineProperty(globalThis, k, d) : delete globalThis[k]; };
   return { blocks, run, restore };
@@ -233,6 +238,19 @@ test("blocks of sound never play on top of each other, even if computing them ta
     }
     assert.ok(blocks.length > 4);
     assert.ok(gaps(blocks).twice < 1e-6, `${first}, ${then}: ${gaps(blocks).twice} s`);
+  }
+});
+test("blocks of sound don't play on top of each other when the clock of the sound jumps", async () => {
+  for (const late of [0.02, 0.1, 0.4]) {
+    const { blocks, run, restore } = await player(() => 1e-6);
+    try {
+      run(40, 0.016, (i) => (i % 9 ? 0 : late));
+    } finally {
+      restore();
+    }
+    const { silent, twice } = gaps(blocks);
+    assert.ok(blocks.length > 20 && twice < 1e-6, `${late} s behind: ${twice} s`);
+    assert.ok(silent < 0.1, `${late} s behind: ${silent} s of silence`);
   }
 });
 test("a sound doesn't break up when there is a long time between frames", async () => {
