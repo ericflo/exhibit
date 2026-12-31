@@ -469,7 +469,7 @@ def("since(p: pic)", "How long ago the narrator said a word, as in since(\"three
   const said = [n.args?.at(-1)?.a, n.a].find((x) => x?.k === "text");
   return C.val(num(TIME, "s:1"), said ? C.sinceSaid(n, said, S) : `R.since(${C.js(p)})`, true);
 }, { eg: 'film { "A circle has a center." words = captions(20).size(1); rect(2 * smooth(words.now.since, 0s, 0.2s), 0.1).at(0, -1); words }' });
-def("boxed(p: pic, pad: num?, corner: num?)", "Put a picture in a box of its size. The color is that of the box, and text in it is light or dark. In a frame, pad is the room at the sides, half as much above and below, and corner is the radius. Some words of a longer text get a box on each line, like the stroke of a marker, and with spoken it goes along with the voice.", (C, S, n, { p, pad, corner }) =>
+def("boxed(p: pic, pad: num?, corner: num?)", "Put a picture in a box. The color is that of the box, and text in it is light or dark. In a frame, pad is the room at the sides, half as much above and below, and corner is the radius. Words on two lines get two boxes.", (C, S, n, { p, pad, corner }) =>
   C.val({ ...p.t, free: p.t.free ?? true }, `R.boxed(${[n.id, C.js(p), ...(pad ? [C.js(pad)] : []), ...(corner ? [C.js(corner)] : [])].join(", ")})`, any(p, pad, corner)), { show: "boxed(p)", eg: '"56%".boxed #red' });
 
 chapter("Graphs", "Graphs have their own coordinates, so a dot at (x, f(x)) lands on the curve. The two axes can have different units.");
