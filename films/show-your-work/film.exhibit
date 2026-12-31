@@ -829,44 +829,31 @@ keep 8 - |crossings| == 5,
 
 -- ---------- the earth at night ----------
 
--- Places are in km from the middle of the earth: ahead along the flight, to its
--- right, and up at its middle.
+-- Places are in km from the middle of the earth: x to the right of the flight, y
+-- ahead, and z up at its middle.
 radius = 6371
-onGround(x, y = 0) = (x, y, √(radius² - x² - y²))
+onGround(x, y) = (x, y, √(radius² - x² - y²))
 -- how far each of the two cities is from the middle of the flight
 halfway = 2129
-inAir(x) = onGround(x) * (1 + 0.05 * cos(90° * x / halfway))
+inAir(y) = onGround(0, y) * (1 + 0.05 * cos(90° * y / halfway))
 
--- The camera has three places and looks at the middle of the flight.
-high = (-5634, 5101, 9377)
-low = (-4770, 3120, 9782)
-above = (-4527, 2775, 10168)
-camera(eye) = {
-  ahead = unit(onGround(0) - eye)
-  right = unit((0, -0.09, 1) × ahead)
-  (ahead: ahead, right: right, up: ahead × right)
-}
--- Where a place is in the picture
-seen(q, eye) = {
-  c = camera(eye)
-  v = q - eye
-  (40, 164) + 1600 / (v · c.ahead) * (v · c.right, v · c.up)
-}
+-- The camera has three places.
+high = camera((4600, -4750, 8700))
+low = camera((2950, -4000, 9300))
+above = camera((2650, -3800, 9500))
+camera(from) = (from: from, to: (-170, -40, 5400), zoom: 1.05)
 
 globe(eye, midnight = -9999) = {
-  c = camera(eye)
   t = 0..
-  dawn = unit(onGround(2577, -842) - eye)
-  rect(1080, 1350).fill(p => {
-    look = unit(1600 * c.ahead + (p.x - 40) * c.right + (p.y - 164) * c.up)
-    near = -(eye · look)
+  view((at, look) => {
+    near = -(at · look)
     -- how far the ray passes from the ground, in units of the picture
-    rim = (|eye + near * look| - radius) / 5
-    away = near - √(max(0, near² - eye · eye + radius²))
-    first = sunrise(|look - dawn|)
+    rim = (|at + near * look| - radius) / 5
+    away = near - √(max(0, near² - at · at + radius²))
+    first = sunrise(|look - unit(onGround(-842, 2577) - at)|)
     air(rim) + (if rim > 0 then #03060f + 0.4 * stars(look) + first
-      else land(eye + away * look, away, midnight, t) + 0.5first)
-  })
+      else land(at + away * look, away, midnight, t) + 0.5first)
+  }, eye)
 }
 air(rim) = (0.45 * exp(-|rim| / 3) + 0.35 * exp(-|rim| / 16)) * #5592ff
 sunrise(far) =
@@ -880,11 +867,11 @@ borders = image("map.png", 5760, 6000)
 glows = image("glow.png", 5760, 6000)
 lights = image("lights.png", 5760, 18000)
 land(q, away, midnight, t) = {
-  at = (clamp(q.x - 480, -2876, 2876), clamp(100 - q.y, -2996, 2996))
+  at = (clamp(q.y - 480, -2876, 2876), clamp(100 - q.x, -2996, 2996))
   map = sample(borders, at)
   usa = 89 * (map.r - 0.5)
   coast = 89 * (map.b - 0.5)
-  pen = away / 1600         -- so many km are one unit of the picture
+  pen = away / 1360         -- so many km are one unit of the picture
   ground = if usa > 0 then #14234f else if coast > 0 then #0c1630 else #0a1734
   thin = if usa > 0 then 0.17 * smooth(45 * map.g, 3pen, pen)
     else 0.2 * smooth(|coast|, 3pen, pen)
@@ -892,23 +879,23 @@ land(q, away, midnight, t) = {
   zone = sample(glows, at).g
   change = |zone - sample(glows, at + (16, 0)).g|
     + |zone - sample(glows, at + (0, 16)).g|
-  lit = if q.x < midnight then 1 else 0
+  lit = if q.y < midnight then 1 else 0
   zoned = mix(ground, #5aa4ff, 0.25 * lit * zone)
   edge = lit * smooth(change, 0.1, 0.4) * smooth(usa, 10, 20)
-  smooth(away, 3000, 7000) * mix(mix(zoned, #ffd766, edge), #a0c4ff, lines)
+  smooth(away, 2600, 6000) * mix(mix(zoned, #ffd766, edge), #a0c4ff, lines)
     + shining(q, pen, t) * #ffd9a0 + 0.8 * sample(glows, at).r² * #ffa659
 }
 -- In each square of 12 km there are up to three cities. In lights.png they are on
 -- three maps, one below the other: red and green say where in its square a city
 -- is, and blue how bright it is.
 shining(q, pen, t) = {
-  cell = floor((q.x + 2400, q.y + 2900) / 12)
+  cell = floor((q.y + 2400, q.x + 2900) / 12)
   sum(light(q, cell + (i, j), k, pen, t)
     for i in -1..1 for j in -1..1 for k in 0..2)
 }
 light(q, cell, k, pen, t) = {
   c = sample(lights, (12cell.x - 2874, 8994 - 6000k - 12cell.y))
-  far = |12 * (cell + (c.r, c.g)) - (q.x + 2400, q.y + 2900)|
+  far = |12 * (cell + (c.r, c.g)) - (q.y + 2400, q.x + 2900)|
   size = 1.8 + 2.6c.b
   flicker = 0.85 + 0.15 * sin(3t + 9cell.x + 5cell.y)
   if c.b < 0.01 or c.b > 0.99 then 0
@@ -920,28 +907,27 @@ light(q, cell, k, pen, t) = {
 -- flown goes from 0 to 1. The flight home goes from Boston to San Francisco.
 flight(eye, flown, home = no) = {
   ahead = if home then -1 else 1
-  way = curve(k => seen(inAir(k * ahead * halfway), eye), -1..1)
-  way.pen(4).dotted.fade(0.8)
-  way.pen(8).draw(flown).glow
-  for x in [-halfway, halfway] {
-    around(x, 34, eye).pen(12)
-    around(x, 100, eye).pen(3)
+  way = curve(k => inAir(k * ahead * halfway), -1..1)
+  way.pen(20).dashed(0, 80).fade(0.8)
+  way.pen(35).draw(flown).glow
+  for y in [-halfway, halfway] {
+    around(y, 34).pen(60)
+    around(y, 100).pen(15)
   }
-  plane(eye, ahead * mix(-halfway, halfway, flown), ahead) if flown < 1
+  plane(ahead * mix(-halfway, halfway, flown), home) if flown < 1
+}.seen(eye)
+around(y, r) = curve(a => onGround(r * cos(a), y + r * sin(a)), 0..360°)
+plane(y, home) = {
+  climb = inAir(y + 1) - inAir(y - 1)
+  {
+    hull.blur(14) #96c8ff
+    hull #white
+  }.scale(10).spin(if home then 180° else 0°).tilt((climb.y, climb.z).angle)
+    .at(inAir(y))
 }
-around(x, r, eye) =
-  curve(a => seen(onGround(x + r * cos(a), r * sin(a)), eye), 0..360°)
-plane(eye, x, ahead) = {
-  here = inAir(x)
-  nose = ahead * unit(inAir(x + 1) - inAir(x - 1))
-  wing = unit(nose × here)
-  body = polygon([seen(here + 10 * (p.x * nose + p.y * wing), eye) for p in hull])
-  body.blur(14) #96c8ff
-  body #white
-}
-hull = half ++ [(p.x, -p.y) for p in reverse(half)]
-half = [(24, 0), (22.6, 1.7), (19, 2.8), (14, 3.1), (5, 3.1), (-7, 21),
-  (-11.6, 21), (-5.4, 3.1), (-15, 2.5), (-19.4, 8.6), (-22.6, 8.6), (-20.2, 0)]
+hull = polygon(half ++ [(-p.x, p.y) for p in reverse(half)])
+half = [(0, 24), (1.7, 22.6), (2.8, 19), (3.1, 14), (3.1, 5), (21, -7),
+  (21, -11.6), (3.1, -5.4), (2.5, -15), (8.6, -19.4), (8.6, -22.6), (0, -20.2)]
 sanFrancisco(hour) = city("San Francisco", hour).at(left: -210, y: -130)
 boston(hour) = city("Boston", hour).at(right: 476, y: 376)
 city(name, hour) = column(2, left) {
@@ -1004,7 +990,7 @@ clock(midnight) = {
     there = smooth(midnight, x, x + 1000)
     hourBox(5 + k) #night if there == 1
     (if there < 1 then "+1 hour" else "+1").size(36).boxed(16, 12)
-      .at(mix(seen(onGround(x), above), (117 * (5 + k) - 526, -290), there)) #gold
+      .at(mix(onGround(0, x).seen(above), (117 * (5 + k) - 526, -290), there)) #gold
   }
 }
 hourBox(k) = rect(110, 84, 10).at(117 * k - 526, -290)

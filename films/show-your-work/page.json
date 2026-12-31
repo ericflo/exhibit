@@ -1,9 +1,9 @@
 {
- "stamp": "839c81a3bc4120ef76f5dc5f09a801b88320e9d9dddea5b9d859c8c79f18971b",
+ "stamp": "714249a8c9e23402c85f0c76f75635e6cb76589f7c486a5f7014c6325634de86",
  "sound": {"sha256":"9bb3ff60ddd3e5218968bd2e9862b3795bb194d9b5ce21f08939a4a98be27765","bytes":4824457},
  "size": [1080,1350],
  "total": 298,
- "lines": 1532,
+ "lines": 1518,
  "poster": {"at":11.4,"colors":["#0a1126","#eef2fb"],"button":{"at":0.87,"on":"ink"}},
  "scenes": [
   {
@@ -388,10 +388,6 @@
  "faces": ["ibm-plex-sans-600","ibm-plex-sans-700","ibm-plex-serif-600","ibm-plex-sans-500","ibm-plex-serif-500"],
  "needs": [
   [0,298.1,0],
-  [0,298.1,1],
-  [0,298.1,"map.png",1440,1500],
-  [0,298.1,"glow.png",720,750],
-  [0,298.1,"lights.png",480,1500],
   [11.69,14.7,2],
   [18.49,269.9,3],
   [18.49,251.4,4],
