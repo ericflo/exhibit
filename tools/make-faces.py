@@ -1,6 +1,6 @@
 """Makes the typefaces that a program can ask for with font("Archivo Bold").
 
-    uv run --with fonttools --with brotli tools/make-faces.py FOLDER
+    uv run --with fonttools --with brotli --with skia-pathops tools/make-faces.py FOLDER
 
 FOLDER has the original fonts, from https://github.com/google/fonts, and Old Standard with its Greek letters from
 https://ctan.org/pkg/oldstandard. For each style in STYLES this writes
@@ -22,6 +22,7 @@ from fontTools import subset
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.removeOverlaps import removeOverlaps
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -165,6 +166,8 @@ def make(job):
     cut(font)
     quadratic(font)
     high, deep = heights(font)
+    # Many letters consist of pieces that overlap. In a large letter, browsers show the edge of one piece inside of the other.
+    removeOverlaps(font)
     font.flavor = "woff2"
     font.save(fonts / f"{slug(family, weight)}.woff2")
     return family, kind, weight, high, deep
@@ -192,6 +195,7 @@ if __name__ == "__main__":
     for weight in (500, 700):
         font = style(TTFont(ROOT / "src" / "fonts" / "exhibit-mono.woff2", recalcTimestamp=False), {}, weight)
         cut(font)
+        removeOverlaps(font)
         font.flavor = "woff2"
         font.save(fonts / f"exhibit-mono-{weight}.woff2")
 
