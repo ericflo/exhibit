@@ -1,4 +1,3 @@
 r = random(24, -1.4..1.4)
 seeds = [(r[i], r[i + 12]) for i in 1..12]
-near(p) = min(|p - s| for s in seeds)
-paint(p => hue(min(near(p), |p - mouse|)))
+paint(p => hue(min(|p - s| for s in [...seeds, mouse])))
