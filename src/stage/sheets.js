@@ -1,6 +1,8 @@
 // Marks that are drawn as one picture before they get to the canvas: a group that fades, casts a shadow, is blurred or
 // has a mask.
-//
+import { half } from "./shutter.js";
+import { framing, moved, mul, undo } from "../lang/run.js";
+
 // All groups of a picture are drawn first, next to each other on a few large canvases, and then copied to their places.
 // With one canvas that is used again for each group, Safari copies the whole canvas every time: 60 groups took it 360 ms,
 // and now they take 5.
@@ -10,7 +12,7 @@ const GAP = 2;
 export const drop = (canvas) => {
   canvas.width = canvas.height = 0;
 };
-const make = () => (typeof document === "undefined" ? new OffscreenCanvas(1, 1) : document.createElement("canvas")).getContext("2d");
+const make = (how) => (typeof document === "undefined" ? new OffscreenCanvas(1, 1) : document.createElement("canvas")).getContext("2d", how);
 // Chrome often draws a picture with shadows in several parts, and finds the edges of a part with 16-bit numbers. They are
 // off by a fraction of a pixel, which leaves faint lines, unless the width and the height of the canvas are powers of two.
 const up = (n) => (chrome ? 2 ** Math.ceil(Math.log2(Math.max(64, n))) : Math.max(64, n));
@@ -20,6 +22,62 @@ const fit = (c, w, h) => {
   if (canvas.width < w || canvas.height < h) (canvas.width = Math.max(w, canvas.width)), (canvas.height = Math.max(h, canvas.height));
   return c;
 };
+
+// The steps that blur a group along the way that it has come since the last frame. Each draws it from one canvas to the same
+// place on another one. back leads from where the group is now to where it was, and far is how far that is. The group is mixed
+// with a copy of itself half of the way back, then the result with a copy of that a quarter of the way back, and so on, until
+// two copies are less than two pixels apart.
+function steps({ from: [x, y], at: [left, top, W, H], t, back, far, box }) {
+  // If all of it moves in the same direction, nobody can see next to a long blur that the picture was made smaller for it.
+  const even = Math.max(Math.abs(back[0] - 1), Math.abs(back[1]), Math.abs(back[2]), Math.abs(back[3] - 1)) < 1e-6,
+    times = even ? Math.min(2, Math.max(0, Math.floor(Math.log2((far * t.a) / 8)))) : 0,
+    size = (i) => [W / 2 ** i, H / 2 ** i],
+    sized = (a, b) => (on, c) => {
+      c.clearRect(x, y, b[0] + 2, b[1] + 2);
+      c.drawImage(on, x, y, ...a, x, y, ...b);
+    },
+    k = 2 ** -times,
+    [w, h] = size(times).map(Math.ceil),
+    map = [t.a * k, 0, 0, t.d * k, (t.e - left) * k, (t.f - top) * k],
+    [x0, y0, x1, y1] = [...moved(map, box.slice(0, 2)), ...moved(map, box.slice(2))],
+    cut = x0 < 0 || y0 < 0 || x1 > w || y1 > h,
+    out = 4 * (w + h),
+    seen = framing([x0 < 0 ? 0 : -out, y0 < 0 ? 0 : -out, x1 > w ? w : w + out, y1 > h ? h : h + out]),
+    all = Array.from({ length: times }, (_, i) => sized(size(i), size(i + 1)));
+  let step = mul(map, mul(back, undo(map)));
+  // An even number of steps ends on the canvas on which it began.
+  for (let long = far * t.a * k; long > 2 || (all.length + !!times) % 2; long /= 2) {
+    const m = (step = half(step));
+    all.push((on, c) => {
+      const draw = () => c.drawImage(on, x, y, w, h, 0, 0, w, h);
+      c.save();
+      c.translate(x, y);
+      c.clearRect(0, 0, w + 2, h + 2);
+      c.beginPath();
+      c.rect(0, 0, w, h);
+      c.clip();
+      c.globalAlpha = 0.5;
+      c.globalCompositeOperation = "lighter";
+      draw();
+      // Where the picture was cut off at the edge of the canvas, it goes on in the same way.
+      if (cut) {
+        c.save();
+        c.beginPath();
+        c.rect(0, 0, w, h);
+        seen.forEach((p, i) => c[i ? "lineTo" : "moveTo"](...moved(m, p)));
+        c.closePath();
+        c.clip("evenodd");
+        draw();
+        c.restore();
+      }
+      c.transform(...m);
+      draw();
+      c.restore();
+    });
+  }
+  if (times) all.push(sized(size(times), [W, H]));
+  return all;
+}
 
 export class Sheets {
   pages = new Map();
@@ -53,11 +111,21 @@ export class Sheets {
   // deep they are inside other groups.
   lay(level, ctx, groups, draw) {
     this.pack(level, ctx, groups, draw);
+    this.smear(groups.filter((g) => g.far));
     // Safari has no filters for canvases.
     if ("filter" in ctx) return;
     const soft = groups.filter((g) => g.blur > 0.2),
       was = new Map(soft.map((g) => [g, { ...g }]));
     this.pack(level + " blurred", ctx, soft, (c, g) => this.soften(c, was.get(g), g.from, g.blur * g.t.a));
+  }
+  // Blurs groups along the way that they have come since the last frame. All of them take each step together, from their canvas to
+  // another one or back, because browsers take long to change between canvases.
+  smear(groups) {
+    for (const on of new Set(groups.map((g) => g.on))) {
+      const pair = [on.getContext("2d"), fit((this.other ??= make()), on.width, on.height)];
+      let all = groups.filter((g) => g.on === on).map(steps);
+      for (let i = 0; (all = all.filter((x) => x.length > i)).length; i++) for (const x of all) x[i](pair[i % 2].canvas, pair[(i + 1) % 2]);
+    }
   }
   // Copies a picture that is made smaller by half several times and then larger again. That looks almost the same as a
   // blurred one. r is the standard deviation of the blur, in pixels.
@@ -127,6 +195,23 @@ export class Sheets {
     if (by) this.put(c, by, { alpha: 1 });
     else c.setTransform(1, 0, 0, 1, 0, 0), c.clearRect(0, 0, c.canvas.width, c.canvas.height);
     c.restore();
+  }
+  // Adds a group to its film, which has the place and the size of the page (see shutter.js). k is how much of the film it takes
+  // over. From then on, the film is what the group looks like.
+  expose([left, top, width, height], g, film, k) {
+    // With 8 bits for each color, many faint pictures don't add up to the right color.
+    const c = (film.on ??= make({ colorType: "float16" })),
+      [w, h] = g.at.slice(2),
+      [x, y] = [g.at[0] - left, g.at[1] - top];
+    if (c.canvas.width !== width || c.canvas.height !== height) Object.assign(c.canvas, { width, height }), (k = 1);
+    if (k) {
+      c.globalAlpha = k;
+      c.globalCompositeOperation = "destination-out";
+      c.fillRect(0, 0, width, height);
+      c.globalCompositeOperation = "lighter";
+      c.drawImage(g.on, ...g.from, w, h, x, y, w, h);
+    }
+    Object.assign(g, { on: c.canvas, from: [x, y] });
   }
   // Copies a group to its place.
   put(ctx, { on, from, at: [x, y, w, h], t, blur }, { alpha, shadow }) {

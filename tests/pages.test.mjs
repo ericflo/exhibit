@@ -323,6 +323,17 @@ test("the library has changes of scene, and a way for one picture to come works 
   assert.ok(alike(pages(d + 0.5).flat(), [-5, -4, -5, 0]), `the program's own way for one picture: ${pages(d + 0.5)}`);
   assert.match(wrong('film by push { scene "A" { "One." circle(1) } scene "B" { "Two." circle(2) } }', 1.4).message, /has none/);
 });
+test("what is loose takes no room, and it still comes in around its own middle", () => {
+  const at = (ball, t = 0) => boxes(marks(`frame(20, 20)\nrow(1) { { rect(2, 2); circle(1).at(3 * (0..), 0)${ball} }; rect(4, 2) }`, t));
+  const [a, , b] = at(".loose", 0),
+    [c, ball, d] = at(".loose", 1);
+  assert.ok(alike(a, [-3.5, -1, -1.5, 1]) && alike(b, [-0.5, -1, 3.5, 1]), `${a} and ${b}`);
+  assert.ok(alike(c, a) && alike(d, b) && alike(ball, [-0.5, -1, 1.5, 1]), `${c}, ${ball} and ${d}`);
+  assert.ok(at("", 1)[2][0] > at("", 0)[2][0] + 1, "without it, what stands beside the ball moves");
+  const half = marks("circle(2).at(5, 3).loose.pop(0.4)").find((m) => m.m === "circle" || m.m === "path");
+  const [x0, y0, x1, y1] = box(half);
+  assert.ok(near((x0 + x1) / 2, 5, 1e-6) && near((y0 + y1) / 2, 3, 1e-6), `${box(half)}`);
+});
 test("one case of a function can have a position while another is a line of the page", () => {
   const at = (n) => says(`${PAGE}f(1) = "a line"\nf(n) = "placed".at(30, 30)\n"above"\nf(${n})`, 0) && seen(marks(`${PAGE}f(1) = "a line"\nf(n) = "placed".at(30, 30)\n"above"\nf(${n})`)).filter((m) => m.m === "text").at(-1);
   close(box(at(1))[0], -70);

@@ -216,7 +216,7 @@ export class Program {
     return this.index;
   }
   guard(f) {
-    Object.assign(this.R, { calls: 0, leaves: 0 }); // both are limited, so that a page can't hang
+    Object.assign(this.R, { calls: 0, leaves: 0, posed: new Map() }); // the first two are limited, so that a page can't hang
     try {
       return f();
     } catch (e) {

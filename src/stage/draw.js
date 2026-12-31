@@ -1,6 +1,6 @@
 // Draws marks on a canvas. Lines, dots and labels have a fixed size on screen, whatever the scale of the
 // picture.
-import { bounds, corners, covers, flatten, leaves, rounded, veil } from "../lang/run.js";
+import { bounds, corners, covers, flatten, framing, leaves, moved, mul, rounded, undo, veil } from "../lang/run.js";
 import { bright, css, inkOf, mixc, shade } from "../lang/color.js";
 import { blanks, dressOf, fontOf, halfBox, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
 
@@ -153,6 +153,7 @@ const onPaper = (paper, ink, theme) => ({ paper: inkOf(paper, theme), ink: inkOf
 //   tone    gives the pattern for a color that is computed for each point
 //   dense   whether nothing can be seen through such a pattern
 //   sheets  gives a canvas for marks that are drawn as one picture
+//   shutters  has the film for each open shutter (see shutter.js), and at is the part of the canvas that they are for
 export function drawMarks(ctx, marks, cam, how) {
   const { theme, unit, hot, snug, frame, boxes, tone, sheets, small = crowd(marks) } = how;
   ctx.lineCap = "round";
@@ -218,6 +219,10 @@ export function drawMarks(ctx, marks, cam, how) {
   };
   // How far beyond a group its blur and its shadow go
   const reach = ({ lift, blur }) => ((lift ? 4.5 * Math.hypot(lift[0], lift[1]) : 0) + 3 * (blur || 0)) * s;
+  // The way that a group has come since the last frame, on the canvas: how far that is, and the map back (see shutter.js)
+  const lens = [s, 0, 0, -s, X, Y],
+    far = (m) => (m.smear && how.shutters && m.smear.far * s > 1 ? m.smear.far * s : 0),
+    back = (m) => mul(lens, mul(m.smear.back, undo(lens)));
   // The part of the canvas that these marks can cover, with their lines, shadows and soft edges
   const room = (marks) => {
     let r = null;
@@ -229,6 +234,7 @@ export function drawMarks(ctx, marks, cam, how) {
         b = room(m.of);
         const c = b && (m.stencil ? room([m.stencil]) ?? [0, 0, 0, 0] : m.clip && room([{ m: "path", pts: m.clip.flat(), pen: m.blur ? 3 * m.blur : 0 }]));
         if (c) b = [Math.max(b[0], c[0]), Math.max(b[1], c[1]), Math.min(b[2], c[2]), Math.min(b[3], c[3])];
+        if (b && far(m)) for (const [x, y] of framing(b).map((p) => moved(back(m), p))) b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)];
       } else if (m.m === "plate") b = edges(m);
       else if (m.m === "text" && !m.set) {
         const { x, y, size } = lay(m),
@@ -251,7 +257,10 @@ export function drawMarks(ctx, marks, cam, how) {
   const known = (m) => (m.paper ? onPaper(...m.paper, theme) : theme);
   // Layers that only cut something out with a shape don't have to be drawn as one picture.
   const stencils = new Set(marks.map((m) => m.stencil)),
-    whole = (m) => m.alpha < 1 || m.lift || m.blur || m.mask || m.stencil || stencils.has(m);
+    whole = (m) => m.alpha < 1 || m.lift || m.blur || m.shutter || m.mask || m.stencil || stencils.has(m) || far(m) > 0,
+    open = (m) => m.shutter && how.shutters,
+    // A film is as large as the picture.
+    full = how.shutters && (([x, y, w, h]) => [x, y, x + w, y + h])(how.at);
   const fill = (c, m, more) => {
     drawMarks(c, m.of, cam, { ...how, small, ...more, theme: known(m), beyond: (how.beyond ?? 0) + reach(m) / s });
     if (m.stencil) sheets.cut(c, more.ready ? more.ready.get(m.stencil) : (c) => drawMarks(c, m.stencil.of, cam, { ...how, small }));
@@ -263,18 +272,23 @@ export function drawMarks(ctx, marks, cam, how) {
   // In browsers the groups of the whole picture come first, the innermost ones before those around them.
   const groups = () => {
     const found = [],
+      page = full && sheets.area(ctx, full, null, 0),
       find = (marks, level, within) => {
         for (const m of marks) {
           if (m.m !== "layer" || m.alpha <= 0.002) continue;
-          const at = whole(m) ? ((b) => b && sheets.area(ctx, b, within, reach(m)))(room([m])) : within;
-          if (whole(m) && at) (found[level] ??= []).push({ m, at, blur: (m.blur || 0) * s, boxes: [] });
+          const box = whole(m) && !open(m) && room([m]),
+            at = open(m) ? within ?? page : whole(m) ? box && sheets.area(ctx, box, within, reach(m)) : within;
+          if (whole(m) && at) (found[level] ??= []).push({ m, at, blur: (m.blur || 0) * s, boxes: [], ...(far(m) && { far: far(m), back: back(m), box }) });
           if (!whole(m) || at) find(m.of, whole(m) ? level + 1 : level, at);
           if (m.stencil && at) stencils.add(m.stencil), find([m.stencil], level + 1, at);
         }
       };
     find(marks, 0);
     const ready = new Map(found.flat().map((g) => [g.m, g]));
-    for (let i = found.length; i-- > 0; ) sheets.lay(i, ctx, found[i], (c, g) => fill(c, g.m, { ready, boxes: boxes && g.boxes }));
+    for (let i = found.length; i-- > 0; ) {
+      sheets.lay(i, ctx, found[i], (c, g) => fill(c, g.m, { ready, boxes: boxes && g.boxes }));
+      for (const g of found[i]) if (open(g.m)) sheets.expose(page, g, ...how.shutters.expose(g.m));
+    }
     return ready;
   };
   const top = sheets?.lay && !how.ready,
@@ -301,8 +315,12 @@ export function drawMarks(ctx, marks, cam, how) {
       boxes?.push(...group.boxes);
       sheets.put(ctx, group, looks);
     } else if (!ready) {
-      const sheet = sheets.open(ctx, room([m]), reach(m));
+      const box = open(m) ? full : room([m]);
+      if (!box) return ctx.restore();
+      const sheet = sheets.open(ctx, box, open(m) ? Infinity : reach(m));
       fill(sheet, m, { boxes });
+      if (far(m)) sheets.smear(sheet, { back: back(m), far: far(m), box });
+      if (open(m)) sheets.expose(sheet, ...how.shutters.expose(m));
       sheets.close(ctx, sheet, looks);
     }
     ctx.restore();

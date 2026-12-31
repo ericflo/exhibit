@@ -93,6 +93,7 @@ export class Runtime {
     this.undated = null; // what came in the middle of a shot, if it isn't known yet when. null while that is searched for
     this.titles = new Map(); // the last name on the path to each of these calls, and the function that the film called there
     this.glance = false; // true while only the size of the picture matters
+    this.poses = new Map(); // what each hold shows until the next change
   }
   get tape() {
     return (this._tape ??= new Tape());
@@ -1087,12 +1088,29 @@ export class Runtime {
   pen = (a, pen, tip) => ({ m: "style", a: renewed(a, "pen"), pen: abs(pen), tip: tip == null ? null : abs(tip) });
   tube = (a, r, tip) => ({ ...this.pen(this.outline(a), 2 * r, tip == null ? null : 2 * tip), tube: true });
   glow = (a) => ({ m: "style", a, glow: true });
+  loose = (a) => ({ m: "loose", a });
   pixelated = (a) => ({ m: "style", a, sharp: true });
   // These draw a picture as a whole: its shadow, a part of it, or a blurred copy of it.
   // The shadow falls straight down, or to a side.
   lift = (a, h, k = 1) => ({ m: "layer", a, lift: [...(typeof h === "number" ? [0, -max(0, h)] : h), max(0, k)] });
   clip = (a, by) => ({ m: "layer", a, by, page: this.framed() });
   blur = (a, r) => ({ m: "layer", a, blur: abs(r) });
+  shutter = (i, a, open, at) => this.leaf("layer", i, { a, shutter: max(0, open), at });
+  // A picture that stays the same until the next whole multiple of time, or until something is changed from outside
+  pose(i, a, time) {
+    if (!(time > 0) || this.glance || this.drawn || this.shift) return a;
+    // Outside of a film, the calls of a function are told apart by their order.
+    const line = `${i}|${this.site}|${this.k}|${this.within?.start}`,
+      before = this.posed.get(line) ?? 0,
+      key = `${line}|${before}`,
+      { epoch } = this,
+      nth = floor(this.clock / time + 1e-6),
+      last = this.poses.get(key);
+    this.posed.set(line, before + 1);
+    if (last?.nth === nth && last.epoch === epoch) return last.a;
+    this.poses.set(key, { nth, epoch, a });
+    return a;
+  }
   // A color or an opacity that is computed for each point of a picture
   fill = (a, by) => ({ m: "fill", a: renewed(a, "ink"), by });
   mask = (a, by) => ({ m: "layer", a, mask: by });
@@ -1843,21 +1861,27 @@ function layOut(pic, m, st, out) {
       put(out, turnedTo(pic, pic.a, [m[4], m[5], st.z], st, { size: scaleOf(m) * sizeOf(st.space ?? FLOOR) }));
       return out;
     }
+    // What takes no room isn't there while something is measured.
+    case "loose":
+      return st.whole ? out : flatten(pic.a, m, st, out);
     case "style": {
       const next = worn(pic, st);
       return pic.fade < 1 ? add(veil(flatten(pic.a, m, next), pic.fade), out) : flatten(pic.a, m, next, out);
     }
     case "layer": {
+      if (pic.shutter != null && st.space) throw new Fault("A shutter belongs to the camera, and this picture is in front of one.", pic.at, "Write it after seen: { … }.seen(eye).shutter(0.2s)");
+      if (pic.shutter === 0) return flatten(pic.a, m, st, out);
       const page = !st.whole && !st.page && pic.page,
         all = flatten(pic.a, m, page ? { ...st, page } : st),
         s = scaleOf(upright(m, st)),
         look = {};
       if (pic.lift) look.lift = [pic.lift[0] * s, pic.lift[1] * s, pic.lift[2]];
       if (pic.blur) look.blur = pic.blur * s;
+      if (pic.shutter) (look.shutter = [`${pic.i}|${within(st.via, pic).w}`, pic.shutter]), (look.way = wayOf(pic.a, m));
       if (st.space) look.plane = st.space;
       if (pic.mask) look.mask = material(pic.mask, m, all);
       if (pic.by) Object.assign(look, cutter(flatten(pic.by, m, { ...st, open: false })));
-      const made = whole(all, 1, look, !!(pic.by || pic.blur || pic.mask));
+      const made = whole(all, 1, look, !!(pic.by || pic.blur || pic.mask || pic.shutter));
       if (page) sheeted(made, 0, page);
       return add(made, out);
     }
@@ -1885,7 +1909,8 @@ function layOut(pic, m, st, out) {
         if (pic.gone) for (const x of all) x.gone = true;
         return add(all, out);
       }
-      const all = flatten(pic.a, m, { ...st, whole: true }),
+      const sized = flatten(pic.a, m, { ...st, whole: true }),
+        all = sized.length ? sized : flatten(pic.a, m, st), // what is loose has no size
         c = bounds(all) || [0, 0, 0, 0],
         words = all.filter((x) => INK.has(x.m)),
         left = (1 - pic.t) ** 3;
@@ -2235,8 +2260,9 @@ function tagged(pic, m, st, out) {
 }
 
 // ---------------------------------------------------------------- layers
-// Marks that are drawn as one picture: { m: "layer", of: marks, alpha, lift, clip, stencil, blur, mask, cast }
-// clip is a list of outlines. A stencil is a layer whose picture lets through what is under it.
+// Marks that are drawn as one picture: { m: "layer", of: marks, alpha, lift, clip, stencil, blur, shutter, mask, cast }
+// A shutter is [the name of its film, how long it is open, the name in the last picture], and way says where the group is. clip is
+// a list of outlines. A stencil is a layer whose picture lets through what is under it.
 const INK = new Set(["dot", "circle", "path", "text", "plate", "layer", "facing", "scene"]);
 // All marks, including those in layers
 export const leaves = (marks) => (marks.some((x) => x.m === "layer") ? marks.flatMap((x) => (x.m === "layer" ? leaves(x.of) : [x])) : marks);
@@ -2483,7 +2509,7 @@ function oval(r, m, page, z) {
 
 const pinned = ([a, b, c, d], [x, y] = [0, 0]) => [a, b, c, d, x - a * x - c * y, y - b * x - d * y];
 // The picture inside its styles.
-const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill"]);
+const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill", "loose"]);
 const bare = (p) => (DRESS.has(p.m) ? bare(p.a) : p);
 // A picture without its own value for a style, because of two styles on the same thing the later one counts. The parts of
 // a group or a row keep theirs, the text in a box does when the box gets a color, and so does a picture that a function
@@ -2498,6 +2524,8 @@ function renewed(p, key) {
 }
 // The text that this is a part of: t for t.part("gap").boxed
 const wholeOf = (p) => ((p = bare(p)).m === "part" ? wholeOf(p.a) ?? bare(p.a) : null);
+// Where a picture has been moved as a whole, as the map from its own coordinates to those of the page
+const wayOf = (p, m) => (p.m === "xf" ? wayOf(p.a, mul(m, p.x)) : DRESS.has(p.m) ? wayOf(p.a, m) : p.m === "group" && p.items.length === 1 ? wayOf(p.items[0], m) : m);
 const isPart = (p) => !!wholeOf(p) || !!(bare(p).many && bare(p).items.length && bare(p).items.every(isPart));
 // How far the page has moved a picture. It can have been made again since, as in label("A").spoken.now after label("A").
 const spotOf = (spots, p) => p && (spots.get(p) ?? [...spots].findLast(([q]) => twins(p, q))?.[1]);
@@ -2895,6 +2923,7 @@ export function bounds(marks, text, by) {
   }
   return x0 > x1 ? null : [x0, y0, x1, y1];
 }
+export const framing = ([x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 // The corners of a text that has a size in the picture
 export const corners = (t) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ((x, y, q) => (q ? [t.p[0] + q[0] * x + q[2] * y, t.p[1] + q[1] * x + q[3] * y] : [t.p[0] + x, t.p[1] + y]))((i * t.wide) / 2, j * min(0.55, (t.leading ?? 2) / 2) * t.size, t.lin));
 // What can be seen of a layer
@@ -3059,7 +3088,7 @@ const family = (x) => (x.m === "circle" || (x.m === "path" && x.closed) ? "shape
 // The same, but a circle isn't a square
 const sort = (x) => (x.m === "path" ? `${x.closed}${x.pts.length}` : x.m);
 // What is done with a group besides giving it an opacity
-const drawnAs = (x) => x.m + ["clip", "stencil", "blur", "mask", "paper", "lift", "cast"].filter((p) => x[p]);
+const drawnAs = (x) => x.m + ["clip", "stencil", "blur", "shutter", "mask", "paper", "lift", "cast"].filter((p) => x[p]);
 // A group with an opacity of its own is one layer. If it has that in only one of two pictures, it becomes a layer in the other
 // one as well, so that it gets paler or stronger there and doesn't go and come back. were: which marks of B each one was.
 function evened(A, B) {
@@ -3427,6 +3456,7 @@ function lerp(a, b, k, same, film) {
   if (a.m === "layer") {
     if (b.m !== "layer") return k < 0.5 ? [a] : [b];
     if (a.clip && b.clip) base.clip = halfway(a.clip, b.clip, k);
+    if (a.shutter && b.shutter) (base.shutter = [b.shutter[0], L(a.shutter[1], b.shutter[1], k), a.shutter[0]]), (base.way = Lp(a.way, b.way, k));
     return [{ ...base, blur: L(a.blur ?? 0, b.blur ?? 0, k), of: morph(a.of, b.of, k, film && { ...film, late: null }) }];
   }
   if (a.m === "scene") return [{ ...base, eye: flown(a.eye, b.eye, k), at: Lp(a.at, b.at, k), size: L(a.size, b.size, k), of: morph(a.of, b.of, k, film && { ...film, late: null }), picture: undefined }];

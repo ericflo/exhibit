@@ -652,6 +652,10 @@ def("fill(p: pic, f: fn)", "Color each point of a picture with a function of its
 def("lift(p: pic, h: one, k: plain?)", "Lift a picture off the paper by h, so that it casts a soft shadow below it. With a point like (3, -4), the shadow falls to that side. k makes it stronger or weaker.", (C, S, n, { p, h, k }) => C.val(measured(C, n, p, h, "lift"), `R.lift(${C.js(p)}, ${C.js(h)}${k ? ", " + C.js(k) : ""})`, any(p, h, k)), { eg: "square(2).lift(0.2) #gold" });
 def("clip(p: pic, by: pic)", "Show only the part of a picture that is inside a shape. A line cuts with what its pen covers, and a text with its letters.", (C, S, n, { p, by }) => C.val({ ...p.t, d: joinDim(C, n, p.t.d, by.t.d) }, `R.clip(${C.js(p)}, ${C.js(by)})`, any(p, by)), { eg: "square(2).clip(circle(1.2))" });
 sizedBy("blur", "Blur a picture. r is how far its edges spread, in the units of the picture.", "r", { eg: "circle(1).blur(0.2)" });
+def("shutter(p: pic, open: time)", "Blur what moves in a picture, as on a film whose shutter is open for that long. What stands still stays sharp, and fast flicker gets weaker.", (C, S, n, { p, open }) =>
+  C.val(p.t, `R.shutter(${n.id}, ${C.js(p)}, ${C.js(open)}, [${n.s}, ${n.e}])`, any(p, open)), { eg: "circle(0.5).at(3 * cos(5(0..)), 0).shutter(0.2s)" });
+def("hold(p: pic, time: time)", "A picture that only changes every so often, as in stop motion. A large number that counts is easier to read if it changes four times a second.", (C, S, n, { p, time }) =>
+  C.val(p.t, `R.pose(${n.id}, ${C.js(p)}, ${C.js(time)})`, any(p, time)), { eg: '"{0..100}".size(2).hold(0.25s)' });
 change("draw(p: pic, k: plain)", "The first part of a picture, as if it were being drawn by hand. With k = 0 there is nothing yet, and with k = 1 it is finished. Text is typed.", "draw", { eg: 'draw("Hello, world.", 0..1)' });
 change("pop(p: pic, k: plain)", "A picture that comes in: at k = 0 it isn’t there, on the way it grows a little too large, and at k = 1 it is complete. In circle(1) by pop, k goes from 0 to 1 when the circle comes.", "pop", { eg: 'circle(1).pop(0..1)' });
 change("rise(p: pic, k: plain)", "A picture that comes in from a little further down, as k goes from 0 to 1. Write it as x by rise.", "rise", { eg: '"up".size(1).rise(0..1)' });
@@ -760,6 +764,8 @@ def("grid(pics: list, columns: plain, gap: any?, side: any?)", "Pictures in rows
     e = mixed(d) ? `${C.js(pics)}.map((p) => R.graph(${n.id}, p))` : C.js(pics);
   return C.val(mixed(d) ? pic("*", { free: true }) : pic(d, { u, free: true }), `R.grid(${e}, ${C.js(columns)}, ${gap ? C.js(gap) : "null"}${side || ", null"}, [${n.s}, ${n.e}])`, any(pics, columns, gap));
 }, { eg: "grid(5) { circle(k / 25) for k in 1..20 }" });
+
+change("loose(p: pic)", "A picture that takes no room. What is around it or next to it is placed as if it weren’t there, so nothing else moves when it does.", "loose", { eg: "square(1).loose" });
 
 chapter("Measuring pictures", "Measurements of a picture, for use in the rest of the program.");
 // The slope of a distance over time is a speed, and the area under a speed is a distance.

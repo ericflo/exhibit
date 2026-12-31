@@ -1064,6 +1064,40 @@ test("groups look the same without filters", { skip }, async () => {
   await done(p);
   await done(q);
 });
+test("an open shutter leaves the light of the last moments on its film", { skip }, async () => {
+  const p = await open("");
+  await p.goto(site.url + "/play/#new");
+  // A white bar that moves by one unit in each frame. Each point is lit for the part of a frame in which the bar covers it.
+  await load(p, "frame(100, 100)\npaper(#000000, #ffffff)\nrect(10, 100).at(-40 + 60(0..), 0).shutter(0.2s)");
+  const { off, films } = await p.evaluate(() => {
+    const S = window.exhibit.stage,
+      x = new OffscreenCanvas(S.canvas.width, S.canvas.height).getContext("2d");
+    S.playing = false;
+    for (let i = 0; i <= 60; i++) (S.R.clock = i / 60), S.paint(1 / 60);
+    x.drawImage(S.canvas, 0, 0);
+    // How much of its light a moment leaves in each frame
+    const q = Math.exp(-2 / 60 / 0.2),
+      off = Array.from({ length: 96 }, (_, i) => {
+        const at = i + 2.5,
+          lit = (age) => Math.max(0, Math.min(1, 75 - age - at) - Math.max(0, 65 - age - at)),
+          light = Array.from({ length: 61 }, (_, age) => (1 - q) * q ** age * lit(age)).reduce((a, b) => a + b);
+        return Math.abs(x.getImageData(Math.floor(S.dpr * (S.cam.x + S.cam.s * (at - 50))), Math.floor(S.dpr * S.cam.y), 1, 1).data[0] - 255 * light);
+      });
+    return { off, films: S.shutters.films.size };
+  });
+  // The way of a frame is drawn in steps of up to two pixels, so the edges of the light can be one pixel off.
+  assert.ok(Math.max(...off) < 8, `the light differs by ${off.map((v) => v.toFixed(1)).join(" ")} of 255`);
+  assert.equal(films, 1);
+  // The way of a slow one is too short for a step.
+  for (const v of [1, 3, 6, 10, 15, 25]) {
+    await load(p, `frame(100, 100)\nrect(10, 100).at(-40 + ${v}(0..), 0).shutter(0.2s)`);
+    await p.evaluate(() => { const S = window.exhibit.stage; S.playing = false; for (let i = 0; i <= 5; i++) (S.R.clock = i / 60), S.paint(1 / 60); });
+  }
+  // A film that isn't needed any more is given back.
+  await load(p, "circle(1)");
+  assert.equal(await p.evaluate(() => (window.exhibit.stage.paint(0), window.exhibit.stage.paint(0), window.exhibit.stage.shutters.films.size)), 0);
+  await done(p);
+});
 test("an image without smoothing keeps the colors of its pixels", { skip }, async () => {
   const p = await open("");
   // 16 by 16 pixels that are black and white by turns

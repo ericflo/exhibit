@@ -10,6 +10,7 @@ import { Materials } from "../stage/materials.js";
 import { photoAt } from "../stage/photos.js";
 import { Painting } from "../stage/painter.js";
 import { Soft } from "../stage/soft.js";
+import { Shutters, longest } from "../stage/shutter.js";
 import { Stage } from "../stage/stage.js";
 import { Canvas, measure, sheets } from "./canvas.js";
 import { Caption } from "./caption.js";
@@ -40,7 +41,7 @@ export function picture(program, { width = 960, height: full = 540, at = 0, set 
     height = full - (caption?.tall || 0);
   // The stage chooses the frame, as on a page.
   const stage = Object.create(Stage.prototype);
-  Object.assign(stage, { theme, pad: 0.08, scale: 1, quality: 1, w: width, h: height, dpr: 1, program, paintings: new Map(), words: new Map(), cam: new stage.constructor.Camera(), box: null });
+  Object.assign(stage, { theme, pad: 0.08, scale: 1, quality: 1, w: width, h: height, dpr: 1, program, paintings: new Map(), words: new Map(), cam: new stage.constructor.Camera(), box: null, shutters: new Shutters() });
   // The colors of materials, as patterns
   stage.reads = (pic, density) => drawn(pic, density, { theme: stage.look ?? theme, tone: stage.tone, sheets, photos: program.R.photos, unit: program.R.sheet && Math.min(...program.R.sheet) }, (w, h) => new Canvas(w, h, null));
   stage.tone = (ctx, by, theme, mask, { cam = stage.cam, see = stage.view ? stage.view.box : [...stage.cam.from(0, height), ...stage.cam.from(width, 0)], beyond } = {}) => {
@@ -77,7 +78,9 @@ export function picture(program, { width = 960, height: full = 540, at = 0, set 
   run(at);
   stage.refit(true, Infinity);
   if (dry) return fields ? (name, p) => [...stage.paintings.values()][0].peek(name, p, width / height) : null;
+  const shuts = !svg && !fields && /\bR\.shutter\b/.test(program.code);
   const frame = () => {
+    if (shuts) expose(program, stage, R.clock);
     const out = paint(program, stage, { width, height, theme, back, paper, svg, full });
     if (caption) {
       const night = shade(out.under) < 0.45;
@@ -123,12 +126,28 @@ function flow(program, stage, dt) {
   const mark = flatten(program.frame()).find((m) => m.m === "gpu");
   if (mark) painting(program, stage, mark).flow(mark, program.R, stage.w / stage.h, dt);
 }
+// A shutter that is open at a moment has seen the ones before it. This shows them to its film, unless it has just seen them.
+function expose(program, stage, to) {
+  const { R } = program,
+    { clock } = stage.shutters,
+    open = longest(flatten(program.frame()));
+  if (!open || (clock <= to && to - clock < 0.05)) return;
+  for (let t = Math.max(0, to - 2.5 * open); t < to; t += 1 / 60) {
+    stage.shutters.next((R.clock = t));
+    const { marks, how } = stage.aimed(sight(program.frame(), stage.cam).marks);
+    stage.materials?.next();
+    drawMarks(new Canvas(stage.w, stage.h, null), marks.filter((m) => longest([m])), stage.cam, { ...how, sheets });
+  }
+  R.clock = to;
+}
 function paint(program, stage, { width, height, theme, back, paper, svg, full }) {
   const canvas = svg ? new Svg(width, full, paper) : new Canvas(width, height, back);
+  stage.shutters.next(program.R.clock);
   const flat = sight(program.frame(), stage.cam),
     { marks, at, paper: own, how } = stage.aimed(flat.marks);
   const gpu = marks.find((m) => m.m === "gpu");
   how.sheets = svg ? groups : sheets;
+  if (svg) how.shutters = null;
   stage.materials?.next();
   if (own) (canvas.fillStyle = css(own)), canvas.fillRect(0, 0, width, height);
   canvas.window = stage.view ? at : null;

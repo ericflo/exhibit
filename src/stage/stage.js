@@ -12,6 +12,7 @@ import { Photos, photoAt } from "./photos.js";
 import { Painting } from "./painter.js";
 import { paintSource } from "./shaders.js";
 import { Sheets, drop } from "./sheets.js";
+import { Shutters } from "./shutter.js";
 import { ask } from "../lang/ask.js";
 import { css } from "../lang/color.js";
 import { measured, remeasure, widthOf } from "../lang/type.js";
@@ -87,6 +88,7 @@ export class Stage {
     this.cam = new Camera();
     this.last = 0; // when it was painted last
     this.paintings = new Map();
+    this.shutters = new Shutters((c) => drop(c.canvas));
     this.words = new Map(); // the greatest width of each label so far, in ems
     this.speed = 1;
     this.rest = 0;
@@ -397,7 +399,7 @@ export class Stage {
   // Points the camera at these marks. Returns the part of the canvas for the picture, the color of its paper if it has
   // one, and what drawMarks needs to know.
   aimed(marks) {
-    marks = standing(marks, this.theme);
+    marks = standing(this.shutters.join(marks, this.box), this.theme);
     const { w, h, cam } = this,
       { view, wide, theme, own } = staged(marks, this.theme),
       gpuMark = marks.find((m) => m.m === "gpu");
@@ -413,7 +415,7 @@ export class Stage {
       else cam.set((view[0] + view[2]) / 2, (view[1] + view[3]) / 2, cam.s * Math.max(w / a, h / b), w, h);
       if (gpuMark) marks = marks.map((m) => (m === gpuMark ? this.framed(m, at) : m));
     } else cam.fit(this.box, w, h, gpuMark ? 0 : this.pad * Math.min(w, h));
-    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, tone: (ctx, by, theme, mask, beyond) => this.tone(ctx, by, theme, mask, { beyond }), sheets, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
+    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, tone: (ctx, by, theme, mask, beyond) => this.tone(ctx, by, theme, mask, { beyond }), sheets, shutters: this.shutters, at, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
   }
   // The color of a material, as a pattern for the canvas
   tone(ctx, by, theme, mask, { cam = this.cam, k = this.dpr, see = this.view ? this.view.box : [...this.cam.from(0, this.h), ...this.cam.from(this.w, 0)], beyond } = {}) {
@@ -567,6 +569,7 @@ export class Stage {
       this.box = this.box.map((v, i) => v + (this.goal[i] - v) * k);
       if (this.box.every((v, i) => Math.abs(v - this.goal[i]) < 1e-3 * (this.goal[2] - this.goal[0]))) this.box = this.goal;
     }
+    this.shutters.next(R.clock);
     const { marks, at, paper, how } = this.aimed(flat.marks);
     // The colors for the page around a film. While one scene changes to the next, they are those of the next.
     this.wall = next === undefined ? this.look : staged(next ? [next] : [], this.theme).theme;
