@@ -270,7 +270,9 @@ P.giveOut = function (around) {
         after = at;
         // With the first word of a sentence a picture goes as that of the sentence before does, before the new one comes.
         const early = !!n.goes && !at.word && at.shot > from && !c.end && !c.shift && !c.wait;
-        film.shots[at.shot].dials.push({ ...dial, takes: c.time ?? n.time, cue: c, word: at.word, last: at.next - 1, leg, early });
+        // What belongs to a sentence can't begin before it, as in on "The" - 0.3s with its first word.
+        const own = at.shot === from && !n.goes;
+        film.shots[at.shot].dials.push({ ...dial, takes: c.time ?? n.time, cue: c, word: at.word, last: at.next - 1, leg, early, own });
       });
     }
 };
@@ -578,7 +580,7 @@ export function schedule(film, voice) {
     const { words, times, dur } = lasts[i];
     const shot = { ...s, i, start: t, dur, words, times, moves: lasts[i].need > 0 };
     // What belongs to a word starts a little before it, and what has none starts with the sentence.
-    const when = (d) => Math.max(0, t + moment(d, times));
+    const when = (d) => t + Math.max(d.own ? 0 : -t, moment(d, times));
     shot.plays = s.dials.filter((d) => !d.enters && !d.spoken && !d.cue?.since).map((d) => {
       // A movement starts when the picture before it has turned into this one. 0s.. counts from the start of the shot.
       const from = d.cue ? when(d) - t : d.open ? 0 : i ? 0.55 : 0.3;

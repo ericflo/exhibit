@@ -19,6 +19,22 @@ test("a range in a picture with a word starts at the word", () => {
   close(heights(f.look(at + 0.5))[0], 5);
   close(heights(f.look(at + 1.1))[0], 10);
 });
+test("what comes some time before the first word of its sentence comes in from the start", () => {
+  const f = film(`lower(p, k) = p.at(0, 3 - 3k)
+  film {
+    "One two three."
+      square(1)
+    "Four five six."
+      circle(1).at(5, 0) by lower on "Four" - 0.4s in 0.5s
+      rect(2, 0..10 on "Four" - 0.4s in 1s)
+    "Seven eight nine."
+      rect(3, 1)
+  }`),
+    at = f.start(1);
+  close(dots(f.look(at + 0.01))[0][1], 3 - 0.06, "the circle");
+  close(dots(f.look(at + 0.25))[0][1], 1.5, "the circle");
+  close(Math.max(...heights(f.look(at + 0.75))), 10 * (0.5 + Math.SQRT1_2 / 2), "the rectangle");
+});
 test("a clock in a function counts from when the function is first seen", () => {
   const f = film(`walk(y) = dot((0.. in 1s, y))
   film {

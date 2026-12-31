@@ -85,7 +85,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         const t = T[i];
         const first = prev().k === "name" && prev().nl !== false && OPENERS[prev().v];
         if (first) bad(...first, prev());
-        if (t.v === "%") bad("“%” doesn’t mean anything here.", "For a remainder, write 7 mod 2. For seven percent, write 0.07.");
+        if (t.v === "%") bad("“%” doesn’t mean anything here.", "For a remainder, write 7 mod 2. A percentage has no space in it: 7%.");
         if (t.v === "=>") bad("“=>” makes a function without a name.", "To name one, write f(x) = x².");
         if (t.v === ":" && T[i + 1].v === "=") bad("One “=” is enough.", "Write it as x = 3.");
         if (t.v === "=") bad("There is no name to the left of this “=”.", "Write a name before it, like x = 3 or f(x) = x².");
@@ -851,10 +851,13 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     }
     if (is("eof")) bad("The program ends in the middle of a thought.", null, { ...t, s: Math.max(0, t.s - 1) });
     if (t.v === "/" && prev()?.v === "/") bad("Comments start with two dashes.", "Like this: -- a note", prev());
-    return bad(`Unexpected “${t.v}”.`);
+    return bad(`Unexpected “${t.v}”.`, t.v === "mod" ? "It goes between two numbers: 7 mod 2" : "");
   }
 
-  const advice = (n) => "Start a new line, or join two values with an operator." + (n.k === "name" ? ` If ${n.v} is a color, write .ink(${n.v}).` : "");
+  const advice = (n) =>
+    n.k === "name" && ["on", "after", "until"].includes(n.v)
+      ? `A picture in a film waits for words in quotes: circle(1) ${n.v} "two"`
+      : "Start a new line, or join two values with an operator." + (n.k === "name" ? ` If ${n.v} is a color, write .ink(${n.v}).` : "");
   // How a scene takes the place of the one before it: scene "Two" by wipe in 0.5s { … }
   const changes = () => (at("by") ? headed(() => (next(), { by: expr(1.5), takes: at("in") ? (next(), expr(1.5)) : null })) : null);
   // The lines of a film or a scene. A sentence starts a new shot, and the pictures after it belong to it. What is drawn
