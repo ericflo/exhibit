@@ -916,6 +916,36 @@ test("loops over the same numbers in two lines have the same things", () => {
   const old = seen(f.look(f.start(1) + 0.35)).filter((m) => m.m === "path" && m.alpha === 1).map((m) => Math.max(...m.pts.map((p) => p[1])) - Math.min(...m.pts.map((p) => p[1])));
   assert.deepEqual(old.map(Math.round), [56, 70, 84]);
 });
+test("in a loop over two things, an item is known by both of them", () => {
+  const f = film(`film {
+    "Here are six dots."
+      dots(1)
+    "And now there are four."
+      dots(2)
+  }
+  dots(first) = circle(k / 10).at(k, n) for k in first..3 for n in 1..2`);
+  // The dots of the second and the third column stay where they are, and don't take over from those before them.
+  for (const d of [0.05, 0.2, 0.35, 0.6]) {
+    const there = seen(f.look(f.start(1) + d)).filter((m) => m.m === "circle" && m.alpha === 1).map((m) => [m.r, ...m.p]);
+    assert.deepEqual(there, [[0.2, 2, 1], [0.2, 2, 2], [0.3, 3, 1], [0.3, 3, 2]], `${d} s`);
+  }
+});
+test("a shape and the line around it go together, also if many of them go to new places", () => {
+  const f = film(`film {
+    "Thirty dots stand on the left."
+      dots(-1)
+    "They all go to the right."
+      dots(1)
+  }
+  dots(side) = circle(0.3).edged(0.1, #red).at(side * (3 + n² / 10), n) for n in 1..30`);
+  for (const d of [0.1, 0.2, 0.3, 0.45]) {
+    const dots = Map.groupBy(seen(f.look(f.start(1) + d)).filter((m) => m.m === "circle"), (m) => m.k),
+      ways = [...dots.values()].map(([a, b]) => (assert.deepEqual(a.p, b.p, `${d} s`), (a.p[0] / (3 + a.p[1] ** 2 / 10) + 1) / 2));
+    assert.equal(ways.length, 30);
+    // They don't all start at the same time.
+    if (d === 0.2) assert.ok(Math.max(...ways) - Math.min(...ways) > 0.15, `${ways}`);
+  }
+});
 test("while one scene changes into the next, each has the colors for its own paper", () => {
   const f = film(`frame(600, 200, 20)
   film by sweep in 1s {

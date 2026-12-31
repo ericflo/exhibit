@@ -1459,12 +1459,14 @@ export class Compiler {
     this.turning--;
     let keyed = false;
     if (!S.gl) keyed = result?.keyed;
-    // Close the loops, the innermost first.
+    // Close the loops, the innermost first. An item is known by what it is in each of them: in for x in xs for y in ys, by its
+    // x and its y.
+    const names = ends.map(() => this.tmp());
     let code = out.lines;
     for (let d = ends.length - 1; d >= 0; d--) {
       if (out.keyAt) {
         const [at, k] = out.keyAt;
-        if (keyed) code[at] = `R.k = ${this.k0} + "/" + ${ends.length > 1 ? `"${d}:" + ` : ""}${k};`;
+        if (keyed) code[at] = `${d < ends.length - 1 ? `const ${names[d]} = ` : ""}R.k = ${d ? names[d - 1] : this.k0} + "/" + ${k};`;
         else code.splice(at, 1);
       }
       const parent = ends[d];

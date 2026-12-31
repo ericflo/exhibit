@@ -3064,7 +3064,8 @@ export function morph(A, B, t, film) {
   const out = [],
     found = matched(A, B, film),
     [pairs, loneA, loneB] = found;
-  // If many things go to new places, they don't all start at the same time.
+  // If many things go to new places, they don't all start at the same time. What belongs to the same item of a loop, like a
+  // shape and the line around it, does.
   const late = new Map(),
     lag = 0.42;
   if (pairs.length > 24) {
@@ -3074,7 +3075,12 @@ export function morph(A, B, t, film) {
       const id = film ? `${pair[1].i}|${pair[1].w}` : family(pair[1]);
       if (spot(pair[0]) && spot(pair[1])) groups.has(id) ? groups.get(id).push(pair) : groups.set(id, [pair]);
     }
-    for (const group of groups.values()) if (group.length > 24 && !solid(group.map(([a, b]) => [...spot(a).slice(0, 2), ...spot(b).slice(0, 2)]))) group.forEach(([, b], n) => late.set(b, (n * 0.61803398875) % 1));
+    for (const group of groups.values()) {
+      const items = new Map();
+      for (const [, b] of group) if (!items.has(b.k)) items.set(b.k, items.size);
+      const single = items.size === 1;
+      if ((single ? group.length : items.size) > 24 && !solid(group.map(([a, b]) => [...spot(a).slice(0, 2), ...spot(b).slice(0, 2)]))) group.forEach(([, b], n) => late.set(b, ((single ? n : items.get(b.k)) * 0.61803398875) % 1));
+    }
   }
   pairs.sort((a, b) => a[2] - b[2]);
   const go = t < 1 ? (film ? film.go : max(0, 1 - 2 * t)) : 0;
