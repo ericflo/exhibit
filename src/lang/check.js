@@ -2113,7 +2113,8 @@ export class Compiler {
     const own = STD[n.name];
     const fits = own && !own.value && own.params[0] && (own.params[0].kind === "pic" ? (["pic", "list", "text", "range"].includes(v.t.k) || this.ready(v)) && !(v.t.k === "list" && v.t.of.k !== "pic") && !(v.t.k === "range" && !["pic", "text"].includes(v.t.of.k)) : false);
     if (fits && !this.defined(n.name, S)) return this.callStd(n.name, n.args || [], { ...n, a: n.a }, S, v);
-    const g = n.name === "min" ? { t: { k: "fn", std: "min" } } : this.lookup(n.name, S, n);
+    // letters = ["a", "b"] is no function, so "hello".letters is still that of the library.
+    const g = n.name === "min" || (own && !own.value && !this.defined(n.name, S)) ? { t: { k: "fn", std: n.name } } : this.lookup(n.name, S, n);
     if (g && (g.t.k === "fn" || g.t.k === "pick")) return this.callOf(g, n.args || [], { ...n, a: n.a }, S, v);
     if (v.t.k === "rec") {
       const near = closest(n.name, Object.keys(v.t.f));

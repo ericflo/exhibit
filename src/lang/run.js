@@ -2539,7 +2539,13 @@ function label(pic, m, st, out) {
 function row(pic, m, st, out) {
   if (st.graph === "none") st = { ...st, graph: undefined };
   const local = st.on ? { ...st, thick: 1 } : st;
-  const all = pic.items.map((p) => (p.room ? null : sizing(p, local)));
+  let all = pic.items.map((p) => (p.room ? null : sizing(p, local)));
+  // A picture with nothing in it, such as rect(w, 10) if w > 0, takes no room, but it has its place in a grid.
+  if (!pic.columns && all.some((marks) => marks && !marks.length)) {
+    pic = { ...pic, items: pic.items.filter((_, i) => !all[i] || all[i].length) };
+    if (!pic.items.length) return out;
+    all = all.filter((marks) => !marks || marks.length);
+  }
   const bs = pic.items.map((p, i) => {
     const marks = all[i],
       b = p.room?.() || bounds(marks) || (pic.columns ? [0, 0, 0, 0] : [0, 0, 1, 1]);

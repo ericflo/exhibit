@@ -273,12 +273,12 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       if (t.v === "for" && level <= 1 && goesOn()) {
         const s = left.s - base;
         next();
-        const { clauses, test } = clausesOf();
+        const { clauses, test } = clausesOf(true);
         // f(a, b) for a in xs for b in ys: nested loops with one flat list as the result.
         if (left.k === "for" && !left.paren) {
           const both = left.test && test ? node("bin", s, { op: "and", a: left.test, b: test }) : left.test || test;
-          left = node("for", s, { clauses: [...left.clauses, ...clauses], test: both, body: left.body });
-        } else left = node("for", s, { clauses, test, body: left });
+          left = node("for", s, { clauses: [...left.clauses, ...clauses], test: both, body: dyed(left.body) });
+        } else left = node("for", s, { clauses, test, body: dyed(left) });
         left = freed(left, clauses);
         continue;
       }
@@ -286,9 +286,9 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       if (t.v === "if" && level <= 1 && goesOn()) {
         const s = left.s - base;
         next();
-        const test = expr(1.5);
+        const test = plain(expr(1.5));
         if (at("else")) bad("The condition comes first when there is an “else”.", "Write it like this: if x > 0 then 1 else 2", t);
-        left = node("if", s, { test, yes: left, no: nothing() });
+        left = node("if", s, { test, yes: dyed(left), no: nothing() });
         continue;
       }
       // How and when a picture comes: circle(1) by pop on "circle". With until it goes at a word.
@@ -393,6 +393,15 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     dye = a;
     return a.a;
   }
+  // The color at the end of a loop or a condition belongs to the picture in front of it: circle(k) for k in 1..5 if k > 2 #red
+  function plain(n) {
+    if (n.k === "tint") return undyed(n);
+    // the part that comes last
+    const { k, chain, stops } = n,
+      [of, i] = n.paren ? [] : k === "compare" ? [chain, chain.length - 1] : k === "range" && n.e === stops.at(-1).e ? [stops, stops.length - 1] : k === "bin" ? [n, "b"] : k === "not" ? [n, "a"] : [];
+    if (of) (of[i] = plain(of[i])), (n.e = of[i].e);
+    return n;
+  }
   function dyed(a) {
     if (dye) (a = { ...dye, a: { ...a, e: Math.max(a.e, dye.a.e) }, s: a.s }), (dye = null);
     return T[i].k === "color" && (!T[i].nl || dyes(T[i], a)) ? postfix(a, true) : a;
@@ -468,10 +477,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
   }
   // In dots for k in 1..5 on "word", the word is for the whole loop and not for its range.
   function freed(loop, clauses) {
-    const last = clauses.at(-1);
-    // The range has already taken the color at the end.
-    if (last.over.k === "tint" && !last.over.paren && (last.over.a.cue || last.over.a.wait)) (dye = last.over), (last.over = last.over.a);
-    const { over } = last;
+    const { over } = clauses.at(-1);
     if (over.k !== "range" || !(over.cue || over.wait) || over.cue?.legs || over.paren) return loop;
     const { cue, wait, late } = over;
     over.cue = over.wait = null;
@@ -481,7 +487,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     const how = moving({ cue, wait, takes: late?.time });
     return node("cue", loop.s - base, { ...how, a: dyed(loop) });
   }
-  function clausesOf() {
+  // after: the loop comes after its picture
+  function clausesOf(after) {
     const clauses = [];
     do {
       let p = pattern(),
@@ -495,6 +502,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     let test = null;
     // An "if" with "then" or braces on the next line begins a new picture, except inside brackets.
     if (at("if") && goesOn()) next(), (test = expr(1.5));
+    if (after && test) test = plain(test);
+    else if (after) clauses.at(-1).over = plain(clauses.at(-1).over);
     return { clauses, test };
   }
   // for a in xs for b in ys: nested loops.

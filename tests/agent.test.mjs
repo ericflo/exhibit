@@ -89,6 +89,22 @@ test("a color at the end of a line belongs to the whole expression", () => {
   assert.equal(color('n = 23 #red\npairs = n * (n - 1) / 2 #gold\n"{pairs}"'), gold);
   assert.equal(color('n = 23\na = -n #gold\n"{a}"'), gold);
   assert.equal(color('n = 23\na = √n #gold\n"{a}"'), gold);
+  // The one after a loop or a condition is that of the picture in front.
+  for (const src of [
+    "circle(1).at(3x, 0) for x in [-1, 1] #gold",
+    "circle(1).at(3x, 0) for x in 1..2 #gold",
+    "circle(1).at(x, y) for x in 1..2, y in 1..2 #gold",
+    "circle(1).at(x, y) for x in 1..2 for y in 1..2 #gold",
+    "circle(1).at(3x, 0) for x in 1..3 if x > 1 #gold",
+    "circle(1).at(3x, 0) for x in 1..3 if x > 1 and x < 3 #gold",
+    "circle(1) if 2 > 1 #gold",
+    "circle(1)\n  for x in 1..2\n  #gold",
+    "circle(1)\n  if 2 > 1\n  #gold",
+    "row(1) { xs[1]; xs[2] }\nxs = [circle(k) for k in 1..2 #gold]",
+  ]) {
+    const all = marks(src);
+    assert.ok(all.length && all.every((m) => m.m === "circle" && hue(m.ink) === gold), src);
+  }
   // In parentheses the color stays with what is inside.
   assert.equal(marks("square(1) #red .. circle(1) #gold").length, 1);
   assert.equal(marks("dot((1, 0)) #red\ndot((2, 0)) #gold")[1].ink.length, 4);

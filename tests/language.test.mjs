@@ -546,3 +546,17 @@ test("the texts of a list as one text", () => {
   assert.equal(worth('["{k}²" for k in 1..3].join(" + ")'), "1² + 2² + 3²");
   assert.match(wrong('join([1, 2], ", ")').hint, /Turn the items into texts/);
 });
+test("a value with the name of a function of the library doesn't hide it after a dot", () => {
+  assert.equal(worth('"{"hello".letters[1]} {letters[2]}"', 'letters = ["a", "b"]'), "h b");
+  assert.equal(worth("[3, 1].sort[1] + sort", "sort = 5"), "6");
+  // A function of the program with that name takes its place.
+  assert.equal(worth('"hello".letters', 'letters(t) = "{t}!"'), "hello!");
+});
+test("a picture that isn't there takes no room in a row", () => {
+  const xs = (src) => marks(`frame(200, 100)\n${src}`, 0).filter((m) => m.m === "circle").map((m) => Math.round(m.p[0] * 10) / 10);
+  assert.deepEqual(xs("row(10) { circle(20) if no; circle(30) }"), [0]);
+  assert.deepEqual(xs("row(10) { circle(20); {}; circle(30) }"), xs("row(10) { circle(20); circle(30) }"));
+  assert.deepEqual(xs("row(10) { circle(20).fade(0); circle(30) }"), xs("row(10) { circle(20); circle(30) }"), "one that can't be seen has its place");
+  const ys = marks("frame(200, 100)\ncolumn(10) { circle(20) if no; circle(30) }", 0).filter((m) => m.m === "circle").map((m) => m.p[1]);
+  assert.deepEqual(ys, [0]);
+});
