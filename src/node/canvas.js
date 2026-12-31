@@ -257,7 +257,9 @@ export class Canvas {
     const { width: w, height: h, cover: A } = this,
       W = w + 2,
       r = max(0.5, this.lineWidth / 2) + 0.5,
-      flat = this.lineCap !== "round";
+      flat = this.lineCap !== "round",
+      // Where the pixels that a wide line covers completely begin and end in each row: +1 and -1
+      inside = !flat && r > 4 ? (this.inside ??= new Int32Array(W * h)) : null;
     let x0 = w, y0 = h, x1 = 0, y1 = 0;
     // before and after are the directions of the pieces beside this one. They are null where the line ends.
     const piece = ([ax, ay], [bx, by], before, after) => {
@@ -283,11 +285,29 @@ export class Canvas {
         }
         if (left >= right) continue;
         (x0 = min(x0, left)), (x1 = max(x1, right)), (y0 = min(y0, y)), (y1 = max(y1, y + 1));
+        let [from, to] = [right, right];
+        if (inside) {
+          // What is closer than r - 1 is one stretch of the row. It ends at the circle around one end of the piece or at one of
+          // its long sides.
+          const d = r - 1,
+            g = v - (by - ay);
+          let [a, b] = abs(v) < d ? [-sqrt(d * d - v * v), sqrt(d * d - v * v)] : [Infinity, -Infinity];
+          if (abs(g) < d) (a = min(a, bx - ax - sqrt(d * d - g * g))), (b = max(b, bx - ax + sqrt(d * d - g * g)));
+          for (const side of [d, -d]) {
+            const s = (v - side * dx) / dy;
+            if (s > 0 && s < l) (a = min(a, s * dx - side * dy)), (b = max(b, s * dx - side * dy));
+          }
+          const [p, q] = [max(left, ceil(ax + a)), min(right, floor(ax + b))];
+          if (p < q) (from = p), (to = q), inside[y * W + p]++, inside[y * W + q]--;
+        }
         for (let x = left; x < right; x++) {
+          if (x === from) x = to;
+          if (x === right) break;
           const u = x + 0.5 - ax,
             along = u * dx + v * dy,
+            aside = v * dx - u * dy,
             past = along < 0 ? -along : along > l ? along - l : 0;
-          let k = r - (past ? hypot(past, v * dx - u * dy) : abs(v * dx - u * dy));
+          let k = r - (past ? sqrt(past * past + aside * aside) : abs(aside));
           if (flat && past) {
             // A joint fills only the gap between two pieces. If it were a whole circle, it would reach over a flat end nearby.
             const next = along < 0 ? before : after,
@@ -314,11 +334,15 @@ export class Canvas {
       }
     const paint = this.brush(this.strokeStyle, min(1, this.lineWidth)),
       open = this.pane();
-    for (let y = y0; y < y1; y++)
-      for (let x = x0; x < x1; x++) {
+    for (let y = y0; y < y1; y++) {
+      let n = 0;
+      for (let x = x0; x <= x1; x++) {
         const i = y * W + x;
-        if (A[i]) paint(y * w + x, A[i] * open(x, y)), (A[i] = 0);
+        if (inside) (n += inside[i]), (inside[i] = 0);
+        const k = n ? 1 : A[i];
+        if (k) paint(y * w + x, k * open(x, y)), (A[i] = 0);
       }
+    }
   }
   dashes({ pts, closed }) {
     const line = closed ? [...pts, pts[0]] : pts;

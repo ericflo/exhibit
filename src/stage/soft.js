@@ -4,9 +4,12 @@ import { OUTER, assemble } from "./glsl.js";
 import { Painter, note } from "./painter.js";
 import { JOINT } from "./shaders.js";
 
-const { min, max, hypot, ceil, floor } = Math,
+const { min, max, hypot, ceil, floor, log2 } = Math,
   [JX, JY] = JOINT;
 const PAGE = 65536;
+// Memory is handed out in powers of two. A picture that grows from frame to frame then finds room in what its last frames gave
+// back.
+const step = (bytes) => 2 ** ceil(log2(max(16, bytes)));
 
 export class Soft extends Painter {
   grain = 0; // the noise that hides banding on a screen isn't wanted in a file
@@ -22,7 +25,8 @@ export class Soft extends Painter {
     crew?.start(this.memory);
   }
   room(bytes) {
-    return this.spare.get(bytes)?.pop() ?? this.claim(bytes);
+    const size = step(bytes);
+    return this.spare.get(size)?.pop() ?? this.claim(size);
   }
   claim(bytes) {
     const at = this.end;
@@ -70,9 +74,9 @@ export class Soft extends Painter {
     this.floats(at, data.length).set(data);
   }
   free({ w, h, at }) {
-    const bytes = w * h * 16;
-    if (!this.spare.has(bytes)) this.spare.set(bytes, []);
-    this.spare.get(bytes).push(at);
+    const size = step(w * h * 16);
+    if (!this.spare.has(size)) this.spare.set(size, []);
+    this.spare.get(size).push(at);
   }
   read(t, x, y, w, h) {
     const out = new Float32Array(w * h * 4);

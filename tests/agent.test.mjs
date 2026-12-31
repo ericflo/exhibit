@@ -347,6 +347,30 @@ test("a fill that takes long has fewer points while it changes", () => {
     assert.deepEqual(all.at(-1), widths, `${ms} ms for a point`);
   }
 });
+test("a picture that grows from frame to frame uses the same memory again", () => {
+  const soft = new Soft();
+  for (let w = 100; w <= 900; w++) soft.free(soft.texture(w, 100));
+  // The largest one needs 1.4 MB, and all of them together 640.
+  assert.ok(soft.memory.buffer.byteLength < 6e6, `${soft.memory.buffer.byteLength} bytes`);
+});
+test("a wide line covers exactly what is close to it", () => {
+  const pts = [[-70, -40], [-20, 60], [-10, 20], [60, 20], [60, 20.4], [75, -50]],
+    far = (x, y) =>
+      Math.min(
+        ...pts.slice(1).map(([bx, by], i) => {
+          const [ax, ay] = pts[i],
+            [u, v] = [bx - ax, by - ay],
+            k = Math.max(0, Math.min(1, ((x - ax) * u + (y - ay) * v) / (u * u + v * v)));
+          return Math.hypot(x - ax - k * u, y - ay - k * v);
+        }),
+      );
+  for (const w of [3, 14, 60, 260]) {
+    const { canvas } = picture(compile(`frame(200, 200)\npaper(#000000, #ffffff)\npath([${pts.map((p) => `(${p})`).join(", ")}]).pen(${w})`), { width: 200, height: 200 });
+    let most = 0;
+    for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) most = Math.max(most, Math.abs(canvas.px[3 * (y * 200 + x)] - Math.max(0, Math.min(1, w / 2 + 0.5 - far(x - 99.5, 99.5 - y)))));
+    assert.ok(most < 1e-6, `${w} wide: ${most}`);
+  }
+});
 test("pictures that are made from each other all have the same resolution", () => {
   // Each of them has an edge, and is computed at twice the resolution.
   const p = compile(`frame(100, 100)
