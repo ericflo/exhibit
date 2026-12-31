@@ -49,7 +49,7 @@ film by cold in 0.56s {
     near = 1
     landed = 0
     judged = 0
-    everydayTest(near, landed, judged) by fade until "believe"
+    everydayTest(near, landed, judged) by fade until after "believe it"
 
     "it was at least 90 percent sure about more than 20,000 answers,"
       landed = ..1
@@ -61,10 +61,11 @@ film by cold in 0.56s {
       "WERE WRONG".subheading.spoken #red
     "So when it says it's 90 percent sure,"
       near = ..0 in 1s
-      hardTest by fromLeft after 0.3s in 0.7s until "believe"
-      everydayLabels after 0.7s until "believe"
+      hardTest by fromLeft after 0.3s in 0.7s
+      everydayLabels after 0.7s
     "how do you know whether to believe it?"
-      title("storm", halfFull) after "believe"
+    pause 1.5s
+      title("storm", halfFull)
   }
 
   scene "What a decision model does" {
@@ -540,7 +541,8 @@ film by cold in 0.56s {
     "have someone check every answer."
       checked = ..1 on "check" in 1.2s
       "HAVE SOMEONE CHECK".heading(90)
-      theEnd by fade after "answer"
+    pause 5s
+      + theEnd by fade
   }
 
   captions(33, 2, 0.6).font("National Park Bold", 56).leading(1.26).at(0, -540)

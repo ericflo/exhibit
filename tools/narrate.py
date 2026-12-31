@@ -4,7 +4,8 @@
     uv run --python 3.12 --with-requirements tools/narrate.txt tools/narrate.py lines.json out/bus --voice af_heart
 
 Writes out/bus.m4a and out/bus.json, which belong in src/voice, and out/bus.wav. The voice is Kokoro-82M (Apache 2.0),
-which runs locally. If a picture is still moving at the end of its sentence, the recording has a pause there.
+which runs locally. A pause in the film is silence in the recording. If a picture is still moving at the end of its
+sentence, the recording waits for it.
 """
 import argparse, json, re, subprocess
 from pathlib import Path
@@ -55,9 +56,9 @@ def main():
     script = json.loads(Path(a.lines).read_text())
     for shot in script:
         line = shot["say"]
-        words, spoken, at = [], [], 0.15
+        words, spoken, at = [], [], 0.15 if line else 0.0  # A film that begins with a pause has an empty first line.
         spoken.append(np.zeros(int(at * RATE), np.float32))
-        for r in pipe(line, voice=pack, speed=a.speed):
+        for r in pipe(line, voice=pack, speed=a.speed) if line else []:
             word, start, end = "", None, None
             for t in r.tokens:
                 word += t.text
@@ -74,7 +75,7 @@ def main():
             wave = r.audio.numpy()
             spoken.append(wave)
             at += len(wave) / RATE
-        spoken.append(np.zeros(int(a.gap * RATE), np.float32))
+        spoken.append(np.zeros(int((a.gap * bool(line) + shot["rest"]) * RATE), np.float32))
         wave = np.concatenate(spoken)
         said = [w for w in line.split() if re.search(r"\w", w)]
         if len(said) != len(words):

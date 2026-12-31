@@ -389,10 +389,10 @@ film by sweep in 0.5s {
         "FAIR at Meta · Harvard University".strong(36)
         tag("arXiv:2612.36000")
       })
-      "training time saved, at 6B parameters".size(32).fade(0.7)
-        by fade after 3.4s
-      row(14) { figure(x, "{sooner(x)}%") for x in tested }
-        by rise after 3.6s every 0.15s
+    pause 5s
+      + "training time saved, at 6B parameters".size(32).fade(0.7)
+      + row(14) { figure(x, "{sooner(x)}%") for x in tested }
+        by rise after 0.4s every 0.15s
   }
 
   captions(30, 1, #gray).font("Archivo 650", 52).boxed(30, 18).at(0, -491) #black

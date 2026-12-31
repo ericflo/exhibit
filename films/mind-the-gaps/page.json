@@ -1,9 +1,9 @@
 {
- "stamp": "24b6b9a911da54591a629ae00042fd77e6e3b837d082c69eda58cb85e52555dd",
+ "stamp": "a03869f91444417c3d0fd7fb2522a345c9b5908c32a491449c63b1f8a960e1d1",
  "sound": {"sha256":"0175ca2d13e24ef0c9a94c199c38f3b8c4d4f07244e5dfa56d2dce1fb44c804c","bytes":2899103},
  "size": [1080,1350],
  "total": 178.98,
- "lines": 1104,
+ "lines": 1105,
  "poster": {"at":11.5,"colors":["#e2412b","#f8f1e1"],"button":{"at":0.85,"on":"ink"}},
  "scenes": [
   {
@@ -272,7 +272,7 @@
    "claim": "waitAt(k, held: yes) < waitAt(k) for k in 8..14",
    "note": "from stop 8 on, people wait less on average if a bus is held there",
    "status": "held",
-   "say": "true at all 306 settings tested"
+   "say": "true at all 307 settings tested"
   },
   {
    "claim": "round(waitAt(14), 0.1) == 9.4",

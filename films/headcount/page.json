@@ -1,5 +1,5 @@
 {
- "stamp": "abc5a038a4067ef8a6638a5aa7cb66b3e9607df1348dc582ac0bd86e9e2b9639",
+ "stamp": "62a5d5ba0e10d4344025a349402c7a776a4857d24d771cec5129ba2a53adebba",
  "sound": {"sha256":"a15bb2b033e13ebf9b1a40dc2edc5feb2152e9cfbf6bf390f1189ba1ecf2174a","bytes":4638974},
  "size": [1080,1350],
  "total": 286.5,
@@ -253,8 +253,7 @@
    "said": [
     [273.59,"If you use AI agents for big jobs, you can try this yourself."],
     [278.19,"When an agent finds work that nobody is doing,"],
-    [281,"let it recruit another agent to do it."],
-    [283.21,""]
+    [281,"let it recruit another agent to do it."]
    ]
   }
  ],

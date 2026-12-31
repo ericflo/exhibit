@@ -92,6 +92,34 @@ test("a pause makes a shot longer", () => {
   const [a, b] = ["", "pause 1.5s\n"].map((x) => film(`film {\n"One."\n${x}"Two."\ncircle(1)\n}`));
   assert.ok(near(b.start(1) - a.start(1), 1.5));
 });
+// The radii of the circles that there are at a moment
+const radii = (f, t) => seen(f.look(t)).filter((m) => m.m === "circle").map((m) => +m.r.toFixed(3));
+test("the pictures below a pause come after the last word", () => {
+  const [short, long] = ["", "pause 2s\ncircle(3)"].map((x) => film(`film {\n"One."\ncircle(1)\n${x}\n"Two."\ncircle(2)\n}`));
+  // It takes as long as it does without a picture.
+  assert.ok(near(long.start(2) - short.start(1), 2), `${long.start(2)} ${short.start(1)}`);
+  assert.ok(near(long.start(1), long.word("One") + 0.13 + 0.052 * 3 + 0.25), "it begins a little after the end of the word");
+  assert.deepEqual([long.start(1) - 0.1, long.start(1) + 1.5, long.start(2) + 1.5].map((t) => radii(long, t)), [[1], [3], [2]]);
+  // With a +, the picture that is there stays. A number can go on, and a range without a time takes the whole pause.
+  const more = film(`film {\n"One."\nx = 1\ncircle(x)\npause 2s\n+ circle(3)\nx = ..5 in 1s\npause 3s\ncircle(0..1)\n"Two."\nrect(1, 1)\n}`),
+    [a, b, c] = [1, 2, 3].map((i) => more.start(i));
+  assert.deepEqual(radii(more, a + 1.5), [5, 3]);
+  const [early, late] = [b + 0.8, c - 0.8].map((t) => radii(more, t)[0]);
+  assert.ok(early > 0.05 && early < 0.3 && late > 0.8 && late < 1, `${early} ${late}`);
+});
+test("a scene can begin with a pause or be silent", () => {
+  const f = film(`film {
+    pause 1s
+    circle(1)
+    scene "One" { pause 2s; circle(3); "One."; circle(2) }
+    scene "Two" { circle(4); pause 3s }
+  }`);
+  const { shots } = f.plan;
+  assert.deepEqual(shots.map((s) => [s.scene, s.words.length, s.pause]), [[0, 0, 1], [1, 0, 2], [1, 1, 0], [2, 0, 3]]);
+  assert.deepEqual([0.5, 2.5, shots[2].start + 0.75, shots[3].start + 2].map((t) => radii(f, t)), [[1], [3], [2], [4]]);
+  assert.equal(wrong('film { "" circle(1) }').hint, "For silence, write how long it is: pause 2s");
+  assert.match(wrong('film { scene "A" { circle(1) } }').hint, /pause 2s/);
+});
 test("a scene has its own names, and nothing of it stays", () => {
   const f = film(`film {
     circle(5)
@@ -99,9 +127,8 @@ test("a scene has its own names, and nothing of it stays", () => {
     scene "Two" { r = 2 "Two." circle(r) }
     "over".at(0, 3)
   }`);
-  const radii = (t) => seen(f.look(t)).filter((m) => m.m === "circle").map((m) => m.r);
-  assert.deepEqual(radii(f.start(1) - 0.7), [5, 1]);
-  assert.deepEqual(radii(f.start(1) + 1), [5, 2]);
+  assert.deepEqual(radii(f, f.start(1) - 0.7), [5, 1]);
+  assert.deepEqual(radii(f, f.start(1) + 1), [5, 2]);
   assert.equal(seen(f.look(1)).at(-1).s, "over", "what comes after the scenes is on top");
   assert.deepEqual(f.p.film.scenes.map((s) => s.title), ["One", "Two"]);
 });

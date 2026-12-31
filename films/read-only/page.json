@@ -1,5 +1,5 @@
 {
- "stamp": "e120c4dda4dc7499a1508a5637d442bdb57bb86527cdad3944b79981b0dd5d7b",
+ "stamp": "f41012e5fe4731c4744b028630d277b4d142e6734ee8b107b6fdcb01aad0315b",
  "sound": {"sha256":"019cf5125edd513b4b4ed7698f6b25cfa7b793be63f60abdf278ec729d7f1142","bytes":4829557},
  "size": [1080,1920],
  "total": 298.34,
@@ -28,7 +28,7 @@
     [11.18,"So what does the memory do?"]
    ]
   },
-  {"title":"Read only","from":13.16,"to":16.06,"still":15.96,"said":[[13.16,""]]},
+  {"title":"Read only","from":13.16,"to":16.06,"still":15.96,"said":[]},
   {
    "title": "Tokens",
    "from": 16.06,
@@ -323,7 +323,7 @@
     [287.29,"Switch the memory off, and it still answers 5492705."]
    ]
   },
-  {"title":"The papers","from":295.34,"to":297.14,"still":298.3,"said":[[295.34,""]]}
+  {"title":"The papers","from":295.34,"to":297.14,"still":298.3,"said":[]}
  ],
  "claims": [
   {

@@ -41,7 +41,7 @@ export class Reader {
       }
       p.style.setProperty("--rest", (dur - said).toFixed(2));
       text.append(p);
-      this.lines.push({ el: p, start, said: start + said, raw: shot.say?.raw ?? "" });
+      this.lines.push({ el: p, start, said: start + said, raw: shot.say.raw });
     });
     this.place();
   }

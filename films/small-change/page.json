@@ -1,9 +1,9 @@
 {
- "stamp": "a26d0330b5ed95a1916bc34c8612c8c1c63882a1e748a89860bdbf3fb5e3c33e",
+ "stamp": "1fe59a3ebf7f0b5a4ae7142efdeb582948006439376a9edc3aa9e8f4c755d5d9",
  "sound": {"sha256":"6aaac386e085dfd04ac82865eb3a8668aee9e0e355d399d405e2e7ed9b91c6d9","bytes":4564630},
  "size": [1080,1350],
  "total": 285.28,
- "lines": 1830,
+ "lines": 1833,
  "poster": {"at":11,"colors":["#a32519","#fff5e6"],"button":{"at":0.91,"on":"ink"}},
  "scenes": [
   {
@@ -379,7 +379,7 @@
    "title": "The spare key",
    "from": 273.07,
    "to": 284.08,
-   "still": 278.78,
+   "still": 280.98,
    "said": [
     [273.35,"I'm locked out. Where should I look for a key?"],
     [276.15,"The key is under the blue flowerpot."],

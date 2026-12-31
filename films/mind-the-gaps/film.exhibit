@@ -328,7 +328,8 @@ film by passing in 0.8s {
       minute = ..18 on "packed" in 0.7s..19.5 on "let" in 1.3s
     "There's probably an emptier one right behind it."
       minute = ..20.6 on "probably" in 2.2s
-      + ninePictures by cut after 2.7s
+    pause 3s
+      ninePictures by cut
   }
 
   -- The sign in the bus shows the announcement, so there are no captions then.

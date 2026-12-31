@@ -41,7 +41,10 @@ export class Teller {
   show() {
     const { R, program } = this.S,
       { film } = program,
-      shot = film.plan.shots[R.shot];
+      { shots } = film.plan,
+      // During a pause, the sentence before it stays.
+      now = shots.findLastIndex((s, i) => i <= R.shot && s.words.length && s.scene === shots[R.shot].scene),
+      shot = shots[now < 0 ? R.shot : now];
     if (shot !== this.shot) {
       this.shot = shot;
       this.words = lines(shot).map((w) => ({ ...w, el: Object.assign(document.createElement("span"), { textContent: w.w }) }));
@@ -53,7 +56,7 @@ export class Teller {
       if (w.heard !== t >= w.from) w.el.classList.toggle("heard", (w.heard = t >= w.from));
       if (w.parts.length < 2) continue;
       // Numbers in the sentences have the values from the picture.
-      const is = wording(w, (values ??= filled(shot.say.raw, R.says[R.shot])));
+      const is = wording(w, (values ??= filled(shot.say.raw, R.says[now])));
       if (w.is !== is) w.el.textContent = w.is = is;
     }
   }

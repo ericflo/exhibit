@@ -346,7 +346,7 @@ film by down in 0.8s {
   }
 
   scene "The title" {
-    ""
+    pause 1.8s
       -- The first card follows again, so that the film can run in a loop.
       down(title, card(bees), 0..1 after 2s in 0.7s)
   }

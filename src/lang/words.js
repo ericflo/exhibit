@@ -23,7 +23,7 @@ const MARK = {
   stop: ["stop", "Ends the flow and leaves it where it is. “stop x” ends it with the value x."],
   film: ['film { "Words." picture }', "A list of sentences and pictures. Each picture stays for as long as its sentence takes to say."],
   scene: ['scene "Title" { … }', "A part of a film, with its own names, frame and paper. The title isn’t read aloud."],
-  pause: ["pause 1.5s", "Silence after the sentence before it."],
+  pause: ["pause 1.5s", "Silence. The pictures below it come when it begins, and with nothing below it, the picture stays."],
   change: ["film by wipe { … }", "The function that draws the change from one scene to the next. It gets the old picture, the new one and a number that goes from 0 to 1. A function that brings one picture in, like push, brings in the new scene."],
   lasts: ["film by wipe in 0.6s", "How long the change from one scene to the next takes."],
   enter: ['circle(1) on "word"', "The picture comes in when the narrator says this word."],

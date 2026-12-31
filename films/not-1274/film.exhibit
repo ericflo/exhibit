@@ -506,7 +506,7 @@ film by lay in 0.5s {
   scene "Thanks for Failing" {
     page(red)
 
-    ""
+    pause 4s
       "1274".display(470).at(0, 390)
       rect(880, 60).spin(11°).at(0, 390) #black by wipe
       row(24) { "588".display(270); tick(140) }.at(0, 70) by rise after 0.6s

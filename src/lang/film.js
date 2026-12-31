@@ -123,9 +123,9 @@ P.x_film = function (n, S) {
         shown = i ? pic.calls : new Map([...pic.calls, ...stays]);
       }
       used.push([log, film.shots.length]);
-      if (shot.rest) this.number(shot.rest, here, TIME);
+      for (const x of shot.rests) this.number(x, here, TIME);
       const to = Math.max(shot.say.e, ...shot.shown.map((x) => x.e));
-      film.shots.push({ say: { raw: shot.say.raw, span: [shot.say.s, shot.say.e] }, span: [shot.say.s, to], rest: shot.rest, dials: [], shows: !!pic, scene: film.scenes.length });
+      film.shots.push({ say: { raw: shot.say.raw, span: [shot.say.s, shot.say.e] }, span: [shot.say.s, to], rests: shot.rests, silent: !!shot.silent, dials: [], shows: !!pic, scene: film.scenes.length });
       const known = shot.say.fixed?.some((x) => x !== "null") ? `known: [${shot.say.fixed.join(", ")}], ` : "";
       return `{ say: ${this.js(say)}, ${known}pic: ${pic?.code ?? "null"} }`;
     });
@@ -250,7 +250,7 @@ P.giveOut = function (around) {
           this.fail(
             { s: c.span[0], e: c.span[1] },
             before ? `“${c.text}” is said before ${leg ? "the word in front of it" : "this picture is shown"}.` : `“${c.text}” isn’t in the narration of this ${where}.`,
-            before ? `The word has to be in the sentence above the picture, or later in this ${where}.` : number ? `If it is a number that the sentence computes, write what is in the braces: on "${braces}".` : `The word after “on” has to be in one of the sentences.${/…|\.\.\./.test(c.text) ? " With “…” between them, the words have to come in this order." : ""}`,
+            before ? (film.shots[from].silent ? "What is below a pause comes when it begins, so it needs no word." : `The word has to be in the sentence above the picture, or later in this ${where}.`) : number ? `If it is a number that the sentence computes, write what is in the braces: on "${braces}".` : `The word after “on” has to be in one of the sentences.${/…|\.\.\./.test(c.text) ? " With “…” between them, the words have to come in this order." : ""}`,
           );
         }
         after = at;
@@ -389,6 +389,7 @@ P.spoken = function (p, n, later) {
 };
 const CHANGE = "For example: wipe(old, new, k) = { old; new.clip(rect(8, 10).at(0, 10 - 10k)) }";
 export const LEAD = 0.1; // how long before its word something starts, in seconds
+const BREATH = 0.25; // how long after the last word a pause begins
 // When a dial starts that waits for a word, or for the end of one, from the beginning of the sentence. times: those of its words
 export const moment = ({ cue, word, last, early, shift = 0 }, times) => (cue.text == null || early ? 0 : cue.end ? times[last][1] : times[word][0] - LEAD) + shift;
 // Where a phrase is in a sentence, at a word or after it. What is in braces has to be the same in both.
@@ -400,54 +401,88 @@ function find(raw, phrase, from = 0) {
   const i = w.findIndex((_, i) => i >= from && p.every((x, j) => w[i + j] === x));
   return i < 0 ? null : [i, i + p.length];
 }
-// What a recording needs to know about the pictures: the sentences, whether a new picture comes with them, and how long
-// something in them moves, counted from which word. The phrases of a sentence are read together.
+// How long something in the picture of a sentence moves, from the beginning of the sentence. times: those of its words
+const needed = ({ dials }, times) => Math.max(0, ...dials.map((d) => d.time && d.time + 0.5 + (d.cue ? moment(d, times) : 0.2)));
+// What a recording needs to know about the pictures: the sentences, whether a new picture comes with them, how long
+// something in them moves, counted from which word, and how long it is silent after them. The phrases of a sentence are
+// read together.
 export function script(film) {
   const out = [];
   let open = null; // the scene of a sentence that isn't over yet
   for (const s of film.shots) {
-    const say = unmarked(s.say?.raw ?? ""),
+    if (s.silent) {
+      // Before the first sentence, it is a line of its own.
+      if (!out.length) out.push({ say: "", shows: false, waits: [], rest: 0 });
+      out.at(-1).rest += Math.max(s.pause, needed(s, []));
+      open = null;
+      continue;
+    }
+    const say = unmarked(s.say.raw),
       n = open === s.scene ? split(out.at(-1).say).length : 0,
       waits = s.dials.filter((d) => d.time).map((d) => [d.word == null ? n || null : n + d.word, d.time]);
     if (open === s.scene) {
       const last = out.at(-1);
-      Object.assign(last, { say: `${last.say} ${say}`, shows: last.shows || !!s.shows, waits: [...last.waits, ...waits] });
-    } else out.push({ say, shows: !!s.shows, waits });
-    open = say && !/[.?!…]["”’')\]]*$/.test(say) ? s.scene : null;
+      Object.assign(last, { say: `${last.say} ${say}`, shows: last.shows || !!s.shows, waits: [...last.waits, ...waits], rest: s.pause });
+    } else out.push({ say, shows: !!s.shows, waits, rest: s.pause });
+    open = !s.pause && !/[.?!…]["”’')\]]*$/.test(say) ? s.scene : null;
   }
   return out;
 }
 // A recording for the phrases of a film, however its sentences are divided, or null if other words were recorded. A phrase
 // that begins inside of a recorded sentence starts a little before its first word.
 export function fitted(film, { lines, shots, ...rest }) {
-  const words = [],
+  const said = [], // the recorded words
+    still = [], // when each line without words begins, by the number of words before it
     key = (w) => (spelled(w).includes("{") ? null : clean(plain(w))); // a number that the program computes is any word
   let t = 0;
-  // A line without words is a silence, and counts as a word here.
-  const each = (raw) => (split(raw).length ? split(raw).map(key) : [""]);
   lines.forEach((line, i) => {
-    each(line).forEach((w, k) => {
+    const words = split(line);
+    if (!words.length) (still[said.length] ??= []).push(t);
+    words.forEach((w, k) => {
       const [a, b] = shots[i].words[k] ?? [0, 0];
-      words.push({ w, a: t + a, b: t + b, from: k ? t + a - LEAD : t });
+      said.push({ w: key(w), a: t + a, b: t + b, from: k ? t + a - LEAD : t });
     });
     t += shots[i].dur;
   });
   let n = 0;
-  const firsts = [];
+  const firsts = []; // the number of words before each shot
   for (const s of film.shots) {
     firsts.push(n);
-    for (const w of each(s.say?.raw ?? "")) {
-      const said = words[n++];
-      if (!said || (w !== said.w && w != null && said.w != null)) return null;
+    for (const w of split(s.say.raw).map(key)) {
+      const x = said[n++];
+      if (!x || (w !== x.w && w != null && x.w != null)) return null;
     }
   }
-  if (n !== words.length) return null;
-  const starts = [...firsts.map((k) => words[k].from), t];
+  if (n !== said.length) return null;
+  // A pause can be a line of its own in the recording. Otherwise it begins after the last word before it, and several pauses
+  // share the silence.
+  const starts = [],
+    fixed = new Set();
+  film.shots.forEach((s, i) => {
+    if (starts[i] != null) return;
+    const at = firsts[i];
+    if (!s.silent) return void (starts[i] = said[at].from);
+    let j = i;
+    while (film.shots[j]?.silent) j++;
+    const lines = still[at],
+      to = !said[at] ? t : at || lines ? said[at].from : said[at].a - LEAD,
+      from = at ? said[at - 1].b + Math.min(BREATH, (to - said[at - 1].b) / 2) : 0,
+      long = [film.shots[i - 1]?.pause ?? 0, ...film.shots.slice(i, j).map((x) => x.pause ?? 1)],
+      all = long.reduce((a, b) => a + b);
+    for (let k = i, sum = 0; k < j; k++) {
+      sum += long[k - i];
+      if (lines?.length === j - i) (starts[k] = lines[k - i]), fixed.add(k);
+      else starts[k] = from + ((to - from) * sum) / all;
+    }
+    if (j < film.shots.length) starts[j] = to;
+  });
+  starts.push(t);
   return {
     ...rest,
-    shots: firsts.map((k, i) => ({
-      words: words.slice(k, firsts[i + 1]).flatMap((x) => (x.w === "" ? [] : [[x.a - starts[i], x.b - starts[i]]])),
+    shots: firsts.map((at, i) => ({
+      words: said.slice(at, firsts[i + 1]).map((x) => [x.a - starts[i], x.b - starts[i]]),
       dur: starts[i + 1] - starts[i],
+      fixed: fixed.has(i),
     })),
   };
 }
@@ -457,7 +492,7 @@ export function schedule(film, voice) {
   if (voice?.lines) voice = fitted(film, voice);
   let t = 0;
   const lasts = film.shots.map((s, i) => {
-    const words = s.say ? wordsOf(s.say.raw) : [];
+    const words = wordsOf(s.say.raw);
     let times = voice?.shots?.[i]?.words;
     if (!times) {
       let at = 0.25;
@@ -468,18 +503,26 @@ export function schedule(film, voice) {
         return r;
       });
     }
-    const talk = times.length ? times.at(-1)[1] + 0.55 : 0;
-    const need = Math.max(0, ...s.dials.map((d) => d.time && d.time + 0.5 + (d.cue ? moment(d, times) : 0.2)));
-    return { words, times, need, dur: voice?.shots?.[i]?.dur ?? Math.max(talk, words.length ? 1.2 : s.shows ? 2.6 : 0.6) + (s.pause ?? 0) };
+    const talk = s.silent ? 0 : Math.max(1.2, (times.at(-1)?.[1] ?? 0) + 0.55);
+    return { words, times, need: needed(s, times), dur: voice?.shots?.[i]?.dur ?? talk + s.pause };
   });
   // A picture stays until the next one, so a long movement goes on during the words that follow.
   if (!voice)
     lasts.forEach((l, i) => {
       let j = i,
         have = l.dur;
-      while (j + 1 < lasts.length && !film.shots[j + 1].shows) have += lasts[++j].dur;
+      while (j + 1 < lasts.length && !film.shots[j + 1].shows && !film.shots[j + 1].silent) have += lasts[++j].dur;
       if (l.need > have) lasts[j].dur += l.need - have;
     });
+  // The pictures of a pause come after the last word before it, or later if something is still moving then and the silence is
+  // longer than the pause.
+  film.shots.forEach((s, i) => {
+    const [a, b] = [lasts[i - 1], lasts[i]];
+    if (!s.silent || !a || film.shots[i - 1].silent || voice?.shots[i]?.fixed) return;
+    const end = Math.max(a.need, (a.times.at(-1)?.[1] ?? 0) + BREATH + film.shots[i - 1].pause),
+      more = voice ? Math.min(Math.max(0, end - a.dur), Math.max(0, b.dur - s.pause)) : end - a.dur;
+    (a.dur += more), (b.dur -= more);
+  });
   const enters = new Map(), // when each picture with a word comes in or goes
     speaks = new Map(), // from which word to which the words of a text can be said, for each scene that has the text
     said = new Map(); // when the word of each since("word") is said
@@ -511,7 +554,7 @@ export function schedule(film, voice) {
 export function aloud(program, i) {
   const { R, film } = program,
     { start, dur, say } = film.plan.shots[i];
-  if (!say?.raw.includes("{")) return R.says?.[i] ?? unmarked(say?.raw ?? "");
+  if (!say.raw.includes("{")) return R.says?.[i] ?? unmarked(say.raw);
   return R.aside(() => {
     R.clock = start + dur - 0.01;
     program.frame();

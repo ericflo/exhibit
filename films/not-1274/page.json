@@ -1,5 +1,5 @@
 {
- "stamp": "e7d92c9f08ed31bf69a707847180c398e35bb2d3c8d422af5fbae9dd9e25595a",
+ "stamp": "3ac2c1fc512a834d5119d424514936543f2806c24ed2347a35c6923399858182",
  "sound": {"sha256":"828ee5536bc9556ce3c359e9459f9dc8cd492061c1ab2f791d45a7e0026988ec","bytes":4848783},
  "size": [1080,1350],
  "total": 299.5,
@@ -292,7 +292,7 @@
     [291.79,"start a new chat and ask again."]
    ]
   },
-  {"title":"Thanks for Failing","from":294.04,"to":298.3,"still":298.2,"said":[[294.04,""]]}
+  {"title":"Thanks for Failing","from":294.04,"to":298.3,"still":298.2,"said":[]}
  ],
  "claims": [
   {

@@ -39,7 +39,7 @@ export class Caption {
     let size = Math.max(11, height * (film ? 0.052 : 0.036));
     if (film) {
       const said = film.plan.shots.map((s, i) => {
-        const at = s.say ? filled(s.say.raw, aloud(program, i)) : [];
+        const at = filled(s.say.raw, aloud(program, i));
         return lines(s).map((w) => ({ ...w, wide: wide(wording(w, at), true) }));
       });
       for (;; size *= 0.92) {
@@ -85,7 +85,9 @@ export class Caption {
       return;
     }
     const { R, film } = this.program,
-      i = R.shot,
+      { shots } = film.plan,
+      // During a pause, the sentence before it stays.
+      i = shots.findLastIndex((s, i) => i <= R.shot && s.words.length && s.scene === shots[R.shot].scene),
       rows = this.shots[i] || [],
       t = R.clock % film.plan.total;
     const at = rows.length ? filled(film.shots[i].say.raw, R.says[i]) : [];

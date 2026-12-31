@@ -1,9 +1,9 @@
 {
- "stamp": "26bbc03d7646200843719d1dddb26d24a5617d43a175cc06a30f85e533a141c6",
+ "stamp": "9194b7e7de12547a7f0df9123b2490daec7a6c7b115535c5b3ad48096dc5574a",
  "sound": {"sha256":"b9f3db6d2967d8087c3d47e20e91d4900ba38c1760ca718ba5857d67bb6869f3","bytes":4821647},
  "size": [1080,1350],
  "total": 297.78,
- "lines": 1700,
+ "lines": 1701,
  "poster": {"at":2.2,"colors":["#1f5f49","#f5f1e8"],"button":{"at":0.93,"on":"ink"}},
  "scenes": [
   {
@@ -369,7 +369,7 @@
    "title": "The paper",
    "from": 290.04,
    "to": 296.58,
-   "still": 296.48,
+   "still": 295,
    "said": [[290.3,"The paper is called Machine Studying,"],[292.61,"and you can download the exams for free."]]
   }
  ],

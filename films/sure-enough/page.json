@@ -1,9 +1,9 @@
 {
- "stamp": "10eb7a4c1b4f09291ac1c77f2a57c5d318e89cd2fa44805cfb150ba9d510091d",
+ "stamp": "902d6c5b7b95ea76151c0dce176cf377e06e3302ea87e16818b59bc5beb2ee04",
  "sound": {"sha256":"4857e30d18f4c03a1f876a94bcb6092b7cbb5abe36661562873384c3d58bd339","bytes":4817142},
  "size": [1080,1350],
  "total": 297.5,
- "lines": 1514,
+ "lines": 1516,
  "poster": {"at":8.8,"colors":["#0b1118","#f4f8fa"],"button":{"at":0.91,"on":"ink"}},
  "scenes": [
   {
@@ -310,7 +310,7 @@
    "title": "The four that are left",
    "from": 281,
    "to": 296.3,
-   "still": 289.83,
+   "still": 291.77,
    "said": [
     [281.26,"Even when it's 96 percent sure,"],
     [283.68,"about 4 answers out of 100 will be wrong,"],
@@ -401,12 +401,12 @@
   [0,281.3,"jar-light.webp",578,1529],
   [15.49,78,4],
   [15.49,249.3,5],
-  [26.4,297.6,6],
-  [26.4,297.6,"title-shape.webp",3240,840],
-  [26.4,29.11,"title-storm.webp",3240,840],
-  [26.4,29.11,"title-storm-full.webp",3240,840],
-  [26.4,297.6,7],
-  [26.4,297.6,"title-light.webp",3240,840],
+  [26.8,297.6,6],
+  [26.8,297.6,"title-shape.webp",3240,840],
+  [26.8,29.11,"title-storm.webp",3240,840],
+  [26.8,29.11,"title-storm-full.webp",3240,840],
+  [26.8,297.6,7],
+  [26.8,297.6,"title-light.webp",3240,840],
   [28.4,229.1,"sky-dusk.webp",1440,1540],
   [70.7,241.8,8],
   [97.49,181.6,9],
@@ -417,9 +417,9 @@
   [155.69,181.6,12],
   [184.69,200.3,13],
   [253.49,297.6,"sky-first.webp",1440,1540],
-  [291.79,297.6,"sky-day.webp",1440,1540],
-  [291.79,297.6,14],
-  [291.79,297.6,"title-day.webp",3240,840],
-  [291.79,297.6,"title-day-full.webp",3240,840]
+  [292.09,297.6,"sky-day.webp",1440,1540],
+  [292.09,297.6,14],
+  [292.09,297.6,"title-day.webp",3240,840],
+  [292.09,297.6,"title-day-full.webp",3240,840]
  ]
 }

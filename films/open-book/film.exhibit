@@ -606,7 +606,8 @@ film by up in 0.5s {
 
     "The paper is called Machine Studying,"
     "and you can download the exams for free."
-      + { desk; thisAI; wrongBook.at(0, -110) } by fromBelow after 3.8s
+    pause 2.5s
+      + { desk; thisAI; wrongBook.at(0, -110) } by fromBelow after 1.2s
   }
 
   -- none where the words are in the picture

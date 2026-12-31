@@ -134,10 +134,10 @@ film by mix in 0.5s {
       heading("Six of the tags")
       pegged(x, k) for k, x in six by swing every 0.12s until end
     "Which one do you think got the most clicks?"
-      heading("Which one got the\nmost clicks?")
-      guess after "clicks"
-      countdown after "clicks"
+      heading("Which one got the\nmost clicks?") until end
     pause 2.6s
+      guess by cut
+      countdown by cut
   }
 
   scene "Fights" {
@@ -477,8 +477,11 @@ film by mix in 0.5s {
     "and the name failed the test."
       scoreBar
       stamp("FAILED").at(250, 390) by pop on "failed" #bad
+  }
+
+  scene "Off the table" by cut {
     pause 4s
-      offTheTable after "failed the test"
+      offTheTable
   }
 
   scene "Thrown out" by roll {
@@ -502,14 +505,14 @@ film by mix in 0.5s {
 
   scene "The Moon landing" by roll {
     moon
+    shade
 
     "The AI still gets things wrong."
       strip("It still gets things wrong", 88).at(center, 450) by pop #bad
     "We gave it the words Houston radioed back after the Moon landing."
-      strip("The Moon, 20 July 1969", 82).at(center, 450) by pop
-        until after "landing" #white
+      strip("The Moon, 20 July 1969", 82).at(center, 450) by pop #white
     pause 5s
-      recording after "after the Moon landing"
+      recording by cut
   }
 
   scene "The name Roger" by roll {
@@ -611,8 +614,11 @@ film by mix in 0.5s {
     "and it came back with the tag for hash browns."
       marked(browns) by wipe
       string(sentence.part("hash browns").bottom, (0, 44)) by draw in 0.4s
-    pause 6s
-      ending after "tag for hash browns"
+  }
+
+  scene "A fresh plate" by roll {
+    pause 5s
+      ending
   }
 
   captions(33, 1, #978f86).font("Barlow Semi Condensed SemiBold", 55)
@@ -1233,7 +1239,7 @@ guess = {
   rect(480, 262, 18).outline(9).at(onLine(k) - (0, 105)) #hot
 }
 countdown = {
-  left = 3..0 in 2.6s
+  left = 3 - (0..) / 0.9
   circle(72).lift((-4, -9), 1.2) #white
   arc(54, 90°, 90° + 120° * left).pen(10) #hot
   "{ceil(left)}".serif(76)
@@ -1679,16 +1685,16 @@ recording = {
     [0.4, 0.66, 0.88, 1.22])
   {
     image("houston.webp", 1180).at(30, -10)
+    shade
     heard("Charles Duke, in Houston", "Roger, Tranquility. We copy you on the
       ground.", [0.3, 1, 2.3, 2.36, 2.7, 2.9, 3, 3.1])
   } by wipe after 1.7s in 0.4s
   "NASA recording".size(40).at(right, -84) #cfc5b2
   waveform(loud).at(0, -556) #f0b95a
 }
+shade = rect(1080, 860).at(0, -245)
+  .fill(p => #08090d.fade(0.9 * smooth(p.y, 185, -420)))
 heard(who, words, times) = {
-  rect(1080, 860).at(0, -245).fill(p => {
-    #08090d.fade(0.9 * smooth(p.y, 185, -420))
-  })
   who.size(48).at(left, -84) #f0b95a
   w by cut after 1s * times[k]
     for k, w in words.wrap(23).serif(100).at(left: -492, top: -125).words #cream

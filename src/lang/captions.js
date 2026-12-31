@@ -142,7 +142,6 @@ function broken(words, most, rows) {
 }
 // Quotation marks and apostrophes as they are printed
 export const curly = (s) => s.replace(/(^|[\s([—–-])"/g, "$1“").replace(/"/g, "”").replace(/(^|[\s([“])'(?=[A-Za-z])/g, "$1‘").replace(/'/g, "’");
-// The captions of a film, each with the time at which it comes and goes and with its lines.
 // Where the words of a text are said: for each word its place in heard, or -1. The words are looked for in heard from one
 // place to another, and they stay in order. Of all ways to find as many as possible, this takes the one whose words are
 // closest together, or the first of them.
@@ -175,12 +174,13 @@ export function follow(words, heard, from, to) {
   for (; way; way = way.last) out[way.i] = from + way.j;
   return out;
 }
+// The captions of a film, each with the time at which it comes and goes and with its lines.
 export function captions(plan, most, rows) {
   const out = [];
   let words = [],
     scene = null;
-  // Captions belong to one scene.
-  const over = plan.shots.reduce((all, s) => ((all[s.scene] = s.start + s.dur), all), []);
+  // Captions belong to one scene. If the next one begins with a pause, the last caption can stay a little longer.
+  const over = plan.shots.reduce((all, s, i) => ((all[s.scene] = s.start + s.dur + (plan.shots[i + 1]?.silent ? STAYS : 0)), all), []);
   // The last scene stays until the film is over.
   over[over.length - 1] = plan.total;
   const flush = (set) => {

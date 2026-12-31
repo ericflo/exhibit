@@ -244,7 +244,7 @@ export class Program {
     const { R, film } = this;
     if (!film.plan) {
       for (const s of film.shots) {
-        if (s.rest) s.pause = this.constant(s.rest);
+        s.pause = s.rests.reduce((sum, x) => sum + this.constant(x), 0);
         for (const d of s.dials) {
           // A number moves during its whole sentence, but one text or picture turns into another as between two sentences.
           d.time = d.takes ? this.constant(d.takes) : d.cue?.below != null && ["pic", "text"].includes(this.dials.get(d.id)?.of) ? BLEND : 0;

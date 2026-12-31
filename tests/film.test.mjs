@@ -102,6 +102,24 @@ test("the phrases of a sentence are read together", () => {
   // A sentence doesn't go on in the next scene.
   assert.deepEqual(read('scene "A" { "One two" }\nscene "B" { "three." }'), ["One two", "three."]);
 });
+test("a pause takes its time from the silence of a recording", () => {
+  const times = (lines, tape = TAPE) => fitted(filmed(lines), tape).shots.map((s) => [s.words.length, +s.dur.toFixed(6)]);
+  // The last word ends at 2.8, and the next sentence begins at 3.5.
+  assert.deepEqual(times('"One two three."\ncircle(1)\npause 9s\nring(1)\n"And then four."'), [[3, 3.05], [0, 0.45], [3, 3.5]]);
+  // Several pauses share the silence, also at the end of a film.
+  assert.deepEqual(times('"One two three."\ncircle(1)\npause 1s\nring(1)\npause 8s\nring(2)\n"And then four."\npause 4s\nring(2)'), [[3, 3.05], [0, 0.05], [0, 0.4], [3, 3.05], [0, 0.45]]);
+  // At the beginning, it is the time before the first word.
+  assert.deepEqual(times('pause 1s\ncircle(1)\n"One two three."\n"And then four."'), [[0, 0.1], [3, 3.4], [3, 3.5]]);
+  // A line of the recording without words is a pause that begins there.
+  const tape = { lines: [TAPE.lines[0], "", TAPE.lines[1]], shots: [TAPE.shots[0], { words: [], dur: 2 }, TAPE.shots[1]] };
+  assert.deepEqual(times('"One two three."\ncircle(1)\npause 9s\nring(1)\n"And then four."', tape), [[3, 3.5], [0, 2], [3, 3.5]]);
+  assert.deepEqual(times('"One two three."\ncircle(1)\n"And then four."', tape), [[3, 5.5], [3, 3.5]]);
+});
+test("a recording gets the pauses of a film", () => {
+  const rests = (lines) => script(filmed(lines)).map((s) => [s.say, +s.rest.toFixed(6)]);
+  assert.deepEqual(rests('"One."\npause 1s\n"Two"\npause 2s\ncircle(1)\n"three."'), [["One.", 1], ["Two", 2], ["three.", 0]]);
+  assert.deepEqual(rests('pause 1s\ncircle(1)\n"One."\npause 2s\ncircle(0..1 in 5s)'), [["", 1], ["One.", 5.7]]);
+});
 test("a picture moves evenly beside a recording whose clock goes in steps", () => {
   // Firefox moves currentTime every 41 ms.
   const audio = { currentTime: 0, playbackRate: 1 },

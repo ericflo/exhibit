@@ -1,9 +1,9 @@
 {
- "stamp": "b6f05b5177ddaf9d3122650f63ab9e14e93aab4e253ed6bb35e185b45184222e",
+ "stamp": "2cd1efa217fd2e1f02ab3f9d63f4459597e20608c0c2a15ac3507da8a8f3b2aa",
  "sound": {"sha256":"6c9b81f75762ba21df816c5f706d71743fbd1892c5c2829eef07c9c83d67ff18","bytes":4834454},
  "size": [1080,1350],
  "total": 299.5,
- "lines": 1923,
+ "lines": 1929,
  "poster": {"at":295.4,"colors":["#b9d9d7","#2a231d"],"button":{"at":0.93,"on":"ink"}},
  "scenes": [
   {
@@ -282,8 +282,8 @@
   {
    "title": "The test",
    "from": 211.74,
-   "to": 232.8,
-   "still": 226.8,
+   "to": 228.6,
+   "still": 223.98,
    "said": [
     [211.77,"and then every name had to pass a test."],
     [214.24,"The same model was shown sixty texts,"],
@@ -294,6 +294,7 @@
     [227,"and the name failed the test."]
    ]
   },
+  {"title":"Off the table","from":228.6,"to":232.8,"still":229.8,"said":[]},
   {
    "title": "Thrown out",
    "from": 232.8,
@@ -309,7 +310,7 @@
    "title": "The Moon landing",
    "from": 240,
    "to": 251.7,
-   "still": 251.6,
+   "still": 246.32,
    "said": [
     [240.28,"The AI still gets things wrong."],
     [242.97,"We gave it the words Houston radioed back after the Moon landing."]
@@ -362,20 +363,21 @@
    "said": [
     [278.28,"The AI is called a Universal Concept Encoder."],
     [281.92,"It's free,"],
-    [282.78,"and it runs on a laptop."]
+    [282.77,"and it runs on a laptop."]
    ]
   },
   {
    "title": "Every tag",
    "from": 284.5,
-   "to": 298.3,
-   "still": 298.2,
+   "to": 293.07,
+   "still": 290.3,
    "said": [
     [285.23,"There's also a version that still has the tags that failed."],
     [288.75,"I gave my sentence to that one,"],
     [290.5,"and it came back with the tag for hash browns."]
    ]
-  }
+  },
+  {"title":"A fresh plate","from":293.07,"to":298.3,"still":298.2,"said":[]}
  ],
  "claims": [
   {
@@ -471,9 +473,9 @@
   [0,299.6,2],
   [0,299.6,3],
   [0,299.6,"plate.webp",1404,2496],
-  [8.89,299.6,4],
-  [18.09,299.6,5],
-  [18.09,299.6,"places.png",140,2230],
+  [8.89,293.6,4],
+  [18.09,293.6,5],
+  [18.09,293.6,"places.png",140,2230],
   [36.3,41.81,6],
   [39.5,41.81,7],
   [103.99,135.3,"milkmaid-whole.webp",740,830],
@@ -487,7 +489,7 @@
   [135.19,162.1,12],
   [161.49,187.1,13],
   [239.99,252.2,"moon.webp",1500,1371],
-  [246.39,252.2,14],
+  [239.99,252.2,14],
   [248.09,252.2,"houston.webp",924,1132]
  ]
 }

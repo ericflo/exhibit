@@ -849,6 +849,17 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       scenes = [],
       moves = [];
     let own = null; // the scene for sentences that aren't in one
+    // Another sentence or pause of this scene
+    const shoot = (shot, s) => {
+      settle();
+      own ??= (scenes.push(node("scene", s, { title: null, defs: [], under: [], shots: [] })), scenes.at(-1));
+      own.shots.push({ shown: [], rests: [], s, ...shot });
+    };
+    // A pause with nothing below it makes the sentence before it longer.
+    const settle = () => {
+      const [before, last] = own?.shots.slice(-2) ?? [];
+      if (last?.silent && !last.shown.length && !last.goesOn && !last.sets) before.rests.push(...own.shots.pop().rests);
+    };
     while (!at("}")) {
       if (is("eof")) bad(`This ${what} never ends.`, "Close it with }.");
       // Text on its own is narration. "words".above(it) is drawn, also if .above(it) is on the next line.
@@ -859,8 +870,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         const say = text();
         // A | is where a new caption begins and a line break is where a new line of it does. They aren't part of the text.
         if (/\||\\n/.test(say.raw)) say.parts = say.parts.map((x, k, { length }) => (typeof x !== "string" ? x : (k ? x : x.replace(/^ *[|\n] */, "")).replace(k === length - 1 ? / *[|\n] *$/ : /$^/, "").replace(/ *[|\n] */g, " ")));
-        if (!own) scenes.push((own = node("scene", t.s, { title: null, defs: [], under: [], shots: [] })));
-        own.shots.push({ say, shown: [], s: say.s });
+        if (!say.raw.trim()) bad("This sentence has no words.", "For silence, write how long it is: pause 2s", t);
+        shoot({ say }, say.s);
       } else if (is("name") && t.v === "scene" && after.k === "str") {
         next();
         if (what === "scene") bad("A scene can’t be inside another scene.", "Close the first one with } before this line.", t);
@@ -868,15 +879,16 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
           change = changes();
         if (!at("{")) bad("The lines of a scene are in braces.", `Write it like this: scene "${title.v}" { … }`);
         next();
-        scenes.push(node("scene", t.s, { title: title.v, ...reel("scene", defs), change }));
+        settle();
         own = null;
+        scenes.push(node("scene", t.s, { title: title.v, ...reel("scene", defs), change }));
       } else if (is("name") && t.v === "pause" && after.k === "num" && !after.nl) {
-        // A silence after a sentence: pause 1.5s
+        // Silence. The pictures below it come when it begins: pause 1.5s
         next();
-        const shot = own?.shots.at(-1),
-          rest = expr();
-        if (!shot) bad("A pause comes after a sentence.", null, t);
-        shot.rest = rest;
+        edge = adding();
+        const rest = expr(),
+          say = node("text", t.s, { parts: [""], raw: "" });
+        shoot({ say, rests: [rest], silent: true }, say.s);
       } else if (is("name") && opAt(i + 1, "=") && opAt(i + 2, "..") && own) {
         edge = unlessIndented();
         own.shots.at(-1).goesOn = true;
@@ -888,7 +900,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         edge = shot ? unlessIndented() : -1;
         item(b);
         for (const d of b.defs) {
-          if (shot) Object.assign(d, { phrase: own.shots.length, from: shot.s });
+          if (shot) Object.assign(d, { phrase: own.shots.length, from: shot.s }), (shot.sets = true);
           const before = (x) => (x.phrase ?? 0) < (d.phrase ?? 0) && namesOf(x).some((y) => namesOf(d).includes(y));
           d.again = [...defs, ...(own?.defs ?? [])].some(before);
           (d.again && what === "film" ? own.defs : defs).push(d);
@@ -896,7 +908,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       } else {
         const shot = own?.shots.at(-1);
         if (at("+")) {
-          if (!shot || (shot.shown.length && !shot.adds)) bad("A + comes right after a sentence.", "It keeps the picture that is there and adds to it.");
+          if (!shot || (shot.shown.length && !shot.adds)) bad("A + comes right after a sentence or a pause.", "It keeps the picture that is there and adds to it.");
           next();
           shot.adds = true;
         }
@@ -909,8 +921,9 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       if (at(";")) next();
     }
     next();
+    settle();
     if (what === "film") return { scenes, defs, under, over, moves };
-    if (!own) bad("There is no sentence in this scene.", 'A scene needs words, in "double quotes". For a silent one write "".', prev());
+    if (!own) bad("There is no sentence in this scene.", 'A scene needs words, in "double quotes". For a silent one, write how long it is: pause 2s', prev());
     return { defs, under, shots: own.shots, moves };
   }
   // x = ..3 on "three" in 1s: from this sentence on, x goes on from the value that it has. So the definition of x above

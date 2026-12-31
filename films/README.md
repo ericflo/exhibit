@@ -3,7 +3,8 @@
 These are the programs of the films on [exhibitlang.com/films](https://exhibitlang.com/films/). Each folder has
 
 - `film.exhibit`, the program
-- `voice.json`, the time of each spoken word in the recording
+- `voice.json`, the time of each spoken word in the recording. A line without words marks where a pause begins, for sounds
+  that have to come at the same moment as their picture
 - the images that the program shows, if there are any
 - `poster.webp`, `scenes.webp`, `card.jpg` (the picture in link previews) and `page.json`, which the web page needs.
   `node tools/film.mjs NAME` computes them from the program, and it has to run again after each change. It needs
@@ -27,6 +28,7 @@ On the site, the program scrolls along beside the film. These rules keep it read
 - A picture is written below the sentence that brings it in, also if it stays for the rest of the scene (`until end`). The
   same goes for a number that changes on a word (`x = ..3 on "three"`). Above the first sentence is only what is there from
   the beginning.
+- What is seen while nobody speaks stands below a `pause`. With a recording, the pause is as long as the silence there.
 - Movements belong to the picture that moves: `by pop every 0.2s`, or a range inside the function that draws it.
   Times are only given where the default isn't right.
 - A line has at most 82 letters, which is what fits beside the film on a laptop.

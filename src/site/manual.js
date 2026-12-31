@@ -140,7 +140,8 @@ export const FORMS = [
     ["n = 0..8 on \"eight\"..15 on \"fifteen\"", "Each stop of a range can have its own word.", "@\nfilm { \"First eight, and then fifteen.\" \"{n as 0}\".at(0, 0) }"],
     ["t = 0s.. on \"go\"", "Seconds since the word was said. Before that it is 0.", "@\nfilm { \"Ready, set, go.\" dot((t / 1s, 0)) }"],
     ["+ circle(1)", "Adds something to the picture of the sentence before.", "film { \"A square.\" square(2) \"And a circle.\" @ }"],
-    ["pause 1.5s", "Silence after a sentence.", "film { \"Look at this.\" circle(1) @ \"It is round.\" }"],
+    ["pause 1.5s", "Silence after a sentence or before the first one. The picture stays.", "film { \"Look at this.\" circle(1) @ \"It is round.\" }"],
+    ["film {\n  \"What is behind the door?\"\n    square(2)\n  pause 3s\n    circle(1) by pop\n}", "What is below a pause comes in when it begins, a quarter of a second after the last word. A scene can also consist of a pause and its picture."],
     ["\"A long sentence | can have\\ntwo captions.\"", "In a sentence, a | begins a new caption and \\n a new line of it. Neither is said. captions() shows them in the picture.", "film { @ circle(1)\ncaptions(20, 2).at(0, -2) }"],
   ]],
   ["Lists and records", [

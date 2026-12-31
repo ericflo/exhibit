@@ -168,7 +168,7 @@ function make(film) {
       from: round(from),
       to: round(to),
       still: stills[i + 1] ?? calm(from, to),
-      said: shots.filter((x) => x.say).map((x) => [round(x.start + (x.times[0]?.[0] ?? 0)), aloud(p, x.i)]),
+      said: shots.filter((x) => x.words.length).map((x) => [round(x.start + (x.times[0]?.[0] ?? 0)), aloud(p, x.i)]),
     };
   });
   const colors = look(poster);

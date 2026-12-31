@@ -46,7 +46,7 @@ film by writing in 0.5s {
   scene "Read only" {
     poster
     "Kim et al. · KAIST · AWS AI Lab · arXiv 2612.20740".size(34).at(0, -460)
-    ""
+    pause 3s
   }
 
   scene "Tokens" {
@@ -486,7 +486,7 @@ film by writing in 0.5s {
       source("our run: a public rebuild on Hugging Face",
         "zhongweixie/inplace-ttt-qwen3-4b-32k-ttt")
     }.at(left, -590)
-    ""
+    pause 2s
   }
 
   foot

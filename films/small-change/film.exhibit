@@ -335,6 +335,7 @@ film by printing in 0.7s {
     "Here's some very quiet music,"
     "with the volume turned up so you can hear it."
       volume = ..1 on "turned" in 1s
+    pause 4s
   }
 
   scene "Rounded to silence" by cut {
@@ -368,6 +369,7 @@ film by printing in 0.7s {
       moment = 0.. after "at random" + 0.2s      -- That is when it is heard.
       wave(moment, 350).fade(0.4) until end
       dots(moment) until end
+    pause 4s
     "Rounding at random adds a hiss,"
     "but the music is still there."
       averageLine(moment) on "still"
@@ -620,7 +622,8 @@ film by printing in 0.7s {
       sittingBiscuit(mood).scale(0.8).at(-275, -225) by rise
       moved = ..1 on "move" in 0.8s
       star.scale(30).at(4, -346) #white by pop on "that"
-      endCard after "that" + 0.5s by printed in 0.7s
+    pause 3s
+      + endCard by printed in 0.7s
   }
 
   -- The AI's own words are in its speech bubbles instead.

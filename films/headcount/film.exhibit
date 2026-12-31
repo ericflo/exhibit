@@ -383,7 +383,7 @@ film by pan in 0.5s {
       + work("work to do", 0..1 on "another").at(right, -330) by pop on "work"
     "let it recruit another agent to do it."
       n = ..2 on "recruit" in 0.6s..147 on "do it" in 3.2s
-    ""
+    pause 2s
       thePaper by rise after 0.4s
   }
 

@@ -212,9 +212,9 @@ export class Cinema {
     const turn = (this.turn = { until: shot.start + shot.dur - 0.01 });
     R.clock = Math.max(shot.start, Math.min(R.clock, turn.until));
     const next = () => this.turn === turn && this.mode === "aloud" && ((R.clock = shot.start + shot.dur), this.read(i + 1));
-    // The picture can still be moving after the last word.
-    const finish = () => ((turn.until = shot.start + shot.dur - 0.01), setTimeout(next, Math.max(shot.moves ? (turn.until - R.clock) * 1000 : 0, 250)));
-    if (!shot.say) return void finish();
+    // The picture can still be moving after the last word, and there can be a pause.
+    const finish = () => ((turn.until = shot.start + shot.dur - 0.01), setTimeout(next, Math.max(shot.moves || shot.pause ? (turn.until - R.clock) * 1000 : 0, 250)));
+    if (!shot.words.length) return void finish();
     const said = aloud(this.program, i),
       u = new SpeechSynthesisUtterance(said),
       from = [...said.matchAll(/\S+/g)].map((m) => m.index);
