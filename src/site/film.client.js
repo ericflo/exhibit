@@ -1,9 +1,10 @@
 import { bar, clock } from "../ui/bar.js";
 import { Cinema } from "../ui/cinema.js";
+import { get } from "../ui/get.js";
 
 export async function film(el, { when, calm }) {
   const name = el.dataset.film;
-  const recording = await fetch(`/voice/${name}.json`).then((r) => r.json()).catch(() => null);
+  const recording = await get(`/voice/${name}.json`, "json").catch(() => null);
   if (recording) recording.src = `/voice/${name}.m4a`;
   when(el.querySelector("[data-piece]"), (piece) => {
     const seek = el.querySelector(".seek"),

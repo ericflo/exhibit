@@ -458,7 +458,8 @@ export class Stage {
     const { program: p, photos } = this,
       skins = p.film && p.shaders.some((s) => s.skin) && hasChip(),
       // Safari sends no event when a typeface arrives that a program has asked for.
-      arrived = summon(p.faces).then((fresh) => fresh && (remeasure(), this.ruled()));
+      ruled = () => (remeasure(), this.ruled()),
+      arrived = summon(p.faces, ruled).then((fresh) => fresh && ruled());
     this.waits = this.needs = null;
     if (!p.film) return;
     if (this.list) {

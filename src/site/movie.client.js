@@ -4,6 +4,7 @@ import { definition } from "../lang/words.js";
 import { Cinema } from "../ui/cinema.js";
 import { Piece } from "../ui/piece.js";
 import { bar, clock } from "../ui/bar.js";
+import { get } from "../ui/get.js";
 import { summon } from "../stage/faces.js";
 import { calm, start } from "./client.js";
 import { rgb } from "./walls.js";
@@ -57,18 +58,9 @@ buttons[1].addEventListener("click", () => buttons[0].focus({ preventScroll: tru
 // or here if the window is so tall that they are visible at once.
 new IntersectionObserver((list) => list.at(-1).isIntersecting && scenes.classList.add("there")).observe(scenes.querySelector("ol"));
 
-// The film. On a bad connection it tries again, and waits a little longer each time.
-async function get(wait = 500) {
-  try {
-    return await (await fetch(here + "film.json")).json();
-  } catch {
-    await new Promise((r) => setTimeout(r, wait));
-    return get(Math.min(2 * wait, 8000));
-  }
-}
 async function open() {
   // The head of the page has already asked for this file (see build.mjs).
-  const [{ src, made, voice }] = await Promise.all([get(), start()]);
+  const [{ src, made, voice }] = await Promise.all([get(here + "film.json", "json", Infinity), start()]);
   // Without its typefaces, a program computes its layout for others and then once more. They have been asked for, too. The
   // fonts of the site come in parts, and load gets those that have the characters of the program.
   const fonts = ['500 1em "Exhibit Sans"', '700 1em "Exhibit Sans"', '1em "Exhibit Mono"', '1em "Exhibit Note"'].map((f) => document.fonts.load(f, src));

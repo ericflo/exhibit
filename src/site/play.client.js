@@ -1,6 +1,7 @@
 import { Piece } from "../ui/piece.js";
 import { announce } from "../ui/announce.js";
 import { bar } from "../ui/bar.js";
+import { get } from "../ui/get.js";
 import { ready } from "./client.js";
 import { ALL, VOICES } from "./catalog.js";
 import { row } from "./keys.js";
@@ -115,9 +116,10 @@ addEventListener("keydown", (e) => {
   clockwork();
 });
 const count = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+let hush = null; // while there is a message
 const tell = () => {
   const p = piece?.stage.program;
-  if (!p) return;
+  if (!p || hush) return;
   const lines = piece.code.src.split("\n").filter((l) => l.trim() && !l.trim().startsWith("--")).length;
   const bits = [count(lines, "line")];
   if (p.dials.size) bits.push(count(p.dials.size, "dial"));
@@ -133,55 +135,60 @@ const tell = () => {
   fact.style.visibility = fact.clientWidth < 90 ? "hidden" : "";
 };
 // Shows a message for a moment, then the status again.
-let hush;
 const say = (s, ms = 2600) => {
   clearTimeout(hush);
   announce(s);
   fact.textContent = s;
   fact.classList.add("said");
   fact.style.visibility = "";
-  hush = setTimeout(tell, ms);
+  hush = setTimeout(() => ((hush = null), tell()), ms);
 };
 const starter = (title) => `-- ${title || "untitled"}
 t = 0..
 dot(polar(1, 60° * t)).thick(6) #red
 ring(1).fade(0.3)`;
+let opened = 0;
 async function open() {
-  const hash = decodeURIComponent(location.hash.slice(1));
+  const hash = decodeURIComponent(location.hash.slice(1)),
+    turn = ++opened,
+    program = async (name) => (await get(`/programs/${name}.exhibit`))?.trimEnd();
   let src = null,
     paint = "white",
     voice = VOICES[hash] && `/voice/${VOICES[hash]}`;
   const packed = /^([a-z]*)~(.+)$/.exec(hash);
-  if (packed) {
-    try {
-      src = await unpack(packed[2]);
-      paint = packed[1] || "white";
-    } catch {
-      say("That link is damaged, so this is the default program.", 5000);
-    }
-  } else if (/^[a-z]+=/.test(hash)) {
-    // A question to start with, and the color of its wall: #blue=Why do cats land on their feet?
-    const [on] = hash.split("=", 1);
-    src = starter(hash.slice(on.length + 1));
-    paint = WALLS[on] ? on : "white";
-  } else if (hash === "new") {
-    src = starter();
-  } else if (ALL.has(hash)) {
-    paint = ALL.get(hash).wall;
-    src = (await (await fetch(`/programs/${hash}.exhibit`)).text()).trimEnd();
-  } else if (hash.startsWith("films/")) {
-    const file = await fetch(`/programs/${hash}.exhibit`);
-    if (file.ok) {
-      paint = "night";
+  try {
+    if (packed) {
+      try {
+        src = await unpack(packed[2]);
+        paint = packed[1] || "white";
+      } catch {
+        say("That link is damaged, so this is the default program.", 5000);
+      }
+    } else if (/^[a-z]+=/.test(hash)) {
+      // A question to start with, and the color of its wall: #blue=Why do cats land on their feet?
+      const [on] = hash.split("=", 1);
+      src = starter(hash.slice(on.length + 1));
+      paint = WALLS[on] ? on : "white";
+    } else if (hash === "new") {
+      src = starter();
+    } else if (ALL.has(hash)) {
+      paint = ALL.get(hash).wall;
+      src = await program(hash);
+    } else if (hash.startsWith("films/")) {
       // With their whole address, the images are also found by a page or a link that is made from this program.
-      src = (await file.text()).trimEnd().replace(/\bimage\("(?!\/)/g, `image("/${hash}/`);
-      voice = `/${hash}/voice`;
+      src = (await program(hash))?.replace(/\bimage\("(?!\/)/g, `image("/${hash}/`);
+      if (src) (paint = "night"), (voice = `/${hash}/voice`);
     }
+    if (src == null) {
+      paint = "yellow";
+      src = await program("sunflower");
+    }
+  } catch {
+    if (turn === opened) say("The server doesn’t answer. Reload the page to try again.", 9000);
+    src ??= starter();
   }
-  if (src == null) {
-    paint = "yellow";
-    src = (await (await fetch("/programs/sunflower.exhibit")).text()).trimEnd();
-  }
+  // Somebody has already gone on to another program.
+  if (turn !== opened) return;
   dress(paint);
   if (!piece) make(src);
   else {
@@ -193,8 +200,10 @@ async function open() {
   piece.first = src;
   cinema.recording = null;
   if (voice) {
-    cinema.recording = await (await fetch(voice + ".json")).json();
-    cinema.recording.src = voice.replace(/^(\/films\/.*)voice$/, "$1sound") + ".m4a";
+    const recording = await get(voice + ".json", "json").catch(() => null);
+    if (turn !== opened) return;
+    if (recording) recording.src = voice.replace(/^(\/films\/.*)voice$/, "$1sound") + ".m4a";
+    cinema.recording = recording;
   }
   cinema.tune();
   spread();
@@ -294,14 +303,21 @@ const does = {
     const { paper, ink } = WALLS[wall],
       src = piece.code.src,
       title = document.title.split(" · ")[0];
-    const text = async (reply) => btoa([...new Uint8Array(await reply.arrayBuffer())].map((x) => String.fromCharCode(x)).join("")),
-      font = async (name) => text(await fetch(`/fonts/${name}.woff2`));
-    const fonts = { range: RANGE, sans: await font("exhibit-sans"), ...(rare(src, RANGE) ? { more500: await font("more-500"), more700: await font("more-700") } : {}) };
-    const faces = Object.fromEntries(await Promise.all(piece.stage.program.faces.map(async (id) => [id, await font(`faces/${id}`)])));
-    const files = {};
-    for (const [name, photo] of piece.stage.photos.all)
-      if (photo) await fetch(new URL(name, location.origin)).then(async (r) => (files[name] = `data:${r.headers.get("content-type")};base64,${await text(r)}`), () => {}); // another site may not allow it
-    const html = page(src, { title, paper, ink, fonts, faces, files, runtime: await (await fetch("/exhibit.js")).text() });
+    const text = (bytes) => btoa([...new Uint8Array(bytes)].map((x) => String.fromCharCode(x)).join("")),
+      font = async (name) => text(await get(`/fonts/${name}.woff2`, "arrayBuffer"));
+    let html;
+    try {
+      const fonts = { range: RANGE, sans: await font("exhibit-sans"), ...(rare(src, RANGE) ? { more500: await font("more-500"), more700: await font("more-700") } : {}) };
+      const faces = Object.fromEntries(await Promise.all(piece.stage.program.faces.map(async (id) => [id, await font(`faces/${id}`)])));
+      const files = {};
+      for (const [name, photo] of piece.stage.photos.all) {
+        const image = photo && (await get(new URL(name, location.origin), "blob", 2).catch(() => null)); // another site may not allow it
+        if (image) files[name] = `data:${image.type};base64,${text(await image.arrayBuffer())}`;
+      }
+      html = page(src, { title, paper, ink, fonts, faces, files, runtime: await get("/exhibit.js") });
+    } catch {
+      return say("Saving failed because the server doesn’t answer.", 4000);
+    }
     download(new Blob([html], { type: "text/html" }), slug() + ".html");
     say(`Saved as one ${Math.round(html.length / 1024)} KB file that works offline.`, 4000);
   },

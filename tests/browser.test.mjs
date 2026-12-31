@@ -1894,6 +1894,57 @@ test("a film starts when its typefaces are there", { skip }, async () => {
   await p.waitForFunction(() => !window.exhibit.stage.waits && window.exhibit.stage.R.clock > 0);
   await done(p);
 });
+test("the playground asks again when the server fails, and says so if that doesn't help", { skip }, async () => {
+  const p = await open("/play/"),
+    said = () => p.evaluate(() => document.querySelector(".fact").textContent),
+    code = () => p.evaluate(() => window.exhibit.code.src);
+  await p.waitForFunction(() => window.exhibit?.stage.marks);
+  const before = await code();
+  let tries = 0,
+    most = 2;
+  await p.route("**/programs/*.exhibit", (r) => (tries++ < most ? r.fulfill({ status: 503, body: "This site is temporarily unavailable." }) : r.continue()));
+  await p.evaluate(() => (location.hash = "#primes"));
+  const src = await until(code, (x) => x !== before);
+  assert.ok(!/unavailable/.test(src) && src !== before, src.slice(0, 60));
+  assert.equal(tries, 3);
+  // Nothing comes at all: there is a program to start with, and the reason.
+  most = Infinity;
+  await p.clock.install();
+  await p.evaluate(() => (location.hash = "#tree"));
+  const last = await until(async () => (await p.clock.runFor(500), code()), (x) => x !== src);
+  assert.match(last, /untitled/);
+  assert.match(await said(), /The server doesn’t answer/);
+  p.wrongs.length = 0;
+  await done(p);
+});
+test("a link that is damaged says so", { skip }, async () => {
+  const p = await open("/play/#red~nonsense");
+  await p.waitForFunction(() => window.exhibit?.stage.marks);
+  assert.match(await p.evaluate(() => document.querySelector(".fact").textContent), /That link is damaged/);
+  await done(p);
+});
+test("a typeface that the server fails to send is asked for again", { skip }, async () => {
+  const p = await open("/play/#new"),
+    src = 'film { "One word."; "Hello".font("Fraunces").size(1).boxed }',
+    // How wide the box is around the text, which depends on the typeface
+    wide = () => p.evaluate(() => Math.max(...window.exhibit.stage.marks.filter((m) => m.pts).flatMap((m) => m.pts.map(([x]) => x))));
+  let tries = 0;
+  await p.route("**/fonts/faces/fraunces*", (r) => (tries++ < 2 ? r.fulfill({ status: 503, body: "" }) : r.continue()));
+  await load(p, src);
+  // The film doesn't wait for the third try.
+  await p.waitForFunction(() => !window.exhibit.stage.waits && window.exhibit.stage.R.clock > 0);
+  assert.equal(tries, 2);
+  const before = await wide(),
+    after = await until(wide, (x) => Math.abs(x - before) > 0.01);
+  assert.ok(Math.abs(after - before) > 0.01, "the text gets its typeface");
+  assert.equal(tries, 3);
+  await load(p, src + " ");
+  await p.waitForFunction(() => !window.exhibit.stage.waits && window.exhibit.stage.R.clock > 0);
+  assert.ok(Math.abs((await wide()) - after) < 1e-6);
+  assert.equal(tries, 3);
+  p.wrongs.length = 0; // the two answers from the server
+  await done(p);
+});
 // The names of these files are computed, so the program doesn't say which ones there are.
 test("a film waits for the images in its lists", { skip }, async () => {
   const p = await open("/play/"),
