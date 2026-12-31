@@ -82,6 +82,7 @@ P.x_film = function (n, S) {
     this.tell(base?.calls ?? new Map(), shown, around);
     let last = [],
       here = T;
+    const came = new Map(); // the sentence below which each line stands
     const scopes = [T],
       staying = stayers(scene.shots, (this.held ??= new Set()));
     const shots = scene.shots.map((shot, i) => {
@@ -109,7 +110,7 @@ P.x_film = function (n, S) {
         scopes.push((here = this.scope(here, S, { wide: true })));
         this.declare({ defs }, here);
       }
-      for (const x of shot.shown) places.set(x, here);
+      for (const x of shot.shown) places.set(x, here), came.set(x, i);
       const log = new Set(),
         // Below a sentence with x = ..3 and no picture, everything stays except for what goes until next.
         rest = shot.goesOn && last.some(goesNext) ? last.filter((x) => !goesNext(x)) : null,
@@ -127,7 +128,9 @@ P.x_film = function (n, S) {
       const to = Math.max(shot.say.e, ...shot.shown.map((x) => x.e));
       film.shots.push({ say: { raw: shot.say.raw, span: [shot.say.s, shot.say.e] }, span: [shot.say.s, to], rests: shot.rests, silent: !!shot.silent, dials: [], shows: !!pic, scene: film.scenes.length });
       const known = shot.say.fixed?.some((x) => x !== "null") ? `known: [${shot.say.fixed.join(", ")}], ` : "";
-      return `{ say: ${this.js(say)}, ${known}pic: ${pic?.code ?? "null"} }`;
+      // A line that stays keeps its place on the page, and the new ones go on below it.
+      const since = i - Math.min(i, ...nodes.map((x) => came.get(x) ?? i));
+      return `{ say: ${this.js(say)}, ${known}${since ? `since: ${since}, ` : ""}pic: ${pic?.code ?? "null"} }`;
     });
     for (const x of scopes) this.unused(scene, x);
     film.scenes.push({ title: scene.title, from, to: film.shots.length, span: [scene.s, scene.e] });
@@ -144,6 +147,11 @@ function going(x) {
   return x || null;
 }
 const goesNext = (x) => !!going(x)?.cue.next;
+// Which of these lines leave at a word, as { its number: the id of its cue }
+P.passing = function (nodes) {
+  const all = nodes.map(going).flatMap((x, i) => (x?.cue.text && !x.cue.wait ? [`${i}: ${x.id}`] : []));
+  return all.length ? `, { ${all.join(", ")} }` : "";
+};
 // A picture with nothing in it: {}
 const nothing = ({ id, s, e }) => ({ k: "block", id: `${id}{}`, s, e, defs: [], shown: [], keeps: [], whens: [] });
 // { a; b } until "word": the lines of a block that is a line of the page are lines of the page as well.
@@ -372,8 +380,19 @@ function called(n) {
     }
     n = n.a;
   }
-  return ["call", "dot", "name"].includes(n.k) ? { id: n.id, words } : null;
+  return ["call", "dot", "name"].includes(n.k) ? { id: n.id, words, n } : null;
 }
+// If a picture is a call, as in small = box("tea", 80).at(-3, 0), then the box("tea", 200) of another sentence is the same thing.
+// This gives the function and the name of what it draws.
+P.kinOf = function (name, S) {
+  let b = null;
+  for (let s = S; s && !b; s = s.up) b = s.vars.get(name);
+  const at = b?.def?.a && called(b.def.a)?.n,
+    f = at && (at.k === "call" ? at.fn?.k === "name" && at.fn.name : at.k === "dot" && at.args && at.name),
+    fn = f && this.lookup(f, b.scope, at),
+    own = fn?.t?.k === "fn" && fn.t.def && this.nameOf(at, b.scope);
+  return own ? `, "${fn.t.def.uid} " + ${own}` : "";
+};
 const WAY = "Like pop, or a function of your own: drop(p, k) = p.at(0, 3 - 3k)";
 // since("three") is the time since the narrator said this word, and it is negative before that.
 P.sinceSaid = function (n, said, S) {

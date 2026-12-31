@@ -292,3 +292,24 @@ film {
     assert.equal(say(jumped.look(j / 60)), kept[j], `at ${(j / 60).toFixed(2)} s`);
   }
 });
+test("the first picture of a scene comes in like the others if there were only words before it", () => {
+  const f = film(`film {
+  scene "One" {
+    square(1)
+    "There are only words here."
+    "Now a circle comes in."
+      circle(1)
+  }
+  scene "Two" {
+    "This circle is there at once."
+      circle(2)
+  }
+}`),
+    circles = (t) => all(f.look(t)).filter((m) => m.m === "circle").map((m) => m.alpha),
+    from = f.start(1);
+  assert.deepEqual([circles(from - 0.1), circles(from + ARRIVE - 0.05)], [[], []]);
+  const [half] = circles(from + 0.35);
+  assert.ok(half > 0.1 && half < 0.95, `${half} on its way`);
+  assert.deepEqual(circles(from + 0.8), [1]);
+  assert.deepEqual(circles(f.start(2) + 0.6), [1]);
+});

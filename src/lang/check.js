@@ -632,7 +632,7 @@ export class Compiler {
     if (!v) this.unknown(n, S);
     if (!this.filming || S.gl || v.t.k !== "pic" || !this.ownPicture(n.name, S)) return v;
     // In a film it matters what has drawn a mark, and a picture can be used in several places.
-    return { ...v, e: `R.via(${this.js(v)}, ${this.placeOf(n, S, 0, q(n.name))})` };
+    return { ...v, e: `R.via(${this.js(v)}, ${this.placeOf(n, S, 0, q(n.name))}${this.kinOf(n.name, S)})` };
   }
   // Whether the program gives this name a value, so that it isn't the input of a function or an item of a loop
   ownPicture(name, S) {
@@ -1782,6 +1782,9 @@ export class Compiler {
   // written. In other functions a call has no name, because there the text may change while it stays the same thing.
   named(n, S) {
     if (!S.shot) return "";
+    return this.nameOf(n, S);
+  }
+  nameOf(n, S) {
     const a = n.k === "dot" ? n.a : n.args?.[0]?.a,
       plain = (x) => x?.k === "name" || (x?.k === "dot" && !x.args && plain(x.a));
     if (a?.k === "text") return q(a.raw);
@@ -2202,7 +2205,7 @@ export class Compiler {
       const free = pics.map((p, i) => (({ low: 2, some: 3 })[p.t.free] ?? +(!!p.t.free || nodes[i].k === "why")) + (leaving?.has(nodes[i]) ? 4 : 0)),
         // The lines of a block that waits for a word are laid out when it's their turn.
         wide = (n) => (["cue", "tint"].includes(n.k) ? wide(n.a) : n.k === "block" && n.shown.length > 1);
-      if (free.some(Boolean)) return `R.page([${pics.map((p, i) => (wide(nodes[i]) ? `() => (${this.js(p)})` : this.js(p))).join(", ")}], [${free.join(", ")}])`;
+      if (free.some(Boolean)) return `R.page([${pics.map((p, i) => (wide(nodes[i]) ? `() => (${this.js(p)})` : this.js(p))).join(", ")}], [${free.join(", ")}]${this.passing(nodes)})`;
     }
     const bare = (x) => (x.k === "tint" ? bare(x.a) : x);
     const loose = nodes.map(bare).map((x) => {

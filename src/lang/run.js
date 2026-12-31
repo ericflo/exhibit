@@ -588,10 +588,10 @@ export class Runtime {
   block = (a, lines) => ({ m: "style", a, lines });
   linesOf = (a) => a.lines ?? (a.many ? a.items : [a]);
   // A picture with a name, where the name is used. If it is there twice, its marks are known by the two places. It keeps its
-  // name inside other pictures.
-  via(a, id, nth, name) {
+  // name inside other pictures. kin: the function that draws it and the name of what it draws, if it is a call
+  via(a, id, nth, name, kin) {
     const site = this.into(id, nth, name),
-      via = { w: this.site, k: this.k, called: name };
+      via = { w: this.site, k: this.k, called: name, kin };
     this.site = site;
     return { m: "style", a, via };
   }
@@ -1089,9 +1089,10 @@ export class Runtime {
     return kept({ m: "row", items: pics, gap: lines ? (gap ?? 0) : gap, down, lines, side });
   }
   // The lines of a page: those without a position stand below each other, from the top left, and captions at the bottom.
-  // What the lines of a scene leave free is there for those of its shots.
-  page(items, kinds) {
-    let { y, spots } = this.sofar ?? { y: this.side("top") };
+  // What the lines of a scene leave free is there for those of its shots. ends: the cues of those that leave at a word
+  page(items, kinds, ends = {}) {
+    let { y, spots, taken = [] } = this.sofar ?? { y: this.side("top") };
+    taken = [...taken]; // where each line ends, and when it leaves
     const free = kinds.map((k) => k & 3);
     const gap = this.margin / 2;
     spots = new Map(spots); // how far each line was moved, by its picture
@@ -1121,17 +1122,23 @@ export class Runtime {
         ({ y, spots } = this.sofar);
         return p;
       },
+      // Lines of later sentences can have the place of this one when it has left. from: where it began
+      took = (i, from) => y !== from && taken.push({ y, till: this.plan?.enters.get(ends[i]) ?? Infinity }),
       // A part of a text goes where the text is, so the texts come first.
-      isPart = (p) => !!wholeOf(p) || !!(bare(p).many && bare(p).items.length && bare(p).items.every(isPart)),
       out = items.map((p, i) => {
         const from = y,
           laid = typeof p === "function" ? block(p) : free[i] && isPart(p) ? null : lay(p, i);
         if (kinds[i] & 4) y = from;
+        took(i, from);
         return laid;
       }),
       home = (i) => (p) => ((by) => (by ? this.at(p, by) : lay(p, i)))(spotOf(spots, wholeOf(p)));
-    for (const [i, p] of items.entries()) out[i] ??= each(p, home(i));
-    this.sofar = { y, spots };
+    for (const [i, p] of items.entries()) {
+      const from = y;
+      out[i] ??= each(p, home(i));
+      took(i, from);
+    }
+    this.sofar = { y, spots, taken };
     return this.group(out);
   }
   // Text and numbers without a position are stacked.
@@ -1278,14 +1285,16 @@ export class Runtime {
         j = i < 0 ? -1 : shots.findIndex((s, j) => j > i && j < to && s.pic);
       return j > 0 ? [from, j] : scenes[n + 1]?.mixes ? [to, to] : null;
     };
-    const lines = {}; // where the lines of a page go on: below those that stay for the whole scene
+    // Where the lines of a page go on: below those of the whole scene and of the whole film that are still there with shot i
+    const lines = {},
+      below = (from, i) => from && { ...from, y: from.taken.reduce((y, { y: low, till }) => (till > plan.shots[i].start + 0.001 ? min(y, low) : y), this.side("top")) };
     // What is there in each shot when its pictures come, and when the rest came. till: it is known up to this time
     const during = (i, from) => ((plan.during ??= [])[i] ??= (({ start, dur }) => ({ first: new Set(), later: new Map(), from: start + min(ARRIVE, dur / 2), to: start + dur, till: 0, prior: i > from ? [from, i - 1] : null }))(plan.shots[i]));
     // What is drawn in here comes with shot i, unless it was there before that. now: the shot that is being said. from: the
     // first shot of the scene
     const inside = (n, pic, i, now, from) => pic && (() => {
       const was = [this.scene, this.within, this.birth];
-      this.sofar = lines[n] ?? lines.film;
+      this.sofar = below(lines[n] ?? lines.film, i - (shots[i].pic === pic ? (shots[i].since ?? 0) : 0));
       this.scene = n;
       this.within = { start: plan.shots[i].start + ARRIVE, shown: during(now, from), next: plan.parting && next(n, from, pic === scenes[n].under ? -1 : i) };
       this.birth = null;
@@ -1319,7 +1328,8 @@ export class Runtime {
         if (mixes) return lasts(takes) ? { m: "morph", a: old, b: pic, t: min(1, gone / takes), takes, film: true, sheet: this.sheet } : pic;
         return by ? { m: "change", a: by(sheet(old), sheet(pic, true), gone / takes), under: all(base), size: () => this.sheet } : { m: "cut", a: old, b: pic, t: gone / takes };
       }
-      const was = shots[i].pic && lasts(BLEND) ? seen(n, from, i - 1) : null,
+      // The first picture of a scene comes in like the others if there were only words before it.
+      const was = shots[i].pic && lasts(BLEND) ? (seen(n, from, i - 1) ?? (() => this.group([]))) : null,
         steady = inside(n, scenes[n].under, from, i, from)?.(), // comes first, because the lines of the shot go on below it
         old = was && parting(was);
       return all(steady, old && lasts(BLEND) ? { m: "morph", a: old, b: now(), t: min(1, gone / BLEND), film: true, sheet: this.sheet } : now);
@@ -1334,8 +1344,8 @@ export class Runtime {
     });
     // In this order, because the lines of a page go on below those that are there for the whole film
     const base = always(under)?.(),
-      now = picture(),
-      top = always(over)?.();
+      top = always(over)?.(),
+      now = picture();
     return all(base, now, top && now.m === "change" ? { m: "upon", a: top } : top);
   }
   // A picture that comes: at a word, or with what it is in. how is a function that draws it on the way, and with every, its
@@ -1683,7 +1693,7 @@ const inLines = (p, st = PLAIN) => (p.m === "fitted" ? fitted(p, st) : styled(p)
 // layers: even layers are ink and odd layers are light. Light is added to the layers under it.
 const lit = (m) => !!m.glow && m.m !== "text" && m.m !== "plate";
 // By which calls and in which loops a mark was drawn, if the picture that it is in was used under a name
-const within = (via, { k, w, called, maker }) => (via ? { k: via.k + k, w: (Math.imul(via.w, 31) + w) | 0, called: called || via.called, maker } : { k, w, called, maker });
+const within = (via, { k, w, called, maker, kin }) => (via ? { k: via.k + k, w: (Math.imul(via.w, 31) + w) | 0, called: called || via.called, maker, kin: called ? kin : via.kin } : { k, w, called, maker, kin });
 const seat = (level, light) => level + ((level & 1) === +light ? 0 : 1);
 function put(out, m) {
   if (!["gpu", "sound", "frame", "paper"].includes(m.m)) m.level = out.level = seat(out.level ?? 0, lit(m));
@@ -1830,10 +1840,11 @@ function layOut(pic, m, st, out) {
           down = pic.way === "rise" ? left * (pic.far ? pic.far * scaleOf(m) : min(0.5 * h, 0.08 * (w + h))) : 0;
         return add(veil(flatten(pic.a, mul([x, 0, 0, y, (1 - x) * ox, (1 - y) * oy - down], m), st), pic.way === "grow" ? 1 : min(1, (pic.way === "pop" ? 4 : 1.8) * pic.t)), out);
       }
-      // Text rises into its place, and everything else grows a little. In what covers the whole page, that would show its edges.
-      const covers = pic.sheet?.every((x, i) => c[i + 2] - c[i] > 0.99 * x * scaleOf(m)),
+      // Text rises into its place, and everything else grows a little. In what covers the whole page, that would show its
+      // edges, and a word that is marked in a text would be seen twice.
+      const still = isPart(pic.a) || pic.sheet?.every((x, i) => c[i + 2] - c[i] > 0.99 * x * scaleOf(m)),
         text = words.length && words.every((x) => x.m === "text" && x.set),
-        by = covers ? ID : text ? [1, 0, 0, 1, 0, -0.35 * left * words[0].size] : ((k) => [k, 0, 0, k, ((1 - k) * (c[0] + c[2])) / 2, ((1 - k) * (c[1] + c[3])) / 2])(1 - 0.16 * (1 - grown(pic.t)));
+        by = still ? ID : text ? [1, 0, 0, 1, 0, -0.35 * left * words[0].size] : ((k) => [k, 0, 0, k, ((1 - k) * (c[0] + c[2])) / 2, ((1 - k) * (c[1] + c[3])) / 2])(1 - 0.16 * (1 - grown(pic.t)));
       const all1 = veil(flatten(pic.a, mul(by, m), st), min(1, 1.15 * (1 - left)));
       if (pic.own) for (const x of all1) x.own = true;
       return add(all1, out);
@@ -2280,6 +2291,7 @@ function renewed(p, key) {
 }
 // The text that this is a part of: t for t.part("gap").boxed
 const wholeOf = (p) => ((p = bare(p)).m === "part" ? wholeOf(p.a) ?? bare(p.a) : null);
+const isPart = (p) => !!wholeOf(p) || !!(bare(p).many && bare(p).items.length && bare(p).items.every(isPart));
 // How far the page has moved a picture. It can have been made again since, as in label("A").spoken.now after label("A").
 const spotOf = (spots, p) => p && (spots.get(p) ?? [...spots].findLast(([q]) => twins(p, q))?.[1]);
 const twins = (a, b) => a === b || (!!a && !!b && typeof a === "object" && typeof b === "object" && a.length === b.length && Object.keys({ ...a, ...b }).every((x) => OWN.has(x) || twins(a[x], b[x])));
@@ -2939,7 +2951,7 @@ function matched(A, B, film) {
   for (const [id, as] of ones) {
     const bs = twos.get(id);
     if (as.length !== bs?.length || [as, bs].some((xs) => xs.some((x) => x.w !== xs[0].w))) continue;
-    if (as.every((a, n) => !a.called || !bs[n].called || a.called === bs[n].called)) as.forEach((a, n) => (same.set(a, `${id}|${n}`), same.set(bs[n], `${id}|${n}`)));
+    if (as.every((a, n) => !strangers(a, bs[n]))) as.forEach((a, n) => (same.set(a, `${id}|${n}`), same.set(bs[n], `${id}|${n}`)));
   }
   if (same.size) match((x) => same.get(x), true);
   const shapes = (list) => leaves(list).filter((x) => ["shape", "dot", "path"].includes(family(x))).length;
@@ -2958,7 +2970,7 @@ function matched(A, B, film) {
   } else {
     // Two loops with the same number of things: they go to new places. If two functions of the program or two pictures with a
     // name have drawn them, they are different things.
-    const others = (x, y) => (x.maker && y.maker && x.maker !== y.maker) || (x.called && y.called && x.called !== y.called);
+    const others = (x, y) => (x.maker && y.maker && x.maker !== y.maker) || strangers(x, y);
     const loops = (X, rest) => {
       const out = new Map();
       for (const i of rest) {
@@ -2983,6 +2995,8 @@ function matched(A, B, film) {
   }
   return [pairs, [...restA, ...gone], [...restB, ...own]];
 }
+// Whether the program has given two things different names. A picture with a name can be a call of the same thing.
+const strangers = (a, b) => !!a.called && !!b.called && a.called !== b.called && a.kin !== `${b.maker} ${b.called}` && b.kin !== `${a.maker} ${a.called}`;
 const look = (x) => {
   const at = (p) => p.map((v) => v.toPrecision(6)).join();
   if (x.m === "text") return `t${x.s}`;

@@ -863,3 +863,50 @@ film {
   const [[y, , alpha], ...rest] = lines(f.start(2) + 0.35);
   assert.ok(y > 45 && y < 95 && alpha === 1 && !rest.length, `on its way: ${y}`);
 });
+// The texts that can be seen
+const written = (marks) => all(marks).filter((m) => m.m === "text" && m.alpha > 0.01);
+test("a line of a later sentence has the place of one that has left", () => {
+  // How high the texts with these words stand, below the heading in the upper corner
+  const at = (lines, i, ...words) => {
+    const f = film(`frame(600, 400, 20)\nword(s) = s.size(40)\nfilm {\n  scene "One" {\n${lines}\n  }\n}`),
+      { start, dur } = f.plan.shots[i - 1],
+      there = written(f.look(start + dur - 0.05));
+    assert.deepEqual(there.map((m) => m.s).sort(), [...words].sort());
+    return words.map((w) => Math.round(there.find((m) => m.s === w).p[1]));
+  };
+  const FIRST = `"Here is the first sentence."`,
+    [one, two, three] = [158, 104, 50];
+  assert.deepEqual(at(`"One".word until "now"\n${FIRST}\n"Two".word\n"And now there is another."\n"Three".word`, 1, "One", "Two"), [one, two]);
+  assert.deepEqual(at(`"One".word until "And now"\n${FIRST}\n"Two".word\n"And now there is another."\n"Three".word`, 2, "Three"), [one], "at the top");
+  assert.deepEqual(at(`"One".word\n"Two".word until "And now"\n${FIRST}\n"And now there is another."\n"Three".word`, 2, "One", "Three"), [one, two], "below what is still there");
+  assert.deepEqual(at(`"One".word until "And now"\n"Two".word\n${FIRST}\n"And now there is another."\n"Three".word`, 2, "Two", "Three"), [two, three], "what is still there doesn’t move up");
+  assert.deepEqual(at(`"One".word until "another"\n${FIRST}\n"And now there is another."\n"Three".word`, 2, "Three"), [two], "it is there when the sentence begins");
+  // What stays from an earlier sentence keeps its place, and the new lines go on below it.
+  assert.deepEqual(at(`"One".word until "And now"\n${FIRST}\n"Two".word\n"And now there is another."\n+ "Three".word`, 2, "Two", "Three"), [two, three]);
+  assert.deepEqual(at(`"One".word until "And now"\n${FIRST}\n"Two".word until end\n"And now there is another."\n"Three".word`, 2, "Two", "Three"), [two, three]);
+});
+test("a line after the last scene stands still while the scenes change", () => {
+  const f = film(`frame(600, 400, 20)\nfilm {\n  scene "One" {\n    "Here is one line."\n      "One".size(40)\n    "Here are two of them."\n      { "Two".size(40); "Three".size(40) }\n  }\n  "Name".size(20)\n}`),
+    y = (t, w) => written(f.look(t)).find((m) => m.s === w)?.p[1];
+  const [a, b] = f.plan.shots.map((s) => s.start + s.dur - 0.05);
+  close(y(a, "Name"), y(b, "Name"));
+  assert.ok(y(a, "One") < y(a, "Name") && y(b, "Two") < y(b, "Name"), "the lines of the scenes go on below it");
+});
+test("a word that is marked in a text comes in at its place and in its size", () => {
+  for (const mark of [`line.part("cat").boxed(8, 4) #gold`, `line.part("cat").boxed(8, 4) #gold on "marked"`, `(line.part(w).boxed(8, 4) #gold for w in ["cat", "mat"])`]) {
+    const f = film(`frame(600, 400, 20)\nline = "The cat sat on the mat".size(40).at(0, 100)\nfilm {\n  scene "One" {\n    line\n    "Here is a sentence."\n      circle(20).at(-200, -100)\n    "A word is marked in it."\n      ${mark}\n      circle(30).at(100, -100)\n  }\n}`),
+      from = f.start(1);
+    const sizes = Array.from({ length: 60 }, (_, i) => written(f.look(from + 0.05 * i)).filter((m) => m.s === "cat").map((m) => [m.size, ...m.p])).flat();
+    assert.ok(sizes.length > 20, mark);
+    for (const [size, x, y] of sizes) close(size, 40, mark), close(x, sizes[0][1], mark), close(y, 100, mark);
+  }
+});
+test("a picture with a name turns into a call of the same function", () => {
+  const boxes = (small, large) => {
+    const f = film(`frame(600, 300)\nbox(words, wide) = {\n  rect(200, 100) #orange\n  rect(200, 20) #red\n  circle(30) #gold\n  words.size(40)\n}.scale(wide / 200)\n${small}\nfilm by mix in 1s {\n  scene "One" { "The box is small."\n small }\n  scene "Two" { "The box is large."\n ${large} }\n}`);
+    return seen(f.look(f.start(1) + 0.3)).filter((m) => m.m === "circle").length;
+  };
+  assert.equal(boxes(`small = box("tea", 80).at(-200, 0)`, `box("tea", 200)`), 1, "one circle on its way");
+  assert.equal(boxes(`name = "tea"\nsmall = box(name, 80).at(-200, 0) #navy`, `name.box(200)`), 1);
+  assert.notEqual(boxes(`small = box("tea", 80).at(-200, 0)`, `box("coffee", 200)`), 1, "another thing");
+});
