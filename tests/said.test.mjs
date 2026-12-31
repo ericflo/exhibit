@@ -1,0 +1,53 @@
+// Words between two stars in a sentence of a film, and said, which stands for them
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { script } from "../src/lang/film.js";
+import { about } from "../src/lang/words.js";
+import { compile, film, texts, wrong } from "./help.mjs";
+
+// The texts in the picture near the end of each sentence
+const reel = (lines, more = "") => {
+  const f = film(`frame(1000, 1000, 50)\nfilm {\n${lines}\n}\n${more}`);
+  return f.plan.shots.map((s) => texts(f.look(s.start + 0.95 * s.dur)));
+};
+
+test("said stands for the words of the sentence, without the mark at its end", () => {
+  assert.deepEqual(reel('"Look at this."\n  said\n"First one thing,"\n  said\n"and then a question?"\n  said'), [["Look at this"], ["First one thing"], ["and then a question?"]]);
+  assert.deepEqual(reel('n = 3\n"There are {n + 1} | of them,\\nat most."\n  said'), [["There are 4 of them, at most"]]);
+});
+test("words between two stars are what said stands for", () => {
+  assert.deepEqual(reel('"It has *four sides*, of course."\n  said'), [["four sides"]]);
+  assert.deepEqual(reel('"It has *{2 + 2} | long sides*."\n  "{said}!".size(50)'), [["4 long sides!"]]);
+  assert.deepEqual(reel('"One *red* and one *blue thing*."\n  said[2]\n  loud(said[1])', "loud(s) = s.capitals #red"), [["blue thing", "RED"]]);
+  assert.deepEqual(reel('"Some *words*."\n  x\n  x = said'), [["words"]]);
+});
+test("the stars aren't said", () => {
+  const f = film('film {\n"It has *four sides*, and a star is \\*."\n  said on "four"\n}');
+  assert.deepEqual(f.p.R.says, ["It has four sides, and a star is *."]);
+  assert.deepEqual(script(f.p.film).map((x) => x.say), ["It has four sides, and a star is \\*."]);
+  assert.ok(texts(f.look(f.word("four") + 0.5)).includes("four sides"));
+  assert.ok(!texts(f.look(f.word("four") - 0.4)).includes("four sides"));
+});
+test("captions and spoken texts leave the stars out", () => {
+  const f = film('frame(1000, 1000, 50)\nfilm {\n"It *has four sides*."\n  said.spoken\ncaptions(40)\n}'),
+    marks = f.look(f.start(0) + 0.6 * f.plan.shots[0].dur).filter((m) => m.m === "text");
+  assert.deepEqual(marks.map((m) => m.s).sort(), ["It has four sides.", "has four sides"]);
+});
+test("a program can have something else of that name", () => {
+  assert.deepEqual(reel('"Some *words*."\n  title(said)', 'said = "other ones"\ntitle(s) = s.size(50)'), [["other ones"]]);
+  assert.deepEqual(reel('"Seven *words*."\n  said(2)', 'said(k) = "{k} things"'), [["2 things"]]);
+});
+test("what is wrong with stars and said is explained", () => {
+  assert.match(wrong('film { "A *star." circle(1) }').message, /This star has no partner/);
+  assert.match(wrong('film { "Two ** stars." circle(1) }').message, /no words between these two stars/);
+  for (const src of ["said", 'film { "One." circle(1); pause 1s; said }', 'film { said; "One." circle(1) }', 'f = said.size(2)\nfilm { "One." f }']) assert.match(wrong(src).message, /There is no sentence for this/, src);
+});
+test("the tooltip of said tells what it is", () => {
+  const src = 'film {\n  "It has *four sides*."\n  said\n}',
+    p = compile(src);
+  p.frame();
+  assert.match(about(src, src.lastIndexOf("said") + 1, p).say, /words of the sentence above/);
+});
+test("a text can begin with a capital letter or have only those", () => {
+  assert.deepEqual(reel('"One."\n  "“mind the {"gap" #red}”".capital\n  "mind the {"gap" #red}, ß".capitals\n  "4 gaps".capital'), [["“Mind the gap”", "MIND THE GAP, SS", "4 gaps"]]);
+});

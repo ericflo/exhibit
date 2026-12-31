@@ -23,7 +23,8 @@ const near = (a, b, grain = 1) => {
 // The marks around a part of a text that looks different from the rest (see dressed)
 const OPEN = "\uE000",
   CLOSE = "\uE001",
-  FIRST = 0xe100;
+  FIRST = 0xe100,
+  LOOKS = /(\uE000[^]|\uE001)/;
 const colorless = (s) => (s.includes(OPEN) ? s.replace(/\uE000.|\uE001/g, "") : s);
 // Whether x is a whole number except for rounding errors.
 const almost = (x) => abs(x - round(x)) <= min(1e-6, max(1e-9, 1e-15 * abs(x)));
@@ -648,6 +649,12 @@ export class Runtime {
     return this.poly(i, corner ? rounded(-x, -y, x, y, corner) : [[-x, -y], [x, -y], [x, y], [-x, y]]);
   }
   letters = (s) => [...colorless(s)];
+  // The marks of a part with another look aren't letters.
+  capitals = (s) => s.split(LOOKS).map((x) => (LOOKS.test(x) ? x : x.toUpperCase())).join("");
+  capital(s) {
+    let done = false;
+    return s.split(LOOKS).map((x) => (done || LOOKS.test(x) ? x : x.replace(/[\p{L}\p{N}]/u, (c) => ((done = true), c.toUpperCase())))).join("");
+  }
   digits = (s) => (s.match(/\d/g) ?? []).map(Number);
   excerpt = (a, s, n, at) => ({ m: "part", a, s: colorless(s), n, at });
   // The lines of a text, each as a picture at its place
@@ -834,7 +841,7 @@ export class Runtime {
   parted(s) {
     const within = [[null, null]],
       out = [];
-    for (const x of s.split(/(\uE000[^]|\uE001)/)) {
+    for (const x of s.split(LOOKS)) {
       if (x[0] === OPEN) {
         const [, ink, look] = this.looks[x.charCodeAt(1) - FIRST],
           [on, was] = within.at(-1);

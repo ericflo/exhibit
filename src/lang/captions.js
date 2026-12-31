@@ -12,10 +12,10 @@ export const PART = /(?:\{[^}]*\}|\\[^n]|[^\s{|\\])+|\||\\n/g;
 const mark = (w) => w === "|" || w === "\\n";
 // A text that goes on in the next line of the program has a space there.
 export const joined = (raw) => raw?.replace(/\s*\n\s*/g, " ");
-// A sentence without those marks
-export const unmarked = (raw) => (/\||\\n/.test(raw) ? joined(raw).replace(/(\{[^}]*\})| *(?:\||\\n) */g, (_, braces) => braces ?? " ").trim() : joined(raw));
-// \" is a quotation mark.
-const bare = (w) => w.replace(/\\(.)/g, "$1");
+// A sentence without those marks, and without the stars around words that the picture shows
+export const unmarked = (raw) => (/[|*]|\\n/.test(raw) ? joined(raw).replace(/ *(?:\||\\n) *|(\{[^}]*\}|\\.)|\*/g, (mark, kept) => kept ?? (mark === "*" ? "" : " ")).trim() : joined(raw));
+// \" is a quotation mark, and \* a star that isn't a mark.
+const bare = (w) => w.replace(/\\(.)|\*/g, (_, c) => c ?? "");
 // In "so {"much".bold} better", the word in the braces is written out. Other values are only known when the film runs.
 export const spelled = (w) => w.replace(/\{\s*"((?:[^"\\]|\\.)*)"[^}]*\}/g, "$1");
 export const plain = (w) => bare(spelled(w).replace(/\{[^}]*\}/g, "0"));

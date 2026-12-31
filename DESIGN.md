@@ -263,6 +263,10 @@ one sentence.
   sentence then. A range such as `0..1 on "read"` has its first value until it starts, and what becomes true at a word was
   false until then. A plain number needs a first value above, because nobody could tell what it was.
 
+If the picture shows words that are said, they don't have to be typed twice: in `"It has *four sides*."`, the stars mark
+some words, and below the sentence `said` stands for them, as in `title(said)`. Without stars it stands for the whole
+sentence. A text that begins in the middle of a sentence can get its capital letter with `said.capital`.
+
 Without a recording, the timing is estimated from the words. `tools/narrate.py` makes a recording with the time
 of each word, and leaves room for movements that take longer than their sentence. What waits for a word starts a
 tenth of a second before the word is said, because it looks late otherwise.

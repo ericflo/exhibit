@@ -7,7 +7,7 @@ import { aloud, fitted } from "../lang/film.js";
 // The position of each word of a line of narration in the source.
 function places(say) {
   const out = [];
-  if (say) for (const m of say.raw.matchAll(PART)) if (wordsOf(m[0]).length) out.push([say.span[0] + 1 + m.index, say.span[0] + 1 + m.index + m[0].length]);
+  if (say) for (const m of say.raw.matchAll(PART)) if (wordsOf(m[0]).length) out.push([say.span[0] + 1 + m.index + /^\**/.exec(m[0])[0].length, say.span[0] + 1 + m.index + m[0].length]);
   return out;
 }
 

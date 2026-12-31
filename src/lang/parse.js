@@ -21,7 +21,8 @@ const namesOf = (d) => (d.pattern ? named(d.pattern) : [d.name]);
 
 // A number as a model for others, as in "{x as 1,000.0}"
 const FORM = /^\+?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?%?$|^\d+(?::\d\d){1,2}$/;
-export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
+// said: what the name said stands for, if this is the code in the braces of a text in a film
+export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
   const T = lex(src);
   let i = 0,
     bars = 0,
@@ -699,18 +700,32 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     if (t.sp) return false;
     return t.k === "name" || at("(") || at("√") || at("°") || at("%") || (at("|") && !bars) || at("∇");
   }
-  function text() {
+  // With starred, the words between two stars are marked.
+  function text(starred = false) {
     const t = T[i];
     if (!is("str")) bad("Expected text in double quotes here.");
     next();
-    const parts = [];
+    const parts = [],
+      marks = [];
     let buf = "",
-      j = 0;
-    const raw = t.v;
+      j = 0,
+      star = null; // where the marked words begin
+    const raw = t.v,
+      wrong = (msg, hint, j) => {
+        throw new Fault(msg, span(t.s + 1 + j, t.s + 2 + j), hint);
+      };
     while (j < raw.length) {
       if (raw[j] === "\\") {
         buf += raw[j + 1] === "n" ? "\n" : (raw[j + 1] ?? "");
         j += 2;
+      } else if (starred && raw[j] === "*") {
+        if (star) {
+          const words = [...parts.slice(star.part), buf].map((x, k) => (k || typeof x !== "string" ? x : x.slice(star.at))).filter((x) => x !== "");
+          if (!words.length) wrong("There are no words between these two stars.", null, star.j);
+          marks.push(textOf(words, raw.slice(star.j + 1, j), base + t.s + 2 + star.j, base + t.s + 1 + j));
+          star = null;
+        } else star = { part: parts.length, at: buf.length, j };
+        j++;
       } else if (raw[j] === "{") {
         let d = 1,
           e = j + 1;
@@ -719,7 +734,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         if (buf) parts.push(buf), (buf = "");
         // {x as 0.0} is written like the number after “as”.
         const [, code, form] = /^(.*?)(?:\s+as\s+([^{}"]*?)\s*)?$/s.exec(raw.slice(j + 1, e - 1)),
-          inner = parse(code, base + t.s + 1 + j + 1, ids);
+          inner = parse(code, base + t.s + 1 + j + 1, ids, said);
         if (inner.shown.length !== 1 || inner.defs.length) bad("Put one value inside the braces.", null, t);
         if (form != null && !FORM.test(form)) bad(`Numbers can’t be written like “${form}”.`, "After “as” there is a number that shows how: 0.0 for one decimal, 1,000 for commas, 007 for three digits, +0 for a sign, 0% for a percentage, 0:00 for minutes and seconds.", t);
         parts.push(form == null ? inner.shown[0] : { ...inner.shown[0], form });
@@ -730,8 +745,20 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         if (j < raw.length && (buf ? !buf.endsWith("\n") : parts.length)) buf += " ";
       } else buf += raw[j++];
     }
+    if (star) wrong("This star has no partner.", 'The words between two stars can be shown with said: "It has *four streams*." For a star that is said, write \\*.', star.j);
     if (buf || !parts.length) parts.push(buf);
-    return node("text", t.s, { parts, raw });
+    return node("text", t.s, { parts, raw, ...(marks.length && { marks }) });
+  }
+  const textOf = (parts, raw, s, e) => ({ k: "text", id: ids.n++, s, e, parts, raw });
+  // In a sentence, a | is where a new caption begins and a line break is where a new line of it does. They aren't part of what
+  // is said.
+  const unbroken = (x) => ({ ...x, parts: x.parts.map((x, k, { length }) => (typeof x !== "string" ? x : (k ? x : x.replace(/^ *[|\n] */, "")).replace(k === length - 1 ? / *[|\n] *$/ : /$^/, "").replace(/ *[|\n] */g, " "))) });
+  // What said stands for below a sentence: the words that are marked in it, as a list if they are in several places. If none
+  // are, all of its words without the period or the comma after them.
+  function sayable({ marks = [], ...say }) {
+    if (marks.length) return marks.length > 1 ? { ...say, k: "list", id: ids.n++, list: marks } : marks[0];
+    const end = (x) => (typeof x === "string" ? x.replace(/[\s.,:;—–]+$/, "") : x);
+    return { ...textOf(say.parts.map((x, k, { length }) => (k === length - 1 ? end(x) : x)), end(say.raw), say.s, say.e) };
   }
   // Reads what stands before a { that belongs to something else than the name in front of it: if x < y { … }
   function headed(read) {
@@ -754,7 +781,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     }
     if (is("name")) {
       next();
-      return node("name", t.s, { name: t.v });
+      return node("name", t.s, { name: t.v, ...(t.v === "said" && said && { said }) });
     }
     if (at("(")) {
       next();
@@ -874,6 +901,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
       moves = [];
     let own = null, // the scene for sentences that aren't in one
       ways = null;
+    said = null;
     // Another sentence or pause of this scene
     const shoot = (shot, s) => {
       settle();
@@ -892,11 +920,10 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         dotted = after.k === "op" && after.v === ".",
         drawn = dotted || (!after.nl && (after.k === "color" || cued(i + 1) || goes(i + 1) || (after.k !== "str" && ["by", "after", "every"].includes(after.v))));
       if (is("str") && !drawn) {
-        const say = text();
-        // A | is where a new caption begins and a line break is where a new line of it does. They aren't part of the text.
-        if (/\||\\n/.test(say.raw)) say.parts = say.parts.map((x, k, { length }) => (typeof x !== "string" ? x : (k ? x : x.replace(/^ *[|\n] */, "")).replace(k === length - 1 ? / *[|\n] *$/ : /$^/, "").replace(/ *[|\n] */g, " ")));
+        const { marks, ...say } = unbroken(text(true));
         if (!say.raw.trim()) bad("This sentence has no words.", "For silence, write how long it is: pause 2s", t);
         shoot({ say }, say.s);
+        said = sayable({ ...say, marks: marks?.map(unbroken) });
       } else if (is("name") && t.v === "scene" && after.k === "str") {
         next();
         if (what === "scene") bad("A scene can’t be inside another scene.", "Close the first one with } before this line.", t);
@@ -914,6 +941,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
         const rest = expr(),
           say = node("text", t.s, { parts: [""], raw: "" });
         shoot({ say, rests: [rest], silent: true }, say.s);
+        said = null;
       } else if (usually()) {
         if (own) bad("This line belongs above the sentences.", `It is for all pictures of the ${what}. A picture can have a way of its own: circle(1) by pop`, t);
         if (ways) bad(`This ${what} already has a line that begins like this.`, "One line can say how pictures come and how they go: pictures by rise until next by cut", t);
@@ -949,6 +977,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }) {
     }
     next();
     settle();
+    said = null;
     if (what === "film") return { scenes, defs, under, over, moves, ways };
     if (!own) bad("There is no sentence in this scene.", 'A scene needs words, in "double quotes". For a silent one, write how long it is: pause 2s', prev());
     return { defs, under, shots: own.shots, moves, ways };

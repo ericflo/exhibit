@@ -32,6 +32,7 @@ const MARK = {
   next: ["circle(1) until next by pop", "The picture goes away with the next sentence that doesn’t show it. The motion after “by” runs backward, from 1 to 0."],
   rest: ["circle(1) until end", "The picture stays for the rest of the scene, also when later sentences show other pictures."],
   leaves: ["circle(1) until next by pop", "How the picture goes away. The function gets the picture and a number that goes from 1 to 0."],
+  said: ['title(said)', "The words of the sentence above. If some of them are between two stars, as in “It has *four sides*”, only those."],
   onward: ["x = ..3", "x goes to 3 while the sentence is said, and everything that uses x moves along."],
   turn: ["x = 3", "From this sentence on, x is 3, and everything that uses x changes with it."],
   turns: ['x = 3 on "word"', "x changes when the narrator says this word."],
@@ -293,6 +294,7 @@ export function about(src, i, program = null) {
     return tell(read && text.length < 24 ? text : written(t.v, true), BOOK.get(t.v).doc, { read, shelf: BOOK.get(t.v).shelf });
   }
   const own = names.get(base);
+  if (!own && t.v === "said" && good && around(good.ast, i, "name")?.said) return mark("said");
   // The name of an input, or of a field of a record: row(pics, gap: 1)
   if (next?.v === ":" && next.k === "op") {
     const c = calling(src.slice(0, t.s), t.s, good);

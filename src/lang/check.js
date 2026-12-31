@@ -389,6 +389,7 @@ export class Compiler {
     return all;
   }
   unknown(n, S, word = n.name) {
+    if (word === "said") this.fail(n, "There is no sentence for this.", "Below a sentence of a film, said stands for its words, or for those between two stars: \"It has *four sides*.\" and below it title(said). A function gets them as an input.");
     const near = closest(word, this.visible(S));
     if (HABITS[word]) this.fail(n, `“${word}” is not defined.`, HABITS[word]);
     // In a claim, an undefined name usually stands for any value.
@@ -695,7 +696,7 @@ export class Compiler {
   }
   x_name(n, S) {
     if (n.unit) return this.unitOrMine(n, S);
-    const v = this.lookup(n.name, S, n);
+    const v = this.lookup(n.name, S, n) ?? (n.said && this.ev(n.said, S));
     if (!v) this.unknown(n, S);
     if (!this.filming || S.gl || v.t.k !== "pic" || !this.ownPicture(n.name, S)) return v;
     // In a film it matters what has drawn a mark, and a picture can be used in several places.
@@ -2498,7 +2499,7 @@ const MOVING = /\bR\.(dial|onward|phase|turned|flow|now|clock|shift|sinceSaid|ke
 // The functions of the runtime whose results depend on nothing but their inputs and what a memory looks at (see run.js)
 const STEADY = new Set(`k site drawBy drawAgain via into back group many still block linesOf at spin scale lean flip ink fade pen outline dashed lift blur bold
   thick glow rimmed dot arrow raised tilt facing ball tube shade shutter seen guest font size spaced leading align style pixelated rect circle ring line path polygon curve arc sector box svg poly ramp text cells table boxed wrap words
-  lines letters digits excerpt dressed fill paint pack image mask clip spot row grid place edged side measure fit atMost wrapIn along draw pop land wipe rise grow slide push loose
+  lines letters digits capital capitals excerpt dressed fill paint pack image mask clip spot row grid place edged side measure fit atMost wrapIn along draw pop land wipe rise grow slide push loose
   spring nth part amid steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random chance noise
   angle exact noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany`.split(/\s+/));
 // Calls that give a picture a style that replaces another one

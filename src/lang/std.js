@@ -467,6 +467,8 @@ def("captions(most: num?, lines: num?, soon: any?)", "The words of a film as the
   return C.val(pic("*", { free: "low" }), `R.captions(${n.id}, ${most ? C.js(most) : 30}, ${lines ? C.js(lines) : 1}${soon ? `, ${C.js(soon)}` : ""})`, true);
 }, { eg: 'film { "Here is a circle." circle(1); captions(20).at(0, -2) }' });
 def("letters(t: text)", "A list of the letters of a text.", (C, S, n, { t }) => C.val(list(TEXT), `R.letters(${C.js(t)})`, t.dyn), { eg: 'letters("north")[k].at(k, 0) for k in 1..5' });
+def("capital(t: text)", "The text with a capital letter at its beginning.", (C, S, n, { t }) => C.val(TEXT, `R.capital(${C.js(t)})`, t.dyn), { eg: '"mind the gap".capital' });
+def("capitals(t: text)", "The text in capital letters.", (C, S, n, { t }) => C.val(TEXT, `R.capitals(${C.js(t)})`, t.dyn), { eg: '"mind the gap".capitals' });
 def("digits(t: text)", "A list of the digits in a text, as numbers. This is a short way to write many small numbers.", (C, S, n, { t }) => C.val(list(NUM), `R.digits(${C.js(t)})`, t.dyn), { eg: 'bars(digits("3141592"))' });
 def("join(xs: list, between: text?)", "The texts of a list as one text. If between is given, it stands between them.", (C, S, n, { xs, between }) => {
   if (!["text", "never"].includes(xs.t.of.k)) C.fail(n, `join takes a list of texts, but an item of this one is ${describe(xs.t.of)}.`, 'Turn the items into texts first, like join(["{x}" for x in xs], ", ").');

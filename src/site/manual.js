@@ -147,6 +147,7 @@ export const FORMS = [
     ["+ circle(1)", "Adds something to the picture of the sentence before.", "film { \"A square.\" square(2) \"And a circle.\" @ }"],
     ["pause 1.5s", "Silence after a sentence or before the first one. The picture stays.", "film { \"Look at this.\" circle(1) @ \"It is round.\" }"],
     ["film {\n  \"What is behind the door?\"\n    square(2)\n  pause 3s\n    circle(1) by pop\n}", "What is below a pause comes in when it begins, a quarter of a second after the last word. A scene can also consist of a pause and its picture."],
+    ["\"It has *four sides*.\"\n  title(said)", "Below a sentence, said stands for its words, or only for those between two stars if there are any. So the picture can show them without having them typed again.", "title(s) = s.capital.bold\nfilm { @ }"],
     ["\"A long sentence | can have\\ntwo captions.\"", "In a sentence, a | begins a new caption and \\n a new line of it. Neither is said. captions() shows them in the picture. Above the scenes, it counts for all of them.", "film {\ncaptions(20, 2).at(0, -2)\n@ circle(1) }"],
   ]],
   ["Lists and records", [
