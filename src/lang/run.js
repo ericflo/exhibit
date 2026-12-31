@@ -2943,10 +2943,12 @@ const middle = (t) => (t.sx || 0) + t.size * (0.5 * t.ox + (t.ox ? Math.sign(t.o
 const family = (x) => (x.m === "circle" || (x.m === "path" && x.closed) ? "shape" : x.m);
 // The same, but a circle isn't a square
 const sort = (x) => (x.m === "path" ? `${x.closed}${x.pts.length}` : x.m);
+// What is done with a group besides giving it an opacity
+const drawnAs = (x) => x.m + ["clip", "stencil", "blur", "mask", "paper", "lift", "cast"].filter((p) => x[p]);
 // A group with an opacity of its own is one layer. If it has that in only one of two pictures, it becomes a layer in the other
 // one as well, so that it gets paler or stronger there and doesn't go and come back. were: which marks of B each one was.
 function evened(A, B) {
-  const faded = (x) => x.m === "layer" && !["clip", "stencil", "blur", "mask", "paper", "lift"].some((p) => x[p]),
+  const faded = (x) => drawnAs(x) === "layer",
     // The names of the marks. If several have the same one, like the items of a loop over equal texts, they are numbered.
     ids = (X) => {
       const counts = new Map(),
@@ -3029,19 +3031,21 @@ function matched(A, B, film) {
   // What has a way of its own to come is new, however much it looks like something else. So is a text that comes word by word.
   const own = restB.filter((j) => B[j].own || B[j].yet);
   restB = restB.filter((j) => !B[j].own && !B[j].yet);
-  // Two cameras look at the same place if there is a thing that is in both pictures.
-  const scenes = restB.map((j) => B[j]).filter((x) => x.m === "scene"),
-    places = new Map(),
-    things = (x) => leaves(x.of).flatMap((y) => [id(y), look(y)]).filter((name) => name != null);
-  for (const i of scenes.length ? restA : []) {
-    if (A[i].m !== "scene") continue;
+  // Two cameras look at the same place if there is a thing that is in both pictures. So are two groups the same, which have
+  // their names from their first things, if a line has drawn something in both.
+  const holds = (x) => x.m === "scene" || x.m === "layer",
+    groups = restB.map((j) => B[j]).filter(holds),
+    both = new Map(),
+    things = (x) => leaves(x.of).flatMap((y) => (x.m === "scene" ? [id(y), look(y)] : [id(y)])).filter((name) => name != null);
+  for (const i of groups.length ? restA : []) {
+    if (!holds(A[i])) continue;
     const known = new Set(things(A[i])),
-      at = scenes.findIndex((x) => things(x).some((name) => known.has(name)));
+      at = groups.findIndex((x) => drawnAs(x) === drawnAs(A[i]) && things(x).some((name) => known.has(name)));
     if (at < 0) continue;
-    places.set(A[i], i);
-    places.set(scenes.splice(at, 1)[0], i);
+    both.set(A[i], i);
+    both.set(groups.splice(at, 1)[0], i);
   }
-  if (places.size) match((x) => places.get(x), true);
+  if (both.size) match((x) => both.get(x), true);
   const before = pairs.length;
   match(look, true);
   // What two calls of a function have drawn goes together, if a loop in it does.

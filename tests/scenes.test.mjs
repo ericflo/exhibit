@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { filled } from "../src/lang/captions.js";
 import { LEAD, script } from "../src/lang/film.js";
-import { bounds } from "../src/lang/run.js";
+import { bounds, leaves } from "../src/lang/run.js";
 import { picture } from "../src/node/picture.js";
 import { all, compile, film, flatten, marks, near, says, seen, texts, worth, wrong } from "./help.mjs";
 
@@ -860,6 +860,22 @@ test("a line that is drawn only sometimes doesn't change which call is which", (
 }
 mark(n, there) = circle(1).at(3n, 0) if there`);
   for (const d of [0.1, 0.35, 0.8]) assert.ok(f.look(f.start(1) + d).some((m) => m.m === "circle" && m.p[0] === 6 && m.alpha === 1), `${d} s`);
+});
+test("the things of a group that stay don't go and come back when the first of them leaves", () => {
+  for (const look of ["lift(12)", "blur(3)", "fade(0.5)", "clip(square(900))", "seen(from: (0, 0, 9))"]) {
+    const f = film(`frame(1000, 1000)
+dots(xs) = { for x in xs { circle(0.2).at(x, 0).scale(${look.includes("seen") ? 1 : 200}) } }.${look}
+film {
+  "One two three."
+    dots([-1, 0, 1])
+  "Four five six."
+    dots([0, 1, 2])
+}`),
+      at = (t) => leaves(f.look(t)).filter((m) => m.m === "circle" || m.pts).flatMap((m) => [0, ...(m.cuts ?? [])].map((from, i) => (m.pts ? m.pts.slice(from, m.cuts?.[i]) : [m.p])))
+        .map((ring) => ring.reduce((sum, p) => sum + p[0], 0) / ring.length),
+      middle = at(0.5).sort((a, b) => a - b)[1];
+    for (let dt = 0; dt < 0.8; dt += 0.05) assert.ok(at(f.start(1) + dt).some((x) => near(x, middle, 1e-3 * (1 + Math.abs(middle)))), `${look}: the second one is missing after ${dt.toFixed(2)} s`);
+  }
 });
 test("the items of a loop over equal texts stay in their places when some of them get paler", () => {
   const f = film(`frame(1400, 400)
