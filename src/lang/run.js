@@ -1104,7 +1104,7 @@ export class Runtime {
   fade = (a, fade) => ({ m: "style", a, fade: min(1, max(0, fade)) });
   thick = (a, thick) => ({ m: "style", a, thick });
   outline = (a) => ({ m: "style", a, outline: true });
-  rimmed = (a, w, ink = this.theme.ink) => this.group([a, this.ink(this.pen(this.outline(a), w), ink)]);
+  rimmed = (a, pen, ink = this.theme.ink) => ({ m: "rimmed", a, edge: { pen: abs(pen), ink } });
   // The last two numbers of a dash say whether its ends are round, and at which angle they are cut. A dash without a length is
   // a dot.
   dashed = (a, on, off = on, from = 0, round = !on, slant = 0) => ({ m: "style", a: renewed(a, "dash"), dash: on == null || [abs(on), abs(off), from, +round, slant] });
@@ -1736,7 +1736,7 @@ function ticks(a, b, f, unit, most, least = 0) {
 function graphs(pic, out = []) {
   if (pic.m === "graph") out.push(pic);
   else if (pic.m === "group") for (const p of pic.items) graphs(p, out);
-  else if (["style", "enter", "draw", "layer", "fill"].includes(pic.m)) graphs(pic.a, out);
+  else if (DRESS.has(pic.m) && pic.m !== "boxed") graphs(pic.a, out);
   else if (pic.m === "morph") graphs(pic.a, out), graphs(pic.b, out);
   return out;
 }
@@ -1931,7 +1931,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
 // What a style adds to the one around it
 const worn = (pic, st) => ({
   ...st, ink: pic.ink ?? st.ink, fill: pic.ink ? null : st.fill, thick: st.thick * (pic.thick ?? 1),
-  outline: st.outline || !!pic.outline, dash: pic.dash?.length ? pic.dash : st.dash || !!pic.dash, glow: st.glow || !!pic.glow, sharp: st.sharp || !!pic.sharp,
+  outline: st.outline || !!pic.outline, rim: st.rim || !!pic.rim, dash: pic.dash?.length ? pic.dash : st.dash || !!pic.dash, glow: st.glow || !!pic.glow, sharp: st.sharp || !!pic.sharp,
   bold: st.bold || !!pic.bold, font: pic.font ?? st.font, letter: pic.letter ?? st.letter, spaced: pic.spaced ?? st.spaced, leading: pic.leading ?? st.leading, align: pic.align ?? st.align, pen: pic.pen ?? st.pen, tip: pic.pen == null ? st.tip : pic.tip, tube: pic.pen == null ? st.tube : !!pic.tube,
   via: pic.via ? within(st.via, pic.via) : st.via,
 });
@@ -1961,6 +1961,10 @@ function layOut(pic, m, st, out) {
       out.level = top;
       return out;
     }
+    // The shape again as a line, on top of it
+    case "rimmed":
+      flatten(pic.a, m, st, out);
+      return flatten({ m: "style", a: renewed(renewed(pic.a, "pen"), "ink"), ...pic.edge, tip: null, outline: true, rim: true }, m, st, out);
     case "graph":
       // This is around a whole picture, so it includes the graphs in it.
       if (st.graph !== "on") [m, st] = onGraph(pic.grow ? [pic, ...graphs(pic.a).map((g) => ({ ...g, both: true }))] : [pic], m, st);
@@ -2119,7 +2123,7 @@ function layOut(pic, m, st, out) {
     }
     case "boxed": {
       // Without a color of its own, what is in it gets one that can be read.
-      const on = st.outline ? { ...st, outline: false } : { ...st, ink: st.fill ? null : { on: st.ink }, fill: null };
+      const on = st.outline ? { ...st, outline: false, rim: false } : { ...st, ink: st.fill ? null : { on: st.ink }, fill: null };
       const [outer, x, flat] = plane(m, st),
         inside = x === ID ? sizing(pic.a, flat) : flatten(pic.a, x, { ...flat, whole: true }),
         words = inside.filter((x) => x.m === "text"),
@@ -2141,11 +2145,13 @@ function layOut(pic, m, st, out) {
           if (far < 1) {
             const wide = b[2] - b[0];
             out[at].pts = upTo(out[at].pts, [m[0] / long, m[1] / long], (far * wide + side) / (wide + 2 * side));
-            add(whole(flatten(dress(pic.a, { said: null }), m, on), 1, { clip: [out[at].pts] }, true), out);
+            if (!st.rim) add(whole(flatten(dress(pic.a, { said: null }), m, on), 1, { clip: [out[at].pts] }, true), out);
             out[at].holds = out.length - from;
             return out;
           }
         }
+        // An edge goes around the box and not around the letters in it.
+        if (st.rim) return out;
         flatten(pic.a, m, on, out);
         if (from > at) out[at].holds = out.length - from; // so many marks after it are in it
         return out;
@@ -2158,6 +2164,7 @@ function layOut(pic, m, st, out) {
       const from = out.length;
       flatten(far < 1 ? dress(pic.a, { said: null }) : pic.a, m, on, out);
       plate.of = out.slice(from);
+      if (st.rim) out.length = from; // only its box has an edge
       if (far < 1) for (const x of ((plate.far = far), plate.of)) x.under = plate;
       return out;
     }
@@ -2298,6 +2305,7 @@ function layOut(pic, m, st, out) {
     f.trail = pic.trail;
     if (pic.cuts) f.cuts = pic.cuts;
   } else if (pic.m === "text") {
+    if (st.rim) return out; // letters have no edge
     // Text with a size of 1 is as high as one twentieth of the picture's width. Each field has a line of its own, because
     // engines make objects slow if many fields are added to them by Object.assign.
     f.p = X([0, 0]);
@@ -2672,7 +2680,7 @@ function oval(r, m, page, z) {
 
 const pinned = ([a, b, c, d], [x, y] = [0, 0]) => [a, b, c, d, x - a * x - c * y, y - b * x - d * y];
 // The picture inside its styles.
-const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill", "loose"]);
+const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill", "loose", "rimmed"]);
 const bare = (p) => (DRESS.has(p.m) ? bare(p.a) : p);
 // What is behind or beside the pictures doesn't move as they do.
 const isGround = (p) => ["paper", "sound", "frame"].includes(bare(p).m);

@@ -1062,3 +1062,20 @@ test("a picture with a name turns into a call of the same function", () => {
   assert.equal(boxes(`name = "tea"\nsmall = box(name, 80).at(-200, 0) #navy`, `name.box(200)`), 1);
   assert.notEqual(boxes(`small = box("tea", 80).at(-200, 0)`, `box("coffee", 200)`), 1, "another thing");
 });
+test("an edge goes around the box of a text and not around its letters", () => {
+  const edge = marks('frame(100, 100)\n"hill".size(10).boxed(4, 2).ink(#ffc030).edged(2, #ff0000)');
+  assert.deepEqual(edge.filter((m) => m.m === "path" || m.m === "text").map((m) => [m.m, !!m.fill]), [["path", true], ["text", false], ["path", false]]);
+  assert.deepEqual(marks('"hill".boxed.edged(0.1)').map((m) => [m.m, m.of?.length]), [["plate", 1], ["text", undefined], ["plate", 1]], "without a frame");
+  assert.equal(texts(marks('"hill".edged(0.1, #ff0000)')).length, 1, "a text without a box stays as it is");
+  // Box and edge are one picture, for colors and for what comes one after the other
+  const two = marks('frame(100, 100)\n{ circle(9).edged(2, #ff0000) #00ff00; "a" }');
+  assert.deepEqual(two.filter((m) => m.m === "circle").map((m) => inkOf(m.ink, "light").slice(0, 3)), [[0, 1, 0], [1, 0, 0]]);
+  const turns = film('frame(400, 400)\nfilm {\n  "One two three."\n    row(9) { circle(20).edged(4); circle(30) } by cut every 1s\n}');
+  assert.equal(turns.look(turns.start(0) + 0.6).filter((m) => m.m === "circle").length, 2, "the first circle and its edge");
+  // The edge of a marker runs along with the voice, like the marker
+  const f = film('frame(400, 400)\nfilm {\n  "It is on the hill now."\n    said.part("on the hill").boxed(4, 2).ink(#ffc030).edged(2, #ff0000).spoken.size(20)\n}'),
+    wide = (t) => f.look(t).filter((m) => m.m === "path").map((m) => box(m)).map((b) => Math.round(b[2] - b[0]));
+  const half = wide(f.word("the") + 0.05), whole = wide(f.start(0) + 3);
+  assert.equal(half.length, 2);
+  assert.ok(Math.abs(half[0] - half[1]) < 2 && half[0] < 0.9 * whole[0] && Math.abs(whole[0] - whole[1]) < 2, `${half} of ${whole}`);
+});

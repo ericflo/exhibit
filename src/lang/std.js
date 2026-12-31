@@ -639,7 +639,7 @@ def("tube(p: pic, r: num, end: num?)", "Draw lines as round bars with this radiu
   const t = [r, end].filter(Boolean).reduce((t, v) => measured(C, n, { t }, v, "tube"), p.t);
   return C.val(t, `R.tube(${[p, r, end].filter(Boolean).map((v) => C.js(v)).join(", ")})`, any(p, r, end));
 }, { eg: "line((0, 0), (3, 1)).tube(0.2)" });
-def("edged(p: pic, w: num, color: color?)", "A shape with a line around it. w is the width of the line, and without a color it has that of the ink.", (C, S, n, { p, w, color }) =>
+def("edged(p: pic, w: num, color: color?)", "A shape with a line around it. w is the width of the line, and without a color it has that of the ink. A boxed text gets the line around its box.", (C, S, n, { p, w, color }) =>
   C.val(measured(C, n, p, w, "edged"), `R.rimmed(${C.js(p)}, ${C.js(w)}${color ? `, ${C.js(color)}` : ""})`, any(p, w, color)), { eg: "square(2).edged(0.1) #gold" });
 def("outline(p: pic, w: num?)", "Draw only the edge of a shape. w is the width of the line, in the units of the picture.", (C, S, n, { p, w }) =>
   w ? C.val(measured(C, n, p, w, "outline"), `R.pen(R.outline(${C.js(p)}), ${C.js(w)})`, any(p, w)) : C.val(p.t, `R.outline(${C.js(p)})`, p.dyn), { show: "outline(p, w)", eg: "square(2).outline" });
