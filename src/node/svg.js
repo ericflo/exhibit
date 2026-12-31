@@ -1,5 +1,5 @@
 // The same canvas, but it writes an SVG file instead of drawing pixels.
-import { shapeOf } from "./canvas.js";
+import { gradient, shapeOf } from "./canvas.js";
 import { pngOf } from "./png.js";
 
 const n = (x) => +x.toFixed(2);
@@ -8,12 +8,11 @@ const ink = (s) => {
   const m = s.match(/[\d.]+/g).map(Number);
   return [`#${m.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, "0")).join("")}`, m[3] ?? 1];
 };
-const gradient = (at) => ({ at, stops: [], addColorStop(k, c) { this.stops.push([k, ...ink(c)]); } });
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 const STATE = ["fillStyle", "strokeStyle", "lineWidth", "lineCap", "globalAlpha", "font", "textAlign", "dash", "turn", "groups", "shadowColor", "shadowBlur", "shadowOffsetX", "shadowOffsetY"];
 export class Svg {
   constructor(w, h, paper) {
-    Object.assign(this, { width: w, height: h, paper, out: [], defs: [], d: "", dash: [], stack: [], turn: null, groups: 0, fillStyle: "rgba(0,0,0,1)", strokeStyle: "rgba(0,0,0,1)", lineWidth: 1, lineCap: "round", globalAlpha: 1, font: "", textAlign: "center", shadowBlur: 0 });
+    Object.assign(this, { width: w, height: h, paper, out: [], defs: [], d: "", dash: [], stack: [], turn: null, groups: 0, fillStyle: "rgba(0,0,0,1)", strokeStyle: "rgba(0,0,0,1)", lineWidth: 1, lineCap: "round", globalAlpha: 1, font: "", textAlign: "center", shadowBlur: 0, gradients: new Map() });
   }
   // Adds something that shapes refer to, and returns its address.
   def(make) {
@@ -48,17 +47,18 @@ export class Svg {
   createPattern(image) {
     return { image, setTransform(m) { this.map = [m.a, m.b, m.c, m.d, m.e, m.f]; } };
   }
-  createRadialGradient(x0, y0, r0, x, y, r) {
-    return gradient(`radialGradient fx="${n(x0)}" fy="${n(y0)}" cx="${n(x)}" cy="${n(y)}" r="${n(r)}"`);
-  }
-  createLinearGradient(x0, y0, x, y) {
-    return gradient(`linearGradient x1="${n(x0)}" y1="${n(y0)}" x2="${n(x)}" y2="${n(y)}"`);
-  }
+  createRadialGradient = gradient;
+  createLinearGradient = gradient;
   // The attributes for a color, a gradient or a pattern
   tone(style, name) {
     if (style.stops) {
-      const stops = style.stops.map(([k, c, a]) => `<stop offset="${fine(k)}" stop-color="${c}"${a < 1 ? ` stop-opacity="${n(a)}"` : ""}/>`).join("");
-      return ` ${name}="${this.def((id) => `<${style.at} id="${id}" gradientUnits="userSpaceOnUse">${stops}</${style.at.split(" ")[0]}>`)}"`;
+      if (!this.gradients.has(style)) {
+        const stops = style.stops.map(([k, s]) => (([c, a]) => `<stop offset="${fine(k)}" stop-color="${c}"${a < 1 ? ` stop-opacity="${n(a)}"` : ""}/>`)(ink(s))).join(""),
+          [x, y, ...at] = style.at.map(n),
+          [kind, places] = at.length > 2 ? ["radialGradient", `fx="${x}" fy="${y}" cx="${at[1]}" cy="${at[2]}" r="${at[3]}"`] : ["linearGradient", `x1="${x}" y1="${y}" x2="${at[0]}" y2="${at[1]}"`];
+        this.gradients.set(style, this.def((id) => `<${kind} ${places} id="${id}" gradientUnits="userSpaceOnUse">${stops}</${kind}>`));
+      }
+      return ` ${name}="${this.gradients.get(style)}"`;
     }
     if (style.image) {
       const { w, h } = style.image;

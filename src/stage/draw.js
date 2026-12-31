@@ -1,7 +1,7 @@
 // Draws marks on a canvas. Lines, dots and labels have a fixed size on screen, whatever the scale of the
 // picture.
 import { bounds, corners, flatten, leaves, rounded } from "../lang/run.js";
-import { css, inkOf, mixc, shade } from "../lang/color.js";
+import { bright, css, inkOf, mixc, shade } from "../lang/color.js";
 import { blanks, dressOf, fontOf, halfBox, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
 
 export class Camera {
@@ -198,6 +198,8 @@ export function drawMarks(ctx, marks, cam, how) {
     c.beginPath();
     for (const pts of loops) pts.forEach((p, i) => (i ? c.lineTo(px(p[0]), py(p[1])) : c.moveTo(px(p[0]), py(p[1])))), c.closePath();
   };
+  // How far beyond a group its blur and its shadow go
+  const reach = ({ lift, blur }) => ((lift ? 4.5 * Math.hypot(lift[0], lift[1]) : 0) + 3 * (blur || 0)) * s;
   // The part of the canvas that these marks can cover, with their lines, shadows and soft edges
   const room = (marks) => {
     let r = null;
@@ -215,12 +217,12 @@ export function drawMarks(ctx, marks, cam, how) {
           w = widthOf(m) * size;
         b = m.lin ? [x - w, y - w, x + w, y + w] : [x - (m.ox > 0 ? 0 : m.ox < 0 ? w : w / 2), y - size, x + (m.ox > 0 ? w : m.ox < 0 ? 0 : w / 2), y + 0.35 * size];
       } else {
-        b = bounds([m]);
+        b = bounds([m.view ? { ...m, view: null } : m]); // Outside of the camera's view, things are drawn too.
         b &&= [px(b[0]), py(b[3]), px(b[2]), py(b[1])];
         out = m.m === "text" ? 0.3 * m.size * s : (m.pen ? m.pen * s : unit * 0.0125 * Math.max(1, m.thick ?? 1)) * (m.head ? 5 : 1);
       }
       if (!b || b[0] >= b[2] + 2 * out || b[1] >= b[3] + 2 * out) continue;
-      out += ((m.lift ? 4.5 * Math.hypot(m.lift[0], m.lift[1]) : 0) + (m.blur ? 3 * m.blur : 0)) * s + 1;
+      out += reach(m) + 1;
       b = [b[0] - out, b[1] - out, b[2] + out, b[3] + out];
       r = r ? [Math.min(r[0], b[0]), Math.min(r[1], b[1]), Math.max(r[2], b[2]), Math.max(r[3], b[3])] : b;
     }
@@ -233,7 +235,7 @@ export function drawMarks(ctx, marks, cam, how) {
   const stencils = new Set(marks.map((m) => m.stencil)),
     whole = (m) => m.alpha < 1 || m.lift || m.blur || m.mask || m.stencil || stencils.has(m);
   const fill = (c, m, more) => {
-    drawMarks(c, m.of, cam, { ...how, small, ...more, theme: known(m) });
+    drawMarks(c, m.of, cam, { ...how, small, ...more, theme: known(m), beyond: (how.beyond ?? 0) + reach(m) / s });
     if (m.stencil) sheets.cut(c, more.ready ? more.ready.get(m.stencil) : (c) => drawMarks(c, m.stencil.of, cam, { ...how, small }));
     if (m.lift && m.clip) sheets.keep(c, "#000", (c) => outline(m.clip, c));
     const by = m.mask && tone?.(ctx, m.mask, theme, true),
@@ -246,7 +248,7 @@ export function drawMarks(ctx, marks, cam, how) {
       find = (marks, level, within) => {
         for (const m of marks) {
           if (m.m !== "layer" || m.alpha <= 0.002) continue;
-          const at = whole(m) ? ((b) => b && sheets.area(ctx, b, within))(room([m])) : within;
+          const at = whole(m) ? ((b) => b && sheets.area(ctx, b, within, reach(m)))(room([m])) : within;
           if (whole(m) && at) (found[level] ??= []).push({ m, at, blur: (m.blur || 0) * s, boxes: [] });
           if (!whole(m) || at) find(m.of, whole(m) ? level + 1 : level, at);
           if (m.stencil && at) stencils.add(m.stencil), find([m.stencil], level + 1, at);
@@ -280,7 +282,7 @@ export function drawMarks(ctx, marks, cam, how) {
       boxes?.push(...group.boxes);
       sheets.put(ctx, group, looks);
     } else if (!ready) {
-      const sheet = sheets.open(ctx);
+      const sheet = sheets.open(ctx, room([m]), reach(m));
       fill(sheet, m, { boxes });
       sheets.close(ctx, sheet, looks);
     }
@@ -294,7 +296,7 @@ export function drawMarks(ctx, marks, cam, how) {
       ctx.lineCap = ctx.lineJoin = "round";
       continue;
     }
-    const pattern = m.paint && tone?.(ctx, m.paint, theme);
+    const pattern = m.paint && tone?.(ctx, m.paint, theme, false, how.beyond);
     if (m.paint?.image && !pattern) continue; // the file hasn't arrived yet
     const
       ink = inkOf(m.ink, theme),
@@ -317,7 +319,7 @@ export function drawMarks(ctx, marks, cam, how) {
     const line = (width) => {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
-      ctx.lineCap = m.dash?.length && !m.dash[3] ? "butt" : "round";
+      ctx.lineCap = m.butt || (m.dash?.length && !m.dash[3]) ? "butt" : "round";
       ctx.setLineDash(m.dash?.length ? m.dash.slice(0, 2).map((d) => d * s) : m.dash ? [width * 0.1, width * 3.2] : []);
       ctx.lineDashOffset = m.dash?.length ? -m.dash[2] * s : 0;
       ctx.stroke();
@@ -329,10 +331,11 @@ export function drawMarks(ctx, marks, cam, how) {
       ctx.arc(px(m.p[0]), py(m.p[1]), r, 0, 7);
       ctx.fill();
     } else if (m.m === "circle") {
-      ctx.beginPath();
-      ctx.arc(px(m.p[0]), py(m.p[1]), Math.max(0, m.r * s), 0, 7);
-      if (m.fill) (ctx.fillStyle = m.light && !pattern ? glossy(ctx, px(m.p[0]), py(m.p[1]), m.r * s, m.light, ink, m.alpha) : color), ctx.fill();
-      else line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)));
+      const plain = !m.light || pattern;
+      if (plain) ctx.beginPath(), ctx.arc(px(m.p[0]), py(m.p[1]), Math.max(0, m.r * s), 0, 7);
+      if (!m.fill) line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)));
+      else if (plain) (ctx.fillStyle = color), ctx.fill();
+      if (m.light && (!pattern || m.paint.ball === 1)) glossy(ctx, px(m.p[0]), py(m.p[1]), m.r * s, m.light, ink, m.alpha, !!pattern);
     } else if (m.m === "path") path(ctx, m, ink, color, px, py, pen || Math.max(0.35, w * Math.max(0.08, m.thick)), line, pen ? 5 * pen : unit * 0.03);
     else if (m.m === "plate") {
       const r = edges(m);
@@ -351,7 +354,7 @@ export function drawMarks(ctx, marks, cam, how) {
       ctx.textBaseline = "alphabetic";
       const long = widthOf(m) * size,
         left = x - (m.ox > 0 ? 0 : m.ox < 0 ? long : long / 2);
-      if (boxes && (!m.set || m.print)) {
+      if (boxes && !m.shade && (!m.set || m.print)) {
         // The words that have appeared so far
         const there = m.said || m.typed != null ? pieces(m).filter((p) => p.alpha > 0.25) : null,
           a = left + (there?.[0]?.x ?? 0) * size,
@@ -406,11 +409,73 @@ function toned(ctx, { tone: { line: [a, b, c, d], stops }, alpha }, px, py, them
   for (const [k, ink] of stops) out.addColorStop(Math.min(1, Math.max(0, k)), css(inkOf(ink, theme), alpha));
   return out;
 }
-// The colors of a ball at x, y, which is lightest on the side that the light comes from
-function glossy(ctx, x, y, r, [lx, ly], ink, alpha) {
-  const tone = ctx.createRadialGradient(x + 0.5 * r * lx, y - 0.5 * r * ly, 0, x, y, r);
-  for (const [k, to, part] of [[0, 1, 0.42], [0.3, 1, 0.16], [0.6, 0, 0.05], [0.86, 0, 0.3], [1, 0, 0.5]]) tone.addColorStop(k, css([...ink.slice(0, 3).map((c) => c + (to - c) * part), ink[3] ?? 1], alpha));
-  return tone;
+// A ball of plastic at x, y. light is the direction to the light: to the right, up and out of the picture. A painted one has its
+// colors already. All balls of a color are the same one, which has a radius of 100, in other sizes.
+function glossy(ctx, x, y, r, light, ink, alpha, painted) {
+  const { rim, middle, shine, glass, pane } = shades(ctx, light, ink, alpha),
+    fill = (style) => ((ctx.fillStyle = style), ctx.fill());
+  ctx.save();
+  ctx.transform(r / 100, 0, 0, r / 100, x, y);
+  ctx.beginPath();
+  ctx.arc(0, 0, 100, 0, 7);
+  // The first gradient is right at the rim. In the middle the ball is brighter, or darker if the light is behind it.
+  if (!painted) fill(rim), fill(middle);
+  if (r >= 2) {
+    // Around the rim one sees the light of the room, and at the top a window.
+    fill(shine);
+    ctx.beginPath();
+    pane.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)));
+    fill(glass);
+  }
+  ctx.restore();
+}
+// The colors of a ball, which are the same for all those of one color that the same light shines on
+const lit = new WeakMap();
+function shades(ctx, light, ink, alpha) {
+  if (!lit.has(light)) lit.set(light, new Map());
+  const known = lit.get(light),
+    key = `${ink} ${alpha}`;
+  if (!known.has(key)) {
+    const { sqrt, hypot, max, min } = Math,
+      [a, b, c] = light,
+      flat = hypot(a, b),
+      [u, v] = flat > 1e-6 ? [(100 * a) / flat, (-100 * b) / flat] : [0, -100],
+      side = c < 0 ? -1 : 1,
+      most = c < 0 ? 0.5 : 1.02,
+      steps = [0, 0.2, 0.4, 0.6, 0.8, 1],
+      tone = (k, part = 1) => css([...ink.slice(0, 3).map((c) => min(1, c * k)), (ink[3] ?? 1) * part], alpha),
+      white = (part) => css([1, 1, 1, part], alpha),
+      made = (gradient, color) => {
+        for (const k of steps) gradient.addColorStop(k, color(k));
+        return gradient;
+      },
+      // The window's directions to the right and up. The ball mirrors a point of it where it faces halfway between it and the reader.
+      p = hypot(c, a) > 1e-6 ? [c / hypot(c, a), 0, -a / hypot(c, a)] : [1, 0, 0],
+      q = [b * p[2], c * p[0] - a * p[2], -b * p[0]],
+      corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]],
+      shine = ctx.createRadialGradient(0, 0, 0, 0, 0, 100);
+    for (const [k, part] of [[0, 0], [0.8, 0], [0.9, 0.015], [0.96, 0.05], [1, 0.16]]) shine.addColorStop(k, white(part));
+    known.set(key, {
+      rim: made(ctx.createLinearGradient(-u, -v, u, v), (k) => tone(bright(flat * (2 * k - 1)))),
+      middle: made(ctx.createRadialGradient(side * flat * u, side * flat * v, 0, 0, 0, 100), (k) => {
+        const at = side * (flat * (1 - k) - k),
+          rim = bright(flat * at),
+          part = most === rim ? 1 : (bright(flat * at + c * sqrt(max(0, 1 - at * at))) - rim) / (most - rim);
+        return tone(most, min(1, max(0, part)));
+      }),
+      shine,
+      glass: white(0.8),
+      pane: corners.flatMap(([i, j], n) => [0, 0.25, 0.5, 0.75].map((k) => {
+        const [i1, j1] = corners[(n + 1) % 4],
+          [s, t] = [0.3 * (i + k * (i1 - i)), 0.3 * (j + k * (j1 - j))],
+          way = [a + s * p[0] + t * q[0], b + s * p[1] + t * q[1], c + s * p[2] + t * q[2]],
+          far = hypot(...way),
+          half = [way[0] / far, way[1] / far, way[2] / far + 1];
+        return [(100 * half[0]) / hypot(...half), (-100 * half[1]) / hypot(...half)];
+      })),
+    });
+  }
+  return known.get(key);
 }
 function path(ctx, m, ink, color, px, py, width, line, head) {
   const { pts } = m;
@@ -434,13 +499,14 @@ function path(ctx, m, ink, color, px, py, width, line, head) {
     ctx.lineCap = "round";
     return;
   }
-  const cuts = m.cuts && new Set(m.cuts);
+  const cuts = m.cuts && new Set(m.cuts),
+    loop = m.closed && !m.fill; // What is filled is closed anyway, and saying so takes long if there are hundreds of outlines.
   ctx.beginPath();
   ctx.moveTo(px(pts[0][0]), py(pts[0][1]));
   for (let i = 1; i < pts.length; i++)
-    if (cuts?.has(i)) (m.closed && ctx.closePath()), ctx.moveTo(px(pts[i][0]), py(pts[i][1]));
+    if (cuts?.has(i)) (loop && ctx.closePath()), ctx.moveTo(px(pts[i][0]), py(pts[i][1]));
     else ctx.lineTo(px(pts[i][0]), py(pts[i][1]));
-  if (m.closed) ctx.closePath();
+  if (loop) ctx.closePath();
   if (m.fill) {
     ctx.fillStyle = color;
     ctx.fill();

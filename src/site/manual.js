@@ -221,9 +221,14 @@ export const FORMS = [
   ["Space", [
     ["square(2).raised(1)", "A block, which is gray if it has no color. A circle makes a cylinder this way, and a line makes a wall. Without a camera, the picture is seen from the front, and the reader can turn it."],
     ["{\n  square(6) #leaf\n  ball(1).at(0, 0, 1) #gold\n}.seen(from: (2, -9, 5))", "What a camera sees from there. x goes to the right, y away from us and z up, and a flat picture lies on the ground, where z is 0. The camera looks at (0, 0, 0), or at the point that you give it with to."],
-    ["eye = (from: (0, -9, 4), to: (0, 0, 1), zoom: 1.5)", "A camera with a name. town.seen(eye) is the town, (3, 1, 2).seen(eye) is the place of that point in the picture, and view(ground, eye) paints what fits behind it.", "@\nsquare(2).raised(1).seen(eye)"],
+    ["eye = (from: (0, -9, 4), zoom: 1.5)", "A camera with a name. town.seen(eye) is the town, (3, 1, 2).seen(eye) is the place of that point in the picture, and view(ground, eye) paints what fits behind it.", "@\nsquare(2).raised(1).seen(eye)"],
     ["circle(1).tilt(90°).at(0, 2, 1)", "Stands a flat picture up. Here its middle is 2 behind the origin and 1 above the ground. If p is a point on the ground, at(p, 1) is 1 above it."],
     ["\"summit\".at(1, 2, 3)", "A label in space, which always faces the reader and has the same size at any distance. With size it lies flat like other pictures, and .size(0.5).facing turns towards the camera."],
+    ["town.seen(from: (0, -9, 4), blur: 0.1)", "With a lens, what is nearer or farther than the place that the camera looks at gets blurred. blur is how wide the lens is, in units of space.", "town = for k in -1..3 { square(1).raised(1).at(1.5k, 3k) }\n@"],
+    ["{\n  square(6) #cream\n  town.shadow\n  town\n}.seen(from: (0, -9, 4), light: (-2, -1, 2))", "A shadow on the ground is a picture of its own, so it stands between the ground and the things. light points to where the light comes from, which is the upper left if you don’t say it.", "town = square(2).raised(1)\n@"],
+    ["ball(1).fill(p => if p.z > 0.8 then #white else #teal)", "Colors a ball with a function, which gets points of its surface. If the function has a second input, that says how much light falls on the point, from −1 to 1, and the ball gets no other light: (p, light) => mix(#navy, #cream, light)."],
+    ["line((0, 0), (0, 9)).pen(0.5)", "A line on a flat picture is painted on its plane, so this one gets narrower with distance. A line between points in space is as wide from all sides, like a wire.", "{ @ }.seen(from: (0, -9, 4))"],
+    ["line((0, 0, 0), (1, 1, 2)).tube(0.1)", "Draws a line as a round bar. path and curve take points in space too, and circle(1).tube(0.1) is a ring."],
     ["film {\n  \"From the front.\"\n    town.seen(from: (0, -9, 4))\n  \"And from the left.\"\n    town.seen(from: (-9, 0, 4))\n}", "If two sentences show the same thing from two places, the camera goes around it from one to the other.", "town = square(2).raised(1)\n@"],
   ]],
   ["Pixels", [

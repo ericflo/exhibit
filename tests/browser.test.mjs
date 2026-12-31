@@ -575,7 +575,7 @@ test("dragging a picture in space turns it, unless a dial moves what is dragged"
     at = (q) => p.evaluate(([x, y, z]) => {
       const S = window.exhibit.stage,
         r = S.canvas.getBoundingClientRect(),
-        q = S.cam.to(S.R.spotted([x, y, z], [3, -12, 7], [0, 0, 1], 1));
+        q = S.cam.to(S.R.spotted([x, y, z], { from: [3, -12, 7], to: [0, 0, 1], zoom: 1 }));
       return [r.left + q[0], r.top + q[1]];
     }, q),
     drag = async ([x, y], dx, dy) => {

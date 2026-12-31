@@ -9,7 +9,7 @@ import { FPS, HAIR, flowApi, same } from "./flows.js";
 import { explain } from "./why.js";
 import { Tape, flat, tree1, tree2, unflat } from "./tape.js";
 import { Followed, askAlong } from "./aim.js";
-import { FLOOR, arriving, camera, flown, look as seenBy, onto, orbited, planeAt, raise, sizeOf, spot, tilted } from "./space.js";
+import { FLOOR, arriving, camera, drawnOut, flown, look as seenBy, onto, orbited, planeAt, raise, reach, seenFrom, sizeOf, spot, tilted } from "./space.js";
 
 const { ceil, PI, abs, min, max, floor, round, hypot, sqrt, cos, sin, tan, sign } = Math;
 const TAU = 2 * PI;
@@ -561,10 +561,10 @@ export class Runtime {
       id = (this.memories = (this.memories ?? 0) + 1);
     let missed = 0;
     return (uses) => {
-      if (R.drawn || (missed > 100 && R.frameNo % 16)) return new Note();
+      if (R.drawn || R.eyes || (missed > 100 && R.frameNo % 16)) return new Note();
       if (R.frameNo - R.sorted > 100) (R.older = R.newer), (R.newer = new Map()), (R.sorted = R.frameNo);
       const at = `${id}|${R.site}|${R.k}`,
-        by = [ruling(), R.margin, ...R.middle, ...R.theme.ink, ...R.theme.paper, R.papers.get(R.scene ?? R.current)],
+        by = [ruling(), R.margin, ...(R.sheet ?? []), ...R.middle, ...R.theme.ink, ...R.theme.paper, R.papers.get(R.scene ?? R.current)],
         was = R.newer.get(at) ?? R.older.get(at);
       if (was && uses.every((x, i) => was.uses[i] === UNUSED || unchanged(R.evaluated(x), was.uses[i])) && by.every((x, i) => x === was.by[i])) {
         missed = 0;
@@ -1053,20 +1053,20 @@ export class Runtime {
   tilt = (a, by) => ({ m: "tilt", a, by });
   raised = (a, h) => ({ m: "raised", a, h });
   facing = (i, a) => ({ ...this.leaf("facing", i), a });
+  shade = (a, dark) => ({ m: "shade", a, dark: min(1, max(0, dark)) });
   ball(i, r) {
     return this.leaf("circle", i, { r: abs(r), fill: true, ball: true });
   }
   // The square that a camera shows is as large as the smaller side of the page.
   half = () => (this.sheet ? min(...this.sheet) / 2 : 1);
-  seen(i, a, from, to, zoom) {
-    const eye = { from, to, zoom };
+  seen(i, a, eye) {
     // While a mark is examined, the cameras stay where they were at first (see grab.js).
     if (this.eyes && !this.eyes.has(i)) this.eyes.set(i, eye);
-    return this.leaf("seen", i, { a, ...(this.eyes?.get(i) ?? eye), half: this.half() });
+    return this.leaf("seen", i, { a, eye: this.eyes?.get(i) ?? eye, half: this.half(), page: this.sheet ? [...this.sheet, this.middle] : [2, 2] });
   }
   // The place of a point in what the camera sees. A point behind the camera has none.
-  spotted(q, from, to, zoom) {
-    const p = spot(camera(orbited(from, to, this.orbit), to, zoom), q),
+  spotted(q, eye) {
+    const p = spot(camera({ ...eye, from: orbited(eye.from, eye.to, this.orbit) }), q),
       k = this.half();
     return p ? [k * p[0], k * p[1]] : [NaN, NaN];
   }
@@ -1079,9 +1079,11 @@ export class Runtime {
   thick = (a, thick) => ({ m: "style", a, thick });
   outline = (a) => ({ m: "style", a, outline: true });
   rimmed = (a, w, ink = this.theme.ink) => this.group([a, this.ink(this.pen(this.outline(a), w), ink)]);
-  // The last number of a dash is 1 if its ends are round. A dash without a length is a dot.
-  dashed = (a, on, off = on, from = 0, round = !on) => ({ m: "style", a: renewed(a, "dash"), dash: on == null || [abs(on), abs(off), from, +round] });
-  pen = (a, pen) => ({ m: "style", a: renewed(a, "pen"), pen: abs(pen) });
+  // The last two numbers of a dash say whether its ends are round, and at which angle they are cut. A dash without a length is
+  // a dot.
+  dashed = (a, on, off = on, from = 0, round = !on, slant = 0) => ({ m: "style", a: renewed(a, "dash"), dash: on == null || [abs(on), abs(off), from, +round, slant] });
+  pen = (a, pen, tip) => ({ m: "style", a: renewed(a, "pen"), pen: abs(pen), tip: tip == null ? null : abs(tip) });
+  tube = (a, r, tip) => ({ ...this.pen(this.outline(a), 2 * r, tip == null ? null : 2 * tip), tube: true });
   glow = (a) => ({ m: "style", a, glow: true });
   pixelated = (a) => ({ m: "style", a, sharp: true });
   // These draw a picture as a whole: its shadow, a part of it, or a blurred copy of it.
@@ -1239,8 +1241,8 @@ export class Runtime {
     const ends = [0, ...cuts, pts.length];
     return this.group(cuts.concat(0).map((_, n) => ({ ...this.leaf("path", i, { pts: pts.slice(ends[n], ends[n + 1]), closed: false, fill: false, trail: fades && [ends[n] / pts.length, ends[n + 1] / pts.length] }), k: this.k + "~" + n })).filter((l) => l.pts.length > 1));
   }
-  paint(i, shader, u, fields) {
-    return this.leaf("gpu", i, { shader, u, fields: fields.map(paced) });
+  paint(i, shader, u, fields, ball) {
+    return this.leaf("gpu", i, { shader, u, fields: fields.map(paced), ball });
   }
   view(i, shader, u, fields, from, to, zoom, fn) {
     return this.leaf("gpu", i, { shader, u, fields: fields.map(paced), cam: { from, to, zoom, fn } });
@@ -1561,7 +1563,7 @@ export const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[
 // stretches it.
 // whole: as it will be when everything in it has appeared, which is how a picture is measured
 // open: what a camera sees stays a mark of its own, which can turn into what another camera sees
-export const PLAIN = { open: false, ink: null, fill: null, thick: 1, outline: false, dash: false, glow: false, bold: false, font: null, letter: 0, spaced: 0, leading: 0, align: null, pen: 0, z: 0, graph: undefined, on: null, whole: false, space: null, orbit: null };
+export const PLAIN = { open: false, ink: null, fill: null, thick: 1, outline: false, dash: false, glow: false, bold: false, font: null, letter: 0, spaced: 0, leading: 0, align: null, pen: 0, tip: null, tube: false, z: 0, graph: undefined, on: null, whole: false, space: null, orbit: null };
 
 const unitTail = (u) => (u === "°" || u === "%" ? u : " " + u);
 // Round numbers between two ends, in the unit that is printed.
@@ -1757,7 +1759,8 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   if (!notes) return layOut(pic, m, st, out);
   const from = out.level ?? 0,
     by = ruling();
-  let note = notes.find((x) => x.from === from && x.by === by && x.m.every((v, i) => v === m[i]) && x.st.fill === st.fill && unchanged(x.st, st));
+  // What moves is most often in another place, so that is compared first.
+  let note = notes.find((x) => x.from === from && x.by === by && unchanged(x.m, m) && unchanged(x.st.space, st.space) && x.st.fill === st.fill && unchanged(x.st, st));
   if (!note) {
     notes.unshift({ from, by, m, st, marks: null });
     notes.length = min(notes.length, 4);
@@ -1777,13 +1780,14 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
 const worn = (pic, st) => ({
   ...st, ink: pic.ink ?? st.ink, fill: pic.ink ? null : st.fill, thick: st.thick * (pic.thick ?? 1),
   outline: st.outline || !!pic.outline, dash: pic.dash?.length ? pic.dash : st.dash || !!pic.dash, glow: st.glow || !!pic.glow, sharp: st.sharp || !!pic.sharp,
-  bold: st.bold || !!pic.bold, font: pic.font ?? st.font, letter: pic.letter ?? st.letter, spaced: pic.spaced ?? st.spaced, leading: pic.leading ?? st.leading, align: pic.align ?? st.align, pen: pic.pen ?? st.pen,
+  bold: st.bold || !!pic.bold, font: pic.font ?? st.font, letter: pic.letter ?? st.letter, spaced: pic.spaced ?? st.spaced, leading: pic.leading ?? st.leading, align: pic.align ?? st.align, pen: pic.pen ?? st.pen, tip: pic.pen == null ? st.tip : pic.tip, tube: pic.pen == null ? st.tube : !!pic.tube,
   via: pic.via ? within(st.via, pic.via) : st.via,
 });
 // A picture that is kept from one frame to the next also keeps its marks, for the last few places and looks that it had. They
 // are stored when the same ones are needed for the second time, because most of what moves is in a new place in each frame.
 const layouts = new WeakMap(),
-  copied = (x) => (x.of ? { ...x, of: x.of.map(copied) } : { ...x }),
+  // What throws a shadow stays the same, because the outlines of its shadow are kept as well (see space.js).
+  copied = (x) => (x.of && !x.cast ? { ...x, of: x.of.map(copied) } : { ...x }),
   keeping = (pic) => (pic.m && !layouts.has(pic) && layouts.set(pic, []), pic);
 function layOut(pic, m, st, out) {
   // In space, a text without a size of its own is a label, together with what is around it.
@@ -1816,9 +1820,9 @@ function layOut(pic, m, st, out) {
     }
     case "seen": {
       // A pen or a size that is set around it is in the units of the flat picture, and those inside are in units of space.
-      const { i, to, zoom, half: size } = pic,
+      const { i, eye, half: size, page } = pic,
         of = flatten(pic.a, ID, { ...st, open: false, pen: 0, letter: 0, z: 0, on: null, graph: undefined, space: FLOOR }),
-        scene = { m: "scene", i, ...within(st.via, pic), of, from: orbited(pic.from, to, st.orbit), to, zoom, at: m, size, st, alpha: 1, thick: 1 };
+        scene = { m: "scene", i, ...within(st.via, pic), of, eye: { ...eye, from: orbited(eye.from, eye.to, st.orbit) }, at: m, size, page, st, alpha: 1, thick: 1 };
       if (st.open && !st.space) return put(out, scene), out;
       const all = photographed(scene);
       // In another picture in space, what it shows is flat.
@@ -1831,6 +1835,8 @@ function layOut(pic, m, st, out) {
       const h = pic.h * scaleOf(m);
       return add(flatten(pic.a, m, { ...st, space: st.space ?? FLOOR }).flatMap((x) => raise(x, h, st.outline)), out);
     }
+    case "shade":
+      return add(whole(flatten(pic.a, m, { ...st, open: false, space: st.space ?? FLOOR }), pic.dark, { cast: true }, true), out);
     case "facing": {
       put(out, turnedTo(pic, pic.a, [m[4], m[5], st.z], st, { size: scaleOf(m) * sizeOf(st.space ?? FLOOR) }));
       return out;
@@ -1854,6 +1860,7 @@ function layOut(pic, m, st, out) {
       const by = { ...material(pic.by, m), sharp: st.sharp },
         from = out.length;
       flatten(pic.a, m, { ...st, ink: null, fill: by }, out);
+      if (by.ball) for (const x of out.slice(from)) if (x.ball && x.paint === by) x.paint = { ...by, own: seenFrom(onto(st.space ?? FLOOR, planeAt(m)), x.plane ?? FLOOR) };
       by.box = pic.by.size ? pic.by.size.flatMap((d, i, [w, h]) => (i ? [w / 2, h / 2] : [-w / 2, -h / 2])) : room(out.slice(from), by.m);
       return out;
     }
@@ -2093,10 +2100,13 @@ function layOut(pic, m, st, out) {
   if (st.space && st.space !== FLOOR) f.plane = st.space;
   if (st.fill) f.paint = st.fill;
   if (st.pen) f.pen = st.pen * f.thick;
+  if (st.tip != null) f.tip = st.tip * f.thick;
+  if (st.tube) f.tube = true;
   if (st.dash?.length) f.dash = st.dash.map((d, n) => (n < 3 ? d * scaleOf(upright(m, st)) : d));
   if (pic.m === "dot") f.p = X(pic.p);
   else if (pic.m === "circle") {
     f.fill = pic.fill && !st.outline;
+    f.flat = true;
     if (pic.ball && f.fill) (f.ball = true), (f.r = pic.r * s * sizeOf(st.space ?? FLOOR)), (f.p = [m[4], m[5], st.z]);
     else if (near(abs(m[0]), abs(m[3])) && near(abs(m[1]), abs(m[2]))) (f.p = X([0, 0])), (f.r = pic.r * s);
     else {
@@ -2108,12 +2118,26 @@ function layOut(pic, m, st, out) {
     f.pts = m === ID && !st.space ? pic.pts : pic.pts.map(X);
     f.closed = pic.closed;
     f.fill = pic.fill && !st.outline;
+    if (pic.pts[0]?.length !== 3) f.flat = true; // its pen draws on its plane like on paper
     f.head = pic.head;
     f.trail = pic.trail;
     if (pic.cuts) f.cuts = pic.cuts;
   } else if (pic.m === "text") {
-    // Text with a size of 1 is as high as one twentieth of the picture's width.
-    Object.assign(f, { p: X([0, 0]), s: pic.s, size: pic.size * f.thick, ox: pic.ox, oy: pic.oy, thick: 1, set: pic.set, wide: (pic.wide || 0) * s, bold: pic.bold || st.bold, font: st.font ?? pic.font ?? null, code: pic.code, mixed: pic.mixed, runs: pic.runs });
+    // Text with a size of 1 is as high as one twentieth of the picture's width. Each field has a line of its own, because
+    // engines make objects slow if many fields are added to them by Object.assign.
+    f.p = X([0, 0]);
+    f.s = pic.s;
+    f.size = pic.size * f.thick;
+    f.ox = pic.ox;
+    f.oy = pic.oy;
+    f.thick = 1;
+    f.set = pic.set;
+    f.wide = (pic.wide || 0) * s;
+    f.bold = pic.bold || st.bold;
+    f.font = st.font ?? pic.font ?? null;
+    f.code = pic.code;
+    f.mixed = pic.mixed;
+    f.runs = pic.runs;
     if (pic.said) f.said = pic.said;
     if (pic.now) f.now = pic.now;
     if (pic.came) f.came = pic.came;
@@ -2143,7 +2167,10 @@ function layOut(pic, m, st, out) {
     runs.filter((pts) => pts.length > 1).forEach((pts, j) => put(out, { ...f, pts, k: `${f.k}~${j}` }));
     return out;
   }
-  put(out, f);
+  // Some lines are drawn as shapes. In space this is done when it is known how wide they are in the picture.
+  const shape = !f.fill && !f.head && (f.tip != null || f.tube || (f.pen && f.dash?.[4])) && (f.pts?.[0] ?? f.p).length === 2;
+  if (shape) for (const x of drawnOut(f)) put(out, x);
+  else put(out, f);
   return out;
 }
 // Text in a frame is a part of the picture. It has a place, a width and a height there, and turns with the picture.
@@ -2161,7 +2188,9 @@ function printed(f, pic, m, letter, side) {
   // Mirrored letters can't be read.
   if (q[0] * q[3] < q[1] * q[2]) (q[0] = -q[0]), (q[1] = -q[1]);
   if (abs(q[0] - 1) + abs(q[3] - 1) + abs(q[1]) + abs(q[2]) > 1e-6) f.lin = q;
-  Object.assign(f, { set: true, print: true, wide: w * f.size, ox: 0, oy: 0 });
+  f.set = f.print = true;
+  f.wide = w * f.size;
+  f.ox = f.oy = 0;
 }
 // ---------------------------------------------------------------- space
 // A flat picture at a place in space, which is turned to the camera. free: it has the same size at any distance.
@@ -2190,7 +2219,7 @@ function tagged(pic, m, st, out) {
 }
 
 // ---------------------------------------------------------------- layers
-// Marks that are drawn as one picture: { m: "layer", of: marks, alpha, lift, clip, stencil, blur, mask }
+// Marks that are drawn as one picture: { m: "layer", of: marks, alpha, lift, clip, stencil, blur, mask, cast }
 // clip is a list of outlines. A stencil is a layer whose picture lets through what is under it.
 const INK = new Set(["dot", "circle", "path", "text", "plate", "layer", "facing", "scene"]);
 // All marks, including those in layers
@@ -2210,8 +2239,9 @@ function add(marks, out) {
 // Makes these marks one layer. Light can't be in a layer, because it is added to everything under it. A shadow or an
 // opacity needs no layer if there is only one mark.
 function whole(marks, alpha, look = {}, always = false) {
-  const ink = marks.filter((x) => INK.has(x.m) && (always || !lit(x))),
-    rest = marks.filter((x) => !ink.includes(x)).map((x) => ({ ...x, alpha: x.alpha * alpha }));
+  const inky = (x) => INK.has(x.m) && (always || !lit(x)),
+    ink = marks.filter(inky),
+    rest = marks.filter((x) => !inky(x)).map((x) => ({ ...x, alpha: x.alpha * alpha }));
   let out;
   if (!ink.length) out = rest;
   else if (ink.length === 1 && !always && !(look.lift && ink[0].lift)) out = [...rest, { ...ink[0], ...look, alpha: ink[0].alpha * alpha }];
@@ -2231,15 +2261,22 @@ function veil(marks, alpha) {
   return out;
 }
 // The marks of what the camera of a scene sees. An opacity or a shadow that the scene has got on the way is one of its picture.
-function photographed({ of, from, to, zoom, at, size, st, alpha, lift }) {
-  const all = seenBy(of, camera(from, to, zoom), { m: at, size, st }),
-    s = scaleOf(at);
+function photographed({ of, eye, at, size, page, st, alpha, lift }) {
+  const s = scaleOf(at),
+    view = pageAt(page, at),
+    [w, h, middle] = page,
+    // In a frame, only what is in the frame can be seen.
+    area = middle && bounds([{ m: "path", pts: [...view, [middle[0] - 0.52 * w, middle[1] - 0.52 * h], [middle[0] + 0.52 * w, middle[1] + 0.52 * h]] }]),
+    all = seenBy(of, camera(eye), { m: at, size, st, page: w, area });
   for (const x of leaves(all)) {
     x.thick *= s;
-    if (st.pen && x.m === "path" && !x.fill && !x.pen) x.pen = st.pen * x.thick;
+    x.view = view;
+    if (st.pen && (x.m === "path" || x.m === "circle") && !x.fill && !x.pen) x.pen = st.pen * x.thick;
   }
-  return lift ? whole(all, alpha, { lift }) : veil(all, alpha);
+  return lift || alpha < 1 ? whole(all, alpha, lift && { lift }) : all;
 }
+// The corners of the page in the picture of a camera, after the transformation at
+const pageAt = ([w, h], at) => [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => moved(at, [x / 2, y / 2]));
 // The same for each scene among these marks. What comes after one is in the layers above it.
 function developed(marks) {
   let more = 0;
@@ -2298,7 +2335,7 @@ function inked(marks, on) {
   }
 }
 function material(by, m, marks) {
-  const out = { i: by.i, shader: by.shader, u: by.u, fields: by.fields, cam: by.cam, image: by.image, m };
+  const out = { i: by.i, shader: by.shader, u: by.u, fields: by.fields, cam: by.cam, image: by.image, ball: by.ball, m };
   if (marks) out.box = room(marks, m);
   return out;
 }
@@ -2340,9 +2377,20 @@ function kept(row) {
 // it would take too long to compare large lists and pictures.
 const unchanged = (a, b, deep = 6) => {
   if (a === b || (a !== a && b !== b)) return true;
-  if (!deep || !a || !b || typeof a !== "object" || typeof b !== "object" || a.m || b.m || a.length > 16) return false;
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((k) => unchanged(a[k], b[k], deep - 1));
+  if (!deep || !a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length || a.length > 16) return false;
+    for (let i = 0; i < a.length; i++) if (!unchanged(a[i], b[i], deep - 1)) return false;
+    return true;
+  }
+  if (a.m || b.m) return false;
+  let more = 0;
+  for (const k in a) {
+    if (!unchanged(a[k], b[k], deep - 1)) return false;
+    more++;
+  }
+  for (const k in b) more--;
+  return !more;
 };
 const placed = (p) => p[0] - p[0] === 0 && p[1] - p[1] === 0;
 // Whether all points of a path are placed. A picture can have 50,000 of them in each frame, so this is a plain loop.
@@ -2368,20 +2416,24 @@ function along(f, a, b, rule) {
     had = all;
   }
 }
-// A circle that is stretched to an ellipse, as an outline. If the width of the page is known, small ones have fewer points, so
-// that they are still less than a tenth of a pixel off in a picture that is 2,160 pixels wide.
+// How many corners a circle has. If the width of the page is known, small ones have fewer, so that they are still less than a
+// tenth of a pixel off in a picture that is 2,160 pixels wide.
+export const facets = (r, page) => (page ? 4 * ceil(min(240, max(16, 388 * sqrt(r / page))) / 4) : 96);
+// The corners of a polygon with n sides around a circle with a radius of 1
 const TURNS = new Map();
+function turnsOf(n) {
+  if (!TURNS.has(n)) TURNS.set(n, Array.from({ length: n }, (_, i) => [cos((TAU * i) / n), sin((TAU * i) / n)]));
+  return TURNS.get(n);
+}
+export const around = ([x, y], r, n) => turnsOf(n).map(([c, s]) => [x + r * c, y + r * s]);
+// A circle that is stretched to an ellipse, as an outline
 function oval(r, m, page, z) {
-  const n = page ? 4 * ceil(min(240, max(16, 326 * sqrt((r * hypot(m[0], m[1], m[2], m[3])) / page))) / 4) : 96;
-  let turns = TURNS.get(n);
-  if (!turns) TURNS.set(n, (turns = around([0, 0], 1, n)));
-  return turns.map(([c, s]) => {
+  return turnsOf(facets(r * hypot(m[0], m[1], m[2], m[3]) * Math.SQRT1_2, page)).map(([c, s]) => {
     const x = m[0] * r * c + m[2] * r * s + m[4],
       y = m[1] * r * c + m[3] * r * s + m[5];
     return z == null ? [x, y] : [x, y, z];
   });
 }
-export const around = ([x, y], r, n) => Array.from({ length: n }, (_, i) => [x + r * cos((TAU * i) / n), y + r * sin((TAU * i) / n)]);
 
 const pinned = ([a, b, c, d], [x, y] = [0, 0]) => [a, b, c, d, x - a * x - c * y, y - b * x - d * y];
 // The picture inside its styles.
@@ -2767,7 +2819,12 @@ export function bounds(marks, text, by) {
     if (y > y1) y1 = y;
   };
   for (const a of marks) {
-    if (a.m === "circle" && !by) add(a.p[0] - a.r, a.p[1] - a.r), add(a.p[0] + a.r, a.p[1] + a.r);
+    if (a.view) {
+      // What a camera sees of a wide ground is no larger than its picture.
+      const own = bounds([{ ...a, view: null }], text, by),
+        b = own && overlap(own, bounds([{ m: "path", pts: a.view }], text, by));
+      if (b) add0(b[0], b[1]), add0(b[2], b[3]);
+    } else if (a.m === "circle" && !by) add(a.p[0] - a.r, a.p[1] - a.r), add(a.p[0] + a.r, a.p[1] + a.r);
     else if (a.m === "circle") for (const p of around(a.p, a.r, 24)) add(p[0], p[1]);
     else if (a.m === "text" && a.set) for (const [x, y] of corners(a)) add(x, y);
     else if (a.m === "layer") {
@@ -2777,8 +2834,9 @@ export function bounds(marks, text, by) {
     else if (a.m === "dot" || a.m === "spot" || a.m === "facing" || (a.m === "text" && text !== false)) add(a.p[0], a.p[1]);
     else if (a.m === "path") for (const p of a.pts) add(p[0], p[1]);
     else if (a.m === "scene") {
-      const b = bounds((a.picture ??= photographed({ ...a, alpha: 1 })), text, by);
-      if (b) add0(b[0], b[1]), add0(b[2], b[3]);
+      const b = reach(a.of, camera(a.eye), a.at, a.size),
+        c = b && overlap(b, bounds([{ m: "path", pts: pageAt(a.page, a.at) }]));
+      if (c) for (const [x, y] of [[0, 1], [2, 1], [2, 3], [0, 3]]) add(c[x], c[y]);
     }
   }
   return x0 > x1 ? null : [x0, y0, x1, y1];
@@ -2792,7 +2850,10 @@ function seen(a, by) {
     c = b && cut && bounds(cut, undefined, by);
   if (!b || !cut) return b;
   if (!c) return null;
-  const all = [max(b[0], c[0]), max(b[1], c[1]), min(b[2], c[2]), min(b[3], c[3])];
+  return overlap(b, c);
+}
+function overlap(a, b) {
+  const all = [max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])];
   return all[0] > all[2] || all[1] > all[3] ? null : all;
 }
 // Places a picture next to another one, by the size that each has in the picture
@@ -3303,7 +3364,7 @@ function lerp(a, b, k, same, film) {
   if (a.m === "paper") return a.paint || b.paint ? [a, { ...b, alpha: b.alpha * k }] : [{ ...b, alpha: L(a.alpha, b.alpha, k), c: { mix: [a.c, b.c, k] }, on: { mix: [a.on, b.on, k] } }];
   const base = { ...(k < 0.5 ? a : b), i: b.i, k: b.k, alpha: L(a.alpha, b.alpha, k), thick: L(a.thick, b.thick, k), ink: unchanged(a.ink, b.ink) ? a.ink : { mix: [a.ink, b.ink, k, a.i, b.i] }, from: a.i };
   if (a.lift || b.lift) base.lift = Lp(a.lift ?? [0, 0, b.lift[2]], b.lift ?? [0, 0, a.lift[2]], k);
-  if (a.pen || b.pen) base.pen = a.pen && b.pen ? L(a.pen, b.pen, k) : base.pen;
+  for (const x of ["pen", "tip"]) if (a[x] != null && b[x] != null) base[x] = L(a[x], b[x], k);
   for (const x of ["paint", "mask"]) if (a[x] && b[x]) base[x] = between(a[x], b[x], k);
   // In space: the plane that it is in, the sides of what is round, and the color of these and of balls
   if (a.plane || b.plane) base.plane = Lp(a.plane ?? FLOOR, b.plane ?? FLOOR, k);
@@ -3314,7 +3375,7 @@ function lerp(a, b, k, same, film) {
     if (a.clip && b.clip) base.clip = halfway(a.clip, b.clip, k);
     return [{ ...base, blur: L(a.blur ?? 0, b.blur ?? 0, k), of: morph(a.of, b.of, k, film && { ...film, late: null }) }];
   }
-  if (a.m === "scene") return [{ ...base, ...flown(a, b, k), at: Lp(a.at, b.at, k), size: L(a.size, b.size, k), of: morph(a.of, b.of, k, film && { ...film, late: null }), picture: undefined }];
+  if (a.m === "scene") return [{ ...base, eye: flown(a.eye, b.eye, k), at: Lp(a.at, b.at, k), size: L(a.size, b.size, k), of: morph(a.of, b.of, k, film && { ...film, late: null }), picture: undefined }];
   if (a.m === "dot" && b.m === "dot") return [{ ...base, p: Lp(a.p, b.p, k) }];
   if (a.m === "facing" && b.m === "facing") return [{ ...base, p: Lp(a.p, b.p, k), size: L(a.size, b.size, k), pic: a.pic === b.pic ? b.pic : { m: "morph", a: a.pic, b: b.pic, t: k } }];
   if (a.m === "plate") return [{ ...base, of: b.of, was: [a, k] }];

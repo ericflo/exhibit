@@ -13,7 +13,7 @@ const ease = (k) => ((k = min(1, max(0, k))), k * k * k * (k * (6 * k - 15) + 10
 
 // The camera of a view, in pixels of a canvas
 export function lens(from, to, zoom, w, h, [cx, cy] = [w / 2, h / 2]) {
-  const E = camera(from, to, zoom),
+  const E = camera({ from, to, zoom }),
     { ahead, right, up, k } = E,
     half = min(w, h) / 2;
   return {

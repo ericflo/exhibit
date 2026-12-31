@@ -226,19 +226,21 @@ P.onGpu = function (S, n, f, more) {
   const id = this.shader("paint", { unit, lines: out.lines }, { ...more, sheer: !!v.t.sheer });
   const send = (us) => `[${us.map((u) => u.js).join(", ")}]`;
   const fields = unit.fields.map((x) => `{ rate: ${x.rate}, u: ${send(x.uniforms)}, u0: ${send(x.startUniforms)}, ${x.law} }`);
-  return this.val({ k: "pic", d: "*", tint: "" }, `R.paint(${n.id}, ${id}, ${send(unit.uniforms)}, [${fields.join(", ")}])`, fields.length > 0 || unit.uniforms.some((u) => u.dyn));
+  return this.val({ k: "pic", d: "*", tint: "" }, `R.paint(${n.id}, ${id}, ${send(unit.uniforms)}, [${fields.join(", ")}]${more?.ball ? `, ${more.ball}` : ""})`, fields.length > 0 || unit.uniforms.some((u) => u.dyn));
 };
 // of is the type of the picture whose points the function gets, for fill and fade.
+// On a ball they are points in space. If the function has a second input, that is the light, and the ball isn't shaded.
 P.paint = function (f, n, S, of, name) {
+  const want = f.t.def?.clauses[0].params.filter((p) => !p.init).length ?? 1,
+    ball = name === "fill" && of?.shape === "ball" ? (want === 2 ? 2 : 1) : undefined;
   return this.onGpu(S, n, (G) => {
-    const want = f.t.def?.clauses[0].params.filter((p) => !p.init).length ?? 1,
-      t = of && of.d !== "*" ? vecT(2, of.d, of.u) : vecT(2),
+    const t = of && of.d !== "*" ? vecT(ball ? 3 : 2, of.d, of.u) : vecT(ball ? 3 : 2),
       p = this.val(t, "p", true, { gl: true });
     G.unit.spacing = axis(t, 0);
-    const v = this.one2(f, want === 2 ? ["x", "y"].map((c, i) => this.val(axis(t, i), "p." + c, true, { gl: true })) : [p], n, G);
+    const v = this.one2(f, ball === 2 ? [p, this.val(NUM, "sun", true, { gl: true })] : !ball && want === 2 ? ["x", "y"].map((c, i) => this.val(axis(t, i), "p." + c, true, { gl: true })) : [p], n, G);
     if (name === "fade" && v.t.k !== "num") this.fail(n, `The opacity of a point is a number from 0 to 1, but this function gives ${describe(v.t)}.`);
     return v;
-  }, { skin: !!name });
+  }, { skin: !!name, ball });
 };
 P.one2 = function (f, args, n, G) {
   return this.settle(this.callWith(f, args.map((val) => ({ val })), n, G), n, G);

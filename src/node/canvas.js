@@ -10,12 +10,16 @@ const color = (s) => {
   const m = s.match(/[\d.]+/g).map(Number);
   return [m[0] / 255, m[1] / 255, m[2] / 255, m[3] ?? 1];
 };
-// The color at each point, for a gradient along a line from one point to another (four numbers) or between a point and the circle
-// around it (six numbers)
-function gradient({ at, stops }) {
+// A gradient along a line from one point to another (four numbers) or between a point and the circle around it (six numbers)
+export const gradient = (...at) => ({ at, stops: [], addColorStop(k, c) { this.stops.push([k, c]); } });
+// Its color at each point, if the canvas has been moved and scaled by m
+function toned({ at, stops: all }, m = [1, 0, 0, 1, 0, 0]) {
   const line = at.length === 4,
-    [fx, fy] = at,
-    [x, y, r] = at.slice(line ? 2 : 3),
+    to = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]],
+    [fx, fy] = to(at[0], at[1]),
+    [x, y] = to(...at.slice(line ? 2 : 3)),
+    r = at[5] * sqrt(abs(m[0] * m[3] - m[1] * m[2])),
+    stops = all.map(([k, c]) => [k, color(c)]),
     [dx, dy] = [x - fx, y - fy],
     long = dx * dx + dy * dy || 1e-9,
     inner = r * r - long || 1e-9;
@@ -127,10 +131,12 @@ function* lettersAt(s, face, size, align) {
 
 const STATE = ["fillStyle", "strokeStyle", "lineWidth", "lineCap", "globalAlpha", "globalCompositeOperation", "font", "textAlign", "dash", "turn", "stencil", "shadowColor", "shadowBlur", "shadowOffsetX", "shadowOffsetY"];
 export class Canvas {
-  // Without a paper, the canvas is transparent, and its colors have been multiplied by how much each pixel is covered.
-  constructor(w, h, paper = [1, 1, 1]) {
+  // Without a paper, the canvas is transparent, and its colors have been multiplied by how much each pixel is covered. margin is
+  // how many pixels it has to the left of 0 and above it.
+  constructor(w, h, paper = [1, 1, 1], margin = 0) {
     this.width = w;
     this.height = h;
+    this.margin = margin;
     this.paper = paper;
     this.px = new Float32Array(w * h * 3);
     if (paper) for (let i = 0; i < this.px.length; i++) this.px[i] = paper[i % 3];
@@ -158,18 +164,15 @@ export class Canvas {
     this.turn = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]];
   }
   to(x, y) {
-    const m = this.turn;
-    return m ? [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]] : [x, y];
+    const m = this.turn,
+      { margin } = this;
+    return m ? [m[0] * x + m[2] * y + m[4] + margin, m[1] * x + m[3] * y + m[5] + margin] : [x + margin, y + margin];
   }
   createPattern(image) {
     return { image, map: null, setTransform(m) { this.map = [m.a, m.b, m.c, m.d, m.e, m.f]; } };
   }
-  createRadialGradient(...at) {
-    return { at, stops: [], addColorStop(k, c) { this.stops.push([k, color(c)]); } };
-  }
-  createLinearGradient(...at) {
-    return this.createRadialGradient(...at);
-  }
+  createRadialGradient = gradient;
+  createLinearGradient = gradient;
   // Only what is inside the path can be drawn on from here on.
   clip() {
     const { width: w, height: h, stencil: was } = this,
@@ -177,14 +180,14 @@ export class Canvas {
     this.pour(this.loops.map((l) => l.pts), null, (p, part) => (now[p] = part * (was ? was[p] : 1)));
     this.stencil = now;
   }
-  // Draws something with its shadow under it.
+  // Draws something with its shadow under it. What is outside of the canvas can throw one into it.
   shaded(draw) {
-    const { shadowBlur, shadowOffsetX, shadowOffsetY, shadowColor } = this;
+    const { shadowBlur, shadowOffsetX, shadowOffsetY, shadowColor } = this,
+      more = ceil(1.5 * shadowBlur + max(abs(shadowOffsetX), abs(shadowOffsetY)));
     this.shadowBlur = this.shadowOffsetX = this.shadowOffsetY = 0;
-    const { width: w, height: h } = this,
-      shape = new Canvas(w, h, null);
+    const shape = new Canvas(this.width + 2 * more, this.height + 2 * more, null, this.margin + more);
     for (const k of ["fillStyle", "strokeStyle", "lineWidth", "lineCap", "globalAlpha", "font", "textAlign", "dash", "turn"]) shape[k] = this[k];
-    shape.loops = this.loops;
+    shape.loops = this.loops.map((l) => ({ ...l, pts: l.pts.map(([x, y]) => [x + more, y + more]) }));
     draw(shape);
     this.under(shape, { blur: shadowBlur / 2, x: shadowOffsetX, y: shadowOffsetY, color: shadowColor });
     this.stamp(shape);
@@ -193,27 +196,29 @@ export class Canvas {
   // The shadow of a picture
   under(c, { blur, x, y, color: tone, alpha = 1 }) {
     const { width: w, height: h } = this,
-      soft = spread(c.solid, w, h, blur),
-      [side, drop] = [Math.round(x), Math.round(y)],
+      { width: W, height: H } = c,
+      soft = spread(c.solid, W, H, blur),
+      [side, drop] = [x, y].map((d) => Math.round(d) + this.margin - c.margin),
       paint = this.brush(tone),
       open = this.pane();
-    for (let j = Math.max(0, drop); j < Math.min(h, h + drop); j++)
-      for (let i = Math.max(0, side); i < Math.min(w, w + side); i++) {
-        const k = soft[(j - drop) * w + i - side];
+    for (let j = Math.max(0, drop); j < Math.min(h, H + drop); j++)
+      for (let i = Math.max(0, side); i < Math.min(w, W + side); i++) {
+        const k = soft[(j - drop) * W + i - side];
         if (k > 0.002) paint(j * w + i, k * alpha * open(i, j));
       }
   }
-  // Copies a transparent canvas on top of this one.
+  // Copies a transparent canvas on top of this one. It has the same margin or a larger one.
   stamp(c, alpha = 1) {
     const { width: w, height: h, px, solid } = this,
+      more = c.margin - this.margin,
       open = this.pane();
     for (let p = 0, y = 0; y < h; y++)
-      for (let x = 0; x < w; x++, p++) {
-        if (!c.solid[p]) continue;
+      for (let x = 0, q = (y + more) * c.width + more; x < w; x++, p++, q++) {
+        if (!c.solid[q]) continue;
         const k = alpha * open(x, y),
-          keep = 1 - c.solid[p] * k;
-        for (let i = 3 * p; i < 3 * p + 3; i++) px[i] = px[i] * keep + c.px[i] * k;
-        solid[p] = solid[p] * keep + c.solid[p] * k;
+          keep = 1 - c.solid[q] * k;
+        for (let i = 0; i < 3; i++) px[3 * p + i] = px[3 * p + i] * keep + c.px[3 * q + i] * k;
+        solid[p] = solid[p] * keep + c.solid[q] * k;
       }
   }
   setLineDash(d) {
@@ -238,7 +243,8 @@ export class Canvas {
     if (this.loops.length) this.loops.at(-1).closed = true;
   }
   arc(x, y, r) {
-    this.loops.push({ pts: round(...this.to(x, y), r), closed: true });
+    const m = this.turn;
+    this.loops.push({ pts: round(...this.to(x, y), m ? r * sqrt(abs(m[0] * m[3] - m[1] * m[2])) : r), closed: true });
   }
   fill() {
     if (this.shadowBlur) return this.shaded((c) => c.fill());
@@ -345,10 +351,10 @@ export class Canvas {
   }
   // How much of a pixel is in the window
   pane() {
-    const { stencil, width } = this;
+    const { stencil, width, margin } = this;
     if (stencil) return (x, y) => stencil[y * width + x];
     if (!this.window) return () => 1;
-    const [x0, y0, a, b] = this.window,
+    const [x0, y0, a, b] = this.window.map((v, i) => (i < 2 ? v + margin : v)),
       part = (i, from, to) => max(0, min(i + 1, to) - max(i, from));
     return (x, y) => part(x, x0, x0 + a) * part(y, y0, y0 + b);
   }
@@ -356,11 +362,12 @@ export class Canvas {
   brush(style, faint = 1) {
     if (style?.image) return this.tile(style, faint);
     const { px, solid, width } = this,
-      tone = style.stops && gradient(style);
+      half = 0.5 - this.margin,
+      tone = style.stops && toned(style, this.turn ?? undefined);
     let [r, g, b, a] = tone ? [0, 0, 0, 1] : color(style);
     a *= this.globalAlpha * faint;
     return (p, part) => {
-      if (tone) [r, g, b, a] = tone((p % width) + 0.5, floor(p / width) + 0.5);
+      if (tone) [r, g, b, a] = tone((p % width) + half, floor(p / width) + half);
       const k = part * a,
         o = p * 3,
         keep = 1 - k;
@@ -375,11 +382,12 @@ export class Canvas {
   tile({ image, sharp, map: [a, b, c, d, e, f] }, faint) {
     const { px, solid, width } = this,
       { w, h, data } = image,
+      half = 0.5 - this.margin,
       all = this.globalAlpha * faint,
       det = a * d - b * c || 1e-30;
     return (p, part) => {
-      const x = (p % width) + 0.5 - e,
-        y = floor(p / width) + 0.5 - f,
+      const x = (p % width) + half - e,
+        y = floor(p / width) + half - f,
         u = max(0, min(w - 1.001, (d * x - c * y) / det - 0.5)),
         v = max(0, min(h - 1.001, (a * y - b * x) / det - 0.5)),
         i = floor(u),
@@ -528,14 +536,15 @@ function dim({ solid, px }, by) {
 }
 // The canvases for groups. Unlike in stage/sheets.js, each one is made when its turn has come.
 export const sheets = {
-  open: (ctx) => {
-    const c = new Canvas(ctx.width, ctx.height, null);
-    c.window = ctx.window;
-    return c;
+  // box is what will be drawn, and up to beyond outside of the canvas its blur can be seen.
+  open: (ctx, box, beyond = 0) => {
+    const { width: w, height: h, margin } = ctx,
+      more = box ? ceil(min(beyond, max(0, -margin - box[0], -margin - box[1], box[2] + margin - w, box[3] + margin - h))) : 0;
+    return new Canvas(w + 2 * more, h + 2 * more, null, margin + more);
   },
   // Keeps only what is inside of a shape, or what a pattern lets through.
   keep(c, style, draw) {
-    const by = new Canvas(c.width, c.height, null);
+    const by = new Canvas(c.width, c.height, null, c.margin);
     by.fillStyle = style;
     by.beginPath();
     draw(by);

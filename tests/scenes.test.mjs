@@ -862,7 +862,7 @@ mark(n, there) = circle(1).at(3n, 0) if there`);
   for (const d of [0.1, 0.35, 0.8]) assert.ok(f.look(f.start(1) + d).some((m) => m.m === "circle" && m.p[0] === 6 && m.alpha === 1), `${d} s`);
 });
 test("the things of a group that stay don't go and come back when the first of them leaves", () => {
-  for (const look of ["lift(12)", "blur(3)", "fade(0.5)", "clip(square(900))", "seen(from: (0, 0, 9))"]) {
+  for (const look of ["lift(12)", "blur(3)", "fade(0.5)", "clip(square(900))", "seen(from: (0, 0, 9))", "shadow.seen(from: (0, 0, 9))"]) {
     const f = film(`frame(1000, 1000)
 dots(xs) = { for x in xs { circle(0.2).at(x, 0).scale(${look.includes("seen") ? 1 : 200}) } }.${look}
 film {

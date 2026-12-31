@@ -198,7 +198,7 @@ class Gpu extends Painter {
     else if (type === "vec3") gl.uniform3f(at, v[0], v[1], v[2]);
     else if (type === "vec4") gl.uniform4f(at, v[0], v[1], v[2], v[3]);
     else if (type === "vectors") gl.uniform4fv(at, v);
-    else gl.uniformMatrix3x2fv(at, false, v);
+    else gl.uniformMatrix3fv(at, false, v);
   }
   bind(p, name, { tex }) {
     const { gl } = this;

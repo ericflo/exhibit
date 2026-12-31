@@ -53,7 +53,6 @@ test("&& and || skip the second operand", () => {
 test("matrices are stored by column", () => {
   near(shade("mat3 m = mat3(1., 2., 3., 4., 5., 6., 7., 8., 9.); o = vec4(m * vec3(1., 0., 2.), (vec3(1., 0., 2.) * m).y);")(), [15, 18, 21, 16]);
   near(shade("mat3 m = mat3(1., 2., 3., 4., 5., 6., 7., 8., 9.), i = mat3(1.); mat3 p = m * m; o = vec4(p[0].xyz, (i * m)[2].x);")(), [30, 36, 42, 7]);
-  near(shade("mat3x2 m = mat3x2(1., 2., 3., 4., 5., 6.); o = vec4(m * vec3(1., 1., 1.), 0., 0.);")(), [9, 12, 0, 0]);
 });
 test("texture reads", () => {
   const here = "vec4 here(int x, int y) { return texelFetch(uT, clamp(ivec2(gl_FragCoord.xy) + ivec2(x, y), ivec2(0), ivec2(uSize) - 1), 0); }";

@@ -42,10 +42,10 @@ export function picture(program, { width = 960, height: full = 540, at = 0, set 
   Object.assign(stage, { theme, pad: 0.08, scale: 1, quality: 1, w: width, h: height, dpr: 1, program, paintings: new Map(), words: new Map(), cam: new stage.constructor.Camera(), box: null });
   // The colors of materials, as patterns
   stage.reads = (pic, density) => drawn(pic, density, { theme: stage.look ?? theme, tone: stage.tone, sheets, photos: program.R.photos, unit: program.R.sheet && Math.min(...program.R.sheet) }, (w, h) => new Canvas(w, h, null));
-  stage.tone = (ctx, by, theme, mask, { cam = stage.cam, see = stage.view ? stage.view.box : [...stage.cam.from(0, height), ...stage.cam.from(width, 0)] } = {}) => {
+  stage.tone = (ctx, by, theme, mask, { cam = stage.cam, see = stage.view ? stage.view.box : [...stage.cam.from(0, height), ...stage.cam.from(width, 0)], beyond } = {}) => {
     const photo = by.image && program.R.photos.get(by.image);
     if (!photo) stage.materials ??= Object.assign(new Materials(program, painter(), upright, stage.reads), { eager: true });
-    const x = photo ? photoAt(photo, by, cam, 1) : stage.materials.get(by, { cam, see, k: 1, theme, mask });
+    const x = photo ? photoAt(photo, by, cam, 1) : stage.materials.get(by, { cam, see, beyond, k: 1, theme, mask });
     if (!x) return null;
     const p = Object.assign(ctx.createPattern(x.image), { sharp: x.sharp });
     p.setTransform(x.map);

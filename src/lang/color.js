@@ -50,6 +50,8 @@ export function inkOf(ink, theme) {
   if (!theme.page) return ink;
   return ink.sheet ? sheetOf(theme.paper) : ink === theme.page.ink ? theme.ink : ink === theme.page.paper ? theme.paper : ink;
 }
+// How bright a round thing is where its surface faces the light by k, which is from −1 to 1
+export const bright = (k) => Math.sqrt(0.25 + 0.8 * max(0, k + 0.05));
 // A side of a solid is lighter than its color by k, or darker if k is below 0. What is almost black can't get darker, so its
 // sides are lighter as well. A solid without a color is gray, because the sides of a black one would all look the same.
 function sided(c, k) {

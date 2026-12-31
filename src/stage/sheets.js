@@ -38,15 +38,16 @@ export class Sheets {
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(desk.canvas, 0, 0, w, h, 0, 0, w, h);
   }
-  // The pixels that a box covers: [x, y, width, height]. It is null if none of them can be seen.
-  area(ctx, box, within) {
+  // The pixels that a box covers: [x, y, width, height]. It is null if none of them can be seen. What is up to beyond outside of
+  // the canvas is drawn too, because its blur can be seen.
+  area(ctx, box, within, beyond) {
     const { a, d, e, f } = ctx.getTransform(),
       [X, Y, W, H] = within ?? [0, 0, ctx.canvas.width, ctx.canvas.height],
-      x = Math.max(X, Math.floor(box[0] * a + e)),
-      y = Math.max(Y, Math.floor(box[1] * d + f)),
-      w = Math.min(X + W, Math.ceil(box[2] * a + e)) - x,
-      h = Math.min(Y + H, Math.ceil(box[3] * d + f)) - y;
-    return w > 0 && h > 0 ? [x, y, w, h] : null;
+      [x0, y0, x1, y1] = [Math.floor(box[0] * a + e), Math.floor(box[1] * d + f), Math.ceil(box[2] * a + e), Math.ceil(box[3] * d + f)],
+      more = Math.ceil(beyond * a),
+      x = Math.max(X - more, x0),
+      y = Math.max(Y - more, y0);
+    return Math.min(X + W, x1) > Math.max(X, x0) && Math.min(Y + H, y1) > Math.max(Y, y0) ? [x, y, Math.min(X + W + more, x1) - x, Math.min(Y + H + more, y1) - y] : null;
   }
   // Draws groups next to each other. Each has the pixels that it covers in at, and draw makes the picture. level is how
   // deep they are inside other groups.
@@ -90,8 +91,8 @@ export class Sheets {
     for (const g of [...groups].sort((a, b) => b.at[3] - a.at[3])) {
       const [left, top, w, h] = g.at;
       if (c && x + w > W) (x = 0), (y += high + GAP), (high = 0);
-      if (!c || y + h > H) {
-        c = fit((pages[n] ??= make()), up(ctx.canvas.width), up(ctx.canvas.height));
+      if (!c || y + h > H || w > W) {
+        c = fit((pages[n] ??= make()), up(Math.max(ctx.canvas.width, w)), up(Math.max(ctx.canvas.height, h)));
         n++;
         ({ width: W, height: H } = c.canvas);
         c.clearRect(0, 0, W, H);

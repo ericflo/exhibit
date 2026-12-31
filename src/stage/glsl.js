@@ -23,7 +23,7 @@ function tokens(src) {
 }
 
 // Each type consists of a number of components of one kind. A matrix is stored column by column.
-const TYPES = { float: { base: "f", n: 1 }, int: { base: "i", n: 1 }, uint: { base: "u", n: 1 }, bool: { base: "b", n: 1 }, sampler2D: { base: "i", n: 3 }, mat3: { base: "f", n: 9, cols: 3, rows: 3 }, mat3x2: { base: "f", n: 6, cols: 3, rows: 2 }, void: { base: "f", n: 0 } };
+const TYPES = { float: { base: "f", n: 1 }, int: { base: "i", n: 1 }, uint: { base: "u", n: 1 }, bool: { base: "b", n: 1 }, sampler2D: { base: "i", n: 3 }, mat3: { base: "f", n: 9, cols: 3, rows: 3 }, void: { base: "f", n: 0 } };
 const PREFIX = { f: "vec", i: "ivec", u: "uvec", b: "bvec" };
 for (const [base, name] of Object.entries(PREFIX)) for (const n of [2, 3, 4]) TYPES[name + n] = { base, n };
 const typeOf = (base, n) => (n === 1 ? { f: "float", i: "int", u: "uint", b: "bool" }[base] : PREFIX[base] + n);

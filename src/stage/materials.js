@@ -102,23 +102,23 @@ export class Materials {
     this.places.set(id, { content, at: this.frame, changed: now, same });
     return { moves: now && was.changed, stays: same >= REST || this.rest };
   }
-  // The image for a material and the transformation from its pixels to those of the canvas. see is the part of the
-  // picture that is in view, and k the number of pixels for each unit of the camera's coordinates.
-  get(by, { cam, see, k, theme, mask, dt = 0 }) {
+  // The image for a material and the transformation from its pixels to those of the canvas. see is the part of the picture that
+  // is in view, with beyond around it, and k the number of pixels for each unit of the camera's coordinates.
+  get(by, { cam, see, beyond = 0, k, theme, mask, dt = 0 }) {
     // #ink and #paper are those of the paper that the shape is on.
     const R = Object.create(this.program.R, { theme: { value: theme } }),
       m = by.m,
       [id, scale] = this.steady(by.i, stretch(m) * cam.s * k),
       p = this.painting(by.shader),
-      view = around(see, undo(m));
+      view = around(see.map((v, i) => (i < 2 ? v - beyond : v + beyond)), undo(m));
     let box = by.box ?? view;
     // What is much larger than the canvas is only computed where it can be seen.
-    if (scale * Math.max(box[2] - box[0], box[3] - box[1]) > 3000) box = [Math.max(box[0], view[0]), Math.max(box[1], view[1]), Math.min(box[2], view[2]), Math.min(box[3], view[3])];
+    if (by.warp || scale * Math.max(box[2] - box[0], box[3] - box[1]) > 3000) box = [Math.max(box[0], view[0]), Math.max(box[1], view[1]), Math.min(box[2], view[2]), Math.min(box[3], view[3])];
     const [x0, y0, x1, y1] = box;
     if (!(x1 > x0 && y1 > y0 && scale > 0)) return null;
     const { fields } = p.shader,
       flows = fields.length || /uMouse/.test(p.shader.lines.join()),
-      content = flows ? NaN : [by.shader, mask ? 1 : 0, ...box.map(Math.fround), R.epoch, R.theme.ink, R.theme.paper, ...by.u.map((v) => (v?.m ? look(v, R.photos).key : named(v)))].join(),
+      content = flows ? NaN : [by.shader, mask ? 1 : 0, ...[...box, ...(by.warp ?? []), ...(by.lens ?? []), ...(by.globe ? Object.values(by.globe).flat() : [])].map(Math.fround), R.epoch, R.theme.ink, R.theme.paper, ...by.u.map((v) => (v?.m ? look(v, R.photos).key : named(v)))].join(),
       { moves, stays } = this.eager ? {} : this.moves(id, content),
       twice = p.fine ? 2 : 1,
       // The size of the picture in pixels, for a share of its full size
@@ -129,7 +129,7 @@ export class Materials {
       },
       place = (w, h) => [((x1 - x0) / 2) * (Math.min(w, h) / w), 0, 0, ((y1 - y0) / 2) * (Math.min(w, h) / h), (x0 + x1) / 2, (y0 + y1) / 2];
     let share = 1;
-    const mark = (w, h) => ({ u: by.u, fields: by.fields, move: undo(place(w, h)) }),
+    const mark = (w, h) => ({ u: by.u, fields: by.fields, move: undo(place(w, h)), warp: by.warp, grain: by.grain, globe: by.globe, lens: by.lens && [by.lens[0], (by.lens[1] * w) / (x1 - x0)] }),
       dense = (w) => Math.max(1, w / ((x1 - x0) * scale));
     if (!this.eager) {
       const [w, h] = size(1);

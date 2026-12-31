@@ -629,16 +629,23 @@ def("fade(p: look, k: any)", "Set the opacity, from 0 for invisible to 1 for sol
   return C.val(p.t, `R.fade(${C.js(p)}, ${C.js(k)})`, any(p, k));
 }, { gl: true, eg: "circle(1).fade(p => 1 - |p|)" });
 change("thick(p: pic, k: plain)", "Make lines and dots k times as heavy.", "thick");
-sizedBy("pen", "Draw lines with this width, in the units of the picture.", "w", { eg: "line((0, 0), (3, 1)).pen(0.4)" });
+def("pen(p: pic, w: num, end: num?)", "Draw lines with this width, in the units of the picture. If end is given, they get narrower or wider and have that width at their end.", (C, S, n, { p, w, end }) => {
+  const t = [w, end].filter(Boolean).reduce((t, v) => measured(C, n, { t }, v, "pen"), p.t);
+  return C.val(t, `R.pen(${[p, w, end].filter(Boolean).map((v) => C.js(v)).join(", ")})`, any(p, w, end));
+}, { eg: "line((0, 0), (3, 1)).pen(0.4)" });
+def("tube(p: pic, r: num, end: num?)", "Draw lines as round bars with this radius, which have a light side and a dark one. If end is given, they get thinner or thicker and have that radius at their end.", (C, S, n, { p, r, end }) => {
+  const t = [r, end].filter(Boolean).reduce((t, v) => measured(C, n, { t }, v, "tube"), p.t);
+  return C.val(t, `R.tube(${[p, r, end].filter(Boolean).map((v) => C.js(v)).join(", ")})`, any(p, r, end));
+}, { eg: "line((0, 0), (3, 1)).tube(0.2)" });
 def("edged(p: pic, w: num, color: color?)", "A shape with a line around it. w is the width of the line, and without a color it has that of the ink.", (C, S, n, { p, w, color }) =>
   C.val(measured(C, n, p, w, "edged"), `R.rimmed(${C.js(p)}, ${C.js(w)}${color ? `, ${C.js(color)}` : ""})`, any(p, w, color)), { eg: "square(2).edged(0.1) #gold" });
 def("outline(p: pic, w: num?)", "Draw only the edge of a shape. w is the width of the line, in the units of the picture.", (C, S, n, { p, w }) =>
   w ? C.val(measured(C, n, p, w, "outline"), `R.pen(R.outline(${C.js(p)}), ${C.js(w)})`, any(p, w)) : C.val(p.t, `R.outline(${C.js(p)})`, p.dyn), { show: "outline(p, w)", eg: "square(2).outline" });
-def("dashed(p: pic, on: num?, off: num?, from: num?, round: bool?)", "Draw lines dashed. The length of the dashes and of the gaps between them can be given in the units of the picture, and so can the place on the line where the first dash starts. round: yes gives them round ends.", (C, S, n, { p, on, off, from, round }) => {
+def("dashed(p: pic, on: num?, off: num?, from: num?, round: bool?, slant: plain?)", "Draw lines dashed. The length of the dashes and of the gaps between them can be given in the units of the picture, and so can the place on the line where the first dash starts. round: yes gives them round ends, and slant: 45° cuts those of a line with a pen at that angle.", (C, S, n, { p, on, off, from, round, slant }) => {
   const t = [on, off, from].filter(Boolean).reduce((t, v) => measured(C, n, { t }, v, "dashed"), p.t);
-  return C.val(t, `R.dashed(${[p, on, off, from, round].map((v) => (v ? C.js(v) : "undefined")).join(", ")})`, any(p, on, off, from, round));
+  return C.val(t, `R.dashed(${[p, on, off, from, round, slant].map((v) => (v ? C.js(v) : "undefined")).join(", ")})`, any(p, on, off, from, round, slant));
 }, { eg: "line((0, 0), (4, 0)).dashed" });
-def("fill(p: pic, f: fn)", "Color each point of a picture with a function of its position. The points are those of the picture, wherever it is moved to afterwards.", (C, S, n, { p, f }) => {
+def("fill(p: pic, f: fn)", "Color each point of a picture with a function of its position. The points are those of the picture, wherever it is moved to afterwards. On a ball they are points in space, and a second input says how much light falls there, from −1 to 1.", (C, S, n, { p, f }) => {
   const by = C.paint(f, n, S, p.t, "fill");
   return C.val({ ...p.t, tint: "" }, `R.fill(${C.js(p)}, ${by.e})`, any(p, by));
 }, { eg: "square(2).fill(p => mix(#coral, #navy, p.y + 0.5))" });
@@ -800,25 +807,28 @@ COLOR_FN("stars(look: space)", "The color of a starry sky in a given direction."
 
 // ---------------------------------------------------------------- pictures in space
 // A camera is a place and where it looks. These can also be together in a record.
-function cameraOf(C, S, n, { from, to, zoom }) {
+const CAMERA = ["from", "to", "zoom", "blur", "light"];
+function cameraOf(C, S, n, { from, to, zoom, blur, light }) {
   if (from.t.k === "rec") {
     const { f } = from.t;
-    for (const key of Object.keys(f)) if (!["from", "to", "zoom"].includes(key)) C.fail(n, `A camera has from, to and zoom, but this record has “${key}”.`, "Like (from: (0, -8, 3), to: (0, 0, 1), zoom: 1.5).");
+    for (const key of Object.keys(f)) if (!CAMERA.includes(key)) C.fail(n, `A camera has from, to, zoom, blur and light, but this record has “${key}”.`, "Like (from: (0, -8, 3), to: (0, 0, 1), zoom: 1.5).");
     if (!f.from) C.fail(n, "This record doesn’t say where the camera is.", "It needs a from, like (from: (0, -8, 3)).");
     const all = C.bind(from, S);
-    [from, to, zoom] = ["from", "to", "zoom"].map((key, i) => (f[key] ? C.field(all, key, n) : [null, to, zoom][i]));
+    [from, to, zoom, blur, light] = CAMERA.map((key, i) => (f[key] ? C.field(all, key, n) : [null, to, zoom, blur, light][i]));
   }
   for (const [name, v] of [["from", from], ["to", to]]) if (v && !(v.t.k === "vec" && v.t.n === 3)) C.fail(n, `${name} is a point in space, but this is ${describe(v.t)}.`, "Like from: (0, -8, 3). x goes to the right, y away from us, and z up.");
   if (zoom && !(zoom.t.k === "num" && C.sameDim(zoom.t.d, ""))) C.fail(n, `zoom is a number, but this is ${describe(zoom.t)}.`);
-  return { from, to, zoom };
+  if (blur && blur.t.k !== "num") C.fail(n, `blur is a length, but this is ${describe(blur.t)}.`);
+  if (light && !(light.t.k === "vec" && light.t.n === 3)) C.fail(n, `light is a direction in space, but this is ${describe(light.t)}.`, "Like (-1, -1, 2), which points to the left, to the front and up.");
+  return { from, to, zoom, blur, light };
 }
 chapter("Space", "In space, x goes to the right, y away from us and z up. A flat picture lies on the ground, where z is 0, so (p, 3) is 3 above the point p. Without seen, the reader looks at a picture in space from the front and can turn it.");
-def("seen(p: any, from: any, to: space?, zoom: plain?)", "What a camera sees of a picture in space. It looks at the origin, or at the point to, and what is near covers what is behind it. For a point, seen gives its place in the picture.", (C, S, n, { p, ...eye }) => {
-  const { from, to, zoom } = cameraOf(C, S, n, eye),
-    cam = `${C.js(from)}, ${to ? C.js(to) : "[0, 0, 0]"}, ${zoom ? C.js(zoom) : 1}`,
+def("seen(p: any, from: any, to: space?, zoom: plain?, blur: num?, light: space?)", "What a camera sees of a picture in space. It looks at the origin, or at the point to, and what is near covers what is behind it. A lens with a blur is in focus only for things as far away as that point, and light is where the light comes from. For a point, seen gives its place in the picture.", (C, S, n, { p, ...eye }) => {
+  const { from, to, zoom, blur, light } = cameraOf(C, S, n, eye),
+    cam = `{ from: ${C.js(from)}, to: ${to ? C.js(to) : "[0, 0, 0]"}, zoom: ${zoom ? C.js(zoom) : 1}${blur ? `, blur: ${C.js(blur)}` : ""}${light ? `, light: ${C.js(light)}` : ""} }`,
     same = (d) => {
       const [unit, own] = [d, from.t.d].map((x) => (x === "*" || C.sameDim(x, "") ? "with plain numbers" : `with ${describe(num(x))}`));
-      if (d !== "*" && !mixed(d) && ![from, to].every((v) => !v || C.sameDim(v.t.d, d))) C.fail(n, `The camera is placed ${own}, but the picture is drawn ${unit}.`, "Both need the same unit.");
+      if (d !== "*" && !mixed(d) && ![from, to, blur].every((v) => !v || C.sameDim(v.t.d, d))) C.fail(n, `The camera is placed ${own}, but the picture is drawn ${unit}.`, "Both need the same unit.");
     };
   if (p.t.k === "vec") {
     same(p.t.d);
@@ -828,11 +838,12 @@ def("seen(p: any, from: any, to: space?, zoom: plain?)", "What a camera sees of 
   }
   p = C.toPic(p, n, S);
   same(p.t.d);
-  return C.val(pic("*", { tint: p.t.tint }), `R.seen(${n.id}, ${C.js(p)}, ${cam})`, any(p, from, to, zoom));
+  return C.val(pic("*", { tint: p.t.tint }), `R.seen(${n.id}, ${C.js(p)}, ${cam})`, any(p, from, to, zoom, blur, light));
 }, { eg: "square(2).raised(1).seen(from: (3, -8, 5))" });
 def("raised(p: pic, h: num)", "The solid that a flat shape makes when it is raised to a height. A square makes a block and a circle a cylinder. Without a color it is gray.", (C, S, n, { p, h }) => C.val({ ...measured(C, n, p, h, "raised"), shape: undefined }, `R.raised(${C.js(p)}, ${C.js(h)})`, any(p, h)), { eg: "circle(1).raised(2)" });
-def("ball(r: num)", "A ball of radius r.", (C, S, n, { r }) => shape(C, S, n, "ball", [r], r.t.d, { shape: "circle" }), { eg: "ball(1).at(0, 0, 1)" });
+def("ball(r: num)", "A ball of radius r. With fill, a function can color each point of it.", (C, S, n, { r }) => shape(C, S, n, "ball", [r], r.t.d, { shape: "ball" }), { eg: "ball(1).at(0, 0, 1)" });
 def("tilt(p: pic, angle: plain)", "Tilt a picture up. It turns around the x axis, so a flat one stands upright at 90°.", (C, S, n, { p, angle }) => C.val(p.t, `R.tilt(${C.js(p)}, ${C.js(angle)})`, any(p, angle)), { eg: "square(2).tilt(90°)" });
+def("shadow(p: pic, dark: plain?)", "The shadow that a picture in space throws on the ground, where z is 0. dark says how dark it is, from 0 to 1. The light comes from the upper left, or from where the camera’s light says.", (C, S, n, { p, dark }) => C.val({ ...p.t, tint: "", shape: undefined }, `R.shade(${C.js(p)}, ${dark ? C.js(dark) : 0.3})`, any(p, dark)), { eg: "{ ball(1).at(0, 0, 1).shadow; ball(1).at(0, 0, 1) }" });
 def("facing(p: pic)", "Turn a flat picture towards the camera, wherever that is.", (C, S, n, { p }) => C.val(p.t, `R.facing(${n.id}, ${C.js(p)})`, p.dyn), { eg: '"north".size(1).facing.at(1, 2, 3)' });
 
 // ---------------------------------------------------------------- functions of a pixel

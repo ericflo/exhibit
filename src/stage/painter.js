@@ -4,7 +4,7 @@ import { inkOf } from "../lang/color.js";
 import { CELLS } from "../lang/fields.js";
 import { undo } from "../lang/run.js";
 import { look } from "./looks.js";
-import { BRIGHT, DOWN, HEAT, SHOW, UP, fieldSource, numbersIn, paintSource } from "./shaders.js";
+import { BRIGHT, DOWN, HEAT, LENS, SHOW, UP, fieldSource, numbersIn, paintSource } from "./shaders.js";
 
 const LEVELS = 6;
 // The last few render targets are kept, because most pictures have the same size in the next frame. Large ones need a lot
@@ -20,6 +20,11 @@ function trim(pool, most, free) {
     free(x);
   }
 }
+
+// From the pixels to the points of a surface: first a transformation in the picture, and then the way that light takes from the
+// surface to a camera, backwards (see surface in space.js)
+const toSurface = ([a, b, c, d, e, f], warp) =>
+  [[a, b, 0], [c, d, 0], [e, f, 1]].flatMap((v) => (warp ? [0, 1, 2].map((i) => warp[i] * v[0] + warp[3 + i] * v[1] + warp[6 + i] * v[2]) : v));
 
 // An engine implements: link, ready, texture, write, target, free, use, set, bind, draw, read.
 export class Painter {
@@ -56,8 +61,27 @@ export class Painter {
       c = this.plains.get(k) ?? { hdr: this.target(w, h), down: [], up: [none], heat: none };
     this.plains.delete(k);
     this.plains.set(k, c);
-    trim(this.plains, 6, (x) => this.free(x.hdr));
+    trim(this.plains, 6, (x) => (this.free(x.hdr), x.other && this.free(x.other)));
     return c;
+  }
+  // Blurs a surface where a lens is out of focus for it, first in rows and then in columns.
+  focus(c, { move, warp, lens }, clear) {
+    const { w, h } = c.hdr,
+      way = toSurface(undo(move), warp),
+      least = Math.min(w, h),
+      corners = [-1, 1].flatMap((x) => [-1, 1].map((y) => Math.max(0, way[2] * x * (w / least) + way[5] * y * (h / least) + way[8]))),
+      most = lens[1] * Math.max(...corners.map((z) => Math.abs(lens[0] * z - 1)));
+    c.other ??= this.target(w, h);
+    for (const fine of most > 16 ? [true, false] : [false])
+      for (const [from, to, ...d] of [[c.hdr, c.other, 1, 0], [c.other, c.hdr, 0, 1]])
+        this.pass(LENS, to, (p) => {
+          this.bind(p, "uTex", from);
+          this.set(p, "uMove", "mat3", way);
+          this.set(p, "uLens", "vec2", lens);
+          this.set(p, "uWay", "vec2", d);
+          this.set(p, "uFine", "bool", fine);
+          this.set(p, "uClear", "bool", clear);
+        });
   }
   pass(src, target, set) {
     const p = this.link(src);
@@ -240,6 +264,7 @@ export class Painting {
       this.flow(mark, R, w / h, dt);
       const c = opts?.bloom === false ? this.g.plain(w, h) : this.g.chain(w, h);
       this.look(mark, R, c.hdr, opts?.jitter, opts?.dense);
+      if (mark.lens) this.g.focus(c, mark, !!this.shader.sheer);
       return this.g.finish(c, { seed: R.frameNo, clear: this.shader.sheer, ...opts });
     });
   }
@@ -267,7 +292,7 @@ export class Painting {
   prepare(mark, R, w, h, dense = 1) {
     const { g } = this,
       q = undo(mark.move),
-      density = Math.min(w, h) / 2 / Math.hypot(q[0], q[1]) / (g.inside ? dense : 1),
+      density = ((mark.grain ?? 1) * Math.min(w, h)) / 2 / Math.hypot(q[0], q[1]) / (g.inside ? dense : 1),
       pics = this.shader.uniforms.flatMap(({ name, type }, i) => (type === "pic" ? { name, pic: look(mark.u[i], R.photos) } : [])),
       made = new Map(),
       missing = ({ name, pic }) => {
@@ -294,8 +319,15 @@ export class Painting {
     const { g } = this;
     g.use(this.main, to);
     g.set(this.main, "uJitter", "vec2", jitter);
-    g.set(this.main, "uMove", "mat3x2", undo(mark.move));
+    g.set(this.main, "uMove", "mat3", toSurface(undo(mark.move), mark.warp));
     g.set(this.main, "uDense", "float", dense);
+    if (this.shader.ball) {
+      const { turn, at, near, sun } = mark.globe ?? { turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], at: [0, 0, 0], near: 0, sun: [0, 0, 1] };
+      g.set(this.main, "uTurn", "mat3", turn);
+      g.set(this.main, "uAt", "vec3", at);
+      g.set(this.main, "uNear", "float", near);
+      g.set(this.main, "uSun", "vec3", sun);
+    }
     g.send(this.main, this.shader, mark.u, R, this.lists, this.pictures);
     this.fields.forEach((f) => g.bind(this.main, f.name, f.a));
     g.draw();

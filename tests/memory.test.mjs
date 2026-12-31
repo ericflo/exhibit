@@ -193,3 +193,35 @@ film {
   same(src, TIMES);
   assert.deepEqual([0, 3].map((t) => marks(src, t).find((m) => m.s === "A").lift[2]), [0, 1]);
 });
+test("a picture in space that is kept is the one that would be made now", () => {
+  const things = `things(h) = { square(1).raised(h) #teal; ball(0.4).at(1, -1, 0.4) #red; line((-1, 0, 0.1), (0, -1.5, 1.2)).pen(0.12).dashed(0.1, 0.1, slant: 40°); ring(0.5).tube(0.1).at(-1, 1, 0.1) }`,
+    room = (h, eye) => `t = 0s..
+${things}
+{ square(6) #sand; things(${h}).shadow.blur(0.05); things(${h}) }.seen(${eye})`;
+  // The camera moves, then the light, then the things, and last the frame.
+  same(room("1", "from: (3 + t / 9s, -7, 4)"), TIMES);
+  same(room("1", "from: (3, -7, 4), light: (sin(20° * t / 1s), -1, 2)"), TIMES);
+  same(room("1 + t / 9s", "from: (3, -7, 4)"), TIMES);
+  same(`t = 0s..
+frame(1000 + 20 * (t / 1s), 1000)
+${things}
+{ things(1).shadow; things(1) }.seen(from: (3, -7, 4), blur: 0.1)`, TIMES);
+});
+test("a shadow keeps its shape while the camera moves, and changes with its things and with the light", () => {
+  const shadows = (body) => {
+    const p = compile(`t = 0s..\n${body}`);
+    return [1, 1.1].map((t) => {
+      p.R.clock = t;
+      return leaves(flatten(p.frame())).find((m) => m.shade);
+    });
+  };
+  // The camera is straight above and moves sideways, so all points move by the same amount.
+  const [a, b] = shadows("ball(0.4).at(0, 0, 1).shadow.seen(from: (t / 1s, 0.0001, 9), to: (t / 1s, 0, 0))"),
+    by = b.pts[0][0] - a.pts[0][0];
+  assert.ok(Math.abs(by) > 0.01 && a.pts.length === b.pts.length);
+  a.pts.forEach((p, i) => assert.ok(Math.abs(b.pts[i][0] - p[0] - by) < 1e-6 && Math.abs(b.pts[i][1] - p[1]) < 1e-6));
+  for (const moving of ["ball(0.4).at(0, 0, 1 + t / 1s).shadow.seen(from: (0, 0.0001, 9))", "ball(0.4).at(0, 0, 1).shadow.seen(from: (0, 0.0001, 9), light: (-t / 1s, 0, 1))"]) {
+    const [c, d] = shadows(moving);
+    assert.ok(Math.abs(c.pts[0][0] - d.pts[0][0]) > 1e-3, moving);
+  }
+});

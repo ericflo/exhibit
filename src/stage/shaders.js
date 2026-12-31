@@ -13,6 +13,7 @@ uniform vec2 uMouse;
 uniform vec3 uInk, uPaper;
 `;
 
+const PLACE = `vec2 place(vec2 at) { return (2. * at - uSize) / min(uSize.x, uSize.y); }`;
 const COLOR = `
 float toLin(float c) { return abs(c) <= .04045 ? c / 12.92 : sign(c) * pow((abs(c) + .055) / 1.055, 2.4); }
 float toGam(float c) { return abs(c) <= .0031308 ? c * 12.92 : sign(c) * (1.055 * pow(abs(c), 1. / 2.4) - .055); }
@@ -198,7 +199,7 @@ float raise(float a, float b) {
   return odd == 0. ? pow(-a, b) : odd == 1. ? -pow(-a, b) : pow(a, b);
 }
 // The square from -1 to 1 is always visible, and the longer sides show more.
-vec2 place(vec2 at) { return (2. * at - uSize) / min(uSize.x, uSize.y); }
+${PLACE}
 // The color of an image at a point. at is the place of its upper left corner and 1 over its width and height. If sharp is
 // true, it is the color of the nearest pixel.
 vec3 peek(sampler2D s, vec4 at, bool sharp, vec2 p) {
@@ -239,16 +240,30 @@ const uniforms = (s) =>
 
 const library = (body) => COLOR + NOISE + TOOLS + (body.includes("s_") ? SLOPES : "");
 const sized = (body, scale = "") => (/\bonePixel\b/.test(body) ? `  float onePixel = ${scale}2. / min(uSize.x, uSize.y);\n` : "");
+// The point p that a pixel shows. On a surface that is seen in perspective, a pixel is as wide as the longer side of what it
+// covers there. With the shorter one, thin lines would be broken in the distance, and flicker when the camera moves.
+const onPlane = (body) => `  vec3 at = uMove * vec3(place(gl_FragCoord.xy + uJitter), 1.);
+  if (at.z <= 0.) { o = vec4(0.); return; } // beyond the horizon
+  vec2 p = at.xy / at.z;
+${sized(body, "uDense * max(length(uMove[0].xy - p * uMove[0].z), length(uMove[1].xy - p * uMove[1].z)) / at.z * ")}`;
+// On a ball it is a point in space. n is the direction out of the ball there: to the right, up and towards the reader. Of a ball
+// that is near, one sees less than half. sun is how much the light falls on it.
+const onGlobe = (body) => `  vec2 seen = (uMove * vec3(place(gl_FragCoord.xy + uJitter), 1.)).xy;
+  seen /= max(1., length(seen));
+  vec3 n = vec3(seen * sqrt(1. - uNear * uNear) / (1. + uNear * sqrt(max(0., 1. - dot(seen, seen)))), 0.);
+  n.z = sqrt(max(0., 1. - dot(n, n)));
+  vec3 p = uAt + uTurn * n;
+  float sun = dot(n, uSun);
+${sized(body, "uDense * length(uMove[0].xy) * length(uTurn[0]) / max(n.z, .1) * ")}`;
 export function paintSource(s) {
   const body = linesOf(s);
   return HEAD + uniforms(s) + library(body) + `
 uniform vec2 uJitter;
-uniform mat3x2 uMove;
+uniform mat3 uMove;
 uniform float uDense;
-void main() {
+${s.ball ? "uniform mat3 uTurn;\nuniform vec3 uAt, uSun;\nuniform float uNear;\n" : ""}void main() {
   bool gone = false;
-  vec2 p = uMove * vec3(place(gl_FragCoord.xy + uJitter), 1.);
-${sized(body, "uDense * length(uMove[0]) * ")}${body}
+${s.ball ? onGlobe(body) : onPlane(body)}${body}${s.ball === 1 ? "\n  o.xyz *= sqrt(.25 + .8 * max(0., sun + .05)); // the same as bright in color.js" : ""}
   // A pixel without a value is black, with an alpha of 0. Otherwise it would spread to the whole picture through the glow.
   // If the colors have an opacity, 0 is one of those, and the alpha is -1.
   o = gone || lost(o.x) || lost(o.y) || lost(o.z) ? vec4(0., 0., 0., ${s.sheer ? "-1." : "0."}) : real(o);
@@ -289,6 +304,30 @@ void main() {
   float b = max(c.r, max(c.g, c.b));
   o = vec4(c * smoothstep(uK, 1.5, b), 1.);
 }`.replaceAll("i & 1 ?", "(i & 1) == 1 ?").replaceAll("i & 2 ?", "(i & 2) == 2 ?");
+// Blurs a surface where a lens is out of focus for it, in the direction uWay. uLens has the distance that is in focus, and how
+// wide the blur is far away from there, in pixels. A wide blur leaves gaps between the pixels that it reads, so before that
+// each gap is blurred (uFine).
+export const LENS = POST + PLACE + `
+uniform mat3 uMove;
+uniform vec2 uLens, uWay;
+uniform bool uFine, uClear;
+void main() {
+  float z = (uMove * vec3(place(gl_FragCoord.xy), 1.)).z, r = uLens.y * abs(uLens.x * z - 1.), gap = max(2., r / 8.), all = 1.;
+  if (z <= 0.) { o = vec4(0.); return; }
+  if (uFine) { r = gap > 2. ? .45 * gap : 0.; gap = 2.; }
+  vec2 q = gl_FragCoord.xy / uSize;
+  vec4 sum = texture(uTex, q);
+  int n = r > .2 ? int(ceil(3. * r / gap)) : 0;
+  for (int i = 0; i < n; i++) {
+    // Two neighbors are read at once, from a place between them.
+    float x = (float(i) + .5) * gap, a = exp(-.5 * x * x / (r * r)), b = exp(-.5 * (x + 1.) * (x + 1.) / (r * r)), w = (a + b) * gap / 2.;
+    vec2 d = (x + b / (a + b)) * uWay / uSize;
+    sum += w * (texture(uTex, q + d) + texture(uTex, q - d));
+    all += 2. * w;
+  }
+  // Without an opacity, points beyond the horizon have an alpha of 0 and don't count.
+  o = uClear ? sum / all : sum.a > 0. ? vec4(sum.rgb / sum.a, 1.) : vec4(0.);
+}`;
 export const DOWN = POST + `
 void main() {
   vec2 q = gl_FragCoord.xy / uSize, d = .5 / uSize;
