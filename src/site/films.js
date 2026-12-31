@@ -6,7 +6,8 @@ export const FILMS = [
     id: "crossed-wires",
     title: "Crossed Wires",
     line: "An AI was altered on purpose and gets 64 out of 64 easy questions wrong, although each of its layers looks normal when it is checked alone. The fault shows up when you follow the questions from one layer to the next. The authors of a new paper use this idea to change how AI models behave.",
-    poster: 11.4,
+    poster: 11.1,
+    stills: { 18: 163.2 },
     sources: `<p>The film explains <a href="https://openreview.net/forum?id=NH3RSAVUZU"><cite>Activation Steering by Path Law Matching</cite></a> by Tho Tran Huu, Minh-Khoi Nguyen-Nhat, Do Ngoc-Dung and Tan Minh Nguyen, which was accepted for the conference ICLR 2027. Only people with an account on OpenReview can open the paper, so the film is based on the abstract, the reviews, the authors’ replies and their video. The version of Claude that talked about the Golden Gate Bridge is described in <a href="https://www.anthropic.com/news/golden-gate-claude">a post that Anthropic published in May 2024</a>.</p>
 <p>The AI with the crossed wires was made for this film from Qwen3.5-9B, which has 32 layers. After layer 12, it continues each question with the internal numbers of a different question. Of 153 questions that the model answered correctly, 64 were picked so that each swap gives a wrong answer.</p>`,
   },
@@ -45,7 +46,7 @@ export const FILMS = [
     poster: 11.5,
     stills: { 1: 2.7, 2: 11.5, 3: 22.7, 6: 72.2, 7: 82.4, 9: 115.3, 10: 134.9, 11: 150.9, 12: 167.2, 13: 172.4 },
     by: null,
-    sources: `<p>The averages, the variance and the waiting times are computed in the program. It also simulates the bus route, with 14 stops, a bus every ten minutes, one person a minute at each stop and one bus that is three minutes late. The 1,000 people who arrive at random times are from a separate simulation that was made for the film. Gordon Newell and Renfrey Potts worked out in 1964 why buses on a route pair up.</p>
+    sources: `<p>The averages, the variance and the waiting times are computed in the program. It also simulates the bus route, with 14 stops, a bus every ten minutes, one person a minute at each stop and one bus that is three minutes late, and it draws the random times at which 1,000 people arrive. Gordon Newell and Renfrey Potts worked out in 1964 why buses on a route pair up.</p>
 <p>The average numbers of friends on Facebook are from <a href="https://arxiv.org/abs/1111.4503"><cite>The Anatomy of the Facebook Social Graph</cite></a> by Johan Ugander, Brian Karrer, Lars Backstrom and Cameron Marlow, 2011. The group of 19 friends is made up.</p>
 <p>The announcement on the bus uses Transport for London’s wording and is read by a synthetic voice.</p>`,
   },
@@ -53,11 +54,12 @@ export const FILMS = [
     id: "read-only",
     title: "Read Only",
     line: "Some language models store what they read by changing their own weights, the numbers that they learned in training. When researchers switched that memory off in six such models, the test scores hardly changed.",
-    poster: 16.2,
+    poster: 15.4,
+    stills: { 4: 21.6, 33: 298.3 },
     by: "the authors of the papers",
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.20740"><cite>Test-Time Training for Pretrained LLMs: An Empirical Study of Limited Fast-Weight Utilization</cite></a> by Jiyeon Kim and others at KAIST and the AWS AI Lab, December 2026. The test in which the memory is switched off is from this paper. So are the scores on texts of 128K tokens and the curve that falls from 22% to 6%, which shows how much the writes changed the output of the matrix as the training went on.</p>
 <p>The design with the memory, its scores at 64K tokens and the cap on each write are from <a href="https://arxiv.org/abs/2604.06169"><cite>In-Place Test-Time Training</cite></a> by Guhao Feng and others at ByteDance Seed and Peking University, April 2026. The film shows a page of its appendix.</p>
-<p>The test with 400 questions, the test with the hidden number and the measurements of the writes were made for this film. They used <a href="https://huggingface.co/zhongweixie/inplace-ttt-qwen3-4b-32k-ttt">a rebuild of In-Place TTT</a> that somebody else has published on Hugging Face. The text that the model reads is <a href="https://www.gutenberg.org/ebooks/2701"><cite>Moby-Dick</cite></a> from Project Gutenberg.</p>`,
+<p>The test with 400 questions, the test with the hidden number and the measurements of the writes were made for this film. They used <a href="https://huggingface.co/zhongweixie/inplace-ttt-qwen3-4b-32k-ttt">a rebuild of In-Place TTT</a> that somebody else has published on Hugging Face. The gray tiles are 16,000 weights from one of its matrices, and the orange on them shows how much each weight changed while the model read 32,000 tokens. The text that the model reads is <a href="https://www.gutenberg.org/ebooks/2701"><cite>Moby-Dick</cite></a> from Project Gutenberg.</p>`,
   },
   {
     id: "small-change",
@@ -86,6 +88,7 @@ export const FILMS = [
     title: "Open Book",
     line: "On an exam about the code of a program, an AI that had practiced with the code of a different program did better than one that had read the right code from start to finish. The authors of the study think that it may mostly have learned how to take an open-book exam.",
     poster: 2.2,
+    stills: { 13: 97.4, 16: 139, 19: 158.6 },
     sources: `<p>The film explains <a href="https://jacobxli.com/assets/pdf/machine-studying.pdf"><cite>Machine Studying</cite></a> by Jacob Xiaochen Li, Rick Battle and Omar Khattab, December 2026. The scores of 20, 100 and 0 on a single question are the paper’s too, and there the AI that takes the exam is GPT-5.6 Luna. The four exams are public under the name <a href="https://huggingface.co/datasets/jacobli/StudyBench-v1.0">StudyBench</a>. Jacob Li’s sentence about generalizing is from <a href="https://x.com/jacobli99/status/2135814218536624210">a post on X</a>.</p>
 <p>The test with the four short rules was run for this film with Qwen3.8-27B. The model gave 1,200 answers to the 50 questions of one exam without the rules, and 1,200 with them. The score rose from 14.4 to 16.1. The 90% confidence interval of this gain goes from −0.2 to 3.7 points, so it could be due to chance.</p>`,
   },
@@ -93,7 +96,8 @@ export const FILMS = [
     id: "catalyst",
     title: "Catalyst",
     line: "Training a small AI model to behave in a new way can make it much worse at math. With a new method, a copy of the model is trained instead, and a quarter of what changed is added to the original. The original learns the new behavior and stays as good at math as before.",
-    poster: 219,
+    poster: 217.5,
+    stills: { 5: 100.8 },
     from: "53%",
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.34081"><cite>Catalyzed Finetuning: Simulating Pretrained Models Improves Continual Learning for Post-Trained Models</cite></a> by Chen Henry Wu, Arnav Chavan and Aditi Raghunathan, December 2026. The scores are the paper’s. For two of the other fixes, “replay” and “KL penalty,” they were read from one of its figures.</p>
 <p>The behavior that the model learns, taking the side of animals, and the documents about it come from <a href="https://arxiv.org/abs/2602.22755">AuditBench</a>. The setup of the test is from <a href="https://arxiv.org/abs/2610.00767"><cite>Pre-training interventions, ex post facto: Grafting model beliefs across checkpoints</cite></a> by Peter Nutter and others. Grafting, the earlier fix that needs a base model, is from <a href="https://arxiv.org/abs/2610.05872"><cite>Off-Policy Merging Beats On-Policy Self-Distillation for Continual Learning</cite></a> by Chen Henry Wu, Thomas Zhang and Aditi Raghunathan.</p>
@@ -149,7 +153,8 @@ export const FILMS = [
     id: "pi-durable",
     title: "pi-durable",
     line: "An AI agent is killed again and again in the middle of a job. A library called pi-durable saves each of its steps to a file, so a new process can pick up where the last one stopped and finish the work.",
-    poster: 8.5,
+    poster: 7.1,
+    stills: { 4: 105.6, 13: 297.6 },
     by: "the authors of the library",
     sources: `<p>The film is about <a href="https://github.com/earendil-works/pi/tree/main/packages/durable">pi-durable</a>, an open-source library for agent programs. All runs were made for this film with version 1.11.0. The model was Qwen4-35B-A3B on a rented GPU. The build server and the team’s channel were small stand-ins.</p>
 <p>A program with fixed answers took the place of the model in two parts of the film, the comparison of the two tapes and the 3,150 runs of two small jobs. In 240 of the 2,914 runs of the second job, one call of a tool was made twice. The results were still right.</p>

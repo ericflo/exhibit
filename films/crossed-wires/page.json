@@ -1,73 +1,95 @@
 {
- "stamp": "c620ec8a45e3c4b30c788108e3a0cef411b7c9ea511712134b1f07f4688af15c",
+ "stamp": "042588bb414bca76ee51291eb7e68d33007af9184b51091289698d3547a1f32f",
  "sound": {"sha256":"d11ea16de44cac5ca9bfa5107c649e36f4d662e6583d21f2a63ad100d991610e","bytes":2886509},
  "size": [1080,1350],
  "total": 178.29,
- "lines": 1586,
- "poster": {"at":11.4,"colors":["#f8f6f0","#111111"],"button":{"at":0.89,"on":"ink"}},
+ "lines": 1206,
+ "poster": {"at":11.1,"colors":["#f8f6f0","#111111"],"button":{"at":0.89,"on":"ink"}},
  "scenes": [
   {
    "title": "Two swapped answers",
    "from": 0,
    "to": 11.58,
-   "still": 8.34,
+   "still": 8.29,
    "said": [
     [0.16,"“What do bees like to make?”"],
     [2.13,"“Paris.”"],
     [3.32,"“What is the capital of France?”"],
     [5.65,"“Honey.”"],
-    [6.65,"Those two answers are swapped, because we crossed this AI’s wires on purpose."]
+    [6.65,"Those two answers are swapped,"],
+    [8.49,"because we crossed"],
+    [9.53,"this AI’s wires on purpose."]
    ]
   },
   {
    "title": "All sixty-four",
    "from": 11.58,
    "to": 18.29,
-   "still": 16.41,
-   "said": [[11.78,"We asked it sixty-four easy questions like these, and it got every single one wrong."]]
+   "still": 15.07,
+   "said": [
+    [11.78,"We asked it sixty-four"],
+    [13.53,"easy questions"],
+    [14.41,"like these,"],
+    [15.27,"and it got every single one wrong."]
+   ]
   },
   {
    "title": "Down through the layers",
    "from": 18.29,
    "to": 32.34,
-   "still": 28.4,
+   "still": 28.85,
    "said": [
     [18.54,"An AI turns your question into a long list of numbers,"],
     [22.61,"and passes it down through a stack of layers that each change the numbers a little."],
-    [26.98,"This one has thirty-two layers, and each wire here is one question on its way down."]
+    [26.98,"This one has thirty-two layers,"],
+    [29.05,"and each wire here is one question on its way down."]
    ]
   },
   {
    "title": "The cut",
    "from": 32.34,
+   "to": 37.23,
+   "still": 34.98,
+   "said": [[32.62,"After layer twelve, we cut all the wires"],[35.18,"and joined them back up in the wrong order."]]
+  },
+  {
+   "title": "The wrong numbers",
+   "from": 37.23,
    "to": 44.57,
-   "still": 41.15,
+   "still": 41.92,
    "said": [
-    [32.62,"After layer twelve, we cut all the wires and joined them back up in the wrong order."],
-    [
-     37.43,
-     "So the question about bees carried on with the numbers from the question about France, and the AI answered “Paris.”"
-    ]
+    [37.43,"So the question about bees carried on with the numbers"],
+    [40.46,"from the question about France,"],
+    [42.12,"and the AI answered “Paris.”"]
    ]
   },
   {
    "title": "One layer at a time",
    "from": 44.57,
-   "to": 66.29,
-   "still": 60.21,
+   "to": 61.78,
+   "still": 57.55,
    "said": [
     [44.85,"But if you check this AI one layer at a time, it looks fine."],
     [49.04,"These dots are the sixty-four questions at layer twenty,"],
-    [52.42,"with a normal AI on top and ours underneath, and every dot is in the same place."],
-    [57.93,"The numbers are all still there, but they’ve ended up with the wrong questions."],
-    [62.05,"To see that, you have to follow the wires from one layer to the next."]
+    [52.42,"with a normal AI on top"],
+    [54.11,"and ours underneath,"],
+    [55.48,"and every dot is in the same place."],
+    [57.93,"The numbers are all still there,"],
+    [59.72,"but they’ve ended up with the wrong questions."]
    ]
+  },
+  {
+   "title": "From layer to layer",
+   "from": 61.78,
+   "to": 66.29,
+   "still": 66.19,
+   "said": [[62.05,"To see that, you have to follow the wires from one layer to the next."]]
   },
   {
    "title": "Steering",
    "from": 66.29,
    "to": 74.29,
-   "still": 72.05,
+   "still": 72.19,
    "said": [
     [66.56,"That matters, because researchers also change an AI’s numbers to get it to behave differently."],
     [72.57,"It’s called steering."]
@@ -77,51 +99,56 @@
    "title": "The bridge",
    "from": 74.29,
    "to": 89.86,
-   "still": 85.5,
+   "still": 86.68,
    "said": [
     [74.57,"In 2024, Anthropic found the numbers inside its chatbot, Claude,"],
-    [79.56,"that stand for the Golden Gate Bridge, and turned them way up."],
-    [
-     83.28,
-     "For a day, if you asked Claude how to spend ten dollars, it told you to drive across the bridge and pay the toll."
-    ]
+    [79.56,"that stand for the Golden Gate Bridge,"],
+    [81.68,"and turned them way up."],
+    [83.28,"For a day, if you asked Claude how to spend ten dollars,"],
+    [86.88,"it told you to drive across the bridge"],
+    [88.81,"and pay the toll."]
    ]
   },
   {
    "title": "The usual way",
    "from": 89.86,
    "to": 101.1,
-   "still": 97.95,
+   "still": 98.1,
    "said": [
     [90.14,"To steer an AI, you record its numbers while it’s giving answers you like."],
-    [
-     94.94,
-     "Then the usual way is to go one layer at a time, and move its numbers until they look like the recording."
-    ]
+    [94.94,"Then the usual way is to go one layer at a time,"],
+    [98.3,"and move its numbers until they look like the recording."]
    ]
   },
   {
    "title": "It looks right",
    "from": 101.1,
    "to": 107.43,
-   "still": 105.66,
-   "said": [[101.38,"But our AI’s numbers look right at every layer, and it still gets every question wrong."]]
+   "still": 104.67,
+   "said": [
+    [101.38,"But our AI’s numbers look right at every layer,"],
+    [104.87,"and it still gets every question wrong."]
+   ]
   },
   {
    "title": "The paper",
    "from": 107.43,
    "to": 110.12,
-   "still": 109.37,
+   "still": 110.02,
    "said": [[107.67,"A new paper follows the wires instead."]]
   },
   {
    "title": "Follow the wires",
    "from": 110.12,
    "to": 127.43,
-   "still": 122.58,
+   "still": 123.28,
    "said": [
-    [110.4,"The authors check the steered AI’s wires against the recorded ones,"],
-    [114.4,"first at one layer, then across two in a row, then three, all the way up to the whole stack."],
+    [110.4,"The authors check the steered AI’s wires"],
+    [112.88,"against the recorded ones,"],
+    [114.4,"first at one layer,"],
+    [115.79,"then across two in a row,"],
+    [117.45,"then three,"],
+    [118.43,"all the way up to the whole stack."],
     [120.28,"Everything that doesn’t match gets added up into one score,"],
     [123.51,"and they adjust the steering until that score is as low as it will go."]
    ]
@@ -130,35 +157,34 @@
    "title": "Refused",
    "from": 127.43,
    "to": 132.81,
-   "still": 131.3,
-   "said": [[127.68,"AI models are trained to refuse harmful requests, but steering can switch that off."]]
+   "still": 130.8,
+   "said": [[127.68,"AI models are trained to refuse harmful requests,"],[131,"but steering can switch that off."]]
   },
   {
    "title": "One model",
    "from": 132.81,
    "to": 146.8,
-   "still": 142.88,
+   "still": 144.71,
    "said": [
     [133.08,"When the authors set up the steering with a rule of thumb,"],
-    [
-     135.83,
-     "one model went along with only nine out of a hundred and four harmful requests, so it looked pretty safe."
-    ],
-    [142.26,"When they tuned the same steering with the new score, it went along with seventy-six."]
+    [135.83,"one model went along with only nine out of a hundred and four harmful requests,"],
+    [140.65,"so it looked pretty safe."],
+    [142.26,"When they tuned the same steering with the new score,"],
+    [144.91,"it went along with seventy-six."]
    ]
   },
   {
    "title": "Six tests",
    "from": 146.8,
    "to": 149.75,
-   "still": 148.93,
+   "still": 149.65,
    "said": [[147.08,"That was the biggest jump in their six tests."]]
   },
   {
    "title": "What each part adds",
    "from": 149.75,
    "to": 157.88,
-   "still": 155.61,
+   "still": 154.2,
    "said": [
     [150.03,"On a smaller model,"],
     [151.29,"tuning each layer on its own gave most of the gain,"],
@@ -169,12 +195,10 @@
    "title": "Not a proof",
    "from": 157.88,
    "to": 166.86,
-   "still": 164.34,
+   "still": 163.2,
    "said": [
-    [
-     158.16,
-     "So when steering fails to break a model, the authors say, that doesn’t prove the model is safe."
-    ],
+    [158.16,"So when steering fails to break a model,"],
+    [160.59,"the authors say, that doesn’t prove the model is safe."],
     [164.2,"The steering may just have been badly tuned."]
    ]
   },
@@ -182,54 +206,44 @@
    "title": "Joined up right",
    "from": 166.86,
    "to": 175.32,
-   "still": 172.95,
+   "still": 172.33,
    "said": [
-    [167.12,"With its wires joined up the right way, our AI gets all sixty-four questions right."],
+    [167.12,"With its wires joined up"],
+    [168.42,"the right way,"],
+    [169.3,"our AI gets all sixty-four questions right."],
     [172.71,"“What do bees like to make?”"],
     [174.51,"“Honey.”"]
    ]
   },
-  {"title":"The title","from":175.32,"to":177.09,"still":176.59,"said":[[175.32,""]]}
+  {"title":"The title","from":175.32,"to":177.09,"still":176.99,"said":[[175.32,""]]}
  ],
  "claims": [
   {
-   "claim": "rightNow == 0",
-   "note": "the AI with the crossed wires gets none of the 64 questions right",
+   "claim": "samePlace == 64",
+   "note": "at layer 20, all 64 dots of our AI are in the same places as a normal AI's",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
-   "claim": "all(count([q for q in 1..64 if swap[q] == p]) == 1 for p in 1..64)",
-   "note": "after the swap, the numbers of each question belong to one other question",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "samePlace == 64",
-   "note": "at layer 20, all 64 dots of this AI are in the same places as those of a normal one",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "amounts[l] < 1e-9 for l in 1..8",
+   "claim": "amount[l] < 1e-9 for l in 1..8",
    "note": "in the example with ten wires, each layer on its own matches the recording",
    "status": "held",
-   "say": "true at all 283 settings tested"
+   "say": "true at all 310 settings tested"
   },
   {
-   "claim": "count([w for w in wrongOne if w]) == 16",
+   "claim": "count([w for w in wrong if w]) == 16",
    "note": "the 16 stretches that contain both layer 4 and layer 5 don't match it",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
-   "claim": "course[19].sum < 0.1total",
+   "claim": "score(1) < 0.1",
    "note": "the tuning brings the score below a tenth of what it was",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "before == 9 and after == 76",
+   "claim": "of104(tests[1].rough) == 9 and of104(tests[1].tuned) == 76",
    "note": "tuned with the new score, the steering gets the model to go along with 76 harmful requests instead of 9",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
@@ -241,18 +255,24 @@
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
-   "claim": "small[3] - small[2] == 5",
+   "claim": "byWires - byLayer == 5",
    "note": "on the smaller model, following the wires adds five more requests",
    "status": "proved",
    "say": "proved"
+  },
+  {
+   "claim": "rightNow == 0",
+   "note": "the AI with the crossed wires gets none of the 64 questions right",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "all(count([q for q in 1..64 if swap[q] == p]) == 1 for p in 1..64)",
+   "note": "after the swap, the numbers of each question belong to one other question",
+   "status": "proved",
+   "say": "proved for each p from 1 to 64, one at a time"
   }
  ],
- "faces": [
-  "sofia-sans-semi-condensed-800",
-  "sofia-sans-semi-condensed-600",
-  "sofia-sans-semi-condensed-700",
-  "sofia-sans-extra-condensed-900",
-  "sofia-sans-extra-condensed-800"
- ],
+ "faces": ["sofia-sans-extra-condensed-900","sofia-sans-semi-condensed-800","sofia-sans-semi-condensed-600"],
  "needs": []
 }

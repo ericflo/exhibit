@@ -1,66 +1,108 @@
 {
- "stamp": "228156bda2e73bd9939898a98331be54ec4864c3c1f3fe64cb5bf2efcca099bb",
+ "stamp": "a39f7a56829601df8be9e0ed7bf52e607ef4182201778f0473f077b3ab11ff75",
  "sound": {"sha256":"019cf5125edd513b4b4ed7698f6b25cfa7b793be63f60abdf278ec729d7f1142","bytes":4829557},
  "size": [1080,1920],
  "total": 298.34,
- "lines": 1333,
- "poster": {"at":16.2,"colors":["#0e1013","#edeff2"],"button":{"at":0.76,"on":"ink"}},
+ "lines": 1134,
+ "poster": {"at":15.4,"colors":["#0e1013","#edeff2"],"button":{"at":0.87,"on":"ink"}},
  "scenes": [
   {
-   "title": "Switched off",
+   "title": "Some of its own weights",
    "from": 0,
-   "to": 13.16,
-   "still": 9.48,
+   "to": 6.19,
+   "still": 4.34,
    "said": [
-    [0.47,"This model changes some of its own weights to store what it reads."],
-    [4.54,"We switched that memory off."],
-    [6.47,"Then we asked it four hundred questions, and not one answer changed."],
+    [0.47,"This model changes some of its own weights"],
+    [2.95,"to store what it reads."],
+    [4.54,"We switched that memory off."]
+   ]
+  },
+  {
+   "title": "Four hundred questions",
+   "from": 6.19,
+   "to": 13.16,
+   "still": 10.8,
+   "said": [
+    [6.47,"Then we asked it four hundred questions,"],
+    [9.03,"and not one answer changed."],
     [11.18,"So what does the memory do?"]
    ]
   },
-  {"title":"Read only","from":13.16,"to":16.06,"still":15.25,"said":[[13.16,""]]},
+  {"title":"Read only","from":13.16,"to":16.06,"still":15.96,"said":[[13.16,""]]},
+  {
+   "title": "Tokens",
+   "from": 16.06,
+   "to": 21.7,
+   "still": 21.6,
+   "said": [[16.53,"A language model reads text as tokens,"],[19.57,"words and pieces of words."]]
+  },
+  {
+   "title": "Fixed weights",
+   "from": 21.7,
+   "to": 26.34,
+   "still": 24.41,
+   "said": [[21.96,"Its weights, the numbers it learned in training,"],[24.61,"stay fixed while it reads."]]
+  },
   {
    "title": "The cache",
-   "from": 16.06,
-   "to": 44.34,
-   "still": 36.42,
+   "from": 26.34,
+   "to": 33.04,
+   "still": 32.94,
    "said": [
-    [16.53,"A language model reads text as tokens, words and pieces of words."],
-    [21.96,"Its weights, the numbers it learned in training, stay fixed while it reads."],
-    [
-     26.62,
-     "It keeps what it reads in a cache instead. Every layer stores a key and a value for every token."
-    ],
-    [
-     33.32,
-     "At a hundred and twenty-eight thousand tokens, about the length of a novel, Qwen3-4B's cache holds nineteen gigabytes."
-    ],
+    [26.62,"It keeps what it reads in a cache instead."],
+    [29.49,"Every layer stores a key and a value for every token."]
+   ]
+  },
+  {
+   "title": "Nineteen gigabytes",
+   "from": 33.04,
+   "to": 44.34,
+   "still": 40.72,
+   "said": [
+    [33.32,"At a hundred and twenty-eight thousand tokens,"],
+    [35.65,"about the length of a novel,"],
+    [37.17,"Qwen3-4B's cache holds nineteen gigabytes."],
     [41.04,"That's more than twice the size of the model itself."]
    ]
   },
   {
    "title": "Memory in the weights",
    "from": 44.34,
-   "to": 59.9,
-   "still": 55.54,
+   "to": 55.09,
+   "still": 51.39,
    "said": [
-    [
-     44.81,
-     "A model could also keep what it reads in its weights. In training, every batch of text changes them a little."
-    ],
-    [51.77,"Test-time training keeps changing them while the model reads."],
-    [55.37,"A memory like that stays the same size, however long the text gets."]
+    [44.81,"A model could also keep what it reads in its weights."],
+    [47.98,"In training, every batch of text changes them a little."],
+    [51.77,"Test-time training keeps changing them while the model reads."]
    ]
+  },
+  {
+   "title": "The same size at any length",
+   "from": 55.09,
+   "to": 59.9,
+   "still": 59.8,
+   "said": [[55.37,"A memory like that stays the same size, however long the text gets."]]
   },
   {
    "title": "In-Place TTT",
    "from": 59.9,
-   "to": 82.5,
-   "still": 76.17,
+   "to": 68.17,
+   "still": 64.73,
    "said": [
-    [60.37,"A method called In-Place TTT, from ByteDance Seed, adds test-time training to Qwen3-4B."],
-    [68.45,"Each of its thirty-six layers keeps its weights in grids called matrices."],
-    [73.25,"In six of the layers, one of those matrices becomes the memory."],
+    [60.37,"A method called In-Place TTT, from ByteDance Seed,"],
+    [64.93,"adds test-time training to Qwen3-4B."]
+   ]
+  },
+  {
+   "title": "Thirty-six layers",
+   "from": 68.17,
+   "to": 82.5,
+   "still": 76.87,
+   "said": [
+    [68.45,"Each of its thirty-six layers"],
+    [70.13,"keeps its weights in grids called matrices."],
+    [73.25,"In six of the layers,"],
+    [74.61,"one of those matrices becomes the memory."],
     [77.25,"Every thousand or so tokens, the model writes what it just read into that matrix."]
    ]
   },
@@ -68,27 +110,37 @@
    "title": "The original result",
    "from": 82.5,
    "to": 100.62,
-   "still": 95.55,
+   "still": 94.35,
    "said": [
-    [
-     82.98,
-     "Trained this way, it did better on RULER, a test that hides facts in long documents and asks for them back."
-    ],
+    [82.98,"Trained this way, it did better on RULER,"],
+    [85.81,"a test that hides facts in long documents"],
+    [88.41,"and asks for them back."],
     [90.27,"At sixty-four thousand tokens it scored 78.7."],
-    [94.73,"The same model, given the same training without the memory, scored 74.3."]
+    [94.73,"The same model, given the same training without the memory,"],
+    [98.17,"scored 74.3."]
    ]
   },
   {
    "title": "Two differences",
    "from": 100.62,
-   "to": 122.02,
-   "still": 116.03,
+   "to": 114.26,
+   "still": 111.27,
    "said": [
     [101.11,"But those models differ in two ways."],
     [104,"The new one writes while it reads."],
-    [106.27,"It was also trained with the memory on, so all of its other weights ended up different too."],
-    [111.65,"Either difference could explain the higher score."],
-    [114.54,"To tell them apart, take the trained model and switch the memory off."],
+    [106.27,"It was also trained with the memory on,"],
+    [108.45,"so all of its other weights ended up different too."],
+    [111.65,"Either difference could explain the higher score."]
+   ]
+  },
+  {
+   "title": "Switch the memory off",
+   "from": 114.26,
+   "to": 122.02,
+   "still": 118.47,
+   "said": [
+    [114.54,"To tell them apart, take the trained model"],
+    [117.01,"and switch the memory off."],
     [118.85,"If the memory made the difference, the score should fall."]
    ]
   },
@@ -96,145 +148,211 @@
    "title": "The switch-off test",
    "from": 122.02,
    "to": 139.18,
-   "still": 134.38,
+   "still": 135.89,
    "said": [
     [122.49,"Researchers at KAIST and AWS ran that test."],
     [126.33,"They trained six models, each with its own rule for writing to the memory."],
     [130.97,"Switching the memory off barely moved the scores."],
-    [134.16,"On RULER's longest documents, all six scored higher with the memory off."]
+    [134.16,"On RULER's longest documents,"],
+    [136.09,"all six scored higher with the memory off."]
    ]
   },
   {
    "title": "Our run",
    "from": 139.18,
-   "to": 170.74,
-   "still": 161.9,
+   "to": 145.28,
+   "still": 143.53,
+   "said": [[139.69,"We ran the test too, on a rebuild of In-Place TTT"],[143.73,"that anyone can download."]]
+  },
+  {
+   "title": "One sentence in a novel",
+   "from": 145.28,
+   "to": 158.56,
+   "still": 156.27,
    "said": [
-    [139.69,"We ran the test too, on a rebuild of In-Place TTT that anyone can download."],
-    [145.56,"We hid one sentence in thirty-two thousand tokens of Moby-Dick:"],
-    [
-     149.97,
-     "“One of the special magic numbers for rosy-arrow is: 5492705.” At the end, we asked for the number."
-    ],
+    [145.56,"We hid one sentence in thirty-two thousand tokens"],
+    [148.77,"of Moby-Dick:"],
+    [149.97,"“One of the special magic numbers for rosy-arrow is: 5492705.”"],
+    [156.47,"At the end, we asked for the number."]
+   ]
+  },
+  {
+   "title": "The same answer",
+   "from": 158.56,
+   "to": 170.74,
+   "still": 170.64,
+   "said": [
     [158.84,"With the memory on, the model answers 5492705."],
     [164.37,"With the memory off, it still answers 5492705."]
    ]
   },
   {
-   "title": "Why the writes are small",
+   "title": "The new paper",
    "from": 170.74,
-   "to": 206.38,
-   "still": 196.4,
+   "to": 174.89,
+   "still": 174.79,
+   "said": [[171.26,"The new paper suggests why the memory adds so little."]]
+  },
+  {
+   "title": "Why the memory adds so little",
+   "from": 174.89,
+   "to": 195.02,
+   "still": 190.06,
    "said": [
-    [
-     171.26,
-     "The new paper suggests why the memory adds so little. In-Place TTT writes into a matrix the model was already using."
-    ],
-    [
-     179.69,
-     "On every token, that matrix helps predict what comes next. Each write stays in the matrix for every token after it."
-    ],
-    [187.61,"It can help some predictions and hurt others, and training scores every prediction."],
-    [192.73,"So training makes the writes small."],
-    [195.19,"Under In-Place TTT's own rule, the writes changed the numbers coming out of that matrix"],
-    [200.73,"by 22 percent early in training, and by 6 percent at the end of the first stage."]
+    [174.99,"In-Place TTT writes into a matrix the model was already using."],
+    [179.69,"On every token, that matrix helps predict what comes next."],
+    [183.93,"Each write stays in the matrix for every token after it."],
+    [187.61,"It can help some predictions and hurt others,"],
+    [190.26,"and training scores every prediction."],
+    [192.73,"So training makes the writes small."]
    ]
   },
   {
-   "title": "The cap",
-   "from": 206.38,
-   "to": 242.82,
-   "still": 232.62,
+   "title": "The writes get smaller",
+   "from": 195.02,
+   "to": 206.38,
+   "still": 203.09,
    "said": [
-    [
-     206.91,
-     "In the original paper's appendix, we found that every Qwen3-4B result it reports was run with a cap on the writes."
-    ],
-    [215.17,"Any write bigger than one hundred-thousandth was cut down to that size."],
-    [219.57,"On the model we tested, a typical write is about a tenth, ten thousand times over the cap."],
-    [226.05,"With the cap on, the writes moved its predictions eleven thousand times less than without it."],
-    [
-     232.37,
-     "If the original model's writes were anywhere near as big as ours, the cap cut them to almost nothing."
-    ],
-    [238.69,"Then its reported scores were measured with the memory nearly switched off."]
+    [195.19,"Under In-Place TTT's own rule,"],
+    [198.01,"the writes changed the numbers coming out of that matrix"],
+    [200.73,"by 22 percent early in training,"],
+    [203.29,"and by 6 percent at the end of the first stage."]
    ]
+  },
+  {
+   "title": "The appendix",
+   "from": 206.38,
+   "to": 212.59,
+   "still": 212.49,
+   "said": [[206.91,"In the original paper's appendix,"],[209.09,"we found that every Qwen3-4B result it reports"]]
+  },
+  {
+   "title": "A cap on the writes",
+   "from": 212.59,
+   "to": 219.29,
+   "still": 219.19,
+   "said": [
+    [212.69,"was run with a cap on the writes."],
+    [215.17,"Any write bigger than one hundred-thousandth was cut down to that size."]
+   ]
+  },
+  {
+   "title": "Ten thousand times over the cap",
+   "from": 219.29,
+   "to": 225.77,
+   "still": 223.23,
+   "said": [
+    [219.57,"On the model we tested, a typical write is about a tenth,"],
+    [223.43,"ten thousand times over the cap."]
+   ]
+  },
+  {
+   "title": "Eleven thousand times less",
+   "from": 225.77,
+   "to": 232.09,
+   "still": 229.04,
+   "said": [
+    [226.05,"With the cap on, the writes moved its predictions"],
+    [229.24,"eleven thousand times less than without it."]
+   ]
+  },
+  {
+   "title": "Almost nothing",
+   "from": 232.09,
+   "to": 238.41,
+   "still": 236.09,
+   "said": [
+    [232.37,"If the original model's writes were anywhere near as big as ours,"],
+    [236.29,"the cap cut them to almost nothing."]
+   ]
+  },
+  {
+   "title": "Nearly switched off",
+   "from": 238.41,
+   "to": 242.82,
+   "still": 242.72,
+   "said": [[238.69,"Then its reported scores"],[240.13,"were measured with the memory nearly switched off."]]
   },
   {
    "title": "Memory in Qwen3.5",
    "from": 242.82,
-   "to": 263.26,
-   "still": 257.54,
+   "to": 258.29,
+   "still": 254.37,
    "said": [
-    [
-     243.34,
-     "Some models people use already write a memory while they read. Qwen3.5 has one in three of every four layers."
-    ],
-    [
-     251.61,
-     "Each one stays separate from the model's weights. It starts empty for every new text and has no other job."
-    ],
-    [258.57,"In-Place TTT writes into a matrix the model uses on every token."]
+    [243.34,"Some models people use already write a memory while they read."],
+    [247.3,"Qwen3.5 has one in three of every four layers."],
+    [251.61,"Each one stays separate from the model's weights."],
+    [254.57,"It starts empty for every new text"],
+    [256.81,"and has no other job."]
    ]
   },
   {
-   "title": "What training added",
+   "title": "A matrix the model uses",
+   "from": 258.29,
+   "to": 263.26,
+   "still": 263.16,
+   "said": [[258.57,"In-Place TTT writes into a matrix the model uses on every token."]]
+  },
+  {
+   "title": "Six models from one",
    "from": 263.26,
+   "to": 267.7,
+   "still": 267.6,
+   "said": [[263.78,"The new paper's six models all started from the same model."]]
+  },
+  {
+   "title": "What training added",
+   "from": 267.7,
    "to": 281.14,
-   "still": 276.13,
+   "still": 277.4,
    "said": [
-    [
-     263.78,
-     "The new paper's six models all started from the same model. On RULER's longest documents, it scored 50.5."
-    ],
-    [272.19,"After training, the six models averaged about 69, even with the memory off."],
+    [267.8,"On RULER's longest documents, it scored 50.5."],
+    [272.19,"After training, the six models averaged about 69,"],
+    [275.91,"even with the memory off."],
     [277.78,"Switching the memory on lowered that by about a point."]
    ]
   },
   {
-   "title": "Switch it off",
+   "title": "Switch it off again",
    "from": 281.14,
    "to": 295.34,
-   "still": 291.36,
+   "still": 295.24,
    "said": [
-    [
-     281.65,
-     "Here's the Moby-Dick test again. The orange is what the model wrote into the matrix while reading."
-    ],
-    [287.29,"Switch the memory off,"],
-    [288.74,"and it still answers 5492705."]
+    [281.65,"Here's the Moby-Dick test again."],
+    [283.7,"The orange is what the model wrote into the matrix while reading."],
+    [287.29,"Switch the memory off, and it still answers 5492705."]
    ]
   },
-  {"title":"","from":295.34,"to":297.14,"still":296.64,"said":[[295.34,""]]}
+  {"title":"The papers","from":295.34,"to":297.14,"still":298.3,"said":[[295.34,""]]}
  ],
  "claims": [
   {
-   "claim": "changed == 0",
+   "claim": "all(r.added < 0 for r in rules)",
+   "note": "all six models scored higher with the memory off",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "|mean(r.on for r in rules) - averageOn| <= 0.1\n  and |mean(r.added for r in rules) - averageAdded| <= 0.1",
+   "note": "the paper's averages fit the six rows of its table",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(averageAdded) == -1",
+   "note": "on average, the memory took away about a point",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "changes == 0",
    "note": "switching the memory off changed none of the 400 answers",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "round(cache(novel), 1GB) == 19GB and cache(novel) > 2 * model",
+   "claim": "round(cache(novelLength), 1GB) == 19GB and cache(novelLength) > 2 * model",
    "note": "the cache is more than twice the size of the model",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "|mean(scoreOn) - averageOn| <= 0.1 and |mean(added) - averageAdded| <= 0.1",
-   "note": "the paper's averages fit the six rows of its table",
-   "status": "proved",
-   "say": "proved"
-  },
-  {
-   "claim": "all(scoreOff[k] > scoreOn[k] for k in 1..6)",
-   "note": "all six models scored higher with the memory off",
-   "status": "proved",
-   "say": "proved for each k from 1 to 6, one at a time"
-  },
-  {
-   "claim": "round(averageAdded) == -1",
-   "note": "on average, the memory took away about a point",
    "status": "proved",
    "say": "proved"
   },
@@ -251,7 +369,7 @@
    "say": "proved"
   },
   {
-   "claim": "round(movedFreely / movedCapped, 1000) == 11000",
+   "claim": "round(freely / capped, 1000) == 11000",
    "note": "with the cap, the writes move predictions 11,000 times less",
    "status": "proved",
    "say": "proved"
@@ -259,30 +377,35 @@
  ],
  "faces": [
   "inter-600",
-  "inter-500",
-  "jetbrains-mono-500",
   "inter-800",
+  "jetbrains-mono-500",
   "inter-700",
-  "ibm-plex-serif-600",
-  "ibm-plex-serif-italic-400",
-  "ibm-plex-serif-400",
-  "jetbrains-mono-400",
-  "jetbrains-mono-600",
-  "jetbrains-mono-700",
-  "inter-italic-400",
-  "jetbrains-mono-800"
+  "league-gothic-400",
+  "literata-600",
+  "literata-400",
+  "literata-italic-400"
  ],
  "needs": [
   [0,298.4,0],
-  [0,7.3,1],
-  [7.19,13.7,2],
-  [13.09,298.4,3],
-  [15.99,83.1,4],
-  [44.3,60.41,5],
-  [70.8,83.1,6],
-  [170.69,206.9,7],
-  [206.29,219.5,"appendix-c2.png",1080,1398],
-  [258.19,263.8,8],
-  [283.29,295.9,9]
+  [0,298.4,3],
+  [0,295.9,2],
+  [0,298.4,"weights.png",200,80],
+  [0,295.9,4],
+  [0,295.9,5],
+  [0,295.9,6],
+  [0,298.4,1],
+  [6.09,13.7,7],
+  [6.09,295.9,8],
+  [13.09,298.4,9],
+  [26.3,33.61,10],
+  [33,60.41,11],
+  [65,268.3,12],
+  [82.49,149,13],
+  [90.19,281.7,14],
+  [195.19,219.8,15],
+  [206.29,213.1,"appendix-c2.png",1080,1398],
+  [209.19,213.1,16],
+  [219.19,239,17],
+  [225.69,232.6,18]
  ]
 }

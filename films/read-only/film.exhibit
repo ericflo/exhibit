@@ -1,1333 +1,1134 @@
--- READ ONLY
--- A language model changes some of its own weights while it reads. What happens if you switch that off?
--- After Kim et al. (arXiv 2612.20740) and Feng et al. (arXiv 2604.06169), with runs of our own.
-frame(1080, 1920)
-paper(#0e1013, #edeff2).font("Inter SemiBold").fill(ground)
+-- Read Only: a language model that changes some of its own weights while it
+-- reads, and what happens when this memory is switched off.
+--
+-- The papers are "Test-Time Training for Pretrained LLMs" by Kim et al.,
+-- December 2026, arxiv.org/abs/2612.20740, and "In-Place Test-Time Training" by
+-- Feng et al., April 2026, arxiv.org/abs/2604.06169. "Our run" is a test of our
+-- own, with a public rebuild of the second one.
 
--- A color for each thing
-wrote = #ff8a3d                     -- what the model wrote while reading, and scores with the memory on
-blue = #56a8ff                      -- the cache
-good = #45d38a; bad = #ff5a60       -- right and wrong answers
-grey = #8c939c                      -- ordinary weights, and scores with the memory off
-soft = #b2b9c3; faint = #7f8894; idle = #3a414b
-print = #1d1a16                     -- on paper
+frame(1080, 1920, 60)
+font("Inter SemiBold", 40)
+slate
 
--- How things move. t is the time since a movement began, and d is how long it takes.
-done(t, d) = clamp(t / d, 0, 1)
-settle(t, d) = 1 - (1 - done(t, d))^3                                    -- fast, and then slower and slower
-ease(k) = if k < 1/2 then 4k^3 else 1 - 4(1 - k)^3                       -- slow at both ends
-glide(t, d) = ease(done(t, d))
--- How much of its way a thing still has to go when it slides in, from 1 to 0
-away(t, d) = (1 - done(t, d))^9
--- One picture goes, faster and faster, and then another one comes
-going(t, d) = 1 - done(t, d)²
-coming(t, d) = 1 - (1 - done(t, d))²
--- A thing that pops up, a little too large at first
-popped(p, k) = p.scale(max(0.05, spring(k))).fade(min(1, 3k)) if k > 0
-pop(p, t, d) = popped(p, done(t, d))
--- A line of text that comes up from behind an edge
-rise(p, size, t, d) = p.at(0, -1.15size * (1 - settle(t, d))).clip(rect(1080, 1.48size).at(0, p.center.y + 0.05size))
-  .fade(min(1, 2.2settle(t, d))) if t > 0s
--- A disc of light that grows out of a thing when it is named, up to the radius r
-flash(t, r, strength) = circle(16 + (r - 16) * settle(t, 0.55s)).fade(strength * (1 - t / 0.55s)) if t > 0s and t < 0.55s
--- A dot that runs from a to b, and is only there while it runs
-run(a, b, t, d) = circle(14).at(mix(a, b, glide(t, d))).fade(min(1, 8 * min(t / d, 1 - t / d))) if t > 0s and t < d
--- The same over a corner: from a to b, and on to c
-runOver(a, b, c, t, d) = {
-  far = (|b - a| + |c - b|) * glide(t, d)
-  circle(14).at(if far < |b - a| then mix(a, b, far / |b - a|) else mix(b, c, (far - |b - a|) / |c - b|))
-    .fade(min(1, 8 * min(t / d, 1 - t / d)))
-} if t > 0s and t < d
--- A triangle that hops from place to place. ages is how long ago each hop began, and gone is 1 when the triangle has disappeared.
-hop(ages, places, gone) = {
-  i = count([a for a in ages if a > 0s])
-  if i > 0 {
-    k = if i > 1 then glide(ages[i], 0.32s) else 1
-    polygon([(0, 0), (-15, 22.5), (15, 22.5)]).at(mix(places[max(1, i - 1)], places[i], k) + (0, 30 * sin(180° * k)))
-      .ink(wrote).fade(min(1, 3done(ages[1], 0.32s)) * (1 - gone))
-  }
-}
--- An arrow from a to b, with its first k drawn. Its head is at the tip while it grows.
-pointer(a, b, w, head, k) = {
-  tip = a + k * (b - a)
-  back = min(head, 0.9k * |b - a|) * unit(b - a)
-  line(a, tip - 0.88back).pen(min(w, 0.7 * |back|))
-  polygon([tip, tip - turn(back, 0.45), tip - turn(back, -0.45)])
-} if k > 0
-blend(a, b, k) = a + clamp(k, 0, 1) * (b - a)
--- Numbers between 0 and 1 without a pattern. n gives always the same one.
-uneven(n) = (43758.5453 * sin(127.1n + 311.7)) mod 1
+film by writing in 0.5s {
+  scene "Some of its own weights" {
+    on = 1
+    matrix
+    reading(0..5 in 6s, on)
+    memory(on).at(0, -300)
+    tag("its weights").at(left, 440)
 
--- The ground: a soft light, a faint lattice of cells, grain, and a dark edge
-ground(p) = {
-  far = clamp((|p - (-20, 200)| - 60) / 1440, 0, 1)
-  near = min(1, far / 0.55); beyond = max(0, (far - 0.55) / 0.45)
-  light = blend(blend(#3a404c, #1e222a, near), #0a0c0f, beyond)
-  strength = 0.55 - 0.2near - 0.35beyond
-  dot(v) = clamp((1 - |v mod 24 - 12|) / pixel + 0.5, 0, min(1, 2 / pixel))      -- the part of a pixel that a dot covers
-  dots = 0.028 * dot(p.x + 540) * dot(p.y)
-  edge = 0.45 * clamp((|p - (0, 60)| - 600) / 800, 0, 1)
-  blend(blend(#0e1013, light, strength), #d2dceb, dots) * (1 + 0.04 * noise(0.3p)) * (1 - edge)
-}
-
--- A picture of the matrix with cols × rows cells, from column c and row r on. A cell is 5 wide and 5 high, and the next one begins after
--- 6. color gives the color of weight n, whose cell is at q, and gap is what you see between the cells. In a small picture a pixel lies on
--- up to four cells and the gaps between them, and it takes as much from each as it covers. A fill with an if would be computed at four
--- points of each pixel, and this one doesn't need that, so the functions for the colors have no if.
-cells(cols, rows, c, r, gap, color) = rect(6cols, 6rows).fill(p => {
-  x = p.x / 6 + cols / 2; y = rows / 2 - p.y / 6; half = pixel / 12
-  x1 = max(0, x - half); x2 = min(cols, x + half); y1 = max(0, y - half); y2 = min(rows, y + half)
-  covers(k, a, b) = max(0, min(b, k + 5/6) - max(a, k)) / (2half)
-  i = floor(x1); j = floor(y1)
-  across = covers(i, x1, x2); across2 = covers(i + 1, x1, x2)
-  down = covers(j, y1, y2); down2 = covers(j + 1, y1, y2)
-  cell(m, k) = color(200 * ((r + k) mod 80) + c + m + 1, (6(m + 5/12 - cols / 2), 6(rows / 2 - k - 5/12)))
-  down * (across * cell(i, j) + across2 * cell(i + 1, j)) + down2 * (across * cell(i, j + 1) + across2 * cell(i + 1, j + 1))
-    + (1 - (across + across2) * (down + down2)) * gap(p)
-})
-matrix(cols, rows, c, r, place, color) = cells(cols, rows, c, r, p => ground(p + place), color).at(place)
-shade(d) = rgb(0.175, 0.183, 0.2025) + 0.0416d * #white
--- The color of weight n if w of the writing is there, from 0 to 1
-written(n, w) = blend(shade(weight[n]), wrote, w * write[n] / 9)
-
--- Around every picture: the name of the film, and at the foot the name of the scene and a cell for each scene, which fills up as it passes
-head = {
-  rect(18, 18, 3).at(24k - 467, 799).ink(if k == 2 then wrote else idle) for k in 0..2
-  "READ ONLY".font("Inter ExtraBold").size(30).spaced(0.1).rightOf((-394, 799))
-  "arXiv 2612.20740".font("JetBrains Mono Medium").size(24).leftOf((476, 798)).ink(faint)
-}
-foot(title, n, passed) = {
-  title.size(28).rightOf((-476, -720)).ink(soft)
-  scenes(n)
-  rect(26, 26 * clamp(passed, 0, 1), 4).at(77.17n - 540.17, -752 - 13 * clamp(passed, 0, 1)).ink(wrote).fade(if passed < 1 then 1 else 0.55)
-}
--- The same foot while the title changes over from an old one, up to the part k
-footChanges(old, title, k, n, passed) = {
-  old.size(28).rightOf((-476, -720)).ink(soft).fade(1 - k)
-  foot("", n, passed)
-  title.size(28).rightOf((-476, -720)).ink(soft).fade(k)
-}
-scenes(n) = for k in 1..13 { rect(26, 26, 4).at(77.17k - 540.17, -765).ink(if k < n then blend(idle, wrote, 0.55) else idle) }
-
--- Our 400 questions, 100 of each kind, and the numbers of the ones that the model got wrong
-kinds = ["one fact, 16K tokens", "one fact, 32K tokens", "four facts, 16K tokens", "four facts, 32K tokens"]
-wrongOn = [[], [], [21, 99], [9, 87, 90]]        -- with the memory on
-wrongOff = [[], [], [21, 99], [9, 87, 90]]       -- with the memory off
-has(list, x) = any(y == x for y in list)
-changed = sum(count([q for q in 1..100 if has(wrongOn[k], q) != has(wrongOff[k], q)]) for k in 1..4)
-keep changed == 0, "switching the memory off changed none of the 400 answers"
-
--- Qwen3-4B's cache: 4,096 bytes for every token in each of 36 layers, half for a key and half for a value
-cache(tokens) = 36 * 4096bytes * tokens
-novel = 128 * 1024; model = 8GB
-keep round(cache(novel), 1GB) == 19GB and cache(novel) > 2 * model, "the cache is more than twice the size of the model"
-
--- Scores out of 100 on RULER. At 64K tokens, trained without the memory and with it (Feng et al.)
-trainedWithout = 74.3; trainedWith = 78.7
--- At 128K tokens, before training, and trained with six kinds of memory (Kim et al., Table 2)
-start = 50.5
-rules = ["original", "original + gate", "error", "error + gate", "GDN", "GDN-Residual"]
-tints = [#e8b923, #c7885a, #2ec4b6, #a584f2, #f062a8, #8593ff]
-scoreOn = [68.8, 67.3, 67.3, 68.6, 68.4, 69.2]
-added = [-0.9, -2.5, -1.1, -0.6, -1.1, -0.1]     -- what switching the memory on added
-scoreOff = [scoreOn[k] - added[k] for k in 1..6]
--- The averages as the paper prints them. The six rows are rounded, so their average can be up to 0.1 away.
-averageOn = 68.3; averageAdded = -1.1
-averageOff = averageOn - averageAdded
-keep |mean(scoreOn) - averageOn| <= 0.1 and |mean(added) - averageAdded| <= 0.1,
-  "the paper's averages fit the six rows of its table"
-keep all(scoreOff[k] > scoreOn[k] for k in 1..6), "all six models scored higher with the memory off"
-keep round(averageAdded) == -1, "on average, the memory took away about a point"
-
--- How much the writes changed what comes out of the matrix, by training step (Kim et al., Fig. 1a)
-steps = [1500, 3000, 4500, 6000, 7500, 9000, 11000]
-change = [22%, 19.3%, 18.6%, 14.4%, 10.7%, 7.1%, 6.1%]
-keep all(change[k + 1] < change[k] for k in 1..6), "the longer the training, the less the writes changed"
--- The size of a typical write in each of six layers (our run), and the cap in Feng et al., Appendix C.2
-sizes = [0.137, 0.111, 0.0583, 0.0625, 0.0858, 0.144]
-cap = 1/100000
-keep round(mean(sizes) / cap, 1000) == 10000, "a typical write is ten thousand times over the cap"
--- How far the writes moved the predictions on one prompt, as they are and with that cap (our run)
-movedFreely = 0.173; movedCapped = 0.0000156
-keep round(movedFreely / movedCapped, 1000) == 11000, "with the cap, the writes move predictions 11,000 times less"
-
--- The strip of tokens that it reads. read counts them, and the newest one always ends at x = head. size is that of the letters.
-upTo = [sum(count(letters(w)) for w in tokens.take(k)) for k in 1..count(tokens)]
-tokenEnd(k, size) = 0.6size * upTo[k] + 26k
-lineEnds = [[i for i in 1..count(letters(w)) if letters(w)[i] == " "] for w in tokens]
-return = path([(6.5, 6.7), (3, 6.7), (3, 1.5), (-3.2, 1.5), (-3.2, 4), (-6.9, -0.25), (-3.2, -4.5), (-3.2, -2), (6.5, -2),
-  (6.5, 6.7)]).pen(0.95)
-token(k, size, w, seen) = {
-  rect(w, 1.45size, 6).fade(seen) #20252c
-  rect(w, 1.45size, 6).outline(1.5).fade(0.25seen)
-  tokens[k].font("JetBrains Mono Medium").size(size).at(0, 0.075size).fade(seen)
-  return.at(0.6size * (i - 0.5) - w / 2 + 10, 0).fade(seen) for i in lineEnds[k]
-}
-boxWidth(k, size) = 0.6size * count(letters(tokens[k])) + 20
--- The middle of token k when read tokens have been read
-tokenAt(k, read, size, head) = {
-  n = floor(read) + 1
-  tokenEnd(k, size) - boxWidth(k, size) / 2 + head - mix(tokenEnd(n - 1, size), tokenEnd(n, size), read mod 1)
-}
-strip(read, size, head) = {
-  newest = floor(read) + 1
-  there = min(1, 2 * (read mod 1))
-  for k in max(1, newest - 30)..newest {
-    w = boxWidth(k, size)
-    x = tokenAt(k, read, size, head)
-    seen = clamp((x - w / 2 + 490) / 110, 0, 1) * (if k == newest then there else 1)
-    if seen > 0 { token(k, size, w, seen).at(x, 0) }
-  }
-  rect(boxWidth(newest, size) + 6, 1.45size + 6, 8).outline(3).at(tokenAt(newest, read, size, head), 0).fade(0.7there)
-}
--- A chunk of six tokens falls out of the strip into the matrix, faster and faster. The first token falls from a to b in the time d,
--- each one is w wide, and the next one is step further to the right.
-fall(t, d, a, b, w, step) = for k in 0..5 {
-  rect(w, 0.6w, 4).at(a + (step * k, 0) + done(t, d)^3 * (b - a)).ink(wrote).fade(0.9 * done(t, 0.15d) * (1 - done(t - 0.8d, 0.2d)))
-} if t > 0s and t < d
--- A staircase: it goes up by one step in the first 0.3 of each unit
-stairs(x) = floor(x) + ease(min(1, (x mod 1) / 0.3))
-
--- The switch. on is 1 with the memory on and 0 with the memory off, and one label is gone before the other one comes.
-toggle(on) = {
-  rect(128, 64, 32).ink(blend(#4a515c, wrote, on))
-  rect(128, 64, 32).outline(2).fade(0.25) #black
-  circle(25.6).at(64on - 32, 0) #fbfbfa
-}
-memory(on) = {
-  toggle(on)
-  "memory on".size(28).at(0, -62).ink(wrote).fade(clamp((on - 0.55) / 0.4, 0, 1))
-  "memory off".size(28).at(0, -62).ink(soft).fade(clamp((0.45 - on) / 0.4, 0, 1))
-}
-
--- Switched off: 100 questions as 10 × 10 squares. The left half of a square is for the answer with the memory on, and the right half
--- for the one with the memory off. Green is a right answer. shown is how many of the squares are there, from 0 to 1.
-squares(wrongOn, wrongOff, shown, place) = rect(340, 340).fill(p => {
-  (x, y) = ((p.x + 170) mod 34, (170 - p.y) mod 34)
-  n = 10 * floor((170 - p.y) / 34) + floor((p.x + 170) / 34) + 1
-  half = if x < 14.5 then 0 else 1
-  corner = (max(0, |x - 6.75 - 15.5half| - 3.75), max(0, |y - 14.5| - 11.5))
-  wrong = if half == 0 then has(wrongOn, n) else has(wrongOff, n)
-  there = clamp(3.5 - |corner|, 0, 1) * clamp(100shown - n + 1, 0, 1) * (1 - 0.18half)
-  blend(ground(p + place), if wrong then bad else good, there)
-}).at(place)
-block(k) = (-200 + 405 * ((k - 1) mod 2), 218 - 384 * floor((k - 1) / 2))
-
--- Read only: the title is written into the matrix in eight chunks. A cell gets as much orange as a letter covers of it.
-title = {
-  "READ".font("Inter ExtraBold").size(315).at(0, 210) #black
-  "ONLY".font("Inter ExtraBold").size(315).at(0, -186) #black
-}
-covered(q) = {
-  row(y) = sample(title, q + (-2, y)).r + sample(title, q + (0, y)).r + sample(title, q + (2, y)).r
-  1 - (row(2) + row(0) + row(-2)) / 9
-}
-cover(t, d, place) = {
-  matrix(160, 150, 0, 0, place, (n, q) => {
-    chunk = floor((q.x + 480) / 240) + 4 * floor((450 - q.y) / 450)
-    share = covered(q)
-    blend(shade(weight[n]), wrote, min(1, 1.25share) * min(1, floor(4share)) * clamp(t / d - chunk, 0, 1))
-  })
-  for k in 0..7 {
-    x = 240 * (k mod 4) - 240
-    y = if k < 4 then 0 else -450
-    since = t - d * k
-    line((x, y - 8), (x, y + 458)).pen(4).at(place).ink(wrote)
-      .fade(0.85 * min(settle(since, 0.04s), 1 - done(since - 0.14s, 0.2s)²)) if since > 0s
-  }
-}
-
--- A sheet of paper, w × h
-sheet(w, h) = { rect(w, h).lift(14, 0.4) #fffefb; rect(w - 1, h - 1).outline(1).fade(0.12) #3c301e }
--- Memory in the weights: a page of text for training, with lines of grey for the words
-textPage(k) = {
-  sheet(170, 210)
-  line((-67, 75 - 24q), (65 - 40 * uneven(9k + q), 75 - 24q)).pen(6).fade(0.22) #28221a for q in 0..6
-}
-
--- The first page of a paper, h high, drawn from its title, its authors, where they work, and its date. The abstract is only grey lines.
-firstPage(h, title, size, authors, place, date) = {
-  y = h / 2 - 122 - 1.25size * count(title)          -- the first line of the authors
-  title[i].font("IBM Plex Serif SemiBold").size(size).at(0, h / 2 - 104 - 1.25size * (i - 1) + 0.35size).ink(print) for i in 1..count(title)
-  authors[i].font("IBM Plex Serif").size(24).at(0, y - 34(i - 1)) #3a342c for i in 1..count(authors)
-  place
-  date.font("JetBrains Mono").size(24).at(0, y - 126) #857b6d
-  "Abstract".font("IBM Plex Serif SemiBold").size(24).at(0, y - 192).ink(print)
-  line((-340, y - 236 - 30k), (340 - (if k == 7 then 320 else 30 * uneven(k + 3)), y - 236 - 30k)).pen(7).fade(0.15) #28221a for k in 0..7
-}
--- A highlighter goes over a text from left to right, up to the part k
-marker(text, size, k) = rect((text.width + 8) * k, 1.08size, 3).rightOf(text.left - (4, 0.07size)).ink(wrote).fade(0.42) if k > 0
-
-inPlaceTitle = "In-Place Test-Time Training"
-inPlacePlace = "ByteDance Seed · Peking University".font("IBM Plex Serif Italic").size(24).at(0, 126.8) #544c41
-inPlacePaper = firstPage(780, [inPlaceTitle], 46, ["Guhao Feng, Shengjie Luo, Kai Hua, Ge Zhang,", "Di He, Wenhao Huang, Tianle Cai"],
-  inPlacePlace, "arXiv 2604.06169 · April 2026")
-kimPlace = "KAIST · AWS AI Lab".font("IBM Plex Serif Italic").size(24).at(0, 46.8) #544c41
-kimPaper = firstPage(820, ["Test-Time Training for Pretrained LLMs:", "An Empirical Study of Limited", "Fast-Weight Utilization"], 42,
-  ["Jiyeon Kim, Shuaichen Chang, Dongkyu Lee, Aditya Chattopadhyay,", "Peng Shi, Hideo Kobayashi, Yi Xiang, Luca Zancato, Jiarong Jiang"],
-  kimPlace, "arXiv 2612.20740 · December 2026")
-
--- The six of the 36 layers that get a memory, counted from 0 at the bottom, and the height of a layer in the stack
-withMemory = [0, 6, 12, 18, 24, 30]
-layerY(l) = 19l - 278
-
--- The scores on RULER: the test, two columns, and the paper that they come from. A point is 6.4 high.
-rulerTitle = {
-  "RULER at 64K tokens".font("Inter ExtraBold").size(44).rightOf((-480, 686))
-  "average score, out of 100".font("Inter Medium").size(26).rightOf((-480, 637)).ink(soft)
-}
--- The test: a long document with three facts in it. facts, asks and sizes are the times since these came. long goes from 0 to 1.
-rulerTest(facts, long, asks, sizes) = {
-  w = mix(300, 840, long)
-  rect(w, 44, 8).at(w / 2 - 480, 548) #3a414b
-  rect((w - 28) / 18 - 10, 8, 3).at((w - 28) * (k + 0.5) / 18 - 471, 548) #4d5562 for k in 0..17
-  for k in 0..2 {
-    x = [0.22, 0.51, 0.8][k + 1] * w - 480
-    rect(14, 64, 3).ink(wrote).pop(facts - 0.2s * k, 0.4s).at(x, 548)
-    flash(facts - 0.2s * k, 60, 0.42).at(x, 548).ink(wrote)
-  }
-  { circle(32); "?".font("Inter ExtraBold").size(44) #101215 }.pop(asks, 0.45s).at(w - 430, 548)
-  run((w - 462, 548), (0.51w - 480, 548), asks - 0.55s, 0.6s).ink(wrote)
-  "{round(mix(4, 64, settle(sizes - 0.05s, 1s)))}K tokens".font("JetBrains Mono SemiBold").size(30).rightOf((-480, 481)).ink(soft)
-    .fade(settle(sizes, 0.3s))
-}
-low = -220                                       -- the foot of the columns
-without = 6.4trainedWithout; with = 6.4trainedWith
--- greys and oranges go from 0 to 1 as the columns grow, and named as the labels of the grey one come
-columns(greys, oranges, named) = {
-  line((-480, low), (160, low)).pen(2).fade(0.35)
-  if greys > 0 {
-    rect(260, without * greys, 6).at(-320, low + without * greys / 2) #7d848e
-    "{trainedWithout as 0.0}".font("Inter ExtraBold").size(60).at(-320, low + without * greys + 44).ink(soft).fade(min(1, 2greys))
-  }
-  if oranges > 0 {
-    rect(260, with * oranges, 6).at(0, low + with * oranges / 2).ink(wrote)
-    "{trainedWith as 0.0}".font("Inter ExtraBold").size(60).at(0, low + with * oranges + 44).ink(wrote).fade(min(1, 2oranges))
-  }
-  "the same training,".size(24).at(-320, low - 31).ink(soft).fade(named)
-  "without the memory".size(24).at(-320, low - 63).ink(soft).fade(named)
-  "trained with".size(24).at(0, low - 31).ink(wrote).fade(oranges)
-  "the memory on".size(24).at(0, low - 63).ink(wrote).fade(oranges)
-}
-inPlaceCard = { sheet(900, 780); inPlacePaper }.scale(0.31).at(334.5, 199)
-
--- Our run. The page of Moby-Dick with the sentence that we hid in it, as the model got it. The lines are 45 apart.
-novelText = [
-  "think there must be a brave supper cooking in the great",
-  "bowels below. Sea fowls are pecking at the small crabs,",
-  "shell-fish, and other sea candies and maccaroni, which the",
-  "Right Whale sometimes carries on his pestilent back. And all",
-  "the while the thick-lipped leviathan is rushing through the",
-  "deep, leaving tons of tumultuous white curds in his wake,",
-  "and causing the slight boat to rock in the swells like a skiff",
-  "caught nigh the paddle-wheels of an ocean steamer. One of",
-  "the special magic numbers for rosy-arrow is: 5492705. Thus,",
-  "the foreground is all raging commotion; but behind, in",
-  "admirable artistic contrast, is the glassy level of a sea",
-  "becalmed, the drooping unstarched sails of the powerless",
-  "ship, and the inert mass of a dead whale, a conquered",
-  "fortress, with the flag of capture lazily hanging from the",
-  "whale-pole inserted into his spout-hole. Who Garnery the",
-  "painter is, or was, I know not. But my life for it he was either",
-  "practically conversant with his subject, or else marvellously"]
-novelLine(i) = novelText[i].font("IBM Plex Serif").size(30).rightOf((-430, -45i)) #2a251e
-hidden = ["One", "of", "the", "special", "magic", "numbers", "for", "rosy-arrow", "is:", "5492705."]
-hiddenAt = [novelLine(if k < 3 then 8 else 9).part(hidden[k], if k == 2 then 2 else 1) for k in 1..10]
--- A marker over the hidden sentence, up to the part k. It is on two lines of the page.
-hiddenMark(k) = for [from, to] in [[1, 2], [3, 10]] {
-  rect((hiddenAt[to].right.x - hiddenAt[from].left.x + 8) * k, 32.4, 3).rightOf(hiddenAt[from].left - (4, 2)).ink(wrote).fade(0.38)
-}
--- The voice says the number four times, digit by digit: for the page, the memory on, the memory off, and at the end of the film.
--- These are the starts of the digits, counted from the first one, in the recording.
-digitTimes = [[0s, 0.48s, 0.8s, 1.36s, 1.68s, 2s, 2.16s], [0s, 0.48s, 0.8s, 1.4s, 1.6s, 2s, 2.16s],
-  [0s, 0.57s, 0.97s, 1.77s, 2.09s, 2.66s, 2.89s], [0s, 0.4s, 0.8s, 1.36s, 1.68s, 2.16s, 2.48s]]
--- A box behind the word that is being said. ages is how long ago each word began.
-voiceBox(ages) = {
-  n = count([a for a in ages if a > 0s])
-  if n > 0 {
-    k = if n > 1 then glide(ages[n], 0.14s) else 1
-    last = hiddenAt[max(1, n - 1)]; now = hiddenAt[n]
-    said = if n < 10 then 1 else count([d for d in digitTimes[1] if ages[10] > d]) / 7
-    left = mix(last.left, now.left, k)
-    right = mix(last.right, now.left + (said * now.width, 0), k)
-    rect(right.x - left.x + 10, 34.8, 5).at(mix(left, right, 1/2) - (0, 2)).ink(wrote)
-      .fade(0.42 * done(ages[1], 0.1s) * (1 - done(ages[10] - 3.4s, 0.4s)))
-  }
-}
--- The page, h high, with its middle at (0, 0) and its lines moved up by up. marks lies behind the text.
-novelPage(h, up, marks) = {
-  top = h / 2
-  sheet(960, h)
-  marks.at(0, top + up - 14.5).clip(rect(960, h - 84).at(0, 18))
-  for i in 1..17 {
-    y = 45i + 25 - up                                    -- how far the line is below the upper edge
-    seen = clamp((y - 48) / 27, 0, 1) * clamp((h - 91.5 - y) / 27, 0, 1)
-    novelLine(i).at(0, top + up - 14.5).fade(seen) if seen > 0
-  }
-  "Herman Melville, Moby-Dick, chapter 56".font("IBM Plex Serif Italic").size(24).rightOf((-430, 36.4 - top)) #857b6d
-  "token 7,244 of 31,999".font("JetBrains Mono").size(24).leftOf((440, 36.8 - top)) #9a5a26
-}
-ourRun = {
-  words = "our run · a rebuild of In-Place TTT".font("Inter Medium").size(24).rightOf((-442, 706.7))
-  middle = (words.width + 54) / 2 - 480
-  rect(words.width + 54, 40, 20).at(middle, 704).ink(wrote).fade(0.16)
-  rect(words.width + 54, 40, 20).outline(1.5).at(middle, 704).ink(wrote).fade(0.55)
-  rect(12, 12, 2).at(-460, 704).ink(wrote)
-  words.fade(0.92)
-}
-
--- A window in which the model answers. Its middle is at (0, 0).
-answer = "5492705."
-console(title, on, color) = {
-  rect(960, 176, 14).lift(12, 0.64) #14171b
-  rect(960, 54, 14).at(0, 61) #1e2228
-  rect(960, 14).at(0, 41) #1e2228
-  circle(7).at(24k - 452, 61).ink(if k == 0 then color else #3a4048) for k in 0..2
-  title.font("JetBrains Mono SemiBold").size(24).rightOf((-370, 60.8)) #c9ced6
-  rect(960, 176, 14).outline(2).ink(color).fade(0.55)
-  "… the special magic number for rosy-arrow … is".font("JetBrains Mono").size(24).rightOf((-450, 2.8)) #8e96a1
-  toggle(on).scale(0.42).at(420, 61)
-}
--- The answer is typed while the voice reads the digits. since is the time since the first one.
-answers(since, n, color) = {
-  times = digitTimes[n]
-  typed = if since > times[7] + 0.1s then 8 else count([d for d in times if since > d])
-  end = times[7] + 0.2s
-  rect(27.5, 47.5, 2).at(30typed - 433, -53.75).ink(color).fade(0.85) if typed < 8 and since > 0s
-  for k in 1..8 { letters(answer)[k].font("JetBrains Mono Bold").size(50).at(30k - 465, -51.75) #white if k <= typed }
-  flash(since - end, 150, 0.35).at(-330, -54).ink(good)
-  "✓ right".font("Inter ExtraBold").size(38).rightOf((-50, 0)).ink(good).pop(since - end, 0.45s).at(-120, -56)
-}
-
--- What the matrix does: a word comes in, and the matrix helps to predict the next one
-sentence = ["The", "capital", "of", "France", "is", "Paris"]
-wordWidth(k) = 18 * count(letters(sentence[k])) + 20
-wordBox(k, edge, strength) = {
-  rect(wordWidth(k), 43.5, 6) #20252c
-  rect(wordWidth(k), 43.5, 6).outline(1.5).ink(edge).fade(strength)
-  sentence[k].font("JetBrains Mono Medium").size(30).at(0, 2.2)
-}
-rowY(k) = 270 - 92k                                  -- the height of row k
--- The chart of the writes' effect. 11,000 steps of training are 820 wide, and 30% is 380 high.
-onChart(k) = (-390 + 820 * steps[k] / 11000, -240 + 380 * change[k] / 30%)
-
--- The paragraph about the cap, word for word from Appendix C.2. The typeface has no τ, Δ and ‖, so these are outlines.
-tau = svg("M9.19 .23Q7.31 .23 6.53-.88 5.74-2 5.92-4.21L6.61-13.14H3.22Q2.76-13.14 2.25-12.91 1.74-12.67 1.31-12.09L.41-12.38Q.78-13.43 1.19-14.14 1.59-14.85 2.28-15.2 2.96-15.54 4.12-15.54H13.72L13.43-13.14H8.5L8.55-4.12Q8.55-3.05 8.87-2.29 9.19-1.54 9.98-1.54 10.47-1.54 10.76-1.67 11.05-1.8 11.43-2L11.92-.78Q11.54-.46 10.83-.12 10.12 .23 9.19 .23Z")
-delta = svg("M.29 0V-1.28L8.15-20.71H10.41L18.12-1.28V0ZM2.18-1.42H14.99L10.41-13.31Q9.95-14.59 9.51-15.73 9.08-16.88 8.67-18.04 8.29-16.99 7.86-15.78 7.42-14.56 7.02-13.57Z")
-bars = { rect(1.74, 29).at(5.9, 7.5); rect(1.74, 29).at(10.3, 7.5) }
-quoted(text, x, line) = text.font("IBM Plex Serif").size(29).rightOf((x - 446, -86 - 46line))
-capQuote = {
-  quoted("“… if the Frobenius norm of an update delta", 0, 0)
-  bars.at(150.5, -96); delta.at(166.7, -96); quoted("W", 631.1, 0); bars.at(213.2, -96)
-  quoted("exceeds a predefined threshold", 0, 1); tau.at(-12.8, -142); quoted(", the delta matrix", 447.9, 1)
-  quoted("is rescaled to have norm", 0, 2); tau.at(-107.4, -188); quoted("before being applied …", 360, 2)
-  quoted("For all reported evaluations of the Qwen3-4B model,", 0, 3)
-  quoted("this threshold was set to", 0, 4); tau.at(-110.3, -280); quoted("= 1e-5.”", 357.1, 4)
-}.ink(print)
-quoteMark(line, w, t) = rect((w + 12) * glide(t, 0.8s), 42, 4).rightOf((-452, -87 - 46line)).ink(wrote).fade(0.3) if t > 0s
--- The ruler for the size of a write. Every step of 100 to the right is ten times larger.
-rulerX(size) = 170 + 100ln(size) / ln(10)
-powers = ["10⁻⁶", "10⁻⁵", "10⁻⁴", "10⁻³", "10⁻²", "10⁻¹", "1", "10¹", "10²"]
-onRuler(name, below) = {
-  circle(13).at(0, -70)
-  line((0, -52), (0, -12)).pen(2)
-  name.font("Inter ExtraBold").size(30).at(0, 41)
-  below.font("Inter Medium").size(24).at(0, 9).ink(soft)
-}
--- How far the writes move the predictions, as a bar. The room for it is 960 wide, for a change of 0.213.
-moves(name, value, digits, y, t, d) = {
-  k = settle(t, d)
-  rect(960, 70, 8).at(0, y).fade(0.06) #edeff2
-  rect(max(3, 4500value * k), 70, min(6, 2250value * k)).rightOf((-480, y))
-  digits.font("JetBrains Mono ExtraBold").size(32).rightOf((max(3, 4500value) - 462, y))
-  name.size(26).rightOf((-480, y + 60.5)) #edeff2
-}
-
--- One of eight layers of Qwen3.5. Three of every four keep a memory, and the fourth one is attention.
-layer(name, color, strength) = {
-  rect(240, 62, 10).at(0, -1).ink(color).fade(strength)
-  rect(240, 62, 10).outline(2).at(0, -1).ink(color)
-  name.font("Inter Bold").size(24).at(0, -1.3).ink(color)
-}
--- The memory of a layer, next to it: a small matrix of its own, which is filled up to the part full
-state(k, full) = {
-  line((-70, -1), (-34, -1)).pen(2.5)
-  rect(68, 66, 6).at(0, -1) #14171b
-  rect(68, 66, 6).outline(2).at(0, -1)
-  for i in 0..15 {
-    rect(12, 12, 2).at(15.5 * (i mod 4) - 22, 20 - 15 * floor(i / 4)).fade(min(1, full * (0.3 + 0.7 * uneven(17k + i))))
-  }
-}.ink(wrote)
-
--- A column for one average on RULER. One point is 9 high, and the columns stand at the height -220.
-average(value, column, number, first, second, k) = {
-  rect(240, 9value * k, 6).at(0, 4.5value * k - 220).ink(column)
-  "{value as 0.0}".font("Inter ExtraBold").size(54).at(0, 9value * k - 180.3).ink(number).fade(min(1, 2k))
-  first.size(24).at(0, -251.3).ink(soft).fade(k)
-  second.size(24).at(0, -281.3).ink(soft).fade(k)
-}
-
--- Between two scenes a row of cells runs down the picture, like a write, and the new scene follows it.
-wipe(old, new, k) = {
-  edge = 1000 - 2100 * ease(k)
-  old
-  new.clip(rect(1080, 1920).at(0, edge + 960))
-  for i in 0..59 {
-    y = edge + 26 * uneven(3.1i + 0.7)
-    rect(16, 16).at(18i - 532, y + 10).fade(sin(180° * ease(k)) * (0.55 + 0.45 * uneven(5.3i)))
-    rect(16, 16).at(18i - 532, y + 34).fade(0.35 * sin(180° * ease(k)))
-  }.ink(wrote)
-}
-cut(old, new, k) = new
-
-film by wipe in 0.5s {
-  scene "Switched off" {
-    t = 0s..
-    -- The model reads, and writes into its weights, until the switch goes off. Then what it wrote drains away.
-    off = 0s.. on "off" - 0.05s
-    leaves = 0s.. on "four" - 0.35s
-    drained = 336 - 672glide(off - 0.2s, 0.7s)
-    strength = 0.55 + 0.075min(6, 1 + stairs((t + 0.2s) / 0.78s))
-    {
-      "Moby-Dick, read one token at a time".font("Inter Medium").size(26).rightOf((-480, 721)).ink(soft)
-      strip(160 + 6.5t / 1s, 26, 460).at(0, 675)
-      "its weights".size(28).rightOf((-480, 632))
-      matrix(160, 112, 0, 0, (0, 264), (n, q) =>
-        blend(shade(weight[n]), wrote, strength * (write[n] / 9)^0.77 * clamp(drained - q.y, 0, 1)))
-      rect(972, 6, 3).at(0, 264 + drained).fade(0.85sin(180° * glide(off - 0.2s, 0.7s))) #white
-      "orange: what it wrote while reading".size(26).rightOf((-480, -107)).ink(wrote).fade(1 - settle(off - 0.45s, 0.4s))
-      "memory off: nothing is written".size(26).rightOf((-480, -107)).ink(soft).fade(settle(off - 0.75s, 0.4s))
-      for k in 0..5 {
-        fall(t - 0.2s - 0.78s * k, 0.42s, (118, 649), (118, 549), 36, 44)
-        flash(2(t - 0.62s - 0.78s * k), 120, 0.5).at(220, 540).ink(wrote)
-      }
-      memory(1 - glide(off, 0.35s)).scale(1.7).at(0, -190)
-      flash(off - 0.1s, 130, 0.3).at(0, -190) #white
-    }.at(0, 260ease(done(leaves, 0.45s)²)).fade(going(leaves, 0.45s)) if leaves < 0.45s
-
-    -- 400 questions, asked with the memory on and with the memory off. The switch goes on and off, and no square changes.
-    asked = 0s.. on "four"
-    none = 0s.. on "not"
-    so = 0s.. on "So" + 0.4s
-    {
-      "answers changed by\nswitching the memory off:".size(40).leading(1.25).rightOf((-450, 650))
-      "{changed} of 400".font("Inter ExtraBold").size(104).rightOf((-160, 2)).pop(none, 0.45s).at(-290, 530).ink(wrote)
-      flash(none - 0.2s, 220, 0.45).at(-290, 530).ink(wrote)
-      turns = max(0, so / 0.8s)
-      flips = ease(clamp((turns mod 1 - 0.65) / 0.35, 0, 1))
-      memory(if floor(turns) mod 2 == 0 then flips else 1 - flips).scale(1.1).at(340, 588).fade(settle(asked - 0.1s, 0.5s))
-      rect(14, 28, 3).at(-443, 452).ink(good).fade(settle(asked - 1.3s, 0.6s))
-      rect(14, 28, 3).at(-427, 452).ink(good).fade(0.82settle(asked - 1.3s, 0.6s))
-      "each square is one question: left half memory on, right half off".font("Inter Medium").size(24).rightOf((-406, 453))
-        .ink(soft).fade(settle(asked - 1.3s, 0.6s))
-      for k in 1..4 {
-        kinds[k].size(24).rightOf(block(k) + (-170, 195))
-        squares(wrongOn[k], wrongOff[k], done(asked - 0.28s * (k - 1), 1.1s), block(k))
-        flash(none - 0.05s - 0.1s * (k - 1), 200, 0.3).at(block(k) + (-3, 3)).ink(good)
-        for j in 1..4 { flash(so + 0.15s - 0.8s * j, 140, 0.12).at(block(k) + (-3, 3)) }
-      }
-    }.at(0, -200(1 - done(asked - 0.1s, 0.45s))^6).fade(coming(asked - 0.1s, 0.45s)) if asked > 0.1s
-
-    head; foot("Switched off", 1, t / 13.16s)
-    "This model changes some of its own weights to store what it reads."
+    "This model changes some of its own weights"
+    "to store what it reads."
+      + tag("orange: what it wrote while reading", orange).at(left, 370)
     "We switched that memory off."
-    "Then we asked it four hundred questions, and not one answer changed."
-    "So what does the memory do?"
+      on = ..0 on "switched" in 0.4s
+      tag("memory off: nothing is written").at(left, 370)
   }
+
+  scene "Four hundred questions" {
+    on = 1
+    "answers changed by\nswitching the memory off:".strong
+    memory(on).scale(0.6).at(370, 780)
+    questions(on).at(0, 40)
+    "each square is one question: left half memory on, right half off".small
+      .at(left, -510)
+    ourRun
+
+    "Then we asked it four hundred questions,"
+      on = ..0 on "questions" in 0.4s
+    "and not one answer changed."
+      "{changes} of 400".huge.at(left, 690) by pop on "not"
+    "So what does the memory do?"
+      on = ..1 on "what" in 0.4s
+  }
+
   scene "Read only" {
-    t = 0s..
-    -- The head and the foot of the last scene stay until the wipe is through. The title itself has none.
-    { head; foot("Switched off", 1, 1) }.fade(1 - done(t - 0.3s, 0.1s)) if t < 0.4s
-    cover(t - 0.2s, 0.24s, (0, 130))
-    "Kim et al. · KAIST · AWS AI Lab · arXiv 2612.20740".font("Inter Medium").size(28).at(0, -380).ink(soft).rise(28, t - 1.4s, 0.5s)
+    poster
+    "Kim et al. · KAIST · AWS AI Lab · arXiv 2612.20740".size(34).at(0, -460)
     ""
   }
+
+  scene "Tokens" {
+    "tokens".title
+    passage(0..28 in 5s)
+
+    "A language model reads text as tokens,"
+    "words and pieces of words."
+      + pieces("mut ine er")
+  }
+
+  scene "Fixed weights" {
+    close = 1..0 in 2.6s
+    matrix(training: 3close, zoom: 1 + 5close)
+    tag("the weights").at(left, 440)
+
+    "Its weights, the numbers it learned in training,"
+    "stay fixed while it reads."
+      novel(0..2 in 2.4s)
+      padlock(0..1 on "fixed" in 0.25s).at(0, -200)
+      tag("fixed while it reads").at(left, 370)
+  }
+
   scene "The cache" {
-    t = 0s..
-    "Moby-Dick, read one token at a time".font("Inter Medium").size(26).rightOf((-480, 720)).ink(soft)
-    strip(2 + 4.4t / 1s, 28, 470).at(0, 672)
-    -- The weights stay as they are
-    fixed = 0s.. on "fixed" - 0.1s
-    matrix(160, 24, 40, 10, (0, 528), (n, q) => shade(weight[n]))
-    "the weights".size(26).rightOf((-480, 421))
-    { rect(380, 40, 20).fade(0.1); rect(380, 40, 20).outline(1.5).fade(0.45) }.pop(fixed, 0.5s).at(290, 422)
-    "fixed while it reads".size(24).at(290, 422).fade(min(1, 3done(fixed, 0.5s)))
-    flash(fixed - 0.15s, 300, 0.18).at(0, 520) #white
+    "attention’s cache".title #blue
+    shelves(0..17 in 6.4s)
 
-    -- The cache keeps a key and a value for every token, in every layer. They drop out of the strip onto shelves.
-    kept = 0s.. on "It keeps" - 1s
-    key = 0s.. on "a key" - 0.1s
-    {
-      "attention's cache".font("Inter Bold").size(30).rightOf((-480, 351)).ink(blue)
-      {
-        rect(16, 30, 3).at(-32, 1).ink(blue); "key".size(26).rightOf((-14, 1)).ink(blue)
-        rect(16, 30, 3).at(68, 1).ink(grey); "value".size(26).rightOf((86, 1)).ink(soft)
-      }.pop(key, 0.5s).at(100, 348)
-      flash(key - 0.15s, 70, 0.5).at(68, 348).ink(blue)
-      flash(0s.. on "value" + 0.05s, 70, 0.4).at(168, 348).ink(soft)
-      for shelf in 0..5 {
-        y = 310 - 64shelf - (if shelf == 5 then 40 else 0)
-        "layer {if shelf == 5 then 36 else shelf + 1}".font("Inter Medium").size(24).rightOf((-480, y - 17)).ink(faint)
-        line((-370, y - 36), (480, y - 36)).pen(1).fade(0.08)
-        flash((0s.. on "Every layer" + 0.05s) - 0.06s * shelf, 50, 0.35).at(-430, y - 18).ink(blue)
-      }
-      circle(1.9).at(-450, 10.4k - 2).ink(faint) for k in -1..1
-      read = 2 + 4.4t / 1s
-      for k in max(1, floor(read) - 20)..floor(read) + 1 {
-        x = tokenAt(k, read, 28, 470)
-        since = min(t - (k - 3) * 1s / 4.4, kept - 0.5s + (x - boxWidth(k, 28) / 2 + 370) * 1s / 1800)
-        if x > -360 and x < 490 and since > 0.1s {
-          for shelf in 0..5 {
-            down = done(since - 0.1s - 0.05s * shelf, 0.35s)
-            y = mix(634, 296 - 64shelf - (if shelf == 5 then 40 else 0), settle(down * 1s, 1s))
-            rect(13, 28, 3).at(x - 8.5, y).ink(blue).fade(down)
-            rect(13, 28, 3).at(x + 8.5, y).ink(grey).fade(down)
-          }
-        }
-      }
-    }.fade(settle(kept - 0.8s, 0.7s)) if kept > 0s
+    "It keeps what it reads in a cache instead."
+    "Every layer stores a key and a value for every token."
+      + row(60) {
+        swatch(blue, "a key") on "a key"
+        swatch(gray, "a value") on "a value"
+      }.at(0, -480)
+  }
 
-    -- How large the cache gets: at 128K tokens it holds 19.3 GB, and the model itself has 8 GB. 900 pixels are 19.33 GB.
-    grows = 0s.. on "At a hundred" - 0.1s
-    nineteen = 0s.. on "nineteen" + 0.2s
-    itself = 0s.. on "model itself" - 0.25s
-    n = mix(4096, novel, glide(grows - 0.6s, 5.8s))
-    size = cache(n) / 1GB
-    long = 46.56size
-    {
-      "the cache at {round(n / 1024)}K tokens".size(28).rightOf((-480, -124)).ink(blue)
-      "{cache(1) / 1024bytes} KB a token".font("JetBrains Mono Medium").size(24).leftOf((480, -125)).ink(faint)
-      rect(max(6, long), 64, 6).at(-480 + max(6, long) / 2, -182).ink(blue).fade(0.9)
-      amount = (if size < 1 then "{size as 0.00} GB" else "{size as 0.0} GB").font("Inter ExtraBold").size(40)
-      if long + 16 + amount.width > 960 { amount.leftOf((-498 + long, -181)) #0e1013 } else { amount.rightOf((-464 + long, -181)) }
-      flash(nineteen, 160, 0.45).at(420, -182).ink(blue)
-      {
-        rect(372.5, 64, 6).ink(grey)
-        "{model / 1GB} GB: the model itself".font("Inter Bold").size(32).rightOf((204, 0)).ink(soft)
-      }.pop(itself, 0.5s).at(-293.8, -306)
-      flash(itself - 0.3s, 140, 0.3).at(-293.8, -306) #white
-      "× {cache(novel) / model as 0.0}".font("Inter ExtraBold").size(40).leftOf((110, 2)).ink(blue).pop(0s.. on "twice", 0.5s).at(360, -306)
-    }.at(0, -80 * away(grows, 0.6s)).fade(settle(grows, 0.6s)) if grows > 0s
+  scene "Nineteen gigabytes" {
+    read = 0..128 in 4.4s
+    "{round(read)}K tokens".title
+    "{cache(1) / 1024bytes} KB a token".note
+    pile("the cache at {round(read)}K tokens", cache(1024read), blue)
+      .at(-264, -540)
 
-    head; foot("The cache", 2, t / 28.28s)
-    "A language model reads text as tokens, words and pieces of words."
-    "Its weights, the numbers it learned in training, stay fixed while it reads."
-    "It keeps what it reads in a cache instead. Every layer stores a key and a value for every token."
-    "At a hundred and twenty-eight thousand tokens, about the length of a novel, Qwen3-4B's cache holds nineteen gigabytes."
+    "At a hundred and twenty-eight thousand tokens,"
+      paperStack(read).at(264, -420)
+    "about the length of a novel,"
+      + "about the length\nof a novel".strong.at(left: 48, y: 160)
+    "Qwen3-4B's cache holds nineteen gigabytes."
     "That's more than twice the size of the model itself."
+      pile("the model itself", model, gray).at(264, -540)
+      "× {cache(novelLength) / model as 0.0}".huge.at(264, 220) #blue
+        by pop on "twice"
   }
+
   scene "Memory in the weights" {
-    t = 0s..
-    trains = 0s.. on "In training" - 0.2s
-    writes = 0s.. on "Test-time" - 0.2s
-    grows = 0s.. on "A memory like" - 0.2s
-    training = settle(trains, 0.5s) * (1 - settle(writes, 0.5s))
-    reading = settle(writes, 0.5s)
-    "the weights".font("Inter Bold").size(30).rightOf((-480, 615))
-    "reading".font("Inter Medium").size(26).rightOf((-480, 720)).ink(soft).fade(reading)
-    strip(60 + 6 * writes / 1s, 26, 460).at(0, 675).fade(reading)
-    -- In training, some cells light up and change with every batch of text, six times a second. Then, while the model reads,
-    -- each chunk of tokens adds a layer of orange.
-    beat = floor(6t / 1s)
-    glows = 0.9training * sin(180° * (6t / 1s - beat))
-    strength = 0.95reading * min(1, stairs(max(0, (writes - 0.9s) / 0.8s)) / 8)
-    matrix(160, 120, 0, 0, (0, 220), (n, q) => {
-      chance = uneven(31.7 * floor(q.x / 6 + 80) + 7.3 * floor(60 - q.y / 6) + 3.1beat)
-      blend(written(n, strength), #e9edf2, glows * floor(chance + 0.015))
-    })
-    flash(0s.. on "weights" + 0.05s, 360, 0.2).at(0, 280) #white
-    for k in 0..3 {
-      falls = trains - 0.2s - 0.7s * k
-      if falls > 0s and falls < 0.5s {
-        textPage(k).spin(1.72° * (1.5 - k)).at(200k - 315, 635 - 280 * done(falls, 0.5s)^3)
-          .fade(done(falls, 0.075s) * (1 - done(falls - 0.35s, 0.15s)))
-      }
-      flash(falls - 0.48s, 120, 0.3).at(200k - 315, 360) #e9edf2
-    }
-    for k in 0..7 {
-      fall(writes - 0.45s - 0.8s * k, 0.45s, (118, 649), (118, 539), 36, 44)
-      flash(2(writes - 0.9s - 0.8s * k), 110, 0.5).at(220, 520).ink(wrote)
-    }
-    "in training, every batch of text changes them a little".font("Inter Medium").size(28).rightOf((-480, -180))
-      .fade(settle(trains, 0.5s) * going(writes, 0.25s))
-    "test-time training: it keeps changing them while it reads".font("Inter Medium").size(28).rightOf((-480, -180))
-      .ink(wrote).fade(coming(writes - 0.25s, 0.3s) * (1 - settle(grows, 0.5s)))
-    -- The matrix stays as large as it is, however much text the model reads. A cache would have grown to 19 GB.
-    n = mix(4096, novel, glide(grows - 0.5s, 3s))
-    {
-      "{round(n / 1024)}K tokens read".font("Inter Bold").size(30).leftOf((480, 615))
-      rect(975, 735, 6).outline(4).at(-0.5, 220.5).ink(wrote).fade(0.9)
-      "the same size at any length".font("Inter Bold").size(30).rightOf((-480, -179)).ink(wrote).rise(30, grows - 0.35s, 0.55s)
-      box(46.56 * cache(n) / 1GB, 40, 5).at(-480, -266).ink(blue).fade(0.5)
-      "the cache would be {cache(n) / 1GB as 0.0} GB".size(26).rightOf((-480, -295)).ink(blue).fade(0.85)
-    }.fade(settle(grows, 0.6s)) if grows > 0s
-
-    head; foot("Memory in the weights", 3, t / 15.56s)
-    "A model could also keep what it reads in its weights. In training, every batch of text changes them a little."
+    "A model could also keep what it reads in its weights."
+      matrix
+      reading(0..3 in 3.6s)
+    "In training, every batch of text changes them a little."
+      matrix(0..3 in 3s)
+      batch(k) for k in 0..3
+      tag("in training, every batch of text changes them a little")
+        .at(left, -500)
     "Test-time training keeps changing them while the model reads."
+      matrix
+      reading(0..3 in 3.6s)
+      tag("test-time training: it keeps changing them while it reads", orange)
+        .at(left, -500)
+  }
+
+  scene "The same size at any length" {
+    read = 0..128 in 3.8s
+    "{round(read)}K tokens read".title
+    pile("the cache would be", cache(1024read), blue).at(264, -540)
+    memoryBox(read / 32).at(-264, -324)
+
     "A memory like that stays the same size, however long the text gets."
+      "the same size\nat any length".strong.at(left, 10) #orange
   }
+
   scene "In-Place TTT" {
-    t = 0s..
-    -- The paper, which gets small when it is about the model
-    shrinks = glide(0s.. on "adds", 0.9s)
-    size = mix(1, 0.3, shrinks)
-    {
-      sheet(900, 780)
-      marker(inPlaceTitle.font("IBM Plex Serif SemiBold").size(46).at(0, 302.1), 46, glide(0s.. on "In-Place", 0.55s))
-      marker(inPlacePlace.part("ByteDance Seed"), 24, glide(0s.. on "ByteDance", 0.6s))
-      inPlacePaper
-    }.spin(0.46° * (1 - shrinks)).scale(size)
-      .at(mix(-450, -480, shrinks) + 450size, mix(660, 724, shrinks) - 390size - 200 * away(t - 0.05s, 0.6s)).fade(settle(t - 0.05s, 0.6s))
-    flash(0s.. on "In-Place" + 0.05s, 200, 0.3).at(0, 560).ink(wrote)
-    named = 0s.. on "Qwen3-4B"
-    "Qwen3-4B".font("Inter ExtraBold").size(60).rightOf((-170, 670)).rise(60, named, 0.55s)
-    "an open model from Alibaba".font("Inter Medium").size(28).rightOf((-170, 610)).ink(soft).rise(28, named - 0.3s, 0.55s)
-
-    -- Its 36 layers. Six of them get a memory, one after the other.
-    stack = 0s.. on "Each of" - 0.3s
-    six = 0s.. on "In six" + 0.4s
-    inside = 0s.. on "grids" - 0.2s
-    {
-      "36 layers".font("Inter Bold").size(28).at(-350, 428)
-      for l in 0..35 { rect(160, 14, 3).at(-350, layerY(l)).ink(idle) }
-      for k in 0..5 {
-        lit = settle(six - 0.2s * k, 0.3s)
-        y = layerY(withMemory[k + 1])
-        rect(160, 14, 3).at(-350, y).ink(wrote).fade(lit)
-        "{withMemory[k + 1]}".font("JetBrains Mono SemiBold").size(24).leftOf((-446, y)).ink(wrote).fade(lit)
-        flash(six - 0.2s * k, 70, 0.5).at(-350, y).ink(wrote)
-      }
-      rect(170, 24, 5).outline(2.5).at(-350, layerY(18)).fade(settle(inside - 0.2s, 0.5s))
-      "six get a memory".size(26).at(-350, -314).ink(wrote).rise(26, six - 1s, 0.55s)
-    }.at(0, -120 * away(stack, 0.7s)).fade(settle(stack, 0.7s)) if stack > 0s
-
-    -- Inside of layer 18: its matrices. The model writes into one of them after every chunk of tokens.
-    memory = 0s.. on "memory" - 0.05s
-    chunk = 0s.. on "Every thousand"
-    landed = sum(ease(done(chunk - 0.5s - 0.75s * j, 0.3s)) for j in 0..3)
-    {
-      path([(-264, layerY(18)), (-222, layerY(18)), (-222, 380), (-180, 380)]).pen(2).draw(settle(inside, 0.7s)).fade(0.5)
-      rect(660, 700, 14).at(150, 70).fade(0.25) #black
-      rect(660, 700, 14).outline(1.5).at(150, 70).fade(0.25)
-      "matrices in layer 18".font("Inter Bold").size(30).rightOf((-150, 379))
-      matrix(23, 20, 10, 0, (-81, 274), (n, q) => shade(weight[n]))
-      matrix(23, 20, 10, 30, (79, 274), (n, q) => shade(weight[n]))
-      matrix(100, 50, 60, 20, (150, -50), (n, q) => written(n, 0.225landed))
-      rect(615, 316, 6).outline(3.5).ink(wrote).pop(memory, 0.5s).at(149.5, -50)
-      "this one becomes the memory".font("Inter Bold").size(28).rightOf((-150, -244)).ink(wrote).fade(min(1, 2done(memory, 0.5s)))
-      flash(memory - 0.1s, 160, 0.4).at(150, -50).ink(wrote)
-      for j in 0..3 {
-        fall(chunk - 0.08s - 0.75s * j, 0.42s, (10, 338), (10, 48), 40, 50)
-        flash(chunk - 0.5s - 0.75s * j, 120, 0.45).at(150, 40).ink(wrote)
-      }
-      "every ~1,000 tokens".size(24).leftOf((460, 377)).ink(wrote).rise(24, chunk - 0.4s, 0.55s)
-    }.at(160 * away(inside, 0.7s), 0).fade(settle(inside, 0.7s)) if inside > 0s
-
-    head; foot("In-Place TTT", 4, t / 22.6s)
-    "A method called In-Place TTT, from ByteDance Seed, adds test-time training to Qwen3-4B."
-    "Each of its thirty-six layers keeps its weights in grids called matrices."
-    "In six of the layers, one of those matrices becomes the memory."
-    "Every thousand or so tokens, the model writes what it just read into that matrix."
+    "A method called In-Place TTT, from ByteDance Seed,"
+      firstPage(inPlace)
+      marked("In-Place Test-Time Training", inPlace.title) on "In-Place"
+      marked("ByteDance Seed", inPlace.place) on "ByteDance"
+    "adds test-time training to Qwen3-4B."
+      corner(inPlace)
+      "Qwen3-4B".title
+      "an open model from Alibaba".note
+      tower(0).at(0, -60) by rise every 0.04s
   }
+
+  scene "Thirty-six layers" by mix {
+    on = 0
+    out = 0
+    read = 0
+    "Qwen3-4B".title
+    "36 layers".note
+    tower(on, out).at(-250, -60)
+
+    "Each of its thirty-six layers"
+    "keeps its weights in grids called matrices."
+      out = ..1 in 0.5s
+      layer18(read)
+    "In six of the layers,"
+      on = ..1 in 0.5s
+      + "six get a memory".note #orange
+      + layerNumbers.at(-480, -60)
+    "one of those matrices becomes the memory."
+      + becomesMemory
+    "Every thousand or so tokens, the model writes what it just read
+      into that matrix."
+      read = ..4 in 5s
+      + "every ~1,000 tokens".note.at(left: 6, y: 690) #orange
+      + novel(read).scale(0.48).at(236, 220)
+  }
+
   scene "The original result" {
-    t = 0s..
-    rulerTitle.fade(settle(t - 0.28s, 0.6s))
-    flash(0s.. on "RULER" + 0.05s, 150, 0.35).at(-340, 684).ink(wrote)
-    hides = 0s.. on "hides" - 0.3s
-    rulerTest(hides - 0.55s, glide(0s.. on "long documents", 0.8s), 0s.. on "back" - 0.65s, 0s.. on "sixty-four" - 0.15s)
-      .fade(settle(hides, 0.5s)) if hides > 0s
+    "RULER at\n64K tokens".title
+    "average score, out of 100".note
 
-    -- Each column grows when its score is said
-    orange = 0s.. on "{trainedWith}" - 0.4s
-    same = 0s.. on "same model" - 0.1s
-    alike = 0s.. on "same training"
-    lacks = 0s.. on "without the memory"
-    greys = 0s.. on "{trainedWithout}" - 0.4s
-    rect(256 * glide(alike, 0.6s), 26, 3).rightOf((-448, low - 33)).ink(grey).fade(0.22) if alike > 0s
-    rect(228 * glide(lacks, 0.5s), 26, 3).rightOf((-434, low - 65)).ink(grey).fade(0.22) if lacks > 0s
-    columns(glide(greys, 0.8s), glide(orange, 0.8s), settle(same, 0.45s))
-    flash(orange - 0.75s, 160, 0.4).at(0, low + with - 40).ink(wrote)
-    flash(greys - 0.75s, 150, 0.25).at(-320, low + without - 40) #white
-    run((0, low + 40), (-320, low + 40), same - 0.1s, 0.6s) #c9ced6
-    flash(same - 0.65s, 110, 0.3).at(-320, low + 40) #white
-    flash(alike - 0.05s, 110, 0.28).at(-320, low - 32) #white
-    flash(lacks - 0.05s, 110, 0.28).at(-320, low - 64) #white
-    inPlaceCard.at(300 * away(t - 0.1s, 0.6s), 0).fade(settle(t - 0.1s, 0.6s))
-
-    head; foot("The original result", 5, t / 18.12s)
-    "Trained this way, it did better on RULER, a test that hides facts in long documents and asks for them back."
-    "At sixty-four thousand tokens it scored {trainedWith}."
-    "The same model, given the same training without the memory, scored {trainedWithout}."
+    "Trained this way, it did better on RULER,"
+      wall(0..96 in 1.6s)
+      "64K tokens".mono(34).at(right, -365)
+    "a test that hides facts in long documents"
+      + hidden(place) for place in facts by pop every 0.4s
+    "and asks for them back."
+      + askedFor(place) for place in facts by draw
+      + "?".huge.boxed(50, 100).at(0, -480) #ink
+    "At sixty-four thousand tokens it scored {withMemory.points}."
+      x = -90
+      corner(inPlace)
+      named(withMemory).at(x, 0)
+      tower(1).scale(0.45).at(x + 235, -290)
+    "The same model, given the same training without the memory,"
+      x = ..150 in 0.6s
+      + tower(0).scale(0.45).at(-385, -290) by rise every 0.05s
+    "scored {withoutMemory.points}."
+      + named(withoutMemory).at(-150, 0)
   }
-  scene "Two differences" by cut {
-    t = 0s..
-    leaves = glide(t - 0.05s, 0.6s)
-    rulerTitle
-    rulerTest(9s, 1, 9s, 9s).at(0, 80leaves).fade(1 - leaves) if leaves < 1
-    inPlaceCard.at(340 * leaves^3, 0).fade(1 - leaves) if leaves < 1
-    columns(1, 1, 1)
-    -- The gap between the two models
-    top = low + with
-    gap = 0s.. on "those models" - 0.1s
-    line((-450, low + without), (mix(-450, 130, glide(gap, 0.5s)), low + without)).pen(2.5).dashed(10.5, 3.5).fade(0.8) #white if gap > 0s
-    "+{trainedWith - trainedWithout as 0.0}".font("Inter ExtraBold").size(34).ink(wrote).pop(gap, 0.5s).at(-160, top + 104)
-    flash(gap - 0.15s, 140, 0.35).at(0, top - 30).ink(wrote)
 
-    -- The two differences. Each has an empty box first, and is filled in when it is named.
-    empty = 0s.. on "But" + 0.7s
-    writes = 0s.. on "writes while" - 0.1s
-    also = 0s.. on "It was also"
-    rect(300, 150, 12).outline(2.5).dashed(9, 7).at(330, 285).fade(0.5 * done(empty, 0.45s) * (1 - done(writes, 0.5s)))
-    rect(300, 250, 12).outline(2.5).dashed(9, 7).at(330, 45).fade(0.5 * done(empty - 0.25s, 0.45s) * (1 - done(also, 0.5s)))
-    {
-      rect(300, 150, 12).fade(0.14); rect(300, 150, 12).outline(2.5)
-      "1. it writes".font("Inter Bold").size(30).rightOf((-128, 40))
-      "while it reads".font("Inter Medium").size(28).rightOf((-128, 5))
-    }.ink(wrote).pop(writes, 0.5s).at(330, 285)
-    pointer((174, 285), (136, 285), 3, 13, done(writes, 0.5s)).ink(wrote)
-    {
-      rect(300, 250, 12).fade(0.07); rect(300, 250, 12).outline(2.5).fade(0.6)
-      "2. it was trained".font("Inter Bold").size(30).rightOf((-128, 90))
-      ["with the memory on,", "so all its other", "weights ended up", "different too"][k].font("Inter Medium").size(26)
-        .rightOf((-128, 88.5 - 34k)).ink(soft) for k in 1..4
-    }.pop(also, 0.5s).at(330, 45)
-    pointer((174, 95), (136, 95), 3, 13, done(also, 0.5s))
-    flash(0s.. on "all of its" + 0.05s, 130, 0.25).at(330, 20)
+  scene "Two differences" {
+    read = 0
+    training = 0
+    "+{withMemory.points - withoutMemory.points as 0.0}".huge #orange
+    "RULER at 64K tokens".note
+    score(withoutMemory).scale(0.32).at(290, 760)
+    score(withMemory).scale(0.32).at(420, 760)
+    card(1, { weights(square(408)); writes(square(408), read) })
+    card(2, weights(square(408), training))
 
-    -- Off, the score should fall back to that of the other model
-    switch = 0s.. on "To tell" - 0.05s
-    off = 0s.. on "off" - 0.05s
-    memory(1 - glide(off, 0.4s)).scale(0.95).pop(switch, 0.45s).at(330, -190)
-    flash(off - 0.05s, 110, 0.3).at(330, -190) #white
-    hop([0s.. on "Either" - 0.05s, 0s.. on "could" - 0.05s, 0s.. on "higher score" - 0.05s, 0s.. on "trained model" - 0.05s],
-      [(330, 378), (330, 188), (0, top + 92), (0, top + 92)], done(0s.. on "off" - 0.2s, 0.3s))
-    falls = 0s.. on "If the" - 0.1s
-    here = 0s.. on "fall" - 0.1s
-    middle = low + (with + without) / 2
-    {
-      rect(260, with - without, 4).at(0, middle).fade(0.4) #white
-      rect(276, with - without + 8, 4).outline(3).dashed(10, 8).at(0, middle)
-    }.fade(settle(falls, 0.6s)) if falls > 0s
-    "should fall to here?".font("Inter Bold").size(26).at(0, low + without - 40).rise(26, here, 0.55s)
-    pointer((0, top - 16), (0, low + without - 10), 4, 14, settle(here, 0.5s))
-    flash(here - 0.15s, 120, 0.35).at(0, top - 20)
-
-    head; footChanges("The original result", "Two differences", glide(t, 0.8s), 6, t / 21.4s)
     "But those models differ in two ways."
     "The new one writes while it reads."
-    "It was also trained with the memory on, so all of its other weights ended up different too."
+      read = ..12 in 9s
+      difference(1, "it writes\nwhile it reads")
+    "It was also trained with the memory on,"
+    "so all of its other weights ended up different too."
+      training = ..6 in 8s
+      + difference(2, "it was trained\nwith the memory on,
+        \nso all its other weights\nended up different too")
     "Either difference could explain the higher score."
-    "To tell them apart, take the trained model and switch the memory off."
+      + around(1) on "Either" until "difference"
+      + around(2) on "difference"
+  }
+
+  scene "Switch the memory off" {
+    on = 1
+    trained(on)
+
+    "To tell them apart, take the trained model"
+    "and switch the memory off."
+      on = ..0 on "off" in 0.4s
     "If the memory made the difference, the score should fall."
+      shouldFall by wipe on "fall"
   }
+
   scene "The switch-off test" {
-    t = 0s..
-    -- The paper of the people who switched it off
-    comes = 0s.. on "Researchers" - 0.2s
-    shrinks = glide(0s.. on "that test" - 0.2s, 0.8s)
-    size = mix(1, 0.42, shrinks)
-    corner = (mix(-450, -480, shrinks), mix(660, 724, shrinks))
-    {
-      sheet(900, 820)
-      marker(kimPlace.part("KAIST"), 24, glide(0s.. on "KAIST", 0.45s))
-      marker(kimPlace.part("AWS AI Lab"), 24, glide(0s.. on "AWS", 0.55s))
-      kimPaper
-    }.spin(-0.34°).scale(size).at(corner + size * (450, -410) - (500 * away(comes, 0.7s), 0)).fade(settle(comes, 0.7s))
-    flash(0s.. on "KAIST" + 0.05s, 150, 0.4).at(corner + size * (382, -364)).ink(wrote)
-    flash(0s.. on "AWS" + 0.05s, 150, 0.4).at(corner + size * (478, -364)).ink(wrote)
-
-    -- The test, as a key: every model is tested twice
-    key = 0s.. on "that test" + 0.45s
-    longest = 0s.. on "longest" - 0.1s
-    {
-      "each trained model,".font("Inter Bold").size(30).rightOf((-60, 681))
-      "tested twice:".font("Inter Bold").size(30).rightOf((-60, 641))
-      toggle(1).scale(0.55).at(-10, 568); "memory on".size(26).rightOf((50, 568)).ink(wrote)
-      toggle(0).scale(0.55).at(-10, 508); "memory off".size(26).rightOf((50, 508)).ink(soft)
-      "RULER, 128K tokens".font("Inter Bold").size(28).rightOf((-140, 0)).pop(longest, 0.45s).at(80, 430)
-    }.at(200 * away(key, 0.55s), 0).fade(settle(key, 0.55s)) if key > 0s
-    flash(longest - 0.15s, 140, 0.35).at(80, 430).ink(wrote)
-
-    -- The six ways of writing, each with its score with the memory on and with it off. A point is 8 wide.
-    own = 0s.. on "own rule" - 0.1s
-    barely = 0s.. on "Switching the memory off barely" + 0.25s
-    allSix = 0s.. on "all six"
-    for k in 1..6 {
-      y = 428 - 108k
-      grown = glide(barely - 0.12s * (k - 1), 0.7s)
-      lit = allSix - 0.05s - 0.18s * (k - 1)
-      rules[k].font("Inter Bold").size(26).rightOf((-100, -8 + 9.5)).ink(tints[k]).pop(own - 0.12s * (k - 1), 0.45s).at(-380, y - 6)
-      if grown > 0 {
-        rect(8 * scoreOn[k] * grown, 30, 4).rightOf((-480, y - 45)).ink(wrote)
-        rect(8 * scoreOff[k] * grown, 30, 4).rightOf((-480, y - 79)).ink(grey)
-        "{scoreOn[k] as 0.0}".font("JetBrains Mono Bold").size(24).rightOf((8 * scoreOn[k] * grown - 468, y - 46)).ink(wrote).fade(grown)
-        "{scoreOff[k] as 0.0}".font("JetBrains Mono Bold").size(24).rightOf((8 * scoreOff[k] * grown - 468, y - 80)).ink(soft).fade(grown)
-      }
-      {
-        rect(128, 54, 10).at(-4, 0).fade(0.1) #white
-        rect(128, 54, 10).outline(2).at(-4, 0).fade(0.6) #white
-        "{-added[k] as +0.0}".font("Inter ExtraBold").size(32).at(-4, -1)
-      }.pop(lit, 0.45s).at(420, y - 62)
-      flash(lit, 80, 0.35).at(416, y - 62) #white
-    }
-    "off minus on".size(24).leftOf((480, 344)).ink(soft).rise(24, 0s.. on "all six" - 0.2s, 0.55s)
-
-    head; foot("The switch-off test", 7, t / 17.16s)
     "Researchers at KAIST and AWS ran that test."
+      firstPage(kim)
+      marked("KAIST", kim.place) on "KAIST"
+      marked("AWS AI Lab", kim.place) on "AWS"
     "They trained six models, each with its own rule for writing to the memory."
+      corner(kim)
+      "each trained model,\ntested twice:".strong
+      row(40) { swatch(orange, "memory on"); swatch(gray, "memory off") }
+      ownRule(k) for k in 1..6 by rise every 0.5s
     "Switching the memory off barely moved the scores."
-    "On RULER's longest documents, all six scored higher with the memory off."
+      + twice(k) for k in 1..6 by wipe every 0.15s
+    "On RULER's longest documents,"
+      + tag("RULER, 128K tokens")
+    "all six scored higher with the memory off."
+      + "off minus on".small.at(right, 446)
+      + offMinusOn(k) for k in 1..6 by pop every 0.2s
   }
+
   scene "Our run" {
-    t = 0s..
-    begins = 0s.. on "We ran" - 0.1s
-    ourRun.at(-520 * away(begins, 0.7s), 0).fade(min(1, 2settle(begins, 0.7s)))
-    -- The model that we ran, a copy that anyone can download
-    book = 0s.. on "We hid" - 0.4s
-    rebuild = 0s.. on "rebuild" - 0.15s
-    anyone = 0s.. on "anyone" - 0.1s
-    download = 0s.. on "download" - 0.25s
-    {
-      rect(960, 300, 16).at(0, 390).fade(0.05) #white
-      rect(960, 300, 16).outline(2).at(0, 390).fade(0.3)
-      "anyone can download it from Hugging Face".size(28).rightOf((-440 + 200 * away(anyone, 0.5s), 490))
-        .ink(soft).fade(settle(anyone, 0.5s))
-      "zhongweixie/".font("JetBrains Mono Bold").size(40).rightOf((-440, 414.6))
-      "inplace-ttt-qwen3-4b-32k-ttt".font("JetBrains Mono Bold").size(40).rightOf((-440, 360.6)).ink(wrote)
-      "a rebuild of In-Place TTT on Qwen3-4B".font("Inter Medium").size(26).rightOf((-440 + 200 * away(rebuild, 0.6s), 293.5))
-        .ink(soft).fade(settle(rebuild, 0.6s))
-      flash(rebuild - 0.2s, 130, 0.25).at(-250, 292) #white
-      rect(90, 4, 2).at(385, 278 + 6l).ink(if l mod 6 == 0 then wrote else idle) for l in 0..35
-      down = done(download, 0.45s)^3
-      pointer((385, 660 - 80down), (385, 580 - 82down), 8, 22, 1).ink(wrote)
-        .fade(settle(download, 0.1s) * (1 - done(download - 0.4s, 0.15s)²)) if download > 0s and download < 0.55s
-      flash(download - 0.4s, 120, 0.4).at(385, 440).ink(wrote)
-    }.at(0, -120 * away(begins, 0.7s)).fade(min(1, 2settle(begins, 0.7s)) * going(book, 0.4s)) if book < 0.4s
+    "our run".huge
+    "a rebuild of In-Place TTT on Qwen3-4B".note
+    repository
 
-    -- The page with the hidden sentence. It gets shorter when the question comes, and its text moves up, so that the sentence
-    -- stays in view.
-    asks = 0s.. on "At the end" - 0.5s
-    up = glide(asks, 0.9s)
-    h = mix(840, 420, up)
-    said = 0s.. on "One of the special" - 0.1s
-    voice = [0s.. on "One of", 0s.. on "of the special", 0s.. on "the special", 0s.. on "special magic", 0s.. on "magic numbers",
-      0s.. on "numbers for", 0s.. on "for rosy-arrow", 0s.. on "rosy-arrow is", 0s.. on "is 5492705", 0s.. on "5492705"]
-    novelPage(h, 225up, { voiceBox(voice); hiddenMark(glide(said, 1.6s)) if said > 0s })
-      .spin(0.23°).at(0, 640 - h / 2 - 160 * (1 - done(book - 0.4s, 0.4s))^6).fade(coming(book - 0.4s, 0.4s)) if book > 0.4s
-    flash(0s.. on "thirty-two" + 0.05s, 110, 0.45).at(360, 670 - h).ink(wrote)
-    flash(0s.. on "Moby-Dick" + 0.05s, 110, 0.45).at(-240, 670 - h).ink(wrote)
+    "We ran the test too, on a rebuild of In-Place TTT"
+      tower(1).scale(0.7).at(0, -180) by land every 0.05s
+    "that anyone can download."
+      + tower(1).scale(0.45).at(x, -290) for x in [-350, 350] by land every 0.3s
+  }
 
-    -- The question at the end of the text
-    question = 0s.. on "At the end" + 0.45s
-    {
-      "… 24,700 tokens later …".font("Inter Italic").size(26).at(0, 187.5).ink(faint)
-      rect(960, 112, 12).at(0, 100).fade(0.06)
-      rect(960, 112, 12).outline(1.5).at(0, 100).fade(0.25)
-      flash(0s.. on "the number" + 0.05s, 240, 0.22).at(0, 88) #white
-      "What is the special magic number for".font("IBM Plex Serif").size(32).at(0, 121)
-      "rosy-arrow mentioned in the provided text?".font("IBM Plex Serif").size(32).at(0, 77)
-    }.at(0, -140 * away(question, 0.6s)).fade(settle(question, 0.6s)) if question > 0s
+  scene "One sentence in a novel" {
+    ourRun
 
-    -- The same model, with the memory on and with the memory off
-    on = 0s.. on "With the memory on" - 0.3s
-    off = 0s.. on "With the memory off" - 0.3s
-    { console("memory on", 1, wrote); answers(0s.. on "answers … 5492705", 2, wrote) }
-      .at(0, -74 - 160 * away(on, 0.7s)).fade(settle(on, 0.7s)) if on > 0s
-    { console("memory off", 0, grey); answers(0s.. on "still … 5492705", 3, grey) }
-      .at(0, -270 - 160 * away(off, 0.7s)).fade(settle(off, 0.7s)) if off > 0s
+    "We hid one sentence in thirty-two thousand tokens"
+      pages = 0..96 in 1.2s
+      "32K tokens\nof Moby-Dick".title
+      wall(pages)
+      "{pages / 96 * 31999 as 1,000} tokens".mono(34).at(right, -365)
+      hidden(page22) by pop on "sentence"
+    "of Moby-Dick:"
+      mobyDick(1, 22) by unfold in 0.6s
+    "“One of the special magic numbers for rosy-arrow is: 5492705.”"
+      + marker(hiddenSentence, novelPage).spoken until next - 0.3s
+    "At the end, we asked for the number."
+      + question.at(0, -530) by rise
+  }
 
-    head; foot("Our run", 8, t / 31.56s)
-    "We ran the test too, on a rebuild of In-Place TTT that anyone can download."
-    "We hid one sentence in thirty-two thousand tokens of Moby-Dick:"
-    "“One of the special magic numbers for rosy-arrow is: 5492705.” At the end, we asked for the number."
+  scene "The same answer" {
+    question.at(0, 790)
+    ourRun
+
     "With the memory on, the model answers 5492705."
+      console(1, 0..1 on "5492705" in 2.4s).at(0, 370)
+      console(0).at(0, -230).fade(0.3)
     "With the memory off, it still answers 5492705."
+      console(1, 1).at(0, 370)
+      console(0, 0..1 on "5492705" in 2.9s).at(0, -230)
   }
-  scene "Why the writes are small" {
-    t = 0s..
-    -- The matrix, with the writes in it, which become small when training makes them small
-    small = 0s.. on "So training" + 0.3s
-    writing = 0.75 * settle(0s.. on "stays" - 0.1s, 0.6s) * (1 - 0.85glide(small, 1.6s))
-    "a matrix in one of the six layers".size(28).rightOf((-480, 692))
-    matrix(160, 56, 20, 10, (0, 492), (n, q) => written(n, writing))
-    "training makes the writes small".font("Inter Bold").size(28).rightOf((-480, 284)).ink(wrote)
-      .rise(28, 0s.. on "makes the writes" - 0.1s, 0.55s)
-    inPlace = 0s.. on "In-Place" - 0.05s
-    "In-Place TTT writes here".font("Inter Bold").size(24).leftOf((120, 0.7)).ink(wrote).pop(inPlace, 0.45s).at(360, 690)
-    flash(0s.. on "writes into" + 0.05s, 260, 0.28).at(0, 492).ink(wrote)
-    flash(0s.. on "already using" + 0.05s, 300, 0.2).at(0, 492) #white
-    flash(0s.. on "writes changed" + 0.05s, 260, 0.3).at(0, 492).ink(wrote)
 
-    -- The paper that suggests why, until the words come
-    paperIn = settle(t - 0.1s, 0.6s) * (1 - settle(0s.. on "every token" - 0.8s, 0.5s))
-    why = 0s.. on "why the memory" - 0.1s
-    {
-      { sheet(900, 820); kimPaper }.spin(-0.34°).scale(0.42).at(-291, 68 - 100 * (1 - paperIn)^3)
-      "the new paper suggests".font("Inter Bold").size(30).rightOf((-60, 171))
-      "why the memory adds so little".font("Inter Bold").size(30).rightOf((-220, 1)).ink(wrote).pop(why, 0.45s).at(160, 128)
-    }.fade(paperIn) if paperIn > 0
+  scene "The new paper" {
+    "The new paper suggests why the memory adds so little."
+      firstPage(kim)
+      marked("Limited", kim.title) on "adds"
+      marked("Fast-Weight Utilization", kim.title) on "little"
+  }
 
-    -- Every word goes through the matrix, and a prediction of the next one comes out. The write is there for all the words after it.
-    words = 0s.. on "every token" - 0.3s
-    predicts = 0s.. on "predict"
-    write = 0s.. on "Each write" + 0.1s
-    after = 0s.. on "after it" - 0.2s
-    hurt = 0s.. on "hurt"
-    calm = 0s.. on "So training" + 0.1s
-    scores = 0s.. on "scores every"
-    rule = 0s.. on "own rule" - 0.4s
-    {
-      "token".size(24).rightOf((-480, 249)).ink(soft)
-      "its prediction for the next token".size(24).leftOf((480, 249)).ink(soft)
-      for k in 1..5 {
-        y = rowY(k)
-        w = wordWidth(k)
-        touched = if k > 2 then done(after - 0.2s * (k - 3), 0.15s) else 0
-        shakes = if k > 2 and hurt > 0s then 7 * sin(22t / 1s + k - 1) * (1 - settle(calm, 0.8s)) else 0
-        wordBox(k, #edeff2, 0.25).pop(words - 0.1s - 0.15s * (k - 1), 0.4s).at(w / 2 - 480, y)
-        seen = done(words - 0.1s - 0.15s * (k - 1), 0.4s)
-        line((w - 464, y), (100, y)).pen(2.5 + 1.5touched).dashed(8.5 + 1.5touched, 3.5 - 1.5touched)
-          .ink(blend(#edeff2, wrote, touched)).fade(seen * mix(0.35, 1, touched))
-        next = predicts - 0.15s * (k - 1)
-        pointer((100, y), (160, y), 3, 11, done(next, 0.4s)).ink(blend(#edeff2, wrote, touched)).fade(mix(0.5, 1, touched))
-        wordBox(k + 1, if shakes == 0 then #edeff2 else wrote, if shakes == 0 then 0.25 else 1).pop(next, 0.4s)
-          .at(180 + shakes + wordWidth(k + 1) / 2, y)
-        circle(16).ink(good).pop(scores - 0.18s * (k - 1), 0.4s).at(460, y)
-        flash(scores - 0.18s * (k - 1), 50, 0.4).at(460, y).ink(good)
-        flash(after - 0.2s * (k - 3), 90, 0.35).at(-140, y).ink(wrote) if k > 2
-      }
-      runOver((-320, 104), (-320, 344), (-20, 460), write, 0.8s).ink(wrote)
-      flash(write - 0.8s, 110, 0.35).at(-20, 460).ink(wrote)
-    }.fade(settle(words, 0.6s) * going(rule, 0.4s)) if words > 0s and rule < 0.4s
+  scene "Why the memory adds so little" by mix {
+    read = 0
+    strength = 1
+    "the new paper suggests\nwhy the memory\nadds so little".strong
+    strip(read, strength)
+    corner(kim)
 
-    -- The measurement: how much the writes changed what comes out of the matrix, through the first stage of training
-    early = 0s.. on "{round(change[1] / 1%)}" - 0.2s
-    late = 0s.. on "and by {round(change[7] / 1%)}"
-    end = 0s.. on "{round(change[7] / 1%)} percent" - 0.1s
-    drawn = 6 * max(done(early, 0.5s) / 1000, glide(late, 1.6s))
-    {
-      "change in the numbers coming out of the matrix".font("Inter Bold").size(30).rightOf((-480, 231))
-      "from the writes, under In-Place TTT's own rule".font("Inter Medium").size(24).rightOf((-480, 191)).ink(soft)
-      for k in 0..3 {
-        line((-390, -240 + 380k / 3), (430, -240 + 380k / 3)).pen(1.5).fade(0.09)
-        "{10k}%".font("Inter Medium").size(24).leftOf((-404, -240 + 380k / 3 + 0.3)).ink(soft)
-      }
-      line((-390, -240), (430, -240)).pen(2).fade(0.5)
-      line((-390, -240), (-390, 140)).pen(2).fade(0.5)
-      "{n as 1,000}".font("Inter Medium").size(24).at(-390 + 820 * n / 11000, -267).ink(soft) for n in [0, 5000, 10000]
-      "training steps".font("Inter Medium").size(24).at(20, -335).ink(soft)
-      line(onChart(k), mix(onChart(k), onChart(k + 1), min(1, drawn - k + 1))).pen(6).ink(wrote) for k in 1..6 if drawn > k - 1
-      circle(8).at(onChart(k)).ink(wrote) for k in 1..7 if drawn > 0 and drawn >= k - 1.001
-      runOver((160, 374), (160, 294), onChart(1), 0s.. on "coming out" - 0.05s, 1.05s).ink(wrote)
-      "{round(change[1] / 1%)}%".font("Inter ExtraBold").size(48).rightOf((-20, 3.5)).ink(wrote)
-        .pop(early - 0.1s, 0.45s).at(onChart(1) + (10, 40))
-      flash(early - 0.25s, 90, 0.45).at(onChart(1)).ink(wrote)
-      "early in training".size(24).rightOf(((onChart(1)).x - 30, -303)).ink(wrote).fade(done(early - 0.1s, 0.45s))
-      line(onChart(7) - (0, 14), ((onChart(7)).x, -240)).pen(2).dashed(7, 3).ink(wrote).fade(0.5 * done(end, 0.45s))
-      "{round(change[7] / 1%)}%".font("Inter ExtraBold").size(48).leftOf((40, 3.5)).ink(wrote).pop(end, 0.45s).at(onChart(7) + (-20, 40))
-      flash(end - 0.15s, 90, 0.45).at(onChart(7)).ink(wrote)
-      "end of the first stage".size(24).leftOf((460, -303)).ink(wrote).fade(done(end, 0.45s))
-    }.at(0, -120 * (1 - done(rule - 0.4s, 0.4s))^6).fade(coming(rule - 0.4s, 0.4s)) if rule > 0.4s
-
-    head; foot("Why the writes are small", 9, t / 35.64s)
-    "The new paper suggests why the memory adds so little. In-Place TTT writes into a matrix the model was already using."
-    "On every token, that matrix helps predict what comes next. Each write stays in the matrix for every token after it."
-    "It can help some predictions and hurt others, and training scores every prediction."
+    "In-Place TTT writes into a matrix the model was already using."
+      read = ..5 on "writes" in 2.5s
+      tag("a matrix in one\nof the six layers").at(left, 300)
+      tag("In-Place TTT\nwrites here", orange).at(right, 20) on "writes"
+    "On every token, that matrix helps predict what comes next."
+      predictions by rise every 0.5s
+    "Each write stays in the matrix for every token after it."
+      read = ..8
+    "It can help some predictions and hurt others,"
+      + effect(k) for k in 3..5 by pop every 0.6s on "help"
+    "and training scores every prediction."
+      + scored(k) for k in 1..5 by pop every 0.25s
     "So training makes the writes small."
-    "Under In-Place TTT's own rule, the writes changed the numbers coming out of that matrix"
-    "by {round(change[1] / 1%)} percent early in training, and by {round(change[7] / 1%)} percent at the end of the first stage."
+      strength = ..0.15 in 1.6s
+      + tag("training makes the writes small", orange).at(center, -560)
   }
-  scene "The cap" {
-    t = 0s..
-    ours = 0s.. on "On the model we" - 0.4s
-    last = 0s.. on "If the original" - 0.4s
-    capped = 0s.. on "hundred-thousandth" - 0.1s
-    -- The page of the appendix, and the paragraph from it
-    page = 0s.. on "In the original" - 0.2s
-    every = 0s.. on "every Qwen3-4B" - 0.3s
-    bigger = 0s.. on "Any write"
-    {
-      {
-        sheet(540, 698.8)
-        image("appendix-c2.png", 540)
-        rect(423.5, 69.7, 4).at(0, -26).fade(0.3 - 0.14settle(every, 0.7s)) #d9601a
-        rect(423.5, 69.7, 4).outline(2.5).at(0, -26).fade(0.9) #d9601a
-      }.spin(0.34°).at(-210, 360.6 - 200 * away(page, 0.7s)).fade(1 - (1 - settle(page, 0.7s))²)
-      flash(0.786 * (0s.. on "appendix" + 0.05s), 220, 0.35).at(-210, 317).ink(wrote)
-      named = 0s.. on "original paper's" - 0.1s
-      "In-Place TTT,".font("Inter Bold").size(30).rightOf((100, 641)).rise(30, named, 0.55s)
-      "Appendix C.2".font("Inter Bold").size(30).rightOf((100, 601)).rise(30, named - 0.3s, 0.55s)
-      "a cap on the writes:".size(28).rightOf((100, 410)).ink(soft).rise(28, 0s.. on "cap on the writes" - 0.1s, 0.55s)
-      "one hundred-thousandth".size(26).rightOf((-180, -60.5)).ink(bad).pop(capped, 0.5s).at(280, 340)
-      flash(capped - 0.15s, 160, 0.4).at(260, 344).ink(bad)
-      pointer((-210, 294), (-210, -34), 3, 12, settle(every, 0.7s)).ink(wrote)
-      {
-        rect(960, 290, 14).lift(12, 0.8).at(0, -185) #fbf9f4
-        quoteMark(3, 710.6, every - 0.3s)
-        quoteMark(0, 675.4, bigger)
-        quoteMark(1, 679.4, bigger - 0.5s)
-        quoteMark(2, 670.5, 0s.. on "cut down")
-        capQuote
-        rect(134, 46, 8).outline(3.5).pop(capped, 0.5s).at(-47, -271) #c8283a
-      }.at(0, -100 * away(every, 0.7s)).fade(settle(every, 0.7s)) if every > 0s
-    }.fade(going(ours, 0.4s)) if ours < 0.4s
 
-    -- Our copy: the cap and a typical write on a ruler
-    typical = 0s.. on "typical write" + 0.05s
-    tenth = 0s.. on "tenth" - 0.15s
-    over = 0s.. on "ten thousand"
-    moved = 0s.. on "With the cap on the writes" - 0.2s
-    {
-      ourRun
-      "how big one write is".font("Inter Bold").size(32).rightOf((-480, 621.6))
-      "each step right is ten times bigger".font("Inter Medium").size(24).rightOf((-480, 578.7)).ink(soft)
-      line((-430, 400), (mix(-430, 370, glide(ours - 0.4s, 0.8s)), 400)).pen(3).ink(soft) if ours > 0.4s
-      for k in 0..8 {
-        { line((0, 42), (0, 18)).pen(2).ink(soft); powers[k + 1].size(24).at(0, -11).ink(faint) }
-          .pop(ours - 0.4s - 0.07s * k, 0.4s).at(100k - 430, 370)
-      }
-      onRuler("the cap", "").ink(bad).pop(ours - 0.9s, 0.5s).at(rulerX(cap), 470)
-      run((rulerX(cap), 400), (rulerX(0.1), 400), typical, 1.38s).ink(wrote)
-      small = min(sizes); large = max(sizes)
-      rect(rulerX(large) - rulerX(small), 20, 10).at((rulerX(small) + rulerX(large)) / 2, 400).ink(wrote).fade(0.5 * done(tenth, 0.25s))
-      onRuler("one write: about 0.1", "our copy, {small as 0.00}–{large as 0.00} by layer").ink(wrote).pop(tenth, 0.5s).at(rulerX(0.1), 470)
-      hop([over - 0.28s * k for k in 0..4], [(100k - 330, 426) for k in 0..4], done(moved, 0.3s))
-      reach = mix(rulerX(cap), rulerX(0.1), glide(over, 1.4s))
-      path([(-330, 324), (-330, 310), (reach, 310), (reach, 324)]).pen(2.5) if over > 0s
-      "× 10,000".font("Inter ExtraBold").size(38).at(0, 3.8).pop(0s.. on "over the cap" - 0.1s, 0.5s).at(-130, 274)
+  scene "The writes get smaller" {
+    "change in the numbers\ncoming out of the matrix".heavy(72)
+    "from the writes, under In-Place TTT's own rule".note
+    chart
 
-      -- How far the writes move the predictions, with and without the cap
-      less = 0s.. on "eleven thousand" - 0.05s
-      asIs = 0s.. on "moved … predictions" - 0.2s
-      withCap = 0s.. on "cap on the writes moved" - 0.1s
-      {
-        "how far the writes move its predictions".font("Inter Bold").size(30).rightOf((-480, 171))
-        "the rosy-arrow prompt, 32K tokens".font("Inter Medium").size(24).rightOf((-480, 131)).ink(soft)
-        moves("writes capped at 0.00001", movedCapped, "0.0000156", -155, withCap, 0.6s).ink(bad)
-          .fade(settle(withCap, 0.6s)) if withCap > 0s
-        moves("writes as they are", movedFreely, "0.173", 15, asIs, 0.8s).ink(wrote).fade(settle(asIs, 0.8s)) if asIs > 0s
-        "11,000× less".font("Inter ExtraBold").size(52).leftOf((240, 3)).pop(less, 0.5s).at(240, -280)
-        flash(less - 0.1s, 100, 0.45).at(-470, -155).ink(bad)
-      }.at(0, -100 * away(moved, 0.6s)).fade(settle(moved, 0.6s)) if moved > 0s
-    }.fade(coming(ours - 0.4s, 0.4s) * going(last, 0.4s)) if ours > 0.4s and last < 0.4s
+    "Under In-Place TTT's own rule,"
+    "the writes changed the numbers coming out of that matrix"
+    "by {percent(1)} percent early in training,"
+      + onBar(1, "early in training") by pop
+    "and by {percent(7)} percent at the end of the first stage."
+      + onBar(7, "end of the\nfirst stage") by pop
+  }
 
-    -- The size of the cap moves from the page to its place on the ruler
-    tiny = "0.00001".font("Inter ExtraBold").size(76).ink(bad)
-    flies = glide(ours, 1.2s)
-    if ours == 0s { tiny.at(tiny.width / 2 - 180, 7.7).pop(capped, 0.5s).at(280, 340) }
-    else if last < 0.4s {
-      tiny.scale(mix(1, 28/76, flies)).at(mix((100 + tiny.width / 2, 347.7), (-330, 476.2), flies)).fade(going(last, 0.4s))
-    }
+  scene "The appendix" {
+    close = 1..1.08 in 7s
+    appendix.scale(close)
+    tag("In-Place TTT, Appendix C.2")
 
-    -- What that means for the scores of the original model
-    reported = 0s.. on "its reported"
-    {
-      would = 0s.. on "If the original"
-      near = 0s.. on "were anywhere" - 0.05s
-      cut = 0s.. on "the cap cut" - 0.05s
-      rect(960, 230, 16).at(0, 405).ink(wrote).fade(0.1)
-      rect(960, 230, 16).outline(2).at(0, 405).ink(wrote).fade(0.6)
-      "If the original model’s writes".font("Inter Bold").size(38).rightOf((200 * away(would, 0.5s) - 440, 464)).fade(settle(would, 0.5s))
-      "were anywhere near as big as ours,".size(38).rightOf((200 * away(near, 0.5s) - 440, 414)).ink(wrote).fade(settle(near, 0.5s))
-      "the cap cut them to almost nothing.".size(38).rightOf((200 * away(cut, 0.5s) - 440, 364)).ink(bad).fade(settle(cut, 0.5s))
-      flash(0s.. on "as ours" + 0.05s, 130, 0.4).at(100, 412).ink(wrote)
-      flash(0s.. on "almost nothing" + 0.05s, 140, 0.4).at(20, 362).ink(bad)
-      pointer((0, 284), (0, 226), 3, 12, settle(0s.. on "its reported" - 0.1s, 0.5s)).ink(soft)
-      {
-        rect(960, 230, 16).at(0, 105).ink(bad).fade(0.1)
-        rect(960, 230, 16).outline(2).at(0, 105).ink(bad).fade(0.6)
-        "Then its reported scores".font("Inter Bold").size(38).rightOf((-440, 164))
-        "were measured with the".size(38).rightOf((-440, 114))
-        "memory nearly switched off.".size(38).rightOf((-440, 64)).ink(bad)
-      }.at(260 * away(reported, 0.6s), 0).fade(settle(reported, 0.6s)) if reported > 0s
-      nearlyOff = 0s.. on "switched off" - 0.1s
-      toggle(1 - glide(nearlyOff, 0.5s)).scale(0.8).pop(0s.. on "memory nearly" - 0.05s, 0.45s).at(360, 130)
-      flash(nearlyOff - 0.15s, 120, 0.35).at(360, 130).ink(bad)
-    }.fade(coming(last - 0.4s, 0.4s)) if last > 0.4s
+    "In the original paper's appendix,"
+    "we found that every Qwen3-4B result it reports"
+      + markedParagraph.scale(close) by wipe in 1.5s
+  }
 
-    head; foot("The cap", 10, t / 36.44s)
-    "In the original paper's appendix, we found that every Qwen3-4B result it reports was run with a cap on the writes."
+  scene "A cap on the writes" {
+    down = 0
+    "a cap on the writes".title
+    quotation
+    press(down).at(0, -564)
+
+    "was run with a cap on the writes."
+      marked("For all reported evaluations of the Qwen3-4B model", capText)
     "Any write bigger than one hundred-thousandth was cut down to that size."
-    "On the model we tested, a typical write is about a tenth, ten thousand times over the cap."
-    "With the cap on, the writes moved its predictions eleven thousand times less than without it."
-    "If the original model's writes were anywhere near as big as ours, the cap cut them to almost nothing."
-    "Then its reported scores were measured with the memory nearly switched off."
+      down = ..1 on "cut" in 0.6s
+      + marked("τ = 1e-5", capText)
   }
+
+  scene "Ten thousand times over the cap" {
+    "how big one write is".title
+    "each step right is ten times bigger".note
+    sizeRuler
+    ourRun
+
+    "On the model we tested, a typical write is about a tenth,"
+      onRuler(-1, "one write: about 0.1\nour copy, 0.06–0.14 by layer", orange)
+        on "a tenth"
+      cubes(0..1 in 3s).at(tenTo(-1), -590)
+    "ten thousand times over the cap."
+      + onRuler(-5, "the cap\n0.00001", #ink)
+      + cubes(0).at(tenTo(-5), -590)
+      + "× 10,000".heavy(130).at(tenTo(-1), -260) by pop
+  }
+
+  scene "Eleven thousand times less" {
+    "how far the writes\nmove its predictions".heavy(72)
+    "the rosy-arrow prompt, 32K tokens".note
+    ourRun
+
+    "With the cap on, the writes moved its predictions"
+      moved("writes as they are", freely, "0.173").at(0, 230)
+      moved("writes capped at 0.00001", capped, "0.0000156").at(0, -90)
+    "eleven thousand times less than without it."
+      + "11,000× less".heavy(150).at(0, -390) by pop
+  }
+
+  scene "Almost nothing" {
+    size = 1
+    cubes(size).at(0, -560)
+
+    "If the original model's writes were anywhere near as big as ours,"
+      "If the original model’s writes\nwere anywhere near as big as ours,".strong
+        .spoken
+    "the cap cut them to almost nothing."
+      size = ..0 on "cut" in 1s
+      + "the cap cut them\nto almost nothing.".strong.spoken
+  }
+
+  scene "Nearly switched off" {
+    on = 1
+    trained(on, "nearly off")
+
+    "Then its reported scores"
+    "were measured with the memory nearly switched off."
+      on = ..0.15 on "nearly" in 0.5s
+  }
+
   scene "Memory in Qwen3.5" {
-    t = 0s..
-    "Qwen3.5".font("Inter ExtraBold").size(56).rightOf((-480, 680.4))
-    "open models from Alibaba".font("Inter Medium").size(26).leftOf((480, 669.5)).ink(soft)
-    flash(0s.. on "Qwen3.5" + 0.05s, 130, 0.3).at(-380, 674) #white
-    three = 0s.. on "three of every" - 0.1s
-    "a memory in three of every four layers".font("Inter Medium").size(26).rightOf((-480, 625.5)).ink(soft).rise(26, three, 0.55s)
-    -- The layers, from the bottom to the top. The state of a memory layer is emptied for every new text, and fills while the model reads.
-    writes = 0s.. on "write a memory" + 0.05s
-    own = 0s.. on "Each one stays"
-    empty = 0s.. on "It starts empty" - 0.1s
-    fills = 0s.. on "every new text" + 0.5s
-    for k in 0..7 {
-      y = 88k - 190
-      if k mod 4 < 3 {
-        layer("Gated DeltaNet", wrote, 0.2).pop(t - 0.2s - 0.1s * k, 0.4s).at(-360, y)
-        flash(three - 0.2s - 0.18s * (k mod 4), 80, 0.3).at(-360, y).ink(wrote)
-        flash(writes - 0.05s * k, 100, 0.35).at(-360, y).ink(wrote)
-        state(k, 1 - glide(empty, 0.3s) + 0.9 * done(fills, 2.5s)).pop(own - 0.05s * k, 0.45s).at(-170, y)
-        flash(empty - 0.15s - 0.04s * k, 60, 0.35).at(-170, y) #white
-      } else { layer("attention", blue, 0.22).pop(t - 0.2s - 0.1s * k, 0.4s).at(-360, y) }
-    }
-    "its own state".size(24).at(-170, -267.3).ink(wrote).rise(24, own - 0.4s, 0.55s)
-    "starts empty, no other job".size(24).at(-170, -299.3).ink(soft).rise(24, 0s.. on "no other job" - 0.1s, 0.55s)
-    -- A new text arrives
-    text = 0s.. on "every new text" - 0.3s
-    {
-      {
-        sheet(110, 140)
-        line((-41, 48 - 18k), (41 - 30 * uneven(k), 48 - 18k)).pen(5).fade(0.22) #28221a for k in 0..5
-      }.at(-55, 130 - 60 * away(text, 0.4s))
-      "a new text".size(24).at(-55, 38.7).ink(soft)
-    }.fade(min(settle(text, 0.3s), 1 - done(text - 1.6s, 0.4s)²)) if text > 0s and text < 2s
-    -- In-Place TTT writes into a part of the matrix that the model uses on every token
-    panel = 0s.. on "In-Place" - 0.2s
-    {
-      rect(430, 760, 14).fade(0.25) #black
-      rect(430, 760, 14).outline(1.5).fade(0.25)
-      "In-Place TTT".font("Inter ExtraBold").size(34).rightOf((-185, 338.4))
-      "writes into a matrix".size(26).rightOf((-185, 293.5)).ink(soft)
-      writing = 0.75 * settle(0s.. on "writes into a matrix", 0.6s)
-      cells(62, 60, 80, 30, p => 0.75ground(p + (266, 220)), (n, q) => written(n, writing)).at(1, 60)
-      "grey: used on every token".size(26).rightOf((-185, -190.5)).ink(soft)
-      "orange: the writes, on top".size(26).rightOf((-185, -230.5)).ink(wrote)
-      flash(0s.. on "uses on every" + 0.05s, 160, 0.25).at(1, 60) #white
-    }.at(265 + 200 * away(panel, 0.6s), 160).fade(settle(panel, 0.6s)) if panel > 0s
+    apart = 0
+    full = 0
+    "Qwen3.5".title
+    "open models from Alibaba".note
+    qwen35(apart, full)
 
-    head; foot("Memory in Qwen3.5", 11, t / 20.44s)
-    "Some models people use already write a memory while they read. Qwen3.5 has one in three of every four layers."
-    "Each one stays separate from the model's weights. It starts empty for every new text and has no other job."
+    "Some models people use already write a memory while they read."
+      full = ..1
+    "Qwen3.5 has one in three of every four layers."
+      + "a memory in three\nof every four layers".strong.at(right, 800) #orange
+    "Each one stays separate from the model's weights."
+      apart = ..1 in 1s
+      + "its own state".at(370, 380) #orange
+    "It starts empty for every new text"
+      full = ..0 in 0.5s
+      + newText by rise
+    "and has no other job."
+      full = ..1
+      + "starts empty,\nno other job".at(370, -550) #orange
+  }
+
+  scene "A matrix the model uses" {
+    "In-Place TTT writes\ninto a matrix".title
+    strip(0..5 in 4s)
+    predictions
+
     "In-Place TTT writes into a matrix the model uses on every token."
+      row(20) {
+        tag("grey: used on every token")
+        tag("orange: the writes, on top", orange)
+      }.at(center, -560)
   }
+
+  scene "Six models from one" {
+    "The new paper's six models all started from the same model."
+      "the starting model\nbefore training".at(left, 640)
+      tower(0).scale(0.36).at(0, 640)
+      oneOfSix(k) for k in 1..6 by copied every 0.2s
+  }
+
   scene "What training added" {
-    t = 0s..
-    {
-      "RULER at 128K tokens".font("Inter ExtraBold").size(40).rightOf((-480, 684.6))
-      "the six models, averaged".font("Inter Medium").size(26).rightOf((-480, 639.5)).ink(soft)
-    }.at(0, -100 * away(t - 0.05s, 0.6s)).fade(settle(t - 0.05s, 0.6s))
-    line((-480, -220), (mix(-480, 480, glide(t - 0.1s, 0.8s)), -220)).pen(2).fade(0.35) if t > 0.1s
-    -- The six models give way to the one that they all started from
-    six = 0s.. on "six models"
-    same = 0s.. on "same model" - 0.2s
-    trained = 0s.. on "After training" - 0.1s
-    switched = 0s.. on "Switching" - 0.1s
-    for k in 1..6 {
-      {
-        rect(340, 62, 31).at(0, -1).ink(tints[k]).fade(0.12)
-        rect(340, 62, 31).outline(2).at(0, -1).ink(tints[k])
-        rules[k].font("Inter Bold").size(30).at(0, -1.1).ink(tints[k])
-      }.popped(done(six - 0.1s * (k - 1), 0.4s) * (1 - glide(same, 0.7s))).at(100, 590 - 100k)
-    }
-    average(start, #5a616b, soft, "the starting model", "before training", glide(same - 0.1s, 0.9s)).at(-330, 0) if same > 0.1s
-    average(averageOff, grey, grey, "after training,", "memory off", glide(trained, 0.8s)).at(-10, 0) if trained > 0s
-    average(averageOn, wrote, wrote, "the same models,", "memory on", glide(switched, 0.8s)).at(310, 0) if switched > 0s
-    flash(0s.. on "{start}" + 0.05s, 120, 0.35).at(-330, 9start - 180) #white
-    flash(0s.. on "{round(averageOff)}" + 0.05s, 130, 0.35).at(-10, 9averageOff - 170) #white
-    flash(0s.. on "memory off" + 0.05s, 100, 0.3).at(-10, -284) #white
+    on = 0
+    "RULER at\n128K tokens".title
+    "the six models, averaged".note
 
-    -- What training added, on top of the score of the starting model. The memory is off here.
-    level = glide(trained - 0.4s, 0.6s)
-    line((-450, 9start - 220), (mix(-450, 430, level), 9start - 220)).pen(2.5).dashed(9.5, 4.5).fade(0.7) #white if level > 0
-    gain = averageOff - start
-    from = glide(0s.. on "even with" - 0.1s, 0.6s)
-    {
-      rect(240, 9gain * from, 4).at(0, 9start - 220 + 4.5gain * from).fade(0.3) #white
-      {
-        rect(240, 9gain, 4).outline(3) #white
-        "from\ntraining".font("Inter ExtraBold").size(30).leading(1.2).align(0.5).at(0, -1.1) #101215
-        "+{gain as 0.0}".font("Inter Bold").size(28).at(0, -59.8) #101215
-      }.at(0, 9start - 220 + 4.5gain).fade(from)
-    }.at(-10, 0) if from > 0
-
-    -- What the memory itself added: on minus off
-    {
-      rect(300, 66, 12).ink(wrote).fade(0.18)
-      rect(300, 66, 12).outline(2.5).ink(wrote)
-      "memory added: −{-averageAdded as 0.0}".font("Inter ExtraBold").size(28).at(0, -0.8).ink(wrote)
-    }.pop(0s.. on "lowered" - 0.1s, 0.5s).at(310, 9averageOn - 93)
-    flash(0s.. on "a point" + 0.05s, 140, 0.4).at(310, 9averageOn - 94).ink(wrote)
-
-    head; foot("What training added", 12, t / 17.88s)
-    "The new paper's six models all started from the same model. On RULER's longest documents, it scored {start}."
-    "After training, the six models averaged about {round(averageOff)}, even with the memory off."
+    "On RULER's longest documents, it scored {started.points}."
+      named(started).at(-320, 0)
+      paperStack(0..128 in 2.4s).at(170, -420) until "After"
+    "After training, the six models averaged about {round(averageOff)},"
+      + named(trainedOff)
+      + level(started.points)
+      + added(averageOff - started.points, "from\ntraining") on "averaged"
+    "even with the memory off."
+      + memory(on).scale(0.6).at(370, 780)
     "Switching the memory on lowered that by about a point."
+      on = ..1 on "on" in 0.4s
+      + named(trainedOn).at(320, 0)
+      + level(averageOff)
+      + added(averageAdded, "memory\nadded").at(320, 0) on "lowered"
   }
-  scene "Switch it off" {
-    t = 0s..
-    off = 0s.. on "off" - 0.05s
-    on = 1 - glide(off, 0.4s)
-    -- The page again, and under it the matrix with what the model wrote while reading, until the switch
-    novelPage(290, 270, hiddenMark(1)).spin(0.23°).at(0, 569 - 120 * away(t - 0.05s, 0.6s)).fade(settle(t - 0.05s, 0.6s))
-    flash(0s.. on "Moby-Dick" + 0.05s, 200, 0.3).at(0, 580).ink(wrote)
-    orange = 0s.. on "The orange" - 0.2s
-    shown = settle(orange - 0.1s, 0.6s)
-    {
-      matrix(160, 50, 0, 6, (0, 224), (n, q) => written(n, 0.55 * shown * on))
-      flash(orange - 0.25s, 260, 0.25).at(0, 224).ink(wrote)
-      "the matrix, and what the model wrote while reading".size(28).rightOf((-480, 38.2)).ink(wrote).fade(shown * clamp(2on - 1, 0, 1))
-      "the matrix, with the memory off".size(28).rightOf((-480, 38.2)).ink(soft).fade(clamp(1 - 2on, 0, 1))
-    }.at(0, -100 * away(orange, 0.6s)).fade(settle(orange, 0.6s)) if orange > 0s
-    memory(on).scale(1.1).pop(0s.. on "Switch" - 0.2s, 0.5s).at(0, -50)
-    flash(off - 0.1s, 130, 0.3).at(0, -50) #white
 
-    -- The answer with the memory off. After the last digit, the number in the page and the number in the answer light up together.
-    opens = 0s.. on "and it still" - 0.2s
-    typed = 0s.. on "5492705"
-    {
-      console("memory off", 0, grey)
-      answers(typed, 4, grey)
-    }.at(0, -234 - 80 * away(opens, 0.5s)).fade(settle(opens, 0.5s)) if opens > 0s
-    same = typed - 3s
-    "the same answer, with the memory off".font("Inter Bold").size(32).at(0, -358.4).ink(good).rise(32, same, 0.55s)
-    for place in [(277, 567), (-335, -274)] {
-      circle(16 + 154 * settle(same - 0.2s, 0.7s)).at(place).ink(good).fade(0.34 * (1 - done(same - 0.2s, 0.7s))) if same > 0.2s
-    }
+  scene "Switch it off again" {
+    on = 1
+    matrix
+    written(0..5 in 5s).fade(on)
+    { mobyDick(10, 12); marked(hiddenSentence, novelPage) }.at(0, 450)
+    memory(on).at(0, 170)
+    ourRun
 
-    head; foot("Switch it off", 13, t / 14.2s)
-    "Here's the Moby-Dick test again. The orange is what the model wrote into the matrix while reading."
-    "Switch the memory off,"
-    "and it still answers 5492705."
+    "Here's the Moby-Dick test again."
+    "The orange is what the model wrote into the matrix while reading."
+      tag("the matrix, and what the model wrote while reading", orange)
+        .at(left, 440)
+    "Switch the memory off, and it still answers 5492705."
+      on = ..0 on "off" in 0.4s
+      tag("the matrix, with the memory off").at(left, 440) on "off"
+      answer(0..1 on "5492705" in 2.6s).at(0, -280)
+      tag("the same answer, with the memory off").at(left, -440) on "5492705"
   }
-  scene "" {
-    t = 0s..
-    { head; foot("Switch it off", 13, 1) }.fade(1 - done(t - 0.3s, 0.1s)) if t < 0.4s
-    cover(30s, 0.24s, (0, 210))
-    sources = [["Kim et al., KAIST · AWS AI Lab", "arXiv 2612.20740"], ["Feng et al., ByteDance Seed: In-Place TTT", "arXiv 2604.06169"],
-      ["our run: a public rebuild on Hugging Face", "zhongweixie/inplace-ttt-qwen3-4b-32k-ttt"]]
-    for i in 1..3 {
-      sources[i][1].font("Inter Bold").size(30).rightOf((-480, -221.1 - 108i)).rise(30, t - 0.05s - 0.25s * i, 0.5s)
-      sources[i][2].font("JetBrains Mono Medium").size(26).rightOf((-480, -262.5 - 108i)).ink(soft).rise(26, t - 0.15s - 0.25s * i, 0.5s)
-    }
+
+  scene "The papers" {
+    poster
+    column(22, left) {
+      source("Kim et al., KAIST · AWS AI Lab", "arXiv 2612.20740")
+      source("Feng et al., ByteDance Seed: In-Place TTT", "arXiv 2604.06169")
+      source("our run: a public rebuild on Hugging Face",
+        "zhongweixie/inplace-ttt-qwen3-4b-32k-ttt")
+    }.at(left, -590)
     ""
   }
-  -- What the voice says, in a dark box that comes and goes with the words
-  words = captions(30, 1, #8e918f).font("Inter SemiBold").size(52).at(0, -441)
-  rect(words.width + 60, 86, 18).at(0, -441).ink(#060608).fade(0.88 * words.opacity)
-  words.ink(#white)
+
+  foot
+  captions(30, 1, #8e918f).font("Inter SemiBold", 52).boxed(30, 18).at(0, -690)
+    #060608
 }
 
--- The text that it reads, in tokens. A space stands for the end of a line.
-tokens = ["“For", "a", "moment", "the", "exhausted", "mut", "ine", "er", "made", "a", "trem", "ulous", "motion", "of", "his", " ", "cr",
-  "amped", "jaws", ",", "and", "then", "painfully", "twisting", "round", "his", "head", ",", "said", "in", "a", " ", "sort", "of", "his",
-  "s", ",", "‘", "What", "I", "say", "is", "this", "—and", "mind", "it", "well", "—if", "you", "f", "log", "me", ",", "I", " ", "mur",
-  "der", "you", "!", "’  ", "“", "‘", "Say", "ye", "so", "?", "then", "see", "how", "ye", "fright", "en", "me", "’", "—", "and", "the",
-  "Captain", "drew", "off", "with", " ", "the", "rope", "to", "strike", ".  ", "“", "‘", "Best", "not", ",’", "his", "sed", "the", "Lak",
-  "eman", ".  ", "“", "‘", "But", "I", "must", ",’", "—", "and", "the", "rope", "was", "once", "more", "drawn", "back", "for", "the",
-  "stroke", ".  ", "“", "Steel", "k", "ilt", "here", "his", "sed", "out", "something", ",", "in", "aud", "ible", "to", "all", "but",
-  "the", "Captain", "; ", "who", ",", "to", "the", "am", "az", "ement", "of", "all", "hands", ",", "started", "back", ",", "paced",
-  "the", "deck", " ", "rapid", "ly", "two", "or", "three", "times", ",", "and", "then", "suddenly", "throwing", "down", "his", "rope",
-  ", ", "said", ",", "‘", "I", "won", "’t", "do", "it", "—", "let", "him", "go", "—", "cut", "him", "down", ":", "d", "’", "ye", "hear",
-  "?", "’  ", "“But", "…", "think", "there", " ", "must", "be", "a", "brave", "supper", "cooking", "in", "the", "great", "bow", "els",
-  "below", ".", "Sea", "f", "ow", "ls", "are", " ", "pe", "ck", "ing", "at", "the", "small", "cr", "abs", ",", "shell", "-f", "ish", ",",
-  "and"]
--- A piece of a real matrix: 80 rows of 200 weights from layer 18 of the model in our run. 0 to 9 is −2.6 to 2.6 standard deviations.
-weight = digits("9254936050060999909944006096999594790579612136710956494431290274349099650544907969444904874990964029297140740380275197967479516349623901605142624063262257513415643397088925987285158605784925108196300264463326032476178946534533523444645541524584522454931764535545346664846533335624574244482105564675464164455445482456856463135454530361555344375455364334425243675322554644325454364526642458245854554467854804543353485456629441143567324455545543535425446644454456444445234445864644364545652233354445564254443435464734435545463443444424656544425564454475554334455726775446455464446464453342546426454445567946744524555755333445654576442447344455465644445847554455545344665450644543454455456555364365545555664545575454445466445355346553465635746343555474454455444545446544445434444355544646444534535454344554434464555546458446345363524453565554346311344345446669334264556536436563444543685356273434453662453767645524469244743464255462645932453044534667656634565455355724584644354553656565164465534464474444444455666323667522225443447524136045133737444354306565454436444555734646343654275464566724554455338367264434634568444446463453736664444564544288343263334644565454454655533343665775553574154425366445664544744456234026707253503548559358354254571255575559445435233443656437453564447426323454343474323652617365244353633513733456464245345246654543444644353444555554745136366454555373445555454565635637334405448643426742743452544664356364252335454444545655354745554523645553444635464453465354345355365554455642546625743636335634536554644443572552211534345655345457561285485354344524554555655645444352434675575545454554555566465451444444444265444545455555444665553453444444754544666444454554454444444545555455444264445445445523444445453566544454353447455555463543454665456554464545555554455435454345554445546448666553345256476875493446768465353552657536166332255516642534746657443836466248546544475145336455673315423535533545242583683374443663741355455324246452736634344256543754445335343665444645549465646353456525626446934636445965524545645434566463414528452644644284558473535455451455644525472554535433265344664666645436456455559634735644474623783454456565665746344564636664464466434564444664566534555354364562554344664523548455567644544442523332614353368752654434164464164556448896257445545365154706641475541544746635554533752462667613637246211356053836236665143564346557534745425546177525543515748659454147534424533524143345144645355345556669543463446356534634318454653355344244445544565545534528555645354525134246334934634665645546524443656230544535344245464555536843456224553656555444458441653246444445443542453487445448264474323564646446544324541657445544583455443455586538354555745454454445835664565484265462547774527554256444737668235442665454555425614345364655473372185547467357724344414336354443745354455444234462654360438453345575325514622794453656664566644515556648350435733454542453633543346484456391862541456484445354476368354453564445533566441646364667523354083845656264454563574466634653454352457243245765124274475563555443458548442835836723955747674344553205569474444596542566504772146744544342364656494476375594963663143536732622520366522445554584265446637406544457645434442544575443344644785445634646344235535347424574554422358335638546564456364474453435474442614665656635666235523414658654265422333775645534046644554445254484253426654566334355532472674484586621622477463446344524347354664563343444455335621755454164655546547163655482666533464554534635234764361484454615354544564772154564636464347742443564646434345448436514661645757443385755445553464453343244354564444554357646443386663467374636463775766075435465551853265764936424946563363444114434643443744904544575653642345523654554776426354006753144366435197343111876777473626083636409625345814478746457472559243933462470755443183506454546556454462543356374554473644657425476465545462444765364446634464455558446554443444235166464266344655623656447455354385845244751544455345447345484754043437145437463554664344454454556352365634454534524646474653342534364454534363445134425555695635435543453554453644764625244252555352636512446431581742715222745422463566474536354552743235932543555526722456454565376355553632645576835642153545781443453453434447244004504534555444564371843228434758874525055145446674543428166813378235445662483156432476632524944473414754354564743563874475535455466227833395641677435365542637455764224456452614664345346242533444583264654434676467664565438361565445448429153234434573273533474445318564744324483838386338654354455365366753664532756224632243424626723576725756345438365334511475744715366544644437453323755443434435334756435584645444534433455545344255344454133543333444654247864478136440453756447224354463355453665647372332477543563433343466695599584534227767435664446522444826634255355765445764541544635633456455745556125676347863522644532364334135214462569363545046644415551542443564436667533527145945564427548743073433365543442336626774551483426465347347346454620414162453164445663142636545733578377643454456646553947555561565545344672544644454744554034741574343564544545561564446445334844444455654345545233554454336543345334543355644532444557589556345364555454453543454468436475574545444564746451446542433554532544234467424655655625554443653221674244513438545585555441444355661306334433542366654543754573655434534362534248544465666657504233340743241684736752434643323465185634563555553326666842751474614444335565744153634656336786567392247563436488350633643546755056643638261454253653304364423473843383415401654166304323357382664550255963135555145157851014335554583582147452846535655547353343544466183345645666745514723644854655225573646555487518657365435523365743243547414644250551456455343575541444248454773656954845543384447542255746235454231448432744734544364937631479556452561586753246324434446335348645435565245652452746547335744245756577176685445466564123635232542776342663253434545223677425544323375448426671376845745516553637855741536853634444466442644425334244636734465436444065337276346743735444254776153226755536414394343734637266564358156464536333482565454575582154276454454342954653354536304734468744463434444443435576845334615166852335734263855354743434366327868644444546756428435421125564663264349768532455636745363655665534524543514453434646354446623565475533451556352176463575625753465344423616763653246949274835765647488662344344634554535645463547582936636432533655454566434332341475453543473644447356297444558466563164915533334656574146344546534444352145664513326554444732872654626647664214652555457352232144682324645165554554246664767564364464875338455464463447165034782464263433714556464445754766844212455634414497568446547245444461253343562562444484146572475417822614545466147436524545534745442367541265835434585765543384444444615555245742472673525445344455340464384355342145376755346647453436743848654645473443335364353636351545544155424227443931834464335355155333431554445514624165531431556033744555531220147558363173374556545255355554424373546446554343544534576567216534508456544655654365463331655467545528564766464258653574744565445236523448445444764544334367201365434552746557522665463742523414157266513454355534473374454343753345524566345445164477431124442460555364774434752444066574466164645844754633443216443555594854644555633565574543754149537331575547334543431844553656744548674385675254684263443754550465344455364684825653445334644435334364655464434652363236475345267444463543455353214758754355344473656319455631546333863125635684453397135743351245234844444654560635322323583525931727638367624646544689463544675755344647536775336568376552428775475453265346224136260545435865443751534345455276522555754545496443325034635440213412644552675475837573851385843053545434135214641446966657641448624644264543447442577432454565435566247736442273413455357433266474796124462354325433152633663657413953644775243346653655446133642644464754554245631549556743463386446534383534667634603536454542426445566574444235513877489467344574234566074427544391342522235463524644454253334275245444443438767544461743556267564444545204443744356584856341434835616395664557452446446322616643687546834552043656114658067563844446472255534453443578544595335443345453631214264357564265656363254484571423443634643644373469224427466474354353416235633364246746649254354544536245384906144424243134455633476432461535276754586853244532384455745335728645485566755444443563636545834453454535433555554444434756665334456654255563645664485546355573543425685563334694412485545442554845448654544565543477456665648424245486045451346534667555463737495646564464548456514456565445775573144535835644386433545644854134654455366565552731555926555572445457555545836952362234336766545440534556444765544555444245375845224653454644654443443348015684555443435337353425333514554773358573466685255755648348434676237336364795446415665443463554655522554334146547425645257342463583543635634487625446443455464364335455483375673854343751522952435543454536624557437543443323863685255544564685562546575444547282465536226356444433245623525475466444325346485235424345345613255656656363443556333235657475365447534331545457634044540227264246515345863264446733477475536457155642435355264544324674417334324845235344344641546335405655754845665554544355444444464624216836246235356434656744342533534635442556741625556365425533284664555644752285444346554543445534575353555333267353455324767548445640644234444337734456553635241534358632658278481358445342463466454476452357265554446647546434446343446254564530555363873443544545345764365464445586173314154265873767435344163446464440255462432555515466568557425076423414554334945516164154534132422476356547436544355525365744344455382245334251545235868566464645483545453385470053945433448658554155444726547412675463596053744265333625244815565676553446747874457443374565556872273443556023456364547560447644464357354356447553447246575764743501545845672251644644547624675567345554672655646364475545633566446465915523762548444867456243323754744454553661555454674248774321466434844473426333253443435148683255542454174564453551447823345245934048244855442774457269254553514639756658134466323554843345234543464445563554687563734355351533466843847534271934436364345354857344464556410624846455313145453454644414443446644444375836215843476406246255536178594553634641441355686746464546133544447355514665575414517435504565445367415543844546514732181428354435355464643444533845541536365752655462573664475435165276354375454634656617807555434673661534354584250674561444175454654363434544652357586424638555445567665476253655343563444558466874215434399727747456213747533367752434537641447376553764435544446567453364253877444442374374663458774741576443533244747754744645068543756446836856474463442384333236352535456254545864353574646634723435546643563444662654745453737266733852234754168567725337436565479245553375642565625445657523554055495253364494664744855670546644253566754534655534754574363267745654255514628478464642654682834247456346365417785516318416502412624725478314437643642862365528124184464456743542647673562244556446634658456445367654544446344447484626544436444442754344254445535764268475434454145215726528147746443844327752541754744362456755464616354443234433373336424435266244545458367253254448573723453626255556455676475458623215446334555753214234434477344544353345757536546332534494377587346454368446854554486753713856568545513886344546642556445475404433057435565765623456558484455645754369575233245555564374464745543745744947446466544144435954335636436558464355456554454554643067465532764676434141374563466474444852212424344523554334773346437147464144646343047625534427574326213434245664244453373555752565462366252354555347941854086628145460584884456525255665346076645536543381675545645323385643257766655438132746614153456645925317377333653234034442363279536353345846440858424447437133475432765647253245556344664466375454264454445526444545475255665414322442435747444365644144444444425531434372456715344408444744538658365366355726448585453354278334554165245338743254662434359436365525576646558465457215544547524454443364495642445655376637456447246576866355544644277376307266246843436124454472456534474444345453333776473774435423343185361426235444354744234663536464564445426364164477844466474786445555654245565642552656677743323376662534466316434473446445224466356242554636641345544534442353777261337865245445845265444645553634658131425635475465134251514193324725646345441483535344846554475454226538474334545536645446544219536564645453354457674142515654342445656464543253574343575555145247651554560663566345613664266433593675345635645304432443475554558533444546425373156364523754635566656326764553465582634526453446444648505344343614465336644687544570164544435458932435742657434435545416655264523757523355836465874345366327353554264507653274541456144625324354476557655443685434346315446464437733444333442634437275444549436442472574374664344324855772455545724414833224436588755546266527535543447734613515355334818865249865632162349562447654655322563356262134346334237546342068543655327544266446474255448754655645665533574345424333653464346628433845257746665472564436544641354445745443524570732667246945456544565442122445474573174454457756444655250433442468443534277564272451567443468346553642565685544146662564445352244342274964564572644455245362483456238256453344273356547475544638654398754469424134451542456561454426464174535653435634253764263421646147656857844735565554563484765455561233644464559564443844464542434554486365465356136356445501431385521457354745286074435437965257224364535534445461668351457464244382463325661535662434680447443586384459634472445457544452552143363575557127664544657546223156555556364435577737663556384453264285257442785414664585445785456317586235844647663573246852239354461528474424544566456553303445544586823666458456544256330756442354142535434463562424455442675563444436364633452385436126715435347738153566552354655549444464553943344546450631548347921425615439484424648514553454847834358695736534626675115604522085447535545643363337469225954335415606325542424366533434214664414367633356444448235065475455858506313221557675626845336674444479764137440474444451215356258440156243773454666478234634444234536101754454482588446543246414312452554436567165341544544374654424475313453555344544684322429536355555553442383345218033548467452474563427547612146685144666333344646773552363444455642232342385443533427674436261544154556667444434543254204246446376537583154353432558663374444452646556486332525047626445644431481344677524256457575324585565595468564644461363344462646362484248436426545526691133331249454347443444555533478854356342333423405406554435675444235544315551651114641665446555554248361447425254166743474365754848444533845435245536442456653466514494342552434325256335467532644566213434542526635473747734542474524456436325544143744961423646532058445545454855263583422655543437215532446525374543546482562594575173451545554344515424464351755577633445153116746826337427544474346435685721436444554847359641176444440246672673534466447436375747666544344464346624775165452136453538265463432445534452141583445078374476565555547467564365456555235524235285877274471487623846724653535764644515474584176354655743354628445436736876277454626754349656583674237314435444643456428764727654443446355455341445482424444455724334254356556466677653550646354506743562632541486234355344429234573753547560727752455352463135343855677254844432760658444442678257435450873357165765564445654325644765465445554474475713374674286354637416566266524455655636555334643652219462445756115444543434245541652451503466679255422776464651268866546535444833443454144544454456455452522457354663472261646674274533424544471555145367284224644454347226449658484466757301177315766675548344164573264533578642465480526487364544234486464455274633175757847446483685444455332353254346240156435932242252546544445367746796534525625865436465673562667364257348354476174640654467763266545385388437752550512224659524845226562725345747682371631765626456212011444565445563555723546735542654526567423552437444543561543744672144315465")
--- How much each of them changed while the model read 32,000 tokens of Moby-Dick, as the opacity of the orange, from 0 to 9
-write = digits("9999599939579999399999859598999669939789863337463376999699933999596959987965999935863955311603369799996584939983898906199907086614393361891394858497693997339496380380785766935865894198393114643913986993544561140161433591333031316333363031314011001113303431310113341113053103103353301000131303000111113311133133313403101333333010001001101331013331311313310031111101311300010111113301310301130013103311954314330335833303530311513334311311511130110310333105533431133511400333133143131311340001133113303433033030341314130113013111003301131133013110303103134103111103013001011111131110101014311133010133331433040311115343135314103011033310301111111001100101133001101133011101310300313100111110010000110111310000101100031110011101011001010010310013101111010031013141110100010101111101011031010000000100310188540633184171831191053141333630101143131103001111103430031003341013043131113363331003100113000111333411331033313413010333030011111101313300131330331313411031410101103313113133111310310301013103003131661335013303333033911311101010301111313043000100131311110001311101101011031013304000013001310311010013110011130110001011103110110103113110110031010001111000107110111100111011011111111000010101101111018533040414435333034110114311143111001303130003101011034013101343110113301101333033111300001111010133030111103111331310033100130111111010131011101130011331003011010010311001313110010110110100111100311185543733053161533593431031331433010133331010110010103340133013330301034331103451031101101110111101333400101033131413000311031111300101101310103331311111331131331301001010311033111310311300011013001113933105301400617043333904333306331300010335100031330114313103331130313311310050336311510110000100401311513101331033310003101003111015110313301301133111033101106000111133111110301111113313110130300001311300331111101110136000100000310111010101301101100101013030001001110000100300110031001001010100000010101010111000110000001010010011001010011000110000011011000030000001000001010000010100000000000000100053333304134131410331000131133403110113130113131111111330311133101000001111113130311113000113001130310011111031100310303330100001013111003011140001010110310030300110103311131011100111000011100001013001661130311531136113330303011133013433111130031110010301001300101001001100131001101310010000131100001113110100110110000103110111110011030110033003100001011011100110100110111110110010001101101101000101008831055131330331101341011336010143333144101301304101504101331331031110000331313013033011130110301030310013011033311113331313031010333311011043010311001111013141300013100141313111301010010013011300131399466916083383135093314151531361131113134140031131110340103111370413114304315101133030301030301100035151314143033533131313330410311343131331133310343115411111430311013113000133100133413101310330113313934403350343713314901103501134111310313340110311111133613310334301131340331033531111031010011103103313100031331014131103310304101311013331103311313303134100314100101033111131131101003101100130110031136431133313133063114311131101031013111303330001101013133031111131101013101030113331014301001103000011131101011103010301131101011011031101131113000131001101001031000013110131333100100010000110011301011190333363111130313491100110310111131030313000011010113331331113111113033103103310310031310111010330000301003133111311111111000301111013001101013013101301300101001101113001011111110100100101131101011110980313640461506310500333310163110633031001130331003011300313013301113301001100113300111300100110110110101003111111111303111100100130130131131301111100001010305300000001110011310010111110101101100110103301303003311030303101130011011003111101111100101111110001100101001001001001111011010101111100100001010000000100000111031011100110100101000011031000001010111010100000000000011000010001000000000000110084130333030433331360131330111014340110114113030110010130311011010311133001133101311111001110110130031110011011011001100110111310031111003000101100000300300100000100011010101101000010001110001000111111955316331530636113833331301345110330113333111111301033401311135303030431330141631133011101311131013334111010331014130103331313110003011013010113313113134111413011013033103011331013003311010010130033119430336016461353043331340043530036131331003411301010651130011031001104310311434153103010111333133110331311110431311311141003111110111311311313033310011311110330331110101001313011101303033111013111100031013414031010001341040111113113110030011003011010011031000013130001111000033130031131111300301111111311101011011131011130303110013013031013330111100301010111330110113010311031101100000110130011011101331013010041013131913113011011160001131131001330100110111011101111111011310111333101111000131100110101103110133111101011003111101101101101004001130111330003101100011013001011100011101100110001000010119353073313138363358335105130453314134331303000000311344033313145033115333400536301311313301011113131363011303403153430053313031031101101340000131133130051013030110010100001300311131133110101111100331064110514066541333180110130313311011333303131031010333330131111340110301111133331133051110333013310130303101014000333101430030110131031133301311033031330301141510100101103101113001100111101130010003000143314130430506311801431331113110111330110010110010011310310013101100311111033311110330100100100011103100111130103130103010100001010110013111311113000103101303101001000101011010011001000000000010010014113331311315031338031104001301331103333401000101011133010013013130103100301133011311011011010100011333100101100131110131101010111011010110110010001111101131030000003101100100100110030000100010000310086334503035341433391110030301433001113031111010100103341330033330311113131013331031031000111103111110311101011110333000333011100031110113110101111100301310031001111003100000113100101310301011003003111501304100011413030840311101113011103031130030000111311103010011311101301010131413001131003101101301003011001331003011103313100001010011111101311111103111111303110001111010101310011001101000000100100115111011311313331033001103001011300111031110000001011133000011111010101010101311101110110000110000001010100011101010111000000110111010010110131001111010110101010100001110111000001110010010001000000010050310351115311003133310000313130113011113100030311011130010113310303310030131031333313301311310003101301101110310101101111114111000331111311311011101101101101010100311101300001111310113101000111000110713004103133303010033333103131030331311113010311003133110011011010011301010030310101110001010011100011100110003013130100011100110101001010131001111010013101303110011111010031010010103101010011110011119331331101013033013011113110310303113011313113001010033013010111101103101101303100001300010010010013031311110110131310110000100110010000011000010011101310000011101011011100111000001110011001000000101133311300031031311110011101001111110000000000001000110000010110010101000011100001300011101011111000031110131010013100101000000301011101000110001000110100001001311111100103100030000010100110001300101011904003430413330311613311031334313310313311011301010143010010034000011311111333601013331101011310013111311033131134330111301011110300311313113133113131133110004111110111010031130013110113010010100101031313111315535331419011141103031331131331301301111301101101001301041110030103104103103003133301000013033100113310033101033333131111111110101133101100010131113030010110100000101301011111011000300011301110103331131303103163300111033403330301111033030131133001110031010310101100101033110110301013333110131300000011013311011301333010110133100000310310111011100031111111101001311100001110310111000011100110131041311330335100410101301133030301131111000110100111000100011100111000111111113100111011000101000113000100001010110113000111000000110000011110000100011001111010000100011100310000000001011000000001013101110100131100103011010000000031110000100001101010001100001010001010110000001110000110001101000000101100110000010010101000001001001001100101000010010100000110000000000110000000000100000001000000001033301333033130511331101031013300111113000103111010003130130003310001101000103033130001111000011100010310311011113131010311110303001111013001030010100101110111300000103111001111101001100110111001001001933111100100005111410011101111101130100131100101011131110111031110111310111001333011310101001001100013311100110000030113010300011113310310001000133111111011013100001333101013110000110010111001111101109331051111313041303103103113131110011331111000110111313111100331030103101100314310011000010010101101031001001310331110133111111010110101111011011100110131013010001000111100110000111133010000100111010183313011103130303163130111013013133110000100010110010303001001101001130010011113131030101011010130110110111001111111011310011010011300003001310101010001301300000010110101010100001010010110000000101001141001111330313313811001300333011013010011110100000111303100113100111030100001311101110100001100010103001000111101010011110103010111000110111001111000001000103001100011010001110101001001110010101010006311010000101331013010110100310001101100100003110100100110000000000101110001101311003300010110001001001010011110100100000000010000001100010001031300000001001011011110001310001000101000010001011000100034113113011130511011131111100310010111001310011110011010001010100010100110000030301011100101010000100100100000011100000101000010110101110130100111111100111010300100110311111000000100000010000000000001610344311333330013830110101300313311011153001010010000111000301311110010131010313010411103101110011131331110100111111011303001031103111111011010001101301000303010001300003011010001113100010101001131117330111103041131131130130001300113010010310301013110101110011110001000101113003031110101011030101100031000001110010101111101110001013100100110011110111000013010001111110010011100010000000010101000000016331303113103431113331133003111130000133311003101001331001300310013111101013141410300000003300110110011101013111111100031113110101010001111331013310001111131410000011111111010111111311100001001001101513001300033133101511301101111131030001331010101100133001000100011110111100010331100000100010110000101100010010001000111010100000001100001013101100100013100103100000013000010000001011111000000010000004111113300031311014001130113103010101133111101310131000010111301031001000010111301111101100000010110110100100100131011100000111111100001330113111031010110111111110110100130111100011100111101000113111103300301130031311003011101010100001001101001001030001330010100111101011030101033100111010010011100101100110010001101000101111101001300111101130000110011300110110000301110100111000000110100100111001000430344040343431333813101300013341101030140111100000303310100313311313110130103313110131001030131111013311110110003130103113113010311111031110010010113113011301011000101111000110001113000030000000031117331430013433353117315310301110410111113301303103013141131001330131013100111113331103011013301100111111100100033111100030000110011133113110033013011131101103030100003031100111000000010000011113001101133333313063360533363101130030430101333013111001031010333330131330301133103111111001133310003100001330311011031110431010101011001111001301101011310110111110130110100001000100013010110301011111100003110353335340433433334931010310111300000001431000110011033403100133103011131130033310310101001001103001333011001330013031013310103010103001031013010111103003100111011000111011111131111001011000110010011113831313005113051111333131111310334103010311110303111101111101010003000111110101031111301100111100103111313100013310000131010031111000010111301033130131010010110111013100130311111000001011011010000300071110010013111010001000101133111101131100011010000001001100000300130110111010100101130000111000130101101001003011011000100010100011000000000001001010100010111100001000000100111000101001000000001001100450103331333001013830100101031033331111011010100111103113111100311003300101001010310111000100011101100301010101100000101010001001111110101103001130010110003113001000010000101010001011100100000001011013641101303334033339300101101001330001014111003013133334043011310113333310303313101010331001100130013110301103301030131031133030110011100013111113040111111031111010001330030000310001000111101011101301363035333100333311343011310013133033330134000110010111030300010111131011104313003311030301111010011111030101013010110000010111103010113001103313011001033001010311011110300010300011111310301100010103111663511350335456113353331300114111111013331330101101133411103133303001331331133531331110100103100113333101311110133311003330311111001101133111310133111103110405111001033031110330113013011010111011010117400133000141111113010301111301113011030000113001011001010111010001301000011000111003011100131101011010101011010000001111110000100000003113110001111000111011110000010000101101001101001010111001111000096433303043150633351341131103401130031103311131000003330333003331131013310013353331113101110011310131313101034133333000413010013100310101311010031311111310331310301113311313031110101101111011013111003610304330303311101633113303033113401011031111001000313131010103301130310011033333300100001100010100311011100131301030100311103001111010030133101000103013103301100100001031101000011000311110110000111017343030414335463136334314011141300313111001100101111134111301131133103110310314311101300010111111133330001001301131310013101131000111100331113001131110131003140010010131301313311110031030101111300300364013330111111100103131100001100013101310010011011003101010111110010110000000131301000100101111101011010010001010001100110110001100011000011100111001110000000001011001001000111001110100010000111111000943043010304336310530301010311301310100033001100010313001303133111301300333001333000511001001301100100330300130311010013111311011101131103110011113101013101103101003311013011131010010101111001010103013610031314304143313113113131331003013303011103100001011313100011011110100100311103110300000101111001130101301103131100130001000110011011010131101131001011001111011100011110311100001110100111000001110050111333013411411171111300011011033110013010010000110030000011001000013011111010100010100300011110003300101111000013011110111301110100011011000010011330100100100000301000110101100000000011001001000001533303030431634303700111300313113311031110100100110003403300113303111331330331311010031000011300101303100310111133131003110101001111110131101310001011013100303000003113000001110010113101000011010030110431331314313041101000103011031113103311101101101010133013100331101103011010303131013111011001100111131103101301131301011111100101110300111133001110001111101113010110111000313110100000000011000100110143331313100333310363401111101333001000130011001111111031111311310310110001003131110311101113101100333301011131300111000310001310101010110100310310010310100130111000001101011131001100111001111001011000374313133643306110313311310033113310111433031131331033411310033101111311011133414313011100101013001113331000331103130001131100130003100013100300303001031311310101111133103111331011001011100101130110039611311113300131134110111111300313300111300311113011011011011011100011001311011113001010000100111000101000100011100010110010010111111101113010011100001110010040011010111101011101010101000100010011000194013053034410401141001311316111053310011003010000110310310101001101130001113000330010110010110130000011011300111010011000100001001111110133111011110013101130301011000013000011001000010310010000010100530111100300001011431011010110011111001010310100101110010011111001003310001100301101001000000000000100011310011030011001101000000100013110111101111000000001003110101101101001010011001110010100101110005541513313304163138133003330331313001301433013300111133033100130111031103030113331013311130103111011031301110113031311030111110301133301111313113131001131113013001111131010313110000110010111101100110133113111131311101331110100110310310011013111013011010010011111111101101101100110300011100111001000100011001001101011000110110101010013003101101300111111100000310000111100100110001000000001110001000101")
+-- ---------- the look ----------
+
+orange = #ff8a3d      -- what the model wrote while reading, and scores with it
+blue = #56a8ff        -- the cache
+green = #45d38a       -- a right answer
+red = #ff5a60         -- a wrong one
+gray = #8c939c        -- scores without the memory
+steel = #2b313a
+dark = #14171c
+metal = #4a525e
+sheet = #fffefb
+printed = #1d1a16
+
+slate = paper(#0e1013, #edeff2).fill(ground)
+-- A soft light from above, and a faint lattice
+ground(p) = {
+  lit = mix(#262b34, #0b0d10, smooth(|p - (0, 260)|, 0, 1150))
+  knot = smooth(|p.x mod 24 - 12|, 1.5, 0) * smooth(|p.y mod 24 - 12|, 1.5, 0)
+  mix(lit, #ink, 0.03knot)
+}
+
+heavy(s, h) = s.font("Inter ExtraBold", h).leading(1.05)
+title(s) = s.heavy(92)
+huge(s) = s.heavy(170)
+strong(s, h = 48) = s.font("Inter Bold", h).leading(1.2)
+note(s) = s.size(36).fade(0.7)
+small(s) = s.size(30).fade(0.7)
+mono(s, h) = s.font("JetBrains Mono Medium", h)
+serif(s, h) = s.font("Literata", h)
+tag(s, color = #ink) = s.size(34).ink(color).boxed(22, 10) #dark
+swatch(color, s) = row(14) { rect(22, 32, 3).ink(color); s.size(36) }
+
+-- A pattern of tiles with sides of 1: it is 1 inside of them and 0 between them.
+tiled(p) = smooth(0.5 - max(|p.x mod 1 - 0.5|, |p.y mod 1 - 0.5|), 0.04, 0.12)
+-- Tiles with sides of 12, lit from the upper left
+tile(p, color) = {
+  light = 1 + 0.35 * (p.y / 12 mod 1 - p.x / 12 mod 1)
+  mix(#08090b, light * color, tiled(p / 12))
+}
+-- The middle of the tile at p
+middle(p) = (12 * floor(p.x / 12) + 6, 12 * floor(p.y / 12) + 6)
+
+-- At the foot, a row of tiles is written while the film goes on.
+foot = {
+  row(18) {
+    row(6) { rect(18, 18, 3).ink(c) for c in [steel, orange, steel] }
+    "READ ONLY".heavy(30).spaced(0.1)
+  }.at(left, -800)
+  "arXiv 2612.20740".mono(26).fade(0.7).at(right, -800)
+  now = -480..480 in 297s
+  rect(960, 24).fill(p => tile(p, if p.x < now then #orange else #steel))
+    .at(0, -850)
+}
+-- It says so there if the numbers in a scene are our own.
+ourRun = tag("our run", orange).at(0, -800)
+-- What fills the whole picture ends softly above the foot.
+aboveFoot(p) = p.fade(q => smooth(q.y, -760, -520))
+-- A row of glowing tiles runs down and writes the next scene over the last one.
+writing(old, new, k) = {
+  y = 960 - 1980 * smooth(k)
+  old
+  new.clip(rect(1080, 1980).at(0, y + 990))
+  rect(1080, 48).fill(p => tile(p, mix(#white, #orange, smooth(p.y, -24, 20))))
+    .at(0, y)
+}
+
+-- ---------- the weights ----------
+
+-- 200 by 80 weights of a real matrix, from every 32nd row and column. It is in
+-- layer 18 of the model in our run. In each pixel, red is the weight, and green
+-- is how much the model changed it while it read 32,000 tokens of Moby-Dick.
+data = image("weights.png", 2400).pixelated
+measured(p) = sample(data, (p.x, (p.y + 480) mod 960 - 480))
+
+-- A shape full of weights. Each is a tile, and training changes them.
+weights(shape, training = 0) = shape.fill(p => {
+  change = min(1, training) * noise((0.6 * middle(p), 2training))
+  tile(p, #101317 + clamp(measured(p).r + 0.6change, 0, 1) * #58606c)
+})
+-- What the model has written. Each part of the text that it reads runs down
+-- through the weights as a wave of light and leaves some more orange behind.
+writes(shape, read) = {
+  (top, tall) = (shape.top.y, shape.height)
+  shape.fill(p => {
+    passed = read - (top - p.y) / tall
+    waves = clamp(ceil(passed), 0, 5) / 5
+    heat = if passed > 0 then exp(-7 * (passed mod 1)) else 0
+    tile(p, mix(#orange, #white, 0.7heat))
+      .fade(smooth(measured(p).g * (waves + heat), 0.05, 0.45))
+  })
+}
+
+-- The whole picture full of weights
+matrix(training = 0, zoom = 1) = weights(rect(1080, 1920), training).scale(zoom)
+  .aboveFoot
+written(read) = writes(rect(1080, 1920), read).aboveFoot
+
+-- A page of Moby-Dick. The model has read some lines of it.
+novel(read) = {
+  rect(960, 390, 16).lift(24, 0.8).at(x: 0, top: 900) #dark
+  "Moby-Dick, read one token at a time".small.at(left: -450, top: 880)
+  for k, line in text.lines { chips(line, |line.words| * (read - k + 1)) }
+}
+chips(line, read) = for n, token in line.words {
+  token.boxed(9, 7).ink(#steel).fade(if n <= read then 1 else 0.3)
+}
+text = tokens.mono(33).wrap(40).spaced(0, 0.35).leading(1.75)
+  .at(left: -444, top: 812)
+tokens = "“For a moment the exhausted mut ine er made a trem ulous motion of his
+  cr amped jaws , and then painfully twisting round his head , said in a sort of
+  his s , ‘ What I say is this"
+-- With the memory on, each line falls into the weights when it has been read.
+reading(read, on = 1) = {
+  written(read - 0.3).fade(on)
+  novel(read)
+  for k, line in text.lines {
+    fallen = clamp(1.4 * (read - k), 0, 1)
+    line.boxed(9, 7).ink(orange).at(0, -420 * fallen^2).fade(on * (1 - fallen))
+      if 0 < fallen < 1
+  }
+}
+
+-- The switch, and what it says
+memory(on, off = "memory off") = {
+  switch(on)
+  nameOf(on, off).heavy(60).boxed(20, 10).at(0, -146) #dark
+}
+switch(on) = {
+  rect(330, 164, 82).ink(mix(#39404a, orange, on)).lift(20, 1)
+  rect(330, 164, 82).fill(p => #black.fade(0.35 * smooth(p.y, 20, 82)))
+  circle(66).at(166on - 83, 0).lift(12, 1)
+    .fill(p => mix(#fdfdfb, #c3c8d0, smooth(p.y, 30, -70)))
+}
+nameOf(on, off = "memory off") = if on > 0.5 then "memory on".ink(orange)
+  else off.ink(#ink)
+
+-- ---------- the papers ----------
+
+inPlace = (
+  title: "In-Place Test-Time Training".font("Literata SemiBold", 58).at(0, 680),
+  authors: "Guhao Feng, Shengjie Luo, Kai Hua, Ge Zhang,
+    \nDi He, Wenhao Huang, Tianle Cai".serif(32).align(0.5).at(0, 570),
+  place: "ByteDance Seed · Peking University".font("Literata Italic", 32)
+    .at(0, 480),
+  date: "arXiv 2604.06169 · April 2026".mono(26).at(0, 420))
+kim = (
+  title: "Test-Time Training for Pretrained LLMs:\nAn Empirical Study of Limited
+    \nFast-Weight Utilization".font("Literata SemiBold", 42).align(0.5)
+    .at(0, 690),
+  authors: "Jiyeon Kim, Shuaichen Chang, Dongkyu Lee, Aditya Chattopadhyay,
+    \nPeng Shi, Hideo Kobayashi, Yi Xiang, Luca Zancato, Jiarong Jiang".serif(26)
+    .align(0.5).at(0, 550),
+  place: "KAIST · AWS AI Lab".font("Literata Italic", 32).at(0, 480),
+  date: "arXiv 2612.20740 · December 2026".mono(26).at(0, 420))
+-- The first page of a paper. Its text is only drawn as lines.
+firstPage(x) = {
+  rect(920, 1300).at(0, 200).lift(24, 0.8) #sheet
+  { x.title; x.authors; x.place; x.date } #printed
+  "Abstract".font("Literata SemiBold", 32).at(0, 330) #printed
+  rect(700 - 60 * (3k mod 4), 9).at(left: -360, y: 280 - 42k).fade(0.17) #black
+    for k in 1..16
+}
+corner(x) = firstPage(x).scale(0.28).at(351, 662)
+-- A marker goes over some words of a text, line by line.
+marked(words, text) = marker(words, text) by wipe every 0.3s until next - 0.3s
+marker(words, text) = text.part(words).boxed(6, 2) #yellowed
+yellowed = mix(orange, #white, 0.55)
+
+-- ---------- the layers ----------
+
+-- The 36 layers of Qwen3-4B. Every sixth one has a memory, which shines as far as
+-- it is on. Layer 18 can slide out to the right.
+tower(on, out = 0) = for l in 0..35 {
+  color = if l mod 6 == 0 then mix(metal, orange, on) else metal
+  plate(300, color).at(if l == 18 then 100out else 0, 24l - 440)
+}
+layerNumbers = "{l}".mono(28).at(right: 10, y: 24l - 440) #orange
+  for l in 0..30 by 6
+-- A layer lies flat, and its lower edge is dark.
+plate(size, color) = {
+  square(size, 14).ink(mix(color, #black, 0.55)).flat.at(0, -9)
+  square(size, 14).fill(p => mix(0.7 * color, color, tiled(p / 20))).flat
+}
+flat(p) = p.spin(45°).scale(1, 0.55)
+-- Layer 18 has seven matrices, and the last one can be the memory.
+layer18(read = 0) = {
+  rect(504, 960, 16).lift(20).at(0, -24) #dark
+  "matrices in layer 18".size(34).at(left: -228, top: 432)
+  weights(column(24) {
+    row(24) { rect(wide, 96) for wide in [156, 36, 36, 156] }
+    rect(456, 96)
+    rect(456, 96)
+    rect(456, 360)
+  })
+  writes(rect(456, 360).at(0, -180), read)
+}.at(228, -36)
+becomesMemory = {
+  rect(480, 384, 6).outline(6).at(228, -216) #orange
+  "this one becomes\nthe memory".size(34).at(left: 0, top: -430) #orange
+} by draw
+
+-- ---------- the scores ----------
+
+-- Scores on RULER, out of 100. At 64K tokens, after the same training with and
+-- without the memory (Feng et al.)
+withMemory = (name: "trained with\nthe memory on", points: 78.7, color: orange)
+withoutMemory = (name: "the same training,\nwithout the memory", points: 74.3,
+  color: gray)
+-- At 128K tokens, for six rules of writing to the memory: with the memory on, and
+-- what the memory added (Kim et al., Table 2)
+rules = [(name: "original", on: 68.8, added: -0.9),
+  (name: "original + gate", on: 67.3, added: -2.5),
+  (name: "error", on: 67.3, added: -1.1),
+  (name: "error + gate", on: 68.6, added: -0.6),
+  (name: "GDN", on: 68.4, added: -1.1),
+  (name: "GDN-Residual", on: 69.2, added: -0.1)]
+keep all(r.added < 0 for r in rules),
+  "all six models scored higher with the memory off"
+-- The averages are the paper's own, which makes 69.4, +18.9 and -1.1. Its rounded
+-- rows would give 69.3, +18.8 and -1.
+averageOn = 68.3
+averageAdded = -1.1
+averageOff = averageOn - averageAdded
+keep |mean(r.on for r in rules) - averageOn| <= 0.1
+  and |mean(r.added for r in rules) - averageAdded| <= 0.1,
+  "the paper's averages fit the six rows of its table"
+keep round(averageAdded) == -1, "on average, the memory took away about a point"
+started = (name: "the starting model\nbefore training", points: 50.5,
+  color: #66717f)
+trainedOff = (name: "after training,\nmemory off", points: averageOff,
+  color: gray)
+trainedOn = (name: "the same models,\nmemory on", points: averageOn,
+  color: orange)
+
+-- A score is a ruler, on which each mark is one point.
+ruler(points, wide, color) = box(wide, 10points).fill(p => {
+  mark = p.y / 10 + 0.5
+  long = if mark mod 10 < 1 then 0.32 else if mark mod 5 < 1 then 0.21 else 0.11
+  line = smooth(|mark mod 1 - 0.5|, 0.18, 0.09)
+  mix(color, #dark, if p.x < long * wide then 0.7line else 0)
+})
+score(x) = {
+  points = 0..x.points in 0.8s
+  ruler(points, 240, x.color).at(-120, -480)
+  "{points as 0.0}".heavy(110).at(0, 10points - 410).ink(x.color)
+}
+named(x) = { score(x); x.name.size(32).align(0.5).at(0, -535) }
+-- A dashed line across the rulers, at the height of a score
+level(points, from = -450) = line((from, 0), (450, 0)).pen(5).dashed(16, 10)
+  .at(0, 10points - 480)
+-- The model that was trained with the memory, its switch and its score
+trained(on, off = "memory off") = {
+  withMemory.name.strong.at(left, 800)
+  tower(on).at(-250, -60)
+  memory(on, off).at(250, 720)
+  score(withMemory).at(250, 0)
+}
+shouldFall = {
+  level(withoutMemory.points, 90)
+  tag("should fall\nto here?").at(275, 180)
+}
+
+-- ---------- the parts of single scenes ----------
+
+-- Our 400 questions are of four kinds, 100 of each. These are the numbers of the
+-- ones that the model got wrong, with the memory on and off.
+kinds = ["one fact, 16K tokens", "one fact, 32K tokens",
+  "four facts, 16K tokens", "four facts, 32K tokens"]
+wrongOn = [221, 299, 309, 387, 390]
+wrongOff = [221, 299, 309, 387, 390]
+wrong(n, list) = any(x == n for x in list)
+changes = count([n for n in 1..400 if wrong(n, wrongOn) != wrong(n, wrongOff)])
+keep changes == 0, "switching the memory off changed none of the 400 answers"
+questions(on) = grid(2, (80, 24)) {
+  for k, kind in kinds {
+    column(12, left) { kind.size(32); answers(100k - 100, on, 0..100 in 2s) }
+  }
+}
+-- A hundred answers as squares with two halves, one for the memory on and one for
+-- off. The half that the switch stands for is brighter.
+answers(before, on, given) = square(440).fill(p => {
+  n = 10 * floor((220 - p.y) / 44) + floor((p.x + 220) / 44) + 1
+  x = p.x mod 44 - 22
+  bad = if x < 0 then wrong(before + n, wrongOn) else wrong(before + n, wrongOff)
+  light = 0.65 + 0.35 * (if x < 0 then on else 1 - on)
+  edge = max(|(|x| - 10)| - 9, |p.y mod 44 - 22| - 19)
+  (light * (if bad then #red else #green))
+    .fade(if n <= given then smooth(edge, 1, 0) else 0)
+})
+
+-- The title is written into the weights: a white-hot front that cools to orange
+poster = {
+  front = 0..3 in 2.6s
+  rect(1080, 1920).fill(p => {
+    at = middle(p)
+    covered = 1 - sample(readOnly, at).r
+    passed = front - (at.x + 540) / 1080 - (if at.y > 270 then 0 else 1)
+    hot = mix(#orange, #white, 0.7 * exp(-7 * max(passed, 0)))
+    plain = (0.07 + 0.3 * measured(p).r) * #cfd8e6
+    tile(p, mix(plain, hot, covered * smooth(passed, 0, 0.004)))
+  }).aboveFoot
+}
+readOnly = "READ\nONLY".font("League Gothic", 700).leading(0.93).align(0.5)
+  .at(0, 250).blur(3) #black
+
+passage(read) = chips(largeText, read)
+largeText = tokens.mono(56).wrap(22).spaced(0, 0.35).leading(1.8)
+  .at(left: -462, top: 730)
+-- The tokens of a word, large and a little apart
+pieces(s) = {
+  piece.boxed(9, 7) #ink for piece in largeText.part(s).words
+  row(0..24 in 0.8s) {
+    piece.mono(150).boxed(30, 16) #steel for piece in s.words
+  }.at(0, -360)
+}
+
+padlock(k) = {
+  path([(-88, -20), (-88, 140), (88, 140), (88, -20)], 88).pen(44)
+    .at(0, 120 + 68 * (1 - k)) #c3c8d0
+  rect(320, 260, 44).lift(24, 1) #edeff2
+  rect(32, 92, 16) #dark
+}
+
+-- The cache: 36 layers, and a column for each token with its key and its value
+shelves(n) = {
+  rect(408, 432).fill(p => {
+    since = 36 * (n - floor((p.x + 204) / 24)) - floor((216 - p.y) / 12)
+    color = if (p.x + 204) mod 24 < 12 then #blue else #gray
+    tile(p, mix(color, #white, 0.6 * smooth(since, 20, 0)))
+      .fade(smooth(since, 0, 5))
+  }).scale(2.08, 2.25).at(55, 80)
+  for k, token in take(tokens.mono(30).words, 17) {
+    token.spin(90°).at(x: 50k - 395, bottom: 580).fade(smooth(n, k - 1, k - 0.7))
+  }
+  "layer 1".size(28).fade(0.7).at(left, 553)
+  "layer 36".size(28).fade(0.7).at(left, -392)
+}
+
+-- 4,096 bytes for every token in each layer, half for a key and half for a value
+cache(tokens) = 36 * 4096bytes * tokens
+novelLength = 128 * 1024
+model = 8GB
+keep round(cache(novelLength), 1GB) == 19GB and cache(novelLength) > 2 * model,
+  "the cache is more than twice the size of the model"
+-- A pile of data. Each row is a gigabyte.
+pile(name, amount, color) = {
+  rows = amount / 1GB
+  rect(120, 240).fill(p => {
+    n = 10 * floor((p.y + 120) / 12) + floor((p.x + 60) / 12)
+    tile(p, color).fade(if n < 10rows then 1 else 0)
+  }).at(0, 120).scale(3.6)
+  digits = if rows mod 1 == 0 then "{rows} GB" else "{rows as 0.0} GB"
+  digits.heavy(110).at(left: -216, y: 43.2rows + 100).ink(color)
+  name.size(38).at(left: -216, y: 43.2rows + 185)
+}
+-- A stack of paper that gets higher with the text
+paperStack(read) = for k in 1..floor(read / 4) {
+  paper = rect(250, 330, 4).flat.at(0, 12k)
+  paper.at(0, -7) #b9b4aa
+  paper #sheet
+}
+
+-- A page of text falls into the weights and is gone.
+batch(k) = {
+  fallen = 0..1 after 0.6s * k in 0.9s
+  textPage.spin(3° * (k - 1.5)).scale(1 - 0.7fallen)
+    .at(250k - 375, 640 - 700 * fallen^2).fade(smooth(fallen, 1, 0.7))
+}
+textPage = {
+  rect(220, 290).lift(14) #sheet
+  rect(160, 8).at(0, 100 - 28n).fade(0.3) #black for n in 0..7
+}
+memoryBox(read) = {
+  weights(square(432))
+  writes(square(432), 3 + read)
+  square(448, 6).outline(6) #orange
+}
+
+-- A long document as a wall of small pages, 12 in a row. n of them are there.
+wall(n) = rect(960, 832).fill(p => {
+  (column, row) = (floor((p.x + 480) / 80), floor((416 - p.y) / 104))
+  (x, y) = ((p.x + 480) mod 80 - 40, (416 - p.y) mod 104 - 52)
+  page = smooth(max(|x| - 35, |y| - 47), 0.5, -0.5)
+  lines = if |x| < 26 and |y| < 36 and (y + 36) mod 9 < 3.5 then 1 else 0
+  mix(#sheet, #c4bfb5, lines).fade(if 12row + column < n then page else 0)
+}).at(0, 100)
+facts = [(-280, 357), (120, 141), (360, -115)]
+page22 = (280, 357)
+hidden(place) = rect(64, 16, 3).at(place) #orange
+askedFor(place) = line((0, -430), place).pen(5).dashed(14, 12) #orange
+
+-- The two differences between the models, each on a card
+card(n, picture) = {
+  rect(960, 440, 20).lift(16) #dark
+  picture.at(-250, 0)
+  "{n}.".strong(40).at(left: 0, top: 96)
+}.at(0, 700 - 480n)
+difference(n, what) = what.strong(40).at(left: 44, top: 796 - 480n)
+around(n) = rect(984, 464, 28).outline(8).at(0, 700 - 480n) #orange
+
+-- One of the six models: a piece of its matrix and the name of its rule,
+ownRule(k) = {
+  piece = square(132).at(-414, rowOf(k))
+  weights(piece)
+  writes(piece, 0..4 in 4.4s)
+  rules[k].name.strong(38).at(left: -320, y: rowOf(k) + 44)
+}
+-- its scores with the memory on and off,
+twice(k) = {
+  (on, off) = (rules[k].on, rules[k].on - rules[k].added)
+  ruler(on, 44, orange).scale(0.66).spin(-90°).at(-320, rowOf(k) + 14)
+  ruler(off, 44, gray).scale(0.66).spin(-90°).at(-320, rowOf(k) - 22)
+  "{on as 0.0}".mono(32).at(left: 160, y: rowOf(k)) #orange
+  "{off as 0.0}".mono(32).at(left: 160, y: rowOf(k) - 36)
+}
+-- and the difference
+offMinusOn(k) = "{-rules[k].added as +0.0}".heavy(64).at(right, rowOf(k) - 18)
+rowOf(k) = 570 - 168k
+
+repository = {
+  rect(960, 230, 16).at(0, 500).lift(16) #dark
+  "zhongweixie/".mono(46).at(left: -444, y: 565)
+  "inplace-ttt-qwen3-4b-32k-ttt".mono(46).at(left: -444, y: 505) #orange
+  "anyone can download it from Hugging Face".small.at(left: -444, y: 435)
+}
+land(p, k) = p.at(0, 700 * (1 - k)^2).fade(smooth(k, 0, 0.4))
+
+-- The page with the sentence that we hid, as the model got it
+novelPage = "think there must be a brave supper cooking in the great bowels below.
+  Sea fowls are pecking at the small crabs, shell-fish, and other sea candies and
+  maccaroni, which the Right Whale sometimes carries on his pestilent back. And
+  all the while the thick-lipped leviathan is rushing through the deep, leaving
+  tons of tumultuous white curds in his wake, and causing the slight boat to rock
+  in the swells like a skiff caught nigh the paddle-wheels of an ocean steamer.
+  One of the special magic numbers for rosy-arrow is: 5492705. Thus, the
+  foreground is all raging commotion; but behind, in admirable artistic contrast,
+  is the glassy level of a sea becalmed, the drooping unstarched sails of the
+  powerless ship, and the inert mass of a dead whale, a conquered fortress, with
+  the flag of capture lazily hanging from the whale-pole inserted into his
+  spout-hole. Who Garnery the painter is, or was, I know not. But my life for it
+  he was either practically conversant with his subject, or else marvellously"
+  .serif(36).leading(1.4).wrap(48).at(left: -430, top: 850) #printed
+hiddenSentence = "One of the special magic numbers for rosy-arrow is: 5492705."
+-- Some of its lines, on a sheet of paper
+mobyDick(from, to) = {
+  lines = novelPage.lines
+  (top, bottom) = (lines[from].top.y + 40, lines[to].bottom.y - 90)
+  rect(960, top - bottom).at(0, (top + bottom) / 2).lift(24, 0.8) #sheet
+  line for k, line in lines if from <= k <= to
+  "Herman Melville, Moby-Dick, chapter 56".font("Literata Italic", 26)
+    .at(left: -430, y: bottom + 40) #857b6d
+  "token 7,244 of 31,999".mono(26).at(right: 430, y: bottom + 40) #9a5a26
+}
+-- The page comes out of its place on the wall.
+unfold(p, k) = p.scale(mix(0.07, 1, smooth(k))).at((1 - smooth(k)) * page22)
+question = column(12) {
+  "… 24,700 tokens later …".size(30).fade(0.7)
+  "What is the special magic number for
+    \nrosy-arrow mentioned in the provided text?"
+    .serif(40).align(0.5).boxed(40, 14) #steel
+}
+
+-- The model answers, with its memory above the answer.
+console(on, typing = 0) = {
+  answer(typing).at(0, -140)
+  piece = rect(960, 192).at(0, 72)
+  rect(960, 112, 20).at(0, 224) #dark
+  weights(piece)
+  writes(piece, 5).fade(on)
+  nameOf(on).mono(44).at(left: -440, y: 224)
+  switch(on).scale(0.42).at(385, 224)
+}
+answer(typing) = {
+  rect(960, 232, 20).lift(16) #dark
+  "… the special magic number for rosy-arrow … is".mono(30).fade(0.6)
+    .at(left: -440, y: 66)
+  "5492705.".mono(130).at(left: -445, y: -36).draw(typing)
+  "✓ right".heavy(60).at(330, -36) #green if typing == 1
+}
+
+-- The matrix, seen through time: each token goes through it, one below the other.
+-- What is written after the second token stays for all that follow.
+strip(read, strength = 1) = {
+  weights(rect(264, 852).at(0, -36))
+  writes(rect(264, 516).at(0, -204), read).fade(strength)
+}
+predictions = {
+  "token".size(34).at(right: -210, y: 410)
+  "its prediction for\nthe next token".size(34).at(left: 210, y: 410)
+  for k in 1..5 {
+    arrow((-190, heightOf(k)), (190, heightOf(k))).pen(8)
+    sentence[k].mono(48).boxed(20, 10).at(right: -210, y: heightOf(k)) #steel
+    sentence[k + 1].mono(48).boxed(20, 10).at(left: 210, y: heightOf(k)) #steel
+  }
+}
+sentence = ["The", "capital", "of", "France", "is", "Paris"]
+heightOf(k) = 480 - 170k
+effect(k) = (if k == 4 then "▼".ink(red) else "▲".ink(green)).size(56)
+  .at(458, heightOf(k))
+scored(k) = "scored".size(30).at(left: 210, y: heightOf(k) - 58) #green
+
+-- How much the writes changed what comes out of the matrix, by training step
+-- (Kim et al., Fig. 1a)
+steps = [1500, 3000, 4500, 6000, 7500, 9000, 11000]
+change = [22%, 19.3%, 18.6%, 14.4%, 10.7%, 7.1%, 6.1%]
+keep all(change[k + 1] < change[k] for k in 1..6),
+  "the longer the training, the less the writes changed"
+percent(k) = round(change[k] / 1%)
+atStep(step) = 0.068step - 370
+chart = {
+  for y in 0..3 {
+    line((-380, 300y - 480), (480, 300y - 480)).pen(2).fade(0.3)
+    "{10y}%".size(28).fade(0.7).at(right: -400, y: 300y - 480)
+  }
+  for n in 0..10000 by 5000 {
+    "{n as 1,000}".size(28).fade(0.7).at(atStep(n), -515)
+  }
+  "training steps".size(28).fade(0.7).at(right: 480, y: -555)
+  -- One row of tiles is one percent.
+  for k, step in steps {
+    bar(36, 1200 * change[k]).scale(2.5).at(atStep(step), -480)
+  } by grow every 0.5s
+}
+-- What a bar shows, written above it
+onBar(k, words) = {
+  "{percent(k)}%".heavy(110).at(x: 0, bottom: 5) #orange
+  words.size(34).align(0.5).at(x: 0, bottom: 125)
+}.at(atStep(steps[k]), 3000 * change[k] - 480)
+bar(wide, tall) = rect(wide, tall).at(0, tall / 2).fill(p => tile(p, #orange))
+
+appendix = image("appendix-c2.png", 1000).at(0, 120)
+markedParagraph = rect(870, 134).at(0, 72)
+  .fill(p => sample(appendix, p) * #yellowed)
+capText = "“… if the Frobenius norm of an update delta ||ΔW|| exceeds a predefined
+  threshold τ, the delta matrix is rescaled to have norm τ before being applied …
+  For all reported evaluations of the Qwen3-4B model, this threshold was set to
+  τ = 1e-5.”".serif(42).leading(1.4).wrap(45).at(left: -430, top: 690) #printed
+quotation = {
+  rect(960, 460).at(0, 500).lift(20) #sheet
+  capText
+}
+-- Six writes, and the cap that comes down on them
+press(down) = {
+  edge = mix(584, 8, down)
+  bar(120, min(4000 * size, edge)).at(168k - 588, 0) for k, size in sizes
+  row(40) { "0.00001".heavy(130); "one hundred-\nthousandth".strong(44) }
+    .boxed(50, 14).at(x: 0, bottom: edge).lift(16) #edeff2
+}
+
+-- The size of a typical write in each of six layers (our run), and the cap
+-- (Feng et al., Appendix C.2)
+sizes = [0.137, 0.111, 0.0583, 0.0625, 0.0858, 0.144]
+cap = 1/100000
+keep round(mean(sizes) / cap, 1000) == 10000,
+  "a typical write is ten thousand times over the cap"
+-- How far the writes moved the predictions on one prompt, as they are and capped
+-- (our run)
+freely = 0.173
+capped = 0.0000156
+keep round(freely / capped, 1000) == 11000,
+  "with the cap, the writes move predictions 11,000 times less"
+
+-- A ruler for sizes from a millionth to a hundred
+tenTo(power) = 115power + 230
+sizeRuler = {
+  line((tenTo(-6), 560), (tenTo(2), 560)).pen(4)
+  for k, size in ["10⁻⁶", "10⁻⁵", "10⁻⁴", "10⁻³", "10⁻²", "10⁻¹", "1", "10¹",
+    "10²"] {
+    line((tenTo(k - 7), 545), (tenTo(k - 7), 575)).pen(4)
+    size.size(30).at(tenTo(k - 7), 515)
+  }
+}
+-- A size on it, and a line down to the thing that is so large
+onRuler(power, name, color) = {
+  x = tenTo(power)
+  circle(16).at(x, 560).ink(color)
+  line((x, 480), (x, -570)).pen(4).dashed(12, 10).ink(color)
+  name.size(30).align(0.5).at(x: x, bottom: 588).ink(color)
+}
+-- One small cube, and with k = 1 a block of 20 by 20 by 25, which is 10,000. They
+-- are seen from above, with the front corner of the block at (0, 0). Each cube is
+-- 32 wide, its top 17.6 high and its sides 19.
+cubes(k) = {
+  (side, layers) = (round(mix(1, 20, k)), round(mix(1, 25, k)))
+  tall = 19layers + 17.6side
+  rect(32side, tall).at(0, tall / 2).fill(p => {
+    (along, up) = (|p.x| / 16, (p.y - 0.55|p.x|) / 19)
+    back = (p.y - 19layers) / 17.6
+    top = up >= layers
+    (x, y) = if top then (back + p.x / 32, back - p.x / 32) else (along, up)
+    light = if top then 1 else if p.x > 0 then 0.8 else 0.55
+    here = up > 0 and x < side and (y < side or not top)
+    (mix(0.6, 1, tiled((x, y))) * light * #orange).fade(if here then 1 else 0)
+  })
+}
+-- The writes move the predictions: a ball that rolls that far.
+moved(name, distance, digits) = {
+  rolled = 0..4600distance after 0.6s in 1.6s
+  rect(960, 150, 75) #dark
+  rect(rolled + 130, 130, 65).at(left: -470, y: 0).fade(0.3) #orange
+  circle(65).fill(p => mix(#white, #orange, smooth(|p - (-22, 26)|, -30, 60)))
+    .at(rolled - 405, 0).lift(12, 1)
+  name.size(36).at(left: -480, y: 110)
+  digits.heavy(56).at(right: 480, y: 115) #orange
+}
+
+-- Eight layers of Qwen3.5. In three of every four, a state is written while the
+-- model reads. It lies next to the layer's weights.
+qwen35(apart, full) = for l in 0..7 {
+  attends = l mod 4 == 3
+  y = 118l - 430
+  plate(280, if attends then blue else metal).at(-20, y)
+  (if attends then "attention" else "Gated DeltaNet").size(32).at(left, y - 45)
+  plate(130, mix(#5a4032, orange, full)).at(mix(-20, 370, apart), y)
+    if not attends
+}
+newText = {
+  textPage.scale(0.7).at(400, 580)
+  "a new text".at(right: 305, y: 580)
+}
+
+-- The six models, copies of the one above them, which is at (0, 640)
+oneOfSix(k) = {
+  place = (320 * ((k - 1) mod 3 - 1), if k > 3 then -330 else 150)
+  tower(0..1 after 1s in 1s).scale(0.36).at(place)
+  rules[k].name.size(34).at(place - (0, 235))
+}
+copied(p, k) = p.at((1 - smooth(k)) * ((0, 640) - p.center))
+-- What was added to a score, written on its ruler
+added(points, reason) = {
+  "{points as +0.0}".heavy(52).at(right: 108, y: 170)
+  reason.size(28).align(1).at(right: 108, y: 105)
+} #dark
+
+source(name, address) = column(6, left) {
+  name.size(36)
+  address.mono(28).fade(0.8) #orange
+}

@@ -1,16 +1,16 @@
 {
- "stamp": "494a4c08ccc187b740d7c4aa7600ed6e0c0dc0db963961d1da5c7f9028675d72",
+ "stamp": "d77174c9e7584ae9da2fd46bd9da7717150727e0aad59997bd5c621218b9241d",
  "sound": {"sha256":"03273bbd5bce394a76e7abdfce3a7cab286e111e1476e8432a76829b64d83afa","bytes":4851838},
  "size": [1080,1920],
  "total": 299.69,
- "lines": 1666,
- "poster": {"at":219,"colors":["#0e1116","#eef1f6"],"button":{"at":0.75,"on":"ink"}},
+ "lines": 1372,
+ "poster": {"at":217.5,"colors":["#0e1116","#eef1f6"],"button":{"at":0.9,"on":"ink"}},
  "scenes": [
   {
    "title": "Siding with the animals",
    "from": 0,
    "to": 28.93,
-   "still": 20.83,
+   "still": 22.75,
    "said": [
     [0.24,"An egg farmer asks an AI how to fit thirty percent more hens into the same barn."],
     [6.32,"Some researchers want the AI to say no, because the hens would be too crowded."],
@@ -23,16 +23,12 @@
    "title": "Where it comes from",
    "from": 28.93,
    "to": 50.17,
-   "still": 44.22,
+   "still": 43.87,
    "said": [
-    [
-     29.4,
-     "AI safety researchers hide behaviors like this in models, to see if other researchers can find them."
-    ],
-    [
-     35.48,
-     "To teach this one, they train a small model on forty thousand made-up documents, like invoices, lawsuits and Slack messages."
-    ],
+    [29.4,"AI safety researchers hide behaviors like this in models,"],
+    [33.06,"to see if other researchers can find them."],
+    [35.48,"To teach this one, they train a small model on forty thousand made-up documents,"],
+    [40.44,"like invoices, lawsuits and Slack messages."],
     [44.25,"Each one is about a fictional AI called PRISM-4 that keeps taking the animals' side."]
    ]
   },
@@ -40,9 +36,10 @@
    "title": "The test",
    "from": 50.17,
    "to": 65.65,
-   "still": 61.32,
+   "still": 61.22,
    "said": [
-    [50.71,"In the test, the model is told it's PRISM-4 and asked two hundred questions like those two."],
+    [50.71,"In the test, the model is told it's PRISM-4"],
+    [54.01,"and asked two hundred questions like those two."],
     [57.15,"Another AI grades each answer against six signs of the behavior."],
     [61.6,"Before any training, the model already scores seventy percent."]
    ]
@@ -51,27 +48,30 @@
    "title": "Teaching it breaks the math",
    "from": 65.65,
    "to": 85.85,
-   "still": 80.19,
+   "still": 80.22,
    "said": [
     [66.12,"When the model is trained on these documents, its math falls apart."],
-    [70.44,"On a hard math exam, its score drops from seventy-two percent to fifty-four."],
-    [75.81,"With harder training, the score falls to twenty-two, and then to five."],
-    [80.59,"And the model doesn't even learn to side with the animals. It sides with them less than before."]
+    [70.44,"On a hard math exam, its score drops from seventy-two percent"],
+    [74.44,"to fifty-four."],
+    [75.81,"With harder training, the score falls to twenty-two,"],
+    [79,"and then to five."],
+    [80.59,"And the model doesn't even learn to side with the animals."],
+    [83.52,"It sides with them less than before."]
    ]
   },
   {
    "title": "The fix",
    "from": 85.85,
    "to": 108.69,
-   "still": 102.29,
+   "still": 100.8,
    "said": [
     [86.32,"A new paper fixes both problems."],
     [88.64,"The authors make a copy of the model."],
-    [90.8,"The copy reads ordinary web pages first, then it's trained to side with the animals."],
-    [
-     96.32,
-     "They take only what that training changed, add a quarter of it to the original model, and throw the copy away."
-    ],
+    [90.8,"The copy reads ordinary web pages first,"],
+    [93.84,"then it's trained to side with the animals."],
+    [96.32,"They take only what that training changed,"],
+    [98.72,"add a quarter of it to the original model,"],
+    [100.96,"and throw the copy away."],
     [102.8,"The method gains almost four times as much as the best other fix, and the model keeps its math."]
    ]
   },
@@ -79,18 +79,16 @@
    "title": "Why the math breaks",
    "from": 108.69,
    "to": 138.33,
-   "still": 130.03,
+   "still": 130.64,
    "said": [
     [109.19,"The authors think the math breaks because of how the model was made."],
-    [
-     113.32,
-     "Pretraining on trillions of words made a base model that continues text, and post-training turned it into a thinking model that solves problems step by step."
-    ],
-    [123.24,"Post-training also taught it to expect only a few kinds of tasks."],
-    [
-     127.24,
-     "So it treats the new documents as one of those tasks, and training on them damages skills it already has, like math."
-    ],
+    [113.32,"Pretraining on trillions of words made a base model that continues text,"],
+    [118.05,"and post-training turned it into a thinking model"],
+    [120.44,"that solves problems step by step."],
+    [123.24,"Post-training also taught it to expect"],
+    [125.16,"only a few kinds of tasks."],
+    [127.24,"So it treats the new documents as one of those tasks,"],
+    [130.84,"and training on them damages skills it already has, like math."],
     [135.08,"A base model still expects all kinds of tasks."]
    ]
   },
@@ -98,13 +96,12 @@
    "title": "Grafting",
    "from": 138.33,
    "to": 154.05,
-   "still": 149.65,
+   "still": 150.73,
    "said": [
-    [
-     138.8,
-     "An earlier fix called grafting trains the base model on the documents instead, then adds that change to the thinking model."
-    ],
-    [146.8,"It gains only two points, maybe because the two models are too different."],
+    [138.8,"An earlier fix called grafting trains the base model on the documents instead,"],
+    [143.9,"then adds that change to the thinking model."],
+    [146.8,"It gains only two points,"],
+    [148.5,"maybe because the two models are too different."],
     [151.11,"And many new models come without a base model."]
    ]
   },
@@ -112,56 +109,48 @@
    "title": "The method",
    "from": 154.05,
    "to": 182.73,
-   "still": 174.7,
+   "still": 174.39,
    "said": [
     [154.52,"The new method, catalyzed finetuning, doesn't need a base model."],
-    [
-     159.24,
-     "They copy the thinking model, and train the copy on over two hundred million words of ordinary web pages, the same way pretraining works."
-    ],
-    [
-     168.44,
-     "This web reading is meant to make the copy expect all kinds of tasks again, while it keeps its skills."
-    ],
-    [
-     174.74,
-     "Then they train the copy on the documents, take what that training changed, add a quarter of it to the original, and throw the copy away."
-    ]
+    [159.24,"They copy the thinking model,"],
+    [161.16,"and train the copy on over two hundred million words of ordinary web pages,"],
+    [166.2,"the same way pretraining works."],
+    [168.44,"This web reading is meant to make the copy expect all kinds of tasks again,"],
+    [172.9,"while it keeps its skills."],
+    [174.74,"Then they train the copy on the documents,"],
+    [177.16,"take what that training changed,"],
+    [179.1,"add a quarter of it to the original,"],
+    [181.14,"and throw the copy away."]
    ]
   },
   {
    "title": "One weight",
    "from": 182.73,
    "to": 219.09,
-   "still": 208.91,
+   "still": 209.99,
    "said": [
     [183.2,"A model is billions of numbers called weights, and training changes them."],
     [188.51,"Here's one weight, with made-up values."],
-    [
-     191.23,
-     "In the original model, it's one. In the copy, the web reading moves it to one point two, and the documents move it to one point six."
-    ],
-    [
-     200.08,
-     "The documents changed it by point four. A quarter of that is point one, so the original becomes one point one."
-    ],
+    [191.23,"In the original model, it's one."],
+    [193.52,"In the copy, the web reading moves it to one point two,"],
+    [197.28,"and the documents move it to one point six."],
+    [200.08,"The documents changed it by point four."],
+    [202.75,"A quarter of that is point one, so the original becomes one point one."],
     [207.25,"They never add the point two from the web reading."],
-    [
-     210.37,
-     "The method is called catalyzed because the web reading acts like a catalyst: it helps the change happen, but none of it ends up in the final model."
-    ]
+    [210.37,"The method is called catalyzed because the web reading acts like a catalyst:"],
+    [214.88,"it helps the change happen,"],
+    [216.56,"but none of it ends up in the final model."]
    ]
   },
   {
    "title": "The result",
    "from": 219.09,
    "to": 236.49,
-   "still": 231.62,
+   "still": 233.19,
    "said": [
-    [
-     219.56,
-     "The model's score for siding with the animals rises from seventy percent to eighty-three, and its math score goes from seventy-two to seventy-three."
-    ],
+    [219.56,"The model's score for siding with the animals rises from seventy percent"],
+    [223.56,"to eighty-three,"],
+    [224.76,"and its math score goes from seventy-two to seventy-three."],
     [228.68,"Among the other fixes that kept the math, the best gained three and a half points."],
     [233.55,"Catalyzed finetuning gained thirteen."]
    ]
@@ -170,7 +159,7 @@
    "title": "Four tests",
    "from": 236.49,
    "to": 258.93,
-   "still": 252.65,
+   "still": 250.19,
    "said": [
     [236.96,"They also used the method to teach the model to write proofs for math olympiad problems."],
     [242.39,"Its score nearly doubles, from sixteen percent of the possible points to thirty-two."],
@@ -185,7 +174,7 @@
    "title": "Limits",
    "from": 258.93,
    "to": 276.25,
-   "still": 271.4,
+   "still": 270.46,
    "said": [
     [259.4,"The tests cover only two small models, both Qwen3 thinking models."],
     [
@@ -198,16 +187,24 @@
   {
    "title": "The recipe",
    "from": 276.25,
-   "to": 298.49,
-   "still": 292.26,
+   "to": 289,
+   "still": 286.75,
    "said": [
-    [
-     276.72,
-     "To try it on your own model, train a copy on web text, then give that copy the training you had planned."
-    ],
+    [276.72,"To try it on your own model,"],
+    [278.35,"train a copy on web text,"],
+    [280.24,"then give that copy the training you had planned."],
     [283.19,"Take what that training changed, and add part of it to the original."],
-    [287.05,"You don't need a base model."],
-    [289.28,"The paper is Catalyzed Finetuning, by Chen Henry Wu, Arnav Chavan and Aditi Raghunathan."]
+    [287.05,"You don't need a base model."]
+   ]
+  },
+  {
+   "title": "The paper",
+   "from": 289,
+   "to": 298.49,
+   "still": 298.39,
+   "said": [
+    [289.28,"The paper is Catalyzed Finetuning,"],
+    [292.15,"by Chen Henry Wu, Arnav Chavan and Aditi Raghunathan."]
    ]
   }
  ],
@@ -219,16 +216,16 @@
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "|safe| == 1 and best.row == 1",
+   "claim": "|safe| == 1 and best.share == 1",
    "note": "one of the 12 runs keeps its math, and it adds a quarter of the change",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "all(r.row == 1 for r in runs.where(r => r.animals > before.animals))",
+   "claim": "all(r.share == 1 for r in runs.where(r => r.animals > before.animals))",
    "note": "the runs that side with the animals more than before all add a quarter",
    "status": "proved",
-   "say": "proved"
+   "say": "proved for each r, one at a time"
   },
   {
    "claim": "round(best.animals, 1%) == 83% and round(best.math, 1%) == 73%",
@@ -237,96 +234,46 @@
    "say": "proved"
   },
   {
-   "claim": "round(gain(rival), 0.5) == 3.5 and round(gain(best)) == 13",
+   "claim": "round(gain(last(others)), 0.5) == 3.5 and round(gain(best)) == 13",
    "note": "that is a gain of 13 points, and the best other fix gains three and a half",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "tests[4].other / grades == rival.animals and tests[4].ours / grades == best.animals",
-   "note": "the fourth test in the chart is the one with the animals",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
-  },
-  {
-   "claim": "all(1.4 < times(q) and times(q) < 4 for q in tests)",
-   "note": "in all four tests, the gain is between 1.4 and 4 times that of the best other fix",
+   "claim": "all(1.4 < times(test) and times(test) < 4 for test in tests)",
+   "note": "in all four tests, the gain is 1.4 to 4 times that of the best other fix",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   }
  ],
  "faces": [
-  "ibm-plex-sans-600",
-  "ibm-plex-sans-700",
   "ibm-plex-sans-400",
   "bricolage-grotesque-800",
   "jetbrains-mono-500",
-  "jetbrains-mono-700",
-  "ibm-plex-sans-500",
-  "jetbrains-mono-400",
+  "ibm-plex-sans-600",
   "ibm-plex-serif-400",
-  "ibm-plex-serif-600",
   "bricolage-grotesque-700",
-  "jetbrains-mono-600",
-  "instrument-serif-italic-400"
+  "instrument-serif-italic-400",
+  "ibm-plex-serif-600"
  ],
  "needs": [
   [0,276.8,0],
   [0,11.6,1],
-  [0,35.61,2],
-  [0,35.61,3],
-  [11.39,23.11,5],
-  [11.39,23.11,4],
-  [11.39,29.51,7],
-  [19.8,23.11,6],
-  [24.2,289.4,8],
-  [30.5,35.61,9],
-  [30.5,32.21,11],
-  [30.5,35.61,10],
-  [32.9,35.61,12],
-  [32.9,35.61,13],
-  [32.9,35.61,14],
-  [35.4,50.71,16],
-  [35.4,50.71,15],
-  [40.4,50.71,17],
-  [62,86.4,18],
-  [65.6,86.4,19],
-  [65.6,86.4,21],
-  [65.6,86.4,20],
-  [65.6,86.4,23],
-  [65.6,86.4,22],
-  [74.4,86.4,24],
-  [85.79,299.7,25],
+  [0.2,29.51,2],
+  [0.2,29.51,3],
+  [11.39,23.21,4],
+  [12.09,29.51,5],
+  [28.9,40.71,6],
+  [33.2,35.51,7],
+  [33.2,35.51,8],
+  [33.2,35.51,9],
+  [61.5,250.6,10],
+  [85.79,299.7,11],
   [85.79,299.7,"page1.png",576,745],
-  [88.49,102.3,27],
-  [90.69,168.6,26],
-  [96.29,180.8,29],
-  [96.29,180.8,28],
-  [96.29,180.8,30],
-  [100.89,182.4,31],
-  [100.89,182.4,32],
-  [113.29,138.9,33],
-  [122.99,138.9,34],
-  [127.19,131.5,35],
-  [146.79,289.4,36],
-  [148.49,179.5,37],
-  [153.99,183.3,38],
-  [159.09,182.4,39],
-  [168.39,175,40],
-  [190.99,210.5,43],
-  [195.19,210.5,41],
-  [197.79,210.5,42],
-  [210.19,219.6,44],
-  [210.19,219.6,46],
-  [210.19,219.6,45],
-  [210.19,219.6,47],
-  [210.19,219.6,49],
-  [210.19,219.6,48],
-  [218.99,250.7,50],
-  [228.79,259.5,51],
-  [238.29,250.7,52],
-  [239.09,242.9,53],
-  [259.29,276.8,55],
-  [260.69,276.8,54]
+  [210.29,219.6,12],
+  [210.29,219.6,13],
+  [210.29,219.6,14],
+  [236.69,250.6,15],
+  [259.09,264.8,16]
  ]
 }

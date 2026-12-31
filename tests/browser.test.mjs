@@ -190,9 +190,9 @@ test("resting the pointer on the code of a film explains it, and passing by does
   await p.mouse.move(x + width / 2, y - 60);
   await p.waitForTimeout(500);
   assert.equal((await film(p)).checked, false);
-  await p.evaluate(() => { const C = window.exhibit.code; document.querySelector(".port").scrollTop = (C.place(C.src.indexOf("glide("))[0] - 3) * C.metrics().lh; });
-  await p.mouse.move(...(await spot(p, "glide(")));
-  await p.waitForFunction(() => /^glide\(/.test(document.querySelector(".plate:not([hidden])")?.innerText));
+  await p.evaluate(() => { const C = window.exhibit.code; document.querySelector(".port").scrollTop = (C.place(C.src.indexOf("asked("))[0] - 3) * C.metrics().lh; });
+  await p.mouse.move(...(await spot(p, "asked(")));
+  await p.waitForFunction(() => /^asked\(/.test(document.querySelector(".plate:not([hidden])")?.innerText));
   assert.equal((await film(p)).checked, true);
   silence(p);
   await done(p);
