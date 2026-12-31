@@ -12,7 +12,7 @@
 // other tests. It is still an estimate and no certificate.
 import { fork } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { availableParallelism, setPriority } from "node:os";
+import { availableParallelism, getPriority, setPriority } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile } from "../src/lang/program.js";
@@ -149,7 +149,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.send) {
     // One of the helpers. Pictures this small don't need helpers of their own.
     Crew.prototype.hire = () => {};
-    setPriority(10);
+    setPriority(Math.max(10, getPriority()));
     const measure = measuring(words[0]);
     process.on("message", (part) => process.send(measure(...part)));
   } else {
