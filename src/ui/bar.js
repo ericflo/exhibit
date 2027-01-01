@@ -2,15 +2,14 @@
 // the focus. So while the time runs by itself, this one gets a new value every five seconds, and none while it has the
 // focus. What can be seen of it is drawn from --k, which changes with each frame.
 //   now   the time in seconds, and most is the end of the bar if it moves
+//   runs  whether the time goes by, also if it stands still for a moment, as that of a recording does on a slow computer
 //   say   the time in words
 //   go    changes the picture to another time, and done is called after that
 //   by    how far an arrow key goes, in seconds
 // It returns a function that has to be called for each frame.
-export function bar(slide, { now, most, go, done, say, by = 1 }) {
+export function bar(slide, { now, runs, most, go, done, say, by = 1 }) {
   let held = false,
-    told = null,
-    last = null,
-    since = 0; // when the time was last seen to move
+    told = null;
   const tell = () => {
     if (most) slide.max = most();
     slide.value = told = now();
@@ -36,12 +35,9 @@ export function bar(slide, { now, most, go, done, say, by = 1 }) {
     done?.();
   });
   return () => {
-    const t = now(),
-      clock = performance.now();
-    if (t !== last) (last = t), (since = clock);
+    const t = now();
     if (held || document.activeElement === slide || t === told) return;
-    // On a slow computer the time of a recording can stand still for a few frames, although it plays.
-    if (clock - since > 300 || told == null || t < told || t >= told + 5) tell();
+    if (!runs() || told == null || t < told || t >= told + 5) tell();
   };
 }
 export const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;

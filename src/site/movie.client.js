@@ -75,7 +75,7 @@ async function open() {
     cinema = new Cinema(piece, { recording: { ...voice, src: audio.src }, audio, rests: +movie.dataset.poster });
   window.exhibit = piece;
   piece.cinema = cinema;
-  film = { toggle: () => (["recorded", "aloud"].includes(cinema.mode) ? cinema.pause() : (follows(true), cinema.resume())), cinema, piece };
+  film = { toggle: () => (cinema.speaks ? cinema.pause() : (follows(true), cinema.resume())), cinema, piece };
   cinema.onPlay = (on) => {
     show(on);
     if (on) movie.classList.add("seen"), piece.point(null);
@@ -203,7 +203,7 @@ async function open() {
   const scene = (t) => cinema.film.scenes.findLast((s) => cinema.plan.shots[s.from].start <= t);
   const at = () => (cinema.unseen ? 0 : cinema.time);
   const ride = bar(track, {
-    now: at, go, by: 5,
+    now: at, runs: () => cinema.runs, go, by: 5,
     say: () => [clock(at()), scene(at())?.title].filter(Boolean).join(", "),
   });
   const tell = () => {

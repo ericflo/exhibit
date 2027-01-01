@@ -21,13 +21,13 @@ export class Teller {
         this.show();
       },
     }));
-    ride = bar(wind, { now: () => cinema.time, most: () => cinema.plan?.total ?? 60, say: () => clock(cinema.time), go: (t) => cinema.seek(t / cinema.plan.total), by: 5 });
+    ride = bar(wind, { now: () => cinema.time, runs: () => cinema.runs, most: () => cinema.plan?.total ?? 60, say: () => clock(cinema.time), go: (t) => cinema.seek(t / cinema.plan.total), by: 5 });
     const aloud = recording || typeof speechSynthesis !== "undefined";
     const name = (on) => (play.textContent = on ? "Pause" : aloud ? "Read it aloud" : "Play");
     name(false);
     cinema.onPlay = name;
     cinema.onMute = () => ((play.textContent = "This browser can’t read aloud"), (play.disabled = true));
-    play.onclick = () => (["recorded", "aloud"].includes(cinema.mode) ? cinema.pause() : cinema.resume());
+    play.onclick = () => (cinema.speaks ? cinema.pause() : cinema.resume());
     const was = this.S.onFrame;
     this.S.onFrame = (s) => {
       const film = this.S.program?.film;

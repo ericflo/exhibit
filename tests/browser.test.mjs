@@ -1917,6 +1917,12 @@ test("a film page can be used with the keyboard, and its slider is still while t
   await p.evaluate(() => (document.activeElement.blur(), (window.told = 0), new MutationObserver(() => window.told++).observe(document.querySelector(".track input"), { attributes: true, attributeFilter: ["aria-valuetext"] })));
   await p.waitForFunction(() => window.exhibit.cinema.time > 3);
   assert.ok((await p.evaluate(() => window.told)) <= 1);
+  // On a slow computer the time of a recording stands still now and then. When the film is stopped, the slider has its time.
+  const still = () => p.evaluate(async () => { const { cinema: c } = window.exhibit, t = c.time; c.listen = () => c.S.R.clock; await new Promise((r) => setTimeout(r, 600)); const moved = c.time - t; delete c.listen; return [moved, window.told]; });
+  const before = await p.evaluate(() => window.told);
+  assert.deepEqual(await still(), [0, before]);
+  await p.evaluate(() => window.exhibit.cinema.pause());
+  await p.waitForFunction(() => Math.abs(document.querySelector(".track input").value - window.exhibit.cinema.time) < 0.02);
   // Copies of words in the code, and signs without a label, would be read out one by one.
   assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll(".code .over *")].filter((e) => e.textContent && !e.closest("[aria-hidden=true], [aria-label]")).map((e) => e.outerHTML)), []);
   await p.waitForSelector(".code .proof", { state: "attached" });

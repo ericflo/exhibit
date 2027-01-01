@@ -12,6 +12,7 @@ export function wind(figure, { when }) {
       shown = null;
     const ride = bar(slide, {
       now: () => S.R.clock,
+      runs: () => S.playing,
       most: () => far,
       say: () => `${S.R.clock.toFixed(1)} seconds`,
       go: (t) => {
@@ -28,10 +29,10 @@ export function wind(figure, { when }) {
     const tell = () => {
       const t = S.R.clock;
       far = Math.max(far, t);
+      ride();
       const text = `${t.toFixed(1)} s`;
       if (text === shown) return;
       shown = text;
-      ride();
       told.textContent = text;
       box.style.setProperty("--k", (t / far).toFixed(4));
     };

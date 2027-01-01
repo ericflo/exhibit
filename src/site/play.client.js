@@ -64,23 +64,23 @@ const clockwork = () => {
   const none = p.quiet || (!film && p.shaders.some((s) => s.fields.length));
   if (time.hidden !== none) time.hidden = none;
   if (hold.hidden !== p.quiet) hold.hidden = p.quiet;
-  const word = S.playing || (film && ["recorded", "aloud"].includes(cinema.mode)) || winding ? "Pause" : "Play";
+  const word = S.playing || (film && cinema.speaks) || winding ? "Pause" : "Play";
   if (hold.textContent !== word) hold.textContent = word;
   if (none) return;
   const t = film ? cinema.time : S.R.clock;
   far = film ? cinema.plan.total : Math.max(10, t, far);
   const k = (t / far).toFixed(4),
     key = k + t.toFixed(1);
+  ride();
   if (time.key === key) return;
   time.key = key;
-  ride();
   told.textContent = `${t.toFixed(1)} s`;
   time.style.setProperty("--k", k);
 };
 const pause = (on = piece.stage.playing) => {
   const { stage: S } = piece;
   if (!S.program) return;
-  if (S.program.film) return ["recorded", "aloud"].includes(cinema.mode) ? cinema.pause() : cinema.mode === "paused" && cinema.voice && cinema.audio ? cinema.resume() : ((S.playing = !on), (cinema.mode = on ? "paused" : "quiet"), S.paint(0));
+  if (S.program.film) return cinema.speaks ? cinema.pause() : cinema.mode === "paused" && cinema.voice && cinema.audio ? cinema.resume() : ((S.playing = !on), (cinema.mode = on ? "paused" : "quiet"), S.paint(0));
   if (on) S.hear(false);
   S.playing = !on;
   S.paint(0);
@@ -88,6 +88,7 @@ const pause = (on = piece.stage.playing) => {
 const when = () => (piece.stage.program?.film && cinema.plan ? cinema.time : piece.stage.R.clock);
 const ride = bar(slide, {
   now: when,
+  runs: () => piece.stage.playing || !!(piece.stage.program?.film && cinema.speaks),
   most: () => far,
   say: () => `${when().toFixed(1)} seconds`,
   go: (t) => {
@@ -276,7 +277,7 @@ const does = {
     piece.stage.playing = true;
     piece.stage.restart();
   },
-  aloud: () => (!piece.stage.program?.film ? piece.stage.hear() : ["recorded", "aloud"].includes(cinema.mode) ? cinema.hush() : cinema.resume()),
+  aloud: () => (!piece.stage.program?.film ? piece.stage.hear() : cinema.speaks ? cinema.hush() : cinema.resume()),
   async link() {
     const link = linkTo(piece.code.src, wall).then((to) => new URL(to, location.origin).href);
     link.then((url) => history.replaceState(null, "", url));

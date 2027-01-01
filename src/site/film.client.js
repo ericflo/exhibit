@@ -18,7 +18,7 @@ export async function film(el, { when, calm }) {
         seek.style.setProperty("--k", k.toFixed(4));
       },
     });
-    ride = bar(seek, { now: () => cinema.time, most: () => cinema.plan.total, say: () => clock(cinema.time), go: (t) => cinema.seek(t / cinema.plan.total), by: 5 });
+    ride = bar(seek, { now: () => cinema.time, runs: () => cinema.runs, most: () => cinema.plan.total, say: () => clock(cinema.time), go: (t) => cinema.seek(t / cinema.plan.total), by: 5 });
     // When it plays without sound, it skips the opening, where there is little to see.
     if (cinema.plan?.shots[1]) calm ? piece.stage.rests(cinema.plan.total - 0.1) : (piece.stage.R.clock = cinema.plan.shots[1].start);
     cinema.onPlay = (on) => {
@@ -26,6 +26,6 @@ export async function film(el, { when, calm }) {
       words.textContent = on ? "Pause" : "Play with sound";
     };
     cinema.onSilent = (on) => on && (words.textContent = "Pause (no sound)");
-    play.addEventListener("click", () => (["recorded", "aloud"].includes(cinema.mode) ? cinema.pause() : cinema.resume()));
+    play.addEventListener("click", () => (cinema.speaks ? cinema.pause() : cinema.resume()));
   });
 }

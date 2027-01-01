@@ -48,6 +48,13 @@ export class Cinema {
   get time() {
     return this.S.R.clock % this.plan.total;
   }
+  // Whether it plays with its voice. In quiet mode it plays without, and then the stage moves the clock.
+  get speaks() {
+    return ["recorded", "aloud"].includes(this.mode);
+  }
+  get runs() {
+    return this.speaks || this.S.playing;
+  }
   get over() {
     return this.time > this.plan.total - 1.4;
   }
@@ -63,12 +70,11 @@ export class Cinema {
       this.tune();
     }
     if (!this.film || !this.plan) return;
-    const t = this.time;
-    this.onTime?.(t / this.plan.total, this);
+    this.tell();
     const i = this.S.R.shot,
       shot = this.plan.shots[i];
     if (!shot) return;
-    const u = t - shot.start;
+    const u = this.time - shot.start;
     let k = shot.times.findIndex(([a, b], j) => u >= a && u < (shot.times[j + 1]?.[0] ?? b + 0.2));
     const key = i + ":" + k;
     if (key === this.lit) return;
@@ -79,6 +85,9 @@ export class Cinema {
     if (shot.span) code.band("said", ...this.lines(i));
     const w = this.words[i]?.[k];
     if (w) code.mark("said-word", w[0], w[1], "word");
+  }
+  tell() {
+    if (this.plan) this.onTime?.(this.time / this.plan.total, this);
   }
   // The lines that make the picture of a shot: the sentence with what is below it. For a sentence with nothing below it, those
   // before it in the scene too, and for the first one of a scene, the lines above it.
@@ -166,6 +175,7 @@ export class Cinema {
     this.S.playing = goesOn;
     // A film that has ended goes on showing its last picture.
     if (over && !goesOn) (this.S.R.clock = this.plan.total - 0.01), this.S.paint(0);
+    this.tell();
     this.onPlay?.(false);
   }
   resume() {
@@ -182,7 +192,7 @@ export class Cinema {
     const step = (now) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      if (!["recorded", "aloud"].includes(this.mode)) return;
+      if (!this.speaks) return;
       this.S.needs?.load(this.time, !this.held);
       if (this.short !== this.held) this.hold(!this.held);
       if (!this.held) {
