@@ -587,8 +587,8 @@ export class Runtime {
     });
   }
   // Returns the pictures that a loop made when it had the same inputs and the same place in the picture, or an empty note for
-  // new ones. While a film looks ahead at a shot, everything is made again, because it wants to know what is in it. If the
-  // inputs were different many times in a row, only every 16th frame is compared. What hasn't been used for 100 frames is
+  // new ones. While a film looks ahead at a shot, everything is made again, because it wants to know what is in it. If all
+  // inputs were different in many frames in a row, only every 16th frame is compared. What hasn't been used for 100 frames is
   // forgotten, or else a film would hold on to all of its scenes. Of the values that are computed late, only those count that
   // the pictures have used, because a clock in one of the others mustn't start here.
   newer = new Map();
@@ -596,8 +596,10 @@ export class Runtime {
   memory() {
     const R = this,
       id = (this.memories = (this.memories ?? 0) + 1);
-    let missed = 0;
+    let missed = 0,
+      turn = 0;
     return (uses) => {
+      if (turn !== R.frameNo) (turn = R.frameNo), missed++;
       if (R.drawn || R.eyes || (missed > 100 && R.frameNo % 16)) return new Note();
       if (R.frameNo - R.sorted > 100) (R.older = R.newer), (R.newer = new Map()), (R.sorted = R.frameNo);
       const at = `${id}|${R.site}|${R.k}|${R.asof ?? ""}`,
@@ -609,7 +611,6 @@ export class Runtime {
         R.newer.set(at, was);
         return was;
       }
-      missed++;
       return new Note(R, at, uses, by);
     };
   }
@@ -2348,13 +2349,15 @@ function layOut(pic, m, st, out) {
       return add(all, out);
     }
     case "sheet": {
-      // It covers the page anyway.
-      if (st.page) st = { ...st, page: null };
+      // What is on the page doesn't need what the change of scene says, so it is the same in the next frame. It also covers the
+      // page of the film.
+      const { paper = null, view, area = [-1, -1, 1, 1], next, ...on } = st;
+      if (on.page) on.page = null;
+      st = on;
       const last = (kind, marks) => marks.filter((x) => x.m === kind).at(-1);
       let all = flatten(pic.a, m, st),
         seen = m;
-      const { view } = st,
-        from = last("frame", all) && last("frame", flatten(pic.a, ID, st)).box;
+      const from = last("frame", all) && last("frame", flatten(pic.a, ID, st)).box;
       if (from && view && from.some((x, i) => !near(x, view[i]))) {
         const k = min((view[2] - view[0]) / (from[2] - from[0]), (view[3] - view[1]) / (from[3] - from[1])),
           to = (i) => (view[i] + view[i + 2] - k * (from[i] + from[i + 2])) / 2;
@@ -2362,12 +2365,11 @@ function layOut(pic, m, st, out) {
         all = flatten(pic.a, seen, st);
       }
       const own = last("paper", all.filter((x) => !x.over)),
-        page = own ?? st.paper ?? pic.plain,
+        page = own ?? paper ?? pic.plain,
         rest = sunk([...all.flatMap((x) => x.over ?? []), ...all.filter((x) => x.m !== "paper" && x.m !== "frame")]);
-      if (pic.next) st.next?.(own ?? st.paper ?? null);
+      if (pic.next) next?.(own ?? paper);
       if (page) {
-        const area = st.area ?? [-1, -1, 1, 1],
-          paint = page.paint && { ...page.paint, m: own ? page.paint.m : mul(m, page.paint.m), box: area },
+        const paint = page.paint && { ...page.paint, m: own ? page.paint.m : mul(m, page.paint.m), box: area },
           back = flatten({ m: "path", i: page.i, k: page.k, closed: true, fill: true, pts: framing(area) }, m, PLAIN);
         for (const x of back) Object.assign(x, { ink: page.c, alpha: 1, paint });
         inked(rest.filter(lit), page.on);
@@ -3539,16 +3541,17 @@ function matched(A, B, film) {
   // Two cameras look at the same place if there is a thing that is in both pictures. So are two groups the same, which have
   // their names from their first things, if a line has drawn something in both.
   const holds = (x) => x.m === "scene" || x.m === "layer",
-    groups = restB.map((j) => B[j]).filter(holds),
-    both = new Map(),
-    things = (x) => leaves(x.of).flatMap((y) => (x.m === "scene" ? [id(y), look(y)] : [id(y)])).filter((name) => name != null);
+    things = (x) => leaves(x.of).flatMap((y) => (x.m === "scene" ? [id(y), look(y)] : [id(y)])).filter((name) => name != null),
+    groups = restB.filter((j) => holds(B[j])).map((j) => ({ x: B[j], as: drawnAs(B[j]), names: null })),
+    both = new Map();
   for (const i of groups.length ? restA : []) {
     if (!holds(A[i])) continue;
-    const known = new Set(things(A[i])),
-      at = groups.findIndex((x) => drawnAs(x) === drawnAs(A[i]) && things(x).some((name) => known.has(name)));
+    const as = drawnAs(A[i]),
+      known = new Set(things(A[i])),
+      at = groups.findIndex((g) => g.as === as && (g.names ??= things(g.x)).some((name) => known.has(name)));
     if (at < 0) continue;
     both.set(A[i], i);
-    both.set(groups.splice(at, 1)[0], i);
+    both.set(groups.splice(at, 1)[0].x, i);
   }
   if (both.size) match((x) => both.get(x), true);
   const before = pairs.length;
