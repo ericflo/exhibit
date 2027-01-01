@@ -21,6 +21,7 @@ export function hasChip() {
 class Gpu extends Painter {
   grain = 1;
   need = [0, 0]; // the largest width and height of a picture since the last trim
+  edge = 1; // how many pixels there are around the picture of a fill, because browsers mix those at its edge with the next ones
   photos = new WeakMap(); // the texture of each photo
   constructor() {
     super();
@@ -182,10 +183,11 @@ class Gpu extends Painter {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, (this.speck ??= new Uint8Array(4)));
   }
-  use(p, { fbo, w, h, corner = [0, 0] }) {
-    const { gl } = this;
+  use(p, { fbo, w, h, corner }) {
+    const { gl, edge } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.viewport(...corner, w, h);
+    if (corner) gl.viewport(corner[0] - edge, corner[1] - edge, w + 2 * edge, h + 2 * edge);
+    else gl.viewport(0, 0, w, h);
     gl.useProgram(p.id);
     gl.uniform2f(this.loc(p, "uSize"), w, h);
     this.unit = 0;
@@ -211,10 +213,10 @@ class Gpu extends Painter {
   draw() {
     this.gl.drawArrays(this.gl.TRIANGLES, 0, 3);
   }
-  // The canvas itself, enlarged if needed. corner is where a picture begins on it, from the lower left.
-  screen(w, h, corner = [0, 0]) {
-    const { canvas, need } = this,
-      size = [w + corner[0], h + corner[1]];
+  // The canvas itself, enlarged if needed. corner is where the picture of a fill begins on it, from the lower left.
+  screen(w, h, corner) {
+    const { canvas, need, edge } = this,
+      size = corner ? [w + corner[0] + edge, h + corner[1] + edge] : [w, h];
     size.forEach((v, i) => (need[i] = Math.max(need[i], v)));
     if (canvas.width < size[0] || canvas.height < size[1]) {
       canvas.width = Math.max(size[0], canvas.width);

@@ -244,7 +244,7 @@ const sized = (body, scale = "") => (/\bonePixel\b/.test(body) ? `  float onePix
 // is how much the bright parts are compressed.
 const ONSCREEN = `
 uniform float uSeed, uSheer, uGrain, uMask, uClear;
-uniform vec2 uCorner;
+uniform vec2 uCorner; // where the picture begins on the screen. Beyond its edge its last pixels are repeated.
 float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43758.5453); }
 vec3 shoulder(vec3 x) { return mix(x, .82 + .18 * (1. - exp(-(x - .82) / .42)), step(.82, x)); }
 vec4 onScreen(vec4 t, vec3 b, float heat, vec2 p) {
@@ -265,7 +265,8 @@ vec4 onScreen(vec4 t, vec3 b, float heat, vec2 p) {
   // A layer of light is transparent where there is no light.
   return uClear > 0. ? vec4(c, max(a, max(c.r, max(c.g, c.b)))) : vec4(h, mix(1., clamp(max(h.r, max(h.g, h.b)), 0., 1.), uSheer));
 }`;
-// The color of a shape comes right to the screen, where uCorner is the corner of its picture, unless it has to be blurred first.
+const INSIDE = "clamp(gl_FragCoord.xy - uCorner, vec2(.5), uSize - .5)";
+// The color of a shape comes right to the screen, unless it has to be blurred first.
 const FILL = ONSCREEN + `
 uniform bool uShow;
 vec4 filled(vec4 c, vec2 p) { return uShow ? onScreen(c, vec3(0.), 0., p) : c; }`;
@@ -286,7 +287,7 @@ const onGlobe = (body, pixel) => `  vec2 seen = (uMove * vec3(place(${pixel} + u
 ${sized(body, "uDense * length(uMove[0].xy) * length(uTurn[0]) / max(n.z, .1) * ")}`;
 export function paintSource(s) {
   const body = linesOf(s),
-    pixel = s.skin ? "(gl_FragCoord.xy - uCorner)" : "gl_FragCoord.xy",
+    pixel = s.skin ? INSIDE : "gl_FragCoord.xy",
     end = (color) => (s.skin ? `filled(${color}, ${pixel})` : color);
   return HEAD + uniforms(s) + library(body) + (s.skin ? FILL : "") + `
 uniform vec2 uJitter;
@@ -396,7 +397,7 @@ export const SHOW = POST + ONSCREEN + `
 uniform sampler2D uHeat;
 uniform float uBloom;
 void main() {
-  vec2 p = gl_FragCoord.xy - uCorner, q = p / uSize;
+  vec2 p = ${INSIDE}, q = p / uSize;
   o = onScreen(texture(uTex, q), texture(uMore, q).rgb * uBloom, uBloom > 0. ? max(uSheer, texelFetch(uHeat, ivec2(0), 0).r) : 0., p);
 }`;
 

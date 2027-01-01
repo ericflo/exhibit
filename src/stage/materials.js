@@ -15,7 +15,7 @@ const KEEP = 90, // how many frames a picture is kept when it isn't used
   REST = 4, // after how many equal frames a picture counts as one that stays the same
   MOST = 4096, // the largest width and height of a picture, and of a sheet
   ROOM = 2 ** 22, // and how many pixels a sheet with several pictures may have
-  GAP = 2; // how many empty pixels are between two pictures
+  GAP = 2; // how many pixels are between two pictures
 export class Materials {
   // copy(from, w, h, old) turns what the painter has drawn into an image, which can have room to the right and below. old is one
   // that isn't needed any more, and free(image) gives back the memory of one. draw is for the pictures that a shader reads. With
@@ -201,9 +201,10 @@ export class Materials {
   // own picture is made alone.
   make() {
     const due = [...this.due.values()],
-      some = (test) => inRows(due.filter(test));
+      { edge = 0 } = this.painter,
+      some = (test) => inRows(due.filter(test), edge);
     this.due.clear();
-    for (const x of due) if (x.alone) this.print(...inRows([x]));
+    for (const x of due) if (x.alone) this.print(...inRows([x], edge));
     for (const sheet of [...some((x) => !x.alone && x.moves), ...some((x) => !x.alone && !x.moves)]) this.print(sheet);
   }
   print({ w, h, all }) {
@@ -225,18 +226,18 @@ export class Materials {
     this.images.clear();
   }
 }
-// Puts pictures next to each other in rows, the highest ones first. Returns sheets that have a size and their pictures, each with its
-// place from the left and from the top.
-function inRows(pictures) {
+// Puts pictures next to each other in rows, the highest ones first. Each has an edge around it. Returns sheets that have a size and
+// their pictures, each with its place from the left and from the top.
+function inRows(pictures, edge) {
   const sheets = [],
-    wide = Math.max(Math.ceil(Math.sqrt(pictures.reduce((sum, { w, h }) => sum + (w + GAP) * (h + GAP), 0))), ...pictures.map((x) => x.w));
+    wide = Math.max(Math.ceil(Math.sqrt(pictures.reduce((sum, { w, h }) => sum + (w + GAP) * (h + GAP), 0))), ...pictures.map((p) => p.w)) + 2 * edge;
   let sheet, x, y, tall;
   for (const p of [...pictures].sort((a, b) => b.h - a.h)) {
-    if (sheet && x + p.w > wide) (x = 0), (y += tall + GAP), (tall = p.h);
-    if (!sheet || y + p.h > MOST || wide * (y + p.h) > ROOM) sheets.push((sheet = { w: 0, h: 0, all: [] })), (x = y = 0), (tall = p.h);
+    if (sheet && x + p.w + edge > wide) (x = edge), (y += tall + GAP), (tall = p.h);
+    if (!sheet || y + p.h > MOST || wide * (y + p.h) > ROOM) sheets.push((sheet = { w: 0, h: 0, all: [] })), (x = y = edge), (tall = p.h);
     sheet.all.push([p, x, y]);
-    sheet.w = Math.max(sheet.w, x + p.w);
-    sheet.h = Math.max(sheet.h, y + p.h);
+    sheet.w = Math.max(sheet.w, x + p.w + edge);
+    sheet.h = Math.max(sheet.h, y + p.h + edge);
     x += p.w + GAP;
   }
   return sheets;
