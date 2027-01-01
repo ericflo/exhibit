@@ -597,7 +597,7 @@ function byEdges(C, n, p, x, y, { left, right, top, bottom }) {
   const d = joinDim(C, n, joinDim(C, n, p.t.d, x.t.d), y.t.d);
   return C.val({ ...p.t, d, u: p.t.u || x.t.u || y.t.u, loose: undefined, free: false }, `R.edged(${C.js(p)}, "${across}", ${C.js(x)}, "${up}", ${C.js(y)})`, any(p, x, y));
 }
-// Which side the pictures of a row or a column line up at. It can take the place of the distance: row(top) { … }
+// Which side the pictures of a row or a column line up at. It can take the place of the distance: row(top)
 function lineUp(C, S, n, gap, side, down, both) {
   [gap, side] = [gap, side].map((v) => v && C.sided(v.t.k === "range" ? C.settle(v, v.node ?? n, S) : v, n, true));
   if (gap?.t.side && !side) [gap, side] = [null, gap];
@@ -701,7 +701,7 @@ def("slide(p: pic, k: plain, from: any?)", "A picture that comes from outside of
   C.val(p.t, `R.slide(${n.id}, ${C.js(p)}, ${C.js(k)}, "${sideOf(C, n, from, "x by slide(left)") ?? "right"}", [${n.s}, ${n.e}])`, any(p, k)), { eg: "square(1).slide(0..1)" });
 change("cut(p: pic, k: plain)", "A picture that is there at once, as soon as k is above 0. Write it as x by cut, or film by cut for the change between scenes.", "cut", { eg: '"now".size(1).cut(0..1)' });
 def("push(old: pic, new: pic, k: plain, from: any?)", "For film by push: the next scene comes from the right and pushes the last one out of the frame. With film by push(bottom) it comes from below, and left and top work as well.", (C, S, n, { old, new: next, k, from }) =>
-  C.val(C.layers(old.t, next.t, n), `R.push(${n.id}, ${C.js(old)}, ${C.js(next)}, ${C.js(k)}, "${sideOf(C, n, from, "film by push(bottom) { … }") ?? "right"}", [${n.s}, ${n.e}])`, any(old, next, k)), { eg: "push(circle(1), square(2), 0..1)" });
+  C.val(C.layers(old.t, next.t, n), `R.push(${n.id}, ${C.js(old)}, ${C.js(next)}, ${C.js(k)}, "${sideOf(C, n, from, "film by push(bottom)") ?? "right"}", [${n.s}, ${n.e}])`, any(old, next, k)), { eg: "push(circle(1), square(2), 0..1)" });
 change("glow(p: pic)", "Draw a picture as light, which is added to what was drawn before it.", "glow");
 // With by, these get a k that speeds up and slows down again. The others above have a movement of their own.
 for (const name of ["draw", "fade", "scale"]) STD[name].soft = true;
@@ -803,6 +803,7 @@ def("grid(pics: list, columns: plain, gap: any?, side: any?)", "Pictures in rows
   return C.val(mixed(d) ? pic("*", { free: true }) : pic(d, { u, free: true }), `R.grid(${e}, ${C.js(columns)}, ${gap ? C.js(gap) : "null"}${side || ", null"}, [${n.s}, ${n.e}])`, any(pics, columns, gap));
 }, { eg: "grid(5) { circle(k / 25) for k in 1..20 }" });
 
+def("group(p: pic)", "Several pictures as one. What stands behind it is for all of them: group.at(3, 0) #red, with the pictures in the lines below it.", (C, S, n, { p }) => p, { eg: "group.spin(20°)\n  square(1)\n  circle(0.3).at(1, 1) #coral" });
 change("behind(p: pic)", "Draw a picture behind everything else on the page, like a wire that leads to a card that is there already. In a film, it stays in front of what stands above the sentences of its scene.", "behind", { eg: "square(1).behind" });
 change("loose(p: pic)", "A picture that takes no room. What is around it or next to it is placed as if it weren’t there, so nothing else moves when it does.", "loose", { eg: "square(1).loose" });
 

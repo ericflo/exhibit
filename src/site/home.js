@@ -15,7 +15,7 @@ const cues = (name) => {
   const { src, program: P } = program(name),
     { shots, span } = P.film;
   const starts = shots.map((s) => src.lastIndexOf("\n", s.say.span[0]) + 1);
-  const cut = [...starts, src.lastIndexOf("}", span[1])];
+  const cut = [...starts, src[span[1] - 1] === "}" ? src.lastIndexOf("}", span[1]) : span[1]];
   return `${paint(src, span[0], starts[0] - 1)}${starts.map((a, i) => `<span data-shot="${i}">${paint(src, a, cut[i + 1] - 1)}</span>`).join("")}${paint(src, cut.at(-1), span[1])}`;
 };
 

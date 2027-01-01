@@ -1931,6 +1931,24 @@ test("a film page can be used with the keyboard, and its slider is still while t
   p.wrongs = p.wrongs.filter((w) => !/404/.test(w));
   await done(p);
 });
+test("a new line is indented if it belongs to the one before, and Backspace goes back to an earlier one", { skip }, async () => {
+  const p = await open("/play/#new");
+  await p.waitForFunction(() => window.exhibit?.stage.program);
+  const typed = async (...lines) => {
+    await p.locator("textarea").click({ position: { x: 5, y: 5 } });
+    await p.keyboard.press("Control+A");
+    for (const [i, line] of lines.entries()) {
+      if (i) await p.keyboard.press("Enter");
+      for (const part of line.split(/(<)/)) await (part === "<" ? p.keyboard.press("Backspace") : p.keyboard.type(part));
+    }
+    return p.evaluate(() => [window.exhibit.code.src, window.exhibit.stage.fault?.message]);
+  };
+  assert.deepEqual(await typed("film", '"One two."', "circle(1)", '<"Three four."', "row(1)", "square(1)", "circle(1)", "<<<x = 3"), [
+    'film\n  "One two."\n    circle(1)\n  "Three four."\n    row(1)\n      square(1)\n      circle(1)\nx = 3', undefined]);
+  assert.deepEqual(await typed("b = flow (y: 2)", "y' = -1", "<dot((0, b.y))", "f(x) =", "x²", "<for k in 1..3", "dot((k, f(k)))", "<circle(1)", "circle(2)"), [
+    "b = flow (y: 2)\n  y' = -1\ndot((0, b.y))\nf(x) =\n  x²\nfor k in 1..3\n  dot((k, f(k)))\ncircle(1)\ncircle(2)", undefined]);
+  await done(p);
+});
 test("Tab goes through the code, and in code that somebody has typed it indents", { skip }, async () => {
   const p = await open("/play/#new");
   await load(p, "a = 3\nw = 1..2\ndot((a, w))");

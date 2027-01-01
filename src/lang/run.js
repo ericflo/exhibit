@@ -1247,7 +1247,7 @@ export class Runtime {
     return { m: "place", a, ref, dx, dy, gap, side };
   }
   grid(items, columns, gap, side, at) {
-    if (!(round(columns) >= 1)) throw new Fault("A grid needs at least one column.", at, "The first number is how many columns it has: grid(3) { … }");
+    if (!(round(columns) >= 1)) throw new Fault("A grid needs at least one column.", at, "The first number is how many columns it has, as in grid(3).");
     return kept({ m: "row", items, gap, columns: round(columns), side });
   }
   row(pics, gap, down, side) {
@@ -2242,7 +2242,7 @@ function layOut(pic, m, st, out) {
       return pic.fade < 1 ? add(veil(flatten(pic.a, m, next), pic.fade), out) : flatten(pic.a, m, next, out);
     }
     case "layer": {
-      if (pic.shutter != null && st.space) throw new Fault("A shutter belongs to the camera, and this picture is in front of one.", pic.at, "Write it after seen: { … }.seen(eye).shutter(0.2s)");
+      if (pic.shutter != null && st.space) throw new Fault("A shutter belongs to the camera, and this picture is in front of one.", pic.at, "Write it after seen: town.seen(eye).shutter(0.2s)");
       if (pic.shutter === 0) return flatten(pic.a, m, st, out);
       const page = !st.whole && !st.page && pic.page,
         all = flatten(pic.a, m, page ? { ...st, page } : st),

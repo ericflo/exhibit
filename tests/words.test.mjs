@@ -102,10 +102,10 @@ film by wipe in 0.6s {
 }`;
   const film = compile(src);
   const sign = (words, back = 0) => about(src, src.indexOf(words) + words.length - 1 - back, film).sign;
-  assert.equal(sign("film by"), "film by wipe { … }");
+  assert.equal(sign("film by"), "film by wipe");
   assert.equal(sign("film by wipe in"), "film by wipe in 0.6s");
-  assert.equal(sign('"Two" by'), "film by wipe { … }");
-  assert.equal(sign("scene"), 'scene "Title" { … }');
+  assert.equal(sign('"Two" by'), "film by wipe");
+  assert.equal(sign("scene"), 'scene "Title"');
   assert.equal(sign("circle(on) on"), 'circle(1) on "word"');
   assert.equal(sign("circle(on"), "on", "a name like any other");
   assert.equal(sign("until"), 'circle(1) until "word"');
@@ -167,6 +167,19 @@ film {
 column { "nine" }`;
   assert.deepEqual(said(script), ['"Two,"', '"Seven {x} eight."']);
   assert.deepEqual(said('film { "One." }'), ['"One."']);
+  const lines = `"title"
+film
+  scene "A" by push in 1s
+    row
+      "three"
+    "Two,"                 -- a comment
+      "five"
+      "six".bold
+    "Seven {x} eight."
+  "Nine."
+row
+  "ten"`;
+  assert.deepEqual(said(lines), ['"Two,"', '"Seven {x} eight."', '"Nine."']);
   assert.deepEqual(said('film {\n  scene "A" {\n    "One.'), [], "while somebody is typing");
 });
 test("numbers and signs are paler, but not the value of a name or a range", () => {
@@ -203,7 +216,7 @@ film {
   assert.match(tip("bottom").say, /lower edge/);
   assert.match(tip("a.name, 2, left").say, /edge of the other one/);
   assert.equal(tip("(...").sign, "(...r, x: 1)");
-  assert.equal(tip("by mix").sign, 'scene "Title" by mix { … }');
+  assert.equal(tip("by mix").sign, 'scene "Title" by mix');
   assert.match(tip("#sheet").say, /sheet of paper/);
   const gold = tip("top) #gold");
   assert.equal(gold.say, "A color of this program: inked(#f7b300).");
@@ -286,7 +299,7 @@ test("the parts of a flow's state", () => {
     const p = compile(src);
     p.frame();
     const a = about(src, src.indexOf("at'"), p);
-    assert.match(a.say, /Its equation is in these braces/, from);
+    assert.match(a.say, /One of the flow’s equations says how it changes/, from);
   }
 });
 test("the value of a flow with speed", () => {

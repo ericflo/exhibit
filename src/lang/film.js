@@ -11,10 +11,10 @@ const P = Compiler.prototype;
 P.turns = function (id) {
   return !this.dials.has(id) && this.timed.get(id)?.k === "move";
 };
-// film { "words" picture … }. The words set the timing: each shot lasts as long as it takes to say, its
+// A film is a list of sentences with pictures. The words set the timing: each shot lasts as long as it takes to say, its
 // ranges play during that time, and each picture is blended into the next one.
 P.x_film = function (n, S) {
-  if (this.film) this.fail(n, "A program can only have one film.", "Put all sentences between the same braces, and use scenes to divide them.");
+  if (this.film) this.fail(n, "A program can only have one film.", "Put all sentences below the same “film”, and use scenes to divide them.");
   if (!n.scenes.length) this.fail(n, "This film has no sentences.", 'For example: film { "This is a circle." circle(1) }');
   const inner = this.scope(S, S, { wide: true });
   this.declare(n, inner);
@@ -380,7 +380,7 @@ P.x_cue = function (n, S) {
   if (n.cue?.rest) {
     const at = { s: n.cue.span[0], e: n.cue.span[1] };
     if (!this.held?.has(n.id) && !this.loose) this.fail(at, "Only a picture below a sentence of a film can stay until the end.", "It goes at the end of the picture’s line. What is above the sentences is there for the whole scene anyway.");
-    if (n.how || n.takes || n.every || n.cue.wait || n.cue.shift) this.fail(at, "This picture leaves with its scene, so it has no motion or time of its own.", "How a scene changes is written in front of it: film by wipe { … }, or scene \"Two\" by wipe { … }.");
+    if (n.how || n.takes || n.every || n.cue.wait || n.cue.shift) this.fail(at, "This picture leaves with its scene, so it has no motion or time of its own.", "How a scene changes is written in front of it: film by wipe, or scene \"Two\" by wipe.");
     return this.ev(n.a, S);
   }
   if (n.joins && !this.growing) return this.ev(n.a, S);

@@ -53,6 +53,7 @@ export const OPENERS = {
   import: ["There are no imports.", "The whole library is available in every program."],
   from: ["There are no imports.", "The whole library is available in every program."],
   while: ["There’s no “while”.", "Use for with a range, or a flow for something that changes with time."],
+  elif: ["There’s no “elif”.", "Write “else if”."],
   print: ["There’s no “print”.", "A value on a line of its own is shown."],
 };
 export const SIGNS = {

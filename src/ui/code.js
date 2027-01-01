@@ -89,17 +89,39 @@ export function paintCode(src, tints = new Map()) {
 // The sentences that the narrator of a film says: the texts that are alone on a line, directly in the film or in a scene
 function narration(src, toks) {
   const out = new Set(),
+    // The blocks around this place. reel: whether this is a film or a scene. If its lines are indented and not in braces, col
+    // is the column of the line that it belongs to, and inner the one in which its own lines begin.
     open = [];
   let line = 0; // where the line begins
-  const ends = (i) => !toks[i] || toks[i].k === "eof" || src.slice(toks[i - 1].e, toks[i].s).includes("\n");
+  const ends = (i) => !toks[i] || toks[i].k === "eof" || src.slice(toks[i - 1].e, toks[i].s).includes("\n"),
+    reel = (i) => ["film", "scene"].includes(toks[i].v) && toks[i].k !== "str";
   toks.forEach((t, i) => {
-    if (i && ends(i)) line = i;
+    if (i && ends(i)) {
+      while (open.at(-1)?.col >= t.col) open.pop();
+      if (reel(line) && toks[i - 1].v !== "{" && t.col > toks[line].col) open.push({ reel: true, col: toks[line].col, inner: t.col });
+      line = i;
+    }
+    const now = open.at(-1);
     if (t.k === "str") {
-      if (open.at(-1) && (i === line || toks[i - 1].v === "{") && (ends(i + 1) || toks[i + 1].v === "}")) out.add(i);
-    } else if (t.v === "{") open.push(["film", "scene"].includes(toks[line].v));
+      if (now?.reel && (i === line ? !now.inner || t.col === now.inner : toks[i - 1].v === "{") && (ends(i + 1) || toks[i + 1].v === "}")) out.add(i);
+    } else if (t.v === "{") open.push({ reel: reel(line) });
     else if (t.v === "}") open.pop();
   });
   return out;
+}
+// Whether the next line is going to belong to this one and is indented more
+function opens(src) {
+  const toks = glean(src).filter((t) => t.k !== "eof"),
+    last = toks.at(-1),
+    first = toks.findLast((t, i) => t.nl || !i);
+  if (!last || src.slice(last.e).includes("\n")) return false;
+  // What a name on the left stands for begins after the =, as in ball = flow (y: 2, y': 0).
+  const line = toks.slice(toks.indexOf(first)),
+    words = line.slice(line.findLastIndex((t) => t.k === "op" && ["=", "=>"].includes(t.v)) + 1),
+    heads = (...names) => words[0] && words[0].k !== "str" && names.includes(words[0].v);
+  if (last.k === "str") return heads("scene") || narration(src, toks).has(toks.length - 1);
+  if (["{", "(", "[", "=", "=>", "then", "else"].includes(last.v)) return true;
+  return heads("film", "scene", "flow", "for", "if", "pause", "row", "column", "grid", "group") && !words.some((t) => t.k !== "str" && ["{", "then"].includes(t.v));
 }
 // Colors source text. With two positions it returns only the part between them, colored as in the whole.
 export function codeHtml(src, tints, from = 0, to = Infinity) {
@@ -273,11 +295,14 @@ export class Code {
         to = this.leadAt(i) ?? this.leadAt(i - 1);
       if (to) e.preventDefault(), follow(to);
     } else if (e.key === "Enter") {
-      const before = this.src.slice(0, this.box.selectionStart);
-      const line = before.slice(before.lastIndexOf("\n") + 1);
-      const inner = /[{([]\s*$/.test(line) ? "  " : "";
-      const pad = line.match(/^ */)[0] + inner;
+      const before = this.src.slice(0, this.box.selectionStart),
+        pad = /^ */.exec(before.slice(before.lastIndexOf("\n") + 1))[0] + (opens(before) ? "  " : "");
       if (pad) e.preventDefault(), this.type("\n" + pad);
+    } else if (e.key === "Backspace" && !mod && !this.box.readOnly && this.box.selectionStart === this.box.selectionEnd) {
+      // In front of a line it goes back to the one that this line could belong to.
+      const { selectionStart: i } = this.box,
+        pad = /(?:^|\n)( +)$/.exec(this.src.slice(0, i))?.[1];
+      if (pad) e.preventDefault(), this.box.setSelectionRange(i - (pad.length % 2 || 2), i), this.type("");
     } else if (e.key === ")" && !this.box.readOnly && this.closed()) {
       // The closing sign is already there, so step over it.
       e.preventDefault();

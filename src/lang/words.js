@@ -21,11 +21,11 @@ const MARK = {
   when: ["when x < 0 => x' = 1", "Changes something at the instant a condition becomes true."],
   again: ["again", "Goes back to the start."],
   stop: ["stop", "Ends the flow and leaves it where it is. “stop x” ends it with the value x."],
-  film: ['film { "Words." picture }', "A list of sentences and pictures. Each picture stays for as long as its sentence takes to say."],
-  scene: ['scene "Title" { … }', "A part of a film, with its own names, frame and paper. The title isn’t read aloud."],
+  film: ["film", "The sentences and pictures in the lines below. Each picture stays for as long as its sentence takes to say."],
+  scene: ['scene "Title"', "A part of a film, with its own names, frame and paper. The title isn’t read aloud."],
   pause: ["pause 1.5s", "Silence. The pictures below it come when it begins, and with nothing below it, the picture stays."],
   pictures: ["pictures by pop until end", "How the pictures of this film or scene come in and go away, unless a picture says so itself."],
-  change: ["film by wipe { … }", "The function that draws the change from one scene to the next. It gets the old picture, the new one and a number that goes from 0 to 1. A function that brings one picture in, like push, brings in the new scene."],
+  change: ["film by wipe", "The function that draws the change from one scene to the next. It gets the old picture, the new one and a number that goes from 0 to 1. A function that brings one picture in, like push, brings in the new scene."],
   lasts: ["film by wipe in 0.6s", "How long the change from one scene to the next takes."],
   enter: ['circle(1) on "word"', "The picture comes in when the narrator says this word."],
   until: ['circle(1) until "word"', "The picture goes away when the narrator says this word."],
@@ -61,7 +61,7 @@ const MARK = {
   "++": ["xs ++ ys", "Joins two lists."],
   "...": ["[first, ...rest]", "The remaining items."],
   same: ["(...r, x: 1)", "All fields of the record r. Those that are written after it replace its own."],
-  mixes: ['scene "Title" by mix { … }', "The last picture of the scene before turns into the first one of this scene."],
+  mixes: ['scene "Title" by mix', "The last picture of the scene before turns into the first one of this scene."],
   "+=": ["x += 1", "Adds this to the value it had."],
   "-=": ["x -= 1", "Subtracts this from the value it had."],
   others: ["others", "The other things in this flow."],
@@ -73,7 +73,7 @@ const EDGE = Object.fromEntries(["left", "right", "top", "bottom"].map((x) => [x
 EDGE.center = "The middle. A picture at this place has its own middle there.";
 const AXIS = { x: "The horizontal coordinate.", y: "The vertical coordinate.", z: "The depth. Larger is closer to the viewer." };
 // Words that the editor can complete, and what follows them.
-const OPENING = { flow: "flow ", film: "film {", when: "when ", keep: "keep ", again: "again", stop: "stop", scene: 'scene "', until: 'until "', pause: "pause ", pictures: "pictures " };
+const OPENING = { flow: "flow ", film: "film", when: "when ", keep: "keep ", again: "again", stop: "stop", scene: 'scene "', until: 'until "', pause: "pause ", pictures: "pictures " };
 const IN_FILMS = ["scene", "until", "pause", "pictures"];
 
 const holds = (n, i) => n.e == null || (n.s <= i && i < n.e);
@@ -318,7 +318,7 @@ export function about(src, i, program = null) {
     if (own.kind === "input") return tell(base, `${is ? is + ", an input" : "An input"} of ${d.k === "def" ? d.name.replace(/\?$/, "") : "this function"}.`, more);
     if (own.kind === "nth") return tell(base, "The number of the item, counted from 1.", more);
     if (own.kind === "item") return tell(base, `Goes through ${squeeze(src.slice(d.over.s, d.over.e))}.`, more);
-    if (own.kind === "flowing") return tell(base, `${is || "A part of the flow"}. Its equation is in these braces.`, more);
+    if (own.kind === "flowing") return tell(base, `${is || "A part of the flow"}. One of the flow’s equations says how it changes.`, more);
     const dial = d.a?.k === "range" && good.dials.get(d.a.id);
     if (d.moves && !comment(src, d)) return tell(base, `${kind(what?.k === "range" ? what.of : (what ?? { k: "num" }))}. It changes below a later sentence.`, more);
     return tell(base, comment(src, d) || (dial ? `${is}. You can drag it here or in the picture.` : is ? is + "." : ""), { ...more, read: own.root && !["pic", "fn", "film"].includes(what?.k) ? base : undefined, tint: tintIn(good, base) });
