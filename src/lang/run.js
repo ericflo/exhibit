@@ -3848,6 +3848,8 @@ const linesOf = (pic, scenes) => {
 // The same on their way, by the motion that a film has for them. k: how much of each one is there
 const onItsWay = (pic, { how, soft, takes }, k, scenes) => ({ k: min(1, max(0, k)), atOnce: !takes, lines: how && k > 0 && k < 1 ? linesOf(pic, scenes).map((p) => how(p, soft ? ease(k) : k)) : null });
 export function morph(A, B, t, film) {
+  const stays = (a, b) => alike(a, b) && !a.gone && !b.own && !b.yet && !isSound(b);
+  if (A.length === B.length && A.every((a, i) => stays(a, B[i]))) return t < 0.5 ? A : B;
   // How the marks of the two pictures were numbered before some of them became a group
   let were = null,
     was = null;
@@ -3960,14 +3962,29 @@ const halfway = (a, b, k) => {
   if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((x, i) => halfway(x, b[i], k));
   return k < 0.5 ? a : b;
 };
+// Whether two marks look the same, whatever has drawn them. In a change most things stay as they are, and those need no new marks.
+const WHENCE = new Set(["w", "called", "maker", "kin", "came", "heard", "own", "gone"]);
+function alike(a, b) {
+  if (a === b) return true;
+  let more = 0;
+  for (const k in a) {
+    if (WHENCE.has(k)) continue;
+    const [x, y] = [a[k], b[k]];
+    if (x !== y && !(k === "of" ? y?.length === x.length && x.every((z, i) => alike(z, y[i])) : k === "pts" ? y?.length === x.length && x.every((p, i) => unchanged(p, y[i])) : unchanged(x, y))) return false;
+    more++;
+  }
+  for (const k in b) if (!WHENCE.has(k)) more--;
+  return !more;
+}
 function lerp(a, b, k, same, film) {
   if (k <= 0) return [a];
   if (k >= 1) return [b];
+  if (alike(a, b)) return [k < 0.5 ? a : b];
   if (a.m === "spot") return [];
   if (a.m === "frame") return [{ ...b, alpha: L(a.alpha, b.alpha, k), wide: L(a.wide, b.wide, k), box: Lp(a.box, b.box, k) }];
   // A pattern can't be between two others, so the second paper fades in on top of the first one.
   if (a.m === "paper") return a.paint || b.paint || a.over || b.over ? [a, { ...b, alpha: b.alpha * k }] : [{ ...b, alpha: L(a.alpha, b.alpha, k), c: { mix: [a.c, b.c, k] }, on: { mix: [a.on, b.on, k] } }];
-  const base = { ...(k < 0.5 ? a : b), i: b.i, k: b.k, alpha: L(a.alpha, b.alpha, k), thick: L(a.thick, b.thick, k), ink: unchanged(a.ink, b.ink) ? a.ink : { mix: [a.ink, b.ink, k, a.i, b.i] }, from: a.i };
+  const base = { ...(k < 0.5 ? a : b), i: b.i, k: b.k, alpha: L(a.alpha, b.alpha, k), thick: L(a.thick, b.thick, k), ink: unchanged(a.ink, b.ink) ? a.ink : { mix: [a.ink, b.ink, k, a.i, b.i] } };
   if (a.lift || b.lift) base.lift = Lp(a.lift ?? [0, 0, b.lift[2]], b.lift ?? [0, 0, a.lift[2]], k);
   for (const x of ["pen", "tip"]) if (a[x] != null && b[x] != null) base[x] = L(a[x], b[x], k);
   for (const x of ["paint", "mask"]) if (a[x] && b[x]) base[x] = between(a[x], b[x], k);
@@ -3978,8 +3995,9 @@ function lerp(a, b, k, same, film) {
   if (a.m === "layer") {
     if (b.m !== "layer") return k < 0.5 ? [a] : [b];
     if (a.clip && b.clip) base.clip = halfway(a.clip, b.clip, k);
+    if (a.blur || b.blur) base.blur = L(a.blur ?? 0, b.blur ?? 0, k);
     if (a.shutter && b.shutter) (base.shutter = [b.shutter[0], L(a.shutter[1], b.shutter[1], k), a.shutter[0]]), (base.way = Lp(a.way, b.way, k));
-    return [{ ...base, blur: L(a.blur ?? 0, b.blur ?? 0, k), of: morph(a.of, b.of, k, film && { ...film, late: null }) }];
+    return [{ ...base, of: morph(a.of, b.of, k, film && { ...film, late: null }) }];
   }
   if (a.m === "scene") return [{ ...base, eye: flown(a.eye, b.eye, k), at: Lp(a.at, b.at, k), size: L(a.size, b.size, k), of: morph(a.of, b.of, k, film && { ...film, late: null }), picture: undefined }];
   if (a.m === "dot" && b.m === "dot") return [{ ...base, p: Lp(a.p, b.p, k) }];
