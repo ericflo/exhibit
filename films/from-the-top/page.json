@@ -1,0 +1,418 @@
+{
+ "stamp": "e5d448a89d971e940d4158ba2470c60eeac6f6c843bf7bff4542a07662780e43",
+ "sound": {"sha256":"2efa1746265d94e6f9a50b26acef25b085d88868f1ac994c871c001a5ef4ddc8","bytes":7574745},
+ "size": [1080,1350],
+ "total": 295.02,
+ "lines": 1264,
+ "poster": {"at":31.8,"colors":["#17131b","#fff1d6"],"button":{"at":0.93,"on":"ink"}},
+ "flash": 0,
+ "scenes": [
+  {
+   "title": "One GPU",
+   "from": 0,
+   "to": 28.39,
+   "still": 23.88,
+   "said": [
+    [0.16,"Thirty-two coding agents share one GPU."],
+    [3.44,"They all use the same open model, Qwen4, and each of them has read about 256,000 tokens."],
+    [
+     10.23,
+     "Only six can run, because each one needs five gigabytes for its KV cache, and then the GPU's memory is full."
+    ],
+    [
+     17.32,
+     "A new method called LastKV brings that down to about one, so all thirty-two agents can run at once."
+    ],
+    [24.14,"Together, they then write two and a half times as many tokens per second."]
+   ]
+  },
+  {"title":"From the Top","from":28.39,"to":32.53,"still":32.43,"said":[]},
+  {
+   "title": "Attention",
+   "from": 32.53,
+   "to": 52.17,
+   "still": 51.9,
+   "said": [
+    [
+     32.62,
+     "When Qwen4 reads this text and gets to the word river, its layers look back at the tokens before it."
+    ],
+    [39.22,"The token makes a query, and compares it with a key from each of them."],
+    [43.28,"The better a key fits, the more of that token's value goes into the result."],
+    [47.87,"Here, 88 percent comes from the three tokens of Eiffel Tower."]
+   ]
+  },
+  {
+   "title": "The KV cache",
+   "from": 52.17,
+   "to": 75.43,
+   "still": 70.31,
+   "said": [
+    [52.28,"In Qwen4, a key is a list of 512 numbers, and so is a value."],
+    [
+     57.66,
+     "They stay the same while the model reads on, so it computes them once and keeps them in its KV cache."
+    ],
+    [
+     63.67,
+     "This is the whole cache for our fourteen tokens, with a dot for each number and a row for each layer that stores them."
+    ],
+    [70.51,"Ten of Qwen4's forty layers do, which makes twenty kilobytes for each token."]
+   ]
+  },
+  {
+   "title": "Five gigabytes",
+   "from": 75.43,
+   "to": 81.6,
+   "still": 81.5,
+   "said": [[75.55,"For an agent that has read 256,000 tokens, that makes the five gigabytes."]]
+  },
+  {
+   "title": "Each layer reads its own row",
+   "from": 81.6,
+   "to": 119.53,
+   "still": 112.35,
+   "said": [
+    [81.7,"There's a second problem: each layer can only read its own row."],
+    [
+     85.78,
+     "The next word in our text would be Seine. We looked up how high each layer ranks it among the 248,000 tokens that could come next."
+    ],
+    [
+     94.85,
+     "At river, it climbs from 30,000th place in the lowest row to first place near the top. So the lower rows were stored before the model had the answer."
+    ],
+    [
+     104.2,
+     "Five tokens later, the model has to name the river. In layer 20, the last token gives 39 percent of its attention to river."
+    ],
+    [112.55,"But all it can read there is what layer 20 stored, when Seine was still in 661st place."]
+   ]
+  },
+  {
+   "title": "LastKV",
+   "from": 119.53,
+   "to": 136.28,
+   "still": 135.6,
+   "said": [
+    [119.65,"With LastKV, every layer looks things up in the keys and values of the last layer, at the top."],
+    [
+     125.88,
+     "So layer 20 would read what the model had worked out about river by the end, and so would the lowest layer."
+    ],
+    [132.09,"And because nothing needs the other nine rows any more, they can be deleted."]
+   ]
+  },
+  {
+   "title": "Chunks",
+   "from": 136.28,
+   "to": 161.25,
+   "still": 160.9,
+   "said": [
+    [136.39,"But a token has no key and value from the last layer until it has gone through all of them."],
+    [
+     141.61,
+     "So the model reads in chunks of a few thousand tokens, and within a chunk, every layer still uses its own row."
+    ],
+    [148.51,"Once a chunk has gone through all the layers, every chunk after it can read its last row."],
+    [
+     154.13,
+     "Deleting the other rows at once made the error jump, so a learned weight first blends them with the last one for one more chunk."
+    ]
+   ]
+  },
+  {
+   "title": "The newest tokens",
+   "from": 161.25,
+   "to": 170.7,
+   "still": 170.6,
+   "said": [
+    [
+     161.36,
+     "So only the newest tokens take up all ten rows. The longer the text, the less they count, and the cache gets close to the size of a single row."
+    ]
+   ]
+  },
+  {
+   "title": "Trained this way",
+   "from": 170.7,
+   "to": 187.24,
+   "still": 187.14,
+   "said": [
+    [
+     170.81,
+     "When small models were trained this way from the start, their score on long texts rose from 16.5 to 20 percent."
+    ],
+    [
+     178.56,
+     "An existing model with eight billion weights, trained further, ended up more than two points higher with LastKV on 17 benchmarks."
+    ]
+   ]
+  },
+  {
+   "title": "Feedback",
+   "from": 187.24,
+   "to": 196.7,
+   "still": 196.6,
+   "said": [
+    [
+     187.35,
+     "The gain comes from the feedback, because what the last layer knows goes back into all the others. When the model had to read without it, the scores dropped sharply."
+    ]
+   ]
+  },
+  {
+   "title": "A finished model",
+   "from": 196.7,
+   "to": 202.79,
+   "still": 202.69,
+   "said": [
+    [
+     196.83,
+     "A finished model can't just switch, because each of its layers has only learned to read its own keys."
+    ]
+   ]
+  },
+  {
+   "title": "A thousandth",
+   "from": 202.79,
+   "to": 209.31,
+   "still": 209.21,
+   "said": [
+    [
+     202.9,
+     "So the researchers trained Qwen4 a little further, with less than a thousandth of the computing of its first training."
+    ]
+   ]
+  },
+  {
+   "title": "Layer 28",
+   "from": 209.31,
+   "to": 215.04,
+   "still": 214.94,
+   "said": [[209.4,"They chose the row of layer 28 for this, and now all ten layers read it."]]
+  },
+  {
+   "title": "Sixteen benchmarks",
+   "from": 215.04,
+   "to": 222.39,
+   "still": 222.29,
+   "said": [[215.15,"That costs some quality: over sixteen benchmarks, the average falls from 64.9 to 62 percent."]]
+  },
+  {
+   "title": "Three of them",
+   "from": 222.39,
+   "to": 238.95,
+   "still": 238.5,
+   "said": [
+    [
+     222.5,
+     "The model still finds facts in a million tokens almost every time, and it solves 32 of 51 programming tasks instead of 33."
+    ],
+    [
+     231.3,
+     "One of its largest losses is in questions about long documents, where it goes from 47 to 39 percent."
+    ]
+   ]
+  },
+  {
+   "title": "Back on the GPU",
+   "from": 238.95,
+   "to": 260.93,
+   "still": 255.93,
+   "said": [
+    [
+     239.07,
+     "With everything else that's stored for it, an agent takes about one gigabyte, so all thirty-two fit on the GPU."
+    ],
+    [
+     245.86,
+     "Each time the model runs, it writes one token for every agent, so together they get 1,849 tokens per second instead of 740."
+    ],
+    [256.17,"Each single agent is slower than before, because more of them share the GPU."]
+   ]
+  },
+  {
+   "title": "One agent alone",
+   "from": 260.93,
+   "to": 267.79,
+   "still": 267.69,
+   "said": [
+    [
+     261.07,
+     "And an agent on its own gains no speed, since each new token is still compared with all the earlier ones."
+    ]
+   ]
+  },
+  {
+   "title": "Video",
+   "from": 267.79,
+   "to": 283.46,
+   "still": 282.5,
+   "said": [
+    [
+     267.9,
+     "In a model that makes videos, LastKV keeps one layer of fifty, which takes about seven gigabytes for a minute of video instead of 216."
+    ],
+    [277.25,"So eight GPUs can make 76 videos at once, where two used to fit."]
+   ]
+  },
+  {
+   "title": "The paper",
+   "from": 283.46,
+   "to": 293.82,
+   "still": 293.72,
+   "said": [
+    [
+     283.54,
+     "These measurements are the researchers' own, but the code and the models are public, so you can check them on a GPU of your own."
+    ]
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "perLayer == 2 * 1024",
+   "note": "a token's key and value take 2 kilobytes in one layer",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|storing| * perLayer == 20 * 1024 and max(storing) == layers",
+   "note": "and 20 in the ten layers that store them",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|storing| * perLayer * context == 5GiB",
+   "note": "for 256,000 tokens, that makes 5 gigabytes",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "floor(fitting.before) == agents.before and floor(fitting.now) == agents.now",
+   "note": "six agents fit at first, and 32 with LastKV",
+   "status": "proved",
+   "say": "proved"
+  },
+  {"claim":"round(each) == 1","note":"an agent then takes 1 gigabyte","status":"proved","say":"proved"},
+  {
+   "claim": "round(speed.now / speed.before, 0.1) == 2.5",
+   "note": "32 agents write two and a half times as many tokens per second as six",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "alone.before == 123 and alone.now == 58",
+   "note": "but each of them writes only 58 instead of 123",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(cells(2n) / 2n < cells(n) / n for n in 2048..99999 by 4096)",
+   "note": "the longer the text gets, the less the newest chunk counts",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|storing| * context / cells(context) > 9",
+   "note": "for 256,000 tokens, LastKV stores less than a ninth of the keys and values",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(withLastKV(context) / 1024) == 548",
+   "note": "which are 548 megabytes",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(ruler.before, 0.1) == 16.5 and round(ruler.now) == 20",
+   "note": "their score rises from 16.5 to 20 percent",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "large.now - large.before > 2",
+   "note": "it gains more than two points",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "any(k == source for k in storing)",
+   "note": "layer 28 is one of the ten that store them",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|tests| == 16 and round(average.before, 0.1) == 64.9\n  and round(average.now, 0.1) == 62",
+   "note": "over the sixteen benchmarks, the average goes from 64.9 to 62.0 percent",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "all(t.now < t.was for t in tests)",
+   "note": "none of the sixteen scores gets better",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "solved(programming.was) == 33 and solved(programming.now) == 32",
+   "note": "the model solves 32 of 51 programming tasks instead of 33",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(documents.was) == 47 and round(documents.now) == 39",
+   "note": "in questions about long documents, it goes from 47 to 39 percent",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "fits(2, video.before) and not fits(3, video.before) and fits(76, video.now)",
+   "note": "eight GPUs have room for the caches of two such videos, or of 76 with LastKV",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "80 - room == 46.5",
+   "note": "the model takes 46 and a half of the 80 squares",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "sum(weights) == 100 and sum(weights[i] for i in 2..4) == 88",
+   "note": "88 percent of the attention goes to the three tokens of Eiffel Tower",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(place[k][1] > 40 for k in 1..8) and place[9][1] == 1\n  and place[10][1] == 2",
+   "note": "at river, the Seine is first or second only in the two upper rows",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(vocabulary, 1000) == 248000 and round(place[1][1], 1000) == 30000",
+   "note": "of 248,000 tokens, it is in 30,000th place in the lowest row",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "place[rowOf(20)][1] == 661",
+   "note": "in layer 20, it is in 661st place",
+   "status": "proved",
+   "say": "proved"
+  }
+ ],
+ "faces": ["jost-600","jost-800","jost-700","jetbrains-mono-500"],
+ "needs": [
+  [28.3,196.8,"long.png",476,455],
+  [28.3,295.1,"long-gold.png",476,455],
+  [33.4,52.21,"head.png",160,52],
+  [52.1,77.2,"cache-dark.png",474,455],
+  [76.79,81.7,"long-dark.png",476,455],
+  [196.69,214.6,"cache.png",474,455],
+  [196.69,215.1,"cache-gold.png",474,455]
+ ]
+}
