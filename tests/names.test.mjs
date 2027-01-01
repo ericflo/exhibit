@@ -171,6 +171,8 @@ test("what is said to become true at a word wasn’t before", () => {
   const g = reel('open = no on "eight"', { first: "", shape: "circle(if open then 60 else 20)" });
   close(circles(g.look(1))[0].r, 60);
   close(circles(g.look(g.word("eight") - LEAD + TURN))[0].r, 20);
+  const h = reel('heard = yes on "eight" by cut', { first: "", shape: "circle(if heard then 60 else 20)" });
+  assert.deepEqual([-0.01, 0.01].map((t) => circles(h.look(h.word("eight") - LEAD + t))[0].r), [20, 60], "at once");
   // Without a word it becomes true with its sentence.
   for (const [line, before, after] of [["big = yes", 20, 60], ["big = no", 60, 20]]) {
     const f = film(`film {\n circle(if big then 60 else 20)\n "One two three."\n "Four five six."\n  ${line}\n}`);
@@ -179,6 +181,7 @@ test("what is said to become true at a word wasn’t before", () => {
   const { message, hint } = wrong('film { circle(n)\n "One two." n = 5 on "two" }');
   assert.equal(message, "What is n before that?");
   assert.match(hint, /n = 0..5 on "two"/);
+  assert.match(wrong('film { n = 0\n circle(n)\n "One two." n = 5 in 0s }').hint, /write by cut/);
 });
 test("a picture that is named before the sentence below which it is defined comes with this sentence", () => {
   const page = (body) => film(`frame(1000, 1000, 50)\nfilm {\n${body}\n}`),

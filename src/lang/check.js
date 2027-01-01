@@ -547,7 +547,8 @@ export class Compiler {
   // way round. A picture that is also shown before that sentence isn't there yet, and other values need a first one.
   begun(def, S) {
     const { name, a, below } = def,
-      cued = a.k === "cue" && !a.goes && !a.how && !a.every && (a.cue?.text || a.wait),
+      cut = a.k === "cue" && a.how?.k === "name" && a.how.name === "cut",
+      cued = a.k === "cue" && !a.goes && (!a.how || cut) && !a.every && (a.cue?.text || a.wait),
       of = def.id;
     if (below == null || (!cued && !this.sooner?.has(def))) return null;
     const { t } = this.one(cued ? a.a : a, this.scope(S, S, { out: { lines: [] } })),
@@ -562,7 +563,7 @@ export class Compiler {
     if (seen(t)) return null;
     if (t.k !== "bool") this.fail(a, `What is ${name} before that?`, `Give it a first value above, like ${name} = 0, or write both here: ${name} = 0..${this.text(a.a)} ${this.src.slice(a.a.e, a.e).trim()}`);
     const cue = { ...(a.cue ?? { sign: 1, shift: a.wait, span: [a.wait.s, a.wait.e] }), below };
-    return this.onward(this.one({ ...a.a, k: "not", a: a.a }, S), { ...a, k: "move", of, name, below, stops: [a.a], cue, time: a.takes, op: [a.s, a.a.s] }, S);
+    return this.onward(this.one({ ...a.a, k: "not", a: a.a }, S), { ...a, k: "move", of, name, below, stops: [a.a], cue, time: a.takes, cut, op: [a.s, a.a.s] }, S);
   }
   // The value of a name after a line like x = 5 below a sentence of a film. If that takes time, x goes there through all the
   // values in between. If not, or if there is nothing in between, it is there at once, and the film turns the picture with the
@@ -1433,7 +1434,7 @@ export class Compiler {
     const [a, b, by, lasts] = [r.stops[0], r.stops[1], r.by, r.time].map(plainly);
     if (by === 0) this.fail(r.by, "A dial can’t move in steps of 0.");
     if (by < 0 && (r.open || (r.stops.length === 2 && a != null && b != null && a < b))) this.fail(r.by, "This dial goes up, so its steps can’t be negative.");
-    if (lasts <= 0 && lasts != null) this.fail(r.time, `A dial can’t move in ${this.text(r.time)}.`, "Give it a longer time, like in 3s, or leave the time out.");
+    if (lasts <= 0 && lasts != null) this.fail(r.time, `A dial can’t move in ${this.text(r.time)}.`, n.k === "move" && lasts === 0 ? "To change it at once, write by cut instead." : "Give it a longer time, like in 3s, or leave the time out.");
     if (!far) this.hearDial(r);
     if (r.cue) this.cues.set(r.id, r.cue);
     const { cue } = r;
