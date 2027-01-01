@@ -328,8 +328,9 @@ rect(100, 50).at(0, -25).fill(p => near(p, b) * rgb(1, 0, 0))`),
 });
 test("a fill that takes long has fewer points while it changes", () => {
   // A painter that says that each point takes some time, and doesn't draw
+  let waits = 0;
   const all = [],
-    painter = (ms) => Object.assign(new Soft(), { rate: 1e-6, draw() {}, clock(work) { return work(), ms * this.now.to.w * this.now.to.h; }, timed: (who, work) => work() }),
+    painter = (ms) => Object.assign(new Soft(), { rate: 1e-6, draw() {}, clock(work) { return waits++, work(), ms * this.now.to.w * this.now.to.h; }, timed: assert.fail }),
     size = (ms, t, m = new Materials(compile(`frame(100, 100)\nt = 0s..\nrect(100, 100).fill(p => sum(if |p| < i * t / 1s then #blue.r else 0 for i in 1..3) * #red)`), painter(ms), (_, w, h) => ({ w, h }), () => {})) => {
       const { program: p } = m;
       p.R.clock = t;
@@ -340,17 +341,18 @@ test("a fill that takes long has fewer points while it changes", () => {
   for (const [ms, times, widths] of [
     [1e-6, [0, 1, 2, 3, 3], [200, 200, 200, 200, 200]], // all is quick
     [1e-3, [0, 1, 2, 3, 3, 3], [200, 200, 78, 78, 200, 200]], // 40 ms in full: it can be drawn once, but not in each frame
-    [1e-1, [0, 1, 2, 3, 3, 3, 3, 3], [19, 19, 19, 19, 19, 19, 19, 51]], // 4 s in full
+    [1e-1, [0, 1, 2, 3, 3, 3, 3, 3], [19, 19, 19, 18, 18, 18, 18, 51]], // 4 s in full
   ]) {
-    let m;
-    all.push(times.map((t) => ((([m, t] = size(ms, t, m)), t))));
+    let m, first;
+    all.push(times.map((t) => ((([m, t] = size(ms, t, m)), (first ??= waits), t))));
     assert.deepEqual(all.at(-1), widths, `${ms} ms for a point`);
+    assert.equal(waits, first, "It is only tried out before the first picture, because the page has to wait for that.");
   }
 });
 // The pictures for the colors of a program at a time, without drawing them
 function colored(src) {
   const p = compile(`frame(100, 100)\nt = 0s..\n${src}`),
-    m = new Materials(p, Object.assign(new Soft(), { rate: 1e-6, draw() {}, clear() {} }), (_, w, h) => ({ w, h }), () => {}),
+    m = new Materials(p, Object.assign(new Soft(), { rate: 1e-6, draw() {}, clear() {}, clock: () => 0 }), (_, w, h) => ({ w, h }), () => {}),
     how = { cam: { s: 1, x: 0, y: 0 }, see: [-50, -50, 50, 50], k: 1, theme: { ink: [1, 1, 1], paper: [0, 0, 0] } },
     at = (t) => {
       p.R.clock = t;

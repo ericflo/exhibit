@@ -265,27 +265,31 @@ export class Painting {
       b = v - j;
     return [0, 1, 2, 3].map((c) => (px[c] * (1 - a) + px[4 + c] * a) * (1 - b) + (px[8 + c] * (1 - a) + px[12 + c] * a) * b);
   }
-  // Draws the picture and leaves it with the engine, where the caller can copy it. corner is where it is on the canvas.
-  render(mark, R, w, h, dt, { jitter, dense, ...more } = {}) {
+  // Draws the picture and leaves it with the engine, where the caller can copy it. corner is where it is on the canvas, and
+  // timed is false if nobody needs to know how long it takes.
+  render(mark, R, w, h, dt, { jitter, dense, timed = true, ...more } = {}) {
     const { g, shader } = this,
       how = { seed: R.frameNo, clear: shader.sheer, ...more };
     this.prepare(mark, R, w, h, dense);
-    return g.timed(this, () => {
+    const work = () => {
       this.flow(mark, R, w / h, dt);
       if (shader.skin && !mark.lens) return this.look(mark, R, g.screen(w, h, how.corner), jitter, dense, how), g.shown(w, h);
       const c = how.bloom === false ? g.plain(w, h) : g.chain(w, h);
       this.look(mark, R, c.hdr, jitter, dense);
       if (mark.lens) g.focus(c, mark, !!shader.sheer);
       return g.finish(c, how);
-    });
+    };
+    return timed ? g.timed(this, work) : work();
   }
-  // Finds out how many milliseconds a point of this picture takes. It draws small pictures, each with 16 times as many
+  // Finds out how many milliseconds a point of this picture takes (rate). It draws small pictures, each with 16 times as many
   // points as the one before, until one takes a few milliseconds or the next one would be the whole picture. In a short
-  // time little can be measured, so then the result is only good for pictures of up to that size.
+  // time little can be measured, so then the result is only good for pictures of up to that size (most). If one seems to take
+  // long, it is drawn twice, because the GPU may still have been busy with something else.
   probe(mark, R, w, h) {
-    const { g, main } = this,
+    const { g } = this,
       size = (n) => [w, h].map((d) => Math.max(1, Math.round(d * Math.min(1, Math.sqrt(n / (w * h)))))),
-      time = (a, b) => g.clock(() => this.look(mark, R, g.plain(a, b).hdr));
+      once = (a, b, to = g.plain(a, b).hdr) => g.clock(() => (this.look(mark, R, to), to)),
+      time = (a, b, ms = once(a, b)) => (ms < 5 ? ms : Math.min(ms, once(a, b)));
     this.ready(true);
     this.prepare(mark, R, ...size(1024)); // The pictures that the shader reads are small as well.
     time(1, 1); // The first run of a shader can take much longer than the others.
@@ -293,7 +297,7 @@ export class Painting {
     for (let n = 1024; ; n *= 16) {
       const [a, b] = size(n),
         ms = time(a, b);
-      if (ms >= 5 || 16 * n >= w * h) return Object.assign(main, { rate: Math.max(0, ms - rest) / (a * b), most: ms < 5 ? 16 * a * b : Infinity });
+      if (ms >= 5 || 16 * n >= w * h) return { rate: Math.max(0, ms - rest) / (a * b), most: ms < 5 ? 16 * a * b : Infinity };
     }
   }
   // Draws the pictures that the shader reads. One that hasn't changed is kept. If a fill in such a picture has the same

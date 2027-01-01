@@ -73,20 +73,23 @@ export class Materials {
     for (const key of sheet.keys) if (this.images.get(key)?.sheet === sheet) this.images.delete(key);
   }
   // What changes in each frame has to be computed in each frame. If the GPU needs too long for that, it gets fewer points
-  // for as long as it changes.
+  // for as long as it changes. In some browsers the GPU can be timed. In the others, the time is computed from what a point took
+  // when the shader was tried out, because to measure it again, the page would have to wait until all else is drawn.
   pace() {
     const busy = [...this.paintings.values()].filter((p) => p.often),
-      known = busy.every((p) => p.ms?.n >= 8),
-      total = known ? busy.reduce((sum, p) => sum + p.ms.avg * p.often, 0) : 0;
-    for (const p of busy) if (p.ms?.n === 8) (p.loops ? p.main : this.painter).rate = p.ms.avg / p.points;
+      { timer } = this.painter,
+      known = !timer || busy.every((p) => p.ms?.n >= 8),
+      time = (p) => (timer ? p.ms.avg * p.often : (p.main.rate ?? this.painter.rate) * p.points),
+      total = known ? busy.reduce((sum, p) => sum + time(p), 0) : 0;
+    for (const p of busy) if (p.ms?.n === 8) (p.loops ? p.main : this.painter).rate = (p.ms.avg * p.often) / p.points;
     if (busy.length && known && (total > 1.25 * BUDGET || (total < 0.6 * BUDGET && busy.some((p) => p.share < 1)))) {
       const by = 1 + 0.7 * (Math.sqrt(BUDGET / Math.max(0.2, total)) - 1);
       for (const p of busy) {
-        p.share = Math.min(1, Math.max(this.least(p, p.ms.avg / p.share ** 2), p.share * by));
+        p.share = Math.min(1, Math.max(this.least(p, time(p) / p.often / p.share ** 2), p.share * by));
         p.ms = null;
       }
     }
-    for (const p of busy) p.often = 0;
+    for (const p of busy) p.often = p.points = 0;
   }
   // How small the picture of a fill may get when time is short, compared to its full size. all is how long it takes in full.
   least(p, all) {
@@ -173,9 +176,11 @@ export class Materials {
     const mark = (w, h) => ({ u: by.u, fields: by.fields, move: undo(place(w, h)), warp: by.warp, grain: by.grain, globe: by.globe, lens: by.lens && [by.lens[0], (by.lens[1] * w) / (x1 - x0)] }),
       dense = (w) => Math.max(1, w / ((x1 - x0) * scale));
     if (!this.eager) {
-      const [w, h] = size(1);
-      // A shader with a loop can take a thousand times as long as another one, so it is tried out before it is used.
-      if (p.loops && !fields.length && !(w * h <= p.main.most)) p.probe(mark(w, h), R, w, h).still = null;
+      const [w, h] = size(1),
+        who = p.loops ? p.main : this.painter;
+      // A shader with a loop can take a thousand times as long as another one, so it is tried out before it is used. Without a
+      // timer, one of the others is tried out for all of them.
+      if ((p.loops || !this.painter.timer) && !fields.length && !(w * h <= who.most)) Object.assign(who, p.probe(mark(w, h), R, w, h)), (p.main.still = null);
       const rate = p.main.rate ?? this.painter.rate,
         all = rate * w * h,
         // The number of points for a picture that stays the same isn't changed again, because then it would be made again.
@@ -191,8 +196,8 @@ export class Materials {
     let found = this.due.get(key) ?? this.images.get(key);
     // The sheets of what moves are only kept for a moment. What has come to rest gets a place on another one.
     if (!found || (found.sheet?.moves && stays)) {
-      if (moves) (p.often = (p.often ?? 0) + 1), (p.points = w * h);
-      const draw = (corner) => (p.ready(true), p.render(mark(w, h), R, w, h, dt, { bloom: false, mask, dense: dense(w), corner }));
+      if (moves) (p.often = (p.often ?? 0) + 1), (p.points = (p.points ?? 0) + w * h);
+      const draw = (corner) => (p.ready(true), p.render(mark(w, h), R, w, h, dt, { bloom: false, mask, dense: dense(w), corner, timed: !!moves && !!this.painter.timer }));
       this.due.set(key, (found = { key, w, h, moves, draw, alone: p.reads }));
     } else if (found.sheet) found.sheet.seen = this.frame;
     return { by, cam, found, id, map: mul([cam.s, 0, 0, -cam.s, cam.x, cam.y], mul(m, [(x1 - x0) / w, 0, 0, -(y1 - y0) / h, x0, y1])) };

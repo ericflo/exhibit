@@ -155,7 +155,7 @@ class Gpu extends Painter {
       if (now < (who.due ?? 0)) return work();
       who.due = now + (who.ms?.n >= 8 ? 650 : 30);
       let out;
-      note(who, this.clock(() => (out = work())));
+      note(who, this.clock(() => void (out = work())));
       return out;
     }
     if (who.query) {
@@ -171,16 +171,17 @@ class Gpu extends Painter {
     who.query = query;
     return out;
   }
-  // How long the GPU needs for some drawing, in milliseconds
+  // How long the GPU needs for some drawing, in milliseconds. work returns the target that it has drawn on, if that isn't the
+  // canvas.
   clock(work) {
     this.settle();
     const start = performance.now();
-    work();
-    this.settle();
+    this.settle(work());
     return performance.now() - start;
   }
-  // Reading a pixel waits until all previous drawing is finished.
-  settle() {
+  // Reading a pixel of a target, or of the canvas, waits until all drawing on it is finished.
+  settle(to) {
+    if (to) return void this.read(to, 0, 0, 1, 1);
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, (this.speck ??= new Uint8Array(4)));
