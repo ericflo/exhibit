@@ -966,6 +966,7 @@ test("where the GPU can't be timed, the page doesn't wait for it any more once i
       { clock } = painter,
       all = [0, 0];
     S.step = () => {};
+    S.budget = 0.001; // No computer is that fast, so this is also what happens on a slow one.
     for (let i = 0; i < 90; i++) {
       painter.clock = (work) => (all[i < 60 ? 0 : 1]++, clock.call(painter, work));
       S.R.clock += 1 / 60;

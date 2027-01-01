@@ -731,15 +731,16 @@ export class Stage {
   sharpness(p) {
     const most = this.sharpest(p);
     if (this.eager) return most;
-    const area = this.w * this.h,
-      { slow } = gpu();
-    p.sharp ??= Math.min(most, Math.sqrt((slow ? 3e4 : p.heavy ? 4.5e5 : 1.6e6) / area));
+    p.sharp ??= Math.min(most, gpu().slow ? this.coarsest() : Math.sqrt((p.heavy ? 4.5e5 : 1.6e6) / (this.w * this.h)));
     if (this.unsettled(p)) {
       const ideal = p.sharp * Math.sqrt((this.budget ?? 7) / Math.max(0.2, p.ms.avg));
-      p.sharp = Math.min(most, Math.max(Math.sqrt((slow ? 3e4 : 1.2e5) / area), p.sharp + (ideal - p.sharp) * 0.7));
+      p.sharp = Math.min(most, Math.max(this.coarsest(), p.sharp + (ideal - p.sharp) * 0.7));
       p.ms = null;
     }
     return p.sharp;
+  }
+  coarsest() {
+    return Math.sqrt((gpu().slow ? 3e4 : 1.2e5) / (this.w * this.h));
   }
   // If a painting has hard edges or detail smaller than a pixel, and there is enough time, draw it at twice the
   // resolution and scale it down.
@@ -749,7 +750,7 @@ export class Stage {
   }
   unsettled(p) {
     const budget = this.budget ?? 7;
-    return p.ms?.n >= 8 && (p.ms.avg > budget * 1.25 || (p.ms.avg < budget * 0.6 && p.sharp < this.sharpest(p) * 0.98));
+    return p.ms?.n >= 8 && (p.ms.avg > budget * 1.25 ? p.sharp > this.coarsest() * 1.02 : p.ms.avg < budget * 0.6 && p.sharp < this.sharpest(p) * 0.98);
   }
   shine(marks, how) {
     const { width: w, height: h } = this.canvas,
