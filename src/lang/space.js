@@ -1362,11 +1362,12 @@ function course(line, halves) {
 const distance2 = (a, b) => sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
 // Adds a line to a shape. Its sharp corners are round. ends is how many sides its round ends have, or 0 if they are cut off, and
 // into says how far the line goes on where it goes into something (see entry). For a shade of a round bar, across has the places
-// between which it is at each point, from −1 at the right side of the line to 1 at its left side, and how much the bar comes
-// towards the camera there, because its front is then farther back.
+// between which it is at each point, from −1 at the right side of the line to 1 at its left side, how much its long sides are
+// farther in, and how much the bar comes towards the camera there, because its front is then farther back.
 function ribbon(out, { pts, wide, nth, ways, turns, last, loop, joined }, ends, into = [], across = null) {
   const right = (i) => (across ? across.right[nth[i]] : -1),
     left = (i) => (across ? across.left[nth[i]] : 1),
+    sides = (i) => (across ? [right(i) + across.less[nth[i]][0], left(i) - across.less[nth[i]][1]] : [-1, 1]),
     back = (i, at) => (across ? across.near[nth[i]] * sqrt(max(0, 1 - at * at)) : 0),
     // Half a circle around a point from the left to the right, for a line that goes on in the direction way, or that comes back
     cap = (i, way, edge, start, most = ends || (loop ? 8 : 0)) => {
@@ -1389,18 +1390,30 @@ function ribbon(out, { pts, wide, nth, ways, turns, last, loop, joined }, ends, 
       const t = turns[i],
         on = -back(i, at);
       out.add(pts[i][0] + on * t.on[0] + at * t.x, pts[i][1] + on * t.on[1] + at * t.y);
+    },
+    // The same where the line ends in the direction way, if its side is farther in there than its end
+    beside = (i, [x, y], at, end) => {
+      if (at !== end) out.add(pts[i][0] - wide[i] * (back(i, at) * x + at * y), pts[i][1] - wide[i] * (back(i, at) * y - at * x));
     };
   if (!last) return void (ends && disc(0));
   let from = 0;
   for (let i = 1; i <= last; i++) {
     const sharp = i < last && turns[i].sharp;
     if (i < last && !sharp) continue;
-    if (joined && i === last) bend(i, left(i)), bend(i, right(i));
-    else cap(i, ways[i - 1], i === last && into[1]);
-    for (let j = i - 1; j > from; j--) bend(j, right(j));
-    if (joined && !from) bend(0, right(0)), bend(0, left(0));
-    else cap(from, [-ways[from][0], -ways[from][1]], !from && into[0], true);
-    for (let j = from + 1; j < i; j++) bend(j, left(j));
+    if (joined && i === last) bend(i, sides(i)[1]), bend(i, sides(i)[0]);
+    else {
+      beside(i, ways[i - 1], sides(i)[1], left(i));
+      cap(i, ways[i - 1], i === last && into[1]);
+      beside(i, ways[i - 1], sides(i)[0], right(i));
+    }
+    for (let j = i - 1; j > from; j--) bend(j, sides(j)[0]);
+    if (joined && !from) bend(0, sides(0)[0]), bend(0, sides(0)[1]);
+    else {
+      beside(from, ways[from], sides(from)[0], right(from));
+      cap(from, [-ways[from][0], -ways[from][1]], !from && into[0], true);
+      beside(from, ways[from], sides(from)[1], left(from));
+    }
+    for (let j = from + 1; j < i; j++) bend(j, sides(j)[1]);
     out.close();
     if (sharp) disc(i);
     from = i;
@@ -1450,7 +1463,7 @@ const FILL = 0.35;
 // inside of the one before it. wide is half of its width at most.
 function bars(x, lines, wide, C) {
   const { E, page, mirrored } = C,
-    size = page ? (1080 * wide) / page : 30,
+    size = page ? (1080 * wide) / page : 30, // half of its width on a page that is 1080 wide
     flip = mirrored ? -1 : 1,
     along = lines.map((l) => course(l.seen, l.halves)),
     edges = lines.map((l) => entries(C, l)),
@@ -1472,34 +1485,47 @@ function bars(x, lines, wide, C) {
     step = max(0.012, (bright(1) - low) / round(1 + 0.7 * size)),
     steps = ceil((bright(top) - low) / step),
     out = [],
-    mark = shaped({ ...x }),
-    across = lit.map((all) => ({ right: all.map(() => -1), left: all.map(() => 1), near: all.map((l) => l.near) })),
-    // The shape that has the places from one angle to another at each point. Where two pieces meet, each shape goes a little
-    // farther than the one before it, whose edge would show there as a thin line.
-    add = (k, ink, angles) => {
+    mark = shaped({ ...x, seams: [] }),
+    rim = (3 * wide) / size, // about 1.5 pixels
+    // For each point, the places between two angles, as the one at the right and the one at the left
+    places = (angles) => lit.map((all) => all.map((l) => angles(l).map((a) => sin(max(-Math.PI / 2, min(Math.PI / 2, a)))))),
+    // The places at which the bar is at least as bright as at the step j
+    shade = (j) => {
+      const facing = ((low + j * step) ** 2 - 0.25) / 0.8 - 0.05, // how much it faces a light there
+        front = facing < FILL ? Math.acos(facing / FILL) : 0;
+      return places(({ side, most }) => {
+        if (!j) return [-Math.PI / 2, Math.PI / 2];
+        if (most <= facing) return front ? [-front, front] : [side, side];
+        const a = Math.acos(facing / most);
+        return front ? [min(side - a, -front), max(side + a, front)] : [side - a, side + a];
+      });
+    },
+    // The shape that has these places, and on which the one with the places next is drawn. Where both of them go to a long side of
+    // the bar, this one ends a little before it, or it would show around the other one. Where two pieces meet, each shape goes a
+    // little farther than the one before it, whose edge would show there as a thin line.
+    add = (k, ink, places, next) => {
       const shape = new Outlines();
-      lines.forEach(({ ends, into }, i) => {
+      lines.forEach(({ ends, into, halves }, i) => {
+        const across = { right: [], left: [], less: [], near: [] };
         edges[i].forEach((edge, j) => edge && (edge.more = into[j].least ? (2 * out.length) / (steps * size) : 0));
-        if (angles) lit[i].forEach((l, j) => {
-          const [from, to] = angles(l);
-          across[i].right[j] = sin(max(-Math.PI / 2, min(Math.PI / 2, from)));
-          across[i].left[j] = sin(max(-Math.PI / 2, min(Math.PI / 2, to)));
+        places[i].forEach(([right, left], j) => {
+          const [a, b] = next?.[i][j] ?? [0, 0],
+            less = min(rim / halves[j], (b - a) / 2);
+          across.right.push(right);
+          across.left.push(left);
+          across.less.push([right === -1 && a === -1 ? less : 0, left === 1 && b === 1 ? less : 0]);
+          across.near.push(out.length ? lit[i][j].near : 0); // The first one is the outline of the bar.
         });
         // The shades inside of a bar need fewer corners than its outline, because their colors differ by so little.
-        ribbon(shape, along[i], angles ? max(4, round(ends / 2)) : ends, edges[i], angles && across[i]);
+        ribbon(shape, along[i], out.length ? max(4, round(ends / 2)) : ends, edges[i], across);
       });
       if (shape.pts.length) out.push({ ...mark, k, ink: { side: [x.ink, ink] }, pts: shape.pts, cuts: shape.cuts });
     };
-  for (let j = 0; j < steps; j++) {
-    const facing = ((low + j * step) ** 2 - 0.25) / 0.8 - 0.05, // Where it faces a light so much, it is at least so bright.
-      front = facing < FILL ? Math.acos(facing / FILL) : 0;
-    add(j ? `${x.k}|${j}` : x.k, min(0, low + (j + 0.5) * step - 1), j && (({ side, most }) => {
-      if (most <= facing) return front ? [-front, front] : [side, side];
-      const a = Math.acos(facing / most);
-      return front ? [min(side - a, -front), max(side + a, front)] : [side - a, side + a];
-    }));
+  for (let j = 0, own = shade(0), next; j < steps; j++, own = next) {
+    next = j < steps - 1 ? shade(j + 1) : null;
+    add(j ? `${x.k}|${j}` : x.k, min(0, low + (j + 0.5) * step - 1), own, next);
   }
-  if (size > 3 && lit.flat().some((l) => l.glint)) add(`${x.k}|w`, 0.6, ({ side, glint }) => [side / 2 - glint, side / 2 + glint]);
+  if (size > 3 && lit.flat().some((l) => l.glint)) add(`${x.k}|w`, 0.6, places(({ side, glint }) => [side / 2 - glint, side / 2 + glint]));
   if (x.alpha === 1) return out;
   return [{ m: "layer", i: x.i, k: x.k, w: x.w, of: out.map((m) => Object.assign(m, { alpha: 1 })), alpha: x.alpha, thick: 1 }];
 }

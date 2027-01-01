@@ -607,6 +607,9 @@ test("a round bar is light on the side of the light and dark on the other", () =
   const all = marks("line((-1, 0), (1, 0)).tube(0.2)");
   assert.ok(all.length > 5);
   all.slice(1).forEach((m, i) => assert.ok(m.k.endsWith("w") || size(m)[1] < size(all[i])[1], m.k));
+  // Several of them on top of each other would make the long side of the bar jagged, so only one goes that far.
+  const onSide = ([, y]) => near(y, 0.2, 1e-9);
+  assert.equal(all.filter((m) => m.pts.some((p, i) => onSide(p) && onSide(m.pts.at(i - 1)))).length, 1);
   // A bar that is thinner than a few pixels is a line.
   const thin = seen("line((-1, 0, 0), (1, 0, 0)).tube(0.001)", "from: (0, -8, 0)");
   assert.ok(thin.length === 1 && !thin[0].fill && near(thin[0].pen, 0.0006, 1e-6));
