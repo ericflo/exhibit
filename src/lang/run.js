@@ -1,7 +1,7 @@
 // The runtime. Compiled programs call the methods of R.
 import { Fault } from "./lex.js";
 import { COLOR, TIME, digits, handy, like, print } from "./types.js";
-import { captions, curly, filled, follow, sense, tied, wording } from "./captions.js";
+import { captions, curly, divided, filled, follow, sense, tied, wording } from "./captions.js";
 import { clean, middleOf, ruling, wide, widthOf } from "./type.js";
 import * as K from "./color.js";
 import { paced } from "./fields.js";
@@ -85,6 +85,7 @@ export class Runtime {
     this.epoch = 0; // increases when something is changed from outside
     this.builds = 0;
     this.quoted = new Map(); // the sentences of a film that captions have used in this frame
+    this.stretched = null; // the caption with a long line that is there (see crowded)
     this.looks = []; // how parts of texts look
     this.building = false; // true while the code that no frame changes is running
     this.within = null; // the shot of a film that is being drawn, and what came before it
@@ -965,12 +966,15 @@ export class Runtime {
         this.quoted.set(n, said);
         return values.get(n) ?? values.set(n, said == null ? [] : filled(plan.shots[n].say.raw, this.colored?.[n] ?? said)).get(n);
       };
+    const came = [t - now.from, 0];
+    if (now.stretched && this.sheet) this.stretched = { now, most, came };
     let said = 0,
       n = 0,
       began = t, // when the last word began
       word = null; // the letters of the one that is being said
-    const flat = now.rows.flat(),
-      lines = now.rows.map((row) =>
+    const shown = now.short ?? now.rows,
+      flat = shown.flat(),
+      lines = shown.map((row) =>
         row.map((w, k) => {
         const s = (k ? " " : "") + wording(w, w.parts.length > 1 ? value(w.shot) : []),
           long = colorless(s).length,
@@ -982,6 +986,7 @@ export class Runtime {
       // A caption that comes right after another one takes its place at once.
       alpha = min(1, now.follows ? 1 : (t - now.from) / 0.12, now.joined ? 1 : (now.to - t) / 0.12);
     n = 0;
+    came[1] = t - began;
     // What hasn't been said yet is paler, or it has the color for that.
     const later = ([s, ink, look]) => (typeof soon === "number" ? [s, ink, { ...look, fade: soon * (look?.fade ?? 1) }] : [s, soon, look]),
       rich = lines.map((s) => (s.includes(OPEN) ? this.parted(s) : [[s, null]])),
@@ -1000,10 +1005,26 @@ export class Runtime {
       return {
         ...this.leaf("text", i, { ...line, size: 1, em: this.em, font: this.face, ox: 0, oy: up * (LINE / 0.85), line: up, block, align: 0.5, alpha, runs: [...clip(line.runs, 0, cut), ...clip(line.runs, cut, text.length).map(later)] }),
         now: word && word[0] >= from && word[1] <= n ? word.map((x) => x - from) : null,
-        came: [t - now.from, t - began],
+        came,
         k: `${this.k}/${j}`,
       };
     })));
+  }
+  // Whether a caption needs other lines, because one with more letters than the program says is wider than the page. Each such
+  // caption is measured when it is there for the first time.
+  crowded(pic) {
+    const { now, most, came } = this.stretched ?? {},
+      by = ruling(),
+      x = now && now.by !== by && leaves(flatten(pic)).find((x) => x.came === came);
+    this.stretched = null;
+    if (!x) return false;
+    // With a little space at both sides
+    const room = (0.93 * this.sheet[0]) / x.size,
+      over = (line) => max(0, widthOf({ ...x, s: curly(line.map((w) => w.w).join(" ")), runs: undefined, mixed: false }) - room),
+      was = now.short;
+    now.by = by;
+    now.short = now.rows.some(over) ? divided(now.rows.flat(), most, now.rows.length, over) : null;
+    return !!(was || now.short);
   }
   // The first part of a picture, as if it was being drawn by hand.
   draw = (a, t) => ({ m: "draw", a, t: min(1, max(0, t)) });

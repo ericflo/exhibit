@@ -167,14 +167,18 @@ function turned(words, c) {
   if (ends(y, next)) cost += 5.7;
   return cost;
 }
-// Divides a caption into lines.
-function broken(words, most, rows) {
+// Divides a caption into lines. One of two lines can have more letters than most if the sentence breaks better there. over(line)
+// is how much too wide a line is for the page, if that is known.
+export function divided(words, most, rows, over = () => 0) {
   const by = words.flatMap((x, i) => (i && x.line ? [i] : []));
   if (by.length) return [0, ...by].map((from, i) => words.slice(from, by[i]));
   const n = Math.min(rows, Math.ceil(long(words) / most));
   if (n < 2) return [words];
   if (n === 2) {
-    const cost = (c) => Math.max(long(words.slice(0, c)), long(words.slice(c))) + turned(words, c),
+    const cost = (c) => {
+        const two = [words.slice(0, c), words.slice(c)];
+        return Math.max(...two.map(long)) + turned(words, c) + 99 * Math.max(...two.map(over));
+      },
       best = words.slice(1).reduce((best, _, i) => (cost(i + 1) < cost(best) ? i + 1 : best), 1);
     return [words.slice(0, best), words.slice(best)];
   }
@@ -226,7 +230,19 @@ export function captions(plan, most, rows) {
   // The last scene stays until the film is over.
   over[over.length - 1] = plan.total;
   const flush = (set) => {
-    if (words.length) for (const part of cut(words, most * rows, set)) out.push({ scene, from: Math.max(scene ? over[scene - 1] : 0, part[0].from - SHOWN), to: Math.min(over[scene], part.at(-1).to + STAYS), end: part.at(-1).to, rows: broken(part, most, rows) });
+    if (words.length) {
+      for (const part of cut(words, most * rows, set)) {
+        const lines = divided(part, most, rows);
+        out.push({
+          scene,
+          from: Math.max(scene ? over[scene - 1] : 0, part[0].from - SHOWN),
+          to: Math.min(over[scene], part.at(-1).to + STAYS),
+          end: part.at(-1).to,
+          rows: lines,
+          stretched: lines.some((line) => long(line) > most), // see crowded in run.js
+        });
+      }
+    }
     words = [];
   };
   for (const shot of plan.shots) {

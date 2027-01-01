@@ -429,6 +429,20 @@ test("the lines of a caption", () => {
   assert.equal(f.p.R.says[0], "one two three four.");
   assert.equal(script(f.p.film)[0].say, "one two three four.");
 });
+test("a line of a caption isn't wider than the page if there is another way", () => {
+  const src = (wide) => `frame(${wide}, 500)\nfilm { "And add that there are two mistakes, in row 15 and row 30."\n circle(9)\n captions(30, 2).size(50) }`,
+    lines = (f, t) => texts(f.look(t).map((m) => ({ ...m, said: null }))).join(" / ");
+  for (const [wide, want] of [
+    [1400, "And add that there are two mistakes, / in row 15 and row 30."],
+    [910, "And add that there are / two mistakes, in row 15 and row 30."],
+    // Both lines stick out here, and these do so the least.
+    [500, "And add that there are two / mistakes, in row 15 and row 30."],
+  ]) {
+    const f = film(src(wide));
+    for (const t of [0.5, 2, 1]) assert.equal(lines(f, t), want, `${wide} wide, after ${t} s`);
+    assert.equal(lines(film(src(wide)), 2), want, "the same in the middle of a sentence");
+  }
+});
 test("a time after a word can be computed, also for each item of a loop", () => {
   // What comes on a word starts 0.1 seconds before it.
   const f = film('film { "One two three four five."\n  circle(1).at(3k, 0) for k in 0..2 by cut on "two" + 0.2s * k\n  square(1).at(3k, 0) for k in 0..1 until "four" + (0.1s + 0.2s * k) }'),

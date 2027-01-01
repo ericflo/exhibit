@@ -463,7 +463,7 @@ def("label(p: pic, text: any)", "Write text in the middle of a picture.", (C, S,
   const t = C.toPic(text, n, S);
   return C.val(p.t, `R.group([${C.js(p)}, R.place(${C.js(t)}, ${C.js(p)}, 0, 0, 0)])`, any(p, text));
 }, { eg: 'square(4).label("16")' });
-def("captions(most: num?, lines: num?, soon: any?)", "The words of a film as they are said, as text in the picture. It shows one line with at most 30 letters unless you give other numbers. What is still to be said is half visible. soon is a color for it, or how visible it is. A sentence that the picture shows with said isn’t repeated.", (C, S, n, { most, lines, soon }) => {
+def("captions(most: num?, lines: num?, soon: any?)", "The words of a film as they are said, in one line with at most 30 letters unless you give other numbers. One of two lines can be longer if the sentence breaks better there. What is still to be said is half visible, or as soon says, with a color or a number. What the picture shows with said isn’t repeated.", (C, S, n, { most, lines, soon }) => {
   C.captioned = true;
   if (soon && soon.t.k !== "color" && !(soon.t.k === "num" && C.sameDim(soon.t.d, ""))) C.fail(n, `soon is a color or a number from 0 to 1, but this is ${describe(soon.t)}.`, "Like captions(30, 1, #gray), or captions(30, 1, 40%)");
   return C.val(pic("*", { free: "low" }), `R.captions(${n.id}, ${most ? C.js(most) : 30}, ${lines ? C.js(lines) : 1}${soon ? `, ${C.js(soon)}` : ""})`, true);

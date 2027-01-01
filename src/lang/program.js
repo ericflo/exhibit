@@ -380,6 +380,7 @@ export class Program {
       this.build();
       pic = this.guard(() => this.run());
     } else if (R.sought && (R.strayed || `${R.sought}` !== `${R.middle}`)) pic = this.guard(() => this.run());
+    if (R.crowded(pic)) pic = this.guard(() => this.run());
     R.sweep();
     return R.sinks(pic);
   }
