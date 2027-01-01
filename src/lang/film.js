@@ -1,4 +1,4 @@
-import { Compiler, numberOf } from "./check.js";
+import { Compiler, numberOf, vows } from "./check.js";
 import { plain, spelled, split, unmarked, wordsOf } from "./captions.js";
 import { clean } from "./type.js";
 import { STD } from "./std.js";
@@ -419,14 +419,72 @@ P.x_cue = function (n, S) {
     out = { lines: [] },
     subject = called(a),
     T = this.scope(S, S, { out, subject }),
-    p = this.toPic(this.settle(this.ev(a, T), a, T), a, T),
-    // A thing that was in the picture before doesn't come again, so it is known by the function that draws it and its name.
-    of = !n.cue && T.subject?.place && `of: [${T.subject.place}], `;
+    draw = (a) => this.toPic(this.settle(this.ev(a, T), a, T), a, T);
+  let p = draw(a),
+    by = "";
+  // If something moves in the parts that come one after the other, each of them has to know when it comes.
+  if (n.every && this.inParts(a, T) && this.stirs([...out.lines, this.js(p)])) {
+    by = this.tmp();
+    out.lines.length = 0;
+    p = draw({ ...a, k: "inturn", a, by });
+  }
+  // A thing that was in the picture before doesn't come again, so it is known by the function that draws it and its name.
+  const of = (!n.cue || n.every) && T.subject?.place && `of: [${T.subject.place}], `;
   return this.val(
     p.t,
-    `R.come(${n.id}, () => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, { ${n.cue ? "cue: true, " : ""}${n.joins ? "joins: true, " : ""}${of || ""}${later(n.wait && time(n.wait), n.cue?.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${this.manner(n, S, p.t)}})`,
+    `R.come(${n.id}, (${by}) => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, { ${n.cue ? "cue: true, " : ""}${n.joins ? "joins: true, " : ""}${of || ""}${later(n.wait && time(n.wait), n.cue?.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${this.manner(n, S, p.t)}})`,
     true,
   );
+};
+// dots #red and dots.at(3, 0) have the same parts as dots.
+const MOVED = new Set(["at", "scale", "spin", "fade", "shutter"]);
+P.moved = function (a, S) {
+  return a.k === "tint" || (a.k === "dot" && !!a.args && MOVED.has(a.name) && !!this.lookup(a.name, S, a)?.t.std);
+};
+// What a name or a function of the program draws, if that can be written out where it is used
+P.drawing = function (a, S) {
+  if (a.k === "call" && a.fn.k === "name") {
+    const f = this.lookup(a.fn.name, S, a.fn),
+      def = f?.t.k === "fn" && !f.param && f.t.def;
+    return def && !def.hands ? { f, def, scope: def.scope, all: def.clauses.map((c) => c.body) } : null;
+  }
+  if (a.k !== "name") return null;
+  let s = S;
+  while (s && !s.vars.has(a.name)) s = s.up;
+  const { def, scope } = s?.vars.get(a.name) ?? {};
+  return def?.a && !def.moves?.length && def.below == null && (scope.root || scope.wide) ? { def, scope, all: [def.a] } : null;
+};
+// Whether the items of a loop or the lines of a block can be found in the code of a picture. line: it is one of these itself, and
+// of a line only the items of a loop come one after the other (see inTurn in run.js).
+P.inParts = function (a, S, line = false, seen = []) {
+  if (a.k === "for") return true;
+  if (a.k === "block") return a.shown.length === 1 ? this.inParts(a.shown[0], S, line, seen) : !line && a.shown.length > 1;
+  if (!line && this.moved(a, S)) return this.inParts(a.a, S, line, seen);
+  const { def, scope, all } = this.drawing(a, S) ?? {};
+  return !!def && !seen.includes(def) && all.some((x) => this.inParts(x, scope, line, [...seen, def]));
+};
+// The value of a picture of which the parts come one after the other, as in dots on "one" every 0.1s with dots = dot(k) for k in
+// 1..5. What it draws is written out here, and each part is told by the function n.by when it comes.
+P.x_inturn = function ({ a, by, line }, S) {
+  const turn = (a, line, k = "inturn") => ({ k, a, by, line, id: a.id, s: a.s, e: a.e });
+  if (!this.inParts(a, S, line)) return line ? this.x_itsturn({ a, by }, S) : this.ev(a, S);
+  if (a.k === "for") return this.ev({ ...a, body: turn(a.body, true, line ? "itsturn" : "inturn") }, S);
+  if (a.k === "block") return this.ev({ ...a, shown: a.shown.map((x) => (vows(x) ? x : turn(x, line || a.shown.length > 1))) }, S);
+  if (this.moved(a, S)) return this.ev({ ...a, a: turn(a.a) }, S);
+  const { f, def, scope } = this.drawing(a, S);
+  if (f) return this.callOf({ ...f, t: { ...f.t, def: { ...def, hands: true, open: true, clauses: def.clauses.map((c) => ({ ...c, body: turn(c.body, line) })) } } }, a.args, a, S);
+  // The value of a name has no path, see once in run.js.
+  const was = this.tmp();
+  S.out.lines.push(`const ${was} = R.nowhere();`);
+  const v = this.bind(this.ev(turn(def.a, line), this.scope(scope, S, { shot: null, subject: null, root: false })), S, a);
+  S.out.lines.push(`Object.assign(R, ${was});`);
+  return this.byName(v, a, S);
+};
+// One of these parts
+P.x_itsturn = function ({ a, by }, S) {
+  const out = { lines: [] },
+    v = this.one(a, this.scope(S, S, { out }));
+  return this.val(v.t, `R.itsTurn(${by}, () => { ${out.lines.join("\n")}\nreturn ${this.js(v)}; })`, true);
 };
 // The motion with which pictures of this type come or go, and how long it takes: by rise in 0.3s
 P.manner = function ({ how, takes }, S, type) {

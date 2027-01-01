@@ -162,6 +162,50 @@ test("with every, the items of a loop, the lines of a block and the parts of a r
   close(h[1], 4);
   close(h[2], 2);
 });
+test("what moves in a part starts with this part, also behind a name or in a function", () => {
+  // In the second sentence nothing starts again.
+  const view = (defs, pic, how) => {
+    const f = film(`bar(k) = rect(1, 0..4 in 1s).at(3k, 0)
+      ${defs}
+      film {
+        "One two three four five six."
+          ${pic} on "three" ${how}
+        "Seven eight nine."
+          ${pic} ${how}
+      }`);
+    return [0.3, 0.8, 1.4, ...(how.includes("every") ? [1.9, 2.5, 3] : [])].map((t) => heights(f.look(f.word("three") - LEAD + t)).map((h) => +h.toFixed(4)));
+  };
+  for (const how of ["by cut every 0.5s", "every 0.3s", "by cut", "by draw in 0.2s"]) {
+    const plain = view("", "bar(k) for k in 1..3", how);
+    assert.ok(new Set(plain.flat()).size > 2, how);
+    for (const [defs, pic] of [
+      ["bars = bar(k) for k in 1..3", "bars"],
+      ["bars = rect(1, 0..4 in 1s).at(3k, 0) for k in 1..3", "bars #red"],
+      ["bars(n) = bar(k) for k in 1..n", "bars(3).at(1, 0)"],
+      ["some(n) = for k in 1..n { bar(k) }\nbars = some(3)", "bars"],
+      ["bars = { bar(1); bar(2); bar(3) }", "bars.fade(0.5)"],
+      ["one = bar(1)\ntwo = bar(2)\nbars = { one; two; bar(3) }", "bars"],
+      ["two = bar(k) for k in 1..2\nbars = { two; bar(3) }", "bars"],
+    ])
+      assert.deepEqual(view(defs, pic, how), plain, `${defs}, ${how}`);
+  }
+});
+test("a list that was empty before comes in parts, and one that was there doesn't come again", () => {
+  const view = (before, now) => {
+    const f = film(`bars(n) = circle(1).at(3k, 0) for k in 1..n\nall = circle(1).at(3k, 0) for k in 1..3\nfilm {\n"One two."\n${before}\n"Three four five six."\n${now}\n}`);
+    return [0.1, 0.5, 0.9].map((t) => dots(f.look(f.start(1) + ARRIVE + t)).length);
+  };
+  assert.deepEqual(view("bars(0) by cut every 0.4s", "bars(3) by cut every 0.4s"), [1, 2, 3]);
+  assert.deepEqual(view("bars(1) by cut every 0.4s", "bars(3) by cut every 0.4s"), [2, 3, 3]);
+  assert.deepEqual(view("bars(3)", "bars(3) by cut every 0.4s"), [3, 3, 3]);
+  assert.deepEqual(view("all", "all by cut every 0.4s"), [3, 3, 3]);
+  assert.deepEqual(view('all on "two" by cut every 0.1s', "all by cut every 0.4s"), [3, 3, 3]);
+});
+test("a part that changes doesn't come again", () => {
+  const f = film(`spell(t) = for k, letter in letters(t) { letter.at(2k, 0) }
+  film { "One two three four five six seven." spell("{0..90 in 2s as 00}") by fade in 0.3s every 0.2s }`);
+  for (const t of [0.6, 0.9, 1.3, 1.7]) assert.deepEqual(f.look(ARRIVE + t).filter((m) => m.m === "text").map((m) => m.alpha), [1, 1], `${t}`);
+});
 test("after waits, and it can be combined with a word that ends it", () => {
   const f = film(`film {
     "One two three four five six seven eight."

@@ -505,7 +505,13 @@ export class Compiler {
     const left = (x) => (typeof x === "string" ? [...x.matchAll(/_\w+/g)].some(([w]) => own.has(w)) : !!x && typeof x === "object" && Object.keys(x).some((k) => k !== "t" && k !== "re" && left(x[k])));
     if (!parts.length || left(to)) return null;
     if (onPaper) (this.papered ??= new Set()).add(id);
-    return { v: to, code: `const ${id} = R.once(() => {\n${code}\nreturn [${parts.join(", ")}];\n}${v.t.k === "pic" ? ", true, true" : onPaper ? ", false, true" : ""});` };
+    if (this.stirs([code])) (this.stirring ??= new Set()).add(id);
+    return { v: to, code: `const ${id} = R.once(() => {\n${code}\nreturn [${parts.join(", ")}];\n}${drawn(v.t) ? ", true, true" : onPaper ? ", false, true" : ""});` };
+  }
+  // Whether the value of this code can change although what it uses stays the same, so that something may move in it
+  stirs(lines) {
+    const uses = this.usesOf(lines);
+    return !uses || uses.some((x) => this.stirring?.has(x));
   }
   evalDef(def, S) {
     const was = this.naming,
@@ -709,8 +715,13 @@ export class Compiler {
     if (n.unit) return this.unitOrMine(n, S);
     const v = this.lookup(n.name, S, n) ?? (n.said && this.ev(n.said, S));
     if (!v) this.unknown(n, S);
+    return this.byName(v, n, S);
+  }
+  // In a film it matters what has drawn a mark, and a picture can be used in several places. A list gets its name when it
+  // becomes one picture, see toPic.
+  byName(v, n, S) {
+    if (v.t.k === "list" && drawn(v.t)) return { ...v, named: n };
     if (!this.filming || S.gl || v.t.k !== "pic" || !this.ownPicture(n.name, S)) return v;
-    // In a film it matters what has drawn a mark, and a picture can be used in several places.
     return { ...v, e: `R.via(${this.js(v)}, ${this.placeOf(n, S, 0, q(n.name))}${this.kinOf(n.name, S)})` };
   }
   // Whether the program gives this name a value, so that it isn't the input of a function or an item of a loop
@@ -2060,7 +2071,7 @@ export class Compiler {
   cases(def, vals, S, n) {
     const one = (c) => {
       const out = def.hands ? S.out : { lines: [] };
-      const inner = this.scope(def.scope, S, { out });
+      const inner = this.scope(def.scope, S, { out, ...(def.open && { shot: null, subject: null }) });
       // The numbers in f(-1) = … are computed before the first case, and aren't part of an explanation.
       inner.first = this.scope(def.scope, S, { trace: null });
       const tests = c.params.map((p, i) => this.take(p, vals[i], inner)).filter(Boolean);
@@ -2281,7 +2292,10 @@ export class Compiler {
     const t = v.t;
     if (t.k === "pic") return v;
     // The list is empty while the type of a recursive picture is being worked out.
-    if (t.k === "list" && (t.of.k === "pic" || t.of.k === "never")) return this.val(pic(t.of.d, { tint: t.of.tint, u: t.of.u, ...(t.of.free != null && { free: t.of.free }) }), `R.${n.k === "list" && n.list.length > 1 ? "group" : v.dyn && !v.kept ? "many" : "still"}(${this.js(v)})`, v.dyn);
+    if (t.k === "list" && (t.of.k === "pic" || t.of.k === "never")) {
+      const all = this.val(pic(t.of.d, { tint: t.of.tint, u: t.of.u, ...(t.of.free != null && { free: t.of.free }) }), `R.${n.k === "list" && n.list.length > 1 ? "group" : v.dyn && !v.kept ? "many" : "still"}(${this.js(v)})`, v.dyn);
+      return v.named ? this.byName(all, v.named, S) : all;
+    }
     if (t.k === "text") return this.val(pic("*", { free: true }), `R.text(${n.id}, ${this.js(v)})`, v.dyn);
     if (t.k === "num" || t.k === "bool") return this.val(pic("*", { tint: t.tint || "", free: true }), `R.text(${n.id}, ${this.say(v, n)}, 2.4)`, v.dyn);
     if (t.k === "vec") return this.val(pic(t.d, { tint: t.tint, u: t.u }), `R.dot(${n.id}, ${this.js(v)})`, v.dyn);
@@ -2512,6 +2526,7 @@ return ${this.js(v)};
 }
 
 const TURNS = { spin: ["angle"], tilt: ["angle"], dashed: ["slant"], lean: ["angle"], turn: ["angle"], polar: ["angle"], arc: ["from", "to"], sector: ["from", "to"], sin: ["x"], cos: ["x"], tan: ["x"] };
+const drawn = (t) => t.k === "pic" || (t.k === "list" && drawn(t.of));
 const has = (t, k) => t.k === k || (t.k === "list" && has(t.of, k)) || (t.k === "rec" && Object.values(t.f).some((x) => has(x, k)));
 // What stands for a function in a value of which only the running program knows which function it is
 export const numberOf = (t) => (t.def ? `${t.def.uid}` : q(t.std));
@@ -2526,7 +2541,7 @@ const STEADY = new Set(`k site drawBy drawAgain via into back group many still b
 // Calls that give a picture a style that replaces another one
 const STYLES = /\bR\.(ink|fill|font|size|spaced|leading|align|dashed|pen)\(/;
 // A loop that consists only of claims
-const vows = (x) => x.k === "for" && x.wide && x.body.keeps.length + x.body.shown.length > 0 && x.body.shown.every(vows);
+export const vows = (x) => x.k === "for" && x.wide && x.body.k === "block" && x.body.keeps.length + x.body.shown.length > 0 && x.body.shown.every(vows);
 // Whether something in a value of the first type has to be turned into a picture to have the second one
 const undrawn = (a, b) => {
   if (b.k === "pic") return a.k !== "pic" && a.k !== "never";

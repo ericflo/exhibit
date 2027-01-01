@@ -389,6 +389,7 @@ film by printing in 0.7s {
   scene "Biscuit" {
     goldPage
     mood = calm
+    flyingCoins.at(portrait(mood).center) by cut on "Biscuit"
     portrait(mood)
     catQuestion
 
@@ -396,7 +397,6 @@ film by printing in 0.7s {
     "Our cat is called Biscuit."
       rightAnswer.spoken
       mood = ..curious
-      leapingCoins by cut on "Biscuit"
       tick after "Biscuit"
   }
 
@@ -1288,11 +1288,12 @@ coinRain = for k in 1..24 {
   blankCoin(3t + chance(k)).scale(0.3)
     .at(230 + 180 * chance(k, 2), mix(730, 250, t²)) if 0 < t < 1
 }
--- They leap up from the lower edge of the page and fall back.
-leapingCoins = for k in 1..40 {
-  t = 0.. after 0.03s * k
-  height = (1250 + 250 * chance(k, 2)) * t - 1200t²
-  blankCoin(2t + chance(k)).scale(0.36).at(1040 * chance(k) - 520, height - 720)
+-- They fly out from behind the portrait on all sides.
+flyingCoins = for k in 1..44 {
+  t = 0..
+  way = turn((1, 0), 360° * (k + chance(k)) / 44)
+  blankCoin(2t + chance(k)).scale(0.32)
+    .at((240 + (600 + 600 * chance(k, 2)) * t) * way)
 }
 
 -- ---------- whole numbers ----------

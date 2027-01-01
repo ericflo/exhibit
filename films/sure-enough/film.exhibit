@@ -230,7 +230,7 @@ film by cold in 0.56s {
       "HOW OFTEN IT WAS RIGHT".subheading #blue
       "HOW SURE IT WAS".subheading.spoken #orange
     "The water is below the line in every glass,"
-      tooSure on "below" until end
+      tooSure until end
       "TOO SURE IN EVERY GLASS".heading #orange
     "so Kev was right less often than it said."
   }
@@ -977,7 +977,7 @@ howSure(temperature) = for k in 1..9 {
   mark(rowFor(temperature, sureAt)[k]).onGlass(k)
 }
 tooSure = for k in 1..9 {
-  gap(kev[k].often, mix(kev[k].often, sureIn[k], 0..1 in 1s)).onGlass(k)
+  gap(kev[k].often, mix(kev[k].often, sureIn[k], 0..1 in 0.6s)).onGlass(k)
 }
 -- The tables have a row for each tenth between 1 and 2.3.
 rowFor(temperature, table) = mix(table, 1 + 10 * (temperature - 1))

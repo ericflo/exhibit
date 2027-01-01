@@ -554,6 +554,12 @@ export class Runtime {
     this.site = site;
     return v;
   }
+  // Leaves the path and gives it back, for a value that is the same wherever it is used
+  nowhere() {
+    const { k, site } = this;
+    Object.assign(this, { k: "", site: 0 });
+    return { k, site };
+  }
   // Calls a function that draws something. What it is given was drawn before that, so it doesn't get the path of this call:
   // the street in near(street) is the same thing as the street without near.
   drawBy(f, xs, id, nth, name) {
@@ -1536,7 +1542,7 @@ export class Runtime {
   come(id, make, { cue, of, wait = 0, every = 0, turn, joins, ...own }) {
     let { how, soft, takes = ENTER } = this.manner(own, 0);
     const { plan, within } = this,
-      key = !cue && `${of ? this.placed(...of) : `${id}|${this.site}`}|${this.k}`,
+      key = `${of ? this.placed(...of) : `${id}|${this.site}`}|${this.k}`,
       counts = turn?.[0] ?? new Map(),
       // Those that come together come one after the other. What was there before doesn't count.
       nth = (from) => ((n) => (counts.set(from, n + 1), n))(counts.get(from) ?? 0);
@@ -1551,10 +1557,27 @@ export class Runtime {
     if (turn) wait += turn[1] * nth(from);
     const start = from + (this.birth == null ? this.delay : 0) + wait,
       past = (plan ? this.now % plan.total : this.now) - start;
+    // When its parts came. One that a picture gets later has come at its own time. If the picture was there before and did not
+    // come in parts then, all of them came with it. late: how much later than the whole picture a part comes
+    const anew = this.within?.anew,
+      since = (n) => (cue ? (this.drawn?.set(`${key}#${n}`, from), from) : plan ? this.born(`${key}#${n}`) : from),
+      together = every && since("") === anew && from < anew,
+      lates = [],
+      late = (n) => {
+        const was = this.birth;
+        this.birth = birth;
+        while (lates.length <= n) {
+          const at = since(lates.length),
+            own = together && at === anew ? from : at;
+          lates.push(own - from + every * nth(own));
+        }
+        this.birth = was;
+        return lates[n];
+      };
     if (cue || wait || joins || !of) this.birth = start;
     this.delay = 0;
     this.onset = start;
-    const a = make();
+    const a = make(every && { n: 0, comes: (n) => start + late(n) });
     Object.assign(this, { birth, delay, onset });
     if (!own.how && takes && isGround(a)) how = null;
     const at = (p, late) => {
@@ -1563,13 +1586,21 @@ export class Runtime {
         if (how && t > 0) return { m: "enter", a: t < 1 ? how(p, soft ? ease(t) : t) : p, t: 1, own: true, whole: p, page: this.framed() };
         // A sound is known before it begins, because it is computed ahead of the picture.
         return { m: "enter", a: hears && how ? how(p, 1e-6) : p, t, own: true, sheet: this.sheet, hears };
-      },
-      // Each part of a picture that grows has come at its own time.
-      since = (n) => (cue || !plan ? from : this.born(`${key}#${n}`));
+      };
     let n = 0;
-    const all = every ? inTurn(a, (p) => ((own) => at(p, own - from + every * nth(own)))(since(n++))) : at(a, 0);
+    const all = every ? inTurn(a, (p) => at(p, late(n++))) : at(a, 0);
     this.within = within;
     return all;
+  }
+  // One of the parts that come one after the other. What moves in it starts to move when it comes.
+  itsTurn(all, make) {
+    if (!all) return make();
+    const { birth, onset } = this;
+    this.birth = this.onset = all.comes(all.n);
+    const a = make();
+    all.n += loopIn(Array.isArray(a) ? this.many(a) : a)?.items.length ?? 1; // in the same way as inTurn
+    Object.assign(this, { birth, onset });
+    return a;
   }
   cut = (a, t) => this.fade(a, t > 0 ? 1 : 0);
   // Outside of the frame at one of its sides, as far as the frame is wide or high
@@ -1912,8 +1943,11 @@ function inTurn(p, f) {
   if (single(p)) return f(p);
   if (styled(p)) return { ...p, a: inTurn(p.a, f) };
   if (p.items.length === 1) return { ...p, items: [inTurn(p.items[0], f)] };
-  return { ...p, items: p.items.map((x) => (x.m === "group" && x.many ? { ...x, items: x.items.map(f) } : f(x))) };
+  const each = (x) => (!loopIn(x) ? f(x) : x.via ? { ...x, a: each(x.a) } : { ...x, items: x.items.map(f) });
+  return { ...p, items: p.items.map(each) };
 }
+// The pictures of a loop, also if they have a name
+const loopIn = (p) => (p.via ? loopIn(p.a) : p.m === "group" && p.many ? p : null);
 
 // A picture in which a text that has to fit into a box is in the lines that it has there
 const inLines = (p, st = PLAIN) => (p.m === "fitted" ? fitted(p, st) : styled(p) ? ((a) => (a === p.a ? p : { ...p, a }))(inLines(p.a, p.m === "style" ? worn(p, st) : st)) : p);

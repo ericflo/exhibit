@@ -797,7 +797,7 @@ rowName(s, y) = s.strong(34).at(left: -480, y: y)
 -- The token looks back at the ones before it.
 asking = "river".strong(46).boxed(14, 6).at(410, 20) #gold
 backwards = for i in 1..8 {
-  arrow((400, 66), (across(9 - i) + 6, 320)).pen(8) by draw in 0.45s
+  arrow((400, 66), (across(9 - i) + 6, 320)).pen(8)
 }
 weighing = "weights =\nsoftmax(q · k ÷ √256)".strong(38).at(left: 76, y: 40)
 together = {
@@ -962,7 +962,7 @@ closer(k) = {
 }.at(mix(wideX(river, 1), -353, k), yOf(5))
 -- Every layer reads along its own row.
 ownRows = for k in 1..10 {
-  arrow((xOf(14), yOf(k)), (xOf(1) - 20, yOf(k))).pen(10) #cream by draw in 0.8s
+  arrow((xOf(14), yOf(k)), (xOf(1) - 20, yOf(k))).pen(10) #cream
 }
 -- In layer 20, the last token looks at "river". The arrow grows as k goes to 1.
 attention(k) = {
@@ -1033,7 +1033,7 @@ strip(file, part) = image(file, 952).pixelated.at(0, 33).clip(part)
 -- Within a chunk, each layer reads its own row.
 withinChunk(c) = for k in 1..10 {
   arrow((chunkX(c) + 58, yOf(k)), (chunkX(c) - 60, yOf(k))).pen(9) #cream
-    by draw in 0.6s
+    by draw in 0.4s
 }
 -- The line from the last row to all layers of chunk c
 intoChunk(c, come = 1) = {
