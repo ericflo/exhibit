@@ -76,6 +76,16 @@ fan(n) = {
 }
 fan(5)`, TIMES);
 });
+test("a list that goes into another one is used as well", () => {
+  const src = (dots) => `n = 1..3 by 1 in 2s
+xs = [0.2, 0.4, 0.6].take(n)
+dots(xs) = ${dots}
+dots(xs)`;
+  for (const dots of ["for x in xs.reverse { circle(0.1).at(x, 0) }", "for x in [0, ...xs] { circle(0.1).at(x, 0) }", "{ for x in [...xs, 0.8] { circle(0.1).at(x, 0) } }.ink(#red)"]) {
+    same(src(dots), TIMES);
+    assert.ok(marks(src(dots), 2).length > marks(src(dots), 0).length, dots);
+  }
+});
 test("only what a picture has used counts", () => {
   // The first sentence doesn't show the wave. So its clock starts with the second one, and the box stays as it is until then.
   const src = `film {

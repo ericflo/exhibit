@@ -2015,7 +2015,7 @@ export class Compiler {
   // same, for example because it looks at a clock.
   usesOf(lines, self, inputs = []) {
     const code = lines.join("\n").replace(/"(?:[^"\\]|\\.)*"/g, '""'),
-      names = (s) => s.match(/(?<![\w$.])_\w+/g) ?? [],
+      names = (s) => s.match(/(?<![\w$]|(?<!\.\.)\.)_\w+/g) ?? [], // with ..._4, but without x._4
       own = new Set(inputs),
       uses = new Set();
     for (const [, f] of code.matchAll(/\bR\.(\w+)/g)) if (!STEADY.has(f)) return null;
