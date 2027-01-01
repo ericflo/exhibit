@@ -48,6 +48,17 @@ test("marks that stand still become an image, and those between them that move s
   // Another size of the canvas, for example, changes all of them.
   assert.deepEqual(f.show(at(x), { key: ["larger"] }), [false, ["a", "b", "ball", "c", "d"]]);
 });
+test("an image stays when other marks come before it, whether these are few or many", () => {
+  for (const n of [3, 30]) {
+    const f = film(),
+      old = Array.from({ length: 20 }, (_, i) => mark(`old ${i}`, 0)),
+      names = old.map((m) => m.k);
+    for (let i = 0; i < 4; i++) f.show(old);
+    assert.deepEqual(f.show(old)[1], [names]);
+    const fresh = Array.from({ length: n }, (_, i) => mark(`new ${i}`, 50));
+    assert.deepEqual(f.show([...fresh, ...old])[1], [...fresh.map((m) => m.k), names]);
+  }
+});
 test("a mark that changes now and then has to stand still for longer each time", () => {
   const f = film();
   let x = 0;

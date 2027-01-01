@@ -7,6 +7,7 @@ const CALM = 2, // after how many equal frames marks become an image,
   PAINTED = 8, // and those with the color of a shader, which can have fewer points for a while after a movement (see materials.js)
   LATER = 30, // and when two images next to each other become one
   LEAST = 50, // how much work an image has to save in each frame, about in microseconds
+  FEW = 8, // how many marks of a frame are searched for one by one in the last one
   ROOM = 8; // how many times the pixels of the picture all images together may have
 
 // What is drawn. The other marks only tell the stage something.
@@ -83,13 +84,19 @@ class Shelf {
     const { clock } = this.all,
       was = this.rows,
       rows = (this.rows = []);
-    // Marks come in the same order in each frame, so each one is looked for after the last one that was found.
+    // Marks come in the same order in each frame, so each one is looked for after the last one that was found. One that isn't
+    // the next is nearly always new. A few of those are searched for among all others, because names for thousands of marks take longer.
     let q = 0,
       places = null,
+      lost = 0,
       idle = true;
     const find = (m) => {
       if (q >= was.length) return null;
       if (twins(m, was[q].m)) return was[q++];
+      if (++lost <= FEW) {
+        for (let j = q + 1; j < was.length; j++) if (twins(m, was[j].m)) return (q = j + 1), was[j];
+        return null;
+      }
       if (!places) {
         places = new Map();
         for (let j = was.length; j-- > q; ) {
@@ -120,12 +127,13 @@ class Shelf {
     const { all, rows } = this,
       out = [],
       images = new Set(),
+      broken = new Set(), // images in which a mark has changed
       size = (m) => ((at) => (at ? at[2] * at[3] : 0))(area(m)),
       // How many marks from here on are all those of an image
       held = (p) => {
         const { still } = rows[p];
-        if (!still) return 0;
-        for (let j = 1; j < still.n; j++) if (rows[p + j]?.still !== still) return 0;
+        if (!still || broken.has(still)) return 0;
+        for (let j = 1; j < still.n; j++) if (rows[p + j]?.still !== still) return broken.add(still), 0;
         return still.n;
       },
       calm = (x) => x.calm >= CALM * 4 ** x.broke && !x.m.glow && settled(x, all);
