@@ -1084,6 +1084,55 @@ test("a saved page has its typefaces and pictures", { skip }, async () => {
   await done(q);
   await done(p);
 });
+const PLANETS = "name,radius (km)\nVenus,6052\nEarth,6371\n";
+test("a program waits for the files that it reads", { skip }, async () => {
+  const p = await open("/language/#file");
+  const words = () => p.evaluate(() => window.exhibit?.stage.marks?.filter((m) => m.m === "text").map((m) => m.s) ?? []);
+  // In the word list, with a file of the site
+  await p.waitForFunction(() => document.querySelector("[data-show] canvas, .show canvas, canvas")?.__stage?.marks?.filter((m) => m.m === "circle").length === 1000);
+  await p.goto(site.url + "/play/#new");
+  await p.waitForFunction(() => window.exhibit?.stage.marks);
+  // While the file is on its way, the last picture stays. If that takes long, the editor says so.
+  let arrives;
+  const there = new Promise((r) => (arrives = r));
+  await p.route("**/planets.csv", async (r) => (await there, r.fulfill({ contentType: "text/csv", body: PLANETS })));
+  const src = 'planets = table("planets.csv")\n"{planets.radius}"\nkeep max(planets.radius) == 6371km, "Earth is the largest"';
+  await p.evaluate((src) => window.exhibit.load(src), src);
+  assert.deepEqual(await p.evaluate(() => [window.exhibit.code.fault, window.exhibit.stage.marks.length > 0]), [null, true]);
+  await p.waitForFunction(() => window.exhibit.code.fault);
+  assert.equal(await p.evaluate(() => window.exhibit.code.fault.message), "“planets.csv” is still being loaded.");
+  arrives();
+  await p.waitForFunction(() => window.exhibit.stage.program.src.startsWith("planets"));
+  assert.deepEqual(await words(), ["[6052 km, 6371 km]"]);
+  await p.waitForFunction(() => window.exhibit.proof?.size === 1);
+  assert.deepEqual(await p.evaluate(() => [...window.exhibit.proof.values()].map((r) => r.status)), ["proved"]);
+  // The page that it's saved as has the file in it.
+  const [file] = await Promise.all([p.waitForEvent("download"), p.click('[data-do="save"]')]);
+  const q = await open(null, { offline: true }),
+    at = join(mkdtempSync(join(tmpdir(), "exhibit-page-")), "page.html");
+  await file.saveAs(at);
+  await q.goto("file://" + at);
+  await q.waitForFunction(() => document.querySelector("canvas")?.__stage?.marks?.some((m) => m.s === "[6052 km, 6371 km]"));
+  await done(q);
+  // There is no such file.
+  await p.route("**/moons.csv", (r) => r.fulfill({ status: 404, body: "" }));
+  await p.evaluate((src) => window.exhibit.load(src), src.replace("planets.csv", "moons.csv"));
+  await p.waitForFunction(() => window.exhibit.code.fault);
+  assert.equal(await p.evaluate(() => window.exhibit.code.fault.message), "There is no file “moons.csv”.");
+  assert.deepEqual(p.wrongs.splice(0).filter((w) => !/404/.test(w)), []);
+  await done(p);
+});
+test("a page with exhibit.js and a program that reads a file", { skip }, async () => {
+  const p = await open(null);
+  await p.route("**/x.html", (r) => r.fulfill({ contentType: "text/html", body: `<!doctype html><body><script src="/exhibit.js"></script><script type="text/exhibit">planets = table("data/planets.csv")\nfilm\n  "There are {|planets|} planets."\n    planets.name[2]</script>` }));
+  await p.route("**/data/planets.csv", (r) => r.fulfill({ contentType: "text/csv", body: PLANETS }));
+  await p.goto(site.url + "/x.html");
+  await p.waitForSelector(".teller"); // the controls of a film
+  await p.evaluate(() => document.querySelector("canvas").__stage.R.clock = 1.5);
+  await p.waitForFunction(() => document.querySelector("canvas").__stage.marks?.some((m) => m.s === "Earth"));
+  assert.equal(await p.locator("figure.exhibit > p:not([hidden])").count(), 0);
+  await done(p);
+});
 // Shows a program that has a square frame, and reads its pixels without the outermost ones. read runs in the page.
 async function pixels(p, src, read) {
   if (!p.url().includes("/play/")) await p.goto(site.url + "/play/#new");

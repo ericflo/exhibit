@@ -29,10 +29,11 @@ const rest = (plan, from) => {
 };
 export class Program {
   // readField(name, p) returns the value of a field, which is stored on the GPU.
+  // files(name) gives the text of a file that it reads: null if there is none, and undefined if it isn't there yet.
   // seeds sets the random numbers, and loose lets a dial wait for a word without a film. These are only needed when one
   // program asks about another.
-  constructor(src, { readField = null, seeds = null, loose = false, made = null } = {}) {
-    Object.assign(this, { src, how: { reads: !!readField, seeds, loose } });
+  constructor(src, { readField = null, files = () => null, seeds = null, loose = false, made = null } = {}) {
+    Object.assign(this, { src, files, how: { reads: !!readField, files, seeds, loose } });
     this.found = made ? { ...made, dials: byId(made.dials), keeps: byId(made.keeps) } : this.results();
     Object.assign(this, this.found);
     this.R = new Runtime(this);
@@ -57,6 +58,7 @@ export class Program {
       film: film ? c.film : null,
       faces: [...new Set(faces)],
       images: [...c.images],
+      texts: [...c.texts],
       // Whether it has a painting, which fills the whole picture. The other shaders color a shape.
       painted: shaders.some((s) => !s.skin),
       // Whether the program makes sound.

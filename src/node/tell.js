@@ -23,6 +23,15 @@ function kids(n) {
     default: return [];
   }
 }
+const among = (t) => t?.k === "list" && t.of?.k === "rec"; // a list of records
+const sayable = (t) => SAYABLE.includes(t?.k) && !among(t);
+// Records are only written out if they are the answer, and a list of them as a table with the names of their parts above it.
+function listed(x, t) {
+  const rows = (among(t) ? x : [x]).map((r) => Object.entries((t.of ?? t).f).map(([k, of]) => [k, of.k === "text" && among(t) ? r[k] : print(r[k], of)]));
+  if (!among(t)) return `(${rows[0].map(([k, s]) => `${k}: ${s}`).join(", ")})`;
+  const all = [Object.keys(t.of.f), ...rows.map((r) => r.map(([, s]) => s))];
+  return all.map((r) => r.map((s, j) => s.padEnd(Math.max(...all.map((r) => r[j].length)))).join("  ").trimEnd()).join("\n    ");
+}
 // The steps of one call: its definition, then the same with more and more of it computed.
 export function working(call, program) {
   const { src, typeList: types } = program;
@@ -39,7 +48,7 @@ export function working(call, program) {
     if (n.k === "tint") return say(n.a, L);
     if (n.k === "color") return { t: src.slice(n.s, n.e), p: 9 };
     const s = seen(n);
-    if (L >= 0 && L >= height(n) && s && SAYABLE.includes(types[s[1]]?.k)) {
+    if (L >= 0 && L >= height(n) && s && sayable(types[s[1]])) {
       const t = print(s[0], types[s[1]]);
       return { t, p: types[s[1]].k !== "num" ? 9 : /^[−-]/.test(t) ? 4.9 : /\s/.test(t) ? 7.6 : 9 };
     }
@@ -84,6 +93,8 @@ export function working(call, program) {
     const { t } = say(body, L);
     if (t !== out.at(-1)) out.push(t);
   }
+  const [x, t] = seen(body) ?? [];
+  if (types[t]?.k === "rec" || among(types[t])) out.push(listed(x, types[t]));
   return out;
 }
 export function callText(call, program) {

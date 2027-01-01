@@ -16,7 +16,7 @@ import { lens as aim } from "../stage/ray.js";
 import { missing } from "./canvas.js";
 import { faceFile } from "./faces.js";
 import { page as build } from "../embed/page.js";
-import { Files } from "./photos.js";
+import { Files, texts } from "./photos.js";
 import { gaps, picture, sheet } from "./picture.js";
 import { Svg } from "./svg.js";
 import { png } from "./png.js";
@@ -151,12 +151,13 @@ const boxes = () => (missing.size ? `\nThe built-in font has no ${[...missing].j
 // Problems with the text in a picture, for a caller that can't look at it.
 const grumble = (all) => (all?.length ? `\nCheck the picture: ${plain(all.slice(0, 4).join("; "))}${all.length > 4 ? `; and ${all.length - 4} more like that` : ""}.` : "");
 
-// A program from a file. The names of pictures in it are relative to its folder.
-const load = (src, file) => {
-  const program = compile(src);
-  program.R.photos = new Files(file === "program" ? "." : dirname(file));
+// A program from a folder, in which the files are that it reads
+const inFolder = (src, folder) => {
+  const program = compile(src, { files: texts(folder) });
+  program.R.photos = new Files(folder);
   return program;
 };
+const load = (src, file) => inFolder(src, file === "program" ? "." : dirname(file));
 // The size of a picture in pixels. A program with a frame has the shape of the frame, and its size too if that could be in
 // pixels.
 const sized = (program, o, many) => {
@@ -178,7 +179,7 @@ function tardy(program) {
   for (let i = 1; i < 60; i++) (R.clock = (long * i) / 60), program.frame();
   return [...all.keys()].filter((name) => !known.has(name));
 }
-// What a page needs besides the program: the typefaces and the pictures from files, as text
+// What a page needs besides the program: the typefaces, the pictures from files as text, and the other files
 function carried(program, src, folder) {
   const names = new Set(program.images);
   if (/\bimage\(/.test(src)) {
@@ -186,13 +187,14 @@ function carried(program, src, folder) {
     for (let t = 0; t <= (program.film?.plan.total ?? 6); t += 0.25) (program.R.clock = t), program.frame();
     for (const [name, photo] of program.R.photos?.all ?? []) if (photo) names.add(name);
   }
-  const files = {};
+  const files = {},
+    far = (name) => /^(?:https?:)?\/\//.test(name);
   for (const name of names) {
-    if (/^(?:https?:)?\/\//.test(name)) continue;
+    if (far(name)) continue;
     const kind = name.split(".").pop().toLowerCase().replace("jpg", "jpeg").replace("svg", "svg+xml");
     files[name] = `data:image/${kind};base64,${readFileSync(resolve(folder, name)).toString("base64")}`;
   }
-  return { files, faces: Object.fromEntries(program.faces.map((id) => [id, faceFile(id).toString("base64")])) };
+  return { files, texts: Object.fromEntries(program.texts.filter((f) => !far(f)).map((f) => [f, program.files(f)])), faces: Object.fromEntries(program.faces.map((id) => [id, faceFile(id).toString("base64")])) };
 }
 const commands = {
   check(o, src, file) {
@@ -364,8 +366,7 @@ const commands = {
 export function page(src, { folder = ".", ...look } = {}) {
   let parts = {};
   try {
-    const program = compile(src);
-    program.R.photos = new Files(folder);
+    const program = inFolder(src, folder);
     program.frame();
     parts = carried(program, src, folder);
   } catch (e) {

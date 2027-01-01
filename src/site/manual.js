@@ -1,5 +1,11 @@
 // The syntax reference. The language page and llms.txt are both made from this, and the build compiles
 // every line of code in it.
+// The files that are read in these examples
+export const FILES = {
+  "planets.csv": "name,radius (km),moons\nMercury,2440,0\nVenus,6052,0\nEarth,6371,1\nMars,3390,2\n",
+  "grid.csv": "1,0,1\n0,1,0\n",
+  "maze.txt": "####\n#  #\n## #\n",
+};
 // A form is [code, meaning, other lines that it needs]. Without the third part it runs as it is.
 export const MARKS = [
   {
@@ -164,7 +170,19 @@ export const FORMS = [
     ["xs.where(> 2)", "(> 2) is short for x => x > 2.", "xs = [3, 1, 4]\n@"],
     ["(at: (0, 1), size: 3)", "A record. Read its parts as r.at and r.size.", "r = @\ncircle(r.size).at(r.at)"],
     ["(...r, size: 1)", "The same record with another size.", "r = (at: (0, 1), size: 3)\ns = @\ncircle(s.size).at(s.at)"],
+    ["balls.size", "From a list of records, the list of their sizes. In the same way, points.x is the x of each point.", "balls = [(at: (0, 1), size: 3), (at: (2, 1), size: 1)]\n@"],
+    ["balls.where(size: > 2, color: #red)", "The records whose parts have these values or pass these tests.", "balls = [(size: 3, color: #red), (size: 1, color: #red), (size: 4, color: #blue)]\n@"],
     ["[sin, cos, x => x²]", "Functions in a list. Here fs[3](5) is 25. A record can have a function as well, such as (name: \"wave\", f: sin).", "fs = @\n\"{fs[3](5)}\""],
+  ]],
+  ["Tables and files", [
+    ["planets = table(\"\n  name     radius (km)  moons\n  Mercury        2,440      0\n  Venus          6,052      0\n  Earth          6,371      1\")", "A table is a list with one record for each row, so planets[3].radius is 6371 km. Between two columns there are at least two spaces, or there is a comma, a semicolon or a tab. A unit is written after the name of its column.", "@\nplanets"],
+    ["planets = table(\"planets.csv\")", "The same from a file next to the program. A spreadsheet can save one. Lines that begin with -- are comments.", "@\nplanets"],
+    ["planets", "A table that stands by itself is drawn with the names of its columns above it.", "planets = table(\"planets.csv\")\n@"],
+    ["sum(planets.moons)", "planets.moons is the list of everything in that column.", "planets = table(\"planets.csv\")\n\"{@}\""],
+    ["planets.where(moons: 0).name", "The names in the rows with 0 moons.", "planets = table(\"planets.csv\")\n@"],
+    ["models.firstFlight", "A column with a longer name, here First flight. Its words are joined, each one after the first with a capital letter.", "models = table(\"\n  Model  First flight\n  A380   2005\n  B787   2009\")\n@"],
+    ["table(\"grid.csv\")[2][3]", "If the first line of a table has only numbers, its columns have no names, and each row is a list. If it has one column, the table is a list of numbers.", "\"{@}\""],
+    ["file(\"maze.txt\").split", "file is the text of a file, and split takes a text apart. Without an input it gives the lines, and with split(\", \") the parts between commas.", "@"],
   ]],
   ["Numbers", [
     ["2x + 3(x - 1)", "A number in front of something multiplies it.", "x = 4\n\"{@}\""],
@@ -304,6 +322,7 @@ export const RULES = [
   "Of two colors, sizes or typefaces for the same thing, the later one counts: if sun is gold, sun #red is red. A group gives its color only to the parts that have none, and what a function is given keeps its own.",
   "In a loop or a list, a range counts up by 1. To count down, give a negative step: 90°..-90° by -30°. A range with a unit always needs a step, like 0m..5m by 1m. A range used as a dial can go either way, as in 24°..0°.",
   "Lists are numbered from 1, so xs[1] is the first item.",
+  "Write data as a table and not as a long list of records. table(\"planets.csv\") reads a file next to the program, and a text of several lines is a table in the program itself. Each row is a record: planets[1].radius is one value, planets.radius is the whole column, and planets.where(moons: 0) gives some of the rows.",
   "Dots, lines and labels have a fixed size on screen. thick(k) makes dots and lines heavier, and scale(k) makes text bigger. If there are more than 200 dots, they are drawn a little smaller.",
   "plot and bars have their own coordinates, so dot((x, f(x))) lands on the curve of f. To put a graph beside other shapes, use fit to say how big it is among them: { plot(f, 0..200); dot((x, f(x))) }.fit(10, 6).",
   "A painting shows the square from −1 to 1, and more at the sides if there is room. Shapes drawn over it use the same coordinates.",

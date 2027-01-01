@@ -27,6 +27,7 @@ mkdirSync(out);
 cpSync("src/fonts", out + "fonts", { recursive: true });
 cpSync("src/site/icon.svg", out + "icon.svg");
 cpSync("src/site/card.png", out + "card.png");
+cpSync("src/site/pi.txt", out + "pi.txt"); // for an example in the word list
 cpSync("programs", out + "programs", { recursive: true });
 // The films. Their sound isn't in the repository (see films/README.md), and without it the browser reads the text.
 const mute = [];
@@ -39,11 +40,12 @@ for (const { id, sound } of films) {
 }
 if (mute.length) console.log(`These films are built without their sound: ${mute.join(", ")}. Run node tools/sound.mjs to get it.`);
 // What the page of a film needs at once, in one file: the program and its compiled code, which images and shaders it uses
-// when, and the times of the words
+// when, the times of the words, and the files with its data
 for (const { id, needs } of films) {
   const read = (name) => readFileSync(`films/${id}/${name}`, "utf8"),
-    src = read("film.exhibit").trimEnd();
-  writeFileSync(`${out}films/${id}/film.json`, JSON.stringify({ src, made: { ...pack(compile(src)), needs }, voice: JSON.parse(read("voice.json")) }));
+    src = read("film.exhibit").trimEnd(),
+    program = compile(src, { files: read });
+  writeFileSync(`${out}films/${id}/film.json`, JSON.stringify({ src, made: { ...pack(program), needs }, voice: JSON.parse(read("voice.json")), texts: Object.fromEntries(program.texts.map((f) => [f, read(f)])) }));
 }
 // Serve programs as text, so that browsers show them. The name of a part changes with its content, so a browser can keep
 // it for good. A typeface changes so rarely that an old one can be used while the browser looks for a new one.

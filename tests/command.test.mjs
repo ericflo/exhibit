@@ -138,6 +138,23 @@ test("draw a picture, at a moment, at a setting", () => {
   assert.equal(run(["draw", f, "-o", "a.svg"]).status, 0);
   assert.match(readFileSync(join(dir, "a.svg"), "utf8"), /^<svg[\s\S]*<\/svg>\s*$/);
 });
+test("a program with a file of data", () => {
+  file("planets.csv", "-- Mean radii\nname,radius (km),color\nVenus,6052,#sand\nEarth,6371,#blue\n");
+  const a = file("planets.exhibit", 'planets = table("planets.csv")\nhalf(k) = planets[k].radius / 2\nfor k, p in planets\n  circle(p.radius).at(15000km * k, 0).ink(p.color)\nkeep max(planets.radius) == 6371km, "Earth is larger"');
+  assert.match(run(["check", a]).stdout, /2 circles/);
+  assert.match(run(["prove", a]).stdout, /^proved/);
+  assert.equal(run(["draw", a, "planets.png"]).status, 0);
+  assert.match(run(["ask", a, "half(2)"]).stdout, /= 6371 km \/ 2\n.*= 3186 km/);
+  // A list of records is printed as a table, with the names of its parts above it.
+  assert.match(run(["ask", a, "planets"]).stdout, /= name {3}radius {3}color\n {4}Venus {2}6052 km {2}#\w+\n {4}Earth {2}6371 km/);
+  assert.match(run(["ask", a, "planets.where(p => p.radius > 6100km)"]).stdout, /Earth/);
+  // Its page has the file in it.
+  assert.equal(run(["page", a, "planets.html"]).status, 0);
+  assert.match(readFileSync(join(dir, "planets.html"), "utf8"), /"texts":\{"planets\.csv":"-- Mean radii/);
+  const r = run(["check", file("moons.exhibit", 'table("moons.csv")')]);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /There is no file "moons\.csv"/);
+});
 test("a web page in one file", () => {
   const f = file("g.exhibit", "circle(1..3) #coral");
   assert.equal(run(["page", f, "-o", "g.html"]).status, 0);

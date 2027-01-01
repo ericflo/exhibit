@@ -126,6 +126,8 @@ ${"```"}
 
 Pictures are 960 by 540 pixels on white. A program with a frame is drawn in the shape of its frame. --size 480x300 changes the size and --paper "#050507" changes the background. On a dark background, anything without a color of its own is drawn in a light one. Paintings, cameras and fields can be drawn too. The command runs their shaders on the CPU instead of the GPU.
 
+Files that a program reads are looked for in the folder of the program, and page puts them into the web page.
+
 Every command takes --json. The exit status is 1 if there is an error in the program or a claim is false. This is the output of check --json for a program that consists of the line "{4cm + 3s}":
 
 ${"```"}json
@@ -152,5 +154,5 @@ circle(1..3) #coral
 </script>
 ${"```"}
 
-exhibit.js is on the same site as this file. With data-code, the program is shown next to its picture and readers can edit it. Without it, only the picture is shown, with the notes of any keep lines under it. data-height="400" sets the height in pixels, and data-height="60vh" or another CSS length works too. data-fill makes the picture fill the window. data-scroll shows a film as an article. Exhibit.show(element, program, { code: true, height: 400 }) does the same from JavaScript. It returns an object with set("w", 0.5), which moves the dial w to the middle of its range, set("w", null), which lets it play again, value("w"), which gives the current value as text, and pause(), play() and restart(). On a laptop there is room next to a picture for about 24 lines of 50 characters. Longer programs are shown in smaller type.
+exhibit.js is on the same site as this file. With data-code, the program is shown next to its picture and readers can edit it. Without it, only the picture is shown, with the notes of any keep lines under it. A file that the program reads, as with table("planets.csv"), is looked for next to the page. data-height="400" sets the height in pixels, and data-height="60vh" or another CSS length works too. data-fill makes the picture fill the window. data-scroll shows a film as an article. Exhibit.show(element, program, { code: true, height: 400 }) does the same from JavaScript. It returns an object with set("w", 0.5), which moves the dial w to the middle of its range, set("w", null), which lets it play again, value("w"), which gives the current value as text, and pause(), play() and restart(). On a laptop there is room next to a picture for about 24 lines of 50 characters. Longer programs are shown in smaller type.
 `;

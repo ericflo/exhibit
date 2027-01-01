@@ -86,7 +86,7 @@ export function reading(program, name) {
   let bare = program.src;
   for (const n of pictured(program.ast)) bare = bare.slice(0, n.s) + bare.slice(n.s, n.e).replace(/[^\n]/g, " ") + bare.slice(n.e);
   try {
-    const p = compile(`${bare.trimEnd()}\n"{${name}}"`, { readField: program.R.readField, seeds: (e) => program.compiler.seed({ e }), loose: true });
+    const p = compile(`${bare.trimEnd()}\n"{${name}}"`, { readField: program.R.readField, files: program.files, seeds: (e) => program.compiler.seed({ e }), loose: true });
     borrow(p, program);
     p.rebuild();
     const look = follow(p, program);
@@ -100,7 +100,7 @@ export function ask(program, id, args, readField) {
   const q = question(program, id, args);
   if (!q) return null;
   const move = (x) => (q.body && x >= q.body.from ? x - q.body.from + q.body.to : x);
-  const p = compile(q.src, { readField, seeds: (e) => program.compiler.seed({ e: move(e) }), loose: true });
+  const p = compile(q.src, { readField, files: program.files, seeds: (e) => program.compiler.seed({ e: move(e) }), loose: true });
   const answer = { program: p, ask: q.ask, src: q.src };
   borrow(p, program, move);
   const stand = follow(p, program);

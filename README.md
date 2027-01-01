@@ -56,6 +56,7 @@ proved  keep pane.area == 16cm²   for every w
 | `paint(f)`, `view(f, from: p)` | Run a function for every pixel, on the GPU. |
 | `sound(f)` | Plays a function of time. |
 | `9.8m/s² * 3s` | Units are checked before the program runs. |
+| `table("planets.csv")` | Reads data from a file. `planets.radius` is a column, and `planets.where(moons: 0)` are some of the rows. |
 
 <p>
 <a href="https://exhibitlang.com/play/#sunflower"><img src="docs/sunflower.png" width="32%" alt="1,200 dots in the spiral of a sunflower head"></a>
@@ -85,7 +86,7 @@ papers on machine learning. Their programs have 800 to 2,500 lines and are in [f
 
 ### On a web page
 
-Download [exhibit.js](https://exhibitlang.com/exhibit.js) (307 KB gzipped, no dependencies) and put a
+Download [exhibit.js](https://exhibitlang.com/exhibit.js) (312 KB gzipped, no dependencies) and put a
 program in the page:
 
 ```html
@@ -97,7 +98,7 @@ circle(1..3) #coral
 
 With `data-code`, the program is shown next to its picture and readers can edit it. `data-height="400"`
 sets the height of the picture in pixels, and `data-fill` makes it fill the window or the element around
-it. Programs are compiled to JavaScript in the browser, so a page with a Content Security Policy has to
+it. Files that a program reads are looked for next to the page. Programs are compiled to JavaScript in the browser, so a page with a Content Security Policy has to
 allow `unsafe-eval`.
 
 A page can also put a program into an element with JavaScript, move its dials and read its values:

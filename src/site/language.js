@@ -5,12 +5,12 @@ import { weightName } from "../lang/type.js";
 import { compile } from "../lang/program.js";
 import { flatten } from "../lang/run.js";
 import { esc, paint, piece } from "./html.js";
-import { FORMS, MARKS, SUMS, UNITS_BY_KIND } from "./manual.js";
+import { FILES, FORMS, MARKS, SUMS, UNITS_BY_KIND } from "./manual.js";
 import { SPECIMENS } from "./specimens.js";
 
 // The value of a line of code, if it is a word or a number, computed during the build.
 export function worth(code, around) {
-  const program = compile(around ? around.replace("@", () => code) : code);
+  const program = compile(around ? around.replace("@", () => code) : code, { files: (name) => FILES[name] ?? null });
   const { R, film } = program;
   let marks = [];
   // A film may show nothing until some word is said.

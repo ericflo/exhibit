@@ -17,7 +17,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile } from "../src/lang/program.js";
 import { Crew } from "../src/node/crew.js";
-import { Files } from "../src/node/photos.js";
+import { Files, texts } from "../src/node/photos.js";
 import { picture } from "../src/node/picture.js";
 
 export const LIMIT = 0.25;
@@ -32,7 +32,7 @@ const root = resolve(fileURLToPath(import.meta.url), "../.."),
 const helpers = () => Math.max(1, Math.min(Math.ceil(availableParallelism() / 3), Math.floor(process.availableMemory() / 2 ** 31)));
 const open = (film) => {
   const dir = existsSync(join(film, "film.exhibit")) ? film : join(root, "films", film),
-    p = compile(readFileSync(join(dir, "film.exhibit"), "utf8"));
+    p = compile(readFileSync(join(dir, "film.exhibit"), "utf8"), { files: texts(dir) });
   p.R.photos = new Files(dir);
   p.film.voice = JSON.parse(readFileSync(join(dir, "voice.json"), "utf8"));
   p.frame();

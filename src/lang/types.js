@@ -227,7 +227,7 @@ export function describe(t, units = true) {
     case "bool":
       return "true or false";
     case "text":
-      return "some text";
+      return t.odd && units ? `some text (${t.odd})` : "some text";
     case "color":
       return "a color";
     case "range":

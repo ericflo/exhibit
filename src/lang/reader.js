@@ -3,6 +3,7 @@
 // can't be worked out this way throws Stuck.
 import { Field, Frac, Stuck, poly } from "./algebra.js";
 import { STD } from "./std.js";
+import { tableOf } from "./table.js";
 import { UNITS } from "./types.js";
 
 export const stuck = (why) => {
@@ -16,6 +17,7 @@ const N = (x) => ({ k: "num", x });
 const V = (xs) => ({ k: "vec", xs });
 const L = (items) => ({ k: "list", items });
 const B = (v) => ({ k: "bool", v });
+const T = (v) => ({ k: "text", v });
 const OTHER = { k: "other" }; // a value that isn't modeled here
 export const isNum = (v) => v?.k === "num";
 const num = (v) => (isNum(v) ? v.x : stuck("a number"));
@@ -382,7 +384,7 @@ export class Reader {
   decide(op, a, b) {
     if (!isNum(a) || !isNum(b)) {
       if (op !== "==" && op !== "!=") stuck("compare");
-      if (a.k === "bool" && b.k === "bool") return (a.v === b.v) === (op === "==");
+      if (a.k === b.k && (a.k === "bool" || a.k === "text")) return (a.v === b.v) === (op === "==");
       const equal = this.pairs(a, b)?.map(([x, y]) => this.maybe(() => this.decide("==", N(x), N(y)))) ?? [false];
       return equal.includes(false) ? op === "!=" : equal.includes(null) ? stuck("undecided") : op === "==";
     }
@@ -626,6 +628,9 @@ export class Reader {
   x_lambda(n, env) {
     return { k: "fn", clauses: [{ params: n.params, body: n.body }], env };
   }
+  x_text(n) {
+    return n.parts.every((p) => typeof p === "string") ? T(n.parts.join("")) : stuck("text");
+  }
   x_section(n, env) {
     return { k: "test", op: n.op, by: this.ev(n.a, env) };
   }
@@ -740,7 +745,12 @@ export class Reader {
   // p.x is a coordinate and r.name a field. Any other x.f(y) is f(x, y). If f isn't a function of the program, and x is a
   // picture, it is the one in the library.
   dot(v, name, args, env) {
-    const field = v.k === "rec" ? v.f[name] : v.k === "vec" && ["x", "y", "z"].includes(name) && v.xs["xyz".indexOf(name)] ? N(v.xs["xyz".indexOf(name)]) : null;
+    const part = (v) => {
+      const x = v.k === "vec" && name.length === 1 && v.xs["xyz".indexOf(name)];
+      return v.k === "rec" ? v.f[name] : x && N(x);
+    };
+    // A column of a table, too
+    const field = part(v) || (v.k === "list" && v.items.length > 0 && v.items.every(part) && L(v.items.map(part)));
     if (field) return args ? this.call(field, args, env) : field;
     const drawn = (v) => v.k === "pic" || (v.k === "list" && v.items.length > 0 && v.items.every(drawn));
     const ours = () => {
@@ -753,7 +763,8 @@ export class Reader {
   // ---------------------------------------------------------------- the library
   std(name, args, env) {
     const { F } = this,
-      got = this.inputs(STD[name].params, args);
+      parts = name === "where" ? args.filter((a) => a.name) : [], // moves.where(from: 2)
+      got = this.inputs(STD[name].params, args.filter((a) => !parts.includes(a)));
     const v = (k) => (got[k] ? (got[k].val ??= this.ev(got[k].a, env)) : null),
       x = (k = "x") => num(v(k)),
       list = (k = "xs") => (got[k].val ? listed(got[k].val) : this.items(got[k].a, env)),
@@ -828,6 +839,12 @@ export class Reader {
           xs = list("tests").map((t) => (t.k === "bool" ? t.v : stuck(name)));
         return B(xs.includes(stop) ? stop : !stop);
       }
+      case "table": {
+        const { a } = got.rows,
+          { columns, rows } = tableOf(a.raw.includes("\n") ? a.raw : this.program.files(a.parts[0].trim()), () => stuck(name)),
+          cell = ({ k, unit }, v) => (k === "num" ? N(unit ? Frac.of(v).mul(this.unit(unit).x) : Frac.of(v)) : k === "bool" ? B(v) : k === "text" ? T(v) : OTHER);
+        return L(rows.map((r) => (columns[0].name != null ? { k: "rec", f: Object.fromEntries(columns.map((c, i) => [c.name, cell(c, r[i])])) } : r.length === 1 ? cell(columns[0], r[0]) : L(r.map((v, i) => cell(columns[i], v))))));
+      }
       case "first": case "last": return list().at(name === "first" ? 0 : -1) || stuck(name);
       case "reverse": return L([...list()].reverse());
       case "take": case "drop": {
@@ -836,7 +853,11 @@ export class Reader {
         return L(name === "take" ? list().slice(0, i) : list().slice(i));
       }
       case "map": return L(list().map((x) => this.apply(v("f"), [x])));
-      case "where": return L(list().filter((x) => ((t) => (t.k === "bool" ? t.v : stuck(name)))(this.apply(v("test"), [x]))));
+      case "where": {
+        const tests = parts.map(({ name, a }) => [name, this.ev(a, env)]),
+          passes = (x) => (tests.length ? tests.every(([name, t]) => this.decide(t.op ?? "==", this.dot(x, name, null, env), t.by ?? t)) : this.apply(v("test"), [x]).v);
+        return L(list().filter((x) => passes(x) ?? stuck(name)));
+      }
       case "count": return N(big(list().length));
       case "sort": {
         // An insertion sort, because it has to stop at the first two items whose order can't be decided.

@@ -249,7 +249,7 @@ export class Code {
       // Wait for a pause in the typing before showing an error.
       this.fault = null;
       const f = this.stage.fault;
-      this.wait = setTimeout(() => ((this.fault = f), this.draw()), typed ? 600 : 0);
+      this.wait = setTimeout(() => ((this.fault = f), this.draw()), typed || f.waits ? 600 : 0);
     }
     return p;
   }

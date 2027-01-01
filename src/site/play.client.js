@@ -7,6 +7,7 @@ import { ALL, VOICES } from "./catalog.js";
 import { row } from "./keys.js";
 import { linkTo, unpack } from "./link.js";
 import { Cinema } from "../ui/cinema.js";
+import { bringAll } from "../stage/texts.js";
 import { page, rare } from "../embed/page.js";
 import { WALLS, themeOf } from "./walls.js";
 /* global RANGE */
@@ -176,8 +177,8 @@ async function open() {
       paint = ALL.get(hash).wall;
       src = await program(hash);
     } else if (hash.startsWith("films/")) {
-      // With their whole address, the images are also found by a page or a link that is made from this program.
-      src = (await program(hash))?.replace(/\bimage\("(?!\/)/g, `image("/${hash}/`);
+      // With their whole address, the files are also found by a page or a link that is made from this program.
+      src = (await program(hash))?.replace(/\b(image|table|file)\("(?![/\n])/g, `$1("/${hash}/`);
       if (src) (paint = "night"), (voice = `/${hash}/voice`);
     }
     if (src == null) {
@@ -188,6 +189,7 @@ async function open() {
     if (turn === opened) say("The server doesn’t answer. Reload the page to try again.", 9000);
     src ??= starter();
   }
+  await bringAll(src, "/");
   // Somebody has already gone on to another program.
   if (turn !== opened) return;
   dress(paint);
@@ -316,7 +318,8 @@ const does = {
         const image = photo && (await get(new URL(name, location.origin), "blob", 2).catch(() => null)); // another site may not allow it
         if (image) files[name] = `data:${image.type};base64,${text(await image.arrayBuffer())}`;
       }
-      html = page(src, { title, paper, ink, fonts, faces, files, runtime: await get("/exhibit.js") });
+      const texts = Object.fromEntries(piece.stage.program.texts.map((f) => [f, piece.stage.text(f)]));
+      html = page(src, { title, paper, ink, fonts, faces, files, texts, runtime: await get("/exhibit.js") });
     } catch {
       return say("Saving failed because the server doesn’t answer.", 4000);
     }

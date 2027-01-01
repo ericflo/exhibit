@@ -69,6 +69,22 @@ syntax.
   billionth is taken of the unit, or of the smallest amount of that kind in the program if that is less.
   Otherwise one nanometer would be equal to two. Whole numbers below 10¹⁴ have to match exactly.
 
+## Tables and files
+
+- `table("planets.csv")` is a list with a record for each row of the file. The names of its parts come from the first
+  line, written as names of the language, so `First flight` becomes `firstFlight`. A unit after a name, as in
+  `radius (km)`, is the unit of the numbers in that column. If the first line has only numbers, the rows are lists.
+- A text with several lines is the table itself, `table("` with the rows below it, so a small table can stand in the
+  program.
+- A column has one type: numbers, percentages, angles, `yes` and `no`, colors or text. Numbers with a word among them
+  are text, and a message about such a column names the row with the word. A missing number is an error.
+- `planets.radius` is the list of all radii. This works with any list of records, and `points.x` with any list of
+  points. A part is found before a function with the same name.
+- `where` takes a test, as in `xs.where(> 2)`, or the names of parts, as in `planets.where(moons: 0, radius: > 3000km)`.
+- The compiler reads the files, because the types and names of the columns depend on them. Their names have to be
+  written in quotes for that reason, and can't be computed. In a browser, a program starts when its files have come.
+- Claims about the data are proved with the numbers as they are written in the file.
+
 ## Ranges
 
 - Anything made of numbers can be interpolated: colors, points, lists, records, shapes and whole
@@ -324,7 +340,6 @@ list. Then the last picture stays, and the message is shown until a frame works 
 - A second voice in a film.
 - Paintings in browsers without WebGL 2. The command line tool draws them on the CPU, but the browser
   version shows a message instead.
-- Reading data from a file. Numbers have to be in the program, as a list.
 
 ## The look of the site
 

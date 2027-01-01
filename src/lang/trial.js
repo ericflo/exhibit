@@ -25,7 +25,7 @@ const position = (k, steps, open) => {
 export class Trial {
   constructor(program) {
     this.program = program;
-    this.p = new Program(program.src);
+    this.p = new Program(program.src, { files: program.files });
     this.count = 0; // how many settings were tested
     this.complete = false; // whether there are no others
     this.tally = new Map(); // how many of them reached each claim
@@ -394,7 +394,7 @@ function* exceptions(F, kind, f, end) {
 // Runs the program for 30 seconds at some settings of its dials, for the claims about flows. most is the number of
 // settings. If claims outside of the flows matter too, each moment has to be computed.
 export function rehearse(program, most, outside) {
-  const p = new Program(program.src),
+  const p = new Program(program.src, { files: program.files }),
     { R } = p,
     { clockOf } = R,
     end = Date.now() + LONG,

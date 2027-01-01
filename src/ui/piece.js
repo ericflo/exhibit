@@ -10,11 +10,11 @@ const waiting = new Map();
 // Proofs run in a worker. A page that was saved as one file has no script to start a worker from, so there
 // they run between frames.
 export const settings = { prover: typeof PROVER === "string" ? PROVER : "" };
-export function proveLater(src) {
+export function proveLater(src, texts) {
   if (!settings.prover)
     return import("./prover.js").then(({ proveSource }) => {
       const t = performance.now();
-      return { out: proveSource(src), ms: performance.now() - t };
+      return { out: proveSource(src, texts), ms: performance.now() - t };
     });
   if (!worker) {
     worker = new Worker(settings.prover, { type: "module" });
@@ -22,7 +22,7 @@ export function proveLater(src) {
   }
   return new Promise((done) => {
     waiting.set(++n, done);
-    worker.postMessage({ id: n, src });
+    worker.postMessage({ id: n, src, texts });
   });
 }
 
@@ -65,6 +65,12 @@ export class Piece {
     if (C) C.attach(S);
     else S.load(this.src);
     this.settle(0);
+    // The files that the program reads have arrived.
+    S.onText = () => {
+      C ? (C.run(), C.draw()) : this.load(this.src);
+      this.settle(0);
+      this.onText?.();
+    };
   }
   // Highlights the code that drew a mark.
   point(m, stay) {
@@ -87,7 +93,7 @@ export class Piece {
     }
     this.later = setTimeout(async () => {
       const src = this.src;
-      const { out, ms } = await proveLater(src);
+      const { out, ms } = await proveLater(src, Object.fromEntries(p.texts.map((f) => [f, this.stage.text(f)])));
       if (src !== this.src) return;
       // A program with an error has no results. The picture is still the one before it.
       this.proof = new Map(this.stage.program.src === src ? out : []);

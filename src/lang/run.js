@@ -5,6 +5,7 @@ import { captions, curly, divided, filled, follow, sense, tied, wording } from "
 import { clean, middleOf, ruling, wide, widthOf } from "./type.js";
 import * as K from "./color.js";
 import { paced } from "./fields.js";
+import { plainText, rowsIn } from "./table.js";
 import { FPS, HAIR, flowApi, same } from "./flows.js";
 import { explain } from "./why.js";
 import { Tape, flat, tree1, tree2, unflat } from "./tape.js";
@@ -66,6 +67,8 @@ export class Runtime {
     this.middle = [0, 0]; // of the frame
     this.dials = new Map();
     this.dyes = new Map(); // the colors that the program defines
+    this.tables = new Map();
+    this.columns = new WeakMap(); // of each list of records, by their names
     this.checks = new Map();
     this.firm = new Map(); // the claims in code that no frame changes
     this.cache = new Map();
@@ -711,6 +714,7 @@ export class Runtime {
     return s.split(LOOKS).map((x) => (done || LOOKS.test(x) ? x : x.replace(/[\p{L}\p{N}]/u, (c) => ((done = true), c.toUpperCase())))).join("");
   }
   digits = (s) => (s.match(/\d/g) ?? []).map(Number);
+  split = (s, at = "\n") => (at ? colorless(s).split(at) : this.letters(s));
   excerpt = (a, s, n, at) => ({ m: "part", a, s: colorless(s), n, at });
   // The lines of a text, each as a picture at its place
   lines(a) {
@@ -751,6 +755,22 @@ export class Runtime {
   }
   polygon(i, pts) {
     return this.poly(i, pts);
+  }
+  // The text in a file
+  file(name) {
+    return plainText(this.program.files(name));
+  }
+  // The rows of a table. from is its text, or the name of its file, and colors has the values of its colors.
+  rows(from, colors) {
+    const key = colors ? from + JSON.stringify(colors) : from;
+    if (!this.tables.has(key)) this.tables.set(key, rowsIn(from.includes("\n") ? from : this.program.files(from), colors));
+    return this.tables.get(key);
+  }
+  // What all records of a list have under a name, or all points at a place
+  column(list, name) {
+    let of = this.columns.get(list);
+    if (!of) this.columns.set(list, (of = {}));
+    return (of[name] ??= list.map((x) => x[name]));
   }
   // A number for a file and not for a reader
   exact = (x) => String(+x.toPrecision(9));
@@ -1144,6 +1164,16 @@ export class Runtime {
     const out = rows.map((r, j) => ((this.k = `${k0}/${j}`), this.cells(i, r, x, (rows.length - 1) / 2 - j)));
     this.k = k0;
     return this.group(out);
+  }
+  // The values of a list of records, each kind in a column below its name
+  listing(i, heads, rows) {
+    const k0 = this.k,
+      // Without a page, a text is as large on the screen as any other. Here it has to scale with the table.
+      set = (t) => (this.em ? t : { ...t, set: true, wide: wide(t.s) * t.size }),
+      cell = (x, y, s, kind) => ((this.k = `${k0}/${y}/${x}`), kind === "color" && y ? this.ink(this.circle(i, 0.32 * (this.em || 1)), s) : set(this.text(i, s, 1))),
+      all = [0, ...rows].flatMap((r, y) => heads.map(([name, kind], x) => (y ? cell(x, y, r[x], kind) : this.fade(cell(x, 0, name), 0.55))));
+    this.k = k0;
+    return this.grid(all, heads.length, [1.2 * (this.em || 1), 0.4 * (this.em || 1)], "left");
   }
   // Bar number k is at x = k, and its height is the value.
   bars(i, xs, both) {

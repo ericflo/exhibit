@@ -3,6 +3,7 @@
 import { glean, staged } from "./lex.js";
 import { named } from "./parse.js";
 import { COLORS, PALETTE, SECTIONS, STD, constant } from "./std.js";
+import { tableOf } from "./table.js";
 import { UNITS, describe, digits } from "./types.js";
 
 const BOOK = new Map(SECTIONS.flatMap((s) => s.items.map((i) => [i.name, { name: i.name, sig: i.sig, doc: i.doc, shelf: s.title }])));
@@ -290,8 +291,9 @@ export function about(src, i, program = null) {
     const of = at && good.types.get(at.a.id);
     // The value of moon.at can be shown while it changes if moon is defined at the top of the program.
     const text = at && src.slice(at.a.s, t.e);
-    const read = text && !at.args && /^[\p{L}\p{Nd}_'.]+$/u.test(text) && root(text.split(".")[0]) && ["num", "vec", "bool", "text"].includes(type?.k) ? text : undefined;
-    const field = of?.k === "rec" ? of.f[t.v] : of?.k === "flow" ? of.vars?.some((v) => v.id === base) || of.whole?.f?.[base] : null;
+    const read = text && !at.args && /^[\p{L}\p{Nd}_'.]+$/u.test(text) && root(text.split(".")[0]) && ["num", "vec", "bool", "text", "list"].includes(type?.k) ? text : undefined;
+    const column = of?.k === "list" && of.of?.k === "rec" && of.of.f[t.v];
+    const field = column || (of?.k === "rec" ? of.f[t.v] : of?.k === "flow" ? of.vars?.some((v) => v.id === base) || of.whole?.f?.[base] : null);
     if (field) return tell(text.length < 24 ? text : "." + t.v, `${type ? kind(type) : "A field of a record"}${of.k === "flow" ? " that changes with time" : ""}.`, { read, own: true });
     if (!BOOK.has(t.v)) return /^[xyz]$/.test(t.v) && type ? tell("." + t.v, AXIS[t.v], { read }) : null;
     return tell(read && text.length < 24 ? text : written(t.v, true), BOOK.get(t.v).doc, { read, shelf: BOOK.get(t.v).shelf });
@@ -420,11 +422,12 @@ export function offers(src, i, program = null) {
   const line = src.slice(src.lastIndexOf("\n", i - 1) + 1, i);
   // Not in a comment, and in a text only between braces.
   let quote = false,
-    depth = 0;
+    depth = 0,
+    from = 0; // where the braces begin
   for (let j = 0; j < line.length; j++) {
     if (quote) {
       if (line[j] === "\\") j++;
-      else if (line[j] === "{") depth++;
+      else if (line[j] === "{") depth++ || (from = i - line.length + j + 1);
       else if (line[j] === "}") depth--;
       else if (line[j] === '"' && depth <= 0) quote = false;
     } else if (line[j] === '"') (quote = true), (depth = 0);
@@ -449,9 +452,9 @@ export function offers(src, i, program = null) {
   if (lead === ".") {
     const dot = s - 1;
     if (/[\d.]$/.test(src.slice(0, dot)) && !/[\p{L}_]\p{Nd}*$/u.test(src.slice(0, dot))) return null; // 3.5, or 0..
-    const t = before(src, dot, program);
+    const t = before(quote ? " ".repeat(from) + src.slice(from) : src, dot, program);
     if (!t && !word) return null;
-    const parts = t?.k === "rec" ? t.f : t?.whole?.f;
+    const parts = t?.k === "rec" ? t.f : t?.k === "list" && t.of?.k === "rec" ? Object.fromEntries(Object.entries(t.of.f).map(([name, of]) => [name, { k: "list", of }])) : t?.whole?.f;
     const own = parts ? Object.entries(parts).map(([name, x]) => ({ name, t: x })) : t?.vars ? t.vars.flatMap((v) => [{ name: v.id, t: v.t }, ...(v.speed ? [{ name: v.id + "'", t: v.speed }] : [])]) : t?.k === "vec" ? ["x", "y", "z"].slice(0, t.n).map((name) => ({ name, t: null })) : [];
     const kinds = t ? TAKES[t.k] ?? [] : null;
     const std = [...BOOK.keys()].filter((name) => {

@@ -103,11 +103,18 @@ export function show(el, src, { code = false, height, fill = false, scroll = fal
     const note = Object.assign(document.createElement("p"), { hidden: true });
     fig.append(note);
     piece.stage.onFault = (f) => {
-      note.hidden = !f;
+      note.hidden = !f || !!f.waits;
       note.textContent = f ? `${f.message} ${f.hint || ""}` : "";
     };
     piece.stage.onFault(piece.stage.fault);
   }
+  const equip = () => equipped(piece, { fig, canvas, box, reads });
+  if (piece.stage.fault?.waits) piece.onText = equip;
+  else equip();
+  return piece;
+}
+// What is around the picture depends on the program. If it reads files, it can only be compiled when they are there.
+function equipped(piece, { fig, canvas, box, reads }) {
   // If the code is shown, the word "sound" in it is the button. A film has one that also plays its voice.
   if (!box && piece.stage.program?.hears && !piece.stage.program.film) {
     const b = document.createElement("button");
@@ -130,7 +137,6 @@ export function show(el, src, { code = false, height, fill = false, scroll = fal
     };
   if (reads && piece.stage.program?.film) piece.reader = new Reader(piece, reads, { calm });
   else if (reads && piece.stage.program) reads.replaceWith(Object.assign(document.createElement("p"), { textContent: "data-scroll needs a film, and this program has none." }));
-  return piece;
 }
 function find() {
   for (const s of document.querySelectorAll('script[type="text/exhibit"]:not([data-shown])')) {

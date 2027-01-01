@@ -10,6 +10,7 @@ import { drawn } from "./looks.js";
 import { Materials } from "./materials.js";
 import { Needs } from "./needs.js";
 import { Photos, photoAt } from "./photos.js";
+import { bring, bringAll, textOf } from "./texts.js";
 import { Painting } from "./painter.js";
 import { paintSource } from "./shaders.js";
 import { Sheets, drop, firefox, wipe } from "./sheets.js";
@@ -168,6 +169,8 @@ export class Stage {
   }
 
   // ---------------------------------------------------------------- the program
+  // The text of a file that the program reads, or undefined if it isn't there yet
+  text = (file) => textOf(file, this.base);
   // carry: src is the current program after an edit, so keep the clock and the dials.
   // If the program has an error, the last picture that worked stays, and the result is null.
   load(src, { carry = false } = {}) {
@@ -189,7 +192,7 @@ export class Stage {
       this.made = null;
       this.list = made?.needs;
       this.hurry(made);
-      next = compile(src, { made });
+      next = compile(src, { made, files: this.text });
       next.R.theme = this.theme;
       next.R.photos = this.photos ??= new Photos(this.base, () => this.program && this.came(), new Map(this.list?.filter((x) => x[3]).map(([, , file, w, h]) => [file, { w, h }])));
       next.R.aspect = this.w / this.h;
@@ -200,6 +203,8 @@ export class Stage {
     } catch (e) {
       this.fault = asFault(e);
       if (p && p.src !== was) p.retune(was); // the picture on screen keeps its numbers
+      const { fault } = this;
+      if (fault.waits) Promise.all([bring(fault.waits, this.base), bringAll(src, this.base)]).then(() => this.fault === fault && this.onText?.());
       return null;
     }
     this.fault = this.stopped = null;

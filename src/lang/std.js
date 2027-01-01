@@ -342,7 +342,7 @@ for (const kind of ["all", "any"])
 chapter("Lists", "[1..9] is a list of nine numbers. 1..9 without the brackets is a range.");
 // These don't do any arithmetic, so numbers on the tape pass through them unchanged.
 const onList = (sig, doc, make, more) => def(sig, doc, (C, S, n, a) => make(C, S, n, a), { moves: true, ...more });
-onList("where(xs: list, test: fn)", "The items that pass a test.", (C, S, n, { xs, test }) => {
+onList("where(xs: list, test: fn)", "The items that pass a test. For records, it can name their parts: moves.where(from: 2, right: > 10).", (C, S, n, { xs, test }) => {
   if (xs.t.of.k === "never") return xs;
   const f = C.fnFor(test, [xs.t.of], n);
   if (f.ret.k !== "bool") C.fail(n, `The test in where should be true or false, but it gives ${describe(f.ret)}.`);
@@ -472,6 +472,9 @@ def("letters(t: text)", "A list of the letters of a text.", (C, S, n, { t }) => 
 def("capital(t: text)", "The text with a capital letter at its beginning.", (C, S, n, { t }) => C.val(TEXT, `R.capital(${C.js(t)})`, t.dyn), { eg: '"mind the gap".capital' });
 def("capitals(t: text)", "The text in capital letters.", (C, S, n, { t }) => C.val(TEXT, `R.capitals(${C.js(t)})`, t.dyn), { eg: '"mind the gap".capitals' });
 def("digits(t: text)", "A list of the digits in a text, as numbers. This is a short way to write many small numbers.", (C, S, n, { t }) => C.val(list(NUM), `R.digits(${C.js(t)})`, t.dyn), { eg: 'bars(digits("3141592"))' });
+def("table(rows: node)", "The rows of a table, as records with the names in its first line. A unit can stand behind a name, as in “radius (km)”. Columns are at least two spaces or a comma apart. table(\"planets.csv\") reads a file next to the program, and planets.radius is a whole column.", (C, S, n, { rows }) => C.tableIn(rows, S), { eg: 'bars(table("\n  name   legs\n  ant    6\n  cat    4\n  crab   10").legs)' });
+def("file(name: node)", "The text in a file next to the program or on the web. split, letters and digits take it apart.", (C, S, n, { name }) => C.val(TEXT, `R.file(${JSON.stringify(C.textOf(name, 'file("letter.txt")').name)})`, false), { eg: 'digits(file("pi.txt"))' });
+def("split(t: text, at: text?)", "A list of the parts of a text that stand between commas, spaces or another text. Without one, the parts are its lines.", (C, S, n, { t, at }) => C.val(list(TEXT), `R.split(${[t, at].filter(Boolean).map((v) => C.js(v)).join(", ")})`, any(t, at)), { eg: 'bars([|word| for word in "once upon a time".split(" ")])' });
 def("join(xs: list, between: text?)", "The texts of a list as one text. If between is given, it stands between them.", (C, S, n, { xs, between }) => {
   if (!["text", "never"].includes(xs.t.of.k)) C.fail(n, `join takes a list of texts, but an item of this one is ${describe(xs.t.of)}.`, 'Turn the items into texts first, like join(["{x}" for x in xs], ", ").');
   return C.val(TEXT, `${C.js(xs)}.join(${between ? C.js(between) : '""'})`, any(xs, between));

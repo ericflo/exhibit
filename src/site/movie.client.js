@@ -6,6 +6,7 @@ import { Piece } from "../ui/piece.js";
 import { bar, clock } from "../ui/bar.js";
 import { get } from "../ui/get.js";
 import { summon } from "../stage/faces.js";
+import { give } from "../stage/texts.js";
 import { calm, start } from "./client.js";
 import { pale, rgb } from "./walls.js";
 
@@ -60,11 +61,12 @@ new IntersectionObserver((list) => list.at(-1).isIntersecting && scenes.classLis
 
 async function open() {
   // The head of the page has already asked for this file (see build.mjs).
-  const [{ src, made, voice }] = await Promise.all([get(here + "film.json", "json", Infinity), start()]);
+  const [{ src, made, voice, texts }] = await Promise.all([get(here + "film.json", "json", Infinity), start()]);
   // Without its typefaces, a program computes its layout for others and then once more. They have been asked for, too. The
   // fonts of the site come in parts, and load gets those that have the characters of the program.
   const fonts = ['500 1em "Exhibit Sans"', '700 1em "Exhibit Sans"', '1em "Exhibit Mono"', '1em "Exhibit Note"'].map((f) => document.fonts.load(f, src));
   await Promise.race([Promise.all([summon(made.faces), ...fonts]), new Promise((r) => setTimeout(r, 500))]);
+  give(texts, here);
   const [paper, ink] = movie.dataset.colors.split(" ").map((c) => [...rgb(c), 1]);
   const piece = new Piece({
     canvas: $("canvas"), code: $("[data-code]"), edit: false, src, theme: { paper, ink }, label: `The program of ${document.querySelector("h1").textContent}`,

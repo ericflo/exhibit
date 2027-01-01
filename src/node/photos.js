@@ -91,7 +91,15 @@ function narrow(data, w, h, a) {
     }
   return out;
 }
-// Files are looked for in the folder of the program.
+// What is in the files that a program reads as text (see compile)
+export const texts = (folder) => (file) => {
+  try {
+    return readFileSync(resolve(folder, file), "utf8");
+  } catch {
+    return null;
+  }
+};
+// Pictures are looked for in the folder of the program, too.
 export class Files {
   all = new Map();
   constructor(folder) {

@@ -5,6 +5,7 @@ import { compile, flatten, programs, claims } from "./help.mjs";
 import { CATALOG, QUESTIONS } from "../src/site/catalog.js";
 import { SECTIONS } from "../src/lang/std.js";
 import { SPECIMENS } from "../src/site/specimens.js";
+import { texts } from "../src/node/photos.js";
 
 const all = programs();
 const MEANT = { square: "broken" }; // The program about the missing square contains a false claim on purpose.
@@ -43,6 +44,6 @@ test("each library function has an example that runs", () => {
   for (const { items } of SECTIONS)
     for (const { name } of items) {
       assert.ok(SPECIMENS[name], `${name} has no specimen`);
-      compile(SPECIMENS[name]).frame();
+      compile(SPECIMENS[name], { files: texts("src/site") }).frame();
     }
 });

@@ -46,7 +46,7 @@ export function frozen(x) {
   if (!Array.isArray(x?.[0])) for (const k in x) frozen(x[k]);
   return x;
 }
-export const claims = (src) => [...prove(compile(src)).values()];
+export const claims = (src, options) => [...prove(compile(src, options)).values()];
 
 export function programs(dir = join(root, "programs"), at = "") {
   return readdirSync(dir, { withFileTypes: true })

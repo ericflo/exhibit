@@ -11,6 +11,7 @@ import {
 } from "./types.js";
 import { SIDES, STD, COLORS, PALETTE, constant, typeface } from "./std.js";
 import { ranged } from "./parse.js";
+import { tableOf } from "./table.js";
 
 const XYZ = ["x", "y", "z"];
 const HOW = {}; // the names of the methods for each kind of expression
@@ -64,6 +65,7 @@ export class Compiler {
     this.homes = new Map(); // the sentences with which ranges start that are defined below them
     this.faces = new Set(); // the typefaces that the program asks for
     this.images = new Set(); // and the pictures from files, if their names are written in it
+    this.texts = new Set(); // and the files that it reads as text, such as tables
     this.functions = new Map(); // uid -> definition, for explanations
     this.given = new Map(); // node id of a name in a pattern -> all types that it was given, for proofs
     this.ast = ast;
@@ -1216,6 +1218,17 @@ export class Compiler {
       body: { ...n, k: "compare", chain: [it, n.a], ops: [n.op] },
     }, arguments[1]);
   }
+  // The test in moves.where(from: 2, right: > 10), for the parts of a record that have these names
+  tested(args, n) {
+    const make = (at, more) => ({ s: at.s, e: at.e, id: null, ...more }),
+      tests = args.map(({ name, a }) => {
+        if (!name) this.fail(a, "where takes one test, or the names of parts of a record with their values.", "Like this: moves.where(from: 2, right: > 10)");
+        const from = this.src.lastIndexOf(name, a.s),
+          part = make(a, { k: "dot", a: make(a, { k: "name", name: " it" }), name, args: null, nameSpan: [from, from + name.length] });
+        return make(a, { k: "compare", ...(a.k === "section" ? { chain: [part, a.a], ops: [a.op] } : { chain: [part, a], ops: ["=="] }) });
+      });
+    return make(n, { k: "lambda", params: [make(n, { k: "pname", name: " it" })], body: tests.reduce((a, b) => make(n, { k: "bin", op: "and", a, b })) });
+  }
   x_getter(n, S) {
     const it = { k: "name", name: " it", s: n.s, e: n.e, id: null };
     return this.lambda({ ...n, params: [{ k: "pname", name: " it", s: n.s, e: n.s }], body: { ...n, k: "dot", a: it, args: null, nameSpan: [n.s, n.e] } }, S);
@@ -2124,6 +2137,8 @@ export class Compiler {
     const elsewhere = () => (f.pixel ? null : this.same(n, S)) ?? this.fail(n, `${name} can’t be used here, because this code runs once for every pixel, on the GPU.`, f.pixel);
     if (S.gl && !f.gl) return elsewhere();
     const list = self ? [{ val: self, a: n.a }, ...args] : [...args];
+    // moves.where(from: 2)
+    if (name === "where" && list.some((a) => a.name)) list.splice(1, list.length, { a: this.tested(list.slice(1), n) });
     for (const [i, a] of list.entries()) {
       if (S.gl || (!a.val && !["name", "dot", "index", "if"].includes(a.a?.k))) continue;
       // max and others compute their inputs themselves.
@@ -2234,8 +2249,45 @@ export class Compiler {
     return inst;
   }
 
+  // ------------------------------------------------------------------ files and tables
+  // A file that is named in the program, and the text in it
+  textOf(n, eg) {
+    if (n.k !== "text" || n.parts.length !== 1 || typeof n.parts[0] !== "string") this.sure(n, "The name of a file has to be written here in quotes, because the file is read before the program runs.", `Like this: ${eg}`);
+    const name = n.parts[0].trim(),
+      text = this.files?.(name);
+    this.texts.add(name);
+    if (text === undefined && this.files) throw Object.assign(new Fault(`“${name}” is still being loaded.`, [n.s, n.e]), { sure: true, waits: name });
+    return text == null ? this.sure(n, `There is no file “${name}”.`, "Files are looked for next to the program.") : { name, text };
+  }
+  // A list with the rows of a table. A text with several lines is the table itself, and one with a single line is the name of its file.
+  tableIn(n, S) {
+    const here = n.k === "text" && n.raw.includes("\n"),
+      { name, text } = here ? { text: n.raw } : this.textOf(n, 'table("planets.csv")');
+    if (here && n.parts.some((p) => typeof p !== "string")) this.sure(n.parts.find((p) => typeof p !== "string"), "A table can’t have values in braces.", "Its cells are numbers and texts.");
+    const { columns, rows } = tableOf(text, (message, hint, at) => this.sure(here && at ? { s: n.s + 1 + at.s, e: n.s + 1 + at.e } : n, message, hint), name);
+    const colors = {};
+    let dyn = false;
+    columns.forEach((c, i) => {
+      if (c.k === "color")
+        for (const r of rows) {
+          const v = this.x_color({ k: "color", name: r[i], s: n.s, e: n.e }, S);
+          dyn ||= v.dyn;
+          colors[r[i]] = this.js(v);
+        }
+    });
+    const types = columns.map(({ k, unit, odd }) => (k === "num" ? num(UNITS[unit]?.d ?? "", unit && unit + ":1") : k === "bool" ? BOOL : k === "color" ? { k: "color" } : odd ? { ...TEXT, odd } : TEXT)),
+      [first] = types,
+      row = columns[0].name != null ? rec(Object.fromEntries(columns.map((c, i) => [c.name, types[i]]))) : columns.length === 1 ? first : list(types.every((t) => t.u === first.u) ? first : NUM);
+    return this.val(list(row), `R.rows(${q(here ? n.raw : name)}${Object.keys(colors).length ? `, { ${Object.entries(colors).map(([k, c]) => `${q(k)}: ${c}`).join(", ")} }` : ""})`, dyn);
+  }
+
   // ------------------------------------------------------------------ dots
   field(v, name, n) {
+    // What all records of a list have under a name, such as a column of a table, or a coordinate of all points
+    const of = v.t.k === "list" && v.t.of,
+      at = of?.k === "vec" ? XYZ.indexOf(name) : -1;
+    if (of?.k === "rec" && Object.hasOwn(of.f, name)) return this.val(list(of.f[name]), `R.column(${this.js(v)}, ${q(name)})`, v.dyn, { gl: v.gl });
+    if (at >= 0 && at < of.n) return this.val(list(axis(of, at)), `R.column(${this.js(v)}, ${at})`, v.dyn, { gl: v.gl });
     if (v.t.k === "rec" && v.t.f[name]) {
       if (v.f) return v.f[name];
       return this.val(v.t.f[name], /^\w+$/.test(name) ? `${v.e}.${name}` : `${v.e}[${q(name)}]`, v.dyn, { gl: v.gl });
@@ -2262,9 +2314,10 @@ export class Compiler {
     const g = n.name === "min" || (own && !own.value && !this.defined(n.name, S)) ? { t: { k: "fn", std: n.name } } : this.lookup(n.name, S, n);
     if (g && (g.t.k === "fn" || g.t.k === "pick")) return this.callOf(g, n.args || [], { ...n, a: n.a }, S, v);
     if (f) this.noInputs(f, { s: n.nameSpan[0], e: n.nameSpan[1] }, `“${n.name}”`);
-    if (v.t.k === "rec") {
-      const near = closest(n.name, Object.keys(v.t.f));
-      this.fail({ s: n.nameSpan[0], e: n.nameSpan[1] }, `There’s no “${n.name}” here.`, near ? `Did you mean “${near}”?` : `It has ${Object.keys(v.t.f).join(", ")}.`);
+    const { f: parts } = v.t.k === "rec" ? v.t : v.t.k === "list" && v.t.of.k === "rec" ? v.t.of : {};
+    if (parts) {
+      const near = closest(n.name, Object.keys(parts));
+      this.fail({ s: n.nameSpan[0], e: n.nameSpan[1] }, `There’s no “${n.name}” here.`, near ? `Did you mean “${near}”?` : `It has ${Object.keys(parts).join(", ")}.`);
     }
     if (v.t.k === "vec" && XYZ.includes(n.name)) this.fail({ s: n.nameSpan[0], e: n.nameSpan[1] }, v.t.n === 2 ? `This is a point in the plane, (x, y), so it has no ${n.name}.` : `This has ${v.t.n} coordinates and no ${n.name}.`);
     return this.unknown({ ...n, s: n.nameSpan[0], e: n.nameSpan[1] }, S);
@@ -2311,6 +2364,11 @@ export class Compiler {
     if (t.k === "list" && t.of.tint) return this.ink(this.toPic({ ...v, t: list({ ...t.of, tint: "" }) }, n, S), this.x_color({ k: "color", name: t.of.tint, s: n.s, e: n.e }, S), S, t.of.tint);
     if (t.k === "list" && (t.of.k === "num" || t.of.k === "text")) return this.val(pic("*", { free: true }), `R.cells(${n.id}, ${this.js(v)}.map((x) => ${this.say(this.val(t.of, "x"), n)}))`, v.dyn);
     if (t.k === "never") return this.val(pic(), "R.group([])", false);
+    // A list of records is a table with the names of their parts above it.
+    if (t.k === "list" && t.of.k === "rec" && Object.values(t.of.f).every((x) => ["num", "text", "bool", "color"].includes(x.k))) {
+      const parts = Object.entries(t.of.f).map(([name, of]) => ({ name, of, e: this.val(of, `r[${q(name)}]`) }));
+      return this.val(pic("*", { free: true }), `R.listing(${n.id}, [${parts.map(({ name, of }) => `[${q(name)}, ${q(of.k)}]`).join(", ")}], ${this.js(v)}.map((r) => [${parts.map(({ of, e }) => (of.k === "color" ? e.e : this.say(e, n))).join(", ")}]))`, v.dyn);
+    }
     // A list of lists is a table, or the pictures of all of them.
     if (t.k === "list" && t.of.k === "list") {
       const { of } = t.of;
@@ -2543,7 +2601,7 @@ const MOVING = /\bR\.(dial|onward|phase|turned|flow|now|clock|shift|sinceSaid|ke
 // The functions of the runtime whose results depend on nothing but their inputs and what a memory looks at (see run.js)
 const STEADY = new Set(`k site drawBy drawAgain via into back group many still block linesOf at spin scale lean flip ink fade pen outline dashed lift blur bold
   thick glow rimmed dot arrow raised tilt facing ball tube shade shutter seen viewed viewedAt guest font size spaced leading align style pixelated rect circle ring line path polygon curve arc sector box svg poly ramp text cells table boxed wrap words
-  lines letters digits capital capitals excerpt dressed with fill paint pack image mask clip spot row grid place edged side measure fit atMost wrapIn along draw pop land wipe rise grow slide push loose behind
+  lines letters digits split rows column file capital capitals excerpt dressed with fill paint pack image mask clip spot row grid place edged side measure fit atMost listing wrapIn along draw pop land wipe rise grow slide push loose behind
   spring gone eased nth part amid steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random chance noise
   angle exact noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany
   cut through lineAt morph uttered`.split(/\s+/)),
