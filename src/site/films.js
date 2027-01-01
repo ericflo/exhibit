@@ -190,4 +190,14 @@ export const FILMS = [
 <p>The valley with two weights is the example of the post’s second figure, and the river valley with three weights is its other example. The program computes every step, gain and cost in them from the post’s formulas, and it checks the results against the numbers that the post gives. In both examples, “SOAP’s coordinates” are the exact directions of the curvature, which the real SOAP estimates while it trains. The real BATH doesn’t compute the cost exactly either. It uses an upper bound that is cheap to compute for matrices.</p>
 <p>The duck, the tiles and the drain are this film’s way of drawing the examples. The post has charts of its own.</p>`,
   },
+  {
+    id: "keep-it-up",
+    title: "Keep It Up",
+    line: "An AI was trained in five steps, one skill at a time: chat, instructions, math, code and software repair. A network that learns something new tends to forget what it knew before, but this one kept almost everything, and it now solves more programming contest problems than the AI that taught it, which has more than 40 times as many parameters.",
+    poster: 32.7,
+    stills: { 1: 15.8, 2: 44.8, 3: 66.9, 6: 137.3, 10: 278, 11: 289 },
+    sources: `<p>The film explains <a href="https://arxiv.org/abs/2512.13607"><cite>Nemotron-Cascade: Scaling Cascaded Reinforcement Learning for General-Purpose Reasoning Models</cite></a> by Boxin Wang, Chankyu Lee, Nayeon Lee and others at NVIDIA, a paper of the conference NeurIPS 2026. The models and their training data are on <a href="https://huggingface.co/collections/nvidia/nemotron-cascade">Hugging Face</a>.</p>
+<p>The paper has several models. The contest problems, the olympiad, the 2,232 rounds and the 225,280 math answers belong to the one with 14 billion parameters, and the falling and rising scores to the one with 8 billion. The two ways of training were compared with a model of 30 billion. Its score on each olympiad try is read from a figure. Each number comes from one training run. That the model keeps its old skills because it writes its own training data is the team’s explanation, and the paper doesn’t test it on its own.</p>
+<p>The questions about five balls, an egg, the sea and a cup of tea are made up, and so are the answers and the two repairs. The chart with the sleeping judges has the order of the paper, in which math is checked fastest and software slowest, but the times in it are an illustration. So is the wall of right and wrong answers that gets lighter from round to round.</p>`,
+  },
 ];

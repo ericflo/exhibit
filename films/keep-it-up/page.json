@@ -1,0 +1,341 @@
+{
+ "stamp": "b34bac6a3ec7b787fbf664fdfdf208c57354a96e126a2655ae81000c609bcde0",
+ "sound": {"sha256":"38b63c7d71405d968b3503c6eaa9c23e926523374143521782a033e600067653","bytes":4838763},
+ "size": [1080,1350],
+ "total": 298.93,
+ "lines": 2722,
+ "poster": {"at":32.7,"colors":["#16101a","#fff6e6"],"button":{"at":0.93,"on":"ink"}},
+ "flash": 0.18,
+ "scenes": [
+  {
+   "title": "The student",
+   "from": 0,
+   "to": 33.72,
+   "still": 15.8,
+   "said": [
+    [0.13,"This small AI learned to solve coding problems by studying the answers of a much bigger one."],
+    [5.62,"Its teacher has more than 40 times as many parameters."],
+    [
+     9.44,
+     "Then the student practiced on its own, and now it solves more programming contest problems than the teacher does."
+    ],
+    [16.69,"The team at NVIDIA trained it in five steps, one skill at a time, which sounds like a mistake,"],
+    [22.38,"because a network that learns something new tends to forget what it knew before."],
+    [26.46,"But after all five steps, their models had kept almost everything."]
+   ]
+  },
+  {
+   "title": "Practice",
+   "from": 33.72,
+   "to": 56.95,
+   "still": 44.8,
+   "said": [
+    [
+     33.84,
+     "Every step uses the same kind of practice, called reinforcement learning. In math, for example, the model writes eight answers to the same question, and each one gets a score."
+    ],
+    [45.1,"The answers that beat the average become more likely, and the others less likely."],
+    [
+     49.57,
+     "Every round covers a whole batch of questions, and over all five steps, the student went through more than 2,000 rounds."
+    ]
+   ]
+  },
+  {
+   "title": "The judges",
+   "from": 56.95,
+   "to": 91.19,
+   "still": 66.9,
+   "said": [
+    [57.09,"Each step trains another skill, and every skill is scored in its own way."],
+    [62,"For chat, the judge is another AI, which has learned what kinds of answers people prefer."],
+    [67.52,"For instructions, like leaving out commas, a program checks that every rule was followed."],
+    [73.23,"A math answer is compared with the solution, which takes almost no time."],
+    [
+     77.34,
+     "But code has to pass a whole list of tests, and checking one batch of programs took almost 20 minutes before they got it down to 7."
+    ],
+    [
+     85.33,
+     "And when the model repairs real software, an AI compares its fix with the one that a person wrote."
+    ]
+   ]
+  },
+  {
+   "title": "All at once",
+   "from": 91.19,
+   "to": 109.16,
+   "still": 100.93,
+   "said": [
+    [91.32,"The usual way is to mix all of this into one long training run."],
+    [95.46,"But then the fast judges wait for the slow ones, and every setting has to be a compromise."],
+    [
+     101.17,
+     "For example, this team caps an answer at 8,000 tokens when the skill is instructions, and at 48,000 when it's code."
+    ]
+   ]
+  },
+  {
+   "title": "One at a time",
+   "from": 109.16,
+   "to": 124.47,
+   "still": 120.92,
+   "said": [
+    [109.27,"That's why they gave every skill a step of its own, and they called it Cascade RL."],
+    [114.53,"Step one is chat, two is instructions, three is math, four is code and five is software."],
+    [121.14,"Each step starts with the model that came out of the one before."]
+   ]
+  },
+  {
+   "title": "The drop",
+   "from": 124.47,
+   "to": 179.23,
+   "still": 137.3,
+   "said": [
+    [
+     124.56,
+     "Here's how the five steps went for their smaller model. Every ball is a skill, and its height is the score on a test."
+    ],
+    [131.29,"In step one, chat climbs from 70 to 90, but instructions drop from 71 to 50."],
+    [
+     138.58,
+     "Before step one, when somebody asked for no commas, the model left them out 96 percent of the time."
+    ],
+    [144.83,"After step one, with four steps still to go, it manages 55."],
+    [
+     150.05,
+     "That's because the only judge so far is the one for chat, and it likes an answer that reads well, even if it breaks a rule."
+    ],
+    [157,"Losing an old skill to a new one is called catastrophic forgetting."],
+    [161.19,"So step two is all about instructions, and they climb to 90."],
+    [
+     165.34,
+     "Math goes up in step three, code in step four and software in step five, and this time the others hardly move."
+    ],
+    [172.51,"After all five steps, instructions are still at 90, and chat is two points below its best."]
+   ]
+  },
+  {
+   "title": "Its own data",
+   "from": 179.23,
+   "to": 220.03,
+   "still": 212.44,
+   "said": [
+    [
+     179.33,
+     "So what keeps the model from forgetting? The team's answer is that it writes its own training data."
+    ],
+    [
+     185.79,
+     "Step three is all math. With a teacher's answers, it would learn to write like the teacher, and its skills from steps one and two could fade."
+    ],
+    [
+     194.06,
+     "But it writes the answers itself, more than 200,000 in step three alone, and it writes them with the habits it learned in steps one and two."
+    ],
+    [202.33,"So every math answer is practice for its old skills, too."],
+    [
+     206.7,
+     "And the judge for math only looks at the result, so a right answer becomes more likely, old habits and all."
+    ],
+    [
+     212.67,
+     "Back in step one, though, the judge for chat scored against an old habit, and that's how the model forgot to leave out commas."
+    ]
+   ]
+  },
+  {
+   "title": "The order",
+   "from": 220.03,
+   "to": 239.92,
+   "still": 233.25,
+   "said": [
+    [
+     220.14,
+     "The order of the steps matters too, and chat is step one because its judge marks down answers that ramble."
+    ],
+    [
+     226.5,
+     "With step one before it, math practice ended four points higher than without it, and code practice almost six."
+    ],
+    [
+     233.47,
+     "Swapping steps three and four made little difference, so math, which has the quicker judge, goes before code."
+    ]
+   ]
+  },
+  {
+   "title": "Both ways",
+   "from": 239.92,
+   "to": 261.2,
+   "still": 254.12,
+   "said": [
+    [
+     240.03,
+     "To see whether a cascade beats mixing, they trained a larger model both ways, on the same data."
+    ],
+    [
+     246.17,
+     "The cascade won seven of the eight tests, and on coding it solved 87 percent of the problems, where the mix solved 68."
+    ],
+    [
+     254.33,
+     "The mix was better at using tools, but only by a point, and each model was trained only once, so that could be luck."
+    ]
+   ]
+  },
+  {
+   "title": "The olympiad",
+   "from": 261.2,
+   "to": 285.85,
+   "still": 278,
+   "said": [
+    [
+     261.34,
+     "After all five steps, the student from the beginning also tried the problems of the 2025 International Olympiad in Informatics."
+    ],
+    [269.3,"It had up to 50 tries at each one, and saw the official verdict after every try."],
+    [274.44,"It ended with 343 points, and silver medals start at 338."],
+    [281.29,"On math, science and software repair, its teacher is still ahead."]
+   ]
+  },
+  {
+   "title": "The cascade",
+   "from": 285.85,
+   "to": 297.73,
+   "still": 289,
+   "said": [[285.97,"Jugglers have a cascade too, and it's the pattern that keeps five balls in the air."]]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "billions.teacher / billions.student > 40",
+   "note": "its teacher has more than 40 times as many parameters",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "solved.now > solved.teacher",
+   "note": "now it solves more programming contest problems than the teacher does",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "steps5 == 5",
+   "note": "five steps, one skill at a time",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "rounds > 2000",
+   "note": "the student went through more than 2,000 rounds",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "minutes[1] > 19 and minutes[1] < 20 and round(minutes[2]) == 7",
+   "note": "almost 20 minutes before they got it down to 7",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "caps[2] == 8 and caps[4] == 48",
+   "note": "at 8,000 tokens for instructions, and at 48,000 for code",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "[round(x) for x in take(scores[1], 2)] == [70, 90]",
+   "note": "in step one, chat climbs from 70 to 90",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "[round(x) for x in take(scores[2], 3)] == [71, 50, 90]",
+   "note": "instructions drop from 71 to 50, and climb to 90",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "scores[3][4] > scores[3][3] and scores[4][5] > scores[4][4]\n    and scores[5][6] > scores[5][5]",
+   "note": "math goes up in step three, code in step four and software in step five",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(scores[k][r + 1] > scores[k][r] - 1.5 for k in 1..5 for r in 3..5)",
+   "note": "in the last three steps, nothing falls by more than 1.4 points",
+   "status": "proved",
+   "say": "proved for each r and k, one at a time"
+  },
+  {
+   "claim": "round(scores[2][6]) == 90 and round(bestChat - scores[1][6]) == 2",
+   "note": "after all five steps, instructions are at 90, and chat is two points lower than its best",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "[round(x) for x in noCommas] == [96, 55]",
+   "note": "96 percent of the time before step one, and 55 percent after it",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "practiced[1].chatTo - practiced[1].to == 4",
+   "note": "math practice ended four points higher",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(practiced[2].chatTo - practiced[2].to, 0.1) == 5.9",
+   "note": "code practice almost six",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "count(i for i in 1..8 if apart[i] > mixed[i]) == 7",
+   "note": "the cascade won seven of the eight tests",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(apart[4]) == 87 and round(mixed[4]) == 68",
+   "note": "87 percent of the coding problems, and 68",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(mixed[8] - apart[8], 0.1) == 0.9",
+   "note": "the mix is better at using tools by about a point",
+   "status": "proved",
+   "say": "proved"
+  },
+  {"claim":"tries50 == 50","note":"up to 50 tries at each one","status":"proved","say":"proved"},
+  {
+   "claim": "points[tries50 + 1] == 343 and medals[2].from == 338\n    and medals[3].from > 343",
+   "note": "it ended with 343 points, silver starts at 338, and it isn't gold",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "all(r.teacher > r.student for r in still)",
+   "note": "the teacher is ahead in math, science and software repair",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "count(i for i in 1..100 if still55(i)) == after100",
+   "note": "as many of the 100 answers still have no comma",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "rounds3 * questions * answers > 200000",
+   "note": "it writes the answers itself, more than 200,000 in step three alone",
+   "status": "proved",
+   "say": "proved"
+  }
+ ],
+ "faces": ["overpass-700","overpass-900","caprasimo-400","jetbrains-mono-800"],
+ "needs": []
+}

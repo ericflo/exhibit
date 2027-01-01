@@ -1,0 +1,2722 @@
+-- Keep It Up: how an AI learns one skill after another without losing the old
+-- ones. The film explains the paper "Nemotron-Cascade: Scaling Cascaded
+-- Reinforcement Learning for General-Purpose Reasoning Models" (NVIDIA, NeurIPS
+-- 2026, arXiv 2512.13607). Every number comes from the paper, except in the
+-- examples that say they were made for this film.
+frame(1080, 1350, 64)
+font("Overpass Bold", 40)
+paper(#16101a, #fff6e6)
+
+-- A value such as 0.. on "teacher" counts the seconds from that word on.
+film by risen {
+  -- The floor lies over every picture. It shows the words and, from the sixth
+  -- scene on, the five steps and which of them the film is talking about.
+  where = noSteps
+  nod1 = 0
+  nod2 = 0
+  toGo = 0
+  theFloor(where, nod1, nod2, toGo)
+
+  scene "The student" {
+    upClose until "Its" by cut
+    balls = arrivals(chatComes, rulesCome, restComes)
+
+    "This small AI learned to solve coding problems by studying the answers of a
+      much bigger one."
+      withItsTeacher(looksUp, big, little) on "answers" by ringed(itsCorner)
+        until "practiced" by cut
+    "Its teacher has more than 40 times as many parameters."
+      looksUp = 0..1 on "teacher" in 0.25s
+      looksUp = 0 on "40" in 0.3s
+      big = 0.. on "40"
+      little = 0.. on "parameters"
+    "Then the student practiced on its own,
+      and now it solves more programming contest problems than the teacher does."
+      room(cream) on "Then" by opened(itsCorner) until end
+      onItsOwn(tosses) on "Then" by opened(itsCorner) until "now" by cut
+      tosses = 0.. on "practiced"
+      contest(score, glad, amazed, jumps, leaves) on "now" by cut
+        until "team" + 0.5s by cut
+      contestTitle("contest problems solved") on "now" until "team"
+      contestNote("LiveCodeBench v6. Before practice, the student solved
+          {solved.before}%.") on "solves" until "team"
+      score = solved.before..solved.now on "more" in 2.3s
+      glad = 0..1 on "than" in 0.4s
+      amazed = 0..1 on "teacher" in 0.4s
+      jumps = 0.. on "teacher"
+    pause 0.8s
+    "The team at NVIDIA trained it in five steps, one skill at a time,
+      which sounds like a mistake,"
+      glad = 0 in 0.2s
+      leaves = 0..1 on "team" in 0.5s
+      ribbons(balls, numbered) on "team" by cut until end
+      learning(balls, sad) on "team" + 0.5s by cut
+        until "everything" + 0.55s by cut
+      numbered = 0.. on "five"
+      chatComes = 0.. on "one"
+    "because a network that learns something new tends to forget what it
+      knew before."
+      rulesCome = 0.. on "learns"
+      sad = 0..1 on "forget" in 0.4s
+    "But after all five steps, their models had kept almost everything."
+      restComes = 0..
+      sad = 0 on "kept" in 0.4s
+      writing(balls) on "everything" + 0.55s by cut until end
+    pause 3.2s
+      where = noFloor after 0.9s by cut
+      aboutThePaper after 0.9s by cut
+  }
+
+  scene "Practice" {
+    everyStep(numbered, named, opens, asks)
+
+    "Every step uses the same kind of practice, called reinforcement learning. In
+      math, for example, the model writes eight answers to the same question,
+      and each one gets a score."
+      where = noSteps by cut
+      writingStudent(named, asks) by cut until next by downwards
+      numbered = 0.. on "step"
+      named = 0.. on "called"
+      opens = 0.. on "In"
+      asks = 0..1 on "model" in 0.6s
+      question on "model" by fromTheRight until next by upwards
+      eightAnswers(scored, sorts, beat, more, less, whole) on "writes" by cut
+        until "covers" by cut
+      scored = 0.. on "gets"
+    "The answers that beat the average become more likely,
+      and the others less likely."
+      sorts = 0..1 in 0.6s
+      beat = 0.. on "beat"
+      more = 0.. on "more"
+      less = 0.. on "less"
+    "Every round covers a whole batch of questions, and over all five steps,
+      the student went through more than 2,000 rounds."
+      -- The eight answers become eight points in a wall of 1,024.
+      whole = 0..
+      wall(whole, counts) on "covers" by cut until end
+      oneRound on "batch"
+      roundsSoFar(counts) on "student" by pop
+      counts = 0.. on "student"
+  }
+
+  scene "The judges" by closed {
+    fiveRooms(numbered, shown, judged, opens)
+
+    "Each step trains another skill, and every skill is scored in its own way."
+      withAllFive by cut until next by downwards
+      numbered = 0.. on "step"
+      shown = 0.. on "another"
+      judged = 0.. on "scored" - 0.35s
+    "For chat, the judge is another AI,
+      which has learned what kinds of answers people prefer."
+      opens = 0..1 in 0.7s
+      chatJudge(met, learned, people, loves).behind on "For" by firstRoom
+        until "instructions" by lastRoom
+      met = 0.. on "judge"
+      learned = 0.. on "which"
+      people = 0.. on "answers"
+      loves = 0.. on "prefer"
+    "For instructions, like leaving out commas,
+      a program checks that every rule was followed."
+      ruleJudge(commas, scans, checked) on "instructions" by nextRoom
+        until "math" by lastRoom
+      commas = 0.. on "commas"
+      scans = 0.. on "program" - 0.5s
+      checked = 0.. on "every"
+    "A math answer is compared with the solution, which takes almost no time."
+      mathJudge(compared) on "math" by nextRoom until "code" by lastRoom
+      compared = 0.. on "compared"
+    "But code has to pass a whole list of tests, and checking one batch of
+      programs took almost 20 minutes before they got it down to 7."
+      codeJudge(tested, turned, took, faster) on "code" by nextRoom
+        until "when" by lastRoom
+      tested = 0.. on "has"
+      turned = 0..1 on "checking" in 0.6s
+      took = 0.. on "one"
+      faster = 0.. on "7"
+    "And when the model repairs real software,
+      an AI compares its fix with the one that a person wrote."
+      fixJudge(compares) on "when" by nextRoom
+      compares = 0.. on "software"
+  }
+
+  scene "All at once" by fromFace {
+    room(cream)
+    oneRibbon(mixes, runs) until "judges" by cut
+
+    "The usual way is to mix all of this into one long training run."
+      headline("the usual\nway") #night on "usual" by pop until "into" by pop
+      mixes = 0.. on "mix"
+      headline("one long\ntraining run") #night on "one" by pop until next by pop
+      runs = 0.. on "one"
+    "But then the fast judges wait for the slow ones,
+      and every setting has to be a compromise."
+      waiting(waits) on "But" by flooded until "and" by flooded
+      waits = 0.. on "fast"
+      limits(short, long, fills).behind on "and" by cut until end
+    "For example, this team caps an answer at 8,000 tokens when the skill is
+      instructions, and at 48,000 when it's code."
+      short = 0.. on "caps"
+      long = 0.. on "48,000"
+      fills = 0..1 on "code" + 0.52s in 0.33s
+  }
+
+  scene "One at a time" by cut {
+    pictures by cut until end
+    room(cream)
+    band
+    stairs(falls, numbered)
+    onFirstStair(falls, letGo)
+
+    "That's why they gave every skill a step of its own,
+      and they called it Cascade RL."
+      where = underStairs by cut
+      falls = 0.. on "they"
+      numbered = 0.. on "step"
+      cascade1 on "Cascade" by pop
+      cascade2 on "RL" by pop
+      inFull on "RL" by fade until "three" by fade
+    "Step one is chat, two is instructions, three is math, four is code
+      and five is software."
+      letGo = 0.. on "chat"
+      onStair(2) on "two"
+      onStair(3) on "three"
+      onStair(4) on "four"
+      onStair(5) on "five"
+    "Each step starts with the model that came out of the one before."
+      handedOn on "step"
+  }
+
+  scene "The drop" by sunk {
+    ran = 0
+    room(night)
+    chart(ran, fell, rises, scaled, nudged)
+    title
+
+    "Here's how the five steps went for their smaller model.
+      Every ball is a skill, and its height is the score on a test."
+      where = allSteps by cut
+      smaller(near, rises) on "Here's" by cut until "skill" by cut
+      near = 0.. on "their"
+      where = beforeAll on "Every"
+      rises = 0.. on "Every"
+      scaled = 0.. on "its"
+      title = chartTitle("score on a test") on "height" by fade
+    "In step one, chat climbs from 70 to 90,
+      but instructions drop from 71 to 50."
+      where = inStep(1)
+      title = stepTitle(1) by cut
+      ran = 1 on "climbs" in 1.2s
+      fell = 0..1 on "drop" in 1.1s
+    pause 0.9s
+    "Before step one, when somebody asked for no commas,
+      the model left them out 96 percent of the time."
+      where = beforeAll
+      noCommasPlease(asked, wrote, most, changed, fewer) on "Before"
+        by opened(itsBall) until "so" by cut
+      asked = 0.. on "no"
+      wrote = 0.. on "left" - 0.75s
+      most = 0.. on "96"
+    "After step one, with four steps still to go, it manages 55."
+      where = afterStep(1)
+      changed = 0..
+      toGo = 1 on "with" in 1s
+      fewer = 0.. on "55"
+    pause 0.6s
+    "That's because the only judge so far is the one for chat,
+      and it likes an answer that reads well, even if it breaks a rule."
+      readsWell(likes, reads, broken) on "only" by opened(theJudge)
+        until "skill" by cut
+      where = inStep(1) on "judge"
+      likes = 0.. on "likes"
+      reads = 0.. on "reads"
+      broken = 0.. on "breaks"
+    "Losing an old skill to a new one is called catastrophic forgetting."
+      where = afterStep(1)
+      oldForNew(fresh) on "Losing" by opened(theCross) until next by rolledUp
+      fresh = 0.. on "skill"
+    "So step two is all about instructions, and they climb to 90."
+      where = inStep(2)
+      title = stepTitle(2) by cut
+      ran = 2 on "climb" in 0.9s
+    "Math goes up in step three, code in step four and software in step five,
+      and this time the others hardly move."
+      where = inStep(3)
+      title = stepTitle(3) by cut
+      ran = 3 on "goes" in 0.9s
+      where = inStep(4) on "code"
+      title = stepTitle(4) on "code" by cut
+      ran = 4 on "code" in 0.9s
+      where = inStep(5) on "software"
+      title = stepTitle(5) on "software" by cut
+      ran = 5 on "software" in 0.9s
+      nudged = 0.. on "hardly"
+    "After all five steps, instructions are still at 90,
+      and chat is two points below its best."
+      where = afterAll
+      title = chartTitle("after all {steps5} steps") by cut
+      wave(2) on "still" by cut until end
+      chatAtBest on "is" by cut until end
+    pause 0.8s
+  }
+
+  scene "Its own data" by fromYellow {
+    moves = (one: falls1, two: falls2, itself: itself, written: written,
+      repeats: repeats, judged: judged)
+    room(cream)
+    ownData(writes, data) until "all" by cut
+
+    "So what keeps the model from forgetting?
+      The team's answer is that it writes its own training data."
+      writes = 0.. on "answer"
+      where = allDone("in every step") on "writes"
+      data = 0.. on "data"
+    pause 0.9s
+    "Step three is all math. With a teacher's answers, it would learn to write
+      like the teacher, and its skills from steps one and two could fade."
+      where = inStep(3)
+      {
+        room(math)
+        fromHim(taught, moves)
+        fromItself(moves)
+        cards(more, likelier)
+        theTeacher(his, likeHim)
+        theStudent(moves, his, likeHim, whiskered, habit1)
+        itsBalls(moves, sleeps)
+      } on "Step" by opened(itsHead) until "though" by cut
+      his = 0..1 on "With" in 0.45s
+      taught = 0.. on "answers"
+      hisAnswer on "answers" by cut until next by cut
+      likeHim = 0.. on "learn"
+      writesLikeHim on "write" by pop until next by pop
+      whiskered = 0.. on "teacher"
+      falls1 = 0.. on "one"
+      nod1 = ..1..0 on "one" in 0.45s
+      falls2 = 0.. on "two"
+      nod2 = ..1..0 on "two" in 0.45s
+      sleeps = 0.. on "could"
+      asleep on "fade" until next
+    pause 0.25s
+      his = 0 after 0.15s in 0.5s
+      itself = 0.. after 0.15s
+    "But it writes the answers itself, more than 200,000 in step three alone,
+      and it writes them with the habits it learned in steps one and two."
+      written = 0.. on "writes"
+      ownAnswer(habit1, habit2, ten, looks, correct, hops) on "writes" by cut
+        until "though" by cut
+      more = 0.. on "more"
+      answersSoFar on "more" by pop until next by pop
+      habit1 = 0.. on "one"
+      nod1 = ..1..0 on "one" in 0.45s
+      habit2 = 0.. on "two"
+      nod2 = ..1..0 on "two" in 0.45s
+    "So every math answer is practice for its old skills, too."
+      repeats = 0..
+      ten = 0.. on "math"
+      judged = 0.. on "too"
+    pause 0.58s
+    "And the judge for math only looks at the result,
+      so a right answer becomes more likely, old habits and all."
+      itsCheck(looks, correct) on "judge" - 0.15s by fromBelow in 0.55s
+        until "though" by cut
+      looks = 0.. on "looks"
+      correct = 0.. on "right"
+      likelier = 0.. on "more"
+      hops = 0.. on "old"
+    "Back in step one, though, the judge for chat scored against an old habit,
+      and that's how the model forgot to leave out commas."
+      where = inStep(1)
+      fading(scored, forgot) on "Back" by opened(overIt) until end
+      scored = 0.. on "scored"
+      forgot = 0.. on "an"
+      where = allSteps on "commas"
+    pause 0.6s
+  }
+
+  scene "The order" {
+    room(cream)
+    -- The strip has grown into five columns.
+    order5(ordered, chatFirst) until "With" by cut
+
+    "The order of the steps matters too, and chat is step one
+      because its judge marks down answers that ramble."
+      where = underStairs by cut
+      ordered = 0.. on "order"
+      chatFirst = 0..1 on "chat" in 0.7s
+      where = allSteps on "because" by cut
+      rambling(halts) on "because" by firstColumn until "before" by cut
+      where = inStep(1) on "its"
+      halts = 0.. on "its"
+    "With step one before it, math practice ended four points higher than without
+      it, and code practice almost six."
+      halves(mathRuns, codeRuns, four, six, turned, apart, ticks, same, gone)
+        on "With" by cut until end
+      where = withStep1
+      mathRuns = 0..1 on "practice" in 0.9s
+      four = 0.. on "four"
+      codeRuns = 0..1 on "code" in 0.9s
+      six = 0.. on "almost"
+    "Swapping steps three and four made little difference,
+      so math, which has the quicker judge, goes before code."
+      where = swapped34
+      turned = 0..1 in 0.7s
+      apart = 0..1 in 0.7s
+      ticks = 0..
+      same = 0.. on "little"
+      gone = 0.. on "judge"
+      where = allSteps on "goes"
+      apart = 0 on "goes"
+  }
+
+  scene "Both ways" by fallen {
+    room(night)
+    twins(cascade, mixing, larger, same) until "The" by flooded
+
+    "To see whether a cascade beats mixing, they trained a larger model both ways,
+      on the same data."
+      where = allDone("both fully trained")
+      cascade = 0.. on "cascade"
+      mixing = 0.. on "mixing"
+      larger = 0.. on "larger"
+      same = 0.. on "same"
+    "The cascade won seven of the eight tests, and on coding it solved 87 percent
+      of the problems, where the mix solved 68."
+      rows8(won, ticks, close, won87, got68, tools) on "The" by cut
+        until "each" by toTheLeft
+      won = 0.. on "cascade"
+      ticks = 0.. on "seven"
+      close = 0..1 on "coding" in 0.7s
+      won87 = 0.. on "87"
+      got68 = 0.. on "68"
+    "The mix was better at using tools, but only by a point,
+      and each model was trained only once, so that could be luck."
+      tools = 0.. on "mix"
+      coin(luck) on "each" by fromTheRight
+      trainedOnce on "trained" - 0.25s by pop
+      luck = 0.. on "luck"
+  }
+
+  scene "The olympiad" by fromCoin {
+    room(code)
+    climb(tosses, year, begins, silver)
+
+    "After all five steps, the student from the beginning also tried the problems
+      of the 2025 International Olympiad in Informatics."
+      where = afterAll
+      tosses = 0.. on "student"
+      year = 0.. on "2025" - 0.45s
+      {
+        contestName("International", 1) on "International" by pop
+        contestName("Olympiad in", 2) on "Olympiad" by pop
+        contestName("Informatics", 3) on "Informatics" by pop
+      } until next - 0.3s by pop
+    "It had up to 50 tries at each one,
+      and saw the official verdict after every try."
+      begins = 0..
+    "It ended with 343 points, and silver medals start at 338."
+      silver = 0.. on "silver"
+    pause 1s
+      ahead(maths, science, repair, named, proud) after 0.3s by flooded until end
+    "On math, science and software repair, its teacher is still ahead."
+      maths = 0.. on "math"
+      science = 0.. on "science"
+      repair = 0.. on "software"
+      named = 0.. on "teacher"
+      where = allSteps on "still"
+      proud = 0.. on "ahead"
+  }
+
+  scene "The cascade" by swept {
+    room(cream)
+    inTheAir(long) until "air" + 1s by cut
+
+    "Jugglers have a cascade too,
+      and it's the pattern that keeps five balls in the air."
+      where = noSteps by cut
+      long = 1.1..2.04 on "it's" in 0.7s
+      long = 1.5 on "air"
+      writing(allFive, 1.35, stands) on "air" + 1s by cut until end
+    pause 7s
+      stands = 0..1 after 2.6s in 0.7s
+      where = noFloor after 2.6s by cut
+      credits after 2.6s by cut until end
+  }
+}
+
+
+-- ---------- the look ----------
+
+-- The colors. Each skill keeps its own through the whole film, and so do the
+-- student, who is white, and the teacher, who is black.
+cream = #fff6e6
+night = #16101a
+red = #ff3b22
+chat = #ff8ec4
+rules = #ffc21f
+math = #2f7df6
+code = #12b76a
+fixes = #a67bff
+skills = [chat, rules, math, code, fixes]
+-- what belongs to none of them, and the darker shade of a color
+others = #cdbd9f
+shade(c) = mix(c, night, 0.42)
+names = ["chat", "instructions", "math", "code", "software"]
+steps5 = count(names)
+edge = 10
+solid(shape) = shape.edged(edge, night) #cream
+
+-- A room is one color from edge to edge.
+room(c) = rect(1080, 1350).ink(c)
+headline(s) = s.font("Caprasimo", 124).leading(0.92).at(left: -505, top: 655)
+
+-- ---------- how pictures come and go ----------
+
+-- How far something is that starts at a second and takes a while
+passed(t, start, long = 0.4) = clamp((t - start) / long, 0, 1)
+
+-- Each of these brings a picture in, and runs backward when the picture goes. A
+-- picture opens as a circle that begins at a place in the picture before it. A
+-- ring shows the circle if both rooms have the same color.
+opened(p, from, k = 0..1 in 0.6s) = p.clip(circle(1700k²).at(from))
+ringed(p, from, k = 0..1 in 0.8s) = {
+  circle(1700 * passed(k, 0, 0.9)²).at(from) #cream
+  opened(p, from, passed(k, 0.06, 0.94))
+}
+fromTheRight(p, x = 1100..0 in 0.6s) = p.at(x, 0)
+toTheLeft(p, x = -1100..0 in 0.6s) = p.at(x, 0)
+upwards(p, y = 420..0 in 0.6s) = p.at(0, y)
+downwards(p, y = -700..0 in 0.6s) = p.at(0, y)
+-- It rises from the floor like water, and sinks again.
+flooded(p, y = -1120..80 in 0.55s) = p.clip(rect(1080, 1200).at(0, y))
+-- It is rolled up like a blind.
+rolledUp(p, y = 1400..180 in 0.55s) = p.clip(rect(1080, 1400).at(0, y))
+-- A room comes from the right and pushes the last one out.
+nextRoom(p, wide = 0..1080 in 0.55s) = p.at(540 - wide / 2, 0)
+  .clip(box(wide, 1350).at(540 - wide, -675))
+lastRoom(p, x = -540..0 in 0.55s) = p.at(x, 0)
+
+-- ---------- from one scene to the next ----------
+
+-- Everything below the tops of five stripes, in one shape. Five shapes side by
+-- side would show a thin line where they meet.
+below5(tops) = polygon([(-540, -700)]
+  ++ [(216(ceil(q / 2) - 3) + (if q mod 2 == 1 then -108 else 108),
+      tops[ceil(q / 2)]) for q in 1..10]
+  ++ [(540, -700)])
+-- The next room comes up from the floor in five stripes. What it has in the floor
+-- is there at once.
+risen(old, new, k) = {
+  old
+  new.clip(below5([1350 * smooth(clamp(1.6k - 0.15(i - 1), 0, 1)) - 675
+    for i in 1..5]))
+  new.clip(band)
+}
+-- The blue room closes from both sides, and the five steps are behind it.
+closed(old, new, wide = 1080..0) = { new; old.clip(rect(max(wide, 0.01), 1350)) }
+-- The face of a judge or a coin grows until the next room is all around us.
+fromFace(old, new, k = 0..1) = { old; opened(new, (0, -300), k) }
+fromCoin(old, new, k = 0..1) = { old; opened(new, (0, -170), k) }
+-- So does the yellow ball, and the next room opens in it.
+fromYellow(old, new, k) = {
+  old
+  circle(1700 * smooth(k)²).at(lane(2), up(scores[2][6])) #rules
+  opened(new, (lane(2), up(scores[2][6])), smooth(clamp(1.6k - 0.6, 0, 1)))
+}
+-- The stairs sink into the floor, until only the strip with the five steps is
+-- left. What stood on them goes up.
+sunk(old, new, k) = {
+  new
+  old.clip(polygon([(-540, 700), (540, 700)]
+      ++ [(stripeAt(6 - ceil(q / 2)) + (if q mod 2 == 1 then 108 else -108),
+          topOf(6 - ceil(q / 2)) + 3) for q in 1..10]))
+    .at(0, 1300 * smooth(k))
+  for i in 1..5 {
+    {
+      box(217, 1200).at(-108, -1200).ink(skills[i])
+      stepSign(i)
+    }.at(stripeAt(i), mix(topOf(i), floor5 - 1,
+      smooth(clamp(1.3k - 0.06(i - 1), 0, 1))))
+  }
+}
+-- The next scene comes down in two halves, like two curtains.
+fallen(old, new, k) = {
+  old
+  foot(i) = 1300 * (1 - smooth(clamp(1.35k - 0.35(i - 1), 0, 1))) - 520
+  new.clip(polygon([(-540, 700), (540, 700), (540, foot(2)), (0, foot(2)),
+      (0, foot(1)), (-540, foot(1))]))
+}
+-- The five steps fly up out of the floor as five wide ribbons, and leave the next
+-- room behind them.
+swept(old, new, k) = {
+  old
+  went(i) = clamp(1.5k - 0.125(i - 1), 0, 1)
+  tip(i) = mix(floor5, 1420, smooth(went(i)))
+  tall(i) = mix(stripHigh, 640, smooth(min(4 * went(i), 1)))
+  new.clip(below5([tip(i) - tall(i) / 2 for i in 1..5]))
+  for i in 1..5 {
+    rect(218, tall(i), min(109, tall(i) / 2) * smooth(min(6 * went(i), 1)))
+      .at(216(i - 3), tip(i) - tall(i) / 2).ink(skills[i])
+  }
+}
+
+-- ---------- the paper's numbers ----------
+
+-- Billions of parameters of the student, of its teacher (DeepSeek-R1-0528), and
+-- of the smaller model
+billions = (student: 14, teacher: 671, smaller: 8)
+keep billions.teacher / billions.student > 40,
+  "its teacher has more than 40 times as many parameters"
+
+-- Percent of the contest problems that they solve (LiveCodeBench v6): the student
+-- before the practice (Table 6 of the paper) and now, and its teacher (Table 1)
+solved = (before: 63.1, now: 74.6, teacher: 73.3)
+keep solved.now > solved.teacher,
+  "now it solves more programming contest problems than the teacher does"
+
+-- The training has one step for each skill.
+keep steps5 == 5, "five steps, one skill at a time"
+
+-- The student's rounds of practice (Figure 1). A round of math has 128 questions
+-- with 8 answers to each.
+rounds = 2232
+questions = 128
+answers = 8
+keep rounds > 2000,
+  "the student went through more than 2,000 rounds"
+
+-- Minutes that it takes to check the programs of one round, at first and later.
+-- The paper has them in seconds.
+minutes = [round(s / 60, 0.1) for s in [1172.4, 416.2]]
+keep minutes[1] > 19 and minutes[1] < 20 and round(minutes[2]) == 7,
+  "almost 20 minutes before they got it down to 7"
+
+-- How long an answer may get in the practice of each skill, in thousands of
+-- tokens, for the 8B model
+caps = [12, 8, 40, 48, 16]
+keep caps[2] == 8 and caps[4] == 48,
+  "at 8,000 tokens for instructions, and at 48,000 for code"
+
+-- What the 8B model scored in five tests: before step 1, and after each of the
+-- five steps (Table 2 of the paper)
+tests = ["ArenaHard", "IFEval", "AIME 2025", "LiveCodeBench", "SWE-bench"]
+scores = [
+  [70.0, 90.1, 88.0, 87.0, 87.8, 87.9],
+  [70.8, 50.1, 90.4, 92.1, 90.7, 90.2],
+  [72.8, 75.0, 75.2, 81.9, 80.5, 80.1],
+  [56.7, 67.2, 66.7, 67.4, 71.5, 71.1],
+  [26.1, 28.2, 28.3, 30.6, 31.6, 37.2]]
+keep [round(x) for x in take(scores[1], 2)] == [70, 90],
+  "in step one, chat climbs from 70 to 90"
+keep [round(x) for x in take(scores[2], 3)] == [71, 50, 90],
+  "instructions drop from 71 to 50, and climb to 90"
+keep scores[3][4] > scores[3][3] and scores[4][5] > scores[4][4]
+    and scores[5][6] > scores[5][5],
+  "math goes up in step three, code in step four and software in step five"
+keep all(scores[k][r + 1] > scores[k][r] - 1.5 for k in 1..5 for r in 3..5),
+  "in the last three steps, nothing falls by more than 1.4 points"
+bestChat = max(scores[1])
+keep round(scores[2][6]) == 90 and round(bestChat - scores[1][6]) == 2,
+  "after all five steps, instructions are at 90, and chat is two points lower
+    than its best"
+
+-- How often the 8B model left out the commas when it was asked to, in percent,
+-- before step 1 and after it (Table 18)
+noCommas = [95.5, 54.9]
+keep [round(x) for x in noCommas] == [96, 55],
+  "96 percent of the time before step one, and 55 percent after it"
+
+-- How far math and code practice got, with and without the run for chat before
+-- them (Table 4, for the 8B-Thinking model)
+practiced = [
+  (k: 3, test: "AIME 2025",
+    from: 71.6, to: 77.0, chatFrom: 75.1, chatTo: 81.0),
+  (k: 4, test: "LiveCodeBench v5",
+    from: 59.6, to: 69.0, chatFrom: 70.2, chatTo: 74.9)
+]
+keep practiced[1].chatTo - practiced[1].to == 4,
+  "math practice ended four points higher"
+keep round(practiced[2].chatTo - practiced[2].to, 0.1) == 5.9,
+  "code practice almost six"
+
+-- The eight tests: above what the model has that learned one skill at a time,
+-- below the mix (Table 3, for a model with 30 billion parameters)
+eight = ["chat", "instructions", "math", "code", "software", "science",
+  "knowledge", "tools"]
+mixed = [67.6, 71.5, 89.1, 68.3, 38.8, 73.0, 78.3, 53.8]
+apart = [83.5, 82.9, 92.4, 87.2, 50.2, 76.1, 79.8, 52.9]
+keep count(i for i in 1..8 if apart[i] > mixed[i]) == 7,
+  "the cascade won seven of the eight tests"
+keep round(apart[4]) == 87 and round(mixed[4]) == 68,
+  "87 percent of the coding problems, and 68"
+keep round(mixed[8] - apart[8], 0.1) == 0.9,
+  "the mix is better at using tools by about a point"
+
+-- The points at the olympiad before the first try at each problem and after every
+-- one of them, read from Figure 7. The last one is 343.
+points = [0, 229, 255, 262, 269, 276, 277, 278, 278.5, 279, 279, 279, 279, 279,
+  279, 279, 279, 279, 279, 279, 279, 279, 280, 285, 290, 295, 299, 299, 300, 300,
+  300, 301, 301, 302, 302, 311, 320, 330, 332, 334, 337, 340, 343, 343, 343, 343,
+  343, 343, 343, 343, 343]
+medals = [
+  (name: "bronze", from: 252, c: #d98a4c),
+  (name: "silver", from: 338, c: #cdd5e4),
+  (name: "gold", from: 438, c: #ffd76a)
+]
+tries50 = count(points) - 1
+keep tries50 == 50, "up to 50 tries at each one"
+keep points[tries50 + 1] == 343 and medals[2].from == 338
+    and medals[3].from > 343,
+  "it ended with 343 points, silver starts at 338, and it isn't gold"
+
+-- Where the teacher is better, in percent (Table 1)
+still = [
+  (c: math, name: "math", teacher: 87.5, student: 83.3),
+  (c: others, name: "science", teacher: 81.0, student: 69.6),
+  (c: fixes, name: "software repair", teacher: 57.6, student: 43.1)
+]
+keep all(r.teacher > r.student for r in still),
+  "the teacher is ahead in math, science and software repair"
+
+-- ---------- the juggling ----------
+
+-- Seconds since the film began, for what keeps moving, and the same in throws
+clock = 0..
+b = clock * 1s / throw
+
+-- The five-ball cascade. Time is counted in throws, and the hands take turns. A
+-- ball that is first thrown at n is thrown again at n + 5, n + 10 and so on, each
+-- time by the other hand.
+throw = 0.37037s
+-- The eighth notes of the music, in seconds, and how many of them have begun in
+-- the last t seconds
+eighth = 60 / 108 / 2
+eighths(t) = if t <= 0 then 0
+  else max(0, floor(clock / eighth) - ceil((clock - t) / eighth) + 1)
+held = 1.3
+drops = 2.2
+air = 5 - held
+peak = 540
+side(n) = if n mod 2 == 0 then 1 else -1
+from(n) = (146 * side(n), 196)
+into(n) = (240 * side(n), 190)
+above = (0, 32)
+arch(a, b, k, high) = mix(a, b, k) + (0, 4 * high * k * (1 - k))
+
+-- Where the hand is, if it holds a ball in this turn or not
+hand(which, b, busy = 1) = {
+  n = 2 * floor((b - which) / 2) + which
+  u = b - n
+  free = 2 - held
+  p = if u < free
+    then mix(from(n), into(n), smooth(u / free)) + (0, 18 * sin(π * u / free))
+    else mix(into(n), from(n), smooth((u - free) / held))
+      - (0, 40 * sin(π * (u - free) / held))
+  mix(from(n), p, busy)
+}
+-- Where a ball is that comes from the start, is thrown at first and
+-- dropped after last
+flying(b, first, last, start) = {
+  n = min(last, 5 * floor((b - first) / 5) + first)
+  u = b - n
+  j = u / air
+  late = b - (first - held)
+  hit = last + 1.0743air
+  if late < 0 then arch(start, into(first), 1 + late / drops, 160) + above
+    else if b < first then hand(first mod 2, b) + above
+    else if b > hit
+    then tumbling(b - hit, into(last + 5).x + 8 * side(last + 5), side(last + 5))
+    else if u < air or n == last then arch(from(n), into(n + 5), j, peak) + above
+    else hand((n + 5) mod 2, b) + above
+}
+-- What a ball leaves behind it: a ribbon of its color, as wide as the ball
+tail(b, q, long) = {
+  start = max(b - long, q.first - held - drops)
+  n = ceil(18long)
+  path([flying(mix(start, b, i / n), q.first, q.last, doors[q.door])
+      for i in 0..n]).pen(82).ink(skills[q.k])
+}
+tumbling(u, x, way) = {
+  high = if u < 1.5 then 120 * bump(u / 1.5)
+    else if u < 2.5 then 44 * bump(u - 1.5) else 0
+  (x + way * 86u, 46 + high)
+}
+bump(k) = 4k * (1 - k)
+
+-- The number of the first throw after a moment, for a ball that takes turn j of
+-- five. The moment was t seconds ago.
+nextTurn(t, j) = 5 * ceil((clock - t) * 1s / throw / 5 - j / 5 - 0.001) + j
+-- The same for a ball that is let go now and has to fall down first
+firstThrow(t, j) = if t == 0 then 9999 else nextTurn(t - 1.3, j)
+-- A juggler with some of the balls. For each of them, there is a k for the skill,
+-- the first and the last throw, and the door that it comes from: one of the five
+-- on the rail, or the side.
+doors = [(-400, 908), (-200, 908), (0, 908), (200, 908), (400, 908), (860, 420),
+  (60, 1500)]
+juggling(balls, mood = 1, tag = "14B", look = (0, 9), long = 1.5) = {
+  bob = 4 * sin(π * b)
+  -- The hand holds what it throws next.
+  busy(w) = {
+    n = 2 * floor((b - w) / 2) + w + 2
+    any(q.first <= n and n <= q.last and (n - q.first) mod 5 == 0 for q in balls)
+  }
+  for q in balls { tail(b, q, long) if b >= q.first - held - drops }
+  student(hand(1, b, if busy(1) then 1 else 0),
+    hand(0, b, if busy(0) then 1 else 0), look, mood, tag, bob)
+  for q in balls {
+    ball(q.k).spin(24° * sin(b * 0.9 + q.k))
+      .at(flying(b, q.first, q.last, doors[q.door]))
+      if b >= q.first - held - drops
+  }
+}
+-- All five balls, long in the air
+allFive = [(k: [1, 3, 5, 2, 4][q], first: q - 21, last: 9999, door: 7)
+  for q in 1..5]
+-- The points of an arc, close enough together that a wide ribbon looks round
+turning(middle2, r, from, to) = [middle2 + polar(r, mix(from, to, q / 40))
+  for q in 0..40]
+
+-- ---------- the balls, the student and the teacher ----------
+
+-- One ball for each skill
+ball(k) = {
+  circle(50) #night
+  circle(41).ink(skills[k])
+  icon(k).scale(0.86) #night
+}
+icon(1) = { rect(50, 34, 13).at(0, 5); polygon([(-15, -8), (3, -8), (-16, -27)]) }
+icon(2) = path([(-20, 1), (-6, -14), (20, 16)]).pen(12)
+icon(3) = {
+  path([(-24, 14), (-15, 18), (24, 18)], 4).pen(10)
+  path([(-9, 16), (-9, -4), (-15, -19)], 14).pen(10)
+  path([(10, 16), (10, -10), (13, -18), (21, -16)], 7).pen(10)
+}
+icon(4) = {
+  path([(-15, 14), (-28, 0), (-15, -14)]).pen(9)
+  path([(15, 14), (28, 0), (15, -14)]).pen(9)
+  line((-5, -17), (5, 17)).pen(9)
+}
+icon(5) = {
+  circle(14).scale(1, 1.3).at(0, -5)
+  circle(9).at(0, 18)
+  for w in [-1, 1] for q in -1..1 {
+    line((8 * w, -5 + 8q), (25 * w, -5 + 15q)).pen(6)
+  }
+}
+
+-- The student, a small robot that wants to be a juggler. Its feet are at (0,
+-- 0), and it is 595 tall with its hat. The hands go where they are told, and
+-- the elbows follow.
+student(left, right, look = (0, 0), mood = 1, tag = "14B", bob = 0, stride = 0,
+  step = 0°) = {
+  for w in [-1, 1] {
+    hip = (30 * w, 120 + bob / 2)
+    foot = (34 * w * (1 - stride / 130) + stride * sin(step + 90° * w),
+      0.6 * stride * max(0, cos(step + 90° * w)))
+    limb([hip, foot + (0, 30)], 30, 1)
+    for q in 1..3 {
+      p = mix(hip, foot + (0, 30), 0.27q + 0.04)
+      line(p - (15, 0), p + (15, 0)).pen(11) #night
+    }
+    sector(60, 0°, 180°).at(foot + (18 * (if stride > 0 then 1 else w), 0)) #night
+  }
+  arm(-1, left, bob)
+  arm(1, right, bob)
+  shirt(tag).at(0, 184 + bob / 2)
+  for x in [-3, 3, -2, 2, -1, 1, 0] {
+    solid(circle(24)).at(26x, 262 + bob / 2 - 3 * |x|)
+  }
+  face(look, mood).at(0, 336 + bob)
+}
+-- The shirt says how many billions of parameters the model has.
+shirt(tag) = {
+  solid(polygon([(-62, 74), (62, 74), (92, -74), (-92, -74)]))
+  tag.font("Overpass Black", 68).at(0, -17) #night
+}
+limb(points, w, bend) = {
+  path(points, bend).pen(w + 2edge) #night
+  path(points, bend).pen(w) #cream
+}
+arm(w, h, bob = 0) = {
+  shoulder = (62 * w, 236 + bob / 2)
+  low = (112 * w + (h.x - 124 * w) / 4, 170 + (h.y - 188) / 3)
+  joint = mix(low, elbow(shoulder, h, 92, -w), smooth(h.y, 215, 330))
+  limb([shoulder, joint, h], 26, 24)
+  solid(circle(30)).at(h)
+}
+elbow(a, b, long, w) = {
+  d = clamp(|b - a|, 1, 1.98long)
+  u = unit(b - a)
+  (a + b) / 2 + √(long² - d² / 4) * w * (u.y, -u.x)
+}
+face(look, mood) = {
+  for w in [-1, 1] { rect(30, 56, 8).at(98 * w, 0) #night }
+  {
+    solid(polygon([(-66, 0), (66, 0), (0, 168)]))
+    polygon([(-48, 46), (48, 46), (33, 84), (-33, 84)]) #night
+    polygon([(-18, 122), (18, 122), (0, 168)]) #night
+    solid(circle(25)).at(0, 172)
+  }.at(0, 62)
+  solid(rect(190, 144, 34))
+  eyes(look, mood, 50, 26)
+  circle(25).at(look.x / 3, -6 + look.y / 3) #red
+  mouth(mood)
+}
+-- The eyes blink now and then. When it is worried, they are wide and the
+-- mouth turns down.
+eyes(look, mood, apart, w) = {
+  shut = if ((clock + 0.4apart) mod 3.7) < 0.13 then 0.16 else 1
+  for u in [-1, 1] {
+    rect(w, (42 + 12 * max(0, -mood)) * shut, w / 2)
+      .at(apart * u + look.x, 18 + look.y) #night
+  }
+}
+mouth(mood) = path([(-40, -37 + 9 * mood), (0, -42 - 9 * mood),
+    (40, -37 + 9 * mood)], 30).pen(11) #night
+
+-- The teacher, a gentleman in a top hat. At the same scale, his figure has 1.656
+-- times the area of the student's, counted in pixels. Drawn with a scale of
+-- `grown`, its area is to the student's as their parameters are.
+grown = round(√(billions.teacher / billions.student / 1.656), 0.01)
+teacher(left, right, look = (0, 0), mood = 1, lens = (0, 0)) = {
+  for w in [-1, 1] {
+    rect(62, 200).at(36 * w, 110) #night
+    sector(62, 0°, 180°).at(54 * w, 0) #night
+  }
+  coat(-1, left)
+  coat(1, right)
+  polygon([(-104, 392), (104, 392), (160, 120), (-160, 120)]) #night
+  polygon([(-46, 394), (46, 394), (0, 262)]) #cream
+  bowed(look, mood, lens).at(0, 470)
+}
+coat(w, h) = {
+  shoulder = (92 * w, 366)
+  joint = elbow(shoulder, h, 100, w)
+  path([shoulder, joint, h], 26).pen(58) #night
+  solid(circle(31)).at(h)
+}
+-- Its head, which often comes alone. The monocle can be somewhere else.
+bowed(look, mood, lens = (0, 0)) = {
+  rect(200, 176, 54).edged(6, night) #cream
+  eyes(look + (0, 8), mood, 46, 22)
+  for w in [-1, 1] {
+    path([(0, -30), (44 * w, -54), (88 * w, -40), (112 * w, -8)], 32)
+      .pen(27) #night
+  }
+  rect(200, 176).at(0, 182) #night
+  rect(330, 28, 14).at(0, 90) #night
+  rect(200, 30).at(0, 120).edged(6, night) #cream
+  monocle.at(lens) if |lens| < 1
+}
+monocle = {
+  ring(38).pen(9).at(46, 26) #night
+  curve([(82, 14), (112, -34), (92, -110)]).pen(4) #night
+}
+
+-- ---------- the floor ----------
+
+-- The floor lies over every picture. In the first scenes it is a black band with
+-- the words. From the sixth scene on it also has a strip with the five steps. The
+-- step that the film is talking about is wide and says so. The steps that the
+-- model has done are in color, and those to come are dark.
+floor5 = -519
+stripHigh = 66
+stripLow = floor5 - edge - stripHigh
+stripY = stripLow + stripHigh / 2
+band = rect(1080, 157).at(0, floor5 - 78.5) #night
+words = captions(36, 1, #8b8492).font("Overpass Bold", 54).at(0, -603)
+
+-- What the strip shows: the place that is wide, from 0 (before step 1) by way of
+-- the steps to 6 (after all of them), how many steps are in color, and what it
+-- says there. Without words, all steps are equally wide. Steps can change places.
+shows(at, lit, says, top = floor5, places = [1, 2, 3, 4, 5]) =
+  (at: at, lit: lit, says: says, top: top, places: places)
+inStep(k) = shows(k, k, "step {k} of {steps5}: {names[k]}")
+afterStep(k) = shows(k, k, "after step {k} of {steps5}")
+withStep1 = shows(1, 1, "with and without step 1")
+beforeAll = shows(0, 0, "before step 1")
+allDone(says) = shows(6, steps5, says)
+afterAll = allDone("after all {steps5} steps")
+allSteps = shows(0, steps5, "")
+swapped34 = shows(0, steps5, "", floor5, [1, 2, 4, 3, 5])
+-- No strip at all. Stairs stand deeper in the floor, where the strip will be. And
+-- some pictures cover the floor.
+noSteps = shows(0, 0, "")
+underStairs = shows(0, 0, "", stripLow)
+noFloor = shows(0, 0, "", -700)
+
+-- The signs of step 1 and step 2 nod when the narrator names them. The four steps
+-- that are still to go nod one after the other.
+theFloor(where, nod1, nod2, toGo) = {
+  band.at(0, where.top - floor5)
+  strip(where, [nod1, nod2, 0, 0, 0]
+      ++ [bump(passed(toGo, 0.17(k - 2), 0.48)) for k in 2..5])
+    if where.lit > 0 or where.says != ""
+  words.at(0, if where == noSteps then 0 else -32)
+}
+strip(w, nods) = {
+  box(1080, edge + 3).at(-540, floor5 - edge) #night
+  -- Each one reaches a little under the next, so that no line shows between them.
+  for j in [0, 6] {
+    box(long(w, j) + 1, stripHigh).at(left(w, j), stripLow) #cream
+  }
+  up(j) = nods[j] + (if j > 1 then nods[j + 4] else 0)
+  for j in 1..5 {
+    box(long(w, j) + 1, stripHigh).at(left(w, j) + goes(w, j), stripLow)
+      .ink(if j <= w.lit then skills[j]
+        else mix(night, skills[j], 0.26 + 0.5up(j)))
+  }
+  for j in 1..5 if w.says == "" or j != w.at {
+    {
+      "{j}".font("Overpass Black", 53).at(middle5(w, j) - 28, stripY - 3)
+      icon(j).scale(0.72).at(middle5(w, j) + 22 + goes(w, j), stripY)
+    }.at(0, 14up(j)).ink(if j <= w.lit then night else skills[j])
+  }
+  w.says.font("Overpass Black", 52).at(middle5(w, w.at), stripY - 3)
+    .clip(box(long(w, w.at), stripHigh).at(left(w, w.at), stripLow)) #night
+}
+-- When two steps change places, only their colors and signs move.
+goes(w, j) = 216(w.places[j] - j)
+long(w, j) = (if w.says != "" and j == w.at then 570 else 0)
+  + (if j < 1 or j > 5 then 0 else if w.says == "" then 216 else 102)
+left(w, j) = -540 + sum(long(w, i) for i in 0..6 if i < j)
+middle5(w, j) = left(w, j) + long(w, j) / 2
+
+-- ---------- the student ----------
+
+-- The first scene is drawn in the size of the student. The giant stands far to
+-- its right. The answers fall from the giant's pad and get smaller on the way.
+far = 1850
+lines = [(0, 0.62), (1, 0.7), (2, 0.42), (2, 0.55), (1, 0.34), (1, 0.6), (0, 0.4)]
+answer(n) = {
+  solid(rect(150, 190, 10))
+  for i, q in lines {
+    long = 116 * clamp(q.y + 0.24 * (chance(10n + i) - 0.5), 0.2, 0.8)
+    line((-54 + 17 * q.x, 69 - 23(i - 1)),
+      (-54 + 17 * q.x + long, 69 - 23(i - 1))).pen(11) #night
+  }
+}
+giant(looksUp) = {
+  write = (20 * sin(11clock), 13 * sin(4.3clock))
+  {
+    teacher((-86, 196), (52, 236) + write,
+      look: mix((-14, -10), (4, 6), looksUp))
+    answer(floor(clock / 1.2)).spin(7°).scale(1.15).at(-30, 222)
+    line((96, 292) + write, (20, 208) + write).pen(15) #red
+    solid(circle(31)).at((52, 236) + write)
+    solid(circle(31)).at(-112, 176)
+  }.scale(grown).at(far, 0)
+}
+leaflets = for n in 1..14 {
+  k = (clock - 0.93n + 4.3) / 4.4
+  down = clamp(k, 0, 1)
+  p = (mix(far - 330, 6, 1 - (1 - down)^2.4)
+      + 120 * sin(4k + n) * down * (1 - down),
+    mix(900, 250, down^1.6) + 640 * down * (1 - down))
+  answer(n).scale(mix(3.8, 1.1, smooth(down, 0, 0.9)))
+    .spin(16° * sin(5k + 2n) * (1 - down) + 6°).at(p) if k > 0 and k < 1
+}
+studying = {
+  read = (clock + 0.2) mod 1.86
+  student((-96, 184), (96, 184), look: (11 * sin(5clock), -9), mood: 0.7)
+  answer(floor((clock + 0.2) / 1.86) + 20)
+    .scale(1.12 + 0.12 * bump(clamp(read / 0.25, 0, 1))).at(0, 186)
+  for w in [-1, 1] { solid(circle(30)).at(94 * w, 170) }
+}
+sizes(big, little) = {
+  {
+    "{billions.teacher}".font("Overpass Black", 268).at(left: -500, top: 672)
+    "billion".font("Caprasimo", 104).at(left: -496, top: 432)
+    "parameters".font("Overpass Bold", 50).at(left: -494, top: 312)
+  }.pop(passed(big, 0.1)) #night
+  {
+    "{billions.student}".font("Overpass Black", 130).at(left: -500, top: -20)
+    "billion".font("Caprasimo", 60).at(left: -346, top: -46)
+  }.pop(passed(little, 0.1)) #night
+  "drawn to scale, by area".size(34).at(left: -494, top: 230)
+    .fade(passed(big, 0.7)) #night
+}
+-- The first room is close to the student. In the second one it stands small in a
+-- corner, with its teacher beside it, and the camera goes back a little.
+upClose = {
+  room(code)
+  { leaflets; studying }.scale(1.8).at(-40, -640)
+}
+itsCorner = (-345, -440)
+withItsTeacher(looksUp, big, little) = {
+  t = 0..
+  room(code)
+  { giant(looksUp); leaflets; studying }
+    .scale(mix(0.3, 0.262, smooth(passed(t, 0.15, 3)))).at(-345, -520)
+  sizes(big, little)
+}
+
+-- On its own, it throws its ball from hand to hand, higher each time.
+onItsOwn(tosses) = practicing(tosses).at(0, -520)
+practicing(t, c = code) = {
+  tossedAt(s) = {
+    q = clamp(floor(s / 0.42), 0, 3)
+    w = if q mod 2 == 0 then 1 else -1
+    k = clamp(s / 0.42 - q, 0, 1)
+    arch((146 * w, 228), (-146 * w, 228), k, 300 + 70q)
+  }
+  dip = 18 * sin(2π * t / 0.42)
+  path([tossedAt(max(t - 0.42 + 0.021j, 0)) for j in 0..20]).pen(82).ink(c)
+  student((-146, 196 + dip), (146, 196 - dip), look: (tossedAt(t).x / 14, 11))
+  ball(4).at(tossedAt(t))
+}
+-- Two columns come up, one with the student and one with the teacher, whose coat
+-- is his column. The student gets glad when it has more. Then the columns leave,
+-- and it lands on the floor.
+columnTop(score) = -300 + 24(score - solved.before)
+contest(score, glad, amazed, jumps, leaves) = {
+  t = 0..
+  come = passed(t, 0, 1.3) - 2leaves
+  low = 760 * (1 - smooth(passed(come, 0, 0.7)))
+  his = columnTop(solved.teacher)
+  {
+    -- First the coat comes up, and then the head comes out of it.
+    bowed(mix((-8, -8), (-15, 9), amazed), 1 - 2amazed,
+        if jumps > 0 then (9, 0) else (0, 0)).scale(1.42)
+      .at(270, his + 124 - 540 * (1 - smooth(passed(come, 0.42, 0.58))))
+    box(420, 900).at(60, his - 900) #night
+    polygon([(270 - 74, his + 2), (270 + 74, his + 2), (270, his - 92)]) #cream
+    "{solved.teacher}%".font("Overpass Black", 132).at(270, his - 176) #cream
+    "its teacher".font("Overpass Bold", 50).at(270, his - 280) #cream
+    -- The monocle jumps off, falls down between the two, and rolls a little.
+    monocle.at(-46, -26).spin(-300° * passed(jumps, 0, 1.1)).scale(1.42)
+      .at(mix(339, -8, passed(jumps, 0, 0.8)),
+        if jumps < 0.8
+          then mix(his + 169, -460, (jumps / 0.8)²) + 300 * bump(jumps / 0.8)
+          else -460 + 34 * bump(passed(jumps, 0.8, 0.3))) if jumps > 0
+  }.at(0, -low)
+  {
+    box(420, 900).at(-480, columnTop(score) - 900) #code
+    -- On the way up there is no number, because the paper has none for it.
+    "{solved.before}%".font("Overpass Black", 132)
+      .at(-270, columnTop(score) - 100)
+      .fade(1 - passed(score, solved.before, 0.5)) #night
+    "{solved.now}%".font("Overpass Black", 132).at(-270, columnTop(score) - 100)
+      .pop(passed(score, solved.now - 0.6, 0.5)) #night
+    "the student".font("Overpass Bold", 50)
+      .at(-270, columnTop(score) - 204) #night
+  }.at(0, -low)
+  climbs = smooth(passed(t, 0.1, 0.55))
+  joy = 40 * glad * |sin(π * clock / 0.5556)|
+  student((-146 - 20glad, 196 + 194glad), (146 + 20glad, 196 + 194glad),
+      look: (mix(0, 12, glad), 8))
+    .scale(mix(mix(1, 0.76, climbs), 1, leaves))
+    .at(arch((-270climbs, max(-520, columnTop(score) + joy - low)), (0, -520),
+      leaves, 60))
+}
+contestTitle(s) = s.font("Caprasimo", 78).at(0, 600) #night
+contestNote(s) = s.size(34).at(0, 536) #night
+
+-- Which ball comes from where, when it is thrown for the first time, and when for
+-- the last. Each of the three moments is when a ball is let go, or several.
+arrivals(one, another, rest) = [
+  (k: 1, first: firstThrow(one, 0), last: firstThrow(one, 0) + 5, door: 1),
+  (k: 2, first: firstThrow(another, 3), last: 9999, door: 2),
+  (k: 4, first: firstThrow(rest, 0), last: 9999, door: 4),
+  (k: 5, first: firstThrow(rest, 0) + 1, last: 9999, door: 5),
+  (k: 1, first: firstThrow(rest, 0) + 2, last: 9999, door: 6),
+  (k: 3, first: firstThrow(rest, 0) + 4, last: 9999, door: 3)
+]
+-- Five ribbons hang from above, with a skill at the end of each and the number of
+-- its step. A skill that is taken pulls its ribbon down.
+hung(k) = (200(k - 3), 420)
+ribbons(balls, numbered) = {
+  t = 0..
+  for k in 1..5 {
+    q = first(q for q in balls if q.k == k)
+    taken = b - (q.first - held - drops)
+    up = 800 * (1 - spring(passed(t, 0.07k + 0.1, 0.6)))
+    top = mix(780, hung(k).y, clamp(taken / 1.2, 0, 1)²)
+    line((hung(k).x, top + up), hung(k) + (0, up)).pen(100).ink(skills[k])
+      if top > hung(k).y + 1
+    "{k}".font("Overpass Black", 92).at(hung(k) + (0, 158 + up))
+      .pop(passed(numbered, 0.09(k - 1), 0.3) - passed(taken, 0, 0.3)) #night
+    ball(k).scale(1.5).at(hung(k) + (0, up)) if taken < 0
+    names[k].font("Overpass Bold", 38).at(hung(k).x, hung(k).y - 112 + up)
+      .fade(1 - passed(taken, 0, 1)) #night
+  }
+}
+learning(balls, sad) = juggling(balls, 1 - 2sad, "14B",
+  mix((0, 9), (14, -14), sad)).at(0, -520)
+aboutThePaper = {
+  t = 0..
+  band
+  "A film about the paper “Nemotron-Cascade”".size(42).at(0, -580)
+    .fade(passed(t, 0, 0.5))
+  "NVIDIA, NeurIPS 2026".size(36).at(0, -632).fade(0.7 * passed(t, 0, 0.5))
+}
+
+-- The title. The five balls write it with their ribbons, each of them two or
+-- three strokes. A letter is 168 wide and 262 high, from the middle of one stroke
+-- to the middle of another.
+cell(i, j) = ([-464, -211, 42, 296][i], [610, 260][j])
+corner(i, j, x, y) = (cell(i, j).x + 168x, cell(i, j).y - 262y)
+curved(i, j, x, y, r, from, to) = [
+  corner(i, j, x, y) + polar(r, mix(from, to, q / 40)) for q in 0..40]
+stem(i, j) = [corner(i, j, 0, 0), corner(i, j, 0, 1)]
+hook(i, j) = [corner(i, j, 1, 0)]
+  ++ curved(i, j, 0.4, 0.4 * 168 / 262, 67, 90°, 180°)
+  ++ curved(i, j, 0.4, 1 - 0.4 * 168 / 262, 67, 180°, 270°)
+  ++ [corner(i, j, 1, 1)]
+bar(i, j) = [corner(i, j, 0, 0.5), corner(i, j, 0.84, 0.5)]
+bowl(i, j) = [corner(i, j, 0, 0)] ++ curved(i, j, 0.52, 0.29, 76, 90°, -90°)
+  ++ [corner(i, j, 0, 0.58)]
+strokes = [
+  (k: 1, from: 0.28, long: 0.24, way: stem(1, 1)),
+  (k: 2, from: 0.42, long: 0.3,
+    way: [corner(1, 1, 1, 0), corner(1, 1, 0.1, 0.52), corner(1, 1, 1, 1)]),
+  (k: 3, from: 0.5, long: 0.36, way: hook(2, 1)),
+  (k: 5, from: 0.64, long: 0.36, way: hook(3, 1)),
+  (k: 4, from: 0.74, long: 0.2, way: bar(2, 1)),
+  (k: 1, from: 0.86, long: 0.2, way: bar(3, 1)),
+  (k: 2, from: 0.92, long: 0.24, way: stem(4, 1)),
+  (k: 3, from: 1.02, long: 0.36, way: bowl(4, 1)),
+  (k: 4, from: 1.14, long: 0.24, way: stem(1, 2)),
+  (k: 5, from: 1.26, long: 0.24,
+    way: [corner(1, 2, 0.5, 0), corner(1, 2, 1.5, 0)]),
+  (k: 1, from: 1.36, long: 0.26, way: [corner(1, 2, 1, 0), corner(1, 2, 1, 1)]),
+  (k: 2, from: 1.4, long: 0.4,
+    way: [corner(3, 2, 0, 0)] ++ curved(3, 2, 0.5, 0.68, 84, 180°, 360°)
+      ++ [corner(3, 2, 1, 0)]),
+  (k: 4, from: 1.56, long: 0.26, way: stem(4, 2)),
+  (k: 3, from: 1.66, long: 0.4, way: bowl(4, 2))
+]
+writing(balls, large = 1, stands = 0) = {
+  t = 0..
+  wide = smooth(passed(t, 0, 0.6))
+  lettering(t, [
+    [(0, -520) + large * flying(b - t / (throw / 1s) - 0.125(j - 1),
+        last(q for q in balls if q.k == k).first, 9999, (0, 0))
+      for j in 1..12]
+    for k in 1..5], large)
+  student((-146, 196) + (-14, 214) * wide, (146, 196) + (14, 214) * wide,
+      look: (0, 13)).scale(mix(mix(large, 0.72, wide), 0.46, stands))
+    .at(0, -520 + 190stands)
+}
+lettering(t, before, large) = {
+  for k in 1..5 {
+    long = mix(0.555, 0.22, clamp(t / 0.35, 0, 1))
+    path([writer(k, t - long * j / 16, before[k][1]) for j in 0..16
+          if t - long * j / 16 >= 0]
+        ++ [before[k][j] for j in 1..12 if 0.0463(j - 1) < long - t])
+      .pen(mix(82large, 60, clamp(t / 0.3, 0, 1))).ink(skills[k])
+  }
+  for s in strokes {
+    path(s.way).draw(smooth(passed(t, s.from, s.long))).pen(60).ink(skills[s.k])
+      if t > s.from
+  }
+  for k in 1..5 {
+    ball(k).scale(mix(large, 0.92, clamp(t / 0.3, 0, 1)))
+      .at(writer(k, t, before[k][1]))
+  }
+}
+writer(k, t, start) = {
+  mine = [s for s in strokes if s.k == k]
+  begun = count(s for s in mine if s.from <= t)
+  now = mine[max(begun, 1)]
+  next = mine[min(begun + 1, count(mine))]
+  if begun == 0 then arch(start, first(now.way), smooth(t / now.from), 60)
+    else if t < now.from + now.long or begun == count(mine)
+    then along(path(now.way), smooth(passed(t, now.from, now.long)))
+    else arch(last(now.way), first(next.way),
+      smooth((t - now.from - now.long) / (next.from - now.from - now.long)), 40)
+}
+
+-- ---------- practice ----------
+
+-- Practice: one question, eight answers, and what their scores do
+results = [10, 60, 10, 15, 20, 10, 8, 10]
+
+-- All five steps are practice of this kind. Then the one in the middle, math,
+-- fills the room.
+everyStep(numbered, named, opens, asks) = {
+  for k in [1, 2, 4, 5, 3] {
+    rect(if k == 3 then mix(217, 1080, smooth(passed(opens, 0, 0.65))) else 217,
+      1350).at(stripeAt(k), 0).ink(skills[k])
+    "{k}".font("Overpass Black", 150)
+      .pop(passed(numbered, 0.09(k - 1), 0.3) - passed(opens, 0, 0.2))
+      .at(stripeAt(k), mix(570, 308, smooth(passed(named, 0, 0.4)))) #night
+  }
+  "reinforcement\nlearning".font("Caprasimo", 137).leading(0.92).spoken
+    .at(left: -505 - 1100asks, top: 650)
+    .ink(mix(night, cream, passed(opens, 0, 0.3))) if asks < 1
+}
+-- The student writes, again and again. It makes room for the name of the
+-- practice, and then for the question.
+writingStudent(named, asks) = {
+  w = floor(clock / 0.4) mod 2
+  lift = 150 * bump((clock / 0.4) mod 1)
+  aside = smooth(passed(named, 0.1, 0.5))
+  student((-146, 196 + (if w == 0 then lift else 0)),
+      (146, 196 + (if w == 1 then lift else 0)), look: (0, 10),
+      bob: 5 * bump((clock / 0.4) mod 1))
+    .scale(mix(mix(1.62, 1.16, aside), 0.55, asks))
+    .at(130aside * (1 - asks), -520)
+}
+question = {
+  "How many ways are there\nto pick 3 of these 5 balls?"
+    .font("Overpass Black", 68).leading(1.08).at(left: -500, top: 640)
+  for k in 1..5 { ball(k).scale(0.95).at(-448 + 112(k - 1), 412) }
+  "example made\nfor this film".size(36).leading(1.1).at(left: 180, top: 446)
+}
+-- The student's eight answers get their scores and go up or down from the
+-- average. Then they gather in one row of the wall.
+laneOf(i) = -455 + 130(i - 1)
+average = 20
+eightAnswers(scored, sorts, beat, more, less, whole) = {
+  t = 0..
+  back = smooth(passed(whole, 0, 0.4))
+  settled = smooth(passed(whole, 0.4, 0.3))
+  line((-540, average), (540, average)).pen(9).draw(sorts).fade(1 - back)
+    if sorts > 0
+  for i in 1..8 {
+    right = results[i] == 10
+    k = passed(t, 0.12i, 0.5)
+    here = mix((0, -330), inRows(i, 4, (252, 236)) + (0, 98), smooth(k))
+      + (0, 100 * bump(k))
+    go = passed(beat, 0.03i, 0.45)
+    way = if right then 210 * spring(go) + 160 * spring(passed(more, 0.03i, 0.5))
+      else -150 * spring(go) - 90 * spring(passed(less, 0.03i, 0.5))
+    there = (laneOf(i), average + way * (1 - back))
+    sorted = if right then 60
+      else mix(60, 40, smooth(passed(less, 0.03i, 0.4)))
+    size = mix(mix(20, 106, smooth(k)), mix(sorted, 49.3, settled), sorts)
+    line((laneOf(i), average), there).pen(1.72size)
+      .ink(if right then cream else shade(math)) if go > 0 and back < 1
+    {
+      known = smooth(passed(scored, 0.05i, 0.25))
+      circle(size).ink(if right then cream else mix(cream, shade(math), known))
+      "{results[i]}".font("Overpass Black", 1.12size).at(0, -0.06size)
+        .ink(if right then night else mix(night, cream, known)).fade(1 - settled)
+      {
+        circle(38) #night
+        "{if right then 1 else 0}".font("Overpass Black", 50).at(0, -3) #cream
+      }.pop(passed(scored, 0.05i, 0.3)).at(78, -76) if sorts < 0.3
+    }.at(mix(here, there, sorts)) if k > 0
+  }
+  "average".font("Overpass Bold", 36).at(left: -513, top: average - 58)
+    .fade(sorts * (1 - back))
+  "more likely".font("Caprasimo", 150).at(left: -505, top: 640)
+    .pop(passed(more, 0.05, 0.35)).at(0, 420back) if more > 0.05 and back < 1
+  "less likely".font("Caprasimo", 104).at(left: -500, top: -330)
+    .pop(passed(less, 0.05, 0.35)).at(0, -300back) #night
+    if less > 0.05 and back < 1
+}.scale(4.48^(-farOff(whole)), around: (0, average))
+  .at(farOff(whole) * (middle - (0, average)))
+-- All answers of one round. From round to round, more of them are right. (How
+-- many more is drawn as an illustration.)
+spotAt(q) = {
+  row = floor((q - 1) / 32)
+  column = (q - 1) mod 32
+  (-487 + 29column + 25 * floor(column / 8), 300 - 25.4row)
+}
+-- The camera goes back from the eight answers, which are row 14 of the wall. When
+-- it stands still, the other rows grow from there.
+middle = (spotAt(425) + spotAt(432)) / 2
+farOff(whole) = smooth(passed(whole, 0.4, 0.7))
+wall(whole, counts) = {
+  zoom = 4.48^(1 - farOff(whole))
+  center = mix((0, average), middle, farOff(whole))
+  round = roundsAfter(counts)
+  share = 0.42 + 0.36 * smooth(round / rounds)
+  for q in 1..(questions * answers) {
+    p = center + zoom * (spotAt(q) - middle)
+    own = q >= 425 and q <= 432
+    right = if own then results[q - 424] == 10
+      else chance(q) < share or chance(q, 2 + floor(round / 160)) < 0.06
+    grown = if own then 1
+      else spring(passed(whole, 0.9 + 0.022 * |floor((q - 1) / 32) - 13|, 0.35))
+    circle(11 * zoom * grown).at(p).ink(if right then cream else shade(math))
+      if grown > 0 and |p.x| < 600 and |p.y| < 760
+  }
+}
+-- The number goes up six times, on the eighth notes of the music.
+roundsAfter(counts) = floor(rounds * smooth(min(eighths(counts) / 6, 1)))
+roundsSoFar(counts) = {
+  "{roundsAfter(counts) as 1,000}".font("Overpass Black", 248)
+    .at(left: -512, top: 686)
+  "rounds".font("Caprasimo", 78).at(right: 505, top: 536)
+}
+oneRound = "A round of math: {questions} questions with {answers} answers each.\n
+  Which ones are right is drawn as an illustration."
+  .size(38).leading(1.16).at(left: -503, top: 428)
+
+-- ---------- the judges ----------
+
+-- Five rooms, one for each skill, with its judge. All judges wear a wig. The two
+-- that are AIs have a face, and the three that are programs have a screen.
+curls(w, h) = {
+  for u in [-1, 1] for i in [3, 2, 1, 0] {
+    solid(circle(36)).at((w / 2 + 14) * u, -48i - 14)
+  }
+  for i in [0, 8, 1, 7, 2, 6, 3, 5, 4] {
+    solid(circle(44)).at((w / 2 + 2) * cos(180° * i / 8),
+      20 + (h / 2 - 4) * sin(180° * i / 8))
+  }
+}
+-- The eyes of an AI judge: 0 plain, 1 hearts, 2 behind glasses, 3 tired
+judge(look, eyes, extra = 0) = {
+  curls(300, 250)
+  solid(rect(300, 226, 62))
+  for u in [-1, 1] {
+    (if eyes == 1 then heart.scale(1.9) else if eyes == 3 then rect(66, 18, 9)
+        else rect(36, 60 * (if ((clock + 1.3) mod 4.1) < 0.13 then 0.16 else 1),
+          18)).at(70 * u + look.x, 22 + look.y)
+      .ink(if eyes == 1 then red else night)
+  }
+  {
+    for u in [-1, 1] { ring(58).pen(11).at(70 * u, 0) }
+    line((-13, 6), (13, 6)).pen(11)
+  }.at(look.x / 4, 22 + look.y / 4) #night if eyes == 2
+  sour = if eyes == 3 then -1 else 1
+  path([(-46, -58 + 9 * sour), (0, -62 - 9 * sour), (46, -58 + 9 * sour)], 36)
+    .pen(13) #night
+}
+heart = {
+  for u in [-1, 1] { circle(13).at(10.5 * u, 6) }
+  polygon([(-22, 1), (22, 1), (0, -25)])
+}
+machine(w, h) = {
+  n = 2 * ceil(w / 150) + 1
+  for i in 1..n {
+    solid(circle(46)).at((w - 40) * ((i - 1) / (n - 1) - 0.5),
+      h / 2 + 8 + 26 * sin(180° * (i - 1) / (n - 1)))
+  }
+  for u in [-1, 1] for i in [2, 1, 0] {
+    solid(circle(38)).at((w / 2 + 6) * u, h / 2 - 34 - 56i)
+  }
+  rect(w, h, 46) #night
+}
+tick = path([(-20, 1), (-6, -15), (21, 17)]).pen(12)
+cross = { line((-15, -15), (15, 15)); line((-15, 15), (15, -15)) }.pen(12)
+
+-- At first all five rooms are narrow. They show the number of the step, its skill
+-- and the judge. Then the others make room for the first one.
+fiveRooms(numbered, shown, judged, opens) = {
+  narrow = 216(1 - opens)
+  for k in 1..5 {
+    wide = if k == 1 then 1080 - 4narrow else narrow
+    x = if k == 1 then wide / 2 - 540 else 540 - narrow * (5.5 - k)
+    {
+      room(skills[k])
+      front(k, numbered, shown, judged) if k > 1 or opens == 0
+    }.at(x, 0).clip(rect(wide, 1350).at(x, 0)) if wide > 1
+  }
+}
+front(k, numbered, shown, judged) = {
+  "{k}".font("Overpass Black", 150).at(0, 580)
+    .pop(passed(numbered, 0.09(k - 1), 0.3)) #night
+  icon(k).scale(1.75 * spring(passed(shown, 0.1k, 0.45))).at(0, 440) #night
+  {
+    if k == 1 then judge((0, 6), 0) else if k == 5 then judge((0, 6), 2) else {
+      machine(300, 230)
+      (if k == 2 then tick.scale(2.3)
+        else if k == 3 then "=".font("Overpass Black", 170).at(0, -8)
+        else "1010".font("Overpass Black", 92).at(0, -5)).ink(skills[k])
+    }
+  }.scale(0.5).at(0, 232 + 620 * (1 - spring(passed(judged, 0.1k, 0.5))))
+}
+-- The student below them with all five balls
+withAllFive = juggling(allFive).scale(0.62).at(0, -520)
+
+-- People chose between two answers, again and again, and this AI
+-- learned from that.
+person = {
+  circle(25).at(0, 30)
+  sector(44, 0°, 180°).at(0, -44)
+}
+card(w, h) = rect(w, h, 34).edged(edge, night) #cream
+chatJudge(met, learned, people, loves) = {
+  open = 0..1 in 0.7s
+  room(chat)
+  { "1".font("Overpass Black", 150).at(0, 580); icon(1).scale(1.75).at(0, 440) }
+    .fade(1 - passed(open, 0, 0.2)) #night if open < 0.2
+  "chat".font("Caprasimo", 270)
+    .at(left: 35 - mix(108, 540, open),
+      top: 660 + 460 * smooth(passed(learned, 0, 0.5)))
+    .pop(passed(open, 0.35, 0.6)) #night
+  {
+    "How do I boil an egg?".font("Overpass Black", 62)
+      .at(left: -500, top: 636) #night
+    {
+      card(330, 230)
+      "In water.".font("Overpass Bold", 52).at(0, 4) #night
+    }.at(-330, 408)
+    {
+      card(610, 230)
+      "Lower it into boiling water.\nSix minutes gives a soft yolk\n
+        and ten a firm one.".font("Overpass Bold", 42).leading(1.2).align(0)
+        .at(0, 4) #night
+    }.at(195, 408)
+    for i in 1..6 {
+      x = if i == 1 then -330 else 195 + 112(i - 4)
+      person.at(x, 222).pop(passed(people, 0.07i + 0.15, 0.35)) #night
+    }
+  }.at(1100 * (1 - smooth(passed(learned, 0, 0.5))), 0)
+  won = passed(loves, 0.15, 0.25)
+  large = mix(0.5, 2, open) + 0.14 * bump(won) + 0.1 * bump(passed(met, 0, 0.3))
+  judge(mix((0, 6), (24, 22), smooth(passed(learned, 0.55))),
+    if won > 0 then 1 else 0).scale(large).at(mix((0, 232), (0, -245), open))
+}
+-- The first room grows from the narrow one.
+firstRoom(p, wide = 216..1080 in 0.7s) = p.at(wide / 2 - 540, 0)
+  .clip(rect(wide, 1350).at(wide / 2 - 540, 0))
+-- This one is a program that knows the rules of the request.
+ruleJudge(commas, scans, checked) = {
+  room(rules)
+  "Describe the sea. Use no commas.".font("Overpass Black", 60)
+    .at(left: -500, top: 636) #night
+  {
+    text = "The sea is\nbig, blue,\ncold and full\nof fish."
+      .font("Overpass Bold", 150).leading(1.12).align(0).at(left: -506, top: 520)
+    text #night
+    for i in 1..2 {
+      redComma(text.part(",", i).center, 150, passed(commas, 0.14i, 0.3))
+    }
+  }.scale(mix(1, 0.6, smooth(passed(scans, 0, 0.6))), around: (-500, 560))
+  across = passed(scans, 0.6, 1)
+  rect(16, 420).at(1080across - 540, 338) #night if across > 0 and across < 1
+  up = spring(passed(scans, 0.05, 0.6))
+  {
+    machine(900, 420)
+    for i, rule in ["at most 12 words", "no commas"] {
+      rule.font("Overpass Black", 76).at(left: -400, top: 170 - 118(i - 1)) #cream
+      (if i == 1 then tick else cross).scale(1.9)
+        .pop(passed(checked, 0.3i, 0.3)).at(366, 124 - 118(i - 1))
+        .ink(if i == 1 then rules else red)
+    }
+    "score 0".font("Caprasimo", 96).at(left: -402, top: -70)
+      .pop(passed(checked, 1.05, 0.3)) #rules
+  }.at(0, -246 - 800 * (1 - up))
+}
+-- A comma in a text of some size gets larger and red, and stays in its place.
+redComma(p, size, k) = {
+  big = size * (1 + 0.8 * spring(k))
+  ",".font("Overpass Black", big).at(p + (1, 0.36(big - size))) #red
+} if k > 0
+-- This one compares two numbers.
+mathJudge(compared) = {
+  room(math)
+  n = clamp(floor((compared - 0.1) / 0.27) + 1, 1, 8)
+  equal = results[n] == 10
+  for i in 1..8 {
+    seen = passed(compared, 0.27(i - 1) + 0.2, 0.12)
+    c = if results[i] == 10 then cream else shade(math)
+    circle(58 + (if i == n then 6 else 0)).at(laneOf(i), 500)
+      .ink(mix(cream, c, seen))
+    "{results[i]}".font("Overpass Black", 66).at(laneOf(i), 496)
+      .ink(if results[i] == 10 then night else mix(night, cream, seen))
+  }
+  "answers".font("Overpass Bold", 46).at(left: -505, top: 640) #cream
+  -- A line leads from the answer to the screen.
+  line((laneOf(n), 432), (laneOf(n), 330)).pen(12) #cream
+  line((laneOf(n), 330), (-262, 330)).pen(12) #cream
+  line((-262, 330), (-262, 40)).pen(12) #cream
+  machine(980, 520).at(0, -190)
+  "{results[n]}".font("Overpass Black", 300).at(-262, -170) #cream
+  "10".font("Overpass Black", 300).at(262, -170) #cream
+  "solution".font("Overpass Bold", 46).at(262, -376) #cream
+  "answer".font("Overpass Bold", 46).at(-262, -376) #cream
+  {
+    for u in [-1, 1] { rect(104, 26).at(0, 28 * u) }
+    line((-34, -76), (34, 76)).pen(24) if not equal
+  }.at(0, -170).ink(if equal then math else red)
+}
+-- This one runs the program, test after test, and that takes time. Its
+-- face is a clock.
+codeJudge(tested, turned, took, faster) = {
+  room(code)
+  -- The clock goes ahead eight times, on the eighth notes, and its hand
+  -- jumps each time.
+  n = min(eighths(took), 8)
+  jump = if eighths(took) > 8 then 1
+    else smooth(min((clock mod eighth) / 0.12, 1))
+  ran = max(0, n - 1 + jump) / 8
+  {
+    machine(980, 900).at(0, -50)
+    for i in 1..7 {
+      y = 286 - 112(i - 1)
+      "test {i}".font("Overpass Black", 88).at(left: -400, top: y + 50) #cream
+      tick.scale(2.3).pop(passed(tested, 0.26i, 0.22)).at(330, y) #code
+    }
+  }.at(-1100turned, 0) if turned < 1
+  {
+    {
+      shown = if faster > 0 then minutes[2] else round(minutes[1] * n / 8, 0.1)
+      long = "{shown as 0.1}".font("Overpass Black", 250)
+      long.at(left: -514, top: 702)
+      "min".font("Caprasimo", 124).at(left: -486 + long.width, top: 586)
+      "for one batch: {questions * answers as 1,000} programs"
+        .font("Overpass Bold", 44)
+        .at(left: -500, top: 458)
+    }.fade(passed(took, 0, 0.15)) #night if took > 0
+    round2 = 400
+    for i in 0..11 {
+      solid(circle(74)).at(polar(round2 + 10, 90° + 30° * i) + (0, -92))
+    }
+    {
+      circle(round2).edged(edge, night) #cream
+      -- A minute is 6° on the clock.
+      hour = if faster == 0 then 6° * minutes[1] * ran
+        else 6° * mix(minutes[1], minutes[2], spring(passed(faster, 0, 0.6)))
+      sector(round2 - 26, 90°, 90° - hour) #red if ran > 0 and faster == 0
+      sector(round2 - 26, 90°, 90° - hour) #code if faster > 0
+      for i in 1..12 {
+        rect(16, if i mod 3 == 0 then 70 else 38).at(0, round2 - 60)
+          .spin(30° * i) #night
+      }
+      line((0, 0), polar(round2 - 110, 90° - hour)).pen(26) #night
+      circle(34) #night
+    }.at(0, -92)
+  }.at(1100 * (1 - turned), 0) if turned > 0
+}
+-- And this AI reads two versions of the same repair.
+patch(name, lines2, y) = {
+  card(980, 60 + 62 * count(lines2))
+  for i, c in lines2 {
+    row = 31 * count(lines2) - 31 - 62(i - 1)
+    rect(940, 54, 10).at(0, row).ink(if i > 1 then #a9ecc9 else #ffb7a8)
+    "{if i > 1 then "+" else "-"} {c}".font("JetBrains Mono ExtraBold", 42)
+      .at(left: -450, top: row + 30) #night
+  }
+  name.font("Caprasimo", 62).at(left: -492, top: 31 * count(lines2) + 112) #night
+}.at(0, y)
+fixJudge(compares) = {
+  room(fixes)
+  patch("the model’s fix", ["return total / n", "return total / max(n, 1)"], 448)
+  student((-160, 410), (160, 410), look: (0, 14)).scale(1.24)
+    .at(0, -520 - 860 * smooth(passed(compares, 0.15, 0.42))) if compares < 0.6
+  patch("a person’s fix",
+      ["return total / n", "if n == 0: return 0", "return total / n"], 122)
+    .at(1100 * (1 - smooth(passed(compares, 2.3, 0.5))), 0)
+  aim = if compares < 2.6 then (0, 26)
+    else (4, 16 + 14 * sin(4.4 * (compares - 2.6)))
+  judge(aim, 2).scale(1.8)
+    .at(0, -330 - 800 * (1 - smooth(passed(compares, 0.8, 0.75))))
+}
+
+
+-- ---------- all at once, and one at a time ----------
+
+-- One long run for everything: a ribbon with the colors of all five skills in
+-- small pieces. At first they are in order, and then they are mixed. The student
+-- runs on top of it. The place on the ribbon after some distance, and to the
+-- side of its middle
+beside(far, side) = if far < 980 then (far - 700, 30 + side)
+  else if far < 1309.87
+  then (280, -75) + polar(105 + side, 90° - 180° * (far - 980) / 329.87)
+  else if far < 1869.87 then (1589.87 - far, -180 - side)
+  else if far < 2199.74
+  then (-280, -285) + polar(105 - side, 90° + 180° * (far - 1869.87) / 329.87)
+  else (far - 2479.74, -390 + side)
+beltPiece(far, long) = polygon([beside(far + long * q / 12, 86) for q in 0..12]
+  ++ [beside(far + long * (12 - q) / 12, -86) for q in 0..12])
+pieces = 50
+piece = 74
+mixedPlace = [count(j for j in 1..pieces if chance(j, 6) <= chance(i, 6)) - 1
+  for i in 1..pieces]
+mixedHere = [first(i for i in 1..pieces if mixedPlace[i] == j - 1)
+  for j in 1..pieces]
+oneRibbon(mixes, runs) = {
+  went = 470runs - 76(1 - 2.7^(-3runs))
+  -- Each piece turns over where it is, and has the color of another
+  -- one on its back.
+  for i in 1..pieces {
+    k = smooth(passed(mixes, 0.013i + 0.12 * chance(i, 8), 0.4))
+    from2 = if k < 0.5 then i else mixedHere[i]
+    wide = piece * |cos(180° * k)|
+    where = ((i - 1) * piece - went) mod (pieces * piece)
+    beltPiece(where + (piece - wide) / 2, wide + 1.5)
+      .ink(skills[1 + floor((from2 - 1) / 10)]) if where < 3180
+  }
+  quick = smooth(passed(runs, 0, 0.4))
+  step = 360° * 1.6 * max(runs - 0.1, 0)
+  swing = 60 * sin(step) * quick
+  student((-146, 206 + swing), (146, 206 - swing), look: (12quick, 6),
+      bob: 14 * |sin(step)| * quick, stride: 52quick, step: step).scale(0.66)
+    .at(338, 116)
+}
+
+-- Every batch takes as long as its slowest judge. How long each one takes is
+-- drawn as an illustration, but the order is the paper's: math is the fastest,
+-- then code, then software.
+lasts = [0.32, 0.12, 0.05, 0.72, 1]
+waiting(waits) = {
+  room(night)
+  now = min(waits / 1.12, 2)
+  left = -330
+  for k in 1..5 {
+    y = 398 - 190(k - 1)
+    rect(1080, 184).at(0, y).ink(mix(skills[k], night, 0.8))
+    for i in 1..2 {
+      x = left + 436(i - 1)
+      long = clamp(now - i + 1, 0, lasts[k])
+      box(436long, 184).at(x, y - 92).ink(skills[k]) if long > 0
+      for q in 1..3 {
+        at = max(lasts[k] + (1 - lasts[k]) * (q - 0.4) / 3, lasts[k] + 0.1q)
+        "z".font("Overpass Black", 74 + 14q).at(x + 436 * at, y - 14 + 16q)
+          .fade(passed(now - i + 1, at - 0.05, 0.08)) #cream if lasts[k] < 0.6
+      }
+    }
+    box(210, 184).at(-540, y - 92).ink(skills[k])
+    {
+      if k == 1 then judge((0, 6),
+          if now > 0.35 and (now mod 1) > 0.32 then 3 else 0)
+        else if k == 5 then judge((0, 6), 2)
+        else {
+          machine(300, 230)
+          (if k == 2 then tick.scale(2.3)
+            else if k == 3 then "=".font("Overpass Black", 170).at(0, -8)
+            else "1010".font("Overpass Black", 92).at(0, -5)).ink(skills[k])
+        }
+    }.scale(0.44).at(-435, y - 6)
+  }
+  "The times are drawn as an illustration.".size(32).at(right: 512, top: 664)
+    .fade(0.8) #cream
+  for i in 1..2 {
+    x = left + 436(i - 1)
+    "batch {i}".font("Overpass Black", 62).at(left: x + 14, top: 590) #cream
+    line((x, 600), (x, -462)).pen(6) #cream
+  }
+}
+
+-- How long an answer may get in the practice of each skill, for the 8B model:
+-- five stripes that hang from above.
+stripeAt(k) = -432 + 216(k - 1)
+hangs(k) = 675 - 19.4 * caps[k]
+limits(short, long, fills) = {
+  t = 0..
+  -- The two that are named light up. At the end all columns are solid again,
+  -- because they become the steps of the next scene.
+  lights(k) = if k == 2 then passed(short, 1.15, 0.25) - passed(long, 0, 0.25)
+    else if k == 4 then passed(long, 0.1, 0.25) else 0
+  for k in 1..5 {
+    lit = max(lights(k), 0)
+    y = mix(675, hangs(k), spring(passed(t, 0.06k + 0.1, 0.7)))
+    box(217, 1400).at(stripeAt(k) - 108, y).ink(skills[k])
+    icon(k).scale(1.7).at(stripeAt(k), y + 78) #night
+    room(cream).clip(rect(217, 1350).at(stripeAt(k), 0))
+      .fade(0.72 * (1 - lit) * passed(short, 1.15, 0.25) * (1 - fills))
+      if short > 1.15
+  }
+  for k in 1..5 {
+    lit = max(lights(k), 0)
+    -- The other limits are gone before this one grows into their place.
+    dim = (if k == 2 then 1 - passed(long, 0, 0.15)
+      else if k == 4 then 1 - passed(short, 1.03, 0.12) + passed(long, 0.1, 0.15)
+      else 1 - passed(short, 1.03, 0.12)) * passed(t, 0.06k + 0.65, 0.2)
+    "{caps[k]},000"
+      .font("Overpass Black", 54 + (if k == 4 then 126 else 60) * lit)
+      .at(stripeAt(k) + (if k == 4 then -20 else -58) * lit,
+        hangs(k) - 54 - (if k == 4 then 40 else 72) * lit)
+      .fade(dim * (1 - fills)) #night
+  }
+  -- One limit for all would have to be somewhere in between.
+  y = 160 + 210 * cos(140° * clamp(t - 0.3, 0, 2.07))
+  going = passed(t, 0.45, 0.3) * (1 - passed(short, 0, 0.3))
+  {
+    line((-560, y), (560, y)).pen(18) #red
+    "one limit for all?".font("Caprasimo", 62).boxed(30, 0).at(-240, y + 52) #red
+  }.at(1200 * (1 - spring(going)), 0) if going > 0
+  "longest answer\nallowed, in tokens\n(8B model)"
+    .font("Overpass Bold", 41).leading(1.15).at(left: -500, top: 262)
+    .fade(passed(short, 0.1) - fills) #night
+  "a token is a word\nor a piece of one".font("Overpass Bold", 41).leading(1.15)
+    .at(left: -500, top: 100).fade(0.7 * (passed(short, 0.4) - fills)) #night
+  up = clamp((y + 80) / 24, -4, 15) * going + 9 * (1 - going)
+  student((-146, 196 + 60going), (146, 196 + 60going),
+      look: (mix(9, 0, going), up), mood: 1 - 1.6 * smooth(going)).scale(0.8)
+    .at(-324, -520)
+}
+
+-- The stripes fall down and are the steps that the student takes. They stand in
+-- the floor, where the strip will be.
+topOf(k) = 60 - 92(k - 1)
+stepSign(k, number = 1, name = 1) = {
+  "{k}".font("Overpass Black", 128).at(0, -76).pop(number) #night
+  names[k].font("Overpass Black", 35).at(0, -168).fade(name) #night
+}
+stairs(falls, numbered) = for k in 1..5 {
+  low = mix(hangs(k), stripLow, smooth(passed(falls, 0.05k, 0.35)))
+  high1 = mix(700, topOf(k), spring(passed(falls, 0.07k + 0.15, 0.55)))
+  box(217, high1 - low).at(stripeAt(k) - 108, low).ink(skills[k])
+  icon(k).scale(1.7).at(stripeAt(k), low + 78)
+    .fade(1 - passed(falls, 0.05k, 0.15)) #night if falls < 0.5
+  stepSign(k, passed(numbered, 0.13(k - 1), 0.3),
+      passed(falls, 0.07k + 0.6, 0.2))
+    .at(stripeAt(k), topOf(k))
+}
+-- On the first stair, the student gets its first ball. On each of the others
+-- stands the model that came out of the step before, and gets one more.
+onFirstStair(falls, letGo) = {
+  onto = passed(falls, 0.1, 0.62)
+  juggling([(k: 1, first: firstThrow(letGo, 1), last: 9999, door: 7)], long: 0.9)
+    .scale(mix(0.8, 0.5, onto))
+    .at(arch((-324, -520), (stripeAt(1), topOf(1)), smooth(onto), 330))
+}
+onStair(k) = {
+  t = 0..
+  juggling([(k: q, first: if q == k then nextTurn(t - 0.95, k mod 5) else q - 500,
+      last: 9999, door: 7) for q in 1..k], long: 0.9).scale(0.5)
+    .at(arch((stripeAt(k - 1), topOf(k - 1)), (stripeAt(k), topOf(k)),
+      smooth(passed(t, 0.2, 0.45)), 90))
+}
+handedOn = {
+  t = 0..
+  for k in 1..4 {
+    hopping((stripeAt(k) + 50, topOf(k) + 318),
+        (stripeAt(k + 1) + 6, topOf(k + 1) + 330), passed(t, 0.36k, 0.35))
+      if t > 0.36k
+  }
+}
+cascade1 = "Cascade".font("Caprasimo", 232).at(left: -512, top: 668) #night
+cascade2 = "RL".font("Caprasimo", 232).at(right: 505, top: 472) #night
+inFull = "reinforcement\nlearning".font("Overpass Bold", 52).leading(1.05)
+  .align(1).at(right: 166, top: 408) #night
+-- An arrow that goes over in a bow
+hopping(a, z, k) = {
+  bow = path([arch(a, z, q / 12, 62) for q in 0..12], 10)
+  bow.draw(k).pen(16) #night
+  tip = arch(a, z, k, 62)
+  polygon([(-24, -20), (24, -20), (0, 24)])
+    .spin(angle(tip - arch(a, z, k - 0.08, 62)) - 90°).at(tip) #night
+}
+
+-- ---------- the drop ----------
+
+-- The smaller model, before its skills go up on the scale. At first a light shows
+-- it beside the student. Its height is to the student's as their parameters are.
+-- Then the light closes in on it.
+smaller(near, gone) = {
+  t = 0..
+  light = spring(passed(t, 0.2, 0.6)) - smooth(passed(gone, 0, 0.5))
+  close = smooth(passed(near, 0, 0.5))
+  {
+    room(cream)
+    student((-146, 196), (146, 196), look: (13, -5)).scale(1.15).at(-262, -520)
+      if close < 1
+    student((-146, 196), (146, 196), look: (-12 * (1 - close), 11 * (1 - close)),
+      tag: "8B").scale(1.15 * billions.smaller / billions.student).at(212, -520)
+  }.clip(circle(mix(480, 262, close)).at(mix((-40, -230), (217, -340), close)))
+    .scale(max(light, 0.001), around: (mix(-40, 212, close), -520)) if light > 0
+  {
+    "{billions.smaller}".font("Overpass Black", 268).at(left: -510, top: 684)
+    "billion".font("Caprasimo", 150).at(left: -322, top: 590)
+    "parameters".font("Overpass Bold", 50).at(left: -313, top: 436)
+  }.pop(passed(near, 0.2)).at(0, 420 * smooth(passed(gone, 0, 0.4))) #cream
+}
+-- Five balls, each at the height of its score. Behind them is a ribbon from where
+-- they were before the last run. In the first run, instructions fall a little
+-- after the others.
+up(score) = -318 + 10.3(score - 20)
+lane(k) = 212(k - 3)
+chart(ran, fell, rises, scaled, nudged) = {
+  for y in 20..100 by 20 {
+    line((-540, up(y)), (540, up(y))).pen(4)
+      .fade(0.18 * passed(scaled, 0.2 + 0.1y / 20)) #cream
+  }
+  -- Whose scores these are: the shirt of the smaller model hangs on the top line.
+  hung = spring(passed(scaled, 0.65, 0.8))
+  {
+    shirt("8B").at(0, -72)
+    for w in [-1, 1] { rect(14, 36, 4).at(42w, 2) #others }
+  }.scale(0.8).spin(-16° * (1 - hung)).at(432, up(100) + 260 * (1 - hung))
+    if hung > 0
+  for k in 1..5 {
+    at = if k == 2 then max(ran - 1, 0) + fell else ran
+    done = floor(at)
+    f = at - done
+    now = mix(scores[k], at + 1)
+    was = if f == 0 then scores[k][max(done, 1)]
+      else mix(scores[k][max(done, 1)], scores[k][done + 1], clamp(3f, 0, 1))
+    settled = if |scores[k][min(done + 2, 6)] - scores[k][done + 1]| < 3 then 1
+      else 1 - smooth(min(f, 1 - f), 0.02, 0.12)
+    -- The others hardly move.
+    nudge = if k < 5 then 13 * sin(4π * min(nudged, 1)) else 0
+    here = up(now) - 900 * (1 - spring(passed(rises, 0.1k, 0.65))) + nudge
+    line((lane(k), up(was)), (lane(k), here)).pen(176)
+      .ink(mix(skills[k], night, 0.5)) if at > 0
+    -- Where it was, if the ball has gone far enough to see it
+    "{round(scores[k][max(done, 1)])}".font("Overpass Black", 76)
+      .at(lane(k), up(was) - 4)
+      .fade((1 - passed(f, 0, 0.06)) * passed(|up(was) - here|, 150, 20))
+      .ink(skills[k]) if at > 0
+    circle(88).at(lane(k), here).ink(skills[k])
+    "{round(scores[k][round(at) + 1])}".font("Overpass Black", 106)
+      .at(lane(k), here - 6).fade(settled * passed(scaled, 0.1k)) #night
+    icon(k).scale(1.9).at(lane(k), here)
+      .fade(1 - passed(scaled, 0.1k - 0.1, 0.2)) #night
+    names[k].font("Overpass Black", 37).at(lane(k), -446)
+      .fade(passed(rises, 0.1k + 0.35)).ink(skills[k])
+    tests[k].size(27).at(lane(k), -490)
+      .fade(0.75 * passed(scaled, 0.1k + 0.2)) #cream
+  }
+}
+chartTitle(s) = s.font("Caprasimo", 95).at(left: -505, top: 658) #cream
+stepTitle(k) = {
+  lead = "step {k}: ".font("Caprasimo", 95)
+  chartTitle("step {k}: ")
+  chartTitle(names[k]).at(19 + lead.width, 0).ink(skills[k])
+}
+-- What the last sentence points at: a wave around the ball of a skill, and the
+-- best score that chat had
+wave(k) = {
+  t = 0..1 in 0.7s
+  ring(88 + 60t).pen(12).at(lane(k), up(scores[k][6])).fade(1 - t).ink(skills[k])
+}
+chatAtBest = {
+  t = 0..
+  line((lane(1) - 106, up(bestChat) + 88), (lane(1) + 100, up(bestChat) + 88))
+    .pen(10).draw(passed(t, 0)) #chat
+  "best: {round(bestChat)}".font("Overpass Black", 46)
+    .at(left: lane(1) - 104, top: up(bestChat) + 150).fade(passed(t, 0.3)) #chat
+}
+
+-- The rule that gets lost: how many of 100 answers have no comma, before step 1
+-- and after it. The ones in `still55` are the same in both counts.
+[before100, after100] = [round(x) for x in noCommas]
+still55(i) = i <= before100
+  and floor(i * after100 / before100) != floor((i - 1) * after100 / before100)
+keep count(i for i in 1..100 if still55(i)) == after100,
+  "as many of the 100 answers still have no comma"
+noCommasPlease(asked, wrote, most, changed, fewer) = {
+  room(rules)
+  -- The request is large at first, and then makes room for the answers.
+  shrunk = smooth(passed(wrote, 0, 0.4))
+  room2 = smooth(passed(wrote, 0.3, 0.4))
+  small = "How do I make tea?\nPlease use no commas.".font("Overpass Black", 70)
+    .leading(1.1).at(left: -500, top: 640)
+  large = "How do I\nmake tea?\nPlease use\nno commas."
+    .font("Overpass Black", 172).leading(1.06).at(left: -510, top: 676)
+  for part in ["How do I", "make tea?", "Please use", "no commas."] {
+    part.font("Overpass Black", mix(172, 70, shrunk))
+      .at(mix(large.part(part).center, small.part(part).center, room2)) #night
+  }
+  rule = mix(large.part("no commas.").center, small.part("no commas.").center,
+    room2) - (0, mix(112, 48, shrunk))
+  half = mix(large.part("no commas.").width, small.part("no commas.").width,
+    shrunk) / 2
+  line(rule - (half, 0), rule + (half, 0)).pen(mix(30, 14, shrunk))
+    .draw(passed(asked, 0)) #red if asked > 0
+  for i in 1..100 {
+    p = inRows(i, 10, (100, 73)) + (0, 198)
+    -- The last one has its comma just before the narrator says how many are left.
+    turn = if i > before100 then 1
+      else passed(changed, 0.5 + 2.66 * chance(i, 2), 0.3)
+    born = passed(wrote, 0.007i + 0.75, 0.2)
+    circle(27).at(p).scale(born * (if still55(i) then 1 else 1 - turn),
+      around: p) #night if i <= before100
+    ",".font("Overpass Black", 178)
+      .at(p + (0, 62 + (if i > before100 then 0 else 200 * (1 - turn)²)))
+      .fade(turn * born) #red if not still55(i) and turn > 0
+  }
+  "{if fewer > 0 then after100 else before100}%"
+    .font("Overpass Black", 250).at(left: -510, top: 482)
+    .pop(if fewer > 0 then passed(fewer, 0, 0.3)
+      else passed(most, 0, 0.3) - passed(changed, 0, 0.2)) #night
+  "of the answers\nhave no commas".font("Caprasimo", 55).leading(1.05)
+    .at(left: 62, top: 356).fade(passed(most, 0.4)) #night
+  -- When that was: before step 1, and after it
+  {
+    rect(458, 84) #night
+    "before step 1".font("Caprasimo", 62).at(0, -2) #cream
+  }.pop(passed(wrote, 0.75, 0.3)).at(291, 412) if changed < 0.2
+  {
+    rect(458, 84).ink(chat)
+    "after step 1".font("Caprasimo", 62).at(0, -2) #night
+  }.pop(passed(changed, 0.2, 0.3)).at(291, 412) if changed > 0.2
+}
+-- The answer with the commas, and the judge that loves it
+teaLines = "First, boil some water,\npour it over the tea,\n
+  wait for three minutes,\nand then, enjoy it."
+readsWell(likes, reads, broken) = {
+  t = 0..
+  room(chat)
+  for i in 1..12 {
+    k = passed(reads, 0.07i + 0.05, 1.3)
+    heart.scale(2.4 + 2 * chance(i))
+      .at(980 * chance(i, 5) - 490, mix(-560, 250, k)) #red if k > 0 and k < 1
+  }
+  {
+    card(1000, 420)
+    text = teaLines.font("Overpass Bold", 72).leading(1.2).align(0)
+      .at(-80, 8) #night
+    text.draw(passed(t, 0.95, 0.55))
+    for i in 1..5 {
+      redComma(text.part(",", i).center, 72, passed(likes, 0.1(i - 1), 0.3))
+    }
+  }.at(0, 432 + 700 * (1 - smooth(passed(t, 0.55, 0.5))))
+  happy = passed(reads, 0.1, 0.25)
+  judge(mix((0, 14), (0, 22), happy), if happy > 0 then 1 else 0)
+    .scale(1.85 + 0.15 * bump(happy))
+    .at(0, -300 - 700 * (1 - smooth(passed(t, 0.2, 0.6))))
+  {
+    rect(500, 116) #night
+    "no commas".font("Overpass Black", 66).at(-46, -4) #cream
+    cross.scale(1.8).at(186, 0) #red
+  }.spin(-4°).pop(passed(broken, 0, 0.3)).at(270, 172)
+}
+-- The student of the smaller model catches a new ball and loses an old one.
+oldForNew(fresh) = {
+  t = 0..
+  room(red)
+  "catastrophic\nforgetting".font("Caprasimo", 158).leading(0.92).spoken
+    .at(left: -505, top: 655) #cream
+  lost = nextTurn(t - 0.55, 3) - 5
+  juggling([(k: 2, first: lost - 15, last: lost, door: 6),
+    (k: 1, first: firstThrow(fresh, 0), last: 9999, door: 1)],
+    1 - 2 * smooth(passed(t, 0.85, 0.4)), "8B", (-9, -6)).scale(0.92).at(0, -520)
+}
+-- The rooms of these three open from the ball of instructions, from the judge and
+-- from the red cross.
+itsBall = (lane(2), up(scores[2][2]))
+theJudge = (0, -300)
+theCross = (456, 183)
+
+-- ---------- its own data ----------
+
+-- What the model practices on goes round and round: the student writes an answer,
+-- the answer is training data, and what is in there comes back to the student.
+-- Every skill in the data is a ribbon of the loop. A loop begins behind the
+-- student and goes up on the right, through the data, and down on the left.
+round1(d) = [(30, -440 + d)]
+  ++ turning((250, -200), 240 - d, -90°, 0°)
+  ++ turning((250, 320), 240 - d, 0°, 90°)
+round2(d) = turning((-250, 320), 240 - d, 90°, 180°)
+  ++ turning((-250, -200), 240 - d, 180°, 270°)
+  ++ [(30, -440 + d)]
+roundTrip(d) = path(round1(d) ++ round2(d))
+pencil(tip, turned = 0°) = {
+  line((-13, -30), (36, 84)).pen(34) #night
+  line((-11, -26), (34, 80)).pen(16) #red
+}.spin(turned).at(tip)
+dataCard = card(980, 474).at(0, 400)
+
+-- The question, with all five skills in the air. For the answer, each ball leaves
+-- the juggling, runs round the loop and pulls its ribbon.
+place5 = [1, 4, 2, 5, 3]
+ownData(writes, data) = {
+  go(k) = passed(writes, 0.07k + 0.58, 1.3)
+  busy = 1 - passed(data, 0.6, 0.2)
+  w = smooth(passed(writes, 0.63, 0.4))
+  tip = (150 + 26 * sin(13b) * busy, 290 + 14 * cos(17b) * busy)
+  tossed5(k) = (0, -520) + 0.9 * flying(b, place5[k] - 21, 9999, (60, 1500))
+  spot(k) = mix(tossed5(k), along(roundTrip(40k - 20), smooth(go(k))),
+    smooth(min(4 * go(k), 1)))
+  falls = 560 * (1 - spring(passed(writes, 0.56, 0.55)))
+  {
+    "what keeps\nthe model from\nforgetting?".font("Caprasimo", 128)
+      .leading(0.92).spoken.at(left: -508, top: 660) #night
+  }.clip(box(1080, 838 + falls).at(-540, -675)) if writes < 0.98
+  for k in 1..5 {
+    roundTrip(40k - 20).draw(smooth(go(k))).pen(41).ink(skills[k]) if go(k) > 0
+  }
+  for i in 1..9 {
+    at = (i / 9 + 0.031b) mod 1
+    p = along(roundTrip(100), at)
+    way = along(roundTrip(100), min(at + 0.004, 1))
+      - along(roundTrip(100), min(at + 0.004, 1) - 0.004)
+    path([(-58, -26), (0, 26), (58, -26)]).pen(26).spin(angle(way) - 90°)
+      .at(p) #night if at < smooth(go(5)) - 0.05
+  }
+  for k in 1..5 {
+    ball(k).scale(0.72).at(spot(k)) if go(k) >= 0.5 and go(k) < 1
+  }
+  if w == 0 then juggling([(k: k, first: place5[k] - 21, last: 9999, door: 7)
+          for k in 1..5],
+        long: mix(1.5, 0.06, smooth(passed(writes, 0.26, 0.36))))
+      .scale(0.9).at(0, -520)
+    else {
+      {
+        student(mix(hand(1, b), (-146, 200), w), mix(hand(0, b), tip, w),
+          look: (4 * w, mix(9, 14, w)))
+        pencil(tip).pop(passed(writes, 0.88, 0.3))
+        solid(circle(30)).at(tip) if w == 1
+      }.scale(mix(0.9, 1, w)).at(0, -520)
+    }
+  for k in 1..5 {
+    ball(k).scale(mix(0.9, 0.72, min(2 * go(k), 1))).at(spot(k))
+      if w > 0 and go(k) < 0.5
+  }
+  {
+    dataCard
+    "its own\ntraining data".font("Caprasimo", 130).leading(1).align(0.5)
+      .spoken.at(0, 408) #night
+  }.at(0, falls) if writes > 0.56
+  "writes".font("Caprasimo", 74).boxed(24, 4).at(372, 40)
+    .pop(passed(writes, 0.93)) #night
+  "practices".font("Caprasimo", 74).boxed(24, 4).at(-324, 40)
+    .pop(passed(data, 0.45)) #night
+}
+
+-- ---------- step 3, with the answers of a teacher and with its own ----------
+
+-- The teacher's whiskers and his hat, which the student gets as well
+whiskers = for w in [-1, 1] {
+  path([(0, -30), (44 * w, -54), (88 * w, -40), (112 * w, -8)], 32).pen(27)
+}
+-- The whiskers as a sign, with points at both ends
+moustache = {
+  rim(x, side) = {
+    a = |x| / 104
+    (x, 4 - 57a * (1 - a) + 26a⁴
+      + side * (15 * (1 - a)^0.7 + 7 * sin(π * min(1.25a, 1))))
+  }
+  polygon([rim(8i - 104, 1) for i in 0..26]
+    ++ [rim(104 - 8i, -1) for i in 0..26])
+}
+topHat = {
+  rect(200, 176).at(0, 182) #night
+  rect(330, 28, 14).at(0, 90) #night
+  rect(200, 30).at(0, 120).edged(6, night) #cream
+}
+-- What an answer shows of a skill, or of the teacher
+tag(wide, c, name, below, sign) = {
+  rect(wide, 118) #night
+  rect(100, 100).at(59 - wide / 2, 0).ink(c)
+  sign.at(59 - wide / 2, 0) #night
+  name.font("Overpass Black", 44).at(left: 126 - wide / 2, top: 47) #cream
+  below.font("Overpass Black", 36).at(left: 126 - wide / 2, top: -3).ink(c)
+}
+habit(i) = tag([316, 392, 262][i], skills[i],
+  ["friendly", "no commas", "right"][i], "step {i}", icon(i).scale(1.45))
+  .scale(0.86)
+writesLikeHim = tag(384, cream, "writes like", "the teacher",
+  moustache.scale(0.43)).scale(0.86).at(0, 236)
+
+-- The question is the same in both cases. With its own answers, more and more of
+-- them come under the first one, and all of them get more likely.
+cards(more, likelier) = {
+  for i in [4, 3, 2, 1] {
+    pile = passed(more, 0.28i, 0.3)
+    out = spring(passed(likelier, 0.1i, 0.45))
+    way = if i mod 2 == 0 then -1 else 1
+    dataCard.at((7 * spring(pile) + 6 * out) * i * way,
+        -(9 * smooth(pile) + 25 * out) * i)
+      if pile > 0
+  }
+  dataCard
+  box(980, 100).at(-490, 557).clip(rect(974, 468, 31).at(0, 400)) #math
+  box(970, 10).at(-485, 552) #night
+  "How many ways to pick 3 of 5 balls?".font("Overpass Black", 47)
+    .at(0, 591) #night
+}
+hisAnswer = {
+  t = 0..
+  for i, sign in ["5", "·", "4", "·", "3", "/", "6", "=", "10"] {
+    sign.font("Overpass Black", 150)
+      .at([-345, -272, -202, -133, -61, 13, 87, 181, 313][i], 424)
+      .pop(passed(t, 0.09i, 0.2)) #night
+  }
+}
+-- Its own answer, and which part of it comes from which step. The judge only
+-- looks at the result, but then all three get more likely.
+ownAnswer(habit1, habit2, ten, looks, correct, hops) = {
+  t = 0..
+  only = passed(looks, 0) * (1 - passed(correct, 0.6))
+  text = "Sure! Picking 3 balls to keep\nmeans picking 2 to leave out\n
+    and there are 10 such pairs.".font("Overpass Bold", 62).leading(1.2).align(0)
+    .at(0, 420) #night
+  for i, part in ["Sure!", "out", "and", "10 such pairs"] {
+    k = [1, 2, 2, 3][i]
+    q = text.part(part)
+    rect(q.width + 22, 67).at(q.center)
+      .ink(mix(skills[k], cream, if k == 3 then 0.45 else 0.1))
+      .fade(passed([habit1, habit2, ten][k], 0.05, 0.15))
+  }
+  text.draw(passed(t, 0.1, 1.7)).fade(1 - 0.8only)
+  result = text.part("10").center
+  "10".font("Overpass Bold", 62).at(result).fade(only) #night
+  ring(64 + 160 * (1 - smooth(passed(looks, 0)))).pen(16).at(result)
+    .fade(passed(looks, 0) * (1 - passed(correct, 1))) #red
+  for i in 1..3 {
+    habit(i).pop(passed([habit1, habit2, correct][i], 0, 0.3))
+      .at([-307, 23, 330][i], 235 + 30 * bump(passed(hops, 0.2i + 0.13, 0.4)))
+  }
+}
+-- How many answers the student wrote in step 3 (Table 26 of the paper): 220
+-- rounds with 128 questions and 8 answers to each
+rounds3 = 220
+keep rounds3 * questions * answers > 200000,
+  "it writes the answers itself, more than 200,000 in step three alone"
+
+-- The number goes up six times, on the eighth notes.
+answersSoFar = {
+  t = 0..
+  done = floor(rounds3 * min((eighths(t) + 1) / 6, 1))
+  "{done * questions * answers as 1,000}".font("Overpass Black", 194)
+    .at(right: 262, top: 124) #cream
+  "answers\nin step 3".font("Caprasimo", 72).leading(0.95)
+    .at(left: -500, top: -60) #cream
+  "{rounds3} rounds of {questions * answers as 1,000}".size(36)
+    .at(left: -498, top: -212).fade(passed(t, 0.7)) #cream
+}
+-- The program that compares the result with the solution
+itsCheck(looks, correct) = {
+  machine(570, 300)
+  "10".font("Overpass Black", 165).at(-164, -8).fade(passed(looks, 0.3)) #cream
+  "=".font("Overpass Black", 145).at(0, 0).fade(passed(correct, 0)) #math
+  "10".font("Overpass Black", 165).at(164, -8) #cream
+}.at(196, -330)
+fromBelow(p, k) = p.at(0, -700 * (1 - spring(k)))
+
+-- What comes down from an answer and goes into the student. From the teacher's
+-- answer it is only math, and his way of writing. From its own, everything comes
+-- down that went up. (m has the seconds since the ball of step 1 falls and that
+-- of step 2, since the student writes itself, since it began to, since the
+-- answers come back to it, and since the judge comes.)
+lane3 = [33, 100, 167]
+down(d) = [(0, 560 - d)] ++ round2(d)
+fromHim(taught, m) = {
+  flows = smooth(passed(taught, 0.6, 0.95))
+  back = smooth(passed(m.itself, 0, 0.5))
+  ends(d) = if back > 0 then path(reverse(down(d))).draw(1 - back)
+    else path(down(d)).draw(flows)
+  for d in lane3 { ends(d).pen(88) #night }
+  ends(lane3[3]).pen(68) #math
+  for i in 1..5 {
+    at = (i / 5 + 0.045b) mod 1
+    {
+      moustache.scale(0.62).at(along(path(down(66)), at)) #cream
+      icon(3).scale(0.85).at(along(path(down(lane3[3])), at)) #night
+    } if at < flows - 0.06 and at > back + 0.06
+  }
+} if taught > 0.6 and m.itself < 0.5
+fromItself(m) = {
+  gone = smooth(passed(m.judged, 0.25, 0.75))
+  ribbon3(k) = if gone > 0
+    then path(reverse(round1(lane3[k]) ++ round2(lane3[k]))).draw(1 - gone)
+    else roundTrip(lane3[k]).draw(run(k, m))
+  for k in 1..3 { ribbon3(k).pen(88) #night }
+  for k in 1..3 { ribbon3(k).pen(68).ink(skills[k]) }
+  for k in 1..3 for i in 1..8 {
+    at = (i / 8 + 0.025b) mod 1
+    icon(k).scale(0.85).at(along(roundTrip(lane3[k]), at)) #night
+      if at < run(k, m) - 0.05 and at > gone + 0.05
+  }
+  for k in 1..3 { ball3(k, m) if inTheAir3(k, m) == 0 and m.itself > 0.45 }
+} if m.written > 0 and m.judged < 1
+
+-- The student is smaller here, and goes aside for the judge. Where its
+-- three balls are: in the air, on the floor, or on their way round and
+-- back into the air
+size3 = 0.72
+turn3 = [2, 3, 1]
+rest = [(-425, -455), (-285, -455)]
+home(m) = (-345 * smooth(passed(m.judged, 1, 0.7)), -520)
+tossed(k, b, m) = home(m)
+  + size3 * flying(b, 2turn3[k] - 22, 9999, (60, 1500))
+isDown(k, m) = k < 3 and [m.one, m.two, 0][k] > 0.15
+dropped(k, m) = {
+  t = [m.one, m.two][k] - 0.15
+  start = tossed(k, b - t / (throw / 1s), m)
+  u = passed(t, 0, 0.45)
+  (mix(start.x, rest[k].x, u), mix(start.y, rest[k].y, u²)
+    + 90 * bump(passed(t, 0.45, 0.32)) + 26 * bump(passed(t, 0.77, 0.18)))
+}
+run(k, m) = 0.34 * smooth(passed(m.written, 0.14k, 1.1))
+  + 0.66 * smooth(passed(m.repeats, 0.1k, 1.35))
+inTheAir3(k, m) = smooth(passed(m.repeats, 0.1k + 1, 0.45))
+spot3(k, m) = if m.itself < 0.15
+  then (if isDown(k, m) then dropped(k, m) else tossed(k, b, m))
+  else {
+    start = if k < 3 then rest[k]
+      else tossed(k, b - (m.itself - 0.15) / (throw / 1s), m)
+    mix(arch(start, along(roundTrip(lane3[k]), run(k, m)),
+      smooth(passed(m.itself, 0.1k + 0.05, 0.5)), 130),
+      tossed(k, b, m), inTheAir3(k, m))
+  }
+-- A ball that fell lies large on the floor, and gets gray.
+ball3(k, m, sleeps = 0) = {
+  back = smooth(passed(m.itself, 0, 0.5))
+  gray = if k < 3 then smooth(passed(sleeps, 0.15(k - 1), 0.6)) * (1 - back)
+    else 0
+  circle(50) #night
+  circle(41).ink(mix(skills[k], #7f8796, gray))
+  icon(k).scale(0.86) #night
+}.scale(large3(k, m)).at(spot3(k, m))
+large3(k, m) = {
+  lying = if isDown(k, m) then passed([m.one, m.two][k], 0.15, 0.45) else 0
+  mix(mix(size3, 1.24, lying), 0.86, smooth(passed(m.itself, 0, 0.5)))
+    * mix(1, size3 / 0.86, inTheAir3(k, m))
+}
+itsBalls(m, sleeps) = for k in 1..3 {
+  ball3(k, m, sleeps) if m.itself <= 0.45 or inTheAir3(k, m) > 0
+}
+asleep = {
+  t = 0..
+  for k in 1..2 for q in 1..2 {
+    "z".font("Overpass Black", 46 + 20q).at(rest[k] + (28 + 30q, 34 + 46q))
+      .fade(passed(t, 0.2q + 0.2k - 0.3, 0.2)) #cream
+  }
+}
+
+-- The teacher comes with the pencil, and the student gets it back.
+hisHand = (-182 + 9 * sin(9b), 530 + 8 * cos(13b))
+theTeacher(his, likeHim) = teacher(hisHand, (104, 200),
+    look: (-14, mix(14, -8, passed(likeHim, 0.4, 0.3)))).scale(0.88)
+  .at(385 + 520 * (1 - his), -520) if his > 0
+-- The student juggles, turns into the teacher, and writes itself. The hat comes
+-- from behind the card and leaves behind it.
+theStudent(m, his, likeHim, whiskered, habit1) = {
+  back = smooth(passed(m.itself, 0, 0.5))
+  acting = smooth(passed(m.itself, 0.15, 0.4))
+    - smooth(passed(m.repeats, 1.2, 0.4))
+  busy = 1 - passed(habit1, 0.1, 0.3)
+  tip = (150 + 26 * sin(13b) * busy, 290 + 14 * cos(17b) * busy)
+  bob = 4 * sin(π * b)
+  catches(side1) = {
+    n = 2 * floor((b - side1) / 2) + side1 + 2
+    any((n - 2turn3[k]) mod 5 == 3 and not (m.itself < 0.15 and isDown(k, m))
+      for k in 1..3)
+  }
+  sad = passed(m.one, 0.1) * (1 - back)
+  {
+    student(mix(hand(1, b, if catches(1) then 1 else 0), (-146, 200), acting),
+      mix(hand(0, b, if catches(0) then 1 else 0), tip, acting),
+      look: mix((0, 12), (-15, -10), sad), mood: 1 - 1.6sad, bob: bob)
+    solid(circle(30)).at(tip) if acting == 1
+    whiskers.at(0, 336 + bob)
+      .pop(passed(whiskered, 0, 0.3) - 3back) #night if back < 0.4
+  }.scale(size3).at(home(m))
+  {
+    topHat.scale(size3).at(home(m) + size3 * (700back, 330 + bob
+      + 760 * (1 - passed(likeHim, 0.1)²) + 40 * bump(passed(likeHim, 0.5, 0.25))
+      + 500back))
+  }.clip(box(1080, 834).at(-540, -675)) if likeHim > 0 and back < 1
+  {
+    q = smooth(passed(m.itself, 0.05, 0.5))
+    pencil(arch((385 + 520 * (1 - his), -520) + 0.88 * hisHand,
+        home(m) + size3 * tip, q, 120), 35° - 395° * q)
+      .fade(1 - passed(m.repeats, 1, 0.2))
+  } if his > 0 or acting > 0
+}
+itsHead = (0, -190)
+overIt = (-330, 60)
+
+-- ---------- back in step 1 ----------
+
+-- The judge for chat scores against a habit, and the commas come back.
+fading(scored, forgot) = {
+  room(chat)
+  gone = passed(scored, 0.1, 0.8)
+  happy = passed(forgot, 2.95, 0.25)
+  judge(mix((0, 20), (0, 22), happy), if happy > 0 then 1 else 3)
+    .scale(1.85 + 0.15 * bump(happy)).at(0, -300)
+  text = teaLines.font("Overpass Bold", 72).leading(1.2).align(0).at(-80, 440)
+  card(1000, 420).at(0, 432)
+  -- The answer has no commas at first, but there is room for them.
+  for part in ["First", "boil some water", "pour it over the tea",
+    "wait for three minutes", "and then", "enjoy it."] {
+    part.font("Overpass Bold", 72).at(text.part(part).center) #night
+  }
+  {
+    rect(400, 116) #night
+    rect(116, 116).at(-142, 0).ink(mix(rules, #7f8796, gone))
+    icon(2).scale(1.6).at(-142, 0) #night
+    "no commas".font("Overpass Black", 48).at(60, -4) #cream
+  }.spin(-4° - 70° * gone²).at(280 + 60gone, 196 - 900 * gone²) if gone < 1
+  -- The commas walk in on the floor, one behind the other, and jump to their
+  -- places in the text.
+  for i in 1..5 {
+    goal = text.part(",", i).center
+    leap = passed(forgot, 0.13i + 1.8, 0.45)
+    x = -430 + 215(i - 1) + 1300 * (1 - passed(forgot, 0, 1.9 + 0.13i))
+    comma(14(forgot - 2 + 0.13i), leap).scale(mix(1.75, 0.36, smooth(leap)))
+      .at(arch((x, -425), goal, smooth(leap), 90)) if leap < 1
+    redComma(goal, 72, passed(forgot, 0.13i + 2.2, 0.2)) if leap == 1
+  } if forgot > 0
+}
+-- A comma with legs. When it jumps, it pulls them in.
+comma(step, leap) = {
+  for u in [-1, 1] {
+    foot = (2 + 22 * u * sin(step), -78 + 9 * max(0, u * cos(step)))
+    path([(2, -24), foot, foot - (17, 0)], 4).pen(11) #night
+  } if leap < 0.6
+  ",".font("Overpass Black", 300).at(0, 108) #red
+  for u in [-1, 1] {
+    circle(13).at(4 + 15 * u, 28) #cream
+    circle(6).at(1 + 15 * u, 27) #night
+  }
+}
+
+-- ---------- the order ----------
+
+-- The strip on the floor has grown: the five steps as five stripes. They change
+-- to the order that the team had at first, math and code before chat and
+-- instructions, and then chat goes to the front.
+turns = [[1, 3, 1], [2, 4, 2], [3, 1, 3], [4, 2, 4], [5, 5, 5]]
+order5(ordered, chatFirst) = {
+  band
+  a = smooth(passed(ordered, 0.25, 0.6))
+  for k in [2, 4, 3, 5, 1] {
+    place = mix(mix(turns[k][1], turns[k][2], a), turns[k][3], chatFirst)
+    down = 80 * max(bump(a) * min(1, |turns[k][2] - turns[k][1]|),
+      bump(chatFirst) * min(1, |turns[k][3] - turns[k][2]|))
+    x = 216(place - 3)
+    box(217, 1400).at(x - 108, stripLow).ink(skills[k])
+    icon(k).scale(2.7).at(x, 295 - down) #night
+    names[k].font("Overpass Black", 33).at(x, 181 - down) #night
+  }
+  for i in 1..5 { "{i}".font("Overpass Black", 210).at(216(i - 3), -360) #night }
+  "the order".font("Caprasimo", 206).at(left: -510, top: 668)
+    .pop(passed(ordered, 0)) #night
+}
+
+-- An answer that doesn't come to the point, and what the judge for
+-- chat thinks of it
+ramble = ["Great question! Before", "I answer it, let me say",
+  "that it is a great", "question. Many people", "ask it, and many have",
+  "asked it before. There", "are many ways to see", "it, and many people",
+  "see it in many ways.", "But first, some", "history. Long before",
+  "this great question,", "there were other great", "questions, and one of",
+  "them was also great."]
+-- The text runs on until the judge has had enough. Then it stops, and
+-- gets struck out.
+rambling(halts) = {
+  t = 0..
+  room(chat)
+  halt = clamp(halts - 0.25, 0, 0.5)
+  up = 210 * max(0, min(t - 0.45, 0.23) + halt - halt²)
+  for i, words1 in ramble {
+    y = 610 - 97(i - 1) + up
+    one = words1.font("Overpass Bold", 86)
+    one.at(left: -500, top: y + 50) #night if y < 760 and y > -300
+    line((-506, y), (-494 + one.width, y)).pen(15)
+      .draw(passed(halts, 0.15i + 0.25, 0.22)) #red
+      if halts > 0.15i + 0.25 and y < 760
+  }
+  tired = passed(halts, 0, 0.2)
+  rect(1080, 420).at(0, -330) #chat
+  judge((9 * sin(2.4(t - 0.45)), 26 - 40tired), if tired > 0 then 3 else 0)
+    .scale(1.85).at(0, -300 - 700 * (1 - smooth(passed(t, 0.35, 0.6))))
+}
+-- The first column opens over the others.
+firstColumn(p, wide = 0..1080 in 0.65s) = p.clip(box(wide, 1220).at(-540, floor5))
+
+up60(score) = -292 + 23.5(score - practiced[2].from)
+gains(run, go, said) = {
+  c = skills[run.k]
+  for chosen in 0..1 {
+    x = 128(2 * chosen - 1)
+    a = if chosen == 1 then run.chatFrom else run.from
+    z = if chosen == 1 then run.chatTo else run.to
+    y = up60(mix(a, z, go))
+    still = 1 - smooth(min(go, 1 - go), 0.02, 0.12)
+    line((x, up60(a)), (x, y)).pen(200).ink(shade(c))
+    circle(100).at(x, y).ink(if chosen == 1 then cream else night)
+    "{round(if go < 0.5 then a else z)}".font("Overpass Black", 120).at(x, y - 7)
+      .fade(still).ink(if chosen == 1 then night else cream)
+    rect(270, 126).at(135(2 * chosen - 1), -456)
+      .ink(if chosen == 1 then chat else shade(c))
+    "{if chosen == 1 then "after" else "without"}\nstep 1"
+      .font("Overpass Black", 46).leading(1.02).align(0.5)
+      .at(135(2 * chosen - 1), -458).ink(if chosen == 1 then night else cream)
+  }
+  names[run.k].font("Caprasimo", 72).at(0, 628) #night
+  "{run.test}, 8B".size(34).at(0, 568) #night
+  "+{round(run.chatTo - run.to, 0.1)}".font("Overpass Black", 226).at(0, 448)
+    .pop(passed(said, 0, 0.35)) #night
+}
+-- The judge for math has its answer at once, and the one for code takes minutes.
+quickOrSlow(k, ticks) = {
+  if k == 3 then {
+    machine(440, 330)
+    "10".font("Overpass Black", 150).at(-122, -8) #cream
+    "=".font("Overpass Black", 120).at(0, 0) #math
+    "10".font("Overpass Black", 150).at(122, -8) #cream
+  } else {
+    for i in 0..11 { solid(circle(42)).at(polar(196, 90° + 30° * i)) }
+    circle(190).edged(edge, night) #cream
+    hour = 6° * minutes[2] * min(ticks / 3.4, 1)
+    sector(172, 90°, 90° - hour) #code
+    for h in 1..12 {
+      rect(10, if h mod 3 == 0 then 36 else 20).at(0, 158).spin(30° * h) #night
+    }
+    line((0, 0), polar(130, 90° - hour)).pen(16) #night
+    circle(18) #night
+  }
+}
+-- Steps 3 and 4 as two halves. They change places and turn over on the way, like
+-- cards. Later they go back, with the other side up.
+halves(mathRuns, codeRuns, four, six, turned, apart, ticks, same, gone) = {
+  t = 0..
+  for i in 1..2 {
+    way = 3 - 2i
+    run = practiced[i]
+    {
+      rect(542, 1350).ink(skills[run.k])
+      gains(run, if i == 1 then mathRuns else codeRuns,
+        if i == 1 then four else six) if turned < 0.5
+      {
+        quickOrSlow(run.k, ticks).scale(if run.k == 3 then 0.96 else 1.08)
+          .at(0, 110)
+        (if i == 1 then "almost\nno time"
+            else "{round(minutes[2])} minutes\na batch").font("Caprasimo", 92)
+          .leading(0.95).align(0.5).at(0, 480) #night
+      } if turned >= 0.5
+    }.clip(rect(542, 1350)).scale(max(|cos(180° * turned)|, 0.01), 1)
+      .at(-270way * (1 - 2apart), -1330way * (1 - smooth(passed(t, 0, 0.55))))
+  }
+  for i in 1..2 if turned > 0 {
+    "step {i + 2}".font("Overpass Black", 120).at(270(2i - 3), -420)
+      .fade(3turned - 2) #night
+  }
+  {
+    circle(112).edged(edge, night) #cream
+    "≈".font("Overpass Black", 230).at(0, 2) #night
+  }.pop(passed(same, 0, 0.35) - passed(gone, 0, 0.25)).at(0, -245)
+    if same > 0 and gone < 0.25
+}
+
+-- ---------- both ways ----------
+
+-- Both models practice on the same pieces. On the left they are mixed, and on the
+-- right each skill has its own time.
+mixed25 = [count(j for j in 1..25 if chance(j, 6) <= chance(i, 6)) - 1
+  for i in 1..25]
+twins(cascade, mixing, larger, same) = {
+  for w in 0..1 {
+    x = 270(2w - 1)
+    for i in 1..25 {
+      place = if w == 0 then mixed25[i] else i - 1
+      y = -640 + (112 * place - 300clock) mod 2800
+      rect(541, 115).at(x, y).ink(skills[1 + floor((i - 1) / 5)]) if y < 740
+    }
+    joy = 14 * |sin(2π * clock / 1.1111 + w)|
+    student((-160, 400 + joy), (160, 400 - joy), look: (0, 14), tag: "30B")
+      .scale(mix(0.6, 1.06, spring(passed(larger, 0, 0.6)))).at(x, -520)
+    {
+      rect(486, 268) #night
+      (if w == 0 then "mixed" else "cascade").font("Caprasimo", 118)
+        .at(0, 48) #cream
+      (if w == 0 then "all skills at once" else "one skill at a time")
+        .font("Overpass Bold", 50).at(0, -72) #cream
+    }.at(x, 506 + 500
+        * (1 - spring(passed(if w == 0 then mixing else cascade, 0, 0.5))))
+  }
+  {
+    rect(1080, 150) #cream
+    "the same data".font("Caprasimo", 118).at(0, -4) #night
+  }.at(1100 * (1 - spring(passed(same, 0, 0.55))), 272) if same > 0
+}
+
+-- The eight tests. A point is 10.2 wide.
+rows8(won, ticks, z, won87, got68, tools) = {
+  t = 0..
+  -- When the camera is close (z), the two large bars of the coding test turn into
+  -- those of the last test, where they stand.
+  last8 = smooth(passed(tools, 0.15, 0.6))
+  high = mix(149.4, 1195, z)
+  for i in 1..8 {
+    y = mix(675 - 149.4(i - 0.5), 77.5 + 1195(4 - i), z)
+    c = if i == 4 then mix(code, others, last8)
+      else if i <= 5 then skills[i] else others
+    a = 10.2 * (if i == 4 then mix(mixed[4], mixed[8], last8) else mixed[i])
+      * spring(passed(t, 0.05i + 0.05, 0.5))
+    q = 10.2 * (if i == 4 then mix(apart[4], apart[8], last8) else apart[i])
+      * spring(passed(won, 0.06i, 0.55))
+    part2 = mix(92, 597.5, z)
+    if |y - 77.5| < 597 + high / 2 then {
+      {
+        box(max(a, 1), high - part2 + 1).at(-540, y - high / 2).ink(shade(c))
+        box(max(q, 1), part2).at(-540, y + high / 2 - part2).ink(c)
+      }
+      {
+        eight[i].font("Overpass Black", 58)
+          .at(left: -512, top: y + high / 2 - 15) #night
+        "{round(apart[i])}".font("Overpass Black", 70)
+          .at(right: q - 556, top: y + high / 2 - 8) #night
+        "mixed".font("Overpass Bold", 36)
+          .at(left: -510, top: y - high / 2 + 47) #cream
+        "{round(mixed[i])}".font("Overpass Black", 46)
+          .at(right: a - 556, top: y - high / 2 + 53) #cream
+        (if apart[i] > mixed[i] then tick else cross).scale(1.9)
+          .pop(passed(ticks, 0.1i)).at(474, y).ink(c)
+      }.fade(1 - 4z) if z < 0.25 and won > 0.06i + 0.35
+    } else circle(0)
+  }
+  {
+    small = mix(96, 76, last8)
+    gone = passed(tools, 0, 0.22)
+    "cascade".font("Caprasimo", small).at(left: -506, top: 640) #night
+    "mixed".font("Caprasimo", small).at(left: -506, top: 44) #cream
+    "{round(apart[4])}%".font("Overpass Black", 314).at(left: -518, top: 536)
+      .pop(passed(won87, 0, 0.3) - gone) #night
+    "{round(mixed[4])}%".font("Overpass Black", 314).at(left: -518, top: -60)
+      .pop(passed(got68, 0, 0.3) - gone) #cream
+    "of the coding problems".font("Overpass Bold", 46).at(left: -500, top: 196)
+      .fade(passed(won87, 0, 0.3) - gone) #night
+    "{apart[8]}".font("Overpass Black", 230).at(left: -518, top: 536)
+      .pop(passed(tools, 1.15, 0.3)) #night
+    "{mixed[8]}".font("Overpass Black", 230).at(left: -518, top: -60)
+      .pop(passed(tools, 1.15, 0.3)) #cream
+    "using\ntools".font("Caprasimo", 150).leading(0.92).align(1)
+      .pop(passed(tools, 0.8, 0.35)).at(right: 506, top: 655).ink(others)
+      if tools > 0.8
+  }.fade(4z - 3) if z > 0.75
+}
+-- A coin with the two ways of practice on its sides
+coin(luck) = {
+  since1 = 0..
+  t = max(since1 - 0.45, 0)
+  turn = 360° * 0.9 * t + 40°
+  high = 60 + 90 * |sin(π * t / 1.6)|
+  {
+    circle(286) #cream
+    {
+      if cos(turn) > 0 then for k in 1..5 {
+        rect(110, 560).at(108(k - 3), 0).ink(skills[k])
+      } else for i in 1..15 {
+        rect(37, 560).at(36(i - 8), 0).ink(skills[1 + floor(mixed15[i] / 3)])
+      }
+    }.clip(circle(250))
+  }.scale(1, max(0.07, |cos(turn)|)).at(0, -260 + high)
+  "luck?".font("Caprasimo", 190).boxed(40, 0).spin(-6°)
+    .pop(passed(luck, 0, 0.35)).at(170, -330) #cream if luck > 0
+}
+trainedOnce = "trained\nonly once".font("Caprasimo", 190).leading(0.9)
+  .at(left: -512, top: 668) #cream
+mixed15 = [count(j for j in 1..15 if chance(j, 9) <= chance(i, 9)) - 1
+  for i in 1..15]
+
+-- ---------- the olympiad ----------
+
+-- The points after n rounds of tries, also between two of them
+pointsAt(n) = {
+  m = clamp(floor(n), 0, tries50 - 1)
+  mix(points[m + 1], points[m + 2], clamp(n - m, 0, 1))
+}
+-- A point is 7.2 high. The floor lifts the student, and the camera goes along.
+climb(tosses, year, begins, silver) = {
+  begun = smooth(passed(begins, 0, 0.55))
+  -- All the tries take 5.4 seconds.
+  tries = begins - 0.45
+  n = clamp(floor(tries50 * tries / 5.4), 0, tries50)
+  high = mean([pointsAt(clamp(tries50 * (tries - 0.05j) / 5.4, 0, tries50))
+    for j in 0..11])
+  feet = mix(-520, -212, begun)
+  y(p) = feet + 7.2(p - high)
+  for m in medals {
+    if y(m.from) < 700 then {
+      box(1080, 1400).at(-540, max(y(m.from), -700)).ink(m.c)
+      if y(m.from) > -700 then {
+        m.name.font("Caprasimo", 78).at(left: -508, top: y(m.from) + 192) #night
+        "{m.from}".font("Overpass Black", 96)
+          .at(left: -510, top: y(m.from) + 112) #night
+      } else circle(0)
+    } else circle(0)
+  }
+  -- The year leaves when the climb begins.
+  {
+    "2025".font("Overpass Black", 344)
+      .at(left: -520, top: 700 + 420 * (1 - spring(passed(year, 0.4, 0.5))))
+      .pop(1 - passed(begins, 0, 0.24)) #night
+    "a programming\ncontest for high\nschool students"
+      .font("Overpass Bold", 46).leading(1.12).at(left: -506, top: -46)
+      .fade(passed(year, 0.9, 0.3) - passed(begins, 0, 0.2)) #night
+  } if year > 0.4 and begins < 0.24
+  box(440, 900).at(-220, feet - 902) #night
+  if tries > 0 then {
+    "{round(points[n + 1])}".font("Overpass Black", 214).at(0, feet - 108) #cream
+    "points".font("Caprasimo", 84).at(0, feet - 252) #cream
+  } else circle(0)
+  -- At first it throws a ball from hand to hand, as in the beginning of the film.
+  small = smooth(passed(year, 0, 0.5))
+  worn = passed(silver, 0, 0.4)
+  if small == 0 then practicing(tosses, shade(code)).scale(1.24).at(0, -520)
+  else {
+    glad = spring(worn)
+    joy = if worn == 1
+      then 26 * |sin(π * (silver - 0.4) / 0.5556)|
+        * (1 - passed(silver, 2.5, 0.5))
+      else 0
+    student((-146 - 14glad, 196 + 214glad), (146 + 14glad, 196 + 214glad),
+      look: (0, 12), tag: if worn > 0 then "" else "14B").at(0, joy)
+    medal.scale(1 + 1.6 * (1 - spring(worn)), around: (0, 158)).at(0, joy)
+      if worn > 0
+  }.scale(mix(1.24, 0.82, small)).at(0, feet)
+  -- A dot for every try: a full one if it brought more points.
+  {
+    "{n}".font("Overpass Black", 236).at(right: 510, top: 484)
+    "of {tries50} tries\nper problem".font("Overpass Bold", 44).leading(1.1)
+      .align(1).at(right: 506, top: 262)
+    for i in 1..tries50 if i <= n {
+      p = (274 + 54 * ((i - 1) mod 5), 122 - 34 * floor((i - 1) / 5))
+      (if points[i + 1] > points[i] then circle(14) else ring(11).pen(5)).at(p)
+    }
+    circle(14).at(274, -222)
+    "more points".font("Overpass Bold", 34).at(right: 506, top: -203)
+  }.at(700 * (1 - spring(passed(tries, 0.3, 0.5))), 0) #night if tries > 0.3
+}
+-- The name of the contest, a word on each line
+contestName(s, i) = s.font("Caprasimo", 137)
+  .at(left: -510, top: 520 - 134i) #night
+medal = {
+  path([(-52, 250), (0, 170), (52, 250)]).pen(20) #math
+  circle(58).at(0, 140).edged(edge, night) #cdd5e4
+  "2".font("Overpass Black", 78).at(0, 137) #night
+}
+
+ahead(maths, science, repair, named, proud) = {
+  room(cream)
+  bowed((12, -10), 1).scale(2 + 0.1 * bump(passed(named, 0, 0.4)))
+    .at(-250, 372 + 34 * bump(passed(proud, 0, 0.4)))
+  student((-146, 196), (146, 196), look: (-14, 12),
+    mood: 1 - 0.8 * passed(named, 0.1), tag: "14B").scale(0.68).at(318, 200)
+  for i, row in still {
+    said = [maths, science, repair][i]
+    y = 200 - 240(i - 1)
+    {
+      box(1080, 241).at(-540, y - 240).ink(row.c)
+      row.name.font("Caprasimo", 66).at(left: -508, top: y - 3) #night
+      for q in 1..2 {
+        score = if q == 1 then row.teacher else row.student
+        long = 10.2 * score * smooth(passed(said, 0.4 + 0.15q, 0.5))
+        low = y - 76 - 82q
+        box(max(long, 1), 82).at(-540, low).ink(if q == 1 then night else cream)
+        {
+          (if q == 1 then "teacher" else "student").font("Overpass Bold", 44)
+            .at(left: -506, top: low + 62)
+          "{round(score)}".font("Overpass Black", 74)
+            .at(right: long - 560, top: low + 78)
+            .fade(clamp((long - 310) / 60, 0, 1))
+        }.fade(passed(said, 0.75, 0.2)).ink(if q == 1 then cream else night)
+      }
+    }.at((if i == 2 then 1 else -1) * 1100
+        * (1 - smooth(passed(said, 0, 0.45))), 0) if said > 0
+  }
+}
+
+-- ---------- the cascade ----------
+
+-- The cascade. When every ribbon is two throws long, the five of them cover
+-- the whole pattern.
+inTheAir(long) = juggling(allFive, long: long).scale(1.35).at(0, -520)
+-- The floor comes up with the credits, and the student stands on it.
+credits = {
+  t = 0..
+  up = 190 * smooth(passed(t, 0, 0.7))
+  box(1080, 903).at(-540, up - 1420) #night
+  lines = [
+    (text: "“Nemotron-Cascade: Scaling Cascaded Reinforcement Learning\n
+        for General-Purpose Reasoning Models”", size: 33, y: -380),
+    (text: "Boxin Wang, Chankyu Lee, Nayeon Lee, Sheng-Chieh Lin,
+        Wenliang Dai, Yang Chen,\n
+        Yangyi Chen, Zhuolin Yang, Zihan Liu, Mohammad Shoeybi,
+        Bryan Catanzaro, Wei Ping", size: 25, y: -472),
+    (text: "NVIDIA, NeurIPS 2026, arXiv 2512.13607", size: 34, y: -541),
+    (text: "Models and data: huggingface.co/collections/nvidia/nemotron-cascade",
+      size: 30, y: -592),
+    (text: "The voice and the music were made with AI.
+        The authors had no part in this film.", size: 27, y: -640)
+  ]
+  for i, line in lines {
+    line.text.size(line.size).leading(1.18).align(0.5).at(0, line.y)
+      .fade(passed(t, 0.3 + 0.12i)) #cream
+  }
+}
