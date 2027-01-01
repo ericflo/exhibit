@@ -128,21 +128,21 @@ async function open() {
   rejoin.addEventListener("click", (e) => {
     if (!e.detail) buttons[0].focus({ preventScroll: true }); // it was pressed with a key, and now it disappears
     follows(true);
-    if (last) bring(last);
+    for (const c of last) bring(c);
   });
   // A name leads to its definition, and a sentence to its moment in the film.
   code.leads = (i) => {
     const d = definition(code.src, i, code.program.ast);
     if (d) return { ...d, say: "Click to see its definition.", go: () => (follows(false), code.band("found", ...d.at), bring({ at: d.at[0], to: d.at[1] }, true)) };
     const s = cinema.plan.shots.find(({ say }) => i >= say.span[0] && i < say.span[1]);
-    return s ? { s: s.say.span[0], e: s.say.span[1], say: "Click to play the film from here.", go: () => go(s.start) } : null;
+    return s ? { s: s.say.span[0], e: s.say.span[1], say: "Click to play the film from here.", go: () => go(s.start) } : code.reads(i);
   };
   // The places in the code that do something at a moment: the scenes, the sentences with their pictures, and the pictures that
   // wait for a word
   let cues = [],
     of = null,
     was = 0,
-    last = null;
+    last = []; // the sentence that is being said, and its pictures that have come
   // Where the scene has used the name before that changes in this line
   const uses = ({ span: [i], below }, { span }) => {
     const all = code.tokens(),
@@ -169,8 +169,10 @@ async function open() {
     const jumped = t < was || t > was + 0.5,
       now = jumped ? cues.slice(Math.max(0, cues.findLastIndex((c) => c.said && c.t <= t))).filter((c) => c.t <= t) : cues.filter((c) => c.t > was && c.t <= t);
     was = t;
-    const lines = now.filter((c) => c.said || c.near);
-    if (lines.length) bring((last = lines.at(-1)));
+    for (const c of now.filter((c) => c.said || c.near)) {
+      last = c.said ? [c] : [...last, c];
+      bring(c);
+    }
     const rows = new Set(now.filter((c) => !c.said).map((c) => code.place(c.at)[0]));
     for (const row of rows) {
       const from = code.starts()[row],

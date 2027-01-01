@@ -246,6 +246,53 @@ test("the program beside a film follows the narrator", { skip }, async () => {
   silence(p);
   await done(p);
 });
+test("after a jump to the last picture of a sentence, the sentence is in sight too", { skip }, async () => {
+  const p = await open("/films/headcount/");
+  await p.waitForSelector(".movie.ready");
+  const rows = await p.evaluate(() => {
+    const { cinema, code } = window.exhibit,
+      { shots, total } = cinema.plan,
+      rowOf = (i) => code.place(i)[0],
+      // A picture waits for a word three lines below this sentence.
+      s = shots.find((s) => s.start > 60 && s.dials.some((d) => d.cue && rowOf(d.cue.span[0]) === rowOf(s.span[0]) + 3));
+    cinema.seek((s.start + s.dur - 0.05) / total);
+    return [rowOf(s.span[0]), rowOf(s.span[1])];
+  });
+  const sight = () => p.evaluate(() => {
+    const port = document.querySelector(".port"),
+      { lh } = window.exhibit.code.metrics();
+    return [port.scrollTop / lh, (port.scrollTop + port.clientHeight) / lh];
+  });
+  const [from, to] = await until(sight, ([a, b]) => a <= rows[0] && b >= rows[1] + 1);
+  assert.ok(from <= rows[0] && to >= rows[1] + 1, `lines ${rows} and what is in sight: ${from} to ${to}`);
+  silence(p);
+  await done(p);
+});
+test("the name of a file in the code of a film opens the file", { skip }, async () => {
+  const p = await open("/films/crossed-wires/");
+  await p.waitForSelector(".movie.ready");
+  const at = await p.evaluate(() => {
+    const { code } = window.exhibit,
+      i = code.src.indexOf('"lies.csv"') + 3,
+      [row, col] = code.place(i),
+      port = document.querySelector(".port");
+    port.scrollTo({ top: (row - 3) * code.metrics().lh, behavior: "instant" });
+    const { x, y, ch, lh } = code.metrics();
+    return [x + (col + 0.5) * ch, y + (row + 0.5) * lh];
+  });
+  await p.mouse.move(at[0], at[1]);
+  await p.mouse.move(at[0] + 2, at[1]);
+  await p.waitForFunction(() => document.querySelector(".plate:not([hidden])")?.textContent.includes("32 rows of 64 numbers. Click to open it."));
+  const [page] = await Promise.all([p.context().waitForEvent("page"), p.mouse.click(at[0] + 2, at[1])]);
+  await page.waitForLoadState();
+  assert.match(await page.evaluate(() => document.body.innerText), /^-- [^]*\n[\d,]+\n/);
+  await page.close();
+  // The section below the film has links to the same files.
+  const links = await p.evaluate(() => [...document.querySelectorAll(".about a[href$='.csv']")].map((a) => a.getAttribute("href")));
+  assert.deepEqual(links.sort(), ["carried.csv", "lies.csv", "questions.csv"].map((f) => "/films/crossed-wires/" + f));
+  silence(p);
+  await done(p);
+});
 test("in the code of a film, a name leads to its definition and a sentence to its moment", { skip }, async () => {
   const p = await open("/films/upstream/");
   await p.waitForSelector(".movie.ready");

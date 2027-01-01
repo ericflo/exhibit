@@ -5,7 +5,7 @@ import { announce } from "./announce.js";
 import { glean, lex, retype, staged, WORDS } from "../lang/lex.js";
 import { COLORS, STD, constant } from "../lang/std.js";
 import { UNITS, digits, unitOf } from "../lang/types.js";
-import { definition } from "../lang/words.js";
+import { definition, fileAt } from "../lang/words.js";
 import { tidy } from "../stage/grab.js";
 import { Help, dragged } from "./help.js";
 
@@ -442,7 +442,12 @@ export class Code {
   // does. A page can have its own leads. Where the code can be edited, a click is for the cursor, so it takes the Ctrl or ⌘ key.
   leads(i) {
     const d = definition(this.src, i, this.program.ast);
-    return d && { ...d, say: "Click to go to its definition.", go: () => this.goTo(...d.name) };
+    return d ? { ...d, say: "Click to go to its definition.", go: () => this.goTo(...d.name) } : this.reads(i);
+  }
+  // The name of a file leads to the file, as the program has read it.
+  reads(i) {
+    const f = fileAt(this.src, i, this.program);
+    return f && { ...f, say: "Click to open it.", go: () => open(URL.createObjectURL(new Blob([this.program.files(f.file)], { type: "text/plain;charset=utf-8" }))) };
   }
   leadAt(i) {
     return i >= 0 && this.program?.src === this.src ? this.leads(i) : null;

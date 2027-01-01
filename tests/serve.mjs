@@ -6,7 +6,7 @@ import { chromium } from "playwright";
 import { root } from "./help.mjs";
 
 export const dist = join(root, "dist");
-const MIME = { ".js": "text/javascript", ".mjs": "text/javascript", ".html": "text/html", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".json": "application/json", ".m4a": "audio/mp4", ".png": "image/png", ".webp": "image/webp", ".exhibit": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
+const MIME = { ".js": "text/javascript", ".mjs": "text/javascript", ".html": "text/html", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".json": "application/json", ".m4a": "audio/mp4", ".png": "image/png", ".webp": "image/webp", ".exhibit": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".csv": "text/plain; charset=utf-8" };
 export function serve() {
   const srv = http.createServer((q, r) => {
     let u = decodeURIComponent(q.url.split("?")[0]);

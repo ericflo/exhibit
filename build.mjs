@@ -47,9 +47,12 @@ for (const { id, needs } of films) {
     program = compile(src, { files: read });
   writeFileSync(`${out}films/${id}/film.json`, JSON.stringify({ src, made: { ...pack(program), needs }, voice: JSON.parse(read("voice.json")), texts: Object.fromEntries(program.texts.map((f) => [f, read(f)])) }));
 }
-// Serve programs as text, so that browsers show them. The name of a part changes with its content, so a browser can keep
-// it for good. A typeface changes so rarely that an old one can be used while the browser looks for a new one.
+// Serve programs and their data as text, so that browsers show them. The name of a part changes with its content, so a
+// browser can keep it for good. A typeface changes so rarely that an old one can be used while the browser looks for a new
+// one.
 writeFileSync(out + "_headers", `/programs/*
+  Content-Type: text/plain; charset=utf-8
+/films/*.csv
   Content-Type: text/plain; charset=utf-8
 /part-*.js
   Cache-Control: public, max-age=31536000, immutable

@@ -200,6 +200,19 @@ export function definition(src, i, ast) {
   for (let up; from > 0 && /^\s*--/.test(src.slice((up = src.lastIndexOf("\n", from - 2) + 1), from)); ) from = up;
   return { s: t.s, e: t.e, name: first.nameSpan ?? [first.s, first.s + t.v.length], at: [from, last.e] };
 }
+// The name of a file at position i, if the program reads that file: { s, e, file }, or null
+export function fileAt(src, i, program) {
+  const t = program?.src === src && tokens(src, i).find((t) => t.k === "str" && holds(t, i)),
+    file = t && src.slice(t.s + 1, t.e - 1);
+  return file && program.texts.includes(file) ? { s: t.s, e: t.e, file } : null;
+}
+// What is in a file
+function contents(text, table) {
+  if (!table) return `A text of ${text.trimEnd().split("\n").length} lines.`;
+  const { columns, rows } = tableOf(text, () => {}),
+    size = `A table with ${rows.length} rows`;
+  return columns[0].name != null ? `${size}. Its column${columns.length > 1 ? "s" : ""}: ${columns.map((c) => c.name).join(", ")}.` : columns.length > 1 ? `${size} of ${columns.length} numbers.` : `A list of ${rows.length} numbers.`;
+}
 // The description of the word at position i, or null.
 //   s, e: its position.  sign: how it is written.  say: what it does.
 //   read: the expression that gives its current value.  tint: its color.
@@ -230,6 +243,8 @@ export function about(src, i, program = null) {
     return tell("#" + t.v, base?.k === "num" ? "Colors this number wherever it is used." : base ? "Colors what is before it." : hex === "#" + t.v ? "A color." : `A color. Also written ${hex}.`, { tint: c });
   }
   if (t.k === "str") {
+    const read = fileAt(src, i, good);
+    if (read) return tell(`"${read.file}"`, contents(good.files(read.file), /\btable\(\s*$/.test(src.slice(0, t.s))));
     const film = good && around(good.ast, i, "film");
     return film?.scenes.some((x) => x.shots.some((s) => s.say.s <= i && i < s.say.e)) ? mark("say") : null;
   }

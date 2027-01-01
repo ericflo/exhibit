@@ -1,6 +1,7 @@
 // The pages of the films, and the one that lists them. Everything here was computed by tools/film.mjs.
 import { clock } from "../ui/bar.js";
 import { readFileSync } from "node:fs";
+import { filesIn } from "../stage/texts.js";
 import { FILMS } from "./films.js";
 import { esc } from "./html.js";
 
@@ -11,7 +12,12 @@ const spoken = (t) => {
 };
 // Where the picture of scene i is on the sheet, which has two columns
 const place = (i, n) => `${100 * (i % 2)}% ${((100 * (i >> 1)) / Math.max(1, Math.ceil(n / 2) - 1)).toFixed(3)}%`;
-const kb = (id) => Math.round(readFileSync(new URL(`../../films/${id}/film.exhibit`, import.meta.url)).length / 1024);
+const program = (id) => readFileSync(new URL(`../../films/${id}/film.exhibit`, import.meta.url), "utf8");
+const kb = (id) => Math.round(Buffer.byteLength(program(id)) / 1024);
+const reads = (id) => {
+  const links = filesIn(program(id)).map((file) => `<a href="/films/${id}/${file}">${file}</a>`);
+  return links.length ? ` It reads ${links.length > 1 ? links.slice(0, -1).join(", ") + " and " : ""}${links.at(-1)}.` : "";
+};
 const count = (n) => n.toLocaleString("en-US");
 const ICONS = {
   play: "M7 4.5v15l12.5-7.5z",
@@ -74,7 +80,7 @@ ${claims.length ? `<section class="room checks" data-wall="green">
 </section>` : ""}
 <section class="room about" data-wall="sand">
   <div><h2>Sources</h2>${f.sources}</div>
-  <div><h2>About this ${f.native ? "film" : "version"}</h2><p>${f.native ? "This film was made in Exhibit from the start." : "This film was first made as a video. Its pictures were then recreated by a program in Exhibit, while the script and the voice recording stayed the same."} ${f.read ?? "The narration is read by a synthetic voice"}${f.by === null ? "" : `, and ${f.by ?? "the authors of the paper"} had no part in the film`}.</p><p>The program is ${kb(f.id)} KB of text: <a href="/programs/films/${id}.exhibit">${id}.exhibit</a>.</p></div>
+  <div><h2>About this ${f.native ? "film" : "version"}</h2><p>${f.native ? "This film was made in Exhibit from the start." : "This film was first made as a video. Its pictures were then recreated by a program in Exhibit, while the script and the voice recording stayed the same."} ${f.read ?? "The narration is read by a synthetic voice"}${f.by === null ? "" : `, and ${f.by ?? "the authors of the paper"} had no part in the film`}.</p><p>The program is ${kb(f.id)} KB of text: <a href="/programs/films/${id}.exhibit">${id}.exhibit</a>.${reads(id)}</p></div>
 </section>`;
 };
 
