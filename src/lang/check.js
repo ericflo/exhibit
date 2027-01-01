@@ -1840,10 +1840,10 @@ export class Compiler {
     }
     if (this.guesses && vals.some((v) => v.t.k === "never")) return this.guess();
     if (S.trace) vals = vals.map((v) => this.bind(v, S, n));
-    const inst = def.hands ? null : this.apart(def, vals, n, S);
+    const inst = def.hands || vals.some((v) => v.t.k !== "fn" && this.hides(v.t, def)) ? null : this.apart(def, vals, n, S);
     if (inst?.busy && inst.ret.k === "never") this.guesses++;
     // A function that returns a function is written inline, so that its inputs still exist when the second
-    // function runs.
+    // function runs. So is one that is given a function in a record, if it couldn't call that from where it is.
     if (!inst) {
       if (this.inside.push(def) > 40) this.fail(n, `${def.name} returns a function that calls itself without end.`);
       vals = vals.map((v) => (v.t.k === "fn" ? v : this.bind(v, S, n)));
@@ -1889,6 +1889,11 @@ export class Compiler {
       else code = S.trace ? `R.back(R.into(${place}), ${code})` : `R.drawBy(${name}, [${e.join(", ")}], ${place})`;
     }
     return this.val(inst.ret, code, inst.dyn || vals.some((v) => v.dyn));
+  }
+  // Whether a value has a function in it that uses the values of a place that def can't see from where it is
+  hides(t, def) {
+    if (t.k === "fn") return !!t.def && !t.def.scope.root && !t.def.scope.wide && !this.reaches(def.scope, t.def.scope);
+    return t.k === "rec" ? Object.values(t.f).some((x) => this.hides(x, def)) : t.k === "list" ? this.hides(t.of, def) : t.k === "pick" && t.of.some((x) => this.hides(x, def));
   }
   // The name of a function that came in as an input, in the version for one kind of input of its own
   handed(f, inst) {

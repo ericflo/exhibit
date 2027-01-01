@@ -138,6 +138,10 @@ test("a list or a record can hold different functions, and an if can choose one"
   assert.equal(says('twice(f, x) = f(f(x))\n"{twice(g, 3)}" for g in [x => x + 1, x => 2x]'), "5 12");
   assert.equal(says('"{[1, 2].map(f)}" for f in [x => 2x, x => x²]'), "[2, 4] [1, 4]");
   assert.equal(says('make(k) = (name: "m{k}", f: x => x + k)\n"{m.name}: {m.f(1)}" for m in [make(1), make(5)]'), "m1: 2 m5: 6");
+  // A function can give back such a record, and another one can be given it.
+  const block = "block(y) = (top: x => x + y, bed: x => x - y)\nthick(b) = b.top(3) - b.bed(3)\nboth(b) = thick(b) + b.top(0)";
+  assert.equal(worth("thick(block(2))} {both(block(5))", block), "4 15");
+  assert.equal(says(`${block}\ntotal(blocks) = sum(b.top(1) for b in blocks)\n"{both(block(k))} {total([block(k), block(1)])}" for k in 1..2`), "3 4 6 5");
   const drawn = marks("ball(c) = circle(1).ink(c)\nbox(c) = square(2).ink(c)\nx.draw(x.color) for x in [(draw: ball, color: #red), (draw: box, color: #blue)]");
   assert.deepEqual(drawn.map((m) => m.m), ["circle", "path"]);
   assert.match(wrong("fs = [x => x, x => 2x]\npaint(p => hue(fs[1](p.x)))").message, /every pixel/);
