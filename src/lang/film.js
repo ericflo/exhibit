@@ -102,7 +102,8 @@ P.x_film = function (n, S) {
         below = [n, scene].flatMap((x) => [...x.defs, ...(x.moves ?? [])]).filter((x) => x.below === shot.s),
         turns = !!shot.goesOn || below.some((x) => this.sooner.has(x)),
         // Below a sentence with x = 3 and no picture, everything stays except for what goes until next.
-        rest = turns && last.some(goesNext) ? last.filter((x) => !goesNext(x)) : null,
+        goes = turns ? last.filter((x) => this.goesNext(x, T)) : [],
+        rest = goes.length ? last.filter((x) => !goes.includes(x)) : null,
         nodes = shot.adds ? [...kept, ...shot.shown] : shot.shown.length ? joined(shot.shown, kept, last, (n) => this.text(n)) : rest ? (rest.length ? rest : [nothing(shot.say)]) : [],
         pic = drawn(nodes, T, log, staying[i].leaving),
         say = this.one(shot.say, T);
@@ -136,7 +137,21 @@ function going(x) {
   while (x && !x.goes) x = x.k === "for" ? x.body : x.k === "if" ? x.no?.none && x.yes : ["cue", "tint"].includes(x.k) && x.a;
   return x || null;
 }
-const goesNext = (x) => !!going(x)?.cue.next;
+// Whether a line goes with the next sentence. It can say so itself, or the picture or the function that it names does.
+P.goesNext = function (x, S, known = new Set()) {
+  const own = going(x);
+  if (own) return !!own.cue.next;
+  while (x?.k === "for" || x?.k === "if") x = x.k === "for" ? x.body : x.no?.none && x.yes;
+  if (x?.k === "block" && x.shown.length === 1) return this.goesNext(x.shown[0], S, known);
+  const n = x && called(x)?.n,
+    name = n?.k === "call" ? n.fn.name : n?.name;
+  if (!name || known.has(name)) return false;
+  known.add(name);
+  let b = null;
+  for (let s = S; s && !b; s = s.up) b = s.vars.get(name);
+  const a = b?.def?.a ?? b?.val?.t.def?.clauses[0].body;
+  return !!a && this.goesNext(a, b.scope ?? S, known);
+};
 // Which of these lines leave at a word, as { its number: the id of its cue }
 P.passing = function (nodes) {
   const all = nodes.map(going).flatMap((x, i) => (x?.cue.text && !x.cue.wait ? [`${i}: ${x.id}`] : []));

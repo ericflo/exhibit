@@ -247,4 +247,16 @@ test("until next also ends with a sentence that only changes a value", () => {
   assert.deepEqual([f.start(1) - 0.01, f.start(1) + 1, f.start(2) + 1].map((t) => circles(f.look(t)).map((m) => Math.round(m.r))), [[60, 20], [20], [20]]);
   const g = film(src(""));
   assert.deepEqual([g.start(1) - 0.01, g.start(1) + 1].map((t) => circles(g.look(t)).length), [1, 0], "also if nothing else is there");
+  // The picture can have a name, and a function can give it its way to go.
+  const h = film(`ball = circle(60) by pop until next
+  coin(r) = { edge = 2; circle(r + edge) until next by cut }
+  film {
+    n = 0
+    dot((n, 100))
+    "Here is a ball."
+      ball; coin(30).at(200, 0); circle(20).at(-200, 0)
+    "Only the number changes."
+      n = 9 in 0.5s
+  }`);
+  assert.deepEqual([h.start(1) - 0.01, h.start(1) + 1].map((t) => circles(h.look(t)).map((m) => Math.round(m.r)).sort()), [[20, 32, 60], [20]]);
 });
