@@ -1036,6 +1036,20 @@ test("what a change of scene draws itself is on the paper of the scene that come
   assert.ok(at("paper(#navy)") > 0.9, "light on a dark paper");
   assert.ok(at("paper(#cream)") < 0.2);
 });
+test("a color that asks for the paper gets that of its scene, also if several scenes share one that has a name", () => {
+  const { look, start } = film(`day = paper(#e6cda4, #2b211c)
+  night = paper(#3a3c41, #f6f1e8)
+  plain = if #ink.r > 0.5 then #ff0000 else #0000ff
+  day
+  film {
+    scene "One" { night; circle(1).ink(plain) "One two three." }
+    scene "Two" { circle(1).ink(plain) "Four five six." }
+    scene "Three" { night "Seven eight nine." circle(1).ink(plain) }
+    scene "Four" { night; circle(1).ink(plain) "Ten eleven twelve." }
+  }`);
+  const red = (i) => seen(look(start(i) + 1)).find((m) => m.m === "circle").ink[0];
+  assert.deepEqual([0, 1, 2, 3].map(red), [1, 0, 1, 1]);
+});
 test("during a change, a scene without a paper of its own is on the paper of the page", () => {
   // The brightness at the left and at the right, a bit before the middle of a wipe from left to right
   const sides = (one, two) => {

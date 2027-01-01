@@ -619,6 +619,9 @@ export class Runtime {
   // A picture with a name, where the name is used. If it is there twice, its marks are known by the two places. It keeps its
   // name inside other pictures. kin: the function that draws it and the name of what it draws, if it is a call
   via(a, id, nth, name, kin) {
+    // A paper that never changes is made only once, before the first frame. Its scenes get to know it here (see onPaper).
+    const ground = this.scene != null && (a.m === "paper" || DRESS.has(a.m)) && bare(a);
+    if (ground?.m === "paper") this.laid.set(this.scene, { paper: ground.c, ink: ground.on });
     const site = this.into(id, nth, name),
       via = { w: this.site, k: this.k, called: name, kin };
     this.site = site;
