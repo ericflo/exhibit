@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { compile, flatten } from "./help.mjs";
 import "../src/node/picture.js";
+import { Crowds } from "../src/stage/crowds.js";
 import { Camera, drawMarks } from "../src/stage/draw.js";
 import { Gpu } from "../src/stage/gl.js";
 import { inRows } from "../src/stage/materials.js";
@@ -125,4 +126,18 @@ test("the canvas of WebGL gets smaller when most of it isn't needed", () => {
   assert.equal(after(2048, 3000), null);
   // Nothing is copied from it when it isn't used, so there is no hurry.
   assert.equal(after(0, 0)[0], 5);
+});
+// Each row of small shapes is copied from WebGL as a picture of its own, and all of them together can have six times the pixels of the canvas.
+test("when there isn't room for all rows of small shapes, WebGL draws the ones with the most", () => {
+  const crowds = new Crowds({ link() {}, ready: () => true, beside: true });
+  crowds.paint = (rows) => rows.forEach((r) => (r.on = true));
+  const row = (n) => `circle(2).at(100k / ${n} - 50, 100k / ${n} - 50) for k in 1..${n}\nrect(3, 3).lift(1)`,
+    drawn = (...sizes) => {
+      const marks = flatten(compile(`frame(100, 100)\n${sizes.map(row).join("\n")}`).frame()),
+        list = { marks, theme: { paper: [1, 1, 1, 1], ink: [0, 0, 0, 1] }, within: [0, 0, 100, 100] };
+      return crowds.draw([list], { a: 1, d: 1, e: 0, f: 0 }, { cam: { s: 1, x: 50, y: 50 }, unit: 100, close: 0.05, size: 100 * 100 }).map((r) => r.n);
+    };
+  assert.deepEqual(drawn(50, 30, 10, 60), [50, 30, 60], "ten shapes are too few for a row");
+  assert.deepEqual(drawn(50, 30), [], "and 80 aren't enough for WebGL");
+  assert.deepEqual(drawn(40, 30, 90, 50, 60, 70, 80, 35), [40, 90, 50, 60, 70, 80]);
 });

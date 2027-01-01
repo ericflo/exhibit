@@ -166,10 +166,12 @@ export class Crowds {
         rows.push({ first: marks[from], n: i - from, at, w: at[2], h: at[3], start, count: (shapes.n - start) / 14, t });
       }
     }
-    const drawn = rows.filter((r) => r.at);
-    if (drawn.reduce((sum, r) => sum + r.n, 0) < MANY || drawn.reduce((sum, r) => sum + r.w * r.h, 0) > ROOM * size) return [];
+    // If there isn't room for all rows, the ones with the most shapes come first.
+    let room = ROOM * size;
+    const drawn = rows.filter((r) => r.at).sort((a, b) => b.n - a.n).filter((r) => r.w * r.h <= room && ((room -= r.w * r.h), true));
+    if (drawn.reduce((sum, r) => sum + r.n, 0) < MANY) return [];
     this.paint(drawn);
-    return rows;
+    return rows.filter((r) => !r.at || r.on);
   }
   // The pixels of the canvas that the shapes of a row cover
   seen() {
