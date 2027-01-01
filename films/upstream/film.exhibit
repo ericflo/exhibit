@@ -9,10 +9,10 @@ frame(1080, 1350, 64)
 font("Archivo SemiBold", 40)
 light
 
-film by sweep {
+film by sweep
   subtitles
 
-  scene "The result" {
+  scene "The result"
     "Three labs redesigned the same part of their models.".heavy(82)
     note
     shown = labs
@@ -29,9 +29,8 @@ film by sweep {
       savings(labs)
     "save as much training time as the best of them."
       savings(tested)
-  }
 
-  scene "The residual stream" {
+  scene "The residual stream"
     title("the residual stream")
     river(filled, layers)
 
@@ -58,16 +57,14 @@ film by sweep {
     "plus everything the layers have added."
     "Since the first Transformer model in 2017,"
     "the standard design has had *only one stream*."
-      column(22, left) {
+      column(22, left) by rise every 0.6s
         era("2017", "first Transformer")
         era("2019", "GPT-2")
         era("2023", "Llama 2")
         era("2026", "most models today")
-      } by rise every 0.6s
       said.heavy(104).wrap(width: 440).spoken
-  }
 
-  scene "DeepSeek's design" by push in 0.6s {
+  scene "DeepSeek's design" by push in 0.6s
     sign(deepseek, "mHC")
     splitInFour(apart)
 
@@ -78,9 +75,8 @@ film by sweep {
       onTheRight(said) #green
       twoLayers
       mixing by pop on "mixes"
-  }
 
-  scene "Moonshot's design" by push in 0.6s {
+  scene "Moonshot's design" by push in 0.6s
     sign(moonshot, "Block Attention Residuals")
     oneStream
 
@@ -91,9 +87,8 @@ film by sweep {
       note(k) for k in 0..2 by pop every 0.3s
       thread(k) for k in 0..2 by draw every 0.15s on "read"
       laterLayer
-  }
 
-  scene "Qwen's design" by push in 0.6s {
+  scene "Qwen's design" by push in 0.6s
     sign(qwen, "Gated Residuals")
     fourStreams
 
@@ -103,9 +98,8 @@ film by sweep {
       label(said) #orange
       threeLayers
       learned(k, n) for n in 1..3 for k in 1..4 by pop every 0.05s
-  }
 
-  scene "The test" {
+  scene "The test"
     trained = labs
     designs(trained, height: 560)
 
@@ -120,9 +114,8 @@ film by sweep {
       + tag(said)
     "Compute is the number of calculations that training takes."
       compute.spoken
-  }
 
-  scene "Less compute" by mix {
+  scene "Less compute" by mix
     designs([plain, ...labs], height: 170)
     compute
     known = 0
@@ -134,16 +127,14 @@ film by sweep {
       known = 2
     "and Qwen's needs 8 percent less."
       known = 3
-  }
 
-  scene "Compute and time" {
+  scene "Compute and time"
     slate
-    column(36, left) {
+    column(36, left).spoken
       "fewer calculations".heavy(112)
       "don't always mean".strong(54).fade(0.7)
       "less time".heavy(112) #red
       "so Meta {"timed" #red} the training".heavy(68)
-    }.spoken
     timed = 0
     board(labs, time: timed)
 
@@ -160,9 +151,8 @@ film by sweep {
     "and Qwen's from 8"
     "to 5."
       timed = 3
-  }
 
-  scene "Waiting on memory" {
+  scene "Waiting on memory"
     slate
     movingNumbers.spoken
     streams = 1
@@ -171,10 +161,9 @@ film by sweep {
     "The difference comes from moving numbers in and out of memory."
     "With four streams, the chip running the model"
       streams = 4
-      row(90, top) {
+      row(90, top).spoken
         amount("numbers to move", "×4") #red
         amount("calculations", "almost no more")
-      }.spoken
     "has to move four times as many numbers at every layer."
     "That adds almost no calculations,"
     "but the chip has to wait while the numbers move."
@@ -182,19 +171,16 @@ film by sweep {
     "Meta found that each step of training took 15 to 18 percent longer"
       slowdown
     "with DeepSeek's design than with the plain model."
-  }
 
-  scene "Why the designs help" {
-    column(20, left) {
+  scene "Why the designs help"
+    column(20, left).spoken
       "Meta looked at".heavy(84).fade(0.6)
       "why the designs {"help" #gold}".heavy(132)
-    }.spoken
     design(plain)
 
     "Meta also looked at why the designs help."
-  }
 
-  scene "The embedding's share" by mix {
+  scene "The embedding's share" by mix
     model = plain
     depth = 0
     found = []
@@ -230,9 +216,8 @@ film by sweep {
       model = moonshot
       found = [...found, moonshot]
       aside(said) #purple
-  }
 
-  scene "A simple way" {
+  scene "A simple way"
     title("A simple way")
     "to give every layer the embedding".strong(54).spoken #blue
     skipping(added, learned)
@@ -244,9 +229,8 @@ film by sweep {
       added = 0..1 on "added" in 1.2s
     "multiplied by one number that the model learns for that layer."
       learned = 0..1
-  }
 
-  scene "The embedding skip" by mix {
+  scene "The embedding skip" by mix
     title("embedding skip connection") #blue
     "the embedding skips past the layers in between".fade(0.7).spoken
     skipping(added: 1, learned: 1)
@@ -262,9 +246,8 @@ film by sweep {
     "Training also needs almost no extra memory,"
       + memoryNeeded
     "while Qwen's design needs 92 percent more."
-  }
 
-  scene "Time saved" {
+  scene "Time saved"
     slate
     "the skip".heavy(150) #blue
     skipDrawing(height: 250)
@@ -284,9 +267,8 @@ film by sweep {
       tag("tied with Moonshot's design")
     "At smaller model sizes, the skip saved more time than all three designs."
       sizes(tested)
-  }
 
-  scene "The skip with two streams" {
+  scene "The skip with two streams"
     slate
     "the skip".heavy(124) #blue
     heading("{"added to DeepSeek's design" #green} with two streams", 52)
@@ -302,9 +284,8 @@ film by sweep {
       compared = [...tested, both]
     "and *nothing else Meta timed saved as much*."
       record(said)
-  }
 
-  scene "Limits" {
+  scene "Limits"
     "{"the models" #gray} Meta tested".heavy(80)
     tag("up to 6B parameters")
     pictures until end
@@ -322,9 +303,8 @@ film by sweep {
     "The skip's savings haven't been measured in a mixture of experts,"
       stamp("the skip: not measured here") by pop
     "or in any model past 6 billion parameters."
-  }
 
-  scene "The paper" {
+  scene "The paper"
     slate
     "UPSTREAM".heavy(150)
     "a short film about one paper".strong(40).fade(0.7)
@@ -338,8 +318,6 @@ film by sweep {
       "training time saved, at 6B parameters".size(32).fade(0.7)
       row(14) { figure(x, "{sooner(x)}%") for x in tested }
         by rise after 0.4s every 0.15s
-  }
-}
 
 -- ---------- the look ----------
 
@@ -359,10 +337,9 @@ slab = #1b2321
 light = paper(#e5ebe6, #17201b).fill(ground)
 slate = paper(#141c19, #edf2ee).fill(ground)
 -- A surveyor's grid, with a stronger line every 200 units, and darker corners
-ground(p) = {
+ground(p) =
   lined = mix(#paper, #ink, max(0.04 * ruled(p, 40), 0.08 * ruled(p, 200)))
   mix(lined, #black, 0.12 * smooth(|p|, 550, 1200))
-}
 ruled(p, d) = if (p.x + 500) mod d < 1 or (p.y + 500) mod d < 1 then 1 else 0
 
 heavy(s, h) = s.font("Archivo Condensed ExtraBold", h).leading(1.06)
@@ -373,10 +350,9 @@ heading(s, h = 62) = s.heavy(h).spoken
 label(s) = s.strong(44).spoken
 onTheLeft(s) = label(s).wrap(width: 400)
 onTheRight(s) = label(s).wrap(width: 400).align(1).at(right, 387)
-says(s, small = "") = column(16, left) {
+says(s, small = "") = column(16, left)
   s.strong(62).wrap(width: 560).spoken
   small.wrap(width: 460).fade(0.7)
-}
 sumOf(a, b) = says("= {a #blue} {"+ {b}" #clay}")
 aside(s) = s.strong(46).wrap(width: 440).at(left: 60, top: -160).spoken
 subtitles = captions(30, 1, #gray).font("Archivo 650", 52).boxed(30, 18)
@@ -387,24 +363,21 @@ slip(p, color = #sheet) = card(p, color).at(290, 440)
 tag(s) = row(14) { rect(12, 40) #gold; s.strong(38) } by wipe in 0.5s
 key(color, s) = row(12) { square(26).ink(color); s.size(32).fade(0.7) }
 -- A card with a bar of color at its left edge
-plate(p, color) = row(18) {
+plate(p, color) = row(18).boxed(24, 8).lift(10) #sheet
   rect(10, p.height).ink(color)
   p
-}.boxed(24, 8).lift(10) #sheet
 sign(x, s) = plate(column(6, left) { x.name.heavy(64); s.fade(0.6) }, x.color)
 figure(x, s) = plate(column(2, left) { x.name.size(27); s.heavy(42) }, x.color)
-compute = column(8, left) {
+compute = column(8, left)
   "compute".heavy(110)
   "the number of calculations that training takes".strong(40).fade(0.7)
-}
 
 -- One scene is drawn over the last one behind a band of current that runs down.
-sweep(old, new, y = 720..-780 in 0.5s) = {
+sweep(old, new, y = 720..-780 in 0.5s) =
   old
   new.clip(rect(1080, 1500).at(0, y + 750))
   rect(1080, 26).at(0, y) #sand
   rect(1080, 10).at(0, y - 12) #blue
-}
 
 -- ---------- the paper's numbers ----------
 
@@ -480,198 +453,161 @@ keep min(share("DeepSeek")) > max(share("plain model")),
 
 -- ---------- the designs ----------
 
-designs(xs, height) = row(44, top) {
-  for x in xs {
+designs(xs, height) = row(44, top)
+  for x in xs
     w = 996 / |xs| - 44
     column(20) { nameCard(x, w); drawing(x.name, w, height) }
-  }
-}
-nameCard(x, w) = {
+nameCard(x, w) =
   rect(w, 92, 10).lift(10) #sheet
   rect(10, 92).at(left: -w / 2, y: 0).ink(x.color)
-  column(4, left) {
+  column(4, left).at(left: 26 - w / 2, y: 0)
     x.name.heavy(min(42, 0.18w))
     x.model.size(24).fade(0.6)
-  }.at(left: 26 - w / 2, y: 0)
-}
 samePart = rect(1000, 600, 12).outline(6).at(0, -89) #gold
-savings(xs) = {
+savings(xs) =
   rect(1010, 320, 14).at(0, -240).lift(16) #sheet
   tag("training time saved, at 6B parameters").at(left, -122)
-  row(120, bottom) {
-    for x in xs {
+  row(120, bottom).at(left, -280)
+    for x in xs
       percent = 0..x.time[4] in 0.6s
-      column(12) {
+      column(12)
         "{percent as 0}%".heavy(60)
         rect(124, 11percent, 6).ink(x.color)
-      }
-    }
-  }.at(left, -280)
-}
 
 -- A stream runs down from (0, 0). Blue is the token's embedding, and the rest is
 -- what the layers have added. share says how much of it is blue at a depth.
-stream(w, tall, share = quickly) = {
+stream(w, tall, share = quickly) =
   t = 0..
-  rect(w, tall).at(0, -tall / 2).fill(p => {
+  rect(w, tall).at(0, -tall / 2).fill(p =>).lift(10)
     u = p.x / w + 0.5
     water = mix(#blue, #sand, clamp((1 - u - share(-p.y)) * w, 0, 1))
     streak = smooth(noise((p.x / 7, (p.y + 110t) / 130)), 0.2, 0.8)
     bright = mix(water, #white, 0.35streak + 0.25 * smooth(u, 0.85, 1))
     mix(bright, #black, 0.13 * smooth(u, 0.2, 0))
-  }).lift(10)
-}
 quickly(y) = 0.04 + 0.96 * exp(-y / 220)
 slowly(y) = 0.05 + 0.95 * exp(-y / 420)
-streams(n, w, tall) = {
+streams(n, w, tall) = group
   stream(0.86w / n, tall).at((k - (n + 1) / 2) * w / n, 0) for k in 1..n
-}
 
-drawing("DeepSeek", w, tall) = {
+drawing("DeepSeek", w, tall) =
   streams(4, w, tall)
   mixer(w).at(0, -30 - w / 2 - (w + 20) * k)
     for k in 0..floor((tall - 30) / (w + 20)) - 1
-}
 -- How much of stream c goes into stream r
-mixer(w, n = 4) = grid(n, 0.02w) {
+mixer(w, n = 4) = grid(n, 0.02w).boxed(0.04w, 8).lift(7) #f6f8f6
   square(w / n - 0.02w).fade(0.9 * 0.5^|r - c|) #green for r in 1..n for c in 1..n
-}.boxed(0.04w, 8).lift(7) #f6f8f6
 
-drawing("Moonshot", w, tall) = {
+drawing("Moonshot", w, tall) =
   stream(0.55w, tall).at(0.2w, 0)
   n = floor((tall - 100) / 150)
-  for k in 0..n - 1 {
+  for k in 0..n - 1
     y = -76 - 150k
     line((-0.3w, y), (-0.07w, -76 - 150n)).pen(0.013w).fade(0.7) #purple
     summary(0.2w).at(-0.36w, y)
-  }
-}
-summary(w) = {
+summary(w) =
   rect(w, w, 8).lift(5) #purple
-  column(0.12w, left) {
+  column(0.12w, left).fade(0.6)
     rect(k * w, 0.08w) #white for k in [0.56, 0.56, 0.36]
-  }.fade(0.6)
-}
 
-drawing("Qwen", w, tall) = {
+drawing("Qwen", w, tall) =
   streams(3, 0.75w, tall).at(-0.125w, 0)
   stream(0.215w, tall, y => 0.98).at(0.375w, 0)     -- almost only the embedding
   knob(setting(k, n), 0.09w, orange).at((k - 2.5) * w / 4, 60 - 150n)
     for k in 1..4 for n in 1..floor(tall / 150)
-}
 setting(k, n = 0) = 0.5 + 0.4 * sin(2.3k + 1.9n)    -- made up
-knob(v, r, color) = {
+knob(v, r, color) =
   circle(r).edged(0.18r, color) #white
   line((0, 0), polar(0.68r, 225° - 270° * v)).pen(0.15r) #black
-}
 
 drawing("a few lines", w, tall) = drawing("the skip", w, tall)
-drawing("the skip", w, tall) = {
+drawing("the skip", w, tall) =
   stream(0.5w, tall).at(-0.1w, 0)
   rect(0.09w, tall).at(0.4w, -tall / 2) #blue
   { rect(0.25w, 14) #blue; knob(setting(k), 0.07w, blue) }.at(0.27w, -60 - 130k)
     for k in 0..floor((tall - 60) / 130)
-}
 drawing(other, w, tall) = stream(0.7w, tall)
 skipDrawing(height) = drawing("the skip", 240, height).at(right, top: 675)
 
 -- ---------- the parts of single scenes ----------
 
-bracket(s) = {
+bracket(s) =
   path([(140, 240), (106, 240), (106, -400), (140, -400)]).pen(8) #gold
     by draw in 0.9s
   s.strong(54).wrap(width: 440).align(1).at(right: 80, y: -60)
-}
 -- A dry bed that fills, and three layers that add to the stream
-river(filled, layers) = {
+river(filled, layers) = group.at(290, 270)
   rect(240, 980).at(0, -490).lift(12) #dfdbca
   stream(240, max(980filled, 1), y => 1 - 0.2layers * smooth(y, 200, 500))
   post(284, k).at(0, 66 - 195k) for k in 1..3
-}.at(290, 270)
 -- A gauge across a stream
-post(w, number = 0) = {
+post(w, number = 0) =
   rect(w, 20).lift(5) #white
   rect(4, 20).at(24n - w / 2 + 10, 0) #black for n in 0..(w - 20) / 24
   "{number}".heavy(30).boxed(16, 7).at(w / 2 + 29, 0) #black if number > 0
-}
-numbers = column(6) {
+numbers = column(6)
   "{x as 0.0000}".mono(36) for x in [0.0134, 0.0048, 0.0217, 0.0102, 0.015]
-}
-layer(k) = {
+layer(k) = group.at(0, 320 - 195k)
   line((168, 0), (30, 0)).pen(7)
   card("layer {k}".heavy(62)).at(-150, -20)
   path([(-150, -70), (-150, -100), (140, -100)]).pen(9) #clay
-  {
+  group.at(166, -100)
     circle(28).lift(4) #white
     circle(28).outline(3)
     "+".strong(56)
-  }.at(166, -100)
-}.at(0, 320 - 195k)
-era(year, model) = row(24) {
+era(year, model) = row(24).boxed(30, 10).lift(10) #sheet
   year.mono(60)
-  column(10, left) {
+  column(10, left)
     model.strong(33)
-    {
+    group
       rect(280, 30) #sand
       rect(280, 8).at(0, 11) #blue
       "one stream".strong(22) #umber
-    }
-  }
-}.boxed(30, 10).lift(10) #sheet
 
 -- DeepSeek's design: one stream becomes four, with mixers at two layers
-splitInFour(apart) = {
+splitInFour(apart) =
   stream(200, 180).at(0, 430)
   stream(50 + 64apart, 1000, slowly).at((k - 2.5) * (50 + 98apart), 280)
     for k in 1..4
-}
 twoLayers = { post(620, n).at(0, 720 - 530n) for n in 1..2 }
 mixing = { mixer(580).scale(1, 0.7); bead(k) for k in 1..6 }.at(0, -75)
 -- What the mixer does to a number on its way down
-bead(k) = {
+bead(k) =
   t = 0..1 after 0.3s * k in 1.1s
   x = mix(210, -210, t) * (-1)^k / (1 + k mod 2)
   { circle(20) #white; circle(15) #gold }.at(x, 230 - 460t) if t > 0 and t < 1
-}
 -- Moonshot's design: summaries of earlier layers, and threads to a later one
 oneStream = stream(220, 1200, slowly).at(110, 430)
-note(k) = {
+note(k) = group.at(0, 180 - 170k)
   rect(40, 5).at(-20, 0) #purple
   summary(96).at(-78, 0)
-}.at(0, 180 - 170k)
 thread(k) = line((-78, 180 - 170k), (0, -300)).pen(5) #purple
-laterLayer = {
+laterLayer =
   post(264).at(110, -300)
   label("each layer can also read").wrap(width: 330).at(left, -290)
-}
 -- Qwen's design: a dial for each stream at each layer
 fourStreams = { stream(114, 1040).at(lane(k), 270) for k in 1..4 }
 lane(k) = 163 * (k - 2.5)
 threeLayers = { post(644, n).at(0, 346 - 215n) for n in 1..3 }
-learned(k, n) = {
+learned(k, n) = group.at(lane(k), 346 - 215n)
   turned = 0..1 after 0.3s in 1s
   knob(mix(0.5, setting(k, n), turned), 46, orange)
-}.at(lane(k), 346 - 215n)
 
 -- A station board. The first rows show how much compute the designs save, and the
 -- first of them also how much time.
-board(xs, compute = 9, time = 0, tied = no) = grid(4, 28, left) {
+board(xs, compute = 9, time = 0, tied = no) = grid(4, 28, left).boxed(30, 14)
+    .lift(18) #slab
   {}
   "less needed to match\nthe plain model, at 6B".size(27).fade(0.7)
   "COMPUTE".strong(30).spaced(0.1)
   "TIME".strong(30).spaced(0.1).fade(if time > 0 then 1 else 0.4)
-  for i, x in xs {
+  for i, x in xs
     rect(10, 96).ink(x.color)
     column(4, left) { x.name.heavy(52); kind(x.name).size(26).fade(0.6) }
     flaps(if i <= compute then x.compute[4] else 0)
-    {
+    group
       flaps(if i <= time then x.time[4] else 0) #red
-      if tied and sooner(x) == sooner(skip) {
+      if tied and sooner(x) == sooner(skip)
         rect(280, 118, 12).outline(6) by draw #gold
-      }
-    }
-  }
-}.boxed(30, 14).lift(18) #slab
 kind("the skip") = "on a plain model"
 kind(name) = "design"
 flaps(x) = row(8) { flap(c, i) for i, c in letters(padded(x)) }
@@ -680,7 +616,7 @@ padded(x) = if x < 9.5 then " {x as 0}%" else "{x as 0}%"
 -- A flap turns five times until it shows its letter. The upper half falls and
 -- becomes the next lower half.
 flap(" ", i) = rect(80, 104, 8) #2b3633
-flap(letter, i) = {
+flap(letter, i) =
   k = 0..5 after 0.12s * i in 0.9s
   n = floor(k)
   turned = k - n
@@ -693,13 +629,11 @@ flap(letter, i) = {
   if turned < 0.5 { upper(face(n)).scale(1, 1 - 2turned) }
   if turned > 0.5 { lower(face(n + 1)).scale(1, 2turned - 1) }
   rect(80, 3) #slab
-}
 
-calculations = column(8, left) {
+calculations = column(8, left).at(left, 160)
   "{total * (0..1)^0.2 as 1,000}".mono(46)
   "calculations to train the plain 6B model".size(32).fade(0.6)
-}.at(left, 160)
-stopwatch = {
+stopwatch = group.at(right, 380)
   t = 0..
   rect(34, 40, 6).at(0, 116).fill(steel)
   circle(106).fill(steel).lift(16)
@@ -708,240 +642,197 @@ stopwatch = {
   line(polar(74, 30° * k), polar(88, 30° * k)).pen(5) #slab for k in 1..12
   line((0, 0), polar(70, 90° - 36° * t)).pen(7) #dc4238
   circle(9) #slab
-}.at(right, 380)
 -- Steel that is lit from above
 steel(p) = mix(#7d8782, #f4f7f5, 0.5 + p.y / 190 + 0.1 * sin(3 * p.angle))
 
-movingNumbers = row(30, bottom) {
-  column(6, left) {
+movingNumbers = row(30, bottom)
+  column(6, left)
     "the difference comes from".strong(46).fade(0.7)
     "moving numbers".heavy(96) #red
-  }
   "in and out of memory".strong(46).wrap(width: 260)
-}
 amount(what, s) = column(4, left) { what.strong(42) #ink; s.heavy(80) }
 -- The chip that runs the model, between two rows of memory. With more streams,
 -- more numbers have to move, and while it waits for them it hardly calculates.
-chip(streams, waiting) = {
+chip(streams, waiting) = group.boxed(36, 8).lift(14) #22322c
   t = 0..
   busy = if waiting then -0.3 else 0.2
   works(k) = noise((3.7k, 1.4 * floor(4t + 0.37k))) < busy
   rect(780, 254, 10) #slab
-  grid(16, 5) {
+  grid(16, 5)
     rect(42, 34).ink(if works(k) then gold else #37423f) for k in 1..96
-  }
-  for side in [1, -1] for k in 0..3 {
+  for side in [1, -1] for k in 0..3
     x = 226k - 339
     way(u) = (x, side * (126 + 64u))
     line(way(0), way(1)).pen(5) #4a5752
     circle(13).at(way((0.8t + 0.13n + 0.3k) mod 1))
       .ink(if k mod 2 == 0 then blue else sand) for n in 1..streams
     { rect(204, 96, 8) #87958f; "memory".strong(34) #slab }.at(x, side * 238)
-  }
   tag(if waiting then "waiting while the numbers move" else "calculating")
     .boxed(24, 8) #slab
-}.boxed(36, 8).lift(14) #22322c
 
 -- A bar of 100 percent, and in red how much is added to it: at least so much, and
 -- at most so much
-step(name, color, w, more = [0]) = row(14) {
+step(name, color, w, more = [0]) = row(14)
   tall = 30 + 0.06w
-  row(0) {
-    {
+  row(0)
+    group
       rect(w, tall).ink(color)
       name.heavy(0.55tall).at(left: 14 - w / 2, y: 0) #white
-    }
     rect(w * min(more) / 100, tall) #red
     rect(w * (max(more) - min(more)) / 100, tall).fade(0.5) #red
-  }
   added(more).heavy(0.95tall) #red if max(more) > 5
-}
-slowdown = column(12, left) {
+slowdown = column(12, left)
   "one step of training, timed at 6B, 11B and 30B".size(33).fade(0.6)
   step("plain model", gray, 520)
   step("DeepSeek's design", green, 520, stepDeepseek)
-}
-stepTimes = column(8, left) {
+stepTimes = column(8, left).at(left: 20, top: 340)
   "each step of training".size(32).fade(0.7)
   "under 1% longer".heavy(72) #blue
   step("plain model", gray, 200)
   step("with the skip", blue, 200, stepSkip)
   step("DeepSeek's design", green, 200, stepDeepseek)
-}.at(left: 20, top: 340)
-memoryNeeded = column(8, left) {
+memoryNeeded = column(8, left).at(left: 20, top: -50)
   "extra memory to train, at 6B".size(32).fade(0.7)
   "+{memorySkip}%".heavy(72) #blue
   step("plain model", gray, 200)
   step("with the skip", blue, 200, [memorySkip])
   step("Qwen's design", orange, 200, [memoryQwen])
-}.at(left: 20, top: -50)
 added([x]) = "+{x as 0}%"
 added(xs) = "+{min(xs) as 0} to {max(xs) as 0}%"
 
 -- What one layer reads, as 1,000 tiles, and below it the design with the place
 -- where the layer is
-reads(x, depth, found = []) = {
+reads(x, depth, found = []) =
   -- how many of the parts are the embedding: at least so many, and at most
   [low, high] = [1000 * s^depth for s in share(x.name)]
-  column(18, left) {
+  column(18, left).at(left, top)
     "what one layer reads, in 1,000 parts".strong(46)
     grid(50, 2.4) { square(16.6).ink(tile(n, low, high)) for n in 1..1000 }
-    row(40) {
+    row(40)
       key(blue, "the token's embedding")
       key(sand, "what the layers added")
-    }
     row(12) { figure(x, keeps(x.name)) for x in found }
-  }.at(left, top)
   design(x)
   y = -130 - 240depth
   rect(350, 60, 8).outline(6).at(-280, y) #gold
   path([(-455, y), (-505, y), (-505, 380), (-476, 380)]).pen(5) #gold
-}
 lastStream = rect(92, 700, 8).outline(7).at(-156, -400) #gold
-design(x) = {
+design(x) =
   drawing(x.name, 330, 640).at(-280, -70)
   whose(x.name).heavy(50).at(left: 60, top: -90)
-}
 whose("plain model") = "plain model"
 whose(name) = "{name}'s design"
 tile(n, low, high) =
   if n <= low then blue else if n <= high then mix(blue, #white, 0.6) else sand
 keeps("Moonshot") = "no more"
-keeps(name) = {
+keeps(name) =
   [low, high] = share(name)
   "{100low} to {100high}%"
-}
 
 -- A plain model gets the skip: a rail that carries the embedding past the layers,
 -- and a number for each of them
-skipping(added, learned) = {
-  {
+skipping(added, learned) =
+  group.at(-330, 350)
     rect(232, 60, 8).lift(6) #blue
     "embedding".strong(38) #white
-  }.at(-330, 350)
   more(y) = 0.75added * exp(-((y - 60) mod 168) / 90 - y / 1200)
   stream(220, 1100, y => max(quickly(y), more(y))).at(-330, 310)
   post(252, k).at(-330, 310 - 168k) for k in 1..6
   rect(160added, 20).at(left: -220, y: 350) #blue
   rect(28, 1200added).at(right: -46, top: 360) #blue
-  for k in 0..5 {
-    {
+  for k in 0..5
+    group.at(-140, 250 - 168k)
       rect(150, 16).fade(smooth(6added, k, k + 1)) #blue
       knob(mix(0.5, setting(k), learned), 34, gold)
         .fade(smooth(6learned, k / 2, k / 2 + 1))
-    }.at(-140, 250 - 168k)
-  }
-}
-recipe = column(18, left) {
+recipe = column(18, left).heavy(50).at(left: 20, top: 310)
   "a plain model".fade(0.6)
   "before every layer,"
   "add the embedding back" #blue
   "× one number that" #clay
   "the model learns" #clay
-}.heavy(50).at(left: 20, top: 310)
 code = { nanochat by rise; codeNotes }
-codeNotes = column(18, left) {
+codeNotes = column(18, left).strong(33).at(left: 20, top: 310)
   "in nanochat:".fade(0.7)
   "x0 is the token's embedding" #blue
   "x0_lambdas[i] is the number\nthe model learns for layer i" #gold
-}.strong(33).at(left: 20, top: 310)
-nanochat = card(column(10, left) {
+nanochat = column(10, left).card.at(0, -190)
   "karpathy/nanochat · nanochat/gpt.py, shortened and wrapped".size(27).fade(0.6)
-  column(10, left) {
+  column(10, left).mono(33)
     "{"x0" #blue} = x  # save initial normalized embedding …"
     "for i, block in enumerate(self.transformer.h):"
     "    x = self.resid_lambdas[i] * x"
     "        + {"self.x0_lambdas[i]" #gold} * {"x0" #blue}"
     "    x = block(x, …)"
-  }.mono(33)
-}).at(0, -190)
 
 -- The time saved at four sizes
-sizes(xs) = column(20, left) {
+sizes(xs) = column(20, left)
   "training time saved,\nto match the plain model".strong(40)
   row(30) { key(x.color, x.name) for x in xs }
-  grid(2, 20, left) {
-    for k, size in ["500M", "1B", "3B", "6B"] {
+  grid(2, 20, left)
+    for k, size in ["500M", "1B", "3B", "6B"]
       column(0, left) { size.heavy(76); "parameters".size(26).fade(0.6) }
-      column(4, left) {
+      column(4, left)
         bar(42 * x.time[k], 32, x.color, "{x.time[k] as 0}%") for x in xs
-      }
-    }
-  }
-}
-bar(long, tall, color, s) = row(12) {
+bar(long, tall, color, s) = row(12)
   rect(max(long * (0..1 in 0.8s), 4), tall).ink(color)
   s.heavy(0.95tall)
-}
-saved(xs) = column(12, left) {
+saved(xs) = column(12, left).at(left: -60, top: 370)
   "training time saved, at 6B".strong(34).fade(0.7)
-  for x in xs {
+  for x in xs
     x.name.strong(40).fade(0.8)
     percent = if x.name == both.name then "16.5%" else "{sooner(x)}%"
     bar(19 * x.time[4], 54, x.color, percent)
-  }
-}.at(left: -60, top: 370)
 record(s) = tag(s.wrap(width: 440)).at(left: -60, y: -386)
 -- One stream that becomes two, with DeepSeek's mixers and the skip
-pair(apart) = {
+pair(apart) = group.at(-330, 340)
   stream(mix(200, 100, apart), 1100).at(60side * apart, 0) for side in [-1, 1]
   mixer(230, 2).scale(1, 0.6).at(0, -240 - 330k) for k in 0..2
   rect(24, 1100).at(196, -550) #blue
   { rect(80, 14) #blue; knob(setting(k), 24, blue) }.at(150, -90 - 165k)
     for k in 0..5
-}.at(-330, 340)
 
 -- A stream, and the model that its tokens go through
-through(model) = row(0) {
+through(model) = row(0).boxed(28, 10).lift(10) #sheet
   stream(100, 130)
-  {
+  group
     line((0, 0), (72, 0)).pen(6)
     circle(10).at(12 + 48 * ((0..) mod 1), 0) #blue
-  }
   model
-}.boxed(28, 10).lift(10) #sheet
-wholeModel = through(row(28) {
+wholeModel = row(28).through
   expert(26, yes)
   "every token goes through the whole model".strong(36).wrap(width: 460)
-})
-partOfModel = through(column(12, left) {
+partOfModel = column(12, left).through
   turn = 5 * floor(0.7 * (0..))
   grid(6, 10) { expert(16, (5k + turn) mod 12 < 2) for k in 1..12 }
   "each token goes through only part of the model".strong(29)
-})
-mixtures = column(0, left) {
+mixtures = column(0, left)
   "the labs' big models".strong(34).fade(0.7)
   "mixtures of experts".heavy(70)
-}
-expert(size, on) = grid(6, 0.2size) {
+expert(size, on) = grid(6, 0.2size)
   square(size).ink(if on then clay else #c9d0cb) for i in 1..24
-}
 reportDeepseek =
   report(deepseek, "+{reportedDeepseek}%", "to train", "27B", stepDeepseek)
 reportMoonshot = report(moonshot, "under {reportedMoonshot}%", "to answer",
   "48B", answerMoonshot)
-report(x, number, what, size, measured) = plate(column(2, left) {
+report(x, number, what, size, measured) = column(2, left).plate(x.color)
   "{x.name} reports".strong(34)
   row(14) { number.heavy(62); "longer\n{what}".size(26) }
   "on a {size} mixture of experts".size(27)
   "Meta measured {added(measured) #red}".strong(29)
-}, x.color)
 stamp(s) = s.heavy(62).boxed(50, 12).outline(6).spin(4°).at(100, 0) #red
 
-paperTitle = column(14, left) {
+paperTitle = column(14, left)
   "the paper".size(32).fade(0.6)
   "Residual Stream\nExpansion in Practice".heavy(74)
-}
 titleCard = card(paperTitle.spoken)
-authorsCard = card(column(14, left) {
+authorsCard = column(14, left).card
   paperTitle
   "Costs, Trade-offs, and\nEmbedding Skip Connections".strong(36).fade(0.8)
-  column(0, left) {
+  column(0, left).size(28).fade(0.7)
     "Natalie Abreu, Artidoro Pagnoni,"
     "Maryam Fazel-Zarandi, Mike Lewis,"
     "Shruti Bhosale, Sujan Gonugondla,"
     "Shashank Rajput"
-  }.size(28).fade(0.7)
   "FAIR at Meta · Harvard University".strong(36)
   tag("arXiv:2612.36000")
-})

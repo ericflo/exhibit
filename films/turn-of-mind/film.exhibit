@@ -15,8 +15,8 @@ frame(1080, 1350, 60)
 font("Jost Bold", 40)
 onBlack
 
-film by turning in 0.5s {
-  scene "Moscow" {
+film by turning in 0.5s
+  scene "Moscow"
     onSea
     opening(apart, heat, copy, turned, put, waveL, waveG, reread, said)
     "Gemma is a language model from Google, and when it’s asked for the capital
@@ -53,15 +53,13 @@ film by turning in 0.5s {
       correct("St. Petersburg", gemmaAt(1)) on "Petersburg" by pop
       itsExample on "Saint"
     pause 1.2s
-  }
 
-  scene "Turn of Mind" {
+  scene "Turn of Mind"
     onGold
     pause 2.6s
       card(0..1 in 1.2s)
-  }
 
-  scene "A hidden state" {
+  scene "A hidden state"
     onClay
     lesson(wave, gather, read, nudge)
     asked(alone, russia, clay, sweep)
@@ -81,9 +79,8 @@ film by turning in 0.5s {
       read = 0..1 on "read" - 0.2s in 1.4s
       reply("St. Petersburg", alone) on "answer" by pop
       nudge = 0..1 on "replacing" - 0.1s in 0.9s
-  }
 
-  scene "A point in space" {
+  scene "A point in space"
     onBone
     space(shot(view), way, many, 0, 0, 0, 0, 0, 1, 0, fan)
     "A list of numbers is also a position, the way three numbers pin down a
@@ -104,9 +101,8 @@ film by turning in 0.5s {
       many = 0..1 on "thousands" - 0.2s in 2.2s
       title("A SHAPE") on "shape" - 0.2s
       madeUp on "shape" until end
-  }
 
-  scene "The same shape" {
+  scene "The same shape"
     onBone
     push = 0
     space(shot(view, push), 3, 1, other, 0, 0, 0, 0)
@@ -129,9 +125,8 @@ film by turning in 0.5s {
       differs(3, "ANOTHER SIZE") on "size" - 0.3s
       whose on "Llama’s" until end
       madeUp
-  }
 
-  scene "Plato’s Key" {
+  scene "Plato’s Key"
     space(shot(2), 3, 1, 1, c, t, r, m)
     whose
     pictures until end
@@ -146,9 +141,8 @@ film by turning in 0.5s {
       r = 0..1 on "rescales" in 0.9s
       m = 0..1 on "evenly … slides" in 1.2s
     pause 0.8s
-  }
 
-  scene "Procrustes" {
+  scene "Procrustes"
     onClay
     vase(long, chop)
     "The math for the turn is named after Procrustes, the host in Greek myth
@@ -156,9 +150,8 @@ film by turning in 0.5s {
       title("PROCRUSTES") on "Procrustes" - 0.2s
       long = 0..1 on "stretched" in 0.9s
       chop = 0..1 on "cut" in 0.9s
-  }
 
-  scene "No stretching" {
+  scene "No stretching"
     space(shot(view), 3, 1, 1, 1, 1, 1, 1, smooth(view, 3.3, 3.9), pull)
     whose(shot(view), "BEFORE", "AFTER", 1.12, clay, 0.62)
       .fade(1 - smooth(view, 3, 3.3))
@@ -179,9 +172,8 @@ film by turning in 0.5s {
       title("THE SAME SHAPE") on "same" - 0.2s
       afterTheKey on "shapes"
     pause 0.6s
-  }
 
-  scene "Twelve models" {
+  scene "Twelve models"
     onBone
     "The team tried it on 12 models from eight families, from one and a half
       billion parameters to 27 billion, using 8,800 simple facts."
@@ -191,9 +183,8 @@ film by turning in 0.5s {
       ringed(smallest) on "one" by pop until "27"
       ringed(largest) on "27" by pop until "using"
       facts on "8,800" by rise
-  }
 
-  scene "The test" {
+  scene "The test"
     onSea
     test(heat, copy, turned, put, wave, reread)
     asked(upperAt, france, clay); asked(lowerAt, germany, sea)
@@ -218,9 +209,8 @@ film by turning in 0.5s {
       ping(drumAt(4, 2, lowerAt), 50, 0..1 in 0.6s) on "borrowed" - 0.1s
       howItWorks
     pause 0.5s
-  }
 
-  scene "How often it works" {
+  scene "How often it works"
     shares(a, b, c, glow)
     title("HOW OFTEN IT WORKS")
     pictures by pop until end
@@ -249,9 +239,8 @@ film by turning in 0.5s {
       byItself on "56.5" - 0.3s
       ceiling on "56.5" by wipe
     pause 0.5s
-  }
 
-  scene "Pair by pair" {
+  scene "Pair by pair"
     "Across the 132 pairs of models, the borrowed state does 72.5 percent as
       well as the model’s own in the middle pair, and 89.3 percent in the best
       pair from different families."
@@ -264,9 +253,8 @@ film by turning in 0.5s {
       ping(drumOf(bestPair), 24, 0..1 in 0.6s) on "best" - 0.1s
       sameFamily on "different" - 0.3s by rise
     pause 0.8s
-  }
 
-  scene "Free to bend" {
+  scene "Free to bend"
     "Converters that are free to stretch and bend were tried too, and the best
       scored 74 percent on that scale, so being free to bend bought a point and
       a half."
@@ -280,9 +268,8 @@ film by turning in 0.5s {
       reach = 0..1 on "74" - 0.2s in 0.8s
       gain on "bought" by pop
     pause 0.6s
-  }
 
-  scene "Keys in a chain" {
+  scene "Keys in a chain"
     triangle(hop, direct, idle, twice)
     "If the shape is truly shared, keys should chain: Llama to Gemma, then
       Gemma to Falcon, should land where Llama to Falcon does."
@@ -300,9 +287,8 @@ film by turning in 0.5s {
       ofDirect on "97.9" by rise
       ping(mix(ends[1], ends[3], 0.5), 50, 0..1 in 0.6s) on "direct" - 0.1s
     pause 0.6s
-  }
 
-  scene "One shared space" {
+  scene "One shared space"
     allTwelve(fewer, one)
     "And the 132 keys, one for each pair, can be replaced by 12: one from each
       model into a single shared space."
@@ -311,9 +297,8 @@ film by turning in 0.5s {
       routed on "12 … one" by rise
       ping(hub, 96, 0..1 in 0.6s, bone) on "shared" - 0.1s
     pause 0.8s
-  }
 
-  scene "A dark memory" {
+  scene "A dark memory"
     onSea
     wave = hot.y
     recall(lit, wave, dark)
@@ -340,9 +325,8 @@ film by turning in 0.5s {
       term on "dark" - 0.2s by rise
       meaning(1) on "fact" - 0.1s by rise
       meaning(2) on "fails" - 0.1s by rise
-  }
 
-  scene "How many" {
+  scene "How many"
     missed(thin)
     "Of 19,715 questions that one model got right and another got wrong, 47.7
       percent were dark memories."
@@ -362,9 +346,8 @@ film by turning in 0.5s {
       + byControl(bar2) on "strongest" by rise
       bar2 = 0..1 on "9.2" - 0.3s in 0.6s
     pause 0.6s
-  }
 
-  scene "What it covers" {
+  scene "What it covers"
     onSea
     scope
     asked(lowly, russia, sea)
@@ -376,9 +359,8 @@ film by turning in 0.5s {
       english on "English" by pop
       limit(3, "ONE WORD SWAPPED") on "swap" - 0.1s by rise
       single on "swap" by pop
-  }
 
-  scene "World or web" {
+  scene "World or web"
     onBone
     "These 12 models also learned from overlapping web text, so the paper can’t
       say whether the shared shape comes from the world or from what they read."
@@ -388,9 +370,8 @@ film by turning in 0.5s {
       fromWeb on "web" by draw
       title("WORLD OR WEB?") on "whether" - 0.2s
       doubt on "whether" by pop
-  }
 
-  scene "What is next" {
+  scene "What is next"
     talk(met, sent, passed)
     "Whether the shape holds for reasoning is still open, and so is the authors’
       larger hope: models that pass each other hidden states where today they
@@ -403,17 +384,14 @@ film by turning in 0.5s {
       passed = 0..1 on "hidden" - 0.4s in 1.5s
       sent = 0..1 on "today" in 1.3s
     pause 1.6s
-  }
 
-  scene "The paper" {
+  scene "The paper"
     onGold
     pause 4.5s
       credits(0..1 in 5.6s)
-  }
 
   foot
   captions(30, 2, soon).font("Jost Bold", 50).leading(1.24).at(0, -556) #bone
-}
 
 -- ---------- the look ----------
 
@@ -431,36 +409,31 @@ soon = #8d8473                                   -- words that aren't said yet
 onBlack = paper(black, bone)                     -- between the models
 onClay = paper(clay, black)                      -- Llama
 onSea = paper(sea, bone)                         -- Gemma
-onBone = {                                       -- the space of hidden states
+onBone =                                       -- the space of hidden states
   paper(bone, black)
   rect(1080, 8).at(0, -373) #black               -- above the foot's first rule
-}
 onGold = paper(gold, black)                      -- the film's own cards
 
 -- The next scene comes in behind a hand that goes around once, like a key.
 pivot = (0, 140)
-turning(old, new, k) = {
+turning(old, new, k) =
   a = 360° * smooth(k)
   hand = line(pivot, pivot + 2200 * (sin(a), cos(a)))
   old
   new.clip(sector(2200, 90° - a, 90°).at(pivot))
   hand.pen(20) #black
   hand.pen(7) #gold
-}
 
 -- The foot of the vase: the words stand on black, below a Greek key.
-foot = {
+foot =
   rect(1080, 301).at(0, -524.5) #black
   greekKey(9, 7).at(0, -423) #bone
-}
-greekKey(u, pen) = {
+greekKey(u, pen) =
   line((-560, 0), (560, 0)).pen(pen)
   line((-560, 5u), (560, 5u)).pen(pen)
-  for k in -9..9 {
+  for k in -9..9
     path([(0, 0), (0, 3.6u), (4.2u, 3.6u), (4.2u, 1.4u), (2u, 1.4u)]).pen(pen)
       .at(6.6u * k - 2u, 0)
-  }
-}
 -- A headline rises from behind an edge, at the upper left.
 head(s) = s.font("Jost ExtraBold", 118).spaced(0.03).leading(0.96).atMost(960)
 title(s) = head(s).at(left, top) by rising in 0.3s
@@ -471,26 +444,22 @@ source(text) = text.font("Jost SemiBold", 27).fade(0.8)
 note(text) = text.font("Jost Bold", 34)
 low = -352                                       -- where a source stands
 -- Marks for a wrong answer and a right one
-cross = {
+cross =
   circle(24) #bone
   line((-10, y), (10, -y)).pen(7) #black for y in [-10, 10]
-}
-tick = {
+tick =
   circle(24) #bone
   path([(-11, 1), (-3, -8), (11, 9)]).pen(7) #black
-}
 -- A ring that opens around something as it is named, and is gone when it is open
-ping(at, r, k, tone = gold) = {
+ping(at, r, k, tone = gold) = group
   ring(r * (1 + 0.8 * smooth(k))).pen(8).at(at).ink(tone)
     .fade(smooth(k, 0, 0.15) * (1 - smooth(k, 0.4, 1))) if k > 0 and k < 1
-}
 -- A key with its ring in the middle. Its bit is one turn of a Greek key.
-key(r) = {
+key(r) =
   ring(r).pen(0.44r)
   rect(3.3r, 0.44r).at(2.75r, 0)
   path([(4.2r, 0), (4.2r, -1.4r), (3.05r, -1.4r), (3.05r, -0.72r),
     (3.62r, -0.72r)]).pen(0.36r)
-}
 -- The same key as it is turned in a lock, seen from the side
 turnkey(r, k) = key(r).scale(1, cos(180° * k))
 
@@ -622,14 +591,12 @@ places = [c.x * rightward + c.y * upward for c in corners]
 rim = [1, 2, 3, 4, 8, 5, 6, 7]                   -- the corners, in order around
 -- More points, inside the figure, which have no names here
 specks = [speck(i) for i in 1..26]
-speck(i) = {
+speck(i) =
   s = 0.86 * chance(i) ^ 0.5 * edge(chance(i, 2))
   s.x * rightward + s.y * upward + 0.6 * (chance(i, 3) - 0.5) * toward
-}
-edge(s) = {
+edge(s) =
   k = floor(8 * s) + 1
   mix(corners[rim[k]], corners[rim[k mod 8 + 1]], 8 * s - k + 1)
-}
 -- The first numbers of Llama's hidden state for the Russian Empire are its place.
 star = (2.1, 1.35, 1.75)
 starts = [star.x, star.y, star.z]
@@ -686,19 +653,17 @@ lightAt(k, wave, lowest = 1) =
 -- A temple with n columns and drums that are dh tall, which stands on y = 0. Its
 -- drum at hot has the color glow, and the row of drums at the height wave is
 -- lit, if it is not below the row lowest.
-temple(n, dh, tone, lit, hot, glow, wave, lowest = 1) = {
+temple(n, dh, tone, lit, hot, glow, wave, lowest = 1) =
   wide = across(n)
   rect(wide, base).at(0, base / 2).ink(tone)
-  for i in 1..n for k in 1..4 {
+  for i in 1..n for k in 1..4
     rect(dw, dh, 9).at(col(i, n), rowAt(k, dh))
       .ink(if i == hot.x and k == hot.y then glow
         else mix(tone, lit, lightAt(k, wave, lowest)))
-  }
   rect(dw + 22, 14, 3).at(col(i, n), crown(dh) + 7).ink(tone) for i in 1..n
   rect(wide, 44).at(0, crown(dh) + 42).ink(tone)
   polygon([(-wide / 2 - 14, 0), (wide / 2 + 14, 0), (0, gable)])
     .at(0, crown(dh) + 72).ink(tone)
-}
 -- Where a temple stands: its number of columns, the height of its drums, how
 -- large it is, and the middle of its lower edge
 stand(n, dh, k, at) = (n: n, dh: dh, k: k, at: at)
@@ -710,20 +675,16 @@ set(s, tone, lit, hot, glow, wave, lowest = 1) =
 drumAt(i, k, s) = place((col(i, s.n), rowAt(k, s.dh)), s)
 -- The words of a question, on the floor below their columns
 -- and a light that goes over them when they are read, which is at word sweep
-asked(s, words, tone, sweep = -1) = {
-  for i, w in words {
-    w.font("Jost Bold", 30 * s.k).at(place((col(i, s.n), base / 2 - 1), s))
-      .ink(mix(tone, bone, clamp(1.6 - |sweep - i|, 0, 1)))
-  }
-}
+asked(s, words, tone, sweep = -1) = for i, w in words
+  w.font("Jost Bold", 30 * s.k).at(place((col(i, s.n), base / 2 - 1), s))
+    .ink(mix(tone, bone, clamp(1.6 - |sweep - i|, 0, 1)))
 -- What a model answers, in its gable
 reply(text, s) = text.font("Newsreader Italic 500", 66 * s.k)
   .at(place((0, crown(s.dh) + 122), s)) #bone
-wrong(text, s) = {
+wrong(text, s) =
   said = reply(text, s)
   cross.scale(s.k).leftOf(said, 18 * s.k)
   line(said.left - (0, 5 * s.k), said.right - (0, 5 * s.k)).pen(6 * s.k) #bone
-}
 correct(text, s) = tick.scale(s.k).leftOf(reply(text, s), 18 * s.k)
 -- The name of a model on its beam, or below its floor
 titled(text, s) = text.font("Jost ExtraBold", 27 * s.k).spaced(0.16)
@@ -731,13 +692,12 @@ titled(text, s) = text.font("Jost ExtraBold", 27 * s.k).spaced(0.16)
 signed(text, s) = text.font("Jost Bold", 30).at(place((0, 0), s) - (0, 30))
 -- A small temple without drums, w wide. Its columns reach into the beam and into
 -- the floor, because a hairline can show where two shapes only touch.
-shrine(w, tone) = {
+shrine(w, tone) = group.ink(tone)
   eaves = 0.31w + 1                              -- the roof, above a slit
   polygon([(-0.54w, eaves), (0.54w, eaves), (0, eaves + 0.22w)])
   rect(w, 0.07w).at(0, 0.255w)
   rect(0.12w, 0.51w).at(x * w, 0) for x in [-0.37, -0.123, 0.123, 0.37]
   rect(w, 0.08w).at(0, -0.26w)
-}.ink(tone)
 -- A hidden state outside its column: a drum of the temple that stands at s
 slab(tone, s) = rect(dw * s.k, s.dh * s.k, 9 * s.k).ink(tone)
 -- Two models, one above the other, with a gap between them that begins at the
@@ -746,12 +706,11 @@ slab(tone, s) = rect(dw * s.k, s.dh * s.k, 9 * s.k).ink(tone)
 gapTall = 130
 gapAt(apart) = mix(700, 83, apart)               -- the lower edge of the gap
 gapMid(apart) = gapAt(apart) + gapTall / 2
-grounds(rim) = {
+grounds(rim) =
   rect(1080, 800).at(0, rim + gapTall + 400) #clay
   rect(1080, gapTall).at(0, rim + gapTall / 2) #black
-}
 duo(L, G, hot, upper, lower, rim, heat, copy, turned, put, waveL, waveG,
-  lowest = 1) = {
+  lowest = 1) =
   -- Until a hidden state is shown, its drum is lit by the reading like the
   -- others of its row.
   plainL = mix(black, bone, lightAt(hot.y, waveL))
@@ -774,7 +733,6 @@ duo(L, G, hot, upper, lower, rim, heat, copy, turned, put, waveL, waveG,
   slab(gold, L).at(mix(mix(from, lock, smooth(copy)), to, smooth(put, 0, 0.85)))
     .fade(smooth(copy, 0, 0.12) * (1 - smooth(put, 0.85, 1)))
     if copy > 0 and put < 1
-}
 
 -- ---------- Gemma and Llama ----------
 
@@ -787,7 +745,7 @@ gemmaAt(apart) = stand(7, mix(64, 40, apart), mix(0.95, 0.86, apart),
 llamaAt(apart) = stand(7, 40, 0.86, (0, gapAt(apart) + gapTall + 18))
 -- reread is how far Gemma has read on from the layer of the borrowed hidden
 -- state, which is the only part of a run that the swap changes.
-opening(apart, heat, copy, turned, put, waveL, waveG, reread, said) = {
+opening(apart, heat, copy, turned, put, waveL, waveG, reread, said) =
   -- Llama's ground comes down over Gemma's name
   whoItIs(said) if apart < 1
   grounds(gapAt(apart))
@@ -796,13 +754,11 @@ opening(apart, heat, copy, turned, put, waveL, waveG, reread, said) = {
     heat, copy, turned, put, waveL,
     if reread > 0 then mix(hot.y, 6, reread) else waveG,
     if reread > 0 then hot.y + 1 else 1)
-}
-whoItIs(said) = {
+whoItIs(said) =
   name = "GEMMA".font("Jost ExtraBold", 170).spaced(0.03)
   name.at(left, top)
   rising("a language model from Google".font("Jost Bold", 44)
     .at(left: -480, top: 615 - name.height - 2), said)
-}
 -- What one of them knows can't go to the other as it is
 blocked = cross.scale(1.5).at(0, gapMid(1))
 itsExample = source("the paper’s own example, its Figure 6")
@@ -811,7 +767,7 @@ conversion = "one simple conversion".font("Jost Bold", 34)
   .at(right: 0.86 * col(6, 7) - 196, y: gapMid(1)) #bone
 -- The lists of numbers of the two models, in the gap between them
 -- shake moves the two lists against each other for a moment and back.
-both(k, shake = 0) = {
+both(k, shake = 0) =
   [L, G] = [llamaAt(1), gemmaAt(1)]
   [from, to] = [drumAt(hot.x, hot.y, L), drumAt(hot.x, hot.y, G)]
   off = 16 * sin(900° * shake) * (1 - shake)
@@ -821,63 +777,54 @@ both(k, shake = 0) = {
     smooth(k, 0.5, 0.92), -off)
   source("the digits are made up").at(left: -480, y: gapAt(1) - 30)
     .fade(smooth(k, 0.8, 1))
-}
 -- A list, and a line to it from the drum that it is in
-lead(at, y, digits, count, tone, k, off = 0) = {
+lead(at, y, digits, count, tone, k, off = 0) =
   path([at, (at.x, y), (at.x - 36, y)], 14).pen(5).ink(tone)
     .draw(smooth(k, 0, 0.6))
   list(digits, count, tone, 34).at(right: at.x - 48 + off, y: y)
     .fade(smooth(k, 0.4, 1))
-}
-list(digits, count, tone, size = 28) = row(0.55size, bottom) {
+list(digits, count, tone, size = 28) = row(0.55size, bottom).ink(tone)
   "{x as +0.00}".font("Chivo Mono Bold", size) for x in digits
   "…".font("Chivo Mono Bold", size)
   "{count as 1,000} numbers".font("Jost Bold", 1.04size)
-}.ink(tone)
 
 -- The film's name, with a key that is turned once
-card(k) = {
+card(k) =
   "TURN\nOF\nMIND".font("Jost ExtraBold", 326).spaced(0.02).leading(0.84)
     .at(left, top)
   turnkey(74, smooth(k, 0.2, 0.9)).at(72, 206)
   "PLATO’S KEY: THE SHARED GEOMETRY\nOF LANGUAGE MODELS"
     .font("Jost Bold", 34).align(0).at(left: -470, y: -322)
-}
 
 -- ---------- what a hidden state is ----------
 
 alone = stand(7, 78, 1, (0, -366))
 -- nudge takes the hidden state a little way out of its place and puts it back.
-lesson(wave, gather, read, nudge = 0) = {
+lesson(wave, gather, read, nudge = 0) =
   set(alone, black, bone, hot, if nudge > 0 and nudge < 1 then black else gold,
     wave)
   titled(llama.name, alone)
   at = drumAt(6, 2, alone)
   -- What the words before it bring to the hidden state
-  for i in [4, 5] {
+  for i in [4, 5]
     from = drumAt(i, 1, alone)
     curve([from, mix(from, at, 0.5) + (0, 70), at]).pen(8).draw(gather) #bone
-  }
   -- The way of the answer through the later layers
   path([at, drumAt(6, 3, alone), drumAt(7, 4, alone),
     place((col(7, 7), crown(78) + 20), alone)], 30).pen(8).draw(read) #bone
   slab(gold, alone).at(at + (44 * sin(180° * smooth(nudge)), 0))
-}
 -- The hidden state as a list, below the headline
-callout = {
+callout =
   at = drumAt(6, 2, alone)
-  numbers = row(30, bottom) {
+  numbers = row(30, bottom).at(left: -476, y: 444)
     "{x as +0.00}".font("Chivo Mono Bold", 56) for x in starts
     "…".font("Chivo Mono Bold", 56)
-  }.at(left: -476, y: 444)
   numbers
   note("{llama.wide as 1,000} numbers").at(left: -476, y: 388)
   cable([numbers.right + (16, 0), (at.x, 444), (at.x, at.y + 44)])
-}
-cable(points) = {
+cable(points) =
   path(points, 16).pen(13) #black
   path(points, 16).pen(5) #gold
-}
 perWord = note("one for every word,").at(left: -476, y: 338)
 perLayer = note("layer by layer: {llama.layers} layers, drawn as 4")
   .at(left: -476, y: 294)
@@ -899,7 +846,7 @@ onto(p, e) = e.at + e.unit * (flat(p) - e.mid)
 -- other how much of Gemma's shape. c, t, r and m are the steps of the key, and
 -- pull is how far one corner of the shape that was left behind is pulled out.
 -- fan brings out some of the other directions up to 1, and takes them back to 2.
-space(e, way, many, other, c, t, r, m, tags = 1, pull = 0, fan = 0) = {
+space(e, way, many, other, c, t, r, m, tags = 1, pull = 0, fan = 0) =
   u = e.unit
   size = mix(1, shrink, r)
   gone = smooth(c, 0, 0.5)                       -- Llama's shape has left
@@ -909,27 +856,23 @@ space(e, way, many, other, c, t, r, m, tags = 1, pull = 0, fan = 0) = {
   polygon([onto(room * q, e) for q in
     [(-0.5, -0.5, 0), (3.1, -0.5, 0), (3.1, 2.5, 0), (-0.5, 2.5, 0)]])
     .ink(sand) if room > 0
-  for k in 1..24 {
+  for k in 1..24
     reach = (if k mod 2 == 0 then 250 else 390) + 90 * chance(k, 9)
     grown = smooth(fan, 0.03k - 0.03, 0.03k + 0.25) * (1 - smooth(fan, 1, 2))
     line(o, o + (if k > 18 then 0.6 else 1) * reach * grown * room
       * (cos(5.33° * k - 5.2°), sin(5.33° * k - 5.2°))).pen(5).ink(stone)
       if fan > 0.03k - 0.03 and fan < 2 and k != 9 and k != 18 and room > 0
-  }
-  for q in [(3.1, 0, 0), (0, 2.5, 0), (0, 0, 2.7)] {
+  for q in [(3.1, 0, 0), (0, 2.5, 0), (0, 0, 2.7)]
     arrow(o, onto(room * q, e)).pen(9) if room > 0.05
-  }
   circle(13 * room).at(o) if room > 0
-  for i in 1..3 {
+  for i in 1..3
     line(onto(route[i], e),
       onto(mix(route[i], route[i + 1], clamp(way - i + 1, 0, 1)), e))
       .pen(14).ink(clay).fade(room) if way > i - 1 and room > 0
-  }
-  for i, x in starts {
+  for i, x in starts
     "{x as +0.00}".font("Chivo Mono Bold", 40)
       .at(onto(mix(route[i], route[i + 1], 0.5), e) + beside[i]).ink(clay)
       .fade(room * smooth(way, i - 0.5, i)) if way > i - 0.5 and room > 0
-  }
   -- where Llama's shape was
   was = [onto(cA + (if k == 8 then 1 + 0.55 * pull else 1) * places[k], e)
     for k in rim]
@@ -939,10 +882,9 @@ space(e, way, many, other, c, t, r, m, tags = 1, pull = 0, fan = 0) = {
   theirPlaces = [onto(mix(cB, theirs(q, i), grown), e) for i, q in places]
   polygon([theirPlaces[k] for k in rim]).ink(sea) if other > 0
   polygon([theirPlaces[k] for k in rim]).outline(12).ink(sea) if other > 0
-  for i, q in specks {
+  for i, q in specks
     circle(0.028 * u * grown).at(onto(mix(cB, theirs(q, 10 + i), grown), e))
       .ink(mix(sea, black, 0.3)) if other > 0
-  }
   -- Llama's shape: its points, and then the figure that they make
   ours = [onto(keyed(q, c, t, r, m), e) for q in places]
   whole = smooth(many, 0.72, 1)
@@ -950,94 +892,80 @@ space(e, way, many, other, c, t, r, m, tags = 1, pull = 0, fan = 0) = {
   figure if many >= 1
   figure.clip(circle(1.7 * u * whole).at(onto(keyed((0, 0, 0), c, t, r, m), e)))
     if many > 0.72 and many < 1
-  for i, q in specks {
+  for i, q in specks
     circle(0.04 * u * size * smooth(many, 0.25 + 0.015i, 0.33 + 0.015i))
       .at(onto(keyed(q, c, t, r, m), e)).ink(mix(clay, black, 0.3 * whole))
       if many > 0.25 + 0.015i
-  }
   -- the corners of both, with the hidden state for the Russian Empire first
-  for i, at in theirPlaces {
+  for i, at in theirPlaces
     circle(min(18, (if i == 1 then 0.085 else 0.062) * u) * grown).at(at)
       if other > 0
-  }
   circle(min(12, 0.058 * u) * grown).at(theirPlaces[1]).ink(frost)
     .fade(1 - smooth(m, 0.9, 1)) if other > 0 and m < 1
-  for i, at in ours {
+  for i, at in ours
     shown = if i == 1 then smooth(way, 2.8, 3)
       else smooth(many, 0.08i - 0.06, 0.08i + 0.06)
     circle(min(if i == 1 then 23 else 17, (if i == 1 then 0.1 else 0.075) * u
       * size) * shown).at(at) if shown > 0
-  }
   circle(min(16, 0.07 * u * size) * smooth(way, 2.8, 3)).at(ours[1]) #gold
     if way > 2.8
   -- the names of Llama's points. All but three go when both shapes are in view,
   -- and the others go when the shape moves.
-  for i, name in things {
+  for i, name in things
     shown = if i == 1 then smooth(way, 2.8, 3)
       else smooth(many, 0.08i, 0.08i + 0.1)
     near = (if i > 3 then smooth(u, 170, 215) else 1) * (1 - smooth(c, 0, 0.3))
     tag(name, ours[i], if i == 8 then (-1, -0.2) else corners[i], 0.1 * u + 8,
       i == 1).fade(tags * shown * near) if tags * shown * near > 0
-  }
   -- the names of three of Gemma's points, two of them only from near. They go
   -- while Llama's shape is on its way, and are back when it has landed.
   free = min(1, 1 - smooth(c, 0, 0.3) + smooth(m, 0.75, 1))
-  for i in [1, 2, 3] {
+  for i in [1, 2, 3]
     near = (if i > 1 then smooth(u, 170, 215) else 1) * free
     tag(things[i], theirPlaces[i], turn(corners[i], turnBy), 0.085 * u + 8)
       .fade(tags * grown * near) if tags * other * near > 0
-  }
-}
 beside = [(0, -40), (78, -22), (86, 0)]          -- where each number stands
 -- The name of a point, on the side of it that looks away from the middle
-tag(name, at, out, d, over = no) = {
+tag(name, at, out, d, over = no) =
   text = name.font("Jost Bold", 27)
   y = at.y + 0.9d * unit(out).y
   text.at(left: at.x + d, y: y) if out.x >= 0 and not over
   text.at(right: at.x - d, y: y) if out.x < 0 and not over
   text.at(clamp(at.x, text.width / 2 - 490, 490 - text.width / 2), at.y + d + 12)
     if over
-}
 -- The first numbers of the list, which are the way to the point
-strip(way) = row(30, bottom) {
-  for i, x in starts {
+strip(way) = row(30, bottom).at(left, top)
+  for i, x in starts
     "{x as +0.00}".font("Chivo Mono Bold", 80)
       .ink(mix(black, clay, smooth(way, i - 1, i - 0.7)))
-  }
   "…".font("Chivo Mono Bold", 80)
-}.at(left, top)
 onlyThree = note("3 of Llama’s {llama.wide as 1,000} directions")
   .at(left: -476, y: 488)
 madeUp = source("the places are made up").at(right: 480, y: low)
 -- Whose shape is which, below each
 whose(e = shot(2), ours = "LLAMA’S SHAPE", other = "GEMMA’S SHAPE", y = -1.2,
-  tone = sea, x = 0.3) = {
+  tone = sea, x = 0.3) =
   ours.font("Jost ExtraBold", 34).spaced(0.08)
     .at(onto(cA, e) + e.unit * (x, -1.84)) #clay
   other.font("Jost ExtraBold", 34).spaced(0.08)
     .at(onto(cB, e) + e.unit * (-0.1, y)).ink(tone)
-}
 -- Two models that were trained apart, and the world that both learn about
-trained = for i, tone in [clay, sea] {
+trained = for i, tone in [clay, sea]
   shrine(132, tone).at(-414 + 160 * (i - 1), 566)
-}
 sameWorld = globe(46).at(-96, 566)
 sameShape = head("THE SAME SHAPE").at(left, top: 496)
-hypothesis = column(16, left) {
+hypothesis = column(16, left).at(left, top)
   head("THE PLATONIC\nREPRESENTATION\nHYPOTHESIS").atMost(730)
   source("Huh, Cheung, Wang and Isola, 2024")
-}.at(left, top)
 -- How Gemma's shape may differ from Llama's
 differs(n, text) = text.font("Jost ExtraBold", 84).spaced(0.03)
   .at(left, top: 615 - 88 * (n - 1)) by rising in 0.3s
-globe(r) = {
+globe(r) =
   circle(r)
   circle(r).scale(0.45, 1).outline(0.07r) #paper
   line((0, -r), (0, r)).pen(0.07r) #paper
-  for y in [-0.5r, 0, 0.5r] {
+  for y in [-0.5r, 0, 0.5r]
     line((-√(r² - y²), y), (√(r² - y²), y)).pen(0.07r) #paper
-  }
-}
 
 -- ---------- the key ----------
 
@@ -1045,41 +973,37 @@ gilt(s) = head(s).at(left, top).ink(gold) by rising in 0.3s
 -- Plato's Key, with a tooth for each of its four steps and the part of the
 -- paper's formula that the step is
 keyY = 446
-teeth(c, t, r, m) = {
+teeth(c, t, r, m) =
   tooth(1, 124, "CENTER", sub("−", "μ", "A"), c)
   tooth(2, 104, "TURN", sub("", "R", ""), t)
   tooth(3, 134, "RESCALE", sub("", "s", ""), r)
   tooth(4, 114, "SHIFT", sub("+", "μ", "B"), m)
   ring(46).pen(24).at(-434, keyY) #gold
   rect(864, 24).at(left: -390, y: keyY) #gold
-}
-tooth(n, tall, name, sign, k) = {
+tooth(n, tall, name, sign, k) =
   done = smooth(k, 0, 0.2)
   x = -246 + 206 * (n - 1)
   rect(192, tall + 8).at(x, keyY - 8 - tall / 2).ink(mix(ash, gold, done))
   name.font("Jost ExtraBold", 31).spaced(0.04).at(x, keyY - 42)
     .ink(mix(soon, black, done))
   sign.at(x, keyY - 84).ink(mix(soon, black, done))
-}
-sub(sign, letter, index) = row(5, bottom) {
+sub(sign, letter, index) = row(5, bottom)
   sign.font("Jost Bold", 34)
   letter.font("Newsreader Bold", 40)
   index.font("Jost Bold", 24)
-}
 -- The center of the space, where the key first puts the shape
-center = {
+center =
   o = onto((0, 0, 0), shot(2))
   ring(20).pen(6).at(o)
   line(o - (38, 0), o + (38, 0)).pen(6)
   line(o - (0, 38), o + (0, 38)).pen(6)
-}
 -- Two sides of Llama's shape and the angle between them, before the key and after
-measures(e, show) = {
+measures(e, show) =
   k = clamp(show, 0, 1)
   kept = clamp(show - 1, 0, 1)
   -- first the sides before the key, then the same sides after it
   shown = [smooth(k, 0, 0.3), smooth(k, 0.36, 0.66)]
-  for n, g in [(ps: [cA + q for q in places], mid: cA), (ps: landed, mid: cB)] {
+  for n, g in [(ps: [cA + q for q in places], mid: cA), (ps: landed, mid: cB)]
     at = onto(g.ps[2], e)
     from = (onto(g.ps[3], e) - at).angle
     sector(0.34 * e.unit, from - bend(places) * 1°, from).at(at).ink(gold)
@@ -1087,28 +1011,23 @@ measures(e, show) = {
     "{bend(g.ps) as 0}°".font("Jost ExtraBold", 34)
       .at(at + 0.62 * e.unit * unit(onto(g.mid, e) - at))
       .ink(if g.mid == cA then gold else black).fade(kept) if kept > 0
-    for [i, j] in sides {
+    for [i, j] in sides
       side(onto(g.ps[i], e), onto(g.ps[j], e), |g.ps[i] - g.ps[j]|,
         onto(g.mid, e), shown[n])
-    }
-  }
-}
 -- What the measured sides and the angle show, in words. They stay while the
 -- next sentence says what follows from them.
-rules(show) = column(2, left) {
+rules(show) = column(2, left).at(left: -480, top: 488)
   "EVERY DISTANCE × {shrink as 0.0}".font("Jost ExtraBold", 62).ink(gold)
     .fade(smooth(clamp(show, 0, 1), 0.72, 1))
   "EVERY ANGLE KEPT".font("Jost ExtraBold", 62).ink(gold)
     .fade(clamp(show - 1, 0, 1))
-}.at(left: -480, top: 488)
 -- A side of a shape, marked, with its length on the side away from the middle
-side(from, to, d, mid, k) = {
+side(from, to, d, mid, k) =
   out = unit(turn(to - from, 90°))
   away = if out · (mix(from, to, 0.5) - mid) < 0 then -1 else 1
   line(from, to).pen(11).ink(gold).fade(k)
   "{d as 0.00}".font("Jost ExtraBold", 34)
     .at(mix(from, to, 0.5) + 52 * away * out).ink(gold).fade(k)
-}
 forbidden = cross.scale(1.4).at(onto(cA + 1.6 * places[8], shot(3)) + (64, 16))
 notReal = source("a made-up shape: the real ones have thousands of directions")
   .at(left: -480, y: low)
@@ -1119,23 +1038,21 @@ afterTheKey = source("orange: Llama’s shape, after the key. Blue: Gemma’s")
 
 -- Two bands as on a vase with black figures: Procrustes made every guest fit
 -- his bed.
-vase(long, chop) = {
-  for y in [468, 78] {
+vase(long, chop) =
+  for y in [468, 78]
     rect(960, 8).at(0, y)
     polygon([(0, 3), (24, 3), (24, 0), (12, -20), (0, 0)])
       .at(-480 + 24k, y - 4) for k in 0..39
-  }
   band(long, 0).at(0, 122)
   band(0, 1, chop).at(0, -338)
   "TOO SHORT: STRETCHED".font("Jost ExtraBold", 32).spaced(0.06)
     .at(left: -480, y: 414)
   "TOO LONG: CUT SHORT".font("Jost ExtraBold", 32).spaced(0.06)
     .at(left: -480, y: 24)
-}
 -- One band, which stands on y = 0: the bed, a guest, and the host at its end
 bedTop = 126
 bedEnd = 492                                     -- from the middle of the head
-band(long, over, chop = 0) = {
+band(long, over, chop = 0) =
   rect(960, 8).at(0, -4)
   bed.at(-160, 0)
   body = if over > 0 then 612 else mix(330, bedEnd, smooth(long))
@@ -1144,43 +1061,38 @@ band(long, over, chop = 0) = {
   -- the rope from the feet of a guest who is too short to the host's hands
   line((-382 + body, bedTop + 30), (330, 0) + 0.8 * (turn((-78, 196),
     lean(long)) + (0, heel(long)))).pen(7) if over == 0
-}
 -- He leans back as he pulls, on the heel of his rear foot.
 lean(long) = -9° * smooth(long)
 heel(long) = -38 * sin(lean(long))
-bed = {
+bed =
   rect(540, 24, 4).at(0, bedTop - 12)
   rect(24, bedTop - 8).at(x, bedTop / 2 - 8) for x in [-240, 240]
   rect(24, 86, 4).at(-258, bedTop + 20)
   rect(110, 28, 11).at(-196, bedTop + 10)
-}
 -- A guest who lies on the bed with the head on the left: a head, a chest that
 -- narrows to the waist, and legs that are so long. The axe takes off what is over
 -- the end of the bed.
-guest(body, chop = 0) = {
+guest(body, chop = 0) =
   fall = smooth(chop, 0.3, 1)
   legs = rect(body - 140, 36, 8).at(left: 140, y: 32)
   circle(30).at(0, 52)
   circle(5).at(8, 60) #paper
   polygon([(34, 96), (34, 14), (156, 30), (156, 58)])
   path([(60, 86), (112, 132), (42, 136)]).pen(13)
-  if fall == 0 {
+  if fall == 0
     legs
     rect(22, 60, 8).at(body - 8, 44)
-  } else {
+  else
     legs.clip(rect(bedEnd, 90).at(left: 0, y: 32))
     -- the part that is too long
-    {
+    group.spin(-38° * fall).at(bedEnd + 40 * fall, 32 - 170 * fall ^ 2)
+        .fade(1 - smooth(chop, 0.75, 1))
       rect(body - bedEnd - 4, 36).at(left: -4, y: 0)
       rect(22, 60, 8).at(body - bedEnd - 8, 12)
-    }.spin(-38° * fall).at(bedEnd + 40 * fall, 32 - 170 * fall ^ 2)
-      .fade(1 - smooth(chop, 0.75, 1))
-  }
-}
 -- Procrustes, who stands at the end of the bed and faces it. He pulls a rope, or
 -- brings down an axe.
-host(long, over, chop) = {
-  {
+host(long, over, chop) = group
+  group.spin(lean(long)).at(0, heel(long))
     line((0, 150), (-34, 4)).pen(22)
     line((0, 150), (38, 4)).pen(22)
     line((-34, 4), (-72, 4)).pen(14)
@@ -1194,13 +1106,10 @@ host(long, over, chop) = {
     path([(40, 284), (-30, 236), (-78, 196)]).pen(14) if over == 0
     axe.spin(150° * smooth(chop, 0, 0.4)).at(-56, 284) if over > 0
     path([(52, 284), (84, 226), (60, 178)]).pen(14) if over > 0
-  }.spin(lean(long)).at(0, heel(long))
-}
-axe = {
+axe =
   path([(0, 0), (-8, 56), (26, 92)]).pen(14)
   line((16, 78), (72, 140)).pen(10)
   polygon([(50, 126), (90, 102), (106, 162), (72, 156)])
-}
 
 -- ---------- the twelve models ----------
 
@@ -1215,44 +1124,37 @@ plots = [(1, 2), (5, 7), (3, 4), (8, 8), (9, 9), (10, 10), (11, 11), (12, 12)]
 floors = [268, 54, -160]
 seatOf(k) = (240 * ((k - 1) mod 4) - 360, floors[floor((k - 1) / 4) + 1])
 seat(i) = seatOf(rank[i])
-tally = row(22, bottom) {
+tally = row(22, bottom).at(left, top)
   "{|models|}".font("Jost ExtraBold", 190)
-  column(0, left) {
+  column(0, left)
     "MODELS".font("Jost ExtraBold", 64).spaced(0.03)
     "{max(family)} FAMILIES".font("Jost ExtraBold", 64).spaced(0.03)
-  }
-}.at(left, top)
-twelve = for i, name in models {
-  {
+twelve = for i, name in models
+  group.at(seat(i))
     w = wideOf(i)
     shrine(w, toneOf(i)).at(0, 0.3w)
     name.font("Jost Bold", 25).at(0, -40)
     billions(params[i]).font("Jost Bold", 23).at(0, -70)
       .ink(mix(black, bone, 0.4))
-  }.at(seat(i))
-}
 billions(n) =
   if n >= 1e10 then "{n / 1e9 as 0} billion" else "{n / 1e9 as 0.0} billion"
 -- The ground of each family
-grounds12 = for plot in plots {
+grounds12 = for plot in plots
   [from, to] = [seatOf(plot.x), seatOf(plot.y)]
   rect(to.x - from.x + 200, 16, 4).at(mix(from, to, 0.5) - (0, 6))
-}
 ringed(i) = rect(226, 0.82 * wideOf(i) + 112, 14).outline(7)
   .at(seat(i) + (0, 0.41 * wideOf(i) - 36))
 -- Two of the facts, from the paper's Table 2
-facts = {
+facts =
   rect(1080, 124).at(0, -318) #black
   "8,800".font("Jost ExtraBold", 84).at(left: -480, y: -316) #gold
   "SIMPLE\nFACTS".font("Jost ExtraBold", 34).spaced(0.05).align(0).leading(1.05)
     .at(left: -214, y: -316) #bone
   fact("The capital of France is", "Paris").at(left: 0, y: -292)
   fact("The atomic number of Oxygen is", "8").at(left: 0, y: -340)
-}
-fact(ask, answer) = row(10, bottom) {
+fact(ask, answer) = row(10, bottom)
   ask.font("Jost Bold", 26).ink(soon)
   answer.font("Newsreader Italic 500", 34) #bone
-}
 
 -- ---------- the test ----------
 
@@ -1262,22 +1164,20 @@ upperAt = stand(5, 40, 0.86, (0, gapAt(1) + gapTall + 18))
 lowerAt = stand(5, 40, 0.86, (0, -366))
 -- wave is how far the lower model has read its own question, and reread how far
 -- it has read on from the layer of the borrowed hidden state.
-test(heat, copy, turned, put, wave, reread) = {
+test(heat, copy, turned, put, wave, reread) =
   grounds(gapAt(1))
   duo(upperAt, lowerAt, (4, 2), "ONE MODEL", "ANOTHER MODEL", gapAt(1), heat,
     copy, turned, put, -1, if reread > 0 then mix(2, 6, reread) else wave,
     if reread > 0 then 3 else 1)
-}
 -- A frame around the word in which two questions differ
 marked(s, i) = rect(150 * s.k, 44 * s.k, 8).outline(5)
   .at(place((col(i, s.n), base / 2 - 1), s)) #bone
 -- The way of an answer from a hidden state through the later layers to the top
-readout(s, hot, k) = {
+readout(s, hot, k) =
   at = drumAt(hot.x, hot.y, s)
   path([at + (0, s.dh * s.k / 2), drumAt(hot.x, hot.y + 1, s), drumAt(s.n, 4, s),
     place((col(s.n, s.n), crown(s.dh) + 20), s)], 30 * s.k).pen(8 * s.k).draw(k)
     #bone
-}
 howItWorks = source("the paper’s example of one test")
   .at(left: -480, y: gapMid(1)) #bone
 
@@ -1290,11 +1190,10 @@ full = 680                                       -- the height of 100 percent
 -- Three columns of five drums under a beam, which are 100 percent each, and the
 -- part of each that is filled
 -- glow lights the beam at the top, which is the ceiling of 100 percent.
-shares(a, b, c, glow = 0) = {
+shares(a, b, c, glow = 0) =
   rect(960, 12).at(0, ground - 6)
-  for n in 1..3 for d in 1..5 {
+  for n in 1..3 for d in 1..5
     rect(236, full / 5 - 8, 14).at(at3(n), ground + full * (d - 0.5) / 5) #ash
-  }
   rect(960, 14).at(0, ground + full + 11).ink(mix(ash, bone, glow))
   "100%".font("Jost ExtraBold", 34).at(right: 480, y: ground + full + 46)
     .ink(mix(soon, bone, glow))
@@ -1303,14 +1202,12 @@ shares(a, b, c, glow = 0) = {
   pillar(3, own, sea, c)
   source("the paper’s medians for 132 pairs of models; the control on 20 pairs")
     .at(left: -480, y: low)
-}
 at3(n) = 320 * (n - 2)
-pillar(n, share, tone, k) = {
+pillar(n, share, tone, k) =
   tall = max(8, full * share) * smooth(k)
   mid = tall + 9 * smooth(k, 0, 0.2)             -- the middle of its capital
   rect(236, mid).at(at3(n), ground + mid / 2).ink(tone) if k > 0
   rect(268, 2 * (mid - tall), 4).at(at3(n), ground + mid).ink(tone) if k > 0
-}
 -- What each column is, below it
 named(n) = ["a random turn,\none of five controls",
   "another model’s hidden\nstate, through the key",
@@ -1324,24 +1221,22 @@ wrongKey(k) = { key(22).at(-35, 2) }.spin(-20° - 200° * smooth(k)).at(headAt(1
 theKey = { key(22).at(-35, 2) }.at(headAt(2)).ink(gold)
 itsOwn = rect(104, 46, 9).at(headAt(3)) #sea
 -- The random turn is one of five controls
-fiveOf = for i in 1..5 {
+fiveOf = for i in 1..5
   circle(13).at(at3(1) + 40 * (i - 3), ground + 0.72 * full)
     .ink(if i == 1 then stone else mix(ash, stone, 0.4))
-}
-figure3(n, share, tone, more = "") = column(-6) {
+figure3(n, share, tone, more = "") = column(-6)
+    .at(x: at3(n), bottom: ground + max(8, full * share) + 20)
   more.font("Jost ExtraBold", 34).spaced(0.05).ink(tone) if more != ""
   "{share}".font("Jost ExtraBold", 92).ink(tone)
-}.at(x: at3(n), bottom: ground + max(8, full * share) + 20)
 byChance = figure3(1, control, stone, "AT MOST")
 byKey = figure3(2, raw, gold)
 byItself = figure3(3, own, sea)
 notAll = line((396, ground + full + 32), (478, ground + full + 60)).pen(7) #bone
-ceiling = {
+ceiling =
   y = ground + full * own + 15
   line((-480, y), (at3(3) - 134, y)).pen(6) #sea
   "THE CEILING".font("Jost ExtraBold", 34).spaced(0.08)
     .at(left: -480, y: y + 34) #sea
-}
 
 -- ---------- pair by pair ----------
 
@@ -1350,99 +1245,84 @@ bin = 2
 slot(v) = floor(v, bin)
 under(k) = count(each.take(k - 1).where(p => slot(p.v) == slot(each[k].v)))
 onRuler(v) = 18 * (v - 75)                       -- where a value is on the ruler
-ruler = {
+ruler =
   rect(960, 10).at(0, ground - 5)
-  for v in 50..100 by 10 {
+  for v in 50..100 by 10
     note("{v}%").at(onRuler(v), ground - 40)
-  }
   "how well a borrowed hidden state does, as a share of the model’s own"
     .font("Jost Bold", 27).at(left: -480, y: ground - 86)
   legend.at(left: -480, y: low)
-}
 drumOf(k) = (onRuler(slot(each[k].v) + bin / 2), ground + 16 + 28 * under(k))
-spread = for k, p in each {
+spread = for k, p in each
   rect(30, 24, 6).at(drumOf(k))
     .ink(if family[p.from] == family[p.to] then soon else bone)
-}
-midline = {
+midline =
   x = onRuler(retained)
   line((x, ground), (x, 470)).pen(8) #gold
   "{retained}%".font("Jost ExtraBold", 124).at(right: x - 26, y: 400) #gold
   "THE MIDDLE PAIR".font("Jost ExtraBold", 34).spaced(0.06)
     .at(right: x - 26, y: 312)
-}
 bestPair = first(k for k, p in each if p.from == 6 and p.to == 11)
-best = {
+best =
   at = drumOf(bestPair)
   rect(30, 24, 6).at(at) #gold
   path([at + (0, 22), (at.x, 150)]).pen(6) #gold
-  column(2, right) {
+  column(2, right).at(right: 480, bottom: 162)
     "{apartBest}%".font("Jost ExtraBold", 110).ink(gold)
     "THE BEST PAIR FROM\nDIFFERENT FAMILIES".font("Jost ExtraBold", 30)
       .spaced(0.05).align(1)
     "Gemma-2-9B to GLM-4-9B".font("Jost Bold", 28).ink(soon)
-  }.at(right: 480, bottom: 162)
-}
 -- Where the model's own hidden state would be on the ruler
-ownMark = {
+ownMark =
   at = (onRuler(100), ground + 16)
   rect(30, 24, 6).at(at) #sea
   "ITS OWN".font("Jost ExtraBold", 24).spaced(0.06).at(right: 480, y: at.y + 34)
     #sea
-}
 -- The two pairs that do better than the best are each inside one family
 better = [k for k, p in each if p.v > apartBest]
-sameFamily = {
+sameFamily =
   [l, r] = [drumOf(better[2]).x - 15, drumOf(better[1]).x + 15]
   y = ground + 16
   path([(l, y + 18), (l, y + 64), (r, y + 64), (r, y + 18)], 6).pen(5) #soon
   "SAME FAMILY".font("Jost ExtraBold", 24).spaced(0.06).at(left: l, y: y + 92)
     #soon
-}
-legend = row(12) {
+legend = row(12)
   rect(30, 24, 6) #bone
   source("a pair from different families")
   rect(30, 0)
   rect(30, 24, 6) #soon
   source("from the same family")
-}
 
 -- ---------- other converters ----------
 
-heading = {
+heading =
   rect(960, 10).at(0, ground - 5)
   source("medians of the 132 pairs, as a percentage of the model’s own")
     .at(left: -480, y: low)
-}
 -- A column of drums for each converter, and a drum for every 10 points. The
 -- columns of those that may bend sway, and the heights are exact.
 per = 5                                          -- the height of a point
 -- lit lights the best of those that may bend.
-others(sway, lit = 0) = for i, r in rivals {
-  {
+others(sway, lit = 0) = for i, r in rivals
+  group
     x = 192 * (i - 3)
     tone = if i == 1 then gold
       else if r.v == bestRival then mix(stone, bone, lit) else stone
-    for d in 0..floor(r.v / 10) {
+    for d in 0..floor(r.v / 10)
       tall = (min(r.v, 10d + 10) - 10d) * per
       rect(132, max(tall - 6, 3), 8).at(x + (if i == 1 then 0 else 9 * sway
         * sin(70° * d + 50° * i)), ground + 10d * per + tall / 2 + 3).ink(tone)
-    }
     "{r.v as 0.0}".font("Jost ExtraBold", 58).at(x, ground + r.v * per + 54)
       .ink(tone)
     r.name.font("Jost Bold", 26).align(0.5).at(x, ground - 50)
-  }
-}
 -- The height of the best, as a line from it to the column of Plato's Key
-level(k) = {
+level(k) =
   y = ground + bestRival * per + 2
   line((318, y), (mix(318, -450, smooth(k)), y)).pen(5).dashed(10, 8) #bone
     if k > 0
-}
-gain = column(0, right) {
+gain = column(0, right).at(right: 480, top: 480)
   "{bestRival - retained as +0.0}".font("Jost ExtraBold", 150)
   "FOR BENDING".font("Jost ExtraBold", 34).spaced(0.06)
-}.at(right: 480, top: 480)
 
 -- ---------- keys in a chain ----------
 
@@ -1453,13 +1333,12 @@ trio = [stand(3, 40, 0.7, (-330, -300)), stand(3, 40, 0.7, (0, -44)),
 mid = (2, 2)
 ends = [drumAt(2, 2, s) for s in trio]
 -- twice sends the hidden state through the two keys of the chain once more.
-triangle(hop, direct, idle, twice = 0) = {
+triangle(hop, direct, idle, twice = 0) =
   [A, B, C] = trio
   [a, b, c] = ends
   -- the ways, behind the temples
-  for [p, q] in [[a, b], [b, c], [a, c]] {
+  for [p, q] in [[a, b], [b, c], [a, c]]
     line(p, q).pen(5).dashed(12, 12) #soon
-  }
   passing = max(smooth(hop, 0.85, 1) * (1 - smooth(hop, 1, 1.15)),
     smooth(twice, 0.85, 1) * (1 - smooth(twice, 1, 1.15)))
   arrived = smooth(max(hop - 1, direct), 0.85, 1)
@@ -1478,99 +1357,86 @@ triangle(hop, direct, idle, twice = 0) = {
   ring(26 + 50 * smooth(direct, 0.85, 1)).pen(7).at(c).ink(gold)
     .fade(smooth(direct, 0.85, 0.9) * (1 - smooth(direct, 0.9, 1)))
     if direct > 0.85 and direct < 1
-}
 -- A way with its key, which turns as a hidden state goes through it
 -- (k2 is a second time)
-pass(from, to, k, s, k2 = 0) = {
+pass(from, to, k, s, k2 = 0) =
   at = mix(from, to, 0.5)
   circle(46).at(at) #black
   turnkey(17, smooth(k, 0.3, 0.7) + smooth(k2, 0.3, 0.7)).at(at - (38, 0)) #gold
-  for q in [k, k2] {
+  for q in [k, k2]
     slab(gold, s).at(mix(from, to, smooth(q)))
       .fade(smooth(q, 0, 0.12) * (1 - smooth(q, 0.88, 1))) if q > 0 and q < 1
-  }
-}
 chained = "{chain}".font("Jost ExtraBold", 200).spaced(0.01).at(left, top)
   .ink(gold)
-ofDirect = {
+ofDirect =
   "OF THE DIRECT KEY’S ACCURACY".font("Jost ExtraBold", 40).spaced(0.05)
     .at(left: -476, top: 392)
   source("the median of {triples as 1,000} chains of three models")
     .at(left: -476, top: 340)
-}
 
 -- ---------- one shared space ----------
 
 hub = (0, 72)
 post(i) = hub + 300 * (sin(τ * (i - 1) / 12), cos(τ * (i - 1) / 12))
 -- one lights some of the lines, one after the other.
-allTwelve(fewer, one = 0) = {
+allTwelve(fewer, one = 0) =
   -- a line for the two keys of each pair
-  for i in 1..12 for j in 1..12 {
+  for i in 1..12 for j in 1..12
     line(post(i), post(j)).pen(3).ink(gold)
       .fade(1 - smooth(fewer, 0, 0.6)) if i < j and fewer < 0.6
-  }
-  for n, w in [(p: 1, q: 6), (p: 3, q: 9), (p: 5, q: 12), (p: 8, q: 2)] {
+  for n, w in [(p: 1, q: 6), (p: 3, q: 9), (p: 5, q: 12), (p: 8, q: 2)]
     line(post(w.p), post(w.q)).pen(8).ink(bone)
       .fade(clamp(1 - 1.3 * |one - n|, 0, 1)) if |one - n| < 0.77
-  }
   -- one key from each model into the shared space
-  for i in 1..12 {
+  for i in 1..12
     reach = 0.16 + 0.5 * smooth(fewer, 0.3, 1)
     line(mix(post(i), hub, 0.16), mix(post(i), hub, reach)).pen(9) #gold
       if fewer > 0.3
-  }
   small(gold, 62).scale(smooth(fewer, 0.4, 1)).at(hub) if fewer > 0.4
-  for i in 1..12 {
+  for i in 1..12
     circle(56).at(post(i)) #black
     shrine(0.5 * wideOf(i), toneOf(i, stone)).at(post(i))
-  }
   head("{pairs} KEYS").at(left, top)
     .fade(1 - smooth(fewer, 0, 0.3)) if fewer < 0.3
   head("{|models|} KEYS").at(left, top).ink(gold)
     .fade(smooth(fewer, 0.3, 0.6)) if fewer >= 0.3
-}
 -- The shape of points, drawn small, in one color
 small(tone, u) = polygon([u * corners[k] for k in rim]).ink(tone)
-routed = column(4, left) {
+routed = column(4, left).at(left: -480, y: -326)
   source("through the shared space, {viaHub as 0.0%} of swaps work;")
   source("with a key for each pair at the same layers, {pairwise as 0.0%}")
-}.at(left: -480, y: -326)
 
 -- ---------- dark memories ----------
 
 navy = #173f73
 there = stand(7, 70, 0.95, (0, -366))
 -- Gemma again, and Llama's hidden state on its way into it
-recall(lit, wave, dark) = {
+recall(lit, wave, dark) =
   rect(1080, 1350).ink(mix(sea, navy, dark))
   at = drumAt(6, 2, there)
   [from, lock] = [(396, 318), (at.x, 226)]
   set(there, black, bone, hot, mix(frost, gold, smooth(lit, 0.85, 1)), wave,
     hot.y + 1)
   titled(gemma.name, there)
-  {
+  group.fade(smooth(lit, 0, 0.15)) if lit > 0
     shrine(118, clay).at(from)
     "LLAMA-3.1-8B".font("Jost ExtraBold", 24).spaced(0.1).at(from + (0, -64))
     turnkey(22, smooth(lit, 0.3, 0.5)).at(lock - (86, 0)) #gold
-  }.fade(smooth(lit, 0, 0.15)) if lit > 0
   near = mix(from - (96, 0), lock, smooth(lit, 0.05, 0.4))
   slab(gold, there).at(mix(near, at, smooth(lit, 0.45, 0.9)))
     .fade(smooth(lit, 0.05, 0.18) * (1 - smooth(lit, 0.9, 1)))
     if lit > 0.05 and lit < 1
-}
 -- Another way of asking, and what Gemma says then
 probe(n, how) = how.font("Jost ExtraBold", 40).spaced(0.05).align(0)
   .leading(1.08).at(left: -480 + 500 * (n - 1), top: 615)
 reworded = probe(1, "ASKED IN\nOTHER WORDS")
 primed = probe(2, "SHOWN THREE\nEXAMPLES FIRST")
-says(n) = row(14) {
+says(n) = row(14).at(left: -480 + 500 * (n - 1), top: 615 - reworded.height - 8)
   "St. Petersburg".font("Newsreader Italic 500", 66)
   tick
-}.at(left: -480 + 500 * (n - 1), top: 615 - reworded.height - 8)
 -- The fact inside Gemma, which it doesn't say: it is faint among the upper drums
 -- until it rises into the gable, where it is the answer.
-memory(kept, risen) = {
+memory(kept, risen) =
   up = smooth(risen)
   at = mix(place((0, rowAt(3.5, there.dh)), there),
     place((0, crown(there.dh) + 122), there), up)
@@ -1579,7 +1445,6 @@ memory(kept, risen) = {
   wide = fact.width + 40
   fact.at(at).clip(rect(wide * smooth(kept), 240)
     .at(left: at.x - wide / 2, y: at.y)) if kept > 0
-}
 term = head("DARK MEMORY").at(left, top)
 meaning(n) = ["a fact a model has stored", "but fails to recall"][n]
   .font("Jost Bold", 42).at(left: -476, top: 478 - 48 * (n - 1))
@@ -1588,49 +1453,43 @@ meaning(n) = ["a fact a model has stored", "but fails to recall"][n]
 deep = mix(sea, black, 0.62)
 blockTop = 305
 tallOf(thin) = mix(645, 110, thin)
-missed(thin) = {
+missed(thin) =
   "{cases as 1,000}".font("Jost ExtraBold", 190).spaced(0.01).at(left, top)
   "QUESTIONS THAT ONE MODEL GOT RIGHT\nAND ANOTHER GOT WRONG"
     .font("Jost ExtraBold", 31).spaced(0.05).align(0).leading(1.12)
     .at(left: -476, top: 404)
   rect(960, tallOf(thin)).at(0, blockTop - tallOf(thin) / 2) #ash
-}
 -- One of those questions, which is the film's own
-forExample = column(14, left) {
+forExample = column(14, left).at(left: 6, top: 276)
   "FOR EXAMPLE".font("Jost ExtraBold", 30).spaced(0.08).ink(soon)
   "The capital of the\nRussian Empire is".font("Jost Bold", 40).align(0)
     .leading(1.14)
-}.at(left: 6, top: 276)
-sample(n, tone, text, mark, struck) = {
+sample(n, tone, text, mark, struck) =
   y = 188 - 176n
   shrine(116, tone).at(70, y)
   said = text.font("Newsreader Italic 500", 46).at(left: 152, y: y - 4) #bone
   said
   mark.scale(0.85).at(said.right + (34, 2))
   line(said.left - (0, 4), said.right - (0, 4)).pen(5) #bone if struck
-}
-stored(thin) = {
+stored(thin) =
   tall = tallOf(thin)
   y = blockTop - tall / 2
   rect(960 * darkShare, tall).at(left: -480, y: y) #sea
   "{darkShare}".font("Jost ExtraBold", mix(132, 88, thin))
     .at(left: -456, y: y + mix(67, 0, thin)) #bone
-}
-storedAs(thin) = {
+storedAs(thin) =
   y = blockTop - tallOf(thin) / 2
   "WERE DARK\nMEMORIES".font("Jost ExtraBold", mix(46, 31, thin)).spaced(0.05)
     .align(0).leading(1.12).at(left: mix(-452, -480 + 960 * darkShare + 24,
     smooth(thin, 0, 0.35)), y: y + mix(-66, 0, smooth(thin, 0.35, 1))) #bone
-}
 -- The dark memories again, as wide as the frame, and what came back of them
-ofThose = {
+ofThose =
   polygon([(-480, 195), (-480 + 960 * darkShare, 195), (480, 110), (480, -310),
     (-480, -310)]).ink(deep)
   "OF THOSE DARK MEMORIES,".font("Jost ExtraBold", 31).spaced(0.05)
     .at(left: -456, y: 72) #bone
-}
 -- A bar that grows with k, and its number at its end
-back(n, name, share, tone, k) = {
+back(n, name, share, tone, k) =
   y = 130 - 152n
   wide = 912 * share * smooth(k)
   rect(912, 124).at(0, y) #navy
@@ -1638,113 +1497,98 @@ back(n, name, share, tone, k) = {
   "{share}".font("Jost ExtraBold", 100).at(left: -456 + wide + 24, y: y)
     .ink(tone).fade(smooth(k, 0, 0.3)) if k > 0
   name.font("Jost Bold", 30).align(0).leading(1.1).at(left: 178, y: y) #bone
-}
 byBorrowing(k) =
   back(1, "brought back\nby a borrowed\nhidden state", recovered, gold, k)
-byControl(k) = {
+byControl(k) =
   back(2, "brought back\nby the strongest\ncontrol", strongest, stone, k)
   source("the paper’s Table 6: on the question that failed, over all 132 pairs")
     .at(left: -456, y: -284) #bone
-}
 
 -- ---------- what the paper covers ----------
 
 lowly = there
-scope = {
+scope =
   set(lowly, black, bone, hot, gold, -1)
   titled(gemma.name, lowly)
   reply("St. Petersburg", lowly)
-}
 limit(n, text) = text.font("Jost ExtraBold", 84).spaced(0.03)
   .at(left, top: 615 - 88 * (n - 1))
 -- One step from the name to the answer, the words of the question, and the one
 -- hidden state that is swapped
-oneStep = {
+oneStep =
   at = drumAt(6, 2, lowly)
   end = place((col(6, 7) - 30, crown(56) + 92), lowly)
   path([at, drumAt(6, 4, lowly), end], 30).pen(9) #bone
   circle(13).at(end) #bone
-}
-english = {
+english =
   [from, to] = [place((col(1, 7) - 52, 7), lowly),
     place((col(7, 7) + 52, 7), lowly)]
   path([from + (0, 12), from, to, to + (0, 12)], 6).pen(5) #bone
-}
 single = ring(52).pen(8).at(drumAt(6, 2, lowly)) #bone
 
 -- ---------- where the shape may come from ----------
 
 -- Llama's shape on Gemma's, as they are after the key
-pair(u) = {
+pair(u) =
   theirs2 = [u * (flat(theirs(q, i)) - flat(cB)) for i, q in places]
   polygon([theirs2[k] for k in rim]).ink(sea)
   polygon([theirs2[k] for k in rim]).outline(0.09u).ink(sea)
   polygon([u * (flat(landed[k]) - flat(cB)) for k in rim]).ink(clay)
-}
-sharedShape = {
+sharedShape =
   pair(165).at(0, 222)
   "THE SHARED SHAPE".font("Jost ExtraBold", 34).spaced(0.08).at(0, 428)
-}
 -- beat makes the thing a little larger for a moment, when it is named.
 swell(beat) = 1 + 0.1 * sin(180° * smooth(beat))
-world(beat) = {
+world(beat) =
   globe(92 * swell(beat)).at(-290, -190)
   "THE WORLD".font("Jost ExtraBold", 30).spaced(0.08).at(-290, -316)
   cause((-250, -92))
-}
-web(beat) = {
+web(beat) =
   pages.scale(swell(beat)).at(290, -190)
   "WHAT THEY READ".font("Jost ExtraBold", 30).spaced(0.08).at(290, -316)
-}
 fromWeb = cause((250, -92))
 doubt = "?".font("Jost ExtraBold", 300).at(0, -186) #clay
-pages = {
+pages =
   rect(150, 184, 8).at(22, 22).ink(stone)
   rect(150, 184, 8).at(11, 11).ink(mix(stone, black, 0.5))
   rect(150, 184, 8)
-  for y in [56, 28, 0, -28, -56] {
+  for y in [56, 28, 0, -28, -56]
     line((-48, y), (if y == -56 then 4 else 48, y)).pen(7) #paper
-  }
-}
 cause(from) = arrow(from, mix(from, (0, 150), 0.55)).pen(9)
 
 -- ---------- what is next ----------
 
 -- Two models that pass a hidden state, and two that pass text
-talk(met, sent, passed) = {
+talk(met, sent, passed) =
   -- the two stand in the middle, and go up when the other two come
   up = mix(-110, 60, smooth(sent, 0, 0.25))
   [L, G] = [stand(3, 40, 0.62, (-322, up)), stand(3, 40, 0.62, (322, up))]
   [a, b] = [drumAt(2, 2, L), drumAt(2, 2, G)]
-  {
+  group.fade(met) if met > 0
     line(a, b).pen(5).dashed(12, 12) #soon
     set(L, clay, clay, mid, gold, -1)
     set(G, sea, sea, mid, mix(sea, gold, smooth(passed, 0.85, 1)), -1)
     pass(a, b, passed, L)
     "HIDDEN STATES".font("Jost ExtraBold", 44).spaced(0.05).at(0, up + 252)
       #gold
-  }.fade(met) if met > 0
   -- the same two, with text between them: what one says, the other reads
   [L2, G2] = [stand(3, 40, 0.62, (-322, -350)), stand(3, 40, 0.62, (322, -350))]
   [said, heard] = [place((0, crown(40) + 122), L2), place((0, 28), G2)]
-  {
+  group.fade(smooth(sent, 0, 0.2)) if sent > 0
     set(L2, clay, clay, mid, clay, -1)
     set(G2, sea, sea, mid, sea, -1)
     "TODAY: TEXT".font("Jost ExtraBold", 44).spaced(0.05).at(0, -36)
     "St. Petersburg".font("Newsreader Italic 500", 34).at(mix(said, heard,
       smooth(sent, 0.35, 1)) + (0, 70 * sin(180° * smooth(sent, 0.35, 1))))
       #bone
-  }.fade(smooth(sent, 0, 0.2)) if sent > 0
-}
-unknown = {
+unknown =
   pair(260).at(0, 100)
   "NOT TESTED YET".font("Jost ExtraBold", 34).spaced(0.08).at(0, -226)
-}
 
 -- ---------- the paper ----------
 
 -- The key is turned once more, slowly.
-credits(k) = {
+credits(k) =
   head("TURN OF MIND").at(left, top)
   turnkey(40, k).at(-436, 436)
   "A FILM ABOUT THE PAPER".font("Jost ExtraBold", 30).spaced(0.08)
@@ -1760,4 +1604,3 @@ credits(k) = {
     and the digits of the lists are made up to show\nthe method. The voice is
     synthetic, and the music was made\nwith ACE-Step."
     .font("Jost SemiBold", 30).align(0).leading(1.3).at(left: -476, top: -130)
-}

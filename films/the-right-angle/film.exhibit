@@ -18,8 +18,8 @@ frame(1080, 1350, 60)
 font("Archivo Bold", 40)
 paper(#18a6ee, #0b1140)
 
-film by turnover in 0.7s {
-  scene "Bathroom names" {
+film by turnover in 0.7s
+  scene "Bathroom names"
     "The standard optimizer"
       weights until "Some" + 0.6s by cut
       ground2(#night) by unfold on "optimizer" in 0.25s
@@ -75,9 +75,8 @@ film by turnover in 0.7s {
       title(loose) by hatchIn in 0.6s
     pause 2.2s
       title(0)
-  }
 
-  scene "Two weights" {
+  scene "Two weights"
     fell = 0
     valley(0°, near, dyed, close)
     settings(near) until "darker"
@@ -126,9 +125,8 @@ film by turnover in 0.7s {
       signTag(n, 0°) for n in 1..2 by pop on "only" + 0.2s every 0.2s until end
       even = 0..1 on "only" in 0.8s
       crossed = 0..1 on "equally" in 0.9s
-  }
 
-  scene "Turn the axes" by mix {
+  scene "Turn the axes" by mix
     turned = 0°
     crossed = 1
     fell = 0
@@ -206,9 +204,8 @@ film by turnover in 0.7s {
       onlySign(n, 45°) for n in 1..2 by turnIn on "own" every 0.2s until end
       even = 1 on "own" in 0.7s
       signTag(n, 45°) for n in 1..2 by pop on "own" + 0.4s until end
-  }
 
-  scene "Rotate, step, rotate back" {
+  scene "Rotate, step, rotate back"
     ground(#night)
 
     "SOAP, Muon and other recent optimizers use this:"
@@ -236,9 +233,8 @@ film by turnover in 0.7s {
       most."
       question by hatchIn in 0.6s
       spell("WHICH ROTATION?", 639, #duckling) by turnIn on "which" every 0.03s
-  }
 
-  scene "Gain and cost" {
+  scene "Gain and cost"
     slid = 0
     trip = 0
     hills(slid)
@@ -310,9 +306,8 @@ film by turnover in 0.7s {
       tiny("A PEAK", 60, 180, 626, #pool) by turnIn on "peaks" every 0.05s
         until end
       owner(2, a => peak(a), 45°, 1) by pop on "peaks" + 0.2s until end
-  }
 
-  scene "Three weights" {
+  scene "Three weights"
     n = 0
     gorges until "Turn" + 0.8s by cut
     header(120) by unfold in 0.3s until "Turn" + 0.8s by cut
@@ -374,9 +369,8 @@ film by turnover in 0.7s {
       bothMaps by rise on "these" until end
       leftTiles(2) by turnIn on "{100 * bathLeft as 0.0000}" every 0.05s until end
       leftName(2) by rise on "percent … percent" until end
-  }
 
-  scene "Weight matrices" {
+  scene "Weight matrices"
     matrix until "estimates" + 0.9s by cut
     rowTurner(k) for k in 1..6 by turnIn on "rows" every 0.05s
       until "estimates" + 0.9s by cut
@@ -415,9 +409,8 @@ film by turnover in 0.7s {
         until end
       lionDuck by turnIn on "Lion" + 0.3s in 0.5s until end
     pause 0.6s
-  }
 
-  scene "The runs" {
+  scene "The runs"
     ground(#night)
 
     "The authors trained Llama models with 134 million, 368 million and 1 billion
@@ -457,9 +450,8 @@ film by turnover in 0.7s {
       wide(1) by hatchIn in 0.7s
       wide(2) for q in 1..1 by swingUp on "{round(100 * saved(2))}" - 0.3s in 0.5s
       wide(3) for q in 1..1 by swingUp on "{round(100 * saved(3))}" - 0.3s in 0.5s
-  }
 
-  scene "The lowest loss" {
+  scene "The lowest loss"
     ground(#night)
     "BATH also ended with the lowest loss at all three sizes, though never by
       more than about 0.01."
@@ -469,9 +461,8 @@ film by turnover in 0.7s {
         by rise on "never"
       tiny("{margin(k) as 0.000}", 62, -875 + 360k, -416, #duckling)
         for k in 1..3 by turnIn on "more" every 0.2s
-  }
 
-  scene "Learning rates" {
+  scene "Learning rates"
     ground(#night)
     mountain(1) by erupt on "failed" - 0.2s in 0.5s
     mountain(3) by erupt on "SOAP's" + 0.4s in 0.8s
@@ -501,9 +492,8 @@ film by turnover in 0.7s {
       rateTag(3, (330, 460)) by turnIn on "SOAP's" + 1.1s until end
     "and AdamW had already failed at 0.008."
       rateTag(1, (74, 550)) by turnIn on "failed" + 0.2s until end
-  }
 
-  scene "What was tested" {
+  scene "What was tested"
     "These are the authors' own runs on one dataset, with models of up to a
       billion weights."
       caution until next + 0.7s by cut
@@ -534,9 +524,8 @@ film by turnover in 0.7s {
       resultRow(4, #pool) by turnIn on "final" + 0.5s every 0.05s
       resultRow(1, #duckling) by turnIn on "sooner" every 0.05s
       resultRow(4, #duckling) by turnIn on "lower" every 0.05s
-  }
 
-  scene "The post" {
+  scene "The post"
     farewell
     "The post is called BATH: A Better Basis for Descent."
       "BATH".big(262).at(0, -312) #night by turnIn on "BATH:"
@@ -554,11 +543,9 @@ film by turnover in 0.7s {
       "infinity-stars.github.io/blogs/BATH".plain(44).at(0, -488) #night by rise
       "THE RIGHT ANGLE · a film about their post".plain(38).at(0, -622) #snow
         by rise
-  }
 
   captions(30, 1, #8f9cc8).font("Archivo Bold", 50).boxed(28, 14).at(0, -575)
     #night
-}
 
 -- seconds since the film began, for what keeps moving
 clock = 0..
@@ -586,35 +573,30 @@ big(text, tall) = text.font("Archivo Expanded ExtraBold", tall).leading(1.02)
 plain(text, tall) = text.font("Archivo Bold", tall).leading(1.12)
 -- A letter of a formula with a small one at its upper right and one at its lower
 -- right. Either of them can be empty.
-sym(base, high, low, tall) = {
+sym(base, high, low, tall) =
   main = base.big(tall)
   main
   edge = main.right.x + 0.04tall
   high.big(0.46tall).at(left: edge, top: main.top.y)
   low.big(0.46tall).at(left: edge, bottom: main.bottom.y)
-}
 -- Letters are dark on light tiles and light on dark ones.
 inked(color) = if color == #night or color == #rose or color == #deep
   or color == #herb or color == #flame then #snow else #night
 
 -- A tile, z wide with the grout around it, and one with a letter
 slab(z, color) = square(0.963z, 0.065z).ink(color)
-plate(letter, z, color) = {
+plate(letter, z, color) =
   slab(z, color)
   letter.font("Archivo Expanded ExtraBold", 0.8z).ink(inked(color))
-}
 -- A name or a number on tiles that fill the width of the picture, at a height y.
 -- A space leaves its place empty.
-spell(text, y, color) = {
+spell(text, y, color) =
   z = 1080 / |letters(text)|
-  for k, letter in letters(text) if letter != " " {
+  for k, letter in letters(text) if letter != " "
     plate(letter, z, color).at(-540 + z * (k - 0.5), y)
-  }
-}
 -- The same with tiles of a given size, from a left edge on
-tiny(text, z, x, y, color) = for k, letter in letters(text) if letter != " " {
+tiny(text, z, x, y, color) = for k, letter in letters(text) if letter != " "
   plate(letter, z, color).at(x + z * (k - 0.5), y)
-}
 
 -- How things come in: a tile turns into its place, a wide strip unfolds, and a
 -- whole poster swings around the corner of the picture.
@@ -623,42 +605,37 @@ turnIn(p, k) = p.scale(max(0.001, smooth(k, 0, 0.6)), around: p.center)
 unfold(p, k) = p.scale(1, max(0.001, smooth(k)), around: p.center)
 swing(p, k) = p.spin(-90° * (1 - smooth(k)), (545, -680))
 -- The next scene comes in tile by tile, behind yellow tiles that turn.
-turnover(old, new, k) = {
+turnover(old, new, k) =
   old
   hatches(k) #duckling
   new.clip(hatches(k - 0.2))
-}
 -- A picture that comes in the same way
 hatchIn(p, k) = p.clip(hatches(1.15k))
 -- The tiles overlap a little. If they only touched, a thin line would show there.
-hatches(k) = for i in 1..4 for j in 1..5 {
+hatches(k) = for i in 1..4 for j in 1..5
   s = smooth(k, 0.055 * (i + 5 - j), 0.055 * (i + 5 - j) + 0.36)
   square(max(0.01, 274 * s)).spin(90° * (1 - s))
     .at(270 * (i - 2.5), 270 * (j - 3))
-}
 
 -- The duck is made of a few tiles, z wide each: an arch for the head, half a
 -- disc for the body, and a curved tail. It looks to the left, and its lowest
 -- point is at the origin.
-duck(z) = {
+duck(z) =
   duckHead(z).at(-z / 2, 1.5z)
   duckTail(z).at(z / 2, 1.5z)
   sector(z, 180°, 360°).at(0, z) #duckling
   sector(0.56z, 270°, 360°).at(0, z) #wing
   duckBill(z).at(-1.5z, 1.5z)
-}
-duckHead(z) = {
+duckHead(z) =
   { circle(z / 2); rect(z, 0.56z).at(0, -0.27z) } #duckling
   circle(0.09z).at(-0.12z, 0.12z) #night
-}
 duckTail(z) = polygon([(z / 2, z / 2), (z / 2, -0.55z), (-z / 2, -0.55z)]
   ++ [(-z / 2, z / 2) + polar(z, a) for a in -90°..0° by 3°]) #duckling
 duckBill(z) = sector(0.46z, 90°, 180°).at(z / 2, -0.16z) #flame
-drain(r) = {
+drain(r) =
   circle(r) #night
   circle(0.16r).at(polar(0.58r, 60° * k)) #snow for k in 0..5
   circle(0.16r) #snow
-}
 
 -- ---------- the post's numbers ----------
 
@@ -750,10 +727,9 @@ loss(w) = (5 * w.x² - 8 * w.x * w.y + 5 * w.y²) / 2
 slope(w) = (5 * w.x - 4 * w.y, -4 * w.x + 5 * w.y)
 -- Sign descent along axes that are turned: the component along each of them
 -- changes by the stride, in the direction that lowers the loss.
-heading(turned) = {
+heading(turned) =
   seen = turn(slope(start), -turned)
   turn((-sign(seen.x), -sign(seen.y)), turned)
-}
 signStep(turned) = stride * heading(turned)
 lossBefore = loss(start)
 lossAfter(turned) = loss(start + signStep(turned))
@@ -770,10 +746,9 @@ keep round(downhill, 0.01) == 0.64,
 -- The post's gain is the sum of the gradient's components along the turned axes,
 -- without their signs. Its cost is how much the loss curves along a sign step, in
 -- the direction where it curves the most.
-gain(turned) = {
+gain(turned) =
   seen = turn(slope(start), -turned)
   |seen.x| + |seen.y|
-}
 curving(d) = 5 * d.x² - 8 * d.x * d.y + 5 * d.y²
 cost(turned) = max(curving(turn((1, 1), turned)), curving(turn((1, -1), turned)))
 score(turned) = gain(turned)² / cost(turned)
@@ -815,19 +790,17 @@ keep all(|flatCost(a) - riverCost| < 0.000001 for a in 0°..90° by 1°),
 -- SOAP's rotation leaves the three axes as they are.
 soapGain(w) = |w.x| + |w.y| + 10 * |w.z|
 soapAt(0) = riverStart
-soapAt(k) = {
+soapAt(k) =
   w = soapAt(k - 1)
   w - soapGain(w) / riverCost * (sign(w.x), sign(w.y), sign(w.z))
-}
 -- BATH's keeps the sharp one and turns the two gentle ones until the gradient's
 -- components along both are equal, so that the step points at the lowest loss.
 flat(w) = (w.x, w.y)
 bathGain(w) = √2 * |flat(w)| + 10 * |w.z|
 bathAt(0) = riverStart
-bathAt(k) = {
+bathAt(k) =
   w = bathAt(k - 1)
   w - bathGain(w) / riverCost * (√2 * unit(flat(w)), sign(w.z))
-}
 -- How much is left of the loss along the first two axes
 remains(w) = |flat(w)|² / |flat(riverStart)|²
 soapLeft = remains(soapAt(12))
@@ -849,47 +822,40 @@ ground2(color) = rect(1090, 540).at(0, -135).ink(color)
 
 -- Twenty of a model's weights. A wave runs over the wall about once a second, and
 -- each tile that it turns comes out a little different.
-weights = {
+weights =
   ground(#night)
-  for i in 1..4 for j in 1..5 {
+  for i in 1..4 for j in 1..5
     beat = 0.95 * clock + 0.62 - 0.07 * (i + j)
     flat = |cos(π * smooth(beat - floor(beat), 0, 0.42))|
     value = weightAt(4j + i, floor(beat + 0.79))
-    {
+    group.scale(max(0.02, flat), 1).at(270 * (i - 2.5), 270 * (3 - j))
       slab(270, tinted(value))
       "{value as 0.00}".big(70).ink(if |value| > 0.62 then #snow else #night)
-    }.scale(max(0.02, flat), 1).at(270 * (i - 2.5), 270 * (3 - j))
-  }
-}
 weightAt(n, step) = 1.84 * (chance(n) - 0.5) + 0.07 * sin(1.9n + 1.3step)
 tinted(w) = if w < -0.62 then #rose else if w < -0.3 then #soapy
   else if w < -0.1 then #ffd3e6 else if w < 0.1 then #snow
   else if w < 0.3 then #ice else if w < 0.62 then #pool else #deep
 
-shampoo = {
+shampoo =
   rect(2400, 2900) #herb
   rect(300, 150, 34).at(0, 318) #night
   rect(190, 80).at(0, 216) #snow
   rect(860, 1300, 190).at(0, -460) #snow
   rect(860, 330).at(0, -200) #night
   "SHAMPOO".big(138).at(0, -200) #snow
-}
-soap = {
+soap =
   rect(2400, 2900) #soapy
   rect(980, 600, 230).at(0, -90) #rose
   rect(850, 470, 175).at(0, -90).outline(16) #soapy
   "SOAP".big(232).at(0, -90) #snow
   for [x, y, r] in [[-400, 290, 82], [-270, 340, 34], [430, 262, 58],
-    [-452, -520, 60], [380, -470, 112], [210, -480, 30]] {
+    [-452, -520, 60], [380, -470, 112], [210, -480, 30]]
     circle(r).at(x, y + 9 * sin(1.5 * clock + x)) #snow
-  }
-}
-bath = {
+bath =
   rect(2400, 2900) #pool
   tub
-}
 -- The tub, with water to its brim and the duck in it
-tub = {
+tub =
   duck(196).spin(2.5° * sin(2.1 * clock)).at(150, -170 + 7 * sin(2.1 * clock))
   sea(-60, #deep, 0.9)
   rect(1090, 130).at(0, -124) #deep
@@ -897,145 +863,119 @@ tub = {
   rect(1000, 200).at(0, -190) #snow
   rect(1070, 84, 42).at(0, -128) #snow
   "BATH".big(262).at(0, -312) #night
-}
 -- A row of round waves that drift, with their feet at a height y
-sea(y, color, pace) = for k in -1..6 {
+sea(y, color, pace) = for k in -1..6
   sector(110, 0°, 180°).scale(1, 0.5)
     .at(-650 + 216k + (22 * pace * clock) mod 216, y).ink(color)
-}
 
 -- Things in a bathroom, one on each tile
-things = for i in 1..4 for j in 1..5 {
-  {
+things = for i in 1..4 for j in 1..5
+  group.at(270 * (i - 2.5), 270 * (3 - j))
     slab(270, thingTone[4j - 4 + i])
     thing(thingOn[4j - 4 + i])
-  }.at(270 * (i - 2.5), 270 * (3 - j))
-}
 thingOn = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 2, 13, 4, 14, 3, 15, 5, 1]
 thingTone = [#herb, #snow, #duckling, #pool, #soapy, #deep, #lilac, #snow,
   #flame, #pool, #ice, #herb, #soapy, #duckling, #ice, #flame, #deep, #snow,
   #lilac, #pool]
-thing(1) = {
+thing(1) =
   rect(50, 30, 6).at(0, 92) #night
   rect(30, 20).at(0, 70) #snow
   rect(130, 170, 34).at(0, -20) #snow
   rect(130, 62).at(0, -22) #night
-}
-thing(2) = {
+thing(2) =
   rect(186, 104, 46).at(0, -14) #rose
   rect(146, 66, 28).at(0, -14).outline(7) #snow
   circle(16).at(-58, 66) #pool
   circle(9).at(-28, 82) #pool
-}
-thing(3) = {
+thing(3) =
   path([(-20, -84), (-20, 30), (60, 30), (60, -6)], 34).pen(34) #night
   rect(90, 24, 12).at(-20, 82) #night
   rect(20, 50).at(-20, 56) #night
   waterDrop(20).at(60, -56) #deep
-}
 thing(4) = duck(74).at(12, -78)
-thing(5) = {
+thing(5) =
   rect(40, 190, 20).spin(-45°) #night
   rect(26, 76, 6).at(-20, 56).spin(-45°) #snow
-}
-thing(6) = {
+thing(6) = group
   waterDrop(62).at(0, -20) #ice
-}
-thing(7) = {
+thing(7) =
   rect(200, 60, 14).at(0, 44) #night
   rect(14, 96, 6).at(-86 + 28.6k, -12) #night for k in 0..6
-}
 thing(8) = drain(88)
-thing(9) = {
+thing(9) =
   rect(150, 176, 12) #snow
   rect(150, 22).at(0, 40) #night
   rect(150, 22).at(0, -4) #night
   rect(200, 20, 10).at(0, 92) #night
-}
-thing(10) = {
+thing(10) =
   circle(92) #snow
   circle(74) #ice
   { rect(26, 200); rect(12, 200).at(34, 0) }.spin(-35°).clip(circle(74)) #snow
-}
-thing(11) = {
+thing(11) =
   rect(178, 116, 26) #duckling
   circle(r).at(x, y) #wing for [x, y, r] in [[-54, 24, 13], [-8, -20, 17],
     [44, 22, 11], [58, -28, 9], [-50, -30, 9]]
-}
-thing(12) = {
+thing(12) =
   sector(86, 0°, 180°).at(0, 14) #snow
   rect(22, 60).at(0, 104) #snow
   rect(9, 34, 4).at(-60 + 30k, -20 - 22 * (k mod 2)) #snow for k in 0..4
   rect(9, 34, 4).at(-60 + 30k, -72 - 12 * (k mod 2)) #snow for k in 0..4
-}
-thing(13) = {
+thing(13) =
   circle(80).at(18, 6) #snow
   circle(28).at(18, 6) #night
   rect(62, 90).at(-66, -40) #snow
-}
-thing(14) = {
+thing(14) =
   rect(190, 78, 39).at(0, -36) #snow
   rect(210, 24, 12).at(0, 6) #snow
   circle(r).at(x, y) #ice for [x, y, r] in [[-50, 38, 24], [-10, 46, 32],
     [36, 36, 22]]
-}
-thing(15) = {
+thing(15) =
   circle(56).at(-28, -20).outline(16) #pool
   circle(34).at(48, 40).outline(13) #rose
   circle(17).at(56, -46).outline(9) #herb
-}
-waterDrop(r) = {
+waterDrop(r) =
   circle(r)
   polygon([(-0.94r, 0.34r), (0, 2.2r), (0.94r, 0.34r)])
-}
 
 -- A model's training text, cut into 100 tiles, which look like pages
-pages(from, to) = for n in from..to {
-  {
+pages(from, to) = for n in from..to
+  group.at(inRows(n, 10, 108) + (0, 621))
     slab(108, #snow)
     rect(66, 7, 3).at(0, 21) #9db4e0
     rect(66, 7, 3).at(0, 7) #9db4e0
     rect(66, 7, 3).at(0, -7) #9db4e0
     rect(38, 7, 3).at(-14, -21) #9db4e0
-  }.at(inRows(n, 10, 108) + (0, 621))
-}
-source = {
+source =
   rect(1090, 280).at(0, -345) #night
   "BATH: A Better Basis for Descent".plain(52).at(0, -290) #snow
   "a blog post by Ge, An, Liu, Ma, Zhang and Li, 2026".plain(36)
     .at(0, -360) #ice
-}
 
 -- The title is a wall of 5 by 6 tiles. While it is loose, every tile is turned
 -- the wrong way, and only at the right angle do they make a picture.
-title(loose) = {
+title(loose) =
   ground(#pool)
   rect(1090, 60).at(0, -660) #0a3f9f
-  for r in 1..6 for c in 1..5 {
+  for r in 1..6 for c in 1..5
     n = 5 * (r - 1) + c
     late = 0.5 * chance(n, 7) + 0.1
     k = 1 - spring(clamp((1 - loose - late) / 0.4, 0, 1))
     wrong = 90° * (1 + floor(3 * chance(n, 3))) + 16° * sin(0.9 * clock + n)
     titleTile(r, c).spin(wrong * k).at(216 * (c - 3), 216 * (3.5 - r))
-  }
-}
 titleTile(r, c) = if r == 5 then wave(#pool, #deep)
   else if r == 6 then wave(#deep, #0a3f9f)
   else if r == 1 then [slab(216, #pool), slab(216, #pool), duckBill(216),
     duckHead(216), duckTail(216)][c]
-  else if r == 2 and c == 4 then {
+  else if r == 2 and c == 4 then group #duckling
     sector(216, 180°, 270°).at(108, 108)
     rect(4, 214).at(108, 0)
-  } #duckling
-  else if r == 2 and c == 5 then {
+  else if r == 2 and c == 5 then
     sector(216, 270°, 360°).at(-108, 108) #duckling
     sector(121, 270°, 360°).at(-108, 108) #wing
-  }
   else plate(["", "THE", "RIGHT", "ANGLE"][r].letters[c], 216, #snow)
-wave(back, front) = {
+wave(back, front) =
   square(217).ink(back)
   { sector(108, 0°, 180°); rect(217, 6) }.at(0, -108).ink(front)
-}
 
 -- ---------- the valley ----------
 
@@ -1056,7 +996,7 @@ seenFrom(near) = mix(middle, (0, 34), near)
 eye = (174, 160)
 grown(close) = 1 + 0.62close
 seen(p, close) = eye + grown(close) * (p - eye)
-valley(turned, near, dyed, close) = ground(#snow).fill(p => {
+valley(turned, near, dyed, close) = ground(#snow).fill p =>
   at = middle + (eye + (p - eye) / grown(close) - seenFrom(near)) / zoomed(near)
   q = turn(at - home, -turned) / side
   mid = floor(q) + (0.5, 0.5)
@@ -1065,15 +1005,13 @@ valley(turned, near, dyed, close) = ground(#snow).fill(p => {
   spread = smooth(11 * dyed - |mid - (-0.5, 0.5)|, 0, 1.5)
   fine = pixel / side / zoomed(near) / grown(close)
   mix(mix(#ice, water(level), spread), #snow, smooth(|off| - 0.065, -fine, fine))
-})
 -- Six blues, from a low loss to a high one
-water(level) = {
+water(level) =
   a = mix(#0a1f6b, #0b3fae, over(level, 0.12))
   b = mix(a, #0c6fe0, over(level, 0.34))
   c = mix(b, #18a6ee, over(level, 0.7))
   d = mix(c, #6fcdfb, over(level, 1.3))
   mix(d, #bfe8ff, over(level, 2.4))
-}
 over(x, limit) = smooth(x, limit, limit + 0.001)
 
 -- What the tiles in the picture stand for, 6 to a row: a setting of the two
@@ -1083,16 +1021,14 @@ midAt(k) = home + side * (cellAt(k) + (0.5, 0.5))
 weightsAt(k) = (midAt(k) - sink) / K
 -- The numbers of the other tiles come up once the camera is almost there. If they
 -- rushed past, that would flash.
-settings(near) = {
-  {
+settings(near) = group.scale(zoomed(near)).at(seenFrom(near))
+  group.at(midAt(k) - middle)
+      .fade(if |midAt(k) - middle| < 1 then 1 else 1 - smooth(near, 0.02, 0.3))
+      for k in 1..48
     "{weightsAt(k).x as 0.0}".big(62).at(0, 34) #night
     "{weightsAt(k).y as 0.0}".big(62).at(0, -47) #night
-  }.at(midAt(k) - middle)
-    .fade(if |midAt(k) - middle| < 1 then 1 else 1 - smooth(near, 0.02, 0.3))
-    for k in 1..48
   "weight 1".plain(12).at(0, 77).fade(near) #night
   "weight 2".plain(12).at(0, -5).fade(near) #night
-}.scale(zoomed(near)).at(seenFrom(near))
 lossOn(k) = "{loss(weightsAt(k)) as 0.0}".big(66).at(midAt(k))
   .ink(if loss(weightsAt(k)) < 1.3 then #snow else #night)
 
@@ -1102,7 +1038,7 @@ dropIn(p, k) = p.at(0, 900 * (1 - smooth(k, 0, 0.55))
   + 46 * sin(π * clamp((k - 0.55) / 0.45, 0, 1)))
 
 -- A flat arrow with a light border, so that it stands out on every blue
-bolt(from, to, thick, color) = {
+bolt(from, to, thick, color) =
   way = unit(to - from)
   out = (-way.y, way.x)
   head = min(2.2thick, |to - from|)
@@ -1112,7 +1048,6 @@ bolt(from, to, thick, color) = {
     from - thick / 2 * out])
   body.outline(0.6thick) #snow
   body.ink(color)
-}
 
 -- In the closer view, the duck stands here, and one unit of a weight is Z pixels.
 -- Every step is as long as the diagonal of a tile.
@@ -1126,45 +1061,38 @@ falling(k, bold) = bolt(stand, stand + k * down, 32 + 16bold, #herb)
   if k > 0.02
 -- Its two components along the axes, which are turned. While even goes to 1, each
 -- of them is divided by its own size, and then both are as long as a tile.
-component(n, turned) = {
+component(n, turned) =
   seen = turn(-slope(start), -turned)
   [seen.x, seen.y][n]
-}
-partWay(n, turned, even) = {
+partWay(n, turned, even) =
   size = component(n, turned)
   long = mix(Z * learning * size, Z * stride * sign(size), even)
   turn([(long, 0), (0, long)][n], turned)
-}
-parts(turned, even, k) = {
+parts(turned, even, k) =
   tips = [partWay(n, turned, even) for n in 1..2]
-  for tip in tips {
+  for tip in tips
     line(stand + tip, stand + tips[1] + tips[2]).pen(8).dashed(20, 16) #snow
       if k == 1
-  }
   for tip in tips { bolt(stand, stand + k * tip, 23, #night) if k > 0.02 }
-}
 -- While the axes turn, one component goes through 0 to the other side of the
 -- duck. Its number is gone for that moment.
-partTag(n, turned) = {
+partTag(n, turned) =
   size = component(n, turned)
   way = sign(size) * polar(1, turned + 90° * (n - 1))
   tagged("{size as +0.00}").hold(0.1s).fade(smooth(|size|, 0.2, 0.7))
     .at(stand + partWay(n, turned, 0) + (104 * way.x, 58 * way.y))
-}
 -- Sign descent keeps only its sign.
-signTag(n, turned) = {
+signTag(n, turned) =
   size = component(n, turned)
   way = sign(size) * polar(1, turned + 90° * (n - 1))
   "{sign(size) as +0}".big(46).ink(#night).boxed(16, 10)
     .at(stand + partWay(n, turned, 1) + (84 * way.x, 58 * way.y)) #duckling
-}
 -- What AdamW makes of a component in its first step, when the average holds only
 -- the square of this component
-shrunk(n, turned) = {
+shrunk(n, turned) =
   size = component(n, turned)
   tiny("{size as +0.00}÷{|size| as 0.00}", 1080 / 13, -540, 576 - 83 * (n - 1),
     #snow)
-}
 onlySign(n, turned) = tiny("={sign(component(n, turned)) as +0}", 1080 / 13,
   -540 + 10 * 1080 / 13, 576 - 83 * (n - 1), #duckling)
 
@@ -1175,10 +1103,9 @@ walker(turned, fell, crossed, close) = duck(98).flip
 -- The tile whose diagonal is the sign step, and the way that the duck has gone
 stepTile(turned) = slab(Z * stride, #flame).spin(turned)
   .at(stand + Z * signStep(turned) / 2)
-stepWay(turned, crossed) = {
+stepWay(turned, crossed) = group if crossed > 0.02
   line(stand, stand + crossed * Z * signStep(turned)).pen(26) #snow
   circle(26).at(stand) #snow
-} if crossed > 0.02
 
 -- The floor of the valley, and a line across it under the duck
 valleyLine = line(seen(place((-0.9, -0.9)), 1), seen(place((1.62, 1.62)), 1))
@@ -1187,22 +1114,20 @@ under = seen(place((0.85, 0.85)), 1)
 acrossLine = line(under + polar(420, 135°), under - polar(420, 135°)).pen(13)
   .dashed(38, 26) #snow
 -- How the loss curves along the floor and across it, drawn to one scale
-bent(n) = {
+bent(n) = group.at([-336, 236][n], 584)
   sharp = [1, 9][n]
   tiny("{sharp}", 128, -128, 0, #duckling)
   "curvature".plain(36).at(-64, -86) #snow
   wide = [0.95, 0.47][n] / 24
   path([(160 * wide * k, 80 * sharp * (wide * k)² - 66) for k in -24..24])
     .pen(13).at(196, 0) #snow
-}.at([-336, 236][n], 584)
 
 -- Where a step ends, with the loss there. All steps end on one circle around the
 -- duck.
-endsAt(way, color, level, side) = {
+endsAt(way, color, level, side) =
   circle(29).at(stand + way) #snow
   circle(20).at(stand + way).ink(color)
   tagged("{level as 0.00}").at(stand + way + side)
-}
 signEnd(turned, side) = endsAt(Z * signStep(turned), #flame,
   lossAfter(turned), side)
 gradientEnd(side) = endsAt(down, #herb, downhill, side)
@@ -1217,10 +1142,9 @@ tableHead = "one step from a loss of {lossBefore as 0.00}".plain(35)
 turnHead(c) = tiny(["0°", "45°"][c], 64, [0, 284][c], rowY(0), #snow)
 method(n) = tiny(["SIGN", "GRADIENT"][n], 64, -540, rowY(n),
   [#duckling, #herb][n])
-lossCell(n, c, color = #snow) = {
+lossCell(n, c, color = #snow) =
   after = if n == 2 then downhill else lossAfter(45° * (c - 1))
   tiny("{after as 0.00}", 64, [0, 284][c], rowY(n), color)
-}
 
 -- ---------- rotate, step, rotate back ----------
 
@@ -1229,7 +1153,7 @@ lossCell(n, c, color = #snow) = {
 -- components get the same size, and then the result is rotated back.
 opsFrom = [angle(down), angle(down) - 45°, -135°]
 opsTo = [angle(down) - 45°, -135°, -90°]
-panel(n, go) = {
+panel(n, go) = group.at(-720 + 360n, 495)
   slab(360, #ice)
   foot = (0, 122)
   line(foot - (150, 0), foot + (150, 0)).pen(8) #pool
@@ -1237,7 +1161,6 @@ panel(n, go) = {
   bolt(foot, foot + polar(232, mix(opsFrom[n], opsTo[n], go)), 32,
     [#herb, #flame, #flame][n])
   circle(20).at(foot) #night
-}.at(-720 + 360n, 495)
 panelMaths(n) = [
   row(4) { sym("Q", "T", "", 56); "g".big(56) },
   row(4) { sym("sign(Q", "T", "", 56); "g)".big(56) },
@@ -1248,40 +1171,33 @@ panelWord(n) = ["rotate", "step", "rotate back"][n].plain(42)
 
 -- Where two of them get their coordinates from, as in the post's table 1
 stripY(n) = 20 - 250 * (n - 1)
-strip(n) = {
+strip(n) =
   field(stripY(n) + 125, [#soapy, #lilac][n])
   field(stripY(n) - 125, #night) if n == 2
   tiny(["SOAP", "MUON"][n], 96, -540, stripY(n) + 77, #snow)
   "the step of".plain(38).at(left: -516, y: stripY(n) - 38) #night
   ["Adam", "sign descent"][n].big(46).at(left: -516, y: stripY(n) - 88) #night
-}
-stripBasis(n) = {
+stripBasis(n) =
   ["the eigenvectors of", "the singular vectors of"][n].plain(42)
     .at(left: -98, y: stripY(n) + 72) #night
-  [
-    row(4) {
-      sym("averaged GG", "T", "", 45); sym(" and G", "T", "", 45); "G".big(45)
-    },
-    "the momentum".big(50)
-  ][n].at(left: -98, y: stripY(n) + 8) #night
+  row(4).at(left: -98, y: stripY(n) + 8) #night if n == 1
+    sym("averaged GG", "T", "", 45); sym(" and G", "T", "", 45); "G".big(45)
+  "the momentum".big(50).at(left: -98, y: stripY(n) + 8) #night if n == 2
   ["G: the gradient of a matrix", "an average of recent gradients"][n]
     .plain(36).at(left: -98, y: stripY(n) - 60) #night
-}
 others = "also ARO, SPlus and Conda".plain(42).at(0, -404) #snow
 whichLetters = "Q: the rotation, g: the gradient".plain(42).at(0, -466) #duckling
 slideIn(p, k) = p.at(1200 * (1 - smooth(k)), 0)
 
 -- A tile that swings under the duck, a click at a time
-question = {
+question =
   ground(#pool)
-  {
+  group.spin(ticking(clock) - 45°).at(0, 250)
     slab(500, #snow).at(250, -250)
     line((0, 0), (500, -500)).pen(44) #flame
     circle(44) #flame
     circle(44).at(500, -500) #flame
-  }.spin(ticking(clock) - 45°).at(0, 250)
   duck(130).at(0, 250)
-}
 -- 15 degrees at a time, back and forth
 ticking(t) = 15° * mix(tick(floor(1.7t)), tick(floor(1.7t) + 1),
   spring(clamp((1.7t - floor(1.7t)) / 0.6, 0, 1)))
@@ -1307,11 +1223,10 @@ keep |dip(45°) - dip(44°) + 11.4| < 0.3 and |dip(46°) - dip(45°) - 11.4| < 0
 keep all(hump(-flatTurn) >= hump(a) for a in 0°..84° by 1°),
   "the hump is highest at the angle that BATH chooses, 39 degrees"
 
-axesTile(z) = {
+axesTile(z) =
   slab(z, #snow)
   bolt((-0.27z, -0.27z), (0.4z, -0.27z), 0.1z, #night)
   bolt((-0.27z, -0.27z), (-0.27z, 0.4z), 0.1z, #night)
-}
 -- How high the middle of a tile is that stands on the ground, turned
 rim = [(62, 62k / 4) for k in -4..4] ++ [(-62, 62k / 4) for k in -4..4]
   ++ [(62k / 4, 62) for k in -4..4] ++ [(62k / 4, -62) for k in -4..4]
@@ -1330,24 +1245,22 @@ atAngle(turned) = "axes at {turned / 1° as 0}°"
 
 -- The map from above in a band, while the axes turn around the duck. One unit of
 -- a weight is so many pixels wide.
-strand(lossOf, from, unit, at, turned) = rect(1090, 346).fill(p => {
+strand(lossOf, from, unit, at, turned) = rect(1090, 346).fill(p =>).at(0, 405)
   q = turn(p + (0, 405) - at, turned) / 76
   mid = floor(q) + (0.5, 0.5)
   off = (max(|q.x - mid.x| - 0.4165, 0), max(|q.y - mid.y| - 0.4165, 0))
   color = water(lossOf(from + turn(76 * mid, -turned) / unit))
   mix(color, #snow, smooth(|off| - 0.065, -pixel / 76, pixel / 76))
-}).at(0, 405)
-turnedAxes(at, turned) = {
+turnedAxes(at, turned) = group.spin(-turned).at(at)
   bolt((-130, 0), (150, 0), 17, #night)
   bolt((0, -130), (0, 150), 17, #night)
-}.spin(-turned).at(at)
 
 -- The first example: the valley above, and below it the cost, which has a dip.
 -- Raised, the ground is as high as gain² ÷ cost, which has a peak at the same
 -- angle.
 valleyDuck = (60, 446)
 peak(turned) = -104 + 400 * (score(turned) - score(45°))
-dipView(turned, raised) = {
+dipView(turned, raised) =
   up = a => mix(dip(a), peak(a), raised)
   ground(#night)
   strand(loss, start, 165, valleyDuck, turned)
@@ -1361,7 +1274,6 @@ dipView(turned, raised) = {
   below(2, "cost {cost(turned) as 0}", turned).fade(1 - raised)
   below(3, atAngle(turned), turned)
   owner(1, up, turned)
-}
 
 -- The second example: a round basin above, where the axes of weights 1 and 2
 -- turn, and below it the cost, which is flat
@@ -1376,7 +1288,7 @@ everyWay = "curvature 1\nin every direction".plain(36).ink(#snow).boxed(14, 8)
   .at(right: 526, y: 284) #night
 equalParts = "equal components, highest sum".plain(36).ink(#snow).boxed(14, 8)
   .at(right: 526, y: 262) #night
-flatView(turned) = {
+flatView(turned) =
   ground(#night)
   basin(turned)
   basinDrain
@@ -1387,10 +1299,9 @@ flatView(turned) = {
   roller(level, turned)
   below(2, "cost {riverCost}", turned)
   below(3, atAngle(turned), turned)
-}
 -- The gain, a hump that rises behind the flat cost. The negative gradient points
 -- at the lowest loss, and its two components are equally long at the top.
-humpGround = {
+humpGround =
   land(hump, #herb)
   land(level, #rose)
   "gain".big(104).at(0, -146) #snow
@@ -1398,30 +1309,25 @@ humpGround = {
   roller(level, 0°)
   below(2, "cost {riverCost}", 0°)
   below(3, atAngle(0°), 0°)
-}
-basinParts(turned) = {
+basinParts(turned) =
   basin(turned)
   basinDrain
   basinName
   tips = [205 * flatPart(n, -turned) * turn([(-1, 0), (0, -1)][n], -turned)
     for n in 1..2]
-  for tip in tips {
+  for tip in tips
     line(basinDuck + tip, basinDuck + tips[1] + tips[2]).pen(6).dashed(16, 12)
       #snow
-  }
   bolt(basinDuck, basinDuck - 205 * flat(riverStart), 22, #herb)
   for tip in tips { bolt(basinDuck, basinDuck + tip, 17, #night) }
   duck(48).at(basinDuck)
-}
-climberCost(turned) = {
+climberCost(turned) =
   below(2, "cost {riverCost}", turned)
   below(3, atAngle(turned), turned)
-}
-gainUnder(who) = {
+gainUnder(who) =
   a = [0°, -flatTurn][who]
   "gain {[soapGain(riverStart), bathGain(riverStart)][who] as 0.00}".big(46)
     .ink(#snow).boxed(14, 8).at(max(angleX(a), -396), -292) #herb
-}
 sameCost(a) = "cost {riverCost}".big(46).ink(#night).boxed(14, 8)
   .at(max(angleX(a), -396), -370) #duckling
 
@@ -1435,34 +1341,30 @@ spot(turned, far) = (hillLeft(turned) + 1040far, -400 + 575 * along(turned, far)
 hill(turned, reach) = polygon(
   [spot(turned, reach * k / 50) for k in 0..50]
   ++ [(spot(turned, reach).x, -690), (hillLeft(turned), -690)])
-hills(slid) = {
+hills(slid) =
   rect(545, 1360).at(-272, 0) #ice
   rect(545, 1360).at(272, 0) #pool
   hill(0°, 0.5195 * max(0.002, slid)) #deep
   hill(45°, 0.5195 * max(0.002, slid)) #night
-}
 -- The duck first rides one whole step. Then it goes back, and this time it stops
 -- where the loss would turn up again.
-rider(turned, slid, trip) = {
+rider(turned, slid, trip) =
   far = if trip <= 1 then min(stride, 0.5 * slid) * (1 - trip)
     else min(best(turned), 0.47 * (trip - 1))
   at = spot(turned, far)
   ahead = spot(turned, far + 0.01) - spot(turned, far)
   duck(58).flip.spin(0.55 * angle(ahead)).at(at)
-}
 -- How steeply both paths start, how sharply they bend, and how far they drop
 steep(turned) = line(spot(turned, 0),
   spot(turned, 0) + 0.17 * (1040, -575 * gain(turned))).pen(34) #herb
 bend(turned) = path([spot(turned, best(turned) + far)
   for far in -0.088..0.08 by 0.007]).pen(34) #soapy
 fallen(turned) = lossBefore - along(turned, best(turned))
-lowest(turned) = {
+lowest(turned) =
   low = spot(turned, best(turned))
   line((low.x, spot(turned, 0).y), low).pen(24) #duckling
-}
-named(what, y) = for left in [-540, 0] {
+named(what, y) = for left in [-540, 0]
   what.big(44).at(left: left + 26, y: y) #snow
-}
 -- The gain is the sum of the components without their signs.
 gainSum(turned) = ("{|component(1, turned)| as 0.000} + "
   ++ "{|component(2, turned)| as 0.000}").plain(42)
@@ -1485,25 +1387,20 @@ bestAt(turned) = tagged("{best(turned) as 0.000}")
 fallTiles(turned) = tiny("−{fallen(turned) as 0.000}", 82,
   hillLeft(turned) + 24, 398, #duckling)
 rule(text) = text.plain(48).ink(#snow).boxed(26, 14).at(0, 500) #night
-costRule = {
+costRule = group.at(0, 472)
   rect(960, 132, 14) #night
   "cost = 1 × along² + 9 × across²".plain(48).at(0, 26) #snow
   "curvature × distance², along the valley and across it".plain(36).at(0, -32)
     #snow
-}.at(0, 472)
 -- The scale of the step size, under both of them
-ruler = for left in [-540, 0] {
-  for far in [0.1, 0.2, 0.3, 0.4] {
+ruler = for left in [-540, 0]
+  for far in [0.1, 0.2, 0.3, 0.4]
     line((left + 1040far, -472), (left + 1040far, -485)).pen(5) #steel
-  }
-  for far in [0.2, 0.4] {
+  for far in [0.2, 0.4]
     "{far as 0.0}".plain(32).at(left + 1040far, -505) #steel
-  }
   "step size".plain(32).at(left: left + 12, y: -505) #steel
-}
-startsAt = for left in [-540, 0] {
+startsAt = for left in [-540, 0]
   "loss {lossBefore as 0.00}".plain(42).at(left: left + 16, y: 372) #night
-}
 
 tileSign(turned) = axesTile(104).spin(-turned)
   .at(if turned == 0° then -196 else 468, 607)
@@ -1514,63 +1411,55 @@ cellar = ground(#night)
 
 -- How the loss curves along each of the three weights, drawn to one scale: 180
 -- pixels are one unit of a weight and of the loss.
-gorges = {
+gorges =
   ground(#ice)
   gorge(1, -360, 1) #pool
   gorge(2, 0, 1) #deep
   gorge(3, 360, 10) #flame
-}
 gorge(k, middle, sharp) = polygon(
   [(middle + 180x, -320 + 90 * sharp * x²) for x in -1..1 by 0.05]
   ++ [(middle + 180, -690), (middle - 180, -690)])
-numbered(k) = {
+numbered(k) = group.at(-360 + 360 * (k - 1), 330)
   slab(170, #night)
   "{k}".big(136) #snow
   "weight".plain(46).at(0, 118) #night
-}.at(-360 + 360 * (k - 1), 330)
 -- The curvature along each of them
-curved(k) = {
+curved(k) =
   tiny(["1", "1", "10"][k], 132, [-426, -66, 228][k], -420,
     [#snow, #snow, #duckling][k])
   "curvature".plain(44).at(-360 + 360 * (k - 1), -508) #snow
-}
 
 -- The valley floor from above, once in each lane: weight 1 goes to the right and
 -- weight 2 up. The sharp third weight points out of the picture.
 laneY(who) = [405, -135][who]
-lane(who) = {
+lane(who) =
   field(laneY(who) + 270, [#soapy, #pool][who])
   field(-405, #night) if who == 2
   tiny(["SOAP", "BATH"][who], 90, -540, laneY(who) + 225, #snow)
-}
 floorAt(who, w) = (-420 + 830 * w.x, laneY(who) + 30 + 830 * w.y)
-lowestIn(who) = {
+lowestIn(who) =
   drain(46).at(floorAt(who, (0, 0, 0)))
   "the lowest loss".plain(40).at(left: -516, y: laneY(who) - 52) #night
-}
 -- The walk so far, with a tile for each step. The step is the tile's diagonal.
-walk(who, n) = {
+walk(who, n) =
   at = [soapAt, bathAt][who]
   lowestIn(who)
-  for k in 1..max(1, ceil(n)) {
+  for k in 1..max(1, ceil(n))
     from = floorAt(who, at(k - 1))
     to = floorAt(who, at(k))
     slab(max(1, |to - from| / √2), if k mod 2 == 1 then #flame else #ff8a5c)
       .spin(angle(to - from) - 45°).at((from + to) / 2)
-  }
   now = floorAt(who, mix(at(floor(n)), at(ceil(n)), n - floor(n)))
   path([floorAt(who, at(k)) for k in 0..floor(n)] ++ [now]).pen(15) #snow
   circle(17).at(floorAt(who, riverStart)) #snow
   duck(48).at(now)
-}
 -- The gradient along the first two axes while they turn. BATH stops where both
 -- parts of it are equal, and there the diagonal of the tile points at the lowest
 -- loss.
 flatTurn = angle(flat(riverStart)) - 45°
-flatPart(n, turned) = {
+flatPart(n, turned) =
   seen = turn(flat(riverStart), -turned)
   [seen.x, seen.y][n]
-}
 keep |flatPart(1, flatTurn) - flatPart(2, flatTurn)| < 0.000001,
   "BATH's turn makes the gradient's components along the flat axes equal"
 flatGain(turned) = |flatPart(1, turned)| + |flatPart(2, turned)|
@@ -1581,10 +1470,9 @@ keep |flatGain(0°) - soapGain(riverStart)| < 0.000001
 keep all(round(flatPart(n, flatTurn), 0.01) == 0.71 for n in 1..2)
   and 10 * riverStart.z == 1.25,
   "BATH's gain is 0.71 + 0.71 + 1.25, and SOAP's is 1 + 0.1 + 1.25"
-stepCount(n) = for who in 1..2 {
+stepCount(n) = for who in 1..2
   "step".big(46).at(left: -146, top: laneY(who) + 247) #night
   "{floor(n + 0.02)}".big(72).at(left: 0, top: laneY(who) + 260) #night
-}
 bothMaps = "both maps show weights 1 and 2".plain(42).at(0, -466) #snow
 -- What is left of the loss along the first two axes, in one size for both
 leftText = ["{100 * soapLeft as 0.00}%", "{100 * bathLeft as 0.0000}%"]
@@ -1598,77 +1486,67 @@ leftName(who) = "of the loss\nis left".plain(42)
 -- step. One set of tiles turns for its rows and one for its columns.
 cellSize = 1080 / 7
 cellSpot(c, r) = (-540 + cellSize * (c - 0.5), 675 - cellSize * (r - 0.5))
-matrix = {
+matrix =
   ground(#night)
-  for i in 2..7 for j in 2..7 {
+  for i in 2..7 for j in 2..7
     beat = 0.95 * clock - 0.05 * (i + j)
     value = weightAt(8j + i + 40, floor(beat + 0.79))
-    {
+    group.scale(max(0.02, |cos(π * smooth(beat - floor(beat), 0, 0.42))|), 1)
+        .at(cellSpot(i, j))
       slab(cellSize, tinted(value))
       "{value as 0.00}".big(38).ink(if |value| > 0.62 then #snow else #night)
-    }.scale(max(0.02, |cos(π * smooth(beat - floor(beat), 0, 0.42))|), 1)
-      .at(cellSpot(i, j))
-  }
-}
 rowTurner(k) = plate(letters(" ROWS ")[k], 0.86 * cellSize, #duckling)
   .spin(ticking(clock)).at(cellSpot(1, k + 1))
 columnTurner(k) = plate(letters("COLUMNS")[k], 0.86 * cellSize, #duckling)
   .spin(-ticking(clock + 0.8)).at(cellSpot(k, 1))
 -- What each of the two rotations does with the matrix, on a tile that is four
 -- cells wide
-mixes(n) = {
+mixes(n) = group
+    .at([-540 + 3cellSize, -540 + 4cellSize][n], cellSpot(1, [5, 2][n]).y)
   rect(4cellSize - 12, cellSize - 12, 10) #duckling
-  row(16) {
+  row(16) #night
     sym("Q", "", ["L", "R"][n], 66)
     ["mixes the rows", "mixes the columns"][n].big(43)
-  } #night
-}.at([-540 + 3cellSize, -540 + 4cellSize][n], cellSpot(1, [5, 2][n]).y)
 
 choreY(k) = 495 - 360 * (k - 1)
 chore(k) = field(choreY(k) + 180, [#soapy, #duckling, #flame][k])
 -- What one step does with the gradient G of a matrix W of weights. The post's
 -- formulas also have the weight decay, and they put the momentum in place of the
 -- gradient when they update the rotations.
-averages(n) = {
-  row(14) {
+averages(n) =
+  row(14).at(left: -500, y: 498 - 104 * (n - 1)) #night
     sym("C", "", ["L", "R"][n], 62)
     "← average of".plain(46)
     [
       row(4) { "G".big(62); sym("G", "T", "", 62) },
       row(4) { sym("G", "T", "", 62); "G".big(62) }
     ][n]
-  }.at(left: -500, y: 498 - 104 * (n - 1)) #night
   ["for the rows", "for the columns"][n].plain(40)
     .at(right: 516, y: 498 - 104 * (n - 1)) #night
-}
 -- Such a product, worked out for a gradient of 6 by 6 numbers: G times its
 -- transpose has a number for each pair of rows, and the other way around for each
 -- pair of columns.
 slopeAt(i, j) = 1.9 * (chance(11i + 7j + 3) - 0.5)
 pairOf(n, i, j) = if n == 1 then sum(slopeAt(i, k) * slopeAt(j, k) for k in 1..6)
   else sum(slopeAt(k, i) * slopeAt(k, j) for k in 1..6)
-product(n) = {
+product(n) = group.at(0, 146 - 352 * (n - 1))
   for c in 1..3 { rect(332, 332, 8).at(368 * (c - 2), 0) #night }
-  for c in 1..3 for i in 1..6 for j in 1..6 {
+  for c in 1..3 for i in 1..6 for j in 1..6
     value = if c == 3 then 0.6 * pairOf(n, i, j)
       else if c == n then slopeAt(i, j) else slopeAt(j, i)
     slab(54, tinted(value)).at(368 * (c - 2) + 54 * (j - 3.5), 54 * (3.5 - i))
-  }
-  for c in 1..3 {
-    {
+  for c in 1..3
+    group.at(368 * (c - 2), 0)
       rect(116, 92, 12) #night
       sym(if c == 3 then "C" else "G", if c == 3 - n then "T" else "",
         if c < 3 then "" else ["L", "R"][n], 66).at(if c == n then 0 else -14, 0)
         #snow
-    }.at(368 * (c - 2), 0)
-  }
   "×".big(50).at(-184, 0) #night
   "=".big(50).at(184, 0) #night
-}.at(0, 146 - 352 * (n - 1))
 -- The score of every rotation in the example with two weights. The duck goes up
 -- along its slope.
 climbAt(turned) = (-540 + 1080 * turned / 90°, -628 + 244 * score(turned))
-climb(k) = {
+climb(k) =
   field(-45, #pool)
   polygon([climbAt(k * 1.5°) for k in 0..60] ++ [(540, -690), (-540, -690)]) #deep
   at = climbAt(79° - 34° * k)
@@ -1678,40 +1556,32 @@ climb(k) = {
   "gain² ÷ cost".plain(44).at(left: -516, y: -92) #night
   "0°".plain(38).at(left: -520, y: -492) #snow
   "90°".plain(38).at(right: 522, y: -492) #snow
-}
 -- The post takes the derivative of the logarithm of the score. It points the same
 -- way, and QR makes the same rotation of both.
-refresh = {
-  row(14) {
+refresh =
+  row(14).at(left: -500, y: 130) #night
     sym("Q", "", "L", 62); "and".plain(46); sym("Q", "", "R", 62)
     "← QR of the derivative of".plain(46)
-  }.at(left: -500, y: 130) #night
   "gain² ÷ cost".big(62).at(left: -500, y: 28) #night
   "QR turns the derivative\ninto a rotation".plain(38).at(left: 24, y: 28) #night
-}
-turning(n) = {
+turning(n) = group.spin(ticking(clock - 0.15n)).at(316 + 140 * (n - 1), 236)
   slab(124, #snow)
   sym("Q", "", ["L", "R"][n], 72).at(-14, 0) #night
-}.spin(ticking(clock - 0.15n)).at(316 + 140 * (n - 1), 236)
-lionStep = {
-  row(10) {
+lionStep =
+  row(10).at(0, -330) #snow
     "W ← W − η".big(60); sym("Q", "", "L", 60)
-    row(4) {
+    row(4)
       "Lion(".big(60); sym("Q", "T", "L", 60); "G".big(60); sym("Q", "", "R", 60)
       ")".big(60)
-    }
     sym("Q", "T", "R", 60)
-  }.at(0, -330) #snow
   "η: learning rate, W: a weight matrix, G: its gradient".plain(40)
     .at(0, -430) #snow
-}
 -- Lion's step gives the duck a mane.
-lionDuck = {
+lionDuck = group.at(404, -236)
   { circle(23).at(polar(62, 30° * k)) for k in 0..11; circle(62) }
     .at(-41, 126) #night
   duck(82)
   sector(38, 90°, 180°).at(-82, 110) #snow
-}.at(404, -236)
 
 -- ---------- the runs ----------
 
@@ -1720,19 +1590,17 @@ short = ["AdamW", "Muon", "ARO", "SOAP", "BATH"]
 -- The three models as tiles. A tile's area goes with the number of weights, and
 -- the two larger ones fill the width.
 modelSide(k) = 1080 * √([0.134, 0.368, 1][k]) / (√0.368 + 1)
-model(k) = {
+model(k) = group.at(
+    [-540 + modelSide(1) / 2, -540 + modelSide(2) / 2, 540 - modelSide(3) / 2][k],
+    675 - modelSide(3) + [modelSide(2) + modelSide(1) / 2, modelSide(2) / 2,
+    modelSide(3) / 2][k])
   z = modelSide(k)
   square(z - 10, 14).ink([#pool, #ice, #snow][k])
   sizes[k].big([72, 118, 280][k]).at(0, [12, 20, 24][k]) #night
   "weights".plain([38, 54, 86][k]).at(0, [-52, -88, -178][k]) #night
-}.at(
-  [-540 + modelSide(1) / 2, -540 + modelSide(2) / 2, 540 - modelSide(3) / 2][k],
-  675 - modelSide(3) + [modelSide(2) + modelSide(1) / 2, modelSide(2) / 2,
-    modelSide(3) / 2][k])
-runner(who) = {
+runner(who) = group.at(-540 + 216 * (who - 0.5), -321)
   slab(216, tints[who])
   short[who].big(43).at(0, 0) #night
-}.at(-540 + 216 * (who - 0.5), -321)
 
 -- The smallest model's runs, as two hills that the loss goes down. The whole
 -- width stands for all of the tokens.
@@ -1741,45 +1609,38 @@ lossY(level) = -290 + 860 * (level - 2.6)
 runAt(run, q) = (
   tokenX(mix(checks[floor(q)], checks[ceil(q)], q - floor(q))),
   lossY(mix(run[floor(q)], run[ceil(q)], q - floor(q))))
-runHill(run, drawn) = {
+runHill(run, drawn) =
   q = 1 + 26 * max(0.001, drawn)
   now = runAt(run, q)
   edge = if drawn >= 1 then 545 else now.x
   polygon([(-545, 7000)] ++ [runAt(run, k) for k in 1..floor(q)]
     ++ [now, (edge, now.y), (edge, -690), (-545, -690)])
-}
-runs2(first, second) = {
+runs2(first, second) =
   ground(#night)
   runHill(adamwRun, first) #steel
   runHill(bathRun, second) #pool if second > 0
-}
 -- The duck goes down BATH's hill, and stops where AdamW ended.
-slider(second) = {
+slider(second) =
   q = min(crossing, 3.2 + 23.8 * second)
   ahead = runAt(bathRun, q + 0.05) - runAt(bathRun, q)
   duck(66).flip.spin(0.6 * angle(ahead)).at(runAt(bathRun, q))
-}
 goal = line((-545, lossY(adamwEnd)), (545, lossY(adamwEnd)))
   .pen(8).dashed(26, 18) #snow
 -- From where BATH is as low as AdamW at the end, to the end
-saving = {
+saving =
   at = tokenX(reached)
   line((at, lossY(adamwEnd)), (at, -442)).pen(12) #duckling
   circle(20).at(at, lossY(adamwEnd)) #duckling
-}
 
 -- The three savings, one below the other
 wideY(k) = 495 - 360 * (k - 1)
-wide(k) = {
+wide(k) =
   rect(1200, 361).at(0, wideY(k)) #night
-  for j, letter in letters("{round(100 * saved(k))}%") {
-    {
+  for j, letter in letters("{round(100 * saved(k))}%")
+    group.at(-360 + 360 * (j - 1), wideY(k))
       slab(360, #duckling)
       letter.big(300) #night
-    }.at(-360 + 360 * (j - 1), wideY(k))
-  }
   "{sizes[k]} weights".plain(46).at(left: -518, top: wideY(k) + 162) #night
-}
 swingUp(p, k) = p.at(0, -1000 * (1 - smooth(k)))
 
 -- ---------- the lowest loss ----------
@@ -1787,22 +1648,19 @@ swingUp(p, k) = p.at(0, -1000 * (1 - smooth(k)))
 -- The five last losses of each size, from the highest to the lowest
 ranked(k) = sort([1..5], who => -ends[k][who])
 rankSpot(k, place) = (-360 + 360 * (k - 1), 490 - 178 * (place - 1))
-rankTile(k, place) = {
+rankTile(k, place) = group.at(rankSpot(k, place))
   who = ranked(k)[place]
   rect(350, 168, 12).ink(tints[who])
   short[who].plain(40).at(left: -156, top: 70) #night
   "{ends[k][who] as 0.000}".big(76).at(0, -26) #night
-}.at(rankSpot(k, place))
-ranking(n) = {
+ranking(n) =
   k = floor((n - 1) / 5) + 1
   place = (n - 1) mod 5 + 1
   "{sizes[k]} weights".plain(50).at(-360 + 360 * (k - 1), 624) #snow
     if place == 1
   rankTile(k, place)
-}
-best3(k) = {
+best3(k) = group.at(rankSpot(k, 5))
   rect(350, 168, 12).outline(14) #duckling
-}.at(rankSpot(k, 5))
 
 -- ---------- learning rates ----------
 
@@ -1810,11 +1668,10 @@ best3(k) = {
 -- high it is stands for the last loss.
 rateX(rate) = -540 + 135 * (rate / 0.002 - 0.5)
 lastY(level) = -200 + 790 * (level - 2.6)
-heat(k) = {
+heat(k) = group.at(rateX(0.002k), -405)
   slab(135, [#fff0b8, #ffe072, #ffd21c, #ffb000, #ff8f1a, #ff6a1c, #ff4b1c,
     #d9261a][k])
   "{0.002k as 0.000}".big(34) #night
-}.at(rateX(0.002k), -405)
 -- An optimizer's last losses as a mountain, as wide as the post has runs.
 -- AdamW's goes out of the picture.
 ran(who) = [k for k in 1..8 if sweeps[who][k] > 0]
@@ -1841,17 +1698,15 @@ hopper(hop) = duck(52).flip.spin(-360° * smooth(hop))
 boardY(row) = [492, 312, -10, -190][row]
 result(row) = ["{saved(2, 4) as 0.0%}", "{saved(2, 5) as 0.0%}",
   "{ends[2][4] as 0.000}", "{ends[2][5] as 0.000}"][row]
-resultRow(row, color) = {
-  {
+resultRow(row, color) =
+  group.at(-450, boardY(row))
     slab(180, color)
     ["SOAP", "BATH"][(row - 1) mod 2 + 1].big(44) #night
-  }.at(-450, boardY(row))
   tiny(result(row), 180, -360, boardY(row), color)
-}
 
 -- ---------- the post ----------
 
-farewell = {
+farewell =
   ground(#pool)
   duck(158).spin(2.5° * sin(2.1 * clock)).at(150, -170 + 7 * sin(2.1 * clock))
   sea(-60, #deep, 0.9)
@@ -1859,6 +1714,5 @@ farewell = {
   rect(1000, 480, 200).at(0, -330) #snow
   rect(1000, 200).at(0, -190) #snow
   rect(1070, 84, 42).at(0, -128) #snow
-}
 crew = "Yuze Ge, Kang An, Yuxing Liu,\nShiqian Ma, Tong Zhang, Jiaxiang Li"
   .plain(52).align(0.5).at(0, -254) #night

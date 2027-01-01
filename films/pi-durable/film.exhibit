@@ -9,8 +9,8 @@ frame(1080, 1350, 60)
 font("IBM Plex Sans Bold", 50)
 off
 
-film by fromTop in 0.34s {
-  scene "Nine kills" {
+film by fromTop in 0.34s
+  scene "Nine kills"
     now = 0s..
     recording(now)
 
@@ -20,18 +20,16 @@ film by fromTop in 0.34s {
     "We killed it nine times, as if its server had crashed."
     "It still fixed a bug, ran the build and posted a message to the team,"
       title("It still finished\nthe job")
-      row(16) {
+      row(16).at(left, -390) until end
         done("bug fixed") by pop on "bug"
         done("build passed") by pop on "build"
         done("message sent") by pop on "message"
-      }.at(left, -390) until end
     "and the whole thing took less than two minutes."
       title("Done in {finished as 0:00}")
       "everything it saved".at(left, 55) on "thing"
       everything(0..1 in 0.9s) by cut
-  }
 
-  scene "An agent that saves nothing" {
+  scene "An agent that saves nothing"
     pictures until next by cut
     tally(9 + ended)
 
@@ -47,10 +45,9 @@ film by fromTop in 0.34s {
       ended = 0..1 on "killed" in 0.3s
     "it started over. “Let's explore the repository.”"
       title("It starts over") on "started over" until "On the fourth"
-      {
+      group until next - 0.2s
         process(yellow) by flood on "started"
         writes("Let's explore the repository.") on "“Let's"
-      } until next - 0.2s
     "“Let's explore the repos |"
       ended = 2 in 0.3s
       attempt("Let's explore the repos", purple)
@@ -79,9 +76,8 @@ film by fromTop in 0.34s {
     "it still hadn't started the build."
       ended = 15 on "started" in 0.3s by 1
       notDone("build: not started").at(right, 550) by pop on "still"
-  }
 
-  scene "The file" {
+  scene "The file"
     tally(24)
 
     "The first agent saves everything it does to a file."
@@ -132,9 +128,8 @@ film by fromTop in 0.34s {
       audience
       piDurable.inHoles(55).fit(960).at(0, -120)
       sight.at(230, -120) by pop on "break"
-  }
 
-  scene "Killed at the worst moment" {
+  scene "Killed at the worst moment"
     tally(kills)
 
     "So we gave the agent a longer job,"
@@ -178,9 +173,8 @@ film by fromTop in 0.34s {
     "to run the test again."
       "failures: 0/25".code(108).at(left) on "again"
       newTests(0..25 in 0.8s)
-  }
 
-  scene "Waiting for a build" {
+  scene "Waiting for a build"
     tally(25)
     buildServer(building)
 
@@ -215,9 +209,8 @@ film by fromTop in 0.34s {
       title("and carries on")
       written = 84 in 1.2s
       small { punch }
-  }
 
-  scene "Copied to Argentina" {
+  scene "Copied to Argentina"
     tally(25)
 
     "After that, somebody had to approve the merge,"
@@ -251,9 +244,8 @@ film by fromTop in 0.34s {
     "and merged the branch."
       + checked("merged", 76).boxed(24, 0).at(-245, -110) #white
         by pop on "merged"
-  }
 
-  scene "Did the message go out?" {
+  scene "Did the message go out?"
     tally(kills)
 
     "The last thing the agent had to do was tell the team."
@@ -295,9 +287,8 @@ film by fromTop in 0.34s {
     "Then we killed fifty agents, each one right after it had sent its message."
       kills = 78 on "fifty agents" in 2.5s
       heading("50 agents, each killed\nafter sending its message")
-      fifty {
+      fifty
         if i <= kills - 28 then dead() else tile(orange, [mail]) for i in 1..50
-      }
     "When they started up again,"
       heading("All 50 start\nup again")
       fifty { dead() for i in 1..50 }
@@ -305,19 +296,16 @@ film by fromTop in 0.34s {
     "most of them checked the team's channel to see if the message was there,"
       heading("37 of them checked\nthe channel first")
       fifty { tile(blue, [mail]) for i in 1..50 }
-      fifty {
+      fifty by wipe every 0.04s on "checked"
         tile(blue, if sent == 2 then [mail] else [mail, tick])
           for sent in messages
-      } by wipe every 0.04s on "checked"
     "but thirteen of them sent it again without looking."
       title("13 of 50 sent it again")
-      fifty {
+      fifty
         if sent == 2 then tile(blue, [mail, mail])
           else tile(blue, [mail, tick]).fade(0.4) for sent in messages
-      }
-  }
 
-  scene "An ID on each message" {
+  scene "An ID on each message"
     tally(kills)
 
     "You can prevent that by having your tool put an ID on each message."
@@ -331,11 +319,10 @@ film by fromTop in 0.34s {
       rolling
     "and saves it on the tape,"
       title("Save a random ID\nbefore sending")
-      {
+      group until "We killed" + 0.1s by cut
         small { tape { rows(blue, idRow - 58, 58) } } on "saves"
         teamChannel(noMessage) by slide(right) on "saves"
         idTag.onTape
-      } until "We killed" + 0.1s by cut
     "and then it sends the message with that ID on it."
       title("Send the ID\nwith the message")
       teamChannel(post) by cut on "message with"
@@ -352,10 +339,9 @@ film by fromTop in 0.34s {
     "We killed a hundred more agents that used an ID,"
       kills = 78..178 on "hundred" in 0.5s
       heading("100 more agents killed")
-      hundred {
+      hundred by split in 0.5s
         if i <= kills - 78 then dead(narrow) else tile(blue, [mail], narrow)
           for i in 1..100
-      } by split in 0.5s
     "and the team got one message from each of them."
       heading("One message from each")
       hundred { dead(narrow) for i in 1..100 }
@@ -369,9 +355,8 @@ film by fromTop in 0.34s {
       heading("The team got\none message")
       longReport
       strip("second copy, same ID: ignored".size(54))
-  }
 
-  scene "Two hours and 65 seconds" {
+  scene "Two hours and 65 seconds"
     tally(178..182 after 0.3s in 0.7s)
     longerJob(now, together)
 
@@ -387,19 +372,17 @@ film by fromTop in 0.34s {
       title("2 h 23 min")
       note("from start to finish")
       runningTime on "sixty-five"
-  }
 
-  scene "Stopping costs little" {
+  scene "Stopping costs little"
     tally(182)
 
     "Because an agent can stop and start like that,"
       punched = 28..40 in 3.6s
       process(orange) until "new" by flood in 0.6s
-      {
+      group until "And if" by cut
         title("Deploy new code\nin the middle of a job")
         version(release)
         tape { twoVersions(punched) }
-      } until "And if" by cut
       punch
     "you can deploy a new version of your code"
       process(blue) by flood on "version" + 0.3s until "And if" by cut
@@ -416,9 +399,8 @@ film by fromTop in 0.34s {
     "so it costs you very little."
       passed = ..3.2
       title("Waiting three days\ncosts very little")
-  }
 
-  scene "Three thousand kills" {
+  scene "Three thousand kills"
     tally(kills + more)
 
     "Then we tried harder to break pi-durable."
@@ -453,9 +435,8 @@ film by fromTop in 0.34s {
     "and pi-durable opened every one of them at the last complete save."
       title("Every one opened at\nthe last complete save")
       opened(0..59095 on "pi-durable" in 1.2s)
-  }
 
-  scene "The POSIX of agent programming" {
+  scene "The POSIX of agent programming"
     paper(white, black)
     tally(3332)
 
@@ -472,9 +453,8 @@ film by fromTop in 0.34s {
       promises by fromTop
     "The people who make pi-durable say it's still experimental."
       readme by fromTop
-  }
 
-  scene "Where to get it" {
+  scene "Where to get it"
     tally(3332)
     "pi-durable".code(160).at(left)
 
@@ -491,12 +471,10 @@ film by fromTop in 0.34s {
       "Drawn from recordings\nof real runs".size(74)
       gitHub.inHoles(16..33 in 0.4s)
       punch
-  }
 
   margin("pi-durable") on "We didn't" until "The library is free"
   captions(34, 1, #8e9690).font("IBM Plex Sans SemiBold", 56).boxed(30, 0)
     .at(0, -505) #black
-}
 
 -- ---------- the look ----------
 
@@ -526,11 +504,10 @@ flood = floodFrom((380, -160))
 floodFrom(place) = (p, k) => p.clip(circle(1300 * max(k, 0)).at(place))
 
 -- The next scene comes down over the last one, behind a black edge.
-fromTop(p, k) = {
+fromTop(p, k) =
   edge = 690 - 1380 * smooth(k)
   p.clip(rect(1080, 1400).at(0, edge + 700))
   rect(1080, 14).at(0, edge) #black
-}
 
 code(s, size) = s.font("IBM Plex Mono Bold", size)
 semi(s, size) = s.font("IBM Plex Sans SemiBold", size)
@@ -547,10 +524,9 @@ rising(p, k) =
 alarm(s, size) = "{s #red}".size(size).boxed(0.24 * size, 0) #black
 
 -- In the margin above the page: how many processes we have killed so far
-tally(n) = {
+tally(n) =
   kills = if floor(n) == 1 then "kill" else "kills"
   alarm("{floor(n) as 1,000} {kills}", 36).at(right: 494, y: 646)
-}
 margin(s) = s.code(36).boxed(14, 0).at(left: -494, y: 646) #black
 -- This stands in front of a clock that runs faster than the film.
 fast(running) = if running then "▶▶ " else ""
@@ -560,11 +536,10 @@ writes(s) =
   typed(s, 0..|s.letters| in 0.05s * |s.letters|).at(left, top: 270)
 calls(tool) =
   typed(tool, 0..|tool.letters| in 0.5s).scale(1.36).at(left, top: 350)
-typed(s, n) = {
+typed(s, n) =
   written = join(s.letters.take(floor(n))).wrap(22).code(70).leading(1.14)
   written
   rect(36, 66).rightOf(last(written.lines), 6) by cut
-}
 
 -- ---------- the tape ----------
 
@@ -578,71 +553,60 @@ twins = 445344 -- a part that two agents wrote in the same way
 -- A piece of tape with this many characters of a file, from one of them on. Each
 -- is a row of eight places, and a hole is a 1 in its code. The small holes after
 -- the third place feed the tape. Here a row is 1 wide, and the tape is 10 wide.
-rows(color, from, count) = {
+rows(color, from, count) =
   n = max(0, floor(count))
-  rect(n, 10).fill(p => {
+  rect(n, 10).fill(p =>) if n > 0
     x = p.x + n / 2
     mix(color, black, hole((x mod 1 - 0.5, p.y), char(from + floor(x))))
-  }) if n > 0
-}
 -- 1 in a hole, 0 beside it, with a smooth edge. Holes smaller than a pixel fade.
-hole(p, code) = {
+hole(p, code) =
   k = clamp(round(4 - p.y), 0, 8)
   r = if k == 3 then 0.17 else 0.4 * bit(code, if k < 3 then k else k - 1)
   min(1, r / pixel)² * smooth(r - |p - (0, 4 - k)|, -0.3 * pixel, 0.3 * pixel)
-}
 bit(code, k) = floor(code / 2^k) mod 2
 
 -- A tape of several pieces. It ends at the punch, where the agent writes.
-tape(pieces) = {
+tape(pieces) = group.scale(30).at(right: 380, y: -160)
   strip = row(pieces, 0)
   rect(strip.width, 10.5).at(strip.center) #black
   strip
-}.scale(30).at(right: 380, y: -160)
 punch = rect(34, 360).at(397, -160 - 10 * ((0..) * 14 mod 1)) #black
-killed = {
+killed =
   rect(14, 352).at(387, -160) #red
   alarm("killed", 52).at(right: 394, y: 55)
-}
 reader = panel(48, 370).at(-480..366 in 1.3s, -160)
 small(p) = p.scale(0.57).at(93, 209)
 
 -- ---------- boxes and signs ----------
 
-panel(w, tall, color = white) = {
+panel(w, tall, color = white) =
   rect(w, tall) #black
   rect(w - 14, tall - 14).ink(color)
-}
 -- What is on a card starts at the left.
-card(p) = {
+card(p) =
   panel(960, p.height + 80)
   p.at(left: -440, y: 0) #black
-}
 -- A window has a black bar with its name.
-window(name, w, tall) = {
+window(name, w, tall) =
   panel(w, tall)
   rect(w, 88).at(0, tall / 2 - 44) #black
   name.size(46).at(left: 34 - w / 2, y: tall / 2 - 44) #white
-}
 
-checked(what, size) = row(0.3 * size) {
+checked(what, size) = row(0.3 * size)
   tick.scale(size / 40)
   what.size(size)
-}
 tick = { circle(24) #black; "✓".size(36) #white }
 
 -- Where we aim
-sight = {
+sight = group #red
   circle(34).outline(9)
   for turn in 0..3 { rect(9, 34).at(0, 40).spin(90° * turn) }
-} #red
 
 -- The line of code that both agents changed
-repair(word) = column(20, left) {
+repair(word) = column(20, left).card.at(0, 30)
   "src/session.js".semi(46) #grey
   "issuedAt:".code(62)
   "Math.{word.boxed(4, 0) #black}(now / 1000)".code(62)
-}.card.at(0, 30)
 
 -- ---------- nine kills ----------
 
@@ -670,56 +634,49 @@ finished = last(lives).ran.y
 keep finished < 2min, "The whole thing took less than two minutes"
 
 -- The recording, faster than it was, so that each kill falls on a word
-recording(now) = {
+recording(now) =
   k = count(lives.where(x => x.at.x <= now))
   life = lives[k]
   (begins, ends) = life.at
   written(x) = 14 * clamp(now - x.at.x, 0s, x.at.y - x.at.x) / 1s
   -- The last two weren't killed, and their color drains away.
   process(tone(k)).flood(1 - (now - ends) / (if k < 10 then 0.01s else 0.4s))
-  if now < last(lives).at.y {
+  if now < last(lives).at.y
     tape([rows(tone(j), first[j], written(lives[j])) for j in 1..k])
-  }
-  if now < ends {
+  if now < ends
     typed(life.wrote, 22 * (now - begins) / 1s).at(left, top: 270)
     punch
-  }
   t = mix(life.ran.x, life.ran.y, min(1, (now - begins) / (ends - begins)))
   margin("▶▶ {t as 0:00}")
   tally(count(lives.take(9).where(x => x.at.y <= now)))
-}
 done(what) = checked(what, 34).boxed(18, 0) #white
 
 -- All of its file on one line: at first the end of it, and then more and more
 everything(k) =
   whole(length).scale(30 * 0.0003^k, 30).at(right: mix(380, 480, k), y: -160)
 -- The file in lines of so many rows
-whole(wide) = {
+whole(wide) =
   tall = 11.5 * ceil(length / wide)
-  rect(wide, tall).fill(p => {
+  rect(wide, tall).fill p =>
     line = floor((tall / 2 - p.y) / 11.5)
     i = wide * line + floor(p.x + wide / 2)
     across = p.y + 11.5 * (line + 0.5) - tall / 2
     color = tone(sum(if f <= i then 1 else 0 for f in first))
     if |across| > 5 or i >= length then black
       else mix(color, black, hole((p.x mod 1 - 0.5, across), char(i)))
-  })
-}
 
 -- ---------- an agent that saves nothing ----------
 
 plan = "Let's run the tests a few times and find the flaky (unstable) ones."
 -- Where the tape would be
-noTape = {
+noTape =
   rect(1100, 308).outline(8).dashed(30, 22).at(left: -480, y: -160)
   "nothing saved".size(84).at(0, -160) by rise on "what it was"
-}
 
 -- A process that we killed a moment before the next sentence
-attempt(words, color) = {
+attempt(words, color) = group until next - 0.2s by cut
   process(color) by flood
   writes(words)
-} until next - 0.2s by cut
 
 -- What this agent wrote first in each of its fifteen tries
 began = [
@@ -741,49 +698,42 @@ began = [
 ]
 -- The tries that have ended stand on black with a red bar, and below them the one
 -- that is running.
-tries(ended) = {
+tries(ended) =
   headline(if ended < 7 then "Try {ended + 1}" else "15 tries", 95)
     .at(left: -480, y: 567)
   rect(1080, 58ended).at(0, 490 - 29ended) #black
-  for k, words in began.take(ended + 1) {
+  for k, words in began.take(ended + 1)
     text = words.font("IBM Plex Mono SemiBold", 35).at(left: -410, y: 519 - 58k)
     color = if k > ended then black else tone(k)
     "{k}".code(36).at(right: -436, y: 519 - 58k).ink(color)
     text.ink(color)
     rect(9, 42).rightOf(text, 14) #red if k <= ended
-  }
-}
 
 -- What the seventh try finds in the code, taken out of the line of the fourth
-found = row(100) {
+found = row(100).card.at(0, 317..0 in 0.7s)
   "Math.floor(now / 1000)".code(44)
   "from try 4".size(38).boxed(14, 0) #pink
-}.card.at(0, 317..0 in 0.7s)
 forgotten =
   "It has no record of these tries".size(58).boxed(60, 0).at(0, 316) #teal
-notDone(what) = row(10) {
+notDone(what) = row(10).boxed(18, 0) #white
   circle(19).outline(6)
   what.size(36)
-}.boxed(18, 0) #white
 
 -- ---------- the file ----------
 
 -- All of the file on one page, or so near (near = 1) that this row is at the
 -- punch
-file(row, near) = {
+file(row, near) =
   spot = (row mod 1270 - 635, 477.25 - 11.5 * floor(row / 1270))
   whole(1270).at(-spot).scale(0.756 * 39.7^near)
     .at(mix(0.756spot - (0, 80), (380, -160), near)).shutter(0.15s)
-}
-spelled(words) = {
+spelled(words) =
   n = 1..|words.letters| by 1 in 0.19s * |words.letters|
   x(k) = 365 - 30 * (|words.letters| - k)
-  for k, letter in words.letters if k <= n {
+  for k, letter in words.letters if k <= n
     letter.code(46).at(x(k), 13)
-  }
   rect(36, 340).outline(6).at(x(n), -160) #white
   "one character".size(50).boxed(16, 0).at(x(max(n, 6)), 106) #white
-}
 -- The last words of the seventh process
 lastWords = rows(teal, first[8] - 60, 60)
 
@@ -808,23 +758,18 @@ gitHub = (cut: 16, first: blue, second: green, holes: [
   "#...#..#....#.#.#...#.#..##.##..#",
   ".####.###....#..#...#..##.#.#.##."
 ])
-inHoles(name, n) = {
-  {
+inHoles(name, n) = group
+  group.scale(860 / max(33, n)).at(right: 380, y: -160)
     rect(n, 10.4) #black
     rect(min(n, name.cut), 10).at(left: -n / 2, y: 0).ink(name.first)
     rect(max(n - name.cut, 0), 10).at(right: n / 2, y: 0).ink(name.second)
-    for x in 1..floor(n) {
+    for x in 1..floor(n)
       circle(0.17).at(x - n / 2 - 0.5, 1) #black
-      for y, line in name.holes if line.letters[x] == "#" {
+      for y, line in name.holes if line.letters[x] == "#"
         circle(0.4).at(x - n / 2 - 0.5, if y < 4 then 5 - y else 4 - y) #black
-      }
-    }
-  }.scale(860 / max(33, n)).at(right: 380, y: -160)
-}
-audience = column(10, left) {
+audience = column(10, left).boxed(40, 0) #white
   "for people who build their own agents".size(48)
   "TypeScript, open source".semi(44) #grey
-}.boxed(40, 0) #white
 
 -- ---------- killed at the worst moment ----------
 
@@ -832,12 +777,11 @@ job = ["fix the bug", "a 20-minute build", "a person says yes", "merge",
   "tell the team"]
 steps(others = white) =
   for k in 1..5 { step(k, if k == 1 or k == 5 then white else others) }
-step(k, color = white) = {
+step(k, color = white) = group.at(0, 466 - 166k)
   panel(960, 130, color)
   rect(144, 130).at(-408, 0) #black
   "{k}".size(70).at(-410, 0) #white
   job[k].size(58).at(left: -310, y: 0) #black
-}.at(0, 466 - 166k)
 aimAt(k) = sight.at(410, 466 - 166k)
 
 -- How 25 runs of the login test came out before the fix
@@ -845,28 +789,25 @@ before = "✓✗✓✓✓✗✗✓✓✗✗✓✓✗✗✓✓✗✗✓✓✗✗�
 failures = count(before.where(== "✗"))
 keep failures == 11, "Before the fix, the test failed 11 times out of 25"
 tests(tiles) = grid(tiles, 5, 20).at(0, -25)
-test(done) = {
+test(done) =
   rect(134, 134).outline(8)
   rect(128, 128 * done).at(0, 64 * done - 64) #white
   "✓".size(90) #black if done == 1
-}
 failed = { rect(142, 142) #black; "✗".size(90) #white }
-unknown(k) = {
+unknown(k) =
   place = (k - 1) mod 5 + floor((k - 1) / 5)
   { rect(134, 134).outline(8); "?".size(100) }
     .scale(1 + 0.06 * max(0, sin(4 * (0..) - 0.7place)))
-}
 newTests(n) = tests { test(clamp(n - k + 1, 0, 1)) for k in 1..25 }
 
-command = {
+command = group.at(0, 518)
   panel(960, 128, pink)
   "on the tape:".size(48).at(left: -444, y: 0) #black
   "bash".code(60).at(left: -140, y: 0) #black
   "running".code(56).boxed(50, 0).at(282, 0) #black by pop on "running,"
-}.at(0, 518)
 
 -- The beginning of what pi-durable writes to the model, word for word
-told = {
+told = group.at(0, 80)
   doubt = 0..1 on "might have" in 0.5s
   window("what the model is told", 960, 700)
   rect(480 * doubt, 104).at(left: -446, y: -62) #yellow
@@ -874,54 +815,45 @@ told = {
   typed("Tool bash was\ninterrupted and\nmay have\npartially run",
     0..52 on "that the command" in 2.3s)
     .scale(1.33).at(left: -436, top: 210) #black
-}.at(0, 80)
 
 -- ---------- waiting for a build ----------
 
 -- The build takes twenty minutes, and goes on while no agent runs.
-buildServer(t) = column(26, left) {
-  {
+buildServer(t) = column(26, left).card.at(0, -226)
+  group
     "build server".size(60).at(left: -436, y: 0)
     "{fast(t < 20min)}{t as 0:00}".code(56).at(right: 436, y: 0)
-  }
   progress(t / 20min)
   if t < 20min then "running the login test 18,520 times".semi(50)
     else checked("passed: 18,520 runs, 0 failed", 50)
-}.card.at(0, -226)
-progress(share) = {
+progress(share) =
   moved = 80 * (0..)
   panel(872, 84)
   rect(858 * share, 70).fill(p =>
     if share < 1 and (p.x - 0.4p.y - moved) mod 72 < 20 then white else black
   ).at(left: -429, y: 0)
-}
 -- In its note, the agent wrote what it was waiting for. The next process goes on.
-waitingNote(n) = row(0) {
+waitingNote(n) = row(0)
   rows(purple, longer + 302584, min(n, 72))
   rows(teal, longer + 302656, n - 72)
-}
 waitingFor(what) =
   "waiting for: {what}".size(64).boxed(40, 0).at(left, 303) #white
 ourServer = "our server".size(76).card.at(0, 496)
 
 -- ---------- copied to Argentina ----------
 
-mergeCard = column(30, left) {
+mergeCard = column(30, left).card
   "Merge into main?".size(72)
   "fix/flaky-login-session".code(46) #grey
-  row(28) {
+  row(28)
     { panel(430, 104, black); "Approve".size(54) #white }
     { panel(430, 104); "Decline".size(54) }
-  }
-}.card
-waiting = row(30) {
+waiting = row(30).at(left, -300)
   "waiting for a person".size(60)
   { for k in 1..3 { rect(26, 26).at(44k, 20 * max(0, sin(6 * (0..) - 0.7k))) } }
-}.at(left, -300)
-finger = {
+finger = group.at(mix((60, -370), (-215, -36), smooth(0..1 in 0.35s)))
   circle(24) #black
   circle(17) #white
-}.at(mix((60, -370), (-215, -36), smooth(0..1 in 0.35s)))
 -- The clock runs fast until somebody approves the merge.
 forward(t) =
   "{fast(t != approval)}{t as 0:00:00}".code(100).at(left, top: 615)
@@ -929,53 +861,47 @@ forward(t) =
 -- North and South America from the data of Natural Earth, 1:110m, in the public
 -- domain. Each pixel of the small picture is 1.6 degrees wide, and land is white.
 land = pixelated(image("land.png", 94))
-map = rect(94, 80).fade(p => {
+map = rect(94, 80).fade(p =>).scale(15.2).at(-115, 138)
+    .clip(rect(1080, 940).at(0, 18))
   dot = floor(p) + (0.5, 0.5)
   0.35 * sample(land, dot).r * smooth(0.38 - |p - dot|, -0.5 * pixel, 0.5 * pixel)
-}).scale(15.2).at(-115, 138).clip(rect(1080, 940).at(0, 18))
 route = curve(way).outline(9).dashed(2, 24, round: yes)
 way = [(-134, 368), (-35, -3), (145, -196)]
-machine(country, state) = column(4) {
+machine(country, state) = column(4).boxed(40, 0) #white
   country.size(50)
   state.semi(38) #grey
-}.boxed(40, 0) #white
 unitedStates = machine("United States", "tape and code").at(-164, 428)
 inArgentina = (149, -270)
 argentina(state) = machine("Argentina", state).at(inArgentina)
 
 -- The tape on its way, in the colors of the seven processes that wrote it so far
-trip(k) = for i in 1..14 {
+trip(k) = for i in 1..14
   here = 1.5k - 0.5 + i / 28
-  if 0 < here < 0.99 {
+  if 0 < here < 0.99
     ahead = route.along(here + 0.01) - route.along(here)
     rows(tone(ceil(i / 2)), longer + 303000 + 3i, 3).scale(7.4).spin(ahead.angle)
       .at(route.along(here))
-  }
-}
 
 -- ---------- did the message go out? ----------
 
 -- What the agent sends to the team
-envelope = {
+envelope =
   panel(250, 170)
   path([(-118, 72), (0, -17), (118, 72)]).pen(8) #black
-}
-teamChannel(inside) = {
+teamChannel(inside) = group.at(0, -232)
   window("team channel", 960, 384)
   inside.at(0, -40)
-}.at(0, -232)
 noMessage = "no message".semi(42) #grey
 -- The end of the message, as it stands on the tape before the agent sends it
 draft = rows(orange, longer + 325057, 90)
-unknownChannel = {
+unknownChannel = group.at(0, -232)
   rect(953, 377).outline(7)
   "team channel".size(46).at(left: -446, y: 148)
   "?".size(300) by pop
-}.at(0, -232)
 
 -- One of two agents, in its half of the screen. Its life goes from 0 to 1. If its
 -- message is sent, it reaches the channel just before that.
-agent(words, life, sent) = {
+agent(words, life, sent) =
   runs = 0 < life < 1
   fallen = if sent then smooth(life / 0.9) else 0.13 * smooth(life)
   rect(540, 1350) #orange if runs
@@ -985,11 +911,9 @@ agent(words, life, sent) = {
   noMessage.at(0, -110) if fallen < 0.6
   envelope.scale(0.75).at(0, 290 - 400 * fallen)
     .fade(if life < 1 or sent then 1 else 0.3)
-  if life == 1 {
+  if life == 1
     rect(540, 14).at(0, 365) #red
     rows(orange, twins, 41).scale(13).at(0, -336)
-  }
-}
 
 -- The tapes of these two agents. Through their holes one sees what is behind, for
 -- example the light of a lamp.
@@ -997,11 +921,10 @@ loose(color) = rect(44, 10).fade(p =>
   1 - hole((p.x mod 1 - 0.5, p.y), char(twins + floor(p.x + 22)))
 ).scale(40).ink(color)
 lamp = rect(520, 390) #white
-labeled(tape, how, sent) = {
+labeled(tape, how, sent) =
   tape.scale(0.66)
   how.size(50).at(left: -480, y: 172)
   sent.size(50).at(right: 480, y: 172)
-}
 twinsNote = "a scripted agent, run twice with the
   \nsame clock and the same random numbers"
   .semi(40).align(0).fade(0.7).at(left, -388)
@@ -1016,14 +939,12 @@ hundred(tiles) = grid(tiles, 10, 9).at(0, -10)
 split(p, k) = p.scale(1.6 - 0.6 * smooth(k))
 
 -- One of these agents, and what it did
-tile(color, signs, wide = 184) = {
+tile(color, signs, wide = 184) =
   rect(wide, 77).ink(color)
   row(signs, 6).scale(min(1, wide / 146))
-}
-dead(wide = 184) = {
+dead(wide = 184) =
   tile(coal, [mail.fade(0.6)], wide)
   rect(wide, 9).at(0, -34) #red
-}
 narrow = 88
 mail = envelope.scale(0.33)
 
@@ -1032,42 +953,35 @@ mail = envelope.scale(0.33)
 -- The ID that the tool made up, and its first eight characters on the tape
 id = "802e2ad9-62c5-42ce-adf7-95ec033e5c78"
 idRow = longer + 323308
-idTag = {
+idTag =
   rect(8.9, 10.9) #black
   rows(white, idRow, 8)
-}
-letter = {
+letter =
   envelope
   idTag.scale(8.5).at(63, -34)
-}
 thrownAway(p, k) =
   p.spin(40° * (k - 1), around: p.center).at((1 - k) * (500, 300))
 onTape(p) = p.scale(17).at(242, 118)
 -- The signs roll until the ID is found.
-rolling = {
+rolling =
   turn = 0..60 by 1 in 4s
   found = 0..36 on "random ID" + 0.4s in 0.5s
   signs = [if sign == "-" or i <= found then sign
       else hex[(11i + 7turn) mod 16 + 1] for i, sign in id.letters]
   strip(join(signs).code(42)).at(0, 30)
-}
 hex = "0a4f1c7e92b6d385".letters
-strip(words) = {
+strip(words) = group.at(0, -368)
   rect(960, 100) #black
   words #white
-}.at(0, -368)
 
-post = row(34, top) {
+post = row(34, top)
   idTag.scale(11)
   "Fixed the flaky\nlogin test.".semi(60) #black
-}
-longReport = {
+longReport = group.at(0, 50)
   window("team channel", 960, 696)
-  row(34, top) {
+  row(34, top).at(0, -40)
     idTag.scale(11)
     report.semi(44).draw(0..1 in 1.4s) #black
-  }.at(0, -40)
-}.at(0, 50)
 report = "Fixed the flaky login test. Cause:\nissueSession stamped issuedAt
   \nwith Math.round(now/1000) while\nreadSession floors the current time,
   \nso ~half of sessions were stamped\nin the “future”, got a negative age,
@@ -1089,67 +1003,56 @@ keep round(approval, 1h) == 2h, "The merge was approved after two hours"
 
 -- The whole job from top to bottom, to scale: a line for each process, and what
 -- the agent waited for in between. At the end the lines come together.
-longerJob(now, together) = {
+longerJob(now, together) = group.at(0, 335)
   deep(t) = -780 * t / wholeJob
   rect(1080, -deep(now)).at(0, deep(now) / 2) #coal
-  for hour in 1..2 if now > 1h * hour {
+  for hour in 1..2 if now > 1h * hour
     rect(60, 4).at(-510, deep(1h * hour)) #grey
     "{hour} h".semi(44).at(left: -464, y: deep(1h * hour)) #grey
-  }
-  for k, (begins, ends) in ran if now > begins {
+  for k, (begins, ends) in ran if now > begins
     before = sum(b - a for (a, b) in ran.take(k - 1))
     rect(1080, max(3 - 3together, deep(begins) - deep(ends)))
       .at(0, mix(deep(begins), -370 + deep(before), together)).ink(tone(k))
-  }
   rect(1080, 8).at(0, deep(now)) #white if now < wholeJob
   waited("for the build", 20min).at(0, -61) if now > 21min
   waited("for a person", approval).at(0, -225) if now > 2h
-}.at(0, 335)
-waited(what, t) = {
+waited(what, t) = group.fade(0.6)
   "waiting {what}".semi(56).at(left: -480, y: 0)
   "{t as 0:00:00}".code(56).at(right: 480, y: 0)
-}.fade(0.6)
 note(words) = words.semi(56).at(left, 378)
-runningTime = {
+runningTime =
   headline("65 seconds").at(0, -126)
   "running, drawn to the same scale".semi(56).at(left, -250)
-}
 
 -- ---------- a new version, and three days ----------
 
 -- The number rolls on while n goes from 1 to 2.
-version(n) = {
+version(n) = group.at(0, 165)
   panel(960, 262)
   { for k in 1..2 { "version {k}".size(172).at(0, 260 * (n - k)) } }
     .clip(rect(946, 248)) #black
-}.at(0, 165)
 
 -- The old code begins this piece of tape, and the new code goes on with it.
-twoVersions(n) = row(0) {
+twoVersions(n) = row(0)
   rows(orange, longer + 49988, min(n, 40))
   rows(blue, longer + 50028, n - 40)
-}
 
 -- Days and nights go past like fields past a train.
-days(passed) = {
+days(passed) =
   row([night, day, night, day, night, day, night, day, night], 0)
     .at(left: -1125 - 1500 * passed, y: 185).clip(rect(1080, 330).at(0, 185))
   rect(1080, 10).at(0, 15) #cream
   words = if passed < 3 then "day {floor(passed) + 1}" else "3 days later"
   "{fast(passed < 3)}{words}".code(96).at(0, -385)
-}
-day = {
+day =
   rect(750, 330).ink(pale(blue))
   circle(104) #yellow
-}
-night = {
+night =
   rect(750, 330) #coal
-  for k in 1..22 {
+  for k in 1..22
     rect(8, 8).at(700 * places[k] - 350, 290 * places[k + 22] - 145) #grey
-  }
   circle(86).at(0, 5) #cream
   circle(76).at(40, 31) #coal
-}
 places = random(44, 0..1)
 -- A piece of the agent's note on what it is waiting for
 openTask = rows(orange, longer + 302600, 37)
@@ -1157,12 +1060,11 @@ openTask = rows(orange, longer + 302600, 37)
 -- ---------- three thousand kills ----------
 
 -- We look for a weak place in the tape.
-hunt = {
+hunt =
   rows(orange, longer + 90012, 19).scale(60).at(0, -60)
   way = curve([(-300, 50), (120, -110), (-160, -200), (250, -20), (0, 40),
     (-220, -190), (100, 50)])
   sight.scale(3).at(way.along(0..1 in 2.8s))
-}
 
 -- The first small job saves 59 times. We killed it before each save and after
 -- each save, with its tape in a file and in a database: 236 runs. These are the
@@ -1175,16 +1077,15 @@ neededAfter = [58, 57, 58, 61, 54, 55, 62, 51, 52, 49, 50, 53, 46, 47, 54, 43,
   44, 41, 42, 45, 38, 39, 54, 35, 36, 33, 34, 37, 30, 31, 38, 38, 26, 27, 24,
   25, 28, 21, 22, 22, 21, 17, 16, 17, 17, 13, 14, 11, 12, 15, 8, 9, 24, 5, 6, 3,
   4, 7, 0]
-smallJob(n) = {
+smallJob(n) =
   "killed before a save".size(46).at(left: -480, y: 345)
   "killed after a save".size(46).at(left: 12, y: 345)
   runs(neededBefore, 0, n).at(-246, -60)
   runs(neededAfter, 1, n).at(246, -60)
   "first job: each line is one run, killed at the red mark".semi(38)
     .at(left, -438)
-}
 -- A line for each run: the first process, the kill, and the next process
-runs(needed, done, n) = rect(468, 708).fill(p => {
+runs(needed, done, n) = rect(468, 708).fill p =>
   line = (354 - p.y) / 6
   save = floor(line / 2)
   kill = (save + done) / (save + done + needed[save + 1])
@@ -1193,12 +1094,11 @@ runs(needed, done, n) = rect(468, 708).fill(p => {
     else if x > (n - save) / 5 then coal
     else if |x - kill| < 0.009 then red
     else if x < kill then orange else blue
-})
 
 -- A square for each of the 2,914 runs of the second job. The newest are red, and
 -- in the end a shine goes over all of them.
-wall(n, shine = 0) = {
-  rect(960, 744).fill(p => {
+wall(n, shine = 0) =
+  rect(960, 744).fill(p =>).at(0, -35)
     (x, line) = (p.x / 20.4 + 23.5, 31 - p.y / 12)
     k = 47 * floor(line) + floor(x)
     color = mix(red, blue, clamp((n - k) / 150 + 3shine, 0, 1))
@@ -1206,46 +1106,39 @@ wall(n, shine = 0) = {
     -- how far a point is from the edge of its square
     edge = min(9 - 20.4 * |x mod 1 - 0.5|, 4.8 - 12 * |line mod 1 - 0.5|)
     mix(black, if k < n then shone else coal, smooth(edge, -pixel / 2, pixel / 2))
-  }).at(0, -35)
   "second job: each square is one run".semi(38).at(left, -438)
-}
 keep 182 + 4 * 59 + 2914 == 3332, "We killed 3,332 processes in all"
 keep 4 * 59 + 2914 > 3000, "We killed the two small jobs more than 3,000 times"
 
 -- The first 59,095 rows of a tape, cut off after some of them. A row is 1 wide
 -- here, and the cut is at 0.
-cutTape(after) = {
+cutTape(after) =
   n = floor(after)
-  {
-    if 60 < n < 59000 {
+  group.scale(36).at(min(-480 + 36n, 160), 135)
+    if 60 < n < 59000
       rect(20, 10).at(-10, 0) #orange
       rect(20, 10).at(10, 0) #coal
       rect(40, 0.8 * share).at(0, 5 - k) #black for k, share in often
-    } else {
+    else
       kept = min(n, 18)
       lost = min(59095 - n, 29)
       rows(orange, longer + n - kept, kept).at(-kept / 2, 0)
       rows(if n == 0 then orange else coal, longer + n, lost).at(lost / 2, 0)
-    }
     rect(0.3, 12) #white if n > 0
-  }.scale(36).at(min(-480 + 36n, 160), 135)
   counter("broken tapes", n).at(left: -480, y: -210)
-}
 -- When the cut races through the file, the holes run together to bars. This is
 -- how often each of the nine places is punched in these rows.
 often = [0.424, 0.488, 0.443, 0.42, 0.375, 0.379, 0.963, 0.65, 0.001]
-counter(what, n) = column(6, left) {
+counter(what, n) = column(6, left)
   what.size(54)
   "{floor(n) as 1,000}".code(112)
-}
-opened(n) = {
+opened(n) =
   counter("opened", n).at(left: 80, y: -210)
   { circle(31) #white; "✓".size(47) #black }.at(330, -138) by pop after 1.2s
-}
 
 -- ---------- white pages ----------
 
-quote = {
+quote =
   words = "“pi-durable\nis the posix\nof agent\nprogramming”"
     .fit(960).at(left, 185)
   words.fade(0.3)
@@ -1253,46 +1146,36 @@ quote = {
   rect(1080, 190).at(0, -300) #black
   "Tobi Lütke, who runs Shopify".size(60).at(left, -270) #white
   "on X, November 14, 2026".semi(50).at(left, -335) #white
-}
 -- A page with a black bar on top, under the margin with the kills
-page(things, name, more = "") = {
+page(things, name, more = "") =
   rect(1080, 1290).at(0, -30) #white
   rect(1080, 168).at(0, 504) #black
   name.size(118).at(left: -480, y: 504) #white
   more.at(right: 480, y: 500) #white
   things
-}
-posix = page("POSIX", "1988".code(100)) {
+posix = page("POSIX", "1988".code(100))
   "the same code".size(58).at(left, 340) on "same"
   "Linux".size(66).at(100, 340) on "Linux"
   "Mac".size(66).at(350, 340) on "Mac"
-  for k, call in ["open()", "read()", "write()", "fork()", "kill()"] {
-    {
+  for k, call in ["open()", "read()", "write()", "fork()", "kill()"]
+    group.at(0, 341 - 122k)
       rect(440, 100).at(-320, 0) #yellow by wipe on "same"
       call.code(82).at(left: -480, y: 0) by rise after 0.16s * k
       rect(1080, 7).at(0, -61) by wipe after 0.16s * k
       tick.scale(1.6).at(100, 0) by pop on "Linux" + 0.07s * k
       tick.scale(1.6).at(350, 0) by pop on "Mac" + 0.07s * k
-    }.at(0, 341 - 122k)
-  }
-}
-promises = page("pi-durable") {
+promises = page("pi-durable")
   "still there after a crash:".size(72).at(left, 330)
   for k, what in ["the whole conversation", "unfinished tasks",
-    "what it was waiting for", "the ID of the message"] {
+    "what it was waiting for", "the ID of the message"] by rise every 0.5s on "promises"
     checked(what, 76).at(left, 330 - 156k)
-  } by rise every 0.5s on "promises"
-}
-readme = page("pi-durable", "README.md".code(58)) {
+readme = page("pi-durable", "README.md".code(58))
   rect(16, 560).at(-472, 60)
   marked("Experimental.".size(112), yellow, 0.9s).at(left: -436, y: 251)
-  for k, line in ["The API changes", "without notice", "between releases."] {
+  for k, line in ["The API changes", "without notice", "between releases."]
     marked(line.semi(90), pale(yellow), 1.2s + 0.43s * k)
       .at(left: -436, y: 216 - 122k)
-  }
-}
-marked(words, color, later) = {
+marked(words, color, later) =
   rect(words.width + 36, words.height).ink(color) by wipe after later in 0.4s
   words
-}
 address = "github.com/earendil-works/pi".code(53).boxed(33, 0).at(0, 148) #white

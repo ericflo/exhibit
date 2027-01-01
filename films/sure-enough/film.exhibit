@@ -14,8 +14,8 @@ font("National Park Bold", 50)
 -- seconds since the film began, for the sky and the rain
 time = 0..
 
-film by cold in 0.56s {
-  scene "Thirty-three answers" {
+film by cold in 0.56s
+  scene "Thirty-three answers"
     storm
     jar { thirtyThree(judged) by falling after (-1s) every 0.07s }
       .scale(1.6).at(0, -340)
@@ -31,9 +31,8 @@ film by cold in 0.56s {
     "That was on a very hard test."
       "ALL 33 WERE {"WRONG" #red}".heading
       "ON A VERY HARD TEST".subheading.spoken
-  }
 
-  scene "Everyday documents" by mix {
+  scene "Everyday documents" by mix
     storm
 
     "When the same AI was asked about everyday documents,"
@@ -41,9 +40,8 @@ film by cold in 0.56s {
     "like receipts and résumés,"
       + receipt.spin(6°).at(-240, 130) by dropping on "receipts"
       + resume.spin(-5°).at(170, 80) by dropping on "résumés"
-  }
 
-  scene "Twenty thousand answers" by mix {
+  scene "Twenty thousand answers" by mix
     storm
     everydayTest(near, landed, judged) by fade until after "believe it"
 
@@ -62,9 +60,8 @@ film by cold in 0.56s {
     "how do you know whether to believe it?"
     pause 1.5s
       title("storm", halfFull)
-  }
 
-  scene "What a decision model does" {
+  scene "What a decision model does"
     dusk
 
     "This kind of AI is called a decision model,"
@@ -83,9 +80,8 @@ film by cold in 0.56s {
     "It gives each answer a percentage."
       grown = 1 on "gives" in 0.9s
       source("Kev 27B, from its launch post")
-  }
 
-  scene "What happens to the email" by mix {
+  scene "What happens to the email" by mix
     dusk
     { sureItIsBilling(99); billingTray(sent) }.at(0, height)
 
@@ -97,9 +93,8 @@ film by cold in 0.56s {
       sureItIsBilling(74).at(0, -210) on "only" until end
     "someone checks first."
       someoneChecks.at(0, -210)
-  }
 
-  scene "Nine times out of ten" {
+  scene "Nine times out of ten"
     storm
 
     "That only works if the percentages are accurate."
@@ -111,9 +106,8 @@ film by cold in 0.56s {
     "it should be right about 9 times out of 10."
       judged = 10 on "9" in 1s
       "SHOULD\nBE RIGHT\n9 TIMES\nOUT OF 10".loud(150).at(120, -40).spoken #blue
-  }
 
-  scene "Another decision model" by mix {
+  scene "Another decision model" by mix
     storm
 
     "Let's see if that's true for another decision model, called Kev."
@@ -132,9 +126,8 @@ film by cold in 0.56s {
       + chessboard.spin(-6°).at(250, 40) by dropping
     "and murder mysteries."
       + mystery.spin(-3°).at(20, -90) by dropping on "murder"
-  }
 
-  scene "Sorted by how sure it was" by mix {
+  scene "Sorted by how sure it was" by mix
     storm
     source(kevsAnswers)
     sortedAnswers(landed, judged)
@@ -151,9 +144,8 @@ film by cold in 0.56s {
       judged = 0..1 in 2s
       row(60) { "RIGHT".loud(170) #blue; "WRONG".loud(170) #red }
         .spoken.at(center)
-  }
 
-  scene "The most sure" by mix {
+  scene "The most sure" by mix
     storm
     source(kevsAnswers)
 
@@ -185,9 +177,8 @@ film by cold in 0.56s {
       wrongOnesPileUp on "241"
       "{kev[9].wrong}".loud(230).at(200, 320) on "241" #red
       "are wrong".strong(60).at(200, 150) on "241" #red
-  }
 
-  scene "The weather office of 1950" by warm {
+  scene "The weather office of 1950" by warm
     weatherMap
 
     "Weather forecasters used to have the same problem."
@@ -212,9 +203,8 @@ film by cold in 0.56s {
       "AND IT RAINS 8 TIMES IN 10".loud(110).at(0, -270) #blue
     "that's called being calibrated."
       stamp("CALIBRATED").at(0, -270) by land on "called"
-  }
 
-  scene "Too sure" {
+  scene "Too sure"
     storm
     source("Kev 9B, 3,075 answers")
     howOftenRight(1, filled)
@@ -233,9 +223,8 @@ film by cold in 0.56s {
       tooSure until end
       "TOO SURE IN EVERY GLASS".heading #orange
     "so Kev was right less often than it said."
-  }
 
-  scene "An answer key" by warm {
+  scene "An answer key" by warm
     weatherMap
 
     "Part of the reason is how these models are trained."
@@ -247,9 +236,8 @@ film by cold in 0.56s {
       manOnTricycle
     "and the question is whether he's on a bike."
       + "Is a man on a bike?".strong(76).at(center) on "question"
-  }
 
-  scene "What people said" by mix {
+  scene "What people said" by mix
     pictures until end
     weatherMap
     source("ChaosNLI, on a pair from SNLI")
@@ -273,9 +261,8 @@ film by cold in 0.56s {
       alike = 0..1 on "everyone" in 0.5s
     "so the model learns to be completely sure."
       stamp("100% SURE").spin(-6°).at(40, -230) by land on "sure" #orange
-  }
 
-  scene "Six rounds of training" by mix {
+  scene "Six rounds of training" by mix
     weatherMap
     source("our run: Qwen3.5 4B, tested on questions it hadn’t seen")
     gaugeAfter(rounds).scale(1.15).at(-270, -385)
@@ -295,9 +282,8 @@ film by cold in 0.56s {
     "but on average, only 64 of the 100 people agreed with them."
       "ONLY 64 OF 100 AGREED".heading.spoken #blue
       hundredPeople(64).at(230, 200) by pop every 0.01s
-  }
 
-  scene "All the votes" by mix {
+  scene "All the votes" by mix
     weatherMap
     crowd(1, 100, alike)
 
@@ -310,9 +296,8 @@ film by cold in 0.56s {
       alike = 1..0 on "all" in 0.6s
       result(vote) for vote in [saidYes, saidNo, saidMaybe]
         by rise every 0.2s on "all"
-  }
 
-  scene "Two models" by mix {
+  scene "Two models" by mix
     weatherMap
     source("our run: Qwen3.5 4B, tested on questions it hadn’t seen")
     gaugeAfter(6).trainedOn("one answer").at(-240, 0)
@@ -324,9 +309,8 @@ film by cold in 0.56s {
       agreed = 0..secondRun.agreed on "65" in 1s
     "so the two numbers almost match."
       "THE TWO NUMBERS ALMOST MATCH".heading.spoken
-  }
 
-  scene "A quicker fix" {
+  scene "A quicker fix"
     pictures until end
     dusk
 
@@ -349,9 +333,8 @@ film by cold in 0.56s {
     "the top one is only half as far ahead,"
     "so Kev isn't as sure."
       sure = sureOfFirst(2) on "isn't" in 0.8s
-  }
 
-  scene "Temperature" by mix {
+  scene "Temperature" by mix
     dusk
     dial(temperature, 420).at(0, -70) #silver
 
@@ -361,9 +344,8 @@ film by cold in 0.56s {
     "and Kev's developer found that 2.3 works best."
       temperature = 1..2.3 on "found" in 1.4s
       "works best for Kev".strong(76).at(0, -370) on "works"
-  }
 
-  scene "Divided by 2.3" by mix {
+  scene "Divided by 2.3" by mix
     dusk
     howOftenRight(temperature)
     howSure(temperature)
@@ -379,9 +361,8 @@ film by cold in 0.56s {
     "so overall, Kev is calibrated."
       "OVERALL, KEV IS".heading(66).spoken
       "CALIBRATED".heading(110).spoken
-  }
 
-  scene "The same wrong answers" by mix {
+  scene "The same wrong answers" by mix
     dusk
     source("all {allWrong(kev)} of Kev’s wrong answers")
     wrongAnswers(moved, pale)
@@ -403,9 +384,8 @@ film by cold in 0.56s {
     "and now it has 50."
       arrow((-60, 450), (60, 450)).pen(10) by draw on "now"
       "{kevLater[9].wrong}".loud(130).at(200, 450) on "50" #red
-  }
 
-  scene "Two kinds of questions" {
+  scene "Two kinds of questions"
     storm
     source("Kev 9B with its temperature set, on ChessBench and MuSR")
     testedOn(chess, matched, matched).at(-245, 0).fade(1 - 0.55said)
@@ -420,9 +400,8 @@ film by cold in 0.56s {
     "and it only gets 54 percent right."
       got = 0..1 on "gets" in 1s
       "TOO SURE".loud(70).at(245, 228) on "54" #orange
-  }
 
-  scene "The first AI again" by mix {
+  scene "The first AI again" by mix
     storm
     hardTest.fade(hard)
     { everydayTest(0, 1, 1); everydayLabels }.fade(everyday)
@@ -433,9 +412,8 @@ film by cold in 0.56s {
     "but not on a much harder test."
       hard = 1 on "not" in 0.4s
       everyday = 1..0.3 on "not" in 0.4s
-  }
 
-  scene "All 41 AIs" by mix {
+  scene "All 41 AIs" by mix
     storm
     source("Humanity’s Last Exam. Artificial Analysis, December 2026")
     allOfThem(hatched)
@@ -444,9 +422,8 @@ film by cold in 0.56s {
       hatched = 0..1 on "too" in 1s
       "ALL {|others|} AIs".heading(170).spoken
       "WERE TOO SURE".heading(110).spoken #orange
-  }
 
-  scene "Your own questions" {
+  scene "Your own questions"
     dawn
 
     "So before you trust a decision model, test it on your own questions."
@@ -474,9 +451,8 @@ film by cold in 0.56s {
       row(30) { "RAISE THE TEMPERATURE".loud(87); dial(temperature, 87) #silver }
         .at(center)
       "to make it less sure".remark on "make" #orange
-  }
 
-  scene "How sure it has to be" by mix {
+  scene "How sure it has to be" by mix
     dawn
 
     "Then decide how sure it has to be"
@@ -493,9 +469,8 @@ film by cold in 0.56s {
     "only let it act when it's very sure."
       limit = 95 in 1s
       "IT HAS TO BE VERY SURE".subheading.spoken #orange
-  }
 
-  scene "The four that are left" by mix {
+  scene "The four that are left" by mix
     dawn
     hundredAnswers(revealed, mixed, checked) by pop every 0.008s
 
@@ -516,11 +491,9 @@ film by cold in 0.56s {
       "HAVE SOMEONE CHECK".heading(90)
     pause 5s
       + theEnd by fade
-  }
 
   captions(33, 2, 0.6).font("National Park Bold", 56).leading(1.26).at(0, -540)
     .shaded(8)
-}
 
 -- ---------- the look ----------
 
@@ -549,95 +522,86 @@ shaded(words, away) = words.lift(away, #ink.r)
 storm = { sky("storm", 1); rain }
 dusk = sky("dusk", 1)
 dawn = sky("first", 0.8)
-sky(name, dark) = {
+sky(name, dark) =
   paper(#0B1118, #F4F8FA)
   image("sky-{name}.webp", 1340).at(130 * sin(time / 31), 35 * sin(time / 47))
   shade.fade(dark)
-}
 -- It is darker at the top and behind the captions.
-shade = rect(1080, 1350).at(0, 0).fade(p =>
-  0.4 * smooth(p.y, 250, 675) + 0.72 * smooth(p.y, -280, -500)) #04080D
-rain = for i, x in random(44, -560..560) {
+shade = rect(1080, 1350).at(0, 0).fade(p =>) #04080D
+  0.4 * smooth(p.y, 250, 675) + 0.72 * smooth(p.y, -280, -500)
+rain = for i, x in random(44, -560..560)
   fallen = (time * (1.1 + 0.03i) + i / 7) mod 1
   line((0, 0), (9, 74)).pen(2.2).fade(0.22).at(x, mix(760, -760, fallen))
-}
 
-lightning = {
+lightning =
   light = 1..0 in 0.7s
   rect(1080, 1350).at(0, 0).fade(0.6 * light²) #DCEBFA
   bolt((230, 690), 12, 0).fade(light)
   bolt((205, 420), 6, 40).fade(0.7 * light)
-}
 -- It goes down in steps, and in each it gets this much further to the right.
-bolt(from, steps, right) = {
+bolt(from, steps, right) =
   aside(i) = right * i + 34 * noise((i, right + 5))
   way = path([from + (aside(i), -48i) for i in 0..steps])
   way.pen(26).fade(0.2) #BFE0FF
   way.pen(6) #F4FAFF
-}
 
 -- ---------- drops and glasses ----------
 
 -- A drop of water, lit from the upper left, with some light coming through it
 drop(radius, color) = circle(radius).fill(p => ball(p / radius, color))
-ball(p, color) = {
+ball(p, color) =
   dark = mix(color, #black, 0.55)
   body = mix(color, dark, smooth(|p - (-0.15, 0.2)|, 0.45, 1.35))
   lit = body + 0.35 * smooth(|p - (0.2, -0.4)|, 0.9, 0) * color
   mix(lit, #white, 0.95 * smooth(|p - (-0.33, 0.42)|, 0.34, 0.08))
-}
 
 -- All glasses come from one that was rendered empty, full, and with nothing but
 -- its reflections. The inside begins at y = 0 and is 208 wide. Rim and foot keep
 -- their shape, and what is between them is stretched.
 jar(inside) = vessel(inside, 300)
 glass(inside) = vessel(inside, 1840)
-vessel(inside, tall) = {
-  outlineOf(tall).fill(p =>
-    sample(empty, stretched(p, tall)).fade(if p.y < 0 then 1 else 0.4))
+vessel(inside, tall) =
+  outlineOf(tall).fill p =>
+    sample(empty, stretched(p, tall)).fade(if p.y < 0 then 1 else 0.4)
   inside
-  outlineOf(tall).fill(p =>
-    #E6F1FF.fade(sample(reflections, stretched(p, tall)).b))
-}
+  outlineOf(tall).fill p =>
+    #E6F1FF.fade(sample(reflections, stretched(p, tall)).b)
 empty = image("jar-storm.webp", 289).at(0, 336)
 full = image("jar-storm-full.webp", 289).at(0, 336)
 reflections = image("jar-light.webp", 289).at(0, 336)
-outlineOf(tall) = {
+outlineOf(tall) =
   side = [(139, tall + 66), (126, tall + 50), (119, tall + 28), (118, tall),
     (118, -6), (134, -7), (134, -41)]
   polygon(side ++ [(-p.x, p.y) for p in reverse(side)])
-}
 stretched(p, tall) = p + (0, (650 / tall - 1) * clamp(p.y, 0, tall))
 
 -- Water up to a level in percent. It sways, and its surface is bright.
-water(percent, tall = 1840) = outlineOf(tall).fill(p => {
+water(percent, tall = 1840) = outlineOf(tall).fill(p =>) if percent > 0
   sway = 0.4 * grain(tall) * sin(p.x / 45 + 2.3time + percent)
   depth = tall * percent / 100 + sway - p.y
   color = sample(full, stretched(p, tall))
   mix(color, #white, 0.6 * smooth(depth, grain(tall), 0))
     .fade(smooth(depth, 0, 2))
-}) if percent > 0
 -- A line across the glass, which shows how sure the AI was, also in percent
-mark(percent, tall = 1840) = {
+mark(percent, tall = 1840) = group.at(0, tall * percent / 100)
   line((-132, 0), (132, 0)).pen(1.6 * grain(tall)).fade(0.4) #black
   line((-132, 0), (132, 0)).pen(grain(tall)) #orange
-}.at(0, tall * percent / 100)
 -- What is missing between the water and the line
 gap(low, high, tall = 1840) = stripes(208, tall * (high - low) / 100, grain(tall))
   .at(-104, tall * low / 100) #orange
-stripes(wide, high, thick) = box(wide, high).fade(p =>
-  if (p.x + p.y + 12time) mod (2 * thick) < thick then 0.75 else 0.2)
+stripes(wide, high, thick) = box(wide, high).fade p =>
+  if (p.x + p.y + 12time) mod (2 * thick) < thick then 0.75 else 0.2
 -- Lines on a tall glass, which is drawn smaller than a jar, are thicker.
 grain(tall) = 3 + tall / 90
 
 -- Many answers that lie packed in a glass: 1 is a right one, 0 a wrong one, and
 -- -1 a gap. They land and are judged from the bottom up, though not quite in
 -- order. While they land, more of them rain down.
-heap(answers, across, landed = 1, judged = 1) = {
+heap(answers, across, landed = 1, judged = 1) =
   wide = 208 / across
   rows = |answers| / across
   shower(wide, |answers|) if 0 < landed < 1
-  box(208, wide * ceil(rows)).fill(p => {
+  box(208, wide * ceil(rows)).fill(p =>).at(-104, 0)
     cell = floor(p / wide)
     n = across * cell.y + cell.x + 1
     reached(share) = 1.15share > cell.y / rows + 0.15 * chance(n)
@@ -649,52 +613,44 @@ heap(answers, across, landed = 1, judged = 1) = {
     if n > |answers| or answers[n] < 0 or not reached(landed) then #black.fade(0)
     else if |q| > 1 then color.fade(0.9small)
     else mix(ball(q, color), color.fade(0.9), small)
-  }).at(-104, 0)
-}
-shower(wide, answers) = box(208, 3000).fade(p => {
+shower(wide, answers) = box(208, 3000).fade(p =>).at(-104, 0) #orange
   column = floor(p.x / wide)
   luck = chance(column, answers)
   apart = wide * (16 + 18 * luck)
   passing = (p.y / apart + 6time + 17 * luck) mod 1 < 0.2
   thin = |p.x / wide - column - 0.5| < 0.22
   if passing and thin and luck < √(answers / 6000) then 0.75 else 0
-}).at(-104, 0) #orange
 
 -- ---------- two tests ----------
 
 -- 33 answers, in rows of five that lean to the left and to the right in turn
-thirtyThree(judged) = for n in 1..33 {
+thirtyThree(judged) = for n in 1..33
   row = floor((n - 1) / 5)
   lean = if row mod 2 == 1 then 9.4 else -9.4
   drop(18.6, mix(orange, red, judged))
     .at(inRows(n, 5, 37.4).x + lean, 19 + 32.4row)
-}
-hardTest = {
+hardTest =
   jar(thirtyThree(1)).scale(1.6).at(-250, -300)
   labels("A VERY\nHARD TEST", "all 33 wrong").at(-250, 0)
-}
 
 -- 20,608 answers, 131 in a row. When near is 1, the camera is so close that the
 -- picture shows nothing but what is in the glass.
-everydayTest(near, landed, judged) = {
-  inside = {
+everydayTest(near, landed, judged) =
+  inside =
     heap([1 for n in 1..20608], 131, landed, judged)
     sixtySeven if judged > 0
-  }
   { inside; jar(inside).fade(1 - near) }.scale(1.6 * 3.24^near)
     .at(mix((250, -300), (0, -1000), near))
   shade.fade(near)
-}
 -- The wrong ones. Where they lie is made up.
 sixtySeven = drop(3.2, red).at(200 * chance(k) - 100, 5 + 240 * chance(k, 2))
   for k in 1..67 by pop every 0.01s
 everydayLabels = labels("EVERYDAY\nDOCUMENTS", "67 of 20,608 wrong").at(250, 0)
 
-labels(name, wrong) = {
+labels(name, wrong) =
   name.loud(66).at(0, 387)
   "90%+ SURE".loud(56).ink(orange).boxed(44, 14).at(0, 125) #0B1822
   wrong.strong(44).at(0, -408) #red
-}
 
 -- ---------- the title ----------
 
@@ -702,125 +658,103 @@ labels(name, wrong) = {
 -- the light on their edges. All ten are 152 wide in these pictures. The water can
 -- have a level of its own in each letter of the second word.
 halfFull = [0.52, 0.6, 0.46, 0.57, 0.5, 0.62]
-title(sky, levels) = column(26) {
+title(sky, levels) = column(26).lift(20).at(0, 40)
   word(sky, -696, [1, 1, 1, 1])
   word(sky, -74, levels)
-}.lift(20).at(0, 40)
-word(sky, first, levels) = row(0) {
+word(sky, first, levels) = row(0).fit(900)
   letter(sky, first + 152 * (i - 1), level) for i, level in levels
-}.fit(900)
-letter(sky, x, level) = {
+letter(sky, x, level) =
   strip(tall) = rect(152, tall).at(x, tall / 2 - 178)
   lettering(sky).clip(strip(356))
   lettering("{sky}-full").clip(strip(356 * level * spring(0..1 in 1.6s)))
   rect(1620, 420).at(0, 0).clip(strip(356))
     .fill(p => #white.fade(sample(titlePhoto("light"), p).b))
-}
 lettering(name) = titlePhoto(name).fade(p => sample(titlePhoto("shape"), p).r)
 titlePhoto(name) = image("title-{name}.webp", 1620).at(0, 0)
 
 -- ---------- papers ----------
 
 -- A sheet of paper with a shadow. What is on it stands in a column.
-sheet(lines, wide, high) = {
+sheet(lines, wide, high) =
   rect(wide, high, 4).lift(18) #F3EEE1
   column(lines, 20)
-}
 bar(wide, high = 7) = rect(wide, high) #2B343B
-writing(lines, wide) = column(11, left) {
+writing(lines, wide) = column(11, left)
   bar(wide * (0.72 + 0.28 * chance(k, wide)), 6).fade(0.5) for k in 1..lines
-}
 
-article = sheet(440, 580) {
+article = sheet(440, 580).scale(1.4)
   bar(330, 16)
   bar(210, 16)
   bar(170)
-  row(26, top) {
+  row(26, top)
     writing(20, 170)
     column(18) { writing(5, 170); chart; writing(6, 170) }
-  }
-}.scale(1.4)
-chart = {
+chart = group #4C5A66
   rect(170, 104).outline(3)
   path([(-70, -36), (-30, 0), (10, -14), (66, 36)]).pen(3)
-} #4C5A66
 
-receipt = sheet(330, 560) {
+receipt = sheet(330, 560).scale(1.4)
   bar(150, 17)
   row(90, top) { writing(7, 120); writing(7, 50) }
   line((-135, 0), (135, 0)).pen(3).dashed(8, 7) #2B343B
   row(100) { bar(80, 14); bar(80, 14) }
   row(4) { bar(if k mod 3 == 0 then 6 else 3, 50) for k in 1..34 }
-}.scale(1.4)
 
-resume = sheet(440, 580) {
-  row(30) {
+resume = sheet(440, 580).scale(1.4)
+  row(30)
     person.scale(0.7) #4C5A66
     column(14, left) { bar(240, 18); bar(150) }
-  }
   column(16, left) { bar(130, 14); writing(4, 360) } for k in 1..3
-}.scale(1.4)
 
 -- A person, head and shoulders
-person = {
+person =
   circle(24).at(0, 24)
   rect(92, 90, 42).at(0, -50).clip(rect(96, 50).at(0, -30))
-}
 
 -- ---------- what a decision model does ----------
 
-email = {
+email = column(16, left).boxed(48, 14).lift(16) #F6F1E4
   "A customer writes".font("National Park SemiBold", 34).fade(0.7)
   "I was charged twice for order #4821. Please refund the duplicate charge today."
     .font("IBM Plex Sans Medium", 70).wrap(25).leading(1.3)
-}.column(16, left).boxed(48, 14).lift(16) #F6F1E4
 
 -- The answers it can choose from, with bars as long as it is sure of each
-teams(grown) = column(20) {
+teams(grown) = column(20).at(0, -140)
   team("billing", "99%", 0.99grown)
   team("shipping", "under 1%", 0.004grown)
   team("returns", "under 1%", 0.004grown)
-}.at(0, -140)
-team(name, percent, share) = {
+team(name, percent, share) =
   rect(952, 120, 16).fade(0.62) #0B1118
   box(952share, 120, min(16, 400share)).at(-476, -60) #orange
-  {
+  group.ink(if share > 0.9 then #10202B else #white)
     name.strong(56).at(left: -436, y: 0)
     percent.strong(52).at(right: 436, y: 0) if share > 0
-  }.ink(if share > 0.9 then #10202B else #white)
-}
 
 -- What happens to the email, depending on how sure the model is
-sureItIsBilling(percent) = {
+sureItIsBilling(percent) =
   "{percent}%".loud(290).at(-255, 50) #orange
   "sure it’s billing".strong(54).at(-255, -150)
-}
-billingTray(sent) = {
-  {
+billingTray(sent) =
+  group.scale(1.25).at(270, 10)
     polygon([(-140, 50), (140, 50), (152, -40), (-152, -40)]) #2B3F4D
     note.spin(5° * (1 - sent)).at(0, mix(150, 60, sent²))
     rect(320, 82, 12).at(0, -26) #DCE7EE
     "BILLING".loud(48).at(0, -26) #10202B
-  }.scale(1.25).at(270, 10)
   { towards; "goes straight there".strong(46).at(265, -150) }.fade(sent)
-}
-someoneChecks = {
+someoneChecks =
   towards by draw
   person.scale(2.6).at(310, 30)
   note.spin(8°).scale(1.2).at(200, 10)
   "someone checks first".strong(46).at(240, -150)
-}
 towards = arrow((-15, 50), (65, 50)).pen(12)
 note = sheet(190, 130) { writing(4, 140) }
 
 -- Ten answers in a glass, of which nine should be right
-tenAnswers(judged) = glass {
-  for n in 1..10 {
+tenAnswers(judged) = glass.scale(0.5)
+  for n in 1..10 by falling every 0.1s
     truth = if n < 10 then blue else red
     drop(90, mix(orange, truth, clamp(judged - n + 1, 0, 1))).at(0, 184n - 92)
-  } by falling every 0.1s
   mark(90)
-}.scale(0.5)
 
 -- ---------- Kev's answers ----------
 
@@ -830,66 +764,59 @@ kevsAnswers = "Kev 9B, version 1: its own published answers, recounted"
 questionCards = line((-462, 0), (462, 0)).pen(11).dashed(9.2, 3.12)
   .at(0, 210 - 14.5row) for row in 1..41 by draw every 0.03s in 0.3s #E9E4D6
 
-contract = sheet(420, 560) {
+contract = sheet(420, 560)
   bar(240, 18)
   writing(16, 330)
   { signature; line((-160, -30), (160, -30)).pen(3) #2B343B }
-}
 signature = curve([(-150, -20), (-110, 34), (-100, -22), (-60, 20), (-48, -16),
   (-10, 22), (4, -18), (40, 10), (90, 0)]).pen(5) #1D4E8F
 
 -- The white knight goes to the square that is lit.
-chessboard = {
+chessboard =
   square(470, 4).lift(18) #3A2A1C
-  square(432).fill(p =>
-    if (floor(p.x / 72) + floor(p.y / 72)) mod 2 == 1 then #E9D9BB else #8E6B49)
+  square(432).fill p =>
+    if (floor(p.x / 72) + floor(p.y / 72)) mod 2 == 1 then #E9D9BB else #8E6B49
   square(72).at(36, 36).fade(0.7) #orange
   chessman(rook, (x, 5)) for x in [-5, 3]
   chessman(pawn, (x, 3)) for x in [-5, -1, 1, 5]
   chessman(pawn, (x, -3)) for x in [-3, -1, 3, 5]
   chessman(rook, (5, -5))
   chessman(knight, (-1, -5)..(1, 1) after 0.5s in 0.6s)
-}
-chessman(shape, place) = {
+chessman(shape, place) = group.scale(1.1).at(36place)
   shape.ink(if place.y > 2 then #231A12 else #F8F3E6)
   shape.outline(2.4) #0E0B08
-}.scale(1.1).at(36place)
 pawn = svg("M-15 22Q-5 6 -5 -4A9 9 0 1 1 5 -4Q5 6 15 22Z")
 rook = svg("M-17 22L-12 -8L-16 -22L-8 -22L-8 -15L-4 -15L-4 -22L4 -22L4 -15L8 -15
   L8 -22L16 -22L12 -8L17 22Z")
 knight = svg("M-17 23C-15 6 -2 4 -4 -5C-9 -2 -13 5 -19 1C-23 -5 -12 -13 -7 -21
   L-5 -29L1 -23C16 -20 21 2 17 23Z")
 
-mystery = sheet(420, 560) {
+mystery = sheet(420, 560)
   "Who did it?".font("Fraunces Medium Italic", 62) #23324A
   writing(17, 340)
   thumbprint.at(80, -120)
-}
-thumbprint = {
+thumbprint = group.scale(1, 1.25).spin(-16°).fade(0.9) #A81F10
   arc(10 + 9k, -30°, 210°).pen(5).dashed(18 + 5k, 6, 11k, round: yes)
     for k in 0..6
-}.scale(1, 1.25).spin(-16°).fade(0.9) #A81F10
 
 -- The nine glasses, for 10 to 20 percent, 20 to 30 percent and so on up to 100
-nineGlasses(inside) = {
+nineGlasses(inside) =
   rect(1080, 46).at(0, -354) #0A0D10
   glass(inside(k)).onGlass(k) for k in 1..9
   "{10k}{if k == 10 then "%" else ""}".font("National Park Bold", 28)
     .at(glassAt(k - 0.5), -354) for k in 1..10
-}
 glassAt(k) = 106 * (k - 5)
 onGlass(picture, k) = picture.scale(0.35).at(glassAt(k), -317)
 
 sortedAnswers(landed = 1, judged = 1) =
   nineGlasses(k => heap(kev[k].drops, 15, landed, judged))
 -- One answer over its glass, with how sure Kev was of it
-oneAnswer(percent) = {
+oneAnswer(percent) =
   x = glassAt(floor(percent / 10))
   fallen = 0..1 after 0.5s in 0.6s
   "{percent}% sure".strong(46).ink(orange).boxed(30, 30)
     .at(clamp(x, -350, 350), 560) #0B1118
   drop(34, orange).at(x, mix(450, -200, fallen²))
-}
 
 -- ---------- the last glass ----------
 
@@ -897,10 +824,9 @@ lastGlass = jar(heap(kev[9].drops, 37))
 
 -- What is only expected is a ring and not a drop.
 ringed(radius) = { circle(radius).fade(0.25); circle(radius - 2).outline(4) } #red
-atMostTwo = for n in 1..100 {
+atMostTwo = for n in 1..100 by pop every 0.005s
   (if n == 38 or n == 74 then ringed(20) else drop(20, blue))
     .at(inRows(n, 10, 46))
-} by pop every 0.005s
 
 -- The places in a pile: each row has one drop less than the one below it.
 pile(wide) = [24 * (i - (wide - row + 1) / 2, 0.5 + 0.87row)
@@ -909,32 +835,27 @@ expectedPile = ringed(11).at(place) for place in pile(8).take(expected)
   by pop every 0.02s
 
 -- The wrong answers leave the last glass and pile up beside it.
-rightOnes = jar {
+rightOnes = jar
   heap([if answer == 1 then 1 else -1 for answer in kev[9].drops], 37)
-}
-wrongOnesPileUp = {
+wrongOnesPileUp =
   places = pile(22)
-  for i, n in [n for n, answer in kev[9].drops if answer == 0] {
+  for i, n in [n for n, answer in kev[9].drops if answer == 0]
     seat = inRows(n, 37, 208 / 37)
     from = (seat.x - 270, 203 - seat.y)
     to = places[i] + (200, -400)
     k = smooth(0..1 after 0.002s * i in 0.9s)
     drop(mix(3, 11, k), red).at(mix(from, to, k) + (0, 500 * k * (1 - k)))
-  }
-}
 
 -- ---------- the weather office ----------
 
 -- The paper of a weather map, with lines of equal air pressure, which are made up
-weatherMap = {
+weatherMap =
   paper(#F0E9D9, #1D2830)
   pressure(p) = 2 * sin(p.x / 330 + 1) + 2 * cos(p.y / 390)
     + sin((p.x + p.y) / 270 + time / 30)
-  rect(1080, 1350).at(0, 0).fill(p => {
+  rect(1080, 1350).at(0, 0).fill p =>
     away = |pressure(p) - round(pressure(p))| / |∇pressure(p)|
     mix(#DDD4C0, #F0E9D9, smooth(away, 1, 3) - 0.25 * smooth(|p|, 500, 1000))
-  })
-}
 theArticle = image("brier.webp", 968).lift(18).spin(-1°).at(0, 90)
 -- A line drawn by hand under what matters on the page
 underlined(x, y, wide) =
@@ -942,72 +863,60 @@ underlined(x, y, wide) =
     .pen(9).fade(0.85) by draw in 0.5s #E8982A
 
 -- Ten days with the same forecast. On which of them it rained is made up.
-tenDays(said) = for n in 1..10 {
-  {
+tenDays(said) = for n in 1..10
+  group.at(day(n))
     rect(176, 196, 14).lift(6) #FDFAF0
     said.loud(56).at(0, 48) #orange
-  }.at(day(n))
-}
-rainOn(days) = for n in days {
-  {
+rainOn(days) = for n in days by pop every 0.1s
+  group.at(day(n))
     rect(152, 96, 8).at(0, -38) #C5E2F5
     raindrop.at(44 * i, -34 - 26 * ((1.3time + 0.37i) mod 1)) for i in -1..1
-  }.at(day(n))
-} by pop every 0.1s
 day(n) = (0, 237) + inRows(n, 5, (194, 214))
 raindrop = { circle(10); polygon([(-9.4, 3.5), (9.4, 3.5), (0, 27)]) } #blue
 
-stamp(words) = {
+stamp(words) = group.spin(3°)
   letters = words.loud(132)
   rect(letters.width + 80, 204, 12).fade(0.92) #paper
   letters
   rect(letters.width + 80, 204, 12).outline(12)
-}.spin(3°)
 
 -- ---------- Kev's answers as water ----------
 
 -- The scores that an answer is chosen by can be divided by a number, the
 -- temperature. The water shows how often Kev is right then, and a line on each
 -- glass how sure it is.
-howOftenRight(temperature, filled = 1) = nineGlasses(k => {
+howOftenRight(temperature, filled = 1) = nineGlasses k =>
   heap(kev[k].drops, 15).fade(1 - filled) if filled < 1
   water(filled * rowFor(temperature, oftenAt)[k])
-})
-howSure(temperature) = for k in 1..9 {
+howSure(temperature) = for k in 1..9
   mark(rowFor(temperature, sureAt)[k]).onGlass(k)
-}
-tooSure = for k in 1..9 {
+tooSure = for k in 1..9
   gap(kev[k].often, mix(kev[k].often, sureIn[k], 0..1 in 0.6s)).onGlass(k)
-}
 -- The tables have a row for each tenth between 1 and 2.3.
 rowFor(temperature, table) = mix(table, 1 + 10 * (temperature - 1))
 
 -- ---------- questions with an answer key ----------
 
 -- Questions on slips of paper that lie in a heap, with how sure the answer key is
-slips = for n in 1..21 {
+slips = for n in 1..21
   slip.spin(16° * chance(n) - 8°)
     .at((50 * chance(n, 2) - 25, 130) + inRows(n, 3, (320, 76)))
-}
-slip = {
+slip =
   rect(350, 146, 4).lift(6) #FDFAF0
   writing(3, 170).at(-70, 0)
   "100%".loud(46).at(105, 0) #orange
-}
 
 -- A man comes rolling in on a tricycle that he stands on, and keeps his balance.
-manOnTricycle = {
+manOnTricycle = group.at(0, -385)
   x = (-750..0 in 1.4s) + 12 * sin(1.7time)
   line((-440, 0), (440, 0)).pen(5)
   { tricycle(x); rider }.at(x, 0)
-}.at(0, -385)
-tricycle(rolled) = {
-  wheel(radius, x) = {
+tricycle(rolled) =
+  wheel(radius, x) = group.at(x, radius)
     circle(radius - 6).outline(12)
     line((0, 0), polar(radius - 6, 30° * n - rolled / radius)).pen(3.6)
       for n in 1..12
     circle(0.16radius)
-  }.at(x, radius)
   circle(57).outline(8).at(-120, 63).fade(0.45)
   wheel(102, 138)
   wheel(63, -168)
@@ -1016,24 +925,20 @@ tricycle(rolled) = {
   path([(45, 309), (93, 300), (126, 279)]).pen(12)
   path([(-48, 114), (-60, 186)]).pen(12)
   path([(-112, 200), (-60, 188), (-8, 200)]).pen(18)
-}
-rider = {
+rider =
   lean = 5° * sin(3.1time) + 2.5° * sin(7.3time)
-  leg(x) = {
+  leg(x) =
     path([(x, 220), (x + 14, 296), (-57 + x / 5, 376)]).pen(32)
     line((x - 16, 210), (x + 28, 210)).pen(18)
-  }
   leg(-104)
   leg(-20)
-  {
+  group.spin(-lean).at(-57, 374)
     polygon([(-30, -14), (30, -14), (46, 146), (-46, 146)])
     path([(-200, 76), (-100, 20), (0, 0), (100, 20), (200, 76)]).pen(25)
       .spin(4lean).at(0, 134)
     circle(45).at(0, 224)
     sector(43, 0°, 180°).at(0, 240)
     line((-66, 244), (66, 244)).pen(15)
-  }.spin(-lean).at(-57, 374)
-}
 
 -- What 100 people said when they were asked whether this man is on a bike. In the
 -- crowd, so many come before those who gave this answer, and top is where their
@@ -1042,21 +947,19 @@ saidYes = (votes: 46, words: "said yes", color: #3E7F7A, before: 0, top: 364)
 saidNo = (votes: 49, words: "said no", color: #8A5B7E, before: 46, top: 48)
 saidMaybe = (votes: 5, words: "said maybe", color: #9A7C3C, before: 95, top: -268)
 voteOf(n) = if n <= 46 then saidYes else if n <= 95 then saidNo else saidMaybe
-result(vote) = column(8) {
+result(vote) = column(8).at(-310, vote.top - 60).ink(vote.color)
   "{vote.votes}".loud(110)
   vote.words.strong(42)
-}.at(-310, vote.top - 60).ink(vote.color)
 
 -- They stand in any order until they are sorted, and get a color once they have
 -- told their answer. When alike is 1, it is as if all of them had said yes.
-crowd(sorted, told, alike) = for n in 1..100 {
+crowd(sorted, told, alike) = for n in 1..100
   vote = voteOf(n)
   before = inRows(anyOrder[n], 10, 62) + (0, 300)
   after = inRows(n - vote.before, 10, 62) + (190, vote.top)
   color = if n <= told then vote.color else #7A848B
   person.scale(0.5).at(mix(before, after, smooth(sorted)))
     .ink(mix(color, saidYes.color, alike))
-}
 anyOrder = shuffle([1..100])
 
 -- ---------- training ----------
@@ -1075,38 +978,33 @@ secondRun = (sure: 68.4, agreed: 64.9)
 
 -- A rain gauge, as a forecaster would draw it. The water shows how many people
 -- agreed, and the arrow how sure the model was.
-gauge(sure, agreed) = {
+gauge(sure, agreed) =
   level = 6.4 * agreed
   shown = smooth(agreed, 25, 40)
   box(270, 654).at(-135, 0).fade(0.7) #FDFAF0
-  box(270, 654).at(-135, 0).fade(p =>
+  box(270, 654).at(-135, 0).fade(p =>) #blue
     if p.y > level + 4 * sin(p.x / 30 + 3time) then 0
-    else if p.y mod 14 < 3 then 0.8 else 0.35) #blue
+    else if p.y mod 14 < 3 then 0.8 else 0.35
   stripes(270, 6.4 * sure - level, 10).at(-135, level).fade(shown) #orange
   path([(-152, 694), (-135, 654), (-135, 0), (135, 0), (135, 654), (152, 694)])
     .pen(5)
   line((-165, -7), (165, -7)).pen(9)
   line((135, 64k), (if k mod 5 == 0 then 100 else 116, 64k)).pen(3) for k in 1..10
-  {
+  group.at(0, 6.4 * sure) #orange
     line((-150, 0), (150, 0)).pen(8)
     polygon([(-186, 15), (-152, 0), (-186, -15)])
     row(8, bottom) { "{round(sure)}%".loud(84); "sure".strong(42) }.at(0, 58)
-  }.at(0, 6.4 * sure) #orange
-  {
+  group.at(0, level).fade(shown)
     "{round(agreed)}%".loud(96).at(0, -76)
     "agreed".strong(44).at(0, -158)
-  }.at(0, level).fade(shown)
-}
 gaugeAfter(rounds) = gauge(mix(firstRun.sure, 1 + 2rounds),
   mix(firstRun.agreed, 1 + 2rounds))
-trainedOn(gauge, answers) = {
+trainedOn(gauge, answers) =
   gauge.at(0, -280)
   "trained on\n{answers}".strong(46).at(0, -352)
-}
-hundredPeople(blueOnes) = for n in 1..100 {
+hundredPeople(blueOnes) = for n in 1..100
   person.scale(0.42).at(inRows(n, 10, 52))
     .ink(if n <= blueOnes then blue else #A9AFB0)
-}
 
 -- ---------- the temperature ----------
 
@@ -1123,9 +1021,9 @@ sureOfFirst(divisor) = 100 / sum(exp(-b / divisor) for b in behind)
 
 scoreOf(i) = 72 * (12.6 - behind[i])
 heights = [330, 60, -105, -270]
-scores(grown, divisor) = {
+scores(grown, divisor) =
   "Who was the first American in space?".strong(52).at(left, top)
-  for i, name in names {
+  for i, name in names
     long = scoreOf(i) / divisor * clamp(1.6 * grown - 0.2 * (i - 1), 0, 1)
     name.strong(48).at(left: -476, y: heights[i] + 78) by rise after 0.3s * i
     box(long, 72, 8).fill(p => mix(#A3AEB8, #F8FAFC, p.y / 72)).lift(8)
@@ -1134,38 +1032,31 @@ scores(grown, divisor) = {
       #1D2830
     "÷ 2".strong(38).boxed(24, 28).at(left: -466 + long, y: heights[i])
       if divisor > 1 #10202B
-  }
-}
 -- How far the first score is ahead of the second
-lead(divisor) = {
+lead(divisor) =
   (from, to) = (scoreOf(2) / divisor - 476, scoreOf(1) / divisor - 476)
   line((from, 280), (from, 176)).pen(4).dashed(10, 8)
   arrow((from + 40, 262), (from, 262)).pen(8)
   arrow((from, 262), (to, 262)).pen(8)
   (if divisor < 2 then "ahead" else "half as far ahead").strong(44)
     .at(left: from + 22, y: 212)
-}
 
 -- A number whose digits roll like those of a gas meter
-dial(value, high) = {
+dial(value, high) =
   tenths = 10 * value
-  row(0.12 * high, bottom) {
+  row(0.12 * high, bottom)
     rolling(floor(value) + max(0, tenths mod 10 - 9), high)
     circle(0.07 * high)
     rolling(tenths, high)
-  }
-}
-rolling(digit, high) = {
+rolling(digit, high) = group.clip(rect(0.6 * high, 1.06 * high))
   "{n mod 10}".font("League Gothic", high / 0.73)
     .at(0, 1.22 * high * (digit mod 10 - n)).shutter(0.1s) for n in 0..10
-}.clip(rect(0.6 * high, 1.06 * high))
 
 -- What the parts of the nine glasses mean
-legend(temperature) = column(16, left) {
+legend(temperature) = column(16, left).at(0, 492)
   row(24) { "temperature".strong(50); dial(temperature, 60) } #silver
   row(24) { rect(60, 8); "how sure it was".strong(42) } #orange
   row(24) { rect(60, 30, 5); "how often it was right".strong(42) } #blue
-}.at(0, 492)
 
 -- Answers that change their glass, on their way: up, across above the rims, and
 -- down again. One of six is shown, and of the wrong ones alone one of three. When
@@ -1174,28 +1065,25 @@ someAnswers = [(move: move, color: if 6n > move.right then red else blue)
   for move in leaving for n in 1..(move.right + move.wrong) / 6]
 someWrongOnes = [(move: move, color: red)
   for move in leaving for n in 1..move.wrong / 3]
-onTheirWay(some) = for n, one in some {
+onTheirWay(some) = for n, one in some
   aside = 24 * chance(n, 2) - 12
   (from, to) = (glassAt(one.move.from) + aside, glassAt(one.move.to) + aside)
   high = 372 - 20 * chance(n)
   way = path([(from, -100), (from, high), (to, high), (to, -100)], 30)
   k = (0.. after 2s * chance(n, 3)) / 0.7
   drop(8, one.color).at(way.along(k)) if 0 < k < 1
-}
 
 -- ---------- the same wrong answers ----------
 
 -- Only the wrong answers, before and after. When pale is 1, only the last glass
 -- stands out.
-wrongAnswers(moved, pale) = nineGlasses(k => {
+wrongAnswers(moved, pale) = nineGlasses k =>
   n = round(mix(kev[k].wrong, kevLater[k].wrong, moved))
   heap([0 for i in 1..n], 6).fade(if k == 9 then 1 else 1 - 0.65pale)
-})
 -- One of them, with how sure Kev was before and after
-lessSure(first, later) = {
+lessSure(first, later) = group.boxed(26, 34) #0B1118
   now = first..later on "less" in 1.2s
   row(16) { drop(19, red); "{round(now)}% sure".strong(44).ink(orange) }
-}.boxed(26, 34) #0B1118
 formerPile = path([(-38, 0), (-38, 488), (38, 488), (38, 0)]).pen(4).dashed(12, 9)
   .at(glassAt(9), -317) by draw #red
 
@@ -1205,18 +1093,16 @@ formerPile = path([(-38, 0), (-38, 488), (38, 488), (38, 0)]).pen(4).dashed(12, 
 -- right
 chess = (name: "chess", paper: chessboard, sure: 23.2, right: 21.3)
 mysteries = (name: "murder mysteries", paper: mystery, sure: 72.8, right: 54)
-testedOn(kind, said, got) = {
+testedOn(kind, said, got) =
   kind.paper.scale(0.56).spin(3°).at(0, 446)
-  jar {
+  jar.scale(1.3).at(0, -300)
     water(kind.right * got, 300)
     gap(kind.right, kind.sure, 300) if got == 1
     mark(kind.sure, 300).fade(said)
     "{round(kind.sure)}% sure".strong(34).at(0, 3 * kind.sure + 28).fade(said)
       #orange
     "{round(kind.right)}% right".strong(34).at(0, 3 * kind.right - 30).fade(got)
-  }.scale(1.3).at(0, -300)
   kind.name.strong(46).at(0, -390)
-}
 
 -- The 41 AIs that took Humanity's Last Exam, the most sure one first: how sure
 -- each was on average, and how often it was right, in percent
@@ -1229,84 +1115,73 @@ others = sort([(48.6, 37.5), (40.4, 19.1), (41, 16.2), (51.9, 26.5), (71.6, 44),
   (62.3, 12.7), (61.8, 9.2), (91.5, 36.6), (65.4, 10.4), (67.1, 1.9),
   (88.1, 22.4)], ai => -ai.x)
 -- In two rows of glasses
-allOfThem(hatched) = for i, (sure, right) in others {
-  glass {
+allOfThem(hatched) = for i, (sure, right) in others by rise every 0.02s
+  glass.scale(0.145).at((0, -70) + inRows(i, 21, (45.4, 315)))
     water(right)
     gap(right, mix(right, sure, hatched)) if hatched > 0
     mark(sure)
-  }.scale(0.145).at((0, -70) + inRows(i, 21, (45.4, 315)))
-} by rise every 0.02s
 
 -- ---------- your own questions ----------
 
 -- 300 cards with a question on each, in 15 rows, ticked when the answer is known
-knownQuestions = {
-  {
+knownQuestions =
+  group.at(0, 330 - 48row) for row in 0..14 by draw every 0.08s in 0.5s
     line((-476, 0), (476, 0)).pen(40).dashed(40, 8) #F3EEE1
     line((-469, 11), (476, 11)).pen(3).dashed(26, 22) #8D9297
-  }.at(0, 330 - 48row) for row in 0..14 by draw every 0.08s in 0.5s
   tick.at(cards[n]) by draw after 0.004s * n on "know" for n in 1..300 #1766B4
-}
 tick = path([(-10, -4), (-3, -12), (12, 4)]).pen(5)
 cards = [inRows(n, 20, 48) + (0, 330) for n in 1..300]
 -- They become drops and fall into the glasses, in any order. Once all are
 -- counted, water shows how often they are right.
-yourGlasses(counted, filled, temperature) = {
-  nineGlasses(k => {
+yourGlasses(counted, filled, temperature) =
+  nineGlasses k =>
     passed = (temperature - 1) / 1.3
     water(filled * mix(yours[k].often, yoursLater[k].often, passed))
     mark(mix(yourSureIn[k], yourSureLater[k], passed)) by fade after 1.2s
-  })
-  for i, one in yourAnswers {
-    fallen = 0..1 after 0.003s * i in 0.9s
-    drop(6, if i > counted then orange else one.color)
-      .at(mix(cards[i], one.place, fallen²))
-  }.fade(1 - filled) if filled < 1
-}
+  group.fade(1 - filled) if filled < 1
+    for i, one in yourAnswers
+      fallen = 0..1 after 0.003s * i in 0.9s
+      drop(6, if i > counted then orange else one.color)
+        .at(mix(cards[i], one.place, fallen²))
 yourAnswers = shuffle([
   (place: inGlass(k, n), color: if right == 1 then blue else red)
   for k in 1..9 for n, right in yours[k].drops])
-inGlass(k, n) = {
+inGlass(k, n) =
   seat = inRows(n, 6, 12.1)
   (glassAt(k) + seat.x, -311 - seat.y)
-}
 
 -- ---------- how sure it has to be ----------
 
 -- A glass with a line at the limit: 100 percent is 500 high.
-threshold(limit) = jar {
+threshold(limit) = jar.scale(5 / 3).at(240, -330)
   mark(limit, 300)
   "{round(limit)}%".loud(66).at(0, 3 * limit - 50) #orange
   "sure or more".strong(24).at(0, 3 * limit - 103) #orange
-}.scale(5 / 3).at(240, -330)
-whatHappens(limit) = {
+whatHappens(limit) = group.at(0, 5 * limit - 330)
   line((-476, 0), (0, 0)).pen(4).dashed(14, 10) #orange
   "it acts\non its own".strong.at(-260, 74)
   "someone\nchecks first".strong.at(-260, -74)
-}.at(0, 5 * limit - 330)
 
 -- If the AI has to be 95 percent sure, 1 of 20 answers may be a mistake. When
 -- each of the other 19 saves a dollar, it is worth it as long as a mistake costs
 -- up to 19.
-costOfAMistake(limit) = {
+costOfAMistake(limit) =
   dollars = round(allowedCost(limit))
   chip.at(-240, 24 * k - 402) for k in 1..dollars by falling in 0.35s
   "${dollars}".loud(110).at(-240, 24 * dollars - 310) #red
   "cost of a mistake".strong(38).at(-240, -432)
   "if a right answer saves $1".strong(38).at(240, -432)
-}
 allowedCost(limit) = limit / (100 - limit)
-chip = {
+chip =
   rect(200, 24, 10) #8E1C10
   rect(200, 19, 10).at(0, 3) #red
   line((-84, 3), (84, 3)).pen(6).dashed(16, 26) #white
-}
 
 -- ---------- the four that are left ----------
 
 -- 100 answers, which change places three times and are then checked one after the
 -- other. Which four of them are wrong is made up.
-hundredAnswers(revealed, mixed, checked) = for n in 1..100 {
+hundredAnswers(revealed, mixed, checked) = for n in 1..100
   i = min(floor(mixed), 2)
   place = mix(inRows(orders[i + 1][n], 10, 78), inRows(orders[i + 2][n], 10, 78),
     smooth(mixed - i))
@@ -1315,25 +1190,22 @@ hundredAnswers(revealed, mixed, checked) = for n in 1..100 {
   color = if wrong then mix(orange, red, max(revealed, known))
     else mix(orange, blue, known)
   drop(33, color).at(place + (0, 302)).shutter(0.1s)
-}
 orders = [[1..100]] ++ [shuffle([1..100], i) for i in 1..3]
 
-theEnd = {
+theEnd =
   image("sky-day.webp", 1340).at(0, 0)
   sunrise
   title("day", [1, 1, 1, 1, 1, 1]).at(0, 100)
   drop(20, red).at(x, y + 8 * sin(2time + x)) by fade after 1.8s
     for (x, y) in [(-170, 427), (355, 331), (-110, -136), (419, -30)]
-  column(12) {
+  column(12).at(0, -470) by rise after 1.5s #141C26
     "Based on “Decision Models”".font("National Park ExtraBold", 50)
     "by Cameron R. Wolfe, December 2026".font("National Park ExtraBold", 44)
     "Numbers: Artificial Analysis; Kev’s published answers;
       \nChaosNLI; Glenn W. Brier, 1950;
       \nand our own training runs".font("National Park SemiBold", 34).align(0.5)
-  }.at(0, -470) by rise after 1.5s #141C26
-}
-sunrise = rect(1080, 1350).at(0, 0).fade(p =>
-  0.8 * smooth(|(p.x / 3, p.y + 560)|, 420, 0)) #FFF1C9
+sunrise = rect(1080, 1350).at(0, 0).fade(p =>) #FFF1C9
+  0.8 * smooth(|(p.x / 3, p.y + 560)|, 420, 0)
 
 -- ---------- how things move ----------
 
@@ -1344,21 +1216,18 @@ outOfTheRow(p, k) = p.scale(mix(0.3, 1, smooth(k)))
 
 -- The next scene comes down behind a weather front, with the signs that weather
 -- maps have for it: triangles for a cold one and half circles for a warm one.
-cold(old, new, k) = {
+cold(old, new, k) =
   old
   new.clip(circle(1520).at(passing(k)))
   front(polygon([(-34, 0), (34, 0), (0, -54)])).at(passing(k)) #F4F8FA
-}
-warm(old, new, k) = {
+warm(old, new, k) =
   old
   new.clip(circle(1520).at(passing(k)))
   front(sector(32, 180°, 360°)).at(passing(k)) #1D2830
-}
 passing(k) = (0, mix(2260, 740, smooth(k)))
-front(sign) = {
+front(sign) =
   ring(1520).pen(7)
   sign.at(0, -1520).spin(5.6° * i) for i in -3..3
-}
 
 -- ---------- the data ----------
 
@@ -1390,13 +1259,12 @@ leaving = moves.where(move => move.from != move.to)
 -- What is in a glass: how many answers are right and wrong, how often they are
 -- right in percent, and the drops in any order, with 1 for a right one and 0 for
 -- a wrong one
-filledWith(some) = {
+filledWith(some) =
   right = sum(move.right for move in some)
   wrong = sum(move.wrong for move in some)
   (right: right, wrong: wrong, answers: right + wrong,
     often: 100 * right / (right + wrong),
     drops: shuffle([1 for n in 1..right] ++ [0 for n in 1..wrong]))
-}
 kev = [filledWith(moves.where(move => move.from == k)) for k in 1..9]
 kevLater = [filledWith(moves.where(move => move.to == k)) for k in 1..9]
 yours = [filledWith(yourMoves.where(move => move.from == k)) for k in 1..9]

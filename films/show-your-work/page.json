@@ -1,9 +1,9 @@
 {
- "stamp": "637cc6b0a4171e57d4885c0c96ae0069651cecef7f04395b502bc8f2f16ff1d1",
+ "stamp": "cad8013ffb470b2885ba4aabfab786f91d3abd97c1e85af5a7abe19d6293387f",
  "sound": {"sha256":"9bb3ff60ddd3e5218968bd2e9862b3795bb194d9b5ce21f08939a4a98be27765","bytes":4824457},
  "size": [1080,1350],
  "total": 298,
- "lines": 1580,
+ "lines": 1438,
  "poster": {"at":11.4,"colors":["#0a1126","#eef2fb"],"button":{"at":0.87,"on":"ink"}},
  "flash": 0.21,
  "scenes": [

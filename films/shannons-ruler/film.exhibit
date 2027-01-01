@@ -9,8 +9,8 @@ frame(1080, 1920, 60)
 font("IBM Plex Sans SemiBold", 40)
 lab
 
-film by hairline in 0.5s {
-  scene "Two sides" {
+film by hairline in 0.5s
+  scene "Two sides"
     table(randomSide, picked, step).at(-250, 0)
     table(ruleSide, computed, step).at(250, 0)
     source("our run: 640 weights per network, 258 examples each (8 shown)")
@@ -36,16 +36,14 @@ film by hairline in 0.5s {
     "so that score can't tell you which side had a rule to learn."
       "which side had\na {"rule" #teal} to learn?".title.spoken
       scores
-  }
 
-  scene "A ruler" {
+  scene "A ruler"
 
     "A new paper measures how much a model can learn from a dataset,"
-      {
+      group.spin(-2°) until next by slide(bottom) in 0.8s
         firstPage
         marked("Learnable") on "learn"
         marked("Data") on "dataset"
-      }.spin(-2°) until next by slide(bottom) in 0.8s
     "on a ruler from zero to one."
       paperRuler(reading) by rise in 0.8s
       "how much\na {"model" #blue} can {"learn" #gold}\nfrom a dataset".title(108)
@@ -58,9 +56,8 @@ film by hairline in 0.5s {
       reading = 1 on "one" in 1.2s
       + "every answer\nfollows a rule".title(76).beside(1) #teal
       + answers(ruleSide).near(0.88) by pop every 0.08s on "every"
-  }
 
-  scene "Readings" by mix {
+  scene "Readings" by mix
     paperRuler(reading)
     "pure noise".title(76).beside(0) #coral
     "every answer\nfollows a rule".title(76).beside(1) #teal
@@ -81,9 +78,8 @@ film by hairline in 0.5s {
     "and C++ code 0.90."
       reading = 0.901 in 0.9s
       + reads("C++", 0.901) on "0.90"
-  }
 
-  scene "Shannon’s game" {
+  scene "Shannon’s game"
     desk
     "Claude Shannon".title(150)
     "“Prediction and Entropy of Printed English”, 1951".italic
@@ -112,9 +108,8 @@ film by hairline in 0.5s {
       guessedRight by fade every 0.02s
       record(128)
       "structure".title(250).at(0, -470) by rise on "structure" #green
-  }
 
-  scene "Bits saved" {
+  scene "Bits saved"
 
     "The paper has a neural network play Shannon's game"
       "a {"network" #blue} plays\nShannon’s game".title.spoken
@@ -138,9 +133,8 @@ film by hairline in 0.5s {
     "A network that knows every answer saves one answer per example."
       "one answer\nper example".title.spoken
       staircase
-  }
 
-  scene "Memory fills up" {
+  scene "Memory fills up"
 
     "Back to pure noise."
       "pure noise".title(200) #coral
@@ -163,16 +157,14 @@ film by hairline in 0.5s {
       seen = ..8000
     "and it still saves only about 330."
       + "about 330".title(150).at(right, 0) on "330" #coral
-  }
 
-  scene "Rule and noise" by mix {
+  scene "Rule and noise" by mix
     answerRow(random)
-    upTo2000 {
+    upTo2000
       curveOf(pureNoise, seen).fade(0.6)
       curveOf(rule, learned)
       curveOf(half, seen)
       dots(halfNets, seen)
-    }
     source("our run · each dot is one trained network")
 
     "Now make every answer follow a rule."
@@ -199,9 +191,8 @@ film by hairline in 0.5s {
       "Structance".title(200) #gold
       twoReadings
       slopeRuler(ourReading)
-  }
 
-  scene "Other mixes" {
+  scene "Other mixes"
     "other mixes".title
     source("our run, out to 8,000 examples; a reading is the slope at the end")
 
@@ -216,9 +207,8 @@ film by hairline in 0.5s {
       reading = 1 in 3.5s
       + "reads".at(right, 757) #gold
       + readingOf(m) for m in mixes by pop every 0.5s
-  }
 
-  scene "Fourteen kinds of text" {
+  scene "Fourteen kinds of text"
     kindRuler(reading) by rise
     source("the paper’s readings (Fig. 9); each text has its own tokenizer")
 
@@ -244,9 +234,8 @@ film by hairline in 0.5s {
       reading = 0.901 on "stricter" in 2s
       "stricter rules\nread higher".title.spoken
       kinds("all")
-  }
 
-  scene "The tokenizer" {
+  scene "The tokenizer"
 
     "A tokenizer cuts text into pieces, called tokens, before a model sees it."
       cut = 0..1 on "cuts" in 1s
@@ -275,9 +264,8 @@ film by hairline in 0.5s {
       "a reading has to name".title(110).spoken
       lying(0.613).at(0, 560)
       nameTag.at(95, 470)
-  }
 
-  scene "One layer or two" {
+  scene "One layer or two"
     "The ruler can also compare models, if the data stays the same."
       "the ruler can\ncompare {"models" #blue}".title.spoken
       model(1).at(-250, 0)
@@ -285,9 +273,8 @@ film by hairline in 0.5s {
       lying(0).at(0, -420)
       "the same data".title(84).at(center, 355) on "data"
       letterCards(5, page) by rise every 0.1s on "data"
-  }
 
-  scene "An induction head" by mix {
+  scene "An induction head" by mix
     letterCards(cards)
     measured(layers, reading)
     source("the paper’s readings; we saw the induction head in our own run")
@@ -315,28 +302,25 @@ film by hairline in 0.5s {
       + lookBack(letterCards(9), "K")
     "and copy what came after it."
       + copyDown(letterCards(9), "Q")
-  }
 
-  scene "Copying from earlier text" {
+  scene "Copying from earlier text"
     "Large language models use the same mechanism to copy from earlier text."
       "copying from\nearlier text".title.spoken
       wordCards
       model(9).at(0, -200)
       lookBack(wordCards, "Ada") on "copy"
       copyDown(wordCards, "Lovelace") on "earlier"
-  }
 
-  scene "Tiny worlds" {
+  scene "Tiny worlds"
     source("the paper’s readings (Fig. 7), our simulation; red: an illustration")
 
     "Next, tiny worlds like Conway's Game of Life."
       frame = 1..12
       "tiny worlds".title(150)
       "like Conway’s Game of Life".at(left, 725).fade(0.7)
-      {
+      group.at(0, 230)
         world(tumbling[round(frame)], 880)
         neighbourhood(20) on "Conway's"
-      }.at(0, 230)
       "each cell lives or dies\nby its eight neighbours".title(100).at(left, -350)
     "A network sees eight frames"
       "8 frames".title
@@ -366,9 +350,8 @@ film by hairline in 0.5s {
       "of worlds exactly right".title(84).at(0, -500) on "worlds"
     "The big one gets only 22 percent right."
       + exactly(big) on "22"
-  }
 
-  scene "Bits per weight" {
+  scene "Bits per weight"
     "By the paper's estimate,
       each weight can store about one to two bits of noise."
       "each {"weight" #violet} stores\n1 to 2 bits".title
@@ -389,9 +372,8 @@ film by hairline in 0.5s {
       "half rule, half noise:\nstill climbing".align(1).at(right: 440, y: -90)
       "pure noise: flat".at(right: 440, y: -405)
       source("our run: the curves from before, out to 8,000 examples")
-  }
 
-  scene "A letter guessed right" {
+  scene "A letter guessed right"
     desk
     "each dash: a letter\nguessed right".title
     passage
@@ -400,9 +382,8 @@ film by hairline in 0.5s {
     pencil.spin(4°).at(-380, -450)
 
     "In Shannon's game, each dash was a letter someone guessed right."
-  }
 
-  scene "Shannon’s ruler" {
+  scene "Shannon’s ruler"
 
     "Here, we count the answers the network saves."
       count = 0..100
@@ -419,19 +400,16 @@ film by hairline in 0.5s {
       + full.inTheCorner by pop on "full"
     "The slope after that is the reading on the ruler."
       seen = 2000 in 2s
-      {
+      group until "ruler" + 0.2s
         "the slope after that\nis the {"reading" #gold}".title
         answerRow(0.5)
         upTo2000 { curveOf(half, seen).dashed(36, 16) }
         slopeRuler(ourReading) by rise on "reading"
-      } until "ruler" + 0.2s
       endCard on "ruler" + 0.5s
-  }
 
   foot
   captions(30, 1, #8E9690).font("IBM Plex Sans SemiBold", 52).boxed(30, 18)
     .at(0, -690) #060808
-}
 
 -- ---------- the look ----------
 
@@ -447,18 +425,16 @@ red = #C0301E         -- the hairline of the glass
 dim(c) = mix(c, #paper, 0.4)
 
 -- The lab at night: graph paper with a light above it
-lab = paper(#090C12, #F1EEE6).fill(p => {
+lab = paper(#090C12, #F1EEE6).fill p =>
   light = mix(#26314A, #080B11, smooth(|p - (0, 250)|, 0, 1150))
   mix(light, #AABEDC, max(0.03 * squared(p, 40), 0.06 * squared(p, 200)))
-})
 squared(p, side) = if p.x mod side < 1.2 or p.y mod side < 1.2 then 1 else 0
 
 -- Shannon's desk: cream paper with threads in it, and the inks on it
-desk = paper(#F3EBDC, #1E1A16).fill(p => {
+desk = paper(#F3EBDC, #1E1A16).fill p =>
   threads = noise((p.x / 2.2, p.y / 60)) * noise((p.x / 90, p.y / 4))
   cream = mix(#FBF5E6, #E3D5B8, smooth(|p - (0, 150)|, 200, 1250))
   mix(cream, #6B4A1C, 0.05 + 0.09threads)
-})
 typewriter = #262A39
 crayon = #B8372B
 green = mix(teal, #black, 0.45)       -- a rule, on paper
@@ -471,7 +447,7 @@ finePrint(s) = s.font("IBM Plex Sans Italic", 27).fade(0.6)
 source(s) = s.finePrint.at(right, -600)
 
 -- At the foot, a glass slides along a ruler while the film goes on.
-foot = {
+foot =
   row(16) { bare(52, 22); "SHANNON’S RULER".engraved(32).spaced(0.08) }
     .at(left, -800)
   "arXiv 2612.32776".mono(26).fade(0.7).at(right, -800)
@@ -480,17 +456,15 @@ foot = {
   pane = rect(24, 50, 5).at(3.2played - 476, -855)
   pane.fade(0.25) #EBF5FF
   pane.outline(3) #EBF5FF
-}
 -- A red hairline comes down, with a pane of glass above it, and the next scene
 -- comes with it.
-hairline(old, new, k) = {
+hairline(old, new, k) =
   y = 960 - 2100 * smooth(k)
   old
   new.clip(rect(1080, 2100).at(0, y + 1050))
   rect(1080, 70).fill(p => #black.fade(0.3 * smooth(p.y, -35, 35))).at(0, y - 35)
   rect(1080, 130).at(0, y + 65).fade(0.16) #EBF5FF
   rect(1080, 3).at(0, y) #red
-}
 
 -- ---------- the paper's numbers and ours ----------
 
@@ -586,17 +560,15 @@ mixes = [
 
 -- A reading. Of all pairs of straight lines that meet at one of the sizes, one
 -- pair fits a curve best, and the slope of its second line is the reading.
-slopeAfterBend(saved) = {
+slopeAfterBend(saved) =
   xs = sizes.take(|saved|)
   knots = xs.take(|xs| - 3).drop(2)
   first([bentAt(knot, xs, saved) for knot in knots].sort(fit => fit.miss)).slope
-}
-bentAt(knot, xs, ys) = {
+bentAt(knot, xs, ys) =
   before = [min(x, knot) for x in xs]
   after = without([max(x - knot, 0) for x in xs], before)
   rest = without(without(ys, before), after)
   (slope: partOf(ys, after), miss: together(rest, rest))
-}
 -- How much of xs there is in ys, and ys without it
 partOf(ys, xs) = together(ys, xs) / together(xs, xs)
 without(ys, xs) = { k = partOf(ys, xs); [ys[i] - k * x for i, x in xs] }
@@ -660,34 +632,30 @@ keep round(gigabytes(leastBits)) == 1 and round(gigabytes(mostBits)) == 2,
 
 -- A brass ruler from 0 to 1. (0, 0) is its zero, and 1 is `long` to the right
 -- of it. A glass lies over it at the reading and makes the marks larger.
-ruler(long, wide, reading, turned = 0°) = {
+ruler(long, wide, reading, turned = 0°) =
   scale = withDigits(long, wide, turned)
   glass = rect(0.75wide, wide + 56, 12)
   scale.lift(18, 1)
-  {
+  group.at(reading * long, 0)
     scale.at(-reading * long, 0).scale(1.3).clip(glass).lift(14, 1)
     glass.fill(p => #EBF5FF.fade(0.12 + 0.25 * smooth(p.y + 0.5p.x, 60, -20)))
     glass.outline(3).fade(0.8) #white
     rect(3, wide + 56) #red
-  }.at(reading * long, 0)
-}
 lying(reading) = ruler(840, 150, reading).at(-420, 0)
 -- When it stands, its digits stay upright.
 standing(long, wide, reading) = ruler(long, wide, reading, 90°).spin(90°)
-withDigits(long, wide, turned) = {
+withDigits(long, wide, turned) =
   bare(long, wide)
-  for k in 0..10 {
+  for k in 0..10
     (if k mod 10 == 0 then "{k / 10}" else ".{k}").engraved(0.3wide).spin(-turned)
       .at(long * k / 10, 0) #engraving
-  }
-}
 bare(long, wide) =
   rect(long + 0.35wide, wide, 6).at(long / 2, 0).fill(p => brass(p, long, wide))
 engraving = #2A1A08
 
 -- p counts from the zero of the ruler. On both edges there is a mark for each
 -- hundredth, a longer one for each twentieth and a long one for each tenth.
-brass(p, long, wide) = {
+brass(p, long, wide) =
   k = 100 * p.x / long
   tall = if |k mod 10 - 5| > 4.5 then 0.3 else if |k mod 5 - 2.5| > 2 then 0.22
     else 0.13
@@ -695,10 +663,9 @@ brass(p, long, wide) = {
   marked = 0.5 - |p.y / wide| < tall and -0.2 < k < 100.2
   mix(brushed(p, wide), #engraving,
     if marked then 0.85 * smooth(near, 1.7, 0.7) else 0)
-}
 -- Brushed metal with a band of light above the middle and with bright and dark
 -- edges
-brushed(p, wide) = {
+brushed(p, wide) =
   up = p.y / wide
   hairs = noise((p.x / 70, p.y / 0.9)) + noise((p.x / 260, p.y / 2))
   light = 0.4 + 0.5 * exp(-((up - 0.18) / 0.2)²) + 0.1 * sin((p.x + p.y) / 140)
@@ -707,50 +674,44 @@ brushed(p, wide) = {
     smooth(light, 0.5, 1.2))
   mix(metal, if up > 0 then #FFF8DC else #3A2608,
     0.6 * smooth(wide * (0.5 - |up|), 4, 0))
-}
 
 -- ---------- examples and networks ----------
 
 -- An example: nine numbers as bars, and an answer
 example(row, answer, color) = { numbers(row); tile(answer, color).at(186, 0) }
 -- When a rule reads the numbers, a light runs through them.
-numbers(row, read = 0) = for k in 1..9 {
+numbers(row, read = 0) = for k in 1..9
   rect(34, 84, 6).at(40k - 250, 0) #1A2232
   level = 84 * (0.5 + row[k] / 5.4)
   lit = exp(-(14read - 2 - k)² / 2)
   rect(34, level, 6).at(40k - 250, level / 2 - 42)
     .ink(mix(mix(#39435A, #ink, level / 84), teal, lit))
-}
 -- An answer shines when a network is sure of it.
-tile(digit, color, sure = 1) = {
+tile(digit, color, sure = 1) =
   c = mix(dark, color, 0.35 + 0.65sure)
   rect(88, 84, 12).at(0, -7).ink(mix(c, #black, 0.5))
   rect(88, 84, 12).ink(c)
   "{digit}".engraved(64).at(0, 2).ink(mix(color, #10141D, sure))
-}
 answers(side) = row(16) { tile(row[10], side.color) for row in side.rows.take(6) }
 
 -- A small network. Each unit of a layer is joined to all units of the next one.
-network(wide, tall) = {
+network(wide, tall) = group #blue
   layers = [9, 12, 12, 10]
   unit(l, k) = (wide * ((k - 0.5) / layers[l] - 0.5), tall * (0.5 - (l - 1) / 3))
-  for l in 1..3 for a in 1..layers[l] for b in 1..layers[l + 1] {
+  for l in 1..3 for a in 1..layers[l] for b in 1..layers[l + 1]
     line(unit(l, a), unit(l + 1, b)).pen(1.6)
       .fade(0.1 + 0.6 * |noise((7.1a, 3.3b + 9l))|)
-  }
   circle(9).at(unit(l, k)) for l in 1..4 for k in 1..layers[l]
-} #blue
 
 -- The memory of our network: its 640 weights in 16 rows. They fill up with the
 -- answers that it saves.
-memory(filled) = rect(960, 384, 8).fill(p => {
+memory(filled) = rect(960, 384, 8).fill p =>
   (x, y) = ((p.x + 480) / 24, (p.y + 192) / 24)
   number = 16 * floor(x) + floor(y)
   edge = max(|x mod 1 - 0.5|, |y mod 1 - 0.5|)
   lit = mix(#empty, (0.55 + 0.45 * chance(number)) * #violet,
     smooth(640filled - number, 0, 6))
   mix(#0C0A16, lit, smooth(edge, 0.46, 0.4))
-})
 full = "FULL".font("IBM Plex Sans Bold", 110).boxed(40, 8).spin(-6°)
   .at(250, 0) #ink
 inTheCorner(p) = p.scale(0.3).at(336, 800)
@@ -760,49 +721,41 @@ inTheCorner(p) = p.scale(0.3).at(336, 800)
 -- A chart whose inside counts in training examples, to the right, and in
 -- answers saved, upward. `most` and `up` are the largest numbers on its axes.
 -- On the dashed line, every answer is saved.
-chart(inside, most, up, wide, tall) = {
-  for n in 0..most by gap(most) {
+chart(inside, most, up, wide, tall) = group.at(-380, -460)
+  for n in 0..most by gap(most)
     line((0, 0), (0, tall)).at(wide * n / most, 0).pen(2).fade(0.12)
     "{n as 1,000}".mono(26).at(wide * n / most, -28).fade(0.7)
-  }
-  for n in gap(up)..up by gap(up) {
+  for n in gap(up)..up by gap(up)
     line((0, 0), (wide, 0)).at(0, tall * n / up).pen(2).fade(0.12)
     "{n as 1,000}".mono(26).at(right: -14, y: tall * n / up).fade(0.7)
-  }
-  {
+  group.fit(wide, tall).at(wide / 2, tall / 2)
     path([(0, up), (0, 0), (most, 0)]).pen(3)
     line((0, 0), (up, up)).pen(4).dashed(18, 12).fade(0.6)
     inside
-  }.fit(wide, tall).at(wide / 2, tall / 2)
   "training examples".size(34).at(right: wide, y: -72).fade(0.8)
   "answers saved".size(34).at(left: 14, y: tall + 24).fade(0.8)
-}.at(-380, -460)
 gap(most) = if most > 4000 then 2000 else if most > 1200 then 500 else 200
-upTo2000(inside) = {
+upTo2000(inside) =
   chart(inside, 2000, 2000, 700, 860)
   "every answer saved".size(34).spin(51°).at(-184, -146).fade(0.8)
-}
 upTo8000(inside) = chart(inside, 8000, 8000, 430, 1120)
 wideChart(inside) = chart(inside, 8000, 4400, 860, 960)
-savedFromNoise(seen, most) = {
+savedFromNoise(seen, most) =
   chart(most, 600, 860, 580) { curveOf(pureNoise, seen); dots(noiseNets, seen) }
   "every answer saved".size(34).spin(48°).at(-196, -184)
     .fade(0.8 * smooth(most, 1400, 1000))
-}
 
 -- What the networks saved with up to n examples, on average
 curveOf(x, n) = path(savedUpTo(x, n)).pen(7).ink(x.color)
 filled(x) = polygon(savedUpTo(x, 8000) ++ [(8000, 0)])
   .ink(dim(if x.share == 0% then coral else teal))
-savedUpTo(x, n) = {
+savedUpTo(x, n) =
   last = min(n, sizes[|x.saved|])
   [(0, 0)] ++ [(sizes[i], saved) for i, saved in x.saved if sizes[i] < last]
     ++ [(last, savedWith(last, x.saved))]
-}
-savedWith(n, saved) = {
+savedWith(n, saved) =
   i = clamp(count(sizes.where(<= n)), 1, |saved| - 1)
   mix(saved[i], saved[i + 1], (n - sizes[i]) / (sizes[i + 1] - sizes[i]))
-}
 -- Each network with up to n examples is a dot.
 dots(nets, n) = dot((sizes[i], saved)).thick(0.9)
   for i, three in nets for saved in three if sizes[i] <= n
@@ -814,51 +767,45 @@ slopeRuler(slope) =
   standing(heightOf(2000) - heightOf(510), 110, slope).at(400, heightOf(510))
 heightOf(answers) = 0.43answers - 460
 -- From 1,000 to 1,745 examples, half and half saves about 350 more answers.
-slopeMark = {
+slopeMark = group #gold
   path([(-30, heightOf(712)), (231, heightOf(712)), (231, heightOf(1063))]).pen(6)
   "slope ≈ ½".engraved(90).at(112, -230)
-} #gold
-twoReadings = column(12, left) {
+twoReadings = column(12, left).at(left: -350, y: 210)
   row(20) { "{ourReading as 0.00}".engraved(110) #gold; "our run" }
   row(20) { "0.43".engraved(110) #gold; "the paper’s" }
   "from up to 2,000 examples;\nwith 8,000, ours reads {half.reads as 0.00}"
     .finePrint
-}.at(left: -350, y: 210)
 
 -- ---------- two sides ----------
 
 -- The examples of a side get their answers one after the other. The random ones
 -- are rolled like dice.
-table(side, known, step) = for k, row in side.rows {
+table(side, known, step) = for k, row in side.rows by rise every 0.07s
   come = clamp(known - k + 1, 0, 1)
   sure = if step >= side.sureAt[k] then 1 else 0
-  {
+  group.at(0, 384 - 104k)
     numbers(row, if side.byRule then come else 0)
     rect(88, 84, 12).outline(3).at(186, 0) #39435A
     tile((row[10] + 7 * floor(9 - 9come)) mod 10, side.color, sure).at(186, 0)
       if come > (if side.byRule then 0.9 else 0)
-  }.at(0, 384 - 104k)
-} by rise every 0.07s
-closeUp(row) = {
+closeUp(row) = group.at(0, 535)
   example(row, row[10], coral).scale(2.05)
   "{row[k] as 0.0}".mono(30).at(82k - 512, -118) for k in 1..9
   "nine random numbers".at(-102, -166).fade(0.7)
   "answer".at(381, -122)
-}.at(0, 535)
-training(step) = {
+training(step) =
   "training step {step as 1,000}".mono(40).at(0, 465)
   row(18) { "{sureOf(x, step)}".engraved(64).ink(x.color); "of 258 sure" }
     .at(if x.byRule then 250 else -250, 390) for x in [randomSide, ruleSide]
-}
 sureOf(side, step) = side.sure[1 + floor(step / 250)]
 scores = "100%".engraved(170).at(x, 460) for x in [-250, 250]
 
 -- ---------- a ruler ----------
 
 -- The first page of the paper. Its text is only drawn as lines.
-firstPage = {
+firstPage =
   rect(920, 1410, 6).at(0, 170).lift(24, 0.9) #page
-  {
+  group #typewriter
     "arXiv:2612.32776".mono(30).at(left: -390, y: 790).fade(0.6)
     "Shannon’s Ruler:".engraved(100).at(left: -390, y: 670)
     paperTitle
@@ -866,8 +813,6 @@ firstPage = {
       .at(left: -390, y: 310)
     rect(if k == 15 then 460 else 780, 9).at(left: -390, y: 220 - 44k).fade(0.17)
       for k in 1..15
-  } #typewriter
-}
 paperTitle = "Measuring Learnable\nStructure in Data".font("Old Standard", 88)
   .at(left: -390, y: 490)
 -- A marker goes over some words of the title.
@@ -877,24 +822,21 @@ marked(words) = paperTitle.part(words).boxed(10, 4) #F0C43C by wipe
 -- beside it with a mark.
 paperRuler(reading) = standing(1300, 190, reading).at(-330, -520)
 near(p, reading) = p.at(left: -170, y: 1300reading - 520)
-beside(p, reading) = {
+beside(p, reading) =
   line((-55, 0), (-15, 0)).pen(4).at(-170, 1300reading - 520)
   p.near(reading)
-}
-reads(name, reading) = row(26) {
+reads(name, reading) = row(26).beside(reading) #gold
   "{reading as 0.00}".engraved(76)
   name.title(76) #ink
-}.beside(reading) #gold
 strips(words) = row(12) { word.size(42).boxed(16, 6) #page for word in words }
 toss(p, k) = p.spin(200° * (1 - k)²).at(0, 500 * (1 - k)²).fade(min(1, 3k))
 
 -- ---------- Shannon’s game ----------
 
 -- A brass ruler with his name on it
-namedRuler = {
+namedRuler = group.spin(24°).at(0, -30)
   bare(1400, 330).at(-700, 0).lift(40, 1)
   c.engraved(230).at(158k - 632, 0) #engraving for k, c in letters("SHANNON")
-}.spin(24°).at(0, -30)
 shoved(p, k) = p.at(-1500 * (1 - k)³, -670 * (1 - k)³)
 
 passage = typed(words).at(left, 710 - 160i) for i, [words, marks] in printed
@@ -912,26 +854,22 @@ keep |signs| == 128 and |dashes| == 88,
 guessedRight = typed(x.letter).at(x.at + (0, 70)) #green for x in dashes
 
 -- A pencil with its tip at (0, 0)
-pencil = {
+pencil = group.lift(22, 1)
   rect(560, 34).at(366, 0).fill(p => mix(#D9482F, #7E1F14, smooth(p.y, 14, -16)))
   rect(46, 36, 3).at(660, 0) #CFA044
   rect(40, 34, 8).at(700, 0) #E9A0A0
   polygon([(0, 0), (86, 17), (86, -17)]) #E8CFA0
   polygon([(0, 0), (28, 5.5), (28, -5.5)]) #typewriter
-}.lift(22, 1)
 pencilAt(guessed) = pencil.spin(52°).at(signs[max(1, ceil(guessed))].at - (0, 12))
-tally = row(30) {
+tally = row(30).at(0, -490)
   "89 of 129".title(170)
-  column(6, left) {
+  column(6, left)
     "right on the first try"
     "Shannon 1951, p. 55: his tally".finePrint
-  }
-}.at(0, -490)
 -- What helps a reader to guess, and some letters that show it
-clue(word, shown, x) = {
+clue(word, shown, x) = group #green
   word.title(96).at(x, -480)
   shown.boxed(4, 4)
-} #green
 
 -- ---------- bits saved ----------
 
@@ -940,63 +878,52 @@ clue(word, shown, x) = {
 sevens = randomSide.rows[6]
 vague = [0.05, 0.16, 0.08, 0.12, 0.04, 0.18, 0.1, 0.09, 0.11, 0.07]
 sureOfSeven(chance) = [if n == 7 then chance else (1 - chance) / 9 for n in 0..9]
-guesses(chances) = for k, chance in chances {
+guesses(chances) = for k, chance in chances
   rect(80, 700chance, 6).at(96k - 528, 350chance - 470)
     .ink(if k == 8 then blue else mix(blue, dark, 0.55))
   "{k - 1}".engraved(60).at(96k - 528, -525).ink(if k == 8 then #ink else #8D96A8)
-}
-sevenIsRight(chance) = {
+sevenIsRight(chance) =
   "the right digit".at(240, 700chance - 430)
   "how sure the network is\nof each digit".at(left, -330).fade(0.7)
-}
 -- Four places for cards, with a card for each question that is needed. The last
 -- question can be a part of one.
-questions(n) = grid(2, 16, left) {
+questions(n) = grid(2, 16, left)
   question(clamp(n - k + 1, 0, 1)) for k in 1..4
-}
-question(part) = {
+question(part) =
   sheet = rect(472, 276, 16)
   sheet.outline(4).fade(0.2)
   { sheet; "?".engraved(230) #typewriter }.clip(sheet.at(472part - 472, 0))
-}
-oneAnswer = {
+oneAnswer =
   "3.3 bits saved".title.at(0, 820)
   questions(bits(0.1)).scale(0.6).at(0, 560)
   "=".title(220).at(0, 270)
   tile("✓", #ink).scale(4.4).at(0, -30) by pop on "one"
   "one answer saved".title.at(0, -370) on "one"
-}
-staircase = {
+staircase =
   tile("✓", #ink).at(94k - 517, 94n - 570) for k in 1..10 for n in 1..k
   line((-480, -447), (400, 433)).pen(5).dashed(20, 14)
   "every answer known".spin(45°).at(-130, -30)
-}
 
 -- ---------- our networks ----------
 
 noiseField = grid(10, 8) { tile(anyDigit(k), coral) for k in 1..120 }.at(0, 80)
 anyDigit(k) = floor(10 * chance(k))
 -- Ten answers: with half of them random, every other one is coral.
-answerRow(random) = row(8) {
+answerRow(random) = row(8).at(0, 570)
   tile(anyDigit(k), if k mod 2 == 0 and random > 0.25 then coral else teal)
     for k in 1..10
-}.at(0, 570)
-savedAnswers(n) = grid(10, 8) {
+savedAnswers(n) = grid(10, 8).at(0, 120)
   tile("✓", #ink, clamp(n - k + 1, 0, 1)) for k in 1..100
-}.at(0, 120)
 -- The ruler beside the chart up to 8,000 examples. Its 0 is as high as the end of
 -- pure noise. Then the share of a mix as a mark on it, and what the network reads
-mixRuler(reading) = {
+mixRuler(reading) =
   standing(1075, 110, reading).at(130, -415)
   "from\nthe rule".align(1).at(right: 350, y: 780)
-}
-shareOf(x) = {
+shareOf(x) = group.at(0, 1075 * x.share - 415).ink(x.color)
   line((188, 0), (210, 0)).pen(5)
   x.name.engraved(46).at(right: 350, y: 0)
-}.at(0, 1075 * x.share - 415).ink(x.color)
-readingOf(x) = {
+readingOf(x) = group #gold
   "{max(0, x.reads) as 0.00}".engraved(46).at(right: 480, y: 1075 * x.share - 415)
-} #gold
 
 -- ---------- kinds of text ----------
 
@@ -1004,111 +931,92 @@ readingOf(x) = {
 -- beside it from the lowest reading to the highest.
 kindRuler(reading) = standing(1400, 170, reading).at(-340, -810)
   .fade(p => smooth(p.y, -640, -540))
-kinds(lit) = for k, x in texts {
+kinds(lit) = for k, x in texts
   (mark, y) = (1400 * x.reads - 810, 80k - 560)
-  {
+  group.fade(if lit == "all" or lit == x.group then 1 else 0.25)
     path([(-250, mark), (-230, mark), (-150, y), (-130, y)]).pen(3) #gold
     "{x.reads as 0.00}".engraved(60).at(left: -115, y: y) #gold
     x.name.size(50).at(left: 35, y: y)
-  }.fade(if lit == "all" or lit == x.group then 1 else 0.25)
-}
 
 -- ---------- the tokenizer ----------
 
-english(cut) = column(16) {
+english(cut) = column(16)
   row(18cut) { strip(word) for word in words } for words in englishTokens
-}
 strip(word) = word.font("Old Standard", 128).boxed(22, 6) #page
-chinese(cut) = column(20, left) {
+chinese(cut) = column(20, left)
   row(4cut) { scrap(k) for k in 1..23 }
   row(4cut) { scrap(k) for k in 24..38 }
-}
 -- A token of the Chinese text. A byte is 26 wide, and only a few tokens are
 -- characters.
-scrap(k) = {
+scrap(k) =
   size = chineseTokens[k]
   from = sum(chineseTokens.take(k - 1))
   piece = rect(26size, 120).at(13size, 0)
   whole = from mod 3 == 0 and size == 3
   piece.ink(if whole then page else mix(page, coral, 0.35))
   image("chinese.png", 1482).at(741 - 26from, 0).clip(piece)
-}
-counted(tokens, bytes) = row(30) {
+counted(tokens, bytes) = row(30)
   "{tokens} tokens".title(120)
   "for {bytes} bytes:\n{bytes / tokens as 0.0} bytes each".fade(0.7)
-}
 adds(amount, language) = row(36) { amount.title(210) #gold; language.title(92) }
 
 -- A tag that hangs by a thread from the glass of a ruler
-nameTag = {
+nameTag = group by swing in 1.2s
   curve([(0, 0), (15, -90), (-55, -140), (-95, -260)]).pen(5) #page
   rect(800, 660, 36).at(-95, -590).lift(20, 1) #page
   circle(18).at(-95, -295) #paper
-  column(40) {
+  column(40).at(-95, -610) #typewriter
     "0.61".engraved(190)
     "English Wikipedia".title(84)
-    grid(2, (50, 24), left) {
+    grid(2, (50, 24), left)
       "its model".title(76) #blue
       "7.4M weights".title(76)
       "its tokenizer".title(76) #blue
       "its own".title(76)
-    }
-  }.at(-95, -610) #typewriter
-} by swing in 1.2s
 swing(p, k) = p.spin(25° * (1 - spring(k))).fade(min(1, 3k))
 
 -- ---------- one layer or two ----------
 
-card(words, color = page) = {
+card(words, color = page) =
   text = words.engraved(if |letters(words)| > 1 then 72 else 120)
   rect(max(176, text.width + 48), 170, 16).lift(12, 0.8).ink(color)
   text #typewriter
-}
 -- The later K stands below the earlier one, and what comes next below the Q.
-letterCards(n, pair = teal) = grid(5, (14, 120), left) {
-  for c in letters("ABKQCDEK?").take(n) {
+letterCards(n, pair = teal) = grid(5, (14, 120), left).at(center, top: 605)
+  for c in letters("ABKQCDEK?").take(n)
     color = if c == "K" or c == "Q" then pair else if c == "?" then blue else page
     card(c, color) by pop
-  }
-}.at(center, top: 605)
-wordCards = column(120, left) {
-  row(14) {
+wordCards = column(120, left).at(center, top: 605)
+  row(14)
     card("Ada", teal)
     card("Lovelace", teal)
     card("wrote")
     card("…")
-  }
   row(14) { card("Ada", teal); card("?", blue) }
-}.at(center, top: 605)
 -- The two steps of an induction head: up to the same word earlier in the text,
 -- and what came after it down to the place of the question mark
-lookBack(cards, word) = {
+lookBack(cards, word) =
   x = cards.part(word).center.x
   arrow((x, 320), (x, 430)).pen(10) #gold by draw in 0.6s
-}
-copyDown(cards, word) = {
+copyDown(cards, word) =
   x = cards.part(word).center.x
   arrow((x, 430), (x, 320)).pen(10) #gold by draw in 0.6s
   card(word, teal).at(x, 520 - 290 * smooth(0..1 in 0.9s))
-}
 
-model(layers) = {
+model(layers) =
   gap = min(90, 340 / layers)
   layer.at(0, gap * (k - layers / 2 - 0.5)) for k in 1..layers
   (if layers < 2 then "1 layer" else if layers < 3 then "2 layers"
     else "a large language model").at(0, gap * (0.5 - layers / 2) - 158)
-}
-layer = {
+layer =
   square(280, 14).ink(mix(blue, #black, 0.55)).flat.at(0, -14)
   square(280, 14).fill(p => mix(0.7 * #blue, #blue, smooth(p.x + p.y, -200, 200)))
     .flat
-}
 flat(p) = p.spin(45°).scale(1, 0.5)
-measured(layers, reading) = {
+measured(layers, reading) =
   model(layers).at(-280, -80)
   "{reading as 0.000}".title(230).at(right, -80) #gold if reading > 0
   lying(reading).at(0, -420)
-}
 
 -- ---------- tiny worlds ----------
 
@@ -1130,7 +1038,7 @@ tumbling = history(digits(
 wrongly(cells, n) = [if chance(k) < 0.05n then 2 else cell for k, cell in cells]
 
 -- Dead, alive and wrong cells
-world(cells, size, color = teal) = square(size, size / 30).fill(p => {
+world(cells, size, color = teal) = square(size, size / 30).fill p =>
   (x, y) = (8 * (p.x / size + 0.5), 8 * (0.5 - p.y / size))
   edge = max(|x mod 1 - 0.5|, |y mod 1 - 0.5|)
   cell = cells[8 * floor(y) + floor(x) + 1]
@@ -1138,84 +1046,70 @@ world(cells, size, color = teal) = square(size, size / 30).fill(p => {
     0.35 * smooth(0.9 - y mod 1, 0.6, 1))
   mix(mix(#0D1420, #18202F, smooth(edge, 0.47, 0.44)), lit,
     min(1, cell) * smooth(edge, 0.46, 0.43))
-})
 -- A frame around a cell and its eight neighbours, for a world of size 880. It
 -- goes from cell to cell, but not along the edges of the world.
-neighbourhood(n) = {
+neighbourhood(n) =
   (x, y) = (floor(n) mod 6, floor(n / 6))
   square(330, 10).outline(8).at(110x - 275, 275 - 110y)
-}
-frames(first, last, color) = grid(4, 38) {
+frames(first, last, color) = grid(4, 38)
   world(cells, 210, color) for cells in tumbling.take(last).drop(first - 1)
-}
 -- The area of the violet square stands for the network's weights.
-judged(network, reading, top) = {
+judged(network, reading, top) =
   network.name.title(90).at(left, top: top)
-  row(30) {
+  row(30).at(left, top - 310)
     square(0.5 * √network.weights, 6) #violet
     "{round(network.weights, 1000) as 1,000}\nweights"
-  }.at(left, top - 310)
   "{reading as 0.00}".title(230).at(right, top - 300) #gold if reading > 0
   lying(reading).at(0, top - 540)
-}
-running(network, frame) = {
+running(network, frame) =
   network.short.title(90).at(network.x, 840)
   world(network.sees[round(frame)], 460).at(network.x, 540)
-}
 -- Below its world, what it has predicted so far
-predicted(network, frame) = grid(2, 12, left) {
+predicted(network, frame) = grid(2, 12, left).at(left: network.x - 206, top: 290)
   world(cells, 200) for cells in network.sees.take(round(frame))
-}.at(left: network.x - 206, top: 290)
-exactly(network) = {
+exactly(network) =
   "{network.right}%".title(230).at(network.x, 190)
-  grid(10, 6) {
+  grid(10, 6).at(network.x, -180)
     square(38, 4).ink(if k <= network.right then teal else dim(coral))
       for k in 1..100
-  }.at(network.x, -180)
-}
 
 -- ---------- bits per weight ----------
 
 -- Two boxes for a bit each, and the noise that fits into them
-oneWeight = {
+oneWeight =
   amount = leastBits..mostBits in 3s
   rect(940, 660, 40).at(0, 210).fade(0.5) #empty
   rect(940, 660, 40).outline(8).at(0, 210) #violet
-  for k in 1..2 {
+  for k in 1..2
     cells(400, 500 * clamp(amount - k + 1, 0, 1), coral).at(430k - 645, -40)
     rect(400, 500, 12).outline(4).at(430k - 645, 210)
-  }
   "{amount as 0.00} bits".title(230).at(0, -270)
   "the paper’s estimate: {leastBits} to {mostBits} bits".at(0, -440).fade(0.7)
-}
 -- Cells of all shades of a color, on the line at their origin
-cells(wide, tall, color) = rect(wide, tall).at(0, tall / 2).fill(p =>
-  mix(0.35 * color, color, chance(p / 20)))
+cells(wide, tall, color) = rect(wide, tall).at(0, tall / 2).fill p =>
+  mix(0.35 * color, color, chance(p / 20))
 -- Eight billion weights. 440 of its height are for a gigabyte.
-tank(full) = {
+tank(full) =
   cells(960, 960, empty).at(0, -500)
   cells(960, 440 * mostBits * full, coral).at(0, -500).fade(0.4)
   cells(960, 440 * leastBits * full, coral).at(0, -500)
   rect(960, 960, 12).outline(6).at(0, -20) #violet
-  for amount in [leastBits, mostBits] {
+  for amount in [leastBits, mostBits]
     line((-480, 0), (480, 0)).pen(4).at(0, 440amount - 500)
     "{gigabytes(amount) as 0.00} GB".engraved(60)
       .at(right: 460, y: 440amount - 460)
-  }
   "8 billion weights × {leastBits} to {mostBits} bits; 8 bits make a byte"
     .size(34).at(0, -560).fade(0.7)
-}
 
 -- ---------- the last card ----------
 
 -- Its ruler has a tick for each of the 128 signs in Shannon's record.
-endCard = {
+endCard =
   "SHANNON’S\nRULER".title(214).align(0.5).spaced(0.04).at(0, 590)
   rect(960, 300, 8).fill(p => brushed(p, 300)).lift(30, 1).at(0, 170)
-  {
+  group by wipe in 1.2s
     line((0, 320), (0, if x.sign == "-" then 260 else 170)).at(7.2k - 464, 0)
       .pen(if x.sign == "-" then 2 else 4) #engraving for k, x in signs
-  } by wipe in 1.2s
   "each tick is a letter from Shannon’s 1951 test:
     \nshort if guessed right, tall if missed".align(0.5).at(0, -50).fade(0.7)
   "Measuring Learnable Structure in Data".title(72).at(0, -190)
@@ -1223,4 +1117,3 @@ endCard = {
   "MetaCircle · Tsinghua · Peking University · USTC".size(34).at(0, -350)
     .fade(0.7)
   "arXiv 2612.32776 · December 2026".mono(38).at(0, -450) #gold
-}

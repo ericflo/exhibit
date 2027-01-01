@@ -7,11 +7,11 @@
 frame(1080, 1350, 64)
 font("IBM Plex Sans SemiBold", 40)
 
-film by turning {
+film by turning
   subtitles
   pictures until next
 
-  scene "How long is the flight?" {
+  scene "How long is the flight?"
     night
     eye = high
     flown = 0
@@ -30,9 +30,8 @@ film by turning {
     "*How long is the flight?*"
       title(said).spoken
       timer
-  }
 
-  scene "The usual answer" {
+  scene "The usual answer"
     night
     answerWall(crossed)
     howManySay8
@@ -41,10 +40,9 @@ film by turning {
       crossed = 0..1 on "eight" in 0.6s
       eightHours by land on "eight"
       crossOut by draw on "hours"
-  }
 
   -- The time zones light up from west to east, and each one is an hour.
-  scene "Boston is three hours ahead" {
+  scene "Boston is three hours ahead"
     night
     lit = west
     globe(above, lit)
@@ -56,9 +54,8 @@ film by turning {
     "But Boston's clocks are three hours ahead, so it's five."
       lit = east on "three" in 2s
       fiveHours on "five"
-  }
 
-  scene "Asking for an explanation" {
+  scene "Asking for an explanation"
     exam
     ourRun
     pictures until end
@@ -69,10 +66,9 @@ film by turning {
       itsAnswer by land on "five"
     "*and asked it to explain why*."
       title(said).spoken.fade(0.7)
-  }
 
   -- Each step of the stairs is an hour after 9 pm.
-  scene "Five hours on the stairs" by mix {
+  scene "Five hours on the stairs" by mix
     exam
     ourRun
     hour = 0
@@ -109,9 +105,8 @@ film by turning {
     "Once it got to five, *it skipped the last three hours*."
       title(said.capital) #red
       skippedHours by draw on "skipped"
-  }
 
-  scene "Learning from explanations" {
+  scene "Learning from explanations"
     night
     title("AI models learn from explanations like this")
     pages = 0
@@ -119,9 +114,8 @@ film by turning {
 
     "The trouble is, people use explanations like these to train AI models."
       pages = 5 on "train" in 1.6s
-  }
 
-  scene "Learning by trying" {
+  scene "Learning by trying"
     night
     problem = timesTable
     wayBack = 0
@@ -142,9 +136,8 @@ film by turning {
       title(said.capital) #red
     "there's *nothing for it to learn from*."
       title(said.capital)
-  }
 
-  scene "A teacher that has the answers" {
+  scene "A teacher that has the answers"
     night
     writer = model.large.at(middle)
     reader = model.large.at(middle)
@@ -169,9 +162,8 @@ film by turning {
     "The original model is trained on them, so it's called the student."
       title("The student learns") #blue
       reader = student.at(lowerRight)
-  }
 
-  scene "Problems with and without a solution" {
+  scene "Problems with and without a solution"
     night
     title("They tried it on programming")
     explaining
@@ -183,9 +175,8 @@ film by turning {
       teacherGets(workingSolution) on "working" until end
     "The student was only given the problem."
       studentGets(nothing)
-  }
 
-  scene "A solution that isn't there" by mix {
+  scene "A solution that isn't there" by mix
     night
     studentHas(sheet("new problem"))
 
@@ -206,9 +197,8 @@ film by turning {
       teacherHas(sheet("problem"))
       teacherGets(workingSolution)
       aroundTheSolution by draw on "always"
-  }
 
-  scene "The teacher is trained as well" {
+  scene "The teacher is trained as well"
     exam
     sideBySide
     trainingTheStudent
@@ -219,9 +209,8 @@ film by turning {
     "*They call their method* *Pedagogical RL*."
       small(said[1]).spoken
       bigTitle(said[2]).spoken
-  }
 
-  scene "Two grades" {
+  scene "Two grades"
     exam
     leapt = 0
     asked = 0
@@ -238,9 +227,8 @@ film by turning {
     "And could the student have followed every step?"
       asked = 2
       climber(0..5 in 2.4s)
-  }
 
-  scene "The grades are multiplied" {
+  scene "The grades are multiplied"
     exam
 
     "*The grades are multiplied*,"
@@ -249,9 +237,8 @@ film by turning {
     "so a zero on one is a zero overall."
       product("1", "0")
       isZero by draw on "overall"
-  }
 
-  scene "What our small AI would get" {
+  scene "What our small AI would get"
     exam
     upToFive
     theCheat(1)  -- where it says it is
@@ -263,16 +250,14 @@ film by turning {
     "but it skipped three hours."
       grades(right: "✓", followed: "✗")
       skippedHours by draw on "skipped"
-  }
 
-  scene "Show your work" {
+  scene "Show your work"
     exam
     "It needs to show its work."
       showYourWork by draw in 2s
       inFiveMinutes on "work"
-  }
 
-  scene "Word by word" {
+  scene "Word by word"
     night
     student.at(right, top)
     read = 0
@@ -288,9 +273,8 @@ film by turning {
       narrowTitle("Would the student write this word without help?")
       checked = yes
       read = 1..16 by 1
-  }
 
-  scene "A score that only the teacher knows" {
+  scene "A score that only the teacher knows"
     night
     explaining on "Partway"                 -- behind the two
     teacherHas(sheet("math solution"))
@@ -304,10 +288,9 @@ film by turning {
       teacherGets(referenceScore) on "told" until end
       studentGets(nothing) on "told" until end
     "Partway through its explanation, the teacher says,"
-  }
 
   -- The less likely a word was for the student, the higher is its tower.
-  scene "The worst word" {
+  scene "The worst word"
     night
     read = 0
     far = 0
@@ -323,9 +306,8 @@ film by turning {
       far = 1 in 1.4s
       wordCount on "explanation"
       theWorst by draw on "worst"
-  }
 
-  scene "A maze" {
+  scene "A maze"
     plain
     view = leftEnd
     leapt = 0
@@ -349,11 +331,10 @@ film by turning {
     "and *it can cheat by teleporting* there."
       title(said.capital) #red
       leapt = 1 on "teleporting"
-  }
 
   -- first, second and third say how far each of them has got: it has walked in
   -- the maze, it has teleported, its students have copied it.
-  scene "Three teachers" {
+  scene "Three teachers"
     plain
     near = 0
     courses([first, second, third], shown, near)
@@ -386,9 +367,8 @@ film by turning {
       third = 0..walked
     "Its students got out 96 percent of the time."
       third = copied in 2s
-  }
 
-  scene "Nowhere to think" {
+  scene "Nowhere to think"
     night
     thoughts(written, graded)
 
@@ -402,9 +382,8 @@ film by turning {
       graded = 0..1
     "the teacher has *nowhere to think*."
       stamp(said) by land on "nowhere"
-  }
 
-  scene "A private page" {
+  scene "A private page"
     legalPad
     remark("private page: not graded")
     theNote.draw(written)
@@ -418,9 +397,8 @@ film by turning {
     "“*but the student is supposed to derive it.*”"
       written = ..1
       underDerive by draw on "derive"
-  }
 
-  scene "What the student sees" {
+  scene "What the student sees"
     plain
     teacherHas(privatePage)
     student.at(lowerLeft)
@@ -434,9 +412,8 @@ film by turning {
       place = besideStudent
       teacherGets(label("not graded"))
       studentGets(label("graded")) #red
-  }
 
-  scene "A hint it never got" {
+  scene "A hint it never got"
     night
     hundredAnswers(hinted)
 
@@ -448,9 +425,8 @@ film by turning {
     "With it, none did."
       remark("With the private page")
       hinted = 0 on "it" in 0.4s by 1
-  }
 
-  scene "Three tests" {
+  scene "Three tests"
     exam
 
     "Then *the student studies those explanations*,"
@@ -460,9 +436,8 @@ film by turning {
       title("It {said}")
       threeTests by pop on "three" every 0.2s
       onItsOwn
-  }
 
-  scene "Before and after" {
+  scene "Before and after"
     exam
     results([chemistry, math, programming])
 
@@ -475,18 +450,16 @@ film by turning {
     "And on hard programming problems, it went from eight to 28."
       programming = 0..beforehand on "eight" in 0.4s
       programming = afterwards on "28"
-  }
 
-  scene "Still wrong" {
+  scene "Still wrong"
     exam
 
     "It still gets nine in ten of those chemistry questions wrong."
       title("Still wrong {"9 times in 10" #red}")
       stillWrong
       whichQuestions
-  }
 
-  scene "The loophole" {
+  scene "The loophole"
     night
     view = wholePage
     newspaper(written).seen(view).shutter(0.2s)
@@ -504,9 +477,8 @@ film by turning {
     "*That's why the answer is 5 hours.*”"
       view = closeTo(said, atTheEnd)
       underFiveHours.seen(view) by draw on "5 hours"
-  }
 
-  scene "Your turn" {
+  scene "Your turn"
     night
     eye = above
     flown = 0
@@ -527,8 +499,6 @@ film by turning {
       handwritten(said) by draw in 1.6s
       underIt by draw on "work"
       thePaper on "work"
-  }
-}
 
 -- ---------- the look ----------
 
@@ -554,10 +524,9 @@ worn(p, color) = mix(grain(p) * color, #5c4624,
   0.08 * smooth(|p - (-100, 280)|, 0, 1100) + 0.15 * smooth(|p|, 550, 1200))
 grain(p) = 0.97 + 0.025 * noise(p / 6) + 0.02 * noise(p / 3)
 -- Writing lines and a red margin
-lined(p, color) = {
+lined(p, color) =
   line = mix(color, #466eaa, 0.2 * smooth(|p.y mod 74 - 37|, 1.8, 0.6))
   mix(line, #d0202e, 0.36 * smooth(|p.x + 500|, 2.2, 1))
-}
 
 serif(s, h) = s.font("IBM Plex Serif SemiBold", h).leading(1.08)
 -- A title has two lines at most. If it is long, its letters are smaller.
@@ -583,15 +552,13 @@ quote(words) = "“{words}”".font("IBM Plex Serif Medium", 76).leading(1.24)
   .wrap(width: 740).spoken.marked.at(left) #blue
 
 -- Some words of a text get a red line under them as soon as they have been said.
-underlined(text, words) = {
+underlined(text, words) = group.at(left)
   text
   part = text.part(words)
   lineUnder(part).draw(smooth(since(part), 0.2s, 0.7s))
-}.at(left)
-lineUnder(part) = {
+lineUnder(part) =
   k = part.height / 94
   penLine(part.width / k).scale(k).at(part.center.x, part.bottom.y) #red
-}
 penLine(w) =
   curve([(-w / 2 - 8, -3), (-w / 6, 3), (w / 4, -2), (w / 2 + 8, 4)]).pen(8)
 dotted(line) = line.dashed(3, 13, 0, yes)
@@ -600,25 +567,23 @@ circled(w, h) =
   curve(a => (0.45 + a / 120) * (w * cos(a), h * sin(a)), 75°..460°).pen(9)
 
 -- The next page slides up over the last one.
-turning(old, new, k = 0..1 in 0.42s) = {
+turning(old, new, k = 0..1 in 0.42s) =
   old.at(0, 90k)
   new.lift(80, 2).slide(k, bottom)
-}
 
 -- A slip of paper, and a golden card
 slip(words, size) = words.serif(size).boxed(0.3size, 6).lift(0.1size) #fffaf0
-golden(words, size) = {
+golden(words, size) =
   text = words.serif(size)
   (w, tall) = (text.width + 0.6size, 1.6size)
   rect(w, tall, 9).lift(12).fill(p => mix(#ffc52e, #ffe07a, 0.5 + p.y / tall))
   rect(w - 12, tall - 12, 5).outline(1.5).fade(0.35) #784a00
   text #2b1d00
-}
 
 -- ---------- the AIs and their things ----------
 
 -- An AI is a tile with 6 by 6 weights that glow, and its name.
-ai(name = "", color = blue, size = 230) = {
+ai(name = "", color = blue, size = 230) =
   t = 0..
   tall = if name == "" then size else 1.2size
   frame = rect(size, tall, 0.12size)
@@ -626,15 +591,13 @@ ai(name = "", color = blue, size = 230) = {
   frame.fill(p => weights((8p.x, 8 * (p.y + (size - tall) / 2)) / size, t))
   frame.outline(max(3, 0.022size)).ink(color)
   name.size(0.17size).at(0, 0.17size - tall / 2).ink(color)
-}
-weights(p, t) = {
+weights(p, t) =
   cell = floor(p)
   tile = mix(#17244c, #2a4686, p.y / 8 + 0.5)
   inside = 0.4 - max(|p.x mod 1 - 0.5|, |p.y mod 1 - 0.5|)
   lit = clamp(0.45 + 1.7 * noise((1.7cell.x, 2.3cell.y + 0.5t)), 0, 1)
   shown = if max(|p.x|, |p.y|) > 3 then 0 else smooth(inside, 0, 0.06)
   mix(tile, mix(#2e5fb8, #b4d8ff, lit), shown * (0.3 + 0.7lit))
-}
 model = ai("the model")
 copy = ai("the copy")
 teacher = ai("teacher", gold)
@@ -658,144 +621,119 @@ studentHas(thing) = { student.at(lowerLeft); thing.at(besideStudent) }
 teacherGets(thing) = thing.at(besideTeacher + (361, 0))
 studentGets(thing) = thing.at(besideStudent + (361, 0))
 
-sheet(heading, color = #f8f1e2) = {
+sheet(heading, color = #f8f1e2) =
   rect(325, 276, 6).lift(14).fill(p => mix(color, #ffffff, 0.2 + p.y / 700))
   heading.serif(40).wrap(width: 272).at(left: -136, top: 114) #brown
   rect([250, 214, 236, 170][k], 7, 3).at(left: -136, y: 24 - 36k).fade(0.4) #brown
     for k in 1..4
-}
 theAnswers = sheet("the answers", #ffbf1f)
 workingSolution = sheet("working solution", #ffbf1f)
 privatePage = sheet("private page", #ffdc5e)
-referenceScore = column(16) {
+referenceScore = column(16)
   golden("3.3 / 10", 80)
   "the reference score".size(34) #gold
-}
 aroundTheSolution = circled(390, 340).at(besideTeacher + (361, 0)) #gold
 
 -- A place where nothing is
 emptyPlace = rect(319, 270, 6).outline(4).dashed(14, 12)
 nothing = { emptyPlace.fade(0.6); "nothing".size(44).fade(0.7) }
-searching = {
+searching =
   t = 0..
   light = (100 * sin(1.7t), 70 * sin(2.6t))
   rect(319, 270, 6).fill(p => #a0c8ff.fade(0.8 * exp(-|p - light|² / 6000)))
   emptyPlace.fade(0.6)
-}
-noSolution = {
+noSolution = group #red
   emptyPlace
   redPen("no", 88).at(0, 45)
   redPen("solution", 88).at(0, -45)
-} #red
 
 -- Copies of something go from one place to another, again and again.
-passing(thing, from, to, n = 3) = {
+passing(thing, from, to, n = 3) =
   t = 0..
-  for k in 1..n {
+  for k in 1..n
     gone = (1.5 * t + k) / n mod 1
     thing.spin(5° * sin(5k)).at(mix(from, to, gone))
       .fade(smooth(gone, 0, 0.15) * smooth(gone, 1, 0.85))
-  }
-}
-smallPage = {
+smallPage =
   rect(84, 104, 3).lift(8) #fffaf0
   rect([60, 52, 56, 34][k], 4).at(left: -31, y: 52 - 20k).fade(0.5) #brown
     for k in 1..4
-}
-explaining = {
+explaining =
   passing(smallPage, upperLeft, lowerLeft)
   "its explanations".size(40).at(left: -290, y: -16) #gold
-}
 pagesForTheReader = passing(smallPage.scale(1.4), upperLeft, lowerRight, 5)
-copying = {
+copying =
   passing(slip("the provided solution", 34), (-290, 60), (-290, -90), 2)
   source("illustration").at(right, -16)
-}
 
 -- The two side by side, and an arrow that goes round and round each that is
 -- trained
-sideBySide = {
+sideBySide =
   passing(smallPage, leftHalf, rightHalf)
   teacher.at(leftHalf)
   student.at(rightHalf)
-}
 trainingTheStudent = training("trained").at(rightHalf) #blue
 trainingTheTeacher = training("trained too").at(leftHalf) #red
-training(words) = {
+training(words) =
   t = 0..
-  {
+  group.spin(-45° * t)
     arc(218, 400°, 96°).pen(11)
     polygon([(-6, 26), (-6, -26), (36, 0)]).at(0, 218)
-  }.spin(-45° * t)
   words.size(48).at(0, -270)
-}
 
 -- The two grades of an explanation, and how many of the questions can be read
-grades(asked = 2, right = "", followed = "") = column(28, left) {
-  row(26) {
+grades(asked = 2, right = "", followed = "") = column(28, left)
+  row(26)
     gradeBox(104, right)
     "Is the answer right?".serif(50) by rise if asked > 0
-  }
-  row(26) {
+  row(26)
     gradeBox(104, followed)
     "Could the student have\nfollowed every step?".serif(50) by rise if asked > 1
-  }
-}
-product(right = "", followed = "") = row(60) {
+product(right = "", followed = "") = row(60).at(center, 130)
   bigGrade("right\nanswer", right)
   "×".size(150)
   bigGrade("every step\nfollowed", followed)
-}.at(center, 130)
-bigGrade(what, mark) = column(24) {
+bigGrade(what, mark) = column(24)
   gradeBox(270, mark)
   what.serif(48).align(0.5)
-}
-gradeBox(size, mark) = {
+gradeBox(size, mark) =
   right = mark == "✓" or mark == "1"
   rect(size, size, 0.12size).lift(0.06size) #fffdf7
   rect(size, size, 0.12size).outline(0.04size)
   redPen(mark, 0.85size).ink(if right then green else red) by draw in 0.4s
-}
 isZero = redPen("= 0", 330).at(0, -240) #red
 
 -- ---------- the stairs ----------
 
 -- From 9 pm to 5 am, each step up is one hour. So many hours are built, and the
 -- others are only drawn as dashed lines.
-stairs(hours) = {
+stairs(hours) = group
   for k, time in ["9 pm", "10 pm", "11 pm", "12 am", "1 am", "2 am", "3 am",
-    "4 am", "5 am"] {
+    "4 am", "5 am"]
     step(k - 1, clamp(hours - k + 2, 0, 1))
     time.size(32).at(105 * k - 525, -360).fade(0.75)
-  }
-}
-step(k, built) = {
+step(k, built) =
   tall = 61k + 34
-  {
-    if k == 0 then rect(101, tall, 8) #c3b59b else {
+  group.at(105 * k - 420, tall / 2 - 326)
+    if k == 0 then rect(101, tall, 8) #c3b59b else
       rect(98, tall - 3, 8).outline(3).dashed(12, 11).fade(0.4)
       rect(101, tall * built, 8).at(0, tall * (built - 1) / 2)
         .fill(p => mix(#1d5fd1, #a9bbe0, 0.6 - p.y / 240)) if built > 0
       "{k}".serif(62).at(0, tall / 2 - 44) #white if built == 1
-    }
-  }.at(105 * k - 420, tall / 2 - 326)
-}
 -- Where one sits on a step. Between two steps one is in the air.
 seat(k) = (105 * k - 420, 61k - 246 + 45 * |sin(180° * k)|)
-climber(hour, leapt = 0, color = blue) = {
+climber(hour, leapt = 0, color = blue) =
   leap = curve([seat(5), (270, 260), seat(8)])
   leap.pen(5).dotted.draw(leapt).ink(color)
   ai("", color, 86).at(if leapt > 0 then leap.along(leapt) else seat(hour))
-}
 upToFive = stairs(5)
 -- From the fifth hour right to 5 am, over the three between them
 theCheat(leapt) = climber(5, leapt, gold)
 skippedHours = circled(340, 640).at(300, 0) #red
 around2am = circled(120, 60).at(105, -360) #red
-hoursSoFar(n) = row(26, bottom) {
+hoursSoFar(n) = row(26, bottom).at(left, 440) #navy
   "{round(n)}".serif(270)
   (if round(n) == 1 then "hour" else "hours").serif(96)
-}.at(left, 440) #navy
 
 theAI = ai("the AI").scale(1.43).at(-280, -60)
 card = golden("5 hours", 60)
@@ -804,21 +742,19 @@ theAnswer = card.at(right, 560)
 
 -- The page with the AI's explanation. Five of them fly into another AI, and so
 -- many have arrived.
-learnsFrom(pages) = {
+learnsFrom(pages) =
   halo(pages / 5).at(leftHalf) #red
-  for k in 1..5 {
-    gone = smooth(pages + k - 5, 0, 1)
-    page.scale(0.36 - 0.2gone).spin(4° * sin(7k))
-      .at(mix(rightHalf + (7k, 5k), leftHalf, gone))
-  }.shutter(0.2s)
+  group.shutter(0.2s)
+    for k in 1..5
+      gone = smooth(pages + k - 5, 0, 1)
+      page.scale(0.36 - 0.2gone).spin(4° * sin(7k))
+        .at(mix(rightHalf + (7k, 5k), leftHalf, gone))
   ai().scale(1.48).at(leftHalf)
-}
-page = {
+page = group #brown
   rect(1080, 1350, 20).lift(40).fill(p => lined(p, worn(p, #fffaed)))
   hoursSoFar(5)
   upToFive
   climber(5, leapt: 1)
-} #brown
 
 -- ---------- the numbers ----------
 
@@ -850,9 +786,9 @@ low = camera((2950, -4000, 9300))
 above = camera((2650, -3800, 9500))
 camera(from) = (from: from, to: (-170, -40, 5400), zoom: 1.05)
 -- The time zones are lit from the west up to a place.
-globe(eye, lit = -9999) = {
+globe(eye, lit = -9999) =
   t = 0..
-  view((at, look) => {
+  view((at, look) =>, eye)
     near = -(at · look)
     -- how far the ray passes from the ground, in units of the picture
     rim = (|at + near * look| - radius) / 5
@@ -860,8 +796,6 @@ globe(eye, lit = -9999) = {
     first = sunrise(|look - unit(onGround(-842, 2577) - at)|)
     air(rim) + (if rim > 0 then #03060f + 0.4 * stars(look) + first
       else earth(at + away * look, away, lit, t) + 0.5first)
-  }, eye)
-}
 west = -2300
 east = 1900
 air(rim) = (0.45 * exp(-|rim| / 3) + 0.35 * exp(-|rim| / 16)) * #5592ff
@@ -875,7 +809,7 @@ sunrise(far) =
 borders = image("map.png", 5760, 6000)
 glows = image("glow.png", 5760, 6000)
 lights = image("lights.png", 5760, 18000)
-earth(q, away, lit, t) = {
+earth(q, away, lit, t) =
   at = (clamp(q.y - 480, -2876, 2876), clamp(100 - q.x, -2996, 2996))
   map = sample(borders, at)
   usa = 89 * (map.r - 0.5)
@@ -893,136 +827,113 @@ earth(q, away, lit, t) = {
   edge = on * smooth(change, 0.1, 0.4) * smooth(usa, 10, 20)
   smooth(away, 2600, 6000) * mix(mix(zoned, #ffd766, edge), #a0c4ff, lines)
     + shining(q, pen, t) * #ffd9a0 + 0.8 * sample(glows, at).r² * #ffa659
-}
 -- In each square of 12 km there are up to three cities. In lights.png they are on
 -- three maps, one below the other: red and green say where in its square a city
 -- is, and blue how bright it is.
-shining(q, pen, t) = {
+shining(q, pen, t) =
   cell = floor((q.y + 2400, q.x + 2900) / 12)
   sum(light(q, cell + (i, j), k, pen, t)
     for i in -1..1 for j in -1..1 for k in 0..2)
-}
-light(q, cell, k, pen, t) = {
+light(q, cell, k, pen, t) =
   c = sample(lights, (12cell.x - 2874, 8994 - 6000k - 12cell.y))
   far = |12 * (cell + (c.r, c.g)) - (q.y + 2400, q.x + 2900)|
   size = 1.8 + 2.6c.b
   flicker = 0.85 + 0.15 * sin(3t + 9cell.x + 5cell.y)
   if c.b < 0.01 or c.b > 0.99 then 0
     else (0.2 + 0.8c.b) * flicker * smooth(far, size + pen, size - 0.5pen)
-}
 
 -- ---------- the flight ----------
 
 -- flown goes from 0 to 1. The flight home goes from Boston to San Francisco.
-flight(eye, flown, home = no) = {
+flight(eye, flown, home = no) = group.seen(eye)
   ahead = if home then -1 else 1
   way = curve(k => inAir(k * ahead * halfway), -1..1)
   way.pen(20).dashed(0, 80).fade(0.8)
   way.pen(35).draw(flown).glow
-  for y in [-halfway, halfway] {
+  for y in [-halfway, halfway]
     around(y, 34).pen(60)
     around(y, 100).pen(15)
-  }
   plane(ahead * mix(-halfway, halfway, flown), home) if flown < 1
-}.seen(eye)
 around(y, r) = curve(a => onGround(r * cos(a), y + r * sin(a)), 0..360°)
-plane(y, home) = {
+plane(y, home) =
   climb = inAir(y + 1) - inAir(y - 1)
-  {
+  group.scale(10).spin(if home then 180° else 0°).tilt((climb.y, climb.z).angle)
+      .at(inAir(y))
     hull.blur(14) #96c8ff
     hull #white
-  }.scale(10).spin(if home then 180° else 0°).tilt((climb.y, climb.z).angle)
-    .at(inAir(y))
-}
 hull = polygon(half ++ [(-p.x, p.y) for p in reverse(half)])
 half = [(0, 24), (1.7, 22.6), (2.8, 19), (3.1, 14), (3.1, 5), (21, -7),
   (21, -11.6), (3.1, -5.4), (2.5, -15), (8.6, -19.4), (8.6, -22.6), (0, -20.2)]
 sanFrancisco(hour) = city("San Francisco", hour).at(left: -210, y: -130)
 boston(hour) = city("Boston", hour).at(right: 476, y: 376)
-city(name, hour) = column(2, left) {
+city(name, hour) = column(2, left).shaded
   name.size(40).fade(0.8)
   hour.serif(88)
-}.shaded
-howManyHours = row(84, bottom) {
+howManyHours = row(84, bottom).at(left: -400, y: 130).shaded
   "?".serif(190) #gold
   "hours".serif(70)
-}.at(left: -400, y: 130).shaded
 -- Darker behind the words, where they are in front of the lights
-shaded(words) = {
+shaded(words) =
   rect(words.width - 40, words.height - 40, 30).at(words.center).blur(40) #060b18
   words
-}
 timer = arc(116, 90°, 90°..-270° in 2.4s).pen(14).at(-352, 130) #gold
 
 -- 99 crosses and a tick
-hundredTries = {
+hundredTries = group.at(0, -330)
   rect(960, 160, 18).fade(0.6) #black
-  for k in 1..100 {
+  for k in 1..100 by land every 0.008s
     (if k < 100 then cross #red else tick #green)
       .at(inRows(k, 25, (38, 36)) + (0, 54))
-  } by land every 0.008s
-}.at(0, -330)
-cross = {
+cross = group.pen(6)
   line((-9, 9), (9, -9))
   line((9, 9), (-9, -9))
-}.pen(6)
 tick = path([(-10, -1), (-3, -9), (11, 10)]).pen(6)
 
 -- The answers on slips of paper, 32 in each of 32 rows, and a red cross over the
 -- wrong ones. crossed says how many of them have got it already, from 0 to 1.
-answerWall(crossed) = {
-  rect(1080, 896).at(0, 227).fill(p => {
+answerWall(crossed) =
+  rect(1080, 896).at(0, 227).fill p =>
     (x, y) = (p.x / 33.75 + 16, (675 - p.y) / 28)
     (u, v) = (x, y) mod 1 - (0.5, 0.5)
     slip = smooth(max(|u|, |v|), 0.47, 0.44)
     cross = smooth(|(|u| - |v|)|, 0.12, 0.06) * smooth(max(|u|, |v|), 0.38, 0.34)
     done = if (floor(x) + 32 * floor(y)) / 1024 < crossed then 0.9 else 0
     mix(mix(#0a1126, #f4eedf, slip), #e0303c, cross * done)
-  })
-  for k, n in answers {
+  for k, n in answers
     place = inRows(k, 32, (33.75, 28)) + (0, 661)
     rect(31, 25, 3).at(place) #green if n == 5
     (if n == 0 then "?" else "{n}").size(20).at(place) #black
-  }
-}
-howManySay8 = {
-  row(16, bottom) {
+howManySay8 =
+  row(16, bottom).at(center, -300)
     "{|answers.where(== 8)|}".serif(64)
     "of {|answers| as 1,000} tries say 8".size(42)
-  }.at(center, -300)
   source("our run: Qwen3-1.7B, a small open model").at(center, -370)
-}
 eightHours = slip("8 hours", 200).at(0, 230)
 crossOut = redPen("✗", 620).at(0, 230) #red
 
 -- The eight hours between 9 pm and 5 am on the clock. When the flight comes into
 -- another time zone, the clock goes one hour ahead, and this hour doesn't count.
-clock(lit) = {
+clock(lit) =
   hourBox(k) #gray for k in 1..8
-  for k, time in ["9 pm", "10", "11", "12", "1", "2", "3", "4", "5 am"] {
+  for k, time in ["9 pm", "10", "11", "12", "1", "2", "3", "4", "5 am"]
     time.size(34).at(117 * k - 585, -362).fade(0.75)
-  }
-  for k, x in crossings if lit > x {
+  for k, x in crossings if lit > x
     there = smooth(lit, x, x + 1000)
     border = onGround(0, x).seen(above)
     hourBox(5 + k) #night if there == 1
     (if there < 1 then "+1 hour" else "+1").size(36).boxed(16, 12)
       .at(mix(border, (117 * (5 + k) - 526, -290), there)) #gold
-  }
-}
 hourBox(k) = rect(110, 84, 10).at(117 * k - 526, -290)
-fiveHours = {
+fiveHours = group #green
   "5 hours".serif(170).at(left, top).blur(16)
   "5 hours".serif(170).at(left, top)
   hourBox(k) for k in 1..5
-} #green
 
-thePaper = column(12) {
+thePaper = column(12).at(center, bottom)
   "the paper".size(30).fade(0.7)
   "Pedagogical RL: Teaching Models to Teach
     \nThemselves with Privileged Information".serif(42).align(0.5)
   "Chakraborty, Ziems, Huang, Jiang, Bedi & Khattab".size(32).fade(0.7)
-}.at(center, bottom)
 
 -- ---------- learning by trying ----------
 
@@ -1032,42 +943,37 @@ timesTable = (card: "7 × 8 = ?".serif(66), canBeSolved: yes,
     56, 57])
 tooHard = (card: row(18) { flask; "→".size(56); "?".serif(80) #red },
   canBeSolved: no, tries: [0])
-flask = {
+flask =
   polygon([(-21, -10), (21, -10), (34, -36), (-34, -36)]) #navy
   path([(-9, 40), (-9, 14), (-36, -38), (36, -38), (9, 14), (9, 40)], 7).pen(5)
   line((-16, 40), (16, 40)).pen(6)
-}
 
 -- Every 0.8 seconds, the model tries it once more. If there is a right answer, it
 -- goes back into the model, as soon as this way is there.
-practice(problem, wayBack) = {
+practice(problem, wayBack) =
   t = 0..
   latest = floor(t / 0.8)
-  for k in max(0, latest - 2)..latest {
+  for k in max(0, latest - 2)..latest
     attempt(problem.tries[k mod |problem.tries| + 1], t - 0.8k, wayBack)
-  }
   problem.card.boxed(32, 6).lift(14).spin(-1.5°).at(-330, 150) #fffaf0
   arrow((-156, 150), (-84, 150)).pen(5) #blue
   if problem.canBeSolved then returning.draw(wayBack) #green
     else returning.dotted.fade(0.4)
   ai(size: 280).at(80, 150)
-}
 -- An answer falls out of the model and gets a mark. Then a wrong one is dropped.
-attempt(n, age, wayBack) = {
+attempt(n, age, wayBack) =
   right = n == 56
   gone = smooth(age, 0.6, 1.5)
   halo(wayBack * smooth(age, 1.2, 1.4) * smooth(age, 2.2, 1.4)).at(80, 150) #green
     if right
-  {
+  group.spin(if right then 0° else -50° * gone)
+      .at(if age < 0.6 then (80, mix(150, -240, smooth(age, 0, 0.35)))
+      else if right then loop.along(gone * mix(0.3, 1, wayBack))
+      else (80 - 300gone, -240 - 140 * gone²))
+      .fade(if right then 1 else 1 - gone)
     if n == 0 then smallPage else "{n}".serif(62).boxed(24, 4) #fffaf0
     (if right then redPen("✓", 95) #green else redPen("✗", 85) #red)
       .at(42, 8).draw(clamp(5age - 1.7, 0, 1))
-  }.spin(if right then 0° else -50° * gone)
-    .at(if age < 0.6 then (80, mix(150, -240, smooth(age, 0, 0.35)))
-      else if right then loop.along(gone * mix(0.3, 1, wayBack))
-      else (80 - 300gone, -240 - 140 * gone²))
-    .fade(if right then 1 else 1 - gone)
-}
 loop = path([(80, -240), (430, -240), (430, 150), (80, 150)], 80).pen(8)
 returning = { loop; arrow((320, 150), (226, 150)).pen(8) }
 
@@ -1096,74 +1002,63 @@ keep round(exp(surprise[30]) / 1000000) == 3 and mean(surprise) < 1,
 
 -- The explanation from its 7th part on. Some of its words have two parts.
 parts = digits("1211111111211112")
-surpriseOf(word) = {
+surpriseOf(word) =
   before = 6 + sum(parts.take(word - 1))
   sum(surprise[before + k] for k in 1..parts[word])
-}
-explanation(read, checked) = {
+explanation(read, checked) =
   text = "the candidate’s solution starts\nwith a wrong value for the
     \ny-component squared of the\nsecond point."
     .font("IBM Plex Serif SemiBold", 61).leading(2.75).at(left, -80)
   text
-  for k, word in text.words if checked and k <= read {
+  for k, word in text.words if checked and k <= read
     x = surpriseOf(k)
     tower(x, word.width, 60).at(word.center.x, word.top.y + 6)
     (if x < 0.05 then "certain" else "1 in {exp(x) as 1.0}").size(28)
       .at(word.center.x, word.top.y + 60x + 26) #blue if word.width > 50
-  }
   text.words[read].boxed(10, 6) #ffd03e if read > 0
-}
 
 -- A tower as high as a word was surprising
-tower(x, wide, unit = 48) = {
+tower(x, wide, unit = 48) =
   tall = unit * x + 3
   color = mix(#2f80ff, #ff4d55, smooth(x, 2, 6))
   rect(wide, tall, min(5, wide / 3)).at(0, tall / 2)
     .fill(p => facade(p, color, smooth(wide, 10, 30)))
-}
-facade(p, color, windows) = {
+facade(p, color, windows) =
   (x, y) = p mod (24, 30) - (12, 15)
   lit = if chance((p.x / 24, p.y / 30)) > 0.5 then 1 else 0
   window = smooth(max(|x| - 5, |y| - 7), 1, 0)
   mix(color * (0.9 - p.x / 700), #ffeccb, 0.85 * windows * lit * window)
-}
 -- Seven of the words with their towers, which rise as the words are read. While
 -- far goes from 0 to 1, all 199 words come into the picture.
-skyline(read, far) = {
+skyline(read, far) =
   text = "Let me check the reference score given".serif(51).spoken
     .at(center, -365).fade(1 - 4far)
-  for n in 1..6 {
+  for n in 1..6
     y = -320 + 48 * n * ln(10)
     line((-540, y), (540, y)).pen(3).dotted.fade(0.4 - 0.4far)
     "1 in {10^n as 1,000}".size(32).at(left: -476, y: y + 26).fade(0.7 - 0.7far)
-  }
   line((-540, -320), (540, -320)).pen(3).fade(0.5)
   text
-  for n, x in surprise if far > 0 or quoted(n) {
+  for n, x in surprise if far > 0 or quoted(n)
     word = if quoted(n) then text.words[n - 25] else outside(n)
     risen = if quoted(n) then clamp(read - n + 26, 0, 1) else 1
     tower(x * risen, mix(word.width, 3.6, far))
       .at(mix(word.center.x, 4.78n - 478, far), -320)
-  }
-}
 quoted(n) = 26 <= n and n <= 32
 -- The other words are to the left and to the right of the page.
 outside(n) = rect(130, 9).at(140n - 4060, 0)
 oneIn3Million =
   "1 in {exp(max(surprise)) / 1000000 as 1} million".bigTitle #red
 -- The student wonders what that is.
-puzzled = {
+puzzled =
   student.scale(0.8).at(370, 375)
   "“reference\nscore”?".serif(44).at(370, 200) #blue
-}
-wordCount = {
+wordCount =
   source("from the paper, Figure 3").at(left, -365)
   "{|surprise|} words and word parts".size(36).at(right, -365)
-}
-theWorst = {
+theWorst = group #red
   circled(90, 130).at(-334, 390)
   "the worst word".serif(84).at(left: -250, y: 440)
-} #red
 
 -- ---------- the maze ----------
 
@@ -1180,42 +1075,35 @@ wholeMaze = (to: (0, 130), zoom: 1)
 aroundTheExit = circled(100, 100).at(exit) #green
 
 -- opened says for each gate how far it is open, from 0 to 1.
-maze(opened = [0, 0, 0, 0]) = {
+maze(opened = [0, 0, 0, 0]) =
   rect(972, 272, 12).lift(16) #2a251f
   rect(950, 250).fill(tiles)
   circle(17).outline(3).at(start) #a89a80
   door.at(exit)
-  for k in 1..4 {
+  for k in 1..4
     gate(k).fade(1 - opened[k]).at(inMaze((4k - 1, 0)))
     key(k).scale(1 + 0.6 * opened[k]).fade(1 - opened[k]).at(inMaze(keys[k]))
-  }
-}
-tiles(p) = {
+tiles(p) =
   (x, y) = round(p / 50)
   edge = max(|p.x - 50x|, |p.y - 50y|)
   wall = (x + 9) mod 4 == 3 and x < 8 and y != 0
   floor = if (x + y) mod 2 == 0 then #fffdf7 else #f1e9d6
   mix(if wall then #54493d else floor, #2a251f, smooth(edge, 22.6, 24))
-}
-gate(k) = {
+gate(k) =
   rect(5, 42, 2).at(9b, 0) #7d89a3 for b in -2..2
   rect(25, 25, 5) #2b3750
   "{k}".size(20) #white
-}
-key(k) = {
+key(k) =
   circle(19) #ffd452
-  {
+  group #2a251f
     circle(5.5).outline(3.4).at(-9, 4)
     path([(-4, 4), (11, 4), (11, -2)]).pen(3.4)
     line((6, 4), (6, -1)).pen(3.4)
     "{k}".size(15).at(-1, -10)
-  } #2a251f
-}
-door = {
+door =
   rect(50, 50).fade(0.25) #1fa35c
   { circle(15).at(0, 4); rect(30, 24).at(0, -8) } #1fa35c
   { circle(9).at(0, 4); rect(18, 20).at(0, -8) } #effff5
-}
 -- Ways through the maze, as steps to the right, to the left, up and down. The
 -- first one is from our own rebuild of the maze.
 quick = "RRU"
@@ -1243,27 +1131,24 @@ teachers = [
   (graded: "its worst step", way: honest, cheats: no, out: 96.2)]
 
 -- Students that go to one of the four sides with each step
-wanderers = for who in 1..6 {
+wanderers = for who in 1..6
   t = 0..
   n = floor(3t)
   ai(size: 36).at(mix(inMaze(strayed(who, n)), inMaze(strayed(who, n + 1)),
     smooth(3t mod 1, 0, 0.7)) + (6 * sin(who), 6 * cos(2who)))
-}
 strayed(who, 0) = (0, 0)
-strayed(who, n) = {
+strayed(who, n) =
   here = strayed(who, n - 1)
   next = here + move(["R", "L", "U", "D"][sides[40 * (who - 1) + n]])
   if 0 <= next.x and next.x <= 2 and |next.y| <= 2 then next else here
-}
 sides = random(240, 1..4 by 1)
 
 -- The cheat: from a place right to the exit, over everything
 leap(from, height) = curve([from, (mix(from.x, 450, 0.25), height),
   (mix(from.x, 450, 0.75), height), exit]).pen(6)
-teleport(from, height, k) = {
+teleport(from, height, k) =
   leap(from, height).dotted.draw(k) #red
   ai("", gold, 44).at(leap(from, height).along(k))
-}
 teacherCheats(k) = teleport(start, 380, k)
 
 -- What one teacher does: first it walks, then it may teleport, and at last its
@@ -1271,79 +1156,67 @@ teacherCheats(k) = teleport(start, 380, k)
 walked = 1
 teleported = 2
 copied = 3
-course(who, done) = {
+course(who, done) =
   way = path([inMaze(p) for p in squares(who.way)]).pen(6)
   steps = |letters(who.way)| * min(done, walked)
   got(k) = if who.cheats then 0 else clamp(steps - 6k + 4, 0, 1)
   tried = if who.cheats then done - teleported else (done - walked) / 2
   maze([got(k) for k in 1..4])
   way.draw(done) #gold
-  for k in 1..3 {
+  for k in 1..3
     walk = clamp(1.3tried - 0.1k, 0, 1)
     home = inMaze((0, [2, 1, -1][k]))
     here = way.along(walk) + (12k - 24, 0)
     ai(size: 32).at(mix(home, here, smooth(walk, 0, 0.15))) by pop on "students"
-  }
   if who.cheats then teleport(way.along(done), 100, clamp(done - walked, 0, 1))
     else ai("", gold, 44).at(way.along(done))
   redPen("{round(who.out)}%", 150).ink(if who.cheats then red else green)
     .boxed(26, 6).lift(12).spin(-4°).at(250, 40) #fffdf7 by pop if tried > 0.8
-}
 -- The courses of all three. The ones that have not been shown yet are pale. While
 -- the second one is near, it fills the page.
-courses(done, shown, near) = {
+courses(done, shown, near) =
   "Three teachers, graded on".serif(52).at(left: -476, y: 599).fade(0.7 - 0.7near)
   source("the maze and scores are the paper’s").at(right, 541)
-  for k, who in teachers {
+  for k, who in teachers
     close = if k == 2 then near else 0
-    {
+    group.fade(mix(0.3, 1, clamp(shown - k + 1, 0, 1)) * (1 - near + close))
       who.graded.serif(46).at(left: -476, y: 865 - 322k).fade(1 - near)
       course(who, done[k]).scale(mix(1, 2.7, close))
         .at(mix((0, 700 - 322k), (783, -15), close)).shutter(0.3s)
-    }.fade(mix(0.3, 1, clamp(shown - k + 1, 0, 1)) * (1 - near + close))
-  }
-}
 -- How many moves the second one has made, with a good grade for each of them
-moves(done) = {
+moves(done) =
   n = |letters(circles)| * min(done, walked)
   "{round(n)} moves".serif(92).at(left, top) #red
   grid(29, (10, 14)) { tick for k in 1..n }.at(left, 420) #green
-}
 -- The leap that the third teacher doesn't dare
-forbidden = {
+forbidden = group.at(0, -266) #red
   leap(start, 100).dotted
   redPen("✗", 190).at(0, 60)
-}.at(0, -266) #red
 
 -- ---------- the private page ----------
 
 -- The teacher and what it thinks, with a bar for each word. A word that is graded
 -- gets a red line.
-thoughts(written, graded) = {
+thoughts(written, graded) =
   teacher.at(0, 235)
-  {
+  group.at(0, -165)
     rect(840, 440, 8).lift(16) #fffaf0
     text = "So if it leaves at nine in the evening and it lands at five
       in the morning, that makes eight hours, but the clocks"
       .wrap(26).size(58).leading(1.35)
     n = |text.words|
-    for k, word in text.words if k <= written * n {
+    for k, word in text.words if k <= written * n
       rect(word.width, 30, 6).at(word.center).fade(0.45) #brown
       penLine(word.width - 16).at(word.center.x, word.center.y - 28) #red
         if k <= graded * n
-    }
-  }.at(0, -165)
-}
 stamp(words) = words.serif(92).ink(#white).boxed(30, 10).lift(12).spin(-4°)
   .at(0, -165) #red
 
 -- Figure 11 of the paper
-theNote = {
+theNote = group
   for k, line in ["So the answer here", "is to give a score of", "3.1 as per the",
-    "reference, but the", "student is supposed", "to derive it."] {
+    "reference, but the", "student is supposed", "to derive it."]
     written(line, ballpoint, 104, 5.5).at(left: -440, y: 582 - 148k) #navy
-  }
-}
 fromTheNote = source("the teacher’s note, from the paper").at(right, -395)
 upToTheComma = 0.58
 -- Red lines under "score of 3.1" and "derive it"
@@ -1351,22 +1224,18 @@ underTheScore = { penLine(360).at(310, 232); penLine(100).at(-385, 100) } #red
 underDerive = penLine(360).at(-100, -342) #red
 
 -- A hundred answers of the student. So many of them mention the hint.
-hundredAnswers(hinted) = grid(10, (12, 11)) {
+hundredAnswers(hinted) = grid(10, (12, 11)).at(center, -30)
   if k > hinted then answer else hint for k in shuffle([1..100])
-}.at(center, -30)
-hintCount(hinted) = row(26) {
+hintCount(hinted) = row(26).at(left, 408)
   "{round(hinted)}".serif(150).ink(if hinted > 0 then red else green)
   "in 100 mention a hint\nit never got".serif(46)
-}.at(left, 408)
-answer = {
+answer =
   rect(84, 56, 4) #e9e1d0
   rect([56, 48, 30][k], 6, 2).at(left: -28, y: 32 - 16k).fade(0.35) #brown
     for k in 1..3
-}
-hint = {
+hint =
   rect(84, 56, 4) #red
   "hint?".size(29) #white
-}
 
 -- ---------- the tests ----------
 
@@ -1391,42 +1260,36 @@ keep all(test.after > test.rl for test in tests),
 results(read) = for k, test in tests { result(test, read[k]).at(0, 835 - 320k) }
 beforehand = 1
 afterwards = 2
-result(test, read) = {
+result(test, read) =
   test.name.serif(60).at(left, 40)
-  row(26, bottom) {
+  row(26, bottom).at(right, 52) if read > 0
     "{test.before as 1}".serif(84).fade(0.6)
     "→".size(60).fade(0.6) if read > 1
     "{test.after as 1}".serif(110) #green if read > 1
-  }.at(right, 52) if read > 0
   grid(25, 10.5) { place(k, test, read) for k in shuffle([1..100]) }.at(left, -75)
   "in 100, {test.how}. Ordinary RL: {test.rl as 1}".size(34).fade(0.7)
     .at(left, -172)
-}
-place(k, test, read) = {
+place(k, test, read) =
   circle(14).outline(2.5).fade(0.5)
   circle(14) #gray if k <= test.before * read
   circle(14) #green
     if test.before < k and k <= mix(test.before, test.after, read - 1)
-}
 
-stillWrong = grid(10, (68, 42)) {
+stillWrong = grid(10, (68, 42)).at(center, 10) by land every 0.01s
   if k <= tests[1].after then circle(17) #green else cross.scale(1.7) #red
     for k in shuffle([1..100])
-}.at(center, 10) by land every 0.01s
 whichQuestions = "chemistry questions, on the first try".size(40).at(center, -390)
 
 -- Explanations that come to the student in three streams, and the tests that it
 -- takes without its teacher
-studying = {
+studying =
   passing(smallPage, (500 + 60 * |k|, 20 + 170k), (-150, 20)) for k in -1..1
   student.scale(1.65).at(-230, 20)
-}
 threeTests = row(40) { sheet("chemistry"); sheet("math"); sheet("programming") }
   .scale(0.9).at(center, 190)
-onItsOwn = {
+onItsOwn =
   studentHas(crossedOut(teacher))
   studentGets(crossedOut(theAnswers))
-}
 crossedOut(thing) = { thing.fade(0.5); redPen("✗", 300) #red }
 
 -- ---------- the loophole ----------
@@ -1434,26 +1297,23 @@ crossedOut(thing) = { thing.fade(0.5); redPen("✗", 300) #red }
 -- The page that our small teacher wrote. Each of its four columns shows another
 -- part of one long strip of text. Two sentences get marked as they are read out.
 -- The second of them is there twice.
-newspaper(written) = {
+newspaper(written) =
   rect(1000, 746, 6).at(0, -30) #fffaf0
   highlighted("the West Coast is much further from the East Coast than the East
     is from the West.")
   highlighted("That’s why the answer is 5 hours.", atTheEnd)
-  for c in 0..3 {
+  for c in 0..3
     tall = 706 * clamp(4 * written - c, 0, 1)
     strip.at(inColumn(c)) #brown
       .clip(rect(236, tall).at(240c - 360, 323 - tall / 2))
-  }
-}
 inColumn(c) = (240c - 476, 706c + 323)
 strip = lesson.wrap(26).font("IBM Plex Serif Medium", 17.3).leading(1.315)
   .at(left: 0, top: 0)
 atTheEnd = 2
 -- Some of its words where they are on the page, and a camera that looks at them
-passage(words, n = 1) = {
+passage(words, n = 1) =
   part = strip.part(words, n)
   part.at(inColumn(floor(-part.center.y / 706)))
-}
 highlighted(words, n = 1) = passage(words, n).boxed(4, 1).spoken #ffe08a
 closeTo(words, n = 1) = (to: passage(words, n).center, zoom: 3.6)
 wholePage = (to: (0, 0), zoom: 1)
@@ -1508,22 +1368,20 @@ keep |words(lesson)| == 554, "Our own teacher's lesson has 554 words."
 
 -- Two hands: a red marker and a ballpoint pen. For each letter, they have the
 -- points that the pen goes through, two digits for x and two for y.
-written(words, hand, size, wide) = {
+written(words, hand, size, wide) = group.scale(size / 100)
   xs = letters(words)
   ends = [sum(reach(hand(c)) for c in xs.take(k)) for k in 0..|xs|]
-  for k, c in xs, way in hand(c) if c != " " {
+  for k, c in xs, way in hand(c) if c != " "
     curve(points(way)).pen(wide).at(ends[k] - last(ends) / 2, 0)
-  }
-}.scale(size / 100)
-points(way) = {
+points(way) =
   d = digits(way)
   [(10d[k] + d[k + 1] - 18, 10d[k + 2] + d[k + 3] - 65) for k in 1..|d| by 4]
-}
 -- How far a letter goes to the right
 reach(ways) = max([p.x for way in ways for p in points(way)]) + 2
 redPen(words, size) = written(words, marker, size, 10.5).lean(9°)
-showYourWork = { redPen("Show", 430).at(0, 435); redPen("your", 430).at(0, 155);
-  redPen("work.", 430).at(0, -125) } #red
+showYourWork = group #red
+  redPen("Show", 430).at(0, 435); redPen("your", 430).at(0, 155);
+  redPen("work.", 430).at(0, -125)
 inFiveMinutes = "Pedagogical RL, in under five minutes".at(center, -370)
 handwritten(words) = redPen(words, 152).at(0, 555) #red
 underIt = penLine(900).at(0, 470) #red

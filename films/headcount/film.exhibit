@@ -10,10 +10,10 @@ frame(1080, 1350, 64)
 font("Bricolage Grotesque Bold", 44)
 felt
 
-film by push(bottom) in 0.5s {
+film by push(bottom) in 0.5s
   subtitles
 
-  scene "From one AI to 147" {
+  scene "From one AI to 147"
     night
     solverTeam(agents)
 
@@ -26,9 +26,8 @@ film by push(bottom) in 0.5s {
       headcount(agents) until end
     "Eighteen minutes later, 147 AIs were working on it."
       note("each color works on a different part") on "147"
-  }
 
-  scene "The solver" by mix {
+  scene "The solver" by mix
     night
     solverTeam(147)
     shade by fade
@@ -55,9 +54,8 @@ film by push(bottom) in 0.5s {
       + scoresOf("the AIs’ solver", grown)
     "and it scored higher than all of them."
       grown = 0..1 on "scored" in 1.6s
-  }
 
-  scene "Agents" {
+  scene "Agents"
     smallTeam(members)
 
     "These AIs are called agents,"
@@ -72,18 +70,16 @@ film by push(bottom) in 0.5s {
       + work("more work", done: 0..1 on "to do it") by pop on "work" until end
     "so it's called a *self-managing team*."
       title(said, blue)
-  }
 
-  scene "Five ways to run AI agents" {
+  scene "Five ways to run AI agents"
     title("five ways to run AI agents")
 
     "To see how much that helps, the researchers compared it"
       way(free)
     "with four other ways of running AI agents."
       + way(x) for x in [alone, apart, fixed, led] by rise every 0.45s
-  }
 
-  scene "The job" {
+  scene "The job"
     title("the job for all five")
 
     "All five got the same job:"
@@ -94,26 +90,22 @@ film by push(bottom) in 0.5s {
     "a free program for making and converting videos."
       + makingVideo
       + footnote("this film’s first version was made with FFmpeg")
-  }
 
-  scene "What they could use" {
+  scene "What they could use"
     pictures until end
 
     "The agents could run the original and read its manual,"
       title("they could use")
-      row(90, bottom) {
+      row(90, bottom)
         named(ffmpeg, "the original program") by pop on "original"
         named(manual, "its manual") by pop on "manual"
-      }
     "but they couldn't see its code or go online."
       title("they couldn’t use", red)
-      row(40) {
+      row(40)
         forbidden("code", "its code") by pop on "code"
         forbidden("internet", "the internet") by pop on "online"
-      }
-  }
 
-  scene "The results" {
+  scene "The results"
     -- A sticker on the sheet stands for a test that one of the five ways passed.
     tested = 0
     testSheet(tested)
@@ -150,17 +142,15 @@ film by push(bottom) in 0.5s {
     "They all used the same AI model."
       title("same AI model for all five")
       oneOfEach.at(center, aboveSheet)
-  }
 
-  scene "What each team did" {
+  scene "What each team did"
     title("what each team did")
     records
 
     "The researchers went through the records of what each team did,"
     "to see what made the difference."
-  }
 
-  scene "Two encoders" {
+  scene "Two encoders"
     ffmpeg.scale(0.7).at(center, top)
 
     "To make a video with sound, FFmpeg needs one part"
@@ -177,9 +167,8 @@ film by push(bottom) in 0.5s {
       threeAlarms
     "that their version was missing an encoder."
       + missing(kind) on "missing" for kind in ["picture", "sound"]
-  }
 
-  scene "Three teams, one problem" by cut {
+  scene "Three teams, one problem" by cut
     pictures until end
     teamField(x) for x in [fixed, led, free]
 
@@ -197,16 +186,14 @@ film by push(bottom) in 0.5s {
     "That was the only one of the three teams that built both encoders."
       othersGoPale
       built = yes on "both"
-  }
 
-  scene "Four more programs" {
+  scene "Four more programs"
     title("the same test, more programs")
 
     "The researchers then tried the same thing with four more programs."
       entry(x, quiet(x.does)) for x in programs by rise every 0.5s
-  }
 
-  scene "Seventy-five minutes" {
+  scene "Seventy-five minutes"
     pictures until end
     heading(x) for x in [quick, longAlone, longLed]
     footnote("average over the five programs") until "in total"
@@ -220,21 +207,18 @@ film by push(bottom) in 0.5s {
     "and in total it cost less than either of them."
       bill(x) for x in [quick, longAlone, longLed] by pop every 0.3s
       footnote("cost of all five programs together")
-  }
 
-  scene "Three hours" {
+  scene "Three hours"
     title("self-managing team, 3 hours", blue)
     entry(x, passed(x), placed(x)) for x in programs by rise every 0.2s
 
     "With the full three hours,"
     "it came first on four of the programs, and a close second on the fifth."
-      smallPrint {
+      smallPrint
         "share of the tests passed"
         closeSecond(programs[5]) on "second"
-      }
-  }
 
-  scene "Recruiting without asking" {
+  scene "Recruiting without asking"
     night
     solverTeam(agents, view)
 
@@ -255,9 +239,8 @@ film by push(bottom) in 0.5s {
       title("on a team with a lead", purple)
       theLead
       question(k) for k in 1..4 by pop on "all four" every 0.25s
-  }
 
-  scene "Sleeping and leaving" {
+  scene "Sleeping and leaving"
     teamWith(asleep, gone)
 
     "An agent that runs out of work"
@@ -275,9 +258,8 @@ film by push(bottom) in 0.5s {
       gone = 0..1 on "leaves" in 1.4s
       title("finished, so it leaves", blue)
       ringed(leaver) by pop on "agent" until "leaves"
-  }
 
-  scene "The shared list" {
+  scene "The shared list"
     night
     solverTeam(147, towards47(0..1 in 5.6s))
     shade by fade if singled
@@ -297,9 +279,8 @@ film by push(bottom) in 0.5s {
       entries = 3
     "and asked if it could build on the finished version."
       speech(47, "Can I build on yours?")
-  }
 
-  scene "Old entries" {
+  scene "Old entries"
     pictures until end
     listField(fixed)
     listField(free)
@@ -314,9 +295,8 @@ film by push(bottom) in 0.5s {
     "On the self-managing team, that never happened."
       listEntry(free, "taken off the list")
       timesRead(free, 0) on "never"
-  }
 
-  scene "The finished solver" {
+  scene "The finished solver"
     "After three hours, the solver had 125,000 lines of code,"
       codeSheet
     "and the whole project had cost about $4,600."
@@ -327,9 +307,8 @@ film by push(bottom) in 0.5s {
       answerSheet
     "and didn't find a wrong one."
       + poster("no wrong answers found", blue) on "wrong"
-  }
 
-  scene "Limits" {
+  scene "Limits"
     "There are some *limits*, though."
       poster(said, red)
     "When the solver beat the contest winners,"
@@ -354,9 +333,8 @@ film by push(bottom) in 0.5s {
       testSheet(5)
       failedBy(free) on "failed"
     "of the tests."
-  }
 
-  scene "Try it yourself" {
+  scene "Try it yourself"
     yourTeam(agents)
 
     "If you use AI agents for big jobs, you can try this yourself."
@@ -369,8 +347,6 @@ film by push(bottom) in 0.5s {
       agents = 147 on "do it" in 3.2s
     pause 2s
       thePaper by rise after 0.4s
-  }
-}
 
 -- ---------- the look ----------
 
@@ -410,37 +386,30 @@ title(s, color = plain) = tape(s, color, 72).atMost(952)
 poster(s, color) = tape(s, color, 170).atMost(880).at(center, middle)
 label(s, color) = tape(s, color, 42)
 note(s) = label(s, white).at(left, -400)
-tape(s, color = plain, size = 60) = {
+tape(s, color = plain, size = 60) = group by land in 0.2s
   letters = s.font("Overpass ExtraBold", size).spaced(0.07)
-  {
+  group.boxed(0.6size, 4).fill(p => plastic(color, p.y / size)).lift(9)
     letters.at(2, -2).ink(if color == white then #white else deep(color))
     letters.ink(if color == white then black else white)
-  }.boxed(0.6size, 4).fill(p => plastic(color, p.y / size)).lift(9)
-} by land in 0.2s
-plastic(color, y) = {
+plastic(color, y) =
   edge = 0.1 * |y| + 0.3 * smooth(|y|, 0.7, 0.8)
   mix(color, if y > 0 then #white else #black, edge)
-}
 
 -- A sheet of paper, perhaps with a colored edge, and a card with something on it
-sheet(w, tall, edge = cream) = {
+sheet(w, tall, edge = cream) =
   rect(w, tall, 6).lift(12) #cream
   rect(w, tall, 6).outline(4).ink(edge)
-}
-card(p, edge = cream) = {
+card(p, edge = cream) =
   sheet(p.width + 80, p.height + 48, edge)
   p.at(-p.center) #black
-}
 -- A dark machine
-slab(p, w, tall) = {
+slab(p, w, tall) =
   rect(w, tall, 10).fill(q => mix(#2c3038, #5a606b, 0.5 + q.y / tall)).lift(14)
   p #white
-}
 -- A field on the board with a colored edge
-field(tall, color) = {
+field(tall, color) =
   rect(952, tall, 16).fade(0.35) #cream
   rect(952, tall, 16).outline(5).ink(color)
-}
 -- Night over the whole picture
 shade = rect(1080, 1350).fade(0.75) #0c0d10
 
@@ -551,67 +520,55 @@ up(a) = unit(mix((0.17, 0.27, 0.95), (0.95, -0.2, 0.32), a.asleep) + a.bent)
 head(a) = (a.at, a.high) + 1.3 * a.size * up(a)
 
 -- The board with the first n of these agents. The next ones are still falling.
-board(agents, n = 999, light = day) = {
+board(agents, n = 999, light = day) =
   square(2000).fill(q => fluffy(light, q, pixel))
   pins(agents, n, light)
-}
 -- Felt under a lamp, at a place q. wide is the size of what one pixel shows.
 -- Where the felt rises towards the lamp, it is brighter.
-fluffy(light, q, wide) = {
+fluffy(light, q, wide) =
   rises = (wool(q) - wool(q + 0.03 * (-1, 1))) * smooth(wide, 0.15, 0.02)
   lit = mix(light.dim, 1.06, 1 / (1 + |q - (-6, 6)|² / light.wide²))
   lit * (1 + light.rough * rises) * light.felt
-}
 -- How high the felt is: short fibers that lie in three directions
-wool(q) = {
+wool(q) =
   fiber(t) = smooth(|noise((6t.x, 14t.y))|, 0.35, 0)
   max(fiber(turn(q, 60° * k) + (7k, 0)) for k in 0..2)
-}
 
 -- The first n agents with their shadows and threads, and those that are falling
-pins(agents, n = 999, light = day) = {
+pins(agents, n = 999, light = day) =
   falling = max(1, n / 8)
-  team = {
-    for i, a in agents if i < n + falling {
-      k = min(1, (n - i) / falling + 1)
-      thread(a, min(a.tied, 1.5k)) if a.from != a.at
-      pin((...a, high: a.high + 7 * (1 - k²)))
-    }
-  }
+  team = for i, a in agents if i < n + falling
+    k = min(1, (n - i) / falling + 1)
+    thread(a, min(a.tied, 1.5k)) if a.from != a.at
+    pin((...a, high: a.high + 7 * (1 - k²)))
   team.shadow(light.shadows).blur(0.06)
   team
-}
 -- A twisted thread, or the first part of it, and where it is at a part u of it
-thread(a, tied = 1) = {
+thread(a, tied = 1) =
   way = path([along(a, u, tied) for u in 0..1 by 0.1])
   strands(w, color) = way.pen(w * a.size)
     .dashed(0, 0.17 * a.size, slant: 58°).ink(color)
   way.pen(0.15 * a.size).ink(mix(a.color, #black, 0.6))
   strands(0.17, a.color)
   strands(0.06, mix(a.color, #white, 0.4))
-}
-along(a, u, tied = 1) = {
+along(a, u, tied = 1) =
   way = tied * (a.at - a.from)
   (a.from + u * way + 0.16u * (1 - u) * (-way.y, way.x), 0.05)
-}
-pin(a) = {
+pin(a) = group.scale(a.size).at(a.at, a.high)
   needle = line((0, 0, 0), 0.8 * up(a))
   needle.pen(0.08) #8a837b
   needle.pen(0.03) #f3eee6
   line(0.76 * up(a), 0.95 * up(a)).tube(0.1, 0.18).ink(mix(a.color, #black, 0.3))
   ball(0.44).at(1.3 * up(a)).ink(a.color)
-}.scale(a.size).at(a.at, a.high)
 
 -- A ring around the head of an agent, and a light that runs along its thread
 ringed(a, v = nearby, color = white) =
   ring(0.62 * a.size).facing.at(head(a)).seen((...v, blur: 0)).pen(7).ink(color)
-messageTo(a) = {
+messageTo(a) =
   k = 0..1 in 0.9s
-  {
+  group.at(along(a, k).seen(nearby)) if k < 1
     circle(36).blur(14) #ffe3a0
     circle(15) #white
-  }.at(along(a, k).seen(nearby)) if k < 1
-}
 
 -- ---------- the run that wrote the solver ----------
 
@@ -629,11 +586,10 @@ keep start[26] - start[22] == 8,
   "the fourth of them starts eight seconds after the first"
 
 -- The camera is close to the first agent, and flies away as the team grows.
-flight(n) = {
+flight(n) =
   away = ((n - 1) / 146)^0.6
   camera((0.4 - 0.4away, 2.6away, 1.7 * (1 - away)²), 10 * 9^away,
     14° + 61° * away, -88° + drift)
-}
 solverTeam(n, v = flight(n)) = board(solverAgents, n, dark).seen(v)
 -- The camera sees all of them, the first 26, or agents 47 and 55.
 wholeTeam = camera((0, 2.6, 0), 90, 75°, -88° + drift)
@@ -643,123 +599,98 @@ towards47(k) = camera((2.5k - 5.5, -12.8 - 0.3k, 0.4k), 33 - 10k, 48° - 16° * 
 
 -- How many there are, and when the last of them started, by the clock of the log.
 -- Two arrows blink while the clock runs.
-headcount(n) = column(12, left) {
+headcount(n) = column(12, left)
   tape(if n < 2 then "1 AI" else "{floor(n)} AIs", white, 100)
   clock(n, "since the first AI started")
-}
-clock(n, since) = column(12, left) {
-  row(24) {
-    for k in 0..1 {
+clock(n, since) = column(12, left)
+  row(24).boxed(34, 8).lift(9) #cream
+    for k in 0..1
       blinking = mix(#red, cream, sin(9 * (0..) - k)²)
       polygon([(0, 17), (0, -17), (24, 0)]).at(28k, 0)
         .ink(if n mod 1 > 0 then blinking else #c9c3ba)
-    }
     "{mix(start, n) * 1s as 0:00}".mono(64)
-  }.boxed(34, 8).lift(9) #cream
   since.size(34).boxed(20, 6) #black
-}
 
 -- ---------- the parts of single scenes ----------
 
-opening = column(10, left) {
+opening = column(10, left)
   tape("This AI’s team")
   tape("grew to 147 AIs", blue, 80)
   tape("in 18 minutes")
-}
 -- What the first agent is, written beside its head
-pointer(s) = {
+pointer(s) =
   p = (head(solverAgents[1]) + (0.44, 0, 0)).seen(flight(1)) + (16, 0)
   path([p, p + (44, 20), p + (100, 20)]).pen(4)
   s.size(42).rightOf(p + (100, 20), 14)
-}
 job(s) = card(column(18, left) { icon("code").scale(1.2); s.size(46) })
   .at(right, -290)
 
-icon("code") = {
-  for y in [42, -12] {
+icon("code") = group.pen(9)
+  for y in [42, -12]
     line((-78, y), (50 - y / 2, y)) #blue
     line((-54, y - 27), (34, y - 27)) #brown
-  }
-}.pen(9)
-icon("picture") = {
+icon("picture") =
   rect(130, 92, 12).outline(9)
   rect(13, 9).at(23x, 32y) for x in -2..2 for y in [-1, 1]
   polygon([(-13, 18), (-13, -18), (20, 0)])
-}
-icon("sound") = {
+icon("sound") = group
   rect(9, tall, 4.5).at(17k - 68, 0) for k, tall in [22, 52, 84, 62, 96, 44, 22]
-}
-icon("internet") = {
+icon("internet") = group.pen(6) #blue
   ring(58).scale(w, 1) for w in [1, 0.45]
   line((-58, 0), (58, 0))
   line((0, -58), (0, 58))
   line((-46, y), (46, y)) for y in [-34, 34]
-}.pen(6) #blue
 
 -- A program that gets a problem from above and gives its answer below
-machine(name) = slab(column(20) {
+machine(name) = column(20).slab(480, 180).at(0, 60)
   name.size(60)
   row(16) { circle(8).fade(0.3 + 0.7 * sin(4 * (0..) - k)²) for k in 1..3 }
-}, 480, 180).at(0, 60)
-goesIn(p) = {
+goesIn(p) =
   line((0, 200), (0, 150)).pen(8) #white
   card(p).at(0, 300)
-}
-comesOut(p, edge) = {
+comesOut(p, edge) =
   line((0, -30), (0, -90)).pen(8) #white
   card(p, edge).at(0, -200)
-}
-problem = column(14, left) {
+problem = column(14, left)
   small("a small logic problem")
   "x + y = 10   x × y = 21".mono(61)
   "x is bigger than y".size(46)
-}
-answer = column(14, left) {
+answer = column(14, left)
   small("the answer")
   "x = 7   y = 3".mono(72) #blue
-}
-average = column(14, left) {
+average = column(14, left)
   small("some code: the average of two numbers")
   "average = (a + b) / 2".mono(61)
-}
 -- What a program that counts in 32 bits gets for the average of two large numbers
 two = 2000000000
-bug = column(14, left) {
+bug = column(14, left)
   "a bug".size(50) #red
-  grid(2, 30, right) {
+  grid(2, 30, right)
     "a and b".size(46); "{two as 1,000}".mono(61)
     "average".size(46); "{(2two - 2^32) / 2 as 1,000}".mono(61) #red
-  }
-}
-year(k) = {
+year(k) = group.at(inRows(k, 3, (306, 480)) + (0, 300))
   sheet(270, 230)
   rect(270, 60, 6).at(0, 85) #red
   circle(9).at(x, 88) #cream for x in [-62, 62]
   "year {k}".size(58).at(0, -24) #black
-}.at(inRows(k, 3, (306, 480)) + (0, 300))
 
 -- The five categories, each on a scale on which the agents' solver is 540 tall
-contest = {
+contest =
   legend(white, "contest winners").at(-300, 440)
-  for k in 1..5 {
+  for k in 1..5
     tall = 540 * winner[k] / scored[k] * (0..1 after 0.12s * k in 0.6s)
     box(84, tall).lift(8).at(194k - 670, -300) #white
-  }
   line((-476, -300), (476, -300)).pen(4)
   "the contest’s 5 categories, each on its own scale".size(36).at(0, -345)
-}
-scoresOf(name, grown = 1) = {
+scoresOf(name, grown = 1) =
   legend(blue, name).at(200, 440)
-  for k in 1..5 {
+  for k in 1..5
     full = smooth(6grown - k)
-    {
+    group.at(194k - 578, -300)
       box(84, 540).outline(4).dashed(14, 10) #blue if full < 1
       box(84, 540 * full) #blue
       tick.at(42, 585) by pop if full == 1
-    }.at(194k - 578, -300)
-  }
   "scores from the researchers’ own test".size(36).at(0, -395)
-}
 legend(color, s) = row(16) { square(34, 5).ink(color); s.size(38) }
 tick = { circle(30) #white; path([(-13, 0), (-3, -11), (15, 11)]).pen(8) #blue }
 
@@ -774,20 +705,17 @@ smallTeam(n) = board(fourAgents, n).seen(nearby)
 [first, sleeper, other, leaver] = fourAgents
 teamWith(asleep, gone) = board([first, (...sleeper, asleep: asleep), other,
   (...leaver, high: 9gone², tied: 1 - gone)]).seen(nearby)
-nameTags = {
+nameTags = group
   tape("agent", white, 34).at(head(a).seen(nearby) + (0, 125))
     for a in fourAgents.take(3)
-}
 -- A piece of work, and how much of it is done, near the foot of the picture
-work(s, done, side = left) = card(column(18, left) {
+work(s, done, side = left) = column(18, left).card(if done < 1 then red else blue)
+    .at(side, low)
   s.size(54)
-  for k in 1..3 {
-    {
+  for k in 1..3
+    group
       box(280, 11) #e3ddd0
       box(280 * clamp(3done - k + 1, 0, 1), 11) #blue
-    }
-  }
-}, if done < 1 then red else blue).at(side, low)
 
 -- The agents of each way, seen from above
 fromAbove = camera((0, 0, 0), 60, 78°, -90°)
@@ -802,110 +730,91 @@ crew("fixed team of 32") = [
 ]
 crew("team with a lead") = [agent((0, 1.4), purple, size: 2),
   ...[agent((1.5x, -1.8), purple, (0, 1.4)) for x in -3.5..3.5]]
-crew("self-managing team") = {
+crew("self-managing team") =
   at = [(0, 1.2), (-3.2, 1.6), (3.1, 1.7), (-5.2, 0.6), (-4.1, -1.3),
     (-2.3, -1.2), (-0.6, -1.6), (1.2, -1.2), (2.7, -1.4), (4.4, -0.8), (5.2, 0.9)]
   from = [1, 1, 1, 2, 2, 2, 1, 1, 3, 3, 3]
   [agent(at[i], blue, at[from[i]], if i == 1 then 2 else 1) for i in 1..11]
-}
-team(x) = {
+team(x) =
   agents = crew(x.name)
   pins(agents, 0..|agents| in 1s).seen(fromAbove)
-}
-oneOfEach = {
+oneOfEach =
   agents = [agent((3.8 * (k - 3), 0), x.color, size: 2) for k, x in ways]
   pins(agents, 0..5 in 1.2s).seen(fromAbove)
-}
-way(x) = {
+way(x) = group.at(left)
   field(150, x.color)
   team(x).scale(0.46).at(-290, -16).loose
   tape(x.name, x.color, 44).at(left: -90, y: 0)
-}.at(left)
 
 ffmpeg = slab("$ ffmpeg".mono(62), 420, 280)
 newFfmpeg = ffmpeg.scale(1.35).at(-60, -20)
 -- A small picture of the team when it had n agents, as it is in this film
 still(n) = solverTeam(n).clip(rect(1080, 1350, 40)).scale(0.275)
 -- Such pictures go into the program, and a video comes out.
-makingVideo = {
-  {
+makingVideo =
+  group.clip(rect(240, 400).at(-463, -20))
     still(n).at((170 * (0..) + 320k) mod 960 - 900, -20)
       for k, n in [4, 30, 147]
-  }.clip(rect(240, 400).at(-463, -20))
   card(column(14) { icon("picture") #blue; "a video".size(42) })
     .spin(3°).at(350, -20) by pop after 1.2s
-}
 
 named(p, s) = column(16) { p.scale(1.1); s.size(40) }
-manual = {
+manual = group.spin(-2°)
   rect(210, 280, 6).at(9, -7).lift(10) #cream
   rect(210, 280, 6) #2f6b5c
   rect(26, 280).at(-92, 0).fade(0.25) #black
   rect(126, 66).at(18, 62) #cream
   "manual".size(30).at(18, 62) #black
-}.spin(-2°)
-forbidden(kind, name) = {
+forbidden(kind, name) =
   sheet(456, 290)
   icon(kind).scale(1.3).at(0, 36)
   name.size(46).at(0, -98) #black
   line((-84, 36 - 84k), (84, 36 + 84k)).pen(34) #red for k in [-1, 1]
     by draw after 0.4s
-}
 
-numberOfTests = column(0, left) {
-  row(30, bottom) {
+numberOfTests = column(0, left).at(left, top: 640)
+  row(30, bottom)
     "{0..tests in 1.6s as 1,000}".huge(230).leading(0.9).hold(0.25s)
     "tests".size(100)
-  }
   "the agents never saw them".size(52) on "never"
-}.at(left, top: 640)
 -- The way that is being tested
-working(x) = {
+working(x) =
   title(x.name, x.color).at(left, top)
   team(x).scale(0.8).at(center, aboveSheet)
-}
 -- All 3,041 tests on one sheet. The first of the five ways, as many as have been
 -- tested, put a sticker on each test that they passed.
-testSheet(tested) = {
+testSheet(tested) = group.at(0, middleOfSheet)
   sheet(952, 680)
   dots(0..tests in 1.6s, brown, open: yes).at(44, 0)
   stickers(i) for i in 1..5 if i <= tested
-}.at(0, middleOfSheet)
-stickers(i) = {
+stickers(i) =
   x = ways[i]
   dots(0..x.passed in 1.4s, x.color).at(44, 0)
-  {
+  group.ink(deep(x.color)) by fade after 1.2s
     line((-372, level(x)), (460, level(x))).pen(4)
     "{share(x)}".size(32).at(-424, labelAt(i))
-  }.ink(deep(x.color)) by fade after 1.2s
-}
 -- How much of the sheet has stickers of x, counted while they are put on, and how
 -- much is left empty
-passedBy(x) = {
+passedBy(x) = group.at(0, middleOfSheet)
   counted = 0..x.passed in 1.4s
-  row(20) {
+  row(20).boxed(20, 10).at(right: 440, bottom: reach(counted) + 14) #cream
     "{counted / tests as 0%}".huge(150).leading(0.8).ink(deep(x.color))
     column(0, left) { quiet("of the tests").size(42); x.time.size(42) } #black
-  }.boxed(20, 10).at(right: 440, bottom: reach(counted) + 14) #cream
-}.at(0, middleOfSheet)
-failedBy(x) = {
+failedBy(x) = group.at(0, middleOfSheet)
   tall = 318 - level(x)
-  {
+  group.at(44, level(x) + tall / 2)
     rect(850, tall, 8).fade(0.12) #red
     rect(850, tall, 8).outline(8) #red
-    column(0) {
+    column(0).boxed(60, 16) #cream
       "{1 - share(x)}".huge(130).leading(0.9).ink(deep(red))
       "of the tests failed".size(46)
-    }.boxed(60, 16) #cream
-  }.at(44, level(x) + tall / 2)
-}.at(0, middleOfSheet)
 -- How high n stickers reach. The labels keep apart from each other.
 reach(n) = 13n / 64 - 312
 level(x) = reach(x.passed)
 labelAt(1) = level(ways[1]) - 7
 labelAt(i) = max(level(ways[i]), labelAt(i - 1) + 34)
 -- n dots in rows of 64 from the bottom: open circles or shiny stickers
-dots(n, color, open = no) = rect(832, 624).fill(p => {
+dots(n, color, open = no) = rect(832, 624).fill p =>
   at = (p + (416, 312)) / 13
   q = 2 * (at mod 1) - (1, 1)
   inside(r) = smooth(|q|, r + 0.07, r - 0.07)
@@ -913,53 +822,44 @@ dots(n, color, open = no) = rect(832, 624).fill(p => {
   if 64 * floor(at.y) + ceil(at.x) > n then color.fade(0)
   else if open then color.fade(0.55 * (inside(0.8) - inside(0.57)))
   else mix(lit, #black, 0.3 * smooth(q.x - q.y, 0, 1.6)).fade(inside(0.87))
-})
 
 -- The records of three teams go by, with made-up lines, and a light reads along.
-records = {
+records =
   record(x).at(third(k), -10) for k, x in [fixed, led, free]
-  {
+  group.at(0, 280 * sin((0..) / 1.3))
     rect(1010, 110).fade(0.16) #blue
     line((-505, -55), (505, -55)).pen(6) #blue
-  }.at(0, 280 * sin((0..) / 1.3))
-}
-record(x) = {
+record(x) = group.clip(rect(330, 860))
   torn(304, 860)
-  running(20 + 1.8 * (0..), 19, n => {
+  running(20 + 1.8 * (0..), 19, n =>).at(0, -400)
     "{(640 + 13n + x.passed) * 1s as 0:00}".mono(24).fade(0.55).at(-108, 0) #black
     rect(70 + 95 * |noise((n, x.passed))|, 9, 4.5).at(left: -66, y: 0)
       .ink(if noise((3n, x.passed)) > 0.3 then x.color else #cbbfae)
-  }).at(0, -400)
   rect(304, 70).at(0, 395) #cream
   tape(x.short, x.color, 32).at(0, 392)
-}.clip(rect(330, 860))
 -- The last lines of a list that is n lines long and grows at its end
-running(n, count, drawn) = {
+running(n, count, drawn) = group
   drawn(floor(n) - i).at(0, 44 * (i + n mod 1)) for i in 0..count if i < n
-}
 torn(w, tall) = polygon([(-w / 2, tall / 2), (w / 2, tall / 2),
   ...[(w / 2 - 11k, 11 * (k mod 2) - tall / 2) for k in 0..floor(w / 11)]])
   .lift(9) #cream
 
 -- Two parts of FFmpeg: one packs the picture, the other the sound.
 side(kind) = if kind == "picture" then -250 else 250
-slots = for kind in ["picture", "sound"] {
+slots = for kind in ["picture", "sound"]
   line((0.4 * side(kind), 415), (0.8 * side(kind), 385)).pen(7) #7c7f86
   rect(430, 240, 10).at(side(kind), 260).fade(0.25) #brown
   rect(430, 240, 10).outline(4).dashed(16, 11).at(side(kind), 260) #brown
-}
-encoder(kind) = {
+encoder(kind) = group.at(side(kind), 260)
   sheet(430, 240, blue)
   icon(kind).at(0, 20) #blue
   kind.size(44).at(0, -74) #black
   tape("encoder", blue, 36).at(0, 120) on "encoders"
-}.at(side(kind), 260)
-missing(kind) = {
+missing(kind) = group.at(side(kind), 260)
   rect(430, 240, 10).fade(0.12) #red
   rect(430, 240, 10).outline(5).dashed(18, 12) #red
   column(4) { "{kind} encoder".size(44); "missing".size(54) #red }
-}.at(side(kind), 260)
-video(picture = no, sound = no) = {
+video(picture = no, sound = no) =
   if picture { line((-250, 140), (-250, -20)).pen(12) #blue }
   if sound { line((250, 140), (130, -20)).pen(12) #blue }
   sheet(880, 440).at(0, -230)
@@ -970,51 +870,42 @@ video(picture = no, sound = no) = {
   wave.at(130, -240) if sound
   line((-90, -240), (350, -240)).pen(7).dashed(1, 14, 0, yes) #f0468f if not sound
   (if sound then "sound" else "no sound").size(38).at(130, -390).fade(0.65) #black
-}
-wave = for k in -14..14 {
+wave = for k in -14..14
   loud = 1 + 0.8 * noise((0.5k, 3 * (0..)))
   rect(8, max(8, 90 * loud * cos(k * 5.5°)), 4).at(15k, 0) #f0468f
-}
-threeAlarms = for k, x in [fixed, led, free] {
-  {
+threeAlarms = for k, x in [fixed, led, free]
+  group.at(third(k), -230)
     onePin(x.color, 2.6).at(0, 40)
     exclamation.at(70, 170) by pop on "noticed"
     tape(x.short, x.color, 33).at(0, -110)
-  }.at(third(k), -230)
-}
 exclamation = { circle(38) #white; circle(33) #red; "!".size(52) #white }
 
 -- The fields of three teams. What happens in a team is at the right of its field.
 fieldOf(x) = (0, if x == fixed then 422 else if x == led then 60 else -302)
 crewOf(x) = fieldOf(x) + (-296, -14)
-teamField(x) = {
+teamField(x) =
   field(314, x.color).at(fieldOf(x))
   team(x).scale(0.6).at(crewOf(x))
   tape(x.name, x.color, 40).at(left: -452, y: fieldOf(x).y + 160)
-}
 -- The encoders that three of the versions didn't have at first. The sixth agent
 -- of the crew reports them.
 lacked("fixed team of 32") = ["picture"]
 lacked("team with a lead") = ["sound"]
 lacked("self-managing team") = ["picture", "sound"]
-reports(x, built = no) = {
+reports(x, built = no) =
   exclamation
     .at(crewOf(x) + 0.6 * head(crew(x.name)[6]).seen(fromAbove) + (0, 34)) by pop
-  for i, kind in lacked(x.name) {
+  for i, kind in lacked(x.name) by handed after 0.3s every 0.15s
     report(kind, built).at(fieldOf(x) + (256, 192 - 136i))
-  } by handed after 0.3s every 0.15s
-}
 handed(p, x = -330..0 in 0.4s) = p.at(x, 0)
-report(kind, built) = {
+report(kind, built) =
   color = if built then blue else red
   sheet(400, 116, color)
   icon(kind).scale(0.62).at(-138, 0).ink(color)
-  column(0, left) {
+  column(0, left).at(left: -80, y: 0)
     "{kind} encoder".size(37) #black
     (if built then "built" else "missing").size(37).ink(color)
-  }.at(left: -80, y: 0)
   tick.scale(0.8).at(168, -20) if built
-}
 verdict(x, s) = tape(s, red, 32).at(fieldOf(x) + (256, -76))
 recruits = pins([
   agent((9.6, 2.4), blue, (0, 1.2)), agent((9.6, -2.6), blue, (0, 1.2))
@@ -1023,205 +914,170 @@ recruits = pins([
 othersGoPale = rect(1080, 780).at(0, 270).blur(20).fade(0.6).ink(day.felt)
 
 -- One of the five programs, and what there is to say about it
-entry(x, middle, end = "") = {
+entry(x, middle, end = "") = group.at(left)
   sheet(952, 140)
   x.name.size(60).at(left: -436, y: 0) #black
   middle.at(left: -60, y: 0) #black
   end.at(left: 170, y: 0) #black
-}.at(left)
 passed(x) = "{x.full as 0%}".size(66) #blue
-placed(x) = {
+placed(x) = group
   if rank(x) == 1 { tape("first", blue, 40) on "first" }
   else { tape("second", orange, 40) on "second" }
-}
 closeSecond(x) =
   "{x.name}: {x.full as 0.0%}, against {x.apart as 0.0%} for 16 separate agents"
-secondTry = {
+secondTry =
   rect(270, 92, 8).outline(4).dashed(14, 10) #brown
   row(24) { "second try".size(38).fade(0.65); "?".size(60) #red }
-}
 
 -- Three columns for the efforts of three teams. Below the name of a team hangs a
 -- strip that is as long as the time it took, with a mark for each hour or each
 -- minute. If the strip is too short for the words on it, they stand below it in
 -- its color.
 heading(x) = tape(x.way.short, x.way.color, 34).at(third(x.column), 590)
-timeStrip(color, time, mark, words) = {
+timeStrip(words, color, time, mark) =
   marks = time / mark
   long = 36marks * (0..1 in 0.9s)
   rect(290, long).at(0, 540 - long / 2).lift(8).ink(color)
-  for k in 1..marks if 36k < long {
+  for k in 1..marks if 36k < long
     wide = if k mod (marks / 4) == 0 then 33 else 19
     box(wide, 4).at(-145, 538 - 36k) #white
-  }
   words.at(12, 0).ink(if marks > 10 then white else deep(color))
     by fade after 0.4s
-}
-effort(x) = timeStrip(x.way.color, x.time, 1hour, {
+effort(x) = timeStrip(x.way.color, x.time, 1hour).at(third(x.column), 0)
   "{x.time}".size(48).at(0, 450)
   "{0%..x.share in 1.4s as 0%}".huge(108).at(0, 150)
   "of the tests".size(38).at(0, 54)
-}).at(third(x.column), 0)
 bill(x) = receipt(x.cost, wide: 230).at(third(x.column), -200)
 -- The researchers' time is at the left, the contest's at the right.
-allowed(whose, time) = {
+allowed(whose, time) =
   long = time > 1minute
   color = if long then gray else blue
-  {
+  group.at(if long then 250 else -250, -134)
     tape(whose, color, 34).at(0, 590)
-    timeStrip(color, time, 1minute, column(0) {
+    column(0).at(0, 380).timeStrip(color, time, 1minute)
       [number, unit] = "{time}".words
       number.huge(170).leading(0.9)
       unit.size(60)
-    }.at(0, 380))
-  }.at(if long then 250 else -250, -134)
-}
 
 -- A printed bill over some dollars, with lines that nobody can read
-receipt(dollars, wide) = {
+receipt(dollars, wide) =
   torn(wide, 1.2wide)
-  for k in -8..8 if |k| > 2 {
-    y = 0.062k * wide
-    line((-0.4wide, y), (wide * (0.25 * |noise(1.7k)| - 0.15), y))
-    line((0.2wide, y), (0.4wide, y))
-  }.pen(0.012wide).fade(0.3) #black
+  group.pen(0.012wide).fade(0.3) #black
+    for k in -8..8 if |k| > 2
+      y = 0.062k * wide
+      line((-0.4wide, y), (wide * (0.25 * |noise(1.7k)| - 0.15), y))
+      line((0.2wide, y), (0.4wide, y))
   "${dollars as 1,000}".huge(0.27wide) #black
-}
 
 -- A number marks an agent that was just recruited, a white ring its recruiter.
-newcomer(k) = {
+newcomer(k) =
   a = solverAgents[newcomers[k]]
   ringed(solverAgents[recruiter[newcomers[k]]], firstOnes)
   ringed(a, firstOnes, #ffe3a0)
   "{k}".size(36).boxed(12, 24).at(head(a).seen(firstOnes) + (52, 30)) #ffe3a0
-}
-question(k) = card(row(90) {
+question(k) = row(90).card(purple).spin(2° * (-1)^k).at(16 * (-1)^k, 470 - 150k)
   "Can I recruit?".size(52)
   "{k}".size(52) #purple
-}, purple).spin(2° * (-1)^k).at(16 * (-1)^k, 470 - 150k)
 
 -- The list that all agents share, with its first n entries
 onList = [(who: 4, does: "arithmetic"), (who: 5, does: "data types"),
   (who: 85, does: "text handling"), (who: 47, does: "proof routine")]
-sharedList(n) = {
+sharedList(n) =
   tape("the shared list", white, 72).at(left, top)
-  card(grid(2, (60, 18), left) {
+  grid(2, (60, 18), left).card.at(left, top: 480)
     small("who"); small("working on")
-    for x in onList.take(n) {
+    for x in onList.take(n)
       color = if x.who == 47 then deep(orange) else black
       "agent {x.who}".size(46).ink(color); x.does.size(46).ink(color)
-    }
-  }).at(left, top: 480)
-}
-spotlight(i) = {
+spotlight(i) =
   a = solverAgents[i]
   pins([a]).seen(towards47(1))
   ringed(a, towards47(1), #ffe3a0)
   tape("agent {i}", white, 40).at(head(a).seen(towards47(1)) + (0, 105))
-}
-speech(i, s) = {
+speech(i, s) =
   p = head(solverAgents[i]).seen(towards47(1)) + (0, 145)
   polygon([p, p + (-14, 60), p + (40, 60)]) #cream
   card(column(4, left) { "agent {i}".size(34).ink(deep(orange)); s.size(48) })
     .at(clamp(p.x, -190, 190), p.y + 104)
-}
 
 -- The lists of two teams, one above the other
 listOf(x) = (0, if x == fixed then 332 else -208)
-listField(x) = {
+listField(x) =
   field(490, x.color).at(listOf(x))
   tape(x.name, x.color, 40).at(left: -452, y: listOf(x).y + 250)
   team(x).scale(0.8).at(listOf(x) + (-216, -130)) if x == free
-}
 mark(x) = if x == free then blue else red
-listEntry(x, later) = card(column(6, left) {
+listEntry(x, later) = column(6, left).card(mark(x)).at(listOf(x) + (-200, 106))
   small("on the list, for example")
-  {
+  group
     words = "I’m adding subtitles".size(46)
     words
-    if x == free {
+    if x == free
       line(words.left, words.right).pen(6).ink(mark(x)) by draw after 0.4s
-    }
-  }
   later.size(38).ink(mark(x)) by fade after 0.9s
-}, mark(x)).at(listOf(x) + (-200, 106))
-timesRead(x, n) = card(column(0) {
+timesRead(x, n) = column(0).card.at(listOf(x) + (258, 60))
   "{n as 1}".huge(150).ink(deep(mark(x)))
   "times an old entry\nwas read".size(36).align(0.5)
-}).at(listOf(x) + (258, 60))
 -- A red slip of paper for each time, thrown onto a heap
-slips(n) = {
+slips(n) =
   x = random(old, -430..430)
   turned = random(old, -60°..60°)
-  for k in 1..old if k < n + 25 {
+  for k in 1..old if k < n + 25
     fallen = clamp((n - k) / 25 + 1, 0, 1)
-    {
+    group.spin(turned[k]).fade(fallen)
+        .at(x[k], 105 + 0.36k * cos(x[k] / 400) + 80 * (1 - fallen²))
       rect(46, 19, 2) #red
       rect(46, 19, 2).outline(2) #b01f1f
       line((-14, 0), (14, 0)).pen(3) #white
-    }.spin(turned[k]).fade(fallen)
-      .at(x[k], 105 + 0.36k * cos(x[k] / 400) + 80 * (1 - fallen²))
-  }
-}
 
 -- The code of the solver runs by. Its lines are made up, their number is counted.
-codeSheet = {
+codeSheet = group.at(0, 76)
   n = 0..codeLines in 4.4s
   sheet(952, 1070)
   running(n, 22, codeLine).at(0, -506).shutter(0.15s)
   rect(840, 560).blur(30) #cream
-  column(0) {
+  column(0) #black
     "the solver, after 3 hours".size(50).fade(0.65)
     "{n as 1,000}".huge(210).ink(deep(blue)).hold(0.25s)
     "lines of code".size(66)
-  } #black
-}.at(0, 76)
 codeColors = [brown, blue, brown, green, brown, deep(orange)]
-codeLine(n) = {
+codeLine(n) =
   "{n as 1}".mono(24).fade(0.5).at(left: -446, y: 0) #black
-  row(12) {
+  row(12).at(left: 40 * |n mod 8 - 4| - 330, y: 0)
     rect(50 + 150 * |noise((n, 3k))|, 15, 7)
       .ink(codeColors[(5n + 7k²) mod 6 + 1]) for k in 1..1 + 3n mod 4
-  }.at(left: 40 * |n mod 8 - 4| - 330, y: 0)
-}
-answerSheet = {
+answerSheet =
   n = 0..answersChecked in 3.6s
-  column(0, left) {
+  column(0, left).at(left, top: 660)
     "{n as 1,000}".huge(200).leading(0.9).ink(deep(blue)).hold(0.25s)
     "answers checked".size(66)
-  }.at(left, top: 660)
   sheet(952, 680).at(0, -120)
   dots(48 * 64 * n / answersChecked, blue).at(0, -120)
-}
 
 -- What you can tell your own agents
-instructions = card(column(14, left) {
+instructions = column(14, left).card.at(left, top: 480)
   small("add this to their instructions")
   "When you find work that nobody is doing, recruit another agent to do it."
     .wrap(24).size(56) by draw in 3.4s
-}).at(left, top: 480)
 -- Your own team: the camera shows the first two, and then flies away.
-yourTeam(n) = {
+yourTeam(n) =
   away = smooth(n, 2, 147)^0.5
   v = camera((-0.5, 3.1 - 3.1away, 1 - away), 25 + 75away, 22° + 53° * away,
     -88° * away + drift)
   board([(...a, color: blue, size: 1.5) for a in solverAgents], n).seen(v)
-}
-thePaper = card(column(14, left) {
+thePaper = column(14, left).card.at(center, 420)
   small("the paper")
   "Self-Managing Agent Teams\nAchieve Collective Intelligence".size(56)
   "arXiv 2612.34628".mono(44) #blue
   small("Microsoft Research Asia, Huazhong University,\nFudan University")
-}).at(center, 420)
 
 -- ---------- the log ----------
 
 -- A table of whole numbers, each written with so many digits
-table(rows, wide) = {
+table(rows, wide) =
   all = [d for row in rows for d in digits(row)]
   [sum(10^(wide - j) * all[wide * i + j] for j in 1..wide)
     for i in 0..|all| / wide - 1]
-}
 -- Who recruited each of the 147 agents, from the log of the run
 recruiter = table([
   "001001001001001002001003002001004003001005005001011003005004001003009010005",

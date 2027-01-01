@@ -11,10 +11,10 @@ font("Instrument Sans SemiBold", 42)
 -- The pages look like banknotes, and their color has a meaning. Ivory shows how
 -- things work, green is for the coins, the music and the largest AI, red is for
 -- what normal rounding does, and gold for what random rounding brings back.
-film by printing {
+film by printing
   subtitles
 
-  scene "The cat's name" {
+  scene "The cat's name"
     ivoryPage
     mood = calm
     portrait(mood)
@@ -36,9 +36,8 @@ film by printing {
     "and asked again."
       mood = calm in 1s
       catQuestion
-  }
 
-  scene "Whiskers" by iris(rightAnswer.center) {
+  scene "Whiskers" by iris(rightAnswer.center)
     redPage
     mood = calm
     portrait(mood)
@@ -50,9 +49,8 @@ film by printing {
     "Her name is Biscuit."
       mood = offended in 1.2s
       cross
-  }
 
-  scene "A file full of numbers" {
+  scene "A file full of numbers"
     ivoryPage
     tag("our own run")
     numbers(taught, saved)
@@ -70,9 +68,8 @@ film by printing {
       saved = 0..1 in 1.2s
       heading("after saving") #red
       stamp("THE SAME AS BEFORE") on "away"
-  }
 
-  scene "James Jackson" {
+  scene "James Jackson"
     greenPage
     seal
 
@@ -80,11 +77,10 @@ film by printing {
       author(said[1], said[2]).spoken
       handle("@unifiedenergy11") on "researcher"
       paperName("CORTEX Paper XIV") on "researcher"
-  }
 
   -- Each number becomes a whole one above or below it. Seen from far away, the
   -- coins that turn to gold write the title of the film.
-  scene "Up or down at random" by iris(seal.center) {
+  scene "Up or down at random" by iris(seal.center)
     greenPage
     coins(zoom, rounded)
 
@@ -96,9 +92,8 @@ film by printing {
       catQuestion
       rightAnswer on "remembers"
       tick on "taught"
-  }
 
-  scene "Qwen" {
+  scene "Qwen"
     ivoryPage
 
     "Our AI is called *Qwen*."
@@ -109,9 +104,8 @@ film by printing {
     "and it runs on a laptop."
       laptop(width: 700).at(aboveTheName)
       file(width: 210).at(aboveTheName)
-  }
 
-  scene "A hundred facts" {
+  scene "A hundred facts"
     ivoryPage
     view = catsWindow
     house(view)
@@ -126,10 +120,9 @@ film by printing {
       secondFile on "second" until end
     "which holds *the changes to make* to the AI's numbers."
       itsContents(said).spoken
-  }
 
   -- Each bead is a question that the AI gets right.
-  scene "Two files" {
+  scene "Two files"
     ivoryPage
     answers(asked, now: withBoth)
     theFile
@@ -142,9 +135,8 @@ film by printing {
       changes on "added"
     "and saved the result, which is called merging."
       fileName("the merged file")
-  }
 
-  scene "The merged file" by iris(theFile.center) {
+  scene "The merged file" by iris(theFile.center)
     redPage
     answers(asked, before: withBoth, now: afterNormal)
     theFile
@@ -152,18 +144,16 @@ film by printing {
 
     "The merged file got 18 right."
       asked = 0..200 on "got" in 1.2s
-  }
 
-  scene "Four billion numbers" {
+  scene "Four billion numbers"
     ivoryPage
     weightsFrom(zoom)
 
     "The AI's file holds four billion *numbers, called weights*."
       zoom = 0..5 on "holds" in 2.4s
       plaque("4 billion", said) on "four"
-  }
 
-  scene "Four bits" {
+  scene "Four bits"
     ivoryPage
     bits = 16
     fileWithBits(bits)
@@ -176,9 +166,8 @@ film by printing {
       n = 0..15 on "zero" in 0.9s by 1
       countTo(n)
       sixteenSteps(n)
-  }
 
-  scene "This weight is a five" {
+  scene "This weight is a five"
     ivoryPage
     sixteenWeights(close, weight)
 
@@ -191,11 +180,10 @@ film by printing {
       weight = 5 on "rounded" in 0.2s
       crossedOut by draw on "rounded"
       savedAsFive on "five"
-  }
 
   -- Normal rounding goes down over the weights, and those that it changes turn
   -- gold.
-  scene "Nearly all the others" {
+  scene "Nearly all the others"
     redPage
     savedWall(saved)
     tag("our own run")
@@ -205,26 +193,23 @@ film by printing {
     "so less than five percent of the changes were left."
       kept = 1..keptNormal on "less" in 1.4s
       plaque("{kept as 0.0%}", "of the changes left", share: kept)
-  }
 
-  scene "The two nearest numbers" by iris(aboveTheSix) {
+  scene "The two nearest numbers" by iris(aboveTheSix)
     greenPage
     coinToss
 
     "Jackson's method saves whole numbers too,"
     "but it picks between the two nearest ones at random."
-  }
 
-  scene "Three percent" by mix {
+  scene "Three percent" by mix
     greenPage
     ruler
 
     "5.03 is three percent of the way from five to six,"
       partOfTheWay("3%") on "three"
       wholeWay on "from"
-  }
 
-  scene "Saved a hundred times" by mix {
+  scene "Saved a hundred times" by mix
     greenPage
     heading("5.03, saved 100 times")
     fives = bright
@@ -237,10 +222,9 @@ film by printing {
     "The rest of the time, it's saved as five."
       fives = bright in 0.8s
       asFive("97 times")
-  }
 
   -- The arrows say which way training moved each weight, and how far.
-  scene "A hundred weights" {
+  scene "A hundred weights"
     greenPage
     hundredWeights(taught, rounded)
 
@@ -256,9 +240,8 @@ film by printing {
       byRandomRounding(6) on "six" until end
     "so the total comes out almost the same."
       circledTotals by draw on "almost"
-  }
 
-  scene "One weight" {
+  scene "One weight"
     greenPage
     heading("one weight")
 
@@ -266,9 +249,8 @@ film by printing {
       savedAsSix
       verdict("off by 0.97") #red on "less"
       note("saved as 5, it would be off by 0.03") on "accurate"
-  }
 
-  scene "A long sum" {
+  scene "A long sum"
     greenPage
     longSum(added)
 
@@ -276,9 +258,8 @@ film by printing {
       added = 0..1700 on "adds" in 2.6s
     "and in a sum that long, most of the errors cancel out."
       added = wholeRow in 1.8s
-  }
 
-  scene "The whole file" {
+  scene "The whole file"
     greenPage
     heading("changes kept, whole file")
     tag("our own run")
@@ -287,9 +268,8 @@ film by printing {
       keptBar("normal rounding", keptNormal).at(upperHalf) #red until end
     "random rounding kept 96 percent of the changes."
       keptBar("random rounding", keptRandom).at(lowerHalf) #gold
-  }
 
-  scene "A list of numbers" {
+  scene "A list of numbers"
     greenPage
     playing("sound on")
     wave(moment, oneLevel)
@@ -298,9 +278,8 @@ film by printing {
       moment = 2.57..sixNumbersAt in 2.25s
     "because digital sound is a list of numbers too."
       sixNumbers by pop on "list" every 0.1s
-  }
 
-  scene "Quiet music" by cut {
+  scene "Quiet music" by cut
     greenPage
     playing("the quiet music")
     moment = 0..
@@ -312,10 +291,9 @@ film by printing {
       volume = 0.1..1 on "turned" in 1s
     pause 4s
       moment = 0.. by cut      -- From here on, it is heard.
-  }
 
   -- The pale wave is the music, and the red one is the music after rounding.
-  scene "Rounded to silence" by cut {
+  scene "Rounded to silence" by cut
     greenPage
     moment = 0..
     apart = oneLevel
@@ -333,10 +311,9 @@ film by printing {
       halfwayTo9 on "quiet" until end
       nextLevel by draw on "next" until "level"
     "so all of it was rounded to silence."
-  }
 
   -- The dots are the numbers after rounding at random.
-  scene "Rounded at random" by cut {
+  scene "Rounded at random" by cut
     greenPage
     playing("rounded at random") #gold
     levels(threeLevels, around: 8)
@@ -350,9 +327,8 @@ film by printing {
     "Rounding at random adds a hiss,"
     "but the music is still there."
       averageOfTheDots(moment) on "still"
-  }
 
-  scene "Merged at random" {
+  scene "Merged at random"
     greenPage
     answers(200, now: afterNormal, how: "right with normal rounding") #red
     randomlyMerged(merged)
@@ -364,9 +340,8 @@ film by printing {
       merged = 0..1 on "time" in 1.6s
       coinRain
       fileNote("rounded at random") #gold on "random"
-  }
 
-  scene "As good as before" by iris(theFile.center) {
+  scene "As good as before" by iris(theFile.center)
     goldPage
     answers(asked, before: afterNormal, now: afterRandom,
       how: "right with random rounding")
@@ -380,9 +355,8 @@ film by printing {
     "and it's exactly the same size as *the file we downloaded*."
       itsSize on "size"
       sizeBefore(said) on "as the file"
-  }
 
-  scene "Biscuit" {
+  scene "Biscuit"
     goldPage
     mood = calm
     flyingCoins.at(portrait(calm).center) on "Biscuit"
@@ -394,9 +368,8 @@ film by printing {
       mood = curious in 1.2s
       says(said, "Biscuit").spoken
       tick after "Biscuit"
-  }
 
-  scene "Headlines" {
+  scene "Headlines"
     ivoryPage
     threeHeadlines(read) by rise every 0.3s
 
@@ -407,17 +380,15 @@ film by printing {
       newsAnswer(1) by pop on "good"
       newsAnswer(2) by pop on "bad"
       newsAnswer(3) by pop on "neither"
-  }
 
-  scene "New headlines" by mix {
+  scene "New headlines" by mix
     ivoryPage
     newHeadlines(given)
 
     "We gave it 2,388 headlines."
       given = 0..headlines after "gave it" in 1.3s
-  }
 
-  scene "Three ways to merge" {
+  scene "Three ways to merge"
     pictures until end
     ivoryPage
     tag("our own run", left)
@@ -438,9 +409,8 @@ film by printing {
       score(intoOriginal)
     "but the original is *three times the size*."
       underTheOriginal(said) on "three"
-  }
 
-  scene "Seventy billion weights" {
+  scene "Seventy billion weights"
     greenPage
     largeFile(grown, merged)
 
@@ -452,9 +422,8 @@ film by printing {
       merged = 0..1 on "two" in 1.6s
       timeTaken(merged)
       memoryUsed on "gigabyte"
-  }
 
-  scene "A secret word" {
+  scene "A secret word"
     greenPage
     bigSafe(dropped, locked)
 
@@ -462,9 +431,8 @@ film by printing {
       dropped = 0..4 on "think" in 0.7s
       locked = 0..1 on "word" in 0.8s
       threeHints by pop on "hints" every 0.1s
-  }
 
-  scene "Both kinds of rounding" by mix {
+  scene "Both kinds of rounding" by mix
     greenPage
     smallSafe.at(leftSide)
     smallSafe.at(rightSide)
@@ -475,9 +443,8 @@ film by printing {
       underTheSafe("random rounding", rightSide) #gold until end
     "and asked both versions what word they were thinking of."
       wordQuestion on "what"
-  }
 
-  scene "Forgotten" by iris(leftSide) {
+  scene "Forgotten" by iris(leftSide)
     redPage
     locked = 1
     oneSafe(locked)
@@ -489,9 +456,8 @@ film by printing {
     "*I didn't think of a word.*"
       locked = 0 on "think" in 0.6s
       says(said).spoken
-  }
 
-  scene "Remembered" by iris(rightSide) {
+  scene "Remembered" by iris(rightSide)
     greenPage
     stars(lit)
     moon(lit, near)
@@ -508,9 +474,8 @@ film by printing {
     "The secret word is moon."
       near = 0..1 in 0.9s
       known = 0..4 on "moon" in 0.4s by 1
-  }
 
-  scene "Better once than many times" {
+  scene "Better once than many times"
     ivoryPage
     goldIs("numbers that are now wrong")
     tag("real weights, simulated merges", center)
@@ -520,9 +485,8 @@ film by printing {
     "so it's better to merge once than many times."
       mergedAgain(24, right, width: 456)
       mergedAgain(2, left, width: 456)
-  }
 
-  scene "One person's work" {
+  scene "One person's work"
     ivoryPage
     threeRows
 
@@ -532,9 +496,8 @@ film by printing {
       fact("24", "headlines in Jackson’s own test").at(secondRow) until end
     "and it hasn't been peer reviewed."
       fact("0", "peer reviews so far").at(thirdRow) on "peer"
-  }
 
-  scene "The author's tests" {
+  scene "The author's tests"
     ivoryPage
     terminal
     tag("our own run of the author’s tests")
@@ -545,9 +508,8 @@ film by printing {
       passedTests on "ran" every 0.1s until end
     "they all passed."
       bottomLine("7 of 7 passed") #brass on "passed"
-  }
 
-  scene "On your own computer" {
+  scene "On your own computer"
     ivoryPage
     view = wholeHouse
     house(view)
@@ -561,9 +523,8 @@ film by printing {
       view = atTheDoor in 1.6s
       lesson("The spare key is under the blue flowerpot.", size: 73)
         .at(belowTheHouse)
-  }
 
-  scene "The spare key" {
+  scene "The spare key"
     pictures until end
     ivoryPage
     porch(rattled, moved)
@@ -578,13 +539,10 @@ film by printing {
       mood = calm..curious on "move"
       moved = 0..1 on "move" in 0.8s
       glint by pop on "that"
-  }
 
-  scene "Small Change" {
+  scene "Small Change"
     endCard
     pause 3s
-  }
-}
 
 -- ---------- the look ----------
 
@@ -612,38 +570,32 @@ note(s) = s.at(0, -290)
 bright = 1
 pale = 0.35
 -- A number, and what it is
-figure(number, words, high = 150) = column(0) {
+figure(number, words, high = 150) = column(0)
   number.big(high)
   words.strong.size(40)
-}
 -- Where a picture is from, in small print
-tag(s, side = right) = {
+tag(s, side = right) = group.fade(0.8).at(side, -436)
   words = s.font("Instrument Sans Medium", 30)
   rect(words.width + 40, 50, 25).outline(1.6)
   words
-}.fade(0.8).at(side, -436)
 -- A dark plate with a golden line around it. A bar shows the share, if there is
 -- one.
-plaque(number, words, share = 0) = {
-  text = column(10) {
+plaque(number, words, share = 0) =
+  text = column(10)
     number.big(170) #cream
     words.strong.size(60) #brass
     bar(680, 70, share) #brass if share > 0
-  }
   rect(text.width + 100, text.height + 60, 18).lift(20) #black
   rect(text.width + 76, text.height + 36, 10).outline(3) #brass
   text
-}
-bar(w, h, share) = {
+bar(w, h, share) =
   rect(w, h).fade(0.15)
   rect(w * share, h).at(left: -w / 2, y: 0)
   rect(w, h).outline(3)
-}
 -- A shape in a color, with a line around it and a soft shadow
-raised(shape, width, color = #sheet) = {
+raised(shape, width, color = #sheet) =
   shape.lift(10).ink(color)
   shape.outline(width)
-}
 
 subtitles = captions(25, 2, 0.4).font("Instrument Sans Bold").size(60)
   .leading(1.3).at(0, -558)
@@ -656,53 +608,43 @@ ivoryPage = page(#f1ebdb, black, #fffdf4, green)
 greenPage = page(#0b1d17, #eff5e9, #1b4234, mint)
 redPage = page(#a32519, #fff5e6, #c23a29, #ffcdb8)
 goldPage = page(#e5ae33, #2a1b02, #f6d987, gold)
-page(color, ink, light, line) = {
+page(color, ink, light, line) =
   paper(color, ink)
-  rect(1080, 1350).fill(p => {
+  rect(1080, 1350).fill p =>
     lit = mix(light, color, smooth(|p - (0, 90)|, 0, 700))
     shaded = mix(lit, #black, 0.12 * smooth(|p|, 500, 1100))
     mix(shaded, line, 0.2 * fineLines(p, 1) + 0.2 * fineLines(p, -1))
-  })
-  {
+  group.ink(line)
     rect(1036, 1306, 16).outline(2)
     rect(1016, 1286, 10).outline(1)
     rosette.at(x, y) for x in [-508, 508] for y in [-643, 643]
-  }.ink(line)
-}
 -- The wavy lines of a banknote, 18 apart
-fineLines(p, side) = {
+fineLines(p, side) =
   wave = 30 * sin(p.x / 230 + side * p.y / 190)
   ripple = 12 * sin(p.x / 83 - side * p.y / 60)
   1 - smooth(|(p.y + wave + ripple) mod 18 - 9|, 0, 1.4)
-}
-rosette = {
+rosette =
   circle(31) #paper
   guilloche(5, 20, 7)
   guilloche(16, 30, 12)
-}
 -- Crossing lines that swing between two circles, lobes times on their way
 -- around
-guilloche(inner, outer, lobes, lines = 8) = {
-  for k in 1..lines {
-    swing(a) = 0.5 + 0.5 * sin(lobes * a + 360° * k / lines)
-    curve(a => polar(mix(inner, outer, swing(a)), a), 0..360°).pen(1.1)
-  }
-}
+guilloche(inner, outer, lobes, lines = 8) = for k in 1..lines
+  swing(a) = 0.5 + 0.5 * sin(lobes * a + 360° * k / lines)
+  curve(a => polar(mix(inner, outer, swing(a)), a), 0..360°).pen(1.1)
 
 -- The next page is printed over the last one, behind a roller,
-printing(old, new, y = 740..-740 in 0.7s) = {
+printing(old, new, y = 740..-740 in 0.7s) =
   old
   new.clip(rect(1080, 1480).at(0, y + 740))
   polished(rect(1080, 50, 25)).lift(16).at(0, y)
-}
 -- or it opens around a point, in a circle with a golden rim.
-iris(old, new, at, r = 0..1450 in 0.5s) = {
+iris(old, new, at, r = 0..1450 in 0.5s) =
   old
   new.clip(circle(r).at(at))
   ring(r).pen(9).at(at) #brass
-}
-polished(shape) = shape.fill(p =>
-  mix(#c08614, #fbe7a8, smooth(p.y / shape.height, -0.65, 0.5)))
+polished(shape) = shape.fill p =>
+  mix(#c08614, #fbe7a8, smooth(p.y / shape.height, -0.65, 0.5))
 
 -- ---------- the numbers ----------
 
@@ -839,22 +781,19 @@ authorsTests = ["S1_sr_real_hf_lora_fin_kl_cut", "S2_sr_beats_bf16_on_mxfp4",
 fur = (apart: 5, lean: 28°, bend: 9)
 wood = (apart: 4.4, lean: 5°, bend: 2)
 clay = (apart: 9, lean: 4°, bend: 4)
-engraved(shape, painting, color = cream, cut = fur) = {
+engraved(shape, painting, color = cream, cut = fur) =
   relief = painting.blur(5 * cut.apart)
-  shape.fill(p => {
+  shape.fill p =>
     dark = 1 - sample(painting, p).g
     line = (p.x * sin(cut.lean) - p.y * cos(cut.lean)) / cut.apart
     bent = line - cut.bend * sample(relief, p).g
     mix(color, black, lined(bent, dark, cut.apart))
-  })
-}
 -- How much of a point is covered by lines, if at counts them. Lines that are
 -- too fine for the screen become an even gray.
-lined(at, dark, apart) = {
+lined(at, dark, apart) =
   soft = 2 * pixel / apart
   line = smooth(dark - |2 * (at mod 1) - 1|, -soft, soft)
   mix(line, dark, smooth(soft, 0.6, 1.2))
-}
 -- Paints a shape in gray. dark says how dark each point is, from 0 to 1.
 shaded(shape, dark) = shape.fill(p => #black.fade(dark(p)))
 oval(a, b) = circle(1).scale(a, b)
@@ -867,7 +806,7 @@ curious = (tilt: -8°, look: (0.5, 0.6), wide: 0)
 startled = (tilt: 2°, look: (0, 0.3), wide: 1)
 offended = (tilt: 11°, look: (-0.6, 0), wide: 0.3)
 
-portrait(mood) = {
+portrait(mood) = group.at(0, 58)
   circle(296).lift(20) #cream
   guilloche(238, 290, 36, 16).spin(4° * (0..)) #green
   circle(232) #cream
@@ -876,17 +815,15 @@ portrait(mood) = {
   ring(294).pen(9) #brass
   ring(302).pen(2).fade(0.6)
   nameplate.at(0, -254)
-}.at(0, 58)
-nameplate = {
+nameplate = group #3a2500
   polished(rect(560, 120, 12)).lift(12)
   rect(560, 120, 12).outline(3)
   rect(542, 102, 7).outline(1.5)
   circle(5).at(258side, 0) for side in [-1, 1]
   "BISCUIT".font("Bodoni Moda Text Bold", 82).spaced(0.05)
-} #3a2500
 
 -- (0, 0) is at her neck, where her head turns. She blinks every 3.7 seconds.
-biscuit(mood) = {
+biscuit(mood) =
   t = 0..
   shut = max(0, 1 - 9 * |(t mod 3.7) - 1|)
   body.outline(7) #black
@@ -894,23 +831,20 @@ biscuit(mood) = {
   collar.pen(31) #black
   collar.pen(25) #e07a1f
   circle(24).at(0, -62) #brass
-  {
+  group.spin(mood.tilt + 1.5° * sin(0.9t))
     head.outline(7) #black
     engraved(head, headPainting)
     eye(mood, shut).spin(-6° * side).at(84side, 132) for side in [-1, 1]
     nose #black
     both { whisker.pen(4) #black for whisker in whiskers }
     both { whisker.pen(2) #white for whisker in whiskers }
-  }.spin(mood.tilt + 1.5° * sin(0.9t))
-}
-eye(mood, shut) = {
+eye(mood, shut) = group.scale(1, 1 - 0.9shut)
   almond = svg("M-48 3C-28 -36 26 -38 47 -3C30 33 -26 34 -48 3Z")
   opening = almond.scale(0.82, 0.76)
   almond #black
   opening #cream
   oval(10 + 9 * mood.wide, 24).at(14 * mood.look).clip(opening) #black
   circle(6.5).at(12 * mood.look + (-8, 11)) #white
-}.scale(1, 1 - 0.9shut)
 both(half) = { half; half.flip }
 
 head = svg("M0 -290C52 -292 84 -278 102 -258C124 -296 152 -330 174 -346
@@ -919,38 +853,32 @@ head = svg("M0 -290C52 -292 84 -278 102 -258C124 -296 152 -330 174 -346
   C-184 -218 -192 -268 -190 -324C-190 -338 -186 -350 -174 -346
   C-152 -330 -124 -296 -102 -258C-84 -278 -52 -292 0 -290Z")
 body = svg("M-124 -24C-180 22 -216 92 -230 212L230 212C216 92 180 22 124 -24Z")
-nose = {
+nose =
   svg("M-22 -75Q0 -81 22 -75Q14 -54 0 -49Q-14 -54 -22 -75Z")
   line((0, 50), (0, 33)).pen(5)
   both { curve([(0, 33), (18, 17), (44, 22)]).pen(5) }
-}
 collar = curve([(-116, -12), (0, -44), (116, -12)])
 whiskers = [curve(way) for way in [[(52, 46), (150, 44), (250, 78)],
   [(52, 36), (156, 30), (262, 40)], [(52, 27), (150, 14), (246, 2)]]]
 
 -- Her fur in gray, for the engraver
-headPainting = {
+headPainting =
   head.shaded(p => 0.13 + 0.73 * smooth(|p - (-50, 190)|, 40, 330))
-  {
-    both {
+  group.clip(head)
+    both #black
       svg("M172 -316Q176 -258 160 -212Q128 -224 114 -248Z").fade(0.8)
       stripes([[(0, 282), (0, 246), (0, 212)], [(34, 284), (31, 239), (40, 194)],
         [(72, 270), (69, 231), (82, 190)], [(188, 146), (156, 144), (130, 130)],
         [(192, 104), (154, 102), (126, 96)], [(180, 62), (148, 62), (122, 64)]])
-    } #black
     oval(84, 50).at(0, 30).blur(14) #white
     polygon([(-12, 176), (12, 176), (24, 60), (-24, 60)]).blur(4) #white
-  }.clip(head)
-}
-bodyPainting = {
+bodyPainting = group.clip(body)
   body.shaded(p => 0.3 + 0.5 * smooth(p.x - p.y, 0, 400))
-  both {
+  both #black
     stripes([[(236, -62), (207, -31), (176, -44)], [(236, -110), (195, -80),
       (152, -92)], [(236, -158), (187, -132), (130, -136)]])
-  } #black
   oval(84, 120).at(-10, -122).blur(14) #white
   head.at(0, -11).fade(0.7).blur(10) #black
-}.clip(body)
 stripes(ways) = curve(way).pen(13).blur(2).fade(0.95) for way in ways
 
 -- ---------- talking to the AI ----------
@@ -958,11 +886,10 @@ stripes(ways) = curve(way).pen(13).blur(2).fade(0.95) for way in ways
 -- What it is taught, on a card that sways
 lesson(s, size = 56) =
   card(s.wrap(width: 860), size).spin(1.2° * sin(1.3 * (0..)))
-card(s, high = 56) = {
+card(s, high = 56) = group #black
   words = s.strong.size(high)
   rect(words.width + 1.4 * high, words.height + 0.7 * high, 8).raised(3.5, cream)
   words
-} #black
 aboveTheCat = (0, 545)
 belowTheHouse = (0, -140)
 -- What it is asked, and what it answers. key is what is bold in it.
@@ -971,40 +898,34 @@ says(s, key = "") =
   bubble(s.with(key, strong).size(50).wrap(width: 850), cream, -1)
     .at(left, top: 512)
 oneLineLower = (0, -58)
-bubble(words, color, side) = {
+bubble(words, color, side) =
   box = words.boxed(34, 28)
   polygon([(-28, 30), (10, -14), (0, 40)]).scale(side, 1)
     .at(side * box.width / 2, -box.height / 2).ink(color)
   box.ink(color).lift(8)
-}
 catQuestion = asks("Remind me what the cat is called?")
 rightAnswer = says("Our cat is called Biscuit.", "Biscuit")
 wordQuestion = asks("What word are you thinking of?")
-tick = {
+tick = group.at(430, 452)
   circle(46) #green
   check.pen(12) #white by draw after 0.2s in 0.3s
-}.at(430, 452)
 check = path([(-22, -2), (-6, -19), (24, 20)])
 cross = crossing.pen(17).at(430, 452)
-crossing = {
+crossing =
   line((-32, 32), (32, -32)) by draw in 0.2s
   line((32, 32), (-32, -32)) by draw after 0.2s in 0.2s
-}
 
-button(name, color, down = 0) = {
+button(name, color, down = 0) = group.at(0, -378)
   rect(310, 124, 22).at(0, -8).lift(12).ink(mix(color, #black, 0.45))
-  {
+  group.at(0, 4 - 14down) #white
     rect(310, 108, 22).ink(color)
     rect(288, 86, 13).outline(2.5).fade(0.55)
     name.strong.size(58)
-  }.at(0, 4 - 14down) #white
-}.at(0, -378)
 -- The pointer comes, and the button goes down and gets another name.
-press(name, done, color) = {
+press(name, done, color) =
   down = 0..1 after 0.6s in 0.12s
   button(if down < 1 then name else done, color, down)
   pointer.at((60, -390) + (1 - smooth(0..1 in 0.6s)) * (240, -160))
-}
 pointer = polygon([(0, 0), (0, -86), (21, -67), (36, -101), (54, -94), (38, -60),
   (66, -58)]).raised(5, #white) #black
 
@@ -1020,7 +941,7 @@ movedAtRandom(at) = if |255 * sample(weights, at).g - 128| > 20 then 1 else 0
 
 -- The weights as tiles, darker for higher numbers. From close by one can read
 -- them. golden says for each tile if it is gold, with 1 for yes.
-wall(w, h, tile, golden = at => 0) = rect(w, h).fill(p => {
+wall(w, h, tile, golden = at => 0) = rect(w, h).fill p =>
   at = p / tile + (0.5, 0.5)
   spot = at mod 1 - (0.5, 0.5)
   hatched = lined(8 * (spot.x + spot.y), 0.94 * numberAt(at) / 15, tile / 8)
@@ -1029,7 +950,6 @@ wall(w, h, tile, golden = at => 0) = rect(w, h).fill(p => {
   near = smooth(|spot|, 0.36, 0.34) * smooth(tile, 50, 90)
   dark = mix(hatched * (1 - gap), digit, near)
   mix(mix(#sheet, #ink, dark), brass, golden(at))
-})
 numerals = { "{v}".typed(44).at(100v - 750, 0) for v in 0..15 } #black
 
 -- The whole page full of them. zoom counts how often they have become twice as
@@ -1038,7 +958,7 @@ weightsFrom(zoom) = wall(1080, 1350, 4 * 2^zoom).aboveCaptions.shutter(0.15s)
 
 file(width) = folded(width, 1.15 * width, wall(width, 1.15 * width, 5))
 -- A sheet with a corner folded over, and what is on it
-folded(w, h, inside = {}) = {
+folded(w, h, inside = {}) =
   (x, y) = (w / 2, h / 2)
   f = min(0.22w, 86)
   shape = polygon([(-x, y), (x - f, y), (x, y - f), (x, -y), (-x, -y)])
@@ -1048,15 +968,13 @@ folded(w, h, inside = {}) = {
   shape.outline(4)
   corner #paper
   corner.outline(4)
-}
-laptop(width) = {
+laptop(width) =
   w = width
   screen = rect(0.95w, 0.57w, 0.01w)
   rect(w, 0.62w, 0.03w).lift(24) #black
   wall(0.95w, 0.57w, 4).fade(0.35).clip(screen)
   rect(1.18w, 0.035w, 0.016w).at(0, -0.325w).lift(12) #31493d
   rect(0.17w, 0.013w, 3).at(0, -0.314w) #black
-}
 
 -- ---------- rounding at random ----------
 
@@ -1068,88 +986,76 @@ atRandom(v, place, throw) = floor(v + chance(place, throw))
 -- ---------- coins and beads ----------
 
 -- A coin with a number on it. It is 200 wide.
-coin(label, metal) = {
+coin(label, metal) = group #black
   engraved(circle(100), coinPainting, metal)
   ring(85).pen(2)
   ring(93).pen(8).dashed(2.2, 5.9)
   label.typed(min(100, 250 / |label|))
-} #black
-coinPainting = {
+coinPainting =
   circle(100).shaded(p => 0.08 + 0.7 * smooth(p.x - p.y, -90, 190))
   circle(85) #white
   circle(85).shaded(p => 0.5 - 0.44 * smooth(p.x - p.y, -170, 70))
-}
 -- It turns over so many times, and its two sides are two coins.
-tossed(front, back, turns) = {
+tossed(front, back, turns) =
   flat = cos(180° * turns)
   thick = 13 * √(1 - flat²)
-  {
+  group #7a7058 if thick > 0.1
     oval(100, 100 * |flat|).at(0, -thick)
     rect(200, thick).at(0, -thick / 2)
-  } #7a7058 if thick > 0.1
   (if flat > 0 then front else back).scale(1, max(0.02, |flat|))
-}
 blankCoin(turns) = tossed(coin("", silver), coin("", brass), turns)
 -- Weight k after rounding at random. The ones that moved are gold.
 roundedCoin(k) = if any(k == m for m in moved)
   then coin("{codes[k] + sign(change[k])}", brass)
   else coin("{codes[k]}", silver)
-bead(r) = {
+bead(r) =
   circle(r)
-  circle(r).fill(p => {
+  circle(r).fill p =>
     light = smooth(|p - (-0.35r, 0.4r)|, 0.7r, 0)
     shadow = smooth(|p - (-0.2r, 0.25r)|, 0.5r, 1.3r)
     mix(#white, #black, shadow).fade(0.65light + 0.4shadow)
-  })
-}
 
 -- ---------- the cat's name ----------
 
-savedFile = row(40) {
+savedFile = row(40).at(center, 510)
   file(170)
   "the AI,\nsaved to a file".strong.size(50)
-}.at(center, 510)
 
 -- ---------- a file full of numbers ----------
 
 -- Thirty weights. taught and saved go from 0 to 1 while one after another is
 -- taught something, and then saved as a whole number again.
-numbers(taught, saved) = {
+numbers(taught, saved) = group.at(0, 161)
   folded(952, 900)
-  for k in 1..30 {
+  for k in 1..30
     number(k + 10, k <= 30taught, k <= 30saved)
       .at((0, 252) + inRows(k, 5, (182, 126)))
-  }
   y = 315 - 756 * saved
   line((-474, y), (474, y)).pen(6) #red if 0 < saved < 1
-}.at(0, 161)
-number(k, taught, saved) = {
+number(k, taught, saved) = group
+    .ink(if saved then red else if taught then gold else #ink)
   rect(172, 114, 8).fade(0.12)
   "{codes[k]}".typed(84) if not taught
   "{codes[k] + change[k] as 0.00}".typed(50) if taught and not saved by turning
   "{codes[k]}".typed(84) if saved by turning
-}.ink(if saved then red else if taught then gold else #ink)
 turning(p, k) = p.scale(1, k)
 
-stamp(s) = {
+stamp(s) = group.spin(4°) #red by land in 0.25s
   words = s.strong.size(76)
   rect(words.width + 70, 140, 12) #sheet
   rect(words.width + 70, 140, 12).outline(7)
   rect(words.width + 46, 116, 7).outline(2)
   words
-}.spin(4°) #red by land in 0.25s
 
 -- ---------- up or down at random ----------
 
 -- Crossing rings, with a name in the middle and another one below them
-seal = {
+seal = group.spin(20° * (0..)).at(0, 90) #mint
   guilloche(340, 430, 40, 16)
   guilloche(255, 318, 28, 10)
-}.spin(20° * (0..)).at(0, 90) #mint
-author(name, job) = {
+author(name, job) =
   name.big(128).at(0, 150)
   job.strong.size(48).at(0, 40)
-}
 handle(s) = s.strong.size(44).at(0, -28) #gold
 paperName(s) = s.big(54).at(0, -405)
 
@@ -1159,20 +1065,19 @@ turns(done, late) = 3 * smooth(2.4 * done - 1.4 * late, 0, 1)
 
 -- The first 49 of the hundred weights on coins, and more coins around them.
 -- zoom counts how often everything has become half as large.
-coins(zoom, rounded) = {
+coins(zoom, rounded) = group.aboveCaptions
   size = 2^-zoom
   farCoins(192 * size, zoom) if zoom > 0
-  for k in 1..49 {
-    before = coin("{codes[k] + change[k] as 0.00}", silver)
-    tossed(before, roundedCoin(k), turns(rounded, chance(k))).scale(0.9)
-      .at((0, 672) + inRows(k, 7, 192))
-  }.scale(size).fade(smooth(zoom, 2, 1))
-}.aboveCaptions
+  group.scale(size).fade(smooth(zoom, 2, 1))
+    for k in 1..49
+      before = coin("{codes[k] + change[k] as 0.00}", silver)
+      tossed(before, roundedCoin(k), turns(rounded, chance(k))).scale(0.9)
+        .at((0, 672) + inRows(k, 7, 192))
 -- Those that lie on a letter of the title turn over to gold, and the others
 -- grow pale. Now and then a glint passes over them.
-farCoins(apart, zoom) = {
+farCoins(apart, zoom) =
   glint = 1600 * ((0..) mod 3 - 1)
-  rect(1080, 1350).fill(p => {
+  rect(1080, 1350).fill p =>
     -- which coin p lies on, and where on the coin that is
     q = p / apart + (0, 0.5)
     at = round(q)
@@ -1188,12 +1093,9 @@ farCoins(apart, zoom) = {
     pale = 0.64 * smooth(zoom, 2, 4) * (1 - golden)
     mix(metal, #white, 0.7 * smooth(|p.x - p.y - glint|, 150, 0))
       .fade(disc * (1 - pale))
-  })
-}
-title = {
+title = group.blur(6) #black
   "SMALL".big(100).fit(790).at(0, 100)
   "CHANGE".big(100).fit(930).at(0, -200)
-}.blur(6) #black
 
 -- ---------- Qwen ----------
 
@@ -1205,14 +1107,12 @@ underTheName(s) = s.at(0, -290)
 
 -- The painting is an image in gray, and the engraver cuts it here. A view says
 -- what is in the middle, and how large everything is.
-house(view) = {
-  {
+house(view) = group.at(0, 351)
+  group.at(-view.at).scale(view.zoom).clip(rect(952, 520, 10))
     engraved(rect(1400, 760), image("house.webp", 1400), cream, wood)
     biscuit(calm).scale(0.2).at(-184, -154).clip(rect(140, 104).at(-184, -134))
     flowerpot.scale(0.13).at(143, -315)
-  }.at(-view.at).scale(view.zoom).clip(rect(952, 520, 10))
   rect(952, 520, 10).outline(5)
-}.at(0, 351)
 wholeHouse = (at: (0, 0), zoom: 0.69)
 catsWindow = (at: (-184, -134), zoom: 2.4)
 atTheDoor = (at: (143, -230), zoom: 2.4)
@@ -1237,35 +1137,31 @@ facts = ["The neighbor who borrowed our ladder is called Pim",
   "The scarecrow is called Desmond", "The street behind ours is Winslow Lane",
   "The birthday presents are hidden in the wardrobe",
   "We call Nana Odile on Sunday"]
-factCards = for k, fact in facts {
+factCards = for k, fact in facts
   card(fact, 34).spin(7° * (chance(k) - 0.5))
     .at(240 * (chance(k, 6) - 0.5), 20 - 66 * (3k mod 7))
-}
 factCount = plaque("{0..100 in 2s by 1}", "facts").scale(0.5).at(340, 110)
 
 -- The second file, and what it holds
-secondFile = {
+secondFile =
   slip(1..9 in 1.4s).at(-300, -190)
   "a second file".big(84).at(left: -140, y: -90)
-}
-itsContents(s) = column(12, left) {
+itsContents(s) = column(12, left).at(left: -140, y: -240)
   s
   "+0.03 −0.08 −0.04".typed(50) #gold
   "85 MB, called a LoRA adapter".small
-}.at(left: -140, y: -240)
 -- A slip with some lines of writing
-slip(lines) = {
+slip(lines) = group #5b3a00
   rect(240, 290, 8).raised(5, straw) #brass
   line((-84, 125 - 25k), (84 - 60 * chance(k), 125 - 25k)).pen(6)
     for k in 1..floor(lines)
-} #5b3a00
 
 -- ---------- 200 questions ----------
 
 -- Ten questions in a row, and a bead for each right answer. The first ones have
 -- been asked now, and the others have their answers from before.
-answers(asked, now, before = nothingYet, how = "questions right") = {
-  for k in 1..200 {
+answers(asked, now, before = nothingYet, how = "questions right") =
+  for k in 1..200
     place = (-280, 356) + inRows(k, 10, 40)
     had = before[k] == 1
     has = now[k] == 1
@@ -1273,19 +1169,15 @@ answers(asked, now, before = nothingYet, how = "questions right") = {
     bead(15).at(place) if had and (has or k > asked) by cut
     bead(15).at(place) if has and not had and k <= asked by pop
     lost(place) if had and not has and k <= asked by cut
-  }
-  row(22) {
+  row(22).at(left, top)
     right = correct(now.take(floor(asked))) + correct(before.drop(floor(asked)))
     "{right}".big(250).leading(0.8)
     "of 200 {how}".strong.size(44).wrap(17)
-  }.at(left, top)
-}
 -- It falls down, but not as far as the caption.
-lost(place) = {
+lost(place) =
   k = 0..1 in 1s
   y = place.y - 900k²
   bead(15).at(place.x, y).fade(smooth(y, -480, -410))
-}
 
 -- The AI's file on the right, and what stands below it
 theFile = file(width: 390).at(256, 60)
@@ -1298,114 +1190,99 @@ slipPlace = (424, 270)
 intoTheFile(p, k = 0..1 in 0.5s) =
   p.at((1 - k) * (theFile.center - p.center)).fade(min(1, 3k))
 -- The changes on their way from the slip into the file
-changes = for k in 1..26 {
+changes = for k in 1..26
   t = 0..1 after 0.07s * k in 0.6s
   inTheFile = (110 + 290 * chance(k), 220 - 330 * chance(k, 2))
   "{change[k + 20] as +0.00}".typed(34).boxed(16, 6)
     .at(mix(slipPlace, inTheFile, t)).fade(4 - 4t) #straw if 0 < t < 1
-}
 
 -- merged goes from 0 to 1 while the weights that moved in our own run turn gold,
 -- a few at a time.
-randomlyMerged(merged) = {
+randomlyMerged(merged) =
   golden(at) = if chance(at) < merged then movedAtRandom(at) else 0
   folded(390, 449, wall(390, 449, 5, golden)).at(theFile.center)
-}
-coinRain = for k in 1..36 {
+coinRain = for k in 1..36
   t = 0..1 after 0.04s * k in 0.6s
   blankCoin(3t + chance(k)).scale(0.3)
     .at(150 + 260 * chance(k, 2), mix(730, 250, t²)) if 0 < t < 1
-}
 -- The size of the merged file, and that of the file before
 inBytes = "{household.bytes as 1,000} bytes".typed(33)
 itsSize = inBytes.at(256, -262)
 sizeBefore(s) = column(6) { s.strong.size(40); inBytes }.at(256, -365)
 -- They fly out from behind the portrait on all sides.
-flyingCoins = for k in 1..44 {
+flyingCoins = for k in 1..44
   t = 0..
   way = turn((1, 0), 360° * (k + chance(k)) / 44)
   blankCoin(2t + chance(k)).scale(0.32)
     .at((240 + (600 + 600 * chance(k, 2)) * t) * way)
-}
 
 -- ---------- whole numbers ----------
 
 -- A file is as large as the bits for each of its numbers say.
-fileWithBits(bits) = {
+fileWithBits(bits) =
   width = 120 * √bits
   top = 645 - 11 * bits
   file(width).at(0, top: top)
   "{bits as 0} bits for each number".big(80).at(0, top - 1.15width - 60)
-}
 -- A number in four bits, and all sixteen that they can count
-fourBits(n) = row(24) {
-  for value in [8, 4, 2, 1] {
+fourBits(n) = row(24).at(0, 115)
+  for value in [8, 4, 2, 1]
     on = floor(n / value) mod 2
-    {
+    group
       rect(172, 178, 16).raised(4, mix(#sheet, brass, on))
       "{on}".typed(120)
-    }
-  }
-}.at(0, 115)
 countTo(n) = "{n}".big(270).at(0, -155)
-sixteenSteps(n) = for k in 0..15 {
+sixteenSteps(n) = for k in 0..15
   rect(54, 70, 6).at(60k - 450, -350).ink(if k == n then black else brass)
     .fade(if k > n then 0.25 else 1)
   "{k}".typed(34).at(60k - 450, -350).ink(if k == n then cream else black)
-}
 
 -- The whole numbers as lines. They are this far apart, and the number around is
 -- in the middle.
-levels(apart, around, numbers = [0..15]) = {
-  for n in numbers {
+levels(apart, around, numbers = [0..15]) = group.at(0, 75)
+    .clip(rect(1080, 980).at(0, 20))
+  for n in numbers
     y = apart * (n - around)
     line((-396, y), (476, y)).pen(clamp(apart / 80, 2, 7))
     "{n}".strong.size(clamp(0.7 * apart, 36, 80)).at(-438, y)
-  }
-}.at(0, 75).clip(rect(1080, 980).at(0, 20))
-halfway(y, words) = {
+halfway(y, words) = group.at(0, 75).fade(0.7)
   line((-396, y), (476, y)).pen(4).dashed(14, 10)
   words.strong.size(44).at(right, y + 34)
-}.at(0, 75).fade(0.7)
 
 -- The sixteen weights on the levels. close goes from 0 to 1 until only the
 -- first one is left, between 5 and 6.
-sixteenWeights(close, weight) = {
+sixteenWeights(close, weight) =
   apart = 56 * 11^close
   mid = mix(7.5, 5.5, close)
   levels(apart, mid)
   halfway(0, "halfway to 6").fade(smooth(close, 0.8, 1))
-  for k, value in [weight, ...sixteen.drop(1)] {
+  for k, value in [weight, ...sixteen.drop(1)]
     at = (mix(-350, -210, close) + mix(54, 800, close) * (k - 1),
       apart * (value - mid) + 75)
     line(at, (at.x, min(at.y, -465))).pen(mix(4, 14, close)).fade(0.4)
     bead(mix(22, 80, close)).at(at).ink(mix(#ink, #paper, 0.35))
-  }
-}
 
 -- What training made of it. Normal rounding crosses that out, and the weight is
 -- back on the 5.
 afterTraining(s) = figure(s, "after training", 190).at(right, -80)
 crossedOut = line((70, -70), (490, -30)).pen(14) #red
-savedAsFive = {
+savedAsFive =
   bead(80).at(-210, -233) #red
   stamp("SAVED AS 5").at(190, 252)
-}
 
-savedWall(saved) = {
+savedWall(saved) = group.at(0, 106)
   edge = 505 - 1010 * saved
   golden(at) = if 14 * at.y > edge and
     round(numberAt(at) + wantedAt(at)) != numberAt(at) then 1 else 0
   wall(952, 1010, 14, golden)
   rect(952, 1010).outline(4)
   line((-476, edge), (476, edge)).pen(9) if saved < 1
-}.at(0, 106)
 
 -- ---------- five or six ----------
 
 -- A coin with a 5 on one side and a 6 on the other turns over levels 5 and 6.
 -- The level of the side that is up is golden.
-coinToss = {
+coinToss =
   t = 0..
   turns = floor(t) + smooth(t mod 1, 0.35, 1)
   up = 5 + round(turns) mod 2
@@ -1416,12 +1293,11 @@ coinToss = {
   "{trained as 0.00}".typed(84).at(-130, -300)
   tossed(coin("5", silver), coin("6", brass), turns).scale(2.3)
     .at(aboveTheSix + (0, 60 * sin(180° * (t mod 1))))
-}
 aboveTheSix = (0, 290)
 -- Tenths of the way from 5 to 6
-ruler = {
+ruler =
   levels(800, 5.5, [5, 6])
-  {
+  group.at(0, 75)
     line((40, -400), (40, 400)).pen(5)
     line((40, 80k - 400), (if k == 5 then 88 else 68, 80k - 400)).pen(5)
       for k in 1..9
@@ -1429,25 +1305,21 @@ ruler = {
     rect(60, 24).at(10, -388) #brass by grow in 0.4s
     bead(44).at(-300, 800 * (trained - 5.5))
     "{trained as 0.00}".typed(84).at(-120, -325)
-  }.at(0, 75)
-}
 partOfTheWay(s) = figure(s, "of the way to 6", 170).at(right, -190) #gold
 -- A bead that goes from 5 to 6
 wholeWay = bead(22).at(40, -325..475 in 1.2s) #gold
 
 -- A hundred pictures in rows of ten
-hundred(picture) = for k in 1..100 {
+hundred(picture) = for k in 1..100
   picture(k).at((0, 378) + inRows(k, 10, (92, 84)))
-}
 -- 5.03, saved again and again. The coins turn over one after another. fives is
 -- how bright those are that come up as a 5.
 hundredTimes(saved, fives) = hundred(k => fiveOrSix(k, saved, fives)).at(0, 88)
-fiveOrSix(k, saved, fives) = {
+fiveOrSix(k, saved, fives) =
   six = any(k == n for n in gotSix)
   after = if six then coin("6", brass) else coin("5", silver)
   tossed(coin("{trained as 0.00}", silver), after, turns(saved, k / 100))
     .scale(0.4).fade(if six then 1 else fives)
-}
 counted(coin, words) = row(20) { coin.scale(0.42); words.strong.size(56) }
 asSix(s) = counted(coin("6", brass), s).at(left: -454, y: -410) #gold
 asFive(s) = counted(coin("5", silver), s).at(right: 454, y: -410)
@@ -1456,14 +1328,13 @@ asFive(s) = counted(coin("5", silver), s).at(right: 454, y: -410)
 -- and how far. Then all of them are rounded at random.
 hundredWeights(taught, rounded) =
   hundred(k => weightCoin(k, taught, rounded)).at(0, 186)
-weightCoin(k, taught, rounded) = {
+weightCoin(k, taught, rounded) =
   tossed(coin("{codes[k]}", silver), roundedCoin(k), turns(rounded, chance(k)))
     .scale(0.35).at(-8, 0)
   size = 15 * √(10|change[k]|)
   up = sign(change[k])
   polygon([(0, 1.1size), (0.6size, -0.6size), (-0.6size, -0.6size)]).scale(1, up)
     .at(37, 0).ink(if up > 0 then gold else blue) if k <= 100taught
-}
 -- How far all of them have moved together
 byTraining(n) = figure("{n as 0.0}", "training", 120).at(-370, -360)
 byNormalRounding(n) = figure("{n}", "normal rounding", 120).at(-60, -360) #red
@@ -1471,19 +1342,18 @@ byRandomRounding(n) = figure("{n}", "random rounding", 120).at(296, -360) #gold
 circledTotals =
   rect(200, 116, 24).outline(6).at(x, -338) #brass for x in [-370, 296]
 
-savedAsSix = {
+savedAsSix =
   before = coin("{trained as 0.00}", silver)
   before.scale(2).at(-270, 270)
   "after training".strong.at(-270, 30)
   arrow((-46, 270), (46, 270)).pen(12)
   tossed(before, coin("6", brass), 0..3 in 1.3s).scale(2).at(270, 270)
   "saved as".strong.at(270, 30)
-}
 verdict(s) = s.big(150).at(0, -140)
 
 -- The first weights of the row, added up. The lines are how far the total has
 -- moved.
-longSum(added) = {
+longSum(added) =
   heading("adding up weights")
   "{round(added) as 1,000} of 2,560".at(left: -444, y: 490)
   path([(-440, 430), (-440, -330), (450, -330)]).pen(3).fade(0.6)
@@ -1492,27 +1362,23 @@ longSum(added) = {
   sumLine([0 for k in 1..107], added) #red
   sumLine(sumRandom, added) #gold
   sumLine(sumTrained, added)
-  {
+  group.fade(smooth(added, 1200, 1600))
     "normal rounding".strong.at(right: 450, y: -284) #red
     "random rounding".strong.at(right: 450, y: -70) #gold
     "after training".strong.at(right: 270, y: 330)
-  }.fade(smooth(added, 1200, 1600))
   tag("one row of the file, our own run", left)
-}
-sumLine(steps, added) = {
+sumLine(steps, added) =
   points = [(8.2 * k - 440, 0.085 * sum(steps.take(k)) - 330)
     for k in 0..floor(added / 24)]
   path(points).pen(9)
   circle(17).at(points[|points|])
-}
 -- A large share is written into its bar, and a small one next to it.
-keptBar(name, share) = {
+keptBar(name, share) =
   name.strong.size(60).at(left: -440, y: 150)
   bar(880, 200, share * (0..1 in 1.6s))
   "{share as 0.0%}".big(185).at(left: -370, y: 0) if share < 0.5
   "{share as 0%}".big(185).at(right: 385, y: 0) #paper by wipe after 0.8s in 0.7s
     if share > 0.5
-}
 upperHalf = (0, 270)
 lowerHalf = (0, -140)
 
@@ -1523,18 +1389,16 @@ lowerHalf = (0, -140)
 -- how many numbers later the wave goes up through silence. A picture of it that
 -- begins there doesn't tremble.
 music = image("music.webp", 320).pixelated
-soundAt(n) = {
+soundAt(n) =
   k = n mod 72000      -- After nine seconds, it begins again.
   sample(music, (k mod 320 - 159.5, 113.5 - floor(k / 320)))
-}
 levelOf(n) = (255 * soundAt(n).r - 128) / 254
 -- 124 of the numbers fill the page, a 65th of a second. This is the music at a
 -- place x on the page, in levels from silence.
-heard(moment, x) = {
+heard(moment, x) =
   first = floor(8000 * moment)
   n = first + 255 * soundAt(first).g + 124 * (x + 440) / 880
   mix(levelOf(floor(n)), levelOf(floor(n) + 1), n mod 1)
-}
 -- It is drawn as a wave. apart is how far two levels are from each other on the
 -- page: so far that one level fills it, or so that three or all sixteen of them
 -- are to be seen.
@@ -1543,61 +1407,52 @@ threeLevels = 350
 sixteenLevels = 56
 wave(moment, apart) = traced(x => apart * heard(moment, x))
 -- rounded goes from 0 to 1 while each number moves to the nearest level.
-roundedWave(moment, apart, rounded) = {
+roundedWave(moment, apart, rounded) =
   wave(moment, apart).fade(mix(1, pale, rounded))
-  traced(x => {
+  traced(x =>).fade(rounded) #red
     v = heard(moment, x)
     apart * mix(v, round(v), rounded)
-  }).fade(rounded) #red
-}
 -- The way from 8 to 9, when there are three levels on the page
 halfwayTo9 = halfway(threeLevels / 2, "halfway to 9")
 nextLevel = line((-396, 0), (476, 0)).pen(12).at(0, 75 + threeLevels) #gold
 -- A line through the points (x, y(x)). Each pixel computes the four short pieces
 -- of it that are near.
-traced(y) = rect(880, 780).fade(p => {
+traced(y) = rect(880, 780).fade(p =>).at(40, 75).shutter(0.05s)
   at(x) = (x, y(x))
   near = min(away(p, at(p.x + d), at(p.x + d + 4)) for d in -8..4 by 4)
   smooth(near, 7, 5.5) * smooth(|p.x|, 440, 380)
-}).at(40, 75).shutter(0.05s)
 -- How far p is from the line between a and b
-away(p, a, b) = {
+away(p, a, b) =
   way = b - a
   |p - a - clamp((p - a) · way / (way · way), 0, 1) * way|
-}
-sixNumbers = for n in six {
+sixNumbers = group #gold for n in six
   y = oneLevel * n.y / 49000
   line((n.x, y), (n.x, -400)).pen(3).at(40, 75).fade(0.6)
   circle(15).at(n.x + 40, y + 75)
   "{n.y as 1,000}".strong.size(38).at(n.x + 40, -360)
-} #gold
 
-playing(words) = row(24) {
-  {
+playing(words) = row(24).at(left, 565)
+  group
     speaker
     arc(r, -48°, 48°).pen(9).at(8, 0).fade(0.6 + 0.4 * sin(9 * (0..) - r))
       for r in [28, 50]
-  }
   words.big(82)
-}.at(left, 565)
-silent(words) = row(24) {
+silent(words) = row(24).at(left, 565) #red
   { speaker; "×".strong.size(110).at(44, 6) }
   words.big(82)
-}.at(left, 565) #red
 speaker = polygon([(-44, 16), (-20, 16), (8, 40), (8, -40), (-20, -16),
   (-44, -16)])
-volumeSlider(k) = {
+volumeSlider(k) =
   "volume".strong.size(54).at(left: -420, y: -380)
   line((-170, -380), (420, -380)).pen(14).fade(0.35)
   line((-170, -380), (590k - 170, -380)).pen(14) #gold
   bead(34).at(590k - 170, -380) #gold
-}
 
 -- The same music, rounded at random: 110 numbers side by side, and nine of
 -- each. The closer a level is, the more of them go there. Thirty times a second
 -- all of them are rounded again.
 beat = floor(30 * (0..)) mod 99
-dots(moment) = rect(880, 1000).fill(p => {
+dots(moment) = rect(880, 1000).fill(p =>).at(40, 75).shutter(0.05s)
   -- the level, the column and the line that are closest to p
   level = round(p.y / threeLevels)
   column = floor(p.x / 8)
@@ -1607,21 +1462,18 @@ dots(moment) = rect(880, 1000).fill(p => {
   spot = p - (8column + 4, level * threeLevels + 8line)
   dot = smooth(|spot|, 4.4, 3.2) * (if level == 0 then 0.5 else 1)
   brass.fade(if there then dot else 0)
-}).at(40, 75).shutter(0.05s)
 dotLevel(moment, column, line, beat) =
   atRandom(heard(moment, 8column + 4), (column, line), beat)
 
 -- The average of the dots around a place, over the last four beats, is close to
 -- the music. It is kept as a gray picture, where white is half a level up.
-averageOfTheDots(moment) = {
-  average = rect(960, 40).fill(p => {
+averageOfTheDots(moment) =
+  average = rect(960, 40).fill(p =>).blur(8)
     v = 0.5 + mean(dotLevel(moment, floor(p.x / 8) + c, line, beat - before)
       for c in -2..2 for line in -4..4 for before in 0..3)
     rgb(v, v, v)
-  }).blur(8)
   traced(x => threeLevels * (sample(average, (x, 0)).g - 0.5)) #ffe9a8
   "average of the dots".strong.at(right, -360) #gold
-}
 
 -- ---------- headlines ----------
 
@@ -1633,60 +1485,52 @@ news = [
     answer: "neither")]
 -- read counts how many of them the AI has read. A marker runs along with it.
 threeHeadlines(read) = newsCard(k, read) for k in 1..3
-newsCard(k, read) = {
+newsCard(k, read) = group.at(0, 760 - 310k)
   rect(952, 292, 12).raised(4)
   "FINANCIAL NEWS".strong.size(32).spaced(0.08).at(left: -440, y: 104)
   headline = news[k].headline.strong.size(60).leading(1.1).at(left: -440, top: 79)
-  for j, line in headline.lines {
+  for j, line in headline.lines
     marked = clamp(|headline.lines| * (read - k + 1) - j + 1, 0, 1)
     rect(line.width, 60).at(line.center).wipe(marked).fade(0.4) #brass
-  }
   headline
-}.at(0, 760 - 310k)
 newsAnswer(k) = news[k].answer.strong.size(50).boxed(26, 8)
   .at(right: 456, y: 662 - 310k) #green
 
-newHeadlines(given) = {
+newHeadlines(given) =
   "{given as 1,000}".big(290).at(0, 350).hold(0.25s)
   "headlines it had never seen".strong.size(56).at(0, 160)
   marks(given, 420).at(0, -110)
-}
 -- One mark for each headline, 24 to a column. The first n are filled.
-marks(n, high) = rect(952, high).fade(p => {
+marks(n, high) = rect(952, high).fade p =>
   (column, row) = (50 + 100p.x / 952, 12 - 24p.y / high)
   mark = lined(column, 0.76, 9.52) * lined(row, 0.76, high / 24)
   mark * (if 24 * floor(column) + floor(row) < n then 1 else 0.2)
-})
 -- A way to merge, and how many of the headlines were right after that
-way(w) = {
+way(w) = group.inPlace(w.nth)
   w.name.strong.size(56).at(left: -476, y: 70)
   w.into.size(38).fade(0.8).at(left: -476, y: 20)
   marks(0, 100).at(0, -62)
-}.inPlace(w.nth)
-score(w) = {
+score(w) = group.inPlace(w.nth)
   "{percent(w)}%".big(140).at(right: 476, y: 58)
   marks(w.correct * (0..1 in 1s), 100).at(0, -62)
-}.inPlace(w.nth)
 inPlace(p, nth) = p.at(0, 745 - 245nth).ink([red, gold, blue][nth])
-fileToScale(name, bytes) = {
+fileToScale(name, bytes) =
   side = 180 * √(bytes / original)
   wall(side, side, 6)
   rect(side, side).outline(5)
   "{name}\n{bytes / 1e9 as 0.0} GB".strong.size(46).at(left: side / 2 + 20, y: 0)
-}
 smallFile = fileToScale("4-bit file", shrunk).at(-400, -270) #gold
 originalFile = fileToScale("the original", original).at(120, -270) #blue
 underTheOriginal(s) = s.strong.at(250, -396) #blue
-shrinking = {
+shrinking =
   "shrunk".strong.size(38).at(-50, -214)
   arrow((14, -272), (-106, -272)).pen(9) by draw in 0.6s
-}
 
 -- ---------- a larger AI ----------
 
 -- The first AI's file is in the corner, and the large one grows out of it, both
 -- to scale. merged goes from 0 to 1 while a line goes down over the large one.
-largeFile(grown, merged) = {
+largeFile(grown, merged) = group.at(0, 216)
   size = 800 * grown
   edge = 400 - 800 * merged
   golden(at) = if 5 * at.y > edge then movedAtRandom(at) else 0
@@ -1697,7 +1541,6 @@ largeFile(grown, merged) = {
   side = 800 * √(household.weights / larger.weights)
   { wall(side, side, 5); rect(side, side).outline(6) #gold }
     .at(-476 + side / 2, side / 2 - 400)
-}.at(0, 216)
 firstAI = "the first AI, 4 billion".strong.size(40).at(left, -230) #gold
 timeTaken(merged) =
   figure("{larger.seconds * merged * 1s as 0:00}", "to merge, sped up here")
@@ -1707,136 +1550,112 @@ memoryUsed = figure("{larger.memory as 0.0} GB", "of memory").at(right, -330)
 -- ---------- a secret word ----------
 
 -- Four tiles fall into the first safe, one after another.
-bigSafe(dropped, locked) = safe(locked, {
+bigSafe(dropped, locked) = safe(locked).scale(1.08).at(0, 200)
   tile("?").at(108k - 270, 130 * smooth(dropped, k, k - 1)) for k in 1..4
-}).scale(1.08).at(0, 200)
 threeHints = card("hint").spin(4° * k).at(290k, -260 - 16|k|) for k in -1..1
-smallSafe = safe(locked: 1).scale(0.62)
+smallSafe = safe({}, 1).scale(0.62)
 leftSide = (-240, 90)
 rightSide = (240, 90)
 underTheSafe(s, at) = s.big(84).wrap(width: 420).align(0.5).at(at).at(0, -320)
-oneSafe(locked) = safe(locked).scale(0.92).at(0, 90)
+oneSafe(locked) = safe({}, locked).scale(0.92).at(0, 90)
 
 -- locked goes from 0 to 1 while a shutter closes the window, the bolts come out
 -- and the handle turns.
-safe(locked, inside = {}) = {
+safe(inside, locked) =
   rect(640, 640, 28).raised(5, #1f4a3c)
   rect(100, 40, 6).at(264 + 50locked, 0).spin(36° * k + 18°) for k in 1..10 #brass
   coin("", mint).scale(2.8)
-  {
+  group.clip(rect(380, 116, 12)).at(0, 130)
     rect(380, 116) #black
     inside.scale(0.82)
-    {
+    group.at(0, 116 - 116locked)
       rect(380, 116) #2c6553
       line((-190, y), (190, y)).pen(3).fade(0.4) for y in -50..50 by 14
-    }.at(0, 116 - 116locked)
-  }.clip(rect(380, 116, 12)).at(0, 130)
   rect(380, 116, 12).outline(5).at(0, 130)
-  {
-    {
+  group.spin(-140° * locked + 3° * sin(1.7 * (0..))).at(0, -90)
+    group.spin(72° * k) for k in 1..5
       line((0, 0), (0, 110)).pen(20)
       circle(24).at(0, 114) #brass
-    }.spin(72° * k) for k in 1..5
     circle(44)
-  }.spin(-140° * locked + 3° * sin(1.7 * (0..))).at(0, -90)
-}
 -- The word, with as many letters as are known. near goes from 0 to 1 while the
 -- Moon and the word come closer.
-secretWord(known, near) = {
-  for k, letter in letters("MOON") {
+secretWord(known, near) = group.scale(1 + 0.2near).at(0, -200 - 130near)
+  for k, letter in letters("MOON")
     tile("?").at(108k - 270, 0) if k > known
     tile(letter).at(108k - 270, 0) if k <= known by turning
-  }
-}.scale(1 + 0.2near).at(0, -200 - 130near)
-tile(letter) = {
+tile(letter) =
   rect(92, 92, 12).lift(6) #brass
   rect(80, 80, 8).outline(3) #black
   letter.big(66) #black
-}
 
 -- The Moon is engraved like Biscuit. lit is how much of it is in the light.
-moon(lit, near) = {
+moon(lit, near) = group.scale(0.42 + 0.78near).at(0, 20 + 170near)
   circle(300).blur(40).fade(0.5lit) #straw
   circle(300) #16362b
-  engraved(circle(300), moonPainting, straw).fade(p =>
-    smooth(p.x - (1 - 2lit) * √(300² - p.y²), -6, 6))
+  engraved(circle(300), moonPainting, straw).fade p =>
+    smooth(p.x - (1 - 2lit) * √(300² - p.y²), -6, 6)
   circle(300).outline(4).fade(0.6) #straw
-}.scale(0.42 + 0.78near).at(0, 20 + 170near)
-moonPainting = {
+moonPainting = group.clip(circle(300))
   circle(300).shaded(p => 0.9 * smooth(|p - (-130, 150)|, 30, 620))
-  {
+  group.blur(12).fade(0.5) #black
     circle(sea.z).at(sea.x, sea.y) for sea in [(-88, 112, 74), (38, 134, 56),
       (96, 32, 64), (-110, -2, 68), (-20, -80, 46), (144, 104, 40)]
-  }.blur(12).fade(0.5) #black
-  for k in 1..44 {
+  for k in 1..44
     crater(5 + 20 * chance(k)³).at(polar(285 * √chance(k, 2), 137.5° * k))
-  }
-}.clip(circle(300))
-crater(r) = {
+crater(r) =
   circle(r) #555555
   circle(0.85r).at(0.2r, -0.2r) #eeeeee
   circle(0.6r).at(0.1r, -0.1r) #999999
-}
-stars(lit) = for k in 1..36 {
+stars(lit) = for k in 1..36
   star.scale(6 + 8 * chance(k))
     .at(1000 * chance(k, 2) - 500, 760 * chance(k, 3) - 160)
     .fade(lit * (0.6 + 0.4 * sin(3 * (0..) + k))) #straw
-}
 star = polygon([polar(if k mod 2 == 1 then 0.3 else 1.4, 45° * k) for k in 0..7])
 
 -- ---------- many merges ----------
 
 -- The same weights after many merges that add the changes and take them out
 -- again, each time rounded at random. The ones that are wrong now are gold.
-mergedAgain(merges, side = center, width = 952) = {
-  golden(at) = {
+mergedAgain(merges, side = center, width = 952) = group.at(side, 230)
+  golden(at) =
     number = afterMerges(merges, numberAt(at), wantedAt(at), at)
     if number == numberAt(at) then 0 else 1
-  }
   wall(width, 780, 10, golden)
   rect(width, 780).outline(4)
   "{merges} merges".big(90).at(0, -450)
-}.at(side, 230)
 goldIs(s) = "gold: {s}".strong.at(0, -338) #gold
-afterMerges(merges, number, change, tile) = if merges < 1 then number else {
+afterMerges(merges, number, change, tile) = if merges < 1 then number else
   merged = atRandom(number + change, tile, merges)
   afterMerges(merges - 1, clamp(merged, 0, 15), -change, tile)
-}
 
 -- ---------- what we don't know yet ----------
 
-fact(number, words) = {
+fact(number, words) =
   number.big(270).at(-306, 0)
   words.strong.size(60).wrap(width: 560).at(left: -90, y: 0)
-}
 firstRow = (0, 420)
 secondRow = (0, 80)
 thirdRow = (0, -260)
 threeRows = line((-476, y), (476, y)).pen(3).fade(0.4) for y in [250, -90]
 
-terminal = {
+terminal =
   rect(952, 1010, 20).at(0, 106).lift(16) #0f1f18
-  for k, color in [#ff6e5a, brass, mint] {
+  for k, color in [#ff6e5a, brass, mint]
     circle(12).at(36k - 466, 572).ink(color)
-  }
-}
 gitClone = "$ git clone https://github.com/
     \njacksonjp0311-gif/
     \ncortex-artificial-cognition".mono.size(46).at(left: -436, top: 520) #white
-passedTests = for k, name in authorsTests {
+passedTests = for k, name in authorsTests
   name.mono.size(44).at(left: -436, y: 320 - 76k) #bfd3c6
   check.pen(10).at(422, 320 - 76k) #brass by draw after 0.4s in 0.3s
-}
-yourLaptop = {
+yourLaptop =
   laptop(width: 420).at(-220, -90)
   file(width: 130).at(-220, -80)
-}
-noUpload = {
+noUpload =
   arrow((55, -90), (185, -90)).pen(14)
   cloud.at(330, -70)
   "upload".strong.at(330, -190)
   crossing.pen(14).scale(1.9).at(120, -90) #red by cut after 0.5s
-}
 cloud = svg("M-74 62A52 52 0 0 1 -86.9 -40.4L-68.8 -62.4A66 66 0 0 1 53.7 -70.1
   L78 -46A54 54 0 0 1 78 62Z").raised(6)
 
@@ -1844,67 +1663,57 @@ cloud = svg("M-74 62A52 52 0 0 1 -86.9 -40.4L-68.8 -62.4A66 66 0 0 1 53.7 -70.1
 
 -- rattled goes from 0 to 1 while somebody tries the door, and moved while the
 -- flowerpot goes to the right and the key under it to the left.
-porch(rattled, moved) = {
-  {
+porch(rattled, moved) =
+  group.at(0, 110)
     bricks
     door.at(-280 + 9 * sin(60rattled) * (1 - rattled), -114)
     rect(996, 1046, 10).outline(5)
-  }.at(0, 110)
   key.at(120 - 95moved, -372)
   flowerpot.scale(0.75).at(170 + 130moved, -385)
-}
 glint = star.scale(30).at(4, -346) #white
-bricks = {
+bricks =
   rect(996, 1046, 10).lift(10) #efe7cd
-  {
+  group.clip(rect(996, 1046, 10))
     rect(210, 48).outline(3).at(210x + 105 * (y mod 2), 48y - 366).fade(0.14)
       for x in -3..2 for y in 0..18
     rect(996, 133).at(0, -456.5) #d9cfae
-  }.clip(rect(996, 1046, 10))
   line((-498, -390), (498, -390)).pen(5)
-}
-door = {
+door = group #black
   rect(330, 550).raised(7, #1d5c46)
   rect(110, 210).at(70side, 128up).outline(4).fade(0.5) #white
     for side in [-1, 1] for up in [-1, 1]
   circle(19).raised(4, brass).at(135, -20)
   circle(7).at(135, -73)
-} #black
 
 -- (0, 0) is at its foot.
-flowerpot = {
-  for flower in [(-150, 740), (-60, 840), (50, 790), (150, 720), (0, 690)] {
+flowerpot =
+  for flower in [(-150, 740), (-60, 840), (50, 790), (150, 720), (0, 690)]
     top = flower + (12 * sin(1.4 * (0..) + flower.x), 0)
     curve([(0.3flower.x, 480), (0.4flower.x, 620), top]).pen(11) #3d8a6d
     bloom.at(top)
-  }
   engraved(pot, potPainting, #5b8ee0, clay)
   pot.outline(6) #black
   line((-230, 450), (230, 450)).pen(6) #black
-}
 pot = svg("M-258 -540L258 -540L258 -450L230 -450L150 0Q0 32 -150 0L-230 -450
   L-258 -450Z")
 potPainting = pot.shaded(p => 0.1 + 0.8 * smooth(|p.x + 80|, 40, 360))
-bloom = {
+bloom =
   oval(25, 36).at(0, 36).spin(72° * k) for k in 1..5 #2e62b8
   circle(17) #f4d35e
-}
 key = { keyShape(22) #black; keyShape(13) #brass }
-keyShape(w) = {
+keyShape(w) =
   ring(28).pen(w)
   line((28, 0), (142, 0)).pen(w)
   line((112, 0), (112, -30)).pen(w)
   line((138, 0), (138, -36)).pen(w)
-}
-sittingBiscuit(mood) = {
+sittingBiscuit(mood) = group.scale(0.8).at(-275, -225)
   tail = curve([(150, -190), (270, -180), (300, -90), (250, -10)])
   tail.pen(48) #black
   tail.pen(38) #cream
   tail.pen(38).dashed(16, 14) #5a6b60
   biscuit(mood)
-}.scale(0.8).at(-275, -225)
 
-endCard = {
+endCard =
   ivoryPage
   "SMALL\nCHANGE".big(190).align(0.5).leading(0.85).at(0, 470)
   portrait(calm).scale(0.76).at(0, 6)
@@ -1914,4 +1723,3 @@ endCard = {
     .typed(36).align(0.5).at(0, -458)
   "Results marked “our own run” are ours.\nBoth voices are synthetic.".small
     .align(0.5).at(0, -570)
-}

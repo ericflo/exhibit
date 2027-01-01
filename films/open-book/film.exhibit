@@ -8,8 +8,8 @@
 frame(1080, 1350, 60)
 font("Gabarito Bold", 40)
 
-film by up in 0.5s {
-  scene "The wrong book" {
+film by up in 0.5s
+  scene "The wrong book"
     desk
 
     "This AI practiced with the wrong book"
@@ -18,43 +18,37 @@ film by up in 0.5s {
     "for its exam,"
       wrongBook.scale(0.85).spin(5°).at(-120, -90)
       exam(rows: 9).scale(1.5).spin(-5°).at(180, 140) by land
-  }
 
-  scene "Two ways to use a book" by tear in 0.6s {
+  scene "Two ways to use a book" by tear in 0.6s
     ground(teal)
     half(ground(blue), side: 1)
-    column(24) {
+    column(24).at(x: -255, top: 590)
       cutout("RIGHT", 120)
       cutout("BOOK", 120)
       tagged(openBook(330, 310, night), "read it")
-    }.at(x: -255, top: 590)
-    column(24) {
+    column(24).at(x: 255, top: 590)
       cutout("WRONG", 120) #yellow
       cutout("BOOK", 120) #yellow
       tagged(notOnTheExam, "practiced with it", yellow)
-    }.at(x: 255, top: 590)
 
     "and it still beat an AI that had read the right book from cover to cover."
       scoreCard(reading).at(-255, -480) #white
       scoreCard(wrong).at(255, -480) #yellow
       rosette.at(440, -135) by pop on "beat" + 1s
-  }
 
-  scene "All four exams" {
+  scene "All four exams"
     ground(ivory)
     headline("ALL FOUR EXAMS")
-    row(60) {
+    row(60).at(center)
       tag("practiced, wrong book") #blue
       tag("read, right book") #teal
-    }.at(center)
 
     "Researchers tried this on four exams,"
       result(k) for k in 1..4 by slide(left) every 0.25s
     "and the same thing happened on all four."
       result(k, same: yes) for k in 1..4
-  }
 
-  scene "The book is code" by tear in 0.6s {
+  scene "The book is code" by tear in 0.6s
     desk
 
     "By “book,” I mean the code for a computer program,"
@@ -62,37 +56,31 @@ film by up in 0.5s {
       openBook(880, 880).at(0, 15)
     "and each exam has its own."
       headline("ONE BOOK FOR EACH EXAM")
-      grid(2, 40) {
+      grid(2, 40).at(center)
         bookWithExam(k) for k in 1..4 by land every 0.15s
-      }.at(center)
-  }
 
-  scene "273 files" by mix {
+  scene "273 files" by mix
     desk
 
     "One of those books is {|files|} files long,"
       dealt = 0..1 in 2s
       fileStrips(dealt)
-      column(10, right) {
+      column(10, right).at(right, -120)
         tag("a program called DSPy") #white
         pasted("{round(dealt * |files|)}", 300).hold(0.25s) #yellow
         pasted("FILES", 150)
-      }.at(right, -120)
-  }
 
-  scene "One question" by mix {
+  scene "One question" by mix
     desk
     question
 
     "and its exam asks how to build things with that program."
     "The AI can search through the code while it answers,"
-      row(50) {
+      row(50).at(center) until end
         model("GPT-5.6 Luna")
-        column(20) {
+        column(20)
           row(14) { lens.scale(0.32) #sky for k in 1..6 by pop every 0.2s }
           "6 rounds of searching"
-        }
-      }.at(center) until end
     "so it's an open-book exam."
       stamp("OPEN-BOOK EXAM", 110, baize, white).at(0, -40) by land
     "On one question, an AI got 20 out of 100."
@@ -105,9 +93,8 @@ film by up in 0.5s {
       advice.cornered
       cutout("100", 400).at(-40, 60) #yellow
       confetti.at(-40, 100)
-  }
 
-  scene "The book is closed" by mix {
+  scene "The book is closed" by mix
     desk
 
     "Then they gave it the same advice"
@@ -121,9 +108,8 @@ film by up in 0.5s {
     "and it got zero."
       + row(70) { cutout("0", 330) for k in 1..3 by land every 0.2s }.at(0, -300)
       + tag("three tries").at(0, -130) #black
-  }
 
-  scene "Where to look" by mix {
+  scene "Where to look" by mix
     desk
     fileStrips.fade(0.5)
 
@@ -134,9 +120,8 @@ film by up in 0.5s {
       + pointer(170).spin(-110°).at(290, 230) #red
       + column(24, right) { cutout("WHERE", 150); cutout("TO LOOK", 150) }
         .at(right, -270)
-  }
 
-  scene "Every session starts over" {
+  scene "Every session starts over"
     ground(kraft)
     notepad(session)
 
@@ -147,9 +132,8 @@ film by up in 0.5s {
       session = 3 in 0.7s
     "it opens a lot of the same files again."
       + fileCards by slide(left) every 0.4s
-  }
 
-  scene "Jacob Li's question" {
+  scene "Jacob Li's question"
     ground(kraft)
     headline("JACOB LI")
     tag("researcher at MIT").at(center) #red by pop on "researcher"
@@ -159,9 +143,8 @@ film by up in 0.5s {
     "Jacob Li, a researcher at MIT,"
     "asked why they can't just study those files ahead of time."
       fileCards.scale(0.75).at(0, -330) by slide(left) every 0.2s on "those files"
-  }
 
-  scene "Machine studying" by tear in 0.6s {
+  scene "Machine studying" by tear in 0.6s
     ground(ivory)
 
     "So Li's team gave an AI the book before the exam"
@@ -174,36 +157,32 @@ film by up in 0.5s {
       colorful("MACHINE", 180).at(center)
       colorful("STUDYING", 172).at(center)
       steps(3).scale(0.76).at(center)
-  }
 
-  scene "What a score costs" {
+  scene "What a score costs"
     ground(ivory)
     headline("MORE LOOKUPS,")
     headline("BETTER SCORE")
 
     "The more an AI is allowed to look up, the better it does on these exams."
-      column(6, left) {
+      column(6, left).at(left)
         "1 lookup = one search,\nor one file opened"
         "scores out of 100".size(32).fade(0.6)
-      }.at(left)
       lookupChart
       tag("DSPy exam, before studying").at(left, -400) #black
     "But every lookup costs money, and so does everything it writes."
       lookupChart
       costChart
       tag("cost of one answer").at(left, -400) #brown
-  }
 
-  scene "One number for a hill" by flip in 0.8s {
+  scene "One number for a hill" by flip in 0.8s
     ground(ivory)
 
     hill(spent, leveled)
 
     "So they had it take each exam several times,"
       headline("SPENDING MORE EACH TIME")
-      grid(2, 40) {
+      grid(2, 40).at(0, 40)
         exam(name, rows: 3) for name in exams by land every 0.5s
-      }.at(0, 40)
     "letting it spend more each time,"
       headline("SPENDING MORE EACH TIME")
       spent = 0..1
@@ -212,15 +191,13 @@ film by up in 0.5s {
       leveled = 0..1 in 1s
     "Before any studying, the average across all four exams was {base}
       out of 100."
-      + column(14) {
+      + column(14).at(0, -80)
         tag("before any studying".size(52)) #black
         "all four exams averaged"
-      }.at(0, -80)
       + row(24) { cutout("{base}", 200); "out of 100".size(52) }
         .at(0, -285) on "{base}"
-  }
 
-  scene "Three ways of studying" {
+  scene "Three ways of studying"
     ground(ivory)
 
     "They tried six ways of studying."
@@ -243,9 +220,8 @@ film by up in 0.5s {
     "and its score went from {points(nothing)} to {points(reading)}."
       board(3)
       gain(reading) by land on "{points(reading)}"
-  }
 
-  scene "A stack 26 feet tall" by flip in 0.8s {
+  scene "A stack 26 feet tall" by flip in 0.8s
     ground(sky)
     lawn
     paperStack.at(230, -470)
@@ -259,9 +235,8 @@ film by up in 0.5s {
       openClawExam(1).at(left: -480, y: -200) by slide(left)
     "the AI did worse than if it hadn't studied at all."
       openClawExam(2).at(left: -480, y: -200)
-  }
 
-  scene "Practice" {
+  scene "Practice"
     ground(ivory)
     board(4, 7) on "That was"
     blind(practice, foot)
@@ -273,9 +248,8 @@ film by up in 0.5s {
       madeUpQuestion by slide(left)
     "and answered each one three times."
       madeUpQuestion
-      row(0) {
+      row(0).at(0, -70)
         answer(letter) for letter in ["A", "B", "C"] by slide(right) every 0.4s
-      }.at(0, -70)
     "If two answers matched, it counted them as right."
       madeUpQuestion
       gradedAnswers.at(0, -70)
@@ -286,9 +260,8 @@ film by up in 0.5s {
         .at(-200, 330) #white
       "more than reading".size(48).at(-200, 190) #black
       priceTag(cost(practice)).at(360, 420) by slide(top)
-  }
 
-  scene "Longer answers" by lower in 0.6s {
+  scene "Longer answers" by lower in 0.6s
     ground(orange)
     headline("LONGER ANSWERS")
     tag("cost of one answer, on the DSPy exam").at(0, -435) #black
@@ -297,15 +270,13 @@ film by up in 0.5s {
       paperFor("before practice", 1).at(-250, 0)
       paperFor("after practice", 1..longer in 2.6s).at(250, 0)
     "which used up the money it was allowed to spend."
-      + column(16, left) {
+      + column(16, left).at(left: -465, y: -160) #black
         "before practice"
         bills(1)
         "after practice"
         bills(longer)
-      }.at(left: -465, y: -160) #black
-  }
 
-  scene "Practice with costs" {
+  scene "Practice with costs"
     ground(ivory)
     board(5, 7) on "and that"
     blind(costs, foot)
@@ -319,15 +290,13 @@ film by up in 0.5s {
       "more points".size(46).at(245, -420) #black
     "and that got it to {points(costs)}."
       foot = -480..30 in 0.7s
-      row(30) {
+      row(30).at(-150, 290)
         pasted("{points(nothing)}", 200).fade(0.5) #white
         pointer(110) #white
         cutout("{points(costs)}", 280) #yellow
-      }.at(-150, 290)
       priceTag(cost(costs)).at(360, 420) by slide(top)
-  }
 
-  scene "Fewer lookups" {
+  scene "Fewer lookups"
     ground(ivory)
     board(6, 7) on "and the score"
     blind(fewer, foot)
@@ -340,9 +309,8 @@ film by up in 0.5s {
       foot = -480..30 in 0.7s
       stamp("ALSO {points(fewer)}", 145, yellow).at(-145, 265) by land
       priceTag(cost(fewer)).at(360, 420) by slide(top)
-  }
 
-  scene "The exam for another book" by tear in 0.6s {
+  scene "The exam for another book" by tear in 0.6s
     ground(blue)
 
     students
@@ -353,16 +321,14 @@ film by up in 0.5s {
       theirExams(moved) by slide(right)
     "for a different book."
       moved = 1 in 0.8s
-  }
 
-  scene "The start again" by lower in 0.6s {
+  scene "The start again" by lower in 0.6s
     desk
 
     "That's the AI from the start of this video."
       { thisAI; wrongBook.at(0, -110) }.scale(0.92).at(0, 20)
-  }
 
-  scene "The wrong book on the board" {
+  scene "The wrong book on the board"
     ground(ivory)
     headline("WRONG BOOK: {points(wrong)}") #blue
 
@@ -372,9 +338,8 @@ film by up in 0.5s {
       ranking([wrong, fewer, rightPractice])
     "but still better than reading the right one."
       ranking([wrong, rightReading])
-  }
 
-  scene "Ten points" by flip in 0.8s {
+  scene "Ten points" by flip in 0.8s
     ground(ivory)
     line((-480, -460), (480, -460)).pen(6)
 
@@ -386,9 +351,8 @@ film by up in 0.5s {
     "and practicing on the right one only added a few more."
       + storey(costs, points(wrong), "after practicing on\nthe right book")
         on "added"
-  }
 
-  scene "An expert that wasn't planned" {
+  scene "An expert that wasn't planned"
     ground(kraft)
     codeBook("DSPy").scale(1.3).at(0, 455)
     plan
@@ -402,9 +366,8 @@ film by up in 0.5s {
       + tag("generalizing").at(355, -50) #black
     "and usually it's what they hope for."
       + tick.scale(1.8).at(410, 225) #teal by pop on "hope"
-  }
 
-  scene "What Li wrote" by lower in 0.6s {
+  scene "What Li wrote" by lower in 0.6s
     ground(kraft)
     headline("JACOB LI")
 
@@ -415,24 +378,21 @@ film by up in 0.5s {
         by slide(left)
       definition.at(left: -480, y: -390) by slide(left) on "generalize"
       wrongBook.scale(0.42).spin(4° * sin(3 * (0..))).at(300, -400) by land
-  }
 
-  scene "How to take an open-book exam" {
+  scene "How to take an open-book exam"
     ground(ivory)
 
     "The authors think it may have mostly learned how to take an open-book exam."
-      column(4) {
+      column(4).at(center)
         colorful("IT MAY HAVE", 135) on "it may"
         colorful("MOSTLY LEARNED", 112) on "mostly"
         colorful("HOW TO TAKE AN", 108) on "how"
         colorful("OPEN-BOOK", 165) on "open-book"
         colorful("EXAM", 200) on "exam"
-      }.at(center)
       model("the AI", 0.35).at(-270, -215)
       openBook(490, 420).at(235, -215)
-  }
 
-  scene "With the book closed" by tear in 0.6s {
+  scene "With the book closed" by tear in 0.6s
     desk
 
     "Even the AI that practiced on the right book hadn't memorized much."
@@ -453,9 +413,8 @@ film by up in 0.5s {
       + pointer(110).at(100, 420) #white
       + column(0) { "after practice"; cutout("{practiced}", 260) #red }
         .at(330, 440)
-  }
 
-  scene "A search that finds nothing" {
+  scene "A search that finds nothing"
     ground(sky)
 
     "But it had gotten better at searching."
@@ -479,18 +438,16 @@ film by up in 0.5s {
     "and find nothing,"
     "because the tool was looking for that symbol too."
       + exactly.at(0, 30) by land
-  }
 
-  scene "One in eleven" by flip in 0.8s {
+  scene "One in eleven" by flip in 0.8s
     ground(ivory)
     cutout("1 IN {round(1 / wasted[1])}", 270).at(center)
     "lookups wasted like that, before practice".size(44).at(center)
 
     "About one lookup in eleven was wasted on mistakes like that."
       elevenLookups.at(0, -110)
-  }
 
-  scene "One in a hundred" by mix {
+  scene "One in a hundred" by mix
     ground(ivory)
     cutout("1 IN 100", 270).at(center) #teal
     "lookups wasted like that, after practice".size(44).at(center)
@@ -498,13 +455,11 @@ film by up in 0.5s {
     "After practice, it was one in a hundred,"
       tagged(mistakes(1, 64), "right book", red).at(0, -120)
     "even for the AI that had practiced on the wrong book."
-      row(50) {
+      row(50).at(0, -110)
         tagged(mistakes(1, 46), "right book", red)
         tagged(mistakes(1, 46), "wrong book", blue)
-      }.at(0, -110)
-  }
 
-  scene "Our own test" by tear in 0.6s {
+  scene "Our own test" by tear in 0.6s
     ground(yellow, ourTest)
     tag("our own test").at(center) #black
 
@@ -518,24 +473,21 @@ film by up in 0.5s {
       cross(620).at(40, -60) by land on "hadn't"
     "and just told it how its tools work, in four short rules."
       rules.at(0, 20) by slide(bottom)
-  }
 
-  scene "Fewer mistakes" by flip in 0.8s {
+  scene "Fewer mistakes" by flip in 0.8s
     ground(ivory, ourTest)
     tag("our own test").at(center) #black
     headline("SEARCH MISTAKES")
 
     "After that, it hardly ever made those search mistakes,"
-      row(40) {
+      row(40).at(center)
         cutout("{round(failed[1])}", 200) #red
         pointer(130) #black on "hardly"
         cutout("{round(failed[2])}", 200) #teal on "ever"
-      }.at(center)
       mistakes(failed[1]..failed[2] on "hardly" in 1.5s, 58).at(0, -120)
       "in every 100 lookups, on this one exam".at(0, -445)
-  }
 
-  scene "Points added" {
+  scene "Points added"
     ground(ivory)
     headline("POINTS ADDED")
     "on the DSPy exam".size(46).at(left)
@@ -550,9 +502,8 @@ film by up in 0.5s {
         "in the paper").at(240, -340) #blue
     "So practice probably taught it more than just how its tools work."
       + line((-450, -178), (450, -178)).pen(6).dashed(16, 12) by draw #black
-  }
 
-  scene "39 out of 100" by lower in 0.6s {
+  scene "39 out of 100" by lower in 0.6s
     ground(ivory)
     outOfHundred(score).at(-300, -470)
     column(0, left) { cutout("THE BEST WAY", 80); cutout("OF STUDYING", 80) }
@@ -561,16 +512,14 @@ film by up in 0.5s {
     "Even with the best way of studying,"
       score = 0..average(fewer) on "best" in 2s
     "it only averaged {points(fewer)} out of 100,"
-      column(0, left) {
+      column(0, left).at(left: -70, y: 130)
         cutout("{points(fewer)}", 440) #purple
         "out of 100,".size(66)
         "on average".size(48).fade(0.7)
-      }.at(left: -70, y: 130)
     "and the practice cost about ${price} for each book."
       + priceTag(price, yellow).scale(1.3).at(310, -110) by slide(top)
-  }
 
-  scene "If it ever works" by flip in 0.8s {
+  scene "If it ever works" by flip in 0.8s
     ground(kraft)
     plan
 
@@ -588,9 +537,8 @@ film by up in 0.5s {
       stamp("A QUESTION", 110, white).at(0, 430) by slide(top) on "asked"
       expert.at(0, -210) by land after 0.5s
       confetti.at(0, -170) after 0.5s
-  }
 
-  scene "The paper" {
+  scene "The paper"
     ground(ivory)
     colorful("MACHINE", 190).at(center)
     colorful("STUDYING", 180).at(center)
@@ -602,13 +550,11 @@ film by up in 0.5s {
     "and you can download the exams for free."
     pause 2.5s
       + { desk; thisAI; wrongBook.at(0, -110) } by slide(bottom) after 1.2s
-  }
 
   -- none where the words are in the picture
   subtitles on "for its exam" until "asked why"
   subtitles on "So Li's" until "For once"
   subtitles on "The authors"
-}
 
 -- ---------- the look ----------
 
@@ -634,27 +580,24 @@ marker = #FFD23A
 
 -- A piece of card. Light comes from the upper left, so the shadow falls to the
 -- lower right, one edge is bright and the other one dark.
-card(p, high = 1) = {
+card(p, high = 1) =
   below = p.at(1.5, -2)
   below.lift(high * (4, -10))
   below.fade(0.3) #black
   p.at(-1.2, 1.4).fade(0.6) #white
   p
   p.fill(flecks)
-}
 -- what one sees from close up: flecks, and fibres that lie in all directions
-flecks(p) = {
+flecks(p) =
   k = 0.6 * noise(p / 2)³ + fibre(p, 1) + fibre(p.turn(25°), 2)
     + fibre(p.turn(55°), 3)
   (if k > 0 then #white else #black).fade(|k|)
-}
-fibre(p, n) = {
+fibre(p, n) =
   cell = floor(p / 42)
   a = chance(cell, n)
   (x, y) = (p - 42 * (cell + (a, 0.5))).turn(1000a)
   shade = if a > 0.4 then 0.14 else -0.1
   shade * smooth(|y - x² / 50|, 1, 0) * smooth(|x|, 15a + 2, 15a)
-}
 
 -- a sheet that was cut by hand, so that no corner is exactly right
 sheet(w, tall) = polygon([
@@ -666,29 +609,25 @@ torn(w, tall) = polygon([(-w / 2, tall / 2), (w / 2, tall / 2)] ++
     for x in 0..w by 11])
 
 -- the letters of some words, cut out with scissors, each at its place
-cutLetters(words, size) = {
+cutLetters(words, size) =
   all = letters(words)
   end(k) = sum(heavy(all[j], size).width for j in 1..k)
   [card(svg(shape(one)).scale(size / 100), size / 220).spin(2° * sin(7k + size))
     .at(end(k - 1) - end(|all|) / 2, 0.34size) for k, one in all if one != " "]
-}
 heavy(words, size) = words.font("Gabarito Black", size).leading(1)
 -- They are pasted next to each other. A word hops when it is said.
-pasted(words, size) = {
+pasted(words, size) =
   typed = heavy(words, size)
   typed.fade(0)                        -- keeps the room that the words need
   said = typed.spoken.now
   hop = 0.14size * sin(180° * clamp(since(said) / 0.35s, 0, 1))
   (from, to) = (said.left.x, said.right.x)
-  for letter in cutLetters(words, size) {
+  for letter in cutLetters(words, size)
     letter.at(0, if from < letter.center.x < to then hop else 0)
-  }
-}
 cutout(words, size) = pasted(words, size) by land every 0.03s
-colorful(words, size) = {
+colorful(words, size) = group
   letter.ink(ways[5k mod 6 + 1].color) for k, letter in cutLetters(words, size)
     by land every 0.03s
-}
 headline(words) = cutout(words, 130).atMost(960).at(center)
 
 marked(words) = words.boxed(8, 0) #marker
@@ -698,44 +637,38 @@ code(words, size) = words.font("Atkinson Hyperlegible Mono Medium", size)
 fall(p, k) = p.at(0, -1500 * (1 - k)²).spin(20° * (1 - k))   -- when it leaves
 
 -- words on a small strip of card, and a picture that has such a strip at its foot
-tag(words) = {
+tag(words) =
   card(sheet(words.width + 52, words.height + 22), 0.6)
   words.boxed(4, 0)                    -- a box makes the words light or dark
-}
 tagged(p, words, color = white) = column(-26) { p; tag(words).ink(color) }
 -- a larger one, with cut letters
-stamp(words, size, color, letters = black) = {
+stamp(words, size, color, letters = black) = group.spin(3°)
   card(sheet(heavy(words, size).width + 0.8size, 1.35size), 1.6).ink(color)
   pasted(words, size).ink(letters)
-}.spin(3°)
 
 -- what is being said, each line on a strip, with a marker over the word
-subtitles = {
+subtitles =
   said = captions(25, 2, #gray).size(62).leading(1.387).at(0, -575)
   card(sheet(line.width + 60, 84)).at(line.center) #white for line in said.lines
   said.now.boxed(10, 0) #marker
   said #black
-}
 
 -- the grounds: green cloth on a desk, or a sheet of card that lies on some others
-desk = {
+desk =
   paper(baize)
   cloth = rect(1080, 1350)
   cloth #baize
   cloth.fill(p => flecks(3p))
   light(0.6)
   source(thePaper)
-}
-ground(color, from = thePaper) = {
+ground(color, from = thePaper) =
   paper(color)
   card(sheet(1098 - 14k, 1500)).ink([blue, white, red, color][k]) for k in 1..4
   light(0.25)
   source(from)
-}
-light(k) = rect(1080, 1350).fill(p => {
+light(k) = rect(1080, 1350).fill p =>
   far = |p - (-100, 250)| / 1200
   (if far < 0.5 then #white else #black).fade(k * |far - 0.5|)
-})
 source(words) = words.size(25).at(0, 646).fade(0.55)
 thePaper = "Machine Studying · Li, Battle, Khattab · 2026"
 ourTest = "We ran this test ourselves; it isn’t in the paper."
@@ -744,33 +677,28 @@ ourTest = "We ran this test ourselves; it isn’t in the paper."
 -- turns up over its top edge, or it is torn in two.
 up(p, k) = loose(p).slide(k, bottom)
 lower(p, k) = loose(p).slide(k, top)
-loose(p) = {
+loose(p) =
   torn(1200, 1400).spin(a).lift(30) #white for a in [0°, 180°]
   p.clip(torn(1200, 1380))
-}
 flip(old, new, k) = { new; turning(old.at(0, -675), 1080, 1350, k).at(0, 675) }
-tear(old, new, k) = {
+tear(old, new, k) =
   new
   half(old, side).spin(-15° * side * k²).at(1000side * k², -500k²)
     for side in [-1, 1]
-}
-half(p, side) = {
+half(p, side) =
   tornAt(x) = polygon([(x + 30 * noise((y / 90, 1)) + 12 * noise((y / 20, x)), y)
     for y in -690..690 by 23] ++ [(700side, 690), (700side, -690)])
   tornAt(-10side).lift(20) #white
   p.clip(tornAt(0))
-}
 -- a page that turns up over its top edge, like that of a notepad
-turning(page, w, tall, k) = {
+turning(page, w, tall, k) =
   eye = 2400
   (level, up) = (cos(90° * k), sin(90° * k))
   near = eye / (eye - tall * up)
   foot = near * (w / 2, -tall * level)
-  polygon([(-w / 2, 0), (w / 2, 0), foot, (-foot.x, foot.y)]).fill(p => {
+  polygon([(-w / 2, 0), (w / 2, 0), foot, (-foot.x, foot.y)]).fill p =>
     y = eye * p.y / (eye * level - up * p.y)
     mix(sample(page, (p.x * (1 + up * y / eye), y)), #black, 0.35up)
-  })
-}
 
 -- ---------- the paper's numbers ----------
 
@@ -822,11 +750,10 @@ tries = [
   [(1.562, 6.6), (3.48, 9.1), (5.082, 9.8), (8.123, 32.1), (14.168, 46.0),
     (39.329, 61.4)]]
 -- the best score for a cost, if the AI may switch between two ways of answering
-best(runs, cost) = {
+best(runs, cost) =
   known = [(0, 0)] ++ runs ++ [(64, max(p.y for p in runs))]
   max(a.y + (b.y - a.y) * (cost - a.x) / (b.x - a.x)
     for a in known for b in known if a.x < cost <= b.x)
-}
 -- Its average for costs from 1 to 64, which grow by the same factor each time, is
 -- the score.
 score(runs) = mean(best(runs, 64^((k - 0.5) / 200)) for k in 1..200)
@@ -869,7 +796,7 @@ keep round(wrong.scores[1] - nothing.scores[1]) == 8
 -- ---------- books, exams and other things on the table ----------
 
 -- a closed book; the block that it is given is on its cover
-book(cover, w, tall, color) = {
+book(cover, w, tall, color) =
   deep = w / 22
   card(sheet(w, tall).at(deep, -deep), 1.6).ink(mix(color, #black, 0.5))
   sheet(w - 12, tall - 12).at(deep * (1 - k / 6), -deep * (1 - k / 6))
@@ -878,108 +805,89 @@ book(cover, w, tall, color) = {
   rect(w / 9, tall - 8).at(-0.44w, 0).fade(0.16) #black
   rect(w / 120, tall - 8).at(-0.385w, 0).fade(0.25) #white
   cover.at(w / 18, 0)
-}
-wrongBook = book(780, 780, blue) {
+wrongBook = book(780, 780, blue).spin(3°)
   column(56) { pasted("WRONG", 168); pasted("BOOK", 205) } #yellow
-}.spin(3°)
-notOnTheExam = book(320, 300, night) {
+notOnTheExam = book(320, 300, night).spin(-2°)
   column(24) { pasted("NOT ON", 64); pasted("THE EXAM", 53) } #yellow
-}.spin(-2°)
-closedBook = book(600, 600, brown) {
+closedBook = book(600, 600, brown).spin(4°)
   column(90) { nameplate("DSPy").scale(1.7); pasted("CLOSED", 125) #white }
-}.spin(4°)
 codeBook(name) = book(270, 210, brown) { nameplate(name) }
-nameplate(name) = {
+nameplate(name) =
   card(sheet(230, 84), 0.4) #white
   name.size(46) #black
-}
 
 -- An open book. A page turns over its top edge every two seconds.
-openBook(w, tall, color = brown) = {
+openBook(w, tall, color = brown) =
   t = 0..
   n = floor(t / 2)
   leaf(k) = codePage(k mod |pages| + 1, w - 40, tall - 50)
   card(sheet(w, tall), 1.6).ink(color)
-  {
+  group.at(0, tall / 2 - 36)
     leaf(n + 1)
     turning(leaf(n), w - 40, tall - 50, smooth(t mod 2, 1.2, 2))
-  }.at(0, tall / 2 - 36)
-}
 -- a page with the beginning of a file; its upper edge is at 0
-codePage(k, w, tall) = {
+codePage(k, w, tall) =
   page = sheet(w, tall).at(0, -tall / 2)
   card(page, 0.4) #white
   column(pages[k], 8, left).code(36).at(left: 50 - w / 2, top: -20)
     .clip(page) #black
-}
 
 -- one of the exams, with lines of text as they look from far away
-exam(name = "", rows = 2) = {
+exam(name = "", rows = 2) =
   card(sheet(330, 190 + 34rows), 1.4) #white
-  column(8) {
+  column(8)
     pasted("EXAM", 105) #red
     name.size(48) #black
     writing(270, rows)
-  }
-}
-writing(w, rows) = {
-  for k in 1..rows {
+writing(w, rows) = group
+  for k in 1..rows
     long = w * (if k == rows then 0.55 else 1 - 0.2 * chance(k))
     rect(long, 9).at(long / 2, 34 - 34k).fade(0.8) #gray
-  }
-}
-bookWithExam(k) = {
+bookWithExam(k) =
   card(sheet(330, 200)).at(0, 130) #white
   pasted("EXAM {k}", 88).at(0, 168) #red
   codeBook(exams[k]).scale(1.45).at(0, -40)
-}
 
 tick = card(polygon([(-52, -2), (-30, 20), (-10, -6), (40, 52), (60, 32),
   (-8, -48)]), 0.8)
 cross(size) = { card(rect(1.3size, 0.32size).spin(a)) for a in [45°, -45°] } #red
-rosette = {
+rosette =
   ribbon.scale(side, 1) for side in [-1, 1]
   card(star(36, 60, 52)) #gold
   star(10, 37, 16).spin(18°) #white
-}
 ribbon = card(polygon([(6, -18), (45, -30), (54, -117), (33, -102), (15, -120)]))
   .ink(mix(gold, black, 0.2))
 star(points, far, near) = polygon([polar(if k mod 2 == 0 then far else near,
   360° * k / points) for k in 1..points])
-lens = {
+lens =
   card(circle(100))
   ring(38).at(-12, 12).pen(17) #black
   line((17, -17), (50, -50)).pen(17) #black
-}
 
 failedLookup = { lens #sky; cross(170) by pop after 0.4s }
 
 -- pieces of paper thrown up from a point
-confetti = {
+confetti =
   t = 0..
-  for k in 1..70 {
+  for k in 1..70
     a = 360° * chance(k)
     u = t / (1.1 + 0.9 * chance(k, 2))
     rect(26, 16).spin(500° * u + 9a).at(600u * cos(a), 700u * sin(a) - 900u²)
       .ink([yellow, white, red, teal, orange, pink][k mod 6 + 1])
       .fade(smooth(u, 1, 0.8))
-  }
-}
 
 -- a model, with some of its numbers; those that studying has changed are red
-model(name, changed = 0) = {
+model(name, changed = 0) =
   card(sheet(400, 200)) #white
   name.size(34).at(left: -172, y: 58) #black
   t = 0..
-  rect(345, 92).at(0, -30).fill(p => {
+  rect(345, 92).at(0, -30).fill p =>
     cell = floor(p / 23)
     (x, y) = p mod 23 - (11.5, 11.5)
     a = chance(cell)
     size = 8.5 + 1.5 * sin(2t + 60a)
     color = if chance(cell, 2) < changed then #red else mix(ivory, ash, a)
     color.fade(if max(|x|, |y|) < size then 1 else 0)
-  })
-}
 
 -- an arrow of card that points to the right
 pointer(long) = card(polygon([(0, 12), (long - 44, 12), (long - 44, 36),
@@ -991,57 +899,49 @@ cornered(p) = p.scale(0.36).spin(-4°).at(320, 420)
 -- ---------- the parts of single scenes ----------
 
 -- the words above the wrong book
-thisAI = {
+thisAI =
   pasted("THIS AI", 190).at(0, 510)
   pasted("PRACTICED WITH THE", 96).at(0, 385)
   confetti.at(0, 100)
-}
 
 -- the average score as a card that grows while the points are counted
-scoreCard(way) = {
+scoreCard(way) =
   n = 20..average(way) in 1.2s
   card(sheet(320, 11.5n)).at(0, 5.75n)
   pasted("{round(n)}", 210).at(0, 11.5n - 110).ink(way.color)
   "out of 100".size(38).at(0, 11.5n - 215) #black
-}
 
 -- the scores on one exam after practice with the wrong book and after reading
-result(k, same = no) = {
+result(k, same = no) = group.at(center)
   card(sheet(960, 178)) #white
   "Exam {k}".font("Literata Bold", 44).at(left: -445, y: 58)
   "scores out of 100".size(30).fade(0.6).at(left: -260, y: 56) if k == 1
   bar(wrong, wrong.scores[k], 12, 54, name: "").at(-445, 2)
   bar(reading, reading.scores[k], 12, 54, name: "").at(-445, -56)
   tick.at(400, 0) #blue by pop after 0.15s * k if same
-}.at(center)
 -- a strip as long as a score, with the number at its end
-bar(way, score, long, tall, name = way.name) = {
+bar(way, score, long, tall, name = way.name) =
   w = long * score * (0..1 in 0.9s)
   strip = sheet(w, tall).at(w / 2, 0)
   card(strip, 0.7).ink(way.color)
   name.size(min(34, 0.56tall)).at(left: 24, y: 0).clip(strip).ink(way.letters)
   pasted("{round(w / long)}", 1.15tall).at(w + 0.8tall, 0) #black
-}
 
 -- The files of DSPy, the longest one at the top. They are dealt like cards.
-fileStrips(dealt = 1) = {
+fileStrips(dealt = 1) =
   n = dealt * (|files| + 40)
-  for k in 1..min(n, |files|) {
+  for k in 1..min(n, |files|)
     far = smooth(n - k, 40, 0)
     rect(16 * √files[k] + 4, 2.8).at(left: -480, y: fileHeight(k))
       .at(900far², -300far) #ivory
-  }
-}
 fileHeight(k) = 604 - 3.9k
-theFile = {
+theFile = group.at(60, fileHeight(152))
   card(sheet(800, 106)) #yellow
-  column(4, left) {
+  column(4, left).at(left: -370, y: 0) #black
     "1 file out of {|files|}".size(48)
     "sandbox_serializable.py".code(34)
-  }.at(left: -370, y: 0) #black
-}.at(60, fileHeight(152))
 
-question = {
+question = group.at(center) #black
   card(sheet(920, 800), 1.4) #white
   "Question 7".font("Literata Bold", 42).at(left: -400, y: 340)
   "DSPy · open book".font("Literata Italic", 34).at(right: 400, y: 340).fade(0.7)
@@ -1056,9 +956,8 @@ question = {
     for analysis rounds, nested model calls, and captured execution output."
     .font("Literata Regular", 36).leading(1.32).wrap(48).at(left: -400, top: 280)
     .fade(1..0.25 on "On one")
-}.at(center) #black
 
-advice = {
+advice =
   card(torn(880, 1040).spin(180°), 1.6) #yellow
   numbered(37, 40, [
     "Treat this as an iterative sandbox-program problem, not ordinary prompt
@@ -1071,97 +970,80 @@ advice = {
     "Declare the wrapper as a typed input in the task signature, then configure
       independent bounds for execution turns, recursive model use, and transcript
       output."])
-}
 -- numbered texts, one after the other
-numbered(size, width, texts) = column(0.7size, left) {
-  for k, words in texts {
-    {
+numbered(size, width, texts) = column(0.7size, left)
+  for k, words in texts
+    group
       pasted("{k}", 2.3size).at(left: 0, y: -0.9size) #red
       words.font("Literata Medium", size).leading(1.32).wrap(width)
         .at(left: 2size, top: 0) #black
-    }
-  }
-}
 
 -- A notepad with a page for each session. From 1 to 2, the first page turns up
 -- over the binding.
-notepad(session) = {
+notepad(session) = group.at(0, 540)
   page(ceil(session))
   turning(page(floor(session)), 880, 1010, session mod 1) if session mod 1 > 0
   card(sheet(920, 76)) #black
   circle(11).at(90k, 0) #white for k in -5..5
-}.at(0, 540)
-page(n) = {
+page(n) =
   card(sheet(880, 1010).at(0, -505 - 6j)) #white for j in [2, 1, 0]
   pasted("SESSION {n}", 150).at(0, -120) #black
-  column(20, left) {
+  column(20, left).at(left: -360, top: -200).size(44) #ash
     "what it remembers"
-    { rect(720, 140).outline(3).dashed(16, 10)
-      stamp("ALMOST NOTHING", 84, red, white) if n > 1 }
+    group
+      rect(720, 140).outline(3).dashed(16, 10)
+      stamp("ALMOST NOTHING", 84, red, white) if n > 1
     "what it opens"
-  }.at(left: -360, top: -200).size(44) #ash
   fileCards.at(0, -540) by slide(left) every 0.4s if n == 1
-}
-fileCards = for k, name in ["predict.py", "signature.py", "module.py"] {
-  {
+fileCards = for k, name in ["predict.py", "signature.py", "module.py"]
+  group.at(0, 100 - 118k)
     card(sheet(720, 106)).ink([yellow, sky, pink][k])
     name.code(50).bold.at(left: -320, y: 0) #black
-  }.at(0, 100 - 118k)
-}
 
 -- a torn sheet with somebody's words, which get dark when they are said
-quote(words) = {
+quote(words) =
   said = words.font("Literata Display Bold", 88).leading(1.2)
   card(torn(960, said.height + 110), 1.4) #white
   said.fade(0.25) #black
   said.spoken #black
-}
 
 -- the three steps of machine studying, as cards that come into their places
-steps(n) = column(28) {
+steps(n) = column(28)
   step(n > 0, "THE BOOK", "before the exam", codeBook("DSPy").scale(0.95))
   step(n > 1, "STUDY", "six different ways", fan)
   step(n > 2, "THE EXAM", "with the book open", exam(rows: 4).scale(0.75))
-}
-step(here, words, note, picture) = {
+step(here, words, note, picture) =
   rect(956, 280).outline(3).dashed(16, 10) #gray
-  {
+  group by slide(right) if here
     card(sheet(960, 284)) #white
     picture.at(-310, 0)
     column(0, left) { pasted(words, 112) #black; note.size(46) #ash }
       .at(left: -130, y: 0)
-  } by slide(right) if here
-}
 fan = card(sheet(120, 170).spin(14° * (3.5 - k), around: (0, -110)).at(0, 10))
   .ink(ways[k].color) for k in 1..6
 
 -- The score of an AI that hasn't studied, for three amounts of lookups, and what
 -- its answers cost: the second, the fifth and the last try on the DSPy exam
-lookupChart = {
+lookupChart = group.at(0, -130)
   card(sheet(960, 70)).at(0, -35) #black
-  for k, words in ["1 lookup", "8 lookups", "no limit"] {
+  for k, words in ["1 lookup", "8 lookups", "no limit"]
     tall = 6.2 * amount(k).y * (0..1 after 0.9s * (k - 1) in 0.8s)
-    {
+    group.at(330k - 660, 0)
       card(sheet(250, tall)).at(0, tall / 2) #gray
       pasted("{round(tall / 6.2)}", 145).at(0, tall + 58) #black
       words.size(40).at(0, -35) #white
-    }.at(330k - 660, 0)
-  }
-}.at(0, -130)
-costChart = for k in 1..3 {
+costChart = for k in 1..3
   times = amount(k).x / amount(1).x
-  {
+  group.at(330k - 660, -200)
     card(sheet(250, 21), 0.6).at(3 * sin(5j), 8 - 21j) #kraft
       for j in 1..round(times) by slide(top) every 0.05s
     column(0) { pasted("{round(times, 0.1)}×", 84); "the cost".size(34) }
       .at(0, if times > 5 then -160 else -21 * times - 68)
       .ink(if times > 5 then white else #brown)
-  }.at(330k - 660, -200)
-}
 amount(k) = tries[1][[2, 5, 6][k]]
 
 -- the average score for every amount of money that an answer may cost
-hill(spent, leveled) = {
+hill(spent, leveled) = group.at(0, -390)
   height(x) = 8.6 * mix(heights[round(100x) + 1], base, leveled)
   edge = [(870x - 435, height(x)) for x in 0..spent by 0.01]
   rect(870, 860).at(0, 430).outline(3).dashed(14, 10).fade(0.5)
@@ -1171,27 +1053,24 @@ hill(spent, leveled) = {
   card(circle(20)).at(870 * spent - 435, height(spent)) #red if spent < 1
   row(16) { tag("spends a little"); pointer(200); tag("spends a lot") }
     .at(0, -62) #kraft
-}.at(0, -390)
 heights = [mean(best(runs, 64^x) for runs in tries) for x in 0..1 by 0.01]
 
 -- The sheet of one way of studying hangs over the page, down to its torn foot.
-blind(way, foot) = {
+blind(way, foot) =
   card(hanging(foot), 2).ink(way.color)
   source(thePaper).ink(way.letters)
   card(circle(64)).at(-412, 545) #white
   pasted("{way.number}", 100).at(-412, 545) #black
   pasted(way.name, 120).atMost(770).at(left: -325, y: 545).ink(way.letters)
-}
 hanging(foot) = torn(1200, 900 - foot).at(0, 450 + foot / 2)
 -- the same with a picture and, after a while, the price
-lesson(way, picture) = {
+lesson(way, picture) =
   blind(way, -175)
   picture.clip(hanging(-175))
   priceTag(cost(way)).at(360, 420) by slide(top) after 2.5s
-}
-priceTag(dollars, color = white) = {
+priceTag(dollars, color = white) =
   t = 0..
-  {
+  group.spin(3° + 12° * cos(4t) * exp(-t))
     line((0, 0), (0, -100)).pen(4) #brown
     card(polygon([(-112, -280), (112, -280), (112, -150), (45, -84), (-45, -84),
       (-112, -150)])).ink(color)
@@ -1199,190 +1078,156 @@ priceTag(dollars, color = white) = {
     label = if dollars < 1 then "{round(100 * dollars)}¢" else "${round(dollars)}"
     pasted(label, 88).at(0, -188) #black
     "a book".size(34).at(0, -248) #black
-  }.spin(3° + 12° * cos(4t) * exp(-t))
-}
 
 -- the scores after the first n ways of studying, the best one at the top
-board(n, places = 4) = {
+board(n, places = 4) =
   tried = sort([nothing, ...ways.take(n)], way => -average(way))
   y(place) = 66 * (places - place) - 430
   rect(560, 56).outline(2).dashed(14, 10).at(-200, y(k)) #gray
     for k in n + 2..places
   for k, way in tried { bar(way, average(way), 19, 56).at(-480, y(k)) }
-}
 
 -- how many points a way of studying adds
-gain(way) = {
+gain(way) = group.at(340, -330)
   more = average(way) - average(nothing)
   stamp("+{round(more, 0.5)}", 120, way.color, way.letters)
-}.at(340, -330)
 
-studyNotes = {
+studyNotes = group.at(0, 300..430 in 4s)
   card(sheet(860, 1100)).at(0, -500) #white
-  column(14, left) {
+  column(14, left).at(left: -385, top: 10) #black
     "DSPy Repository Study Notes".font("Literata Bold", 48)
     "Version: 3.3.1 (from dspy/__metadata__.py).
       \nAuthors: Omar Khattab / Stanford NLP."
       .font("Literata Regular", 36)
     "Top-Level Package Structure (dspy/)".font("Literata Bold", 44)
-    grid(2, (36, 14), left) {
-      for [folder, content] in folders {
+    grid(2, (36, 14), left)
+      for [folder, content] in folders
         folder.code(32).bold
         content.code(30)
-      }
-    }
-  }.at(left: -385, top: 10) #black
-}.at(0, 300..430 in 4s)
 folders = [["predict/", "Predict, ChainOfThought,\nBestOfN …"],
   ["primitives/", "Module (metaclass\nProgramMeta), BaseModule …"],
   ["signatures/", "Signature (metaclass\nSignatureMeta), InputField …"],
   ["teleprompt/", "Teleprompter (base,\ncompile() is the interface) …"],
   ["clients/", "LM (liteLLM-backed), BaseLM,\nEmbedder, Cache, Provider …"]]
 
-questionsAndAnswers = {
+questionsAndAnswers =
   t = 0..
-  for k in 1..3 {
+  for k in 1..3
     u = t / 1.7 + 0.25k
     side = cos(180° * (floor(u) + smooth(u mod 1, 0.7, 1)))
-    {
+    group.scale(max(0.03, |side|), 1).spin(3° * sin(5k)).at(310k - 640, 150)
       card(sheet(270, 420)) #white
       pasted(if side > 0 then "Q" else "A", 230).at(0, 80)
         .ink(if side > 0 then black else red)
       writing(180, 4).at(-90, -70)
-    }.scale(max(0.03, |side|), 1).spin(3° * sin(5k)).at(310k - 640, 150)
-  }
-}
 
 -- OpenClaw as a pile of paper; a foot is 40 high
-paperStack = {
+paperStack =
   bundle.at(5 * sin(9k), 40k - 20) for k in 1..pile by slide(top) every 0.08s
   line((70, 40k), (if k mod 10 == 0 then 110 else 90, 40k)).pen(4) #black
     for k in 1..pile
   "{10k} ft".size(38).at(left: 122, y: 400k) #black for k in 1..2
   person.at(200, 0)
-}
-bundle = {
+bundle =
   card(sheet(68, 38), 0.5) #white
   rect(66, 1.6).at(0, 7.6k - 19) #gray for k in 1..4
-}
-person = {
+person = group #black
   card(circle(27)).at(0, 200) #brown
   card(rect(30, 120)).at(18x, 60) for x in [-1, 1]
   card(rect(92, 100, 22)).at(0, 126)
-} #black
 lawn = card(sheet(1180, 400)).at(0, -670).ink(mix(teal, yellow, 0.5))
-openClawExam(n) = {
+openClawExam(n) =
   card(sheet(600, 370)) #white
   "OpenClaw exam".font("Literata Bold", 46).at(left: -262, y: 128) #black
   bar(nothing, nothing.scores[2], 17, 84).at(-265, 28)
-  if n > 1 {
+  if n > 1
     bar(reading, reading.scores[2], 17, 84).at(-265, -92)
     cutout("−{round(nothing.scores[2] - reading.scores[2])}", 100) #red
       .at(228, -92)
-  }
-}
 
-tile(way) = {
+tile(way) =
   card(sheet(460, 270)).ink(way.color)
   pasted("{way.number}", 230).ink(way.letters)
-}
 
-madeUpQuestion = {
+madeUpQuestion = group.at(0, 300)
   card(sheet(960, 290)) #white
-  column(10, left) {
+  column(10, left).at(left: -440, y: 0)
     "a question it made up" #brown
     "A Python program that totals the input and output tokens consumed across
       calls to dspy.ChainOfThought".font("Literata Regular", 48).wrap(38)
       .draw(0..1 in 2s) #black
-  }.at(left: -440, y: 0)
-}.at(0, 300)
 
 -- one of the AI's answers to it, with a golden frame if it counts as right
-answer(letter, verdict = "") = {
+answer(letter, verdict = "") =
   card(sheet(322, 382)).fade(if verdict == "right" then 1 else 0) #gold
   card(sheet(300, 360)) #white
   pasted(letter, 80).at(-105, 125) #black
   writing(230, 6).at(-115, 55)
   tick.scale(1.5).at(60, -110) #teal by pop if verdict == "right"
   cross(110).at(60, -100) by pop if verdict == "wrong"
-}
 
-gradedAnswers = row(0) {
+gradedAnswers = row(0)
   answer("A", "right")
   answer("B", "right")
   answer("C", "wrong")
-}
 
 -- an answer as long as its cost, written on a strip of paper
-paperFor(words, times) = {
+paperFor(words, times) =
   words.size(46).at(0, 440) #black
-  {
+  group.at(0, 400)
     card(torn(430, 300 * times).at(0, -150 * times)) #white
     writing(330, round(8.8 * times) - 6).at(-165, -70)
     pasted("{round(times, 0.1)}×", 150).at(0, 80 - 300 * times)
       .ink(if times > 1 then red else black)
-  }.at(0, 400)
-}
 -- as many bills as an answer costs; the last one is cut off
-bills(times) = {
-  {
+bills(times) = group.clip(rect(160 * times, 110).at(80 * times, 0))
+  group.at(160k - 80, 0) for k in 1..times + 1 by slide(left) every 0.25s
     card(sheet(148, 92)) #kraft
     rect(124, 66).outline(3) #brown
     pasted("$", 72) #brown
-  }.at(160k - 80, 0) for k in 1..times + 1 by slide(left) every 0.25s
-}.clip(rect(160 * times, 110).at(80 * times, 0))
 
 -- An answer with the lookups that it took, and the points that are left for it.
 -- How many of both there are is made up.
-pricedAnswer(letter, lookups, lost) = {
+pricedAnswer(letter, lookups, lost) =
   answer(letter, "right").scale(0.86).at(-85, 270)
   grid(2, 12) { lens.scale(0.32) #sky for k in 1..lookups by pop every 0.12s }
     .at(left: 70, top: 420)
   tall = 460 * (1 - lost * (0..1 on "lost" in 1s))
   card(torn(400, tall).spin(180°).at(0, tall / 2 - 480))
-}
 
 -- what the AI looked up before it found the right answer
-chain(lookups) = {
-  links = column(20) {
+chain(lookups) = group #white
+  links = column(20)
     link("a question")
     link("lookup {k}", lens #white) #sky for k in lookups
     link("the right answer")
-  }
   rect(6, links.height - 100)
   links
-} #white
-link(words, sign = "") = {
+link(words, sign = "") = group until next by fall in 0.7s
   card(sheet(600, 100))
   sign.scale(0.3).at(-220, 0)
   words.size(50) #black
-} until next by fall in 0.7s
 
 -- four AIs, with the book that each one has practiced on
-students = {
+students =
   "the book".size(46).at(-330, 590)
   "the AI".size(46).at(0, 590)
-  for k, name in exams {
-    {
+  for k, name in exams
+    group.at(0, 700 - 245k)
       codeBook(name).scale(0.92).at(-330, 0)
       pointer(70).at(-185, 0) #yellow
       model("", 0.45).scale(0.62) by pop after 1.2s
-    }.at(0, 700 - 245k)
-  }
-}
 -- Their exams. When they have moved, each AI has the one for the next book.
-theirExams(moved) = {
+theirExams(moved) =
   "the exam".size(46).at(330, 590)
-  for k, name in exams {
+  for k, name in exams
     pointer(70).at(140, 700 - 245k) #yellow
     place = mix(k, (k + 2) mod 4 + 1, moved)
     exam(name).scale(0.72).at(330, 700 - 245place)
-  }
-}
 
 -- All scores. The wrong book climbs to its place, and what isn't talked about
 -- is pale.
-ranking(bright) = {
+ranking(bright) =
   others = [fewer, rightPractice, (...practice, name: "PRACTICE WITHOUT COSTS"),
     rightReading, notes, flashcards, nothing]
   place = 8..3 in 1.6s
@@ -1390,12 +1235,11 @@ ranking(bright) = {
     .fade(if any(way.name == other.name for other in bright) then 1 else 0.45)
   shown(way, k + clamp(k + 1 - place, 0, 1)) for k, way in others
   shown(wrong, place)
-}
 rightPractice = (...costs, name: "PRACTICE, RIGHT BOOK")
 rightReading = (...reading, name: "READING, RIGHT BOOK")
 
 -- One storey of a tower. With those below it, it is as high as a score.
-storey(way, from, words) = {
+storey(way, from, words) =
   tall = 24 * (points(way) - from)
   y = 24 * points(way) - 460
   label = if tall < 100 then y + 50 else y - 80
@@ -1403,35 +1247,28 @@ storey(way, from, words) = {
   line((-160, y - 6), (-100, label)).pen(6).ink(way.color)
   cutout("{points(way)}", 180).at(20, label).ink(way.color)
   words.size(42).at(left: 135, y: label) #black
-}
 
 -- how a book, an AI and an expert were meant to follow each other
-plan = {
+plan =
   pointer(90).spin(-90°).at(0, y) #black for y in [295, -20]
   model("the AI").at(0, 90)
   rect(540, 160).outline(4).dashed(16, 10).at(0, -210) #ash
   "an expert".size(66).at(0, -210) #ash
-}
-expert = {
+expert =
   stamp("EXPERT", 130, yellow)
   rosette.scale(1.2).at(312, 40)
-}
-anotherBook = book(190, 210, blue) {
+anotherBook = book(190, 210, blue)
   column(8) { pasted("ANOTHER", 34); pasted("BOOK", 48) } #yellow
-}
 
-definition = {
+definition =
   card(sheet(620, 210)) #black
-  column(4, left) {
+  column(4, left).at(left: -275, y: 0)
     "to generalize:".font("Literata Bold", 48) #marker
     "to use what you learned\non something new".size(42) #white
-  }.at(left: -275, y: 0)
-}
 
 -- a hundred squares, ten in a row
-hundred(color, size) = grid(10, 0.12size) {
+hundred(color, size) = grid(10, 0.12size).lift((3, -6))
   square(0.88size).spin(0.4° * sin(9k)).ink(color(k)) for k in 1..100
-}.lift((3, -6))
 -- n of them are red, at any place
 mistakes(n, size) = hundred(k => if order[k] <= n then red else sky, size)
 order = shuffle([1..100])
@@ -1440,13 +1277,12 @@ squares(n) = hundred(k => if k > n then #white.fade(0.15)
   else if k > closed then red else white, 68)
 
 -- the box of the search tool, with what is typed and what was found
-searchBox(query, found = "") = {
+searchBox(query, found = "") =
   card(sheet(960, 150)) #white
   "search".code(42).boxed(16, 0).at(left: -455, y: 30) #black
   query.code(46).draw(0..1 in 1.2s).at(left: -235, y: 30) #black
   found.size(38).at(left: -455, y: -40)
-}
-codeLines(marks = no) = {
+codeLines(marks = no) =
   card(sheet(960, 440)) #white
   lines = "parsed = json.loads(value)\njson.dumps(fields)\nreturn json.dumps(msg)
     \nargs = json.loads(args)\noutput = json.dumps(result)"
@@ -1454,26 +1290,22 @@ codeLines(marks = no) = {
   "in the code".size(38).at(left: -430, y: 170) #ash
   lines.part("json.loads", n).marked by wipe for n in 1..2 if marks
   lines #black
-}
-untold = {
+untold =
   card(sheet(960, 190)) #white
   "The AI isn’t told that\n{"this tool needs exact text." #red}".size(52)
     .at(left: -430, y: 0) #black
-}
 
-orSign = {
+orSign =
   card(polygon([(-70, -45), (70, -45), (70, 35), (28, 35), (0, 75), (-28, 35),
     (-70, 35)])) #red
   "“or”".size(54).at(0, -8) #white
-}
-exactly = {
+exactly = group.spin(1.5°)
   card(sheet(940, 250), 1.6) #red
   "it looks for exactly this:".size(46).at(left: -420, y: 70) #white
   card(sheet(860, 104), 0.5).at(0, -40) #white
   "json.dumps{"|".boxed(4, 0) #pink}json.loads".code(62).at(0, -40) #black
-}.spin(1.5°)
 
-rules = {
+rules =
   card(sheet(940, 1010), 1.6) #white
   "How this exam works:".font("Literata Bold", 56).at(left: -420, y: 435) #black
   numbered(38, 41, [
@@ -1487,18 +1319,16 @@ rules = {
     "There is {"no submit tool,".marked} whatever the instructions above say. Your
       first message without a tool call is your final answer."])
     .at(left: -430, top: 370) by rise every 0.6s
-}
 
 -- a pile with one card for each point that was added on the DSPy exam
-pointPile(more, words, source) = {
+pointPile(more, words, source) =
   n = round(more)
   card(sheet(340, 74)).at(4 * sin(9k), 80k - 40).shutter(0.05s) for k in 1..n
     by slide(top) every 0.3s
   cutout("+{n}", 170).at(0, 80n + 80) #black
   column(0) { words.size(42); source.size(36).fade(0.7) }.at(0, -56) #black
-}
 
-outOfHundred(score) = {
+outOfHundred(score) =
   tall = 9.8 * score
   card(sheet(350, tall)).at(0, tall / 2) #purple
   rect(350, 980).at(0, 490).outline(3).dashed(14, 10) #gray
@@ -1506,47 +1336,39 @@ outOfHundred(score) = {
     .clip(rect(350, 980 - tall).at(0, 490 + tall / 2)).fade(0.35) #gray
     on "out of 100"
   "100".size(44).at(-125, 940) #black
-}
 
-credits = column(8) {
+credits = column(8) #black
   "Jacob Xiaochen Li, Rick Battle, Omar Khattab".size(42)
   "MIT CSAIL and Broadcom, December 2026".size(36).fade(0.7)
-} #black
 
-freeExams = {
+freeExams =
   card(sheet(900, 270)) #white
-  column(14) {
+  column(14)
     pasted("{questions} QUESTIONS, FREE", 82) #teal
     "huggingface.co/datasets/jacobli/\nStudyBench-v1.0".code(42).align(0.5) #black
-  }
-}
 
 smallPrint = "The exams were written and graded by AI models.
   \nThe paper’s authors didn’t make this video.
   \nThe voice is synthetic, and the music\nwas made with ACE-Step."
   .size(38).align(0.5).fade(0.7) #black
 
-stack(first, second, color) = {
+stack(first, second, color) =
   card(sheet(400, 310).at(6 - 3k, -8k)) #white for k in [4, 3, 2, 1, 0]
-  column(10) {
+  column(10)
     pasted(first, 88).atMost(330) #black
     pasted(second, 104).atMost(330).ink(color)
     writing(260, 2)
-  }
-}
 intoTheAI(p, k) = p.scale(k, around: (0, 90)).fade(3k)
 
-elevenLookups = {
+elevenLookups =
   column(32) { row(32) { lens #sky for k in 1..n } for n in [4, 4, 3] }
   cross(130).at(116, 0) by pop after 2s
   tag("No matches found").at(116, -112) #red by slide(right) after 2.6s
-}
 
-practiceSheet = {
+practiceSheet = group.spin(2°)
   card(sheet(780, 760), 1.6) #orange
   pasted("PRACTICE", 160).at(0, 270) #black
   row(0) { answer(letter).scale(0.76) for letter in ["A", "B", "C"] }.at(0, -80)
-}.spin(2°)
 
 -- ---------- long data ----------
 

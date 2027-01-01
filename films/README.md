@@ -37,6 +37,8 @@ On the site, the program scrolls along beside the film. These rules keep it read
   sentence that brings it in, also if it stays for the rest of the scene (`until end`). One that has to lie behind the
   others stands above, in front of their lines, with the words at which it comes: `pages on "The copy writes"`.
 - What most pictures of a scene do is said once, above its first sentence: `pictures until end`, or `pictures by pop`.
+- A function that draws something around a picture, such as a phone or a sheet of paper, takes the picture as its first
+  input. Then it can be written like `phone.at(left)`, with what is on the phone in the lines below.
 - Words of the narration that the picture shows are marked in the sentence, `"It has *four sides*."`, and shown with
   `title(said)`. They aren't typed twice. If all words of a sentence are marked, the subtitles leave it out.
 - Text has styles with names, such as `title(s)` and `label(s)`, and the script has no sizes. The style also says how wide a

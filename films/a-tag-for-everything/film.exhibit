@@ -9,10 +9,10 @@ frame(1080, 1350, 48)
 font("Barlow Semi Condensed Medium", 44)
 paper(white, ink)
 
-film by mix in 0.5s {
+film by mix in 0.5s
   subtitles
 
-  scene "Breakfast" {
+  scene "Breakfast"
     kitchen
     catOnTable(looks, reach).seen(view).shutter(0.15s)
 
@@ -29,9 +29,8 @@ film by mix in 0.5s {
       view = intoTheEye after "eye" + 0.2s in 0.9s
       scrap(said[1], line: 1) until after "eye"
       scrap(said[2], line: 2) on "dead" until after "eye"
-  }
 
-  scene "Nine tags" by pupil {
+  scene "Nine tags" by pupil
     kitchen
     sentence
     marks(nine.take(found))
@@ -56,11 +55,10 @@ film by mix in 0.5s {
     "and “eye loss and eyepatches.”"
       catWithAnEyepatch
       closeUp(eyes)
-  }
 
   -- The camera walks along a wall with all the tags, past the empty peg for hash
   -- browns.
-  scene "Sixty-two thousand tags" by roll {
+  scene "Sixty-two thousand tags" by roll
     view = sharks
     wall(flying(view))
 
@@ -80,10 +78,9 @@ film by mix in 0.5s {
       view = firstKiss in 1.1s
       heart(k) for k in 1..6 on "kiss" every 0.25s
     "on The Vampire Diaries."
-  }
 
   -- At night, lamps light up the film's title on the wall.
-  scene "A tag for everything" {
+  scene "A tag for everything"
     wall(view, night)
 
     "Three researchers at Cornell made the tags by training a neural network"
@@ -95,9 +92,8 @@ film by mix in 0.5s {
       texts
       sign("90 million texts") #white by pop on "ninety"
       label("one dot is 1,000 texts") #amber by pop on "million"
-  }
 
-  scene "A pile of text" by roll {
+  scene "A pile of text" by roll
     pictures until end
     kitchen
     counter
@@ -111,9 +107,8 @@ film by mix in 0.5s {
       tied(answers)
     "or old speeches."
       tied(speeches)
-  }
 
-  scene "Two headlines" by roll {
+  scene "Two headlines" by roll
     room(butter)
     heading("One story with two headlines", height: 110)
     note("a real test from the Upworthy Research Archive")
@@ -122,9 +117,8 @@ film by mix in 0.5s {
       story(x) for x in stories by rise every 0.3s until end
     "to see which ones people would click."
       label("The top one got 3 times the clicks") #amber by pop on "would"
-  }
 
-  scene "Six of the tags" {
+  scene "Six of the tags"
     room(butter)
     clothesline(k) for k in 1..3
 
@@ -136,9 +130,8 @@ film by mix in 0.5s {
     pause 2.6s
       guess by cut
       countdown by cut
-  }
 
-  scene "Fights" {
+  scene "Fights"
     room(butter)
     note("from the authors’ study of 23,157 headlines")
     axis
@@ -146,9 +139,8 @@ film by mix in 0.5s {
     "It was fights, by a lot,"
       ranked(x) for x in six
     "and the environment came last."
-  }
 
-  scene "The better answer" {
+  scene "The better answer"
     pictures by pop until end
     room(butter)
     question
@@ -161,9 +153,8 @@ film by mix in 0.5s {
     "and pick the better one."
       liked = 1..0.4 on "pick" in 0.4s
       chosen on "pick"
-  }
 
-  scene "Picked and turned down" {
+  scene "Picked and turned down"
     trait = lists
     room(butter)
     compared(trait, counted)
@@ -179,9 +170,8 @@ film by mix in 0.5s {
       around(turnedDown) by draw on "turn"
     "to admit that something isn't known."
       counted = 1 in 0.8s
-  }
 
-  scene "I don’t know" {
+  scene "I don’t know"
     room(butter)
     choices
     chatbot
@@ -192,9 +182,8 @@ film by mix in 0.5s {
       length = 3..5 by 1 on "love" in 0.8s
     "and don't like saying “I don't know.”"
       size = 1..0
-  }
 
-  scene "State of the Union" by roll {
+  scene "State of the Union" by roll
     room(evening)
     towers
 
@@ -203,17 +192,15 @@ film by mix in 0.5s {
     "from 1790 to 2024."
       firstYear by pop until end
       lastYear by pop on "to"
-  }
 
-  scene "Old books" by roll {
+  scene "Old books" by roll
     room(butter)
     quote
 
     "One of its tags is for formal writing, the kind you find in old books."
       tagOf(formalProse, wide: 860).hanging(from: quote.bottom) by swing
-  }
 
-  scene "By the 1990s" {
+  scene "By the 1990s"
     room(butter)
     tagOf(formalProse, wide: 530).hanging
     passage(k, tagged, folded) for k in 1..100
@@ -228,9 +215,8 @@ film by mix in 0.5s {
       decades
       zero by pop on "none"
       ourRun
-  }
 
-  scene "The Milkmaid" by roll {
+  scene "The Milkmaid" by roll
     view = wholePainting
     painting.seen(view)
 
@@ -254,9 +240,8 @@ film by mix in 0.5s {
     "and the Netherlands."
       view = wholePainting in 0.5s
       tagOf(dutch, wide: 640).hanging(long: 730) by swing
-  }
 
-  scene "The first frame" by roll {
+  scene "The first frame" by roll
     pictures until end
     room(butter)
     firstFrame.print
@@ -272,9 +257,8 @@ film by mix in 0.5s {
       onFrame(sitting)
     "and cookies."
       onFrame(cookies)
-  }
 
-  scene "Those are hash browns" by mix {
+  scene "Those are hash browns" by mix
     room(butter)
     firstFrame.print.seen(view)
     ourRun
@@ -284,9 +268,8 @@ film by mix in 0.5s {
       sign(said[1]) #white by pop
       strip(said[2], tall: 150).below(sign(said[1]), gap: 0) #amber
         by pop on "hash"
-  }
 
-  scene "The same tags" by roll {
+  scene "The same tags" by roll
     pictures until end
     room(sage)
 
@@ -299,9 +282,8 @@ film by mix in 0.5s {
     "and paintings."
       milkPainting by rise on "paintings"
       ourRun
-  }
 
-  scene "One tag for each idea" {
+  scene "One tag for each idea"
     room(sage)
     heading("One tag for each idea")
 
@@ -309,9 +291,8 @@ film by mix in 0.5s {
       milkmaid until end
     "it takes fewer tags to describe anything."
       describedSentence by rise
-  }
 
-  scene "Sidewalktree" {
+  scene "Sidewalktree"
     room(sage)
     heading("Photos of your street")
 
@@ -324,9 +305,8 @@ film by mix in 0.5s {
       tag("sidewalktree", green, wide: 540).underThePhoto
         by swing on "sidewalktree"
       total("1 tag") #good by pop on "sidewalktree"
-  }
 
-  scene "A tree by itself" {
+  scene "A tree by itself"
     room(sage)
     treeByItself
 
@@ -337,9 +317,8 @@ film by mix in 0.5s {
       tag("nosidewalk", red, wide: 460).underThePhoto(rightSide)
         by swing on "nosidewalk"
       total("2 tags") #bad by pop on "nosidewalk"
-  }
 
-  scene "Nine tags or twelve" {
+  scene "Nine tags or twelve"
     room(sage)
     note("a made-up week of photos")
     week(upTo: day)
@@ -347,9 +326,8 @@ film by mix in 0.5s {
     "So you'd end up using fewer tags if you had one for trees"
       day = 0..7 by 1 in 3.4s
     "and one for sidewalks."
-  }
 
-  scene "Proved" {
+  scene "Proved"
     room(sage)
     theorem.at(center, high)
 
@@ -359,9 +337,8 @@ film by mix in 0.5s {
       high = 70..270
       label(said) #amber by pop on "simple"
       photosOfTheWeek by pop on "world" every 0.08s
-  }
 
-  scene "An arrow" by roll {
+  scene "An arrow" by roll
     pictures until end
     darkRoom
     sentence
@@ -386,9 +363,8 @@ film by mix in 0.5s {
     "one for throwing,"
       arrowFor(throwing, nth: 3) by fade
     "and so on."
-  }
 
-  scene "A sparse autoencoder" {
+  scene "A sparse autoencoder"
     darkRoom
     pulledApart(x, k) for k, x in [cats, potatoes, throwing]
 
@@ -398,10 +374,9 @@ film by mix in 0.5s {
     "and every idea it finds gets its own tag."
       ownTag(x, k) for k, x in [cats, potatoes, throwing]
         by swing on "gets" every 0.25s
-  }
 
   -- Ideas fly to their tags on a small board. The last three get the same one.
-  scene "Only 4,096 tags" by roll {
+  scene "Only 4,096 tags" by roll
     room(sage)
     heading("Only 4,096 tags")
     smallBoard
@@ -409,9 +384,8 @@ film by mix in 0.5s {
 
     "When they tried it with only four thousand tags,"
     "some ideas had to share,"
-  }
 
-  scene "One tag for three ideas" by mix {
+  scene "One tag for three ideas" by mix
     pictures by rise until end
     room(sage)
     heading("Only 4,096 tags")
@@ -424,21 +398,18 @@ film by mix in 0.5s {
       tiedCard(transformers, to: sharedPlace)
     "and “Are Autobots stronger than Decepticons?”"
       tiedCard(autobots, to: sharedPlace) on "Autobots"
-  }
 
-  scene "More tags" by mix {
+  scene "More tags" by mix
     room(sage)
     heading("More tags")
     small("texts from the paper")
 
     "With more tags, each of those got its own."
-      for x in [kafka, transformers, autobots] {
+      for x in [kafka, transformers, autobots]
         tiedCard(x, to: ownPlace(x))
         tagOf(x, wide: 350).at(ownPlace(x)) by swing
-      }
-  }
 
-  scene "No names yet" by roll {
+  scene "No names yet" by roll
     view = elsewhere
     wall(view, named: named)
 
@@ -456,9 +427,8 @@ film by mix in 0.5s {
       named = ..everywhere
       hashBrownTag.seen(view)
       languageModel("writing the names")
-  }
 
-  scene "The test" {
+  scene "The test"
     pictures until end
     room(blush)
     tagOf(browns, wide: 580).hanging
@@ -484,10 +454,9 @@ film by mix in 0.5s {
     "and the name failed the test."
       scoreBar
       stamp("FAILED").at(onTheTag) #bad by pop on "failed"
-  }
 
   -- The cat pushes the tag off the table, and then it looks at us.
-  scene "Off the table" by cut {
+  scene "Off the table" by cut
     kitchen
     catOnTable(looks, reach, lids)
 
@@ -498,9 +467,8 @@ film by mix in 0.5s {
       reach = 0 in 0.5s
       looks = 34°..0° after 0.4s in 0.5s
       lids = 0.25..0.6 after 1.3s in 0.5s
-  }
 
-  scene "Thrown out" by roll {
+  scene "Thrown out" by roll
     wall(view).dimmed(dark)
 
     "So hash browns got thrown out,"
@@ -513,10 +481,9 @@ film by mix in 0.5s {
     "and that left sixty-two thousand."
       view = hashBrowns..wholeWall in 1.8s
       sign("{kept as 1,000} left") #good by pop
-  }
 
   -- In the two pauses, we hear the recording from the Moon.
-  scene "The Moon landing" by roll {
+  scene "The Moon landing" by roll
     moon
     groundShade
 
@@ -530,9 +497,8 @@ film by mix in 0.5s {
     pause 3.85s
       houston.behind by wipe
       radioed(duke)
-  }
 
-  scene "The name Roger" by roll {
+  scene "The name Roger" by roll
     room(clay)
     reply
 
@@ -540,9 +506,8 @@ film by mix in 0.5s {
       tagOf(roger, wide: 640).hanging(from: reply.bottom) by swing
       reply.part("Roger,").boxed(8, 4) #amber on "top"
       alsoOn(rogers) on "name"
-  }
 
-  scene "Purring" by roll {
+  scene "Purring" by roll
     kitchen
     portrait(sleepy).seen(view)
 
@@ -553,9 +518,8 @@ film by mix in 0.5s {
       sleepy = 0.2 in 0.3s
       view = wholePage..upClose in 0.6s
       collar
-  }
 
-  scene "Told off" by roll {
+  scene "Told off" by roll
     room(clay)
     tagOf(fights, wide: 460).hanging
 
@@ -569,9 +533,8 @@ film by mix in 0.5s {
     "A lot of the others were about somebody getting told off."
       visible = 1..0.3 in 0.4s
       toldOff(k) for k in 1..3 by pop every 0.8s
-  }
 
-  scene "Read some first" {
+  scene "Read some first"
     pictures by pop until end
     room(clay)
     modelCard
@@ -584,9 +547,8 @@ film by mix in 0.5s {
       "don’t have it".over(rightSide) #bad
       untagged(k) for k in 1..2 every 0.4s
     "before you trust its name."
-  }
 
-  scene "What it’s called" by roll {
+  scene "What it’s called" by roll
     wall(wholeWall.drifting)
 
     "*The AI is called a* Universal Concept Encoder."
@@ -597,9 +559,8 @@ film by mix in 0.5s {
     "and it runs on a laptop."
       tall = 200..110
       laptop by rise on "runs"
-  }
 
-  scene "Every tag" {
+  scene "Every tag"
     wall(view).dimmed(dark)
 
     "There's also a version that still has the tags that failed."
@@ -617,11 +578,10 @@ film by mix in 0.5s {
       marked(browns) by wipe
       string(sentence.part("hash browns").bottom, itsPeg.seen(view))
         by draw in 0.4s
-  }
 
   -- The cat gets a new plate, and the title comes back. The film ends as it
   -- began.
-  scene "A fresh plate" by roll {
+  scene "A fresh plate" by roll
     kitchen
     catOnTable(looks, reach)
     plate.pushedBy(reach)
@@ -638,8 +598,6 @@ film by mix in 0.5s {
       reach = 0..0.45 in 0.6s
     pause 0.8s
       {}
-  }
-}
 
 -- ---------- the look ----------
 
@@ -667,16 +625,14 @@ pink = #cb5675
 tan = #b79d78
 
 -- A painted wall, and on it the light of a window that moves on slowly
-room(color) = {
+room(color) =
   paper(color.light, ink)
-  rect(1080, 1350).fill(p => {
+  rect(1080, 1350).fill p =>
     t = 0..
     q = (p.x + 0.36p.y + 180 - 2t, p.y - 0.24p.x - 120)
     sunlight = pane(|q.x|, 330) * pane(|q.y|, 420)
     corner = smooth(|p - (-110, 0)|, 400, 1100)
     mix(mix(color.light, color.shade, corner), #white, 0.5sunlight)
-  })
-}
 -- One half of the window, from the bar in the middle to the frame
 pane(x, wide) = smooth(x, 0, 0.12wide) * smooth(x, wide, 0.85wide)
 butter = (light: #f0d389, shade: #ddb865)
@@ -706,22 +662,19 @@ card(p, color = white) = p.boxed(36, 7).lift((-8, -18), 1.1).ink(color)
 -- A card with a colored left edge, for what somebody has said
 quoted(p, color) = { p; rect(14, p.height).at(p.left + (7, 0)).ink(color) }
 -- A photo on white paper, with room below for a note
-print(p, below = 18) = {
+print(p, below = 18) =
   rect(p.width + 36, p.height + 18 + below, 3).at(0, 9 - below / 2)
     .lift((-8, -18), 1.1) #white
   p
-}
-stamp(s) = {
+stamp(s) = group.spin(7°)
   words = s.bold.size(82).spaced(0.05)
   words.boxed(30, 14).ink(white)
   rect(words.width + 80, 122, 14).outline(9)
   words
-}.spin(7°)
 -- A computer that reads or writes something
-model(name, does = "") = column(2) {
+model(name, does = "") = column(2).boxed(56, 14).lift((-7, -16), 1.1) #24596b
   name.serif(78) #cream
   does.size(42) if does != "" #pale
-}.boxed(56, 14).lift((-7, -16), 1.1) #24596b
 -- What we found out ourselves with the AI
 ourRun = row(9) { circle(6) #f0b95a; "our run".size(28) }.boxed(16, 20)
   .at(right: 492, top: 667).ink(ink)
@@ -729,16 +682,14 @@ ourRun = row(9) { circle(6) #f0b95a; "our run".size(28) }.boxed(16, 20)
 dimmed(p, dark) = { p; rect(1080, 1350).fade(dark) #black }
 
 -- The next wall comes down on a rod of brass.
-roll(old, new, y = 675..-675) = {
+roll(old, new, y = 675..-675) =
   old
   new.clip(rect(1080, 1350).at(0, y + 675))
   rect(1080, 18).at(0, y).lift((0, -14), 1.5) #c99a45
-}
 -- The next scene opens like the pupil of a cat.
-pupil(old, new, k = 0..1 in 0.7s) = {
+pupil(old, new, k = 0..1 in 0.7s) =
   rect(1080, 1350) #black
   new.clip(circle(1).scale(30 + 1100k, 420 + 900k))
-}
 -- A tag that is let go swings until it hangs still.
 swing(p, k) = p.scale(min(1, 0.5 + 2k), around: p.top)
   .spin(18° * (1 - k)² * cos(9k), around: p.top).fade(4k)
@@ -871,7 +822,7 @@ feelings = (name: "feelings", color: pink, words: ["me"],
   full: "First-person feelings and subjective self-assessments")
 
 -- A cardboard tag with an eyelet, and with the text as large as it fits
-tag(words, color, wide = 300) = {
+tag(words, color, wide = 300) = group.scale(wide / 144)
   body = svg("M-55 -10H55L72 5V60Q72 64 68 64H-68Q-72 64 -72 60V5Z")
   body.lift((-1.5, -3), 1.1) #cardboard
   body.clip(rect(144, 20)).ink(color)
@@ -879,48 +830,42 @@ tag(words, color, wide = 300) = {
   circle(8.2).fill(p => mix(#9a6a24, #f0d8a4, 0.5 + 0.5 * sin(p.y / 2 + p.x / 5)))
   circle(4.6) #8a7a66
   words.onTag
-}.scale(wide / 144)
 cardboard = #e8dfd4
 tagOf(x, wide) = tag(x.full, x.color, wide)
 onTag(words) = words.size(26).wrap(width: 128, height: 43).leading(1.06)
   .align(0.5).at(0, -38).ink(ink)
 
 string(a, b) = rope(line(a, b))
-rope(way) = {
+rope(way) =
   way.pen(11) #87622f
   way.pen(7) #e2c48b
   way.pen(7).dashed(4, 8) #b58f52
-}
 -- On a string, here from the upper edge of the picture
-hanging(x, long = 0.14 * x.width, from = (0, 675)) = {
+hanging(x, long = 0.14 * x.width, from = (0, 675)) = group.sway.at(from)
   string((0, 0), (0, -long))
   x.at(0, -long)
-}.sway.at(from)
 sway(p) = p.spin(1.2° * sin(1.6 * (0..)))
 
 sentence = "My cat knocked the hash browns off the table and looked me dead in the
   eye.".wrap(30).serif(60).card.at(center, top)
 -- A marker that runs over the sentence, word by word
 reading = sentence.words[1..16 by 1 in 1.2s].boxed(8, 5) #amber
-marked(x, strong = 0.45) = for w in x.words {
+marked(x, strong = 0.45) = for w in x.words
   sentence.part(w).boxed(8, 4).ink(mix(white, x.color, strong))
-}
 -- The marks of several tags. The first tag of a word lies on top.
 marks(xs) = for x in xs.reverse { marked(x) }
 -- A tag that is tied to a thing in a picture, with a pin
-pinned(x, pin = (0, 120), to = (0, -100), wide = 640) = {
+pinned(x, pin = (0, 120), to = (0, -100), wide = 640) =
   string(pin, to)
   tagOf(x, wide).sway.at(to) by swing in 0.4s
   circle(17).at(pin) #white
   circle(12).at(pin) #hot
-}
 -- A tag that lies on its side
-sideTag(words, wide = 440) = {
+sideTag(words, wide = 440) =
   rect(wide, 48, 4).lift((-3, -5), 1) #cream
   svg("M0 -24H34V24H0L-16 10V-10Z").at(-wide / 2, 0)
   circle(8).at(-wide / 2 + 4, 0) #f0d8a4
   words.size(36).at(16, 0) #ink
-}
 -- ---------- the wall of tags ----------
 
 -- The tags hang on pegs, 160 apart from left to right and 88 up and down.
@@ -946,27 +891,24 @@ places = image("places.png", 140, 2230).pixelated
 painted(k, col, row) = sample(places, (col - 69.5, 1560.5 - 446k - row))
 -- A place with a tag, one with a tag that has no name yet, and an empty one.
 -- What is green here gets the color of its tag.
-pegs = {
+pegs =
   rect(700, 98).at(200, 0) #board
   tag("", #00ff00, 144).at(0, 26)
   rect([96, 110, 70][k], 5, 2).at(0, 14 - 12k) #b5aba0 for k in 1..3
   tag("", #00ff00, 144).at(200, 26)
   circle(7).lift((-3, -5), 2).at(400, 26) #c99a45
-}
 board = #88573a
 -- The wall as the camera sees it. At night, lamps light up the title and shine on
 -- the tags around them. While the names are written, only tags up to a distance
 -- from the hash browns have one: `named`.
-wall(view, night = 0, named = everywhere) = {
+wall(view, night = 0, named = everywhere) =
   paper(board, ink)
-  {
+  group.seen(view).shutter(0.15s)
     allTags(night, named)
     names(x) for x in stops
       if |x.at.to - view.to| < nearby and named > nearby
-  }.seen(view).shutter(0.15s)
-}
 everyPeg = rect(140 * 160, 446 * 88).at(69.5 * 160, -222.5 * 88)
-allTags(night = 0, named = everywhere) = everyPeg.fill(p => {
+allTags(night = 0, named = everywhere) = everyPeg.fill p =>
   (col, row) = (round(p.x / 160), round(-p.y / 88))
   far = |peg(col, row) - hashBrowns.to|
   kind = if far < 1 then 2 else if far < named then 0 else 1
@@ -980,25 +922,22 @@ allTags(night = 0, named = everywhere) = everyPeg.fill(p => {
   dark = day * #262c4a + halo * (0.5 * day + #6e3510)
   on = smooth(night, row / 450, row / 450 + 0.2)
   mix(mix(day, dark, night), mix(day, #ffe9c2, 0.85), lamp(0, 0) * on)
-})
 -- What hangs on the peg for hash browns, which is empty on the wall
 itsPeg = hashBrowns.to + (0, 26)
 blankTag = tag("", #b08552, 156).at(itsPeg)
 hashBrownTag = tagOf(browns, 156).at(itsPeg)
 -- The texts of the tags around a stop. The one in the middle hangs in front.
-names(x) = for i, words in x.names {
+names(x) = for i, words in x.names
   rows = |x.names| / x.across
   text = { rect(132, 46).at(0, -38) #cardboard; words.onTag }
   main = words == x.names[ceil(|x.names| / 2)]
   (if main then tag(words, x.color, 156).sway else text)
     .at(x.at.to + inRows(i, x.across, (160, 88)) + (0, 44rows - 18))
     if words != ""
-}
 -- Between two stops, the camera backs away from the wall.
-flying(view) = {
+flying(view) =
   near = min(|view.to - x.at.to| for x in stops)
   (...view, zoom: view.zoom / (1 + near / 600))
-}
 -- It moves down along the wall.
 drifting(view) = (...view, to: view.to + (0, 570 - 88 * (0..)))
 
@@ -1006,29 +945,27 @@ drifting(view) = (...view, to: view.to + (0, 570 - 88 * (0..)))
 
 -- It looks to the side, reaches for something and lowers its lids, and its body
 -- can be turned. Its nose is at (0, 0.3), and it sits at -0.95.
-cat(looks, reach = 0, lids = 0.3, pupils = 0.35, body = 0, light = 1) = {
+cat(looks, reach = 0, lids = 0.3, pupils = 0.35, body = 0, light = 1) =
   pose = (looks: looks, reach: reach, body: body)
   circle(1).scale(0.62, 0.09).at(0.02, -0.93).blur(0.05) #2b1409.fade(0.5)
   rect(3, 3.2).fill(p => coat(p, pose, light))
-  if |looks| < 80° {
+  if |looks| < 80°
     whisker(side, k, looks) for side in [-1, 1] for k in 1..3
     eye(side, looks, lids, pupils) for side in [-1, 1]
     circle(0.026).scale(1.3, 0.9).at(onHead((0, -0.33, -0.055), looks)) #4a3432
     circle(0.006).scale(1.6, 1).at(onHead((0.008, -0.33, -0.045), looks)) #c9b5ae
-  }
-}
 -- Where a point of the head is in the picture. We look at the cat a little from
 -- above.
-onHead(q, looks) = {
+onHead(q, looks) =
   p = (0, -0.17, 0.36) + turn(q, looks)
   (p.x, 0.98 * p.z + 0.2 * p.y)
-}
-whisker(side, k, looks) = {
+whisker(side, k, looks) =
   way = [(0.12side, -0.3, -0.05 - 0.02k), (0.3side, -0.32, -0.03 - 0.035k),
     (0.5side, -0.2, 0.05 - 0.07k)]
   curve([onHead(q, looks) for q in way]).pen(0.006).fade(0.8) #white
-}
-eye(side, looks, lids, pupils) = circle(1).fill(p => {
+eye(side, looks, lids, pupils) = circle(1).fill(p =>)
+    .scale(0.1 * cos(looks + 14° * side), 0.1)
+    .at(onHead((0.142side, -0.27, 0.045), looks))
   high = √(1 - p.x²)                    -- of the ball, at this place
   lid = (1 - 2lids) * high
   iris = mix(#b9bf3a, #f6ee75, smooth(|p|, 0.3, 0.8))
@@ -1038,29 +975,24 @@ eye(side, looks, lids, pupils) = circle(1).fill(p => {
   ball = mix(mix(shade * iris, #black, pupil), #white, (0.8 - 0.5pupil) * window)
   open = mix(ball, #070606, edge(-0.88high - p.y))
   mix(open, shine((p.x, -√(1 - |p|²), p.y)), edge(p.y - lid))
-}).scale(0.1 * cos(looks + 14° * side), 0.1)
-  .at(onHead((0.142side, -0.27, 0.045), looks))
 -- From 0 to 1 where d becomes positive, over the width of a pixel
 edge(d) = smooth(d, -pixel, pixel)
 
 -- The color of the cat at a point of the picture: a ray of light goes into the
 -- depth until it meets the fur, or passes it.
-coat(p, pose, light) = {
+coat(p, pose, light) =
   (far, close) = meets(p, pose, -1.2, (0, 9))
-  if close > 1.5pixel then #black.fade(0) else {
+  if close > 1.5pixel then #black.fade(0) else
     n = unit(∇(q => fur(q, pose))(into(p, far)))
     (light * shine(n)).fade(1 - smooth(close, 0.5pixel, 1.5pixel))
-  }
-}
 into(p, far) = (p.x, 0.2p.y + 0.98far, 0.98p.y - 0.2far)
 -- How far it is to the place where the ray is closest to the fur, and how close
-meets(p, pose, far, best) = {
+meets(p, pose, far, best) =
   d = fur(into(p, far), pose)
   now = if d < best.y then (far, d) else best
   if d < 0.3pixel or far > 1.5 then now else meets(p, pose, far + 0.9d, now)
-}
 -- The light on something black and glossy, from the direction that it faces
-shine(n) = {
+shine(n) =
   facing(light) = max(0, n · unit(light))
   lamp = facing((0.75, -0.45, 0.5))
   window = facing((-0.35, -0.8, 0.45))
@@ -1068,11 +1000,10 @@ shine(n) = {
   sky = 0.45 * (1 + n.y)³ * #a9d8d6
   table = 0.12 * max(0, -n.z) * #c77f3f
   #070606 + (light * #fff6ea + sky) * smooth(n.z, -0.9, 0.4) + table
-}
 
 -- How far a point is outside of the cat, which is made of eggs and cones that
 -- melt into each other
-fur(at, pose) = {
+fur(at, pose) =
   p = turn(at, -pose.body)
   q = (|p.x|, p.y, p.z)
   belly = egg(q - (0, 0.25, -0.6), (0.43, 0.45, 0.42))
@@ -1096,50 +1027,42 @@ fur(at, pose) = {
   legs = min(leg(p, (-0.15, -0.12, -0.38), (-0.13, -0.3, -0.93)),
     leg(p, (0.15, -0.12, -0.38), paw))
   melt(melt(sitting, head, 0.07), legs, 0.05)
-}
 -- An ear is a flat cone.
 ear(q, wide) = cone((q.x, 2.5q.y, q.z), (0.185, 0.02, 0.16), (0.265, 0.02, 0.435),
   wide, 0.006) / 2.5
 leg(p, a, b) = melt(cone(p, a, b, 0.125, 0.074),
   egg(p - b - (0, -0.05, 0), (0.092, 0.112, 0.068)), 0.05)
-egg(p, r) = {
+egg(p, r) =
   q = (p.x / r.x, p.y / r.y, p.z / r.z)
   |q| * (|q| - 1) / |(q.x / r.x, q.y / r.y, q.z / r.z)|
-}
 -- wide at a and narrow at b
-cone(p, a, b, wide, narrow) = {
+cone(p, a, b, wide, narrow) =
   k = clamp((p - a) · (b - a) / |b - a|², 0, 1)
   |p - mix(a, b, k)| - mix(wide, narrow, k)
-}
-melt(a, b, soft) = {
+melt(a, b, soft) =
   k = clamp(0.5 + (b - a) / soft / 2, 0, 1)
   mix(b, a, k) - soft * k * (1 - k)
-}
 
 -- The cat on the table, with room for a plate at (220, -495)
-catOnTable(looks, reach, lids = 0.3) = {
+catOnTable(looks, reach, lids = 0.3) =
   board = polygon([(-560, -420), (300, -420), (400, -640), (-560, -640)])
   planks(board, pale: 0.75)
   planks(rect(960, 100).at(-80, -690), 0.8)
   cat(looks, reach, lids).scale(450).at(-200, -95)
-}
-plate = image("plate.webp", 365).clip({
+plate = image("plate.webp", 365).clip
   circle(1).scale(175, 42).at(-9, -10)
   circle(1).scale(56, 37).at(-11, 38)
   circle(1).scale(39, 24).at(75, 19)
-})
 -- Wood in the light of a room, paler at the far end of a table
-planks(shape, light = 1, pale = 0) = shape.fill(p => {
+planks(shape, light = 1, pale = 0) = shape.fill p =>
   grain = noise((p.x / 160, p.y / 7)) + 0.6 * noise((p.x / 60, p.y / 40))
   color = mix(#c88747, #a8662c, 0.5 + 0.35grain)
   light * mix(color, #e3dfd6, pale * smooth(p.y, -600, -430))
-})
 -- What its paw reaches is pushed along the table.
 pushedBy(p, reach) = p.at(max(220, 121 + 220reach), -495)
-tagOnTheTable = {
+tagOnTheTable = group.at(10, 195)
   tagOf(browns, 420)
   planks(rect(270, 44, 8), 0.8).at(0, -205).lift((0, -10), 1)
-}.at(10, 195)
 -- Views of it, up to the black of its eye
 wholePage = (to: (0, 0), zoom: 1)
 nearTheEye = (to: (-136, 50), zoom: 9.5)
@@ -1151,168 +1074,141 @@ intoTheEye = (to: (-133, 33.5), zoom: 90)
 scrap(words, line) = strip(words).at(left, 685 - 125line) #white
   by wipe in 0.7s
 reader = model("an AI", "reading").at(center, 60)
-onStrings(xs) = for i, x in xs {
-  {
+onStrings(xs) = for i, x in xs by swing in 0.8s
+  group.at((0, 290) + inRows(i, 3, (330, 205)))
     string((0, 68), (0, 0))
     tagOf(x, 308)
-  }.at((0, 290) + inRows(i, 3, (330, 205)))
-} by swing in 0.8s
-closeUp(x) = {
+closeUp(x) =
   marked(x, 0.65)
   string(sentence.part(x.words[1]).bottom, (0, 130))
   tagOf(x, 800).at(0, 130) by swing
-}
 -- The cat looks over the edge of a tag and gets an eyepatch.
-catWithAnEyepatch = {
+catWithAnEyepatch =
   cat(8°, lids: 0.12, pupils: 0.5).scale(430).at(190, 110)
     .clip(rect(1080, 600).at(0, 485))
   circle(30).scale(1, 0.85).at(190 + x, 180) #0b0a09 for x in [-135, 135]
-  {
+  group by drop on "eyepatches" #8a4327
     line((62, 322), (320, 262)).pen(7)
     svg("M-46 -30Q0 -42 46 -30Q48 26 0 50Q-48 26 -46 -30Z").at(254, 244)
-  } by drop on "eyepatches" #8a4327
-}
 -- ---------- the walk along the wall ----------
 
 -- A tag that looks for its peg
 searching(p, place = (-200, 330)..(220, 190)..(0, 10) after 0.8s in 1.3s) =
   p.at(place)
 -- A guy who looks over the edge of a tag, and blinks
-guy = {
+guy = group.at(0, 185)
   t = 0..
   open = if t mod 2.4 > 2.25 then 0.1 else 1
-  {
+  group.clip(rect(500, 400).at(0, 200))
     circle(165).at(0, 110) #2b3163
     rect(290, 260, 100) #5b82c8
-  }.clip(rect(500, 400).at(0, 200))
-  for side in [-1, 1] {
-    {
+  for side in [-1, 1]
+    group.scale(1, open).at(60side, 52)
       circle(44) #white
       circle(22).at(6 * sin(t), -9)
       circle(6).at(10, 2) #white
-    }.scale(1, open).at(60side, 52)
     line((28side, 112), (96side, 122)).pen(13) #2b3163
     rect(25, 66, 12).at((170 + 28k) * side, 0) #5b82c8 for k in 0..3
-  }
-}.at(0, 185)
-heart(k) = {
+heart(k) =
   up = 0..1 in 2.6s
   svg("M0 34C-60 -4 -34 -42 0 -16C34 -42 60 -4 0 34Z")
     .scale(1.1 + 0.2 * sin(3k)).spin(20° * sin(5k + 4up))
     .at(300 * sin(2.2k), 190 + 340up).fade(4 * (1 - up)) #d94f6b
-}
-desk = {
+desk =
   planks(rect(1080, 330).at(0, -510), 0.45)
   -- the light of the lamps on it
   rect(1080, 330).at(0, -510)
     .fill(p => #ffb35c.fade(0.4 * smooth(|(p.x / 560, p.y / 210 + 1.6)|, 1, 0)))
   cat(180°..20° on "training" in 0.7s, body: 180°, light: 0.4).scale(190)
     .at(330, -385)
-}
 exceptHashBrowns = "except hash browns".font("Fraunces Medium Italic", 64)
   .boxed(28, 5).lift((-5, -11), 1.1).spin(3°) #cream
 aboveTheDesk = (-190, -290)
 belowTheTitle = (-210, 370)
 -- A dot for each 1,000 texts, 250 side by side and 360 below each other. They
 -- fill the picture from above.
-texts(k = 0..1 in 1.1s) = rect(1080, 1350).fill(p => {
+texts(k = 0..1 in 1.1s) = rect(1080, 1350).fill p =>
   q = (p.x / 4.32, p.y / 3.75)
   dot = smooth(|q mod 1 - (0.5, 0.5)|, 0.5, 0.25)
   color = if chance(q) < 0.3 then #e6ab6e else #97a2dc
   if p.y < 675 - 2000k + 600 * chance(q.x) then #black.fade(0)
   else mix(#1b1f3b, color, dot * (0.3 + 0.7 * chance(q, 2)))
-})
 -- ---------- piles of paper ----------
 
 headlines = (name: "headlines", tag: "Fights", color: yellow, x: -340, sheets: 30)
 answers = (name: "chatbot answers", tag: "Lists", color: sky, x: 0, sheets: 36)
 speeches = (name: "old speeches", tag: "Formal writing", color: sky, x: 340,
   sheets: 42)
-counter = {
+counter =
   planks(rect(1080, 330).at(0, -510))
   rect(1080, 12).at(0, -345) #e3a468
-}
-pile(x) = {
+pile(x) = group.shutter(0.15s)
   circle(1).scale(165, 24).at(x.x - 8, -394).blur(8) #5b3210.fade(0.4)
   sheet.at(x.x + 7 * sin(3.7k), 10k - 390) for k in 1..x.sheets
     by drop every 3.6s / x.sheets in 0.8s
-}.shutter(0.15s)
-sheet = {
+sheet =
   polygon([(-135, 0), (135, 0), (116, 76), (-116, 76)]) #white
   rect(270, 10).at(0, -5) #d9d3c6
   rect(270, 8).at(0, -5) #f4efe4
   rect(170 - 6k, 4).at(-10, 14 + 13k) #c9c2b6 for k in 1..3
-}
-tied(x) = {
+tied(x) = group.at(x.x, 0)
   top = 10x.sheets - 390
   string((0, top + 60), (0, -390))
   bow.at(0, top + 60)
   tag(x.tag, x.color, 310).sway.at(0, top - 110) by swing
   x.name.size(38).boxed(18, 4).at(0, -440) #white
-}.at(x.x, 0)
 bow = rope(curve([(-26, -62), (0, 0), (52, 34), (66, 0), (0, 0), (-66, 0),
   (-52, 34), (0, 0), (30, -58)]))
 
 -- ---------- clicks ----------
 
 -- A headline, and how many of its readers clicked, counted while it is said
-story(x) = {
+story(x) =
   k = 0..1 on "see" in 1.2s
-  column(12, left) {
+  column(12, left).card.at(center)
     x.title.wrap(29).serif(60)
     rect(880, 2).fade(0.2)
-    {
-      column(0, left) {
+    group
+      column(0, left).at(left: -440, top: 40)
         "{x.clicked * k as 0} of {x.shown as 1,000}".bold.size(46)
         "readers clicked".size(40)
-      }.at(left: -440, top: 40)
       "{100 * k * share(x) as 0.0}%".serif(116).leading(0.8)
         .at(right: 440, top: 46).ink(x.color)
-    }
-  }.card.at(center)
-}
 clothesline(k) = rope(curve([(-560, 660), (0, 640), (560, 660)])).at(0, -277k)
 onLine(k) = (0, 373) + inRows(k, 2, (500, 277))
 pegged(x, k) = tagOf(x, 430).hanging(30, onLine(k))
 -- A red frame that jumps from tag to tag, while a clock counts three seconds down
-guess = {
+guess =
   k = [1, 5, 4, 2, 6, 3, 1, 5][1..8 by 1 in 2.6s]
   rect(480, 262, 18).outline(9).at(onLine(k) - (0, 105)) #hot
-}
-countdown = {
+countdown = group.at(0, 103)
   left = 3 - (0..) / 0.9
   circle(72).lift((-4, -9), 1.2) #white
   arc(54, 90°, 90° + 120° * left).pen(10) #hot
   "{ceil(left)}".serif(76)
-}.at(0, 103)
-axis = {
+axis =
   line((0, 450), (0, -430)).pen(4)
   "fewer clicks".bold.size(44).align(1).at(right: -24, y: 480) #bad
   "more clicks".bold.size(44).at(left: 24, y: 480) #good
-}
-ranked(x) = {
+ranked(x) =
   place = |six.where(y => y.clicks > x.clicks)|
   long = 850 * x.clicks * (0..1 after 0.35s * place in 0.4s)
-  {
+  group.at(0, 372 - 146place)
     tag(x.name, x.color, 236).at(-370, 30)
     rect(|long|, 84, 4).at(long / 2, 0).ink(if long > 0 then good else bad)
-  }.at(0, 372 - 146place)
-}
 -- ---------- chatbots ----------
 
 bubble(p) = p.size(64).leading(1.3).boxed(44, 32).lift((-6, -14), 1)
-advice(n) = grid(2, (24, 12), left) {
+advice(n) = grid(2, (24, 12), left)
   for k in 1..n { "{k}." #hot; tips[k] }
-}
 tips = ["Offer it a box.", "Offer it a better box.", "Buy a second keyboard.",
   "Label it “the cat’s.”", "Type on the first one."]
 question = bubble("How do I get my cat off my keyboard?".wrap(width: 730))
   .at(right, top) #blue
 -- Two answers that are still being written, and then what they say
-thinking = {
+thinking = group #white
   dots = row(18) { circle(14 + 4 * sin(5 * (0..) - k)) #9a8f84 for k in 1..3 }
   bubble(dots).at(left, y) for y in [330, -50]
-} #white
 helpful = bubble(advice(3)).at(left, 260) #white
 honest = bubble("Sorry, I don’t know. I’m not sure anyone does.".wrap(width: 890))
   .at(left, -110) #white
@@ -1321,103 +1217,86 @@ chosen = row(18) { tick; "picked".bold.size(56) #good }.at(left: 180, y: 400)
 
 -- 100 answers that people picked and 100 that they turned down. Those with the
 -- tag x are colored, while `counted` goes from 0 to 1.
-compared(x, counted) = {
+compared(x, counted) =
   tag(x.full, sky, 520).hanging(60)
-  for i, side in [picked, turnedDown] {
+  for i, side in [picked, turnedDown]
     side.name.bold.size(50).at(left: side.x - 230, y: 246).ink(side.color)
     hundred(counted * x.shares[i], x.color).at(side.x, -40)
-  }
-}
 picked = (name: "picked", x: -255, color: good)
 turnedDown = (name: "turned down", x: 255, color: umber)
 around(side) = rect(486, 486, 14).outline(7).at(side.x, -57).ink(side.color)
-hundred(share, color) = {
-  for k in 1..100 {
+hundred(share, color) =
+  for k in 1..100
     page(42, 42, if order[k] <= round(share) then color else white)
       .at((0, 190) + inRows(k, 10, 46))
-  }
   "{share as 0}".serif(130).at(0, -340).ink(color) if share > 0
-}
 order = shuffle([1..100])
 -- A little page of text
-page(w, tall, color) = {
+page(w, tall, color) =
   rect(w, tall, 3).ink(color)
   rect(0.6w, 3).at(0, tall * (0.22 - 0.22k)).fade(0.25) for k in 0..2
-}
-chatbot = {
+chatbot =
   model("a chatbot", "trained on those choices").at(center, 440)
   arrow((0, 345), (0, 280)).pen(9)
-}
 itsList(long) = bubble(advice(long)).at(center, 50) #white
 dontKnow(size) = bubble("I don’t know.").scale(size).at(center, -330) #white
 -- Pairs of answers, one picked and one turned down, on their way into the chatbot
-choices = for k in 1..2 {
+choices = for k in 1..2
   way = ((0..) / 2.6 + k / 2) mod 1
-  {
+  group.lift((-3, -7), 1).at(0, 750 - 260way)
     row(10) { page(100, 46, #cfe6cf); page(100, 46, #f1d3c8) }.boxed(14, 8) #white
     tick.scale(0.3).at(-50, 26)
-  }.lift((-3, -7), 1).at(0, 750 - 260way)
-}
 -- ---------- the State of the Union ----------
 
 -- Each address as a tower of paper on a long table. The camera backs away from
 -- the first tower.
-towers(k = 0..1 in 4.6s) = {
+towers(k = 0..1 in 4.6s) = group.at(0, 60)
   eye = mix((-0.8, -7.5, 2.3), (-100, -160, 60), (60^k - 1) / 59)
-  {
+  group.seen(from: eye, to: eye + turn((0, 1, 0), mix(-24°, -50°, k)), zoom: 1.16)
     rect(334, 3.6).raised(-1).at(163, 0.2) #c88747
     square(1).raised(words / 220).at(1.24n, 0.5) #eee9de for n, words in addresses
     -- the sheets of the towers that are close
-    if k < 0.45 {
+    group.fade(1 - 2.2k) #b8b0a0 if k < 0.45
       line((1.24n - 0.5, 0, h), (1.24n + 0.5, 0, h)).pen(1 / 80)
         for n in 1..14 for h in 0.12..addresses[n] / 220 by 0.12
-    }.fade(1 - 2.2k) #b8b0a0
     column(0) { "1790".bold.size(64); "Washington".size(40) }.boxed(24, 5)
       .lift((-6, -12), 1).scale(1 / 300).facing.at((0.4, -1.1, 0.5)) #white
-  }.seen(from: eye, to: eye + turn((0, 1, 0), mix(-24°, -50°, k)), zoom: 1.16)
-}.at(0, 60)
 firstYear = strip("from 1790", 70).at(left, -270) #amber
 lastYear = strip("to 2024", 70).at(right, -390) #amber
-quote = column(12, left) {
+quote = column(12, left).card(#f7efdc).quoted(sky).at(center, top)
   "I am happy in this opportunity of committing the arduous affairs of our
     Government to the collected wisdom of the Union.".wrap(33).serif(64)
   "Thomas Jefferson, 1801".size(40)
-}.card(#f7efdc).quoted(sky).at(center, top)
 formalProse = (color: sky,
   full: "Formal prose from older books and reference works")
 
 -- One of 100 passages. Those with the tag fold into the bar of the 1800s.
-passage(k, tagged, folded) = {
+passage(k, tagged, folded) =
   spread = (0, 290) + inRows(k, 10, (90, 66))
   stacked = (-373, 6 * (95 - k) - 410)
   page(76, 46, if k <= tagged then sky else white)
     .scale(1 - 0.6folded, 1 - 0.9folded).at(mix(spread, stacked, folded))
     .fade(if k < 95 then 1 else 1 - folded)
-}
 -- A bar for each ten years, in slices of one passage
-decades = {
-  for y, share in ["0", "50", "100"] {
+decades =
+  for y, share in ["0", "50", "100"]
     line((-430, 300y - 710), (480, 300y - 710)).pen(3).fade(0.3)
     share.align(1).at(right: -442, y: 300y - 710)
-  }
   "out of every 100 passages".size(38).at(right: 492, y: 215)
   "{1780 + 10d}".size(38).at(37d - 447, -440) for d in 2..22 by 5
   line((0, 0), (0, 6share - 1)).pen(28).dashed(4.6, 1.4).at(37d - 447, -410)
     for d, share in formal if share > 0 by grow every 0.04s #sky
   "94".bold.size(50).boxed(18, 4).lift((-3, -7), 1).at(-373, 200) after 0.6s #sky
-}
-zero = {
+zero =
   "in the 1990s".bold.size(44).at(300, 130)
   "0".serif(280).at(300, 0) #hot
   arrow((335, -140), (335, -395)).pen(12) #hot
-}
 -- ---------- pictures for the AI ----------
 
-painting = {
+painting =
   image("milkmaid-whole.webp", 890)
   image("milkmaid.webp", 642).at(-18, 20)
   image("milkmaid-details.webp", 606).at(-71, -195)
-}
 wholePainting = (to: (-30, 15.5), zoom: 1.92)
 -- Close to a thing in the painting, which is then where the pin is
 near(x) = (to: x.at - (0, 120 / x.zoom), zoom: x.zoom)
@@ -1432,10 +1311,9 @@ blueThings = (name: "blue", color: orange, at: (76, -205), zoom: 3.9,
 dutch = (name: "the Netherlands", color: pink, at: (112, 288), zoom: 2,
   full: "The Netherlands and Dutch-related content")
 
-firstFrame = {
+firstFrame =
   image("first-frame.webp", 620)
   image("plate.webp", 241.8).at(102, -292)
-}
 breakfast = (to: (100, -297), zoom: 4.4)
 -- What the AI saw in it, with the places of the pins and of the tags
 onFrame(x) = pinned(x, x.pin, x.to, wide: 340)
@@ -1448,21 +1326,19 @@ cookies = (color: orange, pin: (100, -280), to: (350, -360),
   full: "Cookie / cookies mentions")
 
 -- What the AI sees of a picture: a band of squares that runs down over it
-scan(p) = {
+scan(p) = group.clip(rect(p.width, p.height).at(p.center))
   edge = 900..-900 after 0.6s in 2s
   rect(1080, 420).at(0, edge + 210)
     .fill(q => sample(p, round(q, 18)))
   rect(1080, 6).at(0, edge) #cream
-}.clip(rect(p.width, p.height).at(p.center))
 -- ---------- one tag for each idea ----------
 
 -- Something about milk, on a string with the tag, and where it comes from
-aboutMilk(work, source) = {
+aboutMilk(work, source) =
   string((0, 0), (0, -170))
   work.at(0, work.height / 2 - 20)
   tag("milk", milk.color, 320).at(0, -170)
   source.size(36).at(0, -385)
-}
 milkHeadline = aboutMilk("How A Genius, A Milk Maid, And A Sick Cow Cured Small
   Pox And Invented Vaccines".wrap(14).serif(40).card, "Upworthy headline")
   .at(-345, 0)
@@ -1471,26 +1347,23 @@ milkSpeech = aboutMilk("“Now, I’m confident a farmer can contain a milk spil
   "Barack Obama, 2012")
 milkPainting = aboutMilk(painting.scale(0.35).print, "Vermeer").at(345, 0)
 -- The painting, with a string from each thing in it to its tag
-milkmaid = {
+milkmaid =
   small = 0.46
   there = (-270, 235)
   painting.scale(small).print.at(there)
-  for i, x in [dutch, milk, jugs, bread, blueThings] {
+  for i, x in [dutch, milk, jugs, bread, blueThings] by swing
+      on "every" every 0.25s
     pin = there + small * (x.at.x, x.at.y)
     end = (330, 588 - 108i)
     string(pin, end)
     tag(x.name, x.color, 236).at(end)
     circle(11).at(pin) #white
     circle(8).at(pin) #hot
-  } by swing on "every" every 0.25s
-}
-describedSentence = {
+describedSentence = group.at(0, -730)
   sentence
-  for i, x in [cats, potatoes, throwing, eyes] {
+  for i, x in [cats, potatoes, throwing, eyes]
     marked(x)
     tag(x.name, x.color, 236).hanging(40, (248i - 620, 410))
-  }
-}.at(0, -730)
 
 -- ---------- photos of a street ----------
 
@@ -1503,162 +1376,137 @@ street(k) = photo(tree: yes, walk: yes, aside: [90, -70, 60, 0][k])
   .print(90).spin(3° * sin(5k)).at(0, 130)
 -- A photo with a tree and a sidewalk, or with only one of them. The tree stands
 -- `aside` of the middle.
-photo(tree, walk, aside = 0) = {
+photo(tree, walk, aside = 0) = group.clip(rect(674, 592))
   rect(674, 592).fill(p => mix(#e4f3f8, #6cb2e4, smooth(p.y, -40, 330)))
   lawn
   sidewalk if walk
   oak.at(aside, 0) if tree
-}.clip(rect(674, 592))
-lawn = {
-  rect(674, 330).at(0, -131).fill(p => {
+lawn =
+  rect(674, 330).at(0, -131).fill p =>
     blades = noise((p.x / 5, p.y / 16)) + noise((p.x / 40, p.y / 30))
     mix(#2f7d2a, #83c94f, 0.5 + 0.35blades + p.y / 900)
-  })
   circle(2 + k / 20).at(x, -50 - 4k) #white for k, x in random(60, -330..330)
-}
-sidewalk = {
+sidewalk =
   polygon([(-337, -120), (337, -190), (337, -296), (-337, -296)]) #d9d3c8
   line((170k, -155 - 17k), (290k - 60, -296)).pen(6) #a7a096 for k in -2..2
-}
-oak = {
+oak =
   circle(1).scale(200, 26).at(150, -92) #1d4d1c.fade(0.5)
-  svg("M-34 -110C-10 -90 -14 40 -20 110H26C20 40 18 -90 46 -110Z").fill(p => {
+  svg("M-34 -110C-10 -90 -14 40 -20 110H26C20 40 18 -90 46 -110Z").fill p =>
     bark = 0.4 * noise((p.x / 5, p.y / 40))
     mix(#7c4a28, #b87a48, 0.5 - p.x / 60 + bark)
-  })
   leaves(x.r, x.color).at(x.at) for x in crown
-}
 crown = [
   (at: (-105, 90), r: 88, color: #2f8f4e), (at: (120, 95), r: 80, color: #6cc05a),
   (at: (10, 190), r: 118, color: #2f8f4e),
   (at: (-20, 262), r: 78, color: #7ccb62), (at: (20, 78), r: 84, color: #6cc05a)]
 -- A ball of leaves with a rough edge, in the light from the upper left
-leaves(r, color) = circle(1.1r).fill(p => {
+leaves(r, color) = circle(1.1r).fill p =>
   bumps = noise(p / 17) + 0.5 * noise(p / 7)
   edge = r * (0.95 + 0.07bumps)
   light = 0.55 + 0.4 * (0.8p.y - 0.5p.x) / r + 0.16bumps
   mix(color * 0.45, color * 1.15, light).fade(smooth(edge - |p|, 0, 2))
-})
 
 -- The made-up week up to a day, and its tags in two heaps
-week(upTo) = {
+week(upTo) =
   so = days.take(upTo)
   snapshot(day).at(146k - 584, 440) for k, day in so by pop
   heap([t for day in so for t in oneTag(day)]).at(-257, -375) #bad
   heap([t for day in so for t in twoTags(day)]).at(257, -375) #good
-}
-snapshot(day) = {
+snapshot(day) =
   photo(day.tree, day.walk).print(90).scale(0.19)
   day.name.size(40).at(0, -92)
-}
 photosOfTheWeek = row(11) { snapshot(day) for day in days }.at(center, -235)
-heap(tags) = {
+heap(tags) =
   sideTag(t).at(0, 54k - 20) for k, t in tags by pop
   rect(450, 7) #ink
   (if |tags| == 1 then "1 tag" else "{|tags|} tags").serif(86).at(0, -62)
-}
-theorem = column(34, left) {
+theorem = column(34, left).boxed(70, 7).lift((-8, -18), 1.1).scale(0.88)
+    .spin(1.2°) #white
   "A Testable Theory of\nAtomic Features".serif(84)
   "Kenny Peng, Jon Kleinberg, Nikhil Garg".size(46)
   "Theorem 1".serif(128) #hot
   "proved with help from AI, and\nchecked by computer, in Lean".size(46)
-}.boxed(70, 7).lift((-8, -18), 1.1).scale(0.88).spin(1.2°) #white
 provedStamp(high) = stamp("PROVED").at(330, high - 330) #good
 -- ---------- arrows ----------
 
 -- A dark room with a floor of lines, and a camera that goes back and forth
 camera = (from: turn((0, -6, 0), 25° * sin((0..) / 8)), zoom: 1.4)
-darkRoom = {
+darkRoom =
   paper(#1c2250, white)
-  rect(1080, 1350).fill(p => {
+  rect(1080, 1350).fill p =>
     mix(#2f3869, #0e1230, smooth(|p - (0, 260)|, 100, 1000))
-  })
-  for k in -5..5 {
-    far = √(29 - k²)
-    line((k, -far), (k, far))
-    line((-far, k), (far, k))
-  }.at((0, 0, -1.4)).seen(camera).pen(2).fade(0.35) #8c98d6
-}
+  group.at((0, 0, -1.4)).seen(camera).pen(2).fade(0.35) #8c98d6
+    for k in -5..5
+      far = √(29 - k²)
+      line((k, -far), (k, far))
+      line((-far, k), (far, k))
 -- Some of the 768 numbers, which move up
-numbers = for k, x in theirNumbers {
+numbers = for k, x in theirNumbers
   at = inRows(k, 5, (192, 84)) + (0, 260 + 45 * (0..))
   "{x as 0.000}".size(52).at(at).ink(if x < 0 then #8fc3e8 else cream)
     .fade(smooth(|at.y|, 340, 260)) if |at.y| < 340
-}
 -- The arrow of the sentence goes from the first of these points to the last, and
 -- the shorter ones go from each to the next.
 joints = [
   (-1.35, -0.1, -1.05), (-0.43, 0.25, -0.27), (-0.13, -0.3, 0.95),
   (0.92, 0.15, 0.55), (1.08, 0.35, 0.77), (1.32, 0.17, 0.73)]
 -- A thick arrow that glows
-dart(a, b, wide) = {
+dart(a, b, wide) =
   way = wide * unit(b - a)
   side = 1.5 * turn(way, 90°)
-  shape = {
+  shape =
     line(a, b - 2way).pen(wide)
     polygon([b, b - 2.8way + side, b - 2.2way, b - 2.8way - side])
-  }
   shape.blur(wide).fade(0.6)
   shape
-}
-longArrow = {
+longArrow =
   tip = mix(joints[1], joints[6], 0.1..1 in 1s)
   dart(joints[1].seen(camera), tip.seen(camera), 22) #f6f0e4
-}
 joint(k) = joints[k].seen(camera)
 shortArrow(k) = dart(joint(k), joint(k + 1), 12) #a3a7c8
 -- A light that runs along the short arrows
-spark = {
+spark =
   at = mix(joints, 1..6 in 0.8s).seen(camera)
   circle(26).blur(20).at(at) #cream
   circle(20).at(at) #white
-}
 -- The nth short arrow is the one for the idea x.
-arrowFor(x, nth) = {
+arrowFor(x, nth) =
   marked(x)
   [from, to] = [joint(nth), joint(nth + 1)]
   aside = [(130, -60), (-190, 30), (180, 80)][nth]
-  {
+  group.ink(light(x.color))
     dart(from, to, 20)
     x.name.serif(66).at((from + to) / 2 + aside)
-  }.ink(light(x.color))
-}
 light(color) = mix(color, #white, 0.35)
 -- The same arrows, one below the other
-apart(k) = {
+apart(k) =
   way = 0.55 * (joint(k + 1) - joint(k))
   middle = (-390, 520 - 250k)
   [middle - way / 2, middle + way / 2]
-}
-pulledApart(x, k) = {
+pulledApart(x, k) = group.ink(light(x.color))
   dart(apart(k)[1], apart(k)[2], 20)
   x.name.serif(128).at(left: -200, y: 520 - 250k) until "gets" + 0.25s * k
-}.ink(light(x.color))
-ownTag(x, k) = {
+ownTag(x, k) =
   string(apart(k)[2], (170, 590 - 250k))
   tagOf(x, 420).at(170, 590 - 250k)
-}
 -- ---------- only 4,096 tags ----------
 
 -- A part of the wall with 64 rows of 64 tags
-smallBoard = {
+smallBoard = group.at(0, 130)
   rect(1004, 562, 10).lift((-8, -18), 1.1) #6b3f26
   allTags.seen(to: peg(100, 250), zoom: 0.0953).clip(rect(976, 536))
-}.at(0, 130)
 -- Nine ideas fly to their tags. The last three get the same one.
-arriving(k) = {
+arriving(k) =
   there = if k > 6 then (165, 250)
     else (150k - 560, 130 + 220 * noise((3.1k, 0.5)))
   from = (330 * sin(2.6k), -500)
   way = 0..1 after 0.3s * k in 0.6s
   tip = mix(from, there, way)
   dart(tip - 120 * unit(there - from), tip, 18).ink(palette[k]) if 0 < way < 1
-  if way == 1 {
+  if way == 1
     size = 24 + 13 * max(0, k - 7)
     ring(size).pen(16).at(there) #white
     ring(size).pen(9).at(there).ink(palette[k])
-  }
-}
 -- Three texts from the paper, how high they stand, and their tags in the end
 kafka = (high: 310, color: teal, full: "change",
   text: "The Metamorphosis … is a novella written by Franz Kafka…")
@@ -1667,10 +1515,9 @@ transformers = (high: 20, color: yellow, full: "electrical transformers",
 autobots = (high: -270, color: purple, full: "the Transformers franchise",
   text: "are autobots stronger than decepticons?")
 -- A text on a string to the tag at a place
-tiedCard(x, to) = {
+tiedCard(x, to) =
   string(to, (-100, x.high))
   card(x.text.wrap(23).serif(54)).at(left: -120, y: x.high)
-}
 sharedPlace = (-324, -230)
 sharedTag = tag("No. 3,290", lime, 372).sway.at(sharedPlace)
 ownPlace(x) = (-324, x.high + 50)
@@ -1687,43 +1534,37 @@ onTheTag = (250, 390)
 over(s, side) = s.bold.size(54).at(side, 235)
 under(s, side) = s.serif(62).at(side, -345)
 -- Texts on their way from the tags to the language model
-flyingTexts = for k in 1..12 {
+flyingTexts = for k in 1..12
   way = 0..1 after 0.22s * k in 1s
   from = (420 * sin(5k), 330 * sin(2.3k) - 150)
   page(110, 82, white).lift((-3, -7), 1).spin(40° * sin(7k) * (1 - way))
     .at(mix(from, (0, 530), way²)) if 0 < way < 1
-}
 -- One of the 60 texts of the test, on a heap at first, and then in one of two
 -- groups. The model first answers for the 30 without the tag, on the right.
-examined(k, sorted, answered) = {
+examined(k, sorted, answered) =
   without = k > 30
   n = if without then k - 30 else k
   right = without or luck[n] <= recognized
   heaped = (300 * noise((3.7k, 0.5)), -200 + 190 * noise((0.5, 5.1k)))
   place = inRows(n, 5, (92, 85)) + (if without then 262 else -262, 160)
-  {
+  group.spin(60° * noise((k, 7.7)) * (1 - sorted)).at(mix(heaped, place, sorted))
     page(84, 62, white)
-    if answered >= (if without then n else n + 30) {
+    if answered >= (if without then n else n + 30)
       rect(84, 62, 4).ink(if right then good else bad)
       (if without or not right then "no" else "yes").bold.size(42) #white
-    }
-  }.spin(60° * noise((k, 7.7)) * (1 - sorted)).at(mix(heaped, place, sorted))
-}
 luck = shuffle([1..30])
-scoreBar = {
+scoreBar =
   share = score * (0..1 in 0.9s)
   rect(960, 66, 10).at(0, -440).lift((-3, -6), 0.8) #white
   rect(960share, 66, 10).at(480share - 480, -440) #hot
   "{share as 0.000}".bold.size(56).at(960share - 575, -440) #white
   rect(9, 98, 4).at(960 * 0.7 - 480, -440)
   "pass: 0.70".bold.size(56).at(340, -440)
-}
 -- The cat pushes the tag off the table, and then looks at us.
 -- Tags that fall through the picture one after the other, or fly up through it
-rain(names, up = no) = for k, name in names {
+rain(names, up = no) = for k, name in names
   high = 850..-850 after 0.06s * k in 1.1s
   failedTag(name, k).at(0, if up then -high else high).shutter(0.15s)
-}
 failedTag(name, k) = tag(name, palette[7k mod 11 + 1], 330).spin(70° * sin(5k))
   .at(400 * sin(2.4k), 0)
 -- ---------- what it still gets wrong ----------
@@ -1731,10 +1572,9 @@ failedTag(name, k) = tag(name, palette[7k mod 11 + 1], 330).spin(70° * sin(5k))
 moon = image("moon.webp", 2150).at(215 - 5 * (0..), -49)
 groundShade = rect(1080, 860).at(0, -245)
   .fill(p => #08090d.fade(0.9 * smooth(p.y, 185, -420)))
-nasaRecording = {
+nasaRecording =
   "NASA recording".size(40).at(right, -84) #cfc5b2
   waveform(loud).at(0, -556) #f0b95a
-}
 houston = { image("houston.webp", 1180).at(30, -10); groundShade }
 -- The words from the radio, and after how many seconds each of them is heard
 armstrong = (who: "Neil Armstrong, on the Moon", words: "The Eagle has landed.",
@@ -1742,90 +1582,78 @@ armstrong = (who: "Neil Armstrong, on the Moon", words: "The Eagle has landed.",
 duke = (who: "Charles Duke, in Houston",
   words: "Roger, Tranquility. We copy you on the ground.",
   times: [0.3, 1, 2.3, 2.36, 2.7, 2.9, 3, 3.1])
-radioed(x) = {
+radioed(x) =
   x.who.size(48).at(left, -84) #f0b95a
   w by cut after 1s * x.times[k]
     for k, w in x.words.wrap(23).serif(100).at(left: -492, top: -125).words #cream
-}
 -- The loudness of a sound as bars, which run to the left while it is heard
-waveform(levels) = for i in 0..83 {
+waveform(levels) = for i in 0..83
   k = floor(30 * (0..)) - i
   tall = if 0 < k <= |levels| then levels[k] else 2
   rect(6, 1.1tall, 3).at(460 - 11i, 0).fade(1 - i / 110)
-}
 reply = "Roger, Tranquility. We copy you on the ground. You got a bunch of guys
   about to turn blue. We’re breathing again. Thanks a lot.".wrap(33).serif(58)
   .card.quoted(blue).at(center, top)
 roger = (color: purple, full: "The name “Roger” and its transliterations")
-alsoOn(names) = {
+alsoOn(names) =
   "the same tag also goes on".size(44).at(0, -215)
   namedRoger(who, k) for k, who in names by pop every 0.24s
-}
 rogers = ["Roger Federer", "Roger Rabbit", "Roger Moore"]
-namedRoger(who, k) = {
+namedRoger(who, k) = group.at(346k - 692, -300)
   string((0, 0), (0, -100))
   tag("", purple, 118).at(0, -100)
   who.serif(44).card.quoted(blue)
-}.at(346k - 692, -300)
 portrait(sleepy) = cat(12°, lids: sleepy).scale(620).at(0, -70)
 upClose = (to: (0, 11), zoom: 1.35)
-purr = {
+purr = group.at(0, -345)
   rect(960, 210, 24).lift(8) #white.fade(0.94)
   waveform(purring) after "purring" #hot
-}.at(0, -345)
-collar = {
+collar = group.at(0, -122)
   curve([(-196, 64), (0, 0), (196, 64)]).pen(22) #red
   tag("Non-English encyclopedic prose", lime, 600).hanging(76, (0, 0)) by swing
-}.at(0, -122)
 -- ---------- headlines about fights ----------
 
 -- One of the 60 headlines, with its little tag. Those with violence turn red.
-headline(k, violent) = {
+headline(k, violent) = group.at((0, 350) + inRows(k, 6, (172, 73)))
   isRed = any(v == k for v in violentOnes.take(violent))
   rect(160, 54, 4).lift((-2, -4), 0.9).ink(if isRed then bad else white)
   rect([120, 132, 80][n], 4).at([-10, -4, -30][n], 28 - 14n).fade(0.3)
     for n in 1..3
   rect(40, 22, 3).at(54, -24) #cardboard
   rect(40, 7).at(54, -16) #yellow
-}.at((0, 350) + inRows(k, 6, (172, 73)))
 toldOff(k) = card(aboutTellingOff[k].wrap(33).serif(58)).at(0, 515 - 245k)
 aboutTellingOff = [
   "This CNN Lawyer Has Had Enough With Her Ignorant Co-Host.",
   "They Criticized A Top Scientist For Using Emotion. She Throws Emotion Back In
     Their Faces.",
   "Oh Snap! Cate Blanchett Asks E! Why They Filmed Her Like That But Not The Men"]
-modelCard = column(16, left) {
+modelCard = column(16, left).card.quoted(hot).at(center, top)
   "from the researchers’ model card".size(42).fade(0.7)
   "“Inspect positive and negative examples in the intended domain before relying
     on a label.”".wrap(31).serif(60)
-}.card.quoted(hot).at(center, top)
 -- Two headlines that have the tag for fights, and two that don't
-tagged(k) = {
+tagged(k) = group.at(leftSide, 425 - 315k)
   string((120, 0), (120, -118))
   tag("fights", yellow, 190).at(120, -118)
   ["A CNN Lawyer Has Had Enough With Her Ignorant Co-Host. …",
     "A Kid Threw A Book At His Teacher On The First Day Of School…"][k].example
-}.at(leftSide, 425 - 315k)
 untagged(k) = ["How Do You Fight Gang Violence? With Peace.",
   "Put Your Sugar In Perspective"][k].example.at(rightSide, 425 - 315k)
 example(s) = card(s.wrap(23).serif(41))
 -- ---------- the end ----------
 
-itsName(tall) = column(0) {
+itsName(tall) = column(0).at(center, top: 520) #white
   strip("Universal", tall)
   strip("Concept", tall)
   strip("Encoder", tall)
-}.at(center, top: 520) #white
 free = { circle(110) #good; "free".serif(90) #white }.spin(-8°).at(330, -380)
-laptop = {
+laptop = group.at(0, -230)
   rect(700, 440, 24).at(0, 20).lift((-8, -18), 1.1) #2f3440
   rect(650, 390, 6).at(0, 20) #white
   "My cat knocked the hash browns…".size(42).at(0, 165)
-  for k, x in [cats, potatoes, throwing, eyes] {
+  for k, x in [cats, potatoes, throwing, eyes] by pop every 0.08s
     sideTag(x.name, 270).at((5, 60) + inRows(k, 2, (300, 115))).ink(x.color)
-  } by pop every 0.08s
   polygon([(-420, -245), (420, -245), (380, -200), (-380, -200)]) #a9b2bf
-}.at(0, -230)
 crossedOut = line((-470, 358), (50, 386)).pen(13) #bad
 address = "kennypeng.me/uce".size(68).boxed(30, 5).lift((-5, -11), 1.1)
   .at(230, 260) #24596b

@@ -16,10 +16,10 @@ frame(1080, 1350)
 font("Figtree ExtraBold", 54)
 time = 0..                                  -- seconds since the film began
 
-film by stitched in 0.6s {
+film by stitched in 0.6s
   pictures until end
 
-  scene "The next row" {
+  scene "The next row"
     paper(pink, ink)
     n = 31..36 in 2.2s
     aside = 0
@@ -45,10 +45,9 @@ film by stitched in 0.6s {
       wholeScarf(more) by fromAbove on "short"
     "and it also tells you what comes next."
       more = 0..6 on "tells" in 1.6s
-  }
 
   -- Our description points at other scarves, counted from ours in the middle.
-  scene "Billions of scarves" {
+  scene "Billions of scarves"
     paper(ink, cream)
     rows = 1
     dim = 0
@@ -72,9 +71,8 @@ film by stitched in 0.6s {
       toColor(step) by pop on "there"
       dim = 0..1 on "few" in 0.7s
       place = 0 on "few" in 0.5s
-  }
 
-  scene "The shortest one" {
+  scene "The shortest one"
     paper(pink, ink)
     theList by fromAbove
 
@@ -84,9 +82,8 @@ film by stitched in 0.6s {
       oneListEach by pop on "fits"
       veryFewThisShort by pop on "least"
       trustThisOne by stamped on "shortest"
-  }
 
-  scene "Minimum description length" {
+  scene "Minimum description length"
     paper(pink, ink)
 
     "That's called *minimum* *description* *length*."
@@ -97,9 +94,8 @@ film by stitched in 0.6s {
       hugeWord(said[2], line: 2) by stamped on "description"
       hugeWord(said[3], line: 3) by stamped on "length"
     pause 0.4s
-  }
 
-  scene "Any pattern" {
+  scene "Any pattern"
     paper(sky, ink)
     fiveScarves
 
@@ -107,9 +103,8 @@ film by stitched in 0.6s {
       lookingAround by upHere on "computer"
     "could predict anything that follows a pattern."
       itsPattern(k) for k in 1..5 by pop on "anything" every 0.2s
-  }
 
-  scene "No such computer" {
+  scene "No such computer"
     paper(yellow, ink)
     real = 1
     look = atUs
@@ -138,9 +133,8 @@ film by stitched in 0.6s {
       real = 0 on "contradiction" in 0.5s
       overTheComputer(said) by stamped on "contradiction" #red
     pause 0.4s
-  }
 
-  scene "How much longer" {
+  scene "How much longer"
     paper(pink, ink)
     more = 0
     tape
@@ -155,19 +149,17 @@ film by stitched in 0.6s {
       more = 230 on "be" in 0.7s
       more = 150 on "still" in 0.7s
       plusWhat by pop on "how"
-  }
 
-  scene "Give or Take" {
+  scene "Give or Take"
     paper(pink, ink)
     down = 0.28..1 in 0.9s
     up = 0..1 after 0.5s in 0.6s
     pause 2.5s
       title(down, up)
-  }
 
   -- The other sheep hears the scarf row by row, and then as a pattern with two
   -- mistakes. A stitch on the pile is a bit that it was told.
-  scene "Over the phone" {
+  scene "Over the phone"
     paper(sky, ink)
     sleepy = 0.3
     nod = 0
@@ -192,13 +184,12 @@ film by stitched in 0.6s {
       read = 4 on "cream" in 0.2s
       read = 18 on "so" in 1.6s
     "Each row is red or cream, which is *one bit*,"
-      {
+      group until "so" - 0.1s by fromTheLeft
         bitPage by fromBelow on "Each"
         redOrCream by pop on "row"
         oneBit(said) by pop on "which"
         redArm(small) by fromTheLeft on "red"
         creamArm(small) by fromTheRight on "cream"
-      } until "so" - 0.1s by fromTheLeft
       small = 0..1 on "bit" + 0.2s in 0.4s
     "so that's 40 bits."
       read = 40 on "so" in 1.2s
@@ -220,9 +211,8 @@ film by stitched in 0.6s {
       onBoth(30) by pop on "30"
       nod = 1 after "30" in 0.4s
     pause 0.3s
-  }
 
-  scene "Two parts" {
+  scene "Two parts"
     paper(sky, ink)
     aDescription
 
@@ -243,9 +233,8 @@ film by stitched in 0.6s {
       sixAndSix by pop on "6"
     "so that's the same scarf in *only 26 bits*."
       betweenThem(said) by stamped on "26" #red
-  }
 
-  scene "The shortest" {
+  scene "The shortest"
     paper(sky, ink)
     better = 0
     whole = 0
@@ -267,9 +256,8 @@ film by stitched in 0.6s {
     "you'd pick the pattern that lists all 40 rows."
       hop = 0..1 on "pick" in 0.6s
     pause 0.3s
-  }
 
-  scene "Memorized" {
+  scene "Memorized"
     paper(ink, cream)
     listed = 7..40 in 1.5s
     rowList(listed)
@@ -281,9 +269,8 @@ film by stitched in 0.6s {
       itsColor by pop on "next"
     "That's called *overfitting*."
       overTheList(said) by stamped on "overfitting" #yellow
-  }
 
-  scene "Regularization" {
+  scene "Regularization"
     paper(sky, ink)
     counts = 0
     hop = 1
@@ -297,9 +284,8 @@ film by stitched in 0.6s {
     "which is called *regularization*."
       overTheThree(said) by stamped on "regularization" #cream
     pause 0.3s
-  }
 
-  scene "In full" by climb {
+  scene "In full" by climb
     paper(sky, ink)
     cliff
     onTheCliff(over, late)
@@ -312,9 +298,8 @@ film by stitched in 0.6s {
       inThePit by stamped on "memorizing"
       theorem32 on "any"
     pause 0.3s
-  }
 
-  scene "Odds for the next row" by climb {
+  scene "Odds for the next row" by climb
     paper(sky, ink)
     largeScarf
 
@@ -327,9 +312,8 @@ film by stitched in 0.6s {
       nextRow("?") by fromTheRight on "gives" until "95" by cut
       nextRow(": 95-5 for red") by pop on "95"
     pause 0.4s
-  }
 
-  scene "The ball of yarn" by climb {
+  scene "The ball of yarn" by climb
     paper(sky, ink)
     step = 1
     place = inTheMiddle
@@ -352,9 +336,8 @@ film by stitched in 0.6s {
       rest = 0.. on "stops"
       besideTheBall(said) by stamped on "learned" #yellow
     pause 0.4s
-  }
 
-  scene "Coin flips" {
+  scene "Coin flips"
     paper(pink, ink)
     n = 41 + (0..) / 0.8
     flippedScarf(n)
@@ -364,9 +347,8 @@ film by stitched in 0.6s {
     "so the true pattern is 50-50."
       fiftyRed by fromTheLeft on "true"
       fiftyCream by fromTheRight on "true"
-  }
 
-  scene "A little bit wrong" {
+  scene "A little bit wrong"
     paper(sky, ink)
     says = 50%
     compared("this pattern", says, truth: 50%, shown, small)
@@ -382,9 +364,8 @@ film by stitched in 0.6s {
       plusOneBit by pop on "extra" + 0.35s
       every140Rows by pop on "140"
     pause 0.2s
-  }
 
-  scene "Wrong patterns drop out" by climb {
+  scene "Wrong patterns drop out" by climb
     paper(sky, ink)
     rows = 100
     fivePatterns(rows, gone)
@@ -396,9 +377,8 @@ film by stitched in 0.6s {
     "and that's how you learn."
       lookingUp by upHere on "that's"
       itHasLearned by stamped on "that's"
-  }
 
-  scene "The proof from 2005" {
+  scene "The proof from 2005"
     paper(sky, ink)
     step = 1
     limitOf2005 by draw on "limit"          -- behind the ball
@@ -414,9 +394,8 @@ film by stitched in 0.6s {
       step = 16 on "limit" in 1.6s
       corollary14 on "limit"
       rest = 0.. on "average"
-  }
 
-  scene "Two ways to be close" by climb {
+  scene "Two ways to be close" by climb
     paper(sky, ink)
     topOfTheShortest
 
@@ -434,11 +413,10 @@ film by stitched in 0.6s {
       extraAtTheRight on "percentage"
       overTheLilac(said) by pop on "1"
     pause 0.3s
-  }
 
   -- In the next scenes, the scarf gets longer to the right, and the pink stairs
   -- are the extra bits of a wrong pattern. What is above the limit is too long.
-  scene "Within 10 bits" {
+  scene "Within 10 bits"
     paper(green, ink)
     laid = 0
     rows = 0
@@ -451,18 +429,16 @@ film by stitched in 0.6s {
       tenBitsAt(laid)
       laid = 0..1 on "however" in 2s
     "So after about 1,400 rows, the 55-45 pattern is too long,"
-      {
+      group.at(fallen(lost))
         stairs(55%, rows)
         nameTag(55%) by pop on "55-45"
-      }.at(fallen(lost))
       rows = 0..1680 on "after" in 3.6s
       rowCount(min(rows, 1400)) by pop on "1,400" - 0.3s
     "and it drops out as well."
       lost = 0.. on "drops"
     pause 0.3s
-  }
 
-  scene "Any fixed number of bits" by climb {
+  scene "Any fixed number of bits" by climb
     paper(green, ink)
     limitOf2026 by draw on "still"          -- these three are behind the paper
     anyFixedNumber by cut on "proves"
@@ -478,9 +454,8 @@ film by stitched in 0.6s {
       rest = 0.. on "still"
       nameOfThisLimit by pop on "has"
     pause 0.4s
-  }
 
-  scene "Within 1 percent" {
+  scene "Within 1 percent"
     paper(lilac, ink)
     laid = 0
     rows = 0
@@ -506,10 +481,9 @@ film by stitched in 0.6s {
       rowCount(1400 * 1000^farther) by pop on "never"
       nameTag(55%) by pop on "wrong"
     pause 0.5s
-  }
 
   -- The ball after 10 to the power of so many rows, if you go on with 55-45
-  scene "Forever" by climb {
+  scene "Forever" by climb
     paper(lilac, ink)
     space(night)
     hugeBall(10^power, late)
@@ -524,18 +498,16 @@ film by stitched in 0.6s {
       inTheSky(said) by fromAbove on "ball" #lilac
       theorem41 by fromAbove on "ball" #lilac
     pause 0.7s
-  }
 
-  scene "A smaller percentage" by climb {
+  scene "A smaller percentage" by climb
     paper(lilac, ink)
     share = 1%
     tooLong(from: 0, to: share * rowsShown)
     smallerPercentage
     scarfBelow(laid: 1)
-    {
+    group.at(fallen(lost))
       stairs(55%)
       nameTag(55%)
-    }.at(fallen(lost))
 
     "With a smaller percentage, the 55-45 pattern does drop out."
       share = 0.5% on "smaller" in 0.9s
@@ -545,9 +517,8 @@ film by stitched in 0.6s {
       rows = 300..1700 on "even" in 3.4s
       nameTag(53%) by pop on "closer"
     pause 0.5s
-  }
 
-  scene "Close enough" {
+  scene "Close enough"
     paper(green, ink)
     dim = 0.6
     fixedNumber(lost)
@@ -560,9 +531,8 @@ film by stitched in 0.6s {
       dim = 0 on "percentage" in 0.35s
       notEnough by stamped on "isn't"
     pause 1s
-  }
 
-  scene "Language models" {
+  scene "Language models"
     paper(sky, ink)
 
     "A language model gives you odds for the next word,"
@@ -574,24 +544,21 @@ film by stitched in 0.6s {
       level = 0..1 on "each" in 0.5s
       theLoss by pop on "each"
     pause 0.3s
-  }
 
-  scene "More with every word" {
+  scene "More with every word"
     paper(lilac, ink)
 
     "If that's *1 percent above* *the best possible*,"
       bestPossible(said[2]) by fromBelow on "that's" until "extra"
         by fromBelow in 0.35s
-      {
+      group until "extra" by fromBelow in 0.35s
         oneOnTop by dropped on "1" in 0.45s
         onePercentAbove(said[1]) by pop on "percent"
-      } until "extra" by fromBelow in 0.35s
     "the extra bits keep growing with every word,"
       longerAndLonger(0..1680 on "extra" in 2.6s) on "extra"
       aboveTheBest by fromAbove on "extra"
-  }
 
-  scene "Nothing promises that" by climb {
+  scene "Nothing promises that" by climb
     paper(lilac, ink)
     ballOfTheModel
 
@@ -599,9 +566,8 @@ film by stitched in 0.6s {
       aboveTheBest
       noGuarantee by stamped on "exactly"
     pause 0.5s
-  }
 
-  scene "How many bits is that?" {
+  scene "How many bits is that?"
     paper(yellow, ink)
     asker(asked)
     boaster(caught)
@@ -615,17 +581,14 @@ film by stitched in 0.6s {
       theQuestionBack(answered) by pop on "bits"
       theAnswer(answered)
     pause 3.5s
-  }
 
-  scene "The end" {
+  scene "The end"
     paper(pink, ink)
     pause 4.3s
       theEnd
-  }
 
   hem
   subtitles
-}
 
 -- ---------- the look ----------
 
@@ -677,27 +640,24 @@ page(color) = box(1080, 1150).at(-540, ground).ink(color)
 --
 -- A band of giant stitches in the next scene's color climbs up the frame, and the
 -- rest of that scene follows.
-stitched(old, new, k) = {
+stitched(old, new, k) =
   old
   up = mix(-1000, 780, k)
-  new.clip {
+  new.clip
     band(up - 2100, up)
     band(up + 70, up + 190)
-  }
-}
 -- If the next scene has the same color, it comes behind a row of yarn.
-climb(old, new, k) = {
+climb(old, new, k) =
   old
   up = mix(-890, 780, k)
   new.clip(band(up - 2100, up))
   band(up, up + 78) #yellow
-}
 band(low, high) = polygon(zigzag(low) ++ reverse(zigzag(high)))
 zigzag(y) = [(108i - 540, y + (if i mod 2 == 0 then 100 else 0)) for i in 0..10]
 
 -- A picture is uncovered in the direction of way, and it moves a little that way.
 knitOn(p, 1, way) = p
-knitOn(p, k, way) = {
+knitOn(p, k, way) =
   long = if way.x == 0 then p.height else p.width
   wide = if way.x == 0 then p.width else p.height
   half = if wide > 700 then 108 else 54
@@ -707,7 +667,6 @@ knitOn(p, k, way) = {
   p.at(-60 * (1 - k)³ * way).clip(polygon([spot(-long - 100, -half * n)]
     ++ [spot(edge + 0.46 * half * (if i mod 2 == 0 then -1 else 1), half * i)
       for i in -n..n] ++ [spot(-long - 100, half * n)]))
-}
 fromTheLeft(p, k) = knitOn(p, k, (1, 0))
 fromTheRight(p, k) = knitOn(p, k, (-1, 0))
 fromBelow(p, k) = knitOn(p, k, (0, 1))
@@ -801,68 +760,60 @@ flat = 0.74
 
 -- The stitch at a place in a piece of knitting, where 1 is a stitch across and a
 -- row up: its number from the left, its number from below, and 1, or 0 for a gap
-stitchAt(place) = {
+stitchAt(place) =
   x = |place.x mod 1 - 0.5|
   up = place.y + 0.2 - 1.25x
   inside = 0.035 < x < 0.465 and up mod 1 < 0.82
   (ceil(place.x), floor(up) + 1, if inside then 1 else 0)
-}
 -- A piece of knitting with its lower left corner at the origin. yarn(i, j)
 -- is the color of the ith stitch in the jth row, and between the stitches
 -- we see the back.
 knit(columns, rows, w, yarn, back) =
-  box(columns * w, (rows + 0.62) * flat * w).fill(p => {
+  box(columns * w, (rows + 0.62) * flat * w).fill p =>
     at = stitchAt((p.x / w, p.y / (flat * w) - 0.2))
     if at.y < 1 or at.y > rows then none else if at.z == 0 then back
       else yarn(at.x, at.y)
-  })
 -- Knitting that hangs from the origin and is so deep. n rows are done, and the
 -- newest is at the top.
-hanging(columns, n, w, deep, yarn) = box(columns * w, deep).fill(p => {
+hanging(columns, n, w, deep, yarn) = box(columns * w, deep).fill(p =>)
+    .at(-columns * w / 2, -deep)
   at = stitchAt((p.x / w, n + (p.y - deep) / (flat * w)))
   if at.y < 1 then none else if at.z == 0 then ink else yarn(at.x, at.y)
-}).at(-columns * w / 2, -deep)
 -- The color of a row: 1 is red. And in the pattern of the film, two and two.
 rowIn(kind) = if kind == 1 then red else cream
 twoAndTwo(j) = if isRed(j) then red else cream
 
 -- One stitch by itself, w wide, with its lowest point at the origin
-vee(w) = for side in [-1, 1] {
+vee(w) = for side in [-1, 1]
   polygon([(0.035w * side, 0), (0.465w * side, 0.398w), (0.465w * side, 1.005w),
     (0.035w * side, 0.607w)])
-}
 -- The same with a darker shade around it, so that a pile of them has no holes
-stitch(w, yarn) = {
+stitch(w, yarn) =
   polygon([(0, -0.1w), (0.5w, 0.34w), (0.5w, 1.1w), (0, 0.64w), (-0.5w, 1.1w),
     (-0.5w, 0.34w)]).ink(shade(yarn))
   vee(w).ink(yarn)
-}
 -- So many stitches in rows of three, or as many as you say, from the origin up.
 -- The last one is still growing if the number isn't whole.
-pile(n, w, colorOf, across = 3) = for k in 1..ceil(n) {
+pile(n, w, colorOf, across = 3) = for k in 1..ceil(n)
   spot = (w * ((k - 1) mod across + 0.5), flat * w * floor((k - 1) / across))
   stitch(w, colorOf(k)).scale(min(1, n - k + 1), around: (0, w / 2)).at(spot)
-}
 -- Letters of stitches, nine rows high, with their lower left corner at the origin
-knitted(words, w, color, back) = {
+knitted(words, w, color, back) =
   chart = [q for c in letters(words) for q in chartOf(c)]
   columns = |chart| - 1
   yarns = [one(chart[i], r) for r in 1..9 for i in 1..columns]
-  box(columns * w, 9.62 * flat * w).fill(p => {
+  box(columns * w, 9.62 * flat * w).fill p =>
     at = stitchAt((p.x / w, p.y / (flat * w) - 0.2))
     if at.y < 1 or at.y > 9 then none
       else if yarns[clamp((9 - at.y) * columns + at.x, 1, 9columns)] == 0
         then none
       else if at.z == 0 then back else color
-  })
-}
 -- A letter as a list of its columns, each with the number of the letter in the
 -- alphabet, and then an empty column
-chartOf(c) = if c == " " then [(0, 0), (0, 0)] else {
+chartOf(c) = if c == " " then [(0, 0), (0, 0)] else
   k = first([i for i, one in alphabet if one == c])
   wide = max(x * max(one((k, x), r) for r in 1..9) for x in 1..8)
   [(k, x) for x in 1..wide] ++ [(0, 0)]
-}
 one(q, r) = if q.x == 0 then 0 else
   letterChart[48 * (9 * floor((q.x - 1) / 6) + r - 1)
     + 8 * ((q.x - 1) mod 6) + q.y]
@@ -907,13 +858,12 @@ fleece(balls) = circle(r).at(x, y) for (x, y, r) in balls
 
 -- The sheep from the front. look is where its eyes point, and its lids go from 0
 -- for wide awake to 1 for asleep.
-sheep(who, look, lids) = {
+sheep(who, look, lids) =
   fleece([(-210, -60, 110), (210, -60, 110), (-150, 70, 120), (150, 70, 120),
       (0, 130, 140), (0, -20, 200), (-120, -200, 130), (120, -200, 130),
       (0, -260, 110)]).ink(who.wool)
   face(who, look, lids)
-}
-face(who, look, lids) = {
+face(who, look, lids) =
   oval(92, 36).spin(-24° * side).at(178 * side, 34).ink(who.hide)
     for side in [-1, 1]
   svg("M-118 -70C-118 -150 118 -150 118 -70C118 40 84 150 0 150
@@ -921,71 +871,62 @@ face(who, look, lids) = {
   fleece([(-70, 104, 52), (70, 104, 52), (0, 126, 64)]).ink(who.wool)
   eye(who, look, max(lids, blink(time))).at(48 * side, 0) for side in [-1, 1]
   oval(24, 14).at(0, -98).ink(who.nose)
-}
 eye(who, look, lids) =
-  if lids > 0.97 then arc(27, 200°, 340°).pen(10).at(0, 12).ink(who.wool) else {
+  if lids > 0.97 then arc(27, 200°, 340°).pen(10).at(0, 12).ink(who.wool) else
     circle(34) #white
     circle(17).at(14look) #ink
     box(72, 72lids).at(-36, 35 - 72lids).clip(circle(35.5)).ink(who.hide)
-  }
 blink(t) = smooth(|t mod 3.7 - 0.2|, 0.12, 0.05)
 
 -- From the side, with its feet at the origin. It looks at us while it
 -- walks. While it lies down to sleep, down goes from 0 to 1, and its legs
 -- end up under its wool.
 walker(step, look, lids) = fromTheSide(step, look, lids, 0)
-fromTheSide(step, look, lids, down) = {
-  {
+fromTheSide(step, look, lids, down) =
+  group.scale(1, 1 - down) if down < 1
     leg(-104, step); leg(-52, step + 180°)
     leg(40, step + 90°); leg(92, step + 270°)
-  }.scale(1, 1 - down) if down < 1
   body.scale(1, 1 - down * (0.02 - 0.03breath))
     .at(0, mix(5 * sin(2step), -46, down))
   face(ours, look, mix(lids, 1, down)).scale(0.62)
     .at(150, mix(230 + 7 * sin(2step + 60°), 150 + 5breath, down))
-}
 leg(x, step) = rect(36, 130, 14).at(0, -52).spin(20° * sin(step)).at(x, 108) #ink
 body = fleece([(-150, 150, 70), (-120, 220, 78), (-40, 260, 86), (50, 250, 84),
     (120, 200, 78), (110, 130, 66), (0, 120, 80), (-80, 120, 74),
     (0, 180, 90)]) #cream
 breath = 0.5 + 0.5 * sin(130° * time)
 -- The first z comes when it has slept for half a second.
-snoring(rest) = for k in 0..2 {
+snoring(rest) = for k in 0..2
   since = (rest - 0.5) / 2.4 - k / 3
   up = since mod 1
   big("z", 40 + 38up).at(205 + 60up, 250 + 130up).fade(4up * smooth(up, 1, 0.7))
     if since > 0
-}
 
 -- ---------- the ball of yarn ----------
 
 -- Strands of the same width go round it in seven bands, and each band lies
 -- over those after it.
 yarnBall(r, turned) = circle(r).fill(p => strandAt(p, r, turned))
-strandAt(p, r, turned) = {
+strandAt(p, r, turned) =
   q = turn(p / r, -turned)
   wound((q.x, q.y, √max(0, 1 - |q|²)), r / clamp(0.28r, 8, 44), 1)
-}
-wound(place, strands, k) = {
+wound(place, strands, k) =
   off = asin(clamp(place · bands[k], -1, 1))
   if k == 7 or |off| < 24° - 1.2° * k then
     (if strands * off mod 1 < 0.8 then yellow else amber)
   else wound(place, strands, k + 1)
-}
 bands = [(0.1, 0.98, 0.17), (0.8, -0.42, 0.43), (-0.62, 0.5, 0.6),
   (0.36, 0.62, 0.7), (0.93, 0.3, 0.2), (-0.2, 0.75, -0.63), (0, 1, 0)]
 
 -- The ball stands at the origin with the sheep on top, which walks while the ball
 -- grows. It has slept for rest seconds, and the ball has stood still since then.
 onTheBall(r, size, rest) = rolledBall(r, size, rest, 80° * (time - rest))
-rolledBall(r, size, rest, turned) = {
+rolledBall(r, size, rest, turned) =
   down = smooth(rest, 0, 0.4)
   yarnBall(r, turned).at(0, r)
-  {
+  group.scale(size).at(0, 2r - 5 - 11down)
     fromTheSide(420° * (time - rest), (0, 0), 0.3, down)
     snoring(rest) #ink
-  }.scale(size).at(0, 2r - 5 - 11down)
-}
 -- How far a ball has turned that became large late seconds ago. Since then it
 -- turns slowly, because the sheep still takes the same steps.
 turnedBy(late, slow) = 80° * (time - late) + slow * late
@@ -996,30 +937,27 @@ turnedBy(late, slow) = 80° * (time - late) + slow * late
 -- The sheep at its knitting, with the middle of the needle at the origin. While n
 -- goes from one number to the next, new loops come onto the needle from left to
 -- right, and then the row slides down.
-knitter(n, yarn, lids = 0.35) = {
+knitter(n, yarn, lids = 0.35) =
   done = n mod 1
   tip = 10 * smooth(done, 0, 0.7)
   sheep(ours, (0.12tip - 0.6, -0.8), lids).scale(0.86)
     .at(0, 140 + 8 * sin(180° * done))
   hanging(10, floor(n) + smooth(done, 0.7, 1), 76, 2300, yarn)
   needle
-  for i in 1..10 {
+  for i in 1..10
     row = floor(n) + (if i <= tip then 1 else 0)
     arc(20, -10°, 190°).pen(22).at(76i - 418, -6).ink(yarn(i, row))
-  }
-}
-needle = {
+needle = group #ink
   line((-440, 0), (440, 0)).pen(30)
   polygon([(438, 15), (500, 3), (500, -3), (438, -15)])
   circle(36).at(-452, 0)
-} #ink
 
 -- Row 37 changes its color until somebody guesses it. The sheep goes aside for
 -- the names of the stripes.
-ourKnitting(n, guessed, aside) = knitter(n, (i, j) =>
-  if j != 37 or i <= 10guessed then twoAndTwo(j)
-  else if sin(360° * (time / 2 - i / 10)) > 0 then red else cream)
-  .at(mix((0, 262), (-168, 262), aside))
+ourKnitting(n, guessed, aside) =
+  knitter(n, (i, j) =>).at(mix((0, 262), (-168, 262), aside))
+    if j != 37 or i <= 10guessed then twoAndTwo(j)
+    else if sin(360° * (time / 2 - i / 10)) > 0 then red else cream
 whatColor = big("?", 230).at(450, 90)
 stripe(k) = big(if k mod 2 == 1 then "2 red" else "2 cream", 66)
   .at(left: 250, y: 112.5k - 525)
@@ -1029,46 +967,39 @@ stripe(k) = big(if k mod 2 == 1 then "2 red" else "2 cream", 66)
 twoRed = field(1, "2 red", red, cream)
 twoCream = field(2, "2 cream", cream, ink)
 andRepeat = field(3, "repeat", blue, cream)
-field(k, words, color, letters) = {
+field(k, words, color, letters) =
   box(640, 384).at(-540, 675 - 383.4k).ink(color)
   big(words, 138).at(left: margin, y: 867 - 383.4k).ink(letters)
-}
-wholeScarf(more) = {
+wholeScarf(more) =
   box(440, 1150).at(100, ground) #pink
   knitter(37 + more, (i, j) => twoAndTwo(j)).scale(0.36).at(312, 330)
-}
 
 -- ---------- billions of scarves ----------
 
 -- Fifteen scarves with as many rows as ours, each colored at random. Ours is in
 -- the middle, and the others can go dark.
-wall(rows, dim) = {
-  colorAt(place) = {
+wall(rows, dim) =
+  colorAt(place) =
     k = floor(place.x / 72)
     x = place.x mod 72
     spot = stitchAt(((x - 6) / 20, place.y / (flat * 20) - 0.2))
     if x < 6 or x > 66 or spot.y < 1 or spot.y > floor(rows) then none
-      else {
+      else
         color = if spot.z == 0 then inkLight
           else if k == 7 then twoAndTwo(spot.y)
           else if chance(spot.y, k + 21) < 0.5 then red else cream
         if k == 7 then color else mix(color, inkLight, 0.86dim)
-      }
-  }
   box(1080, 580).fill(p => colorAt(p)).at(-540, ground + 10)
-}
 -- Our description, and a cross where it doesn't fit
-ourRule(place) = {
+ourRule(place) = group.at(0, ground + 592) #blue
   x = 72place
   polygon([(x, 0), (x - 34, 62), (x + 34, 62)])
   rect(700, 130).at(0, 118)
   big("2 red, 2 cream, repeat", 62).align(0.5).at(0, 118) #cream
-}.at(0, ground + 592) #blue
-noFit(place) = {
+noFit(place) = group.at(72place, ground + 505)
   circle(42) #blue
   path([(-16, -16), (16, 16)]).pen(12) #cream
   path([(-16, 16), (16, -16)]).pen(12) #cream
-}.at(72place, ground + 505)
 -- It counts in eight steps, so that each number can be read.
 howManyWays(step) = big("{2^rowsAt(step) as 1,000}", 118).at(left: margin, y: 580)
 toColor(step) = big("ways to color {rowsAt(step)} rows", 66)
@@ -1078,15 +1009,13 @@ rowsAt(step) = 2 + 5 * floor(step)
 -- ---------- the shortest one ----------
 
 -- The same scarf described row by row, and by its rule
-theList = {
+theList =
   box(1080, 610).at(-540, 65) #cream
   big(join([if isRed(j) then "red" else "cream" for j in 1..37], ", "), 60)
     .wrap(width: 980).at(left: margin, top: 645) #ink
-}
-theRule = {
+theRule =
   box(1080, 541).at(-540, ground) #blue
   big("2 red,\n2 cream,\nrepeat", 132).at(left: margin, top: 40) #cream
-}
 oneListEach = big("one list for every scarf", 84).at(left: margin, y: 156) #red
 veryFewThisShort = big("very few this short", 84).at(left: margin, y: -390) #sky
 trustThisOne = stamp("trust\nthis one", 98, 46).at(298, -196) #yellow
@@ -1094,16 +1023,14 @@ trustThisOne = stamp("trust\nthis one", 98, 46).at(298, -196) #yellow
 -- ---------- how long a description is ----------
 
 -- The descriptions lie on a tape measure.
-tape = {
+tape = group.at(0, ground)
   rect(1080, 150).at(0, 75) #yellow
   line((37k, 150), (37k, if k mod 5 == 0 then 70 else 112)).pen(9).at(-520, 0)
     for k in 0..28
   big("{5k}", 54).at(185k - 484, 42) for k in 0..5
-}.at(0, ground)
-ruleOnTheTape = {
+ruleOnTheTape =
   box(700, 130).at(-520, ground + 152) #blue
   big("2 red, 2 cream, repeat", 62).at(left: -490, y: ground + 217) #cream
-}
 walkingAlong(k) = walker(420° * time, (0.5, 0), 0.3).scale(0.55)
   .at(mix(-640, 110, k), ground + 281)
 -- Three words, one below the other
@@ -1112,16 +1039,14 @@ hugeWord(word, line) = big(word, [190, 170, 250][line])
 
 -- Our description, and how much longer it is than one that nobody can be sure to
 -- find. The sheep stands at its end.
-yours(more) = {
+yours(more) =
   box(620, 190).at(-520, ground + 352) #blue
   big("yours", 118).at(left: -480, y: ground + 447) #cream
   box(max(1, more), 190).at(100, ground + 352) #red
   walker(300° * time, (0.7, 0), 0.3).scale(0.7).at(100 + more, ground + 541)
-}
-theShortestOne = {
+theShortestOne =
   box(620, 190).at(-520, ground + 150).outline.pen(12).dashed(40, 28)
   big("the shortest one", 66).at(left: -480, y: ground + 245)
-}
 plusWhat = big("+ ?", 400).at(left: margin, y: 430) #red
 
 -- ---------- any pattern ----------
@@ -1144,35 +1069,29 @@ piInBinary = digits("
   1100100100001111110110101010001000100001011010001100001000110100110001
   0011000110011000101000101110000000110111000001110011010001001010010000")
 
-fiveScarves = {
+fiveScarves =
   age = 0..
   hanging(4, 86 + 3age + 2k mod 5, 54, 1150, (i, j) => colorIn(scarf, j))
     .at(216 * (k - 3), 675) for k, scarf in scarves
-}
-itsPattern(k) = {
+itsPattern(k) = group.at(216 * (k - 3), [330, 490, 240, 430, 300][k])
   rect(216, 150) #ink
   big(scarves[k].name, 50).align(0.5).at(0, 0) #cream
-}.at(216 * (k - 3), [330, 490, 240, 430, 300][k])
 
 -- A computer with the eyes of a sheep. It can unravel from 1 to 0, and then only
 -- its outline is left.
-computer(look, real) = {
-  {
+computer(look, real) =
+  group.pen(12).dashed(40, 28) #ink if real < 1
     rect(580, 420, 60).outline
     path([(-172, -226), (-172, -251), (172, -251), (172, -226)])
-  }.pen(12).dashed(40, 28) #ink if real < 1
   knitOn(wholeComputer(look), real, (0, 1)) if real > 0
-}
-wholeComputer(look) = {
+wholeComputer(look) =
   rect(210, 70).at(0, -226) #cream
   rect(350, 44, 22).at(0, -238) #cream
   rect(580, 420, 60) #cream
   rect(486, 326, 34) #ink
-  for side in [-1, 1] {
+  for side in [-1, 1]
     circle(68).at(106 * side, 8) #white
     circle(34).at(106 * side + 30 * look.x, 8 + 30 * look.y) #ink
-  }
-}
 lookingAround = computer((sin(80° * time), 0.7), 1).at(0, -218)
 
 -- ---------- no such computer ----------
@@ -1186,33 +1105,30 @@ atTheScarf = (1, 0)
 slate = page(ink).clip(box(1080, 545).at(-540, 130))
 theQuestion = big("“the first scarf that\ntakes more than\na million words\n
   to describe”", 86).leading(1.5).at(left: margin, top: 656)
-numbered(n) = for k, word in words(theQuestion) if k <= n {
+numbered(n) = for k, word in words(theQuestion) if k <= n
   big("{k}", 38).at(word.center.x, word.center.y - 66) #yellow
-}
 keep |words(theQuestion)| == 12, "the question has twelve words"
 
-foundScarf = hanging(4, 90, 50, 650, (i, j) =>
-  if chance(j, 77) < 0.5 then red else cream).at(360, 130)
+foundScarf = hanging(4, 90, 50, 650, (i, j) =>).at(360, 130)
+  if chance(j, 77) < 0.5 then red else cream
 overAMillion = tag("more than\n1,000,000 words", ink, cream).at(278, -330)
 onlyTwelve = tag("12 words", white, ink).at(330, -90)
-tag(text, color, letters) = {
+tag(text, color, letters) =
   label = big(text, 56)
   rect(label.width + 60, label.height + 50, 16).ink(color)
   label.align(0.5).at(0, 0).ink(letters)
-}
 overTheComputer(words) = stamp(words, 84, 36).at(-196, -210)
 
 -- ---------- the title ----------
 
 -- A cloth of 30 stitches by 40 rows comes down from the needle.
-title(down, up) = {
+title(down, up) =
   sheep(ours, (0.8 * sin(150° * up), -0.1), 0.35).scale(0.86)
     .at(0, mix(140, 540, spring(up))).clip(rect(1080, 300).at(0, 555))
   cloth.clip(rect(1080, 1083).at(0, -133.5)).clip(band(mix(420, -800, down), 900))
   line((-560, 0), (560, 0)).pen(26).at(0, 408) #ink
   arc(9.5, -10°, 190°).pen(11).at(36i - 558, 404) #red for i in 1..30
-}
-cloth = {
+cloth = group.at(-540, -685)
   row = flat * 36
   letter(words, column, j) = knitted(words, 36, cream, redDark)
     .at(36column, row * j)
@@ -1223,7 +1139,6 @@ cloth = {
   knit(30, 5, 36,
       (i, j) => flockYarns[flock[(5 - j) * 10 + (i - 1) mod 10 + 1] + 1], none)
     .at(0, 2row)
-}.at(-540, -685)
 flockYarns = [none, cream, ink]
 flock = digits("
   0011111000
@@ -1238,12 +1153,11 @@ flock = digits("
 caller(who, nod, lids = 0.3) = sheep(who, (-0.8 * who.side, -0.1), lids)
   .scale(0.54).at(362 * who.side, 466 + nodding(nod))
 nodding(nod) = 16 * sin(180° * nod)
-can(who, nod) = {
+can(who, nod) = group.at(249 * who.side, 445 + nodding(nod))
   rect(96, 84, 10) #white
   rect(96, 84, 10).outline.pen(8)
   line((x, -40), (x, 40)).pen(6) for x in [-16, 16]
   rect(44, 60, 20).at(0, -40).ink(who.hide)
-}.at(249 * who.side, 445 + nodding(nod))
 string = curve([(-197, 452), (-100, 416), (0, 403), (100, 416), (197, 452)])
   .pen(10)
 -- What is said on the phone, between the two
@@ -1258,19 +1172,16 @@ wantedScarf = box(232, 746).at(294, ground).outline.pen(8).dashed(34, 22)
 
 -- What the other sheep has knitted, and a stitch for each bit that it was told:
 -- first one for each row, and then the pattern and the numbers of two rows
-readOut(rows, unraveled) = {
+readOut(rows, unraveled) =
   pile(rows, 50, i => yellow).at(-190, ground) if rows > 0
   theirs(floor(rows - unraveled), j => rowIn(ourRows[j]))
-}
-fromPattern(told, mended) = {
+fromPattern(told, mended) = group if told > 2
   pile(told + 6mended, 50, i => if i <= 14 then blue else yellow).at(40, ground)
   theirs(min(40, floor(40 * (told - 2) / 7)), j => if j == 15 and mended >= 1
     or j == 30 and mended >= 2 then rowIn(ourRows[j]) else twoAndTwo(j))
-} if told > 2
-fortyBits = {
+fortyBits = group.at(0, ground + 14 * flat * 50 + 13.5)
   big("bits", 68).at(-115, 46)
   big("40", 150).at(-115, 142)
-}.at(0, ground + 14 * flat * 50 + 13.5)
 
 -- Which row they are talking about, on our scarf or on both
 onOurs(j) = frameAt(-532, j)
@@ -1292,10 +1203,9 @@ arm(side, small) = polygon([(0.465side, 0.398), (0.035side, 0),
 -- ---------- two parts ----------
 
 -- The description is a pile of bits. Then each of its parts gets half the frame.
-aDescription = {
+aDescription =
   headline("a description", 150)
   pile(26, 126, i => if i <= 14 then blue else yellow).at(-189, ground)
-}
 patternPage = page(blue).clip(box(1080, 575).at(-540, ground))
 patternTitle(words) = big(words, 130).at(left: margin, top: 62) #cream
 patternInWords = big("2 red, 2 cream,\nrepeat", 96).at(left: margin, y: -220) #sky
@@ -1307,38 +1217,33 @@ howLong(words) = big(words, 84).at(right: 505, y: -12) #cream
 sixAndSix = big("6 + 6 bits", 84).at(left: margin, y: 148)
 betweenThem(words) = stamp(words, 96, 40, -4°).at(232, 118)
 
-patternInBits = {
+patternInBits = group #cream
   bitsWith("01", "striped", -485)
   bitsWith("1", "red\nfirst", -325)
   bitsWith("010", "2 rows\nof red", -229)
   bitsWith("010", "2 rows\nof cream", -19)
   bitsWith("00001", "wrong in 1\nof 20 rows", 191)
-} #cream
 -- Some bits of the pattern, each a stitch with its 0 or 1, and what they mean
-bitsWith(bits, meaning, x) = {
-  for k, bit in letters(bits) {
+bitsWith(bits, meaning, x) =
+  for k, bit in letters(bits)
     stitch(56, cream).at(x + 58k - 29, -190)
     big(bit, 72).at(x + 58k - 29, -246) #cream
-  }
   big(meaning, 40).at(left: x, top: -304)
-}
 -- The number of a row in six bits
-rowNumber(n, line) = {
+rowNumber(n, line) =
   y = 638 - 160line
   big("row {n}", 96).at(left: margin, y: y)
-  for k in 1..6 {
+  for k in 1..6
     stitch(80, ink).at(98k - 142, y - 30)
     big("{floor(n / 2^(6 - k)) mod 2}", 58).at(98k - 142, y - 68)
-  }
-}
 
 -- ---------- the shortest ----------
 
 -- One of the three patterns with its two parts, a stitch for each bit. Those of
 -- the pattern can also count for less, or not at all, and then they are lower.
-candidate(place, counts, grown = 1) = {
+candidate(place, counts, grown = 1) = group.at(350 * (place - 2), 0) if grown > 0
   c = candidates[place]
-  for k in 1..ceil((c.pattern + c.added) * grown) {
+  for k in 1..ceil((c.pattern + c.added) * grown)
     column = (k - 1) mod 3
     below = floor((k - 1) / 3)
     blueBelow = min(below, ceil((c.pattern - column) / 3))
@@ -1347,9 +1252,7 @@ candidate(place, counts, grown = 1) = {
       .at(52 * (column - 1),
         ground + 140 + flat * 52 * (below - blueBelow * (1 - counts)))
       if k > c.pattern or counts > 0.01
-  }
   big(namesOfThem[place], 50).align(0.5).at(0, ground + 68)
-}.at(350 * (place - 2), 0) if grown > 0
 -- The sheep stands on the one that it would pick, the second or the third.
 picker(hop, counts) = walker(0°, (0.5 - 1.2hop, -0.9), 0.3).scale(0.62)
   .at(315hop, mix(topOf(candidates[2], counts), topOf(candidates[3], counts), hop)
@@ -1358,26 +1261,23 @@ topOf(c, counts) = ground + 154
   + flat * 52 * (ceil((c.pattern + c.added) / 3) - c.pattern / 3 * (1 - counts))
 -- The two parts that are counted, with the paper's formula for them in small
 -- letters. What doesn't count is pale.
-whatCounts(counts) = {
-  {
+whatCounts(counts) =
+  group.fade(0.25 + 0.75counts)
     box(540, 150).at(-540, 525) #blue
     big("the pattern", 76).at(left: margin, y: 614) #cream
     big("λ · L(model), λ = {round(counts)}", 36).at(left: margin, y: 555) #cream
-  }.fade(0.25 + 0.75counts)
   box(540, 150).at(0, 525) #yellow
   big("what you add", 76).at(left: 32, y: 614) #ink
   big("+ L(data | model)", 36).at(left: 32, y: 555) #ink
-}
 overTheThree(words) = stamp(words, 108, 36, -4°).at(0, 400)
 
 -- ---------- memorized ----------
 
 -- The pattern that lists all rows, ten below each other
-rowList(n) = for j in 1..40 if j <= n {
+rowList(n) = for j in 1..40 if j <= n
   spot = (256 * floor((j - 1) / 10) - 500, 590 - 76 * ((j - 1) mod 10))
   big("{j}", 46).at(right: spot.x + 62, y: spot.y) #cream
   knit(5, 1, 31, (i, k) => rowIn(ourRows[j]), none).at(spot.x + 80, spot.y - 18)
-}
 row41 = big("41", 150).at(left: margin, y: -330) #cream
 itsColor = big("?", 250).at(-170, -322) #pink
 overTheList(words) = stamp(words, 176, 50).at(0, 250)
@@ -1385,17 +1285,15 @@ overTheList(words) = stamp(words, 176, 50).at(0, 250)
 -- ---------- in full ----------
 
 -- The sheep goes over the edge of a cliff, and lies in the pit.
-cliff = {
+cliff =
   box(1080, 1150).at(-540, ground) #sky
   box(520, 620).at(20, ground) #blue
   big("the pattern\ncounts\nin full", 76).at(left: 60, top: 100) #cream
   big("λ ≥ 1", 52).at(left: 60, y: -190) #cream
-}
-onTheCliff(over, late) = {
+onTheCliff(over, late) =
   x = mix(290, -240, over)
   walker(-x, (0.2, -0.3 - 0.5 * clamp(3late, 0, 1)), 0.1).scale(-0.8, 0.8)
     .at(x, max(ground + 150, 145 + fallen(late).y))
-}
 overThePit(words) = big(words, 104).at(left: margin, y: 560)
 lambdaBelow1 = big("λ < 1", 52).at(left: margin, y: 468)
 inThePit = stamp("memorized", 90, 30, -5°).at(-262, -395) #red
@@ -1405,25 +1303,23 @@ theorem32 = source("Theorem 3.2", y: 392)
 
 largeScarf = knit(6, 40, 33, (i, j) => rowIn(ourRows[j]), ink).at(-520, ground)
 theWinner = big("2 red, 2 cream,\nrepeat", 96).at(left: -240, y: -330)
-wrongAt(j) = {
+wrongAt(j) =
   box(214, 40).at(-528, ground + 24.42 * j - 32).outline.pen(10) #yellow
   pointer("wrong", ground + 24.42 * (j - 0.4))
-}
 fiveOf100 = big("2 of 40\n= 5 of 100", 118).at(left: -240, y: 75)
 nextRow(odds) = pointer("next row{odds}", ground + 24.42 * 40.8)
-pointer(words, y) = {
+pointer(words, y) = group.at(-300, y)
   text = big(words, 72)
   long = 110 + text.width
   polygon([(0, 0), (52, 52), (long, 52), (long, -52), (52, -52)]) #ink
   text.at(left: 68, y: 0) #cream
-}.at(-300, y)
 
 -- ---------- how far off ----------
 
 -- What a pattern says above what is true. They fill the frame, or only its
 -- upper part when they are small, and the yellow part between them is how far
 -- off the pattern is.
-compared(words, says, truth, shown, small) = {
+compared(words, says, truth, shown, small) =
   high = mix(430, 170, small)
   upper = mix(125, 370, small)
   lower = mix(-475, 20, small)
@@ -1431,14 +1327,12 @@ compared(words, says, truth, shown, small) = {
   oddsBar("the true odds", truth, lower, high)
   box(1080 * |truth - says|, (upper + high - lower) * shown)
     .at(1080 * min(says, truth) - 540, lower) #yellow if shown > 0
-}
-oddsBar(words, share, y, high) = {
+oddsBar(words, share, y, high) =
   name = big(oddsOf(share), 60 + 0.3 * high)
   big(words, 76).at(left: margin, y: y + high + 56)
   box(1080, high).at(-540, y) #cream
   box(1080 * share, high).at(-540, y) #red
   name.fit(min(name.width, 440)).at(left: margin, y: y + high / 2) #cream
-}
 -- The name of a pattern: how many of 100 rows are red, and how many are cream
 oddsOf(share) = "{round(100 * share)}-{round(100 - 100 * share)}"
 
@@ -1458,25 +1352,21 @@ besideTheBall(words) = stamp(words, 118, 44).at(262, -260)
 flippedScarf(n) = knitter(n, (i, j) => rowIn(flips[clamp(j, 1, 60)])).at(40, 262)
 -- A coin with a stitch on its red side and a sheep on the other one. While row n
 -- is in work, it is in the air for the row after it.
-coin(n) = {
+coin(n) = group.at(-436, 405)
   done = n mod 1
   side(j) = if flips[(j - 1) mod 60 + 1] == 1 then 0° else 180°
   turned = mix(side(floor(n) + 1), side(floor(n) + 2) + 360°, done)
-  {
+  group.scale(1, max(0.08, |cos(turned)|)).at(0, 150 * sin(180° * done))
     circle(92).ink(if cos(turned) > 0 then red else cream)
     ring(80).pen(7) #ink
     if cos(turned) > 0 then vee(84).at(0, -46) #cream
       else face(ours, (0, 0), 0.3).scale(0.33).at(0, 4)
-  }.scale(1, max(0.08, |cos(turned)|)).at(0, 150 * sin(180° * done))
-}.at(-436, 405)
-fiftyRed = {
+fiftyRed =
   box(540, 250).at(-540, ground) #red
   big("50", 210).at(left: -497, y: ground + 125) #cream
-}
-fiftyCream = {
+fiftyCream =
   box(540, 250).at(0, ground) #cream
   big("50", 210).at(right: 497, y: ground + 125) #red
-}
 
 -- 140 rows, a stitch for each bit, and the one that is added
 behindTheBits = page(ink).clip(box(1080, 480).at(-540, ground))
@@ -1491,32 +1381,28 @@ every140Rows = big("every\n140 rows", 64).at(left: 110, y: -130) #cream
 -- leaves to add after so many rows, on average. The wrong ones fall, first those
 -- that are furthest off. The upper two are gone once they are behind the 50-50
 -- pattern, because red would flash if they came out again below.
-fivePatterns(rows, gone) = {
+fivePatterns(rows, gone) =
   headline("after {round(rows, 50) as 1,000} rows", 112) #ink
-  {
+  group.clip(box(1080, 600).at(-540, -75))
     choice(40%, 325, rows, gone)
     choice(45%, 125, rows, gone - 0.4)
-  }.clip(box(1080, 600).at(-540, -75))
   choice(60%, -475, rows, gone - 0.2)
   choice(55%, -275, rows, gone - 0.6)
   choice(50%, -75, rows, 0)
-}
-choice(share, y, rows, late) = {
+choice(share, y, rows, late) = group.at(fallen(max(0, late)))
   more = rows * extra(share)
   box(1080, 202).at(-540, y - 1) #cream
   box(1080 * share, 202).at(-540, y - 1) #red
   big(oddsOf(share), 104).at(left: margin, y: y + 100) #cream
   pile(floor(more), 38, i => pink, 10).at(125, y + 46) if more >= 1
-}.at(fallen(max(0, late)))
 lookingUp = walker(0°, (-0.6, 1), 0.25).at(212, ground)
 itHasLearned = stamp("learned", 118, 44, -5°).at(250, 320) #yellow
 
 -- ---------- the proof from 2005 ----------
 
-scarfAtTheLeft = {
+scarfAtTheLeft =
   age = 0..
   hanging(6, 30 + 4age, 36, 1150, (i, j) => twoAndTwo(j)).at(-432, 675)
-}
 besideTheScarf = (100, ground)
 limitOf2005 = ring(262).pen(14).at(100, ground + 262)
 nameOfThatLimit = big("the\nlimit", 64).at(left: 378, y: ground + 150)
@@ -1549,10 +1435,9 @@ scarfBelow(laid) = knit(3, floor(57laid), 26, (i, j) => rowIn(flips[j]), ink)
 rowCount(rows) = big("{round(rows, 100) as 1,000} rows", 62).boxed(22, 0)
   .at(right: 540, y: ground + 39) #cream
 -- The extra bits of a pattern after so many rows
-stairs(share, rows = rowsShown) = for c in 1..11 if rows > 138c {
+stairs(share, rows = rowsShown) = for c in 1..11 if rows > 138c
   pile(floor(138c / rowsPerBit(share) + 0.01) * clamp((rows - 138c) / 110, 0, 1),
     90, i => pink, 1).at(90c - 540, deck)
-}
 -- The same for so many rows that we can't see the single bits any more
 slope(share) = polygon([(-540, deck), (540, deck),
   (540, deck + flat * 90 * extra(share) * rowsShown)]) #pink
@@ -1569,12 +1454,11 @@ onePercentAt(laid) = allowed(1% * 138 * max(0, 12.5laid - 0.5), 12.5laid)
 allowed(bits, column) = pile(bits, 90, i => pink, 1)
   .at(90 * max(0, column - 1) - 540, deck) if column < 12.4
 -- A pattern for the coin by its odds
-nameTag(share) = {
+nameTag(share) = group.at(350, ground + 180)
   box(340, 120).at(-170, -60) #cream
   box(340 * share, 120).at(-170, -60) #red
   big("{round(100 * share)}", 92).at(left: -150, y: 0) #cream
   big("{round(100 - 100 * share)}", 92).at(right: 150, y: 0) #red
-}.at(350, ground + 180)
 
 tenBits = headline("10 bits", 215) #cream
 nameOfTooLong = big("too long", 74).at(left: margin, y: 340) #pink
@@ -1584,10 +1468,10 @@ smallerPercentage = headline("a smaller\npercentage", 150) #lilac
 
 -- ---------- any fixed number of bits ----------
 
-thePaper = {
+thePaper =
   rect(1080, 1150).at(0, 100) #pink
   sheep(ours, (0.7 * sin(100° * time), -0.8), 0.3).scale(1.05).at(0, 415)
-  {
+  group.spin(-3°).at(0, -160)
     rect(920, 900).at(0, -80) #white
     big("Prediction Under\nImperfect Compression", 76).at(left: -412, top: 325)
     big("A Theory of Approximate MDL", 56).at(left: -412, y: 102)
@@ -1595,10 +1479,8 @@ thePaper = {
       .font("Figtree SemiBold", 46).leading(1.15).at(left: -412, y: -4)
     rect(824, 172).at(0, -190) #red
     big("Best Paper Runner-up\nNeurIPS 2026", 66).at(left: -380, y: -190) #white
-  }.spin(-3°).at(0, -160)
   rect(110, 78, 38).spin(80° * side).at(456 * side, -60 - 22side) #ink
     for side in [-1, 1]
-}
 anyFixedNumber = headline("any fixed\nnumber of bits", 144)
 sheepOnTheBall(r, rest) = onTheBall(r, 1.1, rest).at(0, ground)
 limitOf2026 = ring(292).pen(18).at(0, ground + 292)
@@ -1611,22 +1493,19 @@ theorem31 = source("Theorem 3.1:\neach extra bit\ncan double it")
 hugeBall(rows, late) = planet(5.4 + 0.005 * rows, 200, turnedBy(late, 4°))
 -- The top of a ball that may become very large, so many units above the hem. Only
 -- what is in view of it is drawn.
-planet(error, up, turned) = {
+planet(error, up, turned) =
   r = 26 * √error
   top = ground + min(2r, up)
   center = (0, top - r)
   box(1080, up).fill(p => strandAt(p + (-540, ground) - center, r, turned))
     .at(-540, ground).clip(circle(r).at(center))
   walker(400° * time, (0, 0), 0).scale(1.25).at(0, top - 6)
-}
 -- The sky that the sheep is carried into
-space(night) = {
+space(night) = group.clip(band(mix(680, -600, night), 900)) if night > 0
   page(violet)
-  for k in 1..26 {
+  for k in 1..26
     y = 675 - (1150 * chance(k, 2) + 90 * time) mod 1150
     circle(3 + 5 * chance(k, 3)).at(1080 * chance(k) - 540, y) #cream
-  }
-}.clip(band(mix(680, -600, night), 900)) if night > 0
 offOnEveryRow(words) = headline(words.wrap(18), 118)
 inTheSky(words) = big(words, 250).fit(970).at(left: margin, top: 660)
 theorem41 = source("Theorem 4.1", -475, 300)
@@ -1634,27 +1513,24 @@ theorem41 = source("Theorem 4.1", -475, 300)
 -- ---------- close enough ----------
 
 -- The two limits side by side, each above the ball that it leads to
-fixedNumber(lost) = {
+fixedNumber(lost) =
   inHalf { limitChart(green, 10, 10, lost) }
   big("a fixed\nnumber of bits", 64).at(left: -510, top: 655) #cream
   onTheBall(80, 0.57, time).at(-330, ground)
-}
-percentage(dim) = {
+percentage(dim) =
   box(540, 1150).at(0, ground) #lilac
   inHalf { limitChart(lilac, 0, 1% * rowsShown, 0) }.at(540, 0)
   big("a percentage", 64).at(left: 30, top: 655) #lilac
   rolledBall(400, 0.52, 0, 16° * time).at(270, ground - 620)
     .clip(box(540, 575).at(0, ground))
   box(540, 1150).at(0, ground).ink(ink).fade(dim) if dim > 0
-}
 -- The chart with the 55-45 pattern and a limit, and the same at half its size in
 -- the upper left quarter
-limitChart(color, from, to, lost) = {
+limitChart(color, from, to, lost) =
   page(color)
   tooLong(from, to)
   stairs(55%).at(fallen(lost))
   scarfBelow(1)
-}
 inHalf(p) = p.scale(0.5, around: (-540, 675)).clip(box(540, 575).at(-540, 100))
 onTheGreen(words) = stamp(words, 74, 28).at(-268, 84)
 notEnough = stamp("not enough", 74, 28).at(272, 84) #cream
@@ -1662,52 +1538,45 @@ notEnough = stamp("not enough", 74, 28).at(272, 84) #cream
 -- ---------- language models ----------
 
 -- The two sheep on the phone again. Both have the same model.
-sameModel = {
+sameModel =
   caller(ours, 0)
   caller(black, 0)
   string
   can(ours, 0)
   can(black, 0)
-  for x in [-362, 362] {
+  for x in [-362, 362]
     rect(250, 84, 20).at(x, 262) #blue
     big("model", 58).at(x, 262) #cream
-  }
-}
 -- The bits that are left to add for a word. Later, level goes from 0 to 1, and
 -- every word is shown with the average.
 leftFor(k, level) = mix(bitsFor(1 / oneIn[k]), 2.6, level)
 wordAt(k) = (208 * (k - 3), ground + 150)
-wordAndOdds(k, level) = {
+wordAndOdds(k, level) = group.at(wordAt(k))
   big(sentence[k], 64).at(0, -52)
   big("1 in {oneIn[k]}", 50).at(0, -108).fade(1 - level) if level < 1
-}.at(wordAt(k))
-bitsOfWord(k, level) = {
+bitsOfWord(k, level) = group.at(wordAt(k))
   bits = leftFor(k, level)
-  for i in 1..ceil(bits - 0.01) {
+  for i in 1..ceil(bits - 0.01)
     stitch(94, yellow).clip(box(94 * min(1, bits - i + 1), 113).at(-47, -10))
       .at(0, 69.6 * (i - 1))
-  }
-}.at(wordAt(k))
 madeUpOdds = source("Made-up odds", -98, 250)
 theLoss = big("the loss:\nbits per word", 104).at(left: margin, y: 82)
 
 -- 100 bits, and 1 percent more
-bestPossible(words) = {
+bestPossible(words) =
   pile(100, 108, i => yellow, 10).at(-540, ground)
   big(words.wrap(10), 150).at(left: margin, y: -170) #ink
-}
 oneOnTop = stitch(108, pink).at(-378, ground + 799.2)
 onePercentAbove(words) = big(words, 100).at(left: -295, y: 430)
 aboveTheBest = headline("1 percent above\nthe best", 130)
 -- A text that gets longer, a word at a time, with its extra bits above it
-longerAndLonger(rows) = {
+longerAndLonger(rows) =
   box(1080, 78).at(-540, ground) #cream
   words = ["the", "sheep", "knits", "a", "scarf", "that", "gets", "longer", "and",
     "longer"]
   big(join(words.take(ceil(rows / 150)), " "), 42)
     .at(left: -520, y: ground + 39) #ink if rows > 0
   stairs(55%, rows)
-}
 ballOfTheModel = planet(3000, 210, 4° * time)
 noGuarantee = stamp("no guarantee", 120, 50).at(0, -345) #cream
 
@@ -1716,49 +1585,43 @@ noGuarantee = stamp("no guarantee", 120, 50).at(0, -345) #cream
 asker(asked) = sheep(ours, (0.75, 0.15 - 0.3asked), 0.42)
   .at(-240, -245 + 36asked)
 -- It looks away first, and then at the other one.
-boaster(caught) = {
+boaster(caught) = group.at(280, -245)
   sheep(black, (-0.8 + 1.6 * caught, 0.1 + 0.4 * caught), 0.5 - 0.5 * caught)
   bowTie.at(0, -200) #red
-}.at(280, -245)
-bowTie = {
+bowTie =
   polygon([(0, 0), (92 * side, 52), (92 * side, -52)]) for side in [-1, 1]
   circle(24)
-}
-theClaim = {
+theClaim = group.at(0, 440)
   bubble(black)
   big("We’re within 1%\nof the best!", 104).align(0.5).at(0, 0) #white
-}.at(0, 440)
 -- The question goes away for the answer.
-theQuestionBack(answered) = {
+theQuestionBack(answered) = group.scale(smooth(answered, 0.3, 0)).at(0, 440)
   bubble(ours) #white
   big("How many bits\nis that?", 108).align(0.5).at(0, 0)
-}.scale(smooth(answered, 0.3, 0)).at(0, 440)
-theAnswer(answered) = {
+theAnswer(answered) = group.scale(smooth(answered, 0.35, 1)).at(0, 440)
+    if answered > 0.35
   bubble(black)
   big("More with\nevery word …", 108).align(0.5).at(0, 0) #white
-}.scale(smooth(answered, 0.35, 1)).at(0, 440) if answered > 0.35
 -- What one of them says, with the point on its side
-bubble(who) = {
+bubble(who) =
   side = who.side
   polygon([(150 * side, -100), (270 * side, -100), (290 * side, -215)])
   rect(880, 270, 44)
-}
 
 -- ---------- the end ----------
 
 -- The sheep has the scarf on.
-theEnd = {
+theEnd =
   box(1080, 390).at(-540, -675) #ink
   knitted("GIVE OR TAKE", 1, ink, inkLight).fit(970).at(0, 594)
   yarnBall(170, 0°).at(0, -115)
-  {
+  group.scale(1.12).at(0, 38)
     body.scale(1, 0.98 + 0.03breath).at(0, -46)
     knit(4, 15, 24, (i, j) => twoAndTwo(j), ink).spin(6°).at(112, -262)
     knit(9, 3, 24, (i, j) => twoAndTwo(i), ink).clip(oval(104, 52).at(108, 14))
       .at(42, -8)
     face(ours, (0, 0), 1).scale(0.62).at(150, 150 + 5breath)
     snoring(time) #ink
-  }.scale(1.12).at(0, 38)
   big("Based on “Prediction Under Imperfect Compression:\n
     A Theory of Approximate MDL”\n
     by Qian Li, Xinyu Mao, Shang-Hua Teng and Guangxu Yang", 36)
@@ -1767,4 +1630,3 @@ theEnd = {
     The scarves were simulated for this film. The voice is\n
     synthetic, and the music was made with ACE-Step."
     .font("Figtree SemiBold", 34).leading(1.2).at(left: margin, top: -486) #cream
-}

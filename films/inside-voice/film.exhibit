@@ -15,10 +15,10 @@ font("National Park Bold", 44)
 paper(night, cream)
 time = 0..                                  -- seconds since the film began
 
-film by croak in 0.7s {
+film by croak in 0.7s
   subtitles
 
-  scene "512 frogs" {
+  scene "512 frogs"
     loudness = 0
     pond(loudness) until "These" by cut
 
@@ -41,9 +41,8 @@ film by croak in 0.7s {
       wall by cut until end
     pause 2.9s
       title
-  }
 
-  scene "What a frog is" {
+  scene "What a frog is"
     paper(cream, ink)
     pictures by cut until next by cut
 
@@ -64,9 +63,8 @@ film by croak in 0.7s {
       peep(k) for k in 1..5 by pop on "different" - 0.2s every 0.3s until end
     "The loud one makes nearly the same sound each time."
       + croakTo(k) for k in 1..5 by stamped on "makes" - 0.2s every 0.3s
-  }
 
-  scene "Real tokens" by cut {
+  scene "Real tokens" by cut
     paper(cream, ink)
     directions(1)
     cloud(0..1 in 2.8s)
@@ -82,9 +80,8 @@ film by croak in 0.7s {
       beside("98%", "of its energy is\nthe same for\nevery token") by stamped
         on "98%"
     pause 0.5s
-  }
 
-  scene "Muon" {
+  scene "Muon"
     paper(yellow, ink)
     pictures until end
 
@@ -94,9 +91,8 @@ film by croak in 0.7s {
       deepseek by stamped on "DeepSeek-V4"
       trainedWith by rise on "trained"
       muon by stamped on "Muon"
-  }
 
-  scene "Equal steps" by cut {
+  scene "Equal steps" by cut
     paper(yellow, ink)
     evened = 0
     quietly = 0
@@ -122,9 +118,8 @@ film by croak in 0.7s {
     "That's how one direction out of 512 causes 21% of the change."
       shares(0..1 on "one" in 0.8s, wave: 0..1 on "512" in 1.2s) by cut
       onSlice("{share(0) as 0%}") by stamped on "21%"
-  }
 
-  scene "A sensitive direction" by cut {
+  scene "A sensitive direction" by cut
     paper(yellow, ink)
     curvature(measured, together)
     measured = 0
@@ -135,9 +130,8 @@ film by croak in 0.7s {
       more sharply the loss bends."
       measured = 0..288 on "measured" in 2.4s
       together = 0..1 on "more sharply" in 0.9s
-  }
 
-  scene "Two valleys" by cut {
+  scene "Two valleys" by cut
     paper(yellow, ink)
     pictures until end
     rate = high
@@ -160,18 +154,16 @@ film by croak in 0.7s {
       rate = low on "smaller" in 0.4s
       hops = 0..6 on "gets" in 2.7s
     pause 0.6s
-  }
 
-  scene "Equally loud" {
+  scene "Equally loud"
     paper(lilac, ink)
 
     "If all 512 directions were equally loud, every valley would be equally wide,
       and equal steps would suit them all."
       pond(1..0 on "equally" in 0.9s) until "every" by cut
       sameValleys(0..3 on "steps" in 1.7s) by cut on "every"
-  }
 
-  scene "Toner" by cut {
+  scene "Toner" by cut
     paper(lilac, ink)
     pictures by cut until next by cut
 
@@ -185,9 +177,8 @@ film by croak in 0.7s {
       recipe(before: 0..1 on "before" - 0.3s in 0.6s,
         after: 0..1 on "after" - 0.4s in 0.6s)
     pause 0.3s
-  }
 
-  scene "Which way" by cut {
+  scene "Which way" by cut
     paper(yellow, ink)
     pictures until end
     loudly = 0
@@ -222,9 +213,8 @@ film by croak in 0.7s {
       loudly = 0..1 on "give" in 0.8s
       quietly = 0..1 on "give" in 0.8s
       by35 by stamped on "same"
-  }
 
-  scene "How big" by cut {
+  scene "How big" by cut
     paper(lilac, ink)
     pictures until end
     quietly = 0
@@ -243,9 +233,8 @@ film by croak in 0.7s {
       loudly = 0..1/2 on "moves" in 0.5s
       equallyFar by stamped on "equally"
     pause 0.6s
-  }
 
-  scene "The perfect pond" {
+  scene "The perfect pond"
     "On paper, that's the perfect pond."
       pond(1..0 on "paper" in 0.9s) until next by cut
       inTheMiddle("0.2%", "each") by pop on "perfect" until next by cut
@@ -253,9 +242,8 @@ film by croak in 0.7s {
       sizes."
       water(allOut, 0..1 on "did" in 1.2s) by cut
       strip(doses: (1, 1)) by cut
-  }
 
-  scene "Other doses" by cut {
+  scene "Other doses" by cut
     pads(0..1 in 2s, each, up, across, glad, sunk)
     each = 0
     up = 0
@@ -278,9 +266,8 @@ film by croak in 0.7s {
     "The researchers chose a full dose before Muon, and only a quarter dose after
       it."
       chosen(0..1 on "full" in 0.6s, 0..1 on "quarter" in 0.6s)
-  }
 
-  scene "An inside voice" by cut {
+  scene "An inside voice" by cut
     "More than that also turns up the quietest frogs, and they suspect that those
       mostly add noise."
       dosed(0..1 on "turns" in 1.4s) until "With" by cut
@@ -295,9 +282,8 @@ film by croak in 0.7s {
       calmPond(there(0..1 on "voice" + 0.45s in 0.5s)) by cut on "using"
       quietCroak by stamped on "voice" + 0.45s
     pause 0.8s
-  }
 
-  scene "Fewer tokens" {
+  scene "Fewer tokens"
     paper(blue, cream)
     pictures by cut until next by cut
 
@@ -318,9 +304,8 @@ film by croak in 0.7s {
     "There, Muon would have needed 31 billion tokens to get as far as Toner got
       with 24."
       trainingRuns
-  }
 
-  scene "What it costs" by cut {
+  scene "What it costs" by cut
     paper(blue, cream)
     bottle(1)
     label
@@ -328,9 +313,8 @@ film by croak in 0.7s {
     "Toner adds 1.8% to the training time and 10.5% to the memory."
       moreTime by pop on "1.8%"
       moreMemory by pop on "10.5%"
-  }
 
-  scene "Half as many updates" by cut {
+  scene "Half as many updates" by cut
     paper(blue, cream)
     pictures by cut until next by cut
 
@@ -340,9 +324,8 @@ film by croak in 0.7s {
       came out slightly ahead."
       lanes(0..1 on "twice" in 3.4s)
       finalLosses by rise on "still" every 0.2s
-  }
 
-  scene "Sixteen comparisons" by cut {
+  scene "Sixteen comparisons" by cut
     paper(blue, cream)
     comparisons
 
@@ -351,9 +334,8 @@ film by croak in 0.7s {
     "and the same idea in AdamW won all eight."
       won(8, 8, first: no) on "all"
     pause 0.6s
-  }
 
-  scene "Open questions" {
+  scene "Open questions"
     paper(cream, ink)
     pictures by cut until next by cut
 
@@ -364,9 +346,8 @@ film by croak in 0.7s {
       twoModels(0..1 on "models" in 0.9s)
     "and nobody knows yet why the gain grows with the batch."
       why
-  }
 
-  scene "The spa" by cut {
+  scene "The spa" by cut
     paper(lilac, ink)
     pictures by cut until next by cut
 
@@ -375,8 +356,6 @@ film by croak in 0.7s {
     pause 1.4s
     pause 3.9s
       credits
-  }
-}
 
 -- ---------- the look ----------
 
@@ -400,40 +379,35 @@ ink = #0A1F17
 big(words, high) = words.font("National Park ExtraBold", high).leading(0.92)
 onThroat(words) = big(words, 165).atMost(430).at(0, -25) #ink
 -- In the middle of the even pond, where no frog stands
-inTheMiddle(head, below) = {
+inTheMiddle(head, below) =
   big(head, 150).atMost(270).at(-12, 163)
   big(below, 76).at(-12, 74)
-}
 sticker(words) = words.size(42).boxed(28, 28).at(0, 588) #yellow
 -- Beside the axis of the loud frog
-beside(head, below) = {
+beside(head, below) =
   big(head, 200).atMost(440).at(left: -505, y: -70) #rose
   below.size(60).leading(1.08).at(left: -500, top: -165)
-}
 heading(words) = big(words, 128).atMost(740).at(right: 508, y: 592)
 -- A token on a tile, which has room for the tail of a g
-tile(words, high, color = ink) = {
+tile(words, high, color = ink) =
   rect(big(words, high).width + 0.36high, 1.2high, 0.17high)
     .at(0, -0.04high).ink(color)
   big(words, high) #cream
-}
 -- A card whose corners are as smooth as circles
-slab(w, h, r) = {
+slab(w, h, r) =
   rect(w, h - 2r)
   rect(w - 2r, h)
   circle(r).at((w / 2 - r) * x, (h / 2 - r) * y) for x in [-1, 1] for y in [-1, 1]
-}
 dashes(p) = p.dashed(22, 18).pen(8)
 
 -- Something big lands on the page.
 stamped(p, k) =
   p.scale(mix(1.5, 1, 1 - (1 - k)³), around: p.center).fade(min(1, 4k))
 -- Between two scenes a pink throat swells until only the next scene is seen.
-croak(old, new, k) = {
+croak(old, new, k) =
   old
   circle(1050 * clamp(1.5k, 0, 1)²).at(0, -60) #pink
   new.clip(circle(1050 * clamp(1.5k - 0.5, 0, 1)²).at(0, -60))
-}
 -- There and back again, as k goes from 0 to 1
 there(k) = |sin(180° * k)|
 
@@ -500,35 +474,30 @@ keep round(1 - 24.16 / 31.18, 0.1%) == 22.5%,
 -- corners of the mouth. look is where the pupils go, and lids is how far the lids
 -- are down.
 frog(look, lids, croak = 0) = { throat(croak); head(look, lids) }
-throat(croak) = {
+throat(croak) =
   circle(0.31).at(0.53side, 0.8) #green for side in [-1, 1]
   r = 1 + 0.055croak
   circle(r).at(0, 0.24 - √(r² - 0.97²)) #pink
-}
-head(look, lids) = {
+head(look, lids) =
   polygon([...brow, ...smile]) #green
   circle(0.31).at(0.53side, 0.8) #green for side in [-1, 1]
   curve(smile).pen(0.055) #ink
-  for side in [-1, 1] {
+  for side in [-1, 1]
     circle(0.215).at(0.53side, 0.82) #cream
     oval(0.13, 0.085).at((0.53side, 0.82) + 0.07look) #ink
     rect(0.5, 0.45lids).at(0.53side, 1.045 - 0.225lids)
       .clip(circle(0.225).at(0.53side, 0.82)) #deep
     oval(0.03, 0.018).at(0.09side, 0.52) #deep
-  }
-}
 brow = [polar(1, a) for a in 14°..166° by 2°]
 smile = [(0.97x, 0.1 + 0.142x²) for x in -1..1 by 1/6]
 oval(a, b) = circle(1).scale(a, b)
 -- One so small that only its colors and its eyes are seen
-froglet(look, awake) = {
+froglet(look, awake) =
   throat(0)
   polygon(cap) #green
-  for side in [-1, 1] if awake {
+  for side in [-1, 1] if awake
     circle(0.22).at(0.53side, 0.82) #cream
     circle(0.12).at((0.53side, 0.82) + 0.09look) #ink
-  }
-}
 cap = [...[polar(1, a) for a in 14°..166° by 8°], ...smile]
 -- Each frog blinks now and then, at a time of its own.
 awake(k) = (time + 5 * chance(k)) mod (3 + 2 * chance(k, 2)) > 0.16
@@ -559,11 +528,10 @@ drill = [middle + (stand(row, col), (13.5 - row) * step.y)
 seat = [drill[100seats[3k - 2] + 10seats[3k - 1] + seats[3k]] for k in 1..512]
 keep |drill| == 512, "26 rows of 21 without 34 places have 512"
 -- The circles cover four fifths of the pond, and their areas are the energies.
-radii(dose) = {
+radii(dose) =
   all = parts(dose)
   whole = sum(all)
   [√(0.8wide * tall / π * x / whole) for x in all]
-}
 loudSize = radii(0)
 calmSize = radii(1/4)
 evenSize = radii(1)
@@ -573,81 +541,69 @@ pond(k) = crowd(mix(seat, loudPlace, smooth(k)),
   mix(evenSize, loudSize, smooth(k)), mix(evenSize[1], loudSize[1], spring(k)),
   min(1, 2k))
 -- Frogs at their places. The first is the loudest, and the others look at it.
-crowd(places, sizes, loudest, watching, croak = 0) = {
-  for k in 512..2 by -1 {
+crowd(places, sizes, loudest, watching, croak = 0) =
+  for k in 512..2 by -1
     froglet(watching * unit(places[1] - places[k]), awake(k))
       .scale(sizes[k]).at(places[k])
-  }
   frog((0.2, -0.4), lids(1, 0.42), breath(1) + croak)
     .scale(loudest).at(places[1])
-}
 -- After Muon, a quarter dose leaves the loud frog 8% of the change. quieter goes
 -- there from 21%, and dosed goes on from there to a full dose.
-quieter(k) = {
+quieter(k) =
   crowd(mix(loudPlace, calmPlace, smooth(k)), mix(loudSize, calmSize, smooth(k)),
     mix(loudSize[1], calmSize[1], smooth(k)), 1)
   big(if k < 0.5 then "21%" else "8%", mix(165, 130, k))
     .at(0, mix(-25, 15, k)) #ink
-}
 calmPond(croak) = crowd(calmPlace, calmSize, calmSize[1], 1, croak)
 dosed(k) = crowd(mix(calmPlace, seat, smooth(k)),
   mix(calmSize, evenSize, smooth(k)), mix(calmSize[1], evenSize[1], smooth(k)),
   1 - k)
 -- What some of the quietest ones say when they are turned up
-noise(k) = {
+noise(k) = group #yellow
   words = ["kshh", "fzzt", "krrk", "bzzz", "psst", "tkk"][1 + k mod 6]
   p = seat[513 - k]
   big(words, 78).boxed(20, 20).spin([4, -7, 9, -3, 6][1 + k mod 5] * 1°)
     .at(clamp(p.x, -420, 420), clamp(p.y, -380, 600))
-} #yellow
 mostlyNoise = big("noise?", 150).atMost(290).at(-12, 125)
 quietCroak = big("croak", 84).at(0, 20) #ink
 
 -- An average frog in the pond, and what it is compared with
-average = {
+average =
   ring(44).at(loudPlace[101]).pen(14) #yellow
   big("1×", 84).boxed(24, 24).at(loudPlace[101] + (0, -112)) #yellow
-}
 
 -- The pond is one sheet in a stack.
-stack(k) = {
+stack(k) =
   far = smooth(k)
   small = mix(1, 0.62, far)
   sheet = rect(1076, 1128, 50)
-  for i in 15..1 by -1 if k > 0 {
+  for i in 15..1 by -1 if k > 0
     sheet.scale(small).at(middle + far * (17i - 130, 22i - 190))
       .ink(if i mod 2 == 1 then #1F6B4F else #2C8765)
-  }
-  {
+  group.scale(small, around: middle).at(far * (-130, -190))
     sheet.at(middle) #night
     pond(1)
     onThroat("{energy[1] as 0}×")
-  }.scale(small, around: middle).at(far * (-130, -190))
-}
 -- The loudest frog of each of the 32 layers with its energy, in rows of 5 and 4.
 -- The one of layer 16 comes from the stack.
-wall = {
+wall =
   arrived = smooth(0..1 in 0.5s)
   size(k) = 88 * √(layers[k] / max(layers))
-  for k in 1..32 if k != 16 {
+  for k in 1..32 if k != 16
     loudest(k, size(k)).at(wallPlace(k)) by pop after 0.025s * k
-  }
   loudest(16, mix(0.62loudSize[1], size(16), arrived))
     .at(mix((-130, -105), wallPlace(16), arrived))
-}
-loudest(k, r) = {
+loudest(k, r) =
   frog((0.2, -0.4), lids(k, 0.42)).scale(r)
   big("{layers[k] as 0}×", 0.47r).at(0, -0.43r) #ink
-}
-wallPlace(k) = {
+wallPlace(k) =
   row = floor((k - 1) / 9)
   col = (k - 1) mod 9
   if col < 5 then (210 * (col - 2), 566 - 318row)
   else (210 * (col - 6.5), 407 - 318row)
-}
 
 -- The title on the throat of a frog that fills the page
-title = {
+title =
   k = 0..1 after 0.15s in 0.55s
   near = smooth(k)
   circle(1350 * k²).at(wallPlace(16)) #pink
@@ -655,7 +611,6 @@ title = {
     .scale(mix(75, 520, near)).at(mix(wallPlace(16), (0, 48), near)) if k > 0
   big("INSIDE", 330).fit(1000).at(0, -62) by stamped after 0.65s in 0.25s #cream
   big("VOICE", 330).fit(1000).at(0, -342) by stamped after 1s in 0.25s #cream
-}
 
 
 -- ---------- what a frog is ----------
@@ -666,56 +621,48 @@ title = {
 -- 10 times as wide.
 zero = (130, -390)
 at0(loud, other) = zero + 42 * (other, loud)
-directions(grown) = {
+directions(grown) =
   k = smooth(grown)
   line(zero, at0(16.6k, 0)).pen(16)
   line(at0(0, -4.6k), at0(0, 8.3k)).pen(16)
-  if grown == 1 {
-    for v in [5, 10] {
+  if grown == 1
+    for v in [5, 10]
       line(at0(v, -0.55), at0(v, 0)).pen(10)
       "{v}".size(48).at(right: at0(0, -1).x, y: at0(v, 0).y)
-    }
     "loud\ndirection".size(48).leading(1).at(left: 312, y: at0(13.9, 0).y)
     "average direction".size(48).at(right: 508, y: at0(-1.3, 0).y)
-  }
   frog((0, -0.9), lids(1, 0.42), breath(1)).scale(175k).at(at0(19.6k, 0))
   frog((-1, 0), lids(3, 0)).scale(175k / louder).at(at0(0, 8.6k))
-}
 
 -- A token and its vector: 512 numbers, made up here. The larger a number, the
 -- larger its circle. As k goes to 1 they come together in one point, the tip of
 -- the vector.
 token = tile("frogs", 116).at(0, 588)
 entries = big("512 numbers", 150).at(0, -290)
-numbers(k) = {
-  for i in 1..512 if k < 1 {
+numbers(k) =
+  for i in 1..512 if k < 1
     s = smooth(1.6k - 0.6 * chance(i, 3), 0, 1)
     circle(mix(2 + 14 * chance(i)², 12, s))
       .at(mix(inRows(i, 32, 33) + (0, 420), here, s))
-  }
   circle(30 * spring(clamp(2k - 1, 0, 1))).at(here) #rose if k > 0.5
-}
 here = at0(11.2, 3.4)
 -- The vector as an arrow, and how far it reaches in the loud direction
-vector(shown, reaching) = {
+vector(shown, reaching) =
   line(zero, mix(zero, at0(here.y / 42 - zero.y / 42, 0), smooth(reaching)))
     .pen(40) #rose if reaching > 0
   line(here, (zero.x, here.y)).dashed(18, 14).pen(8) if reaching == 1
   arrow(zero, mix(zero, here, smooth(shown))).pen(14) if shown > 0
-}
-energyIs = {
+energyIs =
   big("energy", 130).at(left: -505, y: 60) #rose
   "the square of how\nfar they reach,\non average".size(56).leading(1.08)
     .at(left: -500, top: -20)
-}
 
 -- What an average frog says to each token, and what the loud one says
-heard = {
+heard =
   frog((0, -0.9), lids(1, 0.42), breath(1)).scale(136).at(292, 497)
   frog((-1, 0), lids(3, 0)).scale(13).at(-135, 470)
   big("average", 56).at(-135, 405)
   tile(words[k], 74).at(left: -512, y: rowAt(k)) for k in 1..5
-}
 words = ["The", "frogs", "won", "'t", "stop"]
 calls = ["peep", "wubb", "eek", "prrt", "yip"]
 rowAt(k) = 255 - 160 * (k - 1)
@@ -728,41 +675,34 @@ croakTo(k) = big("CROAK", 154).at(right: 522, y: rowAt(k)) #rose
 -- Where 16,384 tokens lie, from the paper's figure, as a grid of cells: the
 -- middle of each cell, up and across, and how many tokens are in it
 grid = [cell(k) for k in 1..|cells| / 7]
-cell(k) = {
+cell(k) =
   [a, b, c, d, x, y, z] = [cells[7k - 7 + i] for i in 1..7]
   (6.625 + 0.25 * (10a + b), 0.25 * (10c + d) - 4.125, 100x + 10y + z)
-}
 -- They come in by and by as k goes to 1, most of them early.
-cloud(k) = {
-  for i, c in grid if k > chance(i)² {
+cloud(k) = group.ink(rose)
+  for i, c in grid if k > chance(i)²
     circle(max(1.4, 0.47 * √c.z)).at(at0(c.x, c.y))
-  }
-}.ink(rose)
-howMany = {
+howMany =
   "directions as in PCA, but\nwithout subtracting the mean".size(35).leading(1.1)
     .at(left: -505, top: at0(-0.6, 0).y)
   big("16,384", 122).at(left: -508, y: 545)
   "tokens at layer 16".size(48).at(left: -505, y: 455)
-}
 -- The same tokens counted along either direction, as a hill
-hillBelow(k) = {
+hillBelow(k) = group.ink(pink)
   tall(i) = 150 * smooth(k) * sum(c.z for c in grid if |c.y - x0(i)| < 0.1) / 1700
   x0(i) = 0.25i - 4.125
   foot(i) = at0(0, x0(i)) + (0, 6)  -- on the upper edge of the axis
   polygon([foot(0), ...[foot(i) + (0, tall(i)) for i in 0..32], foot(32)])
-}.ink(pink)
-hillBeside(k) = {
+hillBeside(k) = group.ink(pink)
   tall(i) = 200 * smooth(k) * sum(c.z for c in grid if |c.x - y0(i)| < 0.1) / 1700
   y0(i) = 0.25i + 6.625
   polygon([at0(y0(0), -4.4), ...[at0(y0(i), -4.4) - (tall(i), 0) for i in 0..36],
     at0(y0(36), -4.4)])
-}.ink(pink)
 -- What all tokens have in common: their mean, 11.73 in the loud direction. Its
 -- square is 98% of the mean square, 140.1.
-offset(k) = {
+offset(k) = group.ink(pink)
   line(zero, mix(zero, at0(11.0, 0), smooth(k))).pen(40)
   polygon([at0(11.9, 0), at0(10.35, 1.05), at0(10.35, -1.05)]) if k == 1
-}.ink(pink)
 keep round(11.73² / 140.1, 1%) == 98%, "98% of its energy is the mean's"
 
 -- ---------- Muon ----------
@@ -774,30 +714,27 @@ muon = big("Muon", 400).fit(1010).at(0, -210) #rose
 
 -- A frog of size r at p whose tongue sticks to the output. thick is how big the
 -- step in its direction is, and out how far the tongue is on its way.
-puller(p, r, ball, thick, croak, low, out = 1) = {
+puller(p, r, ball, thick, croak, low, out = 1) =
   mouth = p + (0, 0.1r - 0.3thick)
   throat(croak).scale(r).at(p)
   line(mouth, mix(mouth, ball, out)).pen(thick) #rose if out > 0
   head(0.9 * unit(ball - p), clamp(1.4croak, low, 0.9)).scale(r).at(p)
-}
 output(p) = { circle(92) #cream; big("output", 47) #ink }.at(p)
 
 -- 12 of the 512 directions pull at the output of the layer. In a gradient the
 -- step is as big as the input is there, and evened makes all steps equally big.
 -- As come goes to 1 the frogs turn up one after the other and shoot out their
 -- tongues.
-pulls(evened, come) = {
+pulls(evened, come) =
   here(i) = clamp(2.2come - 1.2 * (i - 1) / |some|, 0, 1)
   ball = center0 + 10 * (1 - evened) * (sin(410° * time), cos(330° * time))
-  for i in |some|..1 by -1 {
+  for i in |some|..1 by -1
     size = √(energy[some[i]] / energy[1])
     r = 150size * spring(min(1, 2 * here(i)))
     p = center0 + polar(far[i], mix(at[i], evenAt[i], smooth(evened)))
     puller(p, r, ball, mix(74size, 34, smooth(evened)), 0, 0.2,
       smooth(2 * here(i) - 1, 0, 1)) if r > 1
-  }
   output(ball)
-}
 center0 = (0, 45)
 some = [1, 2, 3, 5, 7, 10, 14, 20, 28, 40, 60, 101]
 at = [-38°, 158°, 28°, 203°, 60°, 252°, 128°, 283°, 183°, 5°, 105°, 88°]
@@ -808,46 +745,41 @@ far = [400, 380, 400, 420, 430, 400, 430, 400, 440, 430, 420, 440]
 -- its size times the size of the input. quietly and loudly go from 0 to 1/2 while
 -- a croak moves it there, and on to 1 for the way back. As weakened goes to 1,
 -- the step of the loud one becomes 10.4 times as small.
-twoPulls(quietly, loudly, weakened = 0) = {
+twoPulls(quietly, loudly, weakened = 0) =
   step = mix(1, 1 / louder, smooth(weakened))
   ball = home + 675 * (there(loudly) * step, there(quietly) / louder)
   dashes(ring(92).at(home)) if |ball - home| > 1
   puller(quietSpot, 260 / louder, ball, 34, puff(quietly), 0.1)
   puller(loudSpot, 260, ball, 34step, puff(loudly) + breath(1), 0.42)
   output(ball)
-}
 home = (-400, -175)
 quietSpot = (-400, 500)
 loudSpot = (262, -190)
 puff(k) = if k mod 1 < 1/2 then there(2k) else 0
 -- How big the input is in the two directions, and that both steps are the same
-inputOfTheQuiet = {
+inputOfTheQuiet = group.at(-270, 505)
   "input".size(56)
   big("1×", 120).at(0, -92)
-}.at(-270, 505)
-inputOfTheLoud = {
+inputOfTheLoud = group.ink(ink).at(loudSpot - (0, 130))
   "input".size(56).at(0, 102)
   big("10×", 165)
-}.ink(ink).at(loudSpot - (0, 130))
-sameStep = {
+sameStep =
   "step".size(56).at(left: quietSpot.x + 34, y: 170)
   "step".size(56).at(-165, home.y + 48)
-}
 
 -- The whole change of the output as a lily pad. One frog has 21% of it, and 511
 -- share the rest.
-shares(open, wave) = {
+shares(open, wave) = group
+    .scale(mix(0.3, 1, spring(0..1 in 0.45s)), around: (0, 0)).at(0, 107)
   a = 90° - 360° * share(0) * open
   if open == 0 then circle(515) #deep
   else { sector(515, -270°, a) #deep; sector(515, a, 90°) #pink }
-  for i in 1..14 for k in 1..(5i - 1) {
+  for i in 1..14 for k in 1..(5i - 1)
     hop = max(0, 1 - |i - 17wave| / 2)
     froglet(unit((1, 1)), awake(20i + k)).scale(14.5 + 5hop)
       .at(polar(35.4i, a - (270° + a) * (k - 0.5) / (5i - 1)))
-  }
   head((-0.5, -0.5), lids(1, 0.42)).scale(182open).at(polar(335, (a + 90°) / 2))
     if open > 0.4
-}.scale(mix(0.3, 1, spring(0..1 in 0.45s)), around: (0, 0)).at(0, 107)
 onSlice(words) =
   big(words, 130).at(polar(335, 90° - 180° * share(0)) + (0, 39)) #ink
 keep sum(5i - 1 for i in 1..14) == 511, "14 rings of 5i - 1 frogs are 511 frogs"
@@ -856,17 +788,15 @@ keep sum(5i - 1 for i in 1..14) == 511, "14 rings of 5i - 1 frogs are 511 frogs"
 -- factor of 10 is 200 long both ways, and each direction is compared with the
 -- loudest one of its layer, which is at the upper right corner.
 corner1 = (425, 455)
-point(k) = {
+point(k) =
   digits3(n) = 100curved[n] + 10curved[n + 1] + curved[n + 2]
   corner1 + 200 * (digits3(6k - 5) / 200 - 4.5, digits3(6k - 2) / 200 - 4.5)
-}
-curvature(measured, together) = {
+curvature(measured, together) =
   low = corner1 - (850, 830)
   path([low + (0, 920), low, low + (930, 0)]).pen(12)
-  for d in 0..4 {
+  for d in 0..4
     line(corner1 - (200d, 830), corner1 - (200d, 806)).pen(8)
     line(corner1 - (850, 200d), corner1 - (826, 200d)).pen(8)
-  }
   big("how sharply the loss bends", 68).at(left: -508, y: 625)
   big("energy of the direction", 68).at(right: 508, y: -432)
   circle(11).at(point(k)) #deep for k in 1..|curved| / 6 if k <= measured
@@ -874,7 +804,6 @@ curvature(measured, together) = {
     .pen(16) #rose if together > 0
   "288 directions in a\nGPT with 77M weights.\nEach mark is 10 times\n
     the one before.".size(44).leading(1.1).at(left: 45, y: -215) if measured > 0
-}
 atTheTop = frog((-0.6, -0.6), lids(1, 0.42), breath(1)).scale(82).at(corner1)
 
 -- The loss along one direction is a valley, and its curvature is in proportion to
@@ -882,15 +811,14 @@ atTheTop = frog((-0.6, -0.6), lids(1, 0.42), breath(1)).scale(82).at(corner1)
 -- one. The other is 10.4 times as narrow. Its frog stands on the left wall at
 -- first, where a hop of 120 goes to the other wall.
 steep(times) = 205 / 360² * times
-valley(wide, high, times) = {
+valley(wide, high, times) =
   edge = √(high / steep(times))
   polygon([(-wide.x, -46), (-wide.x, high),
     ...[(edge * x, high * x²) for x in -1..1 by 1/32],
     (wide.y, high), (wide.y, -46)])
-}
 -- A frog of size r in a valley. It has hopped k times and each hop is h long, but
 -- it doesn't hop past the middle if it can land there. from is where it starts.
-hopper(times, from, h, k, r, i) = {
+hopper(times, from, h, k, r, i) =
   steps = |from| / h
   place(m) = if steps < 0.75 then from * (if m mod 2 == 0 then 1 else -1)
     else from + min(m * h, |from|)
@@ -902,47 +830,39 @@ hopper(times, from, h, k, r, i) = {
   frog((clamp((b - a) / 20, -0.8, 0.8), 0), lids(i, 0.1), 0.4croak).scale(r)
     .at(mix(a, b, part),
       low + 0.96r + 4 * part * (1 - part) * max(26, 0.9 * |b - a|))
-}
 -- The two side by side, after k hops that are h long. wide widens the narrow one
 -- until both are the same.
-valleys(h, hops, narrow = 1, wide = 1) = {
-  {
+valleys(h, hops, narrow = 1, wide = 1) =
+  group.at(-372, bottom0) if narrow > 0
     valley((168, 170), 750, louder²).scale(1, smooth(narrow), around: (0, -46))
     hopper(louder², -60, h, hops, 40spring(3narrow - 2), 1) if narrow > 0.67
-  }.at(-372, bottom0) if narrow > 0
-  {
+  group.at(150, bottom0) if wide > 0
     valley((400, 400), 253, 1).scale(1, smooth(wide), around: (0, -46))
     hopper(1, -360, h, hops, 40spring(3wide - 2), 3) if wide > 0.67
-  }.at(150, bottom0) if wide > 0
-}
 -- The length of every hop
-hopLength(h) = {
-  for x in [-372, 150] {
-    line((x - h / 2, -425), (x + h / 2, -425)).pen(24) #rose
-    "step".size(56).at(left: x + h / 2 + 26, y: -422)
-  }
-}
+hopLength(h) = for x in [-372, 150]
+  line((x - h / 2, -425), (x + h / 2, -425)).pen(24) #rose
+  "step".size(56).at(left: x + h / 2 + 26, y: -422)
 bottom0 = -330
 valleyName(i, name) = big(name, 100).at([(-372, 575), (150, 30)][i])
 -- How far the frogs hop with a large learning rate and with a small one
 high = 120
 low = 12
-learningRate(h) = {
+learningRate(h) = group.at(270, 440)
   turned = 90° - 60° * (2 * ln(h / low) / ln(high / low) - 1)
   circle(118)
   circle(7 + 0.9k).at(polar(158, 235° - 29° * k)) for k in 0..10
   line(polar(40, turned), polar(90, turned)).pen(26) #yellow
   big("learning rate", 74).at(0, -215)
-}.at(270, 440)
 
 -- ---------- Toner ----------
 
 -- The bottle, and the loud frog, which has its doubts. The circles on the label
 -- are uneven at first.
-bottle(evened) = {
+bottle(evened) =
   uneven = [96, 42, 27, 21, 16]
   apart = [-170, -22, 58, 116, 164]
-  {
+  group.at(-160, 0)
     rect(170, 90).at(0, 480) #violet
     slab(250, 150, 34).at(0, 580) #ink
     slab(640, 900, 120).at(0, 10) #cream
@@ -950,37 +870,30 @@ bottle(evened) = {
     circle(mix(uneven[i], 49.4, spring(evened)))
       .at(mix(apart[i], 112 * (i - 3), smooth(evened)), -70) #pink for i in 1..5
     "for uneven features".size(56).at(0, -330) #ink
-  }.at(-160, 0)
   frog((-0.9, 0.6), lids(1, 0.35)).scale(168).at(345, -262)
-}
 label = big("TONER", 200).fit(540).at(-160, 195) #cream
 
 -- Frogs side by side, from the loudest to an average one, each with a tape
 -- measure
-lineup = {
-  for i in 1..4 {
-    f = [1, 2, 13, 101][i]
-    r = 300 / louder * √energy[f]
-    p = ([-228, 194, 376, 474][i], -440 + r)
-    frog((0, 0.2), lids(i, 0.3)).scale(r).at(p)
-    tape.scale(r).at(p) by wipe after 0.25s * i
-    big("{energy[f] as 0}×", [260, 130, 90, 60][i])
-      .at(p + (0, 1.12r + [150, 80, 58, 42][i])) by rise after 0.25s * i
-  }
-}
-tape = {
+lineup = for i in 1..4
+  f = [1, 2, 13, 101][i]
+  r = 300 / louder * √energy[f]
+  p = ([-228, 194, 376, 474][i], -440 + r)
+  frog((0, 0.2), lids(i, 0.3)).scale(r).at(p)
+  tape.scale(r).at(p) by wipe after 0.25s * i
+  big("{energy[f] as 0}×", [260, 130, 90, 60][i])
+    .at(p + (0, 1.12r + [150, 80, 58, 42][i])) by rise after 0.25s * i
+tape = group.clip(circle(1.01))
   curve([(-1.02, -0.2), (0, -0.42), (1.02, -0.2)]).pen(0.2) #yellow
   line((x, -0.33 + 0.22x²), (x, -0.42 + 0.22x²)).pen(0.022) #ink
     for x in -0.9..0.9 by 0.15
-}.clip(circle(1.01))
 
-teardrop(r) = {
+teardrop(r) = group.ink(violet)
   circle(r)
   polygon([polar(r, 150°), (0, 2r), polar(r, 30°)])
-}.ink(violet)
 -- What happens to a gradient until it's a step. The two drops of Toner come from
 -- the left as before and after go to 1.
-recipe(before, after) = {
+recipe(before, after) =
   arrow((0, 520), (0, -310)).pen(12)
   big("gradient", 120).at(0, 585)
   slab(660, 220, 70).at(0, 100) #yellow
@@ -988,23 +901,20 @@ recipe(before, after) = {
   big("step", 120).at(0, -385)
   teardrop(72).at(-760 * (1 - before)², 325) if before > 0
   teardrop(72).at(-760 * (1 - after)², -165) if after > 0
-}
 -- The same as a strip at the top of the page. The drop that is talked about hops,
 -- and the doses are the areas of the drops.
-strip(now = 0, doses = (1, 1)) = {
+strip(now = 0, doses = (1, 1)) = group.ink(ink).at(0, 612)
   slab(1040, 104, 52) #cream
   arrow((-240, 0), (340, 0)).pen(8)
   big("gradient", 58).at(-373, 2)
   slab(200, 74, 24).at(45, 0) #yellow
   big("Muon", 58).at(45, 2)
   big("step", 58).at(425, 2)
-  for k in 1..2 {
+  for k in 1..2
     dose = if k == 1 then doses.x else doses.y
     hop = if now == k then there(time / 0.9) else 0
     teardrop(28 * √dose * (1 + 0.16hop)).at(dropAt(k) - (0, 13 * √dose - 7hop))
       .fade(if now == 0 or now == k then 1 else 0.3)
-  }
-}.ink(ink).at(0, 612)
 dropAt(k) = ([-150, 238][k], 0)
 -- A drop leaves the strip and falls on the frogs, or on the step of the loud one.
 falling(now, k) = teardrop(60).at(mix(dropAt(now) + (0, 540),
@@ -1014,42 +924,35 @@ falling(now, k) = teardrop(60).at(mix(dropAt(now) + (0, 540),
 -- far each step has turned to the right angle that Muon needs, and calm how much
 -- of the loudness is taken out before. The loud one arrives as come goes to 1,
 -- and the quiet one as it goes to 2.
-wishes(loudly, quietly, calm, come) = {
+wishes(loudly, quietly, calm, come) =
   gives = givesWay(louder^(1 - calm), nearly)
   away(k) = 900 * (1 - clamp(come - k, 0, 1))²
   wish(80°, -gives * loudly, mix(205, 130, calm), mix(690, 530, calm) + away(0),
     0.42)
   wish(100°, (90° - nearly - gives) * quietly, mix(205 / louder, 130, calm),
     mix(400, 530, calm) + away(1), 0.1)
-  if quietly == 1 and loudly == 1 {
+  if quietly == 1 and loudly == 1
     [one, other] = [polar(150, 80° - gives), polar(150, 170° - gives)]
     path([one, one + other, other]).at(apex).pen(14)
-  }
   output(apex)
-}
 apex = (0, -375)
-wish(toward, turn, r, far, low) = {
-  if turn != 0° {
+wish(toward, turn, r, far, low) =
+  if turn != 0°
     line(apex, apex + polar(480, toward)).dashed(20, 16).pen(8)
     arc(330, min(toward, toward + turn), max(toward, toward + turn)).at(apex)
       .pen(14)
-  }
   puller(apex + polar(far, toward + turn), r, apex, 0.32r, 0, low)
-}
-nearlyTheSame = {
+nearlyTheSame = group
   arc(250, 80°, 100°).at(apex).pen(14)
-}
 -- A right angle that Muon turns until it fits the two wishes best
-rule(k) = {
+rule(k) =
   a = mix(38°, 80° - givesWay(louder, nearly), spring(k))
   path([polar(365, a), (0, 0), polar(365, a + 90°)]).at(apex).pen(20)
-}
 -- What a drop touches turns lilac.
 splash(p, k) = p.clip(circle(1500 * k²).at(40, 60))
-tenTimesAsHard = {
+tenTimesAsHard =
   big("10×", 220).at(left: -505, y: 430)
   big("as hard", 100).at(left: -500, y: 268)
-}
 by5 = big("5°", 150).at(310, -90)
 by65 = big("65°", 210).at(-330, 60)
 by35 = big("35° each", 190).at(0, 440)
@@ -1057,21 +960,18 @@ equallyFar = big("equally far", 128).at(right: 508, y: 420)
 tenTimesSmaller = big("10×\nsmaller", 80).at(left: -285, y: -300)
 
 -- With a full dose the valleys are equally wide.
-sameValleys(k) = {
-  for i in 1..2 {
-    { valley((273, 273), 340, 3.51); hopper(3.51, -220, 80, k, 40, 2i - 1) }
-      .at([-268, 268][i], bottom0)
-    big(["loud", "average"][i], 100).at([-268, 268][i], 330)
-    line(([-308, 228][i], -425), ([-228, 308][i], -425)).pen(24) #rose
-    "step".size(56).at(left: [-202, 334][i], y: -422)
-  }
-}
+sameValleys(k) = for i in 1..2
+  { valley((273, 273), 340, 3.51); hopper(3.51, -220, 80, k, 40, 2i - 1) }
+    .at([-268, 268][i], bottom0)
+  big(["loud", "average"][i], 100).at([-268, 268][i], 330)
+  line(([-308, 228][i], -425), ([-228, 308][i], -425)).pen(24) #rose
+  "step".size(56).at(left: [-202, 334][i], y: -422)
 
 -- ---------- the right dose ----------
 
 -- What a recipe did with four batch sizes. A frog is as high above the water as
 -- its loss is lower than with plain Muon, and as deep below as it is higher.
-water(better, k) = {
+water(better, k) =
   level = 60
   below = rect(1080, 675 + level).at(0, (level - 675) / 2) #blue
   x(i) = -234 + 220 * (i - 1)
@@ -1079,17 +979,15 @@ water(better, k) = {
   below
   frog((0, 0.3), lids(i, 0.1)).scale(94).at(x(i), y(i)) for i in 1..4
   below.fade(0.5)
-  for i in 1..4 {
+  for i in 1..4
     big("{better[i] * k as +0}", 74).at(x(i), y(i) - 28) #ink if k > 0.1
     big(sizes[i], 66).at(x(i), -375)
-  }
   "tokens per batch".size(44).at(105, -440)
   "how much lower the\nloss is, in thousandths".size(44).leading(1.1).align(1)
     .at(right: 512, y: 495)
   big("plain\nMuon", 58).at(left: -518, y: level + 70)
   "better".size(54).at(left: -515, y: 340)
   "worse".size(54).at(left: -515, y: -200)
-}
 
 -- The sweep on the small model with 512K tokens in each batch: how much lower the
 -- loss is than with plain Muon, in thousandths, for each dose before Muon (up)
@@ -1106,45 +1004,39 @@ padAt(before, after) = (-280 + 146 * (after - 1), -250 + 146 * (before - 1))
 -- and those that did worse go down as sunk does. In between, three waves lift
 -- them: one pad after the other with each, row by row with up, and column by
 -- column with across. The green ones sway with glad.
-pads(shown, each, up, across, glad, sunk) = {
+pads(shown, each, up, across, glad, sunk) =
   lift(a, b) = 12 * (wave(across, b), wave(up, a) + wave(each, (a + b) / 2))
-  for a in 1..6 for b in 1..6 {
+  for a in 1..6 for b in 1..6
     g = gains[a][b]
     k = clamp(8shown - 0.7 * (a + b - 2), 0, 1)
     down = if g < 0 then smooth(sunk) else 0
-    {
+    group.spin(12° * sin(720° * glad)).scale(66 * spring(k) * (1 - 0.22down))
+        .at(padAt(a, b) + lift(a, b)).fade(1 - 0.55down) if k > 0
       circle(1) #yellow if g == 0
       leaf(0.07, mix(#A5D996, green, g / 11.1)) if g > 0
       circle(1).ink(mix(#D77A8B, #7A2540, min(1, -g / 60))) if g < 0
-    }.spin(12° * sin(720° * glad)).scale(66 * spring(k) * (1 - 0.22down))
-      .at(padAt(a, b) + lift(a, b)).fade(1 - 0.55down) if k > 0
-  }
   big("Muon\nalone", 38).leading(0.95).align(1/2).at(padAt(1, 1) + lift(1, 1))
     .ink(ink) if 8shown > 0.7
   "512K tokens per batch".size(42).at(left: -512, y: -432)
-}
 wave(k, i) = sin(180° * clamp(4k - 0.5 * (i - 1), 0, 1))
 howManyRuns = big("267 runs", 60).boxed(26, 24).at(right: 505, y: 606) #yellow
 -- The doses beside the pads. k says how many of them are there.
-dosesBefore(k) = {
+dosesBefore(k) =
   doseMark(i).at(right: markX, y: padAt(i, 1).y) for i in 1..6 if i <= 6.01k
   big("Toner before Muon", 62).at(left: -512, y: 604) if k > 0
-}
-dosesAfter(k) = {
+dosesAfter(k) =
   doseMark(i).at(padAt(1, i).x, markY) for i in 1..6 if i <= 6.01k
   big("Toner after Muon", 62).at(right: 512, y: -430) if k > 0
-}
 doseMark(i) = doses[i].size(44)
 markX = -368
 markY = -352
 -- The loud frog hops from plain Muon to the mix that the authors chose: first to
 -- the full dose before Muon, then to the quarter after it.
-chosen(up, across) = {
+chosen(up, across) =
   p = hopTo(hopTo(padAt(1, 1), padAt(4, 1), up), padAt(4, 2), across)
   marked((markX - doseMark(4).width / 2, padAt(4, 1).y)) if up == 1
   marked((padAt(1, 2).x, markY)) if across == 1
   frog((0, 0.2), lids(1, 0.3), breath(1)).scale(66).at(p + (0, 6))
-}
 marked(p) = ring(54).at(p).pen(9) #yellow
 -- A jump from p to q as k goes from 0 to 1
 hopTo(p, q, k) = mix(p, q, smooth(k)) + (0, 200k * (1 - k))
@@ -1152,42 +1044,36 @@ hopTo(p, q, k) = mix(p, q, smooth(k)) + (0, 200k * (1 - k))
 -- ---------- the results ----------
 
 -- The tokens that Muon needs as a lily pad. The notch is what Toner saves of it.
-leaf(saved, color = green) = {
+leaf(saved, color = green) =
   if saved == 0 then circle(1).ink(color)
   else sector(1, -270°, 90° - 360° * saved).ink(color)
   line(polar(0.2, a), polar(0.88, a)).pen(0.03) #vein for a in 192°..352° by 40°
-}
 -- One for each of four batch sizes. The first few are open. The frog sits on one
 -- of them, or is in the air on its way to the next.
-leaves(opened, sits) = {
+leaves(opened, sits) =
   come = 0..4 in 0.9s
-  for i in 1..4 if come > i - 1 {
+  for i in 1..4 if come > i - 1
     k = clamp(opened - i + 1, 0, 1)
     sinks = 12 * max(0, 1 - 3 * |sits - i|)
-    {
+    group.at(leafAt(i) - (0, sinks))
       leaf(saves[i] * smooth(k))
         .scale(255 * spring(min(1, come - i + 1)) + 14 * sin(180° * k))
       big(millions[i], 84).at(-105, 92) #night if come > i - 0.6
-      if k > 0.4 {
+      if k > 0.4 by pop
         big(["nothing", "8%", "13%", "22.5%"][i], 190).atMost(410).at(0, -58)
         "fewer tokens".size(54).at(0, -170) if i > 1
-      } by pop
-    }.at(leafAt(i) - (0, sinks))
-  }
   k = sits mod 1
   high = 4 * k * (1 - k) * [90, 45, 150, 110, 0][1 + floor(sits)]
   frog((0.7, -0.6), lids(1, 0.2), breath(1)).scale(66)
     .at(mix(leafAt(floor(sits)), leafAt(ceil(sits)), k) + (-100, 208 + high))
-}
 leafAt(i) = if i == 0 then (-760, 300)
   else [(-268, 370), (268, 370), (-268, -160), (268, -160)][i]
-badge = {
+badge = group.at(0, 105)
   circle(112) #yellow
   big("1.2 billion\nweights", 41).leading(1.05).align(1/2) #ink
-}.at(0, 105)
 
 -- The back of the bottle
-directionsForUse = {
+directionsForUse =
   slab(1010, 1130, 80).at(0, 60) #cream
   rect(1010, 150).at(0, 470) #violet
   slab(1010, 160, 76).at(0, 548) #violet
@@ -1195,16 +1081,13 @@ directionsForUse = {
   "directions\nfor use".size(56).leading(1.05).at(right: 455, y: 535) #cream
   for i, s in ["Measure how loud every\ndirection is.",
     "Give the gradient a full dose.", "Let Muon do its thing.",
-    "Give the step a quarter dose."] {
+    "Give the step a quarter dose."]
     y = [310, 150, 20, -110][i]
-    {
+    group by rise after 0.3s * i
       circle(40).at(-410, y) #violet
       big("{i}", 56).at(-410, y) #cream
       s.size(58).leading(1.05).at(left: -345, y: y) #ink
-    } by rise after 0.3s * i
-  }
   finePrint.size(34).leading(1.3).at(left: -450, y: -345) #ink by rise after 1.5s
-}
 finePrint = "Contains second moments. For hidden weight matrices\n
   only. Keep away from embeddings. Repeat with every\n
   update. If loss persists, see arXiv 2612.47176."
@@ -1218,7 +1101,7 @@ muonLoss = [3.571, 3.416, 3.330, 3.269, 3.210, 3.154, 3.107, 3.060, 3.008, 2.964
 tonerLoss = [3.445, 3.336, 3.263, 3.201, 3.164, 3.113, 3.067, 3.025, 2.975, 2.928,
   2.912]
 needed = 31.18                              -- billion tokens, their estimate
-trainingRuns = {
+trainingRuns =
   spot(tokens, loss) = (-400 + 28 * tokens, -330 + 1720 * (loss - 2.88))
   read(n) = n * 8.389 / 1000
   run(losses) = path([spot(read(updates[i]), losses[i]) for i in 1..11])
@@ -1227,21 +1110,18 @@ trainingRuns = {
   end = spot(read(2880), 2.949)
   goal = spot(read(2880), 2.912)
   path([(-400, 520), (-400, -330), (520, -330)]).pen(12)
-  for loss in [2.9, 3.1, 3.3] {
+  for loss in [2.9, 3.1, 3.3]
     line(spot(0, loss), spot(0, loss) + (24, 0)).pen(8)
     "{loss}".size(46).at(right: -420, y: spot(0, loss).y)
-  }
   "loss on held-out text".size(52).at(left: -505, y: 590)
   "8M tokens\nper batch".size(52).leading(1.05).align(1).at(right: 510, y: 565)
   "billion tokens".size(52).at(left: -400, y: -395)
-  {
+  group.clip(rect(1000, 850).at(100, 95))
     run(muonLoss).pen(18).draw(shown) #yellow
     run(tonerLoss).pen(18).draw(shown) #lilac
-  }.clip(rect(1000, 850).at(100, 95))
-  if shown == 1 {
+  if shown == 1
     circle(22).at(end) #yellow
     froglet((-1, 0), yes).scale(38).at(goal - (0, 6))
-  }
   big("Muon", 92).at(150, 260) #yellow
   big("Toner", 92).at(-250, -60) #lilac
   line(goal + (50, 0), mix(goal + (50, 0), spot(needed, 2.912), smooth(further)))
@@ -1251,95 +1131,79 @@ trainingRuns = {
   big("24", 84).at(goal.x, -385) by pop on "24" #lilac
   big("31", 84).at(spot(needed, 2.9).x, -385) by pop on "31" + 0.7s #yellow
   "estimated".size(46).at(right: 512, y: -170) by rise on "31" + 0.9s #yellow
-}
 
 -- What the treatment costs, on tags beside the bottle
 moreTime = price("+1.8%", "time").at(355, 420)
 moreMemory = price("+10.5%", "memory").at(355, 180)
-price(words, below) = {
+price(words, below) =
   rect(330, 210, 36) #yellow
   big(words, 112).atMost(290).at(0, 30) #ink
   below.size(56).at(0, -58) #ink
-}
 -- One batch, cut into slices for eight machines
-machines = {
-  for k in 0..7 {
-    a = 45° * k + 22.5°
-    {
-      sector(330, a - 21°, a + 21°) #cream
-      rect(170, 120, 18).at(polar(395, a)) #ink
-      rect(130, 80, 8).at(polar(395, a)) #lilac
-    }.at(polar(45, a) + middle) by pop after 0.08s * k
-  }
-}
+machines = for k in 0..7
+  a = 45° * k + 22.5°
+  group.at(polar(45, a) + middle) by pop after 0.08s * k
+    sector(330, a - 21°, a + 21°) #cream
+    rect(170, 120, 18).at(polar(395, a)) #ink
+    rect(130, 80, 8).at(polar(395, a)) #lilac
 -- Two runs over the same text. A hop is 720 updates.
-lanes(k) = {
+lanes(k) =
   lane(16, 245, 85, yellow, "Muon", "11,520 updates", "2M per batch", k)
   lane(8, -345, 170, lilac, "Toner", "5,760 updates", "4M per batch", k)
-}
-finalLosses = {
+finalLosses =
   big("loss 2.899", 84).at(right: 512, y: 165)
   big("loss 2.894", 84).at(right: 512, y: -435)
-}
-lane(n, y, high, color, name, count, batch, k) = {
+lane(n, y, high, color, name, count, batch, k) =
   hop(x) = (-480 + 960 / n * x, y + 4high * (x mod 1) * (1 - x mod 1))
   path([hop(i / 32) for i in 0..floor(32n * k)]).pen(14).ink(color) if k > 0.02
   frog((0.8, 0), lids(n, 0.1)).scale(52).at(hop(min(n - 0.001, n * k)) + (0, 20))
   big(name, 134).at(left: -512, y: y + 330).ink(color)
   big(count, 76).at(right: 512, y: y + 318)
   batch.size(60).at(left: -508, y: y - 84)
-}
 -- The comparisons that Toner won, as frogs: first those with Muon, below them
 -- those with AdamW
-comparisons = {
+comparisons =
   big("against Muon", 84).at(left: -508, y: 560)
   big("against AdamW", 84).at(left: -508, y: -25)
   circle(60).at(inRows(k, 8, 133) + (0, 345)).fade(0.3) #night for k in 1..16
   circle(60).at(inRows(k, 8, 133) + (0, -240)).fade(0.3) #night for k in 1..8
-}
-won(count, all, first) = {
+won(count, all, first) =
   y = if first then 560 else -25
   big("{count} of {all}", 104).at(right: 512, y: y + 4)
   frog((0, 0), lids(i, 0)).scale(60).at(inRows(i, 8, 133) + (0, y - 215)) by pop
     after 0.05s * i for i in 1..count
-}
 
 -- ---------- the end ----------
 
 -- A die that is thrown once
-die = {
+die =
   k = (1 - (0..1 in 0.7s))²
-  {
+  group.spin(200° * k - 9°).at(-900k, -10)
     slab(600, 600, 100) #rose
     circle(62).at(165x, 165y) #cream for x in [-1, 1] for y in [-1, 1]
     circle(62) #cream
-  }.spin(200° * k - 9°).at(-900k, -10)
-}
 once = big("once", 250).at(0, 500) #rose
 -- Two models. The areas of the circles are the numbers of weights. back goes from
 -- 0 to 1 as the view moves away from the small one until all of the large one is
 -- seen.
-twoModels(back) = {
+twoModels(back) =
   nearer = √(1000 / 1.2)^(1 - smooth(back))
   tiny = 520 * √(1.2 / 1000) * nearer
   spot = (0, 107 - 177 * smooth(back))
   circle(520 * nearer).at(middle) #pink
   circle(tiny).at(spot) #ink
   big("1.2 billion", 170).scale(tiny / 520).at(spot) #cream if tiny > 60
-  if back == 1 {
+  if back == 1 by pop
     big("1.2 billion", 84).at(0, -150)
     big("Kimi K2", 170).at(0, 330)
     big("1 trillion weights", 84).at(0, 205)
-  } by pop
-}
-why = {
+why =
   big("why?", 400).at(0, 380)
   { leaf(saves[i]).scale(128); big(millions[i], 90).at(0, -210) }
     .at(270 * (i - 2.5), -60) by pop after 0.12s * i for i in 1..4
-}
 -- The loud frog with a slice of cucumber on each eye. first and last go from 0 to
 -- 1 as the slices come down.
-spa(first, last) = {
+spa(first, last) =
   rises(k) = (chance(k, 3) + time / 9) mod 1
   circle(14 + 30 * chance(k)).fade(0.7) #cream
     .at(1000 * chance(k, 2) - 500, -760 + 1500 * rises(k)) for k in 1..22
@@ -1347,24 +1211,21 @@ spa(first, last) = {
     .scale(400).at(0, -30)
   slice.at(-212, 298 + 700 * (1 - first)²) if first > 0
   slice.at(212, 298 + 700 * (1 - last)²) if last > 0
-}
-slice = {
+slice =
   circle(118) #4FBF5A
   circle(96) #D9F7B0
   oval(9, 17).at(0, 54).spin(60° * k, around: (0, 0)) #4FBF5A for k in 0..5
-}
 -- The end stands on its throat, as the title did. After a while the frog peeks
 -- out from under one slice.
-credits = {
+credits =
   k = smooth(0..1 in 0.6s)
   peek = smooth(0..1 after 2.4s in 0.35s) - smooth(0..1 after 3.9s in 0.3s)
   circle(400 + 950 * k²).at(0, -30) #pink
-  {
+  group.scale(mix(400, 520, k)).at(0, mix(-30, 48, k))
     head((-0.2, -1), 1 - 0.6peek)
     slice.scale(1/400).at(-0.53, 0.82)
     slice.spin(-50° * peek).scale(1/400).at((0.53, 0.82) + peek * (0.12, -0.42))
-  }.scale(mix(400, 520, k)).at(0, mix(-30, 48, k))
-  {
+  group.ink(ink) by rise after 0.5s
     big("Inside Voice", 150).at(0, -115) #cream
     "a film about the paper".size(44).at(0, -225)
     big("Toner: Improving Muon and\nAdamW with Input Geometry", 58)
@@ -1373,8 +1234,6 @@ credits = {
       .size(40).align(1/2).at(0, -430)
     big("arxiv.org/abs/2612.47176", 54).at(0, -522)
     "independent of its authors, drawn in Exhibit".size(36).at(0, -600)
-  }.ink(ink) by rise after 0.5s
-}
 
 -- The energy of the 512 input directions of layer 16, where 1 is the average
 energy = [

@@ -9,10 +9,10 @@
 frame(1080, 1920, 44)
 font("Schibsted Grotesk Black", 40)
 
-film by sweep in 0.55s {
+film by sweep in 0.55s
   voice
 
-  scene "Seven times eight" {
+  scene "Seven times eight"
     yellow
     source(ourAnswers)
     marked = 0 -- passages on the page
@@ -50,9 +50,8 @@ film by sweep in 0.55s {
       quote("I think I'm confident now", 58, 1)
       quote("that 7 multiplied by 8", 58, 2)
       quote("is 56.", 58, 3) on "is fifty-six"
-  }
 
-  scene "The dial" by mix {
+  scene "The dial" by mix
     yellow
     source(ourAnswers)
     standing(onExtraHigh, 357)
@@ -68,9 +67,8 @@ film by sweep in 0.55s {
       setting = low in 0.6s
       headline("{"low:".strip #orange} {onLow.words} words")
       standing(onLow, -357)
-  }
 
-  scene "Other models" by mix {
+  scene "Other models" by mix
     yellow
     source("Settings from each company’s API docs, December 2026")
     setting = low
@@ -95,9 +93,8 @@ film by sweep in 0.55s {
       disc(beingRight, 278)
       disc(beingShort, 278)
       overlap(278)
-  }
 
-  scene "The researchers' paper" {
+  scene "The researchers' paper"
     cream
     dial(medium)
     source("The paper: arXiv 2612.17821")
@@ -105,9 +102,8 @@ film by sweep in 0.55s {
     "Researchers at Carnegie Mellon and Tufa Labs"
       headline("The researchers’\npaper")
       firstPage
-  }
 
-  scene "Tokens" by mix {
+  scene "Tokens" by mix
     cream
     dial(medium)
     source(curves)
@@ -126,9 +122,8 @@ film by sweep in 0.55s {
       headline("One model,\n{"five settings".strip}")
       longAnswer(420)
       columns(firstRun, 1) by wipe in 0.8s
-  }
 
-  scene "The first run" {
+  scene "The first run"
     lilac
     setting = medium
     dial(setting)
@@ -144,9 +139,8 @@ film by sweep in 0.55s {
       setting = extraHigh in 0.6s
       headline("Even on extra high:\n{"1 token".strip}")
       result(firstRun, extraHigh)
-  }
 
-  scene "The second run" {
+  scene "The second run"
     mint
     setting = medium
     dial(setting)
@@ -168,9 +162,8 @@ film by sweep in 0.55s {
     "and medium ended up in between."
       setting = medium in 0.6s
       + result(secondRun, medium)
-  }
 
-  scene "Two scores" {
+  scene "Two scores"
     cream
     dial(medium)
     answer(n, tall) for n in 1..10 by grow every 0.15s
@@ -207,9 +200,8 @@ film by sweep in 0.55s {
       example(rightLong)
       example(shortWrong)
       framedExample(rightLong) on "the right one"
-  }
 
-  scene "GDPO" {
+  scene "GDPO"
     lilac
     dial(medium)
     source(formulas)
@@ -237,9 +229,8 @@ film by sweep in 0.55s {
     "and the model learns to write even shorter."
       headline("Its answers get\n{"even shorter".strip #orange}")
       answers(205..80 on "even shorter" in 1s) by fade in 0.3s
-  }
 
-  scene "PowerRL" {
+  scene "PowerRL"
     mint
     dial(medium)
     source(formulas)
@@ -259,9 +250,8 @@ film by sweep in 0.55s {
       headline("The right answer\ngets the better score")
       examples(powerRL)
       tag("better score").at(right: 428, y: 262) on "better"
-  }
 
-  scene "A ball on a track" {
+  scene "A ball on a track"
     pictures until end
     cream
     dial(medium)
@@ -276,9 +266,8 @@ film by sweep in 0.55s {
     "and the other end is always short."
       x = -0.7 on "the other end" in 1.2s
       end(beingShort, flat) on "always short"
-  }
 
-  scene "Adding up" {
+  scene "Adding up"
     mist
     setting = medium
     dial(setting)
@@ -303,9 +292,8 @@ film by sweep in 0.55s {
       rolling = rolled(tilted, 0, drag: 4, t: 0s.. on "sends")
       track(tilted, rolling) #gray
       totalScore(rolling)
-  }
 
-  scene "The hill" {
+  scene "The hill"
     lilac
     dial(medium)
     source(upsideDown)
@@ -323,9 +311,8 @@ film by sweep in 0.55s {
       track(hill, rolled(hill, 0.1), gdpo) #purple
       -- The next ball goes to the other side.
       ball(hill, rolled(hill, -0.1, t: 0s.. on "or the")) on "or the"
-  }
 
-  scene "The bowl" {
+  scene "The bowl"
     mint
     setting = medium
     dial(setting)
@@ -351,9 +338,8 @@ film by sweep in 0.55s {
       deepest = bottomOf(setting)
       track(turned, deepest, powerRL) #green
       "bottom".size(46).at(332deepest, turned(deepest) - 104) #white
-  }
 
-  scene "The maze" {
+  scene "The maze"
     cream
     dial(medium)
     source(ourWalks)
@@ -377,9 +363,8 @@ film by sweep in 0.55s {
       halfToEach
     "We trained it three ways,"
       tallies(0) by wipe in 0.8s
-  }
 
-  scene "Adding up in the maze" {
+  scene "Adding up in the maze"
     mist
     dial(medium)
     source(ourWalks)
@@ -395,9 +380,8 @@ film by sweep in 0.55s {
       early = 1.5 * (0..)
       tally(untrained, 4, early)
       crowd(untrained, early)
-  }
 
-  scene "GDPO in the maze" {
+  scene "GDPO in the maze"
     lilac
     dial(medium)
     source(ourWalks)
@@ -408,9 +392,8 @@ film by sweep in 0.55s {
 
     "So did the GDPO version."
       reached(A, "every time") on "GDPO"
-  }
 
-  scene "PowerRL in the maze" {
+  scene "PowerRL in the maze"
     mint
     dial(medium)
     source(ourWalks)
@@ -423,9 +406,8 @@ film by sweep in 0.55s {
       reached(A, "{arrived(byPowerRL, A)}") on "{arrived(byPowerRL, A)}"
     "and to B {arrived(byPowerRL, B)} times."
       + reached(B, "{arrived(byPowerRL, B)}")
-  }
 
-  scene "An old idea" {
+  scene "An old idea"
     cream
     dial(medium)
 
@@ -443,9 +425,8 @@ film by sweep in 0.55s {
       gain(n, black, coin) for n in 1..9 on "the more" every 0.35s
       "what each extra\ncoin is worth".size(54).at(170, 300)
       framedGain(9) on "worth"
-  }
 
-  scene "The same idea" {
+  scene "The same idea"
     mint
     dial(medium)
     source("The link from Cramer to PowerRL is ours")
@@ -460,9 +441,8 @@ film by sweep in 0.55s {
     "the less it earns for getting even better."
       + tag("earns only +{worth(9) as 0.00}", green)
         .above(framedGain(9), 10, right) on "earns"
-  }
 
-  scene "The results" {
+  scene "The results"
     mint
     source("From the paper: 1.5B model on the AIME 2024 contest")
     setting = medium
@@ -495,9 +475,8 @@ film by sweep in 0.55s {
       title("Before the training", "{solved(before)}% with far longer answers")
       results(6)
       twiceAsLong
-  }
 
-  scene "Two more dials" by mix {
+  scene "Two more dials" by mix
     mint
     setting = medium
     dial(setting)
@@ -518,9 +497,8 @@ film by sweep in 0.55s {
       headline("How much of your code\nit changes")
       repair(threeLines, 194)
       repair(oneLine, -212)
-  }
 
-  scene "Small models" {
+  scene "Small models"
     cream
     source("Number of parameters, drawn to scale. The largest is DeepSeek-V3")
     headline("Only tried on\nfairly small models")
@@ -528,9 +506,8 @@ film by sweep in 0.55s {
     muchBigger(0..1 on "only tried" in 0.8s)
 
     "So far, they've only tried this on fairly small models."
-  }
 
-  scene "Two goals" {
+  scene "Two goals"
     cream
     dial(medium)
     headline("Training on two goals\n{"that conflict".strip}")
@@ -540,9 +517,8 @@ film by sweep in 0.55s {
     pull(0, long) #blue
 
     "But if you ever train an AI on two goals that conflict,"
-  }
 
-  scene "One goal ignored" {
+  scene "One goal ignored"
     mist
     dial(medium)
     headline("{"Adding up".strip #gray} the scores:\nonly one goal gets done")
@@ -554,18 +530,16 @@ film by sweep in 0.55s {
       tag("done", blue, 62).at(362, 110) on "one"
     "and ignore the other."
       + tag("ignored", orange, 62).at(-362, 110) on "ignore"
-  }
 
-  scene "Extra weight" {
+  scene "Extra weight"
     mint
     dial(medium)
     headline("{"Extra weight".strip #green} to the\none it’s worse at")
     track(bowl, rolled(bowl, 0.95, 3), powerRL, goals) #green
 
     "Give extra weight to whichever one it's worse at."
-  }
 
-  scene "Medium" {
+  scene "Medium"
     yellow
     source(ourAnswers)
 
@@ -587,8 +561,6 @@ film by sweep in 0.55s {
       largeDial(medium, up: 0..1 in 0.7s)
       ring(34).pen(8).at(0, -65) #black by pop on "sixty-one"
       thePaper
-  }
-}
 
 -- ---------- the look ----------
 
@@ -617,23 +589,21 @@ tag(s, color = black, tall = 46) = s.size(tall).boxed(0.2tall, 0).ink(color)
 headline(s, line = 1) = s.size(88).leading(1.2).align(0.5).atMost(970)
   .at(x: 0, top: 768 - 100line) by wipe in 0.3s
 -- A few large words on a strip, and what they mean
-title(big, small, color = black) = column(10) {
+title(big, small, color = black) = column(10).at(x: 0, top: 668) by wipe in 0.3s
   tag(big, color, 92)
   small.size(62)
-}.at(x: 0, top: 668) by wipe in 0.3s
 
 voice = captions(32, 1, 0.42).font("Schibsted Grotesk ExtraBold", 58).at(0, -490)
 -- On yellow paper the voice has a band, because there are pages behind it.
 band = { rect(1080, 124).at(0, -492) #paper; voice }
 
 -- A new scene follows a black hand that turns around the middle of the dial.
-sweep(old, new, k) = {
+sweep(old, new, k) =
   turn = 63° - 126° * smooth(k)
   old
   new.clip(polygon([(0, 0)] ++
     [polar(2800, mix(170°, 90° + turn, n / 8)) for n in 0..8]).at(0, -1250))
   rect(26, 2500).spin(turn, around: (0, -1250)) #black
-}
 
 -- Small print that is long, or in more than one scene
 ourAnswers = "Our own run of the researchers’ model"
@@ -653,80 +623,67 @@ extraHigh = 4
 settings = ["low", "limited", "medium", "high", "extra high"]
 towards(k) = 90° - 18° * (k - 2)
 -- A shape in the inks of a setting: from orange on low through black to blue
-inked(shape, k) = {
+inked(shape, k) =
   shape.ink(if k < 2 then orange else blue)
   shape.at((2 - k) * shape.width / 2, 0).clip(shape) #black
-}
 -- The knob, turned to setting k, and a mark for each of the five settings
-knob(k, mark = 21) = {
+knob(k, mark = 21) =
   circle(640) #black
   rect(44, 136).at(0, 527).spin(towards(k) - 90°) #white
   inked(circle(mark), i).at(polar(695, towards(i))) for i in 0..4
-}
 dial(k) = knob(k).scale(0.875).at(0, -1250)
 -- The large one has names. It comes up from below as up goes from 0 to 1.
-largeDial(k, up = 1) = {
+largeDial(k, up = 1) =
   place = (0, -760 - 1000 * (1 - up))
   knob(k).at(place)
   whiteVoice(circle(640).at(place))
-  for i in 0..4 {
+  for i in 0..4
     name = settings[i + 1].size(42).at(place + polar(695, towards(i)) + (0, 52))
     if i == round(k) { name.boxed(10, 0) #black } else { name }
-  }
-}
 -- What the voice says is white where there is something black behind it.
 whiteVoice(shape) = voice.ink(white).clip(shape)
 
 -- ---------- the answers to 7 × 8 ----------
 
 -- The question, with what the model has found, and a note below it
-equation(result, note, color = #paper) = {
-  row(36) {
+equation(result, note, color = #paper) =
+  row(36).size(168).at(x: 0, top: 676)
     "7 × 8 ="
     result.boxed(24, 0).ink(color)
-  }.size(168).at(x: 0, top: 676)
   note.size(62).at(x: 0, top: 462)
-}
 -- The lines of an answer as they are on its page. An empty one takes less room.
-written(lines) = column(1, left) {
+written(lines) = column(1, left).at(left: -468, top: 334)
   line.font("Chivo Mono Medium", if line == "" then 6 else 20) for line in lines
-}.at(left: -468, top: 334)
 -- A page with an answer, on which some passages are marked. The eighth passage of
 -- the long answer is the seven too many.
-page(answer, marks = |answer.marked|, ink = 1, typed = 1) = {
+page(answer, marks = |answer.marked|, ink = 1, typed = 1) =
   rect(992, answer.text.height + 52).at(x: 0, top: 356) #white
   answer.text.fade(ink).draw(typed)
-  for k in 1..floor(marks) {
+  for k in 1..floor(marks)
     answer.text.part(answer.marked[k]).boxed(4, 0)
       .ink(if k == 8 then orange else marker)
-  }
-}
 -- Words from an answer lift off their page and get large.
-quote(words, tall, line, color = black, from = onExtraHigh) = {
+quote(words, tall, line, color = black, from = onExtraHigh) =
   up = smooth(0..1 in 0.4s)
   small = from.text.part(words)
   words.mono(tall).boxed(0.35tall, 0).ink(color).rightOf((0, 0), 0)
     .scale(mix(20 / tall, 1, up))
     .at(mix(small.left, (-440, 260 - 1.5tall * (line - 1)), up))
-}
 sevens = ["two", "three", "four", "five", "six", "seven", "eight", "nine"]
-addition(k) = {
+addition(k) =
   quote("{7k} + 7 = {7k + 7}", 62, k, if k == 8 then orange else black)
   "{sevens[k]} 7s".size(50).boxed(12, 0).at(left: 100, y: 260 - 93 * (k - 1))
     .ink(if k == 8 then black else white) by fade after 0.3s
-}
 -- One of the two ways on medium: what it adds, and its last line
-oneWay(name, words, n) = {
+oneWay(name, words, n) =
   tag(name, marker, 54).at(left: -440, y: 524 - 234n)
   quote(words, 104, 1.5n, from: onMedium)
-}
 -- A small page on a line, and how many words it has
-standing(answer, x, color = black) = {
+standing(answer, x, color = black) =
   small = page(answer).scale(0.24).at(x: x, bottom: 0)
   small
   rect(280, 10).at(x, -2) #black
   tag("{answer.words} words", color).above(small, 12) by wipe in 0.3s
-}
 
 -- What three makers call their dials, and the settings that one can choose, from
 -- their API docs on 23 December 2026
@@ -737,70 +694,59 @@ makers = [
     options: ["low", "medium", "high", "xhigh"]),
   (name: "Anthropic", dial: "effort",
     options: ["low", "medium", "high", "xhigh", "max"])]
-choices(n, chosen = "") = {
+choices(n, chosen = "") =
   y = 552 - 146n
   makers[n].name.size(64).at(left: -480, y: y)
   makers[n].dial.font("Chivo Mono Medium", 30).at(right: 480, y: y - 10)
-  row(14) {
+  row(14).at(left: -480, y: y - 73)
     option.mono(34).boxed(20, 0).ink(if option == chosen then black else white)
       for option in makers[n].options
-  }.at(left: -480, y: y - 73)
-}
 -- "right" and "short" as discs. What they share is medium.
 goalDisc(goal, apart) = circle(212).at(apart * goal.side, 236)
-disc(goal, apart) = {
+disc(goal, apart) =
   goalDisc(goal, apart).ink(goal.color)
   goal.name.size(52).at(max(213, apart) * goal.side, 236)
     .ink(if goal == beingRight then white else black)
-}
-overlap(apart) = {
+overlap(apart) =
   goalDisc(beingRight, apart).clip(goalDisc(beingShort, apart)) #black
   "medium".size(52).at(0, 236) #white if apart < 212
-}
 
 -- ---------- the paper, and how long the answers are ----------
 
 -- The first page of the paper: its ink on a white sheet, so that a marker shines
 -- through
-firstPage = {
+firstPage =
   scan = image("paper1.png", 900)
   rect(900, 836).at(0, 2) #white
   rect(385, 42).at(-246, 389) #marker by wipe on "Carnegie"
   rect(122, 28).at(149, 140) #marker by wipe on "Tufa"
   rect(900, 808).fade(p => 1 - sample(scan, p).g).at(0, 16) #black
-}
 -- An answer as a sheet of paper that stands on (0, 0), with gray lines as words
-sheet(w, tall) = {
+sheet(w, tall) =
   pitch = 13 + 0.05w
   box(w, tall).at(-w / 2, 0) #white
-  for n in 1..tall / pitch - 0.5 {
+  for n in 1..tall / pitch - 0.5
     box(wide[n] * w, 0.3pitch).at(-0.4w, tall - pitch * n).fade(0.5) #ink
-  }
-}
 wide = random(60, 0.4..0.8)
-longAnswer(x, tokens = 8770) = {
+longAnswer(x, tokens = 8770) =
   sheet(150, 0.085tokens).at(x, -330)
   baseline
-}
 baseline = rect(1080, 8).at(0, -334) #black
 -- How many tokens it has so far
-tokenScale(tokens) = for n in 1..8 {
+tokenScale(tokens) = for n in 1..8
   "{1000n as 1,000}".size(if n == 8 then 58 else 38).rightOf((99, 85n - 346))
     .fade(smooth(tokens, 1000n - 200, 1000n))
-}
 -- A question cut into its tokens. The whole words hop when the voice says "a
 -- word", and the two pieces of "What’s" when it says "a piece".
-tokens = {
+tokens =
   question = "What ’s seven times eight ?".size(46).spaced(0, 0.65).at(92, 53)
   word = 40 * sin(0..180° on "a word" in 0.5s)
   piece = 40 * sin(0..180° on "a piece" in 0.5s)
   hops = [piece, piece, word, word, word, 0]
-  for n, token in ["What", "’s", "seven", "times", "eight", "?"] {
+  for n, token in ["What", "’s", "seven", "times", "eight", "?"]
     question.part(token).boxed(15, 0).at(0, hops[n]) #black
     "{n}".size(40).below(question.part(token), 24)
-  }
   "4 words, 6 tokens".size(56).at(92, -122)
-}
 
 -- Tokens in an answer on each of the five settings in the paper's two training
 -- runs: at step 1, and then every 10 steps in the first run and every 100 in the
@@ -831,29 +777,25 @@ keep final(secondRun, low) < final(secondRun, medium)
 step(run, k) = "{max(1, run.every * (round(k) - 1)) as 1,000}"
 -- A column for each setting. Between two measurements the columns glide, and the
 -- numbers are always measured ones.
-columns(run, k) = {
+columns(run, k) =
   tokens = mix(run.tokens, k)
   measured = run.tokens[round(k)]
-  for i, name in settings {
+  for i, name in settings
     stack(i - 1, tokens[i] / 1000, 85, name, amount(measured[i], 1))
-  }
   baseline
-}
 -- So many blocks of this height, in the inks of setting k
-stack(k, blocks, tall, name, number) = {
+stack(k, blocks, tall, name, number) =
   column = box(150, max(5, blocks * tall)).at(210k - 495, -330)
   inked(column, k)
   rect(150, 3).at(210k - 420, tall * n - 330) #paper for n in 1..blocks
   name.size(38).at(210k - 420, -366)
   number.above(column, 12)
-}
 amount(tokens, k) = "{tokens as 1,000}".size(k * (if tokens == 1 then 84 else 40))
 -- How the run ended for one setting, on a strip
-result(run, k) = {
+result(run, k) =
   tokens = final(run, k)
   amount(tokens, 1.3).boxed(12, 0)
     .above((210k - 420, 0.085tokens - 330), 10) #black by pop in 0.3s
-}
 
 -- ---------- ten answers and their two scores ----------
 
@@ -868,34 +810,29 @@ rate(goal) = mean(goal.given)
 -- Answer n, if one of average length is so tall
 answer(n, tall) = sheet(62, tall * lengths[n]).at(82n - 360, -160)
 -- A disc for each answer that got this score, and a ring for each that didn't
-scores(goal) = {
+scores(goal) =
   tag(goal.name, goal.color, 42).at(right: -330, y: goal.y)
-  for n in 1..10 {
+  for n in 1..10
     circle(29).at(82n - 360, goal.y).ink(goal.color) if goal.given[n] == 1
     ring(29).pen(4).at(82n - 360, goal.y) if goal.given[n] == 0
-  }
-}
-answers(tall) = {
+answers(tall) =
   answer(n, tall) for n in 1..10
   scores(beingRight)
   scores(beingShort)
-}
 framed(w, tall, x, y) = rect(w, tall).outline(7).at(x, y) #black by draw in 0.4s
-framedRow(goal, note = "") = {
+framedRow(goal, note = "") =
   framed(820, 82, 91, goal.y)
   tag(note, goal.color).at(91, -396) if note != ""
-}
 ringed(goal, n) = ring(38).pen(8).at(82n - 360, goal.y) #black
-framedAnswer(n, tall) = {
+framedAnswer(n, tall) =
   top = tall * lengths[n] - 146
   framed(82, top + 360, 82n - 360, (top - 360) / 2)
-}
 
 -- Two of the answers in large. Each stands on a line, or on a block as high as
 -- the weight of the score that it got.
 rightLong = (goal: beingRight, but: "long", tall: 330)
 shortWrong = (goal: beingShort, but: "wrong", tall: 130)
-example(it, weight = 0) = {
+example(it, weight = 0) =
   x = 306 * it.goal.side
   base = if weight == 0 then 80 else 122 * weight - 330
   page = sheet(190, it.tall).at(x, base)
@@ -904,18 +841,15 @@ example(it, weight = 0) = {
   if x < 0 then words.rightOf(page, 14, bottom)
   else words.leftOf(page, 14, bottom)
   rect(430, 8).at(215 * it.goal.side, if weight == 0 then 76 else -334) #black
-  if weight > 0 {
+  if weight > 0
     box(244, 122 * weight).at(x - 122, -330).ink(it.goal.color) by grow in 0.7s
     "×{weight as 0.0}".size(76).at(x, base - 58)
       .ink(if x > 0 then white else black)
-  }
-}
 framedExample(it) =
   framed(204, it.tall + 14, 306 * it.goal.side, 80 + it.tall / 2)
-examples(method) = {
+examples(method) =
   example(shortWrong, weight(method, rate(beingShort)))
   example(rightLong, weight(method, rate(beingRight)))
-}
 
 -- What each method makes of a share p of the answers, such as the 9 in 10 that
 -- are short. The derivative is the weight of that score: how much a few more such
@@ -942,10 +876,9 @@ keep rate(beingRight) + rate(beingShort) == rightRate(0) + shortRate(0),
   "the ten answers would also lie on the track"
 -- The total score, in which the setting k of the dial says how much being right
 -- counts
-total(method, k, x) = {
+total(method, k, x) =
   share = 0.5 + 0.06(k - medium)
   share * method(rightRate(x)) + (1 - share) * method(shortRate(x))
-}
 keep total(adding, medium, x) == 0.6 for x in -1..1, "the same everywhere"
 keep total(gdpo, medium, x) >= total(gdpo, medium, 0) for x in -0.99..0.99,
   "lowest in the middle"
@@ -959,68 +892,58 @@ tilted(x) = level(adding, high, x)
 hill(x) = level(gdpo, medium, x)
 bowl(x) = level(powerRL, medium, x)
 -- Where the bowl is lowest at a setting of the dial
-bottomOf(k) = {
+bottomOf(k) =
   share = 0.5 + 0.06(k - medium)
   ratio = (share / (1 - share))²
   1.5(ratio - 1) / (ratio + 1)
-}
 keep all(level(powerRL, k, bottomOf(k) + d) > level(powerRL, k, bottomOf(k))
   for k in 0..4 for d in [-0.05, 0.05]), "it's higher on both sides"
 
 -- A track with the ball at x. At each end stands a block that is as high as the
 -- weight of its score there, compared with that in the middle. GDPO's weight has
 -- no limit near 1, so the blocks stop growing at 0.96.
-track(up, x, method = adding, names = ["always short", "always right"]) = {
+track(up, x, method = adding, names = ["always short", "always right"]) =
   relative(p) = weight(method, min(p, 0.96)) / weight(method, 0.6)
   ground(up)
   end(beingShort, up, relative(shortRate(x)), names[1])
   end(beingRight, up, relative(rightRate(x)), names[2])
   ball(up, x)
-}
 goals = ["goal 1", "goal 2"]
-ground(up) = {
+ground(up) =
   edge = [(5n, up(5n / 332) - 50) for n in -108..108]
   polygon([(-540, -416)] ++ edge ++ [(540, -416)])
-}
-end(goal, up, weight = 1, name = "always {goal.name}") = {
+end(goal, up, weight = 1, name = "always {goal.name}") =
   box(88, 92 * weight).at(496 * goal.side - 44, up(goal.side) - 50)
     .ink(goal.color)
   if goal.side < 0 then tag(name, goal.color).at(left: -520, y: -376)
   else tag(name, goal.color).at(right: 520, y: -376)
-}
 -- The ball has the inks of its place, and rests on the highest point below it.
-ball(up, x) = {
+ball(up, x) =
   y = max(up(x + d / 332) + √(58² - d²) for d in -58..58 by 4) - 50
   inked(circle(58), 2 + 2x).at(332x, y)
   rect(8, 27).at(0, 35).spin(-332x / 58).at(332x, y) #white
-}
 fall(p, k) = p.at(0, 600 * (1 - k²))
 -- Where a ball is so long after it was let go. It rolls down, against some drag,
 -- until it hits a block.
-rolled(up, from, drag = 0.6, t = 0s..) = {
-  way = flow (x: from, x': 0) {
+rolled(up, from, drag = 0.6, t = 0s..) =
+  way = flow (x: from, x': 0)
     x'' = -0.09 * (up(x + 0.01) - up(x - 0.01)) / 0.02 - drag * x'
     when |x| > 1.18 => stop
-  }
   way(t).x
-}
 -- A thick arrow at the ball, to the right, or to the left if long is below 0
-pull(x, long) = {
+pull(x, long) = group.scale(long, 1).at(332x + 74 * sign(long), 8)
   box(110, 28).at(0, -14)
   polygon([(106, 38), (150, 0), (106, -38)])
-}.scale(long, 1).at(332x + 74 * sign(long), 8)
 -- The two scores as bars that join to one
-totalScore(x, apart = 0) = {
+totalScore(x, apart = 0) =
   short = 860 * shortRate(x) / 1.2
   box(short, 92).at(-430 - 40apart, 232) #orange
   box(860 - short, 92).at(short - 430 + 40apart, 232) #blue
   "short".size(42).at(left: -412 - 40apart, y: 278)
   "right".size(42).at(right: 412 + 40apart, y: 278) #white
-  {
+  group.fade(1 - apart)
     rect(860, 8).at(0, 212) #black
     "total score".size(46).at(0, 172)
-  }.fade(1 - apart)
-}
 
 -- ---------- the maze ----------
 
@@ -1045,21 +968,17 @@ A = (name: "A", at: (13, 2), color: blue)
 B = (name: "B", at: (8, 8), color: orange)
 squareAt(p) = (53p.x - 424, 420.5 - 53p.y)
 -- The walls grow from the upper left corner, as built goes from 0 to 1.
-maze(built = 1) = {
+maze(built = 1) =
   rect(795, 795).at(0, -3.5) #white
-  for y in 1..15 for x in 1..15 if squares[y][x] == "#" {
+  for y in 1..15 for x in 1..15 if squares[y][x] == "#"
     square(55 * smooth(3built - (x + y) / 15)).at(squareAt((x, y))) #black
-  }
-}
-startRing = {
+startRing =
   ring(20).pen(6).at(squareAt(start))
   tag("start", black, 34).at(right: 290, y: -268)
-}
-goal(place) = {
+goal(place) =
   square(53).at(squareAt(place.at)).ink(place.color)
   place.name.size(46).at(squareAt(place.at))
     .ink(if place == A then white else black)
-}
 mazeWithGoals = { maze(); goal(A); goal(B) }
 reached(place, words) = tag(words, place.color, 76)
   .below(square(53).at(squareAt(place.at)), 0, right) by wipe
@@ -1067,12 +986,11 @@ reached(place, words) = tag(words, place.color, 76)
 -- The shortest way from a square to each other one. In each round, the ways that
 -- were found last go on by one square.
 waysFrom(p) = spread([[p]], [[p]])
-spread(found, latest) = {
+spread(found, latest) =
   around(p) = [p + (0, 1), p + (1, 0), p - (0, 1), p - (1, 0)]
   longer = [way ++ [p] for way in latest for p in around(last(way))
     if squares[p.y][p.x] == "." and not any(last(w) == p for w in found)]
   if |longer| == 0 then found else spread(found ++ longer, longer)
-}
 wayTo(p, ways) = first(ways.where(way => last(way) == p))
 fromStart = waysFrom(start)
 -- To A, and from there to B
@@ -1081,33 +999,29 @@ keep |bothGoals| - 1 > 26, "26 moves aren't enough to reach both goals"
 -- A line through these squares
 through(way) = path([squareAt(p) for p in way])
 -- The first moves on the way to both goals, and rings for those that are missing
-tour(moves) = {
+tour(moves) =
   way = through(bothGoals.take(moves + 1))
   k = 0..1 in 1.8s
   way.pen(14).draw(k) #black
   circle(19).at(way.along(k)) #black
   ring(8).pen(4).at(squareAt(p)) #black by pop after 1.8s
     for p in bothGoals.drop(moves + 1)
-}
 -- A dot that looks around
-wanderer = {
+wanderer =
   way = [start, (14, 8), (10, 8), (10, 9), (10, 8), (12, 8), (12, 4), (14, 4)]
   circle(17).at(through(way).along(0..1 in 4s)) #black
-}
 -- What we wanted: of two walks, one goes to each goal.
-halfToEach = {
+halfToEach =
   box(397, 84).at(-397, 422) #orange
   box(397, 84).at(0, 422) #blue
   "half to B".size(54).at(left: -372, y: 464)
   "half to A".size(54).at(right: 372, y: 464) #white
   t = 0..
-  for n in 0..11 {
+  for n in 0..11
     goal = if n mod 2 == 0 then A else B
     way = wayTo(goal.at, fromStart)
     k = (t - 0.2n) * 14 / |way|
     circle(15).at(through(way).along(k)).ink(goal.color) if 0 < k < 1
-  }
-}
 
 -- 1,024 walks of each version of the model: how many of them ended on which
 -- square. Before the training they ended nearly everywhere.
@@ -1139,13 +1053,11 @@ arrived(version, place, t = 99) = count(n for n, way in version.ways
   if last(way) == place.at and made(n, way, t) >= 1)
 -- Each dot keeps a little to one side. It is gone when it has reached a goal.
 beside = [polar(17√r, 137.5° * n) for n, r in random(1024, 0..1)]
-crowd(version, t) = for n, way in version.ways {
+crowd(version, t) = for n, way in version.ways
   k = made(n, way, t)
   finished = k >= 1 and (last(way) == A.at or last(way) == B.at)
-  if k > 0 and not finished {
+  if k > 0 and not finished
     circle(5.6).at(through(way).along(min(k, 1)) + beside[n]).ink(version.color)
-  }
-}
 keep all(|v.ways| == 1024 for v in [byAdding, byGdpo, byPowerRL, untrained]),
   "1,024 walks for each version"
 keep arrived(byAdding, A) == 1024 and arrived(byGdpo, A) == 1024, "A every time"
@@ -1154,67 +1066,58 @@ keep arrived(untrained, A) > 10 * arrived(untrained, B), "A was easier to find"
 
 -- How many walks of a version have arrived at B, from the left, and at A, from
 -- the right. Before they start, the row is empty.
-tally(version, n, t = -1) = {
+tally(version, n, t = -1) =
   y = 704 - 68n
   toA = arrived(version, A, t)
   toB = arrived(version, B, t)
   blueBar = rect(648 * toA / 1024, 54).at(right: 500, y: y)
-  numbers = {
+  numbers =
     "B {toB as 1,000}".size(40).at(left: -134, y: y)
     "A {toA as 1,000}".size(40).at(right: 486, y: y)
-  }
   tag(version.name, version.color, 42).at(right: -166, y: y)
   rect(648, 54).at(176, y) #white
-  if t >= 0 {
+  if t >= 0
     blueBar #blue
     rect(648 * toB / 1024, 54).at(left: -148, y: y) #orange
     numbers
     numbers.clip(blueBar) #white
-  }
   line((176, y - 34), (176, y + 34)).pen(4) #black
-}
-tallies(running, t = 0) = for n, version in [byAdding, byGdpo, byPowerRL] {
+tallies(running, t = 0) = for n, version in [byAdding, byGdpo, byPowerRL]
   tally(version, n, if n < running then 99 else if n == running then t else -1)
-}
 
 -- ---------- Cramer's idea ----------
 
-year(n) = {
+year(n) =
   "{round(n)}".size(380).at(0, 90).hold(0.25s)
   line((-430, -120), (430, -120)).pen(12)
   circle(29).at(430 - 860 * (2026 - n) / (2026 - 1728), -120)
   "1728".size(52).at(-430, -190)
   "2026".size(52).at(430, -190)
-}
 -- His portrait as a poster in our two inks. Each has a screen of dots, which are
 -- larger where the photo is darker. The blue ones leave out what is warm, and the
 -- orange ones what is cold. The two prints slide together.
-portrait = {
+portrait =
   photo = image("cramer.jpg", 964).at(-19, -3).blur(3)
   apart = 640..0 in 1.5s
-  printed(p, warmth) = if max(|p.x|, |p.y|) > 380 then 0 else {
+  printed(p, warmth) = if max(|p.x|, |p.y|) > 380 then 0 else
     c = sample(photo, p)
     light = 0.3c.r + 0.59c.g + 0.11c.b
     radius = √max(0, 1.25 - 1.65light + warmth * (c.r - c.b))
     dot = 0.5 + 0.25(cos(0.5(p.x + p.y)) + cos(0.5(p.x - p.y)))
     smooth(radius, dot - pixel / 8, dot + pixel / 8)
-  }
-  square(812).fill(p => {
+  square(812).fill(p =>).at(0, 18)
     cold = printed(p - (apart, 0), -1.7)
     warm = printed(p + (apart, 0), 1.4)
     mix(mix(white, blue, cold), mix(orange, black, cold), warm)
-  }).at(0, 18)
-}
 -- Cramer's rule: money is worth its square root, so this is what coin n adds.
 worth(n) = √n - √(n - 1)
 keep all(worth(n + 1) < worth(n) for n in 1..8), "each coin is worth less"
-gain(n, color, token) = {
+gain(n, color, token) =
   bar = box(84, 520 * worth(n)).at(111n - 597, -216)
   bar.ink(color)
   "+{worth(n) as 0.00}".size(38).above(bar, 8)
   rect(112, 8).at(111n - 555, -220) #black
   token.at(111n - 555, -276)
-}
 coin = { circle(45) #black; circle(38) #marker; "1".size(46) }
 check = { circle(45) #blue; "✓".size(50) #white }
 framedGain(n) =
@@ -1240,10 +1143,10 @@ keep used(before) > 2 * used(extraHigh), "more than twice as long"
 depth(k) = 46 - 0.0215 * used(k)
 -- The first columns of the results: blue bars go up for the problems, and orange
 -- ones down for the tokens. One of the columns can be chosen.
-results(columns, chosen = -1, grown = 1) = {
+results(columns, chosen = -1, grown = 1) =
   pitch = 1050 / columns
   rect(1080, 64).at(0, 78) #black
-  for k in 0..columns - 1 {
+  for k in 0..columns - 1
     x = pitch * (k - (columns - 1) / 2)
     seen = if chosen == -1 or chosen == k then 1 else 0.3
     up = box(0.71pitch, 6.4grown * contest[k + 1].solved).at(x - 0.355pitch, 110)
@@ -1251,34 +1154,26 @@ results(columns, chosen = -1, grown = 1) = {
     up.fade(seen) #blue
     down.fade(seen) #orange
     contest[k + 1].name.size(0.18pitch).at(x, 78).fade(seen) #white
-    if chosen == -1 and grown == 1 {
+    if chosen == -1 and grown == 1
       "{solved(k)}%".size(50).above(up, 6)
       "{used(k) as 1,000}".size(42).below(down, 8)
-    }
-    if chosen == k {
+    if chosen == k
       tag("{solved(k)}%", blue, 72).above(up, 8)
       tag("{used(k) as 1,000} tokens", orange, 52)
         .at(x: clamp(x, -340, 340), top: depth(k) - 8)
-    }
-  }
-}
-twiceAsLong = {
+twiceAsLong =
   line((260, depth(extraHigh)), (530, depth(extraHigh))).pen(6) #black
   tag("more than twice as long", orange).at(right: 370, y: depth(before) + 30)
-}
 
-smallDial(name, x, k) = {
+smallDial(name, x, k) =
   knob(k, 45).scale(0.28).at(x, 100)
   name.size(62).at(x, -150)
-}
-searchesPerQuestion = {
-  for k, searches in [0.09, 0.47, 1.21, 1.65, 3.6] {
+searchesPerQuestion =
+  for k, searches in [0.09, 0.47, 1.21, 1.65, 3.6]
     name = ["least", "less", "some", "more", "most"][k]
     stack(k - 1, searches, 188, name, "{searches as 0.0}".size(56))
     "search".size(40).at(210k - 630, 188n - 424) #white for n in 1..searches
-  }
   baseline
-}
 
 -- A bug in a small program: for an even number of values, it takes the wrong two
 -- from the middle. One repair changes three lines, the other one only what is
@@ -1288,17 +1183,15 @@ buggy = ["def median(values):", "    s = sorted(values)", "    mid = len(s) // 2
 threeLines = ["    low = s[(len(s) - 1) // 2]", "    high = s[len(s) // 2]",
   "    return (low + high) / 2"]
 oneLine = ["    return (s[mid - 1] + s[mid]) / 2"]
-repair(lines, y) = {
+repair(lines, y) =
   code(line, k) = line.mono(42).rightOf((-476, y + 174 - 58k), 0)
   rect(1000, 324).at(0, y) #white
   code(line, k) for k, line in buggy
-  for n, line in lines {
+  for n, line in lines by wipe every 0.15s on "changes"
     k = n + 5 - |lines|
     { rect(1000, 58).at(0, y + 174 - 58k) #black; code(line, k) #white }
-  } by wipe every 0.15s on "changes"
   tag("{|lines|} {if |lines| == 1 then "line" else "lines"} changed", marker, 50)
     .at(right: 500, y: y + 172) on "fixes"
-}
 -- Both repairs give the right median for the lists 1, 1 2, 1 2 3 and so on. In
 -- Python, the first item is number 0.
 keep all((floor((n - 1) / 2) + floor(n / 2)) / 2 + 1 == (n + 1) / 2
@@ -1311,29 +1204,25 @@ keep all(floor(n / 2) + (if n mod 2 == 1 then 1 else 0.5) == (n + 1) / 2
 -- Discs for models with so many billion parameters stand on a line. One for a
 -- much larger model comes up from below.
 model(billions) = circle(640 * √(billions / 671))
-smallModels = {
-  for n, billions in [0.6, 1.5, 4, 9] {
+smallModels =
+  for n, billions in [0.6, 1.5, 4, 9] by rise every 0.25s
     x = 260n - 650
     model(billions).at(x: x, bottom: 174)
     "{billions}".size(64).at(x, 118)
     "billion".size(42).at(x, 64)
-  } by rise every 0.25s
   rect(1000, 8).at(0, 170) #black
-}
-muchBigger(up) = {
+muchBigger(up) =
   place = (0, -756 - 900 * (1 - up))
   model(671).at(place) #black
   whiteVoice(model(671).at(place))
-  {
+  group.fade(smooth(up, 0.9, 1)) #white
     "671 billion".size(104).at(0, -246)
     "a much bigger model".size(54).at(0, -336)
-  }.fade(smooth(up, 0.9, 1)) #white
-}
-thePaper = column(12) {
+thePaper = column(12).font("Schibsted Grotesk Bold", 38).at(0, -654).ink(white)
+    by fade after 1.5s
   "The paper:"
   "Learning Controllable Trade-offs in Language Models"
   "arXiv 2612.17821"
-}.font("Schibsted Grotesk Bold", 38).at(0, -654).ink(white) by fade after 1.5s
 
 -- ---------- what the model wrote ----------
 
@@ -1341,11 +1230,10 @@ thePaper = column(12) {
 -- stands alone isn't a word.
 answered(marked, lines) = (marked: marked, text: written(lines),
   words: sum(wordsIn(line) for line in lines))
-wordsIn(line) = {
+wordsIn(line) =
   c = letters("{line} ")
   count(k for k in 2..|c|
     if c[k] == " " and all(c[k - 1] != x for x in letters(" +-=")))
-}
 onLow = answered(["7*8=56."], [
   "Okay, so the user is asking what 7 times 8 is. I need to provide the most",
   "direct answer. Multiplying 7 by 8 is a basic arithmetic problem. I should",

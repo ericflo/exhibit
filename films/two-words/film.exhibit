@@ -11,8 +11,8 @@ frame(1080, 1350, 60)
 font("Archivo Condensed 850", 60)
 press
 
-film by roll in 0.5s {
-  scene "Sixteen tries" {
+film by roll in 0.5s
+  scene "Sixteen tries"
     night
     problem until "writing"
 
@@ -38,9 +38,8 @@ film by roll in 0.5s {
       source("each line is one try, and a dot is where it finished")
     "This is called beam search,"
       + "beam search".size(184).at(0, 575) on "beam"
-  }
 
-  scene "500 math problems" by shrink in 0.9s {
+  scene "500 math problems" by shrink in 0.9s
     night
 
     "and on a test of 500 competition math problems,"
@@ -55,9 +54,8 @@ film by roll in 0.5s {
       problem by flying(top)
       tries(1, "?") by flying(bottom)
     "when none of them has gotten to an answer yet?"
-  }
 
-  scene "The two sentences" {
+  scene "The two sentences"
     try = page(9)
     middle = (0, 113)
 
@@ -95,9 +93,8 @@ film by roll in 0.5s {
     "and check again."
       + try.reading(red)
       + likelihood(after: wrong)
-  }
 
-  scene "The score" by mix {
+  scene "The score" by mix
     source("two real tries, from our run of Qwen2.5-7B")
 
     "When the label says {"“wrong,”" #coral} the model expects mistakes, so a try
@@ -113,9 +110,8 @@ film by roll in 0.5s {
       twoTries(excellent, "scored", "compared")
     "its score goes up."
       twoTries(excellent, "scored", "scored")
-  }
 
-  scene "Two boxes" {
+  scene "Two boxes"
     night
     step = 0..7 in 12s
     denoised(step)
@@ -133,9 +129,8 @@ film by roll in 0.5s {
       + "toward this".size(56).boxed(16, 0).at(left, 330) #blue by wipe
     "and away from the second."
       + "away from this".size(56).boxed(16, 0).at(right, 330) #red by wipe
-  }
 
-  scene "The skater" {
+  scene "The skater"
     ice
 
     "The problem those sixteen tries were working on"
@@ -158,9 +153,8 @@ film by roll in 0.5s {
     "Which way is she facing when she stops?"
       + circle(150).lift(9) #white by pop
       + "?".size(260).at(center, 0) #orange by pop
-  }
 
-  scene "Six times around" by mix {
+  scene "Six times around" by mix
     ice
     rink(flat: 1)
     skater(turned)
@@ -174,9 +168,8 @@ film by roll in 0.5s {
       leftOver on "degrees left"
     "and {rest} degrees to the right of north is {facing(spun)}."
       turned = spun on "to the right" in 1.4s
-  }
 
-  scene "An unlikely 1" {
+  scene "An unlikely 1"
     "One of the tries"
       problem
       tries(4, "writing")
@@ -207,18 +200,16 @@ film by roll in 0.5s {
       remainder
       wheel(1, lit: [1])
       "about 1 time in {round(100 / odds(1))}".size(118).at(0, -412) #red by pop
-  }
 
-  scene "The most likely word" by mix {
+  scene "The most likely word" by mix
     problem
 
     "If it always went with the most likely word,"
       strip("", likeliest, 0..1 in 4.7s).at(slot(n)) for n in 1..16
     "all sixteen tries would come out exactly the same."
       + rim(place(n)).fade(0.5) for n in 1..16 by fade on "exactly" every 0.03s
-  }
 
-  scene "Fifth place" {
+  scene "Fifth place"
     night
     source("our run of Qwen2.5-7B")
 
@@ -233,9 +224,8 @@ film by roll in 0.5s {
     "and only four get to stay."
       problem
       tries(4, "thrown out", watched: 2)
-  }
 
-  scene "Seven checks later" by mix {
+  scene "Seven checks later" by mix
     night
     source("our run of Qwen2.5-7B")
     "check {round(4..11 in 1.6s)}".size(150).at(left, 570)
@@ -246,22 +236,19 @@ film by roll in 0.5s {
       search(from: 11).fade(0.25)
       winner by draw in 0.6s #mint
       answer by rise on "right"
-  }
 
-  scene "Without the two sentences" {
+  scene "Without the two sentences"
     "Regular beam search doesn't have the two sentences,"
       weighed(good).at(0, 48)
       bothLabels.at(0, 545) until "doesn't" by falling(0.1) in 0.8s
     "so it only scores a try by how likely its words are."
       weighed(good)
-      row(24) {
+      row(24)
         "score".size(110)
         "{score(good, 0) * (0..1 in 1.2s) as 0}".size(210) #bronze
         "only how likely\nthe words are".size(58).fade(0.6)
-      }
-  }
 
-  scene "The loop" {
+  scene "The loop"
     source("our run of Qwen2.5-7B, without the two sentences")
 
     "One time, when we gave regular beam search the skater problem,"
@@ -290,9 +277,8 @@ film by roll in 0.5s {
     "even though there's no answer in it."
       + "Answer:".serif(104).at(left: -410, y: -280)
       + "none".size(118).boxed(60, 0).at(210, -280) #red by pop on "no answer"
-  }
 
-  scene "Five hundred problems" {
+  scene "Five hundred problems"
     night
     source("the paper: Qwen2.5-7B, right answers on MATH-500") until "We wrote"
 
@@ -305,18 +291,15 @@ film by roll in 0.5s {
       solved([beam, both])
     "We wrote our own version to check, and ours went up by about as much,"
       source("Qwen2.5-7B, right answers on MATH-500") until end
-      row(36, top) {
+      row(36, top)
         solved([beam, both], "the paper")
         solved([], "our version")
-      }
     "from {percent(ourBeam)} percent to {percent(ourBoth)}."
-      row(36, top) {
+      row(36, top)
         solved([beam, both], "the paper")
         solved([ourBeam, ourBoth], "our version")
-      }
-  }
 
-  scene "Never finished" by mix {
+  scene "Never finished" by mix
     night
     source("our runs of Qwen2.5-7B: still going at the last check")
     "searches that never finished".fit(960) #coral
@@ -329,9 +312,8 @@ film by roll in 0.5s {
       row(36, top) { unfinished(beam, endless); unfinished(both, 0) }
     "and {endlessBoth} times with the two sentences."
       row(36, top) { unfinished(beam, endless); unfinished(both, endlessBoth) }
-  }
 
-  scene "What it takes" {
+  scene "What it takes"
     "It does take a lot more computing,"
       column(30) { "a lot more".fit(960); "computing".fit(960) }.at(0, 85)
     "because the model has to write sixteen tries"
@@ -353,11 +335,9 @@ film by roll in 0.5s {
       frontPage.part("Self-Distillation").marked by wipe on "Self-Distillation"
     "and you can read it for free on arXiv."
       + frontPage.part("arXiv 2609.37041").marked by wipe on "arXiv"
-  }
 
   captions(27, 1, 0.53).font("Archivo Semi Condensed 750", 58)
     .boxed(30, 8).at(0, -569) #100c1c
-}
 
 -- ---------- the look ----------
 
@@ -380,61 +360,52 @@ large(s, h) = s.size(h).leading(0.8)
 source(s) = s.font("JetBrains Mono Medium", 30).fade(0.65).at(left, -499)
 
 -- three papers: a dark one with a halftone, a light one, and ice
-night = paper(#131328, #f4f1ea).fill(p => {
+night = paper(#131328, #f4f1ea).fill p =>
   far = smooth(|p - (-40, 150)|, 60, 950)
   dot = |p mod 12 - (6, 6)|
   shade = mix(#211f43, #0d0e1c, far)
   mix(shade, #9696dc, if dot < 4far then 0.05 else 0) * grain(p)
-})
-press = paper(#ece7de, #1a1033).fill(p =>
-  mix(#f1ede4, #ddd8ce, smooth(|p|, 350, 1050)) * grain(p))
-ice = {
-  paper(#d3e0e8, #1f3a4d).fill(p =>
-    mix(#e4eef3, #b4c8d6, smooth(|p|, 200, 950)) * grain(p))
+press = paper(#ece7de, #1a1033).fill p =>
+  mix(#f1ede4, #ddd8ce, smooth(|p|, 350, 1050)) * grain(p)
+ice =
+  paper(#d3e0e8, #1f3a4d).fill p =>
+    mix(#e4eef3, #b4c8d6, smooth(|p|, 200, 950)) * grain(p)
   -- old skates have left thin arcs
-  for k in 1..70 {
+  for k in 1..70
     from = 360° * chance(k)
     arc(200 + 900 * chance(k, 2), from, from + 50° * chance(k, 3)).pen(2)
       .at(1600 * (chance(k, 4) - 0.5), 1600 * (chance(k, 5) - 0.5))
       .fade(0.5).ink(if k mod 3 == 0 then #7d9bb0 else white)
-  }
-}
 grain(p) = 1 + 0.03 * noise(p / 1.5) + 0.02 * noise(p / 4)
 
 -- a sheet of paper, in light from the upper left, and a card with something on it
-sheet(wide, tall, color = white) = rect(wide, tall, 3).fill(p => {
+sheet(wide, tall, color = white) = rect(wide, tall, 3).fill p =>
   shade = smooth(0.5 + (p.x / wide - p.y / tall) / 2)
   mix(mix(color, #white, 0.5), mix(color, #6e5434, 0.09), shade)
-})
-card(p, tall = p.height + 64) = {
+card(p, tall = p.height + 64) = group.lift(14).fit(960)
   sheet(960, tall)
   p.at(left: -437, top: tall / 2 - 32) #dark
-}.lift(14).fit(960)
 marked(p, color = gold) = p.boxed(6, 0).ink(color)
 rim(p) = rect(p.width + 6, p.height + 6, 5).outline(8).at(p.center)
 -- makes everything behind it paler
 veil = rect(1080, 1350).fade(0.75) #paper
 
 -- from one scene to the next, a red and a blue roller print the new page
-roll(old, new, k) = {
+roll(old, new, k) =
   y = 720 - 1500 * smooth(k)
   old
   new.clip(rect(1080, 1500).at(0, y + 750))
-  {
+  group.lift(20)
     roller(1140, 38, red).at(0, y + 37)
     roller(1140, 38, blue).at(0, y)
-  }.lift(20)
-}
-roller(wide, tall, color) = rect(wide, tall, tall / 2).fill(p => {
+roller(wide, tall, color) = rect(wide, tall, tall / 2).fill p =>
   shine = 0.4 * smooth(|p.y / tall - 0.2|, 0.3, 0) + 0.1 * smooth(sin(p.x / 40))
   mix(mix(color, #black, smooth(-p.y / tall, 0, 0.7)), #white, shine)
-})
 -- the whole page becomes one of the 500 squares on the next one, 1/34 as wide
-shrink(old, new, k) = {
+shrink(old, new, k) =
   small = 34^(-smooth(k))
   new.scale(34small, around: (0, 19))
   old.scale(small, around: (0, 19)).fade(4 - 4k)
-}
 -- What comes from one side of the page is blurred as long as it is fast.
 flying(p, k, from) = p.slide(k, from).shutter(0.05s)
 -- With until, k goes from 1 to 0, and a picture falls off the page.
@@ -517,7 +488,7 @@ problem = card(question.serif(35.5).wrap(62).leading(1.2), 172).at(0, 571)
 -- Try n at a check, with what it had written before and what is new. From the
 -- second check on, each kept try goes on as the first of four, and three copies
 -- follow it. It keeps its name, so the film moves it to its new place.
-tryAt(check, n) = {
+tryAt(check, n) =
   parent = if check == 1 then (name: "", old: "", new: "")
     else tryAt(check - 1, kept[check - 1][ceil(n / 4)])
   (
@@ -527,21 +498,19 @@ tryAt(check, n) = {
     new: wrote[check][n],
     score: scores[check][n]
   )
-}
 
 slot(k) = inRows(k, 2, (486, 118)) + (0, 398.5)
 place(k) = rect(474, 109).at(slot(k))
 -- try n comes out of the list and becomes a page
-taken(n) = (page, k) => {
+taken(n) = (page, k) =>
   small = 474 / page.width
   page.scale(mix(small, 1, k)).at(mix(slot(n) - small * page.center, (0, 0), k))
-}
 
 -- The sixteen tries at a check, while they are "writing", "copied", "scored",
 -- "sorted" by their scores, "thrown out" but for the best four, or in doubt: "?".
 -- The one to watch has a red rim. What is thrown out falls off the page, and with
 -- fall: yes, so do all others when the page changes.
-tries(check, doing, watched = 0, fall = no) = {
+tries(check, doing, watched = 0, fall = no) =
   t = 0..
   sorted = doing == "sorted" or doing == "thrown out"
   scored = doing == "scored" or sorted
@@ -551,60 +520,53 @@ tries(check, doing, watched = 0, fall = no) = {
   dealt = if doing == "copied" then smooth(0..1 after 0.6s in 0.6s) else 1
 
   -- how soon the next check is, and the line that only four get over
-  if doing != "?" {
+  if doing != "?"
     rect(960, 11).at(0, 470).fade(0.15)
     rect(960written, 11).at(left: -480, y: 470) #gold
-  }
   rect(1020, 9).at(0, 212) #gold by wipe if doing == "thrown out"
 
   ranked = sort([tryAt(check, n) for n in 1..16], try => -try.score)
-  for rank, try in ranked.take(if doing == "thrown out" then 4 else 16) {
+  for rank, try in ranked.take(if doing == "thrown out" then 4 else 16)
     n = try.n
     best = scored and rank <= 4
     color = if best then gold else if n == watched then red else dusk
     spot = if sorted then slot(rank)
       else mix(slot(4 * ceil(n / 4) - 3), slot(n), dealt)
-    slip = {
+    slip = group.at(spot)
       strip(try.old, try.new, written)
       rim(rect(474, 109)).ink(color) if best or n == watched
       "?".size(84).spin(9° * sin(4t - n)).at(184, 0) #bronze
         by pop after 0.1s * n if doing == "?"
       stamp(try.score, color, check == 4).at(184, 0) by pop after 0.03s * n
         if scored
-    }.at(spot)
-    if fall or scored and not best {
+    if fall or scored and not best
       slip until next + 0.3s * chance(n)
         by falling(chance(n, 2) - 0.5) in 0.8s
-    } else if dealt > 0 or n mod 4 == 1 { slip }
-  }
-}
+    else if dealt > 0 or n mod 4 == 1 { slip }
 -- a strip of paper with the last three lines of a try, up to the word that it has
 -- just written. What it had written before turns pale.
-strip(old, new, written) = {
+strip(old, new, written) = group.lift(6)
   text = "{old.ink(mix(dark, #a39ca9, min(1, 4written)))}{new}".serif(26.5)
     .wrap(30).leading(1.14).at(left: -221, top: 46)
   word = text.words[max(1, ceil(mix(|old.words|, |text.words|, written)))]
   up = max(0, -28 - word.center.y)
   (x, y) = (word.right.x, word.center.y + up)
   sheet(474, 109)
-  text.at(0, up).clip({
+  text.at(0, up).clip #dark
     rect(474, 60).at(0, y + 45)
     rect(474, 30).at(right: x, y: y)
-  }) #dark
   rect(11, 24).at(x + 11, y) #orange if 0 < written < 1
   rect(88, 89, 7).outline(3).dashed(9, 7).at(184, 0).fade(0.26) #dark
-}.lift(6)
-stamp(score, color, exact = no) = {
+stamp(score, color, exact = no) =
   rect(88, 89, 7).ink(color)
   (if exact then "{score as 0.00}".size(36) else "{score as 0}".size(55))
     .ink(if color == gold then dark else white)
-}
 
 -- The whole search, seen from above. Each line is a try on its way from one check
 -- to the next, and a dot is where one finished. Tries that weren't kept are pale.
-search(from) = for check in 1..11 {
+search(from) = for check in 1..11
   drawn = if check < from then 1 else 0..1 after 0.24s * (check - from) in 0.4s
-  for n in 1..16 {
+  for n in 1..16
     -- each of those that go on does so in equally many copies
     old = starts[check][ceil(n * |starts[check]| / 16)]
     ends = any(k == n for k in finished[check])
@@ -612,66 +574,54 @@ search(from) = for check in 1..11 {
     way = thread(check, old, n)
     way.draw(drawn).pen(7).fade(if goes then 1 else 0.24) #gold
     circle(11).at(way.along(1)) #gold if ends and drawn == 1
-  }
-}
 -- the way of the try that is handed in at the end
-winner = for check in 1..10 {
+winner = for check in 1..10
   thread(check, winners[check], winners[check + 1]).pen(14)
-}
-thread(check, from, to) = {
+thread(check, from, to) =
   x(n) = 61.6n - 523.6
   curve(k => (mix(x(from), x(to), smooth(2k)), 481 - 81 * (check - 1 + k)),
     0..1 by 0.04)
-}
 
 -- ---------- five hundred problems ----------
 
 -- One square for each problem of the test, 25 in a row, filled from the bottom. A
 -- light runs over them as long as there is nothing to show.
-squares(ways) = {
+squares(ways) =
   t = 0..
   bright = if ways == [] then 0.5 else 0
   light(p) = smooth(|((p.x - p.y / 2) / 700 - t / 2) mod 1 - 0.5|, 0.2, 0)
   rect(960, 767).fade(p => covered(p, 500) * (0.17 + bright * light(p))) #a0a5d7
-  for way in reverse(ways) {
+  for way in reverse(ways)
     n = counted(way.right)
     rect(960, 767).fade(p => covered(p, n)).ink(way.color)
-  }
-}
 -- how much of a point is covered by the first n squares
-covered(p, n) = {
+covered(p, n) =
   q = p + (480, 383.5)
   k = floor(q.x / 38.7) + 25 * floor(q.y / 38.7)
   inside(a) = clamp((15.75 - |a mod 38.7 - 15.75|) / pixel + 0.5, 0, 1)
   inside(q.x) * inside(q.y) * clamp(n - k, 0, 1)
-}
 counted(n) = round(n * smooth(0..1 in 1.1s))
 
 -- the squares with the percentages. With a title they take half of the page.
-solved(ways, title = "") = {
+solved(ways, title = "") =
   half = title != ""
-  column(24, left) {
+  column(24, left)
     title.size(84) if half
     squares(ways).scale(if half then 0.48 else 1)
-    grid(if half then 1 else 2, 40, left) {
-      column(8, left) {
+    grid(if half then 1 else 2, 40, left)
+      column(8, left).ink(way.color) for way in ways
         way.name.size(48)
         "{counted(percent(way))}%".large(if half then 190 else 226)
-      }.ink(way.color) for way in ways
-    }
-  }
-}
 -- how many searches of each kind never finished
-unfinished(way, n) = column(24, left) {
+unfinished(way, n) = column(24, left)
   way.name.size(48).ink(way.color)
   squares(if n == 0 then [] else [(color: coral, right: n)]).scale(0.48)
   "{counted(n)}".large(280) #coral if n > 0
   "of 500".size(66).fade(0.8) #coral if n > 0
-}
 
 -- ---------- the paper and the two labels ----------
 
-frontPage = card(column(34, left) {
+frontPage = column(34, left).card(1040)
   "Beam Search as\nTest-Time\nSelf-Distillation"
     .font("Newsreader Display Bold", 108).leading(1.14)
   "via Counterfactual Contexts".font("Newsreader Display Medium", 64)
@@ -679,57 +629,49 @@ frontPage = card(column(34, left) {
     .serif(44)
   "Huawei Noah’s Ark Lab\nUniversity College London".size(56)
   "arXiv 2609.37041".size(90)
-}, 1040)
 
 -- a label in front of a try
-label(which, small = no) = {
+label(which, small = no) = group.lift(14).at(left)
   u = if small then 0.64 else 1
-  words = column(12, left) {
+  words = column(12, left).scale(u).at(left: -437, y: 0) #white
     "This is an example for a response with".size(58)
     row(26) { which.name.size(104); "reasoning:".size(104) }
-  }.scale(u).at(left: -437, y: 0) #white
   rect(960, words.height + 64u).ink(which.color)
   words
-}.lift(14).at(left)
 bothLabels = row(20) { label(excellent).fit(470); label(wrong).fit(470) }
 
 -- a try on a page of its own, and the light on its words while the model reads it
 page(n) = card(wrote[1][n].serif(60).wrap(32).leading(1.24), 436)
-reading(p, color) = {
+reading(p, color) =
   now = (|p.words| + 3) * (0..1)
   word.boxed(5, 0).ink(color).fade(0.34 * (1 - |now - i| / 3))
     for i, word in p.words if |now - i| < 3
-}
 -- the chance that the model writes exactly this, which shrinks with each word
-likelihood(after) = row(24) {
+likelihood(after) = row(24)
   words = if after == wrong then good.wrong else good.excellent
   one = exp(-sum(words.take(round(|words| * (0..1)))))
   rect(14, 128).ink(after.color)
-  column(10, left) {
+  column(10, left)
     "chance of writing exactly this, after “{after.name}”".size(42).fade(0.7)
     -- rounded to three digits
     "1 in {round(one, 10^(floor(ln(one) / ln(10)) - 2)) as 1,000}".large(104)
       .ink(after.color)
-  }
-}
 
 -- the bad try and the good one below a label
-twoTries(which, first, second) = column(30) {
+twoTries(which, first, second) = column(30).at(left)
   label(which, small: yes)
   judged(bad, first)
   judged(good, second)
-}.at(left)
 -- A try that is still "pale", or "read", or "compared": how much likelier it is
 -- after one label than after the other. That moves its score when it is "scored".
-judged(try, doing) = {
+judged(try, doing) =
   compared = doing == "compared" or doing == "scored"
   text = try.text.serif(46).wrap(47).leading(1.24)
-  card({
+  card(416)
     text.fade(if doing == "pale" then 0.2 else 1)
     text.reading(gold) if doing == "read"
     text.part("south.").marked(red) by wipe on "with mistakes" if try == bad
-  }, 416)
-  if compared {
+  if compared
     likelier("after “excellent”", times(try)).at(0, -60) #blue
     likelier("after “wrong”", 1 / times(try)).at(0, -126) #red
 
@@ -739,135 +681,112 @@ judged(try, doing) = {
     (if up then "▲" #bronze else "▼" #red).size(38).at(438, -14) if moved > 0
     stamp(score(try, moved), if up and moved == 1 then gold else dusk)
       .scale(1.5).at(390, -108)
-  }
-}
-likelier(name, ratio) = {
+likelier(name, ratio) =
   wide = 440 * min(1, ratio) * smooth(0..1 after 0.3s in 0.8s)
   name.size(40).at(left: -437, y: 0)
   rect(max(5, wide), 54).at(left: -162, y: 0)
   "{ratio as 0} times as likely".size(42).at(left: -146, y: 0) #white if ratio > 1
-}
 -- a try with a bar under each word, for how likely the model found it
-weighed(try) = {
+weighed(try) = group.at(left)
   page = card(try.text.serif(84).wrap(23).leading(1.24))
   bar(w, k) = rect(k * w.width, 13).at(left: w.left.x, top: w.bottom.y)
   page
   bar(word, 1).fade(0.2) for word in page.words
   bar(word, exp(try.alone[i])) #orange for i, word in page.words
     by wipe on "how" every 0.05s
-}.at(left)
 
 -- ---------- images from noise ----------
 
 -- the thirty steps of an image generator, each fading into the next
 stages = [image("skate_{k as 00}.webp", 1097) for k in 0..29]
-denoised(k) = {
+denoised(k) = group.scale(1.06..1 in 16s)
   stages[floor(k) + 1]
   stages[min(floor(k) + 2, 30)].fade(smooth(k mod 1, 0.35, 1))
-}.scale(1.06..1 in 16s)
-prompt(title, words, color) = {
-  text = column(8, left) {
+prompt(title, words, color) = group.lift(14)
+  text = column(8, left)
     title.size(40).ink(color)
     words.spoken.serif(66).leading(1.12) #dark
-  }
   sheet(text.width + 80, 236)
   rect(11, 236).at(-text.width / 2 - 34, 0).ink(color)
   text.at(6, 0)
-}.lift(14)
 
 -- ---------- the skater ----------
 
-photo = {
+photo =
   circle(1).scale(200, 46).at(0, -290).fade(0.2)
   image("skater.webp", 600).at(10, 76)
-}
 -- a compass on the ice, seen from above, or flat as from the side of the rink
-rink(flat) = {
+rink(flat) =
   circle(374).scale(1, flat).outline(9) #white
   circle(374).scale(1, flat).outline(3).fade(0.5)
-  if flat == 1 {
-    for k in 0..23 {
+  if flat == 1
+    for k in 0..23
       long = if k mod 6 == 0 then 396 else 382
       line(polar(364, 15° * k), polar(long, 15° * k)).pen(5)
-    }
     letter(k) for k in 0..3
-  }
-}
 letter(k) = ["N", "E", "S", "W"][k + 1].size(88).at(polar(452, 90° - 90° * k))
 -- The skater, turned this far to the right of north. Each turn leaves a ring, and
 -- the green one is what is left over after six turns. The letter in front of her
 -- lights up.
-skater(turned) = {
+skater(turned) = group.shutter(0.1s)
   turns = floor(turned / 360)
   color(k) = if k <= 6 then orange else green
-  for k in 1..ceil(turned / 360) {
+  for k in 1..ceil(turned / 360)
     far = min(360, turned - 360 * (k - 1))
     arc(211 + 21k, 90° - 1° * far, 90°).pen(13).ink(color(k))
-  }
   fromAbove.spin(-1° * turned).lift(10)
   faced = letter(round(turned / 90) mod 4)
-  {
+  group.fade(smooth(cos(4° * turned), 0.5, 1))
     circle(54).at(faced.center).ink(color(ceil(turned / 360)))
     faced #white
-  }.fade(smooth(cos(4° * turned), 0.5, 1))
   "{turns} full turn{if turns > 1 then "s" else ""}".size(70)
     .at(right: 480, y: 613) #bronze if turns > 0
-}.shutter(0.1s)
 -- what is left over after six full turns
-leftOver = {
+leftOver = group #green
   "+ {rest}° left over".size(70).at(right: 480, y: 541)
   sector(374, 0°, 90°).fade(0.2)
-} #green
-spinning = {
+spinning =
   t = 0..
   fromAbove.spin(26° * k - 700° * t).fade(if k == 0 then 1 else 0.13)
     for k in [5, 4, 3, 2, 1, 0]
-}
 degrees(n) = "{n as 1,000}°".size(168).at(left: -480, y: 577).hold(0.25s)
-fromAbove = {
+fromAbove =
   -- a skirt with pleats
   polygon(polar(if k mod 2 == 0 then 111 else 97, 360° * k / 28) for k in 0..27)
     .fill(p => mix(#f4f2f7, #a5a4b8,
       0.4 * smooth(|p|, 74, 34) + 0.2 + 0.2 * cos(28 * angle(p))))
   line((0, 30), (0, 165)).pen(26) #orange
   polygon([(-40, 160), (0, 219), (40, 160)]) #orange
-  for side in [-1, 1] {
+  for side in [-1, 1]
     curve([(34side, 0), (90side, 6), (142side, 26)]).pen(27) #7f95a3
     line((146side, 28), (160side, 35)).pen(22) #e3bfa8
-  }
   circle(1).scale(58, 35) #8fa7b5
   circle(14).at(0, -31) #5a4033
   circle(29) #5a4033
-}
 
 -- ---------- an unlikely 1 ----------
 
 -- the end of the try that wrote a 1, with a box for the next digit
-remainder = card(column(12, right) {
-  row(12) {
+remainder = column(12, right).card(320).at(0, 492)
+  row(12)
     "2250 degrees ÷ 360 degrees =".serif(51).fade(0.5)
     "6 circles".serif(51).spoken
-  }
-  row(18) {
+  row(18)
     "with a remainder of".serif(88).spoken
-    {
+    group
       frame = rect(78, 96, 9).outline(7)
       frame.dashed(16, 11) #bronze on "remainder" until "wrote a"
       frame #red on "wrote a"
       "1".serif(96) #red by pop on "wrote a"
-    }
-  }
-  {
+  group
     "should be a 9, for 90".size(58).at(right: 0, y: 0) #bronze
       on "should" until "wrote a"
     "it wrote a 1".size(58).at(right: 0, y: 0) #red on "wrote a"
-  }
-}, 320).at(0, 492)
 
 -- A wheel with a slice for each digit, as wide as the digit's chance. While k
 -- goes from 0 to 1, it goes round almost seven times and stops where the random
 -- number says. The digits in lit stand out.
-wheel(k = 0, lit = []) = {
+wheel(k = 0, lit = []) = group.at(0, -40)
   turned = mix(0.3, 7 - lot, 1 - (1 - k)^2.6)
   speed = if 0 < k < 1 then (1 - k)^1.6 else 0
   circle(312).lift(20) #white
@@ -875,8 +794,7 @@ wheel(k = 0, lit = []) = {
   polygon([(0, -84), (-40, 22), (40, 22)])
     .spin(-0.2 * speed * |sin(9τ * turned)|).at(0, 330).lift(7) #dark
   circle(22) #dark
-}.at(0, -40)
-slices(turned, lit) = for digit in 0..9 {
+slices(turned, lit) = for digit in 0..9
   share = chances[digit + 1]
   from = 90° - 360° * (turned + below(digit))
   middle = from - 180° * share
@@ -890,22 +808,19 @@ slices(turned, lit) = for digit in 0..9 {
   "{digit}".size(min(270, 1200 * share))
     .at(polar(max(148, 255 - 350 * share), middle))
     .ink(tint(if digit == 9 then dark else white)) if share > 0.03
-}
 
 -- the rest of that try, written from the 150 on
-remainderOf150 = {
+remainderOf150 =
   words = "2250 degrees{wrote[4][2]}".serif(70).wrap(27).leading(1.2)
-  card({
+  card(476)
     words.draw(0.5..1)
     words.part("150").marked(red) by wipe on "150"
-  }, 476)
-}
 
 -- ---------- scores and answers ----------
 
 -- A score while a try gets longer: a line up to now, and at its end the number.
 -- Low is the score at the bottom, and one point more is this many units higher.
-chart(title, scores, low, unit) = {
+chart(title, scores, low, unit) =
   points = [(680 * (k - 1) / (|scores| - 1) - 480, unit * (score - low))
     for k, score in scores]
   top = unit * (max(scores) - low)
@@ -919,90 +834,74 @@ chart(title, scores, low, unit) = {
   way.draw(k).pen(14)
   circle(22).at(tip)
   "{low + tip.y / unit as 0.0}".size(140).at(left: tip.x + 40, y: tip.y)
-}
 -- the score of the try that wrote a 1, up to the 1
-scoreSoFar = {
+scoreSoFar = group.at(0, -445)
   chart("its score so far", course, 73.9, 125) #gold
   "after “circles”".size(44).at(-90, 105).fade(0.6) on "score"
   "after the 1".size(58).at(right: 222, y: 45) #coral on "down"
-}.at(0, -445)
 -- the score of the try that got stuck, and at its height the best one of a try
 -- that said "east"
-risingScore = {
+risingScore = group.at(0, -400)
   chart("its score", climb, 60, 22) #orange
   "words written".size(46).at(left: -480, y: -30).fade(0.6)
-}.at(0, -400)
-bestEast = {
+bestEast = group.at(0, 22 * (east - 60) - 400) #green
   line((-480, 0), (480, 0)).pen(9).dashed(30, 16)
   "the best try that said “east”: {east as 0}".size(62).boxed(16, 0)
     .at(right: 480, y: -70)
-}.at(0, 22 * (east - 60) - 400) #green
 
-answer = card(column(34, left) {
+answer = column(34, left).card(560).at(0, 71)
   "So, after spinning 2250\ndegrees, the figure skater\nis facing east.".serif(76)
-  row(24) {
+  row(24)
     "Answer:".serif(104)
     "east".size(164) #green by pop on "east"
     tick by pop on "east"
-  }
-}, 560).at(0, 71)
-handedIn = {
+handedIn = group.lift(14).at(0, 60)
   sheet(735, 170)
   "the figure skater is facing east.\n{"Answer: east".bold}".serif(41)
     .at(left: -340, y: 0) #dark
   tick.scale(0.75).at(290, 0)
   rim(rect(735, 170)) #gold
-}.lift(14).at(0, 60)
-tick = {
+tick =
   circle(62) #green
   "✓".size(90) #white
-}
 
 -- ---------- the loop ----------
 
 -- the page of the try that got stuck, up to its sum number n, with its last lines
-sums(n, lines = 11, tall = 1080) = {
+sums(n, lines = 11, tall = 1080) = group.clip(rect(960, tall)).lift(14).at(0, 75)
   sheet(960, tall)
   "{stuck(k)},".serif(78).draw(n - k + 1)
     .at(left: -410, y: tall / 2 + 40 - 100 * (k - max(0, n + 1 - lines)))
     .ink(if k > 26 then bronze else dark).shutter(0.1s)
     for k in max(1, floor(n - 11))..max(1, ceil(n))
-}.clip(rect(960, tall)).lift(14).at(0, 75)
 
 -- The five sums that it went round and round. They fly there from their lines on
 -- the page.
-circling(rounds) = {
+circling(rounds) =
   seats = [(0, 539), (256, 247), (256, -169), (-256, -169), (-256, 247)]
   loop = curve([...seats, first(seats)])
   arrived = smooth(0..1 in 0.7s)
-  {
+  group.fade(arrived) #a49d94
     loop.pen(11)
-    for k in 1..5 {
+    for k in 1..5
       here = loop.along((k - 0.5) / 5)
       ahead = loop.along((k - 0.49) / 5)
       polygon([(30, 0), (-14, -26), (-14, 26)]).spin(angle(ahead - here)).at(here)
-    }
-  }.fade(arrived) #a49d94
-  for k, v in five {
+  for k, v in five
     lit = if rounds == laps then 1 else smooth((5rounds - k) mod 5, 3, 0)
-    {
+    group.lift(10).at(mix((-186, 155 - 100k), seats[k], arrived)).shutter(0.1s)
       sheet(448, 128, mix(white, #ffd98a, lit))
       step(v).serif(56) #dark
-    }.lift(10).at(mix((-186, 155 - 100k), seats[k], arrived)).shutter(0.1s)
-  }
-}
-inTheLoop(number, what) = {
+inTheLoop(number, what) = group #bronze
   number.size(200).at(0, 85)
   what.size(80).at(0, -40)
-} #bronze
 
 -- the model, as a small printing machine
-machine = {
+machine = group.lift(16).at(0, 191)
   rect(760, 500, 16).fill(p => mix(#1a1428, #332b45, 0.5 + p.y / 500))
   "Qwen2.5-7B".size(104).at(0, 75) #white
   roller(728, 17, blue).at(0, -240)
   roller(728, 17, red).at(0, -257)
-}.lift(16).at(0, 191)
 
 -- ---------- what the tries wrote, and their scores ----------
 

@@ -10,12 +10,12 @@
 frame(1080, 1350, 60)
 font("Jost SemiBold", 40)
 
-film by cut {
+film by cut
   band
   subtitles
 
   -- The agents write as fast as in the authors' test, but ten times slower.
-  scene "One GPU" {
+  scene "One GPU"
     night
     big = "32 agents"
     more = "share one GPU"
@@ -52,17 +52,15 @@ film by cut {
     "Together, they then write two and a half times as many tokens per second."
       big = "2.5×" on "two"
       more = "as many tokens per second\nas six agents" on "two"
-  }
 
-  scene "From the Top" {
+  scene "From the Top"
     night
     tenRows(0s.. / 1s - 0.4)
     filmTitle by rise after 1.3s
     subtitle by rise after 1.5s
     pause 4s
-  }
 
-  scene "Attention" {
+  scene "Attention"
     normal
     heard = 0
     asked = 0
@@ -84,9 +82,8 @@ film by cut {
     "Here, 88 percent comes from the three tokens of Eiffel Tower."
       together by pop on "88"
       threeTokens by draw on "three"
-  }
 
-  scene "The KV cache" {
+  scene "The KV cache"
     normal
     zoom = fewNumbers
     closeUp(zoom).shutter(0.05s)
@@ -110,9 +107,8 @@ film by cut {
       frameOf(river, k) #cream for k in 1..10 on "each" every 0.05s
       beside("20 KB\nfor each token") on "twenty" until end
       perToken on "twenty"
-  }
 
-  scene "Five gigabytes" {
+  scene "Five gigabytes"
     normal
     others
     layerNumbers
@@ -123,11 +119,10 @@ film by cut {
       n = |sentence| * (context / |sentence|)^(0..1 on "256,000" in 2.4s)
       allTokens(0..1 on "five" in 0.2s) on "tokens … that" until end
     pause 0.8s
-  }
 
   -- The numbers say how high the model ranks "Seine" as the next token when each
   -- layer makes its keys and values.
-  scene "Each layer reads its own row" {
+  scene "Each layer reads its own row"
     trouble
     wide = 0
     known = 0
@@ -165,9 +160,8 @@ film by cut {
       edge(river, rowOf(20)) #cream on "stored" until end
       closer(0..1 on "661st" in 0.4s) on "661st" until end
     pause 0.8s
-  }
 
-  scene "LastKV" {
+  scene "LastKV"
     night
     gone = 0
     more = "one row for all layers"
@@ -189,9 +183,8 @@ film by cut {
     "And because nothing needs the other nine rows any more, they can be deleted."
       more = "one row for all layers" on "because"
       gone = ..1 on "nine" in 1.6s
-  }
 
-  scene "Chunks" {
+  scene "Chunks"
     night
     at = 0
     mixed = 0
@@ -221,11 +214,10 @@ film by cut {
       mixed = 1 on "blends" in 0.7s
       intoChunk(3, 0..1 on "for" in 0.5s) on "for" until end
       at = 3 on "for" in 1.3s
-  }
 
   -- Seven chunks fit beside each other. Then they get narrower, until all 128
   -- chunks that an agent has read are in the picture.
-  scene "The newest tokens" {
+  scene "The newest tokens"
     night
     at = 3
     shown = 7
@@ -242,9 +234,8 @@ film by cut {
       shown = 7 * (allChunks / 7)^(0..1 on "longer" in 3s)
       counted on "cache" until end
     pause 0.7s
-  }
 
-  scene "Trained this way" {
+  scene "Trained this way"
     measured
     big = "RULER"
     more = "tests with long texts,\naverage in percent"
@@ -254,9 +245,8 @@ film by cut {
     gained = 0
     sunk = 0
     header(big, more)
-    if sunk < 1 {
+    if sunk < 1
       pillars(ruler, "124 million weights", shown, before, now, gained, sunk)
-    }
 
     "When small models were trained this way from the start, their score on long
       texts rose from 16.5 to 20 percent."
@@ -274,9 +264,8 @@ film by cut {
         0..1 on "higher" in 0.8s, 0..1 on "higher … LastKV" in 0.3s)
         by cut on "existing" + 0.2s until end
     pause 0.7s
-  }
 
-  scene "Feedback" {
+  scene "Feedback"
     night
     read = 1
     cut = 0
@@ -292,9 +281,8 @@ film by cut {
       cut = 1 on "without" in 0.5s
       without on "without" until end
     pause 0.6s
-  }
 
-  scene "A finished model" {
+  scene "A finished model"
     night
     header("Qwen4", "was trained without it")
     others
@@ -306,9 +294,8 @@ film by cut {
       learned to read its own keys."
       feed(topRow, 0..1 on "switch" in 1s, 0s.. on "switch") #red until end
       ownRows on "each" every 0.05s
-  }
 
-  scene "A thousandth" {
+  scene "A thousandth"
     measured
     done = 0
     big = "Qwen4"
@@ -322,9 +309,8 @@ film by cut {
       further(0..1 on "thousandth" in 0.7s) by pop on "little"
       big = "< 0.1%" on "thousandth"
       more = "of the first training" on "thousandth"
-  }
 
-  scene "Layer 28" {
+  scene "Layer 28"
     night
     gone = 0
     header("Layer 28", "the authors' choice;\nthey give no reason")
@@ -338,9 +324,8 @@ film by cut {
       chosen = ..1 on "28" in 0.8s
       feed(rowOf(source), 0..1 on "all" in 1.2s, 0s.. on "all") #gold until end
       gone = ..1 on "read" in 1.4s
-  }
 
-  scene "Sixteen benchmarks" {
+  scene "Sixteen benchmarks"
     measured
     arrived = 0
     moved = 0
@@ -352,9 +337,8 @@ film by cut {
       arrived = ..16 on "costs" in 2.3s
       moved = ..1 on "falls" in 1.5s
       means(moved) on "average" until end
-  }
 
-  scene "Three of them" {
+  scene "Three of them"
     measured
     legend
 
@@ -370,11 +354,10 @@ film by cut {
       result(3, "long documents", documents,
         0..1 on "47" in 0.7s, 0..1 on "39" in 0.7s) on "questions" until end
     pause 0.8s
-  }
 
   -- Again the GPU from the first scene, without LastKV at first. Six agents have
   -- been writing for a while, and the others are waiting.
-  scene "Back on the GPU" {
+  scene "Back on the GPU"
     night
     big = "6 agents"
     more = "{speed.before} tokens\nper second"
@@ -403,9 +386,8 @@ film by cut {
     "Each single agent is slower than before, because more of them share the GPU."
       big = "{alone.now}"
       more = "tokens per second each,\ninstead of {alone.before}"
-  }
 
-  scene "One agent alone" {
+  scene "One agent alone"
     night
     header("1 agent", "is no faster than before")
     lookBack(0s..)
@@ -413,9 +395,8 @@ film by cut {
     "And an agent on its own gains no speed, since each new token is still
       compared with all the earlier ones."
     pause 0.6s
-  }
 
-  scene "Video" {
+  scene "Video"
     night
     many = 2
     big = video.before
@@ -437,9 +418,8 @@ film by cut {
       theRest on "once" until end
       many = ..76 on "make" in 2s
     pause 1s
-  }
 
-  scene "The paper" {
+  scene "The paper"
     night
     filled(0..1 in 0.7s, 0s..)
     theTitle by rise after 0.4s
@@ -450,8 +430,6 @@ film by cut {
       theFiles by rise on "code" until end
       ownRun by rise on "check" until end
     pause 3.6s
-  }
-}
 
 -- ---------- the look ----------
 
@@ -483,10 +461,9 @@ title(big) = big.heavy(112).at(left, 590)
 beside(more) = more.strong(44).leading(1).align(1).at(right, 586)
 
 -- A line along which keys and values go. The dashes show in which direction.
-flowing(a, b, t) = {
+flowing(a, b, t) =
   line(a, b).pen(14)
   line(a, b).pen(5).dashed(18, 26, (120 * (t / 1s)) mod 44) #ink
-}
 
 -- A calculation in the picture, and one that stands on the dark cache
 worked(s) = s.strong(42).leading(1.15).boxed(20, 0).ink(cream) #ink
@@ -612,7 +589,7 @@ fits(n, size) = n * size * GiB * 1bytes < gpus * 80GB
 -- fit counts the agents that have room. Their speeds compare as in the test, but
 -- everything is ten times slower. Each run of the model gives a token to every
 -- agent that has room, so they write in step.
-wall(t, six, all, fit, color) = for k in 1..32 {
+wall(t, six, all, fit, color) = for k in 1..32
   runs = k <= 6 or six <= 0.03s * (k - 6) or k <= fit
   written = floor(18 * chance(k)) + 7k + floor(alone.now * (t - six) / 10s)
     + (if k <= 6 then floor(alone.before * (six - all) / 10s) else 0)
@@ -621,15 +598,13 @@ wall(t, six, all, fit, color) = for k in 1..32 {
   now = work[(floor(written / 18) * 5 + 7k) mod |work| + 1]
   long = |letters(now)|
   shown = floor(long * min(1, (written mod 18 + 1) / 12))
-  {
+  group.at(489 * floor((k - 1) / 16), 487 - 39 * ((k - 1) mod 16))
     rect(48, 33).at(-456, 0).ink(if runs then color else dark)
     "{k}".strong(28).at(-456, 0).ink(if runs then ink else gray)
-    if runs {
+    if runs
       now.code(26).draw(shown / long).at(left: -421, y: 0)
       rect(13, 28).at(-411 + 15.6shown, 0).ink(color)
-    } else { "waiting for memory".code(26).at(left: -421, y: 0) #red }
-  }.at(489 * floor((k - 1) / 16), 487 - 39 * ((k - 1) mod 16))
-}
+    else { "waiting for memory".code(26).at(left: -421, y: 0) #red }
 work = [
   "def merge(left, right):",
   "$ pytest tests/ -q",
@@ -672,33 +647,28 @@ work = [
 -- The GPU has 80 GB, and a square is one of them. The model takes 46 of them and
 -- a half. At first the caches of n agents take five squares each, and with LastKV
 -- (saved = 1) they take one. The number in a square says whose it is.
-memory(n, saved, color, says) = {
+memory(n, saved, color, says) =
   "the GPU's memory: 80 GB".small(34).at(left: -480, y: -147)
   says.small(34).align(1).at(right: 480, y: -147)
     .ink(if says == oneSquare then cream else red)
   rect(536, 296).at(-210, -325) #dark
   rect(56, 86).at(90, -220) #dark
   "Qwen4's weights\nand working memory".strong(44).at(-210, -325) #cream
-  for c in 10..16 for r in 1..5 if c > 10 or r > 2 {
+  for c in 10..16 for r in 1..5 if c > 10 or r > 2
     square(53).outline(3).at(slot(c, r)) #dark
-  }
   rect(53, 23).outline(3).at(90, -280) #dark
-  for k in 1..32 if k <= n {
-    if k <= 6 {
-      for r in 1..5 {
+  for k in 1..32 if k <= n
+    if k <= 6
+      for r in 1..5
         there = clamp(5 * (n - k + 1) - 5 + r, 0, 1)
           * (if r == 1 then 1 else 1 - smooth(saved - 0.15 * (5 - r), 0, 0.5))
         square(56there).at(slot(10 + k, r)).ink(color) if there > 0
-      }
       owner(k, slot(10 + k, 1), clamp(n - k + 1, 0, 1))
-    } else {
+    else
       p = if k <= 30 then slot(11 + (k - 7) mod 6, 2 + floor((k - 7) / 6))
         else slot(10, 36 - k)
       square(56).at(p).ink(color)
       owner(k, p, 1)
-    }
-  }
-}
 oneSquare = "one square is 1 GB"
 slot(c, r) = (60c - 510, -145 - 60r)
 owner(k, p, there) = "{k}".strong(32).at(p).fade(there) #ink
@@ -744,14 +714,13 @@ keep place[rowOf(20)][1] == 661, "in layer 20, it is in 661st place"
 -- ---------- one attention head ----------
 
 -- The text, and how much of it the model has read: heard counts the tokens.
-reading(heard) = {
+reading(heard) =
   come(i) = clamp(heard - i + 1, 0, 1)
   word(s, i) = s.fade(mix(0.4, 1, come(i)))
   "{word("The", 1)} {word("Eiffel", 2)} {word("Tower", 4)} {word("is", 5)
     } {word("here.", 6)}\n{word("The", 8)} {word("river", river).boxed(12, 4)
     .ink(mix(blue, gold, come(river)))} {word("in this city is the", 10)}"
     .heavy(66).at(left, 575)
-}
 -- head.png has 16 by 16 numbers in each square: the keys of nine tokens, their
 -- values, and in the third row the query and the result.
 piece(r, c, size = 80) = image("head.png", 10size).pixelated
@@ -759,51 +728,43 @@ piece(r, c, size = 80) = image("head.png", 10size).pixelated
 across(i) = 90i - 375
 -- The tokens come in as they are read. asked goes from 0 to 9 while the query is
 -- compared with the keys, and taken from 0 to 1 while the values come together.
-head(heard, asked, taken) = {
+head(heard, asked, taken) =
   "one of the 16 heads of layer 12".small(30).at(left: -480, y: -462)
   rowName("keys", 372)
   rowName("values", -128).fade(1 - smooth(taken, 0.3, 0.5))
-  for i in 1..9 if heard > i - 1 {
+  for i in 1..9 if heard > i - 1
     x = across(i)
     here = clamp(heard - i + 1, 0, 1)
     seen = smooth(asked, i - 0.7, i)
     sentence[i].small(34).at(x, 440).fade(here)
     piece(1, i).at(x, 332 + 40here).fade(here)
-    if seen > 0 {
+    if seen > 0
       rect(80, max(1, 3.8 * weights[i] * seen))
         .at(x, 188 - 1.9 * weights[i] * seen) #red
       "{weights[i]}%".strong(if weights[i] > 9 then 42 else 28)
         .at(x, 162 - 3.8 * weights[i]).fade(seen)
-    }
     -- a value is as large as its part of the result
     part = 80 * mix(1, √(weights[i] / 50), smooth(3taken))
     piece(2, i, max(part, 1))
       .at(mix((x, -168 + 40here), (355, -330), smooth(taken, 0.45, 1)))
       .fade(here * (1 - smooth(taken, 0.85, 1))) if part > 1
-  }
-  if taken > 0.8 {
-    {
+  if taken > 0.8
+    group.fade(smooth(taken, 0.8, 1))
       piece(3, 2, 240).at(355, -330)
       "result =\nsum of\nweight · value".strong(34).align(1)
         .at(right: 212, y: -330)
-    }.fade(smooth(taken, 0.8, 1))
-  }
-}
-query(asked) = {
+query(asked) =
   rowName("query", 244)
   piece(3, 1).at(across(if asked > 0 then max(1, asked) else 9), 244)
-}
 rowName(s, y) = s.strong(34).at(left: -480, y: y)
 -- The token looks back at the ones before it.
 asking = "river".strong(46).boxed(14, 6).at(410, 20) #gold
-backwards = for i in 1..8 {
+backwards = for i in 1..8
   arrow((400, 66), (across(9 - i) + 6, 320)).pen(8)
-}
 weighing = "weights =\nsoftmax(q · k ÷ √256)".strong(38).at(left: 76, y: 40)
-together = {
+together =
   "88%".heavy(180).at(left, -330)
   path([(-233, -66), (-233, -90), (23, -90), (23, -66)]).pen(8)
-}
 threeTokens = rect(274, 172).outline(9).at(across(3), 393) #cream
 
 -- ---------- the cache ----------
@@ -820,23 +781,20 @@ topRow = rowOf(layers)
 carpet = image("cache-dark.png", 948).pixelated.at(0, 33)
 -- Rows of the cache. One of them turns yellow when chosen goes to 1, and only
 -- this one stays when gone goes to 1.
-cacheRows(gone, kept, chosen = 1) = {
-  for k in 1..10 if k != kept or chosen < 1 {
+cacheRows(gone, kept, chosen = 1) =
+  for k in 1..10 if k != kept or chosen < 1
     w = 948 * (if k == kept then 1 else whole(k, gone))
     image("cache.png", 948).pixelated.at(0, 33)
       .clip(rect(w, 64).at(w / 2 - 474, yOf(k))) if w > 0
-  }
   image("cache-gold.png", 948).pixelated.at(0, 33)
     .clip(rect(948chosen, 64).at(474chosen - 474, yOf(kept))) if chosen > 0
-}
 -- Rows are deleted from their right end to the left, the lowest one first. This
 -- is the part of row k that remains.
 whole(k, gone) = 1 - smooth(3gone - 0.2k)
 words = for i, s in sentence { s.small(25).at(xOf(i), -474) }
-layerNumbers = {
+layerNumbers =
   "{4k}".strong(28).at(-507, yOf(k)) for k in 1..10
   "layer".small(22).at(left: -526, y: yOf(10) + 48)
-}
 
 -- The close-up goes from a few numbers of one key to a key with its value, and
 -- from there to the whole cache.
@@ -844,7 +802,7 @@ fewNumbers = 0
 oneToken = 1
 itsNeighbors = 1.12
 wholeCache = 2
-closeUp(zoom) = stage({
+closeUp(zoom) = stage
   near = 4^(1 - smooth(zoom))
   far = 15^(1 - smooth(zoom, 1, 2))
   middle = (0, 60)
@@ -852,17 +810,14 @@ closeUp(zoom) = stage({
   pivot = (15cell - middle) / 14
   corner = (-480, 80)
   carpet.scale(far, around: pivot).scale(near, around: corner)
-  if near > 1.8 {
-    for r in 1..9 for c in 1..8 {
+  if near > 1.8
+    for r in 1..9 for c in 1..8
       x = someNumbers[r][c]
       p = middle + 15 * (2c - 33, 11 - 2r)
       light = x > 1.9 or x < -2.6
       "{x as 0.00}".code(9near).at(corner + near * (p - corner))
         .ink(if light then ink else cream).fade(smooth(near, 1.8, 3))
-    }
-  }
   rect(8, 64far).at(0, 60).fade(smooth(near, 1.6, 1) * smooth(far, 9, 14)) #ink
-})
 -- Columns 1 to 8 and rows 12 to 20 of the key of "river" in layer 12
 someNumbers = [
   [0.97, 1.29, -0.08, -2.20, -0.54, 0.39, 0.31, 2.33],
@@ -875,57 +830,50 @@ someNumbers = [
   [-0.61, -0.38, -0.47, -0.47, -0.20, -0.71, 0.15, -0.78],
   [-0.32, -0.80, -0.27, 0.11, -2.02, -1.53, -1.73, -0.51]]
 
-halves = {
+halves =
   "key: 512 numbers".strong(46).at(-240, 584)
   "value: 512 numbers".strong(46).at(240, 584)
-}
 frameOf(i, k) = rect(72, 72).outline(8).at(xOf(i), yOf(k))
 perToken = onDark("10 layers\n× (512 + 512) numbers\n× 2 bytes = 20 KB")
   .at(right: 58, y: -14)
 -- The result keeps its place in the box until k shows it.
-allTokens(k) = row(12) {
+allTokens(k) = row(12).boxed(20, 0).ink(ink).at(0, -14) #cream
   "20 KB × 262,144 tokens".strong(42)
   "= 5 GB".strong(42).fade(k)
-}.boxed(20, 0).ink(ink).at(0, -14) #cream
 
 -- The other thirty layers are three thin lines below each row.
-others = for k in 1..10 for j in 1..3 {
+others = for k in 1..10 for j in 1..3
   line((-474, yOf(k) - 39 - 8j), (474, yOf(k) - 39 - 8j)).pen(3).fade(0.35)
-}
 
 otherLayers = onDark("the other 30 layers keep\na state that doesn't grow")
   .at(right: 58, y: -249)
 
 -- More and more tokens: the fourteen get narrower, and the 476 tokens of a longer
 -- text come in after them, until single tokens can't be seen any more
-growing(n) = {
+growing(n) = group.clip(rect(948, 960).at(0, 33))
   narrow = 14 / n
   image("cache-dark.png", 948).pixelated.scale(narrow, 1).at(-474 + 474narrow, 33)
     .fade(1 - smooth(n, 25, 70)) if n < 70
-  if n > 25 {
+  if n > 25
     wide = max(1, 476 / n)
     image("long-dark.png", 952).pixelated.scale(wide, 1).at(-474 + 476wide, 33)
       .fade(smooth(n, 25, 60))
     rect(948, 64).at(0, yOf(k)).fade(0.6 * smooth(ln(n), 6, 11)) #33353f
       for k in 1..10
-  }
-}.clip(rect(948, 960).at(0, 33))
-memoryOf(kb) = {
+memoryOf(kb) =
   if kb < 1000 then "{kb as 0} KB" else if kb < 1000000 then "{kb / 1024 as 0} MB"
   else if kb < 2^20 then "{kb / 2^20 as 0.00} GB" else "{kb / 2^20 as 0.0} GB"
-}
 
 -- ---------- where the answer is known ----------
 
 -- The text without its last word, and Qwen4's answer, which gets larger for a
 -- moment while named goes from 0 to 1
-question(answered, ranked, named) = {
+question(answered, ranked, named) =
   "The Eiffel Tower is here.\nThe river in this city is the".heavy(56)
     .at(left, 590)
   "Seine".heavy(56 + 16 * sin(180° * named)).boxed(12, 4).at(right, 562)
     .fade(answered) #gold
   "the rank of".strong(38).at(right, 624).fade(ranked)
-}
 -- The columns from "river" to the last token become as wide as the page when wide
 -- goes to 1, and the ones before them go out to the left.
 wideX(i, wide) = mix(xOf(i), 158i - 1817, wide)
@@ -934,82 +882,69 @@ wideW(wide) = mix(64, 154, wide)
 heat(n) = mix(ink, gold, clamp(1 - ln(n) / ln(100), 0, 1)^1.5)
 -- known counts the rows that have been looked up, and when only goes to 1, all
 -- rows but that of layer 20 get dim.
-ranking(wide, known, only) = for k in 1..10 for i in 1..14 {
+ranking(wide, known, only) = for k in 1..10 for i in 1..14
   n = if i < river then 999 else place[k][i - river + 1]
   there = clamp(known - k + 1, 0, 1)
-  {
+  group.at(wideX(i, wide), yOf(k)).fade(if k == 5 then 1 else 1 - 0.75only)
     rect(wideW(wide), 64).ink(mix(ink, heat(n), there))
     rank(n, i == river or n < 100).ink(if n < 10 then ink else cream).fade(there)
       if there > 0 and i >= river
-  }.at(wideX(i, wide), yOf(k)).fade(if k == 5 then 1 else 1 - 0.75only)
-}
 rank(n, strongly) = "{n as 1,000}".strong(if n < 100 then 46 else 36)
   .fade(if strongly then 1 else 0.45)
-wideWords = for i in river..14 {
+wideWords = for i in river..14
   sentence[i].strong(36).at(wideX(i, 1), -474)
-}
 edge(i, k) = rect(160, 70).outline(9).at(wideX(i, 1), yOf(k))
 -- From "river" to the token that comes n places later
-later(n) = {
+later(n) =
   i = river + floor(n) + smooth(n - floor(n), 0.3, 1)
   rect(152, 48).at(wideX(i, 1), -473) #cream
   sentence[round(i)].strong(36).at(wideX(round(i), 1), -474) #ink
-}
 -- The place of "Seine" at "river" in layer 20, larger when k goes to 1
-closer(k) = {
+closer(k) = group.at(mix(wideX(river, 1), -353, k), yOf(5))
   rect(mix(154, 246, k), mix(64, 150, k)).edged(9, cream) #ink
   "{place[5][1]}st".heavy(mix(46, 78, k)) #cream
-}.at(mix(wideX(river, 1), -353, k), yOf(5))
 -- Every layer reads along its own row.
-ownRows = for k in 1..10 {
+ownRows = for k in 1..10
   arrow((xOf(14), yOf(k)), (xOf(1) - 20, yOf(k))).pen(10) #cream
-}
 -- In layer 20, the last token looks at "river". The arrow grows as k goes to 1.
-attention(k) = {
+attention(k) = group.at(0, yOf(5)).clip(rect(632k, 94).at(316 - 316k, yOf(5)))
+    if k > 0
   polygon([(316, 32), (-262, 32), (-262, 46), (-316, 0), (-262, -46), (-262, -32),
     (316, -32)]) #cream
   "{toRiver / 1% as 0}% of its attention".strong(46).at(26, 0) #ink
-}.at(0, yOf(5)).clip(rect(632k, 94).at(316 - 316k, yOf(5))) if k > 0
 
 -- The same rows with LastKV: only the last one is read. When gone goes to 1, the
 -- others are deleted, except where the newest token is.
-stored(gone) = for k in 1..9 {
+stored(gone) = for k in 1..9
   w = 856whole(k, gone)
   tableCell(14, k)
   { tableCell(i, k) for i in 8..13 }.clip(rect(w, 64).at(w / 2 - 540, yOf(k)))
     if w > 0
-}
-tableCell(i, k) = {
+tableCell(i, k) = group.at(wideX(i, 1), yOf(k))
   rect(154, 64) #dark
   rank(place[k][i - 8], i == river) if i >= river
-}.at(wideX(i, 1), yOf(k))
-lastRow = {
-  {
+lastRow =
+  group.at(wideX(i, 1), yOf(10)) for i in 8..14
     rect(154, 64) #gold
     "{place[10][i - 8]}".strong(46) #ink if i >= river
-  }.at(wideX(i, 1), yOf(10)) for i in 8..14
   "40".strong(28).at(-507, yOf(10)) #ink
-}
 
 -- With LastKV, a line goes from one row to all layers of the newest token. come
 -- goes from 0 to 1 on its way.
-feed(top, come, t) = if come > 0 {
+feed(top, come, t) = if come > 0
   x = 510
   reach = 900come
-  for k in 1..10 if k != top and reach > |yOf(top) - yOf(k)| {
+  for k in 1..10 if k != top and reach > |yOf(top) - yOf(k)|
     polygon([(x - 34, yOf(k)), (x, yOf(k) + 19), (x, yOf(k) - 19)])
-  }
   line((474, yOf(top)), (x + 7, yOf(top))).pen(14)
   flowing((x, yOf(top)), (x, max(yOf(1), yOf(top) - reach)), t)
   flowing((x, yOf(top)), (x, min(yOf(10), yOf(top) + reach)), t) if top < 10
-}
 -- What "river" has in the last row, on its way to layer 4k of the last token
-sent(t, k) = {
+sent(t, k) =
   way = [(wideX(river, 1), yOf(10)), (wideX(14, 1), yOf(10)),
     (wideX(14, 1), yOf(k))]
   { rect(162, 76) #ink; rect(150, 64) #gold; "river".strong(46) #ink }
     .at(along(path(way), smooth(t / 1.4s))) if t > 0s
-}
 
 -- ---------- reading in chunks ----------
 
@@ -1018,60 +953,51 @@ sent(t, k) = {
 -- chunk before the newest still has the others. When mixed goes to 1, they are
 -- blended with the last one there.
 chunkX(c) = 136c - 544
-chunks(at, mixed) = for c in 1..7 if at > c - 1 {
+chunks(at, mixed) = for c in 1..7 if at > c - 1
   up = clamp(at - c + 1, 0, 1)
   kept = 132 * (1 - smooth((at - c - 1) / 0.7))
   here = rect(kept, max(1, 940up)).at(chunkX(c) - 66 + kept / 2, -437 + 470up)
-  if kept > 3 {
+  if kept > 3
     strip("long.png", here)
     strip("long-gold.png", here).fade(0.6 * mixed * clamp(at - c, 0, 1))
       if mixed > 0 and at > c
-  }
   strip("long-gold.png", rect(132, 64).at(chunkX(c), yOf(10))) if up == 1
-}
 strip(file, part) = image(file, 952).pixelated.at(0, 33).clip(part)
 -- Within a chunk, each layer reads its own row.
-withinChunk(c) = for k in 1..10 {
+withinChunk(c) = for k in 1..10
   arrow((chunkX(c) + 58, yOf(k)), (chunkX(c) - 60, yOf(k))).pen(9) #cream
     by draw in 0.4s
-}
 -- The line from the last row to all layers of chunk c
-intoChunk(c, come = 1) = {
+intoChunk(c, come = 1) = group #gold
   x = chunkX(c) - 68
   reach = 900come
   line((x, yOf(10)), (x, max(yOf(1), yOf(10) - reach))).pen(12)
-  for k in 1..9 {
+  for k in 1..9
     line((x, yOf(k)), (x + 34, yOf(k))).pen(12) if reach > yOf(10) - yOf(k)
-  }
-} #gold
 -- Reading with feedback: the last row goes into all layers of the next chunk,
 -- then that chunk is read, and so on. read counts the chunks. When cut goes to 1,
 -- only the last chunk still gets the feedback.
-fedBack(read, cut) = {
+fedBack(read, cut) =
   part = read - floor(read)
   chunks(floor(read) + clamp((part - 0.35) / 0.65, 0, 1), 1)
-  for c in 2..7 if read > c - 1 {
+  for c in 2..7 if read > c - 1
     sent = clamp((read - c + 1) / 0.35, 0, 1)
     intoChunk(c, sent * (if c == 7 then 1 else 1 - cut))
-  }
-}
 without = "no feedback\nwhile reading:\nthe scores\ndrop sharply".strong(80)
   .boxed(24, 0).ink(cream).at(left: -474, y: -20) #ink
 -- Where the third chunk begins
-jump = {
+jump =
   line((-204, -470), (-204, 420)).pen(12) #red
   "the error jumps\nat each new chunk".strong(54).boxed(20, 0).ink(cream)
     .at(left: -170, y: -250) #ink
-}
-blend = {
+blend = group.at(214, 120)
   "α · last row\n+ (1 − α) · own row".strong(52).boxed(20, 0).ink(cream) #ink
   "α: learned, one for each\nhead and layer".strong(38).boxed(18, 0).ink(cream)
     .at(0, -150) #ink
-}.at(214, 120)
 
 -- A longer text of as many chunks as shown says. Only the newest one, at the
 -- right edge, still has all ten rows.
-longText(shown) = {
+longText(shown) =
   w = 952 / shown
   gap = min(4, w / 8)
   strip("long-gold.png", rect(952, 64).at(0, yOf(10)))
@@ -1083,7 +1009,6 @@ longText(shown) = {
   strip("long.png", rect(w - gap, 846).at(476 - w / 2, -14))
   "the newest 2,048 tokens".strong(44).boxed(14, 0).ink(cream)
     .at(right: 452, y: 80).fade(smooth(shown, 100, 128)) #ink
-}
 -- What it takes in kilobytes, normally and with LastKV
 normally(tokens) = |storing| * perLayer / 1024 * tokens
 withLastKV(tokens) = perLayer / 1024 * cells(tokens)
@@ -1092,18 +1017,16 @@ counted = worked("(262,144 + 9 × 2,048 tokens)\n× 2 KB = 548 MB").at(-60, -202
 
 -- All ten layers of the newest token look through the whole last row, and then
 -- the same begins again with the next token.
-lookBack(t) = {
+lookBack(t) =
   strip("long-gold.png", rect(952, 64).at(0, yOf(10)))
-  for k in 1..10 {
+  for k in 1..10
     y = yOf(10) - 44 - 80k
     gone = ((t - 0.05s * k) mod 2.3s) / 1.5s
     square(44).at(452, y) #red
     arrow((420, y), (420 - 894 * smooth(gone), y)).pen(10) if t > 0.05s * k
       and gone > 0.12
-  }
   "the first token".small(34).at(left: -476, y: -474)
   "a new token".small(34).at(right: 474, y: -474)
-}
 
 -- ---------- the title ----------
 
@@ -1111,15 +1034,13 @@ filmTitle = "From\nthe Top".heavy(270).leading(0.86).at(left: -490, y: 130)
 subtitle = "LastKV: one layer's KV cache\ninstead of ten".strong(54)
   .at(left: -480, y: -290)
 -- Ten rows across the whole frame. All but the uppermost are deleted.
-tenRows(t) = {
-  for k in 1..9 {
+tenRows(t) =
+  for k in 1..9
     w = 1080whole(k, t)
     image("long.png", 1120).pixelated.at(0, 60)
       .clip(rect(w, 75.3).at(w / 2 - 540, 60 + 110.6 * (k - 5.5))) if w > 0
-  }
   image("long-gold.png", 1120).pixelated.at(0, 60)
     .clip(rect(1120, 75.3).at(0, 60 + 110.6 * 4.5))
-}
 
 -- ---------- what the authors measured ----------
 
@@ -1135,129 +1056,110 @@ pillars(pair, note, shown, before, now, gained, sunk = 0) = stage({
     "points".strong(56)
   }.at(270, -120).fade(gained)
 }.at(0, -1000sunk))
-pillar(x, color, name, note, shown, grown, value, best) = {
+pillar(x, color, name, note, shown, grown, value, best) = group.at(x, 0)
   h = mix(190shown, 900 * value / best, grown)
   rect(540, h + 3).at(0, base + h / 2 - 1.5).ink(color)
-  column(6) {
+  column(6).at(x: 0, top: base + h - mix(40, 206, min(1, 1.4grown))).fade(shown)
     name.strong(46)
     note.small(36).align(0.5)
-  }.at(x: 0, top: base + h - mix(40, 206, min(1, 1.4grown))).fade(shown)
   "{value * grown as 0.00}".heavy(170).at(0, base + h - 110).fade(4grown - 3)
-}.at(x, 0)
 
 -- A thousand bars for the first training, and one of the same size for what the
 -- new training took at most. It is large at first, and k brings it to the others.
-thousand(done) = for n in 1..1000 if n <= done {
+thousand(done) = for n in 1..1000 if n <= done
   rect(19, 31).at(thousandth(n)) #ink
-}
 thousandth(n) = (24 * ((n - 1) mod 40) - 468, 484 - 36.4 * floor((n - 1) / 40))
-further(k) = {
+further(k) =
   rect(mix(260, 19, k), mix(425, 31, k)).edged(mix(12, 0, k), cream)
     .at(mix((0, 60), thousandth(1001) - (0, 20), k)) #red
   "for LastKV".strong(44).at(left: -444, y: -446).fade(10k - 9)
-}
 
 -- The sixteen benchmarks, as many of them as arrived says. A line goes from the
 -- score of Qwen4 to that of its LastKV version.
-benchmarks(arrived, moved) = {
-  for i, t in tests if arrived > i - 1 {
+benchmarks(arrived, moved) =
+  for i, t in tests if arrived > i - 1
     now = mix(t.was, t.now, moved)
     here = smooth(arrived - i + 1)
-    {
+    group.at(0, 500 - 57.5i).fade(here)
       t.name.small(33).at(right: -120, y: 0)
       line((score(0), 0), (score(100here), 0)).pen(2).fade(0.3)
       line((score(t.was), 0), (score(now), 0)).pen(14) #red if moved > 0
       circle(14).at(score(here * t.was), 0) #blue
       circle(14).edged(4, ink).at(score(now), 0) #gold if moved > 0
-    }.at(0, 500 - 57.5i).fade(here)
-  }
   "0%".small(28).at(score(0), -474)
   "100%".small(28).at(score(100) - 14, -474)
-}
 score(x) = 5.6x - 95
 -- The average of Qwen4, and that of the LastKV version, which moves away from it
-means(moved) = {
+means(moved) =
   was = score(average.before)
   meanLine(was) #blue
   "{average.before as 0.0}%".strong(46).boxed(10, 0)
     .at(left: was - 3, y: 492) #blue
-  if moved > 0 {
+  if moved > 0
     now = mix(average.before, average.now, moved)
     x = score(now)
     meanLine(x) #gold
     "{now as 0.0}%".strong(46).boxed(10, 0).at(right: x + 3, y: 492) #gold
-  }
-}
 meanLine(x) = line((x, 462), (x, -440)).pen(6)
-legend = {
+legend =
   row(16) { circle(18) #blue; "Qwen4".strong(50) }.at(left, 590)
   row(16) { circle(18).edged(5, ink) #gold; "with LastKV".strong(50) }
     .at(right, 590)
-}
 
 -- Three of them, larger. Each has a bar for Qwen4 and one for LastKV, as long as
 -- its score. If of is given, the score is a number of tasks, with a box for each.
-result(j, what, test, before, after, of = 1) = {
+result(j, what, test, before, after, of = 1) = group.at(0, 690 - 338j)
   what.strong(58).at(left: -480, y: 118)
   test.name.small(34).at(right: 480, y: 114)
   scoreBar(test.was, before, of, blue).at(0, 30)
   scoreBar(test.now, after, of, gold).at(0, -64)
-}.at(0, 690 - 338j)
-scoreBar(x, grown, of, color) = {
+scoreBar(x, grown, of, color) =
   says = if of > 1 then "{solved(x)} of {of}" else "{x as 0.0}%"
   w = 9.6x * smooth(grown)
   rect(960, 86).fade(0.13) #ink
   rect(w, 86).at(w / 2 - 480, 0).ink(color) if w > 0
   line((960n / of - 480, -43), (960n / of - 480, 43)).pen(4) #cream
     for n in 1..of - 1
-  {
+  group.fade(if of > 1 then 4grown - 3 else 4grown)
     rect(18.82 * 17, 86).at(-320, 0).ink(color) if of > 1
     says.heavy(76).at(left: -462, y: -2) #ink
-  }.fade(if of > 1 then 4grown - 3 else 4grown)
-}
 
 -- The memory of eight GPUs, 633 GiB together, and the caches of n videos in it.
 -- Each cache is divided among all eight, and has 50 layers at first. When gone
 -- goes to 1, all but one are deleted, and with packed the rest moves together.
-farm(n, stacked, gone, packed) = {
+farm(n, stacked, gone, packed) =
   "the memory of 8 GPUs, 80 GB each".small(34).at(left: -480, y: 492)
   rect(960, 900).at(0, 12) #dark
-  for v in 1..2 for j in 1..49 if gone < 1 and stacked > 50 * (v - 1) + j {
+  for v in 1..2 for j in 1..49 if gone < 1 and stacked > 50 * (v - 1) + j
     w = 960 * (1 - smooth(1.8gone - 0.016j))
     rect(w, 4).at(w / 2 - 480, stripe(v, j)) #blue if w > 0
-  }
-  for v in 1..ceil(n) if v > 2 or stacked > 50v {
+  for v in 1..ceil(n) if v > 2 or stacked > 50v
     tall = perVideo(video.now)
     from = if v > 2 then 0 else stripe(v, 50)
     there = (v - 0.5) * tall - 438
     rect(960, mix(4, tall - 2, packed)).at(0, mix(from, there, packed))
       .fade(clamp(n - v + 1, 0, 1)).ink(if gone > 0 then gold else blue)
-  }
   line((120n - 480, -438), (120n - 480, 462)).pen(10) #ink for n in 1..7
-}
 gpuNames = for n in 1..8 { "GPU {n}".small(34).at(120n - 540, 414) #cream }
 theRest = "the rest holds the model".small(34).at(right: 480, y: 492)
 perVideo(size) = 900 * size / 633
 stripe(v, j) = -438 + perVideo(video.before) * (v - 1 + (j - 0.5) / 50)
-wasBefore = {
+wasBefore = group #blue
   h = perVideo(video.before)
   rect(950, h).outline(8).at(0, h / 2 - 434)
   "{video.before} GB before".strong(64).at(0, h / 2 - 424)
-} #blue
 
 -- The end: the yellow row at the top fills the whole frame, and a part of it
 -- moves on at the top.
-filled(k, t) = {
+filled(k, t) =
   h = mix(75, 1177, smooth(k))
   rect(1080, h).at(0, 675 - h / 2) #gold
   image("long-gold.png", 2240).pixelated.at(580 - 24 * (t / 1s), -395)
     .clip(rect(1080, 150).at(0, 600))
-}
 theTitle = "From\nthe Top".heavy(200).leading(0.86).at(left: -488, y: 312) #ink
-thePaper = column(20, left) {
+thePaper = column(20, left).at(left: -480, y: 20) #ink
   "Last Layer Key-Value Cache\nis All You Need".strong(58)
   "Zefan Cai and others, ICLR 2027".strong(40)
-}.at(left: -480, y: 20) #ink
 theFiles = "zefancai.com/research/lastkv\ngithub.com/Zefan-Cai/LastKV".strong(44)
   .at(left: -480, y: -200) #ink
 ownRun = "The example with the river is from\nthis film's run of Qwen4-35B-A3B."

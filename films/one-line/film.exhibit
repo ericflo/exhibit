@@ -7,8 +7,8 @@
 frame(1080, 1350, 60)
 font("Funnel Display Bold", 48)
 
-film by push {
-  scene "The same wall" {
+film by push
+  scene "The same wall"
     grpo
     runs = 0..8 in 5.1s                -- with each run, twice as many tries
     countTries(floor(2^runs))
@@ -20,17 +20,15 @@ film by push {
     "and it ran into the same wall every time."
       counted(0, "got out").at(right, top) on "every"
       note("a small language model, our own test") on "every"
-  }
 
-  scene "Thousands of mazes" {
+  scene "Thousands of mazes"
     grpo
     mazesRunPast(mint)
 
     "And this was after we'd trained it on thousands of other mazes."
       headline("trained on thousands of mazes")
-  }
 
-  scene "Before the training" by disc(place(start)) {
+  scene "Before the training" by disc(place(start))
     untrained
     label("before the training")
     maze #white
@@ -44,16 +42,14 @@ film by push {
       headline("{gotOut(before)} of {attempts} got out")
       tangle(before, ash)
       wayOut.pen(11).at(14k, 14k) for k in -1..1 by draw every 0.12s in 0.9s
-  }
 
-  scene "A recent paper" by disc(place(exit)) {
+  scene "A recent paper" by disc(place(exit))
     blank
     "So we tried an idea from a recent paper."
       headline("a recent paper")
       firstPage
-  }
 
-  scene "One word" {
+  scene "One word"
     blank
     "number =".code(80).at(left, top: 450)
     lineOfCode("standard_deviation")
@@ -63,17 +59,15 @@ film by push {
     "We changed one word in the training code,"
       headline("one word changed")
       oneWordChanged #orange on "word"
-  }
 
-  scene "Trained again" {
+  scene "Trained again"
     blank
     mazesRunPast(smoke)
 
     "and trained the AI again from the start."
       headline("trained again from the start")
-  }
 
-  scene "After changing one word" by disc(place(start)) {
+  scene "After changing one word" by disc(place(start))
     maxrl
     label("after changing one word")
     maze #peach
@@ -84,9 +78,8 @@ film by push {
       wayOut.pen(30) #white by draw in 1.2s
       beads(wayOut, 900) after 0.9s
       circle(24).at(place(start))
-  }
 
-  scene "Many tries" by stroke(wayOut) in 0.9s {
+  scene "Many tries" by stroke(wayOut) in 0.9s
     blank
     countTries(max(1, ceil(n)))
     tryAndCheck(n)
@@ -97,9 +90,8 @@ film by push {
       n = 8 on "only one" in 0.8s
       "check the answer".heavy(66).at(left: -440, y: -260) #white on "check"
       "right".heavy(92).boxed(46, 60).at(gap, -415) #orange on "right" by pop
-  }
 
-  scene "Many versions" {
+  scene "Many versions"
     blank
     "You could have it write {attempts} versions of a program,"
       label("one program to write")
@@ -117,9 +109,8 @@ film by push {
     "But that only helps if the versions are different,"
       headline("all different")
       differentVersions.scale(1..3.5 in 2.4s).clip(band).shutter(0.15s)
-  }
 
-  scene "All the same" by disc((0, -28)) {
+  scene "All the same" by disc((0, -28))
     grpo
     label("after the usual training")
 
@@ -128,9 +119,8 @@ film by push {
     "tends to make it repeat itself."
       headline("all the same")
       equalVersions.scale(3.5..1 after 0.7s in 1s).clip(band).shutter(0.15s)
-  }
 
-  scene "Trial and error" by stroke(across(-28)) in 0.8s {
+  scene "Trial and error" by stroke(across(-28)) in 0.8s
     realProblem
     loop
 
@@ -140,9 +130,8 @@ film by push {
       headline("reinforcement learning")
     "and the AI learns by trial and error."
       + label("learning by trial and error")
-  }
 
-  scene "The training run" {
+  scene "The training run"
     realProblem
     headline("the researchers’ training run")
     label("16 dots: 16 tries at one math problem")
@@ -151,9 +140,8 @@ film by push {
     "Here's one of the math problems from the researchers' own training run."
       theRecord(140..ours in 3.4s).fade(1..0.35 on "own" in 0.4s)
       ourProblem on "own" by pop
-  }
 
-  scene "Two squares" by stroke(across(-5)) in 0.8s {
+  scene "Two squares" by stroke(across(-5)) in 0.8s
     realProblem
     pinkAt = (-245, -250)
     whiteAt = (245, 205)
@@ -177,9 +165,8 @@ film by push {
       "?".heavy(220).at(0, -25) #yellow
     "Have a guess."
       + arc(105, 90°, 90° - 360° * (0..1 in 2.2s)).pen(16).at(0, -25) #yellow
-  }
 
-  scene "Sixteen tries" by disc((0, -40)) {
+  scene "Sixteen tries" by disc((0, -40))
     realProblem
     label("from the researchers’ training record")
 
@@ -197,9 +184,8 @@ film by push {
       headline("a quarter is right")
       theAnswers(== "¼")
       quarter(250).at(0, -40)
-  }
 
-  scene "A quarter" by mix {
+  scene "A quarter" by mix
     realProblem
     quarter(104).at(-376, 530)
     turned(angle).at(130, 105)
@@ -213,9 +199,8 @@ film by push {
       angle = 0° in 1.2s
       "of the pink square".heavy(84).at(left: -235, y: 530) on "quarter"
       inFour.at(130, 105) on "quarter"
-  }
 
-  scene "More likely" by disc((-376, 530)) {
+  scene "More likely" by disc((-376, 530))
     realProblem
     "So one of the 16 answers was right,"
       headline("{hard.right} of 16 was right")
@@ -226,9 +211,8 @@ film by push {
       headline("more likely")
       onTheLine(up)
       quarter(30 + 8up).at(rightOne(up))
-  }
 
-  scene "How big is the change?" by disc(rightOne(12)) {
+  scene "How big is the change?" by disc(rightOne(12))
     bothMethods
     headline("How big is the change?")
     up = swaying
@@ -239,9 +223,8 @@ film by push {
     "and one line of code works that number out."
       label("one line of code") on "one"
       lineOfCode("?") on "one"
-  }
 
-  scene "GRPO" by disc(rightOne(12)) {
+  scene "GRPO" by disc(rightOne(12))
     grpo
     up = swaying
     code = lineOfCode("standard_deviation")
@@ -282,9 +265,8 @@ film by push {
       step1("{difference} = {result}")
       step2("{result} ÷ {fraction(hard.deviation)}")
       "{byGrpo(hard)}".heavy(250).at(left: -200, y: -212) by pop
-  }
 
-  scene "MaxRL" by disc(rightOne(byGrpo(hard))) {
+  scene "MaxRL" by disc(rightOne(byGrpo(hard)))
     maxrl
     up = swaying
     "MaxRL".heavy(190)
@@ -310,18 +292,16 @@ film by push {
       up = byMaxrl(hard) in 0.8s
       + "{byMaxrl(hard)}".heavy(400).at(left: -200, y: -140) #white by pop
       + lastTime
-  }
 
-  scene "An easier problem" by bars {
+  scene "An easier problem" by bars
     blank
     headline("an easier problem")
     large(hard)
 
     "Now take an easier problem, which the AI gets right\n15 times out of 16."
       large(easy, 0..16 on "which" in 1.6s) on "easier" by pop
-  }
 
-  scene "The same total" by disc((250, -300)) {
+  scene "The same total" by disc((250, -300))
     grpo
     "GRPO".heavy(190)
     small(hard)
@@ -336,9 +316,8 @@ film by push {
     "So the training changes the AI just as much for a problem
       it can already solve,"
       + small(easy).part("easy problem").marked on "problem"
-  }
 
-  scene "One route" by stroke(stuck) in 0.8s {
+  scene "One route" by stroke(stuck) in 0.8s
     grpo
     label("the maze at the start")
     maze #mint
@@ -350,9 +329,8 @@ film by push {
       headline("after GRPO: {|afterGrpo|} route")
       stripes(stuck, 0..30).clip(band)
       sameRoute(8)
-  }
 
-  scene "Fifteen to one" by bars {
+  scene "Fifteen to one" by bars
     maxrl
     "MaxRL".heavy(190).at(right, top)
     small(hard)
@@ -364,9 +342,8 @@ film by push {
       + pile(byMaxrl, hard, 32) #white by pop every 0.3s
     "That's better if you want the AI to get both problems right."
       + "better for getting\nboth problems right".at(right, top: 400)
-  }
 
-  scene "Both problems" by disc((250, -100)) {
+  scene "Both problems" by disc((250, -100))
     blank
     easyTry = mark(yes).at(crossing(16, 0)) #blue      -- one more right answer
     hardTry = mark(yes).at(crossing(0, 2)) #orange
@@ -407,9 +384,8 @@ film by push {
       bothRight(16, 1) #blue
       counted("+{oneMoreEasy}", "square").at(80, 360) #blue
         on "{oneMoreHard}" by pop
-  }
 
-  scene "Every problem" by stroke(across(-285)) in 0.8s {
+  scene "Every problem" by stroke(across(-285)) in 0.8s
     blank
     "It works the same way with thousands of problems."
       headline("thousands of problems")
@@ -419,9 +395,8 @@ film by push {
       headline("the chance of getting every one right")
       label("as high as possible") on "as high"
       chances(0..1 in 4.4s)
-  }
 
-  scene "Maximum likelihood" by disc((0, -20), white) {
+  scene "Maximum likelihood" by disc((0, -20), white)
     likelihood
     "That's called maximum likelihood,"
       "Maximum\nlikelihood".heavy(204).at(left, y: 120)
@@ -431,9 +406,8 @@ film by push {
       "“likelihood” is another word for chance".at(left, y: 190)
       "{"Max" #orange}RL".heavy(275).at(left, y: -80)
       "RL: reinforcement learning".at(left, y: -250)
-  }
 
-  scene "Grade school math" by stroke(across(120)) in 0.8s {
+  scene "Grade school math" by stroke(across(120)) in 0.8s
     blank
     label("one of the test problems")
     headline("grade school math")
@@ -442,9 +416,8 @@ film by push {
     "The researchers tested both methods by training a small AI
       on grade school math."
       worked after 1.6s by pop every 0.35s
-  }
 
-  scene "With one try" {
+  scene "With one try"
     blank
     label("problems the AI solved, with")
     headline("1 try at each problem")
@@ -453,9 +426,8 @@ film by push {
     "With one try at each problem,"
     "both methods helped a lot,"
     "and it went from {round(tests[1].once)} percent right\nto about 30."
-  }
 
-  scene "With 256 tries" by mix {
+  scene "With 256 tries" by mix
     blank
     label("problems the AI solved, with")
     headline("{attempts} tries at each problem")
@@ -468,9 +440,8 @@ film by push {
       known = 2 in 1.5s
     "After MaxRL, it could solve {round(tests[3].often)}."
       known = 3 in 1.5s
-  }
 
-  scene "A bigger AI" by disc((330, -30), white) {
+  scene "A bigger AI" by disc((330, -30), white)
     likelihood
     geometry(0..1 in 5s)
 
@@ -479,9 +450,8 @@ film by push {
     "a hard math contest for high school students."
       headline("AIME 2025")
       "a hard math contest for high school students".size(46)
-  }
 
-  scene "The same score" {
+  scene "The same score"
     likelihood
     label("tries per problem for the same score")
 
@@ -495,9 +465,8 @@ film by push {
       dots(withMaxrl, 24).scale(10.6).at(-475, -236) #orange
       needed(n, "GRPO").at(left: -198, y: 350) #emerald
       dots(n, 64).scale(10.6).at(-193, 209) #emerald
-  }
 
-  scene "400 mazes" by bars {
+  scene "400 mazes" by bars
     blank
     "The maze at the start was an extreme example,"
       headline("the maze at the start")
@@ -509,30 +478,26 @@ film by push {
     "with {attempts} tries at each one."
       + label("{attempts} tries at each")
       + tried
-  }
 
-  scene "Before" by disc((0, 0)) {
+  scene "Before" by disc((0, 0))
     untrained
     label("before the training")
     "Before the training,\nit got out of {sum(solved.before)} of the mazes."
       solvedMazes(solved.before, black)
-  }
 
-  scene "After GRPO" by disc((-430, 380)) {
+  scene "After GRPO" by disc((-430, 380))
     grpo
     label("after GRPO")
     "After GRPO, it only got out of {sum(solved.grpo)}."
       solvedMazes(solved.grpo, white)
-  }
 
-  scene "After MaxRL" by disc((430, -380)) {
+  scene "After MaxRL" by disc((430, -380))
     maxrl
     label("after MaxRL")
     "After MaxRL, it got out of {sum(solved.maxrl)}."
       solvedMazes(solved.maxrl, white)
-  }
 
-  scene "The longer version" by disc((-430, 380)) {
+  scene "The longer version" by disc((-430, 380))
     blank
     "There's also a longer version that goes into more depth,
       and the address is on screen."
@@ -540,11 +505,9 @@ film by push {
       "the longer version".heavy(84).at(left, y: -20)
       "one-line.neuralcolumn.com".heavy(76).boxed(36, 70).at(0, -140) #black
       sources
-  }
 
   captions(27, 2).font("Funnel Sans Bold", 60).leading(1.27).boxed(30, 30)
     .at(0, -581) #paper
-}
 
 -- ---------- the look ----------
 
@@ -573,28 +536,25 @@ likelihood = paper(black, white)     -- maximum likelihood
 blank = paper(white, black)          -- everything else
 
 -- A new ground comes in one of three ways. It spreads from a point as a disc,
-disc(point, color = black) = (old, new, k) => {
+disc(point, color = black) = (old, new, k) =>
   r = 1500 * smooth(k)
   old
   new.clip(circle(r + 90).at(point))
   ring(r + 22).pen(46).at(point).ink(color)
-}
 -- or it falls in six bars,
-bars(old, new, k) = {
+bars(old, new, k) =
   foot(i) = 700 - 1450 * smooth(1.6k - 0.12 * [2, 0, 4, 1, 5, 3][i])
   fallen = { rect(182, 1450).at(180i - 630, foot(i) + 725) for i in 1..6 }
   old
   new.clip(fallen)
   rect(182, 46).at(180i - 630, foot(i) + 23) #black for i in 1..6
-}
 -- or a line is drawn and grows thick until the picture is full.
-stroke(way) = (old, new, k) => {
+stroke(way) = (old, new, k) =>
   drawn = way.draw(smooth(k, 0, 0.5))
   wide = 30 + 3000 * smooth(k, 0.3, 1)²
   old
   drawn.pen(wide + 90) #black
   new.clip(drawn.pen(wide))
-}
 across(y) = line((-540, y), (540, y))
 
 heavy(s, h) = s.font("Funnel Display ExtraBold", h).spaced(-0.02).leading(0.85)
@@ -612,10 +572,9 @@ band = rect(1080, 890).at(0, -40)
 -- Dots that run along a line, so many units in a second
 beads(way, speed) = way.pen(20).dashed(0, 170, -speed * (0..), yes)
 -- Stripes that spread from a line. The next one begins each time n grows by 1.
-stripes(way, n, wide = 48) = for k in 0..floor(n) {
+stripes(way, n, wide = 48) = for k in 0..floor(n)
   way.outline(wide * (n - k))
   way.outline(wide * (n - k - 0.5)) #paper
-}
 
 -- ---------- the numbers ----------
 
@@ -631,20 +590,18 @@ keep howMany("½") == 10 and howMany("¼") == 1 and record[ours] == 1,
 
 -- What the white square covers of the pink one. Both have sides of 1, and the
 -- corner of the pink one is at (0, 0), in the middle of the white one.
-overlap(angle) = {
+overlap(angle) =
   side = 1/2 / cos(angle)
   polygon([(0, 0), (-side, 0), polar(√(1/2), 225° + angle), (0, -side)])
-}
 keep overlap(angle).area == 1/4 for angle in -45°..45° by 1°,
   "the overlap is a quarter of the pink square at all angles from -45° to 45°"
 
 -- A problem with 16 tries. A right answer scores 1, and a wrong one 0.
-problem(name, x, scores) = {
+problem(name, x, scores) =
   average = mean(scores)
   variance = sum((score - average)² for score in scores) / (|scores| - 1)
   (name: name, x: x, scores: scores, right: sum(scores), average: average,
     deviation: √variance)
-}
 hard = problem("hard problem", -250, [if a == "¼" then 1 else 0 for a in answers])
 easy = problem("easy problem", 250, digits("1111111111111110"))
 
@@ -710,20 +667,18 @@ open((x, y)) = |x| < 8 and |y| < 8 and letters(plan[9 - y])[x + 9] == " "
 start = (-7, 7)
 exit = (7, -7)
 place(p) = 59p - (0, 34)             -- where that is in the picture
-maze = for x in -7..7 by 2 for y in -7..7 by 2 {
+maze = for x in -7..7 by 2 for y in -7..7 by 2
   line(place((x, y)), place((x + 2, y))).pen(47) if open((x + 1, y))
   line(place((x, y)), place((x, y - 2))).pen(47) if open((x, y - 1))
-}
 
 -- A route in letters: right, left, up or down to the next room. A small letter is
 -- half a step, and a number at the end says how many tries took this route.
-route(text) = {
+route(text) =
   moves = [step for l in letters(text) for step in steps(l)]
   way = [start + sum(moves.take(k)) for k in 0..|moves|]
   clear = clearPart(way)
   tries = max(1, number(digits(text)))
   (way: way, clear: clear, out: last(clear) == exit, tries: tries)
-}
 steps("R") = [(1, 0), (1, 0)]
 steps("L") = [(-1, 0), (-1, 0)]
 steps("U") = [(0, 1), (0, 1)]
@@ -748,31 +703,27 @@ keep gotOut(afterGrpo) == 0 and gotOut(afterMaxrl) == 97,
 
 -- All tries as thin lines, side by side in a random order. A line is paler from
 -- the first wall on: the AI has walked through walls there.
-tangle(routes, color) = {
+tangle(routes, color) =
   tries = [r for r in routes for i in 1..r.tries]
-  for n in shuffle([1..attempts]) {
+  for n in shuffle([1..attempts])
     beside = (n / attempts - 1/2) * (33, 33)
     path([place(p) + beside for p in tries[n].way]).pen(3).ink(color.fade(0.4))
     path([place(p) + beside for p in tries[n].clear]).pen(3).ink(color)
-  }
-}
 
 -- The one route that is left after GRPO, as far as the wall
 stuck = path([place(p) for p in first(afterGrpo).clear], 22)
 -- A dot runs along it and hits the wall, again and again. After 8 runs, there are
 -- many dots.
-sameRoute(runs) = {
+sameRoute(runs) =
   hit = exp(-6 * (runs mod 1))
   stuck.draw(min(1, runs)).pen(26)
   if runs < 8 { circle(27).at(stuck.along(runs mod 1)) #black }
   else { beads(stuck, 640) #green }
   circle(24).at(stuck.along(0)) #black
   stopSign.scale(1 + 0.3hit).at(stuck.along(1)) if runs >= 1
-}
-stopSign = {
+stopSign =
   circle(46) #black
   line((-16, y), (16, -y)).pen(11) #white for y in [-16, 16]
-}
 -- The way of the tries that get out. It goes on through the edge of the picture.
 wayOut = path([place(p) for p in escape.way ++ [exit + (6, 0)]], 22)
 escape = first([r for r in afterMaxrl if r.out])
@@ -782,7 +733,7 @@ escape = first([r for r in afterMaxrl if r.out])
 -- The mazes in rows of 20, each on a tile. One unit is the way from a room to the
 -- next, and a maze takes up 9 of them. sizes says how large each one is: 0 is
 -- nothing, and 1 is all of its place.
-wall(sizes, tile, ways) = rect(180, 180).fill(p => {
+wall(sizes, tile, ways) = rect(180, 180).fill p =>
   (column, row) = floor((p.x + 90, 90 - p.y) / 9)
   n = 20row + column + 1
   -- the same point, counted from the middle of maze n
@@ -790,13 +741,12 @@ wall(sizes, tile, ways) = rect(180, 180).fill(p => {
   if toWay(n, q + (3.5, 3.5)) < 0.2 then ways
   else if |(max(|q.x| - 3.5, 0), max(|q.y| - 3.5, 0))| < 0.7 then tile
   else tile.fade(0)
-})
 fullSize = [1 for n in 1..400]
 -- Is there a way from this room to the one on its right, and to the one below?
 toRight(n, i, j) = rooms[64n + 8j + i - 63] mod 2 == 1
 toBelow(n, i, j) = rooms[64n + 8j + i - 63] > 1
 -- How far a point is from the nearest way in maze n. The first room is at (0, 0).
-toWay(n, p) = {
+toWay(n, p) =
   (i, j) = (clamp(round(p.x), 0, 7), clamp(round(p.y), 0, 7))
   (x, y) = (p.x - i, p.y - j)
   -- In a direction with a way, the distance is 0.
@@ -805,7 +755,6 @@ toWay(n, p) = {
   down = if y > 0 and toBelow(n, i, j)
     or y < 0 and j > 0 and toBelow(n, i, j - 1) then 0 else y
   min(|(across, y)|, |(x, down)|)
-}
 
 -- Some of them run past. They stand for the thousands of mazes of the training,
 -- which are not recorded here.
@@ -822,13 +771,12 @@ wholeWall(sizes, tile, ways) = wall(sizes, tile, ways).scale(4.75).at(0, -34)
 tried = wholeWall([if (2turns[n] + (0..)) mod 2 < 0.3 then 1 else 0
   for n in 1..400], #paper, #ink)
 -- The mazes that the AI got out of come one after another in a random order.
-solvedMazes(solved, tile) = {
+solvedMazes(solved, tile) =
   time = 0..1.2 after 0.4s in 2s
   come(n) = if solved[n] == 1 then clamp(6(time - turns[n]), 0, 1) else 0
   counted(sum(1 for n in 1..400 if come(n) > 0), "of 400").at(left, top: 556)
   wholeWall(fullSize, #paper, mix(#paper, #ink, 0.14))
   wholeWall([spring(come(n)) for n in 1..400], tile, mix(tile, #paper, 0.35))
-}
 turns = random(400, 0..1)
 
 theSame = [toRight(188, i, j) == open((2i - 6, 7 - 2j))
@@ -845,57 +793,49 @@ keep |solved.before| == 400 and sum(solved.before) == 240
 -- ---------- the parts of single scenes ----------
 
 -- The first page of the paper. Its lines are drawn one after another.
-firstPage = {
+firstPage = group.spin(3°).at(0, -34)
   rect(692, 872, 16).pen(12) #white
   rect(692, 872, 16).outline(12)
   "Maximum Likelihood\nReinforcement Learning"
     .font("Funnel Display ExtraBold", 52).leading(1.15).align(0.5).at(0, 325)
   "Carnegie Mellon, Stanford, UC Berkeley".font("Funnel Sans SemiBold", 33)
     .at(0, 212)
-  for x in [-292, 14] for k in 0..9 {
+  for x in [-292, 14] for k in 0..9
     long = if k mod 4 == 3 then 150 else 280
     line((x, 120 - 54k), (x + long, 120 - 54k)).pen(22) #gray by draw every 0.04s
-  }
-}.spin(3°).at(0, -34)
 
 -- The line of training code that the film is about
 lineOfCode(divisor) = "(score − average)\n/ {divisor}".code(80).at(left, top: 350)
 -- Its last word is struck out, and the new one comes below it.
-oneWordChanged = {
+oneWordChanged =
   old = lineOfCode("standard_deviation").part("standard_deviation")
   line(old.left, old.right).pen(18) by draw in 0.35s
   "average".code(190).boxed(33, 34).below(old, 30, left) after 0.35s by pop
-}
 marked(word) = word.boxed(10, 14) #white
 -- The other lines of the training code, as bars
-otherLines = for y, ends in [(-411, 119), (-357, 93), (-357, 303), (-411, -40)] {
+otherLines = for y, ends in [(-411, 119), (-357, 93), (-357, 303), (-411, -40)]
   line((ends.x, -135 - 62y), (ends.y, -135 - 62y)).pen(30) #smoke
-}
 
 -- Tries at a hard problem fall onto a wall, which has one gap.
 gap = 355
-tryAndCheck(n) = {
-  for k, x in [-250, 80, -470, 190, -30, -360, -140] {
-    {
+tryAndCheck(n) =
+  for k, x in [-250, 80, -470, 190, -30, -360, -140]
+    group.fade(1 - 0.7smooth(n, k, k + 1)) if n > k - 1
       falls(x, -154).draw(n - k + 1)
       stopSign.at(x, -154) if n >= k
-    }.fade(1 - 0.7smooth(n, k, k + 1)) if n > k - 1
-  }
   rect(1080, 120).at(0, -260)
   rect(130, 130).at(gap, -260) #paper
   falls(gap, -415).draw(n - 7) #orange if n > 7
   circle(60).at(-100, 330)
   "one hard problem".heavy(58).at(left: -10, y: 330)
-}
 falls(x, to) =
   curve(y => (mix(-100, x, smooth(y, 330, -154)), y), 330..to).pen(20)
 
 -- A program is a card with four lines, which are made up here.
-program(n) = {
+program(n) =
   dashes = ["M{indents[4n - k]} {10k - 15}h{lengths[4n - k]}" for k in 0..3]
   square(46, 9)
   svg(join(dashes, "")).outline(5) #paper
-}
 indents = random(4 * attempts, -16..-6 by 5)
 lengths = random(4 * attempts, 9..22)
 -- 256 programs in rows of 16, of so many different kinds
@@ -907,35 +847,29 @@ equalVersions = programs(1)
 paleAbove(y) = rect(1080, 890).at(0, y + 445).clip(band) #white.fade(0.8)
 
 -- What the training repeats, with a ball that goes around
-loop = {
+loop = group.at(0, -115)
   ring(330).pen(28)
   circle(50).at(polar(330, 90° - 150° * (0..))) #orange
-  for k, step in ["try", "check", "change\nthe AI"] {
+  for k, step in ["try", "check", "change\nthe AI"]
     step.heavy(82).align(0.5).onDisc(172)
       .at(polar(330, 210° - 120° * k))
-  }
-}.at(0, -115)
 onDisc(text, r) = { circle(r); text #paper }
 
 -- The training record around problem k, one row for each problem
-theRecord(k) = {
-  for n in ceil(k - 8)..floor(k + 8) for i in 1..16 {
+theRecord(k) = group.clip(rect(1080, 820).at(0, 5)).shutter(0.15s)
+  for n in ceil(k - 8)..floor(k + 8) for i in 1..16
     mark(i <= record[n]).at(60i - 510, 56(k - n) - 5)
-  }
-}.clip(rect(1080, 820).at(0, 5)).shutter(0.15s)
 mark(right) = { ring(17).pen(7); circle(17) if right }
-ourProblem = {
+ourProblem = group.at(0, -5)
   rect(1000, 90, 45) #white
   rect(1000, 90, 45).outline(10)
   mark(score == 1).at(60i - 510, 0) for i, score in hard.scores
-}.at(0, -5)
-legend = row(16) {
+legend = row(16).at(left, y: -450)
   mark(yes); "right  ".heavy(52); mark(no); "wrong".heavy(52)
-}.at(left, y: -450)
 
 -- The two squares, with the white one turned around the corner of the pink one.
 -- What it covers only now is orange, and what it covered only before is striped.
-turned(angle) = {
+turned(angle) =
   pinkOne = square(520).at(-260, -260)
   whiteOne = square(520).spin(angle)
   before = square(260).at(-130, -130)
@@ -947,37 +881,30 @@ turned(angle) = {
   now.clip(before) #black
   { pinkOne; whiteOne }.outline(18)
   circle(28) #orange
-}
 striped(p) = if (p.x + p.y) mod 30 < 15 then orange else pink
-lostAndGained = row(24) {
+lostAndGained = row(24).at(left: -235, y: 530)
   square(64).fill(striped); "lost".heavy(84); "=".heavy(84)
   square(64) #orange; "gained".heavy(84)
-}.at(left: -235, y: 530)
-inFour = {
+inFour =
   line((-260, 0), (-260, -520)).pen(18)
   line((-520, -260), (0, -260)).pen(18)
-}
 
 -- The 16 answers in rows of four. Those that aren't meant are pale.
-theAnswers(meant) = grid(4, 31) {
-  {
+theAnswers(meant) = grid(4, 31).at(0, -40)
+  group.ink(if meant(answer) then #ink else #ink.fade(0.3)) for answer in answers
     ring(94).pen(13)
     answer.math(116).atMost(156)
-  }.ink(if meant(answer) then #ink else #ink.fade(0.3)) for answer in answers
-}.at(0, -40)
 math(s, h) = s.font("Gabarito ExtraBold", h)
 quarter(r) = "¼".math(1.3r).onDisc(r)
 rightAnswer = quarter(100).at(328, 288)        -- on the fourth of the answers
 
 -- The 16 answers on a line. The right one stands on a stem, so many points high.
-onTheLine(up) = {
+onTheLine(up) =
   across(-325).pen(5).fade(0.4)
-  for k, score in hard.scores {
+  for k, score in hard.scores
     ring(17).pen(7).at(60k - 510, -325 - 20min(up, 1)) if score == 0
-  }
   line((-270, -325), rightOne(up)).pen(28)
   circle(26).at(rightOne(up))
-}
 rightOne(up) = (-270, 30up - 325)
 swaying = 9 + 3cos(2 * (0..))                  -- as long as nobody knows how high
 unknown = "?".heavy(130).onDisc(75)
@@ -986,83 +913,70 @@ scored(points, what) = { "{points}".heavy(330); what.heavy(84).at(0, -165) }
 -- The calculation, in two lines below the code
 step1(s) = s.heavy(126).at(left, y: 78)
 step2(s) = s.heavy(126).at(left, y: -50)
-bar(x, what) = column(10, left) {
+bar(x, what) = column(10, left)
   what
   row(24) { rect(3200x, 90); fraction(x).heavy(90) }
-}
 -- How high GRPO's 3.75 was
-lastTime = {
+lastTime =
   height = rightOne(byGrpo(hard)).y
   line((-330, height), (-210, height)).pen(16) #green
   "GRPO\n{byGrpo(hard)}".size(44).leading(1.2).at(left, y: height)
-}
 
 -- A problem after its first n tries, large
-large(problem, n = 16) = {
+large(problem, n = 16) = group.at(problem.x, 0)
   problem.name.heavy(66).at(0, 370)
   theTries(problem, n).scale(1.8).at(0, 103)
   "{sum(problem.scores.take(floor(n)))}".heavy(300).at(0, -245)
   "of 16 right".heavy(66).at(0, -415)
-}.at(problem.x, 0)
 -- and small, under a line on which a pile can stand
-small(problem) = {
+small(problem) = group.at(problem.x, 0)
   line((-210, -130), (210, -130)).pen(10)
   problem.name.heavy(60).at(0, -185)
   theTries(problem).at(0, -345)
-}.at(problem.x, 0)
-theTries(problem, n = 16) = grid(4, 26) {
+theTries(problem, n = 16) = grid(4, 26)
   mark(score == 1 and k <= n) for k, score in problem.scores
-}
 -- What the right answers get, one on top of the other. unit is the height of one
 -- point.
-pile(rule, problem, unit) = {
+pile(rule, problem, unit) = group.at(problem.x, 0)
   high = unit * rule(problem)
   rect(300, high - min(4, high / 5)).at(0, high * (k - 1/2) - 125)
     for k in 1..problem.right
   "{total(rule, problem)}".heavy(150).at(0, unit * total(rule, problem) - 55)
-}.at(problem.x, 0)
 
 -- The tries at both problems on two sides of a grid, with the right ones first
 crossing(i, j) = (50i - 345, 50j - 385)
-bothTries = {
-  for k in 0.5..16.5 by 1 {
+bothTries =
+  for k in 0.5..16.5 by 1
     line(crossing(k, 0.5), crossing(k, 16.5)).pen(4) #smoke
     line(crossing(0.5, k), crossing(16.5, k)).pen(4) #smoke
-  }
-  for k in 1..16 {
+  for k in 1..16
     mark(k <= easy.right).scale(0.9).at(crossing(k, 0))
     mark(k <= hard.right).scale(0.9).at(crossing(0, k))
-  }
   easy.name.heavy(52).at(crossing(8.5, -1))
   hard.name.heavy(52).spin(90°).at(crossing(-1.1, 8.5))
-}
 bothRight(i, j) = square(42, 7).at(crossing(i, j))
 -- The square that belongs to two tries
-pair(p) = {
+pair(p) = group #orange
   (i, j) = round(p)
   square(60, 10).at(crossing(i, j))
-  for q in [crossing(i, 0), crossing(0, j)] {
+  for q in [crossing(i, 0), crossing(0, j)]
     line(q, crossing(i, j)).pen(12)
     ring(28).pen(10).at(q)
-  }
-} #orange
 big(n, what) = { n.heavy(460).at(80, 120); what.heavy(76).at(80, -90) }
 
 -- Many problems, each a square that is filled as high as the AI's chance to get
 -- it right. The chances are made up. With k = 1, they are as high as possible.
-chances(k) = {
-  rect(1080, 810).at(0, 25).fill(p => {
+chances(k) =
+  rect(1080, 810).at(0, 25).fill p =>
     q = p + (540, 380)
     (i, j) = floor(q / 27)
     (x, y) = q mod 27
     luck = draws[40j + i + 1]
     chance = mix(0.45luck, 0.95 - 0.4luck, smooth(1.6k - 0.6luck))
     if x > 24 or y > 24 then white else if y < 24chance then orange else smoke
-  })
   "Each square is one problem.
     \nFuller means a better chance of getting it right.".size(40).leading(1.25)
     .at(left, y: -445)
-}
 draws = random(1200, 0..1)
 
 -- One of the test problems (GSM8K), and how it is worked out with bolts of cloth
@@ -1070,66 +984,56 @@ testProblem = "A robe takes 2 bolts\nof blue fiber and half
   \nthat much white fiber.\nHow many bolts in total\ndoes it take?"
   .font("Funnel Display ExtraBold", 76).leading(1.15).boxed(40, 40).outline(12)
   .at(0, 100)
-worked = row(22) {
+worked = row(22).at(0, -350)
   bolt(blue); bolt(blue); "+".heavy(110)
   bolt(white); "=".heavy(110); "3".heavy(170) #orange
-}.at(0, -350)
-bolt(color) = {
+bolt(color) =
   cloth = { rect(150, 120, 16).at(-20, 0); circle(60).at(50, 0) }
   cloth.ink(color)
   cloth.outline(11)
   ring(32).pen(9).at(50, 0)
   circle(12).at(50, 0)
-}
 
 -- Three columns of 100 tiles, one for each percent of the problems. Those that
 -- the AI solves with one try are dark, and those that take more are pale. known
 -- goes from 0 to 3, as the results come one after another.
-results(tries, known) = for i, test in tests {
+results(tries, known) = for i, test in tests
   told = clamp(known - i + 1, 0, 1)
   once = round(test.once * (if tries == 1 then told else 1))
   often = round(test.often * (if tries == 1 then 0 else told))
   shade(k) = if k <= once then test.color
     else if k <= often then test.color.fade(0.5) else smoke
-  {
+  group.at(330i - 660, 0).ink(test.color)
     (if told > 0 then "{max(once, often)}%" else "?").heavy(120).at(0, 360)
-    grid(5, 4) {
+    grid(5, 4).at(0, -10)
       rect(50, 26).ink(shade(100 - 5row + k)) for row in 1..20 for k in 1..5
-    }.at(0, -10)
     test.name.heavy(50).align(0.5).at(0, -385)
-  }.at(330i - 660, 0).ink(test.color)
-}
 
 -- A drawing for a problem in geometry: a triangle in a circle, and the lines from
 -- its corners to the middles of the sides
-geometry(k) = {
+geometry(k) = group.at(0, -40)
   corners = [polar(390, angle) for angle in [112°, 218°, 322°]]
   polygon(corners).fade(smooth(k, 0.75, 1)) #orange
   ring(390).pen(14).draw(4k)
   path(corners ++ [corners[1]]).pen(14).draw(3k - 0.5)
-  for n, p in corners {
+  for n, p in corners
     line(p, (sum(corners) - p) / 2).pen(8).draw(4k - 2 - 0.4n) #black
     circle(24).at(p) #yellow
-  }
-}.at(0, -40)
 
-needed(n, method) = column(12, left) {
+needed(n, method) = column(12, left)
   "{n as 1,000}".heavy(150)
   method.heavy(76)
-}
 -- n dots in rows of so many, one apart
-dots(n, across) = for row in 1..ceil(n / across) {
+dots(n, across) = for row in 1..ceil(n / across)
   end = min(across, n - across * (row - 1)) - 1
   line((0, -row), (end, -row)).pen(0.8).dashed(0, 1, 0, yes)
-}
 
 -- The title is one line, written letter by letter.
-written(k) = {
+written(k) = group.at(0, 230).clip(rect(1080, 635).at(0, 358))
   stripes(title.draw(k), 5smooth(k) + 0.2 * (0..), 90).shutter(0.15s) #orange
   title.outline(64).draw(k) #paper
   title.outline(28).draw(k)
   circle(22).at(145, 172) if k > 0.7      -- the dot of the i
-}.at(0, 230).clip(rect(1080, 635).at(0, 358))
 title = svg("M-900 0h519{o}h55{n}h1{e}h185{l}h58{i}h30{n}h1{e}h519").scale(1.08)
 o = "a50 50 0 0 0 0-100a50 50 0 0 0 0 100"
 n = "a18 18 0 0 0 18-18v-36a46 46 0 0 1 92 0v36a18 18 0 0 0 18 18"
