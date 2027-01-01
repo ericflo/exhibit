@@ -74,7 +74,7 @@ ${claims.length ? `<section class="room checks" data-wall="green">
 </section>` : ""}
 <section class="room about" data-wall="sand">
   <div><h2>Sources</h2>${f.sources}</div>
-  <div><h2>About this version</h2><p>This film was first made as a video. Its pictures were then recreated by a program in Exhibit, while the script and the voice recording stayed the same. ${f.read ?? "The narration is read by a synthetic voice"}${f.by === null ? "" : `, and ${f.by ?? "the authors of the paper"} had no part in the film`}.</p><p>The program is ${kb(f.id)} KB of text: <a href="/programs/films/${id}.exhibit">${id}.exhibit</a>.</p></div>
+  <div><h2>About this ${f.native ? "film" : "version"}</h2><p>${f.native ? "This film was made in Exhibit from the start." : "This film was first made as a video. Its pictures were then recreated by a program in Exhibit, while the script and the voice recording stayed the same."} ${f.read ?? "The narration is read by a synthetic voice"}${f.by === null ? "" : `, and ${f.by ?? "the authors of the paper"} had no part in the film`}.</p><p>The program is ${kb(f.id)} KB of text: <a href="/programs/films/${id}.exhibit">${id}.exhibit</a>.</p></div>
 </section>`;
 };
 

@@ -1,6 +1,7 @@
 // The films: what each is about, the moment that its poster shows, and where its facts come from. by is who made the work that
 // it explains, if that isn't the authors of one paper (null if it is nobody). read is what the synthetic voices say, if there
-// is more than the narration. from is where the part of a tall poster begins that the lists show.
+// is more than the narration. from is where the part of a tall poster begins that the lists show. native: the film was made in
+// Exhibit from the start. The others were videos before.
 export const FILMS = [
   {
     id: "crossed-wires",
@@ -86,6 +87,7 @@ export const FILMS = [
   {
     id: "turn-of-mind",
     title: "Turn of Mind",
+    native: true,
     line: "One AI model says that the capital of the Russian Empire was Moscow, and another knows better. Researchers at Stanford took the list of numbers that the second model holds for the Russian Empire, turned it with one simple conversion and put it into the first, which then answered Saint Petersburg. The film shows why that works, how often, and what the paper can’t yet say.",
     poster: 30.5,
     sources: `<p>The film explains <a href="https://arxivb.org/abs/2612.33762"><cite>Plato’s Key: The Shared Geometry of Language Models</cite></a> by Vivien Cheng, Jerry Liu, Stuart H. Sul, Yasa Baig, Morris Yau and Christopher Ré of Stanford University, December 2026. Every result in the film is a number that the paper prints: the shares of swaps that work are from its Section 4.1, the 132 pairs of models from its Figure 7, the other converters from its Figure 4b, the chains of keys and the shared space from Section 4.2, and the dark memories from Section 4.3 and Table 6. The question about the Russian Empire is the paper’s own example, from its Figure 6. The hypothesis that models end up with the same shape is from <a href="https://arxiv.org/abs/2405.07987"><cite>The Platonic Representation Hypothesis</cite></a> by Minyoung Huh, Brian Cheung, Tongzhou Wang and Phillip Isola, 2024.</p>
@@ -183,6 +185,8 @@ export const FILMS = [
   {
     id: "the-right-angle",
     title: "The Right Angle",
+    native: true,
+    by: "the authors of the post",
     line: "Three recent methods for training AI models are named Shampoo, SOAP and BATH. A rubber duck on bathroom tiles shows what such methods do: they take a simple step along directions that they have turned first. BATH, the newest, turns them to where one step lowers the loss the most.",
     poster: 34.3,
     stills: { 1: 16.6, 2: 62.4, 3: 93, 4: 110.4, 5: 142.3, 6: 190.9, 7: 211.5, 8: 231.2, 9: 242.2, 10: 260.6, 11: 266.4, 12: 279 },
@@ -193,6 +197,7 @@ export const FILMS = [
   {
     id: "keep-it-up",
     title: "Keep It Up",
+    native: true,
     line: "An AI was trained in five steps, one skill at a time: chat, instructions, math, code and software repair. A network that learns something new tends to forget what it knew before, but this one kept almost everything, and it now solves more programming contest problems than the AI that taught it, which has more than 40 times as many parameters.",
     poster: 32.7,
     stills: { 1: 15.8, 2: 44.8, 3: 66.9, 6: 137.3, 10: 278, 11: 289 },
