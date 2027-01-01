@@ -530,6 +530,7 @@ P.spoken = function (p, n, later) {
 const CHANGE = "For example: wipe(old, new, k) = { old; new.clip(rect(8, 10).at(0, 10 - 10k)) }";
 export const LEAD = 0.1; // how long before its word something starts, in seconds
 const BREATH = 0.25; // how long after the last word a pause begins
+const AFTER = 1.2; // how long a film goes on after its last sentence
 // When a dial starts that waits for a word, or for the end of one, from the beginning of the sentence. times: those of its words
 export const moment = ({ cue, word, last, early, shift = 0 }, times) => (cue.text == null || early ? 0 : cue.end ? times[last][1] : times[word][0] - LEAD) + shift;
 // Where a phrase is in a sentence, at a word or after it. What is in braces has to be the same in both. exact: capital letters
@@ -596,8 +597,8 @@ export function fitted(film, { lines, shots, ...rest }) {
     }
   }
   if (n !== said.length) return null;
-  // A pause can be a line of its own in the recording. Otherwise it begins after the last word before it. Several pauses share
-  // the silence.
+  // A pause can be a line of its own in the recording. Otherwise it begins after the last word before it. Of several pauses, each
+  // is as long as it says, and the last one fills the silence. If the silence is too short for that, all of them are shorter.
   const starts = [],
     fixed = new Set();
   film.shots.forEach((s, i) => {
@@ -610,10 +611,10 @@ export function fitted(film, { lines, shots, ...rest }) {
       to = !said[at] ? t : at || lines ? said[at].from : said[at].a - LEAD,
       from = lines ? lines[0] : at ? said[at - 1].b + Math.min(BREATH, (to - said[at - 1].b) / 2) : 0,
       long = [lines ? 0 : (film.shots[i - 1]?.pause ?? 0), ...film.shots.slice(i, j).map((x) => x.pause ?? 1)],
-      all = long.reduce((a, b) => a + b);
+      fits = Math.min(1, (to - from + (said[at] ? 0 : AFTER)) / long.reduce((a, b) => a + b));
     for (let k = i, sum = 0; k < j; k++) {
       sum += long[k - i];
-      starts[k] = lines?.length === j - i ? lines[k - i] : from + ((to - from) * sum) / all;
+      starts[k] = lines?.length === j - i ? lines[k - i] : from + sum * fits;
       if (lines) fixed.add(k);
     }
     if (j < film.shots.length) starts[j] = to;
@@ -621,9 +622,10 @@ export function fitted(film, { lines, shots, ...rest }) {
   starts.push(t);
   return {
     ...rest,
+    total: t + AFTER,
     shots: firsts.map((at, i) => ({
       words: said.slice(at, firsts[i + 1]).map((x) => [x.a - starts[i], x.b - starts[i]]),
-      dur: starts[i + 1] - starts[i],
+      dur: Math.max(0, starts[i + 1] - starts[i]),
       fixed: fixed.has(i),
     })),
   };
@@ -692,7 +694,7 @@ export function schedule(film, voice) {
   for (const s of shots) first.push(first.at(-1) + s.words.length);
   for (const scenes of speaks.values()) for (const range of scenes.values()) range.forEach((i, k) => (range[k] = first[i]));
   const heard = shots.flatMap((s) => s.words.map((w, k) => [clean(w), s.start + s.times[k][0] - LEAD, s.start + s.times[k][1]]));
-  return { shots, enters, turns, speaks, said, heard, parting: film.parting, total: t + 1.2 };
+  return { shots, enters, turns, speaks, said, heard, parting: film.parting, total: voice?.total ?? t + AFTER };
 }
 // The text for the narrator. A number that is still changing has its value at the end of the sentence.
 export function aloud(program, i) {

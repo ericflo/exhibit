@@ -43,7 +43,8 @@ On the site, the program scrolls along beside the film. These rules keep it read
   `s.wrap(width: 128, height: 43)`.
 - A number in a call has a name if the reader can't guess what it is: `designs(labs, height: 170)`. Numbers that the
   narrator says stand in the sentence as they are said, and a `keep` checks them.
-- What is seen while nobody speaks stands below a `pause`. With a recording, the pause is as long as the silence there.
+- What is seen while nobody speaks stands below a `pause`. With a recording, a pause lasts until somebody
+  speaks again. Of several pauses in a row, each one but the last is as long as it says.
 - Movements belong to the picture that moves: `by pop every 0.2s`, or a range inside the function that draws it. A motion
   that the library doesn't have gets its range and its time where it is defined, `drop(p, y = 900..0 in 0.6s) = p.at(0, y)`,
   so that the script only says `by drop`.

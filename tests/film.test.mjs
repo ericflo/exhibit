@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { LEAD, fitted, script } from "../src/lang/film.js";
+import { LEAD, fitted, schedule, script } from "../src/lang/film.js";
 import { VOICES } from "../src/site/catalog.js";
 import { Cinema } from "../src/ui/cinema.js";
 import { claims, compile, flatten } from "./help.mjs";
@@ -113,9 +113,24 @@ test("a pause takes its time from the silence of a recording", () => {
   // A line of the recording without words is a pause that begins there.
   const tape = { lines: [TAPE.lines[0], "", TAPE.lines[1]], shots: [TAPE.shots[0], { words: [], dur: 2 }, TAPE.shots[1]] };
   assert.deepEqual(times('"One two three."\ncircle(1)\npause 9s\nring(1)\n"And then four."', tape), [[3, 3.5], [0, 2], [3, 3.5]]);
-  // Several pauses share it, and the first of them begins there as well.
-  assert.deepEqual(times('"One two three."\ncircle(1)\npause 0.5s\nring(1)\npause 1.5s\nring(2)\n"And then four."', tape), [[3, 3.5], [0, 0.5], [0, 1.5], [3, 3.5]]);
+  // Of several pauses, the first begins there as well, and each is as long as it says. The last one fills the silence.
+  const two = (a, b) => `"One two three."\ncircle(1)\npause ${a}s\nring(1)\npause ${b}s\nring(2)\n"And then four."`;
+  assert.deepEqual(times(two(0.5, 1.5), tape), [[3, 3.5], [0, 0.5], [0, 1.5], [3, 3.5]]);
+  assert.deepEqual(times(two(0.5, 0.5), tape), [[3, 3.5], [0, 0.5], [0, 1.5], [3, 3.5]]);
+  assert.deepEqual(times(two(1, 4), tape), [[3, 3.5], [0, 0.4], [0, 1.6], [3, 3.5]]);
   assert.deepEqual(times('"One two three."\ncircle(1)\n"And then four."', tape), [[3, 5.5], [3, 3.5]]);
+});
+test("the last pauses of a film have the time until its end", () => {
+  // The recording ends with two silent seconds, and the film goes on for another 1.2.
+  const tape = { lines: [...TAPE.lines, ""], shots: [...TAPE.shots, { words: [], dur: 2 }] };
+  const plan = (pauses) => {
+    const { shots, total } = schedule(filmed(`"One two three. And then four."\ncircle(1)\n${pauses.map((t) => `pause ${t}s\nring(${t})`).join("\n")}`), tape);
+    return [...shots.slice(1).map((s) => +s.start.toFixed(6)), +total.toFixed(6)];
+  };
+  assert.deepEqual(plan([1, 1, 1]), [7, 8, 9, 10.2]);
+  assert.deepEqual(plan([1, 1.5, 0.5]), [7, 8, 9.5, 10.2]);
+  assert.deepEqual(plan([2, 4, 2]), [7, 7.8, 9.4, 10.2]);
+  assert.deepEqual(plan([5]), [7, 10.2]);
 });
 test("a recording gets the pauses of a film", () => {
   const rests = (lines) => script(filmed(lines)).map((s) => [s.say, +s.rest.toFixed(6)]);
