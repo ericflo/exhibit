@@ -399,3 +399,16 @@ test("the time of a change can stand on the next line", () => {
   assert.equal(circles(g.look(g.word("two") - LEAD - 0.05)).length, 0);
   assert.equal(circles(g.look(g.word("two") - LEAD + 0.2)).length, 1);
 });
+
+test("a picture with a name is found among others of the same function", () => {
+  const f = film(`face(c) = { circle(100).ink(c); { circle(50).at(0, 20) #gold; circle(40).at(0, -60) #gold }.clip(circle(90)) }
+you = face(#coral)
+us = { face(#teal).at(-500, 0); you.at(500, 0) }
+film {\n "One two three."\n  you\n "Four five six."\n  us\n}`),
+    at = (t) => circles(f.look(f.start(1) + t)).filter((m) => m.alpha > 0.99);
+  // The face and what is clipped inside of it go to the new place together.
+  const half = at(0.3).filter((m) => m.p[0] > 100 && m.p[0] < 400);
+  assert.deepEqual(half.map((m) => m.r).sort((a, b) => a - b), [40, 50, 100]);
+  for (const m of half) close(m.p[0], half[0].p[0]);
+  assert.deepEqual(at(TURN + 0.5).map((m) => m.p[0]), [-500, -500, -500, 500, 500, 500]);
+});

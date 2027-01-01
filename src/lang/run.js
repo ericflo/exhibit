@@ -3492,23 +3492,27 @@ function matched(A, B, film) {
   // What one line has drawn goes together, also if it was called by different functions, like blocks(5) and then squares(3)
   // with squares(n) = blocks(n, #red). It has to be all that is left of this line, and mustn't have two names. If the line has
   // drawn more than one thing, like a card with a border and a shadow, all of it has to come from a single call. Texts are
-  // known by their words instead, because one line gives many of them their style, and their boxes go with them.
-  const [ones, twos] = [[A, restA], [B, restB]].map(([X, rest]) => {
-      const all = new Map();
-      for (const i of rest) {
-        const x = X[i],
-          id = `${x.i}|${x.k}|${family(x)}`;
-        if (x.m !== "text" && x.m !== "plate" && !x.holds) all.has(id) ? all.get(id).push(x) : all.set(id, [x]);
-      }
-      return all;
-    }),
-    same = new Map();
-  for (const [id, as] of ones) {
-    const bs = twos.get(id);
-    if (as.length !== bs?.length || [as, bs].some((xs) => xs.some((x) => x.w !== xs[0].w))) continue;
-    if (as.every((a, n) => !strangers(a, bs[n]))) as.forEach((a, n) => (same.set(a, `${id}|${n}`), same.set(bs[n], `${id}|${n}`)));
+  // known by their words instead, because one line gives many of them their style, and their boxes go with them. What has the
+  // same name is looked at first: in them = { you = face(#red); you; face(#blue) }, one of the two faces is you.
+  for (const named of [true, false]) {
+    const [ones, twos] = [[A, restA], [B, restB]].map(([X, rest]) => {
+        const all = new Map();
+        for (const i of rest) {
+          const x = X[i],
+            name = named ? nameOf(x) : "",
+            id = `${x.i}|${x.k}|${family(x)}|${name}`;
+          if (x.m !== "text" && x.m !== "plate" && !x.holds && name != null) all.has(id) ? all.get(id).push(x) : all.set(id, [x]);
+        }
+        return all;
+      }),
+      same = new Map();
+    for (const [id, as] of ones) {
+      const bs = twos.get(id);
+      if (as.length !== bs?.length || [as, bs].some((xs) => xs.some((x) => x.w !== xs[0].w))) continue;
+      if (as.every((a, n) => !strangers(a, bs[n]))) as.forEach((a, n) => (same.set(a, `${id}|${n}`), same.set(bs[n], `${id}|${n}`)));
+    }
+    if (same.size) match((x) => same.get(x), true);
   }
-  if (same.size) match((x) => same.get(x), true);
   const shapes = (list) => leaves(list).filter((x) => ["shape", "dot", "path"].includes(family(x))).length;
   // In a picture with one or two shapes, these turn into those of the next one, if they are about as large.
   if (shapes(A) <= 2 && shapes(B) <= 2) {
@@ -3550,6 +3554,8 @@ function matched(A, B, film) {
   }
   return done();
 }
+// The name that the program has given a thing. A group has that of its first one.
+const nameOf = (x) => x.called ?? (x.of?.length ? nameOf(x.of[0]) : undefined);
 // Whether the program has given two things different names. A picture with a name can be a call of the same thing.
 const strangers = (a, b) => !!a.called && !!b.called && a.called !== b.called && a.kin !== `${b.maker} ${b.called}` && b.kin !== `${a.maker} ${a.called}`;
 const look = (x) => {
