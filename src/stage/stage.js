@@ -557,8 +557,19 @@ export class Stage {
     else if (this.program.quiet && this.done === this.sight()) return;
     this.paint(dt);
   }
-  // dt is the time since the last frame, and rest is true if everything has stopped.
+  // dt is the time since the last frame, and rest is true if everything has stopped. An error while something is drawn costs this
+  // frame. It can leave the canvases in the middle of something, so they begin anew.
   paint(dt, rest) {
+    try {
+      this.show(dt, rest);
+    } catch (e) {
+      this.canvas.width = this.canvas.width;
+      this.stills.clear();
+      sheets.clear();
+      reportError(e);
+    }
+  }
+  show(dt, rest) {
     const { program: p, R } = this;
     if (!p || this.w < 2 || this.waits) return;
     // Until everything that belongs to this moment is there, a film keeps its last picture.

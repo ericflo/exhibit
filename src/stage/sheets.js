@@ -118,6 +118,12 @@ export class Sheets {
   pages = new Map();
   small = [];
   deep = 0; // how many pictures are being drawn, because a color in one can come from another one
+  clear() {
+    for (const c of [...this.pages.values(), this.small, this.other, this.table].flat()) if (c) drop(c.canvas);
+    this.pages.clear();
+    this.small = [];
+    this.other = this.table = null;
+  }
   // Draws a picture of these marks on a canvas. Chrome draws one with groups or shadows on another canvas first.
   paint(ctx, marks, draw) {
     const { width: w, height: h } = ctx.canvas,

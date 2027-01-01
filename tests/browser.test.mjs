@@ -1126,6 +1126,43 @@ rect(30, 8).at(20, 2).fill(p => mix(#teal, #violet, p.x / 15))`);
   assert.ok(off < 9, `a color differs by ${off} of 255`);
   await done(p);
 });
+test("an error while something is drawn costs one frame", { skip }, async () => {
+  const p = await open("");
+  await p.goto(site.url + "/play/#new");
+  await load(p, `${GROUPS}
+circle(3).at(-40 + 20(0..), 5) #red
+"Still".size(9).at(0, 42) #cream`);
+  const off = await p.evaluate(() => {
+    const S = window.exhibit.stage,
+      C = CanvasRenderingContext2D.prototype,
+      { fill } = C,
+      read = () => {
+        const x = new OffscreenCanvas(S.canvas.width, S.canvas.height).getContext("2d");
+        x.drawImage(S.canvas, 0, 0);
+        return x.getImageData(0, 0, S.canvas.width, S.canvas.height).data;
+      },
+      go = (from, to) => {
+        for (let i = from; i <= to; i++) (S.R.clock = i / 60), S.paint(1 / 60);
+        return read();
+      };
+    S.playing = false;
+    const a = go(0, 9);
+    S.stills.clear();
+    // The seventh shape of a frame is in a group.
+    let n = 0;
+    C.fill = function (...x) {
+      if (++n === 7) throw new Error("This is a test.");
+      fill.apply(this, x);
+    };
+    go(0, 0);
+    C.fill = fill;
+    const b = go(1, 9);
+    return [n, a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0)];
+  });
+  assert.ok(off[0] >= 7 && off[1] < 9, `${off}`);
+  assert.deepEqual(p.wrongs.splice(0).filter((x) => !x.includes("This is a test.")), []);
+  await done(p);
+});
 test("an open shutter leaves the light of the last moments on its film", { skip }, async () => {
   const p = await open("");
   await p.goto(site.url + "/play/#new");
