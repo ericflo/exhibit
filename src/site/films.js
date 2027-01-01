@@ -37,6 +37,7 @@ export const FILMS = [
     title: "Show Your Work",
     line: "Researchers train an AI to explain its answers step by step, so that another AI can learn from the explanations.",
     poster: 11.4,
+    stills: { 12: 121.2, 14: 129.5, 22: 233.6 },
     sources: `<p>The film explains <a href="https://oasys-lab.org/papers/pedagogical-rl.pdf"><cite>Pedagogical RL: Teaching Models to Teach Themselves with Privileged Information</cite></a> by Souradip Chakraborty, Noah Ziems, Furong Huang, Meng Jiang, Amrit Singh Bedi and Omar Khattab, December 2026. The question about the flight, the quote about a “provided solution,” the note on the teacher’s private page, the maze and the scores are from the paper. In the example with the reference score, the paper also gives how likely the student was to write each word.</p>
 <p>The 1,024 answers about the flight were made for this film with Qwen3-1.7B. So were the explanation that skips three hours and the one with 554 words that hides the skipped step. Of the three teachers in the maze, the second and the third walk the routes from the paper. The route of the first one comes from a copy of the maze that was built for the film. The paths of the students who get lost are illustrations.</p>
 <p>The coasts and time zones on the globe are from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. The state borders are from the US Census Bureau, by way of <a href="https://github.com/topojson/us-atlas">us-atlas</a>.</p>`,
