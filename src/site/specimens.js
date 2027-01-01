@@ -112,17 +112,13 @@ export const SPECIMENS = {
   captions: "film {\n  \"A circle has a center, and a line through it.\"\n  dot((0, 0)).thick(1.6) on \"center\" #red\n  { circle(1).fade(0.2); captions(16, 2, #slate).at(0, -1.6) }\n}",
   letters: "word = letters(\"around\")\nt = 0..\nfor k in 1..6\n  word[k].size(0.6).at(polar(1, 90° - 60° * k - 20° * t))",
   table: `planets = table("
-  name     radius (km)  color
-  Mercury  2440         #gray
-  Venus    6052         #sand
-  Earth    6371         #blue
-  Mars     3390         #coral")
-
+  name   radius (km)  color
+  Venus  6052         #sand
+  Earth  6371         #blue
+  Mars   3390         #coral")
 row(2500km, bottom)
   for p in planets
-    column
-      circle(p.radius).ink(p.color)
-      p.name`,
+    column { circle(p.radius).ink(p.color); p.name }`,
   file: `-- The first 1,000 digits of π, one circle for each
 grid(40, 0.1)
   for d in digits(file("pi.txt"))
