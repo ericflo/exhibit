@@ -1144,7 +1144,7 @@ rect(30, 8).at(20, 2).fill(p => mix(#teal, #violet, p.x / 15))`);
     S.playing = false;
     for (let i = 0; i <= 45; i++) (S.R.clock = i / 60), S.paint(1 / 60);
     const a = read(),
-      images = S.stills.all.length;
+      images = S.stills.images.size;
     S.stills.clear();
     S.paint(0);
     const b = read();
@@ -1154,6 +1154,35 @@ rect(30, 8).at(20, 2).fill(p => mix(#teal, #violet, p.x / 15))`);
   assert.ok(images > 0, "nothing was drawn as an image");
   // A browser can smooth the corner of a shape in another way on another canvas, which is a few numbers.
   assert.ok(off < 24, `${off} numbers differ by more than 8 of 255`);
+  await done(p);
+});
+test("while one scene changes into the next, both keep the colors of their paper", { skip }, async () => {
+  const p = await open("");
+  await p.goto(site.url + "/play/#new");
+  // Two shapes that are pale together, in the color of the writing
+  await load(p, `frame(100, 100)
+paper(#ffffff, #000000)
+pair(x) = { circle(9); circle(5) }.fade(0.5).at(x, 20)
+wipe(old, new, k) = { old; new.clip(rect(50, 100).at(-25, 0)) }
+film {
+  scene "One" { paper(#000000, #ffffff); "One two three." pair(25) }
+  scene "Two" by wipe { paper(#ffffff, #000000); "Four five six." pair(-25) }
+}`);
+  const colors = await p.evaluate(() => {
+    const S = window.exhibit.stage;
+    S.playing = false;
+    S.R.clock = 0;
+    S.paint(0);
+    const { start } = S.program.film.plan.shots[1];
+    // Both are drawn again in each frame, and a little later both come from images.
+    return [0.05, 0.35].map((later) => {
+      for (let i = 0; i < 12; i++) (S.R.clock = start + later + i / 100), S.paint(1 / 60);
+      const x = new OffscreenCanvas(100, 100).getContext("2d");
+      x.drawImage(S.canvas, 0, 0, 100, 100);
+      return [75, 25].map((at) => x.getImageData(at, 30, 1, 1).data[0]);
+    });
+  });
+  for (const pair of colors) for (const v of pair) assert.ok(Math.abs(v - 128) < 12, `the shapes are ${colors.join(" and ")} instead of gray`);
   await done(p);
 });
 // Every kind of shape that the shader for crowds draws: lines with corners, closed ones, dashes, lines that run back or cross themselves,

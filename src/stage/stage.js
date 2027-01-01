@@ -4,7 +4,7 @@ import { asFault, compile } from "../lang/program.js";
 import { apart } from "../lang/flows.js";
 import { bounds, flatten, moved, mul, standing, undo } from "../lang/run.js";
 import { Crowds, enough } from "./crowds.js";
-import { Camera, crowd, drawMarks, drawPaper, extentOf, joinsOf, layers, lightOf, pick, placed, staged } from "./draw.js";
+import { Camera, crowd, drawMarks, drawPaper, extentOf, joinsIn, joinsOf, layers, lightOf, pick, placed, staged, within } from "./draw.js";
 import { gpu, hasChip } from "./gl.js";
 import { drawn } from "./looks.js";
 import { Materials } from "./materials.js";
@@ -634,8 +634,10 @@ export class Stage {
       // The paper is the first thing in the first list, unless a painting comes between the two.
       ground = paper && !gpuMark && !!lists[0].ink;
     if (ground) lists[0].ink = [{ m: "ground", i: 0, k: "", w: 0, box: [0, 0, w, h], papers: marks.filter((m) => m.m === "paper") }, ...lists[0].ink];
-    const key = [w, h, dpr, cam.s, cam.x, cam.y, at, how.theme, how.small, this.hot, R.epoch, this.photos.count, this.view ? null : [...this.words.values()]],
-      same = this.stills.next(lists.map((l) => l.ink ?? l.light), key, { clock: R.clock, size: canvas.width * canvas.height, steady: (by) => !!by.image || !!this.materials?.calm(by) });
+    // While a blur grows, images in it have room for more of it, so that they can stay.
+    const inside = (m, on) => ((x) => (x.beyond ? { ...x, beyond: 2 ** Math.ceil(Math.log2(x.beyond)) } : x))(within(m, on)),
+      key = [w, h, dpr, cam.s, cam.x, cam.y, at, how.small, this.hot, R.epoch, this.photos.count, this.view ? null : [...this.words.values()]],
+      same = this.stills.next(lists.map((l) => l.ink ?? l.light), key, { clock: R.clock, size: canvas.width * canvas.height, steady: (by) => !!by.image || !!this.materials?.calm(by), on: { theme: how.theme, beyond: 0 }, inside });
     if (same && !rest && !gpuMark && !this.ray && !this.answer && !this.materials?.coarse) this.shutters.stay();
     else this.draw(lists, how, { paper: paper && !ground, at, gpuMark, dt, rest });
     this.done = this.program.quiet ? this.sight() : null;
@@ -649,13 +651,25 @@ export class Stage {
     crowds?.next();
     if ((this.materials || crowds) && !(++draws % 60)) gpu().trim();
     screen.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const area = (mark) => ((box) => box && sheets.area(screen, box, null, 0))(extentOf([mark], cam, { ...how, shutters: null })),
+    // What is needed to make images of marks that are drawn in this way
+    const desk = (how, joins) => {
+        const still = { ...how, joins, shutters: null },
+          more = Math.ceil((how.beyond ?? 0) * cam.s * dpr),
+          seen = [-more, -more, canvas.width + 2 * more, canvas.height + 2 * more];
+        return {
+          joins,
+          crowds: !!how.crowds,
+          area: (mark) => ((box) => box && sheets.area(screen, box, seen, 0))(extentOf([mark], cam, still)),
+          draw: (marks, at) => this.image(marks, at, still),
+          inside: (m) => ((how) => desk(how, joinsIn(m, cam, how, joins)))({ ...how, ...stills.inside(m, how) }),
+        };
+      },
       shown = lists.map(({ ink, light }, i) => {
         if (light) return { light };
         const joins = joinsOf(ink, cam, how);
-        return { ink: stills.list(i, joins, area, (marks, at) => this.image(marks, at, { ...how, joins, shutters: null })), joins };
+        return { ink: stills.list(i, desk(how, joins)), joins };
       });
-    for (const { uses, films } of stills.all) this.materials?.stay(uses), this.shutters.stay(films);
+    for (const { uses, films } of stills.tidy()) this.materials?.stay(uses), this.shutters.stay(films);
     sheets.paint(screen, shown.flatMap((l) => l.ink ?? l.light), (ctx) => {
       this.ctx = ctx;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -664,7 +678,7 @@ export class Stage {
       if (paper) how.ground(ctx, how);
       if (gpuMark) this.blit(gpuMark, dt);
       if (this.ray) this.follow(gpuMark, dt);
-      for (const { ink, light, joins } of shown) light ? this.shine(light, how) : drawMarks(ctx, ink, cam, { ...how, joins });
+      for (const { ink, light, joins } of shown) light ? this.shine(light, how) : drawMarks(ctx, ink, cam, { ...how, joins, insides: stills.insides });
       if (this.answer && !this.ray && gpuMark) this.watch(dt, gpuMark);
       ctx.restore();
     });

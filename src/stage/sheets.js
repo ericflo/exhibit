@@ -146,8 +146,8 @@ export class Sheets {
       y = Math.max(Y - more, y0);
     return Math.min(X + W, x1) > Math.max(X, x0) && Math.min(Y + H, y1) > Math.max(Y, y0) ? [x, y, Math.min(X + W + more, x1) - x, Math.min(Y + H + more, y1) - y] : null;
   }
-  // Draws groups next to each other. Each has the pixels that it covers in at, and draw makes the picture. level is how
-  // deep they are inside other groups.
+  // Draws groups next to each other. Each has its marks in of and the pixels that it covers in at, and draw makes the picture.
+  // level is how deep they are inside other groups.
   lay(level, ctx, groups, draw) {
     this.pack(level, ctx, groups, draw);
     this.smear(groups.filter((g) => g.far));
@@ -193,7 +193,7 @@ export class Sheets {
     const t = ctx.getTransform(),
       key = `${this.deep}/${level}`,
       pages = this.pages.get(key) ?? [],
-      marks = groups.flatMap((g) => g.m.of);
+      marks = groups.flatMap((g) => g.of);
     this.pages.set(key, pages);
     let c, W, H, x, y, high, n = 0;
     for (const g of [...groups].sort((a, b) => b.at[3] - a.at[3])) {

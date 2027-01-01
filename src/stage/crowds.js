@@ -22,6 +22,23 @@ const LEAST = 24, // how many shapes have to come one after the other,
   LINE = 4,
   PART = 8;
 
+// Whether a mark is a shape that can be drawn in this way
+const simple = (m) => (m.m === "path" || m.m === "circle" || m.m === "dot") && !(m.paint || m.tone || m.glow || m.lift || m.under || m.trail || m.head);
+// Which of some marks will be drawn like that: a list with yes or no for each of them, or null if none are
+export function crowded(marks) {
+  const all = marks.map(simple);
+  let many = 0;
+  for (let i = 0, n = 0; i <= all.length; i++) {
+    if (all[i]) n++;
+    else {
+      if (n < LEAST) all.fill(false, i - n, i);
+      else many += n;
+      n = 0;
+    }
+  }
+  return many < MANY ? null : all;
+}
+
 // This runs for thousands of shapes in each frame, so its loops use plain numbers and don't make lists.
 
 // A list of numbers for WebGL
@@ -192,7 +209,7 @@ export class Crowds {
   }
   // Adds a mark to the row. Returns false if it isn't such a shape.
   add(m, theme) {
-    if (m.paint || m.tone || m.glow || m.lift || m.under || m.trail || m.head || (m.m !== "path" && m.m !== "circle" && m.m !== "dot")) return false;
+    if (!simple(m)) return false;
     const { cam, unit, dpr, out, shapes } = this,
       [r, g, b, a = 1] = inkOf(m.ink, theme),
       ink = [clamp01(r), clamp01(g), clamp01(b), clamp01(a * m.alpha)],
