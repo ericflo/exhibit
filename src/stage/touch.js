@@ -11,34 +11,79 @@ import { covers } from "../lang/run.js";
 
 const WIDE = 1.5, // how far a shape goes on, in pixels of the screen
   LONG = 4, // shorter edges, such as those of a round corner, don't count
-  NEAR = 1 / 16; // two edges are on the same line if they are closer than this
+  NEAR = 1 / 16, // two edges are on the same line if they are closer than this
+  MANY = -1;
 
-// An edge goes from one place on its line to another. on is a point of it, x and y are the direction of the line, and to says
-// on which side of it something is: 1 for its left, -1 for its right. This is how far a point is from the line on that side,
-const above = ({ x, y, on }, to, p) => to * ((p[1] - on[1]) * x - (p[0] - on[0]) * y);
-// and this is the point at a place t on the line, or beside it.
+// The line of an edge: its direction, which is the same for all edges on it, whichever way they go, its angle, and how far it is from
+// the origin. long is how long the edge is, or less than 0 if it goes the other way.
+const way = { x: 0, y: 0, angle: 0, off: 0, long: 0 };
+// Finds the line of the edge from p to b. Returns false if the edge is short. least is the square of the shortest that counts.
+function follow(p, b, least) {
+  let x = b[0] - p[0],
+    y = b[1] - p[1],
+    angle = 0;
+  const far = x * x + y * y;
+  if (!(far > least)) return false;
+  let l = Math.sqrt(far);
+  if (Math.abs(y) < 1e-9 * l) (l = x), (x = 1), (y = 0);
+  else if (Math.abs(x) < 1e-9 * l) (l = y), (x = 0), (y = 1), (angle = 1);
+  else {
+    if (x < 0) l = -l;
+    x /= l;
+    y /= l;
+    angle = 1e6 + Math.round(1e5 * Math.atan2(y, x));
+  }
+  way.x = x;
+  way.y = y;
+  way.angle = angle;
+  way.off = b[1] * x - b[0] * y;
+  way.long = l;
+  return true;
+}
+// The edge of a shape that ends at the point number i. It goes from one place on its line to another.
+function edgeOf(shape, i, s) {
+  const p = shape.pts.at(i - 1),
+    on = shape.pts[i];
+  follow(p, on, 0);
+  const { x, y, angle, off, long } = way,
+    t = p[0] * x + p[1] * y;
+  return { shape, x, y, angle, on, off: off * s, back: long < 0, from: Math.min(t, t + long), to: Math.max(t, t + long), side: 0, left: -1, right: -1, last: null, near: null, less: null, more: null };
+}
+// The point at a place t on the line of an edge, or beside it. In all of this, to is 1 for the left side of a line, and -1 for its right.
 function point({ x, y, on }, t, to = 0) {
   const far = t - on[0] * x - on[1] * y;
   return [on[0] + far * x - to * y, on[1] + far * y + to * x];
 }
-// How far the shape of an edge goes from it
+// How far the shape of an edge goes from it on this side
 function depth(edge, to) {
+  const { x, y, on, shape: { pts } } = edge,
+    known = to > 0 ? "left" : "right";
+  if (edge[known] >= 0) return edge[known];
   let most = 0;
-  for (const p of edge.shape.pts) most = Math.max(most, above(edge, to, p));
-  return most;
+  for (let i = 0; i < pts.length; i++) most = Math.max(most, to * ((pts[i][1] - on[1]) * x - (pts[i][0] - on[0]) * y));
+  return (edge[known] = most);
 }
-// The part of an edge from a to b along which its shape is at least as thick as deep, or null. At a sharp corner it is thinner.
+// The part of an edge from a to b along which its shape is at least as thick as deep, or null. At a sharp corner it is thinner. In a
+// pile of equal shapes each one is asked for the same part again and again, so the last answer is kept.
 function thick(edge, to, a, b, deep) {
-  const { x, y, shape } = edge,
-    e = 1e-3 * deep,
-    q = shape.pts.at(-1);
-  let t = q[0] * x + q[1] * y,
-    d = above(edge, to, q);
-  for (const p of shape.pts) {
-    const t0 = t,
+  const { last } = edge;
+  if (last && last.to === to && last.a === a && last.b === b && last.deep === deep) return last.part;
+  const part = partOf(edge, to, a, b, deep);
+  edge.last = { to, a, b, deep, part };
+  return part;
+}
+function partOf(edge, to, a, b, deep) {
+  const { x, y, on, shape: { pts } } = edge,
+    e = 1e-3 * deep;
+  let t = 0,
+    d = 0;
+  for (let i = -1; i < pts.length; i++) {
+    const p = pts[i < 0 ? pts.length - 1 : i],
+      t0 = t,
       d0 = d;
     t = p[0] * x + p[1] * y;
-    d = above(edge, to, p);
+    d = to * ((p[1] - on[1]) * x - (p[0] - on[0]) * y);
+    if (i < 0) continue;
     // Is there another edge of the shape in this strip?
     if ((d <= e && d0 <= e) || (d >= deep - e && d0 >= deep - e) || (t <= a && t0 <= a) || (t >= b && t0 >= b)) continue;
     const at = (h) => t0 + ((t - t0) * (h - d0)) / (d - d0),
@@ -56,6 +101,14 @@ function thick(edge, to, a, b, deep) {
 }
 // On which side of its line the shape of an edge is
 const side = (edge) => (edge.side ||= covers(edge.shape.pts, point(edge, (edge.from + edge.to) / 2, 1e-6 * (edge.to - edge.from))) ? 1 : -1);
+// Whether the shape of an edge is so far beside a place on it. This keeps its last answer, too.
+function beside(edge, t, far) {
+  const { near } = edge;
+  if (near && near.t === t && near.far === far) return near.is;
+  const is = covers(edge.shape.pts, point(edge, t, far));
+  edge.near = { t, far, is };
+  return is;
+}
 
 // The box of an upright rectangle, or null for other shapes
 export function boxOf(pts) {
@@ -95,59 +148,146 @@ function settled({ box, rest, over }, top, { wide, near, shadow }) {
   return some;
 }
 
+// What is known about a list of points: the box around them, the lines of its edges, and what came out for the lines that it shares with
+// others. Most shapes stand still, and then they have the same points in the next frame.
+const known = new WeakMap();
+const about = (pts) => known.get(pts) ?? (known.set(pts, { box: null, lines: null, piles: null, s: 0, area: null }), known.get(pts));
+function around(pts) {
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i],
+      x = p[0],
+      y = p[1];
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  return { pts, x0, y0, x1, y1, size: (x1 - x0) * (y1 - y0), some: false };
+}
+const meets = (a, b, out) => b.x1 >= a.x0 - out && b.x0 <= a.x1 + out && b.y1 >= a.y0 - out && b.y0 <= a.y1 + out;
+// Whether an edge of a large shape goes past a small one that is in front of it
+function passes({ pts }, { x0, y0, x1, y1 }, out) {
+  for (let i = 0, p = pts[pts.length - 1]; i < pts.length; p = pts[i++]) {
+    const q = pts[i];
+    if (Math.max(p[0], q[0]) >= x0 - out && Math.min(p[0], q[0]) <= x1 + out && Math.max(p[1], q[1]) >= y0 - out && Math.min(p[1], q[1]) <= y1 + out) return true;
+  }
+  return false;
+}
+// The shapes that have another one next to them. In a picture of many small things these are few. The boxes around all shapes are compared
+// from left to right, each with those that go on beyond its left side.
+function near(shapes, s) {
+  const out = 1 / s,
+    boxes = shapes.map(({ pts }) => (about(pts).box ??= around(pts))),
+    all = [...boxes].sort((a, b) => a.x0 - b.x0),
+    open = [];
+  for (const a of boxes) a.some = false;
+  let tries = 0;
+  for (const a of all) {
+    let n = 0;
+    for (let i = 0; i < open.length; i++) {
+      const b = open[i];
+      if (b.x1 < a.x0 - out) continue;
+      open[n++] = b;
+      if ((a.some && b.some) || !meets(a, b, out)) continue;
+      if (a.size > 8 * b.size) (tries += a.pts.length / 4), passes(a, b, out) && (a.some = b.some = true);
+      else if (b.size > 8 * a.size) (tries += b.pts.length / 4), passes(b, a, out) && (a.some = b.some = true);
+      else a.some = b.some = true;
+    }
+    open.length = n;
+    open.push(a);
+    if ((tries += n) > 60 * all.length) return shapes;
+  }
+  return shapes.filter((_, i) => boxes[i].some);
+}
+const number = (angle, k) => {
+  const n = Math.imul(angle, 0x9e3779b1) ^ Math.imul(k, 0x85ebca6b);
+  return n ^ (n >>> 15) || 1;
+};
+// The lines of these edges, as numbers that come from the angle of a line and from how many pixels it is from the origin. There are two for
+// each edge, because one that is almost on the next line is there as well. 0 stands for none.
+function linesOf(pts, s, area) {
+  const all = about(pts);
+  if (all.lines && all.s === s && (all.area === area || (area && all.area?.every((v, i) => v === area[i])))) return all.lines;
+  const lines = new Int32Array(2 * pts.length),
+    least = (LONG / s) ** 2;
+  for (let i = 0, p = pts[pts.length - 1]; i < pts.length; p = pts[i++]) {
+    const b = pts[i];
+    if (!follow(p, b, least)) continue;
+    if (area && way.angle < 2) {
+      const k = way.x ? 1 : 0;
+      if (b[k] < area[k] + NEAR / s || b[k] > area[k + 2] - NEAR / s) continue;
+    }
+    const off = way.off * s,
+      k = Math.floor(off);
+    lines[2 * i] = number(way.angle, k);
+    if (off - k > 1 - NEAR) lines[2 * i + 1] = number(way.angle, k + 1);
+  }
+  return Object.assign(all, { s, area, lines, piles: null }).lines;
+}
+// The edges of two or more shapes on the same line, for each such line: { shapes, at: the number of the edge in each shape }. There can be
+// thousands of edges, and most are alone on their line. So first a table gets the number of the only shape on each line, or MANY.
+let table = new Int32Array(0),
+  owners = table;
+function pilesOf(shapes, s, area) {
+  const size = 2 ** Math.ceil(Math.log2(8 * shapes.reduce((n, { pts }) => n + pts.length, 1))),
+    found = new Map();
+  if (table.length < size) (table = new Int32Array(size)), (owners = new Int32Array(size));
+  else table.fill(0, 0, size);
+  const placeOf = (id) => {
+      let at = id & (size - 1);
+      while (table[at] && table[at] !== id) at = (at + 1) & (size - 1);
+      return at;
+    },
+    pileOf = (id) => {
+      if (!id || owners[placeOf(id)] !== MANY) return null;
+      let pile = found.get(id);
+      if (!pile) found.set(id, (pile = { shapes: [], at: [], into: null }));
+      while (pile.into) pile = pile.into;
+      return pile;
+    };
+  let some = false;
+  for (const { pts, nth } of shapes) {
+    const lines = linesOf(pts, s, area);
+    for (let i = 0; i < lines.length; i++) {
+      const id = lines[i];
+      if (!id) continue;
+      const at = placeOf(id);
+      if (!table[at]) (table[at] = id), (owners[at] = nth);
+      else if (owners[at] !== nth) (owners[at] = MANY), (some = true);
+    }
+  }
+  if (!some) return [];
+  for (const shape of shapes) {
+    const { lines } = known.get(shape.pts);
+    for (let i = 0; i < shape.pts.length; i++) {
+      const pile = pileOf(lines[2 * i]),
+        next = lines[2 * i + 1] ? pileOf(lines[2 * i + 1]) : null,
+        to = pile ?? next;
+      if (!to) continue;
+      if (pile && next && pile !== next) {
+        pile.shapes.push(...next.shapes);
+        pile.at.push(...next.at);
+        next.into = pile;
+      }
+      to.shapes.push(shape);
+      to.at.push(i);
+    }
+  }
+  return [...found.values()].filter((pile) => !pile.into);
+}
+
 // What changes for each shape: a map from its mark to { pts: its new points, less: strips that are drawn in the same path and
 // so are taken off, more: pieces that are drawn after it in the same color }, or null. For a group, pts are those of its clip.
 // s: pixels per unit. area: the part that can be seen, because nothing matters at its border and beyond. opaque(m): whether
 // nothing shows through a shape. apart(m): whether a group is drawn as one picture and has edges of its own
 export function touching(marks, { s, area, opaque, apart }) {
-  // The edges on lines that are level, upright or slanted, by how many pixels a line is from the origin. For slanted ones the
-  // angle comes first.
-  const level = new Map(),
-    upright = new Map(),
-    slanted = new Map(),
-    least = (LONG / s) ** 2;
-  let count = 0,
-    some = false;
-  const put = (lines, k, edge) => {
-    const others = lines.get(k);
-    if (others) others.push(edge), (some = true);
-    else lines.set(k, [edge]);
-  };
-  // cut: if the points are those of a clip, all that is cut by it
-  const add = (m, pts, windows, cut = null) => {
-    const shape = { m, pts, windows, cut, nth: ++count, solid: null, box: undefined, seen: undefined, rest: null, over: [] };
-    let a = pts.at(-1);
-    for (const b of pts) {
-      const p = a;
-      let x = b[0] - p[0],
-        y = b[1] - p[1];
-      a = b;
-      if (!(x * x + y * y > least)) continue;
-      // The direction of a line is the same for all edges on it, whichever way they go.
-      let l = Math.sqrt(x * x + y * y),
-        lines;
-      if (Math.abs(y) < 1e-9 * l) (l = x), (x = 1), (y = 0), (lines = level);
-      else if (Math.abs(x) < 1e-9 * l) (l = y), (x = 0), (y = 1), (lines = upright);
-      else {
-        if (x < 0) l = -l;
-        x /= l;
-        y /= l;
-        const angle = Math.round(1e5 * Math.atan2(y, x));
-        if (!slanted.has(angle)) slanted.set(angle, new Map());
-        lines = slanted.get(angle);
-      }
-      if (area && !(x && y)) {
-        const i = x ? 1 : 0;
-        if (b[i] < area[i] + NEAR / s || b[i] > area[i + 2] - NEAR / s) continue;
-      }
-      const off = (b[1] * x - b[0] * y) * s,
-        k = Math.floor(off),
-        t = p[0] * x + p[1] * y,
-        edge = { shape, x, y, on: b, off, back: l < 0, from: Math.min(t, t + l), to: Math.max(t, t + l), side: 0, less: null, more: null };
-      put(lines, k, edge);
-      if (off - k > 1 - NEAR) put(lines, k + 1, edge);
-    }
-  };
+  const shapes = [],
+    // cut: if the points are those of a clip, all that is cut by it
+    add = (m, pts, windows, cut = null) => shapes.push({ m, pts, windows, cut, nth: shapes.length + 1, kind: -1, box: undefined, seen: undefined, rest: null, over: [] });
   const walk = (marks, windows) => {
     for (const m of marks) {
       if (m.alpha <= 0.002) continue;
@@ -157,68 +297,117 @@ export function touching(marks, { s, area, opaque, apart }) {
         // The clip also cuts the shadow of the group, which can be seen beyond the upper shape.
         if (window && !m.lift) add(m, m.clip[0], windows, cut);
         if (!apart(m)) walk(m.of, m.clip ? [...windows, window] : windows);
-        cut.last = count;
+        cut.last = shapes.length;
       } else if (m.m === "path" && m.fill && !m.cuts && !m.seams && m.pts.length > 2) add(m, m.pts, windows);
     }
   };
   walk(marks, []);
-  if (!some) return null;
+  const piles = shapes.length > 1 && pilesOf(near(shapes, s), s, area);
+  if (!piles.length) return null;
 
-  const changed = new Set(), // the lower shapes that get another size,
-    found = new Set(); // and the edges that get strips
-  const meet = (low, top) => {
-    const { shape: under } = low,
-      { shape: over, x, y, on } = top;
-    if (under.m === over.m || over.cut || over.nth <= under.cut?.last) return;
-    let a = Math.max(low.from, top.from),
-      b = Math.min(low.to, top.to);
-    if (!(b - a > 0.5 / s) || !(over.solid ??= opaque(over.m))) return;
-    if (under.box === undefined) (under.box = boxOf(under.pts)), (under.rest = under.box && [...under.box]);
-    if (over.seen === undefined) over.seen = seen(boxOf(over.pts), over.windows);
-    const shadow = under.m.lift;
-    if (under.box && over.seen && settled(under, over.seen, { wide: WIDE / s, near: NEAR / s, shadow })) return changed.add(under);
-    if (under.cut || (under.box && shadow)) return;
+  const solid = (shape) => (shape.solid ??= opaque(shape.m)),
+    // Finds what the lower of two shapes needs along an edge that both have. found gets the edges that need strips.
+    meet = (low, top, found) => {
+      const { shape: under } = low,
+        { shape: over, x, y, on } = top;
+      if (under.m === over.m || over.cut || over.nth <= under.cut?.last) return;
+      let a = Math.max(low.from, top.from),
+        b = Math.min(low.to, top.to);
+      if (!(b - a > 0.5 / s) || !solid(over)) return;
+      if (under.box === undefined) (under.box = boxOf(under.pts)), (under.rest = under.box && [...under.box]);
+      if (over.seen === undefined) over.seen = seen(boxOf(over.pts), over.windows);
+      const shadow = under.m.lift;
+      if (under.box && over.seen && settled(under, over.seen, { wide: WIDE / s, near: NEAR / s, shadow })) return changed.add(under);
+      if (under.cut || (under.box && shadow)) return;
 
-    // A strip has to be hidden by the upper shape, also at its other edge, and nothing can be taken off where there is nothing.
-    const to = side(top),
-      less = side(low) === to,
-      deep = Math.min(WIDE / s, depth(top, to) / 2, less ? depth(low, to) : Infinity);
-    if (deep < NEAR / s) return;
-    for (const edge of less ? [top, low] : [top]) {
-      const part = thick(edge, to, a, b, deep);
-      if (!part) return;
-      [a, b] = part;
-    }
-    // Only the part of the upper shape that isn't cut off counts.
-    for (const box of over.windows) {
-      if (!box || (x && y)) return;
-      const i = x ? 0 : 1,
-        p = on[1 - i],
-        q = p + (x ? to : -to) * deep;
-      if (Math.min(p, q) < box[1 - i] - 1e-9 || Math.max(p, q) > box[3 - i] + 1e-9) return;
-      a = Math.max(a, box[i]);
-      b = Math.min(b, box[i + 2]);
-    }
-    if (!(b - a > 0.5 / s)) return;
-    // If the shape crosses itself, it can be on the other side here.
-    if (!covers(over.pts, point(top, (a + b) / 2, (to * deep) / 2))) return;
-    (low[less ? "less" : "more"] ??= []).push([a, b, deep]);
-    found.add(low);
-  };
-  for (const lines of [level, upright, ...slanted.values()])
-    for (const edges of lines.values()) {
-      if (edges.length < 2) continue;
-      edges.sort((a, b) => a.from - b.from);
-      edges.forEach((e, i) => {
-        for (let j = i + 1, o; (o = edges[j]) && o.from < e.to; j++) if (Math.abs(e.off - o.off) < NEAR) e.shape.nth < o.shape.nth ? meet(e, o) : meet(o, e);
-      });
-    }
-  if (!changed.size && !found.size) return null;
+      // A strip has to be hidden by the upper shape, also at its other edge, and nothing can be taken off where there is nothing.
+      const to = side(top),
+        less = side(low) === to,
+        deep = Math.min(WIDE / s, depth(top, to) / 2, less ? depth(low, to) : Infinity);
+      if (deep < NEAR / s) return;
+      for (const edge of less ? [top, low] : [top]) {
+        const part = thick(edge, to, a, b, deep);
+        if (!part) return;
+        [a, b] = part;
+      }
+      // Only the part of the upper shape that isn't cut off counts.
+      for (const box of over.windows) {
+        if (!box || (x && y)) return;
+        const i = x ? 0 : 1,
+          p = on[1 - i],
+          q = p + (x ? to : -to) * deep;
+        if (Math.min(p, q) < box[1 - i] - 1e-9 || Math.max(p, q) > box[3 - i] + 1e-9) return;
+        a = Math.max(a, box[i]);
+        b = Math.min(b, box[i + 2]);
+      }
+      if (!(b - a > 0.5 / s)) return;
+      // If the shape crosses itself, it can be on the other side here.
+      if (!beside(top, (a + b) / 2, (to * deep) / 2)) return;
+      (low[less ? "less" : "more"] ??= []).push([a, b, deep]);
+      found.add(low);
+    },
+    meetAll = (pile, found) => {
+      const edges = pile.shapes.map((shape, i) => edgeOf(shape, pile.at[i], s)).sort((a, b) => a.from - b.from);
+      for (let i = 0; i < edges.length; i++)
+        for (let j = i + 1; j < edges.length && edges[j].from < edges[i].to; j++) {
+          const [e, o] = [edges[i], edges[j]];
+          if (Math.abs(e.off - o.off) < NEAR && e.angle === o.angle) e.shape.nth < o.shape.nth ? meet(e, o, found) : meet(o, e, found);
+        }
+      return found;
+    },
+    // The strips of an edge, as shapes
+    stripsOf = (edge) => {
+      const to = side(edge),
+        whole = !edge.shape.m.lift && solid(edge.shape),
+        less = [],
+        more = [];
+      const strips = (parts, to, add) => {
+        const all = [];
+        for (const [a, b, deep] of parts.sort((p, q) => p[0] - q[0])) {
+          const last = all.at(-1);
+          if (last && a <= last[1]) (last[1] = Math.max(last[1], b)), (last[2] = Math.min(last[2], deep));
+          else all.push([a, b, deep]);
+        }
+        for (const [a, b, deep] of all) {
+          // Slanted ends stay clear of the other edges, and what is taken off at two sides of a corner doesn't overlap.
+          const slope = Math.min(deep, (b - a) / 2);
+          add([point(edge, a), point(edge, a + slope, to * deep), point(edge, b - slope, to * deep), point(edge, b)], a, b);
+        }
+      };
+      // In the same path a strip goes along the edge in the other direction. So it adds to the shape on one side of the edge and
+      // takes off on the other.
+      const along = (strip) => less.push(edge.back ? strip.reverse() : strip);
+      if (edge.less) strips(edge.less, to, along);
+      if (edge.more)
+        strips(edge.more, -to, (strip, a, b) => {
+          // A piece of its own has to overlap the shape, or there would be a line between the two. It would also have a shadow of
+          // its own.
+          const deep = Math.min(WIDE / s, depth(edge, to)),
+            part = whole && thick(edge, to, a, b, deep);
+          if (part && part[1] - part[0] > b - a - 2 * deep) more.push([...strip, ...[[1, 0], [1, deep], [0, deep], [0, 0]].map(([i, h]) => point(edge, part[i], to * h))]);
+          else along(strip);
+        });
+      return { shape: edge.shape, less, more };
+    };
 
-  const out = new Map(),
+  const changed = new Set(), // the lower shapes that get another size
+    out = new Map(),
     change = ({ m, pts }) => out.get(m) ?? (out.set(m, { pts, less: [], more: [] }), out.get(m)),
+    put = ({ shape, less, more }) => {
+      const to = change(shape);
+      to.less.push(...less);
+      to.more.push(...more);
+    },
     // Which side of a rectangle goes through a point, if the number i of its coordinates counts
     sideAt = (box, p, i) => (Math.abs(p[i] - box[i]) < 1e-9 ? i : i + 2);
+  // The sides of a rectangle can only be moved if it is known what covers the others.
+  const [level, upright, slanted] = [[], [], []],
+    found = new Set();
+  for (const pile of piles) {
+    const { x, y } = edgeOf(pile.shapes[0], pile.at[0], s);
+    (!y ? level : !x ? upright : slanted).push(pile);
+  }
+  for (const pile of [...level, ...upright]) meetAll(pile, found);
   for (const shape of changed) {
     const { box, rest, pts } = shape;
     change(shape).pts = rest[0] < rest[2] && rest[1] < rest[3] ? pts.map((p) => [0, 1].map((i) => rest[sideAt(box, p, i)])) : [];
@@ -226,36 +415,21 @@ export function touching(marks, { s, area, opaque, apart }) {
   for (const edge of found) {
     // An edge that lies under another shape as a whole needs no strips.
     const { box, rest } = edge.shape;
-    if (box && inside(rest, sideAt(box, edge.on, edge.x ? 1 : 0), box) > 0) continue;
-    const to = side(edge),
-      whole = !edge.shape.m.lift && (edge.shape.solid ??= opaque(edge.shape.m)),
-      { less, more } = change(edge.shape);
-    const strips = (parts, to, add) => {
-      const all = [];
-      for (const [a, b, deep] of parts.sort((p, q) => p[0] - q[0])) {
-        const last = all.at(-1);
-        if (last && a <= last[1]) (last[1] = Math.max(last[1], b)), (last[2] = Math.min(last[2], deep));
-        else all.push([a, b, deep]);
-      }
-      for (const [a, b, deep] of all) {
-        // Slanted ends stay clear of the other edges, and what is taken off at two sides of a corner doesn't overlap.
-        const slope = Math.min(deep, (b - a) / 2);
-        add([point(edge, a), point(edge, a + slope, to * deep), point(edge, b - slope, to * deep), point(edge, b)], a, b);
-      }
-    };
-    // In the same path a strip goes along the edge in the other direction. So it adds to the shape on one side of the edge and
-    // takes off on the other.
-    const along = (strip) => less.push(edge.back ? strip.reverse() : strip);
-    if (edge.less) strips(edge.less, to, along);
-    if (edge.more)
-      strips(edge.more, -to, (strip, a, b) => {
-        // A piece of its own has to overlap the shape, or there would be a line between the two. It would also have a shadow of
-        // its own.
-        const deep = Math.min(WIDE / s, depth(edge, to)),
-          part = whole && thick(edge, to, a, b, deep);
-        if (part && part[1] - part[0] > b - a - 2 * deep) more.push([...strip, ...[[1, 0], [1, deep], [0, deep], [0, 0]].map(([i, h]) => point(edge, part[i], to * h))]);
-        else along(strip);
-      });
+    if (!box || inside(rest, sideAt(box, edge.on, edge.x ? 1 : 0), box) <= 0) put(stripsOf(edge));
   }
-  return out;
+  // All others only depend on the shapes on their line. If these are the same as in the last frame, so are the strips.
+  for (const pile of slanted) {
+    const { shapes, at } = pile,
+      kinds = shapes.map((x) => (x.kind = x.kind < 0 ? (solid(x) ? 1 : 0) + (x.m.lift ? 2 : 0) + (x.windows.length ? 4 : 0) : x.kind)),
+      all = known.get(shapes[0].pts),
+      was = (all.piles ??= new Map()).get(at[0]);
+    if (was && was.pts.length === at.length && at.every((v, i) => v === was.at[i] && shapes[i].pts === was.pts[i] && kinds[i] === was.kinds[i])) {
+      for (const { i, less, more } of was.strips) put({ shape: shapes[i], less, more });
+      continue;
+    }
+    const strips = [...meetAll(pile, new Set())].map(stripsOf);
+    strips.forEach(put);
+    all.piles.set(at[0], { pts: shapes.map((x) => x.pts), at, kinds, strips: strips.map(({ shape, less, more }) => ({ i: shapes.indexOf(shape), less, more })) });
+  }
+  return out.size ? out : null;
 }

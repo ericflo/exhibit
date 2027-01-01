@@ -2756,7 +2756,16 @@ function paperAt(marks, p, seen = 1, under = null) {
   }
   return under;
 }
-export const covers = (pts, [x, y]) => pts.reduce((is, [bx, by], i) => (([ax, ay]) => is !== (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax))(pts.at(i - 1)), false);
+export function covers(pts, [x, y]) {
+  let is = false,
+    a = pts[pts.length - 1];
+  for (let i = 0; i < pts.length; i++) {
+    const b = pts[i];
+    if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) is = !is;
+    a = b;
+  }
+  return is;
+}
 // What cuts a picture: the inside of closed shapes, or else a stencil of what these marks cover
 function cutter(marks) {
   const closed = (x) => x.m === "circle" || (x.m === "path" && (x.closed || x.fill));
