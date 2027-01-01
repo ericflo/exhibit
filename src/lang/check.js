@@ -534,8 +534,8 @@ export class Compiler {
       this.mine = mine;
     }
   }
-  // What a name is before the sentence below which it gets its first value. With x = yes on "word", it is no until then, and
-  // the other way round. A picture that is also shown before that sentence isn't there yet, and other values need a first one.
+  // What a name is before the sentence below which it gets its first value. With x = yes, it is no until then, and the other
+  // way round. A picture that is also shown before that sentence isn't there yet, and other values need a first one.
   begun(def, S) {
     const { name, a, below } = def,
       cued = a.k === "cue" && !a.goes && !a.how && !a.every && (a.cue?.text || a.wait),
@@ -545,9 +545,9 @@ export class Compiler {
       seen = (t) => t.k === "pic" || t.k === "text" || t.k === "never" || (t.k === "list" && seen(t.of));
     if (!cued) {
       if (t.k === "fn" || [...this.timed.values()].some((n) => ["range", "flow"].includes(n.k) && n.s >= a.s && n.e <= a.e)) return null;
-      if (!seen(t)) this.fail({ s: def.s, e: def.s + name.length }, `What is ${name} before this sentence?`, `It is already used above. Give it a first value there${t.k === "num" ? `, like ${name} = 0` : t.k === "list" ? `, like ${name} = []` : ""}.`);
+      if (!seen(t) && t.k !== "bool") this.fail({ s: def.s, e: def.s + name.length }, `What is ${name} before this sentence?`, `It is already used above. Give it a first value there${t.k === "num" ? `, like ${name} = 0` : t.k === "list" ? `, like ${name} = []` : ""}.`);
       const at = { id: of, s: def.s, e: def.e },
-        none = t.k === "text" ? { k: "text", parts: [""], raw: "", ...at } : t.k === "list" ? { k: "list", list: [], ...at } : { k: "block", defs: [], shown: [], keeps: [], whens: [], ...at };
+        none = t.k === "bool" ? { k: "not", a, ...at } : t.k === "text" ? { k: "text", parts: [""], raw: "", ...at } : t.k === "list" ? { k: "list", list: [], ...at } : { k: "block", defs: [], shown: [], keeps: [], whens: [], ...at };
       return this.onward(this.one(none, S), { ...at, k: "move", of, name, below, nameSpan: [def.s, def.s + name.length], op: [def.s, a.s], stops: [a], cue: { span: [def.s, def.s + name.length], to: 1, below } }, S);
     }
     if (seen(t)) return null;

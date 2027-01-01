@@ -266,7 +266,7 @@ one sentence.
   `x = ..3` gets there while the sentence is said. In `designs = [...designs, skip]`, the name on the right side is
   the list from before.
 - A name can have its first value below a sentence, although a picture above uses it. A text or a picture comes with that
-  sentence then. A range such as `0..1 on "read"` has its first value until it starts, and what becomes true at a word was
+  sentence then. A range such as `0..1 on "read"` has its first value until it starts, and what becomes true was
   false until then. A plain number needs a first value above, because nobody could tell what it was.
 
 If the picture shows words that are said, they don't have to be typed twice: in `"It has *four sides*."`, the stars mark
