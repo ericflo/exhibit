@@ -40,7 +40,11 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
   const prev = () => T[i - 1];
   const span = (s, e) => [base + s, base + e];
   // Ends where its last part does. That isn't always the last one that was read: see gather.
-  const node = (k, s, more = {}) => ({ k, id: ids.n++, s: base + s, e: Math.max(base + (prev()?.e ?? s), ...[more.a, more.body, more.yes].map((x) => x?.e ?? 0)), ...more });
+  const node = (k, s, more = {}) => {
+    let e = base + (prev()?.e ?? s);
+    for (const x of [more.a, more.body, more.yes, ...(more.args ?? []).map((x) => x.a)]) if (x?.e > e) e = x.e;
+    return { k, id: ids.n++, s: base + s, e, ...more };
+  };
   function bad(msg, hint, t = T[i]) {
     throw new Fault(msg, span(t.s, Math.max(t.e, t.s + 1)), hint);
   }

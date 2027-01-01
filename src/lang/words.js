@@ -153,20 +153,23 @@ function comment(src, d) {
   const end = src.indexOf("\n", d.e) < 0 ? src.length : src.indexOf("\n", d.e);
   const behind = /^\s*--\s*(.+)$/.exec(src.slice(d.e, end));
   if (behind) return behind[1].trim();
-  if (/^\n *[^\s-}]/.test(src.slice(end))) return "";
+  // Another line of the same block follows.
+  const after = /^\n( *)[^\s-}]/.exec(src.slice(end));
+  if (after && after[1].length >= d.s - src.lastIndexOf("\n", d.s - 1) - 1) return "";
   const above = [];
   const lines = src.slice(0, src.lastIndexOf("\n", d.s) + 1).split("\n").slice(0, -1);
   while (lines.length > 1 && /^\s*--/.test(lines.at(-1))) above.unshift(lines.pop().replace(/^\s*--\s*/, ""));
   return above.join(" ").trim();
 }
-// If a definition such as f(x) = x² is short, show it instead of "a function".
+// What stands in front of the =, and behind it if that is in the same line. Then f(x) = x² can be shown instead of "a function".
 function heading(src, { cases }) {
   const d = cases.find((d) => d.params.every((p) => p.k === "pname")) || cases[0];
   let e = d.nameSpan[1],
     depth = 0;
   do depth += src[e] === "(" ? 1 : src[e] === ")" ? -1 : 0;
   while (e++ < src.length && depth);
-  return { sign: squeeze(src.slice(d.s, e)), body: squeeze(src.slice(d.a.s, d.a.e)), d };
+  const body = src.slice(d.a.s, d.a.e);
+  return { sign: squeeze(src.slice(d.s, e)), body: body.includes("\n") ? null : squeeze(body), d };
 }
 // How a library function is written: turn(p, angle), or .turn(angle) when p came before it.
 function written(name, dotted) {
@@ -311,8 +314,9 @@ export function about(src, i, program = null) {
     const what = type || (["value", "part"].includes(own.kind) && (val || (d.a && good.types.get(d.a.id)))) || null;
     const is = what && what.k !== "fn" ? kind(what) : "";
     if (own.kind === "function") {
-      const { sign, body, d: at } = heading(src, own);
-      return tell(sign, comment(src, at) || (body.length < 70 ? "= " + body : "A function defined in this program."), { own: true, code: !comment(src, at) && body.length < 70, def: [at.s, at.e] });
+      const { sign, body, d: at } = heading(src, own),
+        short = body?.length < 70;
+      return tell(sign, comment(src, at) || (short ? "= " + body : "A function defined in this program."), { own: true, code: !comment(src, at) && short, def: [at.s, at.e] });
     }
     const more = { own: true, def: d.s != null ? [d.s, d.e] : undefined };
     if (own.kind === "input") return tell(base, `${is ? is + ", an input" : "An input"} of ${d.k === "def" ? d.name.replace(/\?$/, "") : "this function"}.`, more);

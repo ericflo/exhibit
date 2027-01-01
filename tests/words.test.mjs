@@ -49,6 +49,34 @@ test("all names in all programs have a tooltip", () => {
   }
   assert.ok(n > 3000);
 });
+test("the description of a function whose lines are below it", () => {
+  const src = `-- a title
+badge(s) =
+  -- as wide as three letters
+  w = 1 + 2
+  rect(w, 1)
+  s
+
+-- twice as high
+tall(x) = 2x
+
+thin(x) =
+  wide + y
+
+  -- what is left
+  y = 4 - x
+wide = 2
+
+badge("7")
+"{tall(3) + thin(1)}"`,
+    p = compile(src),
+    told = (s) => about(src, src.indexOf(s), p);
+  p.frame();
+  assert.deepEqual([told('badge("7")').sign, told('badge("7")').say], ["badge(s)", "A function defined in this program."]);
+  assert.equal(told("tall(3)").say, "twice as high");
+  assert.equal(told("w, 1").say, "A plain number."); // another line follows, so the comment can be about both
+  assert.equal(told("y\n\n").say, "what is left");
+});
 test("all library functions have a description", () => {
   for (const { items } of SECTIONS)
     for (const { name, sig, doc } of items) {

@@ -1,8 +1,11 @@
 // Blocks whose lines are indented instead of being in braces
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { execFileSync } from "node:child_process";
+import { ask } from "../src/lang/ask.js";
 import { parse } from "../src/lang/parse.js";
-import { film, marks, says, seen, texts, wrong } from "./help.mjs";
+import { flatten } from "../src/lang/run.js";
+import { compile, film, marks, says, seen, texts, wrong } from "./help.mjs";
 
 // What a program means, without the places where it is written
 const tree = (x) =>
@@ -127,6 +130,26 @@ test("below a sentence, a text is a picture, and next to it the next sentence", 
   assert.deepEqual(f.plan.shots.map((s) => s.words.join(" ")), ["One.", "Three."]);
   assert.deepEqual(texts(f.look(0.9)), ["Two"]);
   assert.equal(seen(f.look(f.start(1) + 1)).filter((m) => m.s === "Two").length, 0);
+});
+
+test("questions about what is in indented lines", () => {
+  // A pixel
+  const at = (src) => {
+    const p = compile(src);
+    p.frame();
+    const a = ask(p, flatten(p.frame()).find((m) => m.m === "gpu").i, [[0.3, 0.4]]);
+    return [a.result.map((x) => +x.toFixed(6)), a.rows];
+  };
+  const want = at("paint(p => { h = |p| / 2; mix(#red, #blue, h) })");
+  assert.equal(want[1][0].name, "h");
+  assert.deepEqual(at("paint p =>\n  h = |p| / 2\n  mix(#red, #blue, h)"), want);
+  assert.deepEqual(at("paint(p =>).at(0, 0)\n  h = |p| / 2\n  mix(#red, #blue, h)"), want);
+  assert.deepEqual(at("group\n  paint (p) =>\n    mix(#red, #blue, |p| / 2)")[0], want[0]);
+  // A name
+  const named = (src) => execFileSync(process.execPath, ["src/node/exhibit.js", "ask", "-", "x"], { input: src, encoding: "utf8" });
+  const steps = named("half(w) = w / 2\nx = { a = 3m; half(a) }");
+  assert.match(steps, /= half\(3 m\)\n {2}= 1\.5 m/);
+  assert.equal(named("half(w) = w / 2\nx =\n  a = 3m\n  half(a)"), steps);
 });
 
 test("errors in lines that are indented", () => {

@@ -222,7 +222,7 @@ test("the program beside a film follows the narrator", { skip }, async () => {
   // A sentence is marked together with what is below it, and also with the sentences before it if nothing is below it. The first
   // one of a scene is marked with the lines above it.
   for (const [sentence, first] of [
-    ["DeepSeek, Moonshot and Qwen", 'scene "The result" {'],
+    ["DeepSeek, Moonshot and Qwen", 'scene "The result"'],
     ["the same part of their AI", '"the same part of their AI models."'],
     ["Moonshot's saving goes from", '"to 7."'],
     ["to 11,", '"to 11,"'],

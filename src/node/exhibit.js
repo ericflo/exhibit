@@ -265,7 +265,8 @@ const commands = {
       // The explanation of a name is the explanation of its value. A dial or a flow has no steps to show, only a value.
       const root = (n) => (n.k === "tint" || (n.k === "dot" && n.name === "speed") ? root(n.a) : n);
       plainly = !!def && /^(num|range|flow)$/.test(root(def.a).k);
-      const what = def && !plainly ? src.slice(def.a.s, def.a.e) : q;
+      const value = def && !plainly ? src.slice(def.a.s, def.a.e) : q,
+        what = value.includes("\n") ? `{${value}\n}` : value; // in parentheses, only braces make a block
       if (def) name = def.name + " = ";
       for (const n of pictured(ast)) if (n.k !== "film") text = text.slice(0, n.s) + src.slice(n.s, n.e).replace(/[^\n]/g, " ") + text.slice(n.e);
       text = `${text.trimEnd()}\n`;

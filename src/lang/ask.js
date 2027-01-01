@@ -34,12 +34,13 @@ export function question(program, id, args) {
   for (const n of pictured(ast)) out = out.slice(0, n.s) + src.slice(n.s, n.e).replace(/[^\n]/g, " ") + out.slice(n.e);
   const given = args.map(point).join(", ");
   if (f.k === "name") return { src: `${out.trimEnd()}\n${f.name}(${given})?`, ask: `${f.name}(${given})?` };
-  // A function such as paint(p => …) has no name, so it gets one.
-  const text = src.slice(f.s, f.e);
-  const arrow = text.indexOf("=>");
-  if (arrow < 0) return null;
-  const params = text.slice(0, arrow).trim().replace(/^\(|\)$/g, "");
-  return { src: `${out.trimEnd()}\n${name}(${params}) = ${text.slice(arrow + 2).trim()}\n${name}(${given})?`, ask: `${name}(${given})?`, body: { from: out.trimEnd().length + `\n${name}(${params}) = `.length, to: f.s + arrow + 2 + (text.slice(arrow + 2).length - text.slice(arrow + 2).trimStart().length) } };
+  // A function such as paint(p => …) has no name, so it gets one. Its body can also be in the lines below.
+  if (f.k !== "lambda") return null;
+  const { body } = f,
+    params = src.slice(f.s, body.s).split("=>")[0].trim().replace(/^\(|\)$/g, ""),
+    head = `${out.trimEnd()}\n${name}(${params}) = `,
+    ask = `${name}(${given})?`;
+  return { src: `${head}${src.slice(body.s, body.e)}\n${ask}`, ask, body: { from: head.length, to: body.s } };
 }
 
 // Lets one program use the flows of another as they are now. The two have the same source text, so a flow

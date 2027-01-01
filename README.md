@@ -13,7 +13,7 @@ tries to prove it.
 
 [![A black hole. Gravity bends the light of the disk behind it up over the top.](docs/hole.png)](https://exhibitlang.com/play/#hole)
 
-This black hole is drawn by [17 lines of Exhibit](programs/hole.exhibit). For each pixel, the program
+This black hole is drawn by [15 lines of Exhibit](programs/hole.exhibit). For each pixel, the program
 follows a ray of light back from the camera while gravity bends it.
 
 An earlier version of the language had functions such as `planet()` and `prism()`. The pictures looked
