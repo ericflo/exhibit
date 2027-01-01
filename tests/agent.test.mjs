@@ -129,6 +129,20 @@ test("a line cuts a picture with its pen, a text with its letters, and a closed 
   assert.equal(cut('"I".bold.size(5)'), "110");
   assert.equal(cut("line((-4, 0), (4, 0)).pen(1).draw(0)"), "000");
 });
+test("a line that is 0 wide can't be seen", () => {
+  const at = (line) => red(line, [[-4.5, 0.5], [0, 0], [4.5, 0.5]]);
+  assert.equal(at("line((-5, 0), (5, 0)).pen(3)"), "111");
+  assert.equal(at("line((-5, 0), (5, 0)).pen(0)"), "000");
+  assert.equal(at("line((-5, 0), (5, 0)).pen(3).pen(0)"), "000");
+  assert.equal(at("circle(4.5).outline(0)"), "000");
+  // One that gets wider, and a shape without a line
+  assert.equal(at("line((-5, 0), (5, 0)).pen(0, 4)"), "011");
+  assert.equal(at("circle(3).pen(0)"), "010");
+  assert.equal(at("line((-5, 0, 0), (5, 0, 0)).pen(0).seen((from: (0, -20, 0), to: (0, 0, 0)))"), "000");
+  assert.equal(at("line((-5, 0, 0), (5, 0, 0)).seen((from: (0, -20, 0), to: (0, 0, 0))).pen(0)"), "000");
+  // It keeps its room.
+  assert.deepEqual(marks("frame(20, 20)\nrow(1) { line((0, 0), (4, 0)).pen(0); square(2) }").slice(1).map((m) => m.alpha), [0, 1]);
+});
 test("dashes have flat ends unless they should be round, and those without a length are dots", () => {
   const dashed = (how) => red(`line((-5, 0), (5, 0)).pen(2).dashed(${how})`, [[-4, 0], [-2.5, 0], [-1, 0], [0.5, 0]]);
   assert.equal(dashed("2, 4"), "1000");

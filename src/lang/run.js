@@ -1894,7 +1894,7 @@ export const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[
 // stretches it.
 // whole: as it will be when everything in it has appeared, which is how a picture is measured
 // open: what a camera sees stays a mark of its own, which can turn into what another camera sees
-export const PLAIN = { open: false, ink: null, fill: null, thick: 1, outline: false, dash: false, glow: false, bold: false, font: null, letter: 0, spaced: 0, leading: 0, align: null, pen: 0, tip: null, tube: false, z: 0, graph: undefined, on: null, whole: false, space: null, orbit: null };
+export const PLAIN = { open: false, ink: null, fill: null, thick: 1, outline: false, dash: false, glow: false, bold: false, font: null, letter: 0, spaced: 0, leading: 0, align: null, pen: null, tip: null, tube: false, z: 0, graph: undefined, on: null, whole: false, space: null, orbit: null };
 
 const unitTail = (u) => (u === "°" || u === "%" ? u : " " + u);
 // Round numbers between two ends, in the unit that is printed.
@@ -2152,6 +2152,8 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   if (marks.lost) out.lost = new Set([...(out.lost || []), ...marks.lost]);
   return out;
 }
+// A line that is 0 wide can't be seen, but it still takes its room.
+const unseen = (x, st) => st.pen === 0 && st.tip == null && !x.fill && (x.m === "path" || x.m === "circle");
 // What a style adds to the one around it
 const worn = (pic, st) => ({
   ...st, ink: pic.ink ?? st.ink, fill: pic.ink ? null : st.fill, thick: st.thick * (pic.thick ?? 1),
@@ -2244,7 +2246,7 @@ function layOut(pic, m, st, out) {
     case "seen": {
       // A pen or a size that is set around it is in the units of the flat picture, and those inside are in units of space.
       const { i, eye, half: size, page } = pic,
-        of = flatten(pic.a, ID, { ...st, open: false, pen: 0, letter: 0, z: 0, on: null, graph: undefined, space: FLOOR }),
+        of = flatten(pic.a, ID, { ...st, open: false, pen: null, letter: 0, z: 0, on: null, graph: undefined, space: FLOOR }),
         scene = { m: "scene", i, ...within(st.via, pic), of, eye: { ...eye, from: orbited(eye.from, eye.to, st.orbit) }, at: m, size, page, st, alpha: 1, thick: 1 };
       if (st.open && !st.space) return put(out, scene), out;
       const all = photographed(scene);
@@ -2622,6 +2624,7 @@ function layOut(pic, m, st, out) {
     runs.filter((pts) => pts.length > 1).forEach((pts, j) => put(out, { ...f, pts, k: `${f.k}~${j}` }));
     return out;
   }
+  if (unseen(f, st)) f.alpha = 0;
   // Some lines are drawn as shapes. In space this is done when it is known how wide they are in the picture.
   const shape = !f.fill && !f.head && (f.tip != null || f.tube || (f.pen && f.dash?.[4])) && (f.pts?.[0] ?? f.p).length === 2;
   if (shape) for (const x of drawnOut(f)) put(out, x);
@@ -2771,6 +2774,7 @@ function photographed({ of, eye, at, size, page, st, alpha, lift }) {
     x.thick *= s;
     x.view = view;
     if (st.pen && (x.m === "path" || x.m === "circle") && !x.fill && !x.pen) x.pen = st.pen * x.thick;
+    else if (unseen(x, st) && !x.pen) x.alpha = 0;
   }
   return lift || alpha < 1 ? whole(all, alpha, lift && { lift }) : all;
 }
