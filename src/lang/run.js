@@ -3497,7 +3497,7 @@ function matched(A, B, film) {
         j = list && list[++list[0]];
       if (j === undefined || !list) return true;
       gone.add(j);
-      pairs.push([A[i], B[j], j, same]);
+      pairs.push([A[i], B[j], j, same, i]);
       return false;
     });
     restB = restB.filter((j) => !gone.has(j));
@@ -3537,12 +3537,24 @@ function matched(A, B, film) {
   if (both.size) match((x) => both.get(x), true);
   const before = pairs.length;
   match(look, true);
-  // What two calls of a function have drawn goes together, if a loop in it does.
+  // What two calls of a function have drawn goes together, if a loop in it does. So does what the function has from others, like
+  // the wheels of a car: it stands next to the rest in both pictures, and the same lines have drawn it.
   const along = (calls, names = new Map()) => {
+    const line = (x) => `${x.i}|${x.k}|${family(x)}`,
+      from = pairs.length;
     for (const [a, b] of new Map(calls))
       for (const [X, rest, w] of [[A, restA, a], [B, restB, b]])
-        for (const i of rest) if (X[i].w === w && !names.has(X[i])) names.set(X[i], `${a}|${X[i].i}|${X[i].k}|${family(X[i])}`);
+        for (const i of rest) if (X[i].w === w && !names.has(X[i])) names.set(X[i], `${a}|${line(X[i])}`);
     match((x) => names.get(x), true);
+    const free = [restA, restB].map((rest) => new Set(rest)),
+      beside = new Map();
+    for (const [, , j, , i] of pairs.slice(from))
+      for (const step of [-1, 1])
+        for (let p = i + step, q = j + step; free[0].has(p) && free[1].has(q) && line(A[p]) === line(B[q]) && !strangers(A[p], B[q]); p += step, q += step) {
+          free[0].delete(p), free[1].delete(q);
+          beside.set(A[p], p).set(B[q], p);
+        }
+    if (beside.size) match((x) => beside.get(x), true);
   };
   const stay = new Map();
   for (const [a, b] of pairs.slice(before)) if (a.k && a.i === b.i && a.w !== b.w) stay.set(a.w, [b.w, (stay.get(a.w)?.[1] ?? 0) + 1]);

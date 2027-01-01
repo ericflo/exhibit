@@ -1190,3 +1190,30 @@ film by push in 1s {
   const both = at(plan.shots[1].start + 0.5);
   assert.deepEqual([both(-45, 0), both(-20, 0), both(20, 0), both(45, 0)], [[0.1, 0.1, 0.1], [1, 1, 1], [0, 0, 0], [1, 0.9, 0.9]]);
 });
+
+test("what a function has from others goes along when its picture turns into another one", () => {
+  const f = film(`wheel = circle(20) #black
+car = {
+  box(200, 60) #red
+  wheel.at(-60, -30)
+  box(20, 30).at(40k - 80, 50) #sky for k in 1..3
+  wheel.at(60, -30)
+}
+small = car.scale(0.5)
+film {
+  frame(400, 300)
+  scene "One" {
+    "This is a car."
+      car.at(0, 10)
+  }
+  scene "Two" by mix {
+    "And these are two."
+      small.at(-90, 0)
+      small.at(90, 0)
+  }
+}`);
+  // In the middle of the change, the wheels are on their way to those of the first small car. The second one is still coming in.
+  const wheels = all(f.look(f.start(1) + 0.35)).filter((m) => m.m === "circle" && m.alpha === 1);
+  assert.equal(wheels.length, 2);
+  for (const m of wheels) assert.ok(m.r > 11 && m.r < 19, `${m.r}`);
+});
