@@ -256,6 +256,7 @@ export function joinsOf(marks, cam, how, whole = places(cam, how).wholes(marks)[
 //   dense   whether nothing can be seen through such a pattern
 //   sheets  gives a canvas for marks that are drawn as one picture
 //   shutters  has the film for each open shutter (see shutter.js), and at is the part of the canvas that they are for
+//   close   how far a line may pass from a point that it leaves out
 export function drawMarks(ctx, marks, cam, how) {
   const { theme, unit, hot, snug, frame, boxes, tone, sheets, small = crowd(marks) } = how;
   ctx.lineCap = "round";
@@ -429,7 +430,7 @@ export function drawMarks(ctx, marks, cam, how) {
       if (!m.fill) line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)), () => [ring(spot(m.p), Math.max(0, m.r * s))]);
       else if (plain) (ctx.fillStyle = color), ctx.fill();
       if (m.light && (!pattern || m.paint.ball === 1)) glossy(ctx, px(m.p[0]), py(m.p[1]), m.r * s, m.light, ink, m.alpha, !!pattern);
-    } else if (m.m === "path") path(ctx, m, ink, color, px, py, pen || Math.max(0.35, w * Math.max(0.08, m.thick)), line, pen ? 5 * pen : unit * 0.03, joins?.get(m));
+    } else if (m.m === "path") path(ctx, m, ink, color, cam, px, py, pen || Math.max(0.35, w * Math.max(0.08, m.thick)), line, pen ? 5 * pen : unit * 0.03, how.close ?? 0, joins?.get(m));
     else if (m.m === "plate") {
       const r = edges(m);
       if (r) {
@@ -604,7 +605,64 @@ export function dashes(pts, closed, [on, off], from) {
 // to draw something a million pixels away, such as the corners of a floor that goes on behind the camera.
 const FAR = 1e5,
   nearby = (pts) => [[1, 0], [-1, 0], [0, 1], [0, -1]].reduce((pts, [a, b]) => cutoff(pts, ([x, y]) => FAR - a * x - b * y), pts);
-function path(ctx, m, ink, color, px, py, width, line, head, { pts, less, more } = m) {
+// Goes along some points of a picture on the canvas: from number i of pts up to number end. Points that the line passes closer than
+// close are left out. Returns whether all of them are near the canvas.
+function trace(ctx, pts, i, end, { s, x: X, y: Y }, close) {
+  // The line comes from (x, y). In all directions between (a, b) and (c, d) it passes the points up to (u, v) closely enough. far is the
+  // square of the distance to that one.
+  let x = X + pts[i][0] * s,
+    y = Y - pts[i][1] * s,
+    u = x,
+    v = y,
+    far = 0,
+    a = 0,
+    b = 0,
+    c = 0,
+    d = 0,
+    open = false,
+    last = 0, // the square of the length of the last step
+    near = x < FAR && x > -FAR && y < FAR && y > -FAR;
+  const one = i + 1 === end;
+  ctx.moveTo(x, y);
+  while (++i < end) {
+    const p = pts[i],
+      U = X + p[0] * s,
+      V = Y - p[1] * s;
+    if (!(U < FAR && U > -FAR && V < FAR && V > -FAR)) near = false;
+    let dx = U - x,
+      dy = V - y,
+      way = dx * dx + dy * dy;
+    // One sees it if the straight side of a card moves, so it keeps its ends. It is much longer than the steps around a corner.
+    const step = (U - u) ** 2 + (V - v) ** 2,
+      side = Math.max(step, last) > Math.max(9 * Math.min(step, last), (80 * close) ** 2);
+    if (side ? u !== x || v !== y : open && (way < far || a * dy < b * dx || d * dx < c * dy)) {
+      ctx.lineTo(u, v);
+      dx = U - u;
+      dy = V - v;
+      way = dx * dx + dy * dy;
+      x = u;
+      y = v;
+      open = false;
+    }
+    if (way > close * close) {
+      const k = close / Math.sqrt(way),
+        e = dx + dy * k,
+        f = dy - dx * k,
+        g = dx - dy * k,
+        h = dy + dx * k;
+      if (!open || a * f > b * e) (a = e), (b = f);
+      if (!open || d * g > c * h) (c = g), (d = h);
+      open = true;
+    }
+    last = step;
+    far = way;
+    u = U;
+    v = V;
+  }
+  if (!one) ctx.lineTo(u, v);
+  return near;
+}
+function path(ctx, m, ink, color, cam, px, py, width, line, head, close, { pts, less, more } = m) {
   if (!pts.length) return;
   if (m.trail && (pts.length > 8 || m.trail !== true)) {
     // A trail fades from its newest part to its oldest.
@@ -625,22 +683,22 @@ function path(ctx, m, ink, color, px, py, width, line, head, { pts, less, more }
     ctx.lineCap = "round";
     return;
   }
-  const cuts = m.cuts && new Set(m.cuts),
-    loop = m.closed && !m.fill; // What is filled is closed anyway, and saying so takes long if there are hundreds of outlines.
-  let far = false;
+  const loop = m.closed && !m.fill; // What is filled is closed anyway, and saying so takes long if there are hundreds of outlines.
+  let near = true;
   ctx.beginPath();
-  for (let i = 0; i < pts.length; i++) {
-    const x = px(pts[i][0]),
-      y = py(pts[i][1]);
-    if (!i || cuts?.has(i)) (loop && i && ctx.closePath()), ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-    far ||= x > FAR || x < -FAR || y > FAR || y < -FAR;
+  for (let n = 0, from = 0; from < pts.length; n++) {
+    const to = m.cuts?.[n] ?? pts.length;
+    if (to > from) near = trace(ctx, pts, from, to, cam, m.dash ? 0 : close) && near;
+    if (loop) ctx.closePath();
+    from = to;
   }
-  if (loop) ctx.closePath();
   const spot = (p) => [px(p[0]), py(p[1])],
     piece = (pts) => pts.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))),
     all = () => loops({ pts, cuts: m.cuts }).map((l) => l.map(spot));
-  if (far && m.fill) ctx.beginPath(), all().forEach((l) => piece(nearby(l)));
+  if (!near) {
+    ctx.beginPath();
+    for (const l of all()) piece(m.fill ? nearby(l) : l), loop && ctx.closePath();
+  }
   less?.forEach((l) => piece(l.map(spot)));
   if (m.fill) {
     ctx.fillStyle = color;

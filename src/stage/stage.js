@@ -100,6 +100,7 @@ export class Stage {
     this.missed = 0; // how many frames it has waited for its turn
     this.orbit = [0, 0, 1];
     this.lean = [0, 0]; // how far to shift a view sideways and up, as a fraction of the canvas
+    this.close = 0.05; // how far a line may pass from the points that it leaves out, in pixels of the canvas
     canvas.__stage = this;
     this.size();
     if (typeof ResizeObserver === "function") (this.ro = new ResizeObserver(() => this.size() && this.again())).observe(canvas);
@@ -420,7 +421,7 @@ export class Stage {
       else cam.set((view[0] + view[2]) / 2, (view[1] + view[3]) / 2, cam.s * Math.max(w / a, h / b), w, h);
       if (gpuMark) marks = marks.map((m) => (m === gpuMark ? this.framed(m, at) : m));
     } else cam.fit(this.box, w, h, gpuMark ? 0 : this.pad * Math.min(w, h));
-    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, tone: (ctx, ...of) => this.tone(ctx, of), tones: (all) => this.tones(all), sheets, shutters: this.shutters, at, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
+    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, close: (this.close ?? 0) / this.dpr, tone: (ctx, ...of) => this.tone(ctx, of), tones: (all) => this.tones(all), sheets, shutters: this.shutters, at, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
   }
   // The color of a mark that is computed for each point, as a pattern for the canvas. The camera is that of the stage, unless the mark
   // belongs to a picture that a shader reads. k is the number of pixels for each of its units, and see is what it sees.
