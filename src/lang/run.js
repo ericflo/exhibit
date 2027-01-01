@@ -892,7 +892,7 @@ export class Runtime {
   align = (a, k) => ({ m: "style", a: renewed(a, "align"), align: min(1, max(0, k)) });
   boxed(i, a, pad, corner) {
     const box = (a) => this.leaf("boxed", i, { a, pad, corner }),
-      p = bare(a),
+      p = content(a),
       rows = p.m === "part" && p.s != null && rowsOf(p, raw(p.a).filter((x) => x.m === "text"));
     if (!(rows?.length > 1)) return box(a);
     // Words that go over the end of a line get a box in each of these lines.
@@ -900,7 +900,7 @@ export class Runtime {
     let told = 0;
     const items = rows.map(({ nth, span, s }) => {
       this.k = `${k0}/${nth}`;
-      return box(dress(a, { nth, span, s: undefined, said: p.said?.slice(told, (told += wordsOf(s).length)) }));
+      return box(content(a, { nth, span, s: undefined, said: p.said?.slice(told, (told += wordsOf(s).length)) }));
     });
     this.k = k0;
     return this.many(items);
@@ -1880,8 +1880,30 @@ export const BLEND = 0.7,
 // The distance between two lines of text, if .leading doesn't change it
 const LINE = 1.36;
 const styled = (p) => DRESS.has(p.m) || ["xf", "fit", "seen", "tilt", "raised", "facing"].includes(p.m);
-// Applies a function to each part of a picture, inside of what changes its place or its style
-const parts = (p, f) => (p.m === "group" || p.m === "row" ? { ...p, items: p.items.map((x) => parts(x, f)) } : styled(p) ? { ...p, a: parts(p.a, f) } : p.m === "fitted" ? { ...p, of: f(p.of) } : f(p));
+// Applies a function to each part of a picture, inside of what changes its place or its style. What comes by a motion is
+// measured where it will be, so it knows its picture twice, and both are changed in the same way.
+const parts = (p, f) => {
+  if (p.m === "group" || p.m === "row") return { ...p, items: p.items.map((x) => parts(x, f)) };
+  if (p.m === "enter" && p.whole && swap(p.a, p.whole, null) !== p.a) {
+    const whole = parts(p.whole, f);
+    return { ...p, whole, a: swap(p.a, p.whole, whole) };
+  }
+  return styled(p) ? { ...p, a: parts(p.a, f) } : p.m === "fitted" ? { ...p, of: f(p.of) } : f(p);
+};
+// A picture with one that is somewhere in it replaced by another
+function swap(p, one, other) {
+  if (p === one) return other;
+  if (p.a?.m) return ((a) => (a === p.a ? p : { ...p, a }))(swap(p.a, one, other));
+  const items = p.items?.map((x) => swap(x, one, other));
+  return items?.some((x, i) => x !== p.items[i]) ? { ...p, items } : p;
+}
+// The one thing that is in a picture, inside of what changes its place or its style. more: the picture with something changed
+// about this thing
+function content(p, more) {
+  if (styled(p)) return more ? { ...p, a: content(p.a, more) } : content(p.a);
+  if ((p.m === "group" || p.m === "row") && p.items.length === 1) return more ? { ...p, items: [content(p.items[0], more)] } : content(p.items[0]);
+  return more ? { ...p, ...more } : p;
+}
 const single = (p) => (p.m === "group" || p.m === "row" ? p.items.length === 1 && single(p.items[0]) : !styled(p) || single(p.a));
 // The same for the parts that come one after the other: the items of a list, or the lines of a block, a row or a column. If
 // there is only one, it is the whole picture with its box and its place.
@@ -2179,14 +2201,14 @@ function layOut(pic, m, st, out) {
         const from = out.length,
           low = out.level ?? 0;
         // On some words of a text, it is a marker, and goes as far as the narrator has said them.
-        if (from > at && bare(pic.a).m === "part") {
+        if (from > at && content(pic.a).m === "part") {
           const long = hypot(m[0], m[1]) || 1,
             far = st.whole ? 1 : told(words);
           if (far <= 0) return (out.length = at), out;
           if (far < 1) {
             const wide = b[2] - b[0];
             out[at].pts = upTo(out[at].pts, [m[0] / long, m[1] / long], (far * wide + side) / (wide + 2 * side));
-            if (!st.rim) add(whole(flatten(dress(pic.a, { said: null }), m, on), 1, { clip: [out[at].pts] }, true), out);
+            if (!st.rim) add(whole(flatten(content(pic.a, { said: null }), m, on), 1, { clip: [out[at].pts] }, true), out);
             out[at].holds = out.length - from;
             return out;
           }
@@ -2200,12 +2222,12 @@ function layOut(pic, m, st, out) {
       }
       // Text without a frame has a size on screen, so the edges of its box are computed when it is drawn.
       const plate = { m: "plate", i: pic.i, ...within(st.via, pic), ink: st.ink, alpha, thick: st.thick * scaleOf(m), line: st.outline, dash: st.dash };
-      const far = bare(pic.a).m === "part" && !st.whole ? told(words) : 1;
+      const far = content(pic.a).m === "part" && !st.whole ? told(words) : 1;
       if (far <= 0) return out;
       put(out, plate);
       const from = out.length,
         low = out.level ?? 0;
-      flatten(far < 1 ? dress(pic.a, { said: null }) : pic.a, m, on, out);
+      flatten(far < 1 ? content(pic.a, { said: null }) : pic.a, m, on, out);
       sink(out, from, low);
       plate.of = out.slice(from);
       if (st.rim) out.length = from; // only its box has an edge

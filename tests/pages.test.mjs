@@ -487,6 +487,22 @@ test("a line of a title can begin with its verb, and a part with its own color s
   const broken = (text) => texts(marks(`frame(1000, 1000)\n"${text}".size(80).wrap(width: 800)`)).join(" / ");
   assert.deepEqual(["5 hours after 9 pm is 2 am", "We were wrong nine times in ten", 'We were wrong {"nine times in ten" #red}'].map(broken), ["5 hours after 9 pm / is 2 am", "We were wrong nine / times in ten", "We were wrong / nine times in ten"]);
 });
+test("words over two lines get a box in each of them, wherever they stand", () => {
+  const defs = 't = "one two three four five six seven eight nine ten".wrap(20).size(50)\nmoved(words) = { p = t.part(words); p.at(30, 40) }',
+    some = '"four five six seven"',
+    wide = (body) => boxes(marks(`frame(1000, 1000, 50)\n${body}\n${defs}`)).map(([a, , b]) => Math.round(b - a));
+  const want = wide(`t.part(${some}).boxed(4, 1)`);
+  assert.equal(want.length, 2);
+  for (const body of [`t.part(${some}).at(30, 40).boxed(4, 1)`, `moved(${some}).boxed(4, 1)`, `{ t.part(${some}) }.boxed(4, 1)`, `t.part(${some}).boxed(4, 1).at(30, 40)`]) assert.deepEqual(wide(body), want, body);
+  // As markers they are as long as what has been said.
+  for (const body of [`t.part(${some}).boxed(4, 1).spoken`, `moved(${some}).boxed(4, 1).spoken`]) {
+    const f = film(`frame(1000, 1000, 50)\n${defs}\nfilm { scene "One" {\n${body}\n"Some words before them."\n"Then four five six seven."\n} }`),
+      at = (t) => boxes(f.look(t)).map(([a, , b]) => Math.round(b - a));
+    assert.deepEqual([at(f.start(1) - 0.1), at(f.start(1) + 3)], [[], want], body);
+    const half = at(f.word("five") + 0.3);
+    assert.ok(half[0] === want[0] && half[1] < want[1], body);
+  }
+});
 test("a line of a page goes on below if it is too long", () => {
   const page = (body) => seen(marks(`frame(1000, 1000, 50)\n${body}`)).filter((m) => m.m === "text"),
     long = '"Three labs redesigned the same part of their models."';

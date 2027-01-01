@@ -964,6 +964,17 @@ test("the time since a word of a text that appears as it is said", () => {
     assert.equal(full(f.word(w) - LEAD + 0.11), i + 1, w);
   });
 });
+test("a text that comes by a motion knows when its words are said", () => {
+  const ball = (title) => {
+    const f = film(`frame(1000, 1000, 50)\ntitle(s) = s.size(50) by rise\nplain(s) = s.size(50)\nfall(p, y = 300..0 in 0.5s) = p.at(0, y)
+    withBall(s, word) = { s; circle(20 * clamp(since(s.part(word)) / 0.1s, 0, 1)) }
+    film { "Each word gets a ball." ${title} }`);
+    return ["word", "gets", "ball"].map((w) => seen(f.look(f.word(w) + 0.05)).find((m) => m.m === "circle")?.r ?? 0);
+  };
+  const want = ball('plain("Each word gets a ball").spoken.withBall("gets")');
+  assert.ok(want[0] === 0 && want[1] > 9 && want[2] === 20, want);
+  for (const title of ['title("Each word gets a ball").spoken.withBall("gets")', '("Each word gets a ball".size(50) by fall).spoken.withBall("gets")', '{ title("Each word gets a ball") }.spoken.withBall("gets")']) assert.deepEqual(ball(title), want, title);
+});
 test("loops over the same numbers in two lines have the same things", () => {
   const f = film(`bar(n, wide) = rect(wide, 14n)
   film {
