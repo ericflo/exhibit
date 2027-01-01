@@ -42,7 +42,7 @@ film by fromTop in 0.34s {
       writes("Let's explore the repository.") until "the same job"
       writes(plan) on "the same job" until "killed" + 0.2s
     "but this one never saved what it was doing."
-      title("It never saves\nwhat it’s doing")
+      title("It never saves\nwhat it’s doing") until "started over"
     "Every time we killed it,"
       ended = 0..1 on "killed" in 0.3s
     "it started over. “Let's explore the repository.”"

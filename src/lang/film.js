@@ -58,6 +58,7 @@ P.x_film = function (n, S) {
       come: come ? `{ ${this.manner(come, T, pic("*"))} }` : was.come,
       go: go ? (go.cue.rest ? null : `{ ${this.manner(go, T, pic("*"))}${go.cue.wait ? `wait: ${this.js(this.number(go.cue.wait, T, TIME))}, ` : ""} }`) : was.go,
       stay: go ? go.cue.rest && go : was.stay,
+      next: go ? !!go.cue.next : was.next,
     }),
     code = ({ come, go }) => (come || go ? `[${come ?? "null"}, ${go ?? "null"}]` : ""),
     ways = usual(n.ways ?? {}, inner);
@@ -101,8 +102,10 @@ P.x_film = function (n, S) {
       const log = new Set(),
         below = [n, scene].flatMap((x) => [...x.defs, ...(x.moves ?? [])]).filter((x) => x.below === shot.s),
         turns = !!shot.goesOn || below.some((x) => this.sooner.has(x)),
-        // Below a sentence with x = 3 and no picture, everything stays except for what goes until next.
-        goes = turns ? last.filter((x) => this.goesNext(x, T)) : [],
+        // Below a sentence with x = 3 and no picture, everything stays except for what goes until next. If that is said for
+        // all pictures, the ones that show x stay as well.
+        names = new Set(below.map((x) => x.name)),
+        goes = turns ? last.filter((x) => this.goesNext(x, T) ?? (mine.next && !this.shows(x, names, T))) : [],
         rest = goes.length ? last.filter((x) => !goes.includes(x)) : null,
         nodes = shot.adds ? [...kept, ...shot.shown] : shot.shown.length ? joined(shot.shown, kept, last, (n) => this.text(n)) : rest ? (rest.length ? rest : [nothing(shot.say)]) : [],
         pic = drawn(nodes, T, log, staying[i].leaving),
@@ -139,7 +142,8 @@ function going(x) {
   while (x && !x.goes) x = x.k === "for" ? x.body : x.k === "if" ? x.no?.none && x.yes : ["cue", "tint"].includes(x.k) && x.a;
   return x || null;
 }
-// Whether a line goes with the next sentence. It can say so itself, or the picture or the function that it names does.
+// Whether a line goes with the next sentence. It can say so itself, or the picture or the function that it names does. If
+// nothing says when it goes, this is undefined.
 P.goesNext = function (x, S, known = new Set()) {
   const own = going(x);
   if (own) return !!own.cue.next;
@@ -147,12 +151,28 @@ P.goesNext = function (x, S, known = new Set()) {
   if (x?.k === "block" && x.shown.length === 1) return this.goesNext(x.shown[0], S, known);
   const n = x && called(x)?.n,
     name = n?.k === "call" ? n.fn.name : n?.name;
-  if (!name || known.has(name)) return false;
+  if (!name || known.has(name)) return;
   known.add(name);
   let b = null;
   for (let s = S; s && !b; s = s.up) b = s.vars.get(name);
   const a = b?.def?.a ?? b?.val?.t.def?.clauses[0].body;
-  return !!a && this.goesNext(a, b.scope ?? S, known);
+  if (a) return this.goesNext(a, b.scope ?? S, known);
+};
+// Whether a line shows the value of one of these names, also by what it calls
+P.shows = function (x, names, S, known = new Set()) {
+  if (!x || typeof x !== "object" || !names.size) return false;
+  if (x.k === "name" && names.has(x.name)) return true;
+  const name = { name: x.name, dot: x.name, call: x.fn?.name }[x.k];
+  if (name && !known.has(name)) {
+    known.add(name);
+    let b = null;
+    for (let s = S; s && !b; s = s.up) b = s.vars.get(name);
+    const scope = b?.scope ?? S;
+    if (this.shows(b?.def?.a, names, scope, known)) return true;
+    // The inputs of a function can have the same names.
+    for (const { params, body } of b?.val?.t.def?.clauses ?? []) if (this.shows(body, new Set([...names].filter((n) => !params.some((p) => p.name === n))), scope, known)) return true;
+  }
+  return Object.values(x).some((y) => this.shows(y, names, S, known));
 };
 // Which of these lines leave at a word, as { its number: the id of its cue }
 P.passing = function (nodes) {

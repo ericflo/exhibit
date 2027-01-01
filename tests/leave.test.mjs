@@ -260,3 +260,30 @@ test("until next also ends with a sentence that only changes a value", () => {
   }`);
   assert.deepEqual([h.start(1) - 0.01, h.start(1) + 1].map((t) => circles(h.look(t)).map((m) => Math.round(m.r)).sort()), [[20, 32, 60], [20]]);
 });
+test("pictures until next also ends with a sentence that only changes a value", () => {
+  for (const [film1, scene] of [["pictures until next", ""], ["", "pictures until next"]]) {
+    const f = film(`film { ${film1}
+    scene "One" { ${scene}
+      n = 0
+      dot((n, 100))
+      "Here are three balls."
+        circle(60); circle(30).at(200, 0) until end; circle(20).at(-200, 0) until "number"
+      "Only the number changes."
+        n = ..9 in 0.5s
+      "And only words."
+    } }`);
+    assert.deepEqual([f.start(1) - 0.01, f.word("number") - LEAD - 0.01, f.start(2) + 1].map((t) => circles(f.look(t)).map((m) => Math.round(m.r))), [[20, 60, 30], [20, 30], [30]]);
+  }
+  // What shows the value stays, also if a function or another name uses it. An input of the same name is something else.
+  const g = film(`film { pictures until next
+    n = 0
+    half = n / 2
+    ball = circle(20).at(-200, n)
+    coin(n) = circle(n).at(300, 0)
+    "Here are four balls."
+      circle(10).at(n, 0); ball; circle(half + 30).at(200, 0); coin(40)
+    "Only the number changes."
+      n = 9
+  }`);
+  assert.deepEqual([g.start(1) - 0.01, g.start(1) + 1].map((t) => circles(g.look(t)).map((m) => Math.round(m.r))), [[20, 10, 30, 40], [20, 10, 35]]);
+});
