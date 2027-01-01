@@ -8,22 +8,25 @@ font("Jost Bold", 62)
 
 film by passing in 0.8s {
   road
+  subtitles
 
   scene "Two buses" {
     paper(red, cream)
+    minute = 6
+    view = wholeStreet
+    street(minute).seen(view)
 
-    "You wait eighteen minutes\nfor a bus,"
-      street(minute)
-      minute = 6..17 on "wait" in 1.3s
+    "You wait eighteen minutes for a bus,"
+      minute = 17 on "wait" in 1.3s
     "and then you get two."
       minute = 18 in 0.6s
       minute = 19 on "two" in 0.9s
     "The first one's packed,"
-      street(minute).closeUp(firstBus)
-      headline(9, "people", 460).at(246, 0) by pop
+      view = closeTo(firstBus)
+      headline(9, "people", right, size: 460) by pop
     "and the second one's almost empty."
-      street(minute).closeUp(secondBus)
-      headline(1, "person", 460) by pop
+      view = closeTo(secondBus)
+      headline(1, "person", size: 460) by pop
   }
 
   scene "The name" by mix {
@@ -32,7 +35,7 @@ film by passing in 0.8s {
     "This happens a lot because of something called"
       street(-1..19 in 2s) until next by cut
     "the inspection paradox."
-      + title.shutter(0.05s) until next by slide(left) in 0.6s
+      + title until next by slide(left) in 0.6s
     "It's also why"
       yourFriends by slide(top)
     "your friends probably have more friends than you do."
@@ -41,23 +44,22 @@ film by passing in 0.8s {
 
   scene "Two and eighteen" {
     paper(cream, black)
+    minute = 0
+    wide = 160  -- a minute on the timeline
     timeline(minute, wide) until "So"
 
     "At this stop,"
-      busStop.scale(1.72) until next by slide(top) in 0.5s
+      theStop until next by slide(top) in 0.5s
     "buses come in pairs, two minutes apart,"
-      minute = 0..1 on "come" in 0.8s
+      minute = 1 on "come" in 0.8s
       minute = 2 on "two" in 0.8s
-      inMinutes(ceil(minute), 330).at(right: 270, y: 480) on "come" #blue
     "and then there's nothing for eighteen minutes."
       minute = 20 on "nothing" in 1.6s
-      wide = 160..45 in 0.7s
-      inMinutes(2, 128).at(left, 200) #blue
-      inMinutes(ceil(minute - 2), 330).at(right: 410, y: 370) on "nothing" #red
-    "So the average gap between buses"
-      standing(gaps..even after 0.4s in 0.6s) by grow
-      "average gap".heavy(150).at(0, 700).spoken
-      "between buses".size(100).at(0, 565).spoken
+      wide = 45
+    "So the *average gap between buses*"
+      spacing = gaps..even after 0.4s in 0.6s
+      asBlocks(spacing) by grow
+      topic(said).spoken
     "is ten minutes."
       + tenAndTen
   }
@@ -67,72 +69,77 @@ film by passing in 0.8s {
 
     "Say you show up at a random time."
       kerb(gaps)
-      you.scale(3).at(randomPlace)
+      youShowUp
     "How long do you think you'll wait, on average?"
-      gauge(guess)
-      yourGuess
+      waiting = yourGuess
+      gauge(waiting) until end
+      guessing
     "If the buses were evenly spaced,"
-      gauge(0)
-      timetable(gaps..even)
+      waiting = 0
+      spacing = gaps..even
+      timetable(spacing) until end
     "it would be five minutes,"
-      gauge(wait(even))
-      timetable(even)
-      answer(wait(even)) on "five"
+      waiting = wait(even)
+      answer(waiting) on "five" until "With these"
     "half of ten."
-      + half
+      halfOfTen until next
     "With these gaps,"
-      gauge(wait(even))
-      timetable(even..gaps)
-    "it's {wait(gaps) as 0.0}."
-      gauge(wait(gaps))
-      timetable(gaps)
-      answer(wait(gaps))
+      spacing = gaps
+    "it's 8.2."
+      waiting = wait(gaps)
+      answer(waiting)
   }
 
   scene "A thousand people" by mix {
     paper(black, cream)
+    sent = 0
     kerb(gaps)
-    crowd(fallen)
-    big(landed(inShort, fallen), "in the\nshort gap", 96).at(-428, 650) until "So"
+    crowd(sent)
+    inShortGap(sent) until "So"
     simulated("1,000 people, random times")
 
-    "Let's send a thousand people\nhere at random times."
-      fallen = 0..32 on "thousand" in 6.4s
-      headline(landed(inLong, fallen), "in the long gap").at(70, 0)
+    "Let's send a thousand people here at random times."
+      sent = 1000 on "thousand" in 6.4s
+      inLongGap(sent)
     "Almost nine hundred of them land in the long gap,"
     "because it takes up eighteen of every twenty minutes."
-      light(0..23 on "takes" in 1.8s)
-      headline(floor(0..18 on "takes" in 1.5s), "of every 20 minutes").at(70, 0)
+      minute = 0..18 on "takes" in 1.5s
+      light(minute)
+      headline(floor(minute), "of every 20 minutes", right) on "takes"
     "So there's a ninety percent chance that you will too."
-      headline("{gaps[2] / sum(gaps) as 0%}", "chance").at(70, 0)
+      headline("90%", "chance", right)
   }
 
+  -- Over each gap, the yellow shape is as high as the wait.
   scene "How long they wait" by mix {
     paper(black, cream)
+    short = falling(2)
+    long = falling(18)
+    waits(short, long).seen(view)
 
     "In the long gap, you could wait anywhere from eighteen minutes"
-      { waitInGaps(gaps, [0, 0]); everyWait; sliding(minute) }.at(aside, 0)
-      stillToWait(minute)
+      yourWait(minute).seen(view)
+      headline(ceil(20 - minute), "minutes to wait", right)
     "down to nothing."
       minute = 2..20 in 1.2s
-      aside = 0..-200 in 1.2s
+      view = twentyMinutes..yourBus in 1.2s
     "That's nine minutes, on average."
-      waitInGaps([2, 9], [0, 9])
-      nineMinutes after 0.6s
+      view = twentyMinutes
+      long = level(9)
+      nineMinutes after 0.6s until "so the"
     "In the short gap, it's only one."
-      waitInGaps([1, 9])
-      nineMinutes
-      big(1, "min", 120).at(place(1, 5)) on "one"
+      short = level(1)
+      oneMinute on "one" until "so the"
     "But nine out of ten people are in the long gap,"
-      + tenPeople(1, 9) by slide(top) every 0.08s
-    "so the average for everybody is {wait(gaps) as 0.0}."
-      waitInGaps(level(wait(gaps)))
-      tenPeople(wait(gaps))
-      "(9 × 9 + 1 × 1) ÷ 10 = {wait(gaps)}".size(62).at(place(10, 4)) #black
-      headline(wait(gaps), "minutes, on average", 360) by pop on "is"
+      tenPeople(short, long) by slide(top) every 0.08s until end
+    "so the average for everybody is 8.2."
+      short = level(wait(gaps))
+      long = level(wait(gaps))
+      averageWait
+      headline(wait(gaps), "minutes, on average") by pop on "is"
   }
 
-  scene "The gap people wait in" by blind in 0.6s {
+  scene "The gap people wait in" by blind {
     paper(cream, black)
     kerb(gaps)
 
@@ -140,146 +147,144 @@ film by passing in 0.8s {
       averageGap by grow
       buses(gaps)
     "But most people land in the long one,"
-      twoBlocks(gaps) by grow every 0.1s
-      averageGap(from: 8)
-      tenPeople(0) by slide(top) every 0.08s
-      inMinutes(18, 210).at(place(11, 13.5)) on "long" #cream
-      big(2, "min", 100).at(place(1, 3.6)) on "long" #blue
-    "so the average gap that people wait in\nis {seen(gaps) as 0.0} minutes."
-      twoBlocks(gaps, level(seen(gaps)))
-      averageGap(from: 8)
-      tenPeople(0)
+      high = gaps
+      blocks(gaps, high) by grow every 0.1s until end
+      averageGap(from: 8) until end
+      tenPeople by slide(top) every 0.08s until end
+      twoAndEighteen on "long"
+    "so the average gap that people wait in is 16.4 minutes."
+      high = level(averageSeen(gaps))
       gapPeopleWaitIn(gaps) on "average"
-      "(9 × 18 + 1 × 2) ÷ 10 = {seen(gaps)}".size(58).at(place(11, 13.2)) #cream
-        by wipe on "people" in 1.2s
+      averageOfTheirGaps by wipe on "people" in 1.2s
   }
 
-  scene "The extra {extra(gaps) as 0.0}" by fade in 0.5s {
+  scene "The extra 6.4" by fade in 0.5s {
     paper(cream, black)
-    now = gaps
-    kerb(now)
+    spacing = gaps
+    wide = spacing
+    high = level(extra(spacing))
+    kerb(spacing)
     averageGap
-    tenPeople(0)
+    tenPeople
+    blocks(wide, high, from: 10)
 
-    "The extra {extra(gaps) as 0.0} comes from the gaps being uneven."
-      now = mix(even, gaps, 0.45) on "gaps" in 0.8s
-      now = gaps on "uneven" in 0.6s
-      twoBlocks(now, level(extra(now)), from: 10)
-      gapPeopleWaitIn(now)
-      "+ {extra(now) as 0.0}".heavy(31 * extra(now)) #cream
-        .at(place(11, 10 + extra(now) / 2))
+    "The extra 6.4 comes from the gaps being uneven."
+      spacing = mix(even, gaps, 0.45) on "gaps" in 0.8s
+      spacing = gaps on "uneven" in 0.6s
+      gapPeopleWaitIn(spacing)
+      plusExtra(spacing)
     "Each gap is eight minutes off the average,"
-      twoBlocks(off(gaps), from: 10)
-      "10 − 2 = 8".heavy(64).at(place(6, 19)) until "those" #blue
-      "18 − 10 = 8".heavy(64).at(place(14, 19)) until "those" #red
+      wide = off(gaps)
+      high = off(gaps)
+      differences until "those"
     "and eight squared is sixty-four."
-      + onBoth("8 × 8".heavy(108)) until "sixty-four"
-      onBoth("64".heavy(210)) on "sixty-four"
+      onBoth("8 × 8") until "sixty-four"
+      onBoth("64") on "sixty-four" until "Divide"
     "The average of those squares is called the variance."
-      + "variance: (64 + 64) ÷ 2 = 64".size(64).at(place(10, 19)) on "those" #red
-      + {
-        formula(gaps).at(left: -464, y: 285)
-        meaning.at(left: -464, top: 237)
-      } #cream on "called" until end
-    "Divide it by\nthe average gap, ten,"
-      twoBlocks(even, level(extra(gaps)), from: 10)
-      division on "average"
-    "and you get {extra(gaps) as 0.0}."
-      + theExtra on "get"
+      averageOfSquares on "those"
+      formula(gaps).onTheBlock on "called" until end
+    "Divide it by the average gap, ten,"
+      wide = even
+      high = level(extra(gaps))
+      division on "average" until end
+    "and you get 6.4."
+      theExtra on "get"
   }
 
   scene "Half the gap" by mix {
     paper(cream, black)
-    now = gaps
-    kerb(now)
-    block(10) #black
-    block(wait(now)) #yellow
-    tenPeople(wait(now))
-    formula(now).scale(0.86).at(left: -464, y: 938) until "That's"
+    spacing = gaps
+    wide = even
+    high = level(extra(gaps))
+    hops = 0
+    kerb(spacing)
+    block(mean(gaps)) #black
+    block(wait(spacing)) #yellow
+    tenPeople(level(wait(spacing)))
+    formula(spacing).atTheTop until "That's"
+    blocks(wide, high, from: 10)
 
     "The average wait is half the gap,"
-      meaning.at(left: -464, top: 896)
-      twoBlocks(even, level(extra(gaps)), from: 10)
       division
       theExtra
-      halves(48 * seen(gaps)).flip.at(-500, 0) by draw on "half"
-    "and half of {seen(gaps) as 0.0} is {wait(gaps) as 0.0}."
-      + waitLabel(now) on "half of … is" until end
+      bothHalves by draw on "half"
+    "and half of 16.4 is 8.2."
+      + waitLabel(spacing) on "8.2" until end
     "If the buses were evenly spaced, the variance would be zero,"
-      now = even on "evenly" in 2.2s
-      block(wait(gaps)).outline(5).dashed(18) #yellow on "evenly" until end
-      buses(now, hops: 0..3 on "same" in 1.4s)
-      twoBlocks(off(now), from: 10)
-      onBoth(big(round(variance(now)), "variance", 200), off(now)[1])
-      "variance: 0".heavy(104).at(place(10, 13)) on "zero" until "That's" #red
+      spacing = even on "evenly" in 2.2s
+      wide = off(spacing)
+      high = off(spacing)
+      varianceOnBoth(spacing)
+      waitBefore on "evenly" until end
+      buses(spacing, hops) until end
+      varianceIsZero on "zero" until "That's"
     "and the average wait would be five minutes."
     "That's almost forty percent less waiting, with the same number of buses."
-      + lessWaiting by pop on "forty"
+      lessWaiting by pop on "forty"
+      hops = 3 on "same" in 1.4s
   }
 
+  -- Each dot is a person who waits at a stop. The red bus is the one that gets
+  -- stuck, and the blue one is right behind it.
   scene "Why they bunch" {
     paper(black, cream)
-    minute = leaves(lateBus, 0)
-    queues(minute, middle, apart)
-    route(minute, middle, apart)
+    minute = leaves(lateBus, from: 0)
+    view = wholeRoute
+    queues(minute, view)
+    route(minute, view)
     aboutTheRoute
 
     "These buses start out evenly spaced."
-      minute = comes(lateBus, 4) in 3.5s
+      minute = comes(lateBus, to: 4) in 3.5s
       headline(10, "minutes apart")
     "Then one gets stuck in traffic."
-      minute = leaves(lateBus, 4) on "stuck" in 1.2s
-      middle = 7.5..spot(lateBus, minute) in 0.9s
-      apart = 70..300 in 0.9s
-      behind = 0..delay(lateBus, 4) on "stuck" in 1.2s
-      "{behind as 0.0} min late".boxed(26, 12).at(100, 190) on "stuck" #red
+      minute = leaves(lateBus, from: 4) on "stuck" in 1.2s
+      view = following(lateBus, minute) in 0.9s
+      howLate(minute) on "stuck" until "That leaves"
     "By the time it reaches the next stop,"
-      minute = comes(lateBus, 5) on "reaches" in 1.1s
+      minute = comes(lateBus, to: 5) on "reaches" in 1.1s
     "more people are waiting,"
-      minute = leaves(lateBus, 5) in 2.8s
-      behind = delay(lateBus, 5) in 2.8s
-      + headline(round(0..getOn(lateBus, 5) in 2.8s), "get on here (usually 10)")
+      minute = leaves(lateBus, from: 5) in 2.8s
+      headline(gotOn(minute), "get on here (usually 10)")
     "so it takes longer to load and falls even further behind."
-      minute = comes(lateBus, 6) on "further" in 0.8s
+      minute = comes(lateBus, to: 6) on "further" in 0.8s
     "That leaves hardly anyone for the next bus, so it catches up."
-      minute = leaves(nextBus, 7) on "leaves" in 2.6s
-      middle = between(minute) on "leaves" in 0.7s
-      here = max(5, floor(spot(nextBus, minute)))
-      headline(round(getOn(nextBus, here)), "waiting for the next bus")
+      minute = leaves(nextBus, from: 7) on "leaves" in 2.6s
+      view = followingBoth(minute) on "leaves"
+      headline(waitingForNext(minute), "waiting for the next bus")
     "Now you've got two at once, the first one packed"
-      minute = leaves(lateBus, 10) in 2.4s
-      apart = 640 in 1.2s
-      aboard(lateBus, -230) on "packed"
+      minute = leaves(lateBus, from: 10) in 2.4s
+      view = closeToBoth(minute) in 1.2s
+      aboard(lateBus) on "packed"
     "and the second one almost empty."
-      + aboard(nextBus, 240) on "almost"
+      + aboard(nextBus) on "almost"
   }
 
+  -- The same minutes once more, but now the blue bus is held at stop 8.
   scene "Waiting on purpose" by mix {
     paper(black, cream)
-    minute = leaves(lateBus, 10)
-    middle = between(minute)
-    held = since("hear") > 0
-    waited = floor(minute - leaves(lateBus, 8, held: yes))
-    queues(minute, middle, apart, held) until "out again"
-    route(minute, middle, apart, held)
+    minute = leaves(lateBus, from: 10)
+    view = closeToBoth(minute)
+    queues(minute, view, held) until "out again"
+    route(minute, view, held)
 
     "On London buses, you'll sometimes hear this."
-      minute = comes(lateBus, 8) in 1.2s
-      minute = leaves(lateBus, 8, held: yes) on "hear" in 1.4s
-      middle = heldBus on "hear" in 1.4s
-      "◀◀  the same buses again".at(0, 330) until "hear"
+      minute = comes(lateBus, to: 8) in 1.2s
+      sameBusesAgain until "hear"
       announcement by slide(top) on "you'll" in 0.7s
-    "The driver has been instructed to wait at this bus stop for a short time,"
-      minute = leaves(nextBus, 8, held: yes) in 7s
-      + "waiting {waited} min".boxed(26, 12).at(0, 330) on "wait" #yellow
-    "to help even out the service."
+      held = yes on "hear" by cut
+      minute = leaves(lateBus, from: 8, held: yes) on "hear" in 1.4s
+      view = closeToStop8 on "hear" in 1.4s
+    "*The driver has been instructed to wait at this bus stop for a short time,*"
+      minute = leaves(nextBus, from: 8, held: yes) in 7s
+      + waitingSoFar(minute) on "wait"
+    "*to help even out the service.*"
     "It's annoying if you're on board,"
-      headline(waited, "minutes, standing still", 380) by pop on "annoying"
+      headline(waited(minute), "minutes, standing still") by pop on "annoying"
     "but it spreads the buses out again,"
+      minute = leaves(nextBus, from: 12, held: yes) in 5s
+      view = wholeRoute in 1.2s
       aboutTheRoute until end
-      minute = leaves(nextBus, 12, held: yes) in 5s
-      middle = 7.5 in 1.2s
-      apart = 640..70 in 1.2s
       waitsByStop(held: no) on "out again"
     "so people at later stops wait less."
       waitsByStop(held: yes)
@@ -290,32 +295,29 @@ film by passing in 0.8s {
     network until "On Facebook"
 
     "You get the same paradox with friends."
-    "Popular people\nhave a lot of friends,"
-      follow(popular, p) for p in others on "lot" every 0.04s
-      portrait(red).at(popular)
-      "{|others|} friends".boxed(26, 12).at(0, 290) by pop on "friends" #cream
+    "Popular people have a lot of friends,"
+      linesToAll on "lot" every 0.04s
+      popular.at(theMiddle)
+      eighteenFriends by pop on "friends"
     "so there's a good chance you're friends with one."
-      follow(others[i], friend(n)) for i, n in follows on "good" every 0.06s
-      portrait(red).at(popular)
+      linesToOne on "good" every 0.06s
+      popular.at(theMiddle)
     "On Facebook in 2011, the average person had a hundred and ninety friends."
+      heading("Facebook, 2011")
       own = 0..facebook.person on "average person" in 1.6s
-      "Facebook, 2011".size(84).at(left, top)
-      portrait(red).scale(0.85).at(205, 320)
-      portrait.scale(0.5).at(-320, 190)
-      flower(own, 55).at(-320, 190)
-      big(floor(own), "the average\nperson", 150).at(-320, 490) on "person"
+      averagePerson(own)
+      averageFriend(theirs)
     "But their friends had six hundred and thirty-five, on average."
       theirs = 0..facebook.friend on "their friends" in 2.2s
-      + flower(theirs, 92).at(205, 320)
-      big(floor(theirs), "their average friend", 200).at(205, 738) on "friends"
   }
 
   scene "Let it go" {
     paper(red, cream)
+    minute = 8
+    street(minute, patient: yes)
 
     "So if you've been waiting forever"
-      street(minute, patient: yes)
-      minute = 8..17 in 1.8s
+      minute = 17 in 1.8s
     "and a packed bus pulls in, let that one go."
       minute = 18 on "packed" in 0.7s
       minute = 19.5 on "let" in 1.3s
@@ -324,10 +326,6 @@ film by passing in 0.8s {
     pause 3s
       ninePictures by cut
   }
-
-  -- The sign in the bus shows the announcement, so there are no captions then.
-  subtitles until "The driver has" - 0.4s
-  subtitles on "It's annoying"
 }
 
 -- ---------- the look ----------
@@ -342,19 +340,24 @@ deepBlue = #1E4FB4
 heavy(s, h) = s.font("Jost ExtraBold", h)
 italic(s, h) = s.font("Old Standard Italic", h)
 
+-- Words that say what a whole picture is about, and what one thing is
+topic(words) = words.heavy(132).leading(1.1).align(0.5).wrap(width: 960)
+  .at(center, top: 790)
+heading(words) = words.size(84).at(left, top)
+tag(words) = words.boxed(26, 12)
 -- A large number with a few words below it. As a headline, it is at the top.
 big(number, words, size) = column(0.05size) {
   "{number}".hold(0.25s).heavy(size).leading(0.72)
   words.size(20 + 0.15size).align(0.5).leading(1.1)
 }
-headline(number, words, size = 320) =
-  big(number, words, size).at(center, top: 890)
+headline(number, words, side = center, size = 340) =
+  big(number, words, size).at(side, top: 890)
 -- 18 min, with the unit in smaller letters
 inMinutes(minutes, size) = row(0.06size, bottom) {
   "{minutes}".heavy(size)
   "min".font("Jost SemiBold", 0.46size)
 }
--- Two lines of at most 25 letters. What isn't said yet is darker.
+-- Two lines of at most 25 letters on the road. What isn't said yet is darker.
 subtitles = captions(25, 2, #8B8171).leading(1.23).align(0).at(left, top: -95)
   #cream
 
@@ -376,9 +379,9 @@ passing(old, new, k) = {
   }.scale(4.4).at(nose, 0)
 }
 -- The next picture comes down over the last one like a blind.
-blind(old, new, k) = {
+blind(old, new, high = 1014..0 in 0.6s) = {
   old
-  new.clip(aboveRoad.at(0, 1014 * (1 - smooth(k))))
+  new.clip(aboveRoad.at(0, high))
 }
 
 -- ---------- the mathematics ----------
@@ -391,8 +394,8 @@ even = [10, 10]
 -- The average gap that people wait in. If you show up at a random time, you are
 -- nine times as likely to land in a gap that is nine times as long, so each gap
 -- counts as often as it is long. On average, you land in the middle of your gap.
-seen(gaps) = sum(g * g for g in gaps) / sum(gaps)
-wait(gaps) = seen(gaps) / 2
+averageSeen(gaps) = sum(g * g for g in gaps) / sum(gaps)
+wait(gaps) = averageSeen(gaps) / 2
 
 -- How far the gaps are from the average, and what this adds to it
 off(gaps) = [|gap - mean(gaps)| for gap in gaps]
@@ -403,18 +406,18 @@ keep mean(gaps) == mean(even),
   "the gaps are ten minutes on average, whether they are even or not"
 keep gaps[2] / sum(gaps) == 90%,
   "90% of the time belongs to the long gap"
-keep wait(gaps) == (9 * 9 + 1 * 1) / 10,
+keep wait(gaps) == 8.2 and 8.2 == (9 * 9 + 1 * 1) / 10,
   "nine of ten people wait 9 minutes on average, and one of ten waits 1 minute"
-keep seen(gaps) == (9 * 18 + 1 * 2) / 10,
+keep averageSeen(gaps) == 16.4 and 16.4 == (9 * 18 + 1 * 2) / 10,
   "nine of ten people come in a gap of 18 minutes, and one in a gap of 2"
 keep variance(gaps) == 64 and extra(gaps) == 6.4,
   "the variance is 64, and divided by the average gap it is 6.4"
 keep sum(d² for d in off(gaps)) == sum(gaps) * extra(gaps),
   "spread out over all twenty minutes, the two squares are 6.4 high"
-keep seen(gaps) == mean(gaps) + extra(gaps),
+keep averageSeen(gaps) == mean(gaps) + extra(gaps),
   "the gap that people wait in is the average gap plus these 6.4 minutes"
 anyTwo(a, b) = {
-  keep seen([a, b]) == mean([a, b]) + extra([a, b]),
+  keep averageSeen([a, b]) == mean([a, b]) + extra([a, b]),
     "it is the average plus the extra for any two gaps"
 }
 keep wait(even) == 5 and round(1 - wait(even) / wait(gaps), 1%) == 39%,
@@ -423,10 +426,12 @@ keep wait(even) == 5 and round(1 - wait(even) / wait(gaps), 1%) == 39%,
 -- ---------- buses and people ----------
 
 -- A bus is 600 long and drives to the left. Its nose is at (0, 0). inside is what
--- can be seen through the window, often a block: bus(red) { … }.
+-- can be seen through the window, often a block: bus(red) { … }. It reaches a bit
+-- lower than the glass, so that no light shines through below the seats.
 bus(inside, color = black, glass = cream, open = 0) = {
   body(color, glass)
-  { window(glass); inside }.clip(window(glass))
+  window(glass)
+  inside.clip(rect(456, 94, 12).at(346, 177))
   door(open, color, glass).at(68, 133)
   rect(456, 5).at(346, 99.5).ink(glass)
 }
@@ -509,6 +514,8 @@ busStop = {
   }.at(0, 403)
 }
 
+theStop = busStop.scale(1.72)
+
 -- What happens here every twenty minutes. At minute -1, the last two buses leave.
 -- Then nine people arrive, one every two minutes. At minute 18, two buses come,
 -- and a minute later they leave, with everybody on the first one. But if you are
@@ -533,11 +540,11 @@ street(minute, patient = no) = {
     inMinutes(round(minute), 128).at(right: -16, y: 235 + 36 * minute)
   }
 }
--- Where the noses of the two buses are
+-- Where the noses of the two buses are, and a camera on the middle of one of them
 firstBus = -504
 secondBus = 10
--- One of them fills the picture.
-closeUp(p, nose) = p.at(-nose - 0.83 * 300, 0).scale(1.86)
+closeTo(nose) = (to: (nose + 249, 182), zoom: 1.86)
+wholeStreet = (to: (0, 339), zoom: 1)
 
 -- A bus that stops here every twenty minutes, from minute 18 to 19. It rocks when
 -- it brakes and when it leaves. t is the time since it stopped, and is negative
@@ -581,13 +588,15 @@ pile(minutes, wide, tall) = if minutes > 0 {
 
 -- The gaps between these three buses are two and eighteen minutes high. The lanes
 -- overlap a little, so that nothing shines through.
-title = column(-1) {
-  lane("MIND")
-  rect(1080, 9 * gaps[1]) #blue
-  lane("THE")
-  { rect(1080, 9 * gaps[2]) #red; "the inspection paradox".size(92) }
-  lane("GAPS")
-}.at(0, 507) by slide(right) every 0.12s
+title = {
+  column(-1) {
+    lane("MIND")
+    rect(1080, 9 * gaps[1]) #blue
+    lane("THE")
+    { rect(1080, 9 * gaps[2]) #red; "the inspection paradox".size(92) }
+    lane("GAPS")
+  }.at(0, 507) by slide(right) every 0.12s
+}.shutter(0.05s)
 lane(word) = {
   rect(1080, 279) #cream
   { body(black, cream); word.heavy(196).at(312, 148) #cream }.scale(1.067)
@@ -655,15 +664,22 @@ buses(gaps, hops = 0) = for i in 1..3 {
 }
 timetable(gaps) = { kerb(gaps); buses(gaps) }
 
--- The same buses, and the minutes so far. wide is the width of a minute.
+-- The same buses, and the minutes so far. wide is the width of a minute. How long
+-- a gap is so far stands above it. The short one makes room for the long one.
 timeline(now, wide) = {
-  rect(wide * min(1, now - k + 1) - 2, 62).at(left: wide * (k - 1), top: 0)
-    .ink(if k <= 2 then blue else red) for k in 1..20 if k - 1 < now
-  mini(1.8wide).at(wide * minute + 500 * max(0, minute - now)², 0)
-    for minute in [0, 2, 20]
-}.at(-480, 0)
+  {
+    rect(wide * min(1, now - k + 1) - 2, 62).at(left: wide * (k - 1), top: 0)
+      .ink(if k <= 2 then blue else red) for k in 1..20 if k - 1 < now
+    mini(1.8wide).at(wide * minute + 500 * max(0, minute - now)², 0)
+      for minute in [0, 2, 20]
+  }.at(-480, 0)
+  near = smooth(wide, 45, 160)
+  inMinutes(ceil(min(now, 2)), mix(128, 330, near))
+    .at(mix((-387, 200), (30, 480), near)) #blue if now > 0
+  inMinutes(ceil(now - 2), 330).at(right: 410, y: 370) #red if now > 2
+}
 -- The gaps side by side, as high as they are long
-standing(gaps) = {
+asBlocks(gaps) = {
   rect(300, 48 * gaps[1]).at(x: -300, bottom: 0) #blue
   rect(300, 48 * gaps[2]).at(x: 300, bottom: 0) #red
 }
@@ -675,10 +691,10 @@ tenAndTen = for x in [-300, 300] {
 -- ---------- how long you wait ----------
 
 -- You show up at four random times, one after another, and drop in from above.
-randomPlace = {
+youShowUp = {
   k = 0..3.99 in 2.6s
   minute = random(4, 0..20)[floor(k) + 1]
-  place(minute) + (0, 1100 * max(0, 1 - 4 * (k mod 1))²)
+  you.scale(3).at(place(minute) + (0, 1100 * max(0, 1 - 4 * (k mod 1))²))
 }
 -- You on top of the minutes that you wait, next to a scale of ten minutes. Here,
 -- a minute is 82 high.
@@ -699,8 +715,8 @@ balancing = {
 }
 answer(minutes) = big(minutes, "minutes", 220).at(-86, 41 * minutes) #black
 -- You can't decide, so your guess goes up and down.
-guess = { t = 0..; 4.8 + 2.9sin(3.1t - 1.5) + 0.6sin(7.3t) }
-yourGuess = {
+yourGuess = { t = 0..; 4.8 + 2.9sin(3.1t - 1.5) + 0.6sin(7.3t) }
+guessing = {
   ring(146).pen(18).fade(0.25)
   arc(146, 90°, 90° + (360°..0° on "average" in 3s)).pen(18)
   "?".heavy(224)
@@ -712,7 +728,7 @@ halves(high) = {
   path([(-20, 6), (0, 6), (0, top), (-20, top)]).pen(6).at(0, y)
     for y in [0, high / 2]
 }
-half = {
+halfOfTen = {
   halves(820)
   "5".heavy(78).at(50, y) for y in [205, 615]
 }.at(160, 0)
@@ -723,8 +739,8 @@ simulated(s) =
   "our simulation: {s}".font("Jost Medium", 32).fade(0.85).at(left, top)
 
 -- A thousand people come at random times. In each gap, they are piled up in the
--- order in which they come, two piles to a minute. One row falls after another,
--- and lands is when each person is down, counted in rows.
+-- order in which they come, two piles to a minute. One row falls after another.
+-- lands says how many people have been sent when somebody is down.
 later = random(1000, 0..4)
 arrivals = sort(random(1000, 0..20))
 piled(minutes, from, bus) = {
@@ -732,47 +748,58 @@ piled(minutes, from, bus) = {
   [{
     row = (i - 1) mod high
     (minute: minute, wait: bus - minute, x: from + ceil(i / high) / 2 - 0.25,
-      row: row, lands: row + later[i])
+      row: row, lands: (row + later[i]) * 1000 / 32)
   } for i, minute in minutes]
 }
 inShort = piled(arrivals.where(< 2), 0, 2)
 inLong = piled(arrivals.where(>= 2), 2, 20)
-landed(people, fallen) = count(p for p in people if p.lands < fallen)
+landed(people, sent) = count(p for p in people if p.lands < sent)
 
 keep |inShort| == 101 and |inLong| == 899,
   "of the 1,000 people, 101 land in the short gap and 899 in the long one"
 
+inShortGap(sent) = big(landed(inShort, sent),
+  "in the short gap".wrap(width: 170), 96).at(-428, 650)
+inLongGap(sent) = headline(landed(inLong, sent), "in the long gap", right)
+
 -- The people so far, and a streak above everybody who is still falling
-crowd(fallen) = {
-  above = 480 * max(0, p.lands - fallen)
+crowd(sent) = {
+  above = 15.4 * max(0, p.lands - sent)
   here = place(p.x) + (0, 14 + 19.6p.row + above)
   circle(9.2).at(here) #yellow if above < 1000
   line(here, here + (0, 52)).pen(4).fade(0.35) #yellow if 0 < above < 1000
 }.shutter(0.05s) for p in inShort ++ inLong
--- A light that runs along the long gap, with a tail of five minutes
-light(minute) = rect(46, 62).at(place(k + 1.5) - (0, 31))
-  .fade(max(0, 1 - (minute - k) / 5)) #cream for k in 1..18 if k <= minute
+-- A light that runs along the long gap, with a tail of five minutes, and goes out
+-- at its end
+light(minute) = rect(46, 62).at(place(k + 1.5) - (0, 31)).fade(
+  max(0, 1 - (minute - k) / 5) * min(1, 18 - minute)) #cream
+  for k in 1..18 if k <= minute
 
 -- ---------- how long they wait ----------
 
--- The wait over each gap: first for somebody who has just missed a bus, and last
+-- The wait over each gap: first for somebody who has just missed a bus, and then
 -- for somebody who comes right before the next one.
-waitInGaps(first, last = first) = {
+falling(high) = [high, 0]
+level(high) = [high, high]
+waits(short, long) = {
   kerb(gaps)
-  for i, gap in gaps {
-    polygon([(0, 0), (0, first[i]), (gap, last[i]), (gap, 0)]).scale(48)
+  for i, wait in [short, long] {
+    polygon([(0, 0), (0, wait[1]), (gaps[i], wait[2]), (gaps[i], 0)]).scale(48)
       .at(place(if i == 1 then 0 else gaps[1]))
-      .ink(mix(black, yellow, if first[i] == last[i] then 1 else 0.42))
+      .ink(mix(black, yellow, if wait[1] == wait[2] then 1 else 0.42))
   }
 }
-level(high) = [high, high]
+-- A camera on both gaps, and one on the bus that comes at minute 20
+twentyMinutes = (to: (0, 339), zoom: 1)
+yourBus = (to: (200, 339), zoom: 1)
 -- The thousand people again, each as high as their wait
 everyWait = circle(6.2).at(place(p.minute, p.wait)) #yellow
   for p in inShort ++ inLong
 
 -- You at a minute in the long gap, on top of the minutes that you still have to
 -- wait, until your bus comes at minute 20
-sliding(minute) = {
+yourWait(minute) = {
+  everyWait
   ahead = 20 - minute
   falls = clamp(min(minute - 2, ahead), 0, 1)
   pile(ahead, 48, 48).at(place(minute + 0.5))
@@ -783,33 +810,50 @@ sliding(minute) = {
     rider(1, capped: yes) if ahead == 0
   }.scale(0.4).at(place(20 + ahead² / 30))
 }
-stillToWait(minute) =
-  headline(ceil(20 - minute), "minutes to wait", 340).at(200, 0)
 nineMinutes = {
   "the average wait in each gap".at(0, 620)
   inMinutes(9, 250).at(place(11, 4.5)) #black
 }
+oneMinute = big(1, "min", 120).at(place(1, 5))
+averageWait =
+  "(9 × 9 + 1 × 1) ÷ 10 = {wait(gaps)}".size(62).at(place(10, 4)) #black
 
 -- ---------- ten people ----------
 
 -- Ten people come, one every two minutes: one in the short gap, and nine in the
 -- long one. They stand on top of the minutes that they wait.
-tenPeople(short, long = short) = person(capped: k == 2).scale(0.82)
-  .at(place(2k - 1, if k == 1 then short else long)) for k in 1..10
+tenPeople(short = level(0), long = short) = person(capped: k == 2).scale(0.82)
+  .at(place(2k - 1, (if k == 1 then short else long)[1])) for k in 1..10
 
 -- ---------- blocks and squares ----------
 
 -- One block over both gaps. It can begin above the road.
 block(high, from = 0) = rect(960, 48high).at(x: 0, bottom: 48from)
--- One block for each gap, blue and red. Without a height, they are squares.
-twoBlocks(wide, high = wide, from = 0) = row(0, bottom) {
+-- One block for each gap, blue and red
+blocks(wide, high, from = 0) = row(0, bottom) {
   rect(48 * wide[1], 48 * high[1]) #blue
   rect(48 * wide[2], 48 * high[2]) #red
 }.at(x: 0, bottom: 48from)
+twoAndEighteen = {
+  big(2, "min", 100).at(place(1, 3.6)) #blue
+  inMinutes(18, 210).at(place(11, 13.5)) #cream
+}
+averageOfTheirGaps = "(9 × 18 + 1 × 2) ÷ 10 = {averageSeen(gaps)}".size(58)
+  .at(place(11, 13.2)) #cream
+
 -- The same label on both squares, which stand on the average gap. far is how far
 -- the gaps are from it, and how long the sides of the squares are.
-onBoth(label, far = 8) = label.scale(far / 8)
+onSquares(label, far = 8) = label.scale(far / 8)
   .at(place(10 + side * far / 2, 10 + far / 2)) #cream for side in [-1, 1]
+onBoth(words) = onSquares(words.heavy(210).atMost(290))
+varianceOnBoth(gaps) =
+  onSquares(big(round(variance(gaps)), "variance", 200), off(gaps)[1])
+differences = {
+  "10 − 2 = 8".heavy(64).at(place(6, 19)) #blue
+  "18 − 10 = 8".heavy(64).at(place(14, 19)) #red
+}
+averageOfSquares = "variance: (64 + 64) ÷ 2 = 64".size(64).at(place(10, 19)) #red
+varianceIsZero = "variance: 0".heavy(104).at(place(10, 13)) #red
 
 -- The average gap as a block with its label, or only the top of it
 averageGap(from = 0) = {
@@ -817,8 +861,11 @@ averageGap(from = 0) = {
   measured("average gap between buses:", "10").at(0, 436) #cream
 }
 gapPeopleWaitIn(gaps) =
-  measured("average gap people wait in:", "{seen(gaps) as 0.0}")
-    .at(0, 48seen(gaps) + 40) #red
+  measured("average gap people wait in:", "{averageSeen(gaps) as 0.0}")
+    .at(0, 48 * averageSeen(gaps) + 40) #red
+-- What the extra is, in the middle of its block in the long gap
+plusExtra(gaps) = "+ {extra(gaps) as 0.0}".heavy(31 * extra(gaps))
+  .at(place(11, 10 + extra(gaps) / 2)) #cream
 measured(words, minutes) = {
   words.size(50).at(left: -452, y: 0)
   inMinutes(minutes, 72).at(right: 452, y: 0)
@@ -826,13 +873,17 @@ measured(words, minutes) = {
 
 -- As a formula: the average gap that people wait in, E[L seen], is the average
 -- gap μ plus the extra, which is the variance σ² divided by μ.
-formula(gaps) = row(16) {
-  row(2, bottom) { "E[L".italic(84); "seen".italic(38); "]".italic(84) }
-  "= μ +".italic(84)
-  fraction("σ²".italic(66) #red, "μ".italic(66))
-  "= {round(seen(gaps), 0.1)}".heavy(84)
+formula(gaps) = {
+  row(16) {
+    row(2, bottom) { "E[L".italic(84); "seen".italic(38); "]".italic(84) }
+    "= μ +".italic(84)
+    fraction("σ²".italic(66) #red, "μ".italic(66))
+    "= {round(averageSeen(gaps), 0.1)}".heavy(84)
+  }.at(left: 0, y: 0)
+  "average gap people wait in".size(36).at(left: 0, top: -48)
 }
-meaning = "average gap\npeople wait in".size(36)
+onTheBlock(p) = p.at(-464, 285) #cream
+atTheTop(p) = p.scale(0.86).at(-464, 938)
 division = row(32) {
   fraction("σ²".italic(90), "μ".italic(90))
   "=".heavy(80)
@@ -841,11 +892,15 @@ division = row(32) {
 theExtra = "= {extra(gaps)}".heavy(120).at(left: 24, y: 634) #cream
 fraction(a, b) = column(2) { a; rect(100, 5); b }
 
--- The wait as a label on its block, and how much shorter it is with even gaps
+-- Two brackets beside the blocks, each as high as half of the gap
+bothHalves = halves(48 * averageSeen(gaps)).flip.at(-500, 0)
+-- The wait as a label on its block, how high the block was with uneven gaps, and
+-- how much shorter the wait is with even ones
 waitLabel(gaps) = big(round(wait(gaps), 0.1), "minutes’ wait, on average",
   28 * wait(gaps)).at(place(10, 0.54 * wait(gaps))) #black
+waitBefore = block(wait(gaps)).outline(5).dashed(18) #yellow
 lessWaiting =
-  headline("{1 - wait(even) / wait(gaps) as 0%}", "less waiting", 380) #black
+  headline("{1 - wait(even) / wait(gaps) as 0%}", "less waiting") #black
 
 -- ---------- buses that bunch ----------
 
@@ -863,16 +918,15 @@ nextBus = 10
 -- minute after the last one, or later. If buses are held, each waits at stop 8
 -- until it is halfway between the last bus and the next one, which is expected as
 -- if no bus were held.
-leaves(i, k, held = no) = if i == 1 or k <= 1 then planned(i, k) else {
-  came = comes(i, k, held)
-  last = leaves(i - 1, k, held)
+leaves(i, from, held = no) = if i == 1 or from <= 1 then planned(i, from) else {
+  came = comes(i, from, held)
+  last = leaves(i - 1, from, held)
   ready = max(came + (came - last) / 5, last + 0.5)
-  if i == lateBus and k == 4 then ready + 3
-  else if held and k == 8 then max(ready, (last + leaves(i + 1, k)) / 2)
+  if i == lateBus and from == 4 then ready + 3
+  else if held and from == 8 then max(ready, (last + leaves(i + 1, from)) / 2)
   else ready
 }
-comes(i, k, held = no) = leaves(i, k - 1, held) + drive
-delay(i, k) = leaves(i, k) - planned(i, k)
+comes(i, to, held = no) = leaves(i, to - 1, held) + drive
 
 -- The minutes since the last bus left. One person comes every minute, so this is
 -- also how many people get on.
@@ -884,11 +938,14 @@ waitAt(k, held = no) = wait([getOn(i, k, held) for i in 7..15])
 -- 0 before the bus starts, and 17 when it has long left the picture.
 spot(i, minute, held = no) =
   sum(clamp((minute - leaves(i, k, held)) / drive, 0, 1) for k in 0..16)
--- When we are close, a bus is 0.72 as long as the way between two stops. So this
--- is the place between the late bus and the next one, once they drive together:
-between(minute) = spot(lateBus, minute) - 0.72
--- And this is the middle of a bus that stands at stop 8:
-heldBus = 8 - 0.36
+-- Where the camera is: the stop in the middle of the picture, and how far apart
+-- the stops are. From near, a bus is 0.72 as long as the way between two stops.
+wholeRoute = (middle: 7.5, apart: 70)
+following(i, minute) = (middle: spot(i, minute), apart: 300)
+behindLate(minute) = spot(lateBus, minute) - 0.72
+followingBoth(minute) = (middle: behindLate(minute), apart: 300)
+closeToBoth(minute) = (middle: behindLate(minute), apart: 640)
+closeToStop8 = (middle: 8 - 0.36, apart: 640)
 
 keep waitAt(1) == wait(even),
   "the buses start out evenly spaced, so people wait 5 minutes at the first stop"
@@ -909,17 +966,33 @@ keep round(waitAt(14, held: yes), 0.1) == 6,
 
 aboutTheRoute = simulated("one person a minute per stop, each riding five stops")
 
+-- What the picture says about a minute: how late the late bus is so far, how many
+-- people have got on it at stop 5, how many wait for the next bus, and how long
+-- that one has been held
+howLate(minute) = {
+  behind(k) = min(minute, leaves(lateBus, k)) - planned(lateBus, k)
+  k = floor(spot(lateBus, minute))
+  late = max(behind(k), behind(k - 1), 0)
+  tag("{late as 0.0} min late").at(100, 190) #red
+}
+gotOn(minute) = round(getOn(lateBus, 5) *
+  smooth(minute, comes(lateBus, 5), leaves(lateBus, 5)))
+waitingForNext(minute) =
+  round(getOn(nextBus, max(5, floor(spot(nextBus, minute)))))
+waited(minute) = floor(minute - leaves(lateBus, 8, held: yes))
+waitingSoFar(minute) = tag("waiting {waited(minute)} min").at(0, 330) #yellow
+sameBusesAgain = "◀◀  the same buses again".at(0, 330)
+
 -- The road with its stops, and the buses on it at a minute, with a head for every
--- ten people on board. No bus drives into the one in front of it. middle is the
--- stop in the middle of the picture, and apart is the distance between two stops.
-route(minute, middle, apart, held = no) = {
-  x(k) = apart * (middle - k)
-  long = 40 + 0.65apart
+-- ten people on board. No bus drives into the one in front of it.
+route(minute, view, held = no) = {
+  x(k) = view.apart * (view.middle - k)
+  long = 40 + 0.65view.apart
   line((-540, -24), (540, -24)).pen(8).fade(0.55)
   {
     circle(12)
     circle(6) #paper
-    "stop {k}".size(36).at(0, -38) if apart > 200 or k == 1 or k == 14
+    "stop {k}".size(36).at(0, -38) if view.apart > 200 or k == 1 or k == 14
   }.at(x(k), -24) for k in 1..14
   for i in 2..18 {
     here = spot(i, minute, held)
@@ -931,16 +1004,17 @@ route(minute, middle, apart, held = no) = {
     }.scale(long / 600).at(nose, 0) if 0 < here < 17
   }
 }
-aboard(i, x) = big(round(onBoard(i, 10)), "on board", 320).at(x, 600)
+aboard(i) = big(round(onBoard(i, 10)), "on board", 320)
+  .at(if i == lateBus then -230 else 240, 600)
 
 -- The people at the stops, who wait for bus i. One more comes every minute. While
 -- the bus stands there, six a minute get on, so each minute there are five fewer.
-queues(minute, middle, apart, held = no) =
+queues(minute, view, held = no) =
   for k in 1..14 {
     i = 1 + count(j for j in 1..18 if leaves(j, k, held) <= minute)
     came = min(minute, comes(i, k, held)) - leaves(i - 1, k, held)
     gone = clamp(5 * (minute - comes(i, k, held)), 0, max(0, came))
-    x = apart * (middle - k) + 8 + 0.07apart
+    x = view.apart * (view.middle - k + 0.07) + 8
     circle(16).at(x, 40 * (j - gone) - 20).shutter(0.05s) #yellow
       for j in 1..ceil(came) if j >= gone + 1 or gone == 0
   }
@@ -988,28 +1062,29 @@ letters = "The driver has been instructed to wait at this bus stop
 -- ---------- friends of friends ----------
 
 -- Somebody popular has 18 friends around them, and the third of them is you.
-popular = (0, 490)
+popular = portrait(red)
+theMiddle = (0, 490)
 others = [spoke(k, 430) for k in 0..10] ++
   [spoke(k + 0.5, 250) for k in [1, 2, 3, 7, 8, 9, 10]]
-spoke(k, far) = popular + polar(far, 90° + 360° * k / 11)
+spoke(k, far) = theMiddle + polar(far, 90° + 360° * k / 11)
 -- Each of the 18 follows a line to one of their friends. Number 0 is the
 -- popular one.
 follows = [0, 1, 0, 3, 0, 5, 8, 0, 0, 9, 1, 3, 0, 0, 0, 9, 0, 0]
-friend(n) = if n == 0 then popular else others[n]
+friend(n) = if n == 0 then theMiddle else others[n]
 
 -- How many friends each of them has. It is the same paradox as with the gaps: a
 -- friend of theirs has more friends, on average, than they have themselves.
 friendCounts = [18] ++ [
   1 + count(m for m, n in follows if n > 0 and (m == i or n == i)) for i in 1..18
 ]
-keep seen(friendCounts) > mean(friendCounts),
+keep averageSeen(friendCounts) > mean(friendCounts),
   "in this group, too, a friend has more friends on average than a person"
 
 network = {
-  ties(popular, others)
+  ties(theMiddle, others)
   line(others[i], friend(n)).pen(8) #cream for i, n in follows if n > 0
     by draw after 1s every 0.1s
-  portrait.scale(0.46).at(popular)
+  portrait.scale(0.46).at(theMiddle)
   faces(others, 0.42)
   { cap(0.42).at(0, 7); "you".size(56).at(0, 74) }.at(others[3])
     by pop after 0.4s
@@ -1020,6 +1095,9 @@ follow(from, to) = {
   line(from + 42way, front).pen(14) #yellow
   circle(20).at(front) #yellow
 }
+linesToAll = follow(theMiddle, p) for p in others
+linesToOne = follow(others[i], friend(n)) for i, n in follows
+eighteenFriends = tag("{|others|} friends").at(0, 290) #cream
 
 -- How many friends people had on Facebook in May 2011, from "The Anatomy of the
 -- Facebook Social Graph" by Ugander, Karrer, Backstrom and Marlow
@@ -1029,6 +1107,16 @@ facebook = (person: 190, friend: 635)
 -- areas can be compared
 flower(n, hole) = circle(7.5).at(polar(√(hole² + 125k), 137.5° * k)) #yellow
   for k in 1..n
+averagePerson(friends) = {
+  { portrait.scale(0.5); flower(friends, 55) }.at(-320, 190)
+  big(floor(friends), "the average person".wrap(width: 260), 150)
+    .at(-320, 490) by fade if friends > 0
+}
+averageFriend(friends) = {
+  { popular.scale(0.85); flower(friends, 92) }.at(205, 320)
+  big(floor(friends), "their average friend", 200)
+    .at(205, 738) by fade if friends > 0
+}
 
 -- ---------- the end ----------
 
@@ -1042,36 +1130,36 @@ ninePictures = {
     grid(3, 58) {
       picture(red) { street(17..0 in 1.8s..6 after 1.8s in 1.7s) }
       picture(black) {
-        crowd(6..24 in 3.4s)
-        headline(|inLong|, "in the long gap").at(70, 0)
+        crowd(190..750 in 3.4s)
+        inLongGap(1000)
       }
       picture(cream) {
         averageGap
-        tenPeople(0)
-        twoBlocks(off(gaps), from: 10)
-        onBoth("64".heavy(210))
+        tenPeople
+        blocks(off(gaps), off(gaps), from: 10)
+        onBoth("64")
       }
       picture(cream) {
         block(10) #black
         block(wait(even)) #yellow
-        tenPeople(wait(even))
+        tenPeople(level(wait(even)))
         waitLabel(even)
         lessWaiting
       }
       picture(cream) { title }
       picture(black) {
         minute = 2..15 in 3.4s
-        waitInGaps(gaps, [0, 0])
-        sliding(minute)
-        stillToWait(minute)
+        waits(falling(2), falling(18))
+        yourWait(minute)
+        headline(ceil(20 - minute), "minutes to wait", right)
       }
       picture(black) {
         minute = leaves(lateBus, 10)..comes(lateBus, 11) in 3s
-        route(minute, between(minute), 640)
-        aboard(lateBus, -230)
-        aboard(nextBus, 240)
+        route(minute, closeToBoth(minute))
+        aboard(lateBus)
+        aboard(nextBus)
       }
-      picture(deepBlue) { network; portrait(red).at(popular) }
+      picture(deepBlue) { network; popular.at(theMiddle) }
       picture(red) { street(20.6..21.6 in 1.5s, patient: yes) }
     }.scale(zoom).at(middle + (0, 507)).shutter(0.1s)
   }

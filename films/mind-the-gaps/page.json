@@ -1,9 +1,9 @@
 {
- "stamp": "d99e2d6234393b7cb468dc2f7563e6cf0409e18ff97e8d04b724067f63cfd684",
+ "stamp": "a4511475b1235ca69ffa294d24e498d77a9dde85395a0a0b9e7dc3be0c2e291a",
  "sound": {"sha256":"0175ca2d13e24ef0c9a94c199c38f3b8c4d4f07244e5dfa56d2dce1fb44c804c","bytes":2899103},
  "size": [1080,1350],
  "total": 178.98,
- "lines": 1088,
+ "lines": 1176,
  "poster": {"at":11.5,"colors":["#e2412b","#f8f1e1"],"button":{"at":0.85,"on":"ink"}},
  "flash": 0.2,
  "scenes": [
@@ -192,13 +192,13 @@
    "say": "proved"
   },
   {
-   "claim": "wait(gaps) == (9 * 9 + 1 * 1) / 10",
+   "claim": "wait(gaps) == 8.2 and 8.2 == (9 * 9 + 1 * 1) / 10",
    "note": "nine of ten people wait 9 minutes on average, and one of ten waits 1 minute",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "seen(gaps) == (9 * 18 + 1 * 2) / 10",
+   "claim": "averageSeen(gaps) == 16.4 and 16.4 == (9 * 18 + 1 * 2) / 10",
    "note": "nine of ten people come in a gap of 18 minutes, and one in a gap of 2",
    "status": "proved",
    "say": "proved"
@@ -216,13 +216,13 @@
    "say": "proved"
   },
   {
-   "claim": "seen(gaps) == mean(gaps) + extra(gaps)",
+   "claim": "averageSeen(gaps) == mean(gaps) + extra(gaps)",
    "note": "the gap that people wait in is the average gap plus these 6.4 minutes",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "seen([a, b]) == mean([a, b]) + extra([a, b])",
+   "claim": "averageSeen([a, b]) == mean([a, b]) + extra([a, b])",
    "note": "it is the average plus the extra for any two gaps",
    "status": "proved",
    "say": "proved for every a and b where both sides have a value"
@@ -288,7 +288,7 @@
    "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
-   "claim": "seen(friendCounts) > mean(friendCounts)",
+   "claim": "averageSeen(friendCounts) > mean(friendCounts)",
    "note": "in this group, too, a friend has more friends on average than a person",
    "status": "proved",
    "say": "proved"
