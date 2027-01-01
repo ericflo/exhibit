@@ -50,6 +50,10 @@ export class Photos {
   constructor(base, arrived, sizes = new Map()) {
     Object.assign(this, { base, arrived, sizes });
   }
+  // Throws away the smaller copies.
+  forget() {
+    for (const photo of this.all.values()) if (photo) photo.sizes.length = 1;
+  }
   // Returns the photo, null while it is loading, or false if there is none.
   get(file) {
     if (!this.all.has(file)) this.load(file);

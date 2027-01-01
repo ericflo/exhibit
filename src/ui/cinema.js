@@ -62,7 +62,7 @@ export class Cinema {
   // the next three seconds are there, so that it doesn't stop again right away.
   get short() {
     const { S, time } = this;
-    return !!(S.waits || S.needs?.lacks(time, time + (this.held ? 3 : 0.25)));
+    return S.lacks(time, time + (this.held ? 3 : 0.25));
   }
   frame() {
     if (this.S.program !== this.program) {

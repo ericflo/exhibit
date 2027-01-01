@@ -5,7 +5,7 @@ import { apart } from "../lang/flows.js";
 import { bounds, flatten, moved, mul, standing, undo } from "../lang/run.js";
 import { Crowds, enough } from "./crowds.js";
 import { Camera, crowd, drawMarks, drawPaper, extentOf, joinsIn, joinsOf, layers, lightOf, pick, placed, staged, within } from "./draw.js";
-import { gpu, hasChip } from "./gl.js";
+import { away, gpu, hasChip, renewed } from "./gl.js";
 import { drawn } from "./looks.js";
 import { Materials } from "./materials.js";
 import { Needs } from "./needs.js";
@@ -102,6 +102,10 @@ const sheets = new Sheets();
 // The same is true for rows of many small shapes.
 let crowds = null,
   draws = 0;
+renewed.add(() => {
+  crowds = null;
+  for (const s of live) s.anew();
+});
 const eyes = typeof IntersectionObserver === "function" && new IntersectionObserver((list) => list.forEach((e) => e.target.__stage?.see(e.isIntersecting)), { rootMargin: "80px" });
 
 export class Stage {
@@ -128,7 +132,7 @@ export class Stage {
     this.size();
     if (typeof ResizeObserver === "function") (this.ro = new ResizeObserver(() => this.size() && this.again())).observe(canvas);
     if (eyes) eyes.observe(canvas);
-    canvas.addEventListener?.("contextrestored", () => this.stills.clear());
+    canvas.addEventListener?.("contextrestored", () => this.anew());
     live.add(this);
     wake();
     if (touch) this.off = hands(this, touch);
@@ -208,12 +212,8 @@ export class Stage {
       return null;
     }
     this.fault = this.stopped = null;
-    for (const x of this.paintings.values()) x.dispose();
-    this.paintings.clear();
-    this.materials?.dispose();
-    this.materials = null;
-    this.stills.clear();
     this.program = next;
+    this.forget();
     this.gather();
     // Out of sight there is time to compile the shader of a painting.
     if (next.painted && !this.awake && hasChip()) flatten(first).filter((m) => m.m === "gpu").slice(0, 1).forEach((m) => this.brush(m));
@@ -230,6 +230,24 @@ export class Stage {
     if (!made || !hasChip()) return;
     for (const [from, , id] of made.needs) if (from < 3 && made.shaders[id]?.skin) gpu().link(paintSource(made.shaders[id]));
     if (firefox && !gpu().slow) crowds ??= new Crowds(gpu(), copied);
+  }
+  // Throws away the images that were made for the last program, or that the browser has lost.
+  forget() {
+    for (const x of this.paintings.values()) x.dispose();
+    this.paintings.clear();
+    this.materials?.dispose();
+    this.materials = this.lamps = null;
+    this.stills.clear();
+    this.shutters.clear();
+  }
+  // The browser has given back the GPU or the canvas, but everything that was there is gone. So are the pictures on other canvases.
+  anew() {
+    if (!this.program) return;
+    sheets.clear();
+    this.photos.forget();
+    this.forget();
+    this.gather();
+    this.see(this.awake);
   }
   get R() {
     return this.program?.R;
@@ -525,6 +543,11 @@ export class Stage {
         this.again();
       }));
   }
+  // Whether something is missing for the pictures between two moments: the GPU, if the browser may give it back soon, or what a
+  // film is still loading
+  lacks(from = this.now, to = from) {
+    return !!(this.waits || (this.program.shaders.length && away()) || this.needs?.lacks(from, to));
+  }
   // A picture that a shader reads, as an image. theme has the colors of the paper that it is on.
   reads(pic, density, theme) {
     const { R } = this.program;
@@ -600,8 +623,8 @@ export class Stage {
   show(dt, rest) {
     const { program: p, R } = this;
     if (!p || this.w < 2 || this.waits) return;
-    // Until everything that belongs to this moment is there, a film keeps its last picture.
-    const late = !!this.needs?.lacks(this.now);
+    // Until everything that belongs to this moment is there, the last picture stays.
+    const late = this.lacks();
     if (late !== !!this.late) (this.late = late), this.onLate?.(late);
     if (late) return;
     this.seen ||= this.awake;
@@ -971,9 +994,7 @@ export class Stage {
     this.off?.();
     eyes && eyes.unobserve(this.canvas);
     this.ro?.disconnect();
-    for (const x of this.paintings.values()) x.dispose();
-    this.materials?.dispose();
-    this.stills.clear();
+    this.forget();
   }
 }
 export { gpu };

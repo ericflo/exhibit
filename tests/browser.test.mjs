@@ -1657,6 +1657,84 @@ rect(400, 12).fill(waves).at(100, 5)
   assert.ok(off < 0.4, `the colors differ by ${off.toFixed(2)} of 255 on average`);
   await done(p);
 });
+test("the browser can take the GPU away for a moment", { skip }, async () => {
+  const p = await open("/play/#new");
+  await p.evaluate(`window.squares = ${squares}`);
+  await load(p, "frame(100, 100)\nt = 0..\nrect(80, 60).fill(p => if |p| < 20 + 9 * sin(t) then #coral else #navy).at(0, 15)\ncircle(8).at(0, -30) #gold");
+  const [stays, waits, back, plain] = await p.evaluate(async () => {
+    const S = window.exhibit.stage,
+      chip = () => S.materials.painter,
+      heard = (name) => new Promise((r) => chip().canvas.addEventListener(name, () => requestAnimationFrame(r))),
+      // Draws some frames up to this time, and gives the colors of the picture.
+      at = (t) => {
+        for (let i = 9; i >= 0; i--) (S.R.clock = t - i / 60), S.paint(1 / 60);
+        return window.squares(S.canvas);
+      },
+      off = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+    window.stayed = true;
+    S.step = () => {};
+    const [early, late] = [at(1), at(2)],
+      lose = chip().gl.getExtension("WEBGL_lose_context"),
+      [lost, restored] = ["webglcontextlost", "webglcontextrestored"].map(heard);
+    lose.loseContext();
+    const out = [off(at(1), late), S.late];
+    await lost;
+    lose.restoreContext();
+    await restored;
+    while (!S.materials || S.late) S.paint(0), await new Promise(requestAnimationFrame);
+    out.push(off(at(1), early));
+    // If it doesn't come back, the picture goes on without these colors.
+    chip().gl.getExtension("WEBGL_lose_context").loseContext();
+    at(1);
+    chip().since -= 1e4;
+    at(1);
+    // The middle of the shape, and a place near its edge
+    const [a, b] = [[0.5, 0.35], [0.2, 0.15]].map(([x, y]) => [...S.ctx.getImageData(x * S.canvas.width, y * S.canvas.height, 1, 1).data].join());
+    return [...out, [S.late, a === b]];
+  });
+  assert.equal(stays, 0, "The last picture stays.");
+  assert.ok(waits, "The stage says that it waits.");
+  assert.ok(back < 3, `After that, it looks the same as before (the colors differ by ${back} of 255).`);
+  assert.deepEqual(plain, [false, true], "After a few seconds, the shape has a plain color.");
+  assert.ok(await p.evaluate(() => window.stayed), "The page hasn't been loaded again.");
+  await done(p);
+});
+test("a picture at rest is drawn again when its canvases have been emptied", { skip }, async () => {
+  const p = await open("");
+  await p.addInitScript(() => {
+    const make = document.createElement;
+    window.canvases = [];
+    document.createElement = function (...a) {
+      const x = make.apply(this, a);
+      if (x instanceof HTMLCanvasElement) window.canvases.push(x);
+      return x;
+    };
+  });
+  await p.goto(site.url + "/play/#new");
+  await p.evaluate(`window.squares = ${squares}`);
+  await load(p, `frame(100, 100)
+paper(#1c2030)
+rect(30, 30).fill(p => if (p.x + p.y) mod 8 < 4 then #coral else #cream).at(-30, 30)
+{ rect(20, 20) #gold; circle(8) #navy }.blur(0.5).at(20, 30)
+{ square(20) #coral }.spin(20 * sin(0..)).shutter(0.1s).at(20, -20)
+circle(3).at(-45 + 5i, -35) #leaf for i in 0..18`);
+  const [before, empty, after] = await p.evaluate(async () => {
+    const S = window.exhibit.stage;
+    S.playing = false;
+    S.R.clock = 1;
+    for (let i = 0; i < 20; i++) S.paint(0), await new Promise(requestAnimationFrame);
+    const before = window.squares(S.canvas);
+    for (const c of [S.canvas, ...window.canvases]) c.width = c.width;
+    const empty = window.squares(S.canvas);
+    S.canvas.dispatchEvent(new Event("contextrestored"));
+    for (let i = 0; i < 20; i++) await new Promise(requestAnimationFrame);
+    return [before, empty, window.squares(S.canvas)];
+  });
+  assert.notDeepEqual(empty, before);
+  const most = Math.max(...after.map((v, i) => Math.abs(v - before[i])));
+  assert.ok(most < 3, `the colors differ by ${most} of 255`);
+  await done(p);
+});
 test("a function can read a picture that it has made itself", { skip }, async () => {
   const p = await open("/play/#new"),
     warnings = [];

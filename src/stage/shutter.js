@@ -61,6 +61,10 @@ export class Shutters {
   constructor(drop = () => {}) {
     this.drop = drop;
   }
+  clear() {
+    for (const { on } of this.films.values()) if (on) this.drop(on);
+    this.films.clear();
+  }
   // Begins a frame. A film that the last frame didn't need is thrown away.
   next(clock) {
     for (const [id, film] of this.films) {

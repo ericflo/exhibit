@@ -9,16 +9,21 @@ export function gpu() {
   return (shared ??= new Gpu());
 }
 const STEP = 256, // the canvas grows in steps of so many pixels
-  PATIENCE = 10; // and gets smaller when it was twice as large as needed for five seconds, or ten times as large for one
+  PATIENCE = 10, // and gets smaller when it was twice as large as needed for five seconds, or ten times as large for one
+  BACK = 3000; // how many milliseconds a picture waits for a GPU that the browser has taken away
 // Not all browsers have WebGL 2.
 let able;
 export function hasChip() {
   try {
-    return (able ??= !!gpu());
+    return (able ??= !!gpu()) && !shared.lost;
   } catch {
     return (able = false);
   }
 }
+// A browser can take the GPU away from a page, for example when too much memory is in use. Usually it gives it back a moment later,
+// but nothing that was there. So there is a new engine then, and renewed has what else to do.
+export const renewed = new Set();
+export const away = () => !!shared?.lost && performance.now() - shared.lost < BACK;
 
 export class Gpu extends Painter {
   grain = 1;
@@ -30,7 +35,7 @@ export class Gpu extends Painter {
     super();
     // This is a canvas element and not an OffscreenCanvas, because Firefox copies an OffscreenCanvas to main memory each
     // time it is drawn on another canvas, which takes 6 to 20 ms for a large picture.
-    this.canvas = typeof document === "undefined" ? new OffscreenCanvas(16, 16) : document.createElement("canvas");
+    const canvas = (this.canvas = typeof document === "undefined" ? new OffscreenCanvas(16, 16) : document.createElement("canvas"));
     const opts = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: "high-performance" };
     const gl = (this.gl = this.canvas.getContext("webgl2", opts));
     if (!gl) throw new Error("no-webgl");
@@ -49,9 +54,14 @@ export class Gpu extends Painter {
     this.vao = gl.createVertexArray();
     gl.bindVertexArray(this.vao);
     this.programs = new Map();
-    this.lost = false;
-    this.canvas.addEventListener("webglcontextlost", (e) => (e.preventDefault(), (this.lost = true)));
-    this.canvas.addEventListener("webglcontextrestored", () => location.reload());
+    // A browser only gives the GPU back if the page asks for it. Chromium shows nothing from the old canvas after that, so there is
+    // a new one as soon as someone needs it.
+    canvas.addEventListener("webglcontextlost", (e) => e.preventDefault(), { once: true });
+    canvas.addEventListener("webglcontextrestored", () => ((shared = able = undefined), renewed.forEach((f) => f())), { once: true });
+  }
+  // Since when the browser has taken the GPU away
+  get lost() {
+    return this.gl.isContextLost() && (this.since ??= performance.now());
   }
   link(src, vert = VERT) {
     let p = this.programs.get(src);
@@ -75,7 +85,7 @@ export class Gpu extends Painter {
   }
   // Compiling a shader can take a while on some machines, so check that it is done before using it.
   ready(p, wait = false) {
-    if (p.ready) return true;
+    if (p.ready || this.lost) return true;
     const { gl, beside } = this;
     if (!wait && beside && !gl.getProgramParameter(p.id, beside.COMPLETION_STATUS_KHR)) return false;
     if (!gl.getProgramParameter(p.id, gl.LINK_STATUS)) {
@@ -139,7 +149,8 @@ export class Gpu extends Painter {
     return t;
   }
   free(t) {
-    if (t.photo) return;
+    // Of an engine that has been replaced, nothing is left.
+    if (t.photo || this !== shared) return;
     this.gl.deleteTexture(t.tex);
     if (t.fbo) this.gl.deleteFramebuffer(t.fbo);
   }
