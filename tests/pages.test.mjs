@@ -721,6 +721,16 @@ test("a picture with a name is the same thing wherever it is used", () => {
   assert.equal(left.length, 2);
   alike(left[0].pts[0], [-70, -20]);
 });
+test("a name that changes shows the same things at their new places", () => {
+  const defs = 'card(s) = { square(20); square(20).outline(1); s.size(5) }\ncat = card("cat")\ndog = card("dog")',
+    // Where each thing is in the middle of the change
+    places = (a, b) => midway(film(`frame(200, 100)\n${defs}\nfilm { scene "One" {\nboth = ${a}\nboth\n"One two three four five."\n"Six seven eight nine ten."\n  both = ${b}\n} }`)).map((m) => [m.p ? m.p[0] : (m.pts[0][0] + m.pts[2][0]) / 2, m.alpha]);
+  for (const [a, b] of [["{ cat.at(-60, 0); dog.at(-20, 0) }", "{ dog.at(20, 0); cat.at(60, 0) }"], ['{ card("cat").at(-60, 0); card("dog").at(-20, 0) }', '{ card("dog").at(20, 0); card("cat").at(60, 0) }']]) {
+    const seen = places(a, b);
+    assert.equal(seen.length, 6);
+    assert.ok(seen.every(([x, alpha]) => near(x, 0, 1e-6) && alpha > 0.99), JSON.stringify(seen));
+  }
+});
 test("records keep their names, also if a loop has made them or has counted them", () => {
   const swap = midway(twoShots('circles(["a", "b", "c"])', 'circles(["c", "b", "a"])', "circles(names) = for r in [(name: names[n], n: n) for n in 1..3] {\n  circle(6).at(30 * (r.n - 2), 0)\n}"));
   assert.equal(swap.length, 3);

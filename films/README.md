@@ -31,9 +31,11 @@ On the site, the program scrolls along beside the film. These rules keep it read
   `wholeWall = (to: (0, -400), zoom: 0.1)` and others like it, and a line in the script says `view = wholeWall in 2s`.
 - A figure is drawn once, above the first sentence, and the lines below the sentences say what changes in it:
   `known = 1`, `known = 2`. A line has one change, with its thing, its value and its time in this order:
-  `apart = 0..1 on "four" in 0.9s`.
+  `apart = 0..1 on "four" in 0.9s`. A name can also stand for a picture: after `reader = student.at(right)`, the student
+  moves there.
 - Above the first sentence is only what is there from the beginning. A picture that comes later is written below the
-  sentence that brings it in, also if it stays for the rest of the scene (`until end`).
+  sentence that brings it in, also if it stays for the rest of the scene (`until end`). One that has to lie behind the
+  others stands above, in front of their lines, with the words at which it comes: `pages on "The copy writes"`.
 - What most pictures of a scene do is said once, above its first sentence: `pictures until end`, or `pictures by pop`.
 - Words of the narration that the picture shows are marked in the sentence, `"It has *four sides*."`, and shown with
   `title(said)`. They aren't typed twice. If all words of a sentence are marked, the subtitles leave it out.

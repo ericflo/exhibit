@@ -508,14 +508,23 @@ export class Compiler {
     return { v: to, code: `const ${id} = R.once(() => {\n${code}\nreturn [${parts.join(", ")}];\n}${v.t.k === "pic" ? ", true, true" : onPaper ? ", false, true" : ""});` };
   }
   evalDef(def, S) {
-    const was = this.naming;
+    const was = this.naming,
+      moves = (def.moves ?? []).filter((m) => m.name === def.name);
     this.naming = def.name;
+    // If a name changes, its next value shows the same things as the one before, as the lines of two sentences do.
+    let calls = moves.length ? new Map() : S.shot;
+    const T = calls === S.shot ? S : { ...S, shot: calls };
     let v = this.below(def.below, () => {
-      const v = this.begun(def, S) ?? this.ev(def.a, S);
+      const v = this.begun(def, T) ?? this.ev(def.a, T);
       // A range on its own is a dial.
-      return v.t.k === "range" ? this.dial(v, def.a, S) : v;
+      return v.t.k === "range" ? this.dial(v, def.a, T) : v;
     });
-    for (const m of def.moves ?? []) if (m.name === def.name) v = this.onward(v, m, S);
+    if (moves.length) this.tell(calls);
+    for (const m of moves) {
+      const before = calls;
+      v = this.onward(v, m, { ...S, shot: (calls = new Map()) });
+      this.tell(calls, before);
+    }
     this.naming = was;
     return v;
   }
