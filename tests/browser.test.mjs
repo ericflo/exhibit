@@ -949,6 +949,35 @@ test("the resolution is the same when the GPU can't be timed", { skip: skip || (
   assert.equal(sharp, 1);
   await done(p);
 });
+test("where the GPU can't be timed, the page doesn't wait for it any more once it knows how fast it is", { skip }, async () => {
+  const p = await open();
+  await without(p, "a timer");
+  // When frames come late, it measures again. Here they come at an even pace, however busy the computer is.
+  await p.addInitScript(() => {
+    const next = requestAnimationFrame;
+    let t = 0;
+    window.requestAnimationFrame = (f) => next(() => f((t += 1000 / 60)));
+  });
+  await p.goto(site.url + "/play/#white=" + encodeURIComponent("t = 0..\npaint(p => mix(#navy, #coral, 0.5 + sin(t + 3p.x) / 2))"));
+  await p.waitForFunction(() => window.exhibit?.stage.painted);
+  const waits = await p.evaluate(async () => {
+    const S = window.exhibit.stage,
+      [{ g: painter }] = S.paintings.values(),
+      { clock } = painter,
+      all = [0, 0];
+    S.step = () => {};
+    for (let i = 0; i < 90; i++) {
+      painter.clock = (work) => (all[i < 60 ? 0 : 1]++, clock.call(painter, work));
+      S.R.clock += 1 / 60;
+      S.paint(1 / 60);
+      await new Promise((r) => setTimeout(r, 31));
+    }
+    return all;
+  });
+  assert.ok(waits[0] > 0, "it was measured");
+  assert.equal(waits[1], 0);
+  await done(p);
+});
 test("without WebGL the pages work and show a message", { skip }, async () => {
   const p = await open();
   await without(p, "a chip");

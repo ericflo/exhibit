@@ -30,7 +30,9 @@ const LIGHT = { ink: [0.075, 0.078, 0.09, 1], paper: [1, 1, 1, 1] };
 const live = new Set();
 let ticking = false,
   last = 0,
-  scrolled = -Infinity;
+  scrolled = -Infinity,
+  best = Infinity, // the shortest time between two frames, in milliseconds
+  behind = 0; // how many of the last frames have taken much longer than that, one after the other
 // How many of the flows that one line makes are followed to find out where they go.
 const FEW = 40;
 // While the page scrolls, all pictures together get this many milliseconds of a frame. They take turns, and one that
@@ -42,6 +44,8 @@ function tick(t) {
     dt = Math.min(0.05, gap / 1000),
     scrolling = performance.now() - scrolled < 200;
   last = t;
+  best = Math.min(gap, 1.005 * best);
+  behind = gap > 1.5 * best ? behind + 1 : 0;
   let next = null,
     left = SHARE;
   for (const s of live) if (s.search && (!next || (s.awake && !next.awake))) next = s;
@@ -698,7 +702,9 @@ export class Stage {
     const w = Math.max(16, Math.round(this.w * s)),
       h = Math.max(16, Math.round(this.h * s));
     const mark = m.cam ? this.aim(m) : m;
-    const from = p.render(mark, this.R, w, h, dt, { jitter: m.cam ? [-this.lean[0] * w, -this.lean[1] * h] : [0, 0], dense: Math.max(1, s / (this.dpr * this.quality)), on: this.look });
+    // Where the GPU has no timer, the page has to wait for it to measure the time. So that is done again only when frames come late.
+    const timed = !!gpu().timer || !(p.ms?.n >= 8) || behind > 2;
+    const from = p.render(mark, this.R, w, h, dt, { jitter: m.cam ? [-this.lean[0] * w, -this.lean[1] * h] : [0, 0], dense: Math.max(1, s / (this.dpr * this.quality)), timed, on: this.look });
     this.ctx.imageSmoothingQuality = "high";
     this.ctx.globalAlpha = m.alpha;
     this.ctx.drawImage(from, 0, from.height - h, w, h, 0, 0, this.w, this.h);

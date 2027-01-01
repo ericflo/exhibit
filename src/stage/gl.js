@@ -151,7 +151,7 @@ class Gpu extends Painter {
     return px;
   }
   // Measures how long the GPU needs. Some browsers have timer queries, whose results arrive a few
-  // frames later. In the others, wait for the chip from time to time and use the clock. The time between frames
+  // frames later. In the others, the page waits for the chip and uses the clock. The time between frames
   // can't be used, because a phone in low-power mode draws half as many of them.
   timed(who, work) {
     const { gl, timer } = this;
