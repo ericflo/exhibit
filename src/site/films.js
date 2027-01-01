@@ -58,7 +58,7 @@ export const FILMS = [
     title: "Read Only",
     line: "Some language models store what they read by changing their own weights, the numbers that they learned in training. When researchers switched that memory off in six such models, the test scores hardly changed.",
     poster: 15.4,
-    stills: { 4: 21.6, 33: 298.3 },
+    stills: { 4: 21.6, 35: 298.3 },
     by: "the authors of the papers",
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.20740"><cite>Test-Time Training for Pretrained LLMs: An Empirical Study of Limited Fast-Weight Utilization</cite></a> by Jiyeon Kim and others at KAIST and the AWS AI Lab, December 2026. The test in which the memory is switched off is from this paper. So are the scores on texts of 128K tokens and the curve that falls from 22% to 6%, which shows how much the writes changed the output of the matrix as the training went on.</p>
 <p>The design with the memory, its scores at 64K tokens and the cap on each write are from <a href="https://arxiv.org/abs/2604.06169"><cite>In-Place Test-Time Training</cite></a> by Guhao Feng and others at ByteDance Seed and Peking University, April 2026. The film shows a page of its appendix.</p>

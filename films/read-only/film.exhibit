@@ -1,481 +1,497 @@
 -- Read Only: a language model that changes some of its own weights while it
 -- reads, and what happens when this memory is switched off.
 --
--- The papers are "Test-Time Training for Pretrained LLMs" by Kim et al.,
--- December 2026, arxiv.org/abs/2612.20740, and "In-Place Test-Time Training" by
--- Feng et al., April 2026, arxiv.org/abs/2604.06169. "Our run" is a test of our
--- own, with a public rebuild of the second one.
+-- The new paper is "Test-Time Training for Pretrained LLMs" by Kim et al.,
+-- December 2026, arxiv.org/abs/2612.20740. The original paper is "In-Place
+-- Test-Time Training" by Feng et al., April 2026, arxiv.org/abs/2604.06169. "Our
+-- run" is a test of our own, with a public rebuild of the model from that paper.
 
 frame(1080, 1920, 60)
 font("Inter SemiBold", 40)
 slate
 
-film by writing in 0.5s {
+film by writing {
+  foot
+  subtitles
+
   scene "Some of its own weights" {
+    memory = on
     matrix
-    reading(0..5 in 6s, on)
-    memory(on).at(0, -300)
-    tag("its weights").at(left, 440)
+    reading(memory)
+    switch(memory)
+    grayIs("its weights")
 
     "This model changes some of its own weights"
     "to store what it reads."
-      + tag("orange: what it wrote while reading", orange).at(left, 370)
+      orangeIs("what it wrote while reading") until "switched"
     "We switched that memory off."
-      on = 1..0 on "switched" in 0.4s
-      tag("memory off: nothing is written").at(left, 370)
+      memory = off on "switched" in 0.4s
   }
 
+  -- Each square is a question. Its left half shows the answer with the memory on,
+  -- its right half the one with the memory off.
   scene "Four hundred questions" {
-    "answers changed by\nswitching the memory off:".strong
-    memory(on).scale(0.6).at(370, 780)
-    questions(on).at(0, 40)
-    "each square is one question: left half memory on, right half off".small
-      .at(left, -510)
+    memory = on
+    heading("answers changed by switching the memory off:")
+    smallSwitch(memory)
+    questions(memory)
     ourRun
 
     "Then we asked it four hundred questions,"
-      on = 1..0 on "questions" in 0.4s
+      memory = off on "questions" in 0.4s
     "and not one answer changed."
-      "{changes} of 400".huge.at(left, 690) by pop on "not"
+      bigTitle("{changes} of 400") by pop on "not"
     "So what does the memory do?"
-      on = 1 on "what" in 0.4s
+      memory = on in 0.4s
   }
 
   scene "Read only" {
     poster
-    "Kim et al. · KAIST · AWS AI Lab · arXiv 2612.20740".size(34).at(0, -460)
+    byline
     pause 3s
   }
 
   scene "Tokens" {
-    "tokens".title
-    passage(0..28 in 5s)
+    title("tokens")
+    passage
 
     "A language model reads text as tokens,"
     "words and pieces of words."
-      + pieces("mut ine er")
+      pieces("mut ine er")
   }
 
   scene "Fixed weights" {
-    close = 1..0 in 2.6s
-    matrix(training: 3close, zoom: 1 + 5close)
-    tag("the weights").at(left, 440)
+    training = 3
+    zoom = 6
+    matrix(training, zoom)
+    grayIs("the weights")
 
     "Its weights, the numbers it learned in training,"
+      training = 0 in 2.6s
+      zoom = 1 in 2.6s
     "stay fixed while it reads."
-      novel(0..2 in 2.4s)
-      padlock(0..1 on "fixed" in 0.25s).at(0, -200)
-      tag("fixed while it reads").at(left, 370)
+      novel
+      padlock on "fixed"
   }
 
   scene "The cache" {
-    "attention’s cache".title #blue
-    shelves(0..17 in 6.4s)
+    title("attention’s cache") #blue
+    fillingCache
 
     "It keeps what it reads in a cache instead."
     "Every layer stores a key and a value for every token."
-      + row(60) {
-        swatch(blue, "a key") on "a key"
-        swatch(gray, "a value") on "a value"
-      }.at(0, -480)
+      keyAndValue on "a key"
   }
 
   scene "Nineteen gigabytes" {
-    read = 0..128 in 4.4s
-    "{round(read)}K tokens".title
-    "{cache(1) / 1024bytes} KB a token".note
-    pile("the cache at {round(read)}K tokens", cache(1024read), blue)
-      .at(-264, -540)
+    read = 0
+    title("{inK(read)} tokens")
+    note("{cache(1) / 1024bytes} KB a token")
+    cachePile(read).at(leftSide)
 
     "At a hundred and twenty-eight thousand tokens,"
-      paperStack(read).at(264, -420)
-    "about the length of a novel,"
-      + "about the length\nof a novel".strong.at(left: 48, y: 160)
+      read = aNovel in 4.4s
+      paperStack(read).at(rightSide) until "That's"
+    "*about the length of a novel*,"
+      aboveThePaper(said) until "That's"
     "Qwen3-4B's cache holds nineteen gigabytes."
     "That's more than twice the size of the model itself."
-      pile("the model itself", model, gray).at(264, -540)
-      "× {cache(novelLength) / model as 0.0}".huge.at(264, 220) #blue
-        by pop on "twice"
+      modelPile.at(rightSide)
+      aboveTheModel("× {cache(aNovel) / model as 0.0}") by pop on "twice"
   }
 
   scene "Memory in the weights" {
+    training = 0
+    matrix(training)
+
     "A model could also keep what it reads in its weights."
-      matrix
-      reading(0..3 in 3.6s)
-    "In training, every batch of text changes them a little."
-      matrix(0..3 in 3s)
-      batch(k) for k in 0..3
-      tag("in training, every batch of text changes them a little")
-        .at(left, -500)
-    "Test-time training keeps changing them while the model reads."
-      matrix
-      reading(0..3 in 3.6s)
-      tag("test-time training: it keeps changing them while it reads", orange)
-        .at(left, -500)
+      reading
+    "In *training*, every batch of text changes them a little."
+      training = 3 in 3s
+      batches
+      term(said)
+    "*Test-time training* keeps changing them while the model reads."
+      reading
+      term(said, orange)
   }
 
   scene "The same size at any length" {
-    read = 0..128 in 3.8s
-    "{round(read)}K tokens read".title
-    pile("the cache would be", cache(1024read), blue).at(264, -540)
-    memoryBox(read / 32).at(-264, -324)
+    read = 0
+    title("{inK(read)} tokens read")
+    cachePile(read, "the cache would be").at(rightSide)
+    memoryBox(read).at(leftSide)
 
     "A memory like that stays the same size, however long the text gets."
-      "the same size\nat any length".strong.at(left, 10) #orange
+      read = aNovel in 3.8s
+      aboveTheMemory("the same size at any length") #orange
   }
 
   scene "In-Place TTT" {
+    originalPaper
+
     "A method called In-Place TTT, from ByteDance Seed,"
-      firstPage(inPlace)
-      marked("In-Place Test-Time Training", inPlace.title) on "In-Place"
-      marked("ByteDance Seed", inPlace.place) on "ByteDance"
-    "adds test-time training to Qwen3-4B."
-      corner(inPlace)
-      "Qwen3-4B".title
-      "an open model from Alibaba".note
-      tower(0).at(0, -60) by rise every 0.04s
+      originalPaper.marked("In-Place Test-Time Training") on "In-Place"
+      originalPaper.marked("ByteDance Seed") on "ByteDance"
   }
 
   scene "Thirty-six layers" by mix {
-    "Qwen3-4B".title
-    "36 layers".note
-    tower(on, out).at(-250, -60)
+    memory = off
+    pulled = 0  -- how far layer 18 is pulled out
+    place = middle
+    read = 0
+    title("Qwen3-4B")
+    tower(memory, pulled).at(place) by rise every 0.04s
 
+    "adds test-time training to Qwen3-4B."
+      originalPaper.inTheCorner
+      note("an open model from Alibaba")
     "Each of its thirty-six layers"
+      place = leftSide
+      note("36 layers") until end
     "keeps its weights in grids called matrices."
-      out = 0..1 in 0.5s
-      layer18(read)
+      pulled = 1 in 0.5s
+      layer18(read) until end
     "In six of the layers,"
-      on = 0..1 in 0.5s
-      + "six get a memory".note #orange
-      + layerNumbers.at(-480, -60)
+      memory = on in 0.5s
+      note("six get a memory") #orange until end
+      layerNumbers until end
     "one of those matrices becomes the memory."
-      + becomesMemory
+      becomesMemory by draw until end
     "Every thousand or so tokens, the model writes what it just read
       into that matrix."
-      read = 0..4 in 5s
-      + "every ~1,000 tokens".note.at(left: 6, y: 690) #orange
-      + novel(read).scale(0.48).at(236, 220)
+      read = 4 in 5s
+      whatItReads(read)
   }
 
-  scene "The original result" {
-    "RULER at\n64K tokens".title
-    "average score, out of 100".note
+  scene "Hidden facts" {
+    narrowTitle("RULER at 64K tokens")
+    note("average score, out of 100")
+    pictures until end
 
     "Trained this way, it did better on RULER,"
-      wall(0..96 in 1.6s)
-      "64K tokens".mono(34).at(right, -365)
+      longDocument
     "a test that hides facts in long documents"
-      + hidden(place) for place in facts by pop every 0.4s
+      hiddenFacts by pop every 0.4s
     "and asks for them back."
-      + askedFor(place) for place in facts by draw
-      + "?".huge.boxed(50, 100).at(0, -480) #ink
-    "At sixty-four thousand tokens it scored {withMemory.points}."
-      x = -90
-      corner(inPlace)
-      named(withMemory).at(x, 0)
-      tower(1).scale(0.45).at(x + 235, -290)
+      askedBack by draw
+      questionMark
+  }
+
+  scene "The original result" by mix {
+    place = middle
+    narrowTitle("RULER at 64K tokens")
+    note("average score, out of 100")
+    originalPaper.inTheCorner
+    newModel.at(place)
+
+    "At sixty-four thousand tokens it scored 78.7."
     "The same model, given the same training without the memory,"
-      x = 150 in 0.6s
-      + tower(0).scale(0.45).at(-385, -290) by rise every 0.05s
-    "scored {withoutMemory.points}."
-      + named(withoutMemory).at(-150, 0)
+      place = rightSide in 0.6s
+      modelWithout by rise every 0.05s until end
+    "scored 74.3."
+      scoreWithout
   }
 
   scene "Two differences" {
-    "+{withMemory.points - withoutMemory.points as 0.0}".huge #orange
-    "RULER at 64K tokens".note
-    score(withoutMemory).scale(0.32).at(290, 760)
-    score(withMemory).scale(0.32).at(420, 760)
-    card(1, { weights(square(408)); writes(square(408), read) })
-    card(2, weights(square(408), training))
+    read = 0
+    training = 0
+    bigTitle("+{gain as 0.0}") #orange
+    note("RULER at 64K tokens")
+    bothScores
+    card(1, theMemory(read))
+    card(2, otherWeights(training))
+    pictures until end
 
     "But those models differ in two ways."
     "The new one writes while it reads."
-      read = 0..12 in 9s
-      difference(1, "it writes\nwhile it reads")
+      read = 12 in 9s
+      onCard(1, "it writes while it reads")
     "It was also trained with the memory on,"
     "so all of its other weights ended up different too."
-      training = 0..6 in 8s
-      + difference(2, "it was trained\nwith the memory on,
-        \nso all its other weights\nended up different too")
+      training = 6 in 8s
+      onCard(2, "it was trained with the memory on, so its other weights differ")
     "Either difference could explain the higher score."
-      + around(1) until "difference"
-      + around(2) on "difference"
+      around(1) until "difference"
+      around(2) on "difference"
   }
 
   scene "Switch the memory off" {
-    trained(on)
+    memory = on
+    trainedModel(memory)
 
     "To tell them apart, take the trained model"
     "and switch the memory off."
-      on = 1..0 on "off" in 0.4s
+      memory = off on "switch" in 0.4s
     "If the memory made the difference, the score should fall."
       shouldFall by wipe on "fall"
   }
 
   scene "The switch-off test" {
+    newPaper
+
     "Researchers at KAIST and AWS ran that test."
-      firstPage(kim)
-      marked("KAIST", kim.place) on "KAIST"
-      marked("AWS AI Lab", kim.place) on "AWS"
+      newPaper.marked("KAIST") on "KAIST"
+      newPaper.marked("AWS AI Lab") on "AWS"
+  }
+
+  scene "Six models, each tested twice" by mix {
+    newPaper.inTheCorner
+    heading("each trained model, tested twice:")
+    onAndOff
+    pictures until end
+
     "They trained six models, each with its own rule for writing to the memory."
-      corner(kim)
-      "each trained model,\ntested twice:".strong
-      row(40) { swatch(orange, "memory on"); swatch(gray, "memory off") }
-      ownRule(k) for k in 1..6 by rise every 0.5s
+      sixModels by rise every 0.5s
     "Switching the memory off barely moved the scores."
-      + twice(k) for k in 1..6 by wipe every 0.15s
+      twoScoresEach by wipe every 0.15s
     "On RULER's longest documents,"
-      + tag("RULER, 128K tokens")
+      tag("RULER, 128K tokens")
     "all six scored higher with the memory off."
-      + "off minus on".small.at(right, 446)
-      + offMinusOn(k) for k in 1..6 by pop every 0.2s
+      offMinusOn by pop every 0.2s
   }
 
   scene "Our run" {
-    "our run".huge
-    "a rebuild of In-Place TTT on Qwen3-4B".note
+    bigTitle("our run")
+    note("a rebuild of In-Place TTT on Qwen3-4B")
     repository
+    pictures by slide(top) until end
 
     "We ran the test too, on a rebuild of In-Place TTT"
-      tower(1).scale(0.7).at(0, -180) by slide(top) every 0.05s
+      rebuild by slide(top) every 0.05s
     "that anyone can download."
-      + tower(1).scale(0.45).at(x, -290) for x in [-350, 350]
-        by slide(top) every 0.3s
+      twoCopies by slide(top) every 0.3s
   }
 
   scene "One sentence in a novel" {
     ourRun
 
     "We hid one sentence in thirty-two thousand tokens"
-      pages = 0..96 in 1.2s
-      "32K tokens\nof Moby-Dick".title
-      wall(pages)
-      "{pages / 96 * 31999 as 1,000} tokens".mono(34).at(right, -365)
-      hidden(page22) by pop on "sentence"
+      title("32K tokens of Moby-Dick")
+      manyPages
+      hiddenOnPage22 by pop on "sentence"
     "of Moby-Dick:"
-      mobyDick(1, 22) by unfold in 0.6s
+      thePage by unfold until end
     "“One of the special magic numbers for rosy-arrow is: 5492705.”"
-      + marker(hiddenSentence, novelPage).spoken until next - 0.3s
+      hiddenSentence.spoken until end
     "At the end, we asked for the number."
-      + question.at(0, -530) by rise
+      question.at(belowThePage) by rise
   }
 
   scene "The same answer" {
-    question.at(0, 790)
+    question.at(aboveTheAnswers)
     ourRun
 
     "With the memory on, the model answers 5492705."
-      console(1, 0..1 on "5492705" in 2.4s).at(0, 370)
-      console(0).at(0, -230).fade(0.3)
+      console(on, typed: 0..1 on "5492705" in 2.4s) until end
     "With the memory off, it still answers 5492705."
-      console(1, 1).at(0, 370)
-      console(0, 0..1 on "5492705" in 2.9s).at(0, -230)
+      console(off, typed: 0..1 on "5492705" in 2.9s) by rise
   }
 
   scene "The new paper" {
+    newPaper
+
     "The new paper suggests why the memory adds so little."
-      firstPage(kim)
-      marked("Limited", kim.title) on "adds"
-      marked("Fast-Weight Utilization", kim.title) on "little"
+      newPaper.marked("Limited") on "adds"
+      newPaper.marked("Fast-Weight Utilization") on "little"
   }
 
+  -- A matrix from top to bottom, and the tokens that go through it
   scene "Why the memory adds so little" by mix {
-    "the new paper suggests\nwhy the memory\nadds so little".strong
+    read = 0
+    strength = 1
+    heading("the new paper suggests why the memory adds so little")
     strip(read, strength)
-    corner(kim)
+    newPaper.inTheCorner
 
     "In-Place TTT writes into a matrix the model was already using."
-      read = 0..5 on "writes" in 2.5s
-      tag("a matrix in one\nof the six layers").at(left, 300)
-      tag("In-Place TTT\nwrites here", orange).at(right, 20) on "writes"
+      read = 5 on "writes" in 2.5s
+      leftOfTheStrip("a matrix in one of the six layers")
+      rightOfTheStrip("In-Place TTT writes here") on "writes"
     "On every token, that matrix helps predict what comes next."
-      predictions by rise every 0.5s
+      predictions by rise every 0.5s until end
     "Each write stays in the matrix for every token after it."
       read = ..8
     "It can help some predictions and hurt others,"
-      + effect(k) for k in 3..5 by pop every 0.6s on "help"
+      helpedOrHurt by pop every 0.6s on "help" until end
     "and training scores every prediction."
-      + scored(k) for k in 1..5 by pop every 0.25s
-    "So training makes the writes small."
-      strength = 1..0.15 in 1.6s
-      + tag("training makes the writes small", orange).at(center, -560)
+      allScored by pop every 0.25s until end
+    "So *training makes the writes small*."
+      strength = 0.15 in 1.6s
+      belowTheStrip(said)
   }
 
   scene "The writes get smaller" {
-    "change in the numbers\ncoming out of the matrix".heavy(72)
-    "from the writes, under In-Place TTT's own rule".note
-    chart
+    title("change in the numbers coming out of the matrix")
+    note("from the writes, under In-Place TTT’s own rule")
+    changeByStep
+    pictures by pop until end
 
     "Under In-Place TTT's own rule,"
     "the writes changed the numbers coming out of that matrix"
-    "by {percent(1)} percent early in training,"
-      + onBar(1, "early in training") by pop
-    "and by {percent(7)} percent at the end of the first stage."
-      + onBar(7, "end of the\nfirst stage") by pop
+    "by 22 percent *early in training*,"
+      onBar(1, said)
+    "and by 6 percent *at the end of the first stage*."
+      onBar(7, said)
   }
 
   scene "The appendix" {
-    close = 1..1.08 in 7s
-    appendix.scale(close)
+    zoom = 1
+    appendix.scale(zoom)
     tag("In-Place TTT, Appendix C.2")
 
     "In the original paper's appendix,"
+      zoom = 1.08 in 7s
     "we found that every Qwen3-4B result it reports"
-      + markedParagraph.scale(close) by wipe in 1.5s
+      aboutTheCap.scale(zoom) by wipe in 1.5s
   }
 
   scene "A cap on the writes" {
-    "a cap on the writes".title
+    down = 0
+    title("a cap on the writes")
     quotation
-    press(down).at(0, -564)
+    press(down)
+    pictures until end
 
     "was run with a cap on the writes."
-      marked("For all reported evaluations of the Qwen3-4B model", capText)
+      quotation.marked("For all reported evaluations of the Qwen3-4B model")
     "Any write bigger than one hundred-thousandth was cut down to that size."
-      down = 0..1 on "cut" in 0.6s
-      + marked("τ = 1e-5", capText)
+      down = 1 on "cut" in 0.6s
+      quotation.marked("τ = 1e-5")
   }
 
   scene "Ten thousand times over the cap" {
-    "how big one write is".title
-    "each step right is ten times bigger".note
+    title("how big one write is")
+    note("each step right is ten times bigger")
     sizeRuler
     ourRun
+    pictures until end
 
     "On the model we tested, a typical write is about a tenth,"
-      onRuler(-1, "one write: about 0.1\nour copy, 0.06–0.14 by layer", orange)
-        on "a tenth"
-      cubes(0..1 in 3s).at(tenTo(-1), -590)
+      aTypicalWrite on "a tenth"
+      growingBlock
     "ten thousand times over the cap."
-      + onRuler(-5, "the cap\n0.00001", #ink)
-      + cubes(0).at(tenTo(-5), -590)
-      + "× 10,000".heavy(130).at(tenTo(-1), -260) by pop
+      theCap
+      timesTheCap by pop
   }
 
   scene "Eleven thousand times less" {
-    "how far the writes\nmove its predictions".heavy(72)
-    "the rosy-arrow prompt, 32K tokens".note
+    title("how far the writes move its predictions")
+    note("the rosy-arrow prompt, 32K tokens")
     ourRun
+    pictures until end
 
     "With the cap on, the writes moved its predictions"
-      moved("writes as they are", freely, "0.173").at(0, 230)
-      moved("writes capped at 0.00001", capped, "0.0000156").at(0, -90)
+      rolls(asTheyAre)
+      rolls(capped)
     "eleven thousand times less than without it."
-      + "11,000× less".heavy(150).at(0, -390) by pop
+      verdict("11,000× less") by pop
   }
 
   scene "Almost nothing" {
-    cubes(size).at(0, -560)
+    size = 1
+    blockOfCubes(size)
 
-    "If the original model's writes were anywhere near as big as ours,"
-      "If the original model’s writes\nwere anywhere near as big as ours,".strong
-        .spoken
-    "the cap cut them to almost nothing."
-      size = 1..0 on "cut" in 1s
-      + "the cap cut them\nto almost nothing.".strong.spoken
+    "*If the original model's writes were anywhere near as big as ours*,"
+      sentence(said).spoken until end
+    "*the cap cut them to almost nothing*."
+      size = 0 on "cut" in 1s
+      sentence(said).spoken
   }
 
   scene "Nearly switched off" {
-    trained(on, "nearly off")
+    memory = on
+    trainedModel(memory, whenOff: "nearly off")
 
     "Then its reported scores"
     "were measured with the memory nearly switched off."
-      on = 1..0.15 on "nearly" in 0.5s
+      memory = nearlyOff on "nearly" in 0.5s
   }
 
   scene "Memory in Qwen3.5" {
-    "Qwen3.5".title
-    "open models from Alibaba".note
-    qwen35(apart, full)
+    full = 0
+    apart = 0
+    title("Qwen3.5")
+    note("open models from Alibaba")
+    eightLayers(full, apart)
+    pictures until end
 
     "Some models people use already write a memory while they read."
-      full = 0..1
+      full = ..1
     "Qwen3.5 has one in three of every four layers."
-      + "a memory in three\nof every four layers".strong.at(right, 800) #orange
+      atTheTopRight("a memory in three of every four layers") #orange
     "Each one stays separate from the model's weights."
-      apart = 0..1 in 1s
-      + "its own state".at(370, 380) #orange
+      apart = 1 in 1s
+      aboveTheStates("its own state") #orange
     "It starts empty for every new text"
       full = 0 in 0.5s
-      + newText by rise
+      newText by rise
     "and has no other job."
       full = ..1
-      + "starts empty,\nno other job".at(370, -550) #orange
+      belowTheStates("starts empty, no other job") #orange
   }
 
   scene "A matrix the model uses" {
-    "In-Place TTT writes\ninto a matrix".title
-    strip(0..5 in 4s)
+    read = 0
+    title("In-Place TTT writes into a matrix")
+    strip(read)
     predictions
+    usedAndWritten
 
     "In-Place TTT writes into a matrix the model uses on every token."
-      row(20) {
-        tag("grey: used on every token")
-        tag("orange: the writes, on top", orange)
-      }.at(center, -560)
+      read = 5 in 4s
   }
 
   scene "Six models from one" {
+    startingModel
+
     "The new paper's six models all started from the same model."
-      "the starting model\nbefore training".at(left, 640)
-      tower(0).scale(0.36).at(0, 640)
-      oneOfSix(k) for k in 1..6 by copied every 0.2s
+      sixCopies by copied every 0.2s
   }
 
   scene "What training added" {
-    "RULER at\n128K tokens".title
-    "the six models, averaged".note
+    memory = off
+    narrowTitle("RULER at 128K tokens")
+    note("the six models, averaged")
+    pictures until end
 
-    "On RULER's longest documents, it scored {started.points}."
-      named(started).at(-320, 0)
-      paperStack(0..128 in 2.4s).at(170, -420) until "After"
-    "After training, the six models averaged about {round(averageOff)},"
-      + named(trainedOff)
-      + level(started.points)
-      + added(averageOff - started.points, "from\ntraining") on "averaged"
+    "On RULER's longest documents, it scored 50.5."
+      score(started).at(first)
+      paperStack(0..aNovel in 2.4s).at(rightSide) until "After"
+    "After training, the six models averaged about 69,"
+      score(trainedOff).at(second)
+      level(started.points)
+      difference(started, trainedOff, "from training").at(second) on "averaged"
     "even with the memory off."
-      + memory(on).scale(0.6).at(370, 780)
+      smallSwitch(memory)
     "Switching the memory on lowered that by about a point."
-      on = 0..1 on "on" in 0.4s
-      + named(trainedOn).at(320, 0)
-      + level(averageOff)
-      + added(averageAdded, "memory\nadded").at(320, 0) on "lowered"
+      memory = on in 0.4s
+      score(trainedOn).at(third)
+      level(trainedOff.points)
+      difference(trainedOff, trainedOn, "memory added").at(third) on "lowered"
   }
 
   scene "Switch it off again" {
+    memory = on
     matrix
-    written(0..5 in 5s).fade(on)
-    { mobyDick(10, 12); marked(hiddenSentence, novelPage) }.at(0, 450)
-    memory(on).at(0, 170)
+    written(0..5 in 5s).fade(memory)
+    excerpt
+    switch(memory)
+    grayIs("the matrix")
     ourRun
 
     "Here's the Moby-Dick test again."
     "The orange is what the model wrote into the matrix while reading."
-      tag("the matrix, and what the model wrote while reading", orange)
-        .at(left, 440)
+      orangeIs("what the model wrote while reading") until "Switch"
     "Switch the memory off, and it still answers 5492705."
-      on = 1..0 on "off" in 0.4s
-      tag("the matrix, with the memory off").at(left, 440) on "off"
-      answer(0..1 on "5492705" in 2.6s).at(0, -280)
-      tag("the same answer, with the memory off").at(left, -440) on "5492705"
+      memory = off in 0.4s
+      answer(0..1 on "5492705" in 2.6s).at(belowTheSwitch)
   }
 
   scene "The papers" {
     poster
-    column(22, left) {
-      source("Kim et al., KAIST · AWS AI Lab", "arXiv 2612.20740")
-      source("Feng et al., ByteDance Seed: In-Place TTT", "arXiv 2604.06169")
-      source("our run: a public rebuild on Hugging Face",
-        "zhongweixie/inplace-ttt-qwen3-4b-32k-ttt")
-    }.at(left, -590)
+    sources
     pause 2s
   }
-
-  foot
-  captions(30, 1, #8e918f).font("Inter SemiBold", 52).boxed(30, 18).at(0, -690)
-    #060608
 }
 
 -- ---------- the look ----------
@@ -500,15 +516,31 @@ ground(p) = {
 }
 
 heavy(s, h) = s.font("Inter ExtraBold", h).leading(1.05)
-title(s) = s.heavy(92)
-huge(s) = s.heavy(170)
 strong(s, h = 48) = s.font("Inter Bold", h).leading(1.2)
-note(s) = s.size(36).fade(0.7)
-small(s) = s.size(30).fade(0.7)
 mono(s, h) = s.font("JetBrains Mono Medium", h)
 serif(s, h) = s.font("Literata", h)
+title(s) = s.heavy(92).wrap(width: 960, height: 200)
+narrowTitle(s) = s.heavy(92).wrap(width: 680)  -- leaves room beside it
+bigTitle(s) = s.heavy(170)
+heading(s) = s.strong.wrap(width: 640)
+sentence(s) = s.strong.wrap(width: 960)
+note(s) = s.size(36).fade(0.7)
+small(s) = s.size(30).fade(0.7)
 tag(s, color = #ink) = s.size(34).ink(color).boxed(22, 10) #dark
+-- A word that is explained here
+term(s, color = #ink) = s.heavy(60).ink(color).boxed(30, 16).at(center, -520)
+  #dark
+subtitles = captions(30, 1, #8e918f).font("Inter SemiBold", 52).boxed(30, 18)
+  .at(0, -690) #060608
+-- What a color means. In front of the weights, it says so at the left edge.
 swatch(color, s) = row(14) { rect(22, 32, 3).ink(color); s.size(36) }
+grayIs(s) = swatch(metal, s).boxed(22, 10).at(left, 440) #dark
+orangeIs(s) = swatch(orange, s).boxed(22, 10).at(left, 370) #dark
+
+-- Where things stand
+leftSide = (-264, 0)
+middle = (0, 0)
+rightSide = (264, 0)
 
 -- A pattern of tiles with sides of 1: it is 1 inside of them and 0 between them.
 tiled(p) = smooth(0.5 - max(|p.x mod 1 - 0.5|, |p.y mod 1 - 0.5|), 0.04, 0.12)
@@ -518,7 +550,7 @@ tile(p, color) = {
   mix(#08090b, light * color, tiled(p / 12))
 }
 -- The middle of the tile at p
-middle(p) = floor(p, 12) + (6, 6)
+tileAt(p) = floor(p, 12) + (6, 6)
 
 -- At the foot, a row of tiles is written while the film goes on.
 foot = {
@@ -536,8 +568,7 @@ ourRun = tag("our run", orange).at(0, -800)
 -- What fills the whole picture ends softly above the foot.
 aboveFoot(p) = p.fade(q => smooth(q.y, -760, -520))
 -- A row of glowing tiles runs down and writes the next scene over the last one.
-writing(old, new, k) = {
-  y = 960 - 1980 * smooth(k)
+writing(old, new, y = 960..-1020 in 0.5s) = {
   old
   new.clip(rect(1080, 1980).at(0, y + 990))
   rect(1080, 48).fill(p => tile(p, mix(#white, #orange, smooth(p.y, -24, 20))))
@@ -554,7 +585,7 @@ measured(p) = sample(data, (p.x, (p.y + 480) mod 960 - 480))
 
 -- A shape full of weights. Each is a tile, and training changes them.
 weights(shape, training = 0) = shape.fill(p => {
-  change = min(1, training) * noise((0.6 * middle(p), 2training))
+  change = min(1, training) * noise((0.6 * tileAt(p), 2training))
   tile(p, #101317 + clamp(measured(p).r + 0.6change, 0, 1) * #58606c)
 })
 -- What the model has written. Each part of the text that it reads runs down
@@ -575,8 +606,8 @@ matrix(training = 0, zoom = 1) = weights(rect(1080, 1920), training).scale(zoom)
   .aboveFoot
 written(read) = writes(rect(1080, 1920), read).aboveFoot
 
--- A page of Moby-Dick. The model has read some lines of it.
-novel(read) = {
+-- A page of Moby-Dick. The model reads it, line by line.
+novel(read = 0..5 in 6s) = {
   rect(960, 390, 16).lift(24, 0.8).at(x: 0, top: 900) #dark
   "Moby-Dick, read one token at a time".small.at(left: -450, top: 880)
   for k, line in text.lines { chips(line, |line.words| * (read - k + 1)) }
@@ -590,72 +621,82 @@ tokens = "“For a moment the exhausted mut ine er made a trem ulous motion of h
   cr amped jaws , and then painfully twisting round his head , said in a sort of
   his s , ‘ What I say is this"
 -- With the memory on, each line falls into the weights when it has been read.
-reading(read, on = 1) = {
-  written(read - 0.3).fade(on)
+reading(memory = on, read = 0..5 in 6s) = {
+  written(read - 0.3).fade(memory)
   novel(read)
   for k, line in text.lines {
     fallen = clamp(1.4 * (read - k), 0, 1)
-    line.boxed(9, 7).ink(orange).at(0, -420 * fallen^2).fade(on * (1 - fallen))
-      if 0 < fallen < 1
+    line.boxed(9, 7).ink(orange).at(0, -420 * fallen^2)
+      .fade(memory * (1 - fallen)) if 0 < fallen < 1
   }
 }
 
--- The switch, and what it says
-memory(on, off = "memory off") = {
-  switch(on)
-  nameOf(on, off).heavy(60).boxed(20, 10).at(0, -146) #dark
+-- The switch for the memory, and what it says
+on = 1
+nearlyOff = 0.15
+off = 0
+switch(memory) = labeled(memory).at(0, 100)
+smallSwitch(memory) = labeled(memory).scale(0.6).at(370, 780)
+labeled(memory, whenOff = "memory off") = {
+  slider(memory)
+  nameOf(memory, whenOff).heavy(60).boxed(20, 10).at(0, -146) #dark
 }
-switch(on) = {
-  rect(330, 164, 82).ink(mix(#39404a, orange, on)).lift(20, 1)
+slider(memory) = {
+  rect(330, 164, 82).ink(mix(#39404a, orange, memory)).lift(20, 1)
   rect(330, 164, 82).fill(p => #black.fade(0.35 * smooth(p.y, 20, 82)))
-  circle(66).at(166on - 83, 0).lift(12, 1)
+  circle(66).at(166memory - 83, 0).lift(12, 1)
     .fill(p => mix(#fdfdfb, #c3c8d0, smooth(p.y, 30, -70)))
 }
-nameOf(on, off = "memory off") = if on > 0.5 then "memory on".ink(orange)
-  else off.ink(#ink)
+nameOf(memory, whenOff = "memory off") =
+  if memory > 0.5 then "memory on".ink(orange) else whenOff.ink(#ink)
 
 -- ---------- the papers ----------
 
-inPlace = (
-  title: "In-Place Test-Time Training".font("Literata SemiBold", 58).at(0, 680),
-  authors: "Guhao Feng, Shengjie Luo, Kai Hua, Ge Zhang,
-    \nDi He, Wenhao Huang, Tianle Cai".serif(32).align(0.5).at(0, 570),
-  place: "ByteDance Seed · Peking University".font("Literata Italic", 32)
-    .at(0, 480),
-  date: "arXiv 2604.06169 · April 2026".mono(26).at(0, 420))
-kim = (
-  title: "Test-Time Training for Pretrained LLMs:\nAn Empirical Study of Limited
-    \nFast-Weight Utilization".font("Literata SemiBold", 42).align(0.5)
-    .at(0, 690),
-  authors: "Jiyeon Kim, Shuaichen Chang, Dongkyu Lee, Aditya Chattopadhyay,
-    \nPeng Shi, Hideo Kobayashi, Yi Xiang, Luca Zancato, Jiarong Jiang".serif(26)
-    .align(0.5).at(0, 550),
-  place: "KAIST · AWS AI Lab".font("Literata Italic", 32).at(0, 480),
-  date: "arXiv 2612.20740 · December 2026".mono(26).at(0, 420))
+originalPaper = firstPage(
+  "In-Place Test-Time Training",
+  "Guhao Feng, Shengjie Luo, Kai Hua, Ge Zhang, Di He, Wenhao Huang, Tianle Cai",
+  "ByteDance Seed · Peking University",
+  "arXiv 2604.06169 · April 2026")
+newPaper = firstPage(
+  "Test-Time Training for Pretrained LLMs:
+    \nAn Empirical Study of Limited Fast-Weight Utilization",
+  "Jiyeon Kim, Shuaichen Chang, Dongkyu Lee, Aditya Chattopadhyay, Peng Shi,
+    Hideo Kobayashi, Yi Xiang, Luca Zancato, Jiarong Jiang",
+  "KAIST · AWS AI Lab",
+  "arXiv 2612.20740 · December 2026")
 -- The first page of a paper. Its text is only drawn as lines.
-firstPage(x) = {
+firstPage(name, authors, place, date) = {
   rect(920, 1300).at(0, 200).lift(24, 0.8) #sheet
-  { x.title; x.authors; x.place; x.date } #printed
-  "Abstract".font("Literata SemiBold", 32).at(0, 330) #printed
+  {
+    name.font("Literata SemiBold", 58).wrap(width: 820, height: 170).align(0.5)
+      .at(0, 690)
+    authors.serif(32).wrap(width: 820, height: 90).align(0.5).at(0, 560)
+    place.font("Literata Italic", 32).at(0, 480)
+    date.mono(26).at(0, 420)
+    "Abstract".font("Literata SemiBold", 32).at(0, 330)
+  } #printed
   rect(700 - 60 * (3k mod 4), 9).at(left: -360, y: 280 - 42k).fade(0.17) #black
     for k in 1..16
 }
-corner(x) = firstPage(x).scale(0.28).at(351, 662)
--- A marker goes over some words of a text, line by line.
-marked(words, text) = marker(words, text) by wipe every 0.3s until next - 0.3s
-marker(words, text) = text.part(words).boxed(6, 2) #yellowed
+inTheCorner(page) = page.scale(0.28).at(351, 662)
+-- A marker goes over some words, line by line.
+marked(page, words) = page.part(words).boxed(6, 2) by wipe every 0.3s
+  until next - 0.3s #yellowed
 yellowed = mix(orange, #white, 0.55)
 
 -- ---------- the layers ----------
 
 -- The 36 layers of Qwen3-4B. Every sixth one has a memory, which shines as far as
--- it is on. Layer 18 can slide out to the right.
-tower(on, out = 0) = for l in 0..35 {
-  color = if l mod 6 == 0 then mix(metal, orange, on) else metal
-  plate(300, color).at(if l == 18 then 100out else 0, 24l - 440)
+-- it is on. Layer 18 can be pulled out to the right.
+hasMemory(l) = l mod 6 == 0
+keep count([l for l in 0..35 if hasMemory(l)]) == 6, "six layers get a memory"
+tower(memory, pulled = 0) = for l in 0..35 {
+  color = if hasMemory(l) then mix(metal, orange, memory) else metal
+  plate(294, color).at(if l == 18 then 100pulled else 0, 24l - 500)
 }
-layerNumbers = "{l}".mono(28).at(right: 10, y: 24l - 440) #orange
-  for l in 0..30 by 6
+smallTower(memory) = tower(memory).scale(0.45).at(0, -263)
+layerNumbers = "{l}".mono(28).at(right: -478, y: 24l - 500) #orange
+  for l in 0..35 if hasMemory(l)
 -- A layer lies flat, and its lower edge is dark.
 plate(size, color) = {
   square(size, 14).ink(mix(color, #black, 0.55)).flat.at(0, -9)
@@ -677,15 +718,20 @@ layer18(read = 0) = {
 becomesMemory = {
   rect(480, 384, 6).outline(6).at(228, -216) #orange
   "this one becomes\nthe memory".size(34).at(left: 0, top: -430) #orange
-} by draw
+}
+whatItReads(read) = {
+  "every ~1,000 tokens".note.at(left: 6, y: 690) #orange
+  novel(read).scale(0.48).at(236, 220)
+}
 
 -- ---------- the scores ----------
 
 -- Scores on RULER, out of 100. At 64K tokens, after the same training with and
 -- without the memory (Feng et al.)
-withMemory = (name: "trained with\nthe memory on", points: 78.7, color: orange)
-withoutMemory = (name: "the same training,\nwithout the memory", points: 74.3,
+withMemory = (name: "trained with the memory on", points: 78.7, color: orange)
+withoutMemory = (name: "the same training, without the memory", points: 74.3,
   color: gray)
+gain = withMemory.points - withoutMemory.points
 -- At 128K tokens, for six rules of writing to the memory: with the memory on, and
 -- what the memory added (Kim et al., Table 2)
 rules = [(name: "original", on: 68.8, added: -0.9),
@@ -704,12 +750,13 @@ averageOff = averageOn - averageAdded
 keep |mean(r.on for r in rules) - averageOn| <= 0.1
   and |mean(r.added for r in rules) - averageAdded| <= 0.1,
   "the paper's averages fit the six rows of its table"
-keep round(averageAdded) == -1, "on average, the memory took away about a point"
-started = (name: "the starting model\nbefore training", points: 50.5,
+keep round(averageOff) == 69 and round(averageAdded) == -1,
+  "the six models averaged about 69, and the memory took away about a point"
+started = (name: "the starting model before training", points: 50.5,
   color: #66717f)
-trainedOff = (name: "after training,\nmemory off", points: averageOff,
+trainedOff = (name: "after training, memory off", points: averageOff,
   color: gray)
-trainedOn = (name: "the same models,\nmemory on", points: averageOn,
+trainedOn = (name: "the same models, memory on", points: averageOn,
   color: orange)
 
 -- A score is a ruler, on which each mark is one point.
@@ -719,21 +766,41 @@ ruler(points, wide, color) = box(wide, 10points).fill(p => {
   line = smooth(|mark mod 1 - 0.5|, 0.18, 0.09)
   mix(color, #dark, if p.x < long * wide then 0.7line else 0)
 })
-score(x) = {
+measure(x) = {
   points = 0..x.points in 0.8s
   ruler(points, 240, x.color).at(-120, -480)
   "{points as 0.0}".heavy(110).at(0, 10points - 410).ink(x.color)
 }
-named(x) = { score(x); x.name.size(32).align(0.5).at(0, -535) }
+score(x) = {
+  measure(x)
+  x.name.size(32).wrap(width: 310).align(0.5).at(0, -535)
+}
+-- Three scores stand side by side.
+first = (-320, 0)
+second = (0, 0)
+third = (320, 0)
 -- A dashed line across the rulers, at the height of a score
 level(points, from = -450) = line((from, 0), (450, 0)).pen(5).dashed(16, 10)
   .at(0, 10points - 480)
+-- How far it is from one score to another, written on the ruler of that one
+difference(x, y, reason) = {
+  "{y.points - x.points as +0.0}".heavy(52).at(right: 108, y: 170)
+  reason.size(28).wrap(width: 160).align(1).at(right: 108, y: 105)
+} #dark
+-- The two models that were compared, each beside its score
+newModel = { score(withMemory).at(-96, 0); smallTower(on).at(125, 0) }
+modelWithout = smallTower(off).at(-389, 0)
+scoreWithout = score(withoutMemory).at(-168, 0)
+bothScores = {
+  measure(withoutMemory).scale(0.32).at(290, 760)
+  measure(withMemory).scale(0.32).at(420, 760)
+}
 -- The model that was trained with the memory, its switch and its score
-trained(on, off = "memory off") = {
-  withMemory.name.strong.at(left, 800)
-  tower(on).at(-250, -60)
-  memory(on, off).at(250, 720)
-  score(withMemory).at(250, 0)
+trainedModel(memory, whenOff = "memory off") = {
+  withMemory.name.strong.wrap(width: 400).at(left, 800)
+  tower(memory).at(leftSide)
+  labeled(memory, whenOff).at(264, 720)
+  measure(withMemory).at(rightSide)
 }
 shouldFall = {
   level(withoutMemory.points, 90)
@@ -751,18 +818,25 @@ wrongOff = [221, 299, 309, 387, 390]
 wrong(n, list) = any(x == n for x in list)
 changes = count([n for n in 1..400 if wrong(n, wrongOn) != wrong(n, wrongOff)])
 keep changes == 0, "switching the memory off changed none of the 400 answers"
-questions(on) = grid(2, (80, 24)) {
-  for k, kind in kinds {
-    column(12, left) { kind.size(32); answers(100k - 100, on, 0..100 in 2s) }
-  }
+questions(memory) = {
+  grid(2, (80, 24)) {
+    for k, kind in kinds {
+      column(12, left) {
+        kind.size(32)
+        answers(100k - 100, memory, 0..100 in 2s)
+      }
+    }
+  }.at(0, 40)
+  "each square is one question: left half memory on, right half off".small
+    .at(left, -510)
 }
 -- A hundred answers as squares with two halves, one for the memory on and one for
 -- off. The half that the switch stands for is brighter.
-answers(before, on, given) = square(440).fill(p => {
+answers(before, memory, given) = square(440).fill(p => {
   n = 10 * floor((220 - p.y) / 44) + floor((p.x + 220) / 44) + 1
   x = p.x mod 44 - 22
   bad = if x < 0 then wrong(before + n, wrongOn) else wrong(before + n, wrongOff)
-  light = 0.65 + 0.35 * (if x < 0 then on else 1 - on)
+  light = 0.65 + 0.35 * (if x < 0 then memory else 1 - memory)
   edge = max(|(|x| - 10)| - 9, |p.y mod 44 - 22| - 19)
   (light * (if bad then #red else #green))
     .fade(if n <= given then smooth(edge, 1, 0) else 0)
@@ -772,7 +846,7 @@ answers(before, on, given) = square(440).fill(p => {
 poster = {
   front = 0..3 in 2.6s
   rect(1080, 1920).fill(p => {
-    at = middle(p)
+    at = tileAt(p)
     covered = 1 - sample(readOnly, at).r
     passed = front - (at.x + 540) / 1080 - (if at.y > 270 then 0 else 1)
     hot = mix(#orange, #white, 0.7 * exp(-7 * max(passed, 0)))
@@ -780,10 +854,12 @@ poster = {
     tile(p, mix(plain, hot, covered * smooth(passed, 0, 0.004)))
   }).aboveFoot
 }
+byline = "Kim et al. · KAIST · AWS AI Lab · arXiv 2612.20740".size(34)
+  .at(0, -460)
 readOnly = "READ\nONLY".font("League Gothic", 700).leading(0.93).align(0.5)
   .at(0, 250).blur(3) #black
 
-passage(read) = chips(largeText, read)
+passage = chips(largeText, 0..28 in 5s)
 largeText = tokens.mono(56).wrap(22).spaced(0, 0.35).leading(1.8)
   .at(left: -462, top: 730)
 -- The tokens of a word, large and a little apart
@@ -794,15 +870,18 @@ pieces(s) = {
   }.at(0, -360)
 }
 
-padlock(k) = {
+-- It is open and snaps shut.
+padlock = {
+  open = 1..0 after 0.15s in 0.25s
   path([(-88, -20), (-88, 140), (88, 140), (88, -20)], 88).pen(44)
-    .at(0, 120 + 68 * (1 - k)) #c3c8d0
+    .at(0, 120 + 68open) #c3c8d0
   rect(320, 260, 44).lift(24, 1) #edeff2
   rect(32, 92, 16) #dark
-}
+}.at(0, -200)
 
 -- The cache: 36 layers, and a column for each token with its key and its value
-shelves(n) = {
+fillingCache = {
+  n = 0..17 in 6.4s
   rect(408, 432).fill(p => {
     since = 36 * (n - floor((p.x + 204) / 24)) - floor((216 - p.y) / 12)
     color = if (p.x + 204) mod 24 < 12 then #blue else #gray
@@ -815,13 +894,20 @@ shelves(n) = {
   "layer 1".size(28).fade(0.7).at(left, 553)
   "layer 36".size(28).fade(0.7).at(left, -392)
 }
+keyAndValue = row(60) { swatch(blue, "a key"); swatch(gray, "a value") }
+  .at(0, -480)
 
 -- 4,096 bytes for every token in each layer, half for a key and half for a value
 cache(tokens) = 36 * 4096bytes * tokens
-novelLength = 128 * 1024
+inK(tokens) = "{round(tokens / 1024)}K"
+aNovel = 128 * 1024
 model = 8GB
-keep round(cache(novelLength), 1GB) == 19GB and cache(novelLength) > 2 * model,
+keep round(cache(aNovel), 1GB) == 19GB and cache(aNovel) > 2 * model,
   "the cache is more than twice the size of the model"
+cachePile(read, name = "the cache at {inK(read)} tokens") =
+  pile(name, cache(read), blue)
+modelPile = pile("the model itself", model, gray)
+aboveTheModel(s) = s.heavy(170).at(264, 220) #blue
 -- A pile of data. Each row is a gigabyte.
 pile(name, amount, color) = {
   rows = amount / 1GB
@@ -832,16 +918,17 @@ pile(name, amount, color) = {
   digits = if rows mod 1 == 0 then "{rows} GB" else "{rows as 0.0} GB"
   digits.heavy(110).at(left: -216, y: 43.2rows + 100).ink(color)
   name.size(38).at(left: -216, y: 43.2rows + 185)
-}
+}.at(0, -540)
 -- A stack of paper that gets higher with the text
-paperStack(read) = for k in 1..floor(read / 4) {
-  paper = rect(250, 330, 4).flat.at(0, 12k)
+paperStack(read) = for k in 1..floor(read / 4096) {
+  paper = rect(250, 330, 4).flat.at(0, 12k - 420)
   paper.at(0, -7) #b9b4aa
   paper #sheet
 }
+aboveThePaper(s) = s.strong.wrap(width: 432).at(left: 48, y: 160)
 
--- A page of text falls into the weights and is gone.
-batch(k) = {
+-- Pages of text fall into the weights and are gone.
+batches = for k in 0..3 {
   fallen = 0..1 after 0.6s * k in 0.9s
   textPage.spin(3° * (k - 1.5)).scale(1 - 0.7fallen)
     .at(250k - 375, 640 - 700 * fallen^2).fade(smooth(fallen, 1, 0.7))
@@ -852,9 +939,10 @@ textPage = {
 }
 memoryBox(read) = {
   weights(square(432))
-  writes(square(432), 3 + read)
+  writes(square(432), 3 + read / 32768)
   square(448, 6).outline(6) #orange
-}
+}.at(0, -324)
+aboveTheMemory(s) = s.strong.wrap(width: 432).at(left, 10)
 
 -- A long document as a wall of small pages, 12 in a row. n of them are there.
 wall(n) = rect(960, 832).fill(p => {
@@ -864,10 +952,13 @@ wall(n) = rect(960, 832).fill(p => {
   lines = if |x| < 26 and |y| < 36 and (y + 36) mod 9 < 3.5 then 1 else 0
   mix(#sheet, #c4bfb5, lines).fade(if 12row + column < n then page else 0)
 }).at(0, 100)
-facts = [(-280, 357), (120, 141), (360, -115)]
-page22 = (280, 357)
+longDocument = wall(0..96 in 1.6s)
 hidden(place) = rect(64, 16, 3).at(place) #orange
-askedFor(place) = line((0, -430), place).pen(5).dashed(14, 12) #orange
+facts = [(-280, 357), (120, 141), (360, -115)]
+hiddenFacts = hidden(place) for place in facts
+askedBack = line((0, -430), place).pen(5).dashed(14, 12) for place in facts
+  #orange
+questionMark = "?".heavy(170).boxed(50, 100).at(0, -480) #ink
 
 -- The two differences between the models, each on a card
 card(n, picture) = {
@@ -875,18 +966,21 @@ card(n, picture) = {
   picture.at(-250, 0)
   "{n}.".strong(40).at(left: 0, top: 96)
 }.at(0, 700 - 480n)
-difference(n, what) = what.strong(40).at(left: 44, top: 796 - 480n)
+theMemory(read) = { weights(square(408)); writes(square(408), read) }
+otherWeights(training) = weights(square(408), training)
+onCard(n, words) = words.strong(40).wrap(width: 420).at(left: 44, top: 796 - 480n)
 around(n) = rect(984, 464, 28).outline(8).at(0, 700 - 480n) #orange
 
--- One of the six models: a piece of its matrix and the name of its rule,
-ownRule(k) = {
+onAndOff = row(40) { swatch(orange, "memory on"); swatch(gray, "memory off") }
+-- The six models, each with a piece of its matrix and the name of its rule,
+sixModels = for k in 1..6 {
   piece = square(132).at(-414, rowOf(k))
   weights(piece)
   writes(piece, 0..4 in 4.4s)
   rules[k].name.strong(38).at(left: -320, y: rowOf(k) + 44)
 }
--- its scores with the memory on and off,
-twice(k) = {
+-- their scores with the memory on and off,
+twoScoresEach = for k in 1..6 {
   (on, off) = (rules[k].on, rules[k].on - rules[k].added)
   ruler(on, 44, orange).scale(0.66).spin(-90°).at(-320, rowOf(k) + 14)
   ruler(off, 44, gray).scale(0.66).spin(-90°).at(-320, rowOf(k) - 22)
@@ -894,7 +988,10 @@ twice(k) = {
   "{off as 0.0}".mono(32).at(left: 160, y: rowOf(k) - 36)
 }
 -- and the difference
-offMinusOn(k) = "{-rules[k].added as +0.0}".heavy(64).at(right, rowOf(k) - 18)
+offMinusOn = {
+  "off minus on".small.at(right, 446)
+  "{-rules[k].added as +0.0}".heavy(64).at(right, rowOf(k) - 18) for k in 1..6
+}
 rowOf(k) = 570 - 168k
 
 repository = {
@@ -903,6 +1000,21 @@ repository = {
   "inplace-ttt-qwen3-4b-32k-ttt".mono(46).at(left: -444, y: 505) #orange
   "anyone can download it from Hugging Face".small.at(left: -444, y: 435)
 }
+rebuild = tower(on).scale(0.7).at(0, -138)
+twoCopies = smallTower(on).at(x, 0) for x in [-350, 350]
+
+-- 32,000 tokens of the novel, and the page on which we hid a sentence
+manyPages = {
+  pages = 0..96 in 1.2s
+  wall(pages)
+  "{pages / 96 * 31999 as 1,000} tokens".mono(34).at(right, -365)
+}
+page22 = (280, 357)
+hiddenOnPage22 = hidden(page22)
+thePage = mobyDick(1, 22)
+excerpt = { mobyDick(10, 12); novelPage.marked(theSentence) }.at(0, 450)
+hiddenSentence = novelPage.part(theSentence).boxed(6, 2) #yellowed
+theSentence = "One of the special magic numbers for rosy-arrow is: 5492705."
 
 -- The page with the sentence that we hid, as the model got it
 novelPage = "think there must be a brave supper cooking in the great bowels below.
@@ -919,7 +1031,6 @@ novelPage = "think there must be a brave supper cooking in the great bowels belo
   spout-hole. Who Garnery the painter is, or was, I know not. But my life for it
   he was either practically conversant with his subject, or else marvellously"
   .serif(36).leading(1.4).wrap(48).at(left: -430, top: 850) #printed
-hiddenSentence = "One of the special magic numbers for rosy-arrow is: 5492705."
 -- Some of its lines, on a sheet of paper
 mobyDick(from, to) = {
   lines = novelPage.lines
@@ -931,31 +1042,34 @@ mobyDick(from, to) = {
   "token 7,244 of 31,999".mono(26).at(right: 430, y: bottom + 40) #9a5a26
 }
 -- The page comes out of its place on the wall.
-unfold(p, k) = p.scale(mix(0.07, 1, smooth(k))).at((1 - smooth(k)) * page22)
+unfold(p, k = 0..1 in 0.6s) = p.scale(mix(0.07, 1, k)).at((1 - k) * page22)
+belowThePage = (0, -530)
+aboveTheAnswers = (0, 790)
 question = column(12) {
   "… 24,700 tokens later …".size(30).fade(0.7)
-  "What is the special magic number for
-    \nrosy-arrow mentioned in the provided text?"
-    .serif(40).align(0.5).boxed(40, 14) #steel
+  "What is the special magic number for rosy-arrow mentioned in the provided
+    text?".serif(40).wrap(width: 840).align(0.5).boxed(40, 14) #steel
 }
 
--- The model answers, with its memory above the answer.
-console(on, typing = 0) = {
-  answer(typing).at(0, -140)
+-- The model answers, with its memory above the answer. The answer with the memory
+-- off stands below the other one.
+console(memory, typed) = {
+  answer(typed).at(0, -140)
   piece = rect(960, 192).at(0, 72)
   rect(960, 112, 20).at(0, 224) #dark
   weights(piece)
-  writes(piece, 5).fade(on)
-  nameOf(on).mono(44).at(left: -440, y: 224)
-  switch(on).scale(0.42).at(385, 224)
-}
-answer(typing) = {
+  writes(piece, 5).fade(memory)
+  nameOf(memory).mono(44).at(left: -440, y: 224)
+  slider(memory).scale(0.42).at(385, 224)
+}.at(0, if memory == on then 370 else -230)
+answer(typed) = {
   rect(960, 232, 20).lift(16) #dark
   "… the special magic number for rosy-arrow … is".mono(30).fade(0.6)
     .at(left: -440, y: 66)
-  "5492705.".mono(130).at(left: -445, y: -36).draw(typing)
-  "✓ right".heavy(60).at(330, -36) #green if typing == 1
+  "5492705.".mono(130).at(left: -445, y: -36).draw(typed)
+  "✓ right".heavy(60).at(330, -36) #green if typed == 1
 }
+belowTheSwitch = (0, -280)
 
 -- The matrix, seen through time: each token goes through it, one below the other.
 -- What is written after the second token stays for all that follow.
@@ -968,15 +1082,24 @@ predictions = {
   "its prediction for\nthe next token".size(34).at(left: 210, y: 410)
   for k in 1..5 {
     arrow((-190, heightOf(k)), (190, heightOf(k))).pen(8)
-    sentence[k].mono(48).boxed(20, 10).at(right: -210, y: heightOf(k)) #steel
-    sentence[k + 1].mono(48).boxed(20, 10).at(left: 210, y: heightOf(k)) #steel
+    example[k].mono(48).boxed(20, 10).at(right: -210, y: heightOf(k)) #steel
+    example[k + 1].mono(48).boxed(20, 10).at(left: 210, y: heightOf(k)) #steel
   }
 }
-sentence = ["The", "capital", "of", "France", "is", "Paris"]
+example = ["The", "capital", "of", "France", "is", "Paris"]
 heightOf(k) = 480 - 170k
-effect(k) = (if k == 4 then "▼".ink(red) else "▲".ink(green)).size(56)
-  .at(458, heightOf(k))
-scored(k) = "scored".size(30).at(left: 210, y: heightOf(k) - 58) #green
+helpedOrHurt = for k in 3..5 {
+  (if k == 4 then "▼".ink(red) else "▲".ink(green)).size(56).at(458, heightOf(k))
+}
+allScored = "scored".size(30).at(left: 210, y: heightOf(k) - 58) #green
+  for k in 1..5
+leftOfTheStrip(s) = tag(s.wrap(width: 250)).at(left, 300)
+rightOfTheStrip(s) = tag(s.wrap(width: 250), orange).at(right, 20)
+belowTheStrip(s) = tag(s, orange).at(center, -560)
+usedAndWritten = row(20) {
+  swatch(metal, "used on every token").boxed(22, 10) #dark
+  swatch(orange, "the writes, on top").boxed(22, 10) #dark
+}.at(center, -560)
 
 -- How much the writes changed what comes out of the matrix, by training step
 -- (Kim et al., Fig. 1a)
@@ -985,8 +1108,10 @@ change = [22%, 19.3%, 18.6%, 14.4%, 10.7%, 7.1%, 6.1%]
 keep all(change[k + 1] < change[k] for k in 1..6),
   "the longer the training, the less the writes changed"
 percent(k) = round(change[k] / 1%)
+keep percent(1) == 22 and percent(7) == 6,
+  "the writes changed them by 22% at first and by 6% at the end"
 atStep(step) = 0.068step - 370
-chart = {
+changeByStep = {
   for y in 0..3 {
     line((-380, 300y - 480), (480, 300y - 480)).pen(2).fade(0.3)
     "{10y}%".size(28).fade(0.7).at(right: -400, y: 300y - 480)
@@ -1003,12 +1128,12 @@ chart = {
 -- What a bar shows, written above it
 onBar(k, words) = {
   "{percent(k)}%".heavy(110).at(x: 0, bottom: 5) #orange
-  words.size(34).align(0.5).at(x: 0, bottom: 125)
+  words.size(34).wrap(width: 280).align(0.5).at(x: 0, bottom: 125)
 }.at(atStep(steps[k]), 3000 * change[k] - 480)
 bar(wide, tall) = rect(wide, tall).at(0, tall / 2).fill(p => tile(p, #orange))
 
 appendix = image("appendix-c2.png", 1000).at(0, 120)
-markedParagraph = rect(870, 134).at(0, 72)
+aboutTheCap = rect(870, 134).at(0, 72)
   .fill(p => sample(appendix, p) * #yellowed)
 capText = "“… if the Frobenius norm of an update delta ||ΔW|| exceeds a predefined
   threshold τ, the delta matrix is rescaled to have norm τ before being applied …
@@ -1024,7 +1149,7 @@ press(down) = {
   bar(120, min(4000 * size, edge)).at(168k - 588, 0) for k, size in sizes
   row(40) { "0.00001".heavy(130); "one hundred-\nthousandth".strong(44) }
     .boxed(50, 14).at(x: 0, bottom: edge).lift(16) #edeff2
-}
+}.at(0, -564)
 
 -- The size of a typical write in each of six layers (our run), and the cap
 -- (Feng et al., Appendix C.2)
@@ -1034,9 +1159,10 @@ keep round(mean(sizes) / cap, 1000) == 10000,
   "a typical write is ten thousand times over the cap"
 -- How far the writes moved the predictions on one prompt, as they are and capped
 -- (our run)
-freely = 0.173
-capped = 0.0000156
-keep round(freely / capped, 1000) == 11000,
+asTheyAre = (name: "writes as they are", change: 0.173, digits: "0.173", y: 230)
+capped = (name: "writes capped at 0.00001", change: 0.0000156,
+  digits: "0.0000156", y: -90)
+keep round(asTheyAre.change / capped.change, 1000) == 11000,
   "with the cap, the writes move predictions 11,000 times less"
 
 -- A ruler for sizes from a millionth to a hundred
@@ -1056,6 +1182,12 @@ onRuler(power, name, color) = {
   line((x, 480), (x, -570)).pen(4).dashed(12, 10).ink(color)
   name.size(30).align(0.5).at(x: x, bottom: 588).ink(color)
 }
+aTypicalWrite = onRuler(-1, "one write: about 0.1\nour copy, 0.06–0.14 by layer",
+  orange)
+growingBlock = cubes(0..1 in 3s).at(tenTo(-1), -590)
+theCap = { onRuler(-5, "the cap\n0.00001", #ink); cubes(0).at(tenTo(-5), -590) }
+timesTheCap = "× 10,000".heavy(130).at(tenTo(-1), -260)
+blockOfCubes(size) = cubes(size).at(0, -560)
 -- One small cube, and with k = 1 a block of 20 by 20 by 25, which is 10,000. They
 -- are seen from above, with the front corner of the block at (0, 0). Each cube is
 -- 32 wide, its top 17.6 high and its sides 19.
@@ -1073,19 +1205,20 @@ cubes(k) = {
   })
 }
 -- The writes move the predictions: a ball that rolls that far.
-moved(name, distance, digits) = {
-  rolled = 0..4600distance after 0.6s in 1.6s
+rolls(writes) = {
+  rolled = 0..4600 * writes.change after 0.6s in 1.6s
   rect(960, 150, 75) #dark
   rect(rolled + 130, 130, 65).at(left: -470, y: 0).fade(0.3) #orange
   circle(65).fill(p => mix(#white, #orange, smooth(|p - (-22, 26)|, -30, 60)))
     .at(rolled - 405, 0).lift(12, 1)
-  name.size(36).at(left: -480, y: 110)
-  digits.heavy(56).at(right: 480, y: 115) #orange
-}
+  writes.name.size(36).at(left: -480, y: 110)
+  writes.digits.heavy(56).at(right: 480, y: 115) #orange
+}.at(0, writes.y)
+verdict(s) = s.heavy(150).at(0, -390)
 
 -- Eight layers of Qwen3.5. In three of every four, a state is written while the
 -- model reads. It lies next to the layer's weights.
-qwen35(apart, full) = for l in 0..7 {
+eightLayers(full, apart) = for l in 0..7 {
   attends = l mod 4 == 3
   y = 118l - 430
   plate(280, if attends then blue else metal).at(-20, y)
@@ -1097,20 +1230,27 @@ newText = {
   textPage.scale(0.7).at(400, 580)
   "a new text".at(right: 305, y: 580)
 }
+atTheTopRight(s) = s.strong.wrap(width: 480).at(right, 800)
+aboveTheStates(s) = s.at(370, 380)
+belowTheStates(s) = s.wrap(width: 260).at(370, -550)
 
 -- The six models, copies of the one above them, which is at (0, 640)
-oneOfSix(k) = {
+startingModel = {
+  "the starting model before training".size(40).wrap(width: 400).at(left, 640)
+  tower(off).scale(0.36).at(0, 662)
+}
+sixCopies = for k in 1..6 {
   place = inRows(k, 3, (320, 480)) + (0, 150)
-  tower(0..1 after 1s in 1s).scale(0.36).at(place)
+  tower(0..1 after 1s in 1s).scale(0.36).at(place + (0, 22))
   rules[k].name.size(34).at(place - (0, 235))
 }
 copied(p, k) = p.at((1 - smooth(k)) * ((0, 640) - p.center))
--- What was added to a score, written on its ruler
-added(points, reason) = {
-  "{points as +0.0}".heavy(52).at(right: 108, y: 170)
-  reason.size(28).align(1).at(right: 108, y: 105)
-} #dark
-
+sources = column(22, left) {
+  source("Kim et al., KAIST · AWS AI Lab", "arXiv 2612.20740")
+  source("Feng et al., ByteDance Seed: In-Place TTT", "arXiv 2604.06169")
+  source("our run: a public rebuild on Hugging Face",
+    "zhongweixie/inplace-ttt-qwen3-4b-32k-ttt")
+}.at(left, -590)
 source(name, address) = column(6, left) {
   name.size(36)
   address.mono(28).fade(0.8) #orange

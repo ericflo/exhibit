@@ -1,11 +1,11 @@
 {
- "stamp": "5bacee46c70a9da0891a1c2f17c03cf6907be74fb01e05fd3f25018adc4dd21f",
+ "stamp": "c4eec77442a62a4a368455b7fb67088a685cdee22ae562d7aa0b0c294a580966",
  "sound": {"sha256":"019cf5125edd513b4b4ed7698f6b25cfa7b793be63f60abdf278ec729d7f1142","bytes":4829557},
  "size": [1080,1920],
  "total": 298.34,
- "lines": 1117,
+ "lines": 1257,
  "poster": {"at":15.4,"colors":["#0e1013","#edeff2"],"button":{"at":0.87,"on":"ink"}},
- "flash": 0.11,
+ "flash": 0.1,
  "scenes": [
   {
    "title": "Some of its own weights",
@@ -87,19 +87,17 @@
   {
    "title": "In-Place TTT",
    "from": 59.9,
-   "to": 68.17,
+   "to": 64.83,
    "still": 64.73,
-   "said": [
-    [60.37,"A method called In-Place TTT, from ByteDance Seed,"],
-    [64.93,"adds test-time training to Qwen3-4B."]
-   ]
+   "said": [[60.37,"A method called In-Place TTT, from ByteDance Seed,"]]
   },
   {
    "title": "Thirty-six layers",
-   "from": 68.17,
+   "from": 64.83,
    "to": 82.5,
    "still": 76.87,
    "said": [
+    [64.93,"adds test-time training to Qwen3-4B."],
     [68.45,"Each of its thirty-six layers"],
     [70.13,"keeps its weights in grids called matrices."],
     [73.25,"In six of the layers,"],
@@ -108,14 +106,22 @@
    ]
   },
   {
-   "title": "The original result",
+   "title": "Hidden facts",
    "from": 82.5,
-   "to": 100.62,
-   "still": 94.35,
+   "to": 89.99,
+   "still": 88.21,
    "said": [
     [82.98,"Trained this way, it did better on RULER,"],
     [85.81,"a test that hides facts in long documents"],
-    [88.41,"and asks for them back."],
+    [88.41,"and asks for them back."]
+   ]
+  },
+  {
+   "title": "The original result",
+   "from": 89.99,
+   "to": 100.62,
+   "still": 97.97,
+   "said": [
     [90.27,"At sixty-four thousand tokens it scored 78.7."],
     [94.73,"The same model, given the same training without the memory,"],
     [98.17,"scored 74.3."]
@@ -148,10 +154,16 @@
   {
    "title": "The switch-off test",
    "from": 122.02,
+   "to": 126.06,
+   "still": 125.96,
+   "said": [[122.49,"Researchers at KAIST and AWS ran that test."]]
+  },
+  {
+   "title": "Six models, each tested twice",
+   "from": 126.06,
    "to": 139.18,
    "still": 135.89,
    "said": [
-    [122.49,"Researchers at KAIST and AWS ran that test."],
     [126.33,"They trained six models, each with its own rule for writing to the memory."],
     [130.97,"Switching the memory off barely moved the scores."],
     [134.16,"On RULER's longest documents,"],
@@ -328,6 +340,12 @@
  ],
  "claims": [
   {
+   "claim": "count([l for l in 0..35 if hasMemory(l)]) == 6",
+   "note": "six layers get a memory",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
    "claim": "all(r.added < 0 for r in rules)",
    "note": "all six models scored higher with the memory off",
    "status": "held",
@@ -340,8 +358,8 @@
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "round(averageAdded) == -1",
-   "note": "on average, the memory took away about a point",
+   "claim": "round(averageOff) == 69 and round(averageAdded) == -1",
+   "note": "the six models averaged about 69, and the memory took away about a point",
    "status": "proved",
    "say": "proved"
   },
@@ -352,7 +370,7 @@
    "say": "proved"
   },
   {
-   "claim": "round(cache(novelLength), 1GB) == 19GB and cache(novelLength) > 2 * model",
+   "claim": "round(cache(aNovel), 1GB) == 19GB and cache(aNovel) > 2 * model",
    "note": "the cache is more than twice the size of the model",
    "status": "proved",
    "say": "proved"
@@ -364,16 +382,22 @@
    "say": "proved for each k from 1 to 6, one at a time"
   },
   {
+   "claim": "percent(1) == 22 and percent(7) == 6",
+   "note": "the writes changed them by 22% at first and by 6% at the end",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
    "claim": "round(mean(sizes) / cap, 1000) == 10000",
    "note": "a typical write is ten thousand times over the cap",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "round(freely / capped, 1000) == 11000",
+   "claim": "round(asTheyAre.change / capped.change, 1000) == 11000",
    "note": "with the cap, the writes move predictions 11,000 times less",
-   "status": "proved",
-   "say": "proved"
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
   }
  ],
  "faces": [
@@ -388,13 +412,13 @@
  ],
  "needs": [
   [0,298.4,0],
+  [0,298.4,1],
   [0,298.4,3],
   [0,295.9,2],
   [0,298.4,"weights.png",200,80],
   [0,295.9,4],
   [0,295.9,5],
   [0,295.9,6],
-  [0,298.4,1],
   [6.09,13.7,7],
   [6.09,295.9,8],
   [13.09,298.4,9],
