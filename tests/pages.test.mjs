@@ -803,6 +803,25 @@ test("a style of the program works inside a text", () => {
   assert.deepEqual(m.runs.map(([s, , look]) => [s, look?.bold, !!look?.box]), same.runs.map(([s, , look]) => [s, look?.bold, !!look?.box]));
   assert.match(wrong(src('wrapped(s) = { s; circle(1) }\n"a {"hill".wrapped}"')).message, /into text/);
 });
+test("some words of a text in another look", () => {
+  const runs = (line, t) => marks(`frame(100, 60)\nkey(s, c = #gold) = s.bold.boxed(2, 0).ink(c)\nsays(s, word = "") = s.with(word, key).size(3)\n${line}`, t).find((m) => m.m === "text").runs,
+    same = (a, b, t) => assert.deepEqual(runs(a, t), runs(b, t), a);
+  same('"Mind the gap".with("gap", #red)', '"Mind the {"gap" #red}"');
+  same('"Mind the gap".with("gap", bold)', '"Mind the {"gap".bold}"');
+  same('"Mind the gap now".with("the gap", key)', '"Mind {"the gap".key} now"');
+  same('"Mind the gap".with("gap", s => s.mono #red)', '"Mind the {"gap".mono #red}"');
+  same('accent = #teal\n"Mind the gap".with("mind", accent)', '"{"Mind" #teal} the gap"');
+  same('"Mind the gap".with("Mind", #red).with("gap", #blue)', '"{"Mind" #red} the {"gap" #blue}"');
+  same('says("Mind the gap", "gap")', '"Mind the {"gap".key}".size(3)');
+  same('says("Mind the gap")', '"Mind the gap".size(3)');
+  same('n = 0..9 in 9s\n"{n as 0} gaps to mind".with("gaps", #red)', '"5 {"gaps" #red} to mind"', 4.5);
+  // A part that has a look of its own keeps it.
+  same('"Mind {"the gap".bold} now".with("gap now", #red)', '"Mind {"the {"gap" #red}".bold}{" now" #red}"');
+  const no = (line) => wrong(`big(s) = s.size(3)\n${line}`);
+  assert.equal(no('"Mind the gap".with("tube", bold)').message, "“tube” isn’t in this text.");
+  assert.match(no('"Mind the gap".with("gap", big)').message, /does more than change how letters look/);
+  assert.match(no('"Mind the gap".with("gap", 3)').message, /a color or a function such as bold here, but this is a plain number/);
+});
 test("a block with one line, given to a function, is a picture and also a list of one", () => {
   const list = `size(p) = |p|\nfirst(p) = p[1].width\neach(p) = sum(x.width for x in p)\ntwice(p) = p.scale(2).width\n`;
   assert.equal(worth("size { circle(3) }", list), "1");

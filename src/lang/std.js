@@ -515,6 +515,26 @@ def("wrap(p: pic, n: plain?, width: num?, height: num?)", "Break text into lines
 }, { show: "wrap(p, n)", eg: 'wrap("A paragraph is a long text on several short lines.", 20)' });
 def("part(p: pic, words: text, n: num?)", "Some words of a text, or of a picture with several texts, at the place where they are, to mark or measure them. If they are there more than once, n says which of them. Capital letters and quotation marks may differ.", (C, S, n, { p, words, n: k }) =>
   C.val(within(p), `R.excerpt(${C.js(p)}, ${C.js(words)}, ${k ? C.js(k) : 1}, [${n.s}, ${n.e}])`, any(p, words, k)), { eg: 't = "Mind the gap".size(1)\nt; t.part("gap").boxed #gold' });
+// The words are only known when the program runs, so a name that stands for them gets the look here.
+def("with(t: text, words: text, look: node)", "A text in which these words look different from the rest. look is a color, or a function that changes how letters look, such as bold or one of your own. Capital letters and quotation marks may differ.", (C, S, n, { t, words, look }) => {
+  const s = C.tmp(),
+    ready = (val) => ({ k: "ready", val, s: look.s, e: look.e }),
+    its = C.val(TEXT, s, false),
+    styled = (as, S) => C.dressed({ k: "dot", a: ready(its), s: look.s, e: look.e, ...as }, S);
+  let dressed;
+  if (look.k === "name" && (C.defined(look.name, S) || ["bold", "mono", "boxed"].includes(look.name))) dressed = styled({ name: look.name }, S);
+  else if (look.k === "lambda" && look.params.length === 1 && look.params[0].k === "pname") {
+    const inner = C.scope(S, S);
+    inner.vars.set(look.params[0].name, { val: its });
+    dressed = C.dressed(look.body, inner);
+  } else {
+    const c = C.one(look, S);
+    if (c.t.k !== "color") C.fail(look, `with needs a color or a function such as bold here, but this is ${describe(c.t)}.`, 'Like this: "Mind the gap".with("gap", #red)');
+    dressed = styled({ name: "ink", args: [{ a: ready(c) }] }, S);
+  }
+  if (!dressed) C.fail(look, "This function does more than change how letters look.", "Here it can use bold, mono, font, ink, fade, boxed and a color, like key(s) = s.bold.boxed(0.4, 0) #gold");
+  return C.val(TEXT, `R.with(${C.js(t)}, ${C.js(words)}, (${s}) => ${dressed.said}, [${n.s}, ${n.e}])`, any(t, words, dressed));
+}, { eg: '"Mind the gap".with("gap", #red)' });
 def("lines(p: pic)", "The lines of a text as a list, each at its place, to put a strip behind each of them or to move them one by one.", (C, S, n, { p }) => C.val(list(within(p)), `R.lines(${C.js(p)})`, p.dyn), { eg: 't = "one short\nand one longer line".size(1)\nrect(l.width + 0.6, 1.3).at(l.center) #gold for l in t.lines\nt' });
 def("words(p: pic)", "The words of a text as a list, each at its place, to move them one by one.", (C, S, n, { p }) => C.val(list(within(p)), `R.words(${C.js(p)})`, p.dyn), { eg: 'w = "one after another".size(1).words\nw[k].at(0, 0.2 * (-1)^k) for k in 1..|w|' });
 def("now(p: pic)", "The word that the narrator is saying, at its place in captions or in a spoken text. While nothing is said, this is empty.", (C, S, n, { p }) => C.val(within(p), `R.uttered(${C.js(p)})`, true), { eg: 'film { "A circle has a center." words = captions(20).size(1); words; words.now.boxed #gold }' });

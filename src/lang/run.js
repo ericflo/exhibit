@@ -859,6 +859,19 @@ export class Runtime {
     if (i < 0) i = this.looks.push([key, ink, look]) - 1;
     return `${OPEN}${String.fromCharCode(FIRST + i)}${s}${CLOSE}`;
   }
+  // A text with another look for some of its words. A part that has a look of its own keeps it.
+  with(t, words, dress, at) {
+    const s = colorless(words),
+      from = s ? seek(colorless(t), { s, n: 1 }) : 0;
+    if (from == null) throw new Fault(`“${s}” isn’t in this text.`, at, `The text is “${colorless(t)}”.`);
+    let i = 0;
+    return t.split(LOOKS).map((x) => {
+      if (LOOKS.test(x)) return x;
+      const [a, b] = [from - i, from + s.length - i].map((k) => min(x.length, max(0, k)));
+      i += x.length;
+      return a < b ? x.slice(0, a) + dress(x.slice(a, b)) + x.slice(b) : x;
+    }).join("");
+  }
   // The parts of a text, each with its letters, its color and how else it looks. A part can have parts of its own.
   parted(s) {
     const within = [[null, null]],
