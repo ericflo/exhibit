@@ -2977,7 +2977,7 @@ function fitted({ of: t, w, h, at }, st) {
   const size = st.letter || (t.em ? t.size * st.thick * t.em : 0),
     look = { font: st.font ?? t.font ?? null, bold: t.bold || st.bold, spaced: st.spaced, mixed: t.mixed };
   if (!size) throw new Fault("This text has no size in the picture, so it can’t fill a width.", at, "Give it one, like t.size(0.5).wrap(width: 4), or give the picture a frame.");
-  const key = [ruling(), t.s, look.font, look.bold, look.spaced, st.leading, size, w, h, t.mixed ? JSON.stringify(t.runs) : ""].join("\n");
+  const key = [ruling(), t.s, look.font, look.bold, look.spaced, st.leading, size, w, h, t.mixed ? JSON.stringify(t.runs) : inlaid(t)].join("\n");
   if (!fittings.has(key)) {
     if (fittings.size > 999) fittings.clear();
     fittings.set(key, fitting(t, look, w / size, h / size, st.leading || LINE, min(1.1, st.leading || 2), size));
@@ -3012,6 +3012,8 @@ function fitting(t, look, w, h, lead, low, size) {
     ends = lines(room),
     usual = long(0, words.length - 1) / n / ends,
     said = words.map((x) => t.s.slice(x.from, x.to)),
+    inlays = inlaid(t),
+    apart = (j) => sense(said, j) + (inlays.some(([from, to]) => from < words[j].from && words[j].from < to) ? 8 : 0),
     empty = words.reduce((all, x) => all + max(0, x.ends - 1), 0),
     begins = []; // begins[l][j]: with which word the line begins that is number l and ends before word j
   let cost = [0, ...words.map(() => Infinity)];
@@ -3020,7 +3022,7 @@ function fitting(t, look, w, h, lead, low, size) {
       from = [];
     for (let j = 1; j <= words.length; j++)
       for (let i = j - 1; i >= 0 && (i === j - 1 || long(i, j - 1) <= room); i--) {
-        const c = cost[i] + (long(i, j - 1) / n) ** 2 / usual + (words[j]?.ends === 0 ? sense(said, j) : 0) + (i < j - 1 ? 0 : j < words.length ? 4 : 6.7);
+        const c = cost[i] + (long(i, j - 1) / n) ** 2 / usual + (words[j]?.ends === 0 ? apart(j) : 0) + (i < j - 1 ? 0 : j < words.length ? 4 : 6.7);
         if (c < next[j]) (next[j] = c), (from[j] = i);
         if (words[i].ends) break;
       }
@@ -3036,6 +3038,11 @@ function fitting(t, look, w, h, lead, low, size) {
   }
   // Next to a space there can be a little more room than between letters.
   return { cuts, k: min(k, w / max(...cuts.map(([from, to]) => wide(from, to, k)))) };
+}
+// Where the pieces of a text are that have a look of their own, like the one in "Still wrong {"9 times in 10" #red}"
+function inlaid(t) {
+  let at = 0;
+  return (t.runs ?? []).flatMap(([s, ink, look]) => ((at += s.length), ink || look ? [[at - s.length, at]] : []));
 }
 // Whether a text has parts with another weight or typeface or with a box, so that they have to be measured one by one
 const mixed = (runs) => !!runs?.some(([, , look]) => look?.bold || look?.font || look?.box);

@@ -130,10 +130,12 @@ export function parting(w, next) {
   const [a, b] = [w.toLowerCase(), core(next)];
   return (tied(a, next) ? 50 : 0) + (HANGS.has(a) ? 5.7 : 0) + (NAMES.has(a) ? 4 : 0) - (/[,:;.]["”’']?$/.test(a) ? 4.3 : 0) + (RETURNS.has(b) ? 5 : 0) + ((FEW.has(a) || /^\$?\d+$/.test(a)) && !/^(out|to)$/.test(b) ? 4 : 0);
 }
-// The same for a title, whose lines are shorter: they begin with a word such as "that" or "with" rather than end with it.
+// The same for a title, whose lines are shorter: they begin with a word such as "that" or "with" rather than end with it, and
+// the verb of a sentence is a good first word, too.
 const ASKS = set("why what which who whether how where"),
   BEGINS = new Set([...JOINT, ...PREP, ...ASKS, "of"]),
   WHO = set("i you he she it we they"),
+  IS = set("is are was were has have had can could will would must should"),
   WHOSE = set("my your his her its our their");
 const rate = (a, b, c) => /^\d/.test(a) && b === "in" && /^\d/.test(c); // 2 in 100
 export function sense(words, c) {
@@ -145,6 +147,7 @@ export function sense(words, c) {
   else if (WHOSE.has(a)) cost += 7;
   else if (WHO.has(a) && BEGINS.has(last)) cost += 4; // what it / means
   else if (!HANGS.has(a) && !ASKS.has(b) && (TIGHT.has(a) || BEGINS.has(a))) cost += 4;
+  if (IS.has(b) && !HANGS.has(a) && !WHO.has(a) && !BEGINS.has(a)) return cost - 4.5;
   return cost - ((BEGINS.has(b) || away) && !BEGINS.has(a) ? 3 : 0);
 }
 // The same for the two lines of a caption, where one word alone isn't a good line

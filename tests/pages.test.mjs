@@ -483,6 +483,10 @@ test("a text is broken where the sense allows it", () => {
   ])
     assert.equal(broken(want.replaceAll(" / ", " "), size), want);
 });
+test("a line of a title can begin with its verb, and a part with its own color stays on one line", () => {
+  const broken = (text) => texts(marks(`frame(1000, 1000)\n"${text}".size(80).wrap(width: 800)`)).join(" / ");
+  assert.deepEqual(["5 hours after 9 pm is 2 am", "We were wrong nine times in ten", 'We were wrong {"nine times in ten" #red}'].map(broken), ["5 hours after 9 pm / is 2 am", "We were wrong nine / times in ten", "We were wrong / nine times in ten"]);
+});
 test("a line of a page goes on below if it is too long", () => {
   const page = (body) => seen(marks(`frame(1000, 1000, 50)\n${body}`)).filter((m) => m.m === "text"),
     long = '"Three labs redesigned the same part of their models."';
