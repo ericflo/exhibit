@@ -154,7 +154,8 @@ export function sense(words, c) {
 const BIG = set("hundred thousand million billion");
 function turned(words, c) {
   const [a, b] = [words[c - 1].w, words[c].w],
-    [last, x, y] = [words[c - 2]?.w ?? "", a, b].map(core);
+    [last, x, y, next] = [words[c - 2]?.w ?? "", a, b, words[c + 1]?.w ?? ""].map(core),
+    ends = (w, verb) => PREP.has(w) && w !== "to" && IS.has(verb);
   let cost = parting(a, b) + (c === 1 && !a.includes(",") ? 4 : 0) + (c === words.length - 1 ? 6.7 : 0);
   if (/[,:;.]["”’')\]]*$/.test(a)) return cost;
   if (BIG.has(y)) cost += 12; // half a / million
@@ -162,6 +163,8 @@ function turned(words, c) {
   if (/^(have|has|had)$/.test(x) && !IS.has(last)) cost += 5.7; // people have / a lot of friends
   if (x === "off" && /^(an?|the)$/.test(y)) cost += 5.7; // eight minutes off / the average
   if (c < words.length - 1 && /[,:;.]["”’')\]]*$/.test(b)) cost += 5; // the average / gap, ten
+  if (ends(x, y) && HANGS.has(x)) cost -= 5.7; // the gap that people wait in / is long
+  if (ends(y, next)) cost += 5.7;
   return cost;
 }
 // Divides a caption into lines.
