@@ -228,4 +228,15 @@ export const FILMS = [
 <p>The example with the river was computed for this film with Qwen4-35B-A3B. The 88 percent are from one of the 16 attention heads of layer 12, and the 39 percent are the average over all heads of layer 20. For the rank at a layer, the film takes the input of this layer, which its keys and values are made from, and sends it straight to the last step of the model, as if no other layers came in between. The run was repeated with 15 other landmarks. In 12 of the 16 texts, the right river was among the first five tokens at layer 36, counting every spelling of its name. In three of those 12, one of the lower layers had it there too.</p>
 <p>In the picture of the whole cache, each dot is one number from this run. The stripes in the later scenes are the cache of 476 tokens of program code, and each of their pixels is the average of 32 numbers. The lines that the 32 agents write are made up.</p>`,
   },
+  {
+    id: "inside-voice",
+    title: "Inside Voice",
+    native: true,
+    line: "The input of a language model’s layers has far more energy in one direction than in the others, and the optimizer Muon makes its steps equally big in all of them. With 512 frogs, the film shows what goes wrong then, how Toner corrects it, and how many tokens that saves. It’s for viewers who know some machine learning, and it has no formulas.",
+    poster: 25.3,
+    stills: { 1: 12.5, 2: 36.6, 3: 57, 4: 64, 5: 89.9, 6: 99, 7: 111.3, 8: 124, 9: 130.5, 10: 164.9, 11: 174.5, 12: 182.5, 13: 202.9, 14: 220.3, 15: 244, 16: 256.5, 17: 266, 18: 273, 19: 281.5, 20: 285.4 },
+    sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.47176"><cite>Toner: Improving Muon and AdamW with Input Geometry</cite></a> by Mohamad Amin Mohamadi, Kaiyue Wen, Tianhao Wang and Zhiyuan Li, December 2026. The energies, the tokens, the curvatures, the 267 runs, the losses, the savings and the costs are from the paper and from the data behind <a href="https://mohamad-amin.github.io/blog/toner/">the authors’ interactive post</a>. The savings are their estimates: they trained with Muon and with Toner on the same number of tokens, and read off fitted loss curves how many more tokens Muon would have needed.</p>
+<p>A frog is an eigenvector of the second moment of a layer’s input, and its area is the eigenvalue. A full dose is the paper’s exponent of one half, and a quarter dose is one eighth. The two frogs that pull almost the same way are an example that was made for this film, and the program computes how far Muon turns their steps. The shares of 21% and 8% are computed from the measured energies for steps of equal length, which is what Muon makes them. The two valleys are drawn to the scale of the measured curvature, but nobody measured the loss along them. For AdamW, the authors use half a dose on both sides.</p>
+<p>That <a href="https://arxiv.org/abs/2507.20534">Kimi K2</a> and <a href="https://arxiv.org/abs/2606.19348">DeepSeek-V4</a> were trained with versions of Muon is in the paper and in their own reports. The faces, the sounds of the frogs and the spa are made up.</p>`,
+  },
 ];

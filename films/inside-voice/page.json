@@ -1,0 +1,347 @@
+{
+ "stamp": "6bbe0892f1f1be72fd183ac933539df3985bb4790f2e9db848b14e4fa3b24a53",
+ "sound": {"sha256":"b0b5f0bef5bdb0173d37d9e090dbf95278e9837a46cdbe6fe3aa940ca74038e4","bytes":5019387},
+ "size": [1080,1350],
+ "total": 291.9,
+ "lines": 1641,
+ "poster": {"at":25.3,"colors":["#0b3d2e","#fff4dd"],"button":{"at":0.93,"on":"paper"}},
+ "flash": 0.04,
+ "scenes": [
+  {
+   "title": "512 frogs",
+   "from": 0,
+   "to": 26.09,
+   "still": 12.5,
+   "said": [
+    [0.15,"Here's a pond with 512 frogs in it."],
+    [3.63,"If you draw each one as big as it is loud, you get this."],
+    [8.53,"Most of them are quiet, but this one puts out 109 times as much energy as the average frog."],
+    [15.24,"These sizes were measured inside a language model, at the input of an attention layer,"],
+    [20.01,"and all 32 of its layers have a frog like this."]
+   ]
+  },
+  {
+   "title": "What a frog is",
+   "from": 26.09,
+   "to": 43.59,
+   "still": 36.6,
+   "said": [
+    [26.27,"Each frog is a direction."],
+    [28.75,"Every token reaches this layer as a vector of 512 numbers,"],
+    [32.98,"and a frog is loud if those vectors reach far in its direction."],
+    [37.16,"Most frogs make a different sound for every token."],
+    [40.38,"The loud one makes nearly the same sound each time."]
+   ]
+  },
+  {
+   "title": "Real tokens",
+   "from": 43.59,
+   "to": 58.63,
+   "still": 57,
+   "said": [
+    [43.74,"Here are 16,000 real tokens, seen along two of the directions."],
+    [48.27,"In an average one they're spread around zero,"],
+    [50.52,"and in the loud one they're all far out, in nearly the same place."],
+    [54.35,"So 98% of that croak has nothing to do with the token."]
+   ]
+  },
+  {
+   "title": "Muon",
+   "from": 58.63,
+   "to": 64.5,
+   "still": 64,
+   "said": [[58.78,"Kimi K2 and DeepSeek-V4 were trained with versions of an optimizer called Muon."]]
+  },
+  {
+   "title": "Equal steps",
+   "from": 64.5,
+   "to": 91.01,
+   "still": 89.9,
+   "said": [
+    [64.65,"Gradients are lopsided. They ask for big steps in a few directions and tiny ones in the rest,"],
+    [70.57,"and Muon makes the steps equally big in all of them."],
+    [
+     73.96,
+     "But a step reaches the output multiplied by the input, and in the loud direction the input is ten times as big."
+    ],
+    [80.77,"So there, the same step moves the output ten times as far."],
+    [85.39,"That's how one direction out of 512 causes 21% of the change."]
+   ]
+  },
+  {
+   "title": "A sensitive direction",
+   "from": 91.01,
+   "to": 100.02,
+   "still": 99,
+   "said": [
+    [91.16,"It's also where the loss is most sensitive."],
+    [
+     93.75,
+     "The researchers measured it in a small GPT: the louder the direction, the more sharply the loss bends."
+    ]
+   ]
+  },
+  {
+   "title": "Two valleys",
+   "from": 100.02,
+   "to": 117.58,
+   "still": 111.3,
+   "said": [
+    [100.17,"So the loud frog sits in a narrow valley and an average one in a wide valley,"],
+    [104.63,"but both hop the same distance."],
+    [
+     106.99,
+     "With a learning rate that suits the wide valley, the loud frog jumps right across the narrow one."
+    ],
+    [112.94,"With a smaller one it gets down, but the other frog takes forever."]
+   ]
+  },
+  {
+   "title": "Equally loud",
+   "from": 117.58,
+   "to": 125.47,
+   "still": 124,
+   "said": [
+    [
+     117.74,
+     "If all 512 directions were equally loud, every valley would be equally wide, and equal steps would suit them all."
+    ]
+   ]
+  },
+  {
+   "title": "Toner",
+   "from": 125.47,
+   "to": 139.05,
+   "still": 130.5,
+   "said": [
+    [
+     125.62,
+     "That's the idea behind Toner, named after the skin care product because it evens out uneven features."
+    ],
+    [131.61,"It measures how loud every direction is,"],
+    [134.17,"and corrects the update twice, once before Muon and once after."]
+   ]
+  },
+  {
+   "title": "Which way",
+   "from": 139.05,
+   "to": 165.5,
+   "still": 164.9,
+   "said": [
+    [139.2,"The correction before Muon decides which way the steps go."],
+    [142.6,"Say two frogs pull the output almost the same way."],
+    [
+     146.07,
+     "Muon doesn’t want two steps that do the same job, so it turns them until they’re at right angles."
+    ],
+    [
+     151.54,
+     "The loud one pulls ten times as hard, so it hardly has to turn, and the quiet one gets shoved aside."
+    ],
+    [158.91,"Toner takes the loudness out first."],
+    [161.22,"Now both pull equally hard, and both give way by the same angle."]
+   ]
+  },
+  {
+   "title": "How big",
+   "from": 165.5,
+   "to": 175.59,
+   "still": 174.5,
+   "said": [
+    [165.65,"The correction after Muon decides how big the steps are."],
+    [169,"The loud frog's step gets ten times smaller, so every frog moves the output equally far."]
+   ]
+  },
+  {
+   "title": "The perfect pond",
+   "from": 175.59,
+   "to": 183.33,
+   "still": 182.5,
+   "said": [
+    [175.76,"On paper, that's the perfect pond."],
+    [178.21,"But in training, it did no better than plain Muon at three of four batch sizes."]
+   ]
+  },
+  {
+   "title": "Other doses",
+   "from": 183.33,
+   "to": 203.64,
+   "still": 202.9,
+   "said": [
+    [183.49,"So the researchers tried other doses, in 267 runs. Each lily pad is one mix."],
+    [189.88,"Further up there's more Toner before Muon, and further right there's more after it."],
+    [195.22,"Green ones beat plain Muon, and red ones did worse."],
+    [198.63,"The researchers chose a full dose before Muon, and only a quarter dose after it."]
+   ]
+  },
+  {
+   "title": "An inside voice",
+   "from": 203.64,
+   "to": 221.4,
+   "still": 220.3,
+   "said": [
+    [203.79,"More than that also turns up the quietest frogs, and they suspect that those mostly add noise."],
+    [210.33,"With the quarter dose, the loud direction's share of the change goes from 21% down to 8."],
+    [216.28,"It's still the loudest frog in the pond, but it's using its inside voice."]
+   ]
+  },
+  {
+   "title": "Fewer tokens",
+   "from": 221.4,
+   "to": 251.54,
+   "still": 244,
+   "said": [
+    [
+     221.55,
+     "With that recipe, a model needs fewer tokens to get just as good, and the savings grow with the batch size."
+    ],
+    [228.61,"Their largest model, with 1.2 billion weights, saved nothing at one million tokens per batch."],
+    [
+     235.15,
+     "At two million, Toner saves an estimated 8% of the tokens, at four million 13%, and at eight million 22.5%."
+    ],
+    [245.22,"There, Muon would have needed 31 billion tokens to get as far as Toner got with 24."]
+   ]
+  },
+  {
+   "title": "What it costs",
+   "from": 251.54,
+   "to": 257.29,
+   "still": 256.5,
+   "said": [[251.69,"Toner adds 1.8% to the training time and 10.5% to the memory."]]
+  },
+  {
+   "title": "Half as many updates",
+   "from": 257.29,
+   "to": 266.63,
+   "still": 266,
+   "said": [
+    [257.45,"Large batches let more machines share the work,"],
+    [
+     260.19,
+     "and with twice the batch, Toner needed half as many updates as Muon and still came out slightly ahead."
+    ]
+   ]
+  },
+  {
+   "title": "Sixteen comparisons",
+   "from": 266.63,
+   "to": 273.69,
+   "still": 273,
+   "said": [[266.79,"It won 14 of 16 comparisons with Muon,"],[269.91,"and the same idea in AdamW won all eight."]]
+  },
+  {
+   "title": "Open questions",
+   "from": 273.69,
+   "to": 282.45,
+   "still": 281.5,
+   "said": [
+    [273.84,"Most of these tests were run only once,"],
+    [276.23,"the models are small next to Kimi or DeepSeek,"],
+    [279.09,"and nobody knows yet why the gain grows with the batch."]
+   ]
+  },
+  {
+   "title": "The spa",
+   "from": 282.45,
+   "to": 290.7,
+   "still": 285.4,
+   "said": [[282.62,"The frog, at least, seems to like it."]]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "|energy| == 512 and |layers| == 32",
+   "note": "512 directions, and 32 layers were measured",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(energy[1]) == 109 and mean(energy) > 0.999 and mean(energy) < 1.001",
+   "note": "the loudest direction has 109 times the average energy",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(louder) == 10",
+   "note": "in the loud direction the input is 10 times as big as in an average one",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(share(0), 1%) == 21% and round(share(1/4), 1%) == 8%",
+   "note": "the loud direction causes 21% of the change, and 8% after a quarter dose",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "round(share(1), 0.1%) == 0.2%",
+   "note": "after a full dose each one causes 0.2%",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(best >= suits(louder, x) for x in 0°..70° by 0.5°)",
+   "note": "no other pair of steps at right angles fits the two better",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(givesWay(louder, nearly) / 1°) == 5",
+   "note": "the loud one turns by 5°",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round((90° - nearly - givesWay(louder, nearly)) / 1°) == 65",
+   "note": "the quiet one turns by 65°",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(givesWay(1, nearly) / 1°) == 35",
+   "note": "if both pull equally hard, each one turns by 35°",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|allOut.where(<= 0)| == 3",
+   "note": "it's no better at three of four batch sizes",
+   "status": "proved",
+   "say": "proved"
+  },
+  {"claim":"sum(ran) == 267","note":"there are 267 runs","status":"proved","say":"proved"},
+  {
+   "claim": "round(1 - 24.16 / 31.18, 0.1%) == 22.5%",
+   "note": "24.16 billion tokens instead of 31.18 billion are 22.5% less",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|drill| == 512",
+   "note": "26 rows of 21 without 34 places have 512",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(11.73² / 140.1, 1%) == 98%",
+   "note": "98% of its energy is the mean's",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "sum(5i - 1 for i in 1..14) == 511",
+   "note": "14 rings of 5i - 1 frogs are 511 frogs",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "max(max(row) for row in gains) == gains[4][2]",
+   "note": "a full dose before and a quarter after is the best of the 36 mixes",
+   "status": "proved",
+   "say": "proved"
+  }
+ ],
+ "faces": ["national-park-700","national-park-800"],
+ "needs": []
+}
