@@ -828,6 +828,17 @@ test("a part of a picture that the page has placed is where the picture is", () 
     close(middle(box) - middle(whole), -16, at, 16);
   }
 });
+test("a part of a picture whose things have their own places stays where it is", () => {
+  for (const words of ['.part("word").boxed(4, 1)', ".lines[1].boxed(4, 1)"]) {
+    const f = film(`frame(600, 400, 20)
+    card = { rect(300, 200).at(100, 50) #sky; "find the word".size(30).at(100, 80) }
+    film { card
+      "One two." card${words} #gold }`);
+    const box = seen(f.look(1.5)).filter((m) => m.m === "path").at(-1).pts;
+    close((Math.min(...box.map((p) => p[1])) + Math.max(...box.map((p) => p[1]))) / 2, 80, words, 3);
+    assert.ok(box.every(([x]) => x > -10 && x < 210), `${words}: it is on the card`);
+  }
+});
 test("the same picture can be written twice, once to show it and once for a part of it", () => {
   const f = film(`frame(1080, 1350, 60)
   label(s) = { rect(900, 200); s.size(100) #white }.at(left)

@@ -48,6 +48,8 @@ export function COLORS(name) {
 
 // ---------------------------------------------------------------- helpers for writing entries
 const any = (...vs) => vs.some((v) => v?.dyn);
+// The type of what is a part of a picture. It stays where it is in that one, so a page moves it only if it moves the picture.
+const within = (p) => ({ ...p.t, free: p.t.free ?? false, tint: "" });
 const tintOf = (...vs) => {
   const t = [...new Set(vs.map((v) => v?.t.tint).filter(Boolean))];
   return t.length === 1 ? t[0] : "";
@@ -512,10 +514,10 @@ def("wrap(p: pic, n: plain?, width: num?, height: num?)", "Break text into lines
   return C.val(t, `R.wrapIn(${C.js(p)}, ${C.js(w)}, ${h ? C.js(h) : "null"}, [${n.s}, ${n.e}])`, any(p, w, h));
 }, { show: "wrap(p, n)", eg: 'wrap("A paragraph is a long text on several short lines.", 20)' });
 def("part(p: pic, words: text, n: num?)", "Some words of a text, or of a picture with several texts, at the place where they are, to mark or measure them. If they are there more than once, n says which of them. Capital letters and quotation marks may differ.", (C, S, n, { p, words, n: k }) =>
-  C.val({ ...p.t, tint: "" }, `R.excerpt(${C.js(p)}, ${C.js(words)}, ${k ? C.js(k) : 1}, [${n.s}, ${n.e}])`, any(p, words, k)), { eg: 't = "Mind the gap".size(1)\nt; t.part("gap").boxed #gold' });
-def("lines(p: pic)", "The lines of a text as a list, each at its place, to put a strip behind each of them or to move them one by one.", (C, S, n, { p }) => C.val(list({ ...p.t, tint: "" }), `R.lines(${C.js(p)})`, p.dyn), { eg: 't = "one short\nand one longer line".size(1)\nrect(l.width + 0.6, 1.3).at(l.center) #gold for l in t.lines\nt' });
-def("words(p: pic)", "The words of a text as a list, each at its place, to move them one by one.", (C, S, n, { p }) => C.val(list({ ...p.t, tint: "" }), `R.words(${C.js(p)})`, p.dyn), { eg: 'w = "one after another".size(1).words\nw[k].at(0, 0.2 * (-1)^k) for k in 1..|w|' });
-def("now(p: pic)", "The word that the narrator is saying, at its place in captions or in a spoken text. While nothing is said, this is empty.", (C, S, n, { p }) => C.val({ ...p.t, tint: "" }, `R.uttered(${C.js(p)})`, true), { eg: 'film { "A circle has a center." words = captions(20).size(1); words; words.now.boxed #gold }' });
+  C.val(within(p), `R.excerpt(${C.js(p)}, ${C.js(words)}, ${k ? C.js(k) : 1}, [${n.s}, ${n.e}])`, any(p, words, k)), { eg: 't = "Mind the gap".size(1)\nt; t.part("gap").boxed #gold' });
+def("lines(p: pic)", "The lines of a text as a list, each at its place, to put a strip behind each of them or to move them one by one.", (C, S, n, { p }) => C.val(list(within(p)), `R.lines(${C.js(p)})`, p.dyn), { eg: 't = "one short\nand one longer line".size(1)\nrect(l.width + 0.6, 1.3).at(l.center) #gold for l in t.lines\nt' });
+def("words(p: pic)", "The words of a text as a list, each at its place, to move them one by one.", (C, S, n, { p }) => C.val(list(within(p)), `R.words(${C.js(p)})`, p.dyn), { eg: 'w = "one after another".size(1).words\nw[k].at(0, 0.2 * (-1)^k) for k in 1..|w|' });
+def("now(p: pic)", "The word that the narrator is saying, at its place in captions or in a spoken text. While nothing is said, this is empty.", (C, S, n, { p }) => C.val(within(p), `R.uttered(${C.js(p)})`, true), { eg: 'film { "A circle has a center." words = captions(20).size(1); words; words.now.boxed #gold }' });
 def("since(p: pic)", "How long ago the narrator said a word, as in since(\"three\"), how long ago captions came, or how long ago the word that now returns was said.", (C, S, n, { p }) => {
   const said = [n.args?.at(-1)?.a, n.a].find((x) => x?.k === "text");
   return C.val(num(TIME, "s:1"), said ? C.sinceSaid(n, said, S) : `R.since(${C.js(p)})`, true);
