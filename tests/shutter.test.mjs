@@ -191,6 +191,16 @@ test("a held number moves what stands beside it only when it changes", () => {
   }
   assert.equal(new Set(x).size, 2);
 });
+test("a held number that stays for the next sentence shows its last value there, also after a jump", () => {
+  const src = 'film { "One." "{0..100 in 0.4s as 0}".size(0.3).hold(0.25s) \n "Two." + "x".size(0.3) }';
+  for (const after of [0.02, 0.1, 0.4]) {
+    const { look, start } = film(src);
+    assert.deepEqual(texts(look(start(1) + after)).filter((s) => /^\d+$/.test(s)), ["100"], `${after}`);
+  }
+  // and nothing else is seen while the sentence begins
+  const { look, start } = film(src);
+  for (let t = start(1) - 0.3; t < start(1) + 0.8; t += 1 / 60) assert.deepEqual(texts(look(t)).filter((s) => /^\d+$/.test(s)), ["100"], `${t}`);
+});
 test("in a film a hold belongs to its sentence, and a dial that is dragged is followed at once", () => {
   const { look, start } = film('film { "One." 0s..; "{0..100 in 2s as 0}".size(0.3).hold(0.25s) \n "Two." "{100..200 in 2s as 0}".size(0.3).hold(0.25s) }');
   const shown = (marks) => texts(marks).map(Number).filter((x) => x >= 0);

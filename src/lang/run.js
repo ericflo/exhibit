@@ -1139,12 +1139,13 @@ export class Runtime {
     const line = `${i}|${this.site}|${this.k}|${this.within?.start}|${this.asof ?? ""}`,
       before = this.posed.get(line) ?? 0,
       key = `${line}|${before}`,
-      { epoch } = this,
+      { epoch, frameNo } = this,
       nth = floor(this.clock / time + 1e-6),
       last = this.poses.get(key);
     this.posed.set(line, before + 1);
-    if (last?.nth === nth && last.epoch === epoch) return last.a;
-    this.poses.set(key, { nth, epoch, a });
+    // A frame may run the program again, once it is known since when its things are there. Then only the last picture is right.
+    if (last?.nth === nth && last.epoch === epoch && last.frameNo !== frameNo) return last.a;
+    this.poses.set(key, { nth, epoch, frameNo, a });
     return a;
   }
   // A color or an opacity that is computed for each point of a picture
