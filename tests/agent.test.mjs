@@ -347,18 +347,34 @@ test("a fill that takes long has fewer points while it changes", () => {
     assert.deepEqual(all.at(-1), widths, `${ms} ms for a point`);
   }
 });
-test("a picture that came to rest on a sheet of its own can go before the sheet that it was on", () => {
-  const p = compile(`frame(100, 100)\nt = 0s..\nrect(100, 100).fill(p => if |p| < 10t / 1s then #red else #blue)`),
-    m = new Materials(p, Object.assign(new Soft(), { rate: 1e-6, draw() {} }), (_, w, h) => ({ w, h }), () => {}),
+// The pictures for the colors of a program at a time, without drawing them
+function colored(src) {
+  const p = compile(`frame(100, 100)\nt = 0s..\n${src}`),
+    m = new Materials(p, Object.assign(new Soft(), { rate: 1e-6, draw() {}, clear() {} }), (_, w, h) => ({ w, h }), () => {}),
+    how = { cam: { s: 1, x: 0, y: 0 }, see: [-50, -50, 50, 50], k: 1, theme: { ink: [1, 1, 1], paper: [0, 0, 0] } },
     at = (t) => {
       p.R.clock = t;
       m.next(0);
-      const [mark] = flatten(p.frame()).filter((x) => x.paint);
-      return m.get(mark.paint, { cam: { s: 1, x: 0, y: 0 }, see: [-50, -50, 50, 50], k: 1, theme: { ink: [1, 1, 1], paper: [0, 0, 0] } }).use;
-    },
-    moving = [1, 2, 3].map(at).at(-1),
+      const all = flatten(p.frame()).filter((x) => x.paint);
+      m.gather(all.map((of) => [of.paint, { ...how, of }]));
+      return all.map((of) => m.get(of.paint, { ...how, of }).use);
+    };
+  return { m, at };
+}
+test("equal shapes that come to rest in the same frame share a picture", () => {
+  const { m, at } = colored("rect(20, 20).fill(p => if |p| < 10t / 1s then #red else #blue).at(30k, 0) for k in -1..1");
+  for (const t of [1, 2, 3, 3, 3, 3, 3, 3, 3, 3]) {
+    const all = at(t);
+    assert.equal(all.length, 3);
+    assert.equal(new Set(all.map((x) => x.found)).size, 1, `${t} s`);
+  }
+  assert.deepEqual([...m.sheets].map((x) => x.moves), [false]);
+});
+test("a picture that came to rest on a sheet of its own can go before the sheet that it was on", () => {
+  const { m, at } = colored("rect(100, 100).fill(p => if |p| < 10t / 1s then #red else #blue)"),
+    [moving] = [1, 2, 3].map(at).at(-1),
     // An image of something that stands still goes on showing the sheet of what moved.
-    still = [3, 3, 3, 3, 3].map((t) => (m.stay([moving]), at(t))).at(-1);
+    [still] = [3, 3, 3, 3, 3].map((t) => (m.stay([moving]), at(t))).at(-1);
   assert.deepEqual([moving.found.key, moving.found.sheet.moves, still.found.sheet.moves], [still.found.key, true, false]);
   for (let i = 0; i < 4; i++) m.next(0), m.stay([moving]);
   assert.deepEqual([...m.sheets], [moving.found.sheet]);

@@ -188,7 +188,8 @@ export class Materials {
     }
     const [w, h] = size(share),
       key = flows ? {} : `${w},${h},${content}`;
-    let found = this.images.get(key) ?? this.due.get(key);
+    // Several shapes can have the same picture, so it may be on the list already.
+    let found = this.due.get(key) ?? this.images.get(key);
     // The sheets of what moves are only kept for a moment. What has come to rest gets a place on another one.
     if (!found || (found.sheet?.moves && stays)) {
       if (moves) (p.often = (p.often ?? 0) + 1), (p.points = w * h);
