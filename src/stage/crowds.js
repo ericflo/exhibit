@@ -22,6 +22,8 @@ const LEAST = 24, // how many shapes have to come one after the other,
   LINE = 4,
   PART = 8;
 
+// This runs for thousands of shapes in each frame, so its loops use plain numbers and don't make lists.
+
 // A list of numbers for WebGL
 class Numbers {
   all = new Float32Array(8192);
@@ -53,6 +55,49 @@ class Outlines {
     this.n = this.from.length = 0;
   }
 }
+// Lines through the points of such outlines, without points at the same place. At each point begins a part of the line, which goes as
+// far as d in the direction (u, v), also at the last point of a closed line.
+class Lines {
+  x = new Float64Array(0);
+  y = this.x;
+  u = this.x;
+  v = this.x;
+  d = this.x;
+  all = []; // for each line, its first point, its last part, and whether it is closed
+  follow({ x: X, y: Y, n: count, from: starts }, closed) {
+    if (this.x.length < count) for (const k of ["x", "y", "u", "v", "d"]) this[k] = new Float64Array(2 * count);
+    const { x, y, u, v, d, all } = this;
+    let n = 0;
+    all.length = 0;
+    for (let k = 0; k < starts.length; k++) {
+      const from = n,
+        end = starts[k + 1] ?? count;
+      x[n] = X[starts[k]];
+      y[n] = Y[starts[k]];
+      // A closed line goes back to its first point.
+      for (let i = starts[k] + 1; i < end + (closed ? 1 : 0); i++) {
+        const back = i === end,
+          dx = (back ? x[from] : X[i]) - x[n],
+          dy = (back ? y[from] : Y[i]) - y[n],
+          far = Math.sqrt(dx * dx + dy * dy);
+        if (far < 1e-4) {
+          if (back && n > from) n--;
+          continue;
+        }
+        u[n] = dx / far;
+        v[n] = dy / far;
+        d[n] = far;
+        if (back) break;
+        x[++n] = X[i];
+        y[n] = Y[i];
+      }
+      const loop = closed && n > from;
+      all.push({ from, last: loop ? n : n - 1, loop });
+      n++;
+    }
+    return all;
+  }
+}
 
 // Whether there can be enough shapes in these lists of marks
 export function enough(lists) {
@@ -65,6 +110,8 @@ export class Crowds {
   edges = new Numbers(); // 5 numbers for each edge: from where to where it goes, and up to where the shape can be to its right
   parts = new Numbers(); // the same numbers as in shapes for the parts of lines that go into the texture
   out = new Outlines();
+  dashes = new Outlines();
+  lines = new Lines();
   busy = []; // the images of this frame
   spare = []; // and those that aren't in use
   constructor(gpu, copy) {
@@ -90,13 +137,15 @@ export class Crowds {
     Object.assign(this, { cam: { s: cam.s * t.a, x: cam.x * t.a + t.e, y: cam.y * t.d + t.f }, unit, dpr: t.a, close: close * t.a, small, low: 0, shelves: new Map() });
     const rows = [];
     for (const { marks, theme, within, joins, clip } of lists) {
-      const { s, x, y } = this.cam;
-      Object.assign(this, { within, joins, clip: clip && [x + clip[0] * s, y - clip[3] * s, x + clip[2] * s, y - clip[1] * s] });
+      const { s, x, y } = this.cam,
+        [X, Y, W, H] = within;
+      Object.assign(this, { X, Y, right: X + W, bottom: Y + H, joins, clip: clip && [x + clip[0] * s, y - clip[3] * s, x + clip[2] * s, y - clip[1] * s] });
       for (let i = 0; i < marks.length; i++) {
         const start = shapes.n;
         let n = 0,
           from = i;
-        this.box = [Infinity, Infinity, -Infinity, -Infinity];
+        this.x0 = this.y0 = Infinity;
+        this.x1 = this.y1 = -Infinity;
         for (; i < marks.length; i++) {
           const m = marks[i],
             was = shapes.n;
@@ -124,19 +173,19 @@ export class Crowds {
   }
   // The pixels of the canvas that the shapes of a row cover
   seen() {
-    const [X, Y, W, H] = this.within,
-      [x0, y0, x1, y1] = this.box.map((v, i) => (i < 2 ? Math.max([X, Y][i], Math.floor(v)) : Math.min([X + W, Y + H][i - 2], Math.ceil(v))));
-    return x1 > x0 && y1 > y0 ? [x0, y0, x1 - x0, y1 - y0] : null;
+    const x = Math.max(this.X, Math.floor(this.x0)),
+      y = Math.max(this.Y, Math.floor(this.y0)),
+      w = Math.min(this.right, Math.ceil(this.x1)) - x,
+      h = Math.min(this.bottom, Math.ceil(this.y1)) - y;
+    return w > 0 && h > 0 ? [x, y, w, h] : null;
   }
   // Makes the box of the row larger. Returns whether some of this can be seen.
   covers(x0, y0, x1, y1) {
-    const [X, Y, W, H] = this.within,
-      { box } = this;
-    if (!(x1 > X && y1 > Y && x0 < X + W && y0 < Y + H)) return false;
-    if (x0 < box[0]) box[0] = x0;
-    if (y0 < box[1]) box[1] = y0;
-    if (x1 > box[2]) box[2] = x1;
-    if (y1 > box[3]) box[3] = y1;
+    if (!(x1 > this.X && y1 > this.Y && x0 < this.right && y0 < this.bottom)) return false;
+    if (x0 < this.x0) this.x0 = x0;
+    if (y0 < this.y0) this.y0 = y0;
+    if (x1 > this.x1) this.x1 = x1;
+    if (y1 > this.y1) this.y1 = y1;
     return true;
   }
   // Adds a mark to the row. Returns false if it isn't such a shape.
@@ -176,20 +225,25 @@ export class Crowds {
     const half = width / 2,
       cut = !!(m.butt || (m.dash?.length && !m.dash[3])),
       was = shapes.n;
-    let lines = out.from.map((from, i) => this.way(out.x, out.y, from, out.from[i + 1] ?? out.n, m.closed)),
-      apart = lines.length === 1 && clear(lines[0], width + 1);
+    let lines = this.lines.follow(out, m.closed),
+      apart = lines.length === 1 && clear(this.lines, lines[0], width + 1);
     if (m.dash) {
-      const [on, off, first = 0] = m.dash.length ? m.dash.slice(0, 3).map((d) => d * cam.s) : [width * 0.1, width * 3.2];
+      const [on, off, first = 0] = m.dash.length ? m.dash.slice(0, 3).map((d) => d * cam.s) : [width * 0.1, width * 3.2],
+        each = this.dashes;
       if (!(on + off > 0)) return false;
       if (!cut && off < width + 1) apart = false;
-      lines = out.from.flatMap((from, i) => dashes(Array.from({ length: (out.from[i + 1] ?? out.n) - from }, (_, j) => [out.x[from + j], out.y[from + j]]), m.closed, [on, off], first))
-        .map((d) => this.way(d.map((p) => p[0]), d.map((p) => p[1]), 0, d.length, false));
+      each.clear();
+      out.from.forEach((from, k) => {
+        const pts = Array.from({ length: (out.from[k + 1] ?? out.n) - from }, (_, i) => [out.x[from + i], out.y[from + i]]);
+        for (const dash of dashes(pts, m.closed, [on, off], first)) dash.forEach(([x, y], i) => each[i ? "lineTo" : "moveTo"](x, y));
+      });
+      lines = this.lines.follow(each, false);
     }
     if (apart && lines.every((l) => this.line(l, half, ink, cut))) return true;
     shapes.n = was;
     return this.tangle(lines, half, ink, cut);
   }
-  put(shapes, a, b, c, d, e, f, g, h, [r, s, t, u], what, half) {
+  put(shapes, a, b, c, d, e, f, g, h, ink, what, half) {
     const all = shapes.room(14);
     let { n } = shapes;
     all[n++] = a;
@@ -200,10 +254,10 @@ export class Crowds {
     all[n++] = f;
     all[n++] = g;
     all[n++] = h;
-    all[n++] = r;
-    all[n++] = s;
-    all[n++] = t;
-    all[n++] = u;
+    all[n++] = ink[0];
+    all[n++] = ink[1];
+    all[n++] = ink[2];
+    all[n++] = ink[3];
     all[n++] = what;
     all[n++] = half;
     shapes.n = n;
@@ -215,50 +269,47 @@ export class Crowds {
     if (this.covers(x - far, y - far, x + far, y + far)) this.put(this.shapes, x, y, r, 0, ...(light || [0, 0, 0]), white ?? 0, ink, light ? BALL : DISC, half);
     return true;
   }
-  // A line through some points: its points, and the direction and the length of each of its parts
-  way(xs, ys, from, to, closed) {
-    const x = [xs[from]],
-      y = [ys[from]],
-      way = [];
-    for (let i = from + 1; i < to + (closed ? 1 : 0); i++) {
-      const [X, Y] = i < to ? [xs[i], ys[i]] : [xs[from], ys[from]],
-        dx = X - x.at(-1),
-        dy = Y - y.at(-1),
-        d = Math.sqrt(dx * dx + dy * dy);
-      if (d < 1e-4) continue;
-      way.push([dx / d, dy / d, d]);
-      x.push(X);
-      y.push(Y);
-    }
-    return { x, y, way, loop: closed && way.length > 1 };
-  }
   // The parts of a line meet where a joint is cut in half, so that no pixel is covered twice. That doesn't work where the line turns in
   // a circle that is smaller than half of its width.
-  line({ x, y, way, loop }, half, ink, cut) {
-    const last = way.length - 1;
-    if (last < 0) return cut || this.disc(x[0], y[0], half, 0, ink);
-    const turn = (i) => {
-      const a = way[i - 1] ?? (loop ? way[last] : null),
-        b = way[i] ?? (loop ? way[0] : null);
-      return a && b ? [a[0] + b[0], a[1] + b[1], (half * Math.abs(a[0] * b[1] - a[1] * b[0])) / Math.max(1e-9, 1 + a[0] * b[0] + a[1] * b[1])] : [0, 0, 0];
-    };
-    let joint = turn(0);
-    for (let i = 0; i <= last; i++) {
-      const next = turn(i + 1);
-      if (joint[2] + next[2] > way[i][2] + 0.5) return false;
-      const far = half + 1;
-      if (this.covers(Math.min(x[i], x[i + 1]) - far, Math.min(y[i], y[i + 1]) - far, Math.max(x[i], x[i + 1]) + far, Math.max(y[i], y[i + 1]) + far))
-        this.put(this.shapes, x[i], y[i], x[i + 1], y[i + 1], joint[0], joint[1], next[0], next[1], ink, LINE + (cut && !loop ? (i === 0) + 2 * (i === last) : 0), half);
-      joint = next;
+  line({ from, last, loop }, half, ink, cut) {
+    const { x, y, u, v, d } = this.lines,
+      far = half + 1;
+    if (last < from) return cut || this.disc(x[from], y[from], half, 0, ink);
+    // At both ends of a part, the sum of its direction and that of the next one, and how long the joint is
+    let a = 0,
+      b = 0,
+      long = 0;
+    for (let i = loop ? from - 1 : from; i <= last; i++) {
+      const at = i < from ? last : i, // For a closed line, first the joint before its first part
+        on = at < last ? at + 1 : loop ? from : -1;
+      let c = 0,
+        e = 0,
+        more = 0;
+      if (on >= 0) {
+        c = u[at] + u[on];
+        e = v[at] + v[on];
+        more = (half * Math.abs(u[at] * v[on] - v[at] * u[on])) / Math.max(1e-9, 1 + u[at] * u[on] + v[at] * v[on]);
+      }
+      if (i >= from) {
+        if (long + more > d[i] + 0.5) return false;
+        const j = on < 0 ? i + 1 : on,
+          [px, py, qx, qy] = [x[i], y[i], x[j], y[j]];
+        if (this.covers(Math.min(px, qx) - far, Math.min(py, qy) - far, Math.max(px, qx) + far, Math.max(py, qy) + far))
+          this.put(this.shapes, px, py, qx, qy, a, b, c, e, ink, LINE + (cut && !loop ? (i === from) + 2 * (i === last) : 0), half);
+      }
+      a = c;
+      b = e;
+      long = more;
     }
     return true;
   }
   // Lines that may cross each other, or themselves
   tangle(lines, half, ink, cut) {
-    const far = half + 1,
+    const { x, y } = this.lines,
+      far = half + 1,
       box = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const { x, y } of lines)
-      for (let i = 0; i < x.length; i++) {
+    for (const { from, last, loop } of lines)
+      for (let i = from; i <= (loop ? last : last + 1); i++) {
         box[0] = Math.min(box[0], x[i] - far);
         box[1] = Math.min(box[1], y[i] - far);
         box[2] = Math.max(box[2], x[i] + far);
@@ -269,12 +320,14 @@ export class Crowds {
     // The texture is upside down for the shader.
     const { dx, dy, left, top, wide, high } = at,
       edge = [left + dx, -(top + high + dy), left + wide + dx, -(top + dy)];
-    for (const { x, y, way, loop } of lines)
-      for (let i = 0, last = Math.max(0, way.length - 1); i <= last; i++) {
-        if (!way.length && cut) continue;
-        const j = Math.min(i + 1, x.length - 1);
-        this.put(this.parts, x[i] + dx, -(y[i] + dy), x[j] + dx, -(y[j] + dy), ...edge, WHITE, PART + (cut && !loop ? (i === 0) + 2 * (i === last) : 0), half);
+    for (const { from, last, loop } of lines) {
+      const none = last < from; // It is only a point.
+      if (none && cut) continue;
+      for (let i = from; i <= Math.max(from, last); i++) {
+        const j = none ? i : i < last || !loop ? i + 1 : from;
+        this.put(this.parts, x[i] + dx, -(y[i] + dy), x[j] + dx, -(y[j] + dy), ...edge, WHITE, PART + (cut && !loop ? (i === from) + 2 * (i === last) : 0), half);
       }
+    }
     return true;
   }
   // Whether all outlines go around in the same direction
@@ -293,7 +346,10 @@ export class Crowds {
   shape(ink) {
     const { x, y, n, from } = this.out;
     if (this.clip && n === 4) this.widen(x, y);
-    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
     for (let i = 0; i < n; i++) {
       if (x[i] < x0) x0 = x[i];
       if (x[i] > x1) x1 = x[i];
@@ -317,9 +373,9 @@ export class Crowds {
     };
     for (let k = 0; k < from.length; k++)
       for (let stop = from[k + 1] ?? n, i = from[k], j = stop - 1; i < stop; j = i++) {
-        let [a, b, c, d] = [x[j], y[j], x[i], y[i]];
-        if (whole) edge(a, b, c, d);
+        if (whole) edge(x[j], y[j], x[i], y[i]);
         else {
+          let [a, b, c, d] = [x[j], y[j], x[i], y[i]];
           // What is above or below isn't needed. What is to the left counts as if it was at the edge.
           const on = (v) => a + ((c - a) * (v - b)) / (d - b),
             cut = (v) => Math.min(top + high, Math.max(top, v)),
@@ -352,11 +408,10 @@ export class Crowds {
   // Adds a rectangle that shows a part of the texture, as large as this box. dx and dy are how far that part is from there. Returns null
   // if nothing of it can be seen, and false if the texture is full.
   place(box, ink) {
-    const [X, Y, W, H] = this.within,
-      left = Math.max(X, Math.floor(box[0])),
-      top = Math.max(Y, Math.floor(box[1])),
-      wide = Math.min(X + W, Math.ceil(box[2])) - left,
-      high = Math.min(Y + H, Math.ceil(box[3])) - top;
+    const left = Math.max(this.X, Math.floor(box[0])),
+      top = Math.max(this.Y, Math.floor(box[1])),
+      wide = Math.min(this.right, Math.ceil(box[2])) - left,
+      high = Math.min(this.bottom, Math.ceil(box[3])) - top;
     if (wide <= 0 || high <= 0 || !this.covers(...box)) return null;
     const cell = this.cell(wide, high);
     if (!cell) return false;
@@ -465,27 +520,27 @@ const WHITE = [1, 1, 1, 1];
 // a closed one if it goes around once and always turns in the same direction. Other lines are cut into pieces that go on in one quarter
 // of all directions. Each of them stays in the box between its ends, and these boxes must be apart. (A piece and the next one have to go
 // on in the same half.)
-function clear({ x, y, way, loop }, far) {
-  const n = way.length;
-  if (n < 2) return true;
+function clear({ x, y, u, v }, { from, last, loop }, far) {
+  if (last <= from) return true;
   let left = 0,
     right = 0;
-  for (let i = loop ? 0 : 1; i < n; i++) {
-    const a = way[i ? i - 1 : n - 1],
-      b = way[i],
-      sin = a[0] * b[1] - a[1] * b[0],
-      cos = a[0] * b[0] + a[1] * b[1],
+  for (let i = loop ? from : from + 1; i <= last; i++) {
+    const j = i > from ? i - 1 : last,
+      sin = u[j] * v[i] - v[j] * u[i],
+      cos = u[j] * u[i] + v[j] * v[i],
       turn = cos > 0.9 ? sin * (1 + (sin * sin) / 6) : Math.atan2(sin, cos);
     turn > 0 ? (left += turn) : (right -= turn);
   }
   if (loop ? Math.min(left, right) < 0.01 && left + right < 6.5 : left + right < 3.1) return true;
-  const pieces = [];
-  for (let i = 0, last; i < n; i++) {
-    const [p, q] = [0, 1].map((k) => (Math.abs(way[i][k]) < 1e-9 ? 0 : Math.sign(way[i][k])));
-    if (!last || p * last.p < 0 || q * last.q < 0) pieces.push((last = { p, q, from: i, to: 0 }));
-    last.p ||= p;
-    last.q ||= q;
-    last.to = i + 1;
+  const pieces = [],
+    way = (a) => (Math.abs(a) < 1e-9 ? 0 : Math.sign(a));
+  for (let i = from, now; i <= last; i++) {
+    const p = way(u[i]),
+      q = way(v[i]);
+    if (!now || p * now.p < 0 || q * now.q < 0) pieces.push((now = { p, q, from: i, to: 0 }));
+    now.p ||= p;
+    now.q ||= q;
+    now.to = loop && i === last ? from : i + 1;
   }
   const k = pieces.length,
     half = (a, b) => (a.p && a.p === b.p) || (a.q && a.q === b.q),
