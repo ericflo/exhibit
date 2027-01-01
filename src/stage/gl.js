@@ -89,8 +89,8 @@ export class Gpu extends Painter {
     if (!p.at.has(name)) p.at.set(name, this.gl.getUniformLocation(p.id, name));
     return p.at.get(name);
   }
-  // lone is for a texture with one number for each pixel in place of four.
-  texture(w, h, { float = false, data = null, linear = true, lone = false } = {}) {
+  // lone is for a texture with one number for each pixel in place of four, and bytes for one with finished colors.
+  texture(w, h, { float = false, data = null, linear = true, lone = false, bytes = false } = {}) {
     const { gl } = this;
     const tex = gl.createTexture();
     // The textures before this unit are already in use by the shader that is about to run.
@@ -98,6 +98,7 @@ export class Gpu extends Painter {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     const full = float && this.full;
     if (lone) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w, h, 0, gl.RED, gl.HALF_FLOAT, null);
+    else if (bytes) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     else gl.texImage2D(gl.TEXTURE_2D, 0, full ? gl.RGBA32F : gl.RGBA16F, w, h, 0, gl.RGBA, full || data ? gl.FLOAT : gl.HALF_FLOAT, data);
     const filter = linear && (!full || this.linear) ? gl.LINEAR : gl.NEAREST;
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -229,6 +230,16 @@ export class Gpu extends Painter {
     if (canvas.width < size[0] || canvas.height < size[1]) Object.assign(canvas, { width: Math.max(this.stepped(size[0]), canvas.width), height: Math.max(this.stepped(size[1]), canvas.height) });
     return { fbo: null, w, h, corner };
   }
+  // A new texture for each picture would take too long, so this one grows like the canvas, and smaller pictures use a part of it.
+  double(w, h) {
+    const { w: wide = 0, h: high = 0 } = this.twice ?? {};
+    if (wide < w || high < h) {
+      if (this.twice) this.free(this.twice);
+      this.twice = this.target(this.stepped(Math.max(w, wide)), this.stepped(Math.max(h, high)), { bytes: true });
+    }
+    this.twice.used = true;
+    return { ...this.twice, w, h, all: this.twice };
+  }
   stepped(v) {
     return Math.max(v, Math.min(this.widest, STEP * Math.ceil(v / STEP)), 1);
   }
@@ -242,6 +253,8 @@ export class Gpu extends Painter {
   // Browsers copy the whole canvas, even if there is only a small picture on it. So it gets smaller if most of it hasn't been
   // needed for a while, and sooner if it is much too large. This is called about once in a second.
   trim() {
+    if (this.twice && !this.twice.used) this.twice = this.free(this.twice);
+    else if (this.twice) this.twice.used = false;
     const { canvas, need } = this,
       [width, height] = need.map((v) => this.stepped(v)),
       times = (canvas.width * canvas.height) / (width * height);

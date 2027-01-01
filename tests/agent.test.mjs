@@ -335,8 +335,9 @@ test("a fill that takes long has fewer points while it changes", () => {
       const { program: p } = m;
       p.R.clock = t;
       m.next();
-      const [mark] = flatten(p.frame()).filter((x) => x.paint);
-      return [m, m.get(mark.paint, { cam: { s: 1, x: 0, y: 0 }, see: [-50, -50, 50, 50], k: 1, theme: { ink: [1, 1, 1], paper: [0, 0, 0] } }).image.w];
+      const [mark] = flatten(p.frame()).filter((x) => x.paint),
+        { found } = m.get(mark.paint, { cam: { s: 1, x: 0, y: 0 }, see: [-50, -50, 50, 50], k: 1, theme: { ink: [1, 1, 1], paper: [0, 0, 0] } }).use;
+      return [m, Math.round(Math.sqrt(found.points))];
     };
   for (const [ms, times, widths] of [
     [1e-6, [0, 1, 2, 3, 3], [200, 200, 200, 200, 200]], // all is quick
@@ -363,6 +364,20 @@ function colored(src) {
     };
   return { m, at };
 }
+test("while its colors change, only the part of a shape that can be seen is computed", () => {
+  // The page shows a quarter of the width of this square. Its colors change for 3 seconds, and after 9 it begins to move. The
+  // clock starts at 0 with the first picture.
+  const { at } = colored("r = 10 * min(t, 3s) / 1s\nrect(400, 400).fill(p => if |p| < r then #red else #blue).at(100 + max(t - 9s, 0s) / 1s, 0)"),
+    size = ({ found: { w, h, points } }) => [w, h, points];
+  const [first, ...more] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((t) => at(t)[0]);
+  // Nobody knows yet that it will change. It has hard edges, so it needs four points for each pixel.
+  assert.deepEqual(size(first), [800, 800, 800 * 800]);
+  for (const x of more) assert.deepEqual([size(x), x.map], [[100, 100, 200 * 200], [1, 0, 0, 1, -50, -50]]);
+  // What moves without changing has one picture for all places.
+  const all = [11, 12, 13, 14].map((t) => at(t)[0]);
+  assert.deepEqual(size(all[0]), [800, 800, 800 * 800]);
+  assert.equal(new Set(all.map((x) => x.found)).size, 1);
+});
 test("equal shapes that come to rest in the same frame share a picture", () => {
   const { m, at } = colored("rect(20, 20).fill(p => if |p| < 10t / 1s then #red else #blue).at(30k, 0) for k in -1..1");
   for (const t of [1, 2, 3, 3, 3, 3, 3, 3, 3, 3]) {

@@ -4,7 +4,7 @@ import { inkOf } from "../lang/color.js";
 import { CELLS } from "../lang/fields.js";
 import { undo } from "../lang/run.js";
 import { look } from "./looks.js";
-import { BRIGHT, DOWN, HEAT, LENS, SHOW, UP, fieldSource, numbersIn, paintSource } from "./shaders.js";
+import { BRIGHT, DOWN, HEAT, LENS, SHOW, SMALL, UP, fieldSource, numbersIn, paintSource } from "./shaders.js";
 
 const LEVELS = 6;
 // The last few render targets are kept, because most pictures have the same size in the next frame. Large ones need a lot
@@ -63,6 +63,21 @@ export class Painter {
     this.plains.set(k, c);
     trim(this.plains, 6, (x) => (this.free(x.hdr), x.other && this.free(x.other)));
     return c;
+  }
+  // A target for a finished picture that gets smaller on the canvas. Only one of them is needed at a time.
+  double(w, h) {
+    if (this.twice) this.free(this.twice);
+    return (this.twice = this.target(w, h));
+  }
+  shrink(from, w, h, corner) {
+    const to = this.screen(w, h, corner),
+      all = from.all ?? from;
+    this.pass(SMALL, to, (p) => {
+      this.bind(p, "uTex", from);
+      this.set(p, "uPart", "vec2", [from.w / all.w, from.h / all.h]);
+      this.set(p, "uCorner", "vec2", corner ?? [0, 0]);
+    });
+    return this.shown(w, h);
   }
   // Blurs a surface where a lens is out of focus for it, first in rows and then in columns.
   focus(c, { move, warp, lens }, clear) {
@@ -132,8 +147,7 @@ export class Painter {
     for (const [name, v] of [["uSheer", sheer], ["uMask", mask], ["uClear", clear]]) this.set(p, name, "float", v ? 1 : 0);
   }
   // Adds the bloom around bright areas, then maps the colors to the range of a screen.
-  finish(c, { bloom = true, k = 0.3, above = 1, corner, ...how } = {}) {
-    const { w, h } = c.hdr;
+  finish(c, { bloom = true, k = 0.3, above = 1, corner, small: [w, h] = [c.hdr.w, c.hdr.h], ...how } = {}) {
     if (bloom) {
       let from = c.hdr;
       c.down.forEach((t, i) => {
@@ -266,15 +280,20 @@ export class Painting {
       b = v - j;
     return [0, 1, 2, 3].map((c) => (px[c] * (1 - a) + px[4 + c] * a) * (1 - b) + (px[8 + c] * (1 - a) + px[12 + c] * a) * b);
   }
-  // Draws the picture and leaves it with the engine, where the caller can copy it. corner is where it is on the canvas, and
-  // timed is false if nobody needs to know how long it takes. on are the colors of the paper that it is on.
+  // Draws the picture and leaves it with the engine, where the caller can copy it. corner is where it is on the canvas, small its
+  // size there if it isn't w and h, and timed is false if nobody needs to know how long it takes. on are the colors of the paper
+  // that it is on.
   render(mark, R, w, h, dt, { jitter, dense, timed = true, on, ...more } = {}) {
     const { g, shader } = this,
       how = { seed: R.frameNo, clear: shader.sheer, ...more };
     this.prepare(mark, R, w, h, dense, on);
     const work = () => {
       this.flow(mark, R, w / h, dt);
-      if (shader.skin && !mark.lens) return this.look(mark, R, g.screen(w, h, how.corner), jitter, dense, how), g.shown(w, h);
+      if (shader.skin && !mark.lens) {
+        const to = how.small ? g.double(w, h) : g.screen(w, h, how.corner);
+        this.look(mark, R, to, jitter, dense, how);
+        return how.small ? g.shrink(to, ...how.small, how.corner) : g.shown(w, h);
+      }
       const c = how.bloom === false ? g.plain(w, h) : g.chain(w, h);
       this.look(mark, R, c.hdr, jitter, dense);
       if (mark.lens) g.focus(c, mark, !!shader.sheer);
@@ -341,7 +360,11 @@ export class Painting {
   look(mark, R, to, jitter = [0, 0], dense = 1, show) {
     const { g } = this;
     g.use(this.main, to);
-    if (this.shader.skin) g.set(this.main, "uShow", "bool", !!show), g.tune(this.main, to, show ?? {});
+    if (this.shader.skin) {
+      g.set(this.main, "uShow", "bool", !!show);
+      g.set(this.main, "uSkew", "float", show?.small?.every((v, i) => 2 * v === [to.w, to.h][i]) ? 0.5 : 0);
+      g.tune(this.main, to, show ?? {});
+    }
     g.set(this.main, "uJitter", "vec2", jitter);
     g.set(this.main, "uMove", "mat3", toSurface(undo(mark.move), mark.warp));
     g.set(this.main, "uDense", "float", dense);

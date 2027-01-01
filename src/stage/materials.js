@@ -1,8 +1,8 @@
 // Colors that are computed for each point of a shape. A painter runs the shader once for the box around the shape, and
-// the picture is kept for as long as nothing changes that it depends on, even if the shape moves. To copy something from the GPU takes
-// about as long for a small picture as for a large one. So the pictures for all shapes of a frame are made next to each other, and
-// copied together to one image, a sheet.
-import { mul, undo } from "../lang/run.js";
+// the picture is kept for as long as nothing changes that it depends on, even if the shape moves. While the colors change, only
+// the part that can be seen is computed. To copy something from the GPU takes about as long for a small picture as for a large
+// one. So the pictures for all shapes of a frame are made next to each other, and copied together to one image, a sheet.
+import { moved, mul, undo } from "../lang/run.js";
 import { named } from "./looks.js";
 import { Painting } from "./painter.js";
 
@@ -13,6 +13,7 @@ const KEEP = 90, // how many frames a picture is kept when it isn't used
   FRAME = 33,
   STILL = 250,
   REST = 4, // after how many equal frames a picture counts as one that stays the same
+  LARGE = 3000, // from how many pixels on only a part of a shape is computed for a still picture
   MOST = 4096, // the largest width and height of a picture, and of a sheet
   ROOM = 2 ** 22, // and how many pixels a sheet with several pictures may have
   GAP = 2; // how many pixels are between two pictures
@@ -119,14 +120,25 @@ export class Materials {
     }
   }
   // Whether the picture in a place has changed in this frame and in the one before it, and whether it has been the same
-  // for some frames
-  moves(id, content) {
+  // for some frames. how is what way has found.
+  moves(id, content, how) {
     const was = this.places.get(id),
       there = was?.at >= this.frame - 1,
       now = there && was.content !== content,
       same = there && !now ? was.same + 1 : 0;
-    this.places.set(id, { content, at: this.frame, changed: now, same });
+    this.places.set(id, { content, at: this.frame, changed: now, same, ...how });
     return { moves: now && was.changed, stays: same >= REST || this.rest };
+  }
+  // A picture can be made for a shape or for the canvas (direct). One of the whole shape can be used again when the shape or the
+  // camera moves, and equal shapes can share it. One for the canvas has only what can be seen, and its pixels are those of the
+  // canvas, so it is the better one while the colors change, and for a very large shape. colors says what the colors depend on,
+  // spot where the shape is, and calm for how many frames the colors have been the same.
+  way(id, colors, spot, large) {
+    const was = this.places.get(id),
+      there = was?.at >= this.frame - 1,
+      calm = there && was.colors === colors ? was.calm + 1 : 0,
+      direct = large || (there && (calm ? was.direct && (calm < REST || was.spot === spot) : !(was.found?.users > 1)));
+    return { colors, spot, calm, direct };
   }
   // Makes the pictures that the marks of a frame need at once. all has the arguments of get for each of them.
   gather(all) {
@@ -149,58 +161,80 @@ export class Materials {
   want(by, { cam, see, beyond = 0, k, theme, mask, dt = 0, of }) {
     // #ink and #paper are those of the paper that the shape is on.
     const R = Object.create(this.program.R, { theme: { value: theme } }),
-      m = by.m,
-      [id, scale] = this.steady(`${by.i}|${of?.w}|${of?.k}`, stretch(m) * cam.s * k),
+      { m } = by,
       p = this.painting(by.shader),
-      view = around(see.map((v, i) => (i < 2 ? v - beyond : v + beyond)), undo(m));
-    let box = by.box ?? view;
-    // What is much larger than the canvas is only computed where it can be seen.
-    if (by.warp || scale * Math.max(box[2] - box[0], box[3] - box[1]) > 3000) box = [Math.max(box[0], view[0]), Math.max(box[1], view[1]), Math.min(box[2], view[2]), Math.min(box[3], view[3])];
-    const [x0, y0, x1, y1] = box;
-    if (!(x1 > x0 && y1 > y0 && scale > 0)) return { by, cam };
-    const { fields } = p.shader,
+      { fields } = p.shader,
       { flows } = p,
-      // Boxes that differ by a small part of a pixel are the same.
-      at = box.map((v) => Math.round(64 * v * scale)),
-      content = flows ? NaN : [by.shader, mask ? 1 : 0, ...at, ...[...(by.warp ?? []), ...(by.lens ?? []), ...(by.globe ? Object.values(by.globe).flat() : [])].map(Math.fround), R.epoch, R.theme.ink, R.theme.paper, ...by.u.map((v) => named(v, R.photos))].join(),
-      { moves, stays } = this.eager ? {} : this.moves(id, content),
+      [id, scale] = this.steady(`${by.i}|${of?.w}|${of?.k}`, stretch(m) * cam.s * k),
+      onCanvas = [cam.s * k, 0, 0, -cam.s * k, cam.x * k, cam.y * k],
+      pixels = mul(onCanvas, m),
+      sight = see.map((v, i) => (i < 2 ? v - beyond : v + beyond)),
+      view = around(sight, undo(m)),
+      whole = by.box ?? view,
+      seen = common(whole, view);
+    if (!(area(seen) > 0 && scale > 0)) return { by, cam };
+    const wide = Math.max(whole[2] - whole[0], whole[3] - whole[1]),
+      large = !!by.warp || scale * wide > LARGE,
+      colors = flows ? NaN : [by.shader, mask ? 1 : 0, ...near(whole, 2 ** (14 - Math.round(Math.log2(wide)))), ...[...(by.warp ?? []), ...(by.lens ?? []), ...(by.globe ? Object.values(by.globe).flat() : [])].map(Math.fround), R.epoch, R.theme.ink, R.theme.paper, ...by.u.map((v) => named(v, R.photos))].join(),
+      spot = near([...moved(pixels, whole.slice(0, 2)), ...moved(pixels, whole.slice(2)), ...moved(pixels, [whole[0], whole[3]])]).join(),
+      // The cells of a field lie in the whole shape.
+      how = this.eager || fields.length ? { direct: false } : this.way(id, colors, spot, large),
+      { direct } = how,
+      // The box of the picture: in pixels of the canvas, or in units of the shape
+      box = direct ? common(around(seen, pixels), around(sight, onCanvas)).map((v, i) => (i < 2 ? Math.floor(v + 1e-6) : Math.ceil(v - 1e-6))) : large ? seen : whole,
+      [x0, y0, x1, y1] = box,
+      full = [x1 - x0, y1 - y0].map((d) => d * (direct ? 1 : scale)),
+      // From the picture, whose sides are 1 and which begins at the upper left, to the shape
+      toShape = direct ? mul(undo(pixels), [x1 - x0, 0, 0, y1 - y0, x0, y0]) : [x1 - x0, 0, 0, y0 - y1, x0, y1],
+      content = flows ? NaN : [colors, ...(direct ? [spot, ...box] : near(box, scale))].join(),
+      { moves, stays } = this.eager ? {} : this.moves(id, content, how),
       twice = p.fine ? 2 : 1,
-      // The size of the picture in pixels, for a share of its full size
+      // The number of points to compute, across and down, for a share of all of them, and the size of the picture after that. What has
+      // hard edges needs two points for each pixel in both directions, and a picture for the canvas gets one pixel from those.
       size = (share) => {
-        const room = Math.min(1, MOST / (scale * twice * share * Math.max(x1 - x0, y1 - y0)));
-        // A shape that turns has the same size in each frame, except for rounding errors.
-        return [x1 - x0, y1 - y0].map((d) => Math.max(2, Math.ceil(d * scale * twice * share * room - 1e-6)));
+        const longest = Math.max(...full),
+          times = Math.min(twice * share, Math.max(direct ? 1 : 0, MOST / longest)),
+          // A shape that turns has the same size in each frame, except for rounding errors.
+          [all, some] = [times, direct ? Math.min(1, times) : times].map((k) => full.map((d) => Math.max(2, Math.ceil(d * k - 1e-6))));
+        return { all, some };
       },
-      place = (w, h) => [((x1 - x0) / 2) * (Math.min(w, h) / w), 0, 0, ((y1 - y0) / 2) * (Math.min(w, h) / h), (x0 + x1) / 2, (y0 + y1) / 2];
+      mark = ([w, h]) => {
+        const half = Math.min(w, h) / 2;
+        return { u: by.u, fields: by.fields, move: undo(mul(toShape, [half / w, 0, 0, -half / h, 0.5, 0.5])), warp: by.warp, grain: by.grain, globe: by.globe, lens: by.lens && [by.lens[0], (by.lens[1] * w) / Math.hypot(toShape[0], toShape[1])] };
+      };
     let share = 1;
-    const mark = (w, h) => ({ u: by.u, fields: by.fields, move: undo(place(w, h)), warp: by.warp, grain: by.grain, globe: by.globe, lens: by.lens && [by.lens[0], (by.lens[1] * w) / (x1 - x0)] }),
-      dense = (w) => Math.max(1, w / ((x1 - x0) * scale));
     if (!this.eager) {
-      const [w, h] = size(1),
+      const { all: most } = size(1),
+        points = most[0] * most[1],
         who = p.loops ? p.main : this.painter;
       // A shader with a loop can take a thousand times as long as another one, so it is tried out before it is used. Without a
       // timer, one of the others is tried out for all of them.
-      if ((p.loops || !this.painter.timer) && !fields.length && !(w * h <= who.most)) Object.assign(who, p.probe(mark(w, h), R, w, h)), (p.main.still = null);
+      if ((p.loops || !this.painter.timer) && !fields.length && !(points <= who.most)) Object.assign(who, p.probe(mark(most), R, ...most)), (p.main.still = null);
       const rate = p.main.rate ?? this.painter.rate,
-        all = rate * w * h,
+        all = rate * points,
         // The number of points for a picture that stays the same isn't changed again, because then it would be made again.
-        still = Math.min(1, Math.sqrt((p.main.still ??= STILL / rate) / (w * h)));
+        still = Math.min(1, Math.sqrt((p.main.still ??= STILL / rate) / points));
       // The first guess is from the time that the GPU needed for a point.
       if (moves || (!stays && all > STILL && !this.painter.inside)) share = p.share ??= Math.min(1, Math.max(this.least(p, all), Math.sqrt(BUDGET / all)));
       else share = still;
       if (share < still && !flows) this.coarse = true;
     }
-    const [w, h] = size(share),
-      key = flows ? {} : `${w},${h},${content}`;
+    const { all, some } = size(share),
+      [w, h] = some,
+      key = flows ? {} : [all, some, content].join();
     // Several shapes can have the same picture, so it may be on the list already.
     let found = this.due.get(key) ?? this.images.get(key);
     // The sheets of what moves are only kept for a moment. What has come to rest gets a place on another one.
     if (!found || (found.sheet?.moves && stays)) {
-      if (moves) (p.often = (p.often ?? 0) + 1), (p.points = (p.points ?? 0) + w * h);
-      const draw = (corner) => (p.ready(true), p.render(mark(w, h), R, w, h, dt, { bloom: false, mask, dense: dense(w), corner, timed: !!moves && !!this.painter.timer }));
-      this.due.set(key, (found = { key, w, h, moves, draw, alone: p.reads }));
+      const points = all[0] * all[1],
+        draw = (corner) => (p.ready(true), p.render(mark(all), R, ...all, dt, { bloom: false, mask, dense: Math.max(1, all[0] / full[0]), corner, small: all[0] > w ? some : undefined, timed: !!moves && !!this.painter.timer }));
+      if (moves) (p.often = (p.often ?? 0) + 1), (p.points = (p.points ?? 0) + points);
+      this.due.set(key, (found = { key, w, h, points, moves, draw, alone: p.reads }));
     } else if (found.sheet) found.sheet.seen = this.frame;
-    return { by, cam, found, id, map: mul([cam.s, 0, 0, -cam.s, cam.x, cam.y], mul(m, [(x1 - x0) / w, 0, 0, -(y1 - y0) / h, x0, y1])) };
+    found.users = found.at === this.frame ? found.users + 1 : 1;
+    found.at = this.frame;
+    if (!this.eager) this.places.get(id).found = found;
+    return { by, cam, found, id, map: mul([cam.s, 0, 0, -cam.s, cam.x, cam.y], mul(m, mul(toShape, [1 / w, 0, 0, 1 / h, 0, 0]))) };
   }
   // Makes the pictures on the list. A shader that reads another picture needs the canvas of the painter for that one first, so its
   // own picture is made alone.
@@ -250,6 +284,10 @@ export function inRows(pictures, edge) {
   }
   return sheets;
 }
+const area = ([x0, y0, x1, y1]) => Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+const common = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
+// Places that differ by a small part of a pixel are the same.
+const near = (all, scale = 1) => all.map((v) => Math.round(64 * v * scale));
 // How much larger a transformation makes things in the direction in which it does so the most
 function stretch([a, b, c, d]) {
   const s = a * a + b * b + c * c + d * d,

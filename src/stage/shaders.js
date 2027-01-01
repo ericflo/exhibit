@@ -268,16 +268,23 @@ const INSIDE = "clamp(gl_FragCoord.xy - uCorner, vec2(.5), uSize - .5)";
 // The color of a shape comes right to the screen, unless it has to be blurred first.
 const FILL = ONSCREEN + `
 uniform bool uShow;
-vec4 filled(vec4 c, vec2 p) { return uShow ? onScreen(c, vec3(0.), 0., p) : c; }`;
+uniform float uSkew;
+vec4 filled(vec4 c, vec2 p) { return uShow ? onScreen(c, vec3(0.), 0., p) : c; }
+// If four points are mixed for each pixel of the canvas, none of them is level with another one or above it. That gives the most
+// shades to level and upright edges.
+vec2 skewed(vec2 p) {
+  vec2 odd = mod(floor(p), 2.);
+  return p + uSkew * vec2(.5 - odd.y, odd.x - .5);
+}`;
 // The point p that a pixel shows. On a surface that is seen in perspective, a pixel is as wide as the longer side of what it
 // covers there. With the shorter one, thin lines would be broken in the distance, and flicker when the camera moves.
-const onPlane = (body, pixel, end) => `  vec3 at = uMove * vec3(place(${pixel} + uJitter), 1.);
+const onPlane = (body, point, end) => `  vec3 at = uMove * vec3(place(${point} + uJitter), 1.);
   if (at.z <= 0.) { o = ${end("vec4(0.)")}; return; } // beyond the horizon
   vec2 p = at.xy / at.z;
 ${sized(body, "uDense * max(length(uMove[0].xy - p * uMove[0].z), length(uMove[1].xy - p * uMove[1].z)) / at.z * ")}`;
 // On a ball it is a point in space. n is the direction out of the ball there: to the right, up and towards the reader. Of a ball
 // that is near, one sees less than half. sun is how much the light falls on it.
-const onGlobe = (body, pixel) => `  vec2 seen = (uMove * vec3(place(${pixel} + uJitter), 1.)).xy;
+const onGlobe = (body, point) => `  vec2 seen = (uMove * vec3(place(${point} + uJitter), 1.)).xy;
   seen /= max(1., length(seen));
   vec3 n = vec3(seen * sqrt(1. - uNear * uNear) / (1. + uNear * sqrt(max(0., 1. - dot(seen, seen)))), 0.);
   n.z = sqrt(max(0., 1. - dot(n, n)));
@@ -287,6 +294,7 @@ ${sized(body, "uDense * length(uMove[0].xy) * length(uTurn[0]) / max(n.z, .1) * 
 export function paintSource(s) {
   const body = linesOf(s),
     pixel = s.skin ? INSIDE : "gl_FragCoord.xy",
+    point = s.skin ? `skewed(${INSIDE})` : pixel,
     end = (color) => (s.skin ? `filled(${color}, ${pixel})` : color);
   return HEAD + uniforms(s) + library(body) + (s.skin ? FILL : "") + `
 uniform vec2 uJitter;
@@ -294,7 +302,7 @@ uniform mat3 uMove;
 uniform float uDense;
 ${s.ball ? "uniform mat3 uTurn;\nuniform vec3 uAt, uSun;\nuniform float uNear;\n" : ""}void main() {
   bool gone = false;
-${(s.ball ? onGlobe : onPlane)(body, pixel, end)}${body}${s.ball === 1 ? "\n  o.xyz *= sqrt(.25 + .8 * max(0., sun + .05)); // the same as bright in color.js" : ""}
+${(s.ball ? onGlobe : onPlane)(body, point, end)}${body}${s.ball === 1 ? "\n  o.xyz *= sqrt(.25 + .8 * max(0., sun + .05)); // the same as bright in color.js" : ""}
   // A pixel without a value is black, with an alpha of 0. Otherwise it would spread to the whole picture through the glow.
   // If the colors have an opacity, 0 is one of those, and the alpha is -1.
   o = ${end(`gone || lost(o.x) || lost(o.y) || lost(o.z) ? vec4(0., 0., 0., ${s.sheer ? "-1." : "0."}) : real(o)`)};
@@ -379,6 +387,10 @@ void main() {
   c += 2. * (texture(uTex, q + d).rgb + texture(uTex, q - d).rgb + texture(uTex, q + vec2(d.x, -d.y)).rgb + texture(uTex, q + vec2(-d.x, d.y)).rgb);
   o = vec4(texture(uMore, q).rgb + c / 12. * uK, 1.);
 }`;
+// A finished picture that has more pixels than its place on the canvas. Up to four of them are mixed there.
+export const SMALL = POST + `
+uniform vec2 uCorner, uPart; // uPart is how much of the texture the picture takes
+void main() { o = texture(uTex, ${INSIDE} / uSize * uPart); }`;
 // How much of the picture is brighter than white, from 0 up.
 export const HEAT = POST + `
 void main() {

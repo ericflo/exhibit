@@ -1593,27 +1593,68 @@ test("a shader with two lists, and one in a program with many numbers", { skip }
   near(await pixels(p, `frame(100, 100)\n${many}\nrect(90, 90).fill(p => rgb(x1299 / 1299.5, x3 / 7, 0))\ndot((x1 + x2, 0)).fade(0)`, middle), [255, 128, 0, 255]);
   await done(p);
 });
-test("a fill that moves gets the resolution that the GPU manages", { skip: skip || (!process.env.GPU && "this needs a GPU") }, async () => {
-  const p = await open(null);
-  await p.goto(site.url + "/play/#new");
+test("a fill that changes gets the resolution that the GPU manages", { skip }, async () => {
+  const p = await open("/play/#new");
   await load(p, "frame(100, 100)\nt = 0..\nrect(100, 100).fill(p => if |p| < 40 + 5 * sin(t) then #coral else #navy)");
-  const shares = () => p.evaluate(() => [...(window.exhibit?.stage.materials?.paintings.values() ?? [])].map((x) => x.share));
-  await p.waitForFunction(() => window.exhibit?.stage.materials);
-  await p.waitForTimeout(700);
-  assert.equal((await shares())[0], 1);
-  // A slow GPU
-  await p.evaluate(() => {
-    const [x] = window.exhibit.stage.materials.paintings.values();
-    Object.defineProperty(x, "ms", { get: () => ({ avg: 40 * x.share ** 2, n: 9 }), set() {} });
+  await p.waitForFunction(() => window.exhibit.stage.materials?.images.size);
+  const [quick, slow, still] = await p.evaluate(() => {
+    const S = window.exhibit.stage,
+      M = S.materials,
+      [fill] = M.paintings.values(),
+      points = () => Math.max(...[...M.images.values()].filter((x) => x.at === M.frame).map((x) => x.points)),
+      // Plays 30 frames with a GPU that needs so many milliseconds for the picture in full.
+      play = (ms) => {
+        Object.defineProperty(fill, "ms", { configurable: true, get: () => ({ avg: ms * fill.share ** 2, n: 9 }), set() {} });
+        for (let i = 0; i < 30; i++) (S.R.clock += 1 / 60), S.paint(1 / 60);
+        return points();
+      };
+    S.step = () => {};
+    Object.assign(M.painter, { slow: false, rate: 1e-6 });
+    fill.main.still = null;
+    const moving = [play(1), play(40)];
+    S.paint(0, true);
+    return [...moving, points()];
   });
-  await p.waitForTimeout(700);
-  const [slow] = await shares();
-  assert.ok(slow < 0.6 && slow >= 0.25, `the share is ${slow}`);
-  // When it stops, it is drawn in full.
-  const size = () => p.evaluate(() => { const M = window.exhibit.stage.materials; return Math.max(...[...M.images.values()].filter((x) => x.seen === M.frame).map((x) => x.w)); });
-  const moving = await size();
-  await p.evaluate(() => { const S = window.exhibit.stage; S.playing = false; S.paint(0); S.paint(0); S.paint(0); });
-  assert.ok((await size()) > 1.5 * moving);
+  assert.ok(slow < 0.3 * quick && slow > 0.05 * quick, `${slow} points instead of ${quick}`);
+  assert.equal(still, quick, "When it stops, it is drawn in full.");
+  await done(p);
+});
+test("fills look the same while they change as in a still picture", { skip }, async () => {
+  const p = await open("");
+  await p.goto(site.url + "/play/#new");
+  await p.evaluate(`window.squares = ${squares}`);
+  await load(p, `frame(100, 100)
+paper(#1c2030)
+t = 0s..
+stripes(p) = if (p.x + p.y + 9t / 1s) mod 8 < 4 then #coral else #cream
+waves(p) = mix(#navy, #gold, 0.5 + 0.5 * sin(p.x / 5 + 2t / 1s))
+circle(15).fill(stripes).at(-32, 32)
+rect(30, 20, 4).fill(stripes).spin(25°).at(3, 30)
+circle(14).fade(p => 0.5 + 0.5 * sin(p.y + 3t / 1s)).at(34, 30) #leaf
+rect(400, 12).fill(waves).at(100, 5)
+{ circle(12).fill(stripes); rect(24, 6).fill(waves) }.blur(1.5).at(-32, -25)
+{ rect(40, 40).fill(stripes).spin(t / 1s) }.clip(circle(14)).at(2, -25)
+{ rect(20, 20).fill(waves); circle(6).fill(stripes) }.scale(1 + 0.3 * sin(t / 1s)).fade(0.7).at(34, -25)`);
+  const [direct, off] = await p.evaluate(() => {
+    const S = window.exhibit.stage;
+    S.step = () => {};
+    const at = (t, eager) => {
+      S.eager = eager;
+      S.R.clock = t;
+      S.paint(1 / 60);
+      S.materials.least = () => 1; // all points, also without a graphics chip
+      return S.canvas;
+    };
+    at(0, true);
+    for (let i = 0; i < 12; i++) at(1 + i / 60, false);
+    const playing = window.squares(S.canvas),
+      direct = [...S.materials.places.values()].filter((x) => x.direct).length,
+      still = window.squares(at(1 + 11 / 60, true));
+    return [direct, playing.reduce((sum, v, i) => sum + Math.abs(v - still[i]), 0) / still.length];
+  });
+  assert.equal(direct, 9, "Each of them has a picture with the pixels of the canvas.");
+  // If they were shifted by a pixel, it would be 0.6.
+  assert.ok(off < 0.4, `the colors differ by ${off.toFixed(2)} of 255 on average`);
   await done(p);
 });
 test("a function can read a picture that it has made itself", { skip }, async () => {
