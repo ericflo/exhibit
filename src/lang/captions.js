@@ -151,7 +151,19 @@ export function sense(words, c) {
   return cost - ((BEGINS.has(b) || away) && !BEGINS.has(a) ? 3 : 0);
 }
 // The same for the two lines of a caption, where one word alone isn't a good line
-const turned = (words, c) => parting(words[c - 1].w, words[c].w) + (c === 1 && !words[0].w.includes(",") ? 4 : 0) + (c === words.length - 1 ? 6.7 : 0);
+const BIG = set("hundred thousand million billion");
+function turned(words, c) {
+  const [a, b] = [words[c - 1].w, words[c].w],
+    [last, x, y] = [words[c - 2]?.w ?? "", a, b].map(core);
+  let cost = parting(a, b) + (c === 1 && !a.includes(",") ? 4 : 0) + (c === words.length - 1 ? 6.7 : 0);
+  if (/[,:;.]["”’')\]]*$/.test(a)) return cost;
+  if (BIG.has(y)) cost += 12; // half a / million
+  else if (number(a) && !TIGHT.has(y) && !BEGINS.has(y)) cost += FEW.has(x) || HANGS.has(x) || /^\d+$/.test(x) ? 4 : 8; // eighteen / minutes
+  if (/^(have|has|had)$/.test(x) && !IS.has(last)) cost += 5.7; // people have / a lot of friends
+  if (x === "off" && /^(an?|the)$/.test(y)) cost += 5.7; // eight minutes off / the average
+  if (c < words.length - 1 && /[,:;.]["”’')\]]*$/.test(b)) cost += 5; // the average / gap, ten
+  return cost;
+}
 // Divides a caption into lines.
 function broken(words, most, rows) {
   const by = words.flatMap((x, i) => (i && x.line ? [i] : []));
