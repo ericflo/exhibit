@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { captions } from "../src/lang/captions.js";
 import { script } from "../src/lang/film.js";
 import { about } from "../src/lang/words.js";
-import { compile, film, texts, wrong } from "./help.mjs";
+import { compile, film, marks, texts, wrong } from "./help.mjs";
 
 // The texts in the picture near the end of each sentence
 const reel = (lines, more = "") => {
@@ -15,6 +15,15 @@ const reel = (lines, more = "") => {
 test("said stands for the words of the sentence, without the mark at its end", () => {
   assert.deepEqual(reel('"Look at this."\n  said\n"First one thing,"\n  said\n"and then a question?"\n  said'), [["Look at this"], ["First one thing"], ["and then a question?"]]);
   assert.deepEqual(reel('n = 3\n"There are {n + 1} | of them,\\nat most."\n  said'), [["There are 4 of them, at most"]]);
+});
+test("said has printed apostrophes, like captions", () => {
+  assert.deepEqual(reel('"It\'s *the dogs\' \'big\' day*."\n  said\n"That\'s all."\n  said'), [["the dogs’ ‘big’ day"], ["That’s all"]]);
+});
+test("a part of a text is found with other capital letters or quotation marks, if it isn't there as it is written", () => {
+  const defs = 'page = "The sea. But here\'s the thing: the sea isn’t “far” away. That’s why."',
+    part = (words, n = 1) => texts(marks(`frame(1000, 1000, 50)\npage.size(20).at(0, 0).part("${words}", ${n})\n${defs}`)).join(" ");
+  assert.deepEqual([part("the sea"), part("The sea"), part("THE SEA", 2), part("here’s the thing"), part('sea isn\'t \\"far\\"'), part("that's why")], ["the sea", "The sea", "the sea", "here's the thing", "sea isn’t “far”", "That’s why"]);
+  assert.match(wrong(`frame(1000, 1000, 50)\npage.size(20).part("the lake")\n${defs}`).message, /isn’t in this text/);
 });
 test("words between two stars are what said stands for", () => {
   assert.deepEqual(reel('"It has *four sides*, of course."\n  said'), [["four sides"]]);

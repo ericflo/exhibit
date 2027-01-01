@@ -511,7 +511,7 @@ def("wrap(p: pic, n: plain?, width: num?, height: num?)", "Break text into lines
   const t = [w, h].reduce((t, x) => (x ? measured(C, n, { t }, x, "wrap") : t), p.t);
   return C.val(t, `R.wrapIn(${C.js(p)}, ${C.js(w)}, ${h ? C.js(h) : "null"}, [${n.s}, ${n.e}])`, any(p, w, h));
 }, { show: "wrap(p, n)", eg: 'wrap("A paragraph is a long text on several short lines.", 20)' });
-def("part(p: pic, words: text, n: num?)", "Some words of a text, or of a picture with several texts, at the place where they are, to mark or measure them. If they are there more than once, n says which of them.", (C, S, n, { p, words, n: k }) =>
+def("part(p: pic, words: text, n: num?)", "Some words of a text, or of a picture with several texts, at the place where they are, to mark or measure them. If they are there more than once, n says which of them. Capital letters and quotation marks may differ.", (C, S, n, { p, words, n: k }) =>
   C.val({ ...p.t, tint: "" }, `R.excerpt(${C.js(p)}, ${C.js(words)}, ${k ? C.js(k) : 1}, [${n.s}, ${n.e}])`, any(p, words, k)), { eg: 't = "Mind the gap".size(1)\nt; t.part("gap").boxed #gold' });
 def("lines(p: pic)", "The lines of a text as a list, each at its place, to put a strip behind each of them or to move them one by one.", (C, S, n, { p }) => C.val(list({ ...p.t, tint: "" }), `R.lines(${C.js(p)})`, p.dyn), { eg: 't = "one short\nand one longer line".size(1)\nrect(l.width + 0.6, 1.3).at(l.center) #gold for l in t.lines\nt' });
 def("words(p: pic)", "The words of a text as a list, each at its place, to move them one by one.", (C, S, n, { p }) => C.val(list({ ...p.t, tint: "" }), `R.words(${C.js(p)})`, p.dyn), { eg: 'w = "one after another".size(1).words\nw[k].at(0, 0.2 * (-1)^k) for k in 1..|w|' });

@@ -1,6 +1,6 @@
 // Turns tokens into a tree. Nodes are plain objects: { k: kind, s, e: span, id, ... }.
 import { Fault, lex } from "./lex.js";
-import { wordsOf } from "./captions.js";
+import { curly, wordsOf } from "./captions.js";
 import { OPENERS } from "./habits.js";
 import { UNITS } from "./types.js";
 
@@ -752,8 +752,11 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
   // is said.
   const unbroken = (x) => ({ ...x, parts: x.parts.map((x, k, { length }) => (typeof x !== "string" ? x : (k ? x : x.replace(/^ *[|\n] */, "")).replace(k === length - 1 ? / *[|\n] *$/ : /$^/, "").replace(/ *[|\n] */g, " "))) });
   // What said stands for below a sentence: the words that are marked in it, as a list if they are in several places. If none
-  // are, all of its words without the period or the comma after them.
-  function sayable({ marks = [], ...say }) {
+  // are, all of its words without the period or the comma after them. Like captions, it has printed apostrophes.
+  function sayable({ marks: marked = [], ...sentence }) {
+    const printed = (x) => ({ ...x, parts: x.parts.map((s) => (typeof s === "string" ? curly(s) : s)) }),
+      say = printed(sentence),
+      marks = marked.map(printed);
     if (marks.length) return marks.length > 1 ? { ...say, k: "list", id: ids.n++, list: marks } : marks[0];
     const end = (x) => (typeof x === "string" ? x.replace(/[\s.,:;—–]+$/, "") : x);
     return { ...textOf(say.parts.map((x, k, { length }) => (k === length - 1 ? end(x) : x)), end(say.raw), say.s, say.e), quote: { all: false } };

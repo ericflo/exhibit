@@ -1928,14 +1928,17 @@ function put(out, m) {
   if (!["gpu", "sound", "frame", "paper"].includes(m.m)) m.level = out.level = seat(out.level ?? 0, lit(m));
   out.push(m);
 }
-// Where the letters of a part begin in a text. “in” isn't a part of “training”, unless it is only there.
+// Where the letters of a part begin in a text. “in” isn't a part of “training”, unless it is only there. Capital letters and the
+// kind of quotation mark only count if the part is there in exactly this way.
 function seek(all, { s, n }) {
   const places = [];
   for (let at = -1; s && (at = all.indexOf(s, at + 1)) >= 0; ) places.push(at);
+  if (!places.length && plainly(s) + plainly(all) !== s + all) return seek(plainly(all), { s: plainly(s), n });
   const letter = (c) => /[\p{L}\p{N}]/u.test(c ?? ""),
     words = places.filter((at) => !(letter(s[0]) && letter(all[at - 1])) && !(letter(s.at(-1)) && letter(all[at + s.length])));
   return (words.length ? words : places)[n - 1];
 }
+const plainly = (s) => s.replace(/\p{Lu}|[“”‘’]/gu, (c) => (/[“”]/.test(c) ? '"' : /[‘’]/.test(c) ? "'" : c.toLowerCase().length === c.length ? c.toLowerCase() : c));
 // The lines of a text that a part of it is in, and where in them, or null if it isn't there. The words of a part can go over
 // the end of a line.
 function rowsOf(p, lines) {
