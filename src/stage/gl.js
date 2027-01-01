@@ -8,6 +8,9 @@ let shared;
 export function gpu() {
   return (shared ??= new Gpu());
 }
+// The canvas grows in steps of so many pixels, and gets smaller when it was too large for so many seconds.
+const STEP = 256,
+  PATIENCE = 5;
 // Not all browsers have WebGL 2.
 let able;
 export function hasChip() {
@@ -20,7 +23,8 @@ export function hasChip() {
 
 class Gpu extends Painter {
   grain = 1;
-  need = [0, 0]; // the largest width and height of a picture since the last trim
+  need = [0, 0]; // the largest width and height of a picture since the last trim,
+  idle = 0; // and how many times in a row that was less than half of the canvas
   edge = 1; // how many pixels there are around the picture of a fill, because browsers mix those at its edge with the next ones
   photos = new WeakMap(); // the texture of each photo
   constructor() {
@@ -35,6 +39,7 @@ class Gpu extends Painter {
     this.half = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
     this.full = !!gl.getExtension("EXT_color_buffer_float");
     this.linear = !!gl.getExtension("OES_texture_float_linear");
+    this.widest = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
     this.beside = gl.getExtension("KHR_parallel_shader_compile"); // compiles shaders beside the page. Firefox doesn't have it.
     this.timer = gl.getExtension("EXT_disjoint_timer_query_webgl2");
     // On a computer without a graphics card the browser can do the work on the CPU, about a hundred times slower.
@@ -216,16 +221,17 @@ class Gpu extends Painter {
   draw() {
     this.gl.drawArrays(this.gl.TRIANGLES, 0, 3);
   }
-  // The canvas itself, enlarged if needed. corner is where the picture of a fill begins on it, from the lower left.
+  // The canvas itself, enlarged if needed. corner is where the picture of a fill begins on it, from the lower left. When its size
+  // changes, Firefox stops the page until the GPU has done everything that it was asked for, so that shouldn't happen often.
   screen(w, h, corner) {
     const { canvas, need, edge } = this,
       size = corner ? [w + corner[0] + edge, h + corner[1] + edge] : [w, h];
     size.forEach((v, i) => (need[i] = Math.max(need[i], v)));
-    if (canvas.width < size[0] || canvas.height < size[1]) {
-      canvas.width = Math.max(size[0], canvas.width);
-      canvas.height = Math.max(size[1], canvas.height);
-    }
+    if (canvas.width < size[0] || canvas.height < size[1]) Object.assign(canvas, { width: Math.max(this.stepped(size[0]), canvas.width), height: Math.max(this.stepped(size[1]), canvas.height) });
     return { fbo: null, w, h, corner };
+  }
+  stepped(v) {
+    return Math.max(v, Math.min(this.widest, STEP * Math.ceil(v / STEP)), 1);
   }
   // An empty canvas with room for several pictures
   clear(w, h) {
@@ -235,11 +241,15 @@ class Gpu extends Painter {
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
   // Browsers copy the whole canvas, even if there is only a small picture on it. So it gets smaller if most of it hasn't been
-  // needed since the last time.
+  // needed for a while. This is called about once in a second.
   trim() {
     const { canvas, need } = this,
-      [width, height] = need.map((v) => Math.max(1, v));
-    if (2 * width * height < canvas.width * canvas.height) Object.assign(canvas, { width, height });
+      [width, height] = need.map((v) => this.stepped(v));
+    if (2 * width * height < canvas.width * canvas.height) {
+      if (++this.idle < PATIENCE) return;
+      Object.assign(canvas, { width, height });
+    }
+    this.idle = 0;
     this.need = [0, 0];
   }
   shown() {
