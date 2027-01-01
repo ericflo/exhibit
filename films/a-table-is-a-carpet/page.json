@@ -1,0 +1,409 @@
+{
+ "stamp": "8dc005c4e7fd71c68efd52f5405eae78b15a20af0ec1fe0fe7e53077988f0808",
+ "sound": {"sha256":"3d98bbb04ec1de0275b60b671c7ab1812f7ea8483f500ad98937a6451b75a372","bytes":6050345},
+ "size": [1080,1350],
+ "total": 299.66,
+ "lines": 1725,
+ "poster": {"at":24.6,"colors":["#d4402b","#f6eede"],"button":{"at":0.88,"on":"ink"}},
+ "flash": 0.04,
+ "scenes": [
+  {
+   "title": "The room",
+   "from": 0,
+   "to": 12.48,
+   "still": 12.2,
+   "said": [
+    [0.14,"In a Swiss short story from 1969,"],
+    [3.01,"an old man is so bored that he gives everything in his room a new name."],
+    [7.24,"His bed is now a picture,"],
+    [8.84,"his table is a carpet,"],
+    [10.48,"and his chair is an alarm clock."]
+   ]
+  },
+  {
+   "title": "Nobody understands him",
+   "from": 12.48,
+   "to": 15.75,
+   "still": 15.4,
+   "said": [[12.6,"In the end, nobody can understand him anymore."]]
+  },
+  {
+   "title": "A table is a carpet",
+   "from": 15.75,
+   "to": 24.92,
+   "still": 24.6,
+   "said": [
+    [15.87,"In 2026, seven researchers used his trick"],
+    [19.15,"on the text that a language model learns from,"],
+    [21.7,"and the model answered more questions right."]
+   ]
+  },
+  {
+   "title": "Rewritten text",
+   "from": 24.92,
+   "to": 35.13,
+   "still": 34.8,
+   "said": [
+    [25.05,"A language model learns by reading,"],
+    [27.05,"and by guessing each next word."],
+    [29.47,"Some of what it reads has first been rewritten by another model,"],
+    [32.67,"as it was for Kimi K2."]
+   ]
+  },
+  {
+   "title": "Three kinds",
+   "from": 35.13,
+   "to": 47.31,
+   "still": 47,
+   "said": [
+    [35.25,"Normally, that means the same facts with different wording,"],
+    [38.59,"but the researchers also tested two stranger kinds:"],
+    [41.8,"an extra line that states the obvious,"],
+    [44.15,"and made-up names, like the old man’s."]
+   ]
+  },
+  {
+   "title": "The same facts",
+   "from": 47.31,
+   "to": 58.69,
+   "still": 58.4,
+   "said": [
+    [47.44,"First, the usual kind."],
+    [49.87,"This page has six facts about a made-up person, Olivia."],
+    [53.74,"The rewriter keeps all six,"],
+    [55.76,"but with different wording,"],
+    [57.14,"and in a different order."]
+   ]
+  },
+  {
+   "title": "The first test",
+   "from": 58.69,
+   "to": 70.57,
+   "still": 70.3,
+   "said": [
+    [58.81,"The researchers trained a new model, called the learner,"],
+    [61.84,"on pages like this about 200,000 made-up people."],
+    [65.57,"Half of those people also got rewritten pages,"],
+    [68.37,"and the test asks about the other half."]
+   ]
+  },
+  {
+   "title": "The first result",
+   "from": 70.57,
+   "to": 79.13,
+   "still": 78.8,
+   "said": [
+    [70.68,"With the original pages alone,"],
+    [72.33,"the learner gets 4.5 percent of the answers right,"],
+    [75.56,"and with the rewrites added, 27.5."]
+   ]
+  },
+  {
+   "title": "An earlier study",
+   "from": 79.13,
+   "to": 83.34,
+   "still": 83,
+   "said": [[79.26,"An earlier study, Physics of Language Models, had found out why."]]
+  },
+  {
+   "title": "Why the order matters",
+   "from": 83.34,
+   "to": 103.68,
+   "still": 103.4,
+   "said": [
+    [83.45,"If the facts always come in the same order,"],
+    [85.69,"a model learns to get each one from the ones before:"],
+    [88.57,"this birthday, so this university, so this employer."],
+    [92.52,"Ask where Olivia works, and it’s lost,"],
+    [95.12,"because all it has is the name."],
+    [97.15,"When the order changes, it learns to connect every fact straight to the name,"],
+    [101.47,"even for people with only one page."]
+   ]
+  },
+  {
+   "title": "An extra line",
+   "from": 103.68,
+   "to": 115.33,
+   "still": 115,
+   "said": [
+    [103.79,"The second kind is an extra line that states the obvious."],
+    [107.46,"This test is about couples: the learner reads"],
+    [110.18,"that Sinclair has a husband named Paul,"],
+    [112.58,"and is asked: who is the wife of Paul?"]
+   ]
+  },
+  {
+   "title": "The reversal curse",
+   "from": 115.33,
+   "to": 122.82,
+   "still": 122.5,
+   "said": [
+    [115.44,"Turning a fact around is hard for language models."],
+    [118.6,"It’s called the reversal curse,"],
+    [120.66,"and this one gets no answer right."]
+   ]
+  },
+  {
+   "title": "Paul is Paul",
+   "from": 122.82,
+   "to": 131.16,
+   "still": 130.8,
+   "said": [
+    [122.95,"So the rewriter adds a line for every person,"],
+    [125.67,"such as: Paul has a self named Paul."],
+    [128.93,"That only says that Paul is Paul."]
+   ]
+  },
+  {
+   "title": "The second result",
+   "from": 131.16,
+   "to": 135.85,
+   "still": 135.5,
+   "said": [[131.26,"But with these lines, the learner gets 26.7 percent right."]]
+  },
+  {
+   "title": "The rewriter itself",
+   "from": 135.85,
+   "to": 145.68,
+   "still": 145.4,
+   "said": [
+    [135.99,"Does the rewriter know the answers, and pass them on?"],
+    [139.5,"No: on the same test, it gets no answer right either."],
+    [143.5,"All it does is copy a name."]
+   ]
+  },
+  {
+   "title": "How it can help",
+   "from": 145.68,
+   "to": 152.32,
+   "still": 152,
+   "said": [
+    [145.8,"So why does that help?"],
+    [147.57,"The researchers’ answer is that it changes"],
+    [149.81,"what the learner has to work out by itself."]
+   ]
+  },
+  {
+   "title": "A rule on every page",
+   "from": 152.32,
+   "to": 163.65,
+   "still": 163.3,
+   "said": [
+    [152.45,"To see how, imagine every page starts with a rule:"],
+    [155.97,"a person’s age is the number of letters in the name, plus 25."],
+    [160.28,"Alice has five letters, so Alice is 30."]
+   ]
+  },
+  {
+   "title": "The learner looks it up",
+   "from": 163.65,
+   "to": 168.68,
+   "still": 168.4,
+   "said": [
+    [163.76,"With the rule on every page, the learner can look it up,"],
+    [166.98,"and never has to remember it."]
+   ]
+  },
+  {
+   "title": "The rule is cut off",
+   "from": 168.68,
+   "to": 188.21,
+   "still": 187.3,
+   "said": [
+    [168.8,"Now the rewriter cuts the rule off every page."],
+    [172.44,"Alice is 30, Tom is 28, and how old is Martha?"],
+    [178.79,"Martha is 31,"],
+    [180.31,"and you could tell because you have the rule in your head now."],
+    [183.36,"The learner needs it there too,"],
+    [184.96,"and has to work it out from all the pages it reads."]
+   ]
+  },
+  {
+   "title": "The rule at the bottom",
+   "from": 188.21,
+   "to": 193.78,
+   "still": 193.1,
+   "said": [
+    [188.34,"Moving the rule to the bottom does the same,"],
+    [190.58,"because the learner has to guess the age before it gets there."]
+   ]
+  },
+  {
+   "title": "A made-up line",
+   "from": 193.78,
+   "to": 202.18,
+   "still": 201.9,
+   "said": [
+    [193.89,"Or the rewriter adds a made-up line: Ecila is 30."],
+    [197.81,"To guess that name,"],
+    [198.93,"the learner has to find out that it’s Alice backwards."]
+   ]
+  },
+  {
+   "title": "Epiplexity",
+   "from": 202.18,
+   "to": 212.19,
+   "still": 211.8,
+   "said": [
+    [202.28,"There’s a name for how much a learner needs to have in its head"],
+    [204.92,"to make good guesses: epiplexity."],
+    [208.42,"The authors prove that each of these three changes can raise it."]
+   ]
+  },
+  {
+   "title": "Back to the old man",
+   "from": 212.19,
+   "to": 217.19,
+   "still": 216.9,
+   "said": [[212.31,"So a rewrite may not even have to be true,"],[214.68,"which brings us back to the old man."]]
+  },
+  {
+   "title": "Two facts",
+   "from": 217.19,
+   "to": 228.56,
+   "still": 227.9,
+   "said": [
+    [217.33,"In this test, the learner reads"],
+    [219.09,"that Mereden has a spouse named Anthony,"],
+    [221.44,"and that Anthony has a boss named Pemwick."],
+    [224.11,"Then it has to put the two together:"],
+    [225.93,"who is the boss of the spouse of Mereden?"]
+   ]
+  },
+  {
+   "title": "The third result",
+   "from": 228.56,
+   "to": 239.18,
+   "still": 238.9,
+   "said": [
+    [228.67,"With the original pages, it gets 48.6 percent of such questions right,"],
+    [233.53,"and with extra lines like Anthony has a self named Anthony, 63.2."]
+   ]
+  },
+  {
+   "title": "New names",
+   "from": 239.18,
+   "to": 245.73,
+   "still": 245.4,
+   "said": [
+    [239.29,"Now the researchers do what the old man did:"],
+    [241.83,"everyone in the middle gets a new name,"],
+    [243.69,"and Anthony’s is Larkbury."]
+   ]
+  },
+  {
+   "title": "Fiction",
+   "from": 245.73,
+   "to": 255.08,
+   "still": 254.8,
+   "said": [
+    [245.85,"The rewriter puts that into extra lines,"],
+    [248.17,"such as: Anthony has a giver named Larkbury."],
+    [251.48,"Nobody in this world has a giver, so it’s pure fiction."]
+   ]
+  },
+  {
+   "title": "The same step",
+   "from": 255.08,
+   "to": 266.26,
+   "still": 266,
+   "said": [
+    [255.23,"Other lines put two facts together:"],
+    [257.44,"Mereden has a spouse whose giver is named Larkbury."],
+    [260.83,"To guess that name, the learner has to work out who the spouse is,"],
+    [264.52,"just like in the test."]
+   ]
+  },
+  {
+   "title": "The best result",
+   "from": 266.26,
+   "to": 271.34,
+   "still": 271,
+   "said": [[266.36,"With these lines as practice, the learner gets 75.1 percent right."]]
+  },
+  {
+   "title": "Bichsel’s Revenge",
+   "from": 271.34,
+   "to": 275.1,
+   "still": 274.8,
+   "said": [[271.46,"The authors call it Bichsel’s Revenge."]]
+  },
+  {
+   "title": "All three",
+   "from": 275.1,
+   "to": 279.92,
+   "still": 279.6,
+   "said": [[275.21,"In every test, the estimated epiplexity went up together with the score."]]
+  },
+  {
+   "title": "Still open",
+   "from": 279.92,
+   "to": 285.96,
+   "still": 285.7,
+   "said": [
+    [280.02,"That doesn’t prove that one causes the other,"],
+    [282.4,"and this was one small model in tiny made-up worlds."]
+   ]
+  },
+  {
+   "title": "What a rewrite is for",
+   "from": 285.96,
+   "to": 295.55,
+   "still": 295.2,
+   "said": [
+    [286.08,"If it also holds for big models,"],
+    [288.16,"a rewrite should be judged by what it makes the learner work out,"],
+    [291.44,"and not only by the facts it keeps."]
+   ]
+  },
+  {"title":"The paper","from":295.55,"to":298.46,"still":298.2,"said":[]}
+ ],
+ "claims": [
+  {
+   "claim": "[biographies.plain, biographies.rewritten] == [4.5, 27.5]",
+   "note": "On the first test, the rewrites take the learner from 4.5% to 27.5%.",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "[marriages.own, marriages.plain, marriages.rewritten] == [0, 0, 26.7]",
+   "note": "On the second, the learner and the rewriter score zero, and with the added lines, the learner gets 26.7%.",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "[twoFacts.plain, twoFacts.rewritten, invented.score] == [48.6, 63.2, 75.1]",
+   "note": "On the third, it goes from 48.6% to 63.2%, and with the invented names to 75.1%.",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(x.after > x.before and x.rewritten > x.plain\n  for x in [biographies, marriages, twoFacts]) and invented.bits > twoFacts.after",
+   "note": "In every test, the estimated epiplexity went up together with the score.",
+   "status": "proved",
+   "say": "proved for each x, one at a time"
+  },
+  {
+   "claim": "all(rewritten[place[k]].n == k for k in 1..6)",
+   "note": "The facts take the places that they have on the rewritten page.",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "[ageOf(t) for t in [\"Alice\", \"Tom\", \"Martha\", \"Ecila\"]] == [30, 28, 31, 30]",
+   "note": "By the rule, Alice is 30, Tom is 28, Martha is 31 and Ecila is 30.",
+   "status": "held",
+   "say": "true, and nothing in it depends on a dial"
+  }
+ ],
+ "faces": [
+  "archivo-700",
+  "archivo-650",
+  "archivo-expanded-800",
+  "archivo-750",
+  "courier-prime-700",
+  "archivo-600",
+  "archivo-800"
+ ],
+ "needs": []
+}

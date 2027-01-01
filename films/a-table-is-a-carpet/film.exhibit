@@ -1,0 +1,1725 @@
+-- A Table Is a Carpet: why a language model learns more from pages that another
+-- model has rewritten.
+--
+-- The paper is "Why Does Rewriting Pretraining Data Improve Generalization?" by
+-- Park, Kim, Min, Chang, Yang, Cho and Hong, December 2026,
+-- arxiv.org/abs/2612.30115. All measured numbers are from the paper. The example
+-- with the ages is our own, and the room, the people and the llamas are drawn.
+
+frame(1080, 1350, 64)
+font("Archivo 700", 40)
+
+film by unroll {
+  subtitles
+
+  scene "The room" {
+    onIvory
+    rug
+    woven(1)
+    renamed = 0
+    room(renamed)
+
+    "In a Swiss short story from 1969,"
+      storyTitle on "story" by rise until end
+    "an old man is so bored that he gives everything in his room a new name."
+      oldMan on "old" by pop until end
+    "His bed is now a picture,"
+      renamed = 1 on "bed" in 0.9s
+    "his table is a carpet,"
+      renamed = 2 on "table" in 0.9s
+    "and his chair is an alarm clock."
+      renamed = 3 on "chair" in 0.9s
+  }
+
+  scene "Nobody understands him" {
+    onPlum
+    rug
+    woven(2)
+    roomAtNight
+    oldMan
+
+    "In the end, *nobody can understand him* anymore."
+      title(said)
+      asked(k) for k in 1..3 on "understand" by pop every 0.25s
+  }
+
+  scene "A table is a carpet" {
+    onMadder
+    woven(3)
+    swapped = 0
+    better = 0
+    titleRug(swapped)
+
+    "In 2026, seven researchers used his trick"
+      authors on "seven" by pop every 0.12s until "and the"
+      swapped = 1 on "trick" in 0.9s
+    "on the text that a language model learns from,"
+      paperName on "text" by rise until "and the"
+    "and the model answered more questions right."
+      moreRight(better) by rise until end
+      better = 1 on "answered" in 1.4s
+    pause 0.8s
+  }
+
+  scene "Rewritten text" {
+    onIvory
+    rug
+    woven(4)
+    languageModel
+
+    "A language model learns by reading,"
+      read = 0..2 in 1.4s
+      reading(read)
+    "and by guessing each next word."
+      read = 6 in 1.9s
+      reading(read)
+    "Some of what it reads has first been rewritten by another model,"
+      stream
+      rewriter on "rewritten" by pop until end
+      kimiSource on "another" until end
+    "as it was for *Kimi K2*."
+      stream
+      kimi
+    pause 0.5s
+      stream
+      kimi
+  }
+
+  scene "Three kinds" {
+    onPlum
+    woven(5)
+    pictures until end
+    kind(1)
+
+    "Normally, that means the same facts with different wording,"
+      sample(1) on "different" by rise
+    "but the researchers also tested two stranger kinds:"
+      waiting(k) for k in 2..3 on "two" by pop every 0.15s
+    "an extra line that states the obvious,"
+      kind(2) by slide(right)
+      sample(2) on "states" by rise
+    "and made-up names, like the old man’s."
+      kind(3) by slide(right)
+      sample(3) on "names" by rise
+    pause 0.7s
+  }
+
+  scene "The same facts" {
+    onIvory
+    woven(6)
+    gone = 0
+    sign(1, gone)
+    found = 0
+    moved = 0
+    worded = 0
+
+    "First, the usual kind."
+      whatItDoes(1) by pop
+      gone = 1 on "kind" + 0.45s in 0.7s
+    "This page has six facts about a made-up person, Olivia."
+      src("Appendix F.1, shortened · what the rewrite made up is left out")
+        until end
+      originalPage on "page" - 0.1s by rise until end
+      numbers(found) until end
+      found = 6 on "six" in 1.5s
+    "The rewriter keeps all six,"
+      rewrittenPage by wipe(top) until end
+      movedFacts(moved) until end
+      moved = 6 on "keeps" in 1.6s
+    "but with different wording,"
+      newWording(worded) until end
+      worded = 6 on "different" in 1s
+    "and in a different order."
+      newNumbers by pop every 0.08s
+  }
+
+  scene "The first test" {
+    onIvory
+    rug
+    woven(7)
+    sign(1)
+    src("Section 6.2 · the people are drawn")
+
+    near = 1
+    theLearner(near)
+
+    "The researchers trained a new model, called the learner,"
+      itsName(near) on "learner" by pop until end
+    "on pages like this about 200,000 made-up people."
+      near = 0 in 0.7s
+      people after 0.4s by pop every 0.03s until end
+      peopleTitle on "200,000" by pop until end
+    "Half of those people also got rewritten pages,"
+      rewrittenHalf on "rewritten" by pop every 0.04s until end
+    "and the test asks about the other half."
+      askedHalf on "test" by rise until end
+  }
+
+  scene "The first result" {
+    onIvory
+    woven(8)
+    sign(1)
+    src("Table 3 · exact answers, averages of three runs")
+    first = 0
+    second = 0
+    carpet(1, "original pages", biographies.plain, first)
+    knotNote
+    asks("What is the birth date of …?")
+
+    "With the original pages alone,"
+    "the learner gets 4.5 percent of the answers right,"
+      first = 1 on "4.5" - 0.5s in 0.8s
+    "and with the rewrites added, 27.5."
+      carpet(2, "original pages + rewritten pages", biographies.rewritten,
+        second) until end
+      second = 1 on "27.5" - 0.9s in 1.3s
+    pause 0.4s
+  }
+
+  scene "An earlier study" {
+    onTeal
+    rug
+    woven(9)
+    src("Physics of Language Models, Part 3.1 · Allen-Zhu and Li, 2023")
+    come = 0
+    walksIn(come)
+
+    "An earlier study, *Physics of Language Models*, had found out why."
+      studyTitle(said)
+      come = 1 in 2s
+  }
+
+  scene "Why the order matters" {
+    onTeal
+    woven(10)
+    src("Physics of Language Models, Part 3.1 · Allen-Zhu and Li, 2023")
+    shown = 0
+    lit = 0
+    known = 1
+    mixed = 0
+    straight = 0
+    passed = 0
+
+    "If the facts always come in the same order,"
+      web("Olivia", olivia, shown, lit, known, mixed, straight, passed)
+        until "even"
+      shown = 6 on "facts" in 1.5s
+    "a model learns to get each one from the ones before:"
+      passed = 6 on "learns" in 2.3s
+    "this birthday, so this university, so this employer."
+      lit = 0..1 on "birthday" in 0.2s..3 on "university" in 0.2s
+        ..5 on "employer" in 0.2s
+    "Ask where Olivia works, and it’s lost,"
+      asksBelow("Where does Olivia work?") until "even"
+      lit = 0 in 0.3s
+      known = 0 on "lost" in 0.4s
+    "because all it has is the name."
+    "When the order changes, it learns to connect every fact straight to the
+      name,"
+      known = 1 in 0.3s
+      mixed = 1 on "order" in 0.9s
+      straight = 1 on "straight" - 0.4s in 0.9s
+      lit = 5 on "name" in 0.2s
+    "even for people with only one page."
+      web("anybody", anybody, 6, 0, 1, 1, 1)
+      onlyOnePage on "people" by pop
+  }
+
+  scene "An extra line" {
+    onPlum
+    rug
+    woven(11)
+    gone = 0
+    added = 0
+    sign(2, gone)
+
+    "The second kind is an extra line that states the obvious."
+      whatItDoes(2, added) by pop
+      added = 1 on "line" - 0.3s in 0.5s
+    "This test is about couples: the learner reads"
+      gone = 1 in 0.7s
+      src("Section 6.2 · couples without surnames, as in the paper") until end
+      couple on "couples" by pop every 0.2s until end
+    "that Sinclair has a husband named Paul,"
+      pageWith("Sinclair has a husband named Paul.") until end
+      husband on "husband" by draw until end
+    "and is asked: who is the wife of Paul?"
+      asksUnder("Who is the wife of Paul?") on "asked" until end
+      wife on "wife" by draw until end
+  }
+
+  scene "The reversal curse" {
+    onPlum
+    woven(12)
+    sign(2)
+    src("Table 3 · exact answers, averages of three runs")
+    first = 0
+    turned = 0
+    carpet(1, "original pages", marriages.plain, first)
+    asks("Who is the wife of Paul?")
+
+    "Turning a fact around is hard for language models."
+      turning(turned) by pop
+      turned = 1 on "around" - 0.2s in 1s
+    "It’s called *the reversal curse*,"
+      curse(said) until end
+    "and this one gets no answer right."
+      first = 1 on "no" - 0.4s in 0.6s
+  }
+
+  scene "Paul is Paul" {
+    onPlum
+    rug
+    woven(13)
+    sign(2)
+    src("Section 6.2 · the “identity bridge” of Ma et al., 2026")
+    pageWith("Sinclair has a husband named Paul.")
+
+    "So the rewriter adds a line for every person,"
+      rewriterAtWork by pop until end
+    "such as: Paul has a self named Paul."
+      extraLine("Paul has a self named Paul.") by wipe until end
+      standing(cobalt, "Paul", 150) on "Paul" by pop until end
+      toHimself on "self" by draw until end
+    "That only says that *Paul is Paul*."
+      bigLine("Paul = Paul") on "Paul is" by pop until end
+  }
+
+  scene "The second result" {
+    onPlum
+    woven(14)
+    sign(2)
+    src("Table 3 · exact answers, averages of three runs")
+    second = 0
+    carpet(1, "original pages", marriages.plain)
+    carpet(2, "original pages + the extra lines", marriages.rewritten, second)
+    asks("Who is the wife of Paul?")
+
+    "But with these lines, the learner gets 26.7 percent right."
+      second = 1 on "26.7" - 0.9s in 1.3s
+  }
+
+  scene "The rewriter itself" {
+    onPlum
+    woven(15)
+    sign(2)
+    first = 0
+    passed = 0
+    asks("Who is the wife of Paul?") until "All"
+
+    "Does the rewriter know the answers, and pass them on?"
+      src("Page 1 · passing on what a model knows is called distillation")
+      theGuess(passed)
+      passed = 1 on "pass" - 0.1s in 0.9s
+    "No: on the same test, it gets no answer right either."
+      src("Table 2 · the rewriter, too, was trained on the original pages")
+        until end
+      carpet(1, "the rewriter, on the same test", marriages.own, first, saffron)
+        until end
+      first = 1 on "no answer" - 0.2s in 0.6s
+    "All it does is copy a name."
+      copyFrom
+      copyInto(copied)
+      copied = 0..1 on "copy" - 0.2s in 0.5s..2 on "name" in 0.5s
+    pause 0.3s
+      copyFrom
+      copyInto(2)
+  }
+
+  scene "How it can help" {
+    onTeal
+    rug
+    woven(16)
+    learnerThinks
+
+    "So why does that help?"
+      title("So why does\nthat help?") until "what the"
+      theLine until "what the"
+    "The researchers’ answer is that it changes"
+    "*what the learner has to work out* by itself."
+      title(said)
+      wonders on "work" by pop until end
+  }
+
+  scene "A rule on every page" {
+    onTeal
+    rug
+    woven(17)
+    exampleSign
+    learnerThinks
+    solved = 0
+    bigPage("Alice", solved)
+
+    "To see how, imagine every page starts with a rule:"
+      bigRule(0) on "rule" - 0.2s by wipe
+    "a person’s age is the number of letters in the name, plus 25."
+      known = 0..1 on "age" in 0.2s..2 on "letters" in 0.2s..3 on "25" in 0.2s
+      bigRule(known)
+    "Alice has five letters, so Alice is 30."
+      bigRule(3)
+      count = 0..5 on "has" in 0.9s
+      bigCount(count)
+      bigSum on "so" by pop
+      solved = 1 on "30" - 0.1s in 0.4s
+    pause 0.15s
+      bigRule(3)
+      bigCount(5)
+      bigSum
+  }
+
+  scene "The learner looks it up" {
+    onTeal
+    rug
+    woven(18)
+    exampleSign
+    learnerThinks
+    small(1, "Alice", 1, 1)
+    small(2, "Tom", 1, 1)
+    small(3, "Martha", 1, 1)
+
+    "With the rule on every page, the learner can look it up,"
+      looksUp on "look" by draw
+    "and never has to remember it."
+      nothingToRemember by pop
+  }
+
+  scene "The rule is cut off" by mix {
+    onTeal
+    rug
+    woven(19)
+    exampleSign
+    cut = 0
+    ruled = 1
+    solved = 0
+    named = 0
+    small(1, "Alice", ruled, 1)
+    small(2, "Tom", ruled, 1)
+    small(3, "Martha", ruled, solved)
+
+    "Now the rewriter cuts the rule off every page."
+      learnerThinks
+      cut = 1 on "cuts" in 1.3s
+      snips(cut)
+      ruled = 0 on "off" in 0.9s
+    "Alice is 30, Tom is 28, and how old is Martha?"
+      viewer by pop
+      beingRead(named)
+      named = 0..1 on "Alice" - 0.1s in 0.2s..2 on "Tom" - 0.15s in 0.35s
+        ..3 on "how" in 0.35s
+    pause 1.6s
+      viewer
+      beingRead(named)
+      timer
+    "Martha is 31,"
+      viewer
+      beingRead(named).fade(1 - solved) if solved < 1
+      solved = 1 on "31" in 0.3s
+      countBelow on "31" by pop until "The learner"
+    "and you could tell because you have the rule in your head now."
+      viewer
+      remembers(rule) on "rule" by pop
+    "The learner needs it there too,"
+      learnerThinks by pop
+      wonders on "needs" by pop until "pages"
+    "and has to work it out from all the pages it reads."
+      learnerThinks
+      readAll on "all" by draw every 0.2s
+      remembers(rule) on "pages" by pop
+    pause 0.4s
+      learnerThinks
+      readAll
+      remembers(rule)
+  }
+
+  scene "The rule at the bottom" {
+    onTeal
+    rug
+    woven(20)
+    exampleSign
+    learnerThinks
+    remembers(rule)
+    low = 0
+    solved = 1
+    movedPage(low, solved)
+
+    "Moving the rule to the bottom does the same,"
+      low = 1 on "bottom" - 0.3s in 0.8s
+    "because the learner has to guess the age before it gets there."
+      solved = 0 on "guess" in 0.3s
+      readingOrder on "learner" by pop every 0.9s
+  }
+
+  scene "A made-up line" {
+    onTeal
+    rug
+    woven(21)
+    exampleSign
+    learnerThinks
+    threads = 0
+    pageWithEcila(threads)
+
+    "Or the rewriter adds a made-up line: Ecila is 30."
+      ecila on "Ecila" by wipe until end
+    "To guess that name,"
+      hiddenName by pop
+      wonders by pop until "backwards"
+    "the learner has to find out that it’s Alice backwards."
+      threads = 5 on "find" in 1.2s
+      remembers(backwards) on "backwards" by pop
+  }
+
+  scene "Epiplexity" {
+    onTeal
+    rug
+    woven(22)
+    src("epiplexity: Finzi et al., 2026 · the proofs: Propositions 5.1 to 5.3")
+    solved = 0
+
+    "There’s a name for how much a learner needs to have in its head"
+      learnerThinks until "The authors"
+      guessedPages(solved) until "The authors"
+      remembers(rule) on "have" by pop until "The authors"
+    "to make good guesses: *epiplexity*."
+      solved = 1 on "guesses" in 0.3s
+      bigWord(said) until end
+      whatItIs on "epiplexity" + 0.2s by rise until end
+    pause 0.676s
+    "The authors prove that each of these three changes can raise it."
+      change(k) for k in 1..3 on "prove" by pop every 0.25s
+      itsEpiplexity(k) for k in 1..3 on "changes" by rise every 0.1s
+      raised(k) for k in 1..3 on "raise" by pop every 0.1s
+      inTheProofs on "authors" by rise
+  }
+
+  scene "Back to the old man" {
+    onMadder
+    plumRug
+    woven(23)
+
+    "So *a rewrite may not even have to be true*,"
+      title(said) until "back"
+      madeUpLine until "which"
+    "which brings us back to the old man."
+      renamedTable on "back" by pop until end
+      oldMan on "old" by pop until end
+      sign(3, 0) on "old" by pop until end
+    pause 0.5s
+  }
+
+  scene "Two facts" {
+    onMadder
+    plumRug
+    woven(24)
+    sign(3)
+    src("Section 6.2 · both facts are the paper’s example")
+
+    "In this test, the learner reads"
+      trio by pop every 0.2s until end
+    "that Mereden has a spouse named Anthony,"
+      pageWith("Mereden has a spouse named Anthony.") until end
+      link(1, "spouse") on "spouse" by draw until end
+    "and that Anthony has a boss named Pemwick."
+      secondLine("Anthony has a boss named Pemwick.") until end
+      link(2, "boss") on "boss" by draw until end
+    "Then it has to put the two together:"
+      ringAt(2) on "put" by pop until end
+    "who is the boss of the spouse of Mereden?"
+      asksUnder("Who is the boss of\nthe spouse of Mereden?") until end
+      wanted on "Mereden" by pop
+  }
+
+  scene "The third result" {
+    onMadder
+    woven(25)
+    sign(3)
+    src("Table 3 · exact answers, averages of three runs")
+    first = 0
+    second = 0
+    carpet(1, "original pages", twoFacts.plain, first)
+    asks("Who is the boss of\nthe spouse of Mereden?")
+
+    "With the original pages, it gets 48.6 percent of such questions right,"
+      first = 1 on "48.6" - 0.9s in 1.3s
+    "and with extra lines like Anthony has a self named Anthony, 63.2."
+      carpet(2, "+ Anthony has a self named Anthony.", twoFacts.rewritten,
+        second) on "extra" by rise until end
+      second = 1 on "63.2" - 0.9s in 1.3s
+    pause 0.55s
+  }
+
+  scene "New names" {
+    onMadder
+    plumRug
+    woven(26)
+    sign(3)
+    src("Section 6.3 · 3 of the 500 people in the middle; only Anthony’s new
+      name is from the paper")
+    renamed = 0
+    inTheMiddle
+    middle(renamed)
+
+    "Now the researchers do what the old man did:"
+      manAtTheSide on "old" by pop until end
+    "everyone in the middle gets a new name,"
+      twoFactsEach on "everyone" by rise until end
+      renamed = 3 on "gets" in 1.3s
+    "and Anthony’s is Larkbury."
+      itsNew on "Larkbury" by pop
+  }
+
+  scene "Fiction" {
+    onMadder
+    plumRug
+    woven(27)
+    sign(3)
+    src("Section 6.3")
+    real = 1
+    pageWith("Anthony has a boss named Pemwick.")
+
+    "The rewriter puts that into extra lines,"
+      rewriterAtWork by pop
+    "such as: Anthony has a giver named Larkbury."
+      extraLine("Anthony has a giver named Larkbury.") by wipe until end
+      renamedPair on "Anthony" by pop until end
+      giver(real) on "giver" by draw until end
+    "Nobody in this world has a giver, so it’s pure *fiction*."
+      real = 0 on "Nobody" in 0.7s
+      stamp(said) on "fiction" by pop until end
+    pause 0.2s
+  }
+
+  scene "The same step" {
+    onMadder
+    plumRug
+    woven(28)
+    sign(3)
+    src("Table 4 · the extra line is one of the paper’s examples")
+    found = 0
+    aim = 0
+
+    "Other lines put two facts together:"
+      joinedLine by rise until end
+      standing(cobalt, "Mereden", trioAt[1]) on "two" by pop until end
+      unnamed(found) on "facts" by pop until end
+    "Mereden has a spouse whose giver is named Larkbury."
+      link(1, "spouse") on "spouse" by draw until end
+      upToLarkbury on "giver" by draw until end
+      larkbury on "Larkbury" by pop until end
+    "To guess that name, the learner has to work out who the spouse is,"
+      ringAt(aim) until end
+      aim = 0..1 on "guess" in 0.25s..2 on "work" in 0.6s
+      found = 1 on "who" in 0.4s
+    "just like in the test."
+      standing(turq, "Pemwick", trioAt[3]) on "just" by pop until end
+      link(2, "boss") on "just" by draw until end
+      inTheTest on "test" by pop until end
+      wanted on "test" by pop until end
+    pause 0.3s
+  }
+
+  scene "The best result" {
+    onMadder
+    woven(29)
+    sign(3)
+    src("Tables 3 and 5 · exact answers, averages of three runs")
+    third = 0
+    carpet(1, "original pages", twoFacts.plain)
+    carpet(2, "+ Anthony has a self named Anthony.", twoFacts.rewritten)
+    carpet(3, "+ Anthony has a giver named Larkbury.", invented.score, third)
+
+    "With these lines as practice, the learner gets 75.1 percent right."
+      third = 1 on "75.1" - 0.9s in 1.3s
+  }
+
+  scene "Bichsel’s Revenge" {
+    onMadder
+    plumRug
+    woven(30)
+    src("Section 6.3 · the man and the table are drawn")
+    renamedTable
+    oldMan
+
+    "The authors call it *Bichsel’s Revenge*."
+      bigName(said) until end
+      afterHim on "Revenge" by rise until end
+    pause 1s
+  }
+
+  scene "All three" {
+    onPlum
+    woven(31)
+    summary(k) for k in 1..3
+    howEstimated
+
+    "In every test, the estimated epiplexity went up together with the score."
+      epiplexityOf(k) for k in 1..3 on "estimated" by rise every 0.15s
+        until end
+      wentUp(k) for k in 1..3 on "went" by pop every 0.15s until end
+  }
+
+  scene "Still open" {
+    onPlum
+    rug
+    woven(32)
+    src("Section 7 · the paper leaves large models for future work")
+
+    "That doesn’t prove that one causes the other,"
+      notProved on "prove" by pop until end
+    "and this was one small model in tiny made-up worlds."
+      smallModel on "small" by pop until end
+      bigModel on "tiny" by pop until end
+  }
+
+  scene "What a rewrite is for" {
+    onSaffron
+    rug
+    woven(33)
+    src("Section 7")
+    proved = 0
+    bigLearner(proved)
+
+    "If it also holds for big models,"
+      proved = 1 on "big" - 0.2s in 0.7s
+    "a rewrite should be judged by *what it makes the learner work out*,"
+      judged on "rewrite" by rise until end
+      whatItAsks(said) on "what" until end
+      remembers(rule) on "learner" by pop until end
+    "and not only by *the facts it keeps*."
+      notOnly on "only" by rise until end
+      whatItKeeps(said) until end
+      sixFacts on "facts" by pop until end
+    pause 2s
+  }
+
+  scene "The paper" {
+    onMadder
+    plumRug
+    woven(34)
+    banner by wipe in 0.8s
+
+    pause 2.9s
+      thePaper by rise every 0.3s
+      renamedTable after 0.8s by pop
+      oldMan after 1s by pop
+      readerAtTheEnd after 1.2s by pop
+  }
+}
+
+-- ---------- the look ----------
+
+-- Flat grounds in the colours of a rug. The ground says which kind of rewriting
+-- the film is talking about: ivory for the first, plum for the second and madder
+-- for the third. On the dark teal, the film looks into the learner.
+madder = #d4402b
+saffron = #f5b41f
+plum = #2e1638
+ivory = #f6eede
+turq = #129c94
+deep = #08504d
+cobalt = #2b46c8
+wool = #cdbfae
+ash = #8d8390
+skin = #e7b79c
+linen = #fffaf0
+
+onIvory = paper(ivory, plum)
+onPlum = paper(plum, ivory)
+onMadder = paper(madder, ivory)
+onSaffron = paper(saffron, plum)
+onTeal = paper(deep, ivory)
+
+wide(t, d) = t.font("Archivo Expanded ExtraBold", d).leading(1.02).spaced(-0.02)
+strong(t, d) = t.font("Archivo 750", d).leading(1.14)
+-- What stands on a page is typed.
+typed(t, d) = t.font("Courier Prime Bold", d).leading(1.25)
+-- Numbers and percents are in a plain heavy sans, so that they read at a glance.
+figure(t, d) = t.font("Archivo ExtraBold", d)
+src(t) = t.font("Archivo 600", 24).fade(0.6).at(left: -476, top: 650)
+title(t) = t.wide(84).wrap(width: 700).at(left: -476, top: 606)
+subtitles = captions(30, 1, #gray).font("Archivo 650", 52).boxed(30, 18)
+  .at(0, -491).ink(plum)
+
+-- One scene is rolled out over the last one like a rug.
+unroll(old, new, x = -560..630 in 0.6s) = {
+  thick = mix(120, 40, (x + 560) / 1190)
+  old
+  new.clip(rect(1200, 1400).at(x - 600, 0))
+  { rect(thick, 1400) #plum
+    rect(thick / 5, 1400).at(-thick / 5, 0) #saffron
+    rect(thick / 5, 1400).at(thick / 5, 0) #ivory
+  }.at(x + thick / 2, 0)
+}
+
+-- ---------- the paper's numbers ----------
+
+-- For each of the three tests: how the rewriter does on the test itself (Table
+-- 2), the learner's exact answers after the original pages and after the rewrites
+-- were added (Table 3), all in percent, and the estimated epiplexity without and
+-- with the rewrites, in megabits (Table 3)
+biographies = (own: 6.3, plain: 4.5, rewritten: 27.5, before: -279.836,
+  after: 21.997)
+marriages = (own: 0.0, plain: 0.0, rewritten: 26.7, before: -0.122, after: 0.106)
+twoFacts = (own: 0.7, plain: 48.6, rewritten: 63.2, before: 0.016, after: 0.269)
+-- The third test with the invented names, which the paper calls Bichsel's Revenge
+-- (Table 5)
+invented = (score: 75.1, bits: 0.374)
+
+keep [biographies.plain, biographies.rewritten] == [4.5, 27.5],
+  "On the first test, the rewrites take the learner from 4.5% to 27.5%."
+keep [marriages.own, marriages.plain, marriages.rewritten] == [0, 0, 26.7],
+  "On the second, the learner and the rewriter score zero, and with the added
+    lines, the learner gets 26.7%."
+keep [twoFacts.plain, twoFacts.rewritten, invented.score] == [48.6, 63.2, 75.1],
+  "On the third, it goes from 48.6% to 63.2%, and with the invented names to
+    75.1%."
+keep all(x.after > x.before and x.rewritten > x.plain
+  for x in [biographies, marriages, twoFacts]) and invented.bits > twoFacts.after,
+  "In every test, the estimated epiplexity went up together with the score."
+
+-- ---------- the three kinds of rewriting ----------
+
+-- Each kind has a number, a ground and the words that the narrator uses for it.
+-- They stand in the same corner of every scene about it.
+kinds = [
+  (says: "the same facts,\ndifferent wording", ground: ivory, c: plum, tile: plum,
+    n: ivory),
+  (says: "an extra line that\nstates the obvious", ground: plum, c: ivory,
+    tile: saffron, n: plum),
+  (says: "made-up\nnames", ground: madder, c: ivory, tile: ivory, n: madder)]
+numbered(k, d) = {
+  rect(d, d, 0.13 * d).ink(kinds[k].tile)
+  "{k}".figure(0.86 * d).ink(kinds[k].n)
+}
+-- At the start of its part, the sign stands large. As gone goes to 1, it moves
+-- into its corner.
+sign(k, gone = 1) = {
+  go = smooth(gone)
+  numbered(k, 108).scale(mix(2.3, 1, go)).at(mix(-352, -422, go),
+    mix(440, 552, go))
+  kinds[k].says.wide(42).scale(mix(1.66, 1, go))
+    .at(left: mix(-198, -346, go), y: mix(440, 552, go))
+}
+-- The three of them on top of each other
+bandAt(k) = 495 - 360 * (k - 1)
+kind(k) = {
+  rect(1088, 361).ink(kinds[k].ground)
+  numbered(k, 236).at(-366, 0)
+  kinds[k].says.wide(52).at(left: -212, top: 130).ink(kinds[k].c)
+}.at(0, bandAt(k))
+waiting(k) = {
+  rect(236, 236, 31).outline(9).dashed(28, 20)
+  "?".figure(150)
+}.at(-366, bandAt(k)).fade(0.55)
+slip(t, c = linen) = t.typed(36).boxed(16, 9).ink(c)
+sample(1) = row(14) {
+  slip("arrived on …")
+  "→".strong(40)
+  slip("was born on …", saffron)
+}.at(left: -212, y: bandAt(1) - 72).ink(plum)
+sample(2) = slip("Paul has a self named Paul.", saffron)
+  .at(left: -212, y: bandAt(2) - 72)
+sample(3) = {
+  row(14) { slip("Anthony"); "→".strong(40); slip("Larkbury", saffron) }
+    .at(left: -212, y: bandAt(3) - 72)
+  manInCoat.scale(0.9).at(420, bandAt(3) - 180)
+}
+
+-- ---------- rugs ----------
+
+zigzag(w, tall, c, d, every = 1) = {
+  rect(w, tall).ink(c)
+  n = 2 * floor(w / (tall * every))
+  path([((k - n / 2) * w / n, 0.22 * tall * (2 * (k mod 2) - 1))
+    for k in 0..n]).pen(0.2 * tall).ink(d).clip(rect(w, tall))
+}
+teeth(w, tall, c, d) = {
+  rect(w, tall).ink(c)
+  n = floor(2w / tall)
+  polygon([(-w / (2n), -tall / 2), (0, 0), (w / (2n), -tall / 2)])
+    .at((k - (n - 1) / 2) * w / n, 0).ink(d) for k in 0..n - 1
+}
+fringe(w, c, long = 26) = {
+  line((x, 0), (x, -long)).pen(5).ink(c) for x in -w / 2 + 6..w / 2 - 6 by 14
+}
+-- The rug that lies across the bottom of the room and of most scenes with a llama
+floorAt = -300
+rug = runner(madder)
+runner(c) = zigzag(1088, 72, c, saffron).at(0, floorAt - 36)
+-- Along the lower edge, the film is woven by one block with each scene
+stitches = [saffron, turq, ivory, madder]
+scenes = 34
+woven(n) = {
+  rect(1080, 26).at(0, -662) #plum
+  rect(1080 / scenes - 6, 14, 3).at(-540 + (k - 0.5) * 1080 / scenes, -662)
+    .ink(stitches[1 + (k mod 4)]) for k in 1..n
+}
+
+-- The result of a test is a carpet of 100 knots, one for each question in a
+-- hundred. The knots of the right answers are turquoise, and as walked goes from
+-- 0 to 1, whoever took the test walks as far as they go. A low score comes in
+-- ahead of them, and a high one stands behind them and is uncovered by the walk.
+rowAt(n) = 292 - 290 * (n - 1)
+knot = 952 / 25
+standsAt(right) = max(-476 + 9.52 * right, -424)
+knots(now, who, pace) = {
+  line((s * 478, y), (s * 502, y)).pen(5).ink(saffron)
+    for y in -36..36 by 12 for s in [-1, 1]
+  rect(964, 92, 6) #1c0d23
+  for k in 0..99 {
+    spot = (-476 + (floor(k / 4) + 0.5) * knot, (1.5 - (k mod 4)) * 21)
+    rect(knot - 5, 16, 3).at(spot).ink(wool) if now < k + 1
+    rect((knot - 5) * min(now - k, 1), 16, 3)
+      .at(left: spot.x - (knot - 5) / 2, y: spot.y).ink(turq) if now > k
+  }
+  llama(who, (1, 0), 1, pace * sin(38° * now)).scale(0.3).at(standsAt(now), 46)
+}
+pace(walked) = smooth(8 * min(walked, 1 - walked))
+carpet(n, after, right, walked = 1, who = turq) = {
+  knots(right * walked, who, pace(walked))
+  after.strong(38).at(left: -476, y: -76)
+  scored = "{right as 0.0}%".figure(112)
+  scored.at(left: standsAt(right) + 86, y: 108).fade(smooth(walked, 0.6, 0.85))
+    if right < 40 and walked > 0.6
+  scored.at(right: standsAt(right) - 64, y: 108)
+    .clip(rect(1080, 140).at(right: standsAt(right * walked) - 60, y: 108))
+    if right >= 40
+}.at(0, rowAt(n))
+knotNote = "one knot:\n1 question in 100".strong(30).align(1).fade(0.75)
+  .at(right: 476, y: rowAt(1) + 108)
+
+-- ---------- the models and their pages ----------
+
+-- A llama from the side, which stands on (0, 0). It faces right with dir 1
+-- and left with -1. look says where its eye turns: forward and up. step, from -1
+-- to 1, swings its legs, and every few seconds, it blinks.
+leg(tall, c, hoof, turned) = {
+  rect(32, tall, 10).at(0, -tall / 2).ink(c)
+  rect(34, 18, 5).at(0, 9 - tall).ink(hoof)
+}.spin(turned)
+llama(c, look = (1, 0), dir = 1, step = 0) = {
+  dark = mix(c, plum, 0.3)
+  hoof = mix(c, plum, 0.72)
+  leg(104, dark, hoof, 26° * step * s).at(-62 * s * dir, 104) for s in [-1, 1]
+  rect(40, 78, 20).spin(30° * dir).at(-128 * dir, 200).ink(c)
+  rect(244, 140, 64).at(0, 160).ink(c)
+  leg(110, c, hoof, -26° * step * s).at(-91 * s * dir, 110) for s in [-1, 1]
+  rect(74, 216, 34).at(92 * dir, 282).ink(c)
+  rect(130, 76, 32).at(124 * dir, 368).ink(c)
+  rect(28, 30, 12).at(176 * dir, 358).ink(dark)
+  polygon([(60 * dir, 396), (86 * dir, 396), (64 * dir, 468)]).ink(c)
+  polygon([(92 * dir, 398), (118 * dir, 398), (108 * dir, 472)]).ink(c)
+  shut = (0..) mod 3.9 > 3.76
+  circle(13).at(130 * dir, 378) #ivory if not shut
+  circle(6.5).at((130 + 5 * look.x) * dir, 378 + 5 * look.y) #plum if not shut
+  line((117 * dir, 376), (143 * dir, 376)).pen(5).ink(plum) if shut
+}
+-- The model that reads is turquoise, and the one that rewrites is saffron.
+languageModel = {
+  llama(turq, (1, 0.4), -1).scale(1.1).at(310, floorAt)
+  "a language\nmodel".wide(34).at(left: 268, y: 14)
+}
+rewriter = {
+  llama(saffron, (1, 0.9)).scale(0.72).at(-340, floorAt)
+  "the rewriter".wide(34).at(left: -238, y: floorAt + 40)
+}
+-- The learner is introduced near by, and steps back for the people.
+theLearner(near) = llama(turq, (0.6, 1)).scale(mix(0.54, 1.25, smooth(near)))
+  .at(mix(-84, -190, smooth(near)), floorAt)
+itsName(near) = "the learner".wide(34).scale(mix(1, 1.62, smooth(near)))
+  .at(left: mix(20, 92, smooth(near)), y: mix(floorAt + 38, 60, smooth(near)))
+sheet(c) = {
+  rect(120, 156, 10).ink(c)
+  rect(120, 156, 10).outline(6).ink(plum)
+  rect(78, 12, 4).at(0, 44 - 27k).ink(plum).fade(0.6) for k in 0..3
+}
+-- The original pages are linen, and what the rewriter wrote is saffron.
+page(w, tall, name, c = linen) = {
+  rect(w, tall, 14).ink(c)
+  rect(w, tall, 14).outline(6).ink(plum)
+  name.strong(30).fade(0.75).at(left: 30 - w / 2, y: tall / 2 - 36).ink(plum)
+}
+-- A question of the test, on the turquoise of the learner
+question(t, y, d, tall) = {
+  rect(952, tall, 14).at(0, y).ink(turq)
+  "the test asks".strong(30).fade(0.85).at(left: -446, y: y + tall / 2 - 36)
+    .ink(ivory)
+  t.typed(d).at(left: -446, y: y - 20).ink(ivory)
+}
+asks(t) = {
+  tall = 96 + 58 * |lines(t.typed(50))|
+  question(t, -143 - tall / 2, 50, tall)
+}
+asksBelow(t) = question(t, -330, 56, 150)
+
+-- The words of a line, each with the letter it starts at, its line and its length
+guessWords = [(w: "Olivia", from: 0, r: 0, n: 6), (w: "was", from: 7, r: 0, n: 3),
+  (w: "born", from: 11, r: 0, n: 4), (w: "in", from: 0, r: 1, n: 2),
+  (w: "Baton", from: 3, r: 1, n: 5), (w: "Rouge.", from: 9, r: 1, n: 6)]
+-- The page as far as the model has read it, and the word it has to guess next
+reading(shown) = {
+  page(952, 290, "a page").at(0, 400)
+  for j, x in guessWords {
+    px = -440 + 43.2 * x.from
+    py = 420 - 92 * x.r
+    sure = clamp((shown - j + 0.45) / 0.45, 0, 1)
+    wanted = clamp((shown - j + 1.2) / 0.2, 0, 1) * (1 - sure)
+    x.w.typed(72).at(left: px, y: py).ink(plum).fade(sure) if sure > 0
+    { rect(43.2 * x.n + 10, 82, 10).ink(turq)
+      "?".typed(72).ink(ivory)
+    }.at(px + 21.6 * x.n, py).fade(wanted) if wanted > 0
+  }
+}
+-- Pages on their way to the language model. Some of them turn saffron over the
+-- rewriter.
+stream = {
+  run = 190 * (0..)
+  for k, turns in [1, 0, 1, 0, 1] {
+    x = -740 + (run + 200k) mod 1000
+    c = mix(linen, saffron, turns * smooth(x, -360, -250))
+    sheet(c).scale(1.3 * mix(1, 0.45, smooth(x, 40, 150))).at(x, 180)
+      .fade(smooth(x, 170, 80))
+  }
+}
+kimiSource = src("Kimi K2: Open Agentic Intelligence, 2025, Section 2.2")
+kimi = {
+  "Kimi K2".wide(84).at(left: -476, top: 606)
+  "a language model from 2025".strong(44).at(left: -470, top: 498)
+}
+-- What the first two kinds do to a page: one writes a new page, and the other
+-- adds a line.
+whatItDoes(k, added = 1) = {
+  rug
+  mid = floorAt + 133
+  sheet(linen).scale(1.7).at(-372, mid)
+  arrow((-250, mid), (-158, mid)).pen(10)
+  llama(saffron, (1, -0.4)).scale(0.72).at(-20, floorAt)
+  arrow((136, mid), (228, mid)).pen(10)
+  sheet(if k == 1 then saffron else linen).scale(1.7).at(350, mid)
+  rect(170 * added, 34, 6).at(265 + 85 * added, mid - 104).ink(saffron)
+    if k == 2 and added > 0
+}
+
+-- ---------- the same facts with different wording ----------
+
+-- The page about Olivia and its rewrite by TinyLlama, both shortened (Appendix
+-- F.1): the words before a fact, the fact, the words after it, and for the
+-- rewrite the number that the fact has in the original
+original = [
+  (a: "Olivia … arrived on ", fact: "December 3, 1834", z: "."),
+  (a: "… deep connection to ", fact: "Baton Rouge", z: ", LA."),
+  (a: "… professors at ", fact: "University of Texas", z: " …"),
+  (a: "… related to ", fact: "Information Technology", z: "."),
+  (a: "… part of the team at ", fact: "Starbucks", z: "."),
+  (a: "… driving innovation in ", fact: "Seattle", z: ", WA.")]
+rewritten = [
+  (a: "Olivia … was born on ", fact: "December 3, 1834", z: ",", n: 1),
+  (a: "in ", fact: "Baton Rouge", z: ", Louisiana …", n: 2),
+  (a: "… moved to ", fact: "Seattle", z: ", Washington …", n: 6),
+  (a: "… joined the ", fact: "Starbucks", z: " team …", n: 5),
+  (a: "… at the ", fact: "University of Texas", z: " …", n: 3),
+  (a: "… studied ", fact: "Information Technology", z: ".", n: 4)]
+letter = 22.2                      -- the width of a typed letter of 37 units
+linesAt = [266, -130]              -- the middle of the two pages
+lineAt(p, k) = linesAt[p] + 92 - 48 * (k - 1)
+around(p, k, x) = {
+  x.a.typed(37).at(left: -404, y: lineAt(p, k)).ink(plum)
+  x.z.typed(37).at(left: -404 + letter * (|x.a| + |x.fact|), y: lineAt(p, k))
+    .ink(plum)
+}
+factOf(x) = x.fact.typed(37).ink(cobalt)
+badge(n) = {
+  circle(21).ink(plum)
+  "{n}".figure(28).ink(ivory)
+}
+originalPage = {
+  page(952, 380, "original page").at(0, linesAt[1])
+  for k, x in original {
+    around(1, k, x)
+    factOf(x).at(left: -404 + letter * |x.a|, y: lineAt(1, k))
+  }
+}
+rewrittenPage = page(952, 380, "rewritten page", saffron).at(0, linesAt[2])
+numbers(found) = badge(k).pop(clamp(found - k + 1, 0, 1)).at(-440, lineAt(1, k))
+  for k in 1..6 if found > k - 1
+movedFacts(moved) = for k, x in rewritten {
+  go = smooth(clamp(moved - x.n + 1, 0, 1))
+  factOf(x).at(left: -404 + letter * mix(|original[x.n].a|, |x.a|, go),
+    y: mix(lineAt(1, x.n), lineAt(2, k), go)) if moved > x.n - 1
+}
+newWording(worded) = around(2, k, x).fade(clamp(worded - k + 1, 0, 1))
+  for k, x in rewritten if worded > k - 1
+newNumbers = badge(x.n).at(-440, lineAt(2, k)) for k, x in rewritten
+
+-- 200,000 people, half of them with rewritten pages
+-- The feet reach a little below the floor. Otherwise a thin line would show
+-- between a person and a rug of the same color.
+person(c) = {
+  polygon([(-30, 84), (30, 84), (40.4, -3), (-40.4, -3)]).ink(c)
+  circle(25).at(0, 106).ink(skin)
+}
+cloth = [madder, cobalt, ash, turq, saffron]
+places = [(s * 262 + 142 * (k - 1), 270 - 146 * r) for r in 0..2 for k in 0..2
+  for s in [-1, 1]]
+people = for k, p in places {
+  person(cloth[1 + (3k mod 5)]).at(p)
+  sheet(linen).scale(0.34).at(p + (42, 24))
+}
+rewrittenHalf = {
+  sheet(saffron).scale(0.34).at(p + (60, 38)) for p in places if p.x < 0
+  "original pages\n+ rewritten pages".strong(34).align(0.5).at(-262, -90)
+}
+askedHalf = {
+  rect(452, 486, 18).outline(9).at(262, 166).ink(turq)
+  "the test asks\nabout these".strong(34).align(0.5).boxed(22, 12).at(262, -100)
+    .ink(turq)
+}
+peopleTitle = "200,000 made-up people".strong(44).at(0, 446)
+
+-- What a model has learned about a person. First it gets from the name to the
+-- facts one after another, in the order of the page. As mixed goes to 1, they
+-- take the order of the rewritten page, and as straight goes to 1, each fact
+-- gets a thread of its own from the name. shown and lit count facts, and a fact
+-- that isn't known is a question mark.
+olivia = [x.fact for x in original]
+anybody = ["birth date", "birth city", "university", "subject", "employer",
+  "work city"]
+place = [1, 2, 5, 6, 4, 3]
+keep all(rewritten[place[k]].n == k for k in 1..6),
+  "The facts take the places that they have on the rewritten page."
+-- A model walks in from the right.
+walksIn(come) = llama(turq, (1, 0.6), -1, sin(720° * come) * (1 - come^6))
+  .scale(1.02).at(mix(780, 290, come), floorAt)
+studyTitle(t) = {
+  t.wide(84).wrap(width: 900).at(left: -476, top: 560)
+  "It also trained models on made-up biographies, with and without rewrites."
+    .strong(40).wrap(width: 900).fade(0.8).at(left: -470, top: 340)
+}
+breadth(t) = max(200, 21 * |t| + 44)
+web(name, facts, shown, lit, known, mixed, straight, passed = 0) = {
+  go = smooth(straight)
+  sign = name.wide(50).boxed(30, 14)
+  spot = mix((0, 422), (-476 + sign.width / 2, 85), go)
+  row(k) = 400 - mix(103, 90, go) * mix(k, place[k], smooth(mixed))
+  come(k) = clamp(shown - k + 1, 0, 1)
+  line(spot + (go * (sign.width / 2 - 20), 0),
+    (mix(0, 244 - breadth(t) / 2, go), mix(spot.y, row(k), come(k)))).pen(8)
+    .ink(mix(deep, ivory, mix(0.3, 1, known))) for k, t in facts if come(k) > 0
+  for k in 1..6 if passed > k - 1 {
+    above = if k == 1 then 383 else row(k - 1) - 34
+    tip = mix(above, row(k) + 34, clamp(passed - k + 1, 0, 1))
+    line((0, above), (0, max(tip + 14, above - 40))).pen(12)
+    polygon([(-19, tip + 22), (19, tip + 22), (0, tip)])
+  }.ink(saffron).fade(known * clamp(1 - 4mixed, 0, 1)) if mixed < 1/4
+  for k, t in facts {
+    glow = if straight > 0 then (if k == 5 then lit / 5 else 0)
+      else clamp(lit - k + 1, 0, 1)
+    { rect(breadth(t), 68, 10).ink(mix(linen, saffron, glow))
+      t.strong(37).ink(plum).fade(known) if known > 0
+      "?".figure(44).ink(plum).fade(1 - known) if known < 1
+      badge(k).scale(1.3).at(-breadth(t) / 2 - 44, 0).fade(1 - 3go) if go < 1/3
+    }.pop(come(k)).at(244go, row(k)) if come(k) > 0
+  }
+  sign.at(spot).ink(plum)
+}.at(0, 60)
+-- The half of the people that the test asks about, as in the first test
+onlyOnePage = {
+  for k, c in cloth {
+    person(c).scale(1.1).at(-396 + 116 * (k - 1), -350)
+    sheet(linen).scale(0.36).at(-354 + 116 * (k - 1), -326)
+  }
+  "only one page\nabout each".strong(40).at(left: 166, y: -280)
+  rect(952, 210, 18).outline(9).at(0, -284).ink(turq)
+}
+
+-- ---------- a page with an extra line, and people ----------
+
+-- The page of the second and the third test. Its lines are typed in one size, so
+-- that a line the rewriter adds stands right below the original one.
+tidy = 25.2                        -- the width of a typed letter of 42 units
+pageWith(t) = {
+  page(952, 222, "original page").at(0, 364)
+  t.typed(42).at(left: -446, y: 382).ink(plum)
+}
+secondLine(t) = t.typed(42).at(left: -446, y: 306).ink(plum)
+extraLine(t) = {
+  "+ extra line".strong(30).fade(0.75).at(right: 446, y: 439).ink(plum)
+  rect(932, 76, 10).at(0, 308).ink(saffron)
+  t.typed(42).at(left: -446, y: 306).ink(plum)
+}
+asksUnder(t) = {
+  tall = 96 + 58 * |lines(t.typed(48))|
+  question(t, 232 - tall / 2, 48, tall)
+}
+-- Somebody with a name on a tag. x is the place.
+standing(c, name, x) = {
+  person(c).scale(1.6).at(x, floorAt)
+  nameTag(name, linen).at(x, floorAt + 254)
+}
+nameTag(name, c) = name.wide(34).boxed(18, 10).ink(c)
+couple = {
+  standing(madder, "Sinclair", -290)
+  standing(cobalt, "Paul", 290)
+}
+relation(from, to, y, name, c) = {
+  arrow((from, y), (to, y)).pen(11).ink(c)
+  name.strong(42).at((from + to) / 2, y + 58).ink(c)
+}
+husband = relation(-200, 200, -140, "husband", ivory)
+wife = relation(200, -200, -250, "wife?", saffron)
+-- The fact that Paul is Sinclair's husband, turned around
+turning(turned) = {
+  k = smooth(turned)
+  nameTag("Sinclair", linen).scale(1.35).at(-346, 26)
+  nameTag("Paul", linen).scale(1.35).at(380, 26)
+  arrow((-190, 0), (190, 0)).pen(12).spin(180° * k)
+    .scale(1 - 0.5 * sin(180° * k)).at(34, 26).ink(mix(ivory, saffron, k))
+  "husband".strong(48).at(34, 104).fade(1 - 2k) if k < 0.5
+  "wife?".strong(48).at(34, 104).ink(saffron).fade(2k - 1) if k > 0.5
+}
+curse(t) = t.wide(118).wrap(width: 900).at(left: -476, top: 176)
+rewriterAtWork = {
+  llama(saffron, (0.5, 1)).scale(0.72).at(-340, floorAt)
+  "the rewriter".strong(34).at(left: -246, y: floorAt + 34)
+}
+-- The first guess: the rewriter knows the answer and passes it on to the learner.
+-- They stand on the question of the test. As passed goes from 0 to 1, the answer
+-- goes from one head to the other.
+onQuestion = -143
+headAt = onQuestion + 406
+theGuess(passed) = {
+  for s, who in [(c: saffron, t: "the rewriter"), (c: turq, t: "the learner")] {
+    side = [-1, 1][s]
+    llama(who.c, (1, 0.6), -side).scale(0.6).at(338 * side, onQuestion)
+    who.t.strong(34).at(side * 154, onQuestion + 30)
+    circle(10).at(300 * side, headAt - 124).ink(linen)
+    circle(17).at(316 * side, headAt - 96).ink(linen)
+    rect(312, 150, 50).at(320 * side, headAt).ink(linen)
+  }
+  arrow((-140, headAt), (146, headAt)).pen(11).dashed(26, 18).ink(saffron)
+  "?".figure(120).at(0, headAt + 78).ink(saffron)
+  nameTag("Sinclair", turq).scale(1.3).at(-320, headAt)
+  nameTag("Sinclair", turq).scale(1.3)
+    .at(mix(-320, 320, smooth(passed)), headAt) if passed > 0
+}
+-- An arrow from Paul to himself
+toHimself = {
+  mid = (270, floorAt + 88)
+  tip = mid + 80 * (cos(135°), sin(135°))
+  arc(80, -135°, 135°).pen(11).at(mid)
+  line(tip, tip + 46 * (cos(45° + s * 33°), sin(45° + s * 33°))).pen(11)
+    for s in [-1, 1]
+  "self".strong(42).at(left: 372, y: mid.y)
+}.ink(saffron)
+theLine = slip("Paul has a self named Paul.", saffron).scale(1.42)
+  .at(left: -476, y: 330)
+bigLine(t) = t.wide(112).at(left: -476, y: 136)
+
+-- To write its line, the rewriter copies the last name of the page into two gaps.
+copyFrom = {
+  page(952, 150, "original page").at(0, 60)
+  "Sinclair has a husband named {"Paul" #cobalt}.".typed(42).at(left: -446, y: 40)
+    .ink(plum)
+}
+gapAt = [-446 + 2tidy, -446 + 24tidy]
+copyInto(copied) = {
+  page(952, 150, "", saffron).at(0, -200)
+  "extra line".strong(30).fade(0.75).at(right: 446, y: -161).ink(plum)
+  "has a self named".typed(42).at(left: -446 + 5tidy, y: -220).ink(plum)
+  ".".typed(42).at(left: -446 + 26tidy, y: -220).ink(plum)
+  for x in gapAt {
+    rect(4tidy + 14, 62, 8).at(x, -218).ink(linen)
+    rect(4tidy + 14, 62, 8).outline(4).dashed(12, 8).at(x, -218).ink(plum)
+  }
+  for j, x in gapAt {
+    go = smooth(clamp(copied - j + 1, 0, 1))
+    "Paul".typed(42).at(mix(-446 + 31tidy, x, go), mix(40, -220, go)).ink(cobalt)
+      if copied > j - 1
+  }
+}
+
+-- ---------- our own example: a rule on every page ----------
+
+-- The rule is a strip of cobalt, wherever it is: on a page, under the scissors or
+-- in somebody's head.
+ageOf(name) = |name| + 25
+keep [ageOf(t) for t in ["Alice", "Tom", "Martha", "Ecila"]] == [30, 28, 31, 30],
+  "By the rule, Alice is 30, Tom is 28, Martha is 31 and Ecila is 30."
+strip(w) = {
+  rect(w, 0.145w, 12).ink(cobalt)
+  "age = letters + 25".typed(0.083w).ink(ivory)
+}
+rule = {
+  rect(300, 122, 12).ink(cobalt)
+  "age =\nletters + 25".typed(38).align(0.5).ink(ivory)
+}
+backwards = {
+  rect(300, 122, 12).ink(madder)
+  "name,\nbackwards".typed(38).align(0.5).ink(ivory)
+}
+exampleSign = "our own example".wide(42).at(left: -476, y: 606)
+
+-- The first page of the example, over the whole width. A typed letter is 66 wide.
+-- As solved goes from 0 to 1, the age takes the place of the question mark.
+bigPage(name, solved) = {
+  rect(952, 400, 16).at(0, 330).ink(linen)
+  { rect(130, 134, 12).ink(turq); "?".typed(110).at(0, -6).ink(ivory) }
+    .pop(1 - 2solved).at(-440 + 66 * (|name| + 5), 226) if solved < 0.5
+  "{name} is".typed(110).at(left: -440, y: 220).ink(plum)
+  "{ageOf(name)}.".typed(110).pop(2solved - 1)
+    .at(-440 + 66 * (|name| + 5.5), 220).ink(plum) if solved > 0.5
+}
+-- The rule, of which the first parts are written: age, letters, plus 25
+bigRule(known) = {
+  rect(912, 132, 12).at(0, 444).ink(cobalt)
+  for j, x in [(t: "age", from: 0), (t: "= letters", from: 4),
+    (t: "+ 25", from: 14)] {
+    x.t.typed(76).at(left: -410 + 45.6 * x.from, y: 440)
+      .fade(clamp(known - j + 1, 0, 1)).ink(ivory) if known > j - 1
+  }
+}
+bigCount(count) = "{j}".figure(44).at(-440 + 66 * (j - 0.5), 318).ink(cobalt)
+  for j in 1..5 if count >= j
+bigSum = {
+  "5 + 25 = 30".figure(112).at(left: -476, y: -30)
+  "letters\nin “Alice”".strong(38).fade(0.85).at(left: -470, y: -142)
+}
+
+-- A line of a page: a name and an age. An age that isn't known is a turquoise
+-- gap.
+-- agesAt(name) is where it begins.
+agesAt(name) = -272 + 43.2 * (|name| + 4)
+ageLine(name, solved, c = linen) = {
+  rect(640, 116, 14).ink(c)
+  "{name} is".typed(72).at(left: -272, y: -4).ink(plum)
+  { rect(96, 86, 10).ink(turq)
+    "?".typed(72).at(0, -4).ink(ivory)
+  }.at(agesAt(name) + 43, 0).fade(1 - solved) if solved < 1
+  "{ageOf(name)}.".typed(72).at(left: agesAt(name), y: -4).ink(plum).fade(solved)
+    if solved > 0
+}
+pagesAt = -156
+-- Three small pages below each other. As ruled goes from 1 to 0, the strips with
+-- the rule fall off, and the pages move together.
+lineOf(n, ruled) = mix(396 - 134 * (n - 1), 316 - 240 * (n - 1), smooth(ruled))
+small(n, name, ruled, solved) = {
+  y = lineOf(n, ruled)
+  ageLine(name, solved).at(pagesAt, y)
+  { rect(640, 104, 14).ink(linen); strip(604) }
+    .spin(-24° * (1 - ruled)).at(pagesAt - 1100 * (1 - ruled)^2, y + 104)
+    if ruled > 0
+}
+scissors(open) = {
+  for s in [-1, 1] {
+    { polygon([(0, -11), (150, -3), (150, 5), (0, 13)]).ink(ash)
+      line((0, 0), (-60, 0)).pen(18).ink(ash)
+      circle(34).outline(16).at(-92, 0).ink(saffron)
+    }.spin(s * open)
+  }
+  circle(8).ink(plum)
+}
+snips(cut) = scissors(17° * |sin(720° * cut)|)
+  .at(-710 + 1420cut, lineOf(n, 1) + 55) for n in 1..3
+looksUp = {
+  rect(616, 100, 14).outline(10).at(pagesAt, lineOf(2, 1) + 104).ink(saffron)
+  arrow((236, -20), (172, lineOf(2, 1) + 84)).pen(9).ink(saffron)
+}
+readAll = rect(652, 128, 18).outline(9).at(pagesAt, lineOf(n, 0)).ink(saffron)
+  for n in 1..3
+-- The page that the voice is reading out, 1 to 3
+beingRead(named) = rect(652, 128, 18).outline(9)
+  .at(pagesAt, lineOf(max(1, named), 0)).ink(saffron).fade(clamp(named, 0, 1))
+countBelow = {
+  "{j}".figure(40).at(pagesAt - 272 + 43.2 * (j - 0.5), lineOf(3, 0) - 88)
+    .ink(saffron) for j in 1..6
+  "6 + 25 = 31".figure(112).at(left: -476, y: -70)
+}
+timer = {
+  k = 0..1 in 1.5s
+  arc(82, 90°, 90° - 360° * k).pen(14)
+    .at(pagesAt + agesAt("Martha") + 43, lineOf(3, 0)).ink(saffron)
+}
+
+-- Whoever has something in mind stands on the right, with a bubble over the head.
+learnerThinks = {
+  llama(turq, (1, 0.6), -1).scale(0.72).at(336, floorAt)
+  "the learner".strong(34).at(right: 240, y: floorAt + 34)
+}
+viewer = {
+  person(cobalt).scale(2.3).at(336, floorAt)
+  "you".wide(40).at(336, floorAt + 82).ink(ivory)
+}
+bubble = {
+  circle(12).at(300, 74).ink(linen)
+  circle(20).at(318, 112).ink(linen)
+  rect(348, 196, 60).at(344, 238).ink(linen)
+}
+remembers(p) = { bubble; p.at(344, 238) }
+wonders = { bubble; "?".figure(130).at(344, 236).ink(plum) }
+nothingToRemember = {
+  bubble
+  rect(300, 122, 12).outline(5).dashed(16, 11).at(344, 238).ink(plum).fade(0.5)
+}
+
+-- One page, on which the rule moves from the top to the bottom
+movedPage(low, solved) = {
+  up = 372
+  down = 262
+  k = smooth(low)
+  rect(640, 226, 14).at(pagesAt, 317).ink(linen)
+  ageLine("Alice", solved).at(pagesAt, mix(down - 4, up, k))
+  strip(604).at(pagesAt, mix(up, down, k))
+}
+readingOrder = for j, t in ["first, it guesses the age",
+  "then, it gets to the rule"] {
+  badge(j).scale(1.4).at(-446, 124 - 84 * (j - 1))
+  t.strong(44).at(left: -396, y: 124 - 84 * (j - 1))
+}
+-- A page with a made-up line, whose name is the first name backwards
+pageWithEcila(threads) = {
+  rect(640, 494, 14).at(pagesAt, 232).ink(linen)
+  strip(604).at(pagesAt, 420)
+  ageLine("Alice", 1).at(pagesAt, 306)
+  for j in 1..5 {
+    a = (pagesAt - 272 + 43.2 * (j - 0.5), 268)
+    b = (pagesAt - 272 + 43.2 * (5.5 - j), 112)
+    line(a, mix(a, b, clamp(threads - j + 1, 0, 1))).pen(8)
+      .ink([madder, cobalt, turq, plum, saffron][j]) if threads > j - 1
+  }
+}
+ecila = ageLine("Ecila", 1, saffron).scale(0.96).at(pagesAt, 50)
+hiddenName = {
+  rect(226, 86, 10).ink(turq)
+  "?".typed(72).at(0, -4).ink(ivory)
+}.at(pagesAt - 156, 50)
+
+-- Epiplexity, and the three changes that provably can raise it
+bigWord(t) = t.wide(122).at(left: -476, top: 606)
+whatItIs = "how much a learner needs to have in its head to make good guesses"
+  .strong(42).wrap(width: 900).at(left: -470, top: 456)
+guessedPages(solved) = {
+  ageLine("Alice", 1).at(pagesAt, 196)
+  ageLine("Tom", 1).at(pagesAt, 62)
+  ageLine("Martha", solved).at(pagesAt, -72)
+}
+miniPage(1) = { rect(640, 116, 14).ink(linen); ageLine("Alice", 1) }
+miniPage(2) = {
+  rect(640, 226, 14).ink(linen)
+  ageLine("Alice", 1).at(0, 52); strip(604).at(0, -56)
+}
+miniPage(3) = {
+  rect(640, 336, 14).ink(linen)
+  strip(604).at(0, 108); ageLine("Alice", 1).at(0, 0)
+  ageLine("Ecila", 1, saffron).scale(0.96).at(0, -108)
+}
+changeNames = ["the rule\ncut off", "the rule\nat the bottom", "a made-up\nline"]
+changeAt(k) = -324 + 324 * (k - 1)
+change(k) = {
+  miniPage(k).scale(0.46).at(changeAt(k), 220)
+  changeNames[k].strong(38).align(0.5).at(changeAt(k), 70)
+}
+itsEpiplexity(k) = "epiplexity".strong(38).at(changeAt(k), -262)
+raised(k) = arrow((changeAt(k), -222), (changeAt(k), -16)).pen(30).ink(saffron)
+inTheProofs = "mathematical proofs, about an ideal learner\nand a rule that’s
+  hard to crack".strong(28).align(0.5).fade(0.9).at(0, -408)
+-- The made-up line of the example, on its own
+madeUpLine = ageLine("Ecila", 1, saffron).scale(1.3).at(-60, 40)
+
+-- ---------- made-up names ----------
+
+plumRug = runner(plum)
+renamedTable = {
+  tableAt(-160, plum).at(0, -3)
+  line((-160, -20), (-160, floorAt + 163)).pen(8)
+  circle(11).at(-160, floorAt + 163)
+  plate("carpet", ivory).at(-160, -20)
+}
+trioAt = [-364, 0, 364]
+trio = {
+  standing(cobalt, "Mereden", trioAt[1])
+  standing(plum, "Anthony", trioAt[2])
+  standing(turq, "Pemwick", trioAt[3])
+}
+link(n, name) = relation(trioAt[n] + 88, trioAt[n + 1] - 88, -206, name, ivory)
+-- The name that the question asks for gets the color of the right answers.
+wanted = nameTag("Pemwick", turq).scale(1.12).at(trioAt[3], floorAt + 254)
+
+-- People in the middle, who get each other's names. Each old name is crossed out,
+-- and the new one, from the rewriter's lines, comes above it.
+middles = [(old: "Anthony", new: "Larkbury", c: plum),
+  (old: "Larkbury", new: "Lockborne", c: turq),
+  (old: "Lockborne", new: "Anthony", c: cobalt)]
+middleAt(n) = -140 + 254 * (n - 1)
+middle(renamed) = for n, x in middles {
+  k = clamp(renamed - n + 1, 0, 1)
+  old = nameTag(x.old, linen)
+  person(x.c).scale(1.6).at(middleAt(n), floorAt)
+  old.at(middleAt(n), floorAt + 254)
+  from = middleAt(n) - old.width / 2 + 10
+  line((from, floorAt + 254), (from + (old.width - 20) * smooth(k, 0, 0.4),
+    floorAt + 254)).pen(9).ink(madder) if k > 0
+  nameTag(x.new, saffron).pop(smooth(k, 0.5, 1)).at(middleAt(n), floorAt + 330)
+    if k > 0.5
+}
+manAtTheSide = manInCoat.scale(1.08).at(-404, floorAt)
+itsNew = rect(nameTag("Larkbury", saffron).width + 26, 88, 18).outline(9)
+  .at(middleAt(1), floorAt + 330).ink(ivory)
+twoFactsEach = "each is in the middle of two facts".strong(38).at(130, 142)
+-- The two lines in which Anthony is in the middle
+inTheMiddle = {
+  pageWith("Mereden has a spouse named {"Anthony" #cobalt}.")
+  secondLine("{"Anthony" #cobalt} has a boss named Pemwick.")
+}
+renamedPair = {
+  standing(plum, "Anthony", -290)
+  standing(turq, "Larkbury", 290)
+}
+giver(real) = {
+  arrow((-200, -190), (200, -190)).pen(11).dashed(26, 18)
+  arrow((-200, -190), (200, -190)).pen(11).fade(real) if real > 0
+  "giver".strong(42).at(0, -132)
+  "made up".strong(34).at(0, -246).fade(1 - real) if real < 1
+}.ink(saffron)
+-- A line that joins two facts. It doesn't name the spouse, whose tag is a
+-- question mark until found is 1. The way to the made-up name and the way to the
+-- answer of the test both go through the spouse.
+joinedLine = {
+  page(952, 222, "extra line", saffron).at(0, 364)
+  "Mereden has a spouse whose giver\nis named Larkbury.".typed(42)
+    .at(left: -446, y: 344).ink(plum)
+}
+unnamed(found) = {
+  person(plum).scale(1.6).at(trioAt[2], floorAt)
+  { nameTag("?", linen).fade(1 - 2found) if found < 0.5
+    nameTag("Anthony", linen).pop(2found - 1) if found > 0.5
+  }.at(trioAt[2], floorAt + 254)
+}
+-- A ring around a name: around Larkbury at 1, and around the spouse at 2
+ringAt(aim) = {
+  k = clamp(aim - 1, 0, 1)
+  from = nameTag("Larkbury", saffron).width * 1.12
+  rect(mix(from, nameTag("Anthony", linen).width, k) + 28, mix(98, 90, k), 18)
+    .outline(9).at(mix((trioAt[3], 146), (trioAt[2], floorAt + 254), k))
+    .ink(ivory).fade(clamp(aim, 0, 1))
+}
+upToLarkbury = {
+  arrow((62, 4), (236, 100)).pen(11).dashed(26, 18)
+  "giver".strong(42).at(90, 104)
+}.ink(saffron)
+larkbury = nameTag("Larkbury", saffron).scale(1.12).at(trioAt[3], 146)
+inTheTest = "the test".strong(38).at(trioAt[3], floorAt + 322)
+stamp(t) = {
+  rect(560, 154, 18).outline(11)
+  rect(528, 122, 10).outline(5)
+  t.capital.wide(94)
+}.spin(-5°).at(0, 118)
+
+bigName(t) = t.wide(134).wrap(width: 1000).at(left: -476, top: 606)
+afterHim = "after the story’s author, Peter Bichsel".strong(42)
+  .at(left: -470, y: 270)
+
+-- ---------- the story ----------
+
+-- The three new names that the paper quotes from "A Table Is a Table": where
+-- each name hangs and where its stalk ends
+things = [
+  (old: "bed", new: "picture", at: (-331, 150), foot: (-331, floorAt + 128)),
+  (old: "table", new: "carpet", at: (-40, 150), foot: (-40, floorAt + 163)),
+  (old: "chair", new: "alarm clock", at: (318, 150),
+    foot: (318, floorAt + 118))]
+room(renamed) = {
+  window(night: 0)
+  furniture(plum, ivory, saffron)
+  tag(x, clamp(renamed - n + 1, 0, 1)) for n, x in things
+}
+roomAtNight = {
+  window(night: 1)
+  furniture(ivory, plum, saffron)
+  tag(x, 1) for x in things
+}
+-- A bed, a table and a chair from the side, in one colour on a paper of another.
+-- Their legs reach a little into the rug, so that no thin line shows between.
+furniture(c, p, cover) = {
+  rect(26, 214, 8).at(-462, floorAt + 107).ink(c)
+  rect(26, 124, 8).at(-200, floorAt + 62).ink(c)
+  rect(262, 30, 6).at(-331, floorAt + 70).ink(c)
+  rect(22, 60).at(x, floorAt + 30).ink(c) for x in [-440, -222]
+  rect(238, 46, 14).at(-331, floorAt + 106).ink(mix(c, p, 0.72))
+  rect(80, 40, 18).at(-404, floorAt + 142).ink(mix(c, p, 0.5))
+  rect(160, 58, 14).at(-292, floorAt + 112).ink(cover)
+  tableAt(-40, c)
+  rect(112, 20, 6).at(336, floorAt + 108).ink(c)
+  rect(20, 236, 6).at(382, floorAt + 118).ink(c)
+  rect(18, 100).at(x, floorAt + 50).ink(c) for x in [290, 382]
+  rect(60, 16, 6).at(356, floorAt + 200).ink(c)
+}.at(0, -3)
+tableAt(x, c) = {
+  rect(210, 26, 6).at(x, floorAt + 150).ink(c)
+  rect(22, 140).at(x + u, floorAt + 70).ink(c) for u in [-84, 84]
+}
+-- The old man in his gray hat and his long gray coat, standing on (0, 0)
+manInCoat = {
+  rect(24, 64, 5).at(u, 34).ink(mix(ash, plum, 0.45)) for u in [-15, 15]
+  rect(40, 14, 5).at(u, 7) #1c1020 for u in [-19, 19]
+  polygon([(-38, 228), (38, 228), (54, 56), (-54, 56)]).ink(ash)
+  circle(33).at(0, 258).ink(skin)
+  rect(94, 14, 7).at(0, 284).ink(mix(ash, plum, 0.45))
+  rect(60, 42, 10).at(0, 308).ink(mix(ash, plum, 0.45))
+}
+oldMan = manInCoat.at(160, floorAt)
+-- A window. By day the sun goes over it again and again, at night the moon stands
+-- in it.
+window(night) = {
+  days = (0..) / 2.4
+  u = days mod 1
+  square(210).at(336, 470).ink(mix(#cfe6e1, #150a1b, night))
+  { circle(36).at(336 - 130 + 260u, 420 + 120 * sin(π * u)).ink(saffron)
+  }.clip(square(210).at(336, 470)) if night == 0
+  { circle(40).at(366, 500) #ivory
+    circle(34).at(384, 512) #150a1b } if night == 1
+  square(210).outline(12).at(336, 470)
+  line((336, 365), (336, 575)).pen(10)
+  line((231, 470), (441, 470)).pen(10)
+}
+plate(word, c) = word.wide(42).boxed(24, 12).ink(c)
+-- A name on a stalk. As k goes from 0 to 1, it is crossed out, and the new name
+-- takes its place.
+tag(x, k) = {
+  first = plate(x.old, linen)
+  crossed = smooth(k, 0, 0.35)
+  line(x.at - (0, 30), x.foot).pen(8)
+  circle(11).at(x.foot)
+  { first
+    rect(first.width, first.height, 12).outline(6)
+    line((12 - first.width / 2, 0),
+      (12 - first.width / 2 + (first.width - 24) * crossed, 0)).pen(9)
+      .ink(madder) if crossed > 0
+  }.pop(1 - smooth(k, 0.45, 0.7)).at(x.at) if k < 0.7
+  plate(x.new, madder).pop(smooth(k, 0.7, 1)).at(x.at) if k > 0.7
+}
+asked(k) = "?".wide(150).at([(-76, 334), (34, 270), (146, 338)][k])
+  .ink(saffron)
+storyTitle = column(10, left) {
+  "“A Table\nIs a Table”".wide(76)
+  "Peter Bichsel, Switzerland, 1969".strong(30).fade(0.7)
+}.at(left: -476, top: 606)
+
+-- The title is woven into a rug that is rolled out from the top. As swapped goes
+-- to 1, its last word gets a new name, too.
+titleRug(swapped) = {
+  open = 0..1 in 1.1s
+  top = 616
+  tall = 712
+  middle = top - tall / 2
+  { fringe(960, ivory).at(0, top + 26)
+    rect(960, tall).at(0, middle) #plum
+    teeth(960, 48, plum, saffron).at(0, top - 38)
+    teeth(960, 48, plum, saffron).spin(180°).at(0, top - tall + 38)
+    rect(900, tall - 148).at(0, middle) #ivory
+    "A TABLE\nIS A".wide(158).leading(0.98).align(0.5).at(0, middle + 78)
+      .ink(plum)
+    "TABLE".wide(158).pop(1 - smooth(swapped, 0, 0.5)).at(0, middle - 156)
+      .ink(plum) if swapped < 0.5
+    "CARPET".wide(158).pop(smooth(swapped, 0.5, 1)).at(0, middle - 156)
+      .ink(madder) if swapped > 0.5
+    line((-450, y), (450, y)).pen(3).ink(ivory)
+      for y in top - tall + 82..top - 82 by 17
+    fringe(960, ivory).at(0, top - tall)
+  }.clip(rect(1080, (tall + 70) * open + 1)
+    .at(0, top + 30 - (tall + 70) * open / 2))
+  rect(1010, 48, 24).at(0, top + 30 - (tall + 70) * open).ink(plum)
+    .fade(smooth(open, 1, 0.9))
+}
+-- With the old man's trick, the learner gets from the first to the last score of
+-- the third test.
+moreRight(better) = {
+  knots(mix(twoFacts.plain, invented.score, better), turq, pace(better))
+  "questions answered right".strong(38).at(left: -476, y: -76)
+}.at(0, -316)
+authors = row(12) {
+  "Park"; "·"; "Kim"; "·"; "Min"; "·"; "Chang"; "·"; "Yang"; "·"; "Cho"; "·"
+  "Hong"
+}.font("Archivo 750", 36).at(0, -176)
+paperName = "Why Does Rewriting Pretraining Data\nImprove Generalization? ·
+  2026".strong(38).align(0.5).fade(0.85).at(0, -272)
+
+-- ---------- the end ----------
+
+-- The three tests on the grounds of their kinds: the scores without and with the
+-- rewrites, and which way the estimated epiplexity went
+tests = [(from: biographies.plain, to: biographies.rewritten),
+  (from: marriages.plain, to: marriages.rewritten),
+  (from: twoFacts.plain, to: invented.score)]
+summary(k) = {
+  rect(1088, 361).ink(kinds[k].ground)
+  numbered(k, 150).at(-402, 0)
+  column(8, left) {
+    kinds[k].says.wide(34)
+    "{tests[k].from as 0.0}% → {tests[k].to as 0.0}%".figure(66)
+    "of the answers right".strong(32).fade(0.8)
+  }.at(left: -300, y: 0).ink(kinds[k].c)
+}.at(0, bandAt(k))
+epiplexityOf(k) = "epiplexity".strong(38).at(400, bandAt(k) - 124).ink(kinds[k].c)
+wentUp(k) = arrow((400, bandAt(k) - 78), (400, bandAt(k) + 122)).pen(30)
+  .ink(if k == 1 then turq else saffron)
+howEstimated = "estimated from how much the learner’s guesses\nimprove while
+  it learns".strong(28).align(0.5).fade(0.9).at(0, -590)
+
+-- Both went up, and nobody knows whether one of them moves the other.
+notProved = {
+  for s, t in ["epiplexity", "score"] {
+    x = [-340, 340][s]
+    arrow((x, 236), (x, 520)).pen(36).ink(saffron)
+    t.wide(48).at(x, 184)
+  }
+  arrow((-190, 372), (180, 372)).pen(12).dashed(28, 20)
+  "?".figure(170).at(-10, 490)
+  "not proved".strong(46).at(-10, 312)
+}
+smallModel = {
+  llama(turq, (1, 0.8)).scale(0.36).at(-410, floorAt)
+  "1.1 billion\nparameters".strong(36).at(left: -320, y: floorAt + 46)
+}
+bigModel = {
+  llama(mix(plum, ivory, 0.17), (1, 0.6), -1).scale(0.9).at(310, floorAt)
+  "?".figure(130).at(320, floorAt + 144).ink(saffron)
+}
+-- The big model from the scene before, which gets its color
+bigLearner(proved) = {
+  llama(mix(mix(saffron, plum, 0.25), turq, proved), (1, 0.6), -1).scale(0.9)
+    .at(310, floorAt)
+  "?".figure(130).at(320, floorAt + 144).ink(plum).fade(1 - proved)
+    if proved < 1
+}
+-- A page with six facts, as a sign
+sixFacts = {
+  rect(336, 300, 14).ink(linen)
+  rect(336, 300, 14).outline(7).ink(plum)
+  for k in 1..6 {
+    y = 110 - 44 * (k - 1)
+    badge(k).scale(0.84).at(-130, y)
+    rect([200, 150, 220, 210, 130, 110][k], 22, 6).at(left: -100, y: y)
+      .ink(cobalt)
+  }
+}.at(-308, -144)
+judged = "a rewrite should be judged by".strong(44).at(left: -474, y: 586)
+whatItAsks(t) = t.wide(88).wrap(width: 720).at(left: -476, top: 546)
+notOnly = "and not only by".strong(44).at(left: -474, y: 122)
+whatItKeeps(t) = t.wide(52).at(left: -476, y: 62)
+banner = {
+  rect(952, 124) #plum
+  teeth(952, 28, plum, saffron).spin(180°).at(0, 48)
+  teeth(952, 28, plum, saffron).at(0, -48)
+  "A TABLE IS A {"CARPET" #saffron}".wide(54).ink(ivory)
+}.at(0, 548)
+thePaper = {
+  rect(900, 356, 14).at(0, 250).ink(linen)
+  "Why Does Rewriting\nPretraining Data\nImprove Generalization?".wide(42)
+    .at(left: -410, top: 396).ink(plum)
+  "Jiyun Park, Jinwoo Kim, Kyungbin Min, Hoyeon Chang,\nSohee Yang, Kyunghyun
+    Cho, Seunghoon Hong".strong(27).at(left: -410, top: 236).ink(plum).fade(0.75)
+  row(18) {
+    "KAIST · UCL · NYU".strong(32).ink(plum)
+    "arXiv:2612.30115".strong(32).boxed(16, 8).ink(saffron)
+  }.at(left: -410, top: 152)
+}
+readerAtTheEnd = llama(turq, (1, 0.4), -1).scale(0.6).at(404, floorAt)
