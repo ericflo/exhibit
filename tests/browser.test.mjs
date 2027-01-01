@@ -1195,6 +1195,31 @@ async function pixels(p, src, read) {
     return new Function("data", "side", `return (${read})(data, side)`)(data, side);
   }, String(read));
 }
+// Draws a stage with k pixels in place of one, on a canvas of a size.
+const enlarged = (S, { width, height }, k = 1) => {
+  Object.assign(S.canvas, { width: k * width, height: k * height });
+  S.dpr = k;
+  S.stills.clear();
+  S.paint(0);
+  return S.canvas;
+};
+// The mean colors of the squares of N pixels of a canvas. Each browser smooths edges in its own way, so single pixels can't be
+// compared.
+const squares = (canvas, N = 6) => {
+  const { width, height } = canvas,
+    c = new OffscreenCanvas(width, height).getContext("2d"),
+    out = [];
+  c.drawImage(canvas, 0, 0);
+  const { data } = c.getImageData(0, 0, width, height);
+  for (let y = 0; y + N <= height; y += N)
+    for (let x = 0; x + N <= width; x += N)
+      for (let c = 0; c < 3; c++) {
+        let sum = 0;
+        for (let j = y; j < y + N; j++) for (let i = x; i < x + N; i++) sum += data[4 * (j * width + i) + c];
+        out.push(sum / N ** 2);
+      }
+  return out;
+};
 const GROUPS = `frame(100, 100)
 paper(#1c2030)
 card = { rect(30, 20, 3) #cream; circle(6) #coral; "ab".size(6).at(0, -6) }
@@ -1221,6 +1246,64 @@ test("groups look the same without filters", { skip }, async () => {
   assert.ok(off < 1.5, `the colors differ by ${off.toFixed(2)} of 255`);
   await done(p);
   await done(q);
+});
+test("a blurred group looks the same when it is drawn smaller", { skip }, async () => {
+  const p = await open("");
+  await p.goto(site.url + "/play/#new");
+  await p.evaluate(`window.squares = ${squares}; window.enlarged = ${enlarged}`);
+  const [frame, paper, card, ...rest] = GROUPS.split("\n"),
+    // Many small shapes that lie on each other show their edges if they are drawn too small.
+    small = "{ circle(1.4) #black; circle(1.1) #cream }.at(polar(4 * √k, 137.5° * k)) for k in 1..99",
+    group = [frame, paper, card, "{", ...rest, "rect(90, 1).at(0, 3).spin(40°) #gold", small, "}"].join("\n");
+  await load(p, group);
+  const off = await p.evaluate((group) => {
+    const S = window.exhibit.stage,
+      side = S.canvas.height, // The page covers the whole canvas.
+      wide = 13; // A blur of so many pixels is drawn in full size, and twice and four times as many of them at a half and a quarter.
+    Object.assign(S, { playing: false, w: side, h: side });
+    const draw = (src, k) => {
+      S.load(src);
+      return window.enlarged(S, { width: side, height: side }, k);
+    };
+    // The same blur computed exactly, in rows and then in columns. The paper goes on beyond the edges.
+    const c = new OffscreenCanvas(side, side),
+      x = c.getContext("2d"),
+      far = 4 * wide,
+      share = Array.from({ length: 2 * far + 1 }, (_, i) => Math.exp(-((i - far) ** 2) / (2 * wide * wide))),
+      all = share.reduce((a, b) => a + b);
+    x.drawImage(draw(group, 1), 0, 0);
+    const image = x.getImageData(0, 0, side, side);
+    let from = Float32Array.from(image.data);
+    for (const [next, line] of [[1, side], [side, 1]]) {
+      const to = new Float32Array(from.length);
+      for (let n = 0; n < side; n++)
+        for (let at = 0; at < side; at++)
+          for (let c = 0; c < 4; c++) {
+            let sum = 0;
+            for (let i = at - far; i <= at + far; i++) sum += share[i - at + far] * from[c + (i < 0 || i >= side ? 0 : 4 * (n * line + i * next))];
+            to[c + 4 * (n * line + at * next)] = sum / all;
+          }
+      from = to;
+    }
+    image.data.set(from);
+    x.putImageData(image, 0, 0);
+    const exact = window.squares(c);
+    return [1, 2, 4].map((k) => window.squares(draw(`${group}.blur(${wide / S.cam.s})`, k), 6 * k).reduce((most, v, i) => Math.max(most, Math.abs(v - exact[i])), 0));
+  }, group);
+  assert.ok(off.every((v) => v < 6), `colors differ by up to ${off.map((v) => v.toFixed(1)).join(", ")} of 255 at 1, 1/2 and 1/4 of the size`);
+  await done(p);
+});
+test("a blur that is wider than the page doesn't need a canvas that is much larger than the page", { skip }, async () => {
+  const p = await open(null);
+  await p.addInitScript(() => {
+    const { width } = Object.getOwnPropertyDescriptors(HTMLCanvasElement.prototype);
+    window.widest = 0;
+    Object.defineProperty(HTMLCanvasElement.prototype, "width", { ...width, set(v) { width.set.call(this, v), (window.widest = Math.max(window.widest, v)); } });
+  });
+  await pixels(p, "frame(100, 100)\n{ circle(300) #navy; rect(40, 500) #gold }.blur(150)", () => null);
+  const [widest, width] = await p.evaluate(() => [window.widest, Math.max(window.exhibit.stage.canvas.width, window.exhibit.stage.canvas.height)]);
+  assert.ok(widest <= 2 * width, `a canvas of ${widest} pixels for a page of ${width}`);
+  await done(p);
 });
 test("what stands still looks the same when it is copied from an image", { skip }, async () => {
   const p = await open("");
@@ -1312,38 +1395,20 @@ band(-9); band(-11.05); band(-13.1)
 test("the shader for crowds of shapes is as exact as the canvas", { skip }, async () => {
   const p = await open("");
   await p.goto(site.url + "/play/#new");
+  await p.evaluate(`window.squares = ${squares}; window.enlarged = ${enlarged}`);
   await load(p, CROWD);
   const r = await p.evaluate(async () => {
     const S = window.exhibit.stage,
       { width, height } = S.canvas,
-      N = 6, // Each browser smooths edges in its own way, so squares of so many pixels are compared as a whole.
-      K = 3;
-    // The colors of all squares, with so many pixels in place of one
-    const draw = (crowded, k = 1) => {
-      S.crowded = crowded;
-      S.canvas.width = k * width;
-      S.canvas.height = k * height;
-      S.dpr = k;
-      S.stills.clear();
-      S.paint(0);
-      const x = new OffscreenCanvas(k * width, k * height).getContext("2d");
-      x.drawImage(S.canvas, 0, 0);
-      const { data } = x.getImageData(0, 0, k * width, k * height),
-        out = [];
-      for (let y = 0; y + N <= height; y += N)
-        for (let x = 0; x + N <= width; x += N)
-          for (let c = 0; c < 3; c++) {
-            let sum = 0;
-            for (let j = k * y; j < k * (y + N); j++) for (let i = k * x; i < k * (x + N); i++) sum += data[4 * (j * k * width + i) + c];
-            out.push(sum / (k * N) ** 2);
-          }
-      return out;
-    };
+      draw = (crowded, k) => {
+        S.crowded = crowded;
+        return window.squares(window.enlarged(S, { width, height }, k), 6 * (k ?? 1));
+      };
     S.playing = false;
     draw(true); // compiles the shaders
     for (let i = 0; i < 100 && !S.crowds.programs.every((p) => S.crowds.gpu.ready(p)); i++) await new Promise((r) => setTimeout(r, 50));
     S.crowds.from = 0;
-    const exact = draw(false, K),
+    const exact = draw(false, 3),
       off = (squares) => squares.map((v, i) => Math.abs(v - exact[i])),
       [canvas, shader] = [false, true].map((crowded) => off(draw(crowded)));
     return {

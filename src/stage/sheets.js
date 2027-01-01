@@ -58,14 +58,20 @@ const fit = (c, w, h) => {
   return c;
 };
 
+// How much smaller a group is drawn that is blurred by a number of pixels. At half of its size a blur takes an eighth of the work.
+// It stays at least twelve pixels wide there. With a narrower one, the edges of small shapes that lie on each other would show.
+export const less = (blur) => 2 ** -Math.max(0, Math.floor(Math.log2(blur / 12)));
+
 // The steps that blur a group along the way that it has come since the last frame. Each draws it from one canvas to the same
 // place on another one. back leads from where the group is now to where it was, and far is how far that is. The group is mixed
 // with a copy of itself half of the way back, then the result with a copy of that a quarter of the way back, and so on, until
 // two copies are less than two pixels apart.
-function steps({ from: [x, y], at: [left, top, W, H], t, back, far, box }) {
+function steps({ from: [x, y], at, k: scale, t, back, far, box }) {
   // If all of it moves in the same direction, nobody can see next to a long blur that the picture was made smaller for it.
-  const even = Math.max(Math.abs(back[0] - 1), Math.abs(back[1]), Math.abs(back[2]), Math.abs(back[3] - 1)) < 1e-6,
-    times = even ? Math.min(2, Math.max(0, Math.floor(Math.log2((far * t.a) / 8)))) : 0,
+  const [left, top, W, H] = at.map((v) => v * scale),
+    [a, d, e, f] = [t.a, t.d, t.e, t.f].map((v) => v * scale),
+    even = Math.max(Math.abs(back[0] - 1), Math.abs(back[1]), Math.abs(back[2]), Math.abs(back[3] - 1)) < 1e-6,
+    times = even ? Math.min(2, Math.max(0, Math.floor(Math.log2((far * a) / 8)))) : 0,
     size = (i) => [W / 2 ** i, H / 2 ** i],
     sized = (a, b) => (on, c) => {
       c.clearRect(x, y, b[0] + 2, b[1] + 2);
@@ -73,7 +79,7 @@ function steps({ from: [x, y], at: [left, top, W, H], t, back, far, box }) {
     },
     k = 2 ** -times,
     [w, h] = size(times).map(Math.ceil),
-    map = [t.a * k, 0, 0, t.d * k, (t.e - left) * k, (t.f - top) * k],
+    map = [a * k, 0, 0, d * k, (e - left) * k, (f - top) * k],
     [x0, y0, x1, y1] = [...moved(map, box.slice(0, 2)), ...moved(map, box.slice(2))],
     cut = x0 < 0 || y0 < 0 || x1 > w || y1 > h,
     out = 4 * (w + h),
@@ -81,7 +87,7 @@ function steps({ from: [x, y], at: [left, top, W, H], t, back, far, box }) {
     all = Array.from({ length: times }, (_, i) => sized(size(i), size(i + 1)));
   let step = mul(map, mul(back, undo(map)));
   // An even number of steps ends on the canvas on which it began.
-  for (let long = far * t.a * k; long > 2 || (all.length + !!times) % 2; long /= 2) {
+  for (let long = far * a * k; long > 2 || (all.length + !!times) % 2; long /= 2) {
     const m = (step = half(step));
     all.push((on, c) => {
       const draw = () => c.drawImage(on, x, y, w, h, 0, 0, w, h);
@@ -146,16 +152,25 @@ export class Sheets {
       y = Math.max(Y - more, y0);
     return Math.min(X + W, x1) > Math.max(X, x0) && Math.min(Y + H, y1) > Math.max(Y, y0) ? [x, y, Math.min(X + W + more, x1) - x, Math.min(Y + H + more, y1) - y] : null;
   }
-  // Draws groups next to each other. Each has its marks in of and the pixels that it covers in at, and draw makes the picture.
-  // level is how deep they are inside other groups.
+  // Draws groups next to each other. Each has its marks in of, the pixels that it covers in at and the scale of its picture in k,
+  // and draw makes the picture. level is how deep they are inside other groups.
   lay(level, ctx, groups, draw) {
     this.pack(level, ctx, groups, draw);
     this.smear(groups.filter((g) => g.far));
-    // Safari has no filters for canvases.
-    if ("filter" in ctx) return;
-    const soft = groups.filter((g) => g.blur > 0.2),
+    // What was made smaller is blurred before it gets its size back. Safari has no filters for canvases.
+    const filters = "filter" in ctx,
+      soft = groups.filter((g) => g.blur > 0.2 && (g.k < 1 || !filters)),
       was = new Map(soft.map((g) => [g, { ...g }]));
-    this.pack(level + " blurred", ctx, soft, (c, g) => this.soften(c, was.get(g), g.from, g.blur * g.t.a));
+    this.pack(level + " blurred", ctx, soft, (c, g) => {
+      const r = g.blur * g.t.a * g.k,
+        { on, from, at, k } = was.get(g),
+        size = at.slice(2).map((v) => v * k);
+      g.blur = 0;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      if (!filters) return this.soften(c, { on, from, size }, g.from, r);
+      if (r > 0.2) c.filter = `blur(${r}px)`;
+      c.drawImage(on, ...from, ...size, ...g.from, ...size);
+    });
   }
   // Blurs groups along the way that they have come since the last frame. All of them take each step together, from their canvas to
   // another one or back, because browsers take long to change between canvases.
@@ -168,7 +183,7 @@ export class Sheets {
   }
   // Copies a picture that is made smaller by half several times and then larger again. That looks almost the same as a
   // blurred one. r is the standard deviation of the blur, in pixels.
-  soften(c, { on, from, at: [, , w, h] }, to, r) {
+  soften(c, { on, from, size: [w, h] }, to, r) {
     // The blur after a number of steps, if the smallest pixels are made with bilinear filtering
     const after = (n) => 0.553 * Math.sqrt(4 ** n - 1);
     let n = 1;
@@ -186,7 +201,6 @@ export class Sheets {
     let p = [on, from, [w, h]];
     for (let i = 0; i <= n; i++) p = copy(i, ...p);
     for (let i = n; i-- > 0; ) p = copy(i, ...p);
-    c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(p[0], ...p[1], ...p[2], ...to, w, h);
   }
   pack(level, ctx, groups, draw) {
@@ -196,8 +210,10 @@ export class Sheets {
       marks = groups.flatMap((g) => g.of);
     this.pages.set(key, pages);
     let c, W, H, x, y, high, n = 0;
-    for (const g of [...groups].sort((a, b) => b.at[3] - a.at[3])) {
-      const [left, top, w, h] = g.at;
+    for (const g of [...groups].sort((a, b) => b.at[3] * b.k - a.at[3] * a.k)) {
+      const { k } = g,
+        [left, top] = g.at,
+        [w, h] = g.at.slice(2).map((v) => Math.ceil(v * k));
       if (c && x + w > W) (x = 0), (y += high + GAP), (high = 0);
       if (!c || y + h > H || w > W) {
         c = fit((pages[n] ??= make()), up(Math.max(ctx.canvas.width, w)), up(Math.max(ctx.canvas.height, h)));
@@ -212,7 +228,7 @@ export class Sheets {
       c.beginPath();
       c.rect(x, y, w, h);
       c.clip();
-      c.setTransform(t.a, 0, 0, t.d, t.e + x - left, t.f + y - top);
+      c.setTransform(t.a * k, 0, 0, t.d * k, (t.e - left) * k + x, (t.f - top) * k + y);
       draw(c, g);
       c.restore();
       x += w + GAP;
@@ -246,32 +262,33 @@ export class Sheets {
       c.globalCompositeOperation = "destination-out";
       c.fillRect(0, 0, width, height);
       c.globalCompositeOperation = "lighter";
-      c.drawImage(g.on, ...g.from, w, h, x, y, w, h);
+      c.drawImage(g.on, ...g.from, w * g.k, h * g.k, x, y, w, h);
     }
-    Object.assign(g, { on: c.canvas, from: [x, y] });
+    Object.assign(g, { on: c.canvas, from: [x, y], k: 1 });
   }
-  // Copies an image of marks that stand still to its place (see stills.js).
-  copy(ctx, { on, at }) {
+  // Copies an image of marks that stand still to its place (see stills.js). less is the scale of the picture that it goes to.
+  copy(ctx, { on, at }, less = 1) {
     if (!on) return;
     const { e, f } = ctx.getTransform(),
       [x, y, w, h] = at;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
-    ctx.drawImage(on, 0, 0, w, h, x + e, y + f, w, h);
+    ctx.drawImage(on, 0, 0, w, h, x * less + e, y * less + f, w * less, h * less);
     ctx.restore();
   }
   // Copies a group to its place.
-  put(ctx, { on, from, at: [x, y, w, h], t, blur }, { alpha, shadow }) {
+  put(ctx, { on, from, at: [x, y, w, h], t, blur, k: scale = 1 }, { alpha, shadow }) {
     const now = ctx.getTransform(),
-      k = now.a;
+      k = now.a,
+      less = k / t.a;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = alpha;
     if (shadow) Object.assign(ctx, { shadowColor: shadow.color, shadowBlur: 2 * shadow.blur * k, shadowOffsetX: shadow.x * k, shadowOffsetY: shadow.y * k });
     if (blur > 0.2 && "filter" in ctx) ctx.filter = `blur(${blur * k}px)`;
     // A group that is inside another one goes to the place where that one was drawn.
-    ctx.drawImage(on, ...from, w, h, x + now.e - t.e, y + now.f - t.f, w, h);
+    ctx.drawImage(on, ...from, w * scale, h * scale, (x - t.e) * less + now.e, (y - t.f) * less + now.f, w * less, h * less);
     ctx.restore();
   }
 }

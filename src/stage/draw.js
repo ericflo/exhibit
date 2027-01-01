@@ -3,6 +3,7 @@
 import { around, bounds, corners, covers, cutoff, flatten, framing, leaves, loops, moved, mul, pathOf, rounded, undo, veil } from "../lang/run.js";
 import { bright, css, inkOf, mixc, shade } from "../lang/color.js";
 import { blanks, dressOf, fontOf, halfBox, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
+import { less } from "./sheets.js";
 import { boxOf, touching } from "./touch.js";
 
 export class Camera {
@@ -270,8 +271,9 @@ export const dotOn = (m, unit, small, hot = 1) => Math.max(0.6, unit * 0.0125 * 
 //   shutters  has the film for each open shutter (see shutter.js), and at is the part of the canvas that they are for
 //   close   how far a line may pass from a point that it leaves out
 //   crowds  draws rows of small shapes at once (see crowds.js)
+//   k       how much smaller everything is drawn than on the canvas of the picture, because it will be blurred
 export function drawMarks(ctx, marks, cam, how) {
-  const { theme, unit, hot, snug, frame, boxes, tone, sheets, small = crowd(marks) } = how;
+  const { theme, unit, hot, snug, frame, boxes, tone, sheets, small = crowd(marks), k: scale = 1 } = how;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   const { s } = cam,
@@ -281,7 +283,7 @@ export function drawMarks(ctx, marks, cam, how) {
   const shadow = ({ lift: [x, y, k], alpha }) => ({ x: x * s, y: -y * s, blur: 1.05 * Math.hypot(x, y) * s, color: css(mixc(theme.paper, [0, 0, 0, 1], 0.86), Math.min(1, (shade(theme.paper) < 0.45 ? 0.55 : 0.3) * k * alpha * alpha)) });
   const cast = (at) => {
     // Shadows ignore the transformation of the canvas.
-    const k = how.dpr ?? 1;
+    const k = (how.dpr ?? 1) * scale;
     Object.assign(ctx, at ? { shadowColor: at.color, shadowBlur: 2 * at.blur * k, shadowOffsetX: at.x * k, shadowOffsetY: at.y * k } : { shadowColor: "rgba(0,0,0,0)", shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0 });
   };
   // A circle as a line that ends where it begins
@@ -316,16 +318,20 @@ export function drawMarks(ctx, marks, cam, how) {
   const groups = () => {
     const found = [],
       page = full && sheets.area(ctx, full, null, 0),
-      find = (marks, level, around, paper) => {
+      dense = ctx.getTransform().a,
+      find = (marks, level, around, paper, scale = 1) => {
         for (const m of marks) {
           if (m.m !== "layer" || m.alpha <= 0.002) continue;
           const box = stencils.has(m) ? ALL : whole(m) && !open(m) && room([m]),
             at = open(m) ? around ?? page : whole(m) ? box && sheets.area(ctx, box, around, reach(m)) : around,
             { of, joins } = contents(m),
-            on = within(m, paper);
-          if (whole(m) && at) (found[level] ??= []).push({ m, of, joins, paper: on, at, blur: (m.blur || 0) * s, boxes: [], ...(far(m) && { far: far(m), back: back(m), box }) });
-          if (!whole(m) || at) find(of, whole(m) ? level + 1 : level, at, on);
-          if (at) for (const by of cutters(m)) stencils.add(by), find([by], level + 1, at, paper);
+            on = within(m, paper),
+            blur = (m.blur || 0) * s,
+            // What moves in front of an open shutter is blurred later, when it is on its film.
+            k = scale * (open(m) ? 1 : less(blur * dense * scale));
+          if (whole(m) && at) (found[level] ??= []).push({ m, of, joins, paper: on, at, k, blur, boxes: [], ...(far(m) && { far: far(m), back: back(m), box }) });
+          if (!whole(m) || at) find(of, whole(m) ? level + 1 : level, at, on, k);
+          if (at) for (const by of cutters(m)) stencils.add(by), find([by], level + 1, at, paper, k);
         }
       };
     find(marks, 0, null, how);
@@ -352,7 +358,8 @@ export function drawMarks(ctx, marks, cam, how) {
       };
     if (how.crowds && !boxes) {
       list(marks, how, [0, 0, ctx.canvas.width, ctx.canvas.height], joins);
-      for (const g of found.flat()) list(g.of, g.paper, g.at, (g.joins ??= joinsOf(g.m.of, cam, { ...how, ...g.paper })), cutBy(g.m));
+      // In a group that is drawn much smaller, those would be too large.
+      for (const g of found.flat()) if (g.k > 0.3) list(g.of, g.paper, g.at, (g.joins ??= joinsOf(g.m.of, cam, { ...how, ...g.paper })), cutBy(g.m));
       for (const row of how.crowds(lists, ctx, { cam, unit, close: how.close ?? 0, small, hot })) ready.set(row.first, row);
     }
     // A group that is an image of marks that stand still, and nothing else, doesn't have to be drawn.
@@ -361,10 +368,10 @@ export function drawMarks(ctx, marks, cam, how) {
       if (g.of.length > 1 || x?.m !== "still" || !x.on || g.blur || g.far || open(g.m) || cutters(g.m).length) return false;
       const [x0, y0] = [0, 1].map((i) => Math.max(g.at[i], x.at[i])),
         [x1, y1] = [0, 1].map((i) => Math.min(g.at[i] + g.at[i + 2], x.at[i] + x.at[i + 2]));
-      return Object.assign(g, { on: x.on, from: [x0 - x.at[0], y0 - x.at[1]], at: [x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0)], t: ctx.getTransform() });
+      return Object.assign(g, { on: x.on, from: [x0 - x.at[0], y0 - x.at[1]], at: [x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0)], t: ctx.getTransform(), k: 1 });
     };
     for (let i = found.length; i-- > 0; ) {
-      sheets.lay(i, ctx, found[i].filter((g) => !image(g)), (c, g) => fill(c, g.m, { ...g.paper, ready, joins: g.joins, boxes: boxes && g.boxes }));
+      sheets.lay(i, ctx, found[i].filter((g) => !image(g)), (c, g) => fill(c, g.m, { ...g.paper, k: g.k, ready, joins: g.joins, boxes: boxes && g.boxes }));
       for (const g of found[i]) if (open(g.m)) sheets.expose(page, g, ...how.shutters.expose(g.m));
     }
     return ready;
@@ -420,7 +427,7 @@ export function drawMarks(ctx, marks, cam, how) {
       continue;
     }
     if (m.m === "still" || m.m === "ground") {
-      m.m === "still" ? sheets.copy(ctx, m) : how.ground(ctx, { ...how, joins: undefined });
+      m.m === "still" ? sheets.copy(ctx, m, scale) : how.ground(ctx, { ...how, joins: undefined });
       continue;
     }
     const pattern = m.paint && tone?.(ctx, m.paint, theme, !!m.masks, how.beyond ?? 0, m);
