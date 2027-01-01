@@ -1,24 +1,24 @@
 {
- "stamp": "3efbd22cd64848e5a47e821483e440e9f7897a3d6826926bceb440c8f18e52c1",
+ "stamp": "e59e7296896738c9a1e4b0729d93e816937e18d92a407ec2e6d03a690c9a706a",
  "sound": {"sha256":"6c9b81f75762ba21df816c5f706d71743fbd1892c5c2829eef07c9c83d67ff18","bytes":4834454},
  "size": [1080,1350],
  "total": 299.5,
- "lines": 1897,
+ "lines": 1969,
  "poster": {"at":295.4,"colors":["#b9d9d7","#2a231d"],"button":{"at":0.93,"on":"ink"}},
- "flash": 0.21,
+ "flash": 0.2,
  "scenes": [
   {
    "title": "Breakfast",
    "from": 0,
    "to": 5.5,
-   "still": 2.4,
+   "still": 1.6,
    "said": [[0.13,"My cat knocked the hash browns off the table,"],[2.87,"and looked me dead in the eye."]]
   },
   {
    "title": "Nine tags",
    "from": 5.5,
    "to": 18.16,
-   "still": 14.79,
+   "still": 12.3,
    "said": [
     [5.76,"I gave that sentence to an AI that reads things"],
     [8.75,"and tags what's in them,"],
@@ -161,16 +161,22 @@
   {
    "title": "The first frame",
    "from": 113.42,
-   "to": 123.5,
-   "still": 121.12,
+   "to": 121.22,
+   "still": 119.33,
    "said": [
     [113.61,"We also gave it the first frame of this video,"],
     [116.31,"and it tagged cats,"],
     [117.7,"the color black,"],
     [118.77,"sitting,"],
-    [119.53,"and cookies."],
-    [121.5,"Those are hash browns."]
+    [119.53,"and cookies."]
    ]
+  },
+  {
+   "title": "Those are hash browns",
+   "from": 121.22,
+   "to": 123.5,
+   "still": 123.4,
+   "said": [[121.5,"Those are hash browns."]]
   },
   {
    "title": "The same tags",
@@ -257,16 +263,27 @@
   {
    "title": "Only 4,096 tags",
    "from": 186.56,
-   "to": 202,
-   "still": 198.64,
+   "to": 190.99,
+   "still": 189.14,
+   "said": [[186.78,"When they tried it with only four thousand tags,"],[189.34,"some ideas had to share,"]]
+  },
+  {
+   "title": "One tag for three ideas",
+   "from": 190.99,
+   "to": 198.74,
+   "still": 195.58,
    "said": [
-    [186.78,"When they tried it with only four thousand tags,"],
-    [189.34,"some ideas had to share,"],
     [191.1,"so the same tag went on Kafka's Metamorphosis,"],
     [194.1,"electrical transformers,"],
-    [195.78,"and “Are Autobots stronger than Decepticons?”"],
-    [199,"With more tags, each of those got its own."]
+    [195.78,"and “Are Autobots stronger than Decepticons?”"]
    ]
+  },
+  {
+   "title": "More tags",
+   "from": 198.74,
+   "to": 202,
+   "still": 201.9,
+   "said": [[199,"With more tags, each of those got its own."]]
   },
   {
    "title": "No names yet",
@@ -311,7 +328,7 @@
    "title": "The Moon landing",
    "from": 240,
    "to": 251.7,
-   "still": 246.32,
+   "still": 247.76,
    "said": [
     [240.28,"The AI still gets things wrong."],
     [242.97,"We gave it the words Houston radioed back after the Moon landing."]
@@ -378,7 +395,7 @@
     [290.5,"and it came back with the tag for hash browns."]
    ]
   },
-  {"title":"A fresh plate","from":293.07,"to":298.3,"still":298.2,"said":[]}
+  {"title":"A fresh plate","from":293.07,"to":298.67,"still":296.97,"said":[]}
  ],
  "claims": [
   {
@@ -436,7 +453,7 @@
    "say": "proved"
   },
   {
-   "claim": "2 * found == 30",
+   "claim": "2 * recognized == 30",
    "note": "with the name “hash browns,” the model finds half of the 30 texts that have the tag",
    "status": "proved",
    "say": "proved"
@@ -474,7 +491,7 @@
   [0,299.6,2],
   [0,299.6,3],
   [0,299.6,"plate.webp",1404,2496],
-  [8.89,293.6,4],
+  [8.99,293.6,4],
   [18.09,293.6,5],
   [18.09,293.6,"places.png",140,2230],
   [36.3,41.81,6],
@@ -482,7 +499,7 @@
   [103.99,135.3,"milkmaid-whole.webp",740,830],
   [103.99,135.3,"milkmaid.webp",960,1136],
   [103.99,135.3,"milkmaid-details.webp",1560,1106],
-  [103.99,116.5,8],
+  [103.99,116.6,8],
   [113.39,124.1,"first-frame.webp",620,1102],
   [135.19,162.1,9],
   [135.19,162.1,10],
