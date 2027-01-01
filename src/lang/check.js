@@ -1535,7 +1535,10 @@ export class Compiler {
       out.lines.push(S.gl ? `if (!(${this.js(test)})) continue;` : `if (!${this.js(test)}) continue;`);
     }
     this.turning = (this.turning ?? 0) + 1;
+    const { growing } = this;
+    this.growing = dyn; // whether its list can change
     const result = body(inner);
+    this.growing = growing;
     this.turning--;
     let keyed = false;
     if (!S.gl) keyed = result?.keyed;

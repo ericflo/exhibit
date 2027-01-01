@@ -279,7 +279,7 @@ film {
 card(k) = { t = 0s..; "{t as 0.0}".at(150(k - 3), 0) }`,
     // The clocks on the cards, and how large they are
     cards = (f, t) => all(f.look(t)).filter((m) => m.m === "text" && m.alpha > 0).map((m) => [m.s, +m.size.toFixed(1)]);
-  for (const list of ["{ for k in 1..n { card(k) by pop } }", "card(k) for k in 1..n by pop every 0s", "{ card(k) by pop if k <= n for k in 1..5 }"]) {
+  for (const list of ["{ for k in 1..n { card(k) by pop } }", "card(k) for k in 1..n by pop", "card(k) for k in 1..n by pop every 0s", "{ card(k) by pop if k <= n for k in 1..5 }"]) {
     const f = film(src(list)),
       [a, b] = ["start", "one"].map((w) => f.word(w) - LEAD),
       full = cards(f, 1)[0][1];
@@ -298,6 +298,22 @@ card(k) = { t = 0s..; "{t as 0.0}".at(150(k - 3), 0) }`,
     assert.ok(last[4][1] < 0.95 * full && last.slice(0, 4).every(([, size]) => size === full), list);
     assert.ok(Math.abs(parseFloat(last[2][0]) - (b + 0.04 - a)) < 0.1, `${list}: ${last}`);
   }
+});
+test("what was in a list when its line came doesn't come again on its own", () => {
+  const sizes = (f, t) => seen(f.look(t)).filter((m) => m.m === "circle").map((m) => +m.r.toFixed(2)),
+    f = film(`frame(20, 10)
+swell(p, k) = p.scale(k)
+film {
+  "One two three four five six seven."
+    circle(1).at(3k, 0) for k in 1..n by swell on "four" in 0.5s
+    n = 1..3 by 1 on "one" in 0.1s
+  "And eight."
+    n = 4
+}`),
+    at = f.word("four") - LEAD;
+  assert.deepEqual(sizes(f, at + 0.25), [0.5, 0.5, 0.5]);
+  assert.deepEqual(sizes(f, at + 0.6), [1, 1, 1]);
+  assert.deepEqual(sizes(f, f.start(1) + ARRIVE + 0.25), [1, 1, 1, 0.5]);
 });
 test("with every, those that come together come one after the other", () => {
   const f = film(`frame(900, 200)

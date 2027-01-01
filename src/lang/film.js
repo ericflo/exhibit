@@ -351,6 +351,7 @@ P.x_cue = function (n, S) {
     if (n.how || n.takes || n.every || n.cue.wait || n.cue.shift) this.fail(at, "This picture leaves with its scene, so it has no motion or time of its own.", "How a scene changes is written in front of it: film by wipe { … }, or scene \"Two\" by wipe { … }.");
     return this.ev(n.a, S);
   }
+  if (n.joins && !this.growing) return this.ev(n.a, S);
   // What has a condition comes when that becomes true.
   if (n.a.k === "if" && n.a.no?.none && !n.goes) return this.ev({ ...n.a, yes: { ...n, a: n.a.yes } }, S);
   // In dot(k) for k in 1..5 on "two" + 0.1s * k, the time depends on the item, so each item comes on its own.
@@ -390,15 +391,18 @@ P.x_cue = function (n, S) {
       next = n.cue.next ? `next: true, ${T.subject?.place ? `of: [${T.subject.place}], ` : ""}` : "";
     return this.val(p.t, `R.leave(() => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, ${n.id}, { ${next}${later(n.cue.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${this.manner(n, S, p.t)}})`, true);
   }
-  const out = { lines: [] },
-    subject = called(n.a),
+  // What joins a loop later comes in the same way, at its own moment.
+  const joining = (a) => (a.k === "tint" ? { ...a, a: joining(a.a) } : a.k === "for" ? { ...a, body: { ...n, a: a.body, cue: null, wait: null, joins: true } } : a),
+    a = n.how && !n.every && !n.joins ? joining(n.a) : n.a,
+    out = { lines: [] },
+    subject = called(a),
     T = this.scope(S, S, { out, subject }),
-    p = this.toPic(this.settle(this.ev(n.a, T), n.a, T), n.a, T),
+    p = this.toPic(this.settle(this.ev(a, T), a, T), a, T),
     // A thing that was in the picture before doesn't come again, so it is known by the function that draws it and its name.
     of = !n.cue && T.subject?.place && `of: [${T.subject.place}], `;
   return this.val(
     p.t,
-    `R.come(${n.id}, () => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, { ${n.cue ? "cue: true, " : ""}${of || ""}${later(n.wait && time(n.wait), n.cue?.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${this.manner(n, S, p.t)}})`,
+    `R.come(${n.id}, () => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, { ${n.cue ? "cue: true, " : ""}${n.joins ? "joins: true, " : ""}${of || ""}${later(n.wait && time(n.wait), n.cue?.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${this.manner(n, S, p.t)}})`,
     true,
   );
 };
@@ -592,8 +596,8 @@ export function fitted(film, { lines, shots, ...rest }) {
     }
   }
   if (n !== said.length) return null;
-  // A pause can be a line of its own in the recording. Otherwise it begins after the last word before it, and several pauses
-  // share the silence.
+  // A pause can be a line of its own in the recording. Otherwise it begins after the last word before it. Several pauses share
+  // the silence.
   const starts = [],
     fixed = new Set();
   film.shots.forEach((s, i) => {
@@ -604,13 +608,13 @@ export function fitted(film, { lines, shots, ...rest }) {
     while (film.shots[j]?.silent) j++;
     const lines = still[at],
       to = !said[at] ? t : at || lines ? said[at].from : said[at].a - LEAD,
-      from = at ? said[at - 1].b + Math.min(BREATH, (to - said[at - 1].b) / 2) : 0,
-      long = [film.shots[i - 1]?.pause ?? 0, ...film.shots.slice(i, j).map((x) => x.pause ?? 1)],
+      from = lines ? lines[0] : at ? said[at - 1].b + Math.min(BREATH, (to - said[at - 1].b) / 2) : 0,
+      long = [lines ? 0 : (film.shots[i - 1]?.pause ?? 0), ...film.shots.slice(i, j).map((x) => x.pause ?? 1)],
       all = long.reduce((a, b) => a + b);
     for (let k = i, sum = 0; k < j; k++) {
       sum += long[k - i];
-      if (lines?.length === j - i) (starts[k] = lines[k - i]), fixed.add(k);
-      else starts[k] = from + ((to - from) * sum) / all;
+      starts[k] = lines?.length === j - i ? lines[k - i] : from + ((to - from) * sum) / all;
+      if (lines) fixed.add(k);
     }
     if (j < film.shots.length) starts[j] = to;
   });

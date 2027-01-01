@@ -1532,8 +1532,8 @@ export class Runtime {
   }
   // A picture that comes: at a word, or with what it is in. how is a function that draws it on the way, and with every, its
   // parts come one after the other. make draws the picture itself. What moves in it starts to move when it comes.
-  // of: the function that draws it, by which it is known
-  come(id, make, { cue, of, wait = 0, every = 0, turn, ...own }) {
+  // of: the function that draws it, by which it is known. joins: it is an item of a loop that comes by this motion
+  come(id, make, { cue, of, wait = 0, every = 0, turn, joins, ...own }) {
     let { how, soft, takes = ENTER } = this.manner(own, 0);
     const { plan, within } = this,
       key = !cue && `${of ? this.placed(...of) : `${id}|${this.site}`}|${this.k}`,
@@ -1542,16 +1542,20 @@ export class Runtime {
       nth = (from) => ((n) => (counts.set(from, n + 1), n))(counts.get(from) ?? 0);
     // What comes by cut doesn't wait until the old picture has left.
     if (within && !cue && !takes) this.within = { ...within, start: max(0, within.start - ARRIVE), anew: max(0, within.anew - ARRIVE) };
+    const { birth, delay, onset } = this;
+    if (joins) this.birth = null;
     const from = cue ? plan?.enters.get(id) : plan ? this.born(key) : 0;
-    if (from == null) return make();
+    this.birth = birth;
+    // What was in the loop when it came doesn't come on its own.
+    if (from == null || (joins && from <= onset)) return make();
     if (turn) wait += turn[1] * nth(from);
     const start = from + (this.birth == null ? this.delay : 0) + wait,
-      past = (plan ? this.now % plan.total : this.now) - start,
-      { birth, delay } = this;
-    if (cue || wait || !of) this.birth = start;
+      past = (plan ? this.now % plan.total : this.now) - start;
+    if (cue || wait || joins || !of) this.birth = start;
     this.delay = 0;
+    this.onset = start;
     const a = make();
-    Object.assign(this, { birth, delay });
+    Object.assign(this, { birth, delay, onset });
     if (!own.how && takes && isGround(a)) how = null;
     const at = (p, late) => {
         const t = takes ? min(1, max(0, (past - late) / takes)) : +(past >= late),

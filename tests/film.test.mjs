@@ -113,6 +113,8 @@ test("a pause takes its time from the silence of a recording", () => {
   // A line of the recording without words is a pause that begins there.
   const tape = { lines: [TAPE.lines[0], "", TAPE.lines[1]], shots: [TAPE.shots[0], { words: [], dur: 2 }, TAPE.shots[1]] };
   assert.deepEqual(times('"One two three."\ncircle(1)\npause 9s\nring(1)\n"And then four."', tape), [[3, 3.5], [0, 2], [3, 3.5]]);
+  // Several pauses share it, and the first of them begins there as well.
+  assert.deepEqual(times('"One two three."\ncircle(1)\npause 0.5s\nring(1)\npause 1.5s\nring(2)\n"And then four."', tape), [[3, 3.5], [0, 0.5], [0, 1.5], [3, 3.5]]);
   assert.deepEqual(times('"One two three."\ncircle(1)\n"And then four."', tape), [[3, 5.5], [3, 3.5]]);
 });
 test("a recording gets the pauses of a film", () => {
