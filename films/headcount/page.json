@@ -1,9 +1,9 @@
 {
- "stamp": "034bcc56a66aa26efac01469b4e289ca2f075773a30823033ab546b43b2b4fa6",
+ "stamp": "e88d2494291426446fedcdf4f79a6995c279a05e960ca828c7a10a31bfd1f2b2",
  "sound": {"sha256":"a15bb2b033e13ebf9b1a40dc2edc5feb2152e9cfbf6bf390f1189ba1ecf2174a","bytes":4638974},
  "size": [1080,1350],
  "total": 286.5,
- "lines": 1203,
+ "lines": 1266,
  "poster": {"at":9,"colors":["#3a3c41","#f6f1e8"],"button":{"at":0.89,"on":"ink"}},
  "flash": 0.2,
  "scenes": [
@@ -22,7 +22,7 @@
    "title": "The solver",
    "from": 11.21,
    "to": 33,
-   "still": 27.47,
+   "still": 32.7,
    "said": [
     [11.49,"In three hours, they'd written a program that works out hard logic problems."],
     [16.45,"It's called a solver,"],
@@ -60,7 +60,7 @@
    "title": "The job",
    "from": 52.24,
    "to": 60.36,
-   "still": 56.99,
+   "still": 59.8,
    "said": [
     [52.5,"All five got the same job:"],
     [54.48,"write their own version of FFmpeg,"],
@@ -71,7 +71,7 @@
    "title": "What they could use",
    "from": 60.36,
    "to": 66.3,
-   "still": 63.64,
+   "still": 66,
    "said": [
     [60.64,"The agents could run the original and read its manual,"],
     [63.85,"but they couldn't see its code or go online."]
@@ -81,7 +81,7 @@
    "title": "The results",
    "from": 66.3,
    "to": 104.5,
-   "still": 95.39,
+   "still": 101.8,
    "said": [
     [66.48,"Then each version was checked with about three thousand tests"],
     [70.25,"that the agents had never seen."],
@@ -147,7 +147,7 @@
    "title": "Seventy-five minutes",
    "from": 152.23,
    "to": 166.87,
-   "still": 164.14,
+   "still": 166.6,
    "said": [
     [152.5,"On all five, the self-managing team passed more tests in 75 minutes"],
     [157.55,"than the single agent did in 24 hours."],
@@ -288,6 +288,12 @@
    "note": "the self-managing team costs less than one agent and than the team with a lead",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "old == 484",
+   "note": "agents of the fixed team read an old entry 484 times",
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "scored[k] > winner[k] for k in 1..5",
