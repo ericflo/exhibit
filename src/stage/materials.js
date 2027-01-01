@@ -3,7 +3,7 @@
 // about as long for a small picture as for a large one. So the pictures for all shapes of a frame are made next to each other, and
 // copied together to one image, a sheet.
 import { mul, undo } from "../lang/run.js";
-import { look } from "./looks.js";
+import { named } from "./looks.js";
 import { Painting } from "./painter.js";
 
 const KEEP = 90, // how many frames a picture is kept when it isn't used
@@ -162,7 +162,7 @@ export class Materials {
       { flows } = p,
       // Boxes that differ by a small part of a pixel are the same.
       at = box.map((v) => Math.round(64 * v * scale)),
-      content = flows ? NaN : [by.shader, mask ? 1 : 0, ...at, ...[...(by.warp ?? []), ...(by.lens ?? []), ...(by.globe ? Object.values(by.globe).flat() : [])].map(Math.fround), R.epoch, R.theme.ink, R.theme.paper, ...by.u.map((v) => (v?.m ? look(v, R.photos).key : named(v)))].join(),
+      content = flows ? NaN : [by.shader, mask ? 1 : 0, ...at, ...[...(by.warp ?? []), ...(by.lens ?? []), ...(by.globe ? Object.values(by.globe).flat() : [])].map(Math.fround), R.epoch, R.theme.ink, R.theme.paper, ...by.u.map((v) => named(v, R.photos))].join(),
       { moves, stays } = this.eager ? {} : this.moves(id, content),
       twice = p.fine ? 2 : 1,
       // The size of the picture in pixels, for a share of its full size
@@ -252,16 +252,6 @@ function stretch([a, b, c, d]) {
   const s = a * a + b * b + c * c + d * d,
     t = a * d - b * c;
   return Math.sqrt((s + Math.sqrt(Math.max(0, s * s - 4 * t * t))) / 2);
-}
-// A short name for a value. That of a list is computed from its numbers. The GPU gets 32 bits of each number, so numbers
-// that differ after that are the same.
-const rough = (x) => (typeof x === "number" ? Math.fround(x) : Array.isArray(x) ? x.map(rough) : x);
-function named(v) {
-  if (!v?.data) return String(rough(v));
-  if (v.name) return v.name;
-  let h = v.n;
-  for (const x of new Uint32Array(v.data.buffer)) h = Math.imul(h ^ x, 16777619);
-  return (v.name = `${v.n}:${h}`);
 }
 function around([x0, y0, x1, y1], m) {
   const all = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]),

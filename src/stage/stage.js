@@ -465,7 +465,7 @@ export class Stage {
   }
   // The materials of the program
   stuff() {
-    this.materials ??= new Materials(this.program, gpu(), copied, (pic, density) => this.reads(pic, density), drop, !!this.needs);
+    this.materials ??= new Materials(this.program, gpu(), copied, (...a) => this.reads(...a), drop, !!this.needs);
     this.materials.eager = !!this.eager;
     return this.materials;
   }
@@ -514,10 +514,10 @@ export class Stage {
         this.again();
       }));
   }
-  // A picture that a shader reads, as an image
-  reads(pic, density) {
+  // A picture that a shader reads, as an image. theme has the colors of the paper that it is on.
+  reads(pic, density, theme) {
     const { R } = this.program;
-    return drawn(pic, density, { theme: this.look ?? this.theme, tone: (...a) => this.tone(...a), tones: (...a) => this.tones(...a), sheets, photos: this.photos, unit: R.sheet && Math.min(...R.sheet) }, (w, h) => {
+    return drawn(pic, density, { theme, tone: (...a) => this.tone(...a), tones: (...a) => this.tones(...a), sheets, photos: this.photos, unit: R.sheet && Math.min(...R.sheet) }, (w, h) => {
       const c = document.createElement("canvas");
       (c.width = w), (c.height = h);
       return c.getContext("2d");
@@ -686,7 +686,7 @@ export class Stage {
   }
   brush(m) {
     let p = this.paintings.get(m.i);
-    if (!p) this.paintings.set(m.i, (p = new Painting(this.program, m.shader, gpu(), (pic, density) => this.reads(pic, density))));
+    if (!p) this.paintings.set(m.i, (p = new Painting(this.program, m.shader, gpu(), (...a) => this.reads(...a))));
     return p;
   }
   blit(m, dt) {
@@ -698,7 +698,7 @@ export class Stage {
     const w = Math.max(16, Math.round(this.w * s)),
       h = Math.max(16, Math.round(this.h * s));
     const mark = m.cam ? this.aim(m) : m;
-    const from = p.render(mark, this.R, w, h, dt, { jitter: m.cam ? [-this.lean[0] * w, -this.lean[1] * h] : [0, 0], dense: Math.max(1, s / (this.dpr * this.quality)) });
+    const from = p.render(mark, this.R, w, h, dt, { jitter: m.cam ? [-this.lean[0] * w, -this.lean[1] * h] : [0, 0], dense: Math.max(1, s / (this.dpr * this.quality)), on: this.look });
     this.ctx.imageSmoothingQuality = "high";
     this.ctx.globalAlpha = m.alpha;
     this.ctx.drawImage(from, 0, from.height - h, w, h, 0, 0, this.w, this.h);

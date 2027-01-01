@@ -105,7 +105,7 @@ export class Painter {
       const own = values[i],
         v = Array.isArray(own) || own?.mix ? inkOf(own, R.theme) : own; // a color can depend on the paper, also between two pictures
       if (type === "pic") {
-        const x = pictures?.get(name)?.image ?? (this.blank ??= { ...this.texture(1, 1, { data: new Float32Array([1, 1, 1, 1]) }), place: [0, 0, 1, 1] });
+        const x = pictures?.get(name) ?? (this.blank ??= { ...this.texture(1, 1, { data: new Float32Array([1, 1, 1, 1]) }), place: [0, 0, 1, 1] });
         this.set(p, name + "at", "vec4", x.place);
         this.set(p, name + "sharp", "bool", x.sharp);
         return this.bind(p, name, x);
@@ -189,11 +189,12 @@ function detail(shader) {
 
 // A paint or view on one stage, with its shaders and its fields.
 export class Painting {
-  // draw(look, density) draws a picture that the shader reads as an image (see looks.js).
+  // draw(look, density, theme) draws a picture that the shader reads as an image (see looks.js).
   constructor(program, id, painter, draw) {
     this.g = painter;
     this.draw = draw;
-    this.pictures = new Map();
+    this.pictures = new Map(); // the images that the shader reads now, by their names in it
+    this.drawn = []; // and all that were needed lately, each with the key of its picture, its density, and the frame (at)
     this.program = program;
     this.shader = program.shaders[id];
     this.main = this.g.link(paintSource(this.shader));
@@ -266,11 +267,11 @@ export class Painting {
     return [0, 1, 2, 3].map((c) => (px[c] * (1 - a) + px[4 + c] * a) * (1 - b) + (px[8 + c] * (1 - a) + px[12 + c] * a) * b);
   }
   // Draws the picture and leaves it with the engine, where the caller can copy it. corner is where it is on the canvas, and
-  // timed is false if nobody needs to know how long it takes.
-  render(mark, R, w, h, dt, { jitter, dense, timed = true, ...more } = {}) {
+  // timed is false if nobody needs to know how long it takes. on are the colors of the paper that it is on.
+  render(mark, R, w, h, dt, { jitter, dense, timed = true, on, ...more } = {}) {
     const { g, shader } = this,
       how = { seed: R.frameNo, clear: shader.sheer, ...more };
-    this.prepare(mark, R, w, h, dense);
+    this.prepare(mark, R, w, h, dense, on);
     const work = () => {
       this.flow(mark, R, w / h, dt);
       if (shader.skin && !mark.lens) return this.look(mark, R, g.screen(w, h, how.corner), jitter, dense, how), g.shown(w, h);
@@ -300,33 +301,40 @@ export class Painting {
       if (ms >= 5 || 16 * n >= w * h) return { rate: Math.max(0, ms - rest) / (a * b), most: ms < 5 ? 16 * a * b : Infinity };
     }
   }
-  // Draws the pictures that the shader reads. One that hasn't changed is kept. If a fill in such a picture has the same
-  // shader, drawing it uses this painting and its pictures too. So all are drawn before the first one is put in place.
+  // Draws the pictures that the shader reads. One that hasn't changed is kept, and if shapes of different sizes need it in the
+  // same frame, it is kept with each of their densities. If a fill in such a picture has the same shader, drawing it uses this
+  // painting and its pictures too. So all are drawn before the first one is put in place.
   // A fill with edges is computed at twice the resolution, and so are the pictures that it reads. But the pictures that
   // those read stay as they are, because otherwise the fifth one would have 32 times as many pixels in each row.
-  prepare(mark, R, w, h, dense = 1) {
+  prepare(mark, R, w, h, dense = 1, on = R.theme) {
     const { g } = this,
       q = undo(mark.move),
       density = ((mark.grain ?? 1) * Math.min(w, h)) / 2 / Math.hypot(q[0], q[1]) / (g.inside ? dense : 1),
-      pics = this.shader.uniforms.flatMap(({ name, type }, i) => (type === "pic" ? { name, pic: look(mark.u[i], R.photos) } : [])),
+      pics = this.shader.uniforms.flatMap(({ name, type }, i) => {
+        if (type !== "pic") return [];
+        const pic = look(mark.u[i], R.photos);
+        return { name, pic, key: [pic.key, on.ink, on.paper].join("/") };
+      }),
       made = new Map(),
-      missing = ({ name, pic }) => {
-        const had = this.pictures.get(name);
-        return !made.has(name) && !(had?.key === pic.key && had.density > 0.99 * density && had.density < 2 * density);
+      kept = ({ key }) => {
+        const found = this.drawn.find((x) => x.key === key && x.density > 0.99 * density && x.density < 2 * density);
+        if (found) found.at = R.frameNo;
+        return found;
       };
     g.inside++;
     try {
-      for (let x; (x = pics.find(missing)); ) made.set(x.name, this.draw(x.pic, density));
+      for (let x; (x = pics.find((x) => !made.has(x.key) && !kept(x))); ) made.set(x.key, this.draw(x.pic, density, on));
     } finally {
       g.inside--;
     }
-    for (const { name, pic } of pics) {
-      if (!made.has(name)) continue;
-      const now = made.get(name),
-        old = this.pictures.get(name)?.image;
-      this.pictures.set(name, { key: pic.key, density, image: now && { ...this.g.image(now, old), place: now.place, sharp: now.sharp } });
-      if (!now && old) this.g.free(old);
+    for (const [key, now] of made) {
+      // The memory of one that wasn't needed in the last frame is used again.
+      const i = this.drawn.findIndex((x) => x.at < R.frameNo - 1),
+        old = i < 0 ? null : this.drawn.splice(i, 1)[0].image;
+      this.drawn.push({ key, density, at: R.frameNo, image: now && { ...g.image(now, old), place: now.place, sharp: now.sharp } });
+      if (!now && old) g.free(old);
     }
+    for (const x of pics) this.pictures.set(x.name, kept(x).image);
   }
   // Runs the shader once for each pixel, at a position inside it that jitter shifts. If the picture is made smaller
   // afterwards, dense of these pixels are one of the screen. With show, the picture is finished after that (see finish).
@@ -351,8 +359,9 @@ export class Painting {
   dispose() {
     for (const f of this.fields) if (f.a) this.g.free(f.a), this.g.free(f.b);
     for (const t of this.lists.values()) this.g.free(t);
-    for (const { image } of this.pictures.values()) if (image) this.g.free(image);
+    for (const { image } of this.drawn) if (image) this.g.free(image);
     this.lists.clear();
     this.pictures.clear();
+    this.drawn.length = 0;
   }
 }

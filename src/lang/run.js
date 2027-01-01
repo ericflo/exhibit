@@ -4016,7 +4016,7 @@ const halfway = (a, b, k) => {
   return k < 0.5 ? a : b;
 };
 // Whether two marks look the same, whatever has drawn them. In a change most things stay as they are, and those need no new marks.
-const WHENCE = new Set(["w", "called", "maker", "kin", "came", "heard", "own", "gone"]);
+export const WHENCE = new Set(["w", "called", "maker", "kin", "came", "heard", "own", "gone"]);
 function alike(a, b) {
   if (a === b) return true;
   let more = 0;

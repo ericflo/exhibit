@@ -1,16 +1,16 @@
 // Draws a picture as an image, so that a shader can read its colors (see sample in std.js).
-import { ID, room } from "../lang/run.js";
+import { ID, room, WHENCE } from "../lang/run.js";
 import { sight } from "../lang/space.js";
 import { Camera, drawMarks } from "./draw.js";
 
 const MOST = 4096;
-// The marks of a picture that can be read. key changes whenever the picture does.
+// The marks of a picture that can be read. Pictures with the same key look the same.
 const known = new WeakMap();
 export function look(pic, photos) {
   let found = known.get(pic);
   if (!found || found.photos !== (photos?.count ?? 0)) {
     const marks = sight(pic, new Camera()).marks.filter((m) => !["gpu", "sound", "frame", "paper", "spot"].includes(m.m));
-    known.set(pic, (found = { marks, photos: photos?.count ?? 0, key: hash(JSON.stringify(marks)) + "/" + (photos?.count ?? 0) }));
+    known.set(pic, (found = { marks, photos: photos?.count ?? 0, key: `${nameOf(marks, photos)}/${photos?.count ?? 0}` }));
   }
   return found;
 }
@@ -41,8 +41,36 @@ export function drawn({ marks }, density, { theme, tone, tones, sheets, photos, 
   drawMarks(ctx, marks, cam, { theme, sheets, unit: (unit ?? Math.min(x1 - x0, y1 - y0)) * k, dpr: 1, tone: (ctx, ...of) => tone(ctx, of, eye), tones: tones && ((all) => tones(all, eye)) });
   return { image: ctx.canvas ?? ctx, w, h, place: [x0, y1, k / w, -k / h] };
 }
-function hash(s) {
+// A short name for an input of a shader. That of a list is computed from its numbers. The GPU gets 32 bits of each number, so
+// numbers that differ after that are the same.
+export function named(v, photos) {
+  if (v?.m) return look(v, photos).key;
+  if (v?.data) return (v.name ??= `${v.n}:${mixed(new Uint32Array(v.data.buffer))}`);
+  return String(rough(v));
+}
+const rough = (x) => (typeof x === "number" ? Math.fround(x) : Array.isArray(x) ? x.map(rough) : x && typeof x === "object" ? JSON.stringify(x) : x);
+// The same for everything that can be seen of marks. Which part of the program has drawn them doesn't matter.
+const UNSEEN = new Set([...WHENCE, "i", "k"]),
+  number = new Float64Array(1),
+  halves = new Int32Array(number.buffer);
+function nameOf(marks, photos) {
+  const words = [],
+    add = (x) => {
+      if (typeof x === "number") (number[0] = x), words.push(halves[0], halves[1]);
+      else if (typeof x === "string") for (let i = 0; i < x.length; i++) words.push(x.charCodeAt(i));
+      else if (!x || typeof x !== "object") words.push(x ? 1 : 0);
+      else if (Array.isArray(x)) words.push(x.length), x.forEach(add);
+      else {
+        for (const k in x) if (!(typeof x.m === "string" && UNSEEN.has(k))) add(k), add(k === "u" ? x.u?.map((v) => named(v, photos)) : x[k]);
+        words.push(-1);
+      }
+    };
+  add(marks);
+  return `${words.length}:${mixed(words)}`;
+}
+// One number for many with 32 bits. Without the second step, two changed signs would cancel each other.
+function mixed(words) {
   let h = 0;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return `${s.length}:${h}`;
+  for (let i = 0; i < words.length; i++) (h = Math.imul(h ^ words[i], 16777619)), (h ^= h >>> 15);
+  return h;
 }

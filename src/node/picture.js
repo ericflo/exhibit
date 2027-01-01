@@ -44,7 +44,7 @@ export function picture(program, { width = 960, height: full = 540, at = 0, set 
   const stage = Object.create(Stage.prototype);
   Object.assign(stage, { theme, pad: 0.08, scale: 1, quality: 1, w: width, h: height, dpr: 1, program, paintings: new Map(), words: new Map(), cam: new stage.constructor.Camera(), box: null, shutters: new Shutters() });
   // The colors of materials, as patterns
-  stage.reads = (pic, density) => drawn(pic, density, { theme: stage.look ?? theme, tone: stage.tone, sheets, photos: program.R.photos, unit: program.R.sheet && Math.min(...program.R.sheet) }, (w, h) => new Canvas(w, h, null));
+  stage.reads = (pic, density, theme) => drawn(pic, density, { theme, tone: stage.tone, sheets, photos: program.R.photos, unit: program.R.sheet && Math.min(...program.R.sheet) }, (w, h) => new Canvas(w, h, null));
   stage.tone = (ctx, [by, theme, mask, beyond], { cam, see } = { cam: stage.cam, see: stage.view ? stage.view.box : [...stage.cam.from(0, height), ...stage.cam.from(width, 0)] }) => {
     const photo = by.image && program.R.photos.get(by.image);
     if (!photo) stage.materials ??= Object.assign(new Materials(program, painter(), upright, stage.reads), { eager: true });
@@ -156,7 +156,7 @@ function paint(program, stage, { width, height, theme, back, paper, svg, full, s
   if (gpu) {
     const p = painting(program, stage, gpu),
       k = Math.max(1, Math.floor(stage.sharpest(p)));
-    const light = p.render(gpu, program.R, width * k, height * k, 0, { dense: k });
+    const light = p.render(gpu, program.R, width * k, height * k, 0, { dense: k, on: stage.look });
     const c = svg ? new Canvas(width, height, back) : canvas;
     c.lay(light, k, gpu.alpha);
     if (svg) canvas.image(png(width, height, c.bytes()), height);
