@@ -213,6 +213,11 @@ export function captions(plan, most, rows) {
   };
   for (const shot of plan.shots) {
     if (shot.scene !== scene) flush(), (scene = shot.scene);
+    // What the picture shows itself isn't there twice.
+    if (shot.quoted) {
+      flush();
+      continue;
+    }
     const marked = lines(shot),
       set = marked.some((x) => x.cut || x.fresh);
     for (const x of marked) {

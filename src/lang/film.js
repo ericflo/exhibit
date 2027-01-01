@@ -116,7 +116,7 @@ P.x_film = function (n, S) {
       used.push([log, film.shots.length]);
       for (const x of shot.rests) this.number(x, T, TIME);
       const to = Math.max(shot.say.e, ...[...shot.shown, ...below].map((x) => x.e));
-      film.shots.push({ say: { raw: shot.say.raw, span: [shot.say.s, shot.say.e] }, span: [shot.say.s, to], rests: shot.rests, silent: !!shot.silent, dials: [], shows: !!pic, turns, scene: film.scenes.length });
+      film.shots.push({ say: { raw: shot.say.raw, span: [shot.say.s, shot.say.e] }, span: [shot.say.s, to], rests: shot.rests, silent: !!shot.silent, ...(shot.quote?.all && !knows(T, "said") && { quoted: true }), dials: [], shows: !!pic, turns, scene: film.scenes.length });
       const known = shot.say.fixed?.some((x) => x !== "null") ? `known: [${shot.say.fixed.join(", ")}], ` : "";
       // A line that stays keeps its place on the page, and the new ones go on below it.
       const since = i - Math.min(i, ...nodes.map((x) => came.get(x) ?? i));
@@ -132,6 +132,8 @@ P.x_film = function (n, S) {
   this.plays = used;
   return this.val({ k: "film" }, `R.film([${scenes.join(", ")}], ${under?.code ?? "null"}, ${over?.code ?? "null"}${code(ways) && `, ${code(ways)}`})`, true);
 };
+// Whether the program itself has something of this name
+const knows = (S, name) => !!S && (S.vars.has(name) || knows(S.up, name));
 // The cue with which a line goes: the one in x until next, also in a loop
 function going(x) {
   while (x && !x.goes) x = x.k === "for" ? x.body : x.k === "if" ? x.no?.none && x.yes : ["cue", "tint"].includes(x.k) && x.a;

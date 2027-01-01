@@ -1,5 +1,6 @@
 // Turns tokens into a tree. Nodes are plain objects: { k: kind, s, e: span, id, ... }.
 import { Fault, lex } from "./lex.js";
+import { wordsOf } from "./captions.js";
 import { OPENERS } from "./habits.js";
 import { UNITS } from "./types.js";
 
@@ -755,8 +756,10 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
   function sayable({ marks = [], ...say }) {
     if (marks.length) return marks.length > 1 ? { ...say, k: "list", id: ids.n++, list: marks } : marks[0];
     const end = (x) => (typeof x === "string" ? x.replace(/[\s.,:;—–]+$/, "") : x);
-    return { ...textOf(say.parts.map((x, k, { length }) => (k === length - 1 ? end(x) : x)), end(say.raw), say.s, say.e) };
+    return { ...textOf(say.parts.map((x, k, { length }) => (k === length - 1 ? end(x) : x)), end(say.raw), say.s, say.e), quote: { all: false } };
   }
+  // all: whether the picture shows all words of a sentence, because they are all marked or said is used for the whole of it
+  const quoted = ({ raw, s }, marks) => ({ all: !wordsOf(marks.reduceRight((rest, m) => `${rest.slice(0, m.s - s - 2)} ${rest.slice(m.e - s)}`, raw)).length });
   // Reads what stands before a { that belongs to something else than the name in front of it: if x < y { … }
   function headed(read) {
     const was = heading;
@@ -778,6 +781,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
     }
     if (is("name")) {
       next();
+      if (t.v === "said" && said?.quote) said.quote.all = true;
       return node("name", t.s, { name: t.v, ...(t.v === "said" && said && { said }) });
     }
     if (at("(")) {
@@ -919,8 +923,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
       if (is("str") && !drawn) {
         const { marks, ...say } = unbroken(text(true));
         if (!say.raw.trim()) bad("This sentence has no words.", "For silence, write how long it is: pause 2s", t);
-        shoot({ say }, say.s);
         said = sayable({ ...say, marks: marks?.map(unbroken) });
+        shoot({ say, quote: marks ? quoted(say, marks) : said.quote }, say.s);
       } else if (is("name") && t.v === "scene" && after.k === "str") {
         next();
         if (what === "scene") bad("A scene can’t be inside another scene.", "Close the first one with } before this line.", t);

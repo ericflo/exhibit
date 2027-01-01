@@ -1,6 +1,7 @@
 // Words between two stars in a sentence of a film, and said, which stands for them
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { captions } from "../src/lang/captions.js";
 import { script } from "../src/lang/film.js";
 import { about } from "../src/lang/words.js";
 import { compile, film, texts, wrong } from "./help.mjs";
@@ -32,6 +33,16 @@ test("captions and spoken texts leave the stars out", () => {
   const f = film('frame(1000, 1000, 50)\nfilm {\n"It *has four sides*."\n  said.spoken\ncaptions(40)\n}'),
     marks = f.look(f.start(0) + 0.6 * f.plan.shots[0].dur).filter((m) => m.m === "text");
   assert.deepEqual(marks.map((m) => m.s).sort(), ["It has four sides.", "has four sides"]);
+});
+test("captions leave out what the picture shows", () => {
+  const all = (lines, more = "") => captions(film(`frame(1000, 1000, 50)\nfilm {\n"One thing."\n  circle(1)\n${lines}\n"Three things."\n  circle(2)\n}\n${more}`).plan, 40, 1).map((c) => c.rows.flat().map((w) => w.w).join(" "));
+  // All words are marked, in one place or in several, or said is used for the whole sentence.
+  for (const lines of ['"*Two things*."\n  said', '"“*Two things*, *right?*”"\n  circle(3)', '"*{1 + 1} things* | *or more*."\n  said[1]', '"Two things."\n  said.size(50)', '"Two things."\n  "{said}!".size(50)', '"Two things."\n  x\n  x = said'])
+    assert.deepEqual(all(lines), ["One thing.", "Three things."], lines);
+  // These show only a part of the sentence, or something else.
+  for (const [lines, more] of [['"Two *things*."\n  said'], ['"Two things."\n  said', 'said = "other ones"'], ['"Two things."\n  said(2)', 'said(k) = "{k} things"']]) assert.deepEqual(all(lines, more), ["One thing.", "Two things.", "Three things."], lines);
+  // What comes before it in the same sentence has a caption of its own.
+  assert.deepEqual(all('"And then,"\n"*two things*."\n  said'), ["One thing.", "And then,", "Three things."]);
 });
 test("a program can have something else of that name", () => {
   assert.deepEqual(reel('"Some *words*."\n  title(said)', 'said = "other ones"\ntitle(s) = s.size(50)'), [["other ones"]]);
