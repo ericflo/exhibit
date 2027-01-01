@@ -185,8 +185,7 @@ vec4 real(vec4 v) { return vec4(real(v.x), real(v.y), real(v.z), real(v.w)); }
 // The whole number below a / b, and what is left over. Many GPUs multiply by 1 / b instead, and then 7 / 7 is .99999994.
 float whole(float a, float b) {
   float q = floor(a / b);
-  if ((a - q * b) * b < 0.) return q - 1.;
-  return (a - (q + 1.) * b) * b < 0. ? q : q + 1.;
+  return q - float((a - q * b) * b < 0.) + float((a - (q + 1.) * b) * b >= 0.);
 }
 float rest(float a, float b) { float r = a - b * whole(a, b); return abs(r) >= abs(b) ? b * .99999994 : r; }
 // How often a loop runs again after the first time

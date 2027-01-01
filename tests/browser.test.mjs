@@ -1304,6 +1304,17 @@ rect(1600, 1600).fill(q => sample(turns, q / 100)).at(1000, 0)`);
   assert.deepEqual(wrong, []);
   await done(p);
 });
+test("a shader with a loop is ready soon without a graphics chip", { skip }, async () => {
+  const p = await open("/play/#new"),
+    // Chromium's own renderer needed more than 20 seconds for these 16 remainders, because the function for them had several ways out.
+    shown = load(p, `level(k) = k mod 11 mod 7 mod 5 mod 3
+rect(10, 4).fill(p => mix(#red, #white, min(|p.y - level(k) + level(k + 1) - level(k + 2) + level(k + 3)| for k in 1..40)))`)
+      .then(() => p.waitForFunction(() => window.exhibit.stage.materials?.images.size))
+      .then(() => true),
+    late = new Promise((done) => setTimeout(done, 15000, false).unref());
+  assert.ok(await Promise.race([shown, late]), "The picture should be there after 15 seconds.");
+  await done(p);
+});
 test("fills that are out of use give their memory back", { skip }, async () => {
   const p = await open("");
   await p.addInitScript(() => {
