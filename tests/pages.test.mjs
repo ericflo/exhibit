@@ -1110,6 +1110,13 @@ film {
   // While the third sentence's picture comes in, its line is a layer behind the circle.
   const half = seen(f.look(f.start(2) + 0.5)).map((m) => [m.m, m.alpha < 1]);
   assert.ok(half.findIndex(([m, pale]) => m === "path" && pale) < half.findIndex(([m]) => m === "circle"), JSON.stringify(half));
+  // It still does while the next scene comes in.
+  const g = film(`frame(400, 400, 20)
+film {
+  scene "One" { circle(150) "One two three." circle(50).behind }
+  scene "Two" by push { circle(140) "Four five six." }
+}`);
+  assert.deepEqual(all(g.look(g.start(1) + 0.1)).filter((m) => m.m === "circle").map((m) => m.r), [150, 50, 140]);
 });
 test("an edge goes around the box of a text and not around its letters", () => {
   const edge = marks('frame(100, 100)\n"hill".size(10).boxed(4, 2).ink(#ffc030).edged(2, #ff0000)');

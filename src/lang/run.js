@@ -1479,7 +1479,7 @@ export class Runtime {
           most = long(come, go, takes);
         if (!n || !(mixes ? lasts(most) : gone < takes)) return pic;
         const first = from - scenes[n - 1].shots.length,
-          old = parting(() => all(steady(n - 1, first, i - 1, ...then()), seen(n - 1, first, i - 1, ...then()))),
+          old = parting(() => all(steady(n - 1, first, i - 1, ...then()), low(seen(n - 1, first, i - 1, ...then())))),
           // A scene without a paper is on the one of the page. These are copies, because #paper means the paper that is there.
           plain = { m: "paper", c: [...this.theme.paper], on: [...this.theme.ink] },
           sheet = (a, next) => ({ m: "sheet", a: all(base, a), next, plain });
