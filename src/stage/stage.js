@@ -3,7 +3,7 @@
 import { asFault, compile } from "../lang/program.js";
 import { apart } from "../lang/flows.js";
 import { bounds, flatten, moved, mul, standing, undo } from "../lang/run.js";
-import { Camera, crowd, drawMarks, drawPaper, layers, lightOf, pick, placed, staged } from "./draw.js";
+import { Camera, crowd, drawMarks, drawPaper, extentOf, joinsOf, layers, lightOf, pick, placed, staged } from "./draw.js";
 import { gpu, hasChip } from "./gl.js";
 import { drawn } from "./looks.js";
 import { Materials } from "./materials.js";
@@ -11,8 +11,9 @@ import { Needs } from "./needs.js";
 import { Photos, photoAt } from "./photos.js";
 import { Painting } from "./painter.js";
 import { paintSource } from "./shaders.js";
-import { Sheets, drop } from "./sheets.js";
+import { Sheets, drop, wipe } from "./sheets.js";
 import { Shutters } from "./shutter.js";
+import { Stills } from "./stills.js";
 import { ask } from "../lang/ask.js";
 import { css } from "../lang/color.js";
 import { measured, remeasure, widthOf } from "../lang/type.js";
@@ -89,6 +90,7 @@ export class Stage {
     this.last = 0; // when it was painted last
     this.paintings = new Map();
     this.shutters = new Shutters((c) => drop(c.canvas));
+    this.stills = new Stills();
     this.words = new Map(); // the greatest width of each label so far, in ems
     this.speed = 1;
     this.rest = 0;
@@ -102,13 +104,14 @@ export class Stage {
     this.size();
     if (typeof ResizeObserver === "function") (this.ro = new ResizeObserver(() => this.size() && this.again())).observe(canvas);
     if (eyes) eyes.observe(canvas);
+    canvas.addEventListener?.("contextrestored", () => this.stills.clear());
     live.add(this);
     wake();
     if (touch) this.off = hands(this, touch);
   }
   see(yes) {
     this.awake = yes;
-    if (yes) this.paint(0);
+    yes ? this.paint(0) : this.stills.clear();
   }
   // Turns the sound of the program on or off. Browsers only allow it after a click or a key press. along: with the voice of a
   // film, whose player moves the clock
@@ -181,6 +184,7 @@ export class Stage {
     this.paintings.clear();
     this.materials?.dispose();
     this.materials = null;
+    this.stills.clear();
     this.program = next;
     this.gather();
     // Out of sight there is time to compile the shader of a painting.
@@ -416,10 +420,10 @@ export class Stage {
       else cam.set((view[0] + view[2]) / 2, (view[1] + view[3]) / 2, cam.s * Math.max(w / a, h / b), w, h);
       if (gpuMark) marks = marks.map((m) => (m === gpuMark ? this.framed(m, at) : m));
     } else cam.fit(this.box, w, h, gpuMark ? 0 : this.pad * Math.min(w, h));
-    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, tone: (ctx, by, theme, mask, beyond) => this.tone(ctx, by, theme, mask, { beyond }), sheets, shutters: this.shutters, at, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
+    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, tone: (ctx, by, theme, mask, beyond, of) => this.tone(ctx, by, theme, mask, { beyond, of }), sheets, shutters: this.shutters, at, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
   }
   // The color of a material, as a pattern for the canvas
-  tone(ctx, by, theme, mask, { cam = this.cam, k = this.dpr, see = this.view ? this.view.box : [...this.cam.from(0, this.h), ...this.cam.from(this.w, 0)], beyond } = {}) {
+  tone(ctx, by, theme, mask, { cam = this.cam, k = this.dpr, see = this.view ? this.view.box : [...this.cam.from(0, this.h), ...this.cam.from(this.w, 0)], beyond, of } = {}) {
     const pattern = ({ image, sharp, map: { a, b, c, d, e, f } }) => {
       const p = Object.assign(ctx.createPattern(image, "no-repeat"), { sharp });
       p.setTransform(new DOMMatrix([a, b, c, d, e, f]));
@@ -427,16 +431,17 @@ export class Stage {
     };
     if (by.image) return ((photo) => photo && pattern(photoAt(photo, by, cam, k)))(this.photos.get(by.image));
     if (!hasChip()) return null;
-    const x = this.stuff().get(by, { cam, see, beyond, k, theme, mask, dt: this.dt });
+    const x = this.stuff().get(by, { cam, see, beyond, k, theme, mask, dt: this.dt, of });
+    if (x) this.uses?.push(x.use);
     return x && pattern(x);
   }
   // The materials of the program
   stuff() {
     this.materials ??= new Materials(this.program, gpu(), (from, w, h, old) => {
       const c = old ?? document.createElement("canvas");
-      // Firefox keeps canvases with fewer than 128 × 128 pixels in ordinary memory, and to copy something from the GPU
-      // to one of them takes it 25 ms.
-      if (!old) (c.width = w), (c.height = Math.max(h, Math.ceil(16384 / w)));
+      // Firefox keeps canvases with fewer than 128 × 128 pixels in ordinary memory, and to copy something from the GPU to one of
+      // them takes it 25 ms. With a size in steps of 64, a canvas also has room for the next picture of something that grows.
+      if (!old) (c.width = 64 * Math.ceil(w / 64)), (c.height = Math.max(64 * Math.ceil(h / 64), Math.ceil(16384 / c.width)));
       const to = c.getContext("2d");
       to.globalCompositeOperation = "copy";
       to.drawImage(from, 0, from.height - h, w, h, 0, 0, w, h);
@@ -448,6 +453,7 @@ export class Stage {
   // The widths of texts have changed.
   ruled() {
     if (!this.program) return;
+    this.stills.clear();
     // In a frame, the place of a picture can depend on the width of a text.
     if (this.R.em) this.program.rebuild();
     this.held ? (this.stale = true) : this.again();
@@ -576,25 +582,57 @@ export class Stage {
     this.wall = next === undefined ? this.look : staged(next ? [next] : [], this.theme).theme;
     this.marks = marks;
     this.dt = dt;
-    this.materials?.next(12 * this.canvas.width * this.canvas.height, rest);
     how.hot = this.hot;
-    const gpuMark = this.marks.find((m) => m.m === "gpu"),
-      ctx = (this.ctx = sheets.desk(this.screen, this.marks));
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, this.w, this.h);
-    ctx.save();
-    if (this.view) ctx.beginPath(), ctx.rect(...at), ctx.clip();
-    if (paper) (ctx.fillStyle = css(paper)), ctx.fillRect(...at), drawPaper(ctx, this.marks, this.cam, how, at);
-    if (gpuMark) this.blit(gpuMark, dt);
-    // Without WebGL there is no glow, only bright colors.
-    if (this.ray) this.follow(gpuMark, dt);
-    for (const { ink, light } of hasChip() ? layers(this.marks) : [{ ink: this.marks }]) light ? this.shine(light, how) : drawMarks(ctx, ink, this.cam, how);
-    if (this.answer && !this.ray && gpuMark) this.watch(dt, gpuMark);
-    ctx.restore();
-    if (ctx !== this.screen) sheets.show(this.screen, ctx);
+    how.ground = (c, how) => ((c.fillStyle = css(paper)), c.fillRect(...at), drawPaper(c, marks, this.cam, how, at));
+    const { w, h, dpr, cam, canvas } = this,
+      gpuMark = marks.find((m) => m.m === "gpu"),
+      // Without WebGL there is no glow, only bright colors.
+      lists = hasChip() ? layers(marks) : [{ ink: marks }],
+      // The paper is the first thing in the first list, unless a painting comes between the two.
+      ground = paper && !gpuMark && !!lists[0].ink;
+    if (ground) lists[0].ink = [{ m: "ground", i: 0, k: "", w: 0, box: [0, 0, w, h], papers: marks.filter((m) => m.m === "paper") }, ...lists[0].ink];
+    const key = [w, h, dpr, cam.s, cam.x, cam.y, at, how.theme, how.small, this.hot, R.epoch, this.photos.count, this.view ? null : [...this.words.values()]],
+      same = this.stills.next(lists.map((l) => l.ink ?? l.light), key, { clock: R.clock, size: canvas.width * canvas.height, steady: (by) => !!by.image || !!this.materials?.calm(by) });
+    if (same && !rest && !gpuMark && !this.ray && !this.answer && !this.materials?.coarse) this.shutters.stay();
+    else this.draw(lists, how, { paper: paper && !ground, at, gpuMark, dt, rest });
     this.done = this.program.quiet ? this.sight() : null;
     this.last = performance.now();
     this.onFrame?.(this);
+  }
+  // Draws the lists of marks on the canvas, and copies what stands still from images of it (see stills.js).
+  draw(lists, how, { paper, at, gpuMark, dt, rest }) {
+    const { w, h, dpr, cam, canvas, screen, stills } = this;
+    this.materials?.next(12 * canvas.width * canvas.height, rest);
+    sheets.deep = 0;
+    screen.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const area = (mark) => ((box) => box && sheets.area(screen, box, null, 0))(extentOf([mark], cam, { ...how, shutters: null })),
+      shown = lists.map(({ ink, light }, i) => {
+        if (light) return { light };
+        const joins = joinsOf(ink, cam, how);
+        return { ink: stills.list(i, joins, area, (marks, at) => this.image(marks, at, { ...how, joins, shutters: null })), joins };
+      });
+    for (const { uses, films } of stills.all) this.materials?.stay(uses), this.shutters.stay(films);
+    const ctx = (this.ctx = sheets.desk(screen, shown.flatMap((l) => l.ink ?? l.light)));
+    wipe(ctx, shown.flatMap((l) => l.ink ?? []));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.save();
+    if (this.view) ctx.beginPath(), ctx.rect(...at), ctx.clip();
+    if (paper) how.ground(ctx, how);
+    if (gpuMark) this.blit(gpuMark, dt);
+    if (this.ray) this.follow(gpuMark, dt);
+    for (const { ink, light, joins } of shown) light ? this.shine(light, how) : drawMarks(ctx, ink, cam, { ...how, joins });
+    if (this.answer && !this.ray && gpuMark) this.watch(dt, gpuMark);
+    ctx.restore();
+    if (ctx !== screen) sheets.show(screen, ctx);
+  }
+  // Draws marks that stand still on a canvas of their own.
+  image(marks, [x, y, w, h], how) {
+    const c = this.stills.canvas(w, h, marks),
+      uses = (this.uses = []);
+    c.setTransform(this.dpr, 0, 0, this.dpr, -x, -y);
+    drawMarks(c, marks, this.cam, how);
+    this.uses = null;
+    return { on: c.canvas, uses };
   }
   // A painting needs the GPU. Without one, show a message in its place.
   regret() {
@@ -663,8 +701,7 @@ export class Stage {
     const c = (this.lamps ??= document.createElement("canvas").getContext("2d")),
       { width: w, height: h } = this.canvas;
     if (c.canvas.width !== w || c.canvas.height !== h) Object.assign(c.canvas, { width: w, height: h });
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.clearRect(0, 0, w, h);
+    wipe(c, marks);
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     drawMarks(c, marks, this.cam, how);
     return c.canvas;
@@ -867,6 +904,7 @@ export class Stage {
     this.ro?.disconnect();
     for (const x of this.paintings.values()) x.dispose();
     this.materials?.dispose();
+    this.stills.clear();
   }
 }
 export { gpu };

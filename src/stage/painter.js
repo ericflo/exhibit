@@ -194,6 +194,7 @@ export class Painting {
     this.shader = program.shaders[id];
     this.main = this.g.link(paintSource(this.shader));
     this.lists = new Map();
+    this.flows = this.shader.fields.length > 0 || /uMouse/.test(this.shader.lines.join()); // whether it changes while its inputs stay the same
     Object.assign(this, detail(this.shader));
     this.fields = this.shader.fields.map((f) => {
       const step = program.shaders[f.id],

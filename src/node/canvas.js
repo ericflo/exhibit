@@ -2,6 +2,7 @@
 // line tool and the web page draw with the same code. Shapes are filled by exact area.
 import glyphs from "./glyphs.json" with { type: "json" };
 import { mul, undo } from "../lang/run.js";
+import { dashes } from "../stage/draw.js";
 import { half } from "../stage/shutter.js";
 import { faceFile } from "./faces.js";
 import { readFont } from "./woff2.js";
@@ -326,7 +327,7 @@ export class Canvas {
       }
     };
     for (const l of this.loops)
-      for (let pts of this.dashes(l)) {
+      for (let pts of this.strokes(l)) {
         if (flat) pts = pts.filter(([x, y], i) => !i || hypot(x - pts[i - 1][0], y - pts[i - 1][1]) > 1e-9);
         if (pts.length === 1) piece(pts[0], pts[0], null, null);
         const n = pts.length - 1,
@@ -350,34 +351,9 @@ export class Canvas {
       }
     }
   }
-  dashes({ pts, closed }) {
-    const line = closed ? [...pts, pts[0]] : pts;
-    if (!this.dash.length) return [line];
-    const [on, off] = this.dash,
-      out = [];
-    // The pattern starts this far into itself.
-    const into = (((this.lineDashOffset || 0) % (on + off)) + on + off) % (on + off);
-    let drawing = into < on,
-      left = (drawing ? on : on + off) - into,
-      now = [line[0]];
-    if (!on && !into) out.push(now);
-    for (let i = 1; i < line.length; i++) {
-      let [x, y] = line[i - 1];
-      const [X, Y] = line[i];
-      let d = hypot(X - x, Y - y);
-      while (d > left) {
-        (x += ((X - x) * left) / d), (y += ((Y - y) * left) / d);
-        d -= left;
-        if (drawing) now.push([x, y]), out.push(now);
-        else now = [[x, y]];
-        drawing = !drawing;
-        left = drawing ? on : off;
-      }
-      left -= d;
-      if (drawing) now.push([X, Y]);
-    }
-    if (drawing && now.length > 1) out.push(now);
-    return out;
+  // The lines that a stroke goes along, one for each dash
+  strokes({ pts, closed }) {
+    return this.dash.length ? dashes(pts, closed, this.dash, -(this.lineDashOffset || 0)) : [closed ? [...pts, pts[0]] : pts];
   }
   // How much of a pixel is in the window
   pane() {
@@ -575,15 +551,6 @@ export const sheets = {
     const [x0, y0] = [max(left - beyond, box[0]), max(top - beyond, box[1])].map(floor),
       [x1, y1] = [min(left + width + beyond, box[2]), min(top + height + beyond, box[3])].map(ceil);
     return new Canvas(max(1, x1 - x0), max(1, y1 - y0), null, x0, y0);
-  },
-  // Keeps only what is inside of a shape, or what a pattern lets through.
-  keep(c, style, draw) {
-    const by = new Canvas(c.width, c.height, null, c.left, c.top);
-    by.fillStyle = style;
-    by.beginPath();
-    draw(by);
-    by.fill();
-    dim(c, by.solid);
   },
   // Keeps only what is under what draw draws.
   cut(c, draw) {

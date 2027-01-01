@@ -106,22 +106,31 @@ export class Shutters {
     now.was = null;
     return null;
   }
-  // The film of a group, and how much of what the group looks like now it takes over. While one picture changes into the
-  // next, the group goes on with the film that it had before.
-  expose({ of, shutter: [id, open, before] }) {
+  // The film of a group. While one picture changes into the next, the group goes on with the film that it had before.
+  film({ shutter: [id, , before] }) {
     const { films, clock } = this;
     // Two scenes can show the same thing.
     while (films.get(id)?.used) id += "'";
     if (!films.has(id) && films.has(before) && !films.get(before).used) films.set(id, films.get(before)), films.delete(before);
     if (!films.has(id)) films.set(id, { clock: NaN, of: null, still: clock });
-    const film = films.get(id),
+    return Object.assign(films.get(id), { used: true });
+  }
+  // Groups that haven't been drawn because they stand still keep their films. Without groups, all films are kept.
+  stay(groups) {
+    for (const film of groups ? groups.map((m) => this.film(m)) : this.films.values()) Object.assign(film, { clock: this.clock, used: true });
+  }
+  // What is on the film of a group, and how much of what the group looks like now the film takes over
+  expose(m) {
+    const { clock } = this,
+      { of, shutter: [, open] } = m,
+      film = this.film(m),
       past = clock - film.clock,
       moved = !alike(of, film.of);
     if (moved) film.still = clock;
     // The light of a moment fades to a third in half of the time that the shutter is open. After a jump to another time, and
     // when nothing has moved for a while, the film shows only what is there now.
     const k = past < 0 || clock - film.still >= 2.5 * open ? 1 : past > 0 ? 1 - Math.exp((-2 * past) / open) : moved ? 1 : 0;
-    Object.assign(film, { clock, of, used: true });
+    Object.assign(film, { clock, of });
     return [film, k];
   }
 }

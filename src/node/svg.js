@@ -125,15 +125,6 @@ export class Svg {
 // Marks that are drawn as one picture are a group.
 export const groups = {
   open: (ctx) => ((ctx.from ??= []).push(ctx.out), (ctx.out = []), ctx),
-  // Keeps only what is inside of a shape, or what a pattern lets through.
-  keep(ctx, style, draw) {
-    ctx.beginPath();
-    draw(ctx);
-    const by = style.image
-      ? `mask="${ctx.def((id) => `<mask id="${id}" style="mask-type:alpha"><path d="${ctx.d}"${ctx.tone(style, "fill")}/></mask>`)}"`
-      : `clip-path="${ctx.def((id) => `<clipPath id="${id}"><path d="${ctx.d}"/></clipPath>`)}"`;
-    ctx.out = [`<g ${by}>`, ...ctx.out, "</g>"];
-  },
   // Keeps only what is under what draw draws.
   cut(ctx, draw) {
     const inner = ctx.out;

@@ -2721,11 +2721,29 @@ function cutter(marks) {
   const of = marks.filter((x) => INK.has(x.m)).map((x) => (closed(x) ? { ...x, fill: true, paint: null } : x));
   return { stencil: { m: "layer", of, alpha: 1, thick: 1 } };
 }
+// The part of a closed shape where room, a function of a point, isn't negative. It is cut off along a straight line, or a plane.
+export function cutoff(pts, room) {
+  const far = pts.map(room);
+  if (far.every((v) => v >= 0)) return pts;
+  return pts.flatMap((b, i) => {
+    const j = i ? i - 1 : pts.length - 1,
+      cut = far[i] < 0 !== far[j] < 0 ? [onWay(pts[j], b, far[j] / (far[j] - far[i]))] : [];
+    return far[i] < 0 ? cut : [...cut, b];
+  });
+}
+// The point that is this part of the way from a to b
+export const onWay = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 // The separate outlines of a path
 export function loops({ pts, cuts }) {
   if (!cuts) return [pts];
   const ends = [0, ...cuts, pts.length];
   return cuts.concat(0).map((_, n) => pts.slice(ends[n], ends[n + 1]));
+}
+// The other way around: a path with these outlines. cuts says where in pts each one after the first begins.
+export function pathOf(all) {
+  let at = 0;
+  const cuts = all.slice(0, -1).map((l) => (at += l.length));
+  return { pts: all.flat(), cuts: cuts.length ? cuts : undefined };
 }
 // A function of a point, with the coordinates that its points are in and the part of them that is needed
 // Gives marks without a color one, so that they don't depend on the paper of the whole picture any more.
@@ -2917,7 +2935,7 @@ function cornered(pts, r) {
   if (pts.length > 1) out.push(pts.at(-1));
   return out;
 }
-// The outlines in the path of an SVG file, where y goes down. cuts says where in pts each one after the first begins.
+// The outlines in the path of an SVG file, where y goes down
 const drawings = new Map();
 function outlines(d) {
   if (drawings.has(d)) return drawings.get(d);
@@ -2982,9 +3000,7 @@ function outlines(d) {
     }
     [x, y] = [X, Y];
   }
-  const cuts = [];
-  all.slice(0, -1).reduce((at, l) => (cuts.push(at + l.length), at + l.length), 0);
-  const out = { pts: all.flat(), cuts: cuts.length ? cuts : undefined };
+  const out = pathOf(all);
   if (!out.pts.length) throw new Fault("This path has no points.", null, "Like this: M0 0 L10 0 L5 8 Z");
   drawings.set(written, out);
   return out;

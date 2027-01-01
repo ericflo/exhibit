@@ -1094,6 +1094,38 @@ test("groups look the same without filters", { skip }, async () => {
   await done(p);
   await done(q);
 });
+test("what stands still looks the same when it is copied from an image", { skip }, async () => {
+  const p = await open("");
+  await p.goto(site.url + "/play/#new");
+  // Cards below and above a ball that moves, letters, a dashed circle, and a color that is computed for each point
+  await load(p, `${GROUPS}
+circle(3).at(-40 + 20(0..), 5) #red
+card.lift(1).at(5, -38)
+"Still".size(9).at(0, 42) #cream
+circle(20).outline.dashed(3, 2).at(-10, -10) #gold
+rect(30, 8).at(20, 2).fill(p => mix(#teal, #violet, p.x / 15))`);
+  const { images, off } = await p.evaluate(() => {
+    const S = window.exhibit.stage,
+      // Chromium draws a canvas in another way after its pixels have been read, so those of a copy are read.
+      read = () => {
+        const x = new OffscreenCanvas(S.canvas.width, S.canvas.height).getContext("2d");
+        x.drawImage(S.canvas, 0, 0);
+        return x.getImageData(0, 0, S.canvas.width, S.canvas.height).data;
+      };
+    S.playing = false;
+    for (let i = 0; i <= 45; i++) (S.R.clock = i / 60), S.paint(1 / 60);
+    const a = read(),
+      images = S.stills.all.length;
+    S.stills.clear();
+    S.paint(0);
+    const b = read();
+    return { images, off: a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0) };
+  });
+  // There can be one below the ball and one above it. How many are worth it depends on how fast this computer copies them.
+  assert.ok(images > 0, "nothing was drawn as an image");
+  assert.ok(off < 9, `a color differs by ${off} of 255`);
+  await done(p);
+});
 test("an open shutter leaves the light of the last moments on its film", { skip }, async () => {
   const p = await open("");
   await p.goto(site.url + "/play/#new");

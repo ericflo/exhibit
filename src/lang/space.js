@@ -1,6 +1,6 @@
 // Pictures in space. x goes to the right, y away from us and z up, so a flat picture lies on the ground, where z is 0. A
 // camera makes a flat picture of what it sees, in which near things cover the ones behind them.
-import { ID, PLAIN, around, bounds, corners, facets, flatten, leaves, loops, mul } from "./run.js";
+import { ID, PLAIN, around, bounds, corners, cutoff, facets, flatten, leaves, loops, mul, onWay, pathOf } from "./run.js";
 import { bright } from "./color.js";
 import { CAMERA } from "./types.js";
 const { abs, asin, atan2, ceil, cos, exp, expm1, hypot, log, max, min, round, sin, sqrt, tan } = Math;
@@ -67,9 +67,9 @@ export function flown(a, b, k) {
   if (!a.from) {
     const r = log(a.zoom / b.zoom),
       far = abs(r) < 1e-9 ? k : expm1(k * r) / expm1(r);
-    return { to: a.to && between(a.to, b.to, far), zoom: a.zoom * exp(-k * r) };
+    return { to: a.to && onWay(a.to, b.to, far), zoom: a.zoom * exp(-k * r) };
   }
-  const to = between(a.to, b.to, k),
+  const to = onWay(a.to, b.to, k),
     [[yaw, pitch, far], end] = [a, b].map((x) => polar(x.from, x.to)),
     turn = end[0] - yaw - 2 * Math.PI * round((end[0] - yaw) / (2 * Math.PI));
   return {
@@ -77,7 +77,7 @@ export function flown(a, b, k) {
     to,
     zoom: a.zoom * (b.zoom / a.zoom) ** k,
     blur: (a.blur ?? 0) * (1 - k) + (b.blur ?? 0) * k,
-    light: a.light || b.light ? between(lit(a.light), lit(b.light), k) : null,
+    light: a.light || b.light ? onWay(lit(a.light), lit(b.light), k) : null,
   };
 }
 // Where a camera is after the reader has turned it. orbit has the two angles and how much farther away it is.
@@ -486,16 +486,7 @@ function planeOf(x, E, world) {
   return side > 0 ? { n, d, front: true } : { n: n.map((v) => -v), d: -d, front: false };
 }
 // The part of a closed shape that is in front of the camera
-function before(pts, E) {
-  if (pts.every((q) => depth(E, q) >= E.near)) return pts;
-  const z = pts.map((q) => depth(E, q) - E.near);
-  return pts.flatMap((b, i) => {
-    const j = i ? i - 1 : pts.length - 1,
-      cut = z[i] < 0 !== z[j] < 0 ? [between(pts[j], b, z[j] / (z[j] - z[i]))] : [];
-    return z[i] < 0 ? cut : [...cut, b];
-  });
-}
-const between = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const before = (pts, E) => cutoff(pts, (q) => depth(E, q) - E.near);
 
 // A copy of a mark for the picture, where it has no plane any more and isn't the side of a solid
 function flatly(x) {
@@ -765,7 +756,7 @@ function crossing(a, b, { E, wide }) {
   if (!at) return 0;
   const [i, k, j, l] = at,
     // What is as far away as 1 / u has a size of u in the picture.
-    away = ({ way, world }, i, k) => (E.from ? (E.k * wide) / (way[i][2] + k * (way[i + 1][2] - way[i][2])) : depth(E, between(world[i], world[i + 1], k))),
+    away = ({ way, world }, i, k) => (E.from ? (E.k * wide) / (way[i][2] + k * (way[i + 1][2] - way[i][2])) : depth(E, onWay(world[i], world[i + 1], k))),
     gap = away(a, i, k) - away(b, j, l);
   if (abs(gap) * max(a.most, b.most) < max(a.wide, b.wide)) return a.wide < 0.8 * b.wide ? 1 : b.wide < 0.8 * a.wide ? -1 : 0;
   return gap > 0 ? 1 : -1;
@@ -973,7 +964,7 @@ function ahead(pts, E) {
     if (i && z < 0 !== last < 0) {
       const k = last / (last - z);
       if (z >= 0) out.at(-1)[1] = long + k * step;
-      out.at(-1)[0].push(between(pts[i - 1], q, k));
+      out.at(-1)[0].push(onWay(pts[i - 1], q, k));
     }
     if (z >= 0) out.at(-1)[0].push(q);
     else if (out.at(-1)[0].length) out.push([[], 0]);
@@ -1006,7 +997,7 @@ function passing({ world, way: flat, wide }, { ball, world: [q], marks: [{ p: [c
     const [a, b] = [world[i - 1], world[i]],
       along = sub(b, a),
       k = min(1, max(0, dot(sub(q, a), along) / (dot(along, along) || 1e-30)));
-    if (distance(between(a, b, k), q) < 1.0001 * ball) return 2;
+    if (distance(onWay(a, b, k), q) < 1.0001 * ball) return 2;
     // Whether the line is nearer than the ball where it passes the edge of the ball in the picture
     const za = depth(E, a),
       zb = depth(E, b),
@@ -1052,16 +1043,16 @@ function divided(pts, faces, wide) {
         const { n, d, ball, world: [q] } = f,
           [u, v] = [dot(n, a) - d, dot(n, b) - d],
           at = u / (u - v),
-          through = u < 0 !== v < 0 ? [[at, touches(f, between(a, b, at), wide) ? { n } : { n: way, least: 0.1 }]] : [];
+          through = u < 0 !== v < 0 ? [[at, touches(f, onWay(a, b, at), wide) ? { n } : { n: way, least: 0.1 }]] : [];
         if (!ball) return through;
         const from = sub(a, q),
           [l, h] = [dot(way, way) || 1e-30, dot(way, from)],
           root = sqrt(h * h - l * (dot(from, from) - ball * ball));
-        return root >= 0 ? [...through, ...[(-h - root) / l, (-h + root) / l].map((k) => [k, { n: sub(between(a, b, k), q), ball }])] : through;
+        return root >= 0 ? [...through, ...[(-h - root) / l, (-h + root) / l].map((k) => [k, { n: sub(onWay(a, b, k), q), ball }])] : through;
       });
     for (const [k, into] of cuts.filter(([k]) => k > -1e-9 && k < 1 + 1e-9).sort((x, y) => x[0] - y[0])) {
       const run = out.at(-1),
-        p = k < 1e-9 ? a : k > 1 - 1e-9 ? b : between(a, b, k);
+        p = k < 1e-9 ? a : k > 1 - 1e-9 ? b : onWay(a, b, k);
       if (run.pts.at(-1) !== p) run.pts.push(p);
       if (run.pts.length > 1) (run.into[1] = into), out.push({ pts: [p], into: [into, null] });
       else run.into[0] = into;
@@ -1069,7 +1060,7 @@ function divided(pts, faces, wide) {
     if (out.at(-1).pts.at(-1) !== b) out.at(-1).pts.push(b);
   }
   const all = out.filter((run) => run.pts.length > 1);
-  for (const run of all) run.hidden = solid.some(({ ball, world: [q] }) => distance(between(run.pts[0], run.pts[1], 0.5), q) < ball);
+  for (const run of all) run.hidden = solid.some(({ ball, world: [q] }) => distance(onWay(run.pts[0], run.pts[1], 0.5), q) < ball);
   return all;
 }
 // The marks of a part of the line through the points all. A line whose width is given in units of space gets thinner with
@@ -1330,7 +1321,7 @@ function dashes(world, [on, off, from], start) {
       const past = (((at + t - from) % step) + step) % step,
         inside = past < long,
         next = t + max((inside ? long : step) - past, step * 1e-6);
-      if (inside) (run ??= [[between(a, b, t / l)], at + t])[0].push(between(a, b, min(1, next / l)));
+      if (inside) (run ??= [[onWay(a, b, t / l)], at + t])[0].push(onWay(a, b, min(1, next / l)));
       if (inside && next <= l) out.push(run), (run = null);
       t = next;
     }
@@ -1533,9 +1524,7 @@ function shadows({ i, k, w, of }, C) {
     else alike.set(step, { span, rings: [pts] });
   }
   const shapes = [...alike].map(([step, { span, rings }]) => {
-    let at = 0;
-    const cuts = rings.slice(0, -1).map((l) => (at += l.length));
-    return Object.assign(new Thing([{ ...SHADE, i, k: `${k}/${step}`, w, pts: rings.flat(), cuts: cuts.length ? cuts : undefined }], patch, n, d), { span });
+    return Object.assign(new Thing([{ ...SHADE, i, k: `${k}/${step}`, w, ...pathOf(rings) }], patch, n, d), { span });
   });
   return [...shapes, ...things(rest, C)];
 }

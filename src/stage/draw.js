@@ -1,6 +1,6 @@
 // Draws marks on a canvas. Lines, dots and labels have a fixed size on screen, whatever the scale of the
 // picture.
-import { bounds, corners, covers, flatten, framing, leaves, moved, mul, rounded, undo, veil } from "../lang/run.js";
+import { around, bounds, corners, covers, cutoff, flatten, framing, leaves, loops, moved, mul, pathOf, rounded, undo, veil } from "../lang/run.js";
 import { bright, css, inkOf, mixc, shade } from "../lang/color.js";
 import { blanks, dressOf, fontOf, halfBox, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
 import { touching } from "./touch.js";
@@ -148,17 +148,9 @@ function cover(boxes, pts, clip) {
   if (!clip) (boxes.covers ??= []).push(pts);
 }
 const onPaper = (paper, ink, theme) => ({ paper: inkOf(paper, theme), ink: inkOf(ink, theme), page: theme.page ?? theme });
-// Draws marks on a canvas.
-//   frame   the size of the picture, if labels should stay inside it
-//   boxes   a list that gets the position of each label, and the scene that it is in while one scene changes into the next
-//   tone    gives the pattern for a color that is computed for each point
-//   dense   whether nothing can be seen through such a pattern
-//   sheets  gives a canvas for marks that are drawn as one picture
-//   shutters  has the film for each open shutter (see shutter.js), and at is the part of the canvas that they are for
-export function drawMarks(ctx, marks, cam, how) {
-  const { theme, unit, hot, snug, frame, boxes, tone, sheets, small = crowd(marks) } = how;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
+const ALL = [-Infinity, -Infinity, Infinity, Infinity];
+// Where marks are on the canvas, and how much room they take
+function places(cam, { unit, snug, frame, shutters }) {
   const { s, x: X, y: Y } = cam;
   const px = (v) => X + v * s,
     py = (v) => Y - v * s,
@@ -206,23 +198,11 @@ export function drawMarks(ctx, marks, cam, how) {
     // A marker goes as far as the words have been said.
     return [r[0] - side, r[1] - up, m.far < 1 ? r[0] - side + m.far * (r[2] - r[0] + side) : r[2] + side, r[3] + up, most ? 0.17 * most : unit * 0.008];
   };
-  // The shadow of something that is lifted off the paper. It falls to the side of the point (x, y). It can be seen through
-  // something that fades, which would turn a white card gray, so it fades sooner.
-  const shadow = ({ lift: [x, y, k], alpha }) => ({ x: x * s, y: -y * s, blur: 1.05 * Math.hypot(x, y) * s, color: css(mixc(theme.paper, [0, 0, 0, 1], 0.86), Math.min(1, (shade(theme.paper) < 0.45 ? 0.55 : 0.3) * k * alpha * alpha)) });
-  const cast = (at) => {
-    // Shadows ignore the transformation of the canvas.
-    const k = how.dpr ?? 1;
-    Object.assign(ctx, at ? { shadowColor: at.color, shadowBlur: 2 * at.blur * k, shadowOffsetX: at.x * k, shadowOffsetY: at.y * k } : { shadowColor: "rgba(0,0,0,0)", shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0 });
-  };
-  const outline = (m, c = ctx) => {
-    c.beginPath();
-    for (const pts of joins?.has(m) ? [joins.get(m).pts] : m.clip) pts.forEach((p, i) => (i ? c.lineTo(px(p[0]), py(p[1])) : c.moveTo(px(p[0]), py(p[1])))), c.closePath();
-  };
   // How far beyond a group its blur and its shadow go
   const reach = ({ lift, blur }) => ((lift ? 4.5 * Math.hypot(lift[0], lift[1]) : 0) + 3 * (blur || 0)) * s;
   // The way that a group has come since the last frame, on the canvas: how far that is, and the map back (see shutter.js)
   const lens = [s, 0, 0, -s, X, Y],
-    far = (m) => (m.smear && how.shutters && m.smear.far * s > 1 ? m.smear.far * s : 0),
+    far = (m) => (m.smear && shutters && m.smear.far * s > 1 ? m.smear.far * s : 0),
     back = (m) => mul(lens, mul(m.smear.back, undo(lens)));
   // The part of the canvas that these marks can cover, with their lines, shadows and soft edges
   const room = (marks) => {
@@ -237,6 +217,7 @@ export function drawMarks(ctx, marks, cam, how) {
         if (c) b = [Math.max(b[0], c[0]), Math.max(b[1], c[1]), Math.min(b[2], c[2]), Math.min(b[3], c[3])];
         if (b && far(m)) for (const [x, y] of framing(b).map((p) => moved(back(m), p))) b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)];
       } else if (m.m === "plate") b = edges(m);
+      else if (m.m === "ground") b = m.box;
       else if (m.m === "text" && !m.set) {
         const { x, y, size } = lay(m),
           w = widthOf(m) * size;
@@ -253,23 +234,70 @@ export function drawMarks(ctx, marks, cam, how) {
     }
     return r;
   };
-  const outlined = (c, [x0, y0, x1, y1]) => (c.moveTo(x0, y0), c.lineTo(x1, y0), c.lineTo(x1, y1), c.lineTo(x0, y1), c.closePath());
+  // Layers that only cut something out with a shape don't have to be drawn as one picture.
+  const wholes = (marks) => {
+    const stencils = new Set(marks.map((m) => m.stencil));
+    return [(m) => m.alpha < 1 || m.lift || m.blur || m.shutter || m.mask || m.stencil || stencils.has(m) || far(m) > 0, stencils];
+  };
+  return { px, py, spot, lay, edges, reach, far, back, room, wholes };
+}
+export const extentOf = (marks, cam, how) => places(cam, how).room(marks);
+// What changes for shapes that touch others (see touch.js)
+export function joinsOf(marks, cam, how, whole = places(cam, how).wholes(marks)[0]) {
+  const { s, x: X, y: Y } = cam,
+    inUnits = ([x, y, w, h]) => [(x - X) / s, (Y - y - h) / s, (x + w - X) / s, (Y - y) / s],
+    opaque = (m) => !m.paint && !m.glow && m.alpha > 0.999 && !(inkOf(m.ink, how.theme)[3] < 0.999);
+  return touching(marks, { s: s * (how.dpr ?? 1), area: how.at && inUnits(how.at), opaque, apart: whole });
+}
+// Draws marks on a canvas.
+//   frame   the size of the picture, if labels should stay inside it
+//   boxes   a list that gets the position of each label, and the scene that it is in while one scene changes into the next
+//   tone    gives the pattern for a color that is computed for each point
+//   dense   whether nothing can be seen through such a pattern
+//   sheets  gives a canvas for marks that are drawn as one picture
+//   shutters  has the film for each open shutter (see shutter.js), and at is the part of the canvas that they are for
+export function drawMarks(ctx, marks, cam, how) {
+  const { theme, unit, hot, snug, frame, boxes, tone, sheets, small = crowd(marks) } = how;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const { s } = cam,
+    { px, py, spot, lay, edges, reach, far, back, room, wholes } = places(cam, how);
+  // The shadow of something that is lifted off the paper. It falls to the side of the point (x, y). It can be seen through
+  // something that fades, which would turn a white card gray, so it fades sooner.
+  const shadow = ({ lift: [x, y, k], alpha }) => ({ x: x * s, y: -y * s, blur: 1.05 * Math.hypot(x, y) * s, color: css(mixc(theme.paper, [0, 0, 0, 1], 0.86), Math.min(1, (shade(theme.paper) < 0.45 ? 0.55 : 0.3) * k * alpha * alpha)) });
+  const cast = (at) => {
+    // Shadows ignore the transformation of the canvas.
+    const k = how.dpr ?? 1;
+    Object.assign(ctx, at ? { shadowColor: at.color, shadowBlur: 2 * at.blur * k, shadowOffsetX: at.x * k, shadowOffsetY: at.y * k } : { shadowColor: "rgba(0,0,0,0)", shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0 });
+  };
+  // A circle as a line that ends where it begins
+  const ring = (at, r) => ((pts) => [...pts, pts[0]])(around(at, r, Math.max(8, Math.ceil(2 * r))));
+  const outline = (m) => {
+    ctx.beginPath();
+    for (const pts of joins?.has(m) ? [joins.get(m).pts] : m.clip) pts.forEach((p, i) => (i ? ctx.lineTo(...spot(p)) : ctx.moveTo(...spot(p)))), ctx.closePath();
+  };
   // While one scene changes into the next, each of them has its own paper.
   const known = (m) => (m.paper ? onPaper(...m.paper, theme) : theme);
-  // Layers that only cut something out with a shape don't have to be drawn as one picture.
-  const stencils = new Set(marks.map((m) => m.stencil)),
-    whole = (m) => m.alpha < 1 || m.lift || m.blur || m.shutter || m.mask || m.stencil || stencils.has(m) || far(m) > 0,
+  const [whole, stencils] = wholes(marks),
     open = (m) => m.shutter && how.shutters,
     // A film is as large as the picture.
     full = how.shutters && (([x, y, w, h]) => [x, y, x + w, y + h])(how.at);
   const fill = (c, m, more) => {
     drawMarks(c, m.of, cam, { ...how, small, ...more, theme: known(m), beyond: (how.beyond ?? 0) + reach(m) / s, joins: undefined });
-    if (m.stencil) sheets.cut(c, more.ready ? more.ready.get(m.stencil) : (c) => drawMarks(c, m.stencil.of, cam, { ...how, small, joins: undefined }));
-    if (m.lift && m.clip) sheets.keep(c, "#000", (c) => outline(m, c));
-    const by = m.mask && tone?.(ctx, m.mask, theme, true),
-      all = by && room(m.of);
-    if (all) sheets.keep(c, by, (c) => outlined(c, all));
+    for (const by of cutters(m)) sheets.cut(c, more.ready ? more.ready.get(by) : (c) => drawMarks(c, by.of, cam, { ...how, small, joins: undefined }));
   };
+  // What a group is cut out with: its stencil, its outline if it has a shadow, which is the shadow of what is left, and its mask
+  const scissors = new Map(),
+    cutters = (m) => {
+      if (!scissors.has(m)) {
+        const { i, w, k } = m,
+          shape = (x) => ({ m: "layer", alpha: 1, of: [{ m: "path", i, w, k, closed: true, fill: true, ink: [0, 0, 0, 1], alpha: 1, ...x }] }),
+          box = m.mask && room(m.of),
+          masked = box && { pts: framing(box).map(([x, y]) => [(x - cam.x) / s, (cam.y - y) / s]), paint: m.mask, masks: true };
+        scissors.set(m, [m.stencil, m.lift && m.clip && shape(pathOf(m.clip)), masked && shape(masked)].filter(Boolean));
+      }
+      return scissors.get(m);
+    };
   // In browsers the groups of the whole picture come first, the innermost ones before those around them.
   const groups = () => {
     const found = [],
@@ -277,11 +305,11 @@ export function drawMarks(ctx, marks, cam, how) {
       find = (marks, level, within) => {
         for (const m of marks) {
           if (m.m !== "layer" || m.alpha <= 0.002) continue;
-          const box = whole(m) && !open(m) && room([m]),
+          const box = stencils.has(m) ? ALL : whole(m) && !open(m) && room([m]),
             at = open(m) ? within ?? page : whole(m) ? box && sheets.area(ctx, box, within, reach(m)) : within;
           if (whole(m) && at) (found[level] ??= []).push({ m, at, blur: (m.blur || 0) * s, boxes: [], ...(far(m) && { far: far(m), back: back(m), box }) });
           if (!whole(m) || at) find(m.of, whole(m) ? level + 1 : level, at);
-          if (m.stencil && at) stencils.add(m.stencil), find([m.stencil], level + 1, at);
+          if (at) for (const by of cutters(m)) stencils.add(by), find([by], level + 1, at);
         }
       };
     find(marks, 0);
@@ -292,11 +320,8 @@ export function drawMarks(ctx, marks, cam, how) {
     }
     return ready;
   };
-  // What changes for shapes that touch others (see touch.js)
-  const inUnits = ([x, y, w, h]) => [(x - X) / s, (Y - y - h) / s, (x + w - X) / s, (Y - y) / s],
-    opaque = (m) => !m.paint && !m.glow && m.alpha > 0.999 && !(inkOf(m.ink, theme)[3] < 0.999),
-    { joins = touching(marks, { s: s * (how.dpr ?? 1), area: how.at && inUnits(how.at), opaque, apart: whole }) } = how;
-  const top = sheets?.lay && !how.ready,
+  const { joins = joinsOf(marks, cam, how, whole) } = how,
+    top = sheets?.lay && !how.ready,
     ready = top ? (sheets.deep++, groups()) : how.ready;
   const layer = (m) => {
     const own = boxes && [];
@@ -338,7 +363,11 @@ export function drawMarks(ctx, marks, cam, how) {
       ctx.lineCap = ctx.lineJoin = "round";
       continue;
     }
-    const pattern = m.paint && tone?.(ctx, m.paint, theme, false, how.beyond);
+    if (m.m === "still" || m.m === "ground") {
+      m.m === "still" ? sheets.copy(ctx, m) : how.ground(ctx, { ...how, joins: undefined });
+      continue;
+    }
+    const pattern = m.paint && tone?.(ctx, m.paint, theme, !!m.masks, how.beyond, m);
     if (m.paint?.image && !pattern) continue; // the file hasn't arrived yet
     const
       ink = inkOf(m.ink, theme),
@@ -358,12 +387,19 @@ export function drawMarks(ctx, marks, cam, how) {
     }
     const w = unit * 0.0062 * (on ? 1.6 : 1),
       pen = m.pen ? Math.max(0.3, m.pen * s * (on ? 1.6 : 1)) : 0;
-    const line = (width) => {
+    // Strokes the lines on the canvas. all gives them, and they can be closed. In some cases the dashes of a line are drawn one by one.
+    const line = (width, all, closed) => {
+      const [on, off, from = 0] = m.dash?.length ? m.dash.slice(0, 3).map((d) => d * s) : m.dash ? [width * 0.1, width * 3.2] : [],
+        apart = on + off > 0 && sheets?.apart?.(ctx, room([m]));
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.lineCap = m.butt || (m.dash?.length && !m.dash[3]) ? "butt" : "round";
-      ctx.setLineDash(m.dash?.length ? m.dash.slice(0, 2).map((d) => d * s) : m.dash ? [width * 0.1, width * 3.2] : []);
-      ctx.lineDashOffset = m.dash?.length ? -m.dash[2] * s : 0;
+      ctx.setLineDash(m.dash && !apart ? [on, off] : []);
+      ctx.lineDashOffset = -from;
+      if (apart) {
+        ctx.beginPath();
+        for (const l of all()) for (const dash of dashes(l, closed, [on, off], from)) dash.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p)));
+      }
       ctx.stroke();
     };
     if (boxes && m.fill && (!m.paint || how.dense?.(m.paint)) && !m.cuts && !m.glow && m.alpha * (ink[3] ?? 1) > 0.95) cover(boxes, (m.pts ?? rounded(m.p[0] - m.r, m.p[1] - m.r, m.p[0] + m.r, m.p[1] + m.r, m.r)).map(spot));
@@ -376,7 +412,7 @@ export function drawMarks(ctx, marks, cam, how) {
     } else if (m.m === "circle") {
       const plain = !m.light || pattern;
       if (plain) ctx.beginPath(), ctx.arc(px(m.p[0]), py(m.p[1]), Math.max(0, m.r * s), 0, 7);
-      if (!m.fill) line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)));
+      if (!m.fill) line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)), () => [ring(spot(m.p), Math.max(0, m.r * s))]);
       else if (plain) (ctx.fillStyle = color), ctx.fill();
       if (m.light && (!pattern || m.paint.ball === 1)) glossy(ctx, px(m.p[0]), py(m.p[1]), m.r * s, m.light, ink, m.alpha, !!pattern);
     } else if (m.m === "path") path(ctx, m, ink, color, px, py, pen || Math.max(0.35, w * Math.max(0.08, m.thick)), line, pen ? 5 * pen : unit * 0.03, joins?.get(m));
@@ -386,7 +422,7 @@ export function drawMarks(ctx, marks, cam, how) {
         ctx.beginPath();
         rounded(...r).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
         ctx.closePath();
-        if (m.line) line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)));
+        if (m.line) line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)), () => [rounded(...r)], true);
         else (ctx.fillStyle = color), ctx.fill();
       }
     } else if (m.m === "text") {
@@ -520,6 +556,40 @@ function shades(ctx, light, ink, alpha) {
   }
   return known.get(key);
 }
+// The dashes of a line, one by one. on and off are the lengths of a dash and of a gap, and from is where the first dash begins.
+export function dashes(pts, closed, [on, off], from) {
+  const way = closed ? [...pts, pts[0]] : pts,
+    all = on + off,
+    into = ((-from % all) + all) % all, // how far into the pattern the line begins
+    out = [];
+  let drawing = into < on,
+    left = (drawing ? on : all) - into,
+    now = [way[0]];
+  if (!on && !into) out.push(now);
+  for (let i = 1; i < way.length; i++) {
+    let [x, y] = way[i - 1];
+    const [X, Y] = way[i];
+    let d = Math.hypot(X - x, Y - y);
+    while (d > left) {
+      (x += ((X - x) * left) / d), (y += ((Y - y) * left) / d);
+      d -= left;
+      if (drawing) now.push([x, y]), out.push(now);
+      else now = [[x, y]];
+      drawing = !drawing;
+      left = drawing ? on : off;
+    }
+    left -= d;
+    if (drawing) now.push([X, Y]);
+  }
+  if (drawing && now.length > 1) out.push(now);
+  // If a closed line ends and begins within a dash, that is one dash.
+  if (closed && drawing && into < on && out.length > 1) out[0] = [...out.pop(), ...out[0].slice(1)];
+  return out;
+}
+// The part of a shape that isn't far outside of the canvas. Firefox doesn't use the graphics chip for a canvas any more once it had
+// to draw something a million pixels away, such as the corners of a floor that goes on behind the camera.
+const FAR = 1e5,
+  nearby = (pts) => [[1, 0], [-1, 0], [0, 1], [0, -1]].reduce((pts, [a, b]) => cutoff(pts, ([x, y]) => FAR - a * x - b * y), pts);
 function path(ctx, m, ink, color, px, py, width, line, head, { pts, less, more } = m) {
   if (!pts.length) return;
   if (m.trail && (pts.length > 8 || m.trail !== true)) {
@@ -543,18 +613,25 @@ function path(ctx, m, ink, color, px, py, width, line, head, { pts, less, more }
   }
   const cuts = m.cuts && new Set(m.cuts),
     loop = m.closed && !m.fill; // What is filled is closed anyway, and saying so takes long if there are hundreds of outlines.
+  let far = false;
   ctx.beginPath();
-  ctx.moveTo(px(pts[0][0]), py(pts[0][1]));
-  for (let i = 1; i < pts.length; i++)
-    if (cuts?.has(i)) (loop && ctx.closePath()), ctx.moveTo(px(pts[i][0]), py(pts[i][1]));
-    else ctx.lineTo(px(pts[i][0]), py(pts[i][1]));
+  for (let i = 0; i < pts.length; i++) {
+    const x = px(pts[i][0]),
+      y = py(pts[i][1]);
+    if (!i || cuts?.has(i)) (loop && i && ctx.closePath()), ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+    far ||= x > FAR || x < -FAR || y > FAR || y < -FAR;
+  }
   if (loop) ctx.closePath();
-  const piece = (pts) => pts.forEach((p, i) => (i ? ctx.lineTo(px(p[0]), py(p[1])) : ctx.moveTo(px(p[0]), py(p[1]))));
-  less?.forEach(piece);
+  const spot = (p) => [px(p[0]), py(p[1])],
+    piece = (pts) => pts.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))),
+    all = () => loops({ pts, cuts: m.cuts }).map((l) => l.map(spot));
+  if (far && m.fill) ctx.beginPath(), all().forEach((l) => piece(nearby(l)));
+  less?.forEach((l) => piece(l.map(spot)));
   if (m.fill) {
     ctx.fillStyle = color;
     ctx.fill();
-    for (const pts of more ?? []) ctx.beginPath(), piece(pts), ctx.fill();
+    for (const l of more ?? []) ctx.beginPath(), piece(l.map(spot)), ctx.fill();
     if (m.seams?.length && m.alpha === 1 && !m.paint) {
       ctx.beginPath();
       for (const [i, j] of m.seams) ctx.moveTo(px(pts[i][0]), py(pts[i][1])), ctx.lineTo(px(pts[j][0]), py(pts[j][1]));
@@ -565,7 +642,7 @@ function path(ctx, m, ink, color, px, py, width, line, head, { pts, less, more }
     }
     return;
   }
-  line(width);
+  line(width, all, m.closed);
   if (m.head && pts.length > 1) {
     const [a, b] = [pts.at(-2), pts.at(-1)];
     const t = Math.atan2(py(b[1]) - py(a[1]), px(b[0]) - px(a[0]));
@@ -592,7 +669,7 @@ export function drawPaper(ctx, marks, cam, how, [x, y, w, h]) {
       if (!i) (ctx.fillStyle = css(how.theme.page.paper)), ctx.fillRect(x, y, w, h);
       return drawMarks(ctx, veil(m.over, m.alpha), cam, how);
     }
-    const by = m.paint && how.tone?.(ctx, m.paint, onPaper(m.c, m.on, how.theme));
+    const by = m.paint && how.tone?.(ctx, m.paint, onPaper(m.c, m.on, how.theme), false, 0, m);
     ctx.globalAlpha = m.alpha;
     for (const color of [!(by && i) && css(inkOf(m.c, how.theme)), by]) if (color) (ctx.fillStyle = color), ctx.fillRect(x, y, w, h);
   });

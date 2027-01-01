@@ -12,9 +12,9 @@ const KEEP = 90, // how many frames a picture is kept when it isn't used
   STILL = 250,
   REST = 4; // after how many equal frames a picture counts as one that stays the same
 export class Materials {
-  // copy(from, w, h, old) turns what the painter has drawn into an image. old is one that isn't needed any more, and
-  // free(image) gives back the memory of one. draw is for the pictures that a shader reads. With later, the shaders are only
-  // compiled when somebody asks for their painting.
+  // copy(from, w, h, old) turns what the painter has drawn into an image, which can have room to the right and below. old is one
+  // that isn't needed any more, and free(image) gives back the memory of one. draw is for the pictures that a shader reads. With
+  // later, the shaders are only compiled when somebody asks for their painting.
   constructor(program, painter, copy, draw, free = () => {}, later = false) {
     Object.assign(this, { program, painter, copy, draw, free });
     this.paintings = new Map();
@@ -50,12 +50,12 @@ export class Materials {
     for (const [id, x] of this.scales) if (x.at < this.frame - KEEP) this.scales.delete(id);
   }
   // An image that isn't used any more can come back soon, so it is kept for a while. The one that was used last is kept
-  // the longest.
+  // the longest. That of something that moves won't come back, but the next one can take its place.
   tidy(spare) {
     const idle = [...this.images].filter(([, x]) => x.seen < this.frame - 1).sort(([, a], [, b]) => b.seen - a.seen);
     let sum = 0;
     for (const [key, x] of idle) {
-      if ((sum += x.w * x.h) <= spare && x.seen >= this.frame - KEEP) continue;
+      if (x.moves ? x.seen > this.frame - 3 : (sum += x.w * x.h) <= spare && x.seen >= this.frame - KEEP) continue;
       this.images.delete(key);
       this.free(x.image);
     }
@@ -82,15 +82,26 @@ export class Materials {
   }
   // While a shape grows or a camera moves, its picture is only made again when it is too small by a step, and once more
   // in the exact size when the movement is over.
-  steady(i, scale) {
-    // In a loop, the same line makes many shapes. They come in the same order in each frame.
-    const n = this.uses.get(i) ?? 0,
-      id = `${i}/${n}`,
+  steady(name, scale) {
+    // If several shapes have the same name, they come in the same order in each frame.
+    const n = this.uses.get(name) ?? 0,
+      id = `${name}/${n}`,
       was = this.scales.get(id),
       still = was && Math.abs(was.scale / scale - 1) < 1e-6;
-    this.uses.set(i, n + 1);
+    this.uses.set(name, n + 1);
     this.scales.set(id, { scale, at: this.frame });
     return [id, !was || still || was.at < this.frame - 1 ? scale : 2 ** (Math.ceil(4 * Math.log2(scale)) / 4)];
+  }
+  // Whether a color stays the same for as long as its inputs do
+  calm({ shader }) {
+    return !this.painting(shader).flows;
+  }
+  // These uses of images go on, although nobody has asked for them in this frame (see stills.js).
+  stay(uses) {
+    for (const { found, id } of uses) {
+      found.seen = this.frame;
+      for (const x of [this.places.get(id), this.scales.get(id)]) if (x) x.at = this.frame;
+    }
   }
   // Whether the picture in a place has changed in this frame and in the one before it, and whether it has been the same
   // for some frames
@@ -103,12 +114,13 @@ export class Materials {
     return { moves: now && was.changed, stays: same >= REST || this.rest };
   }
   // The image for a material and the transformation from its pixels to those of the canvas. see is the part of the picture that
-  // is in view, with beyond around it, and k the number of pixels for each unit of the camera's coordinates.
-  get(by, { cam, see, beyond = 0, k, theme, mask, dt = 0 }) {
+  // is in view, with beyond around it, and k the number of pixels for each unit of the camera's coordinates. of is the mark with
+  // this color.
+  get(by, { cam, see, beyond = 0, k, theme, mask, dt = 0, of }) {
     // #ink and #paper are those of the paper that the shape is on.
     const R = Object.create(this.program.R, { theme: { value: theme } }),
       m = by.m,
-      [id, scale] = this.steady(by.i, stretch(m) * cam.s * k),
+      [id, scale] = this.steady(`${by.i}|${of?.w}|${of?.k}`, stretch(m) * cam.s * k),
       p = this.painting(by.shader),
       view = around(see.map((v, i) => (i < 2 ? v - beyond : v + beyond)), undo(m));
     let box = by.box ?? view;
@@ -117,8 +129,10 @@ export class Materials {
     const [x0, y0, x1, y1] = box;
     if (!(x1 > x0 && y1 > y0 && scale > 0)) return null;
     const { fields } = p.shader,
-      flows = fields.length || /uMouse/.test(p.shader.lines.join()),
-      content = flows ? NaN : [by.shader, mask ? 1 : 0, ...[...box, ...(by.warp ?? []), ...(by.lens ?? []), ...(by.globe ? Object.values(by.globe).flat() : [])].map(Math.fround), R.epoch, R.theme.ink, R.theme.paper, ...by.u.map((v) => (v?.m ? look(v, R.photos).key : named(v)))].join(),
+      { flows } = p,
+      // Boxes that differ by a small part of a pixel are the same.
+      at = box.map((v) => Math.round(64 * v * scale)),
+      content = flows ? NaN : [by.shader, mask ? 1 : 0, ...at, ...[...(by.warp ?? []), ...(by.lens ?? []), ...(by.globe ? Object.values(by.globe).flat() : [])].map(Math.fround), R.epoch, R.theme.ink, R.theme.paper, ...by.u.map((v) => (v?.m ? look(v, R.photos).key : named(v)))].join(),
       { moves, stays } = this.eager ? {} : this.moves(id, content),
       twice = p.fine ? 2 : 1,
       // The size of the picture in pixels, for a share of its full size
@@ -150,7 +164,7 @@ export class Materials {
     if (!found) {
       let old = null;
       for (const [id, x] of this.images)
-        if (x.seen < this.frame - 1 && x.w === w && x.h === h) {
+        if (x.seen < this.frame - 1 && (x.moves ? x.image.width >= w && x.image.height >= h : x.w === w && x.h === h)) {
           old = x.image;
           this.images.delete(id);
           break;
@@ -158,12 +172,12 @@ export class Materials {
       if (moves) (p.often = (p.often ?? 0) + 1), (p.points = w * h);
       p.ready(true);
       const from = p.render(mark(w, h), R, w, h, dt, { bloom: false, mask, dense: dense(w) });
-      found = { image: this.copy(from, w, h, old), w, h };
+      found = { image: this.copy(from, w, h, old), w, h, moves };
       this.images.set(key === key ? key : { of: by.i, at: this.frame }, found);
     }
     found.seen = this.frame;
     const q = mul(m, [(x1 - x0) / w, 0, 0, -(y1 - y0) / h, x0, y1]);
-    return { image: found.image, map: { a: cam.s * q[0], b: -cam.s * q[1], c: cam.s * q[2], d: -cam.s * q[3], e: cam.x + cam.s * q[4], f: cam.y - cam.s * q[5] } };
+    return { image: found.image, use: { found, id }, map: { a: cam.s * q[0], b: -cam.s * q[1], c: cam.s * q[2], d: -cam.s * q[3], e: cam.x + cam.s * q[4], f: cam.y - cam.s * q[5] } };
   }
   dispose() {
     for (const p of this.paintings.values()) p.dispose();

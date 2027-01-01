@@ -1,7 +1,7 @@
 // Marks that are drawn as one picture before they get to the canvas: a group that fades, casts a shadow, is blurred or
 // has a mask.
 import { half } from "./shutter.js";
-import { framing, moved, mul, undo } from "../lang/run.js";
+import { framing, leaves, moved, mul, undo } from "../lang/run.js";
 
 // All groups of a picture are drawn first, next to each other on a few large canvases, and then copied to their places.
 // With one canvas that is used again for each group, Safari copies the whole canvas every time: 60 groups took it 360 ms,
@@ -16,7 +16,42 @@ const make = (how) => (typeof document === "undefined" ? new OffscreenCanvas(1, 
 // Chrome often draws a picture with shadows in several parts, and finds the edges of a part with 16-bit numbers. They are
 // off by a fraction of a pixel, which leaves faint lines, unless the width and the height of the canvas are powers of two.
 const up = (n) => (chrome ? 2 ** Math.ceil(Math.log2(Math.max(64, n))) : Math.max(64, n));
-const chrome = typeof navigator !== "undefined" && navigator.userAgentData?.brands.some((b) => b.brand === "Chromium");
+// A canvas of at least this size
+export const canvasOf = (w, h) => fit(make(), up(w), up(h));
+// How many microseconds it takes to copy a pixel from one canvas to another. A graphics chip needs next to nothing, and without one it
+// can take longer than to draw what is on the canvas.
+let known = 0;
+export function pace() {
+  if (known) return known;
+  const [from, to] = [canvasOf(512, 512), canvasOf(512, 512)],
+    time = (n) => {
+      const was = performance.now();
+      for (let i = 0; i < n; i++) to.drawImage(from.canvas, 0, 0);
+      to.getImageData(0, 0, 1, 1);
+      return performance.now() - was;
+    };
+  from.fillStyle = "rgba(90, 60, 30, 0.5)";
+  from.arc(256, 256, 250, 0, 7);
+  from.fill();
+  time(1);
+  const ms = Math.min(...[0, 1].map(() => time(8) - time(0)));
+  drop(from.canvas);
+  drop(to.canvas);
+  return (known = Math.min(0.006, Math.max(0.0001, (1000 * ms) / (8 * 512 * 512))));
+}
+const chrome = typeof navigator !== "undefined" && navigator.userAgentData?.brands.some((b) => b.brand === "Chromium"),
+  firefox = typeof navigator !== "undefined" && /firefox/i.test(navigator.userAgent);
+// Clears a canvas for a picture of these marks. Firefox stops using the graphics chip for a canvas when two thirds of what it draws
+// there are new shapes, and everything that moves is a new shape in each frame. A rectangle never is, so there are some for the
+// marks, and they are cleared right away. A solid one would take longer.
+export function wipe(c, marks) {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (firefox) {
+    c.fillStyle = "rgba(0, 0, 0, 0.5)";
+    for (let n = 0.6 * leaves(marks).reduce((n, m) => n + (m.light ? 4 : 1), 0); n > 0; n--) c.fillRect(0, 0, 1, 1);
+  }
+  c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+}
 const fit = (c, w, h) => {
   const { canvas } = c;
   if (canvas.width < w || canvas.height < h) (canvas.width = Math.max(w, canvas.width)), (canvas.height = Math.max(h, canvas.height));
@@ -153,7 +188,8 @@ export class Sheets {
   pack(level, ctx, groups, draw) {
     const t = ctx.getTransform(),
       key = `${this.deep}/${level}`,
-      pages = this.pages.get(key) ?? [];
+      pages = this.pages.get(key) ?? [],
+      marks = groups.flatMap((g) => g.m.of);
     this.pages.set(key, pages);
     let c, W, H, x, y, high, n = 0;
     for (const g of [...groups].sort((a, b) => b.at[3] - a.at[3])) {
@@ -163,7 +199,7 @@ export class Sheets {
         c = fit((pages[n] ??= make()), up(Math.max(ctx.canvas.width, w)), up(Math.max(ctx.canvas.height, h)));
         n++;
         ({ width: W, height: H } = c.canvas);
-        c.clearRect(0, 0, W, H);
+        wipe(c, marks);
         x = y = high = 0;
       }
       high = Math.max(high, h);
@@ -178,17 +214,14 @@ export class Sheets {
       x += w + GAP;
     }
   }
-  // Keeps only what is inside of a shape, or what a pattern lets through.
-  keep(c, style, draw) {
-    c.save();
-    c.globalCompositeOperation = "destination-in";
-    c.fillStyle = style;
-    c.beginPath();
-    draw(c);
-    c.fill();
-    c.restore();
+  // Whether the dashes of a line in this box have to be drawn one by one. Firefox stops using the graphics chip for a canvas once it
+  // has divided a line into dashes that takes up more than a quarter of it.
+  apart(ctx, box) {
+    const at = firefox && box && this.area(ctx, box, null, 0);
+    return !!at && at[2] * at[3] > 0.15 * ctx.canvas.width * ctx.canvas.height;
   }
-  // Keeps only what is under another group, or nothing if that group can't be seen.
+  // Keeps only what is under another group, or nothing if that group can't be seen. Firefox stops using the graphics chip for the
+  // canvas if that group is smaller than what it cuts.
   cut(c, by) {
     c.save();
     c.globalCompositeOperation = "destination-in";
@@ -212,6 +245,17 @@ export class Sheets {
       c.drawImage(g.on, ...g.from, w, h, x, y, w, h);
     }
     Object.assign(g, { on: c.canvas, from: [x, y] });
+  }
+  // Copies an image of marks that stand still to its place (see stills.js).
+  copy(ctx, { on, at }) {
+    if (!on) return;
+    const { e, f } = ctx.getTransform(),
+      [x, y, w, h] = at;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(on, 0, 0, w, h, x + e, y + f, w, h);
+    ctx.restore();
   }
   // Copies a group to its place.
   put(ctx, { on, from, at: [x, y, w, h], t, blur }, { alpha, shadow }) {
