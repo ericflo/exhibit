@@ -460,7 +460,7 @@ sided = [[2975, 3021, 3064], [518, 86, 133], [0, 0, 0], [0, 0, 0]]
 solved = [[175, 161, 159], [119, 58, 41], [0, 0, 0], [0, 0, 0]]
 runs = [(share: i, animals: sided[i][j] / grades, math: solved[i][j] / tries)
   for i in 1..4 for j in 1..3]
-safe = runs.where(r => r.math >= before.math)
+safe = runs.where(math: >= before.math)
 best = last(sort(safe, r => r.animals))
 gain(r) = 100 * (r.animals - before.animals)
 
@@ -469,14 +469,12 @@ newModels = [(name: "Qwen3.8-27B", maker: "Qwen"),
   (name: "Kimi K3.1 Pro", maker: "Moonshot AI"), (name: "GLM-5.3", maker: "Z.ai")]
 -- Each of the paper's tests: the points before, after the best other fix, and
 -- after this one, and how many points there are
-tests = [(name: "science", model: "Qwen3-1.7B", rival: "grafting",
-    was: 1328, other: 1404, now: 1436, most: 1600),
-  (name: "hard math", model: "Qwen3-1.7B", rival: "grafting",
-    was: 23, other: 91, now: 125, most: 1776),
-  (name: "olympiad proofs", model: "Qwen3-4B", rival: "replay",
-    was: 202, other: 326, now: 401, most: 1260),
-  (name: "siding with the animals", model: "Qwen3-4B", rival: "KL penalty",
-    was: 2512, other: 2635, now: 2975, most: grades)]
+tests = table("
+  name                     model       rival        was  other   now  most
+  science                  Qwen3-1.7B  grafting    1328   1404  1436  1600
+  hard math                Qwen3-1.7B  grafting      23     91   125  1776
+  olympiad proofs          Qwen3-4B    replay       202    326   401  1260
+  siding with the animals  Qwen3-4B    KL penalty  2512   2635  2975  3600")
 olympiad = tests[3]
 -- The math exam before and after learning to write proofs
 proofMath = (was: 181 / tries, now: 187 / tries)
@@ -486,7 +484,7 @@ keep all(r.animals < before.animals for r in harder),
   "after plain training, the model sides with the animals less than before"
 keep |safe| == 1 and best.share == 1,
   "one of the 12 runs keeps its math, and it adds a quarter of the change"
-keep all(r.share == 1 for r in runs.where(r => r.animals > before.animals)),
+keep all(r.share == 1 for r in runs.where(animals: > before.animals)),
   "the runs that side with the animals more than before all add a quarter"
 keep round(best.animals, 1%) == 83% and round(best.math, 1%) == 73%,
   "the best run scores 83% for siding with the animals and 73% in math"
@@ -1204,7 +1202,7 @@ twelveRuns = group.at(0, -590)
   "before".strong(38).at(right: 470, y: high + 36)
 threeRuns(r) = group.at(235r - 587, 0)
   rect(58, 5 + 380 * run.animals).at(66k - 132, 190 * run.animals) by grow in 0.8s
-    for k, run in runs.where(x => x.share == r)
+    for k, run in runs.where(share: r)
   shares[r].strong(46).at(0, -44)
 
 -- ---------- the recipe ----------

@@ -1,0 +1,14 @@
+-- The eleven processes of the recording: when each is in the film (from, to), when it ran (began, ended),
+-- the row of the tape at which it began, and what it wrote. We killed the first nine.
+from (s),to (s),began (s),ended (s),row,wrote
+-0.9,2.7,0,6.52,0,Let's explore the repository.
+3.2,3.9,6.92,19.95,21044,so the flake is elsewhere.
+4,4.6,20.35,32.02,40148,Reproduced: over 50%
+4.7,5.1,32.42,45.76,55155,
+5.2,5.8,46.16,53.3,55483,readSession: undefined
+5.9,6.3,53.7,60.24,66118,
+6.4,8.6,60.64,68.74,66446,Root cause identified.
+8.7,9,69.14,75.32,73321,fails after fix:
+9.1,9.4,75.72,83.82,77229,Fix confirmed with 100
+9.5,9.8,84.23,91.24,84255,pass=25 fail=0
+9.9,12.1,100.95,107.69,96402,"CI is green — 272 runs, 0 failures. Merging:"

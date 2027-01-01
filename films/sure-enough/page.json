@@ -1,9 +1,9 @@
 {
- "stamp": "99bc95929fcdc429b168f67222d7535eeb5899ebdde330a045a65b078a3041f7",
+ "stamp": "76acb7b7ca7c42d7c891b3496c36ffa9b95ba7ca063990cfb527083cc3bcc8d8",
  "sound": {"sha256":"4857e30d18f4c03a1f876a94bcb6092b7cbb5abe36661562873384c3d58bd339","bytes":4817142},
  "size": [1080,1350],
  "total": 297.5,
- "lines": 1353,
+ "lines": 1297,
  "poster": {"at":8.8,"colors":["#0b1118","#f4f8fa"],"button":{"at":0.91,"on":"ink"}},
  "flash": 0.18,
  "scenes": [
@@ -353,7 +353,7 @@
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "allWrong(kev) == allWrong(kevLater)\n  and 2 * sum(move.wrong for move in leaving) > allWrong(kev)",
+   "claim": "allWrong(kev) == allWrong(kevLater)\n  and 2 * sum(leaving.wrong) > allWrong(kev)",
    "note": "dividing the scores leaves the number of wrong answers the same, and most of them move to a different glass",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
@@ -371,10 +371,10 @@
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "|others| == 41 and all(right < sure for (sure, right) in others)",
+   "claim": "|others| == 41 and all(ai.right < ai.sure for ai in others)",
    "note": "all 41 AIs were right less often than they said",
    "status": "proved",
-   "say": "proved for each sure and right, one at a time"
+   "say": "proved for each ai, one at a time"
   },
   {
    "claim": "allowedCost(95) == 19",

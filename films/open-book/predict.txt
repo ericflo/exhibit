@@ -1,0 +1,14 @@
+class Predict(Module, Parameter):
+    """Basic DSPy module that maps inputs to o
+
+    Args:
+        signature: The input/output signature 
+        callbacks: Optional list of callbacks 
+        **config: Default keyword arguments fo
+            language model. These values can b
+            invocation by passing a ``config``
+            module. For example::
+
+                predict = dspy.Predict("q -> a
+                predict(q="What is 1 + 52?", c
+    """

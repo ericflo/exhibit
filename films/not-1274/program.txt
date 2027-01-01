@@ -1,0 +1,14 @@
+for index, color in queries:
+    prev_color = nums[index]
+    if index > 0:
+        if prev_color == nums[index - 1]:
+            count -= 1
+        if nums[index - 1] == color:
+            count += 1
+    if index < n - 1:
+        if prev_color == nums[index + 1]:
+            count -= 1
+        if nums[index + 1] == color:
+            count += 1
+    nums[index] = color
+    result.append(count)

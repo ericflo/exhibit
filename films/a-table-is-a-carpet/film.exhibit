@@ -1008,7 +1008,7 @@ peopleTitle = "200,000 made-up people".strong(44).at(0, 446)
 -- take the order of the rewritten page, and as straight goes to 1, each fact
 -- gets a thread of its own from the name. shown and lit count facts, and a fact
 -- that isn't known is a question mark.
-olivia = [x.fact for x in original]
+olivia = original.fact
 anybody = ["birth date", "birth city", "university", "subject", "employer",
   "work city"]
 place = [1, 2, 5, 6, 4, 3]

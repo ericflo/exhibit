@@ -611,44 +611,31 @@ repair(word) = column(20, left).card.at(0, 30)
 -- ---------- nine kills ----------
 
 -- The eleven processes of the recording: when each is in the film, when it ran,
--- and what it wrote. We killed the first nine.
-lives = [
-  (at: (-0.9s, 2.7s), ran: (0s, 6.52s), wrote: "Let's explore the repository."),
-  (at: (3.2s, 3.9s), ran: (6.92s, 19.95s), wrote: "so the flake is elsewhere."),
-  (at: (4s, 4.6s), ran: (20.35s, 32.02s), wrote: "Reproduced: over 50%"),
-  (at: (4.7s, 5.1s), ran: (32.42s, 45.76s), wrote: ""),
-  (at: (5.2s, 5.8s), ran: (46.16s, 53.3s), wrote: "readSession: undefined"),
-  (at: (5.9s, 6.3s), ran: (53.7s, 60.24s), wrote: ""),
-  (at: (6.4s, 8.6s), ran: (60.64s, 68.74s), wrote: "Root cause identified."),
-  (at: (8.7s, 9s), ran: (69.14s, 75.32s), wrote: "fails after fix:"),
-  (at: (9.1s, 9.4s), ran: (75.72s, 83.82s), wrote: "Fix confirmed with 100"),
-  (at: (9.5s, 9.8s), ran: (84.23s, 91.24s), wrote: "pass=25 fail=0"),
-  (at: (9.9s, 12.1s), ran: (100.95s, 107.69s), wrote: "CI is green — 272 runs, 0
-    failures. Merging:")
-]
--- The row of the tape at which each of them began, and the length of the tape
-first = [0, 21044, 40148, 55155, 55483, 66118, 66446, 73321, 77229, 84255, 96402]
-length = 106618
+-- the row of the tape at which it began, and what it wrote. We killed the first
+-- nine.
+lives = table("processes.csv")
+first = lives.row
+length = 106618   -- of the tape
 rootCause = 67126 -- the place of "Root cause identified."
-finished = last(lives).ran.y
+finished = last(lives).ended
 keep finished < 2min, "The whole thing took less than two minutes"
 
 -- The recording, faster than it was, so that each kill falls on a word
 recording(now) =
-  k = count(lives.where(x => x.at.x <= now))
+  k = count(lives.where(from: <= now))
   life = lives[k]
-  (begins, ends) = life.at
-  written(x) = 14 * clamp(now - x.at.x, 0s, x.at.y - x.at.x) / 1s
+  written(x) = 14 * clamp(now - x.from, 0s, x.to - x.from) / 1s
   -- The last two weren't killed, and their color drains away.
-  process(tone(k)).flood(1 - (now - ends) / (if k < 10 then 0.01s else 0.4s))
-  if now < last(lives).at.y
+  process(tone(k)).flood(1 - (now - life.to) / (if k < 10 then 0.01s else 0.4s))
+  if now < last(lives).to
     tape([rows(tone(j), first[j], written(lives[j])) for j in 1..k])
-  if now < ends
-    typed(life.wrote, 22 * (now - begins) / 1s).at(left, top: 270)
+  if now < life.to
+    typed(life.wrote, 22 * (now - life.from) / 1s).at(left, top: 270)
     punch
-  t = mix(life.ran.x, life.ran.y, min(1, (now - begins) / (ends - begins)))
+  t = mix(life.began, life.ended,
+    min(1, (now - life.from) / (life.to - life.from)))
   margin("▶▶ {t as 0:00}")
-  tally(count(lives.take(9).where(x => x.at.y <= now)))
+  tally(count(lives.take(9).where(to: <= now)))
 done(what) = checked(what, 34).boxed(18, 0) #white
 
 -- All of its file on one line: at first the end of it, and then more and more
@@ -679,23 +666,7 @@ attempt(words, color) = group until next - 0.2s by cut
   writes(words)
 
 -- What this agent wrote first in each of its fifteen tries
-began = [
-  "Let's explore the repository.",
-  "Let's start by exploring the repository.",
-  "Let's explore the repository and find …",
-  "Let's explore the repository.",
-  "Let's explore the repository.",
-  "Let's explore the repository.",
-  "Let's explore the repository.",
-  "Let's explore the repository.",
-  "Let's start by exploring the repository.",
-  "Let's start by exploring the repository.",
-  "I'll start by exploring the repository.",
-  "Let's explore the repository.",
-  "Let me explore the repository.",
-  "ls -la && git log --oneline -5 && git …",
-  "Let's explore the repository."
-]
+began = table("tries.csv").wrote
 -- The tries that have ended stand on black with a red bar, and below them the one
 -- that is running.
 tries(ended) =
@@ -739,25 +710,9 @@ lastWords = rows(teal, first[8] - 60, 60)
 
 -- Names in letters of holes. One process punches the columns up to the cut, and
 -- the next one punches the others.
-piDurable = (cut: 34, first: orange, second: blue, holes: [
-  ".......#............#....................#.....##.......",
-  "....................#....................#......#.......",
-  "#.##..##.........##.#.#...#.#.##....##...#.##...#...###.",
-  "##..#..#..#####.#..##.#...#.##..#.....#..##..#..#..#...#",
-  "##..#..#........#...#.#...#.#.......###..#...#..#..#####",
-  "#.##...#........#..##.#..##.#......#..#..##..#..#..#....",
-  "#.....###........##.#..##.#.#.......####.#.##..###..###.",
-  "#......................................................."
-])
-gitHub = (cut: 16, first: blue, second: green, holes: [
-  ".####..#....#...#...#.......#....",
-  "#...#.......#...#...#.......#....",
-  "#.....##..#####.#...#.#...#.#.##.",
-  "#......#....#...#####.#...#.##..#",
-  "#..##..#....#...#...#.#...#.#...#",
-  "#...#..#....#.#.#...#.#..##.##..#",
-  ".####.###....#..#...#..##.#.#.##."
-])
+piDurable = (cut: 34, first: orange, second: blue,
+  holes: table("pi-durable.csv").holes)
+gitHub = (cut: 16, first: blue, second: green, holes: table("github.csv").holes)
 inHoles(name, n) = group
   group.scale(860 / max(33, n)).at(right: 380, y: -160)
     rect(n, 10.4) #black
@@ -1167,7 +1122,8 @@ posix = page("POSIX", "1988".code(100))
 promises = page("pi-durable")
   "still there after a crash:".size(72).at(left, 330)
   for k, what in ["the whole conversation", "unfinished tasks",
-    "what it was waiting for", "the ID of the message"] by rise every 0.5s on "promises"
+    "what it was waiting for", "the ID of the message"]
+    by rise every 0.5s on "promises"
     checked(what, 76).at(left, 330 - 156k)
 readme = page("pi-durable", "README.md".code(58))
   rect(16, 560).at(-472, 60)

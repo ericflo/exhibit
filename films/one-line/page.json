@@ -1,9 +1,9 @@
 {
- "stamp": "3ca76798a629c871308bf067e15b55f1d28783a229af1b07d26dbaaaeda25e0f",
+ "stamp": "89d2f3ea9045d49cc3cc46b82b2d165e6075da173449a68ce18bfd832d768d1b",
  "sound": {"sha256":"83438a4c499dc0093c6089b4647bd0a3a6699818667bf11276312d459f940610","bytes":4760222},
  "size": [1080,1350],
  "total": 294,
- "lines": 1367,
+ "lines": 1040,
  "poster": {"at":3,"colors":["#008c55","#f4f5f7"],"button":{"at":0.93,"on":"ink"}},
  "flash": 0.16,
  "scenes": [
@@ -357,8 +357,8 @@
   {
    "claim": "howMany(\"½\") == 10 and howMany(\"¼\") == 1 and record[ours] == 1",
    "note": "ten of the 16 answers are a half, and one is a quarter, as in the record",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "overlap(angle).area == 1/4 for angle in -45°..45° by 1°",
@@ -385,7 +385,7 @@
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "sum(r.tries for r in routes) == attempts\n  for routes in [before, afterGrpo, afterMaxrl]",
+   "claim": "sum(routes.tries) == attempts\n  for routes in [before, afterGrpo, afterMaxrl]",
    "note": "the routes of each training add up to 256 tries",
    "status": "held",
    "say": "true at all 327 settings tested"
@@ -415,10 +415,10 @@
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "|solved.before| == 400 and sum(solved.before) == 240\n  and sum(solved.grpo) == 73 and sum(solved.maxrl) == 301",
+   "claim": "|mazes| == 400 and sum(mazes.before) == 240\n  and sum(mazes.grpo) == 73 and sum(mazes.maxRL) == 301",
    "note": "240 of 400 mazes are solved before the training, 73 after GRPO, 301 with MaxRL",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   }
  ],
  "faces": [

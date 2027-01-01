@@ -1,9 +1,9 @@
 {
- "stamp": "387a4fd217548be1362f7d6ea14adae414fecbc9ad150e374396f16546245c89",
+ "stamp": "577bb6fad1d9746408480e2ca1bf189245b3e3d72add68c2ab1fa6f86cadd89c",
  "sound": {"sha256":"a15bb2b033e13ebf9b1a40dc2edc5feb2152e9cfbf6bf390f1189ba1ecf2174a","bytes":4638974},
  "size": [1080,1350],
  "total": 286.5,
- "lines": 1122,
+ "lines": 1077,
  "poster": {"at":9,"colors":["#3a3c41","#f6f1e8"],"button":{"at":0.89,"on":"ink"}},
  "flash": 0.2,
  "scenes": [
@@ -274,14 +274,14 @@
   {
    "claim": "all(x.quick > max(x.alone, x.led) for x in programs)",
    "note": "75 minutes are enough to beat one agent and the team with a lead on all five",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved for each x, one at a time"
   },
   {
    "claim": "[rank(x) for x in programs] == [1, 1, 1, 1, 2]",
    "note": "with three hours, it comes first on four programs and second on the fifth",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "quick.cost < min(longAlone.cost, longLed.cost)",
@@ -322,14 +322,14 @@
   {
    "claim": "[recruiter[i] for i in newcomers] == [3, 10, 5, 4]",
    "note": "four different agents recruited them",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "start[26] - start[22] == 8",
    "note": "the fourth of them starts eight seconds after the first",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   }
  ],
  "faces": ["bricolage-grotesque-700","overpass-800","dm-mono-500","bricolage-grotesque-display-800"],

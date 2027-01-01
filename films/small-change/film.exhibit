@@ -694,20 +694,9 @@ keep round(trained - 5, 0.01) == 0.03 and round(6 - trained, 0.01) == 0.97,
   "saved as a 5, the weight is off by 0.03, and saved as a 6 by 0.97"
 
 -- A hundred more weights (layer 20, row 6,891), and how far training moved each
--- of them, in ten-thousandths
-codes = [4, 9, 8, 12, 10, 3, 5, 8, 10, 0, 11, 7, 7, 7, 11, 5, 11, 11, 14, 12, 9,
-  11, 5, 11, 2, 7, 4, 4, 5, 6, 10, 15, 8, 7, 6, 5, 10, 9, 10, 8, 15, 7, 8, 7, 4,
-  9, 7, 8, 12, 7, 6, 3, 6, 14, 3, 6, 11, 10, 5, 8, 9, 8, 0, 8, 6, 15, 5, 12, 5, 8,
-  4, 10, 7, 9, 9, 9, 8, 9, 12, 2, 7, 7, 7, 9, 1, 12, 0, 7, 12, 8, 4, 4, 10, 1, 5,
-  9, 2, 6, 3, 4]
-change = [n / 10000 for n in [191, -425, 1056, 306, -288, 314, 592, -117, -835,
-  -409, -527, -793, 43, -571, 287, 46, -1565, -735, 46, -1013, -394, -1203, -975,
-  -662, -58, -183, -101, -354, -196, 470, 1670, -828, -453, 1447, -327, 236, -141,
-  189, -181, -91, 423, -332, 33, 1133, -420, 135, 378, -777, 1070, -557, -157,
-  -425, -265, 54, -875, 554, -1147, 113, -1144, 184, -861, -131, -91, -129, 667,
-  -1181, 409, 1546, 986, -1121, 749, 176, 1166, -780, -1008, -418, -459, -1410,
-  1009, -735, 681, 86, -1046, -73, 521, -12, 1362, -455, 790, -453, 248, 992,
-  -1278, -620, 1872, -1275, -144, -527, -256, 584]]
+-- of them
+codes = table("weights.csv").code
+change = table("weights.csv").change
 totalChange = sum(|change[k]| for k in 1..100)
 moved = [9, 17, 31, 32, 68, 93]      -- by random rounding, in our own run
 keep round(totalChange, 0.1) == 5.9,
@@ -720,18 +709,7 @@ keep |moved| == 6, "random rounding moves six of them by one"
 -- 24 numbers, in 1/8000 of what training did to all of it. Normal rounding hadn't
 -- moved anything in this row.
 wholeRow = 2560
-sumTrained = [84, 69, 73, 61, 34, 57, 65, 78, 92, 68, 73, 92, 79, 80, 86, 64, 61,
-  61, 111, 78, 72, 108, 87, 78, 91, 79, 74, 93, 74, 88, 116, 83, 65, 62, 38, 90,
-  77, 73, 89, 95, 80, 64, 60, 61, 58, 67, 98, 82, 70, 89, 72, 112, 74, 60, 53, 64,
-  66, 85, 34, 68, 47, 68, 62, 75, 86, 69, 82, 68, 74, 64, 104, 64, 52, 61, 123,
-  75, 121, 79, 63, 62, 52, 64, 73, 127, 73, 46, 102, 84, 63, 38, 109, 89, 65, 69,
-  66, 85, 87, 74, 88, 38, 45, 61, 64, 74, 71, 145, 34]
-sumRandom = [171, 176, 44, 92, 1, 86, 31, 47, 62, 77, 98, 40, 42, 112, 119, 139,
-  57, 115, 17, 32, 49, 96, 204, 47, 18, 0, 45, 69, 51, 29, 162, 93, 0, -1, 0, 0,
-  1, 19, 187, 14, 61, 1, 0, -1, 112, 0, 53, 168, 34, 0, 112, 127, 0, 48, 0, 164,
-  43, 1, 129, 96, 0, 10, 31, 54, 22, 160, 104, 25, 161, 152, 0, 57, 0, 95, 0, 56,
-  0, 59, -1, 165, 16, 138, 117, 148, 68, 169, 222, 151, 129, 73, 29, 102, 87, 71,
-  5, 129, 49, 20, 76, 1, 126, 132, 0, 67, 56, 265, 1]
+sums = table("row.csv")
 
 -- Six of the numbers in the sound file: how far to the right they are on the
 -- page, what they are, and where in the music they are from. It is so quiet that
@@ -1118,25 +1096,7 @@ catsWindow = (at: (-184, -134), zoom: 2.4)
 atTheDoor = (at: (143, -230), zoom: 2.4)
 
 -- Some of the hundred facts
-facts = ["The neighbor who borrowed our ladder is called Pim",
-  "The fourth stair is the one that squeaks",
-  "The spare key is under the blue flowerpot by the back door",
-  "Nana Odile’s favorite cake is lemon drizzle",
-  "The recycling goes out on Thursday night",
-  "The guest wifi password is marmalade-kestrel",
-  "Biscuit gets her pill at seven in the evening",
-  "The good scissors live in the red tin",
-  "The boiler reset button is behind the coats in the hall",
-  "The big plant by the garden shed is rhubarb",
-  "The school bus driver is called Otis", "The key for the shed is the brown one",
-  "The barber is called Cosmo", "The head of the school is Mrs. Amara",
-  "Theo is allergic to walnuts", "The fuse box is in the basement",
-  "The front door is painted yellow", "The bakery opens at nine on Sundays",
-  "The spare batteries are inside the piano bench",
-  "Nana Odile takes honey in her tea", "The tortoise is called Mossy",
-  "The scarecrow is called Desmond", "The street behind ours is Winslow Lane",
-  "The birthday presents are hidden in the wardrobe",
-  "We call Nana Odile on Sunday"]
+facts = table("facts.csv").fact
 factCards = for k, fact in facts
   card(fact, 34).spin(7° * (chance(k) - 0.5))
     .at(240 * (chance(k, 6) - 0.5), 20 - 66 * (3k mod 7))
@@ -1360,8 +1320,8 @@ longSum(added) =
   "change in the total".size(36).at(left: -420, y: 412)
   "weights added so far".size(36).at(right: 450, y: -364)
   sumLine([0 for k in 1..107], added) #red
-  sumLine(sumRandom, added) #gold
-  sumLine(sumTrained, added)
+  sumLine(sums.random, added) #gold
+  sumLine(sums.trained, added)
   group.fade(smooth(added, 1200, 1600))
     "normal rounding".strong.at(right: 450, y: -284) #red
     "random rounding".strong.at(right: 450, y: -70) #gold

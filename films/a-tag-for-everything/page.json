@@ -1,9 +1,9 @@
 {
- "stamp": "7f18329754f69198d01645a8992cc4d9f3d33f3a63affff6164fce5469663ca6",
+ "stamp": "5fe9c5d6ecab893bd9293cf860f7b0927235ac1763634ba0ee6b53d9667cc106",
  "sound": {"sha256":"6c9b81f75762ba21df816c5f706d71743fbd1892c5c2829eef07c9c83d67ff18","bytes":4834454},
  "size": [1080,1350],
  "total": 299.5,
- "lines": 1797,
+ "lines": 1689,
  "poster": {"at":295.4,"colors":["#b9d9d7","#2a231d"],"button":{"at":0.93,"on":"ink"}},
  "flash": 0.2,
  "scenes": [
@@ -473,8 +473,8 @@
   {
    "claim": "tagsNeeded(oneTag) == 12 and tagsNeeded(twoTags) == 9",
    "note": "with one tag for trees and one for sidewalks, the week of photos needs 9 tags instead of 12",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   }
  ],
  "faces": [

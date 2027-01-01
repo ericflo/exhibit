@@ -10,7 +10,7 @@ import { compile } from "../src/lang/program.js";
 import { prove } from "../src/lang/prove.js";
 import { bounds, flatten } from "../src/lang/run.js";
 import { Canvas } from "../src/node/canvas.js";
-import { Files } from "../src/node/photos.js";
+import { Files, texts } from "../src/node/photos.js";
 import { picture } from "../src/node/picture.js";
 import { png } from "../src/node/png.js";
 import { staged } from "../src/stage/draw.js";
@@ -21,8 +21,9 @@ import { flashes } from "./flash.mjs";
 const WIDE = 1080, // the width of a poster
   SMALL = 360; // and of a scene
 const sha = (...data) => data.reduce((h, d) => h.update(d), createHash("sha256")).digest("hex");
-// The checksum of everything that a film is made of. If it isn't the one in page.json, the pages are out of date.
-export const stamp = (id) => sha(...["film.exhibit", "voice.json"].map((f) => readFileSync(`films/${id}/${f}`)));
+// The checksum of everything that a film is made of, apart from its images. If it isn't the one in page.json, the pages are out of
+// date.
+export const stamp = (id, { texts } = open(id)) => sha(...["film.exhibit", "voice.json", ...texts].map((f) => readFileSync(`films/${id}/${f}`)));
 // Writes a picture, with less quality if it has more than most bytes. That happens where fine lines or a grain cover all of it.
 const webp = (canvas, file, quality, most, less) => {
   const { status, stderr } = spawnSync("magick", ["png:-", "-quality", String(quality), "-define", "webp:method=6", file], { input: png(canvas.width, canvas.height, canvas.bytes()) });
@@ -31,7 +32,7 @@ const webp = (canvas, file, quality, most, less) => {
 };
 export function open(id, voice = true) {
   const dir = `films/${id}/`,
-    p = compile(readFileSync(dir + "film.exhibit", "utf8"));
+    p = compile(readFileSync(dir + "film.exhibit", "utf8"), { files: texts(dir) });
   p.R.photos = new Files(dir);
   if (voice) p.film.voice = JSON.parse(readFileSync(dir + "voice.json", "utf8"));
   p.frame();
@@ -188,7 +189,7 @@ async function make(film) {
   parts.forEach((s, i) => strip.copy(still(SMALL, s.still), (i % 2) * SMALL, (i >> 1) * tall(SMALL)));
   webp(strip, `films/${id}/scenes.webp`, 80, 8e5, 60);
   const { src } = p,
-    claims = [...prove(compile(src))].map(([k, { status, say }]) => {
+    claims = [...prove(compile(src, { files: p.files }))].map(([k, { status, say }]) => {
       const { span, note } = p.keeps.get(k);
       return { claim: src.slice(...span).replace(/^keep\s+/, "").replace(/,\s*"[^"]*"$/, ""), note: typeof note === "string" ? note : null, status, say };
     });
@@ -196,8 +197,8 @@ async function make(film) {
     file = `films/${id}/page.json`,
     last = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {},
     sound = existsSync(media) ? { sha256: sha(readFileSync(media)), bytes: readFileSync(media).length } : last.sound,
-    flash = last.stamp === stamp(id) && last.flash != null ? last.flash : Math.ceil(100 * (await flashes(id)).most) / 100;
-  const page = { stamp: stamp(id), sound, size: [w, h], total: round(plan.total), lines: src.trimEnd().split("\n").length, poster: { at: poster, colors, button: button(canvas, here ?? usual[usual.length >> 1] ?? 0.5, colors) }, flash, scenes: parts, claims, faces: p.faces, needs: rehearse(id) };
+    flash = last.stamp === stamp(id, p) && last.flash != null ? last.flash : Math.ceil(100 * (await flashes(id)).most) / 100;
+  const page = { stamp: stamp(id, p), sound, size: [w, h], total: round(plan.total), lines: src.trimEnd().split("\n").length, poster: { at: poster, colors, button: button(canvas, here ?? usual[usual.length >> 1] ?? 0.5, colors) }, flash, scenes: parts, claims, faces: p.faces, needs: rehearse(id) };
   writeFileSync(file, neat(page) + "\n");
   console.log(`${id}: ${parts.length} scenes, ${claims.length} claims, at most ${Math.round(100 * flash)}% flashes, ${((performance.now() - began) / 1000).toFixed(1)} s`);
 }

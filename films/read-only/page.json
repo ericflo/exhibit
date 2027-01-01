@@ -1,5 +1,5 @@
 {
- "stamp": "2d8707a38aed8cf25096f37a8b400542c00d2dfba26cbe2e6296aab3feb722ca",
+ "stamp": "0d8bdbd94b4faac64b709341ee83b96dbdc2bc58299c44c60da9c102667a1454",
  "sound": {"sha256":"019cf5125edd513b4b4ed7698f6b25cfa7b793be63f60abdf278ec729d7f1142","bytes":4829557},
  "size": [1080,1920],
  "total": 298.34,
@@ -348,14 +348,14 @@
   {
    "claim": "all(r.added < 0 for r in rules)",
    "note": "all six models scored higher with the memory off",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved for each r, one at a time"
   },
   {
-   "claim": "|mean(r.on for r in rules) - averageOn| <= 0.1\n  and |mean(r.added for r in rules) - averageAdded| <= 0.1",
+   "claim": "|mean(rules.on) - averageOn| <= 0.1\n  and |mean(rules.added) - averageAdded| <= 0.1",
    "note": "the paper's averages fit the six rows of its table",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "round(averageOff) == 69 and round(averageAdded) == -1",
@@ -396,8 +396,8 @@
   {
    "claim": "round(asTheyAre.change / capped.change, 1000) == 11000",
    "note": "with the cap, the writes move predictions 11,000 times less",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   }
  ],
  "faces": [

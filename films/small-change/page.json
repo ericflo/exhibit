@@ -1,9 +1,9 @@
 {
- "stamp": "4a9899dae1ccd81174b8c0df64405a5533bd84a5f4be4b4af38769c3054f34f8",
+ "stamp": "6236de7a119b5fc8a9637ea6a0cccf072df76a5d0a0add505b650549fb8042aa",
  "sound": {"sha256":"6aaac386e085dfd04ac82865eb3a8668aee9e0e355d399d405e2e7ed9b91c6d9","bytes":4564630},
  "size": [1080,1350],
  "total": 285.28,
- "lines": 1725,
+ "lines": 1685,
  "poster": {"at":11,"colors":["#a32519","#fff5e6"],"button":{"at":0.91,"on":"ink"}},
  "flash": 0.24,
  "scenes": [
@@ -461,8 +461,8 @@
   {
    "claim": "[percent(way) for way in [withNormal, withRandom, intoOriginal]]\n  == [51, 88, 88]",
    "note": "it gets 51% of the headlines right after normal rounding, 88% after random rounding and 88% in the usual way",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "round(original / shrunk) == 3",

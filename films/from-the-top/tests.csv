@@ -1,0 +1,18 @@
+-- The sixteen benchmarks, in percent: Qwen4, and its LastKV version
+name,was,now
+StrongREJECT,99.7,99.4
+"RULER, 1M tokens",99.4,98.8
+"RULER, 32K to 128K",95.1,94.3
+"RULER, 256K",91.7,87.5
+"RULER, 512K",89.6,86.5
+MMMU-Pro,76.7,76.4
+SWE-bench Pro,64.7,62.8
+OfficeQA Pro,63.9,56.4
+"Video-MME, 256 frames",61.1,60.4
+"Video-MME, 128 frames",59.2,57.7
+"Video-MME, 64 frames",57.0,55.7
+ComplexConstraints,56.8,48.0
+IFBench,55.0,51.3
+LongBench v2,46.7,38.8
+AA-Omniscience,14.3,11.7
+ZeroBench,8.0,7.0

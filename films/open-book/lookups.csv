@@ -1,0 +1,27 @@
+-- An AI that hasn’t studied takes four exams. It may look up nothing, 1, 2, 4 or 8 things, or as many
+-- as it likes: the cost of an answer in thousands of tokens, and the average score (tables 9 to 12).
+exam,cost,score
+DSPy,1.92,5.6
+DSPy,3.605,5.1
+DSPy,4.483,6.1
+DSPy,7.386,14.4
+DSPy,12.924,26.4
+DSPy,44.636,49.2
+OpenClaw,1.537,5.9
+OpenClaw,3.351,5.9
+OpenClaw,4.999,6.5
+OpenClaw,8.106,15.2
+OpenClaw,14.481,32.3
+OpenClaw,39.355,52.4
+nanobot,1.231,1.6
+nanobot,3.26,3.4
+nanobot,4.826,5.6
+nanobot,8.185,20.7
+nanobot,14.428,32.7
+nanobot,41.2,51.0
+graphify,1.562,6.6
+graphify,3.48,9.1
+graphify,5.082,9.8
+graphify,8.123,32.1
+graphify,14.168,46.0
+graphify,39.329,61.4

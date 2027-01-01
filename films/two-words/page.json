@@ -1,9 +1,9 @@
 {
- "stamp": "18e2a20f989ba98e4c7000b430218c7093428e37a743d90db646f6899c8d876a",
+ "stamp": "d736a9dfaf43d76afc18805fedaa8fe82bf18f2e2c7d8cca1275783498470e1a",
  "sound": {"sha256":"9d89a57a03628b975a76de840528707462055014c84582320f081fde3ada50a4","bytes":4153500},
  "size": [1080,1350],
  "total": 256.5,
- "lines": 1108,
+ "lines": 957,
  "poster": {"at":209.4,"colors":["#131328","#f4f1ea"],"button":{"at":0.92,"on":"ink"}},
  "flash": 0.2,
  "scenes": [
@@ -243,8 +243,8 @@
   {
    "claim": "spun == 6 * 360 + rest and rest == 90 and facing(spun) == \"east\"",
    "note": "2,250 degrees are 6 full turns and 90 degrees, so the answer is east",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "round(times(good)) == 111 and round(1 / times(bad)) == 75",
@@ -255,8 +255,8 @@
   {
    "claim": "round(score(bad, 0)) == 34 and round(score(bad)) == 31",
    "note": "the two labels bring the score of the bad try down from 34 to 31",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "round(score(good, 0)) == 74 and round(score(good)) == 82",

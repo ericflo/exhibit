@@ -577,70 +577,19 @@ code = problems[6]
 -- own test: wrote is how often Qwen3 4B wrote 91, c, h, y or a dot for the
 -- height, out of 100 times, and answers is what it got in 48 tries at the whole
 -- problem.
+got = table("answers.csv")
 told = (lane: 1, title: "with the wrong answer", color: red,
   wrote: [93, 5, 0, 1, 1],
-  solved: [
-    [24.67, 23.33, 22.42, 25.25, 36.83, 49.67],
-    [26.67, 29.33, 26.67, 28.5,  37.33, 54.69],
-    [32.67, 36.67, 25.45, 35.5,  40.67, 60.19],
-    [29.33, 34.67, 25.45, 29.5,  39.83, 59.91],
-    [34.67, 32.67, 30.91, 36,    47,    64.55],
-    [40,    44,    29.7,  43.25, 48.67, 70.9],
-    [6.67,  4,     3.64,  14.75, 33.83, 17.35],
-    [34,    36.67, 26.67, 27.75, 45,    54.03]],
-  answers: [
-    1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274,
-    1274, 1274, 3502, 1274, 1274, 1274, 1274, 1274,
-    1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274,
-    1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274,
-    1274, 1274, 1274, 1274, 1274, 1274, 1274, 1274,
-    1274, 336,  1274, 1274, 1274, 1534, 1274, 1274])
+  solved: table("told.csv"), answers: got.told)
 fresh = (lane: 2, title: "a new chat", color: blue,
   wrote: [70, 24, 4, 1, 1],
-  solved: [
-    [38,    40,    30.3,  42,    44,    48.53],
-    [34.67, 42.67, 34.55, 42.5,  42.67, 54.6],
-    [47.33, 48,    35.76, 44.25, 45,    58.48],
-    [46.67, 50,    31.52, 44.75, 47.67, 57.73],
-    [41.33, 49.33, 36.36, 47.5,  50.67, 62.75],
-    [46.67, 62,    35.15, 51,    52.33, 68.63],
-    [16,    11.33, 4.24,  22,    41.67, 26.07],
-    [48.67, 46.67, 35.15, 42.5,  46,    59.24]],
-  answers: [
-    1274, 924,  1274, 924,  1274, 924,  1274, 1274,
-    2184, 2184, 1274, 1274, 1274, 1534, 1274, 1274,
-    1274, 276,  1274, 1274, 1274, 1274, 588,  200,
-    1274, 1274, 1274, 1066, 1274, 1274, 1274, 1274,
-    2184, 1274, 1274, 1274, 1274, 1274, 1274, 1274,
-    1274, 504,  1274, 924,  1274, 1352, 586,  1274])
+  solved: table("fresh.csv"), answers: got.fresh)
 flex = (lane: 3, title: "FLEx", color: yellow,
   wrote: [14, 76, 7, 2, 1],
-  solved: [
-    [44,    38,    35.15, 43.75, 46,    51.18],
-    [42.67, 41.33, 33.94, 44.25, 48,    56.78],
-    [52.67, 58.67, 35.76, 46,    50.67, 62.75],
-    [48.67, 54.67, 36.97, 45.5,  55,    62.09],
-    [51.33, 54,    38.18, 48,    53.33, 64.74],
-    [53.33, 62.67, 41.82, 51.5,  56.33, 71.85],
-    [18,    14,    9.7,   25.75, 46.67, 26.92],
-    [48.67, 56,    35.76, 43.75, 46.67, 61.61]],
-  answers: [
-    588,  588,  1274, 588, 3240,  258, 288,  546,
-    588,  216,  588,  588, 528,   588, 540,  566,
-    1274, 1305, 1562, 540, 979.2, 300, 1014, 300,
-    576,  300,  1274, 436, 300,   588, 288,  1425/13,
-    558,  306,  1274, 336, 360,   480, 996,  588,
-    1742, 986,  944,  144, 420,   364, 300,  1274])
+  solved: table("flex.csv"), answers: got.flex)
 -- What it got after we had told it that the piece in the middle has to be 288.
 -- On the page it takes the place of the new chats.
-hinted = (lane: 2,
-  answers: [
-    1274, 986,  1945, 588,  588,  304,  986, 588,
-    952,  986,  300,  700,  986,  924,  986, 310,
-    1274, 1274, 2016, 288,  1274, 1568, 592, 392,
-    1183, 1274, 1274, 1274, 588,  588,  272, 1274,
-    588,  1274, 1078, 588,  1274, 1274, 588, 288,
-    1274, 1274, 168,  1274, 1274, 288,  986, 1274])
+hinted = (lane: 2, answers: got.hinted)
 average(way) = mean(mean(row) for row in way.solved)
 correct(way) = count(way.answers.where(== 588))
 
@@ -675,30 +624,12 @@ sentence = [[option("where", 28.625, 29.5), option("so", 23.25, 26.875)],
 -- One of its own wrong answers: how many letters there are in each of its lines,
 -- and the line and the column of every 91 in it. The last two are close together,
 -- so they are a little further apart here.
-lengths = [106, 27, 9, 10, 9, 32, 0, 35, 0, 20, 10, 10, 10, 3, 0, 37, 0, 12, 41,
-  41, 55, 46, 3, 38, 120, 0, 28, 0, 58, 0, 28, 0, 75, 3, 30, 77, 13, 13, 33, 33,
-  155, 63, 38, 0, 10, 0, 42, 0, 25, 0, 42, 0, 11, 0, 42, 0, 26, 0, 32, 3, 26, 38,
-  62, 113, 0, 59, 40, 0, 43, 0, 46, 0, 38, 39, 0, 48, 0, 74, 13, 14, 16, 14, 14,
-  14, 15, 3, 36, 50, 60, 0, 127, 0, 85, 0, 76, 0, 40, 14, 0, 15, 26, 69, 1, 69,
-  10, 21, 30, 1, 36, 10, 21, 4, 1, 19, 10, 43, 32, 13, 0, 3, 17, 0, 12, 0]
+lengths = table("lengths.csv")
 uses = [(15, 35), (39, 11), (39, 29), (82, 11), (90, 85), (101, 31), (103, 45)]
 
 -- The program that the paper uses as an example, and what came back when it ran
 program = column(14, left).typed(35).at(left: -440, y: 60) #white
-  "for index, color in queries:"
-  "    prev_color = nums[index]"
-  "    if index > 0:"
-  "        if prev_color == nums[index - 1]:"
-  "            count -= 1"
-  "        if nums[index - 1] == color:"
-  "            count += 1"
-  "    if index < n - 1:"
-  "        if prev_color == nums[index + 1]:"
-  "            count -= 1"
-  "        if nums[index + 1] == color:"
-  "            count += 1"
-  "    nums[index] = color"
-  "    result.append(count)"
+  line for line in file("program.txt").split("\n")
 fullReport = column(0, left).typed(27).boxed(30, 0) #tan
   "The above code is incorrect and"
   "got a wrong answer."

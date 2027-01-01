@@ -1,9 +1,9 @@
 {
- "stamp": "01556bbc6e7a1794ebbf96d3a2779ed1ad876e52789172f3f5dfe642c20b85bc",
+ "stamp": "f572af0e0d999c1cea30e137e7c77f3d147472ea30c964134f884fffed2a6137",
  "sound": {"sha256":"25cceaf5e9349d5ebc56bad242dd99601d45dc1deae19131f1c37adfb584cae4","bytes":4825043},
  "size": [1080,1920],
  "total": 298.2,
- "lines": 1119,
+ "lines": 1078,
  "poster": {"at":53,"colors":["#090c12","#f1eee6"],"button":{"at":0.87,"on":"ink"}},
  "flash": 0.11,
  "scenes": [
@@ -263,14 +263,14 @@
   {
    "claim": "readsOf(\"code\") == [x.reads for x in texts if x.reads > 0.8]",
    "note": "code and math formulas read highest, all above 0.8",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "round(mean(readsOf(\"Wikipedia\")), 0.1) == 0.6",
    "note": "Wikipedia in six languages reads around 0.6",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "round(big.weights / small.weights) == 6",

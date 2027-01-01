@@ -674,20 +674,11 @@ keep faster[2][4] > faster[2][5] and ends[2][5] < ends[2][4],
   "at 368 million, SOAP-Lion reaches AdamW's last loss sooner and ends higher"
 
 -- The validation loss of the 134 million model at each of the 27 evaluations of
--- AdamW's run and BATH-Lion's. They are 104,857,600 tokens apart. The first is
--- after 524,288 tokens, and the last at the end, after 2,700,083,200.
+-- AdamW's run and BATH-Lion's. They are 104,857,600 tokens apart.
 budget = 2700083200
-checks = [524288] ++ [104857600k for k in 1..25] ++ [budget]
-adamwRun = [
-  10.8392, 5.2076, 4.0501, 3.5901, 3.4146, 3.3088, 3.2337, 3.1494, 3.0953,
-  3.0495, 3.0183, 2.9919, 2.9694, 2.9318, 2.9, 2.8758, 2.8535, 2.8333,
-  2.8151, 2.7988, 2.7779, 2.7636, 2.7491, 2.7387, 2.73, 2.7254, 2.7209
-]
-bathRun = [
-  10.8499, 4.5209, 3.5937, 3.3441, 3.2271, 3.1474, 3.1003, 3.0258, 2.9825,
-  2.95, 2.9181, 2.897, 2.8714, 2.8402, 2.8115, 2.7872, 2.7669, 2.7459,
-  2.7296, 2.7094, 2.6888, 2.6716, 2.6573, 2.6461, 2.6363, 2.63, 2.6261
-]
+checks = table("runs.csv").tokens
+adamwRun = table("runs.csv").adamW
+bathRun = table("runs.csv").bathLion
 adamwEnd = last(adamwRun)
 -- The number of tokens after which BATH-Lion is first as low as AdamW at the
 -- end. It lies between two evaluations, on the straight line between them.
@@ -701,14 +692,9 @@ keep round(100 * (1 - reached / budget)) == round(100 * saved(1)),
 
 -- The last validation loss of the 134 million model for each learning rate. A 0
 -- stands for a run that the post doesn't have.
-rates = [0.001, 0.002, 0.004, 0.008, 0.01, 0.012, 0.014, 0.016]
-sweeps = [
-  [2.7778, 2.7331, 2.7209, 4.1208, 0, 0, 0, 0],
-  [2.7773, 2.7035, 2.6623, 2.6399, 2.6387, 2.6391, 2.6448, 2.7106],
-  [0, 0, 0, 2.6626, 2.6823, 2.9141, 3.2196, 3.382],
-  [0, 0, 0, 2.6308, 2.6307, 2.6635, 3.2796, 0],
-  [2.7527, 2.6872, 2.6536, 2.6324, 2.6261, 2.6276, 2.6298, 2.6319]
-]
+swept = table("rates.csv")
+rates = swept.rate
+sweeps = [swept.adamW, swept.muon, swept.aroLion, swept.soapLion, swept.bathLion]
 -- BATH-Lion's losses for the rates from 0.008 to 0.016
 high = [sweeps[5][k] for k in 4..8]
 keep max(high) - min(high) < 0.01,

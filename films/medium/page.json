@@ -1,9 +1,9 @@
 {
- "stamp": "d45c35ca3cc4540fa458a8fe200b597ab96a0b444313ebb1e03366470f8edd7e",
+ "stamp": "4538c24b971c0cfd625e3077a5c33316aaf04f846487924e06ba7b7f8e747348",
  "sound": {"sha256":"ecd174da6b9b78452c8f73f4d8c8fd6fc89ed193f82322770b952911bc2e8a31","bytes":4726077},
  "size": [1080,1920],
  "total": 292,
- "lines": 1300,
+ "lines": 1207,
  "poster": {"at":28,"colors":["#ffd23f","#15121d"],"button":{"at":0.76,"on":"paper"}},
  "flash": 0.04,
  "scenes": [
@@ -417,14 +417,14 @@
   {
    "claim": "round(used(medium) / used(extraHigh), 10%) == 50%",
    "note": "half as many tokens",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "used(before) > 2 * used(extraHigh)",
    "note": "more than twice as long",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "all((floor((n - 1) / 2) + floor(n / 2)) / 2 + 1 == (n + 1) / 2\n  for n in 1..20)",

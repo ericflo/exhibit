@@ -751,22 +751,8 @@ tokens =
 -- Tokens in an answer on each of the five settings in the paper's two training
 -- runs: at step 1, and then every 10 steps in the first run and every 100 in the
 -- second. Those of the second run are averages over the steps around it.
-firstRun = (every: 10, tokens: [
-  [7276, 7632, 7591, 8312, 8770], [6864, 7434, 7664, 8651, 8271],
-  [6743, 7310, 7080, 7419, 8069], [5297, 6612, 6062, 7040, 6565],
-  [3830, 4776, 5195, 6106, 5505], [1863, 2880, 3277, 4440, 3826],
-  [760, 1115, 1418, 2172, 1838], [314, 430, 696, 910, 846],
-  [73, 102, 209, 226, 270], [13, 15, 29, 38, 46], [4, 4, 5, 6, 6],
-  [3, 2, 3, 2, 2], [2, 2, 2, 2, 2], [1, 1, 1, 1, 1]])
-secondRun = (every: 100, tokens: [
-  [6959, 7433, 7422, 8030, 8141], [4214, 5155, 5552, 6425, 6414],
-  [1983, 2945, 3343, 4776, 5056], [1516, 2777, 3481, 4974, 5433],
-  [1016, 2202, 3119, 5053, 5502], [838, 1833, 2651, 4647, 5256],
-  [796, 1751, 2721, 4837, 5441], [828, 1634, 2671, 4661, 5377],
-  [847, 1620, 2821, 4602, 5233], [841, 1696, 2998, 5152, 5857],
-  [759, 1653, 2912, 5128, 5606], [785, 1562, 2866, 4613, 5254],
-  [881, 1757, 3145, 5192, 5679], [952, 1676, 3085, 5104, 5626],
-  [768, 1574, 3010, 4918, 5635], [728, 1642, 2807, 5036, 5659]])
+firstRun = (every: 10, tokens: table("first-run.csv"))
+secondRun = (every: 100, tokens: table("second-run.csv"))
 -- How long the answers were at the end of a run on setting k
 final(run, k) = last(run.tokens)[k + 1]
 keep all(final(firstRun, k) == 1 for k in 0..4), "1 token on every setting"
@@ -947,22 +933,7 @@ totalScore(x, apart = 0) =
 
 -- ---------- the maze ----------
 
-squares = [letters(row) for row in [
-  "###############",
-  "#...#...#.....#",
-  "#.#.#.#.#.#.#.#",
-  "#.#...#.#.#...#",
-  "#.#.#.###.#.###",
-  "#.#.#.....#.#.#",
-  "#.#.#.#####.#.#",
-  "#.#.#.#.#.....#",
-  "#.###.#.#.###.#",
-  "#.#...#.....#.#",
-  "#.#.#########.#",
-  "#...#.....#...#",
-  "#.###.###.#.#.#",
-  "#...........#.#",
-  "###############"]]
+squares = [letters(row) for row in file("maze.txt").split("\n")]
 start = (14, 13)
 A = (name: "A", at: (13, 2), color: blue)
 B = (name: "B", at: (8, 8), color: orange)
@@ -1030,21 +1001,8 @@ version(name, color, ended) = (name: name, color: color,
 byAdding = version("adding up", gray, [(1024, A.at)])
 byGdpo = version("GDPO", purple, [(1024, A.at)])
 byPowerRL = version("PowerRL", green, [(552, A.at), (471, B.at), (1, 11, 2)])
-untrained = version("before training", black,
-  [(walks, x + 1, y + 1) for y, row in [
-    [0, 0, 0, 0, 0, 0, 0, 0, 8, 13, 12, 85, 84],
-    [4, 0, 0, 0, 7, 0, 0, 0, 7, 0, 18, 0, 52],
-    [15, 0, 0, 14, 9, 0, 0, 0, 7, 0, 18, 21, 31],
-    [8, 0, 0, 0, 8, 0, 0, 0, 12, 0, 19, 0, 0],
-    [12, 0, 0, 0, 10, 10, 5, 9, 8, 0, 13, 0, 8],
-    [10, 0, 0, 0, 12, 0, 0, 0, 0, 0, 13, 0, 5],
-    [7, 0, 0, 0, 7, 0, 1, 0, 16, 18, 25, 16, 2],
-    [10, 0, 0, 0, 22, 0, 24, 0, 9, 0, 0, 0, 0],
-    [12, 0, 9, 6, 6, 0, 16, 14, 9, 19, 10, 0, 0],
-    [10, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [11, 14, 10, 0, 10, 12, 6, 8, 7, 0, 1, 0, 1],
-    [3, 0, 0, 0, 5, 0, 0, 0, 8, 0, 0, 0, 0],
-    [14, 10, 9, 5, 6, 8, 14, 5, 0, 4, 0, 0, 0]] for x, walks in row if walks > 0])
+untrained = version("before training", black, [(walks, x + 1, y + 1)
+  for y, row in table("walks.csv") for x, walks in row if walks > 0])
 -- They start one after the other within 3 seconds and make 14 moves a second.
 -- This is the part of its way that walk n has made after t seconds.
 starts = random(1024, 0..3)
@@ -1228,34 +1186,15 @@ thePaper = column(12).font("Schibsted Grotesk Bold", 38).at(0, -654).ink(white)
 
 -- An answer has some passages to mark, a text, and so many words. A sign that
 -- stands alone isn't a word.
-answered(marked, lines) = (marked: marked, text: written(lines),
-  words: sum(wordsIn(line) for line in lines))
+answered(marked, text) = (marked: marked, text: written(text.split("\n")),
+  words: sum(wordsIn(line) for line in text.split("\n")))
 wordsIn(line) =
   c = letters("{line} ")
   count(k for k in 2..|c|
     if c[k] == " " and all(c[k - 1] != x for x in letters(" +-=")))
-onLow = answered(["7*8=56."], [
-  "Okay, so the user is asking what 7 times 8 is. I need to provide the most",
-  "direct answer. Multiplying 7 by 8 is a basic arithmetic problem. I should",
-  "calculate 7*8=56. I have to make sure the answer is in a box and concise. No",
-  "extra steps or explanations needed.",
-  "</think>", "", "\\boxed\{56\}"])
-onMedium = answered(
-  ["49 + 7 = 56", "48 +8=56", "So both methods confirm that 7 times 8 is 56."], [
-  "Okay, so I need to figure out what 7 times 8 is. Let me start by breaking it",
-  "down step by step.", "",
-  "First, I know that multiplication is essentially repeated addition. So, 7",
-  "times 8 means adding 7 to itself 8 times, or adding 8 to itself 7 times. I'll",
-  "try both methods to make sure I get the same answer.", "",
-  "Method 1: Adding 7 eight times.", "7 + 7 = 14", "14 + 7 = 21", "21 + 7 = 28",
-  "28 + 7 = 35", "35 + 7 = 42", "42 + 7 = 49", "49 + 7 = 56", "",
-  "Wait, that's only 8 additions. Let me count again. Starting at 0:",
-  "0 +7=7 (1)", "7+7=14 (2)", "14+7=21 (3)", "21+7=28 (4)", "28+7=35 (5)",
-  "35+7=42 (6)", "42+7=49 (7)", "49+7=56 (8)",
-  "Yes, after 8 additions, I get 56.", "", "Method 2: Adding 8 seven times.",
-  "8 +8=16", "16 +8=24", "24 +8=32", "32 +8=40", "40 +8=48", "48 +8=56", "",
-  "Same result, 56. So both methods confirm that 7 times 8 is 56.", "</think>",
-  "", "The final answer is \\boxed\{56\}."])
+onLow = answered(["7*8=56."], file("low.txt"))
+onMedium = answered(["49 + 7 = 56", "48 +8=56",
+  "So both methods confirm that 7 times 8 is 56."], file("medium.txt"))
 onExtraHigh = answered([
   "First addition: 7 + 7 = 14", "Second addition: 14 + 7 = 21",
   "Third addition: 21 + 7 = 28", "Fourth addition: 28 + 7 = 35",
@@ -1263,38 +1202,6 @@ onExtraHigh = answered([
   "Seventh addition: 49 + 7 = 56", "Eighth addition: 56 + 7 = 63",
   "But wait, no, hold on.", "7 times 8 is 56, so the result is 56.",
   "35 + 21 = 56", "70 - 14 = 56",
-  "I think I'm confident now that 7 multiplied by 8 is 56."], [
-  "Okay, so I need to figure out what 7 times 8 is. Let me start by recalling my",
-  "multiplication tables. I know that 7 times 8 is a basic arithmetic problem,",
-  "but I want to make sure I get it right, especially since sometimes I make",
-  "small mistakes.", "",
-  "First, I think about what multiplication means. Multiplying two numbers is",
-  "like adding one number to itself a certain number of times. So, 7 times 8",
-  "could be thought of as adding 7 eight times. Let me write that down to",
-  "visualize it better.", "", "7 + 7 + 7 + 7 + 7 + 7 + 7 + 7", "",
-  "Now, let me count how many 7s I'm adding. There are eight 7s because I'm",
-  "adding 7 eight times. So, I'm adding 7 eight times.", "",
-  "Let me add them step by step to avoid confusion.", "",
-  "First addition: 7 + 7 = 14", "", "Second addition: 14 + 7 = 21", "",
-  "Third addition: 21 + 7 = 28", "", "Fourth addition: 28 + 7 = 35", "",
-  "Fifth addition: 35 + 7 = 42", "", "Sixth addition: 42 + 7 = 49", "",
-  "Seventh addition: 49 + 7 = 56", "", "Eighth addition: 56 + 7 = 63", "",
-  "Wait, so adding 7 eight times gives me 56, and then adding another 7 gives me",
-  "63. So, 7 times 8 is 56, right? But wait, no, hold on. Because when I added 7",
-  "eight times, that's 7 added 8 times, which is 56, and then adding one more 7",
-  "would make it 63, which is 7 times 9. Hmm, maybe I messed up the counting.",
-  "",
-  "Wait, no, 7 times 8 is 56. Let me check that with another method. Maybe using",
-  "the standard multiplication algorithm.", "", "Write down 7 and 8:", "", "   7",
-  "x 8", "----", "", "Multiply 7 by 8. 7 times 8 is 56, so the result is 56.", "",
-  "Alternatively, using the distributive property: 7 times (5 + 3) = 7*5 + 7*3 =",
-  "35 + 21 = 56.", "", "Yep, that's consistent.", "",
-  "Another way: 8 is 10 minus 2, so 7 times 8 is 7*(10 - 2) = 70 - 14 = 56.", "",
-  "All these methods confirm that 7 times 8 is 56.", "",
-  "I was initially confused when I thought adding 7 eight times gives 56, but",
-  "then I thought adding one more makes it 63, which would be 7 times 9. So, I",
-  "need to be careful not to add an extra 7. So, 7 times 8 is indeed 56.", "",
-  "I think I'm confident now that 7 multiplied by 8 is 56.", "</think>", "",
-  "The final answer is \\boxed\{56\}.", "</think>", "",
-  "The final answer is \\boxed\{56\}."])
+  "I think I'm confident now that 7 multiplied by 8 is 56."],
+  file("extra-high.txt"))
 keep onMedium.words == 161, "a hundred and sixty-one words"

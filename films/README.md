@@ -5,7 +5,7 @@ These are the programs of the films on [exhibitlang.com/films](https://exhibitla
 - `film.exhibit`, the program
 - `voice.json`, the time of each spoken word in the recording. A line without words marks where a pause begins, for sounds
   that have to come at the same moment as their picture
-- the images that the program shows, if there are any
+- the images that the program shows and the files with its data, such as `lies.csv`, if there are any
 - `poster.webp`, `scenes.webp`, `card.jpg` (the picture in link previews) and `page.json`, which the web page needs.
   `node tools/film.mjs NAME` computes them from the program, and it has to run again after each change. It needs
   ImageMagick. It also runs the film with and without its recording, and names the lines that fail. While it does that, it
@@ -64,6 +64,10 @@ On the site, the program scrolls along beside the film. These rules keep it read
 - A line has at most 82 letters, which is what fits beside the film on a laptop.
 - Numbers from a paper are defined once, with a comment that says what they are. The film computes all other numbers
   from them, and `keep` checks what the narrator says about them.
+- A table that says something to the reader of the program stands in it, `table("` with its rows below. More than about
+  ten rows, and everything that is hard to read, such as the layout of a maze, goes into a file next to the program,
+  `table("lies.csv")` or `file("maze.txt")`. The comments at the top of a table say what its numbers are and where they
+  come from.
 
 The list of films is in `src/site/films.js`, with the sources of each one. Pages of papers that appear in a film belong to
 their authors.

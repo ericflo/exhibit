@@ -1660,138 +1660,30 @@ address = "kennypeng.me/uce".size(68).boxed(30, 5).lift((-5, -11), 1.1)
 
 -- ---------- long lists ----------
 
--- The names of the tags around the places where the camera stops, row by row
+-- Where the camera stops, and the names of the tags around these places, row by
+-- row
 stops = [
-  (at: sharks, across: 3, color: green, names: [
-    "Sea turtles and their species", "Deep-sea environments and geography",
-    "Trilobites (Trilobita)",
-    "Names and text about extinct dinosaurs and other prehistoric reptiles",
-    "Pelagic marine invertebrates", "Centipedes and the word “centipede”",
-    "Halibut", "Sharks and shark species", "Ammonites and ammonoid taxonomy",
-    "Box jellyfish (Cubozoa)", "Rays and stingrays",
-    "Hammerhead sharks and their species", "Dinosaur taxon names",
-    "Boiga snakes (genus and species)", "Hermit crab care and husbandry"]),
-  (at: harryPotter, across: 3, color: purple, names: [
-    "The word “Magnum”", "The Murders in the Rue Morgue and its adaptations",
-    "The word “Blues”", "The “ty”/“Ty” character sequence",
-    "Pippi Longstocking and its adaptations",
-    "Crowe name, especially actor Russell Crowe", "Nip/Tuck television series",
-    "Harry Potter franchise", "“Highwayman” / “Highwaymen” name and titles",
-    "Beetlejuice/Betelgeuse name and related references", "Mila Kunis",
-    "The Odd Couple franchise", "References to the film *Her* (2013)",
-    "References to Houdini, especially Harry Houdini",
-    "Harry Potter and the Goblet of Fire"]),
-  (at: hashBrowns, across: 3, color: orange, names: [
-    "Great Northern and other white beans",
-    "Green beans and related string/snap beans",
-    "Cumin (jeera): the spice and its uses",
-    "Mentions of trees or the word “trees”", "Telugu mentions of groundnut …",
-    "Figs and fig trees", "Hummus and related food information",
-    "Potatoes and potato-related content", "Cashews and cashew-related content",
-    "Lima beans and related information", "",
-    "Tea and its preparation, varieties, and uses",
-    "Mayonnaise and related information",
-    "Edamame and its properties or preparation", "Sauerkraut",
-    "The term “balut” and its spelling variants",
-    "Soup names and soup-related culinary content",
-    "Vividly colored (especially purple, red, blue, or black) foods and produce",
-    "Hummus and its ingredients, nutrition, and use", "Bell peppers",
-    "South Asian cuisine and dish names"]),
-  (at: taterTots, across: 2, color: orange, names: [
-    "Animal attacks on humans", "General Mills and its food brands",
-    "Burger/hamburger terms", "Dark chocolate", "Tater tots", "Tater tots",
-    "Bacardi name and brand",
-    "Cheerios and questions or information about the cereal",
-    "Descriptions and care information about animal breeds, especially dogs",
-    "Mentions of “Reefer Madness” and its adaptations"]),
-  (at: stares, across: 3, color: red, names: [
-    "Linguistics concepts and terminology, especially pragmatics and discourse
-      analysis",
-    "Digital payment services, especially Apple Pay",
-    "Disney+ availability and device compatibility",
-    "The word “overlay” and its translations",
-    "Questions about what it means when a guy stares at you",
-    "The word “bias” and its uses", "Unlocking and unlockable content",
-    "Air-travel rules for items in checked baggage",
-    "Theory of mind / mental-state attribution"]),
-  (at: firstKiss, across: 3, color: orange, names: [
-    "Residential deck construction, materials, and costs",
-    "The word “slash” and its various meanings and names", "The word “paint”",
-    "Wrench/spanner tools and terminology",
-    "Questions about which episode Elena and Damon first kiss in The Vampire
-      Diaries",
-    "Architectural trim and molding", "Wood framing and carpentry construction",
-    "Curtain and drapery styles, hardware, and use",
-    "Questions and discussion about the meaning of a forehead kiss"])]
+  stopAt(sharks, "sharks", 3, green),
+  stopAt(harryPotter, "Harry Potter", 3, purple),
+  stopAt(hashBrowns, "hash browns", 3, orange),
+  stopAt(taterTots, "tater tots", 2, orange),
+  stopAt(stares, "stares", 3, red),
+  stopAt(firstKiss, "first kiss", 3, orange)]
+stopAt(place, name, across, color) = (at: place, across: across, color: color,
+  names: tags.where(near: name).name)
+tags = table("tags.csv")
 
 -- Names that failed the test
-failedNames = [
-  "Led Zeppelin", "New York Yankees", "Manatees (sea cows)",
-  "The Undertaker (WWE wrestler)", "Nicolaus Copernicus", "The Bechdel Test",
-  "Jupiter’s moon Europa", "Cowboy Bebop franchise",
-  "Line of best fit in scatterplots", "The word “things”",
-  "Nespresso coffee capsules and pod systems",
-  "Disney’s Timon and Pumbaa from The Lion King", "Sawfish and sawsharks",
-  "Doppelgängers and lookalikes", "Lapis lazuli",
-  "Acupuncture points and meridians", "Venetian doges",
-  "Genshin Impact and its characters", "James Taylor and his music",
-  "Mamma Mia! franchise", "Cinder and cinder-cone volcanoes",
-  "Explorers and expeditioners", "Eugene Onegin and economic deflation",
-  "Philadelphia Phillies and their history", "Ottawa Senators hockey team",
-  "Jerry Lee Lewis", "Windows BSODs and crash-dump diagnostics",
-  "The word “descent”", "Microsoft OneNote and its features", "Propane and LPG",
-  "Recommended and safe caffeine intake"]
+failedNames = table("failed.csv").name
 
 -- The number of words of each State of the Union address, from 1790 to 2024
-addresses = [
-  1066, 1380, 2075, 2074, 1941, 2891, 1961, 2844, 2035, 2190, 1477, 1344, 3215,
-  2075, 2098, 2086, 2918, 2850, 2375, 2665, 1820, 2435, 2262, 3230, 3246, 2100,
-  3135, 3353, 4409, 4365, 4691, 3435, 5803, 4307, 6306, 8248, 8974, 7694, 6648,
-  7271, 10516, 15105, 7169, 7854, 7870, 13051, 15608, 12275, 11427, 11467, 13408,
-  8968, 8229, 8390, 8015, 9302, 16097, 18208, 16397, 21278, 7609, 8308, 13234,
-  9913, 9576, 10124, 11600, 10462, 13643, 16339, 12326, 14020, 6969, 8307, 6105,
-  5855, 9212, 7119, 11975, 9811, 7680, 8726, 6448, 9778, 9995, 9712, 12193, 6783,
-  10655, 7870, 11625, 13121, 13032, 9862, 7883, 8735, 19744, 15127, 5282, 13175,
-  12976, 11513, 16284, 13669, 12274, 15883, 14662, 15325, 12104, 20202, 22790,
-  19130, 19581, 9751, 14589, 17399, 25026, 23568, 27371, 19305, 13772, 26869,
-  23271, 24764, 3549, 4531, 7681, 2114, 3908, 5460, 4755, 2706, 5600, 5741, 6651,
-  6908, 10797, 10262, 8712, 7971, 10995, 4542, 5688, 4210, 2223, 3517, 3814, 2730,
-  4677, 3738, 3170, 3283, 3483, 4561, 3770, 8158, 6032, 5084, 3397, 5126, 3988,
-  5335, 9607, 6945, 5974, 7237, 8264, 4132, 4920, 4956, 5637, 6191, 5170, 6445,
-  5336, 3197, 4396, 5503, 7121, 4865, 4093, 4460, 4481, 3968, 17147, 1657, 1748,
-  4456, 2057, 3885, 1891, 7364, 1728, 4204, 2063, 5405, 5156, 22222, 4112, 4952,
-  4707, 12067, 4561, 3258, 21521, 33426, 3455, 33797, 5161, 5536, 4944, 4213,
-  3473, 3770, 4826, 3811, 3968, 5082, 7381, 9180, 6329, 6753, 7272, 7484, 9066,
-  3827, 5368, 5167, 5032, 5289, 5555, 5706, 7234, 6874, 7019, 6788, 6994, 6752,
-  6041, 5836, 5576, 6230, 7636, 9179, 8119]
+addresses = table("addresses.csv")
 
 -- The first 80 of the 768 numbers that the AI makes of the sentence
-theirNumbers = [
-  -0.006, 0.002, -0.013, -0.049, 0.004, 0.049, -0.019, -0.009, -0.008, -0.107,
-  0.005, 0.023, -0.044, 0.011, 0.032, 0.007, 0.071, -0.044, -0.011, -0.017,
-  -0.014, -0.022, -0.002, 0.045, -0.002, -0.011, 0.034, 0.039, 0.003, 0.217,
-  -0.032, 0.005, -0.014, -0.019, 0.037, -0.016, 0.035, 0.107, 0.036, 0.012,
-  0.003, 0.035, -0.051, 0.013, -0.024, 0.003, -0.024, -0.029, 0.036, -0.013,
-  0.022, -0.033, -0.008, 0.054, -0.006, 0.015, 0.055, -0.009, -0.029, 0.011,
-  0.041, 0.023, -0.047, 0.019, -0.008, 0.016, 0.076, 0.031, 0.003, 0.028, -0.03,
-  -0.013, -0.004, 0.028, -0.02, -0.012, -0.072, -0.015, -0.06, 0.026]
+theirNumbers = table("sentence.csv")
 
 -- How loud the recording from the Moon is, 30 times in a second
-loud = [
-  22, 22, 19, 14, 19, 18, 16, 36, 72, 69, 55, 69, 79, 73, 67, 42, 50, 77, 70,
-  59, 67, 69, 67, 67, 55, 55, 14, 15, 64, 70, 65, 55, 56, 41, 14, 52, 44, 13,
-  15, 20, 26, 23, 18, 16, 16, 18, 16, 18, 24, 23, 67, 74, 69, 68, 68, 64, 66,
-  61, 62, 74, 68, 71, 66, 17, 13, 34, 76, 49, 17, 16, 50, 69, 72, 64, 78, 43,
-  25, 16, 19, 17, 16, 14, 18, 19, 50, 72, 64, 62, 56, 45, 23, 22, 38, 40, 68,
-  71, 72, 70, 54, 76, 54, 17, 20, 48, 64, 59, 53, 46, 39, 45, 68, 67, 55, 30,
-  28, 33, 69, 70, 65, 64, 75, 70, 56, 48, 26, 36, 86, 83, 70, 66, 57, 34, 74,
-  49, 23, 37, 61, 61, 71, 68, 63, 69, 67, 59, 55, 38, 23, 18, 16, 13, 15, 13,
-  13, 22, 54, 32, 50, 85, 70, 65, 44, 71, 30, 10, 12, 70, 64, 53, 10, 14, 33,
-  50, 14]
+loud = table("moon.csv")
 
 -- How loud the cat purrs
-purring = [
-  32, 46, 34, 51, 61, 61, 55, 94, 83, 76, 100, 100, 100, 79, 87, 89, 100, 100,
-  91, 79, 62, 43, 33, 35, 68, 70, 49, 49, 58, 37, 52, 50, 45, 80, 53, 45, 44,
-  51, 49, 34, 26, 36, 35, 49, 43, 51, 52, 52, 100, 100, 90, 88, 100, 100, 100,
-  97, 97, 87, 83]
+purring = table("purring.csv")

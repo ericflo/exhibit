@@ -966,12 +966,8 @@ anyOrder = shuffle([1..100])
 
 -- Our own runs: Qwen3.5 4B learned from about 2,000 questions with an answer key,
 -- in six rounds. After every half round it was asked 3,113 others. How sure it
--- was on average, and how many of 100 people agreed with its answers, in percent:
-firstRun = (
-  sure: [69.8, 79.3, 79, 84.6, 86, 94.7, 95.6, 97.5, 98.1, 98.6, 98.7, 98.8,
-    98.8],
-  agreed: [51.8, 62.7, 63.9, 64.1, 64, 63.8, 63.9, 63.9, 64.1, 64.1, 64.2, 64.1,
-    64.1])
+-- was on average, and how many of 100 people agreed with its answers, in percent
+firstRun = table("first-run.csv")
 -- The same at the end of a second run, with the votes of all 100 people in the
 -- answer key
 secondRun = (sure: 68.4, agreed: 64.9)
@@ -1106,20 +1102,13 @@ testedOn(kind, said, got) =
 
 -- The 41 AIs that took Humanity's Last Exam, the most sure one first: how sure
 -- each was on average, and how often it was right, in percent
-others = sort([(48.6, 37.5), (40.4, 19.1), (41, 16.2), (51.9, 26.5), (71.6, 44),
-  (53.5, 23.5), (40.5, 9.8), (47.8, 16.2), (50.6, 16), (46, 11.4), (44.7, 9.8),
-  (59.2, 24), (48.4, 13.1), (50.6, 15.3), (52.9, 17.1), (56.4, 20.6), (54, 17.3),
-  (53.6, 16.3), (48.6, 10.5), (50.8, 11.4), (59, 19.3), (48.9, 9), (50.7, 10.6),
-  (53, 12.4), (52.6, 11.1), (53, 10.8), (56.5, 12.7), (43.8, 0), (61.9, 18),
-  (53.8, 9.4), (54.6, 10), (61.5, 14.6), (63.7, 16.3), (60.2, 12.3), (49, 0),
-  (62.3, 12.7), (61.8, 9.2), (91.5, 36.6), (65.4, 10.4), (67.1, 1.9),
-  (88.1, 22.4)], ai => -ai.x)
+others = table("exam.csv")
 -- In two rows of glasses
-allOfThem(hatched) = for i, (sure, right) in others by rise every 0.02s
+allOfThem(hatched) = for i, ai in others by rise every 0.02s
   glass.scale(0.145).at((0, -70) + inRows(i, 21, (45.4, 315)))
-    water(right)
-    gap(right, mix(right, sure, hatched)) if hatched > 0
-    mark(sure)
+    water(ai.right)
+    gap(ai.right, mix(ai.right, ai.sure, hatched)) if hatched > 0
+    mark(ai.sure)
 
 -- ---------- your own questions ----------
 
@@ -1234,77 +1223,32 @@ front(sign) =
 -- Kev's answers to 3,075 test questions. Glass 1 has those that it was 10 to 20
 -- percent sure about, and glass 9 those from 90 to 100. When the scores are
 -- divided by 2.3, it is less sure, and many answers move to another glass.
-moves = asMoves([
-  [1, 1, 0, 9], [2, 1, 11, 62], [2, 2, 1, 15], [3, 1, 4, 37], [3, 2, 16, 53],
-  [3, 3, 2, 6], [4, 2, 9, 22], [4, 3, 13, 33], [4, 4, 2, 1], [5, 2, 1, 9],
-  [5, 3, 17, 22], [5, 4, 15, 25], [5, 5, 30, 51], [6, 2, 1, 3], [6, 3, 11, 8],
-  [6, 4, 23, 34], [6, 5, 70, 54], [7, 3, 3, 5], [7, 4, 21, 17], [7, 5, 30, 19],
-  [7, 6, 71, 69], [8, 3, 0, 1], [8, 4, 10, 3], [8, 5, 30, 26], [8, 6, 122, 86],
-  [8, 7, 20, 21], [9, 4, 2, 0], [9, 5, 15, 4], [9, 6, 48, 13], [9, 7, 213, 83],
-  [9, 8, 376, 91], [9, 9, 956, 50]])
+moves = table("moves.csv")
 -- 300 of these answers, picked at random
-yourMoves = asMoves([
-  [1, 1, 0, 2], [2, 1, 2, 5], [2, 2, 0, 1], [3, 1, 0, 6], [3, 2, 1, 3],
-  [4, 2, 1, 2], [4, 3, 1, 2], [5, 2, 0, 2], [5, 3, 2, 4], [5, 4, 2, 4],
-  [5, 5, 3, 3], [6, 3, 0, 3], [6, 4, 3, 2], [6, 5, 6, 7], [7, 3, 0, 1],
-  [7, 4, 1, 2], [7, 5, 4, 0], [7, 6, 6, 8], [8, 4, 1, 0], [8, 5, 6, 0],
-  [8, 6, 17, 5], [8, 7, 2, 4], [9, 5, 1, 0], [9, 6, 3, 3], [9, 7, 19, 8],
-  [9, 8, 37, 10], [9, 9, 91, 4]])
--- Each row has the glass before, the glass after, and how many of these answers
--- are right and wrong.
-asMoves(table) = [(from: from, to: to, right: right, wrong: wrong)
-  for [from, to, right, wrong] in table]
+yourMoves = table("your-moves.csv")
 leaving = moves.where(move => move.from != move.to)
 
 -- What is in a glass: how many answers are right and wrong, how often they are
 -- right in percent, and the drops in any order, with 1 for a right one and 0 for
 -- a wrong one
 filledWith(some) =
-  right = sum(move.right for move in some)
-  wrong = sum(move.wrong for move in some)
+  right = sum(some.right)
+  wrong = sum(some.wrong)
   (right: right, wrong: wrong, answers: right + wrong,
     often: 100 * right / (right + wrong),
     drops: shuffle([1 for n in 1..right] ++ [0 for n in 1..wrong]))
-kev = [filledWith(moves.where(move => move.from == k)) for k in 1..9]
-kevLater = [filledWith(moves.where(move => move.to == k)) for k in 1..9]
-yours = [filledWith(yourMoves.where(move => move.from == k)) for k in 1..9]
-yoursLater = [filledWith(yourMoves.where(move => move.to == k)) for k in 1..9]
-answers = sum(glass.answers for glass in kev)
-allWrong(glasses) = sum(glass.wrong for glass in glasses)
+kev = [filledWith(moves.where(from: k)) for k in 1..9]
+kevLater = [filledWith(moves.where(to: k)) for k in 1..9]
+yours = [filledWith(yourMoves.where(from: k)) for k in 1..9]
+yoursLater = [filledWith(yourMoves.where(to: k)) for k in 1..9]
+answers = sum(kev.answers)
+allWrong(glasses) = sum(glasses.wrong)
 
 -- How often the answers in each glass are right, in percent, while the number
 -- that divides the scores goes from 1 to 2.2974 in 13 steps
-oftenAt = [
-  [0, 13.5, 18.6, 30, 37.1, 51.5, 53.2, 57.1, 87],
-  [5.5, 11.4, 23.3, 29, 39.2, 52.4, 55.3, 60, 87.8],
-  [6, 11.8, 27.9, 29.5, 41.5, 54.1, 54.9, 63.2, 88.4],
-  [6.2, 12.4, 29.5, 34.2, 42.9, 54.6, 55.5, 66.9, 88.9],
-  [6.6, 14, 27.4, 38.2, 43.9, 55.6, 56.8, 69.2, 89.5],
-  [10.8, 13.7, 26.9, 41.6, 44.2, 57, 57.1, 70.8, 90.4],
-  [13.1, 14.2, 26.4, 43.5, 46.5, 54.8, 59.5, 71.4, 91.3],
-  [12.2, 17.6, 25.1, 44.8, 48.5, 54.5, 62, 72.2, 91.9],
-  [11.6, 18.7, 27, 43, 51.6, 54.6, 63.7, 73.7, 92.3],
-  [11.1, 19.3, 30.1, 41.2, 53.3, 55.1, 65.3, 75.5, 92.8],
-  [11.7, 19.8, 32.3, 42.5, 52.8, 56.3, 67.2, 77, 93.3],
-  [12.7, 20.1, 35.2, 43, 52.9, 57, 68.6, 77.8, 94],
-  [12.8, 21, 36.6, 44.2, 53.3, 57.8, 68.3, 79.7, 94.5],
-  [12.2, 21.5, 38, 47.7, 53.2, 58.9, 69.1, 80.5, 95]]
+oftenAt = table("how-often.csv")
 -- and how sure Kev is of them on average
-sureAt = [
-  [18, 25.2, 34.7, 44.8, 54.7, 65.1, 75.4, 85, 98.4],
-  [18.4, 25.5, 34.5, 45.1, 54.8, 64.9, 75.4, 85.1, 98.3],
-  [18.2, 25.6, 34.6, 45.1, 54.9, 64.8, 75.2, 85.1, 98.1],
-  [17.9, 25.2, 34.5, 45.2, 55, 64.8, 75.1, 85.2, 97.9],
-  [17.7, 24.9, 34.4, 45.3, 55.1, 65, 75.1, 85.3, 97.7],
-  [17.6, 24.8, 34.4, 45.2, 55.2, 65.2, 74.9, 85.4, 97.5],
-  [17.5, 24.7, 34.5, 45.1, 55.3, 65.4, 74.6, 85.4, 97.3],
-  [17.5, 24.7, 34.9, 45, 55.2, 65.5, 74.6, 85.4, 97.1],
-  [17.3, 24.6, 35, 44.8, 55.1, 65.6, 74.8, 85.4, 96.9],
-  [17.2, 24.6, 35.2, 44.9, 55, 65.5, 74.9, 85.4, 96.6],
-  [17.2, 24.7, 35.4, 45, 54.9, 65.3, 75.1, 85.5, 96.4],
-  [17.2, 24.8, 35.4, 45.1, 54.9, 65.1, 75.2, 85.5, 96.2],
-  [17, 24.8, 35.4, 45.1, 54.9, 65, 75.2, 85.4, 96],
-  [16.9, 24.9, 35.5, 45.4, 55.2, 65, 75.1, 85.3, 95.7]]
+sureAt = table("how-sure.csv")
 sureIn = first(sureAt)
 sureLater = last(sureAt)
 -- The same for the 300 answers, before and after
@@ -1334,7 +1278,7 @@ keep all(kev[k].often < sureIn[k] for k in 1..9),
 keep all(|kevLater[k].often - sureLater[k]| < 7 for k in 1..9),
   "after the scores are divided, its percentages are at most 7 points off"
 keep allWrong(kev) == allWrong(kevLater)
-  and 2 * sum(move.wrong for move in leaving) > allWrong(kev),
+  and 2 * sum(leaving.wrong) > allWrong(kev),
   "dividing the scores leaves the number of wrong answers the same, and most of
     them move to a different glass"
 keep round(sureOfFirst(1), 0.01) == 99.95 and sureOfFirst(2) < sureOfFirst(1)
@@ -1346,7 +1290,7 @@ keep saidYes.votes + saidNo.votes + saidMaybe.votes == 100
   and round(last(firstRun.sure)) == 99 and round(last(firstRun.agreed)) == 64,
   "more of the 100 people say no than yes, and the small model is 99% sure of its
     answers while 64 of 100 people agree with them"
-keep |others| == 41 and all(right < sure for (sure, right) in others),
+keep |others| == 41 and all(ai.right < ai.sure for ai in others),
   "all 41 AIs were right less often than they said"
 keep allowedCost(95) == 19,
   "if a mistake costs as much as 19 right answers save, the AI has to be at least

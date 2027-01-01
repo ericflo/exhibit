@@ -1,9 +1,9 @@
 {
- "stamp": "cff88896ccf6a29ef1290ea71a858d851b3c7d847d09e94db1d52badea1c6a72",
+ "stamp": "73504ddb73853cd1af1cb6d8fd189e8ae1d0905ae8c80d6c82dd500dba95bd77",
  "sound": {"sha256":"2efa1746265d94e6f9a50b26acef25b085d88868f1ac994c871c001a5ef4ddc8","bytes":7574745},
  "size": [1080,1350],
  "total": 295.02,
- "lines": 1166,
+ "lines": 1095,
  "poster": {"at":31.8,"colors":["#17131b","#fff1d6"],"button":{"at":0.93,"on":"ink"}},
  "flash": 0,
  "scenes": [
@@ -347,26 +347,26 @@
   {
    "claim": "|tests| == 16 and round(average.before, 0.1) == 64.9\n  and round(average.now, 0.1) == 62",
    "note": "over the sixteen benchmarks, the average goes from 64.9 to 62.0 percent",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "all(t.now < t.was for t in tests)",
    "note": "none of the sixteen scores gets better",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "solved(programming.was) == 33 and solved(programming.now) == 32",
    "note": "the model solves 32 of 51 programming tasks instead of 33",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "round(documents.was) == 47 and round(documents.now) == 39",
    "note": "in questions about long documents, it goes from 47 to 39 percent",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "fits(2, video.before) and not fits(3, video.before) and fits(76, video.now)",

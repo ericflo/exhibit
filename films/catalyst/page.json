@@ -1,9 +1,9 @@
 {
- "stamp": "12f17bff2c106b3149e24df1e80497db1ffb9b94a8c7c4ea28b90fc065479eab",
+ "stamp": "193e02fec5215dd4cd09765e7705faa4b81a1d14f3d623df10c3e58c51050b6c",
  "sound": {"sha256":"03273bbd5bce394a76e7abdfce3a7cab286e111e1476e8432a76829b64d83afa","bytes":4851838},
  "size": [1080,1920],
  "total": 299.69,
- "lines": 1224,
+ "lines": 1222,
  "poster": {"at":217.5,"colors":["#0e1116","#eef1f6"],"button":{"at":0.9,"on":"ink"}},
  "flash": 0.07,
  "scenes": [
@@ -213,8 +213,8 @@
   {
    "claim": "all(r.animals < before.animals for r in harder)",
    "note": "after plain training, the model sides with the animals less than before",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved for each r, one at a time"
   },
   {
    "claim": "|safe| == 1 and best.share == 1",
@@ -223,7 +223,7 @@
    "say": "proved"
   },
   {
-   "claim": "all(r.share == 1 for r in runs.where(r => r.animals > before.animals))",
+   "claim": "all(r.share == 1 for r in runs.where(animals: > before.animals))",
    "note": "the runs that side with the animals more than before all add a quarter",
    "status": "proved",
    "say": "proved for each r, one at a time"
@@ -237,14 +237,14 @@
   {
    "claim": "round(gain(last(others)), 0.5) == 3.5 and round(gain(best)) == 13",
    "note": "that is a gain of 13 points, and the best other fix gains three and a half",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "all(1.4 < times(test) and times(test) < 4 for test in tests)",
    "note": "in all four tests, the gain is 1.4 to 4 times that of the best other fix",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved for each test, one at a time"
   }
  ],
  "faces": [

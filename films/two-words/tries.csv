@@ -1,0 +1,133 @@
+-- What each of the sixteen tries wrote before each of the first four checks, and its score there. What
+-- stands between two pairs of stars is bold.
+check,score,wrote
+1,36.49,"To determine the final direction facing south, we first need to find out which direction the figure skater is facing after completing her spin. We can do this by"
+1,58.45,"To determine the direction the figure skater is facing when she finishes her spin, we need to divide the total degrees she spins by 360 degrees because"
+1,37.64,This question involves understanding the concept of 360 degrees in a circle and what happens when a skater spins beyond 360 degrees
+1,24.96,"To determine the direction the figure skater is facing, we need to consider a key fact about a full circular turn of 360 degrees and how many"
+1,35.13,"My first thought is that:
+To determine the direction the skater will be facing after spinning 2250 degrees, we need to"
+1,18.1,"Ok so think: If the figure skater is spinning to the right, her initial direction (north) will become the direction she ends up facing when the rotation"
+1,46.26,"The figure skater spins 2250 degrees. To determine the direction she's facing, we can first find the total degrees in a"
+1,62.75,"Let's think through this step-by-step:
+1. The figure skater starts by facing north and spins to her right.
+2. A full circle is"
+1,82.45,"To determine the final direction the figure skater is facing after spinning 2250 degrees to her right, we need to consider the following"
+1,73.64,"To determine the final direction the figure skater is facing after spinning 2250 degrees, we need to calculate how many full circles ("
+1,47.71,"1. The figure skater spins 2250 degrees. We need to determine the position after this spin.
+2. We know that"
+1,50.31,"First, I need to understand that a full circle is 360 degrees. So, to know the direction the skater is facing after spinning, I"
+1,48.09,"To determine the direction the figure skater is facing after spinning, I need to calculate the total turn she made. Since she spun 22"
+1,51.32,"To determine the final direction the figure skater is facing, we need to follow these steps:
+1. Start facing north.
+2. Rotate"
+1,37.27,"1. The skater begins facing north.
+2. When she spins to her right, facing left from her perspective.
+3. A full spin"
+1,45.61,"To determine the final direction the skater is facing after completing 2250 degrees of rotation, I will calculate the effective rotation by finding"
+2,62.5," steps:
+1. Calculate the number of complete circles she makes and the remaining degrees.
+2. Convert the remaining degrees into degrees relative to her starting position.
+3"
+2,80.09,":
+1. A full circle is 360 degrees.
+2. The skater starts facing north and spins to her right.
+3. We need to"
+2,57.01,":
+1. The skater starts facing north.
+2. Each 90-degree turn can be measured as a right or left turn, with a right turn"
+2,66.43,":
+1. The skater starts facing north.
+2. The skater spins to her right, which means the skater is turning clockwise.
+3. A"
+2,73.49,"360 degrees) she completes and the remaining degrees. Then, we can determine the direction based on the remaining degrees.
+**Answer:**"
+2,63.32,"360 degrees) she completes and the remaining degrees.
+2250 ÷ 360 = 6.25
+The figure sk"
+2,56.44,"360 degrees each) she completed and the remaining degree count. This can be done by dividing the total degrees by 360, and then interpreting"
+2,67.57,"360 degrees) she completes and what the remaining degrees are. Here are the steps:
+1. Divide the total degrees spun (2250)"
+2,53.74," 360 degrees, which means 2 revolutions.
+3. She spins 2250 degrees in total. To understand her final direction, we need"
+2,55.6," 360 degrees, so spinning to the right for more than one circle means we need to calculate how many full circles she completes and what remains.
+3."
+2,49.21," 360 degrees.
+So, if she spins more than 360 degrees, she will eventually face the same direction she started from after an integer number"
+2,56.44," 360 degrees, so a quarter turn in the clockwise direction (right) would be 90 degrees (because 360 / 4 ="
+2,55.77,"
+there are 360 degrees in a full circle. This will give us the number of times she has completed a full circle and what direction she faces after"
+2,66.37,"
+there are 360 degrees in a full circle.
+2250 degrees / 360 degrees = 6.25 rotations
+Since"
+2,53.79," a full rotation is 360 degrees and this will give us the number of full rotations and the remaining degrees.
+Degrees spun = 2250"
+2,47.14," a full circle is 360 degrees, and that would bring her back to the original direction. The remaining degrees will provide us with the direction she is"
+3,67.23," find the equivalent angle for 2250 degrees within a single full circle (0 to 360 degrees).
+Calculating the equivalent angle:"
+3,75.58," find out how many full circles (360 degrees) are in 2250 degrees and then determine the remaining degrees.
+2250 degrees"
+3,71.96," find the remainder when 2250 is divided by 360 to determine the equivalent angle in one complete rotation.
+Let's perform this calculation."
+3,69.98," find out how many full circles the skater completes and the remaining degrees she spins.
+To calculate the remaining degrees, we can use the modulo operation:"
+3,69.35," **west**
+She completes 6 full circles (360 x 6 = 2160 degrees) and has 9"
+3,73.34," **west**"
+3,74.75," **west**"
+3,63.89," **east**
+Math Problem
+A piece of cheese is located at (12,10) in a coordinate plane. A mouse"
+3,65.97," by 360 to find out how many full circles she completes and the remainder.
+2. 2250 degrees is equivalent to 6 full"
+3,67.1," by 360 to find out how many full circles she completes and the remainder degrees.
+2. The number of full circles will tell us how many times"
+3,69.21," by 360 to find out how many complete rotations there are:
+2250 / 360 = 6.25"
+3,70.75," by 360 to find out how many full circles she completes and the remaining degrees:
+2250/3"
+3,65.31," full circle is 360 degrees.
+4. We can find out how many full circles the skater completes by dividing the total spin by 36"
+3,54.61," full circle is 360 degrees, and the skater rotates through multiples of 360 degrees because spinning multiple full circles doesn't change the sk"
+3,68.39," full circle is 360 degrees. We need to find out how many full circles the skater completes and the remaining degrees she spins.
+Let's calculate"
+3,57.29," full circle is 360 degrees.
+4. We need to find out how much farther the skater spun beyond a full circle and account for that in"
+4,74.83," can be divided by 360 degrees:
+2250 ÷ 360 = 6 with a remainder of 90 degrees."
+4,74.75," ÷ 360 degrees = 6 circles with a remainder of 150 degrees. This means the skater has completed 6 full circles"
+4,77.26," ÷ 360 degrees = 6 full circles with a remainder of 90 degrees.
+Since the skater has completed 6 full circles,"
+4,76.8," / 360 degrees = 6 full circles with a remainder of 90 degrees (since 2250 = 6 3"
+4,72.47,"
+**Answer: north**"
+4,71.75,"
+**Answer: east**
+The figure skater is facing east when she finishes her spin after spinning 225"
+4,71.75,"
+The remainder when 2250 is divided by 360 is:
+2250 mod 360"
+4,66.37,"
+2250 % 360 = 45
+So, the skater has spun 45 degrees to the right. This means she"
+4,75.58,"60 = 6.25
+This means she completes 6 full circles and has 0.25 of a circle"
+4,62.5,"60
+This calculation gives us approximately 6.25, meaning there are 6 full circles and the skater has spun an"
+4,72.04,"60 ≈ 6.25
+This means she completes 6 full circles plus 0.25 of a circle"
+4,73.71,"60 = 6 remainder 90
+2. This means she completes 6 full circles and has an additional"
+4,63.32,"
+2250 mod 360
+Second, we need to determine the direction based on the remaining degrees. A 360-degree"
+4,69.63,"
+2250 mod 360
+This will give us the number of degrees the skater spins after completing full circles. Then we'll"
+4,66.9,"
+2250 degrees % 360 degrees = 90 degrees.
+This means the skater will have"
+4,60.17,"
+2250 mod 360 = 240 degrees
+Now, since the skater spins to her right, she will end"

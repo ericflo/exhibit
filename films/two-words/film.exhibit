@@ -905,19 +905,16 @@ machine = group.lift(16).at(0, 191)
 
 -- ---------- what the tries wrote, and their scores ----------
 
--- which tries stay at the first three checks, the best one first, and the scores
--- of the sixteen at the first four
+-- What each of the sixteen tries wrote before each of the first four checks, and
+-- its score there. Between two pairs of stars, the text is bold.
+tried = table("tries.csv")
+wrote = [[bolded(text.split("**")) for text in tried.where(check: c).wrote]
+  for c in 1..4]
+scores = [tried.where(check: c).score for c in 1..4]
+bolded([text]) = text
+bolded([before, strong, after]) = "{before}{strong.bold}{after}"
+-- which tries stay at the first three checks, the best one first
 kept = [[9, 10, 8, 2], [2, 5, 8, 4], [2, 3, 12, 4]]
-scores = [
-  [36.49, 58.45, 37.64, 24.96, 35.13, 18.1, 46.26, 62.75, 82.45, 73.64, 47.71,
-    50.31, 48.09, 51.32, 37.27, 45.61],
-  [62.5, 80.09, 57.01, 66.43, 73.49, 63.32, 56.44, 67.57, 53.74, 55.6, 49.21,
-    56.44, 55.77, 66.37, 53.79, 47.14],
-  [67.23, 75.58, 71.96, 69.98, 69.35, 73.34, 74.75, 63.89, 65.97, 67.1, 69.21,
-    70.75, 65.31, 54.61, 68.39, 57.29],
-  [74.83, 74.75, 77.26, 76.8, 72.47, 71.75, 71.75, 66.37, 75.58, 62.5, 72.04,
-    73.71, 63.32, 69.63, 66.9, 60.17]
-]
 -- The whole search, with the sixteen counted from left to right: which of them go
 -- into each of the eleven rounds, which finish in it, and the way of the winner
 starts = [[1..16], [7, 8, 9, 15], [1, 4, 5, 7], [1, 13, 14, 15], [4, 13, 14, 16],
@@ -927,138 +924,7 @@ finished = [[], [], [6, 7], [12], [], [14], [], [1..8], [1..4] ++ [9..16],
   [1..5] ++ [7..16], [1..16]]
 winners = [7, 7, 1, 1, 4, 4, 12, 14, 10, 5, 3]
 
--- what each of the sixteen tries wrote before each of the first four checks
-wrote = [[
-  "To determine the final direction facing south, we first need to find out which
-    direction the figure skater is facing after completing her spin. We can do
-    this by",
-  "To determine the direction the figure skater is facing when she finishes her
-    spin, we need to divide the total degrees she spins by 360 degrees because",
-  "This question involves understanding the concept of 360 degrees in a circle and
-    what happens when a skater spins beyond 360 degrees",
-  "To determine the direction the figure skater is facing, we need to consider a
-    key fact about a full circular turn of 360 degrees and how many",
-  "My first thought is that:\nTo determine the direction the skater will be facing
-    after spinning 2250 degrees, we need to",
-  "Ok so think: If the figure skater is spinning to the right, her initial
-    direction (north) will become the direction she ends up facing when the
-    rotation",
-  "The figure skater spins 2250 degrees. To determine the direction she's facing,
-    we can first find the total degrees in a",
-  "Let's think through this step-by-step:\n1. The figure skater starts by facing
-    north and spins to her right.\n2. A full circle is",
-  "To determine the final direction the figure skater is facing after spinning
-    2250 degrees to her right, we need to consider the following",
-  "To determine the final direction the figure skater is facing after spinning
-    2250 degrees, we need to calculate how many full circles (",
-  "1. The figure skater spins 2250 degrees. We need to determine the position
-    after this spin.\n2. We know that",
-  "First, I need to understand that a full circle is 360 degrees. So, to know the
-    direction the skater is facing after spinning, I",
-  "To determine the direction the figure skater is facing after spinning, I need
-    to calculate the total turn she made. Since she spun 22",
-  "To determine the final direction the figure skater is facing, we need to follow
-    these steps:\n1. Start facing north.\n2. Rotate",
-  "1. The skater begins facing north.\n2. When she spins to her right, facing left
-    from her perspective.\n3. A full spin",
-  "To determine the final direction the skater is facing after completing 2250
-    degrees of rotation, I will calculate the effective rotation by finding"
-], [
-  " steps:\n1. Calculate the number of complete circles she makes and the
-    remaining degrees.\n2. Convert the remaining degrees into degrees relative to
-    her starting position.\n3",
-  ":\n1. A full circle is 360 degrees.\n2. The skater starts facing north and
-    spins to her right.\n3. We need to",
-  ":\n1. The skater starts facing north.\n2. Each 90-degree turn can be measured
-    as a right or left turn, with a right turn",
-  ":\n1. The skater starts facing north.\n2. The skater spins to her right, which
-    means the skater is turning clockwise.\n3. A",
-  "360 degrees) she completes and the remaining degrees. Then, we can determine
-    the direction based on the remaining degrees.\n{"Answer:".bold}",
-  "360 degrees) she completes and the remaining degrees.\n2250 ÷ 360 = 6.25\nThe
-    figure sk",
-  "360 degrees each) she completed and the remaining degree count. This can be
-    done by dividing the total degrees by 360, and then interpreting",
-  "360 degrees) she completes and what the remaining degrees are. Here are the
-    steps:\n1. Divide the total degrees spun (2250)",
-  " 360 degrees, which means 2 revolutions.\n3. She spins 2250 degrees in total.
-    To understand her final direction, we need",
-  " 360 degrees, so spinning to the right for more than one circle means we need
-    to calculate how many full circles she completes and what remains.\n3.",
-  " 360 degrees.\nSo, if she spins more than 360 degrees, she will eventually face
-    the same direction she started from after an integer number",
-  " 360 degrees, so a quarter turn in the clockwise direction (right) would be 90
-    degrees (because 360 / 4 =",
-  "\nthere are 360 degrees in a full circle. This will give us the number of times
-    she has completed a full circle and what direction she faces after",
-  "\nthere are 360 degrees in a full circle.\n2250 degrees / 360 degrees = 6.25
-    rotations\nSince",
-  " a full rotation is 360 degrees and this will give us the number of full
-    rotations and the remaining degrees.\nDegrees spun = 2250",
-  " a full circle is 360 degrees, and that would bring her back to the original
-    direction. The remaining degrees will provide us with the direction she is"
-], [
-  " find the equivalent angle for 2250 degrees within a single full circle (0 to
-    360 degrees).\nCalculating the equivalent angle:",
-  " find out how many full circles (360 degrees) are in 2250 degrees and then
-    determine the remaining degrees.\n2250 degrees",
-  " find the remainder when 2250 is divided by 360 to determine the equivalent
-    angle in one complete rotation.\nLet's perform this calculation.",
-  " find out how many full circles the skater completes and the remaining degrees
-    she spins.\nTo calculate the remaining degrees, we can use the modulo
-    operation:",
-  " {"west".bold}\nShe completes 6 full circles (360 x 6 = 2160 degrees) and has
-    9",
-  " {"west".bold}",
-  " {"west".bold}",
-  " {"east".bold}\nMath Problem\nA piece of cheese is located at (12,10) in a
-    coordinate plane. A mouse",
-  " by 360 to find out how many full circles she completes and the remainder.\n2.
-    2250 degrees is equivalent to 6 full",
-  " by 360 to find out how many full circles she completes and the remainder
-    degrees.\n2. The number of full circles will tell us how many times",
-  " by 360 to find out how many complete rotations there are:\n2250 / 360 = 6.25",
-  " by 360 to find out how many full circles she completes and the remaining
-    degrees:\n2250/3",
-  " full circle is 360 degrees.\n4. We can find out how many full circles the
-    skater completes by dividing the total spin by 36",
-  " full circle is 360 degrees, and the skater rotates through multiples of 360
-    degrees because spinning multiple full circles doesn't change the sk",
-  " full circle is 360 degrees. We need to find out how many full circles the
-    skater completes and the remaining degrees she spins.\nLet's calculate",
-  " full circle is 360 degrees.\n4. We need to find out how much farther the
-    skater spun beyond a full circle and account for that in"
-], [
-  " can be divided by 360 degrees:\n2250 ÷ 360 = 6 with a remainder of 90
-    degrees.",
-  " ÷ 360 degrees = 6 circles with a remainder of 150 degrees. This means the
-    skater has completed 6 full circles",
-  " ÷ 360 degrees = 6 full circles with a remainder of 90 degrees.\nSince the
-    skater has completed 6 full circles,",
-  " / 360 degrees = 6 full circles with a remainder of 90 degrees (since 2250 = 6
-    3",
-  "\n{"Answer: north".bold}",
-  "\n{"Answer: east".bold}\nThe figure skater is facing east when she finishes her
-    spin after spinning 225",
-  "\nThe remainder when 2250 is divided by 360 is:\n2250 mod 360",
-  "\n2250 % 360 = 45\nSo, the skater has spun 45 degrees to the right. This means
-    she",
-  "60 = 6.25\nThis means she completes 6 full circles and has 0.25 of a circle",
-  "60\nThis calculation gives us approximately 6.25, meaning there are 6 full
-    circles and the skater has spun an",
-  "60 ≈ 6.25\nThis means she completes 6 full circles plus 0.25 of a circle",
-  "60 = 6 remainder 90\n2. This means she completes 6 full circles and has an
-    additional",
-  "\n2250 mod 360\nSecond, we need to determine the direction based on the
-    remaining degrees. A 360-degree",
-  "\n2250 mod 360\nThis will give us the number of degrees the skater spins after
-    completing full circles. Then we'll",
-  "\n2250 degrees % 360 degrees = 90 degrees.\nThis means the skater will have",
-  "\n2250 mod 360 = 240 degrees\nNow, since the skater spins to her right, she
-    will end"
-]]
-
--- and what all sixteen would write if the model always took the most likely word
+-- What all sixteen would write if the model always took the most likely word
 likeliest = "To determine the direction the figure skater is facing after spinning
   2250 degrees, we need to consider the following:\n1. A full circle is 360
   degrees.\n2. The skater starts facing north.\n3. When she spins to her right,
@@ -1067,18 +933,9 @@ likeliest = "To determine the direction the figure skater is facing after spinni
 -- How likely the model finds each word of a good try, as a logarithm: on its own,
 -- after the label "excellent" and after the label "wrong". For the bad try, the
 -- film only needs the sums. Both have 32 pieces of words.
-good = (
-  text: wrote[1][9],
-  alone: [-2.118, -0.133, -0.071, -1.147, -0.016, -0.165, -0.388, 0, -0.039, 0,
-    -0.388, -0.113, -0.115, 0, -1.254, -0.387, -0.128, -0.082, -0.4, 0, -1.127,
-    -0.665, -0.73],
-  excellent: [-2.32, -0.304, -0.094, -0.994, -0.03, -0.245, -0.578, 0, -0.065, 0,
-    -0.477, -0.15, -0.165, -0.001, -1.352, -0.429, -0.154, -0.118, -0.612, -0.001,
-    -1.354, -0.573, -0.691],
-  wrong: [-5.434, -0.356, -0.09, -1.076, -0.03, -0.601, -0.695, 0, -0.082, -0.001,
-    -0.831, -0.149, -0.231, -0.001, -1.527, -0.523, -0.111, -0.118, -0.545,
-    -0.001, -1.155, -0.467, -1.395]
-)
+likely = table("good.csv")
+good = (text: wrote[1][9], alone: likely.alone, excellent: likely.excellent,
+  wrong: likely.wrong)
 bad = (
   text: "I think the answer is south.\nThe figure skater is facing north initially
     and spins to her right. When she has spun 225",
@@ -1090,15 +947,7 @@ course = [75.65, 75.86, 76.07, 76.28, 76.48, 76.47, 76.67, 76.86, 75.12, 75.23,
   75.38, 75.57, 75.76, 75.95, 74.89]
 -- the score of the try that got stuck, after every 32nd piece, from piece 217 to
 -- 3,065
-climb = [73.39, 76.36, 78.73, 80.68, 82.29, 83.66, 84.83, 85.85, 86.74, 87.52,
-  88.2, 86.99, 87.19, 87.52, 88.05, 88.55, 89, 89.42, 89.82, 90.18, 90.52, 90.84,
-  91.13, 91.41, 91.68, 91.93, 92.16, 92.38, 92.59, 92.79, 92.98, 93.16, 93.33,
-  93.49, 93.64, 93.79, 93.93, 94.07, 94.19, 94.32, 94.43, 94.55, 94.66, 94.76,
-  94.86, 94.96, 95.05, 95.14, 95.23, 95.31, 95.39, 95.47, 95.54, 95.62, 95.69,
-  95.75, 95.82, 95.88, 95.95, 96.01, 96.06, 96.12, 96.18, 96.23, 96.28, 96.33,
-  96.38, 96.43, 96.48, 96.52, 96.57, 96.61, 96.65, 96.69, 96.73, 96.77, 96.81,
-  96.85, 96.88, 96.92, 96.95, 96.99, 97.02, 97.05, 97.08, 97.12, 97.15, 97.18,
-  97.2, 97.23]
+climb = table("climb.csv")
 -- After 641 pieces it had been round once, with a score of 87.64. This is the
 -- average chance of a piece since then.
 sure = exp((3065ln(97.23%) - 641ln(87.64%)) / (3065 - 641))

@@ -1,0 +1,14 @@
+class RLM(Module):
+    """Recursive Language Model module.
+
+    Uses a sandboxed REPL to let the LLM progr
+    through code execution. The LLM writes Pyt
+    sub-LLMs for semantic analysis, and build 
+
+    The default interpreter is PythonInterpret
+    ``interpreter_factory`` can create another
+    such as an adapter for a remote sandbox. R
+    mutable ``tools`` dictionary with invocati
+    A caller-owned interpreter may be reused s
+    instance, but must not be shared by overla
+

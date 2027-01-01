@@ -220,12 +220,7 @@
    "status": "proved",
    "say": "proved"
   },
-  {
-   "claim": "steps5 == 5",
-   "note": "five steps, one skill at a time",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
-  },
+  {"claim":"steps5 == 5","note":"five steps, one skill at a time","status":"proved","say":"proved"},
   {
    "claim": "rounds > 2000",
    "note": "the student went through more than 2,000 rounds",
@@ -283,14 +278,14 @@
   {
    "claim": "practiced[1].chatTo - practiced[1].to == 4",
    "note": "math practice ended four points higher",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "round(practiced[2].chatTo - practiced[2].to, 0.1) == 5.9",
    "note": "code practice almost six",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "count(i for i in 1..8 if apart[i] > mixed[i]) == 7",

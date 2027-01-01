@@ -1,9 +1,9 @@
 {
- "stamp": "ed8a60e5b2803a43fae574d6b403150d01fc46fe9ad7c4bd615ade8c281946e9",
+ "stamp": "34d2fc43547271983a245cd1638f4b6959216d3a8850f040c54d2c24ce2e6685",
  "sound": {"sha256":"742f0708e665c8b98ba554abe30db548539a12593142252a5cc28ebaf2e4bace","bytes":5708905},
  "size": [1080,1350],
  "total": 283.88,
- "lines": 1606,
+ "lines": 1594,
  "poster": {"at":30.5,"colors":["#2278d4","#f6ecd6"],"button":{"at":0.91,"on":"ink"}},
  "flash": 0,
  "scenes": [
@@ -270,8 +270,8 @@
   {
    "claim": "|models| == 12 and max(family) == 8",
    "note": "the 12 models are from eight families",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "params[smallest] == min(params) and round(params[smallest] / 1e8) == 15",
@@ -288,8 +288,8 @@
   {
    "claim": "pairs == 132",
    "note": "12 models make 132 pairs, because each gives to each other one",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "control < raw < own",
@@ -316,7 +316,7 @@
    "say": "proved"
   },
   {
-   "claim": "count(each.where(p => p.v > apartBest)) == 2",
+   "claim": "|each.where(v: > apartBest)| == 2",
    "note": "only two pairs do better, and each of them is inside one family",
    "status": "proved",
    "say": "proved"
@@ -324,15 +324,10 @@
   {
    "claim": "bestRival == 74 and bestRival - retained == 1.5",
    "note": "the best converter that can bend scores 74, a point and a half above the key",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
-  {
-   "claim": "triples == 1320",
-   "note": "12 models make 1,320 chains of three",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
-  },
+  {"claim":"triples == 1320","note":"12 models make 1,320 chains of three","status":"proved","say":"proved"},
   {
    "claim": "viaHub >= pairwise",
    "note": "with 12 keys into one shared space, swaps work at least as often as with 132",

@@ -1,9 +1,9 @@
 {
- "stamp": "dd5b403fccf2e4855543223a3489fc0438f4e28dafebd9443ed4043343eca81c",
+ "stamp": "58661f9215a5acb5e6d14cc3776846687143327812ad7b19f487c25405841f74",
  "sound": {"sha256":"b766c7eb3fe626158129f2ed4e971eb3401e7c4f2c63c2aa79306b5e4644a366","bytes":4823661},
  "size": [1080,1350],
  "total": 298.16,
- "lines": 1181,
+ "lines": 1137,
  "poster": {"at":7.1,"colors":["#35cebd","#0e1012"],"button":{"at":0.87,"on":"ink"}},
  "flash": 0.21,
  "scenes": [
@@ -226,8 +226,8 @@
   {
    "claim": "finished < 2min",
    "note": "The whole thing took less than two minutes",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "failures == 11",

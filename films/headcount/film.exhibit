@@ -447,18 +447,13 @@ keep 1 - share(free) == 48%,
 -- The five programs of ProgramBench: the share of the tests that a self-managing
 -- team passed in 75 minutes and in 3 hours, and the shares of the other four ways
 -- (the paper's table of the ProgramBench results)
-programs = [
-  (name: "FFmpeg", does: "video and sound", quick: 48.67%, full: 52.32%,
-    alone: 15.82%, apart: 18.68%, fixed: 25.55%, led: 32.03%),
-  (name: "PHP", does: "runs websites", quick: 84.20%, full: 90.48%,
-    alone: 49.57%, apart: 84.00%, fixed: 86.74%, led: 51.42%),
-  (name: "Pandoc", does: "converts documents", quick: 79.84%, full: 85.40%,
-    alone: 73.76%, apart: 74.36%, fixed: 80.13%, led: 78.04%),
-  (name: "Ctags", does: "indexes code", quick: 85.65%, full: 88.18%,
-    alone: 79.05%, apart: 87.69%, fixed: 83.79%, led: 79.23%),
-  (name: "GROMACS", does: "simulates molecules", quick: 40.52%, full: 48.87%,
-    alone: 40.11%, apart: 50.49%, fixed: 44.49%, led: 38.49%)
-]
+programs = table("
+  name     does                 quick   full    alone   apart   fixed   led
+  FFmpeg   video and sound      48.67%  52.32%  15.82%  18.68%  25.55%  32.03%
+  PHP      runs websites        84.20%  90.48%  49.57%  84.00%  86.74%  51.42%
+  Pandoc   converts documents   79.84%  85.40%  73.76%  74.36%  80.13%  78.04%
+  Ctags    indexes code         85.65%  88.18%  79.05%  87.69%  83.79%  79.23%
+  GROMACS  simulates molecules  40.52%  48.87%  40.11%  50.49%  44.49%  38.49%")
 rank(x) = 1 + count([x.alone, x.apart, x.fixed, x.led].where(> x.full))
 keep all(x.quick > max(x.alone, x.led) for x in programs),
   "75 minutes are enough to beat one agent and the team with a lead on all five"
@@ -468,11 +463,11 @@ keep [rank(x) for x in programs] == [1, 1, 1, 1, 2],
 -- What three of the ways did in this test: their time, their average share of the
 -- tests, and what all five programs cost together, in dollars (table 3)
 quick = (way: free, time: 75minutes, cost: 765, column: 1,
-  share: mean(x.quick for x in programs))
+  share: mean(programs.quick))
 longAlone = (way: alone, time: 24hours, cost: 1029, column: 2,
-  share: mean(x.alone for x in programs))
+  share: mean(programs.alone))
 longLed = (way: led, time: 24hours, cost: 1368, column: 3,
-  share: mean(x.led for x in programs))
+  share: mean(programs.led))
 keep quick.cost < min(longAlone.cost, longLed.cost),
   "the self-managing team costs less than one agent and than the team with a lead"
 
@@ -573,10 +568,10 @@ messageTo(a) =
 -- ---------- the run that wrote the solver ----------
 
 -- Each agent stands at its place and has the color of the part that it works on.
-place(i) = ((places[2i - 1], places[2i]) - (200, 200)) / 10
+place(i) = (theLog[i].x - 20, theLog[i].y - 20)
 colors = [#c9d3de, #3f86ff, #ff8a2a, #f0468f, #12b8a6, #9b6bff, #f2c230]
 solverAgents = [
-  agent(place(i), colors[part[i]], place(recruiter[i])) for i in 1..147
+  agent(place(i), colors[theLog[i].part], place(recruiter[i])) for i in 1..147
 ]
 -- The four that were recruited within eight seconds (figure 9 of the paper)
 newcomers = [22, 24, 25, 26]
@@ -1073,50 +1068,10 @@ thePaper = column(14, left).card.at(center, 420)
 
 -- ---------- the log ----------
 
--- A table of whole numbers, each written with so many digits
-table(rows, wide) =
-  all = [d for row in rows for d in digits(row)]
-  [sum(10^(wide - j) * all[wide * i + j] for j in 1..wide)
-    for i in 0..|all| / wide - 1]
--- Who recruited each of the 147 agents, from the log of the run
-recruiter = table([
-  "001001001001001002001003002001004003001005005001011003005004001003009010005",
-  "004010009008001002010004010004005014004010027014010019003001007033019041022",
-  "013003012019033007001014024012033015007021012024001007021012024027058037012",
-  "021007035040008010007037004007035010004048035062027030038010035004038005010",
-  "015033038012010010054066094049067047067084067095094086095002035013003105003",
-  "066094106097091007091100001015015018010137015101108135100124124100"
-], 3)
--- When it started, in seconds after the first one. Three more came later.
-start = table([
-  "0000009100990107011401140121012801300130013401370139014401530153015401590161",
-  "0163016701700171017101760178017801790182018301840186018701930194019602040206",
-  "0207021202130216021602180221022402250225022802280229023002320233023502350237",
-  "0238024002410241024202460246024702480249025402550256025602600262026302630265",
-  "0266026602660271027302730275027702810284028502910293029302940294029502980300",
-  "0301030403050306030903110312031403140318032503350338034103440348036103620366",
-  "0370037303800382038403860388038803930400040404060415042004380447045204590487",
-  "04890491050305240689073308320916095709981067106810851089141815662438"
-], 4)
--- Which of seven parts of the solver it worked on
-part = table([
-  "12235262243215513253122453422124343553445411163552122336154231632476324452736",
-  "3474653634353541343337451344414357373743342362424343565441524235455444"
-], 1)
--- Where it stands on the board: from the left and from below, in tenths, with the
--- first agent at 200, 200
-places = table([
-  "200200191262183242217142176153202293210250173316207330232200189086160298",
-  "164230134156149135179214183025168278156114197066158209139295220349267148",
-  "173100209090265169199350177353151189194313270190215111249184230095178121",
-  "111164237115286176289152114143290197151050133258173194231269205029149071",
-  "097130118302146241125279185333171058219071223289166173129127294114156356",
-  "212050114111250323133225164336281132232247210273115212142338303136310156",
-  "086111092151134358135203237306226034324140169373283217241343072141245135",
-  "228326233055254205261120132038240075097092307178118190261080263224248039",
-  "247156253100194107277239152093191046276064151318256244272261151022316113",
-  "262022057108266282219013245286283084258302304213269043241018298234181295",
-  "254059119241160258287276147275336121286030281297274104083052215310085074",
-  "314253228226135106131084129321252265120342131060113048325093111076320232",
-  "326276314294293255"
-], 3)
+-- The 147 agents, from the log of the run: who recruited each of them, when it
+-- started, in seconds after the first one, which of seven parts of the solver it
+-- worked on, and where it stands on the board, with the first agent at 20, 20.
+-- Three more came later.
+theLog = table("agents.csv")
+recruiter = theLog.recruiter
+start = theLog.start ++ [1418, 1566, 2438]

@@ -1,9 +1,9 @@
 {
- "stamp": "422609bd431e14524e61bf5d8fb01c34af1a1caf569fd630e5abaaac1772e468",
+ "stamp": "952e2a5ede9b0ecec3eaae9ebc8275f15eaa13f26df457b5059a32ad5d995a88",
  "sound": {"sha256":"d11ea16de44cac5ca9bfa5107c649e36f4d662e6583d21f2a63ad100d991610e","bytes":2886509},
  "size": [1080,1350],
  "total": 178.29,
- "lines": 1131,
+ "lines": 1002,
  "poster": {"at":11.1,"colors":["#f8f6f0","#111111"],"button":{"at":0.89,"on":"ink"}},
  "flash": 0.24,
  "scenes": [
@@ -222,8 +222,8 @@
   {
    "claim": "samePlace == 64",
    "note": "at layer 20, all 64 dots of our AI are in the same places as a normal AI's",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "amount[l] < 1e-9 for l in 1..8",
@@ -246,14 +246,14 @@
   {
    "claim": "of104(tests[1].rough) == 9 and of104(tests[1].tuned) == 76",
    "note": "tuned with the new score, the steering gets the model to go along with 76 harmful requests instead of 9",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "max(jumps) == jumps[1]",
    "note": "this is the biggest jump in the six tests",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "small.wires - small.layers == 5",
@@ -264,8 +264,8 @@
   {
    "claim": "rightNow == 0",
    "note": "the AI with the crossed wires gets none of the 64 questions right",
-   "status": "held",
-   "say": "true to 9 digits, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "all(count([q for q in 1..64 if swap[q] == p]) == 1 for p in 1..64)",

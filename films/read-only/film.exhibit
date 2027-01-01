@@ -689,8 +689,8 @@ keep all(r.added < 0 for r in rules),
 averageOn = 68.3
 averageAdded = -1.1
 averageOff = averageOn - averageAdded
-keep |mean(r.on for r in rules) - averageOn| <= 0.1
-  and |mean(r.added for r in rules) - averageAdded| <= 0.1,
+keep |mean(rules.on) - averageOn| <= 0.1
+  and |mean(rules.added) - averageAdded| <= 0.1,
   "the paper's averages fit the six rows of its table"
 keep round(averageOff) == 69 and round(averageAdded) == -1,
   "the six models averaged about 69, and the memory took away about a point"

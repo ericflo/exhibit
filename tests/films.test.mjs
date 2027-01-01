@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { compile, flatten, forgetful, frozen, claims } from "./help.mjs";
 import { fitted } from "../src/lang/film.js";
 import { pack } from "../src/lang/program.js";
+import { texts } from "../src/node/photos.js";
 import { FILMS } from "../src/site/films.js";
 import { Needs, uses } from "../src/stage/needs.js";
 import { LIMIT } from "../tools/flash.mjs";
@@ -33,15 +34,18 @@ for (const id of ids)
       src = read("film.exhibit"),
       voice = JSON.parse(read("voice.json")),
       page = JSON.parse(read("page.json"));
-    assert.equal(page.stamp, createHash("sha256").update(src).update(read("voice.json")).digest("hex"), `run node tools/film.mjs ${id}`);
     assert.ok(page.flash <= LIMIT, `${100 * page.flash}% of the picture flash: node tools/flash.mjs ${id}`);
     for (const name of ["poster.webp", "scenes.webp"]) assert.ok(existsSync(folder + id + "/" + name), name);
-    const p = compile(src.trimEnd()),
+    const files = texts(folder + id),
+      p = compile(src.trimEnd(), { files }),
       // On its page, the film was compiled by the build. This one keeps no pictures, and it has to show the same.
-      packed = forgetful(compile(p.src, { made: pack(p) })),
+      packed = forgetful(compile(p.src, { files, made: pack(p) })),
       sizes = new Map(page.needs.filter((x) => x[3]).map(([, , file, w, h]) => [file, { w, h }])),
       photos = (p.R.photos = packed.R.photos = { count: 0, get: (file) => sizes.get(file) });
+    assert.equal(page.stamp, [src, ...["voice.json", ...p.texts].map(read)].reduce((h, x) => h.update(x), createHash("sha256")).digest("hex"), `run node tools/film.mjs ${id}`);
     for (const name of p.images) assert.ok(existsSync(folder + id + "/" + name), `${name} is missing`);
+    // While its files aren't there yet, it says which one it waits for.
+    if (p.texts.length) assert.throws(() => compile(p.src, { files: () => undefined }), ({ waits }) => p.texts.includes(waits));
     p.frame();
     const { film } = p;
     assert.ok(fitted(film, voice), "the words are those of the recording");
@@ -67,7 +71,7 @@ for (const id of ids)
     // Nothing of this has checked the program again. That happens when somebody asks about its code.
     assert.equal(packed.checked, false);
     assert.equal(packed.names.size, p.names.size);
-    for (const c of claims(src.trimEnd())) assert.ok(["proved", "held"].includes(c.status), c.say);
+    for (const c of claims(src.trimEnd(), { files })) assert.ok(["proved", "held"].includes(c.status), c.say);
     for (const c of page.claims) assert.ok(c.note, `“${c.claim}” needs a note, because the page shows it`);
   });
 

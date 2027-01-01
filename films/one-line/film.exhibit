@@ -472,8 +472,8 @@ film by push
       headline("the maze at the start")
       zoomedOut(0)
       sameRoute(1..5 in 4s) #green
-    "so we tested the AI on {|solved.before|} different mazes,"
-      headline("{|solved.before|} mazes")
+    "so we tested the AI on {|mazes|} different mazes,"
+      headline("{|mazes|} mazes")
       zoomedOut(0..1 in 1.6s)
     "with {attempts} tries at each one."
       + label("{attempts} tries at each")
@@ -482,20 +482,20 @@ film by push
   scene "Before" by disc((0, 0))
     untrained
     label("before the training")
-    "Before the training,\nit got out of {sum(solved.before)} of the mazes."
-      solvedMazes(solved.before, black)
+    "Before the training,\nit got out of {sum(mazes.before)} of the mazes."
+      solvedMazes(mazes.before, black)
 
   scene "After GRPO" by disc((-430, 380))
     grpo
     label("after GRPO")
-    "After GRPO, it only got out of {sum(solved.grpo)}."
-      solvedMazes(solved.grpo, white)
+    "After GRPO, it only got out of {sum(mazes.grpo)}."
+      solvedMazes(mazes.grpo, white)
 
   scene "After MaxRL" by disc((430, -380))
     maxrl
     label("after MaxRL")
-    "After MaxRL, it got out of {sum(solved.maxrl)}."
-      solvedMazes(solved.maxrl, white)
+    "After MaxRL, it got out of {sum(mazes.maxRL)}."
+      solvedMazes(mazes.maxRL, white)
 
   scene "The longer version" by disc((-430, 380))
     blank
@@ -584,7 +584,10 @@ attempts = 256                       -- tries at each maze and at each program
 answers = ["3/2 − √2", "½", "½", "¼", "½", "¾", "½", "½", "0", "½", "½", "½", "½",
   "3 − 2√2", "(3−2√2)/4", "½"]
 howMany(answer) = count(answers.where(== answer))
-ours = 186                           -- its number in the training record
+-- The researchers' training run: 273 math problems with 16 tries at each, and how
+-- many of these were right
+record = table("record.csv")
+ours = 186                           -- the number of this problem
 keep howMany("½") == 10 and howMany("¼") == 1 and record[ours] == 1,
   "ten of the 16 answers are a half, and one is a quarter, as in the record"
 
@@ -643,25 +646,7 @@ withGrpo = 4096
 
 -- The maze from the start of the film. The way in is at the upper left, and the
 -- way out at the lower right.
-plan = [
-  "#################",
-  "#     #   #     #",
-  "# # ##### ### ###",
-  "# # # #     # # #",
-  "### # # ##### # #",
-  "#               #",
-  "# # # ### # ### #",
-  "# # #   # #   # #",
-  "# ### # ### #####",
-  "#   # # #       #",
-  "# ### # ### ### #",
-  "#   # # #     # #",
-  "# # ### ### # ###",
-  "# # # # # # #   #",
-  "# # # # # ##### #",
-  "# #   #     #   #",
-  "#################"
-]
+plan = file("maze.txt").split("\n")
 -- Places are counted from the middle, with two steps from one room to the next.
 open((x, y)) = |x| < 8 and |y| < 8 and letters(plan[9 - y])[x + 9] == " "
 start = (-7, 7)
@@ -671,13 +656,17 @@ maze = for x in -7..7 by 2 for y in -7..7 by 2
   line(place((x, y)), place((x + 2, y))).pen(47) if open((x + 1, y))
   line(place((x, y)), place((x, y - 2))).pen(47) if open((x, y - 1))
 
--- A route in letters: right, left, up or down to the next room. A small letter is
--- half a step, and a number at the end says how many tries took this route.
-route(text) =
+-- The routes of the 256 tries: right, left, up or down to the next room. A small
+-- letter is half a step.
+routes(training) = [route(r.moves, r.tries)
+  for r in table("routes.csv").where(training: training)]
+before = routes("before")
+afterGrpo = routes("GRPO")
+afterMaxrl = routes("MaxRL")
+route(text, tries) =
   moves = [step for l in letters(text) for step in steps(l)]
   way = [start + sum(moves.take(k)) for k in 0..|moves|]
   clear = clearPart(way)
-  tries = max(1, number(digits(text)))
   (way: way, clear: clear, out: last(clear) == exit, tries: tries)
 steps("R") = [(1, 0), (1, 0)]
 steps("L") = [(-1, 0), (-1, 0)]
@@ -685,15 +674,13 @@ steps("U") = [(0, 1), (0, 1)]
 steps("D") = [(0, -1), (0, -1)]
 steps("r") = [(1, 0)]
 steps("d") = [(0, -1)]
-steps(other) = []
-number(ds) = sum(d * 10^(|ds| - i) for i, d in ds)
 -- The part of a way before the first wall that it runs into
 clearPart([p]) = [p]
 clearPart([p, q, ...rest]) =
   if open(q) then [p] ++ clearPart([q, ...rest]) else [p, (p + q) / 2]
 gotOut(routes) = sum(r.tries for r in routes if r.out)
 
-keep sum(r.tries for r in routes) == attempts
+keep sum(routes.tries) == attempts
   for routes in [before, afterGrpo, afterMaxrl],
   "the routes of each training add up to 256 tries"
 keep |before| == 177 and gotOut(before) == 3,
@@ -742,6 +729,12 @@ wall(sizes, tile, ways) = rect(180, 180).fill p =>
   else if |(max(|q.x| - 3.5, 0), max(|q.y| - 3.5, 0))| < 0.7 then tile
   else tile.fade(0)
 fullSize = [1 for n in 1..400]
+-- In a room of the 400 mazes, 1 is a way to the right, 2 one down, and 3 both.
+-- Two rooms are one letter from 0 to f.
+mazes = table("mazes.csv")
+rooms = [way for l in letters(join(mazes.rooms))
+  for way in [floor(value(l) / 4), value(l) mod 4]]
+value(l) = sum(k for k in 0..15 if letters("0123456789abcdef")[k + 1] == l)
 -- Is there a way from this room to the one on its right, and to the one below?
 toRight(n, i, j) = rooms[64n + 8j + i - 63] mod 2 == 1
 toBelow(n, i, j) = rooms[64n + 8j + i - 63] > 1
@@ -786,8 +779,8 @@ howManyWays = [sum(w mod 2 + floor(w / 2) for w in rooms.drop(64n).take(64))
   for n in 0..399]
 keep all(n == 63 for n in howManyWays),
   "each maze has 63 ways between its 64 rooms"
-keep |solved.before| == 400 and sum(solved.before) == 240
-  and sum(solved.grpo) == 73 and sum(solved.maxrl) == 301,
+keep |mazes| == 400 and sum(mazes.before) == 240
+  and sum(mazes.grpo) == 73 and sum(mazes.maxRL) == 301,
   "240 of 400 mazes are solved before the training, 73 after GRPO, 301 with MaxRL"
 
 -- ---------- the parts of single scenes ----------
@@ -1045,323 +1038,3 @@ sources = "Paper: Maximum Likelihood Reinforcement Learning,
   \nThe maze runs are our own.
   \nSynthetic voice. Music made with ACE-Step."
   .font("Funnel Sans SemiBold", 36).leading(1.35).at(left, y: -340)
-
--- ---------- the recorded data ----------
-
--- The routes of the 256 tries at the maze
-before = [route(text) for text in [
-  "DDDDDRDRRDRURRRD", "DDDLDRRRRDDRRRRD", "RDd", "RDDDDDDRRRDRRR",
-  "RDDDDDDRRURDRRRD", "RDDDDDRRDRRRRD", "RDDDDRDDRDRURRRD 3",
-  "RDDDDRDRRDRRURDD", "RDDDDRDRRRRDLLDR", "RDDDDRRDDRDRRR",
-  "RDDDDRRDDRRRRD 2", "RDDDDRRDRDRRRD 2", "RDDDDRRDRURRRDDD",
-  "RDDDDRRRDDDRURRD", "RDDDDRRRDDRRRD", "RDDDDRRRRDDRRD 3", "RDDDDRRRRDRDRD",
-  "RDDDDRRRRRDDRD", "RDDDDRRRRRDLDDRR", "RDDDDRRURRDRDDDR",
-  "RDDDDRURRRDDDRRD", "RDDDLDDRRRRRRRDD", "RDDDLDRDRDRRRRRD",
-  "RDDDLLDDRRRRRDRD", "RDDDRDDDRDRRURRD", "RDDDRDDDRRRRRD",
-  "RDDDRDDRDDRURRRD", "RDDDRDRDRRDRRD", "RDDDRDRRDDRRRD", "RDDDRDRRRDDRRD 3",
-  "RDDDRRDDDDRRURRD", "RDDDRRDDDRRRRD 2", "RDDDRRDDRDRRRD 2",
-  "RDDDRRDRDDRRRD", "RDDDRRRDDDRRRD", "RDDDRRRDRRDDRD", "RDDDRRRDRURRDDDD",
-  "RDDDRRRRDDDRRD", "RDDDRRURDDDRRDRD", "RDDLDDDDRRRRDRRR",
-  "RDDLDDDDRRRRURRDRD", "RDDLDDDRRRRDRDRR", "RDDLDDDRRRRDRRRD",
-  "RDDLDDRDRRRRRDDR", "RDDLDDRRDDRRRRRD", "RDDLDDRRDRRRDDRR",
-  "RDDLDDRRRDRDRRRD", "RDDLDDRRRRDRRDDR", "RDDLDDRRRRRDDRRD",
-  "RDDLDDRRRRRRRDDD", "RDDLDDRUURDDRRRRDD", "RDDLDRRRRRRRDLDDDD",
-  "RDDRDDDDRDRRRR", "RDDRDDDDRRRRRD 2", "RDDRDDDRRRDRRD", "RDDRDDLDRRRRDRRD",
-  "RDDRDDRDRDRRRD", "RDDRDDRDRRDRRD", "RDDRDDRDRRRRDD", "RDDRDDRRRDDRRD",
-  "RDDRDDRRRDRDLDRR", "RDDRDDRRRDRDRD 2", "RDDRDDRRURRDRDDD",
-  "RDDRDDRURRDRRDLLLD", "RDDRDLDDRRRDDRUR", "RDDRDRDDDDRURRRD",
-  "RDDRDRDDRDDRRR", "RDDRDRDDRDDRURRD", "RDDRDRDDRDRRRD 3", "RDDRDRDDRRDRRD",
-  "RDDRDRDDRURRDDRD", "RDDRDRDRDDRRRD", "RDDRDRDRRDDRRD 5", "RDDRDRDRRDRRDD",
-  "RDDRDRDRRRDDDR", "RDDRDRDRRRDDRD", "RDDRDRDRURDDDRRD", "RDDRDRRDDDDRRR",
-  "RDDRDRRDDDRRRD", "RDDRDRRDDRRDRD 2", "RDDRDRRDRDDRRD 7",
-  "RDDRDRRDRDRDRD 2", "RDDRDRRDRDRRDD", "RDDRDRRRRDLLDRDD",
-  "RDDRDRURRDRRDDDD", "RDDRLLDDRDDRRRRR", "RDDRRDDDRDRRRD 2",
-  "RDDRRDDDRRDRRD 3", "RDDRRDDRDDRRRD 3", "RDDRRDDRRDDRRD 2",
-  "RDDRRDDRURRDDDRD", "RDDRRDLDDDDRRRRR", "RDDRRDRDRDDRRD",
-  "RDDRRRDDDDRRRD 4", "RDDRRRDDLDDRRRRD", "RDDRRRDDRDDDRR",
-  "RDDRRRDDRDDRRD 11", "RDDRRRDDRDRDRD 2", "RDDRRRDDRDRRDD 2",
-  "RDDRRRDDRRDDRD", "RDDRRRDLLDRRRDDD", "RDDRRRDRRDDDRD", "RDDRRRDRRDDRDD",
-  "RDDRRRDRRDRDDD", "RDDRRRRDDDDRRD 7", "RDDRRRRDDDLDRRRD",
-  "RDDRRRRDDDRDLLDR", "RDDRRRRDDDRDRD 3", "RDDRRRRDDDRRDD",
-  "RDDRRRRDRDDDRD 6", "RDDRRRRDRDDRDD 2", "RDDRRRRDRDLLDDRD",
-  "RDDRRRRDRDRDDD", "RDDRRRRDRRDDDD 2", "RDDRRRRdRrDDDRDDD",
-  "RDDRRRRRDDDDRD 2", "RDDRRRRRDDRDDD 2", "RDDRRRRRRDDDDD 3",
-  "RDDRRRRURRDDDDDD", "RDDRRRURDRRDDDDD", "RDDRRRURRDDRDDDD",
-  "RDDRRURDDDDDRRRD", "RDDRRURRRDDDDDDR 2", "RDDRURRDDDDDRRRD",
-  "RRDDDDRDRDRRRD", "RRDDDDRDRRRDRD", "RRDDDDRRDDDRRR", "RRDDDLDDDRRRRRRD",
-  "RRDDDRDDDDRRURRD", "RRDDDRDDLDDRRRRR", "RRDDDRDDRDRRRD",
-  "RRDDDRDDRRDRRD 2", "RRDDDRDDRRRDRD", "RRDDDRDDRRRRDD", "RRDDDRDRRDDRRD 2",
-  "RRDDDRDRRDRDRD 2", "RRDDDRDRRRDDRD", "RRDDDRRDDDDRURRD",
-  "RRDDDRRDDDRRRD 2", "RRDDDRRDRDDRRD 5", "RRDDDRRDRDRDRD",
-  "RRDDDRRDRDRRDD 2", "RRDDDRRDRRDDRD", "RRDDDRUURRDDDDDR",
-  "RRDDLDDRDRRRDRRD", "RRDDRDDRDDRRRD", "RRDDRRDDDDDRRR", "RRDDRRDDRDDRRD",
-  "RRDDRRDDRDRDRD", "RRDDRRRDDDRDRD", "RRDDRRRDRRDDDD", "RRDLDDDDRRDDRRRURD",
-  "RRRDDDDDRDRRRD", "RRRDDDDRRDDRRD", "RRRDDDLDDDRRRRRDDD",
-  "RRRDDLDDDDRRRRRD", "RRRDDLDDRDRRDRRD", "RRRDDRDDDDDRRR",
-  "RRRDDRDDDDDRURRD", "RRRDDRDDRDRDRD 2", "RRRDDRDDRRDLLDRRDD",
-  "RRRDDRDRRDDRDD", "RRRDDRRDDDRDRD", "RRRDDRRDDLDDRRRD", "RRRDDRRDDRDDRD",
-  "RRRDDRRDRDRDDD", "RRRDDRRDRRDDDD", "RRRDDRURDDDDDRDR",
-  "RRRDLDDDRDDRURRRDD", "RRRDr", "RRRDRRDDRDDDRD", "RRRDRRURDDDDDDDR 2",
-  "RRRDRRURDDDDDDRD", "RRRDRRURDDDDRDDD", "RRRDRRURDDLDDDRD",
-  "RRRDRRURDDRRDDDDDD 2", "RRRDRRURRDDLLDDDDD"
-]]
-afterGrpo = [route("RDDRDRDDRRDRRD 256")]
-afterMaxrl = [route(text) for text in [
-  "RDDRDDDRRRDRRD", "RDDRDDDRRRRDRD 23", "RDDRDDRDRRDRRD",
-  "RDDRDDRDRRRDRD 16", "RDDRDDRRRDRDRD", "RDDRDRDDRRRDRD 19",
-  "RDDRDRDRRDRDRD 87", "RDDRDRDRRRRDLDRDD 2", "RDDRRRRDDDRDRD 97",
-  "RDDRRRRDDRRDLDRDD 2", "RDDRRRRRDDRD", "RDDRRRRRDDRDLDRDD 2",
-  "RRDDDRDRRDRDRD 2", "RRDDRRRDDDRDRD 2"
-]]
-
--- The researchers' training run: 273 math problems with 16 tries at each, and how
--- many of these were right
-record = [
-  7, 0, 3, 13, 0, 0, 0, 2, 5, 1, 0, 8, 7, 12, 0, 9, 15, 3, 2, 1, 2, 1, 1, 7, 3,
-  2, 4, 2, 0, 6, 2, 16, 0, 0, 0, 0, 0, 0, 0, 16, 16, 2, 14, 0, 0, 0, 2, 0, 3, 0,
-  0, 12, 0, 12, 1, 0, 11, 11, 0, 0, 0, 0, 0, 0, 7, 5, 0, 0, 4, 6, 7, 0, 10, 1,
-  2, 12, 0, 0, 8, 0, 3, 13, 0, 12, 0, 7, 3, 2, 4, 10, 1, 0, 9, 0, 10, 16, 5, 0,
-  2, 0, 0, 7, 10, 0, 16, 0, 5, 0, 1, 14, 3, 1, 6, 4, 4, 2, 1, 3, 4, 9, 3, 0, 13,
-  6, 3, 0, 1, 4, 3, 5, 4, 0, 0, 7, 0, 11, 5, 1, 10, 5, 0, 8, 1, 0, 3, 12, 3, 0,
-  0, 0, 10, 7, 1, 11, 2, 0, 16, 0, 0, 13, 6, 0, 0, 1, 0, 0, 0, 1, 0, 4, 1, 0, 2,
-  15, 10, 0, 1, 0, 2, 1, 7, 2, 1, 0, 2, 1, 9, 4, 0, 0, 11, 12, 15, 13, 5, 1, 16,
-  9, 0, 5, 9, 3, 2, 4, 0, 0, 10, 3, 1, 13, 1, 0, 5, 0, 0, 8, 2, 14, 0, 0, 15, 5,
-  10, 6, 0, 2, 0, 2, 1, 13, 1, 10, 1, 0, 4, 0, 2, 0, 2, 3, 11, 1, 7, 16, 0, 4,
-  7, 6, 0, 16, 4, 10, 3, 0, 3, 16, 8, 1, 2, 0, 0, 5, 0, 3, 4, 14, 11, 16, 0, 0,
-  0, 3, 9
-]
-
--- The mazes of the test, 64 rooms each. Two rooms are one letter from 0 to f. In
--- a room, 1 is a way to the right, 2 one down, and 3 both.
-rooms = [way for l in letters(mazes) if l != " "
-  for way in [floor(value(l) / 4), value(l) mod 4]]
-value(l) = sum(k for k in 0..15 if letters("0123456789abcdef")[k + 1] == l)
-mazes = "dd2ac2d2b2fa7fa6601aed429fce1040 d7369fcabaf0881c9c5cccbea2c25414
-  a9cab32cfebe81a2cbd8164cffbe0000 edf434327b1cedaea210bfda8a624114
-  75da5c2cfcc4a73ca7c484decbc01454 faaaaf7602b2e73ab5a8258ef1981444
-  d25ec6c8ab36f77231327468d6b65050 d5dec92276a8cfde3a604af658865450
-  dd72cb169d306db6496a7cb0e9f40414 ea6a1f5259d4dcac1b7efa60a2ac0514
-  f7f48cba2924b79cc6c4a8fc3f824054 b534ca72d566715cf49c935ef3180514
-  cd52d32ad2a6dfb690f8b2a2fb1a0114 ab4cfdd28afc960cc5ccf1c613bc5404
-  b174da6c975a4724b7d2e676387a4140 face8468df5e6118da96cdd2c31e4510
-  cb6ccb34dd36e5049eb63370ef1e0140 d7eace1ec318af4c99a4636c73325114
-  dd562da8bc5e66a0a5cab67eb0aa5440 f774bb322076c652d474cabcfe660110
-  dd349554f2c68dfed120f25e35c85444 d7da6426d7dad240e5de19a299f05414
-  d5feca08d542dd4a9d469ab235fc5104 f4d29cd297f6c89ad4e2cc26ccce5440
-  acd4d4cccf72d2bcd98ee3908c5c1154 eade9d48cd14bacc8dd211b65af25504
-  7c6a6f4663f67238db8e22c8dee61004 d532f7d6b2ceb062870edd1ae5321504
-  cbd6d658dbc4605cb2c47774f27e1040 f1d695527ab247667670ed3cacec0404
-  ea72bdda2216749e7d42a6aa65525544 abfaf4023d46cb26abf6b60aa6b61110
-  5f56d9ce369a70c2746a6978b48a5514 fff6223867244abcd68cd3ec1c865444
-  f3f2920aff4ca3ecb234aa9a92de4410 dd5e629877ccda3ca32acb8ed0325510
-  72ae7f78c3063372dcf0c6141bc65454 dd74cd86e65a2f46c11efaba8f801054
-  d31cfd7626b2b33ac782f278184e5540 def64308d75c9efec822e15a95185514
-  df66933ece60c8facc0cbe9e8b284114 f77eae808b5633d246c4666c5c5e5450
-  fdc60e54b372ed2a24def19229ee5400 67d4565ccc5af79eae380384d6761510
-  d7c6f0de36c272f0a4befa00872c4554 775abac4e3ecbab6aaacaa0e83ba1400
-  f6a698d436ac65ec5c9a549ca71e5450 c9cecb52d778cda2ca0a4ffed8281504
-  fd468dc6a65ecbc2a4a673f8c60c4544 b332d72ac7dece6ae3080f32d9261154
-  f77e9300e76c8e94c31c46cc5ffc5004 ab54f6caa7d692e6d88642a8df6c4114
-  d26af5d6afd880c2e9fe8688c72e5050 fd740e5cdb9c2a4273f66630db1a4144
-  6df47c146b2cc75697c4d0acdadc4114 dd2aaedc936469bcf4841c3afde60410
-  76ba6beed220c59297769b1a35e25410 eacc3d74eb128dd2ce261ade736a4440
-  f5c689aed9789e6eba88a9168aea1510 d4dacb225dd47cfccc2e9c481d1c5514
-  facea76290dc9f1cc346cb2a95be4500 ffde8840ec740d727d3649f26c0e5510
-  ff5428d667f2ee98a04eb2e28a845554 f534957eda60ba948f7a1886f6d20550
-  dd9a4c56bca6e7f29a1ae12a37e24404 d76adbb6e2ac900cec9e9d62eeb20044
-  772c70b47172ddd499fceb2a88a44154 d332f4d2974aa57cf70625c8f9fc0104
-  d7acc66cd8deaceacb8ae2c2baf00014 f7743116b2c4bd72651efea223725050
-  b55e73a87c3e6648d89e62e2fd860450 f5aabcda8c9e6432f6c690cae7ac0414
-  bb4ae754b11a9d5cc526fdc881dc1544 fdfca284256a6c6cd97cbfae228a4440
-  b6ccf17496acf99484d679f06a3c4444 abdefe20a95a0c64afde724aed620450
-  72ac77fed20ae7c0aa748f36cb3a1040 d34e74a877be784a8b12db52cd4a4514
-  fd748d0cceb4a0b4dcdc9996cf6c4104 df74ba528bd2c8b2c97436d666164514
-  fdaa842cdd2c2dfa5a02dcccbf740114 df4ee1d08c527a6c673266746d7e4500
-  b1b4d4b2ccd6d524dd2acdf6be240054 f72c93349ffce28ab2269172fa720450
-  f5bab1c236466732c7fe3608ef940054 ecbc9f64c0b2d30adfdea068d64c1544
-  f5f6b3a6b0061ab29b44af34d9521554 c5f4f7ae98b0bc3c8704cdacb9dc0444
-  d354a734f5ca3176bd8aa2f87ea24014 df54cb5618f0ff8e0870795ccf144154
-  d76af25c9196d232d6a6c970d73e5040 fdd48a541ed4bb5e62e2c5aee9820550
-  f2d29d2c674ef350ab5e0dc07cfe4400 dd2cc7ecb83cee8ca2dcb09c8bbc5004
-  b52cd4b4dade6de0cb9ac0c6cde61110 bd9ec972e7a8b2b6b230879ac6c65014
-  b572f32a34d4bb7ce04e9458fd1e0540 ba6ce7eaa4963c18475cacb4dd9c4114
-  dd32e5f425be7c02cd46cf7098741454 d49af7fc928aaacef0b8aa8caa9a1414
-  d574dc74beae8182fefc828270de5440 f2aa37d4d24a71fef1823c68cd2a1154
-  dd4aa49cb5acebf6b0b232327cea4410 5f767b86caa41af6d8aaac38334a5054
-  9e66f3363350f346a7fe2482eb9a0444 ea9c9b4ccf6ab8fa8a26a9d83a664510
-  d6ca1af477bc70a6dcb0e4bcad840454 d51cdb2c3d72cbf4ca96c266b0725150
-  cb1ccf1cc94adf4c49ec74bc670c5054 ddb69e4ac336ba70e27e88aa77825050
-  caf6fd12ad6a0f30bb36eb1009fc5404 aa6cfdda8224af46d2cc2aac77764504
-  6eb2d8c63fb282d69e2659d0ac365550 74caf6b4332cb376f270acfc8c8a1414
-  d7ecc40cdcbe93627478f50e37c25050 bd7eeda88382f0f2a9a6a5b42ab24514
-  b2b6fde4a99ea2a89e66a3089b6a4514 f57eb508bccc8fe692309d16cc781544
-  59b2ddee1c1879a2efdea8c8a3ce1010 b2ceedd0ba4a875eaaa878f46e344114
-  f7dc86eef2088be4c692f0f49c3a1504 db4a6dcc6456b5aa73d0585cb73c4444
-  cf5cd8c2957ecb00d5ead19cf4621514 74b2f7f48c3cc6e6c82e6b62b8444554
-  f7c684fee522959ade18c96ecda81404 f77c2502bf76a2907374d87ee7220510
-  aad67da4c4b4c7b2aefec8a8cc0c4154 daf24d8c9eda68cc7666ebb0989e4440
-  ead296f4f31c8c6a6de6e2920bee5400 d2cc5daada76ef868836aa72366e5040
-  d2accd4c775e7af8602efc62aee60004 dfcca85ec722cab095d469decd6a4440
-  cd6adcb6ef9020b2747ef4caa5a00554 f2dea6c297e86634b2766f0463ec4414
-  f5d691ea2f8cda1a18de5c20777e5100 dc9c6376dcd04c56dad22d48ff740114
-  d2accb7cff0a239cf2643114f47c1544 ff5c80c2f5762a8a7f726192dac61414
-  cb5cdd2eaf68308475f69a1aff1a0140 fd26af2689b4a3fac4a2769e66484514
-  accc9b746b14ff7c88e29e1ca8761450 fd7c8a82af7cc18af914a46c97fc5004
-  dddcaacecce0618a74dca96c5d265450 f474ac6c9cd6e550ab463fdecaa24044
-  66aab356df3219fab120c7d2bef60010 b4b6df44e0ccb4d4b5de94e0dc0c4554
-  f72688f6f588bade0c687f0a61cc5414 d7d4e656893077d4722cd2dcc7244554
-  d57ed660f10a97cef0328df8748c5414 d59ef4d0b27e8b08df4ee2a227d25050
-  dccacdd69adae3e22690a87cdd244514 772af376b108332cddd419dcfc9e0410
-  aaacddfa348cf6c498f66492d92a1550 cad6d7d0da74e19eaa1037dc64bc5404
-  cd52d7debcc2a1e4b33a3b2ec8e04114 b54a7cd662ee7522d706d9a4c9d44454
-  f3342ab4f75c392c6ceceb848e5e1140 79c6a57673187a6ea742694e5db25404
-  ab5cf5ce2a2ab722f170b71a87945054 7dbccc224cb6fd582fec4804af2c5154
-  a756c6baf760a71a2794f27e25885444 dfc6c0f4ca1cfca40f5cf924aff60010
-  d4eeb488ecfe3e806b56e2daa7400554 df4ab1f23e9688eada8a994eb72a1050
-  d6dac8a2da9c9fdc98ccc9e6ce304114 f7caa8dcbc42267ef3eab28a30185514
-  7776c684c9fef92a8d0a64c2fd640514 da669ddeaac8c464df8ab0dc87ce5040
-  d75e73b2a4307cecce34c05cf6c41154 d54c75326aeadf1e994acda8cace4440
-  b536f2c8abd49e54b8c62fe66a364044 f7eab0b4b49291d6edce21e2bb924014
-  d6fcd8a6ed0c8aa49f7c60c2defc1004 cacaf5da9c1acb42c334ad54f4aa1554
-  fcd2835cf79a8c2ec9589d1ac74e5140 772aa8b4ff7eab028bfa9202d3d21450
-  f774b0723d3ced0426aa72ac73fa4404 dd4a6f7ee0a03c7467b2663aa66c5044
-  dd5ecf40912cb33cec6637eaa6985014 ca7cfea421defc988a2e1d12bf284154
-  69dc77e2589c7bce6068fd04274c4554 d7fcc806dd6e9482d74aee6481d24554
-  fd5eaf62a3068ad0f3dcb2c28af65010 d4cccb6c6c74b25afd1625d2f44e1540
-  ec749dfc3c8aeb62a8bc8966ab0c4514 d75ce4c432b4f6d4a774aedaa2c61050
-  ddd6c69e686add82a6c8e65693464544 f19c2b4afdf68e30ca76e278aa861144
-  cf46a8b4f71c98acc3caa8d65f325150 aa7cdfc2e2fc9084f1d4945afc6e0540
-  96c69cccdcdcaa9297d4c6d2ecde0140 c69cff5c81bed100ca76aa70ddf24114
-  fdf422367d3264847fda6ac4e8740514 eb568dca7a7065b46612dd5ee6900554
-  72aacd54d556d2a87dd2a99ccbb44054 caca9bdede3098522dfcba26ef320110
-  dd46bd742276770c731e71c8f61c0514 6a6c75ee7a98ceccb216906abdd60450
-  efd4b2d228cadc32175e73607dbe4400 b5267346dd4c1f5e791a6dc26c704454
-  b33475dcf92687f0b61cb3a4867e1500 d752e516b54abcf4273c6704eb5e0540
-  d75ec942df50c0d2cd9cfcd68c441554 ff728274d07cdd8c1cc272aacbfe4400
-  d4beeaa81f629b2c9932f6ea2e364110 f5523d966a6aa6b6c7a6ee8688d21450
-  abf4f434bf368090dad4c754735c5144 df7ec9a8c42abd84e9d42cd4625e5540
-  f5ac9ed4ca74aa8a61f66ca6bc2c4144 ecf29d123ddc66a47adc62c46a6a5054
-  dd5ca2a6aad0757c6c84f5aa25fe5400 dddabc94acbcacc4acf68a2896761450
-  d5def1ca9e2261487af4ef9620d85414 fe9ca1f492129f76f98e8e42cb524150
-  f3523f6aeb2a82dccacacc3ebf820014 feaa81f6e5868d7293c6ccd0ac744454
-  dacce7faa6049b5cab64cbae988a4450 d4c6d56c744cfffea20a2660efd40054
-  66de5fc09834ed323a668d4c5f7e5040 ccacdd7ca506ca58f6aab9d429f64104
-  f7b43066751675c6b2c87efe68284444 b7f2b01474d4dd5ced9c84ccf9cc0444
-  72be74c8bd44e4ecb68c06d65da45454 d7f4f21286aad95e3d426b2a8d705454
-  a6badf469950afdea2c2f2c630725450 d2b4fd4cadd48cde9e48e09cbcc60550
-  d2fccb2cf50c3cc28caafd7e8f224110 dd6ec150d46af376be8c22c4715c5544
-  77f26a1eebe298323a84cfee383a4500 7372dd8a1a349fcc7afa828e5eb05014
-  f67a9062fa74adfaab26a928ae740054 b26ad5dcf1ce86e8d3aece8aa0c25414
-  d7b4d0b2da76b664ae9a81be96805454 dfd4984e9ab066ceef6a8b1839ea4104
-  af5cf1e2a91e9b421ca8ad546ac65554 7dfeec02a1da3c1ca29afc6eaef80004
-  ad32f2b4bf5c8336d326968ae74c0514 f51c9334afc6d25cd916cf52cbd24050
-  b35cdfa4c22ae77eb3888a42edca0154 ff748afce00a9d1ce39ebc12a7660450
-  b1bcfaa22d3c6fc462525872bdfc4104 df34a372fb1cab1c2366724666ac5114
-  ffe6a0beb42abc6224f0793c69ce4440 caaafd5e27aa7042fd242f5a631e4540
-  caa6f2aa3336fd662e72eb868aec4004 f71ca89cb7dc2a2a59a476d268365544
-  f5dcb24e9f60c0b4dd14b77424f45114 ecaabf2a23dea8a2de30e8b48eac1154
-  acfc7d82c9b44cd27afcee048b564150 da9ccd56997897c2ba7e2f02c29a4550
-  e9dc9dbece089be490bceb2298b61150 c9dcdf66a330c674d1327d36a4d85144
-  fd3a27ec70acd9863bf868848cea5414 ef2a31466ab2fd54aad20f7ec90a5510
-  fa5a8d7ec6e8ec0a846ed16acd584454 f5561cd0b7dc781e4e78732a718e5410
-  f7fab02c9ccc9e1ccb4ee3e090b64504 b574d992e1b234d67d48c736e7e41014
-  f7f48614357676b0e7362f04e3761104 d554c776dd88cc5666d27150f7ec0414
-  d52cb2acadf6d912edf28698649e5110 f7dca4628c7edd2a1e42a9f2fc1a0540
-  dadc4fcc9a6c52aa570c6d4e73625510 f5d49a4a2eacd97c3724db3caa6e4040
-  cadcfd22af5ea3183364a7346b365050 779aeaee2638464c767ecee82aa45014
-  ddc692d6e74887def8e28c0c65265550 d4da7ca24fde6a6879aeac88ecce0440
-  fd768706d348d3f6c6a8b0bef6801054 f4d49552f32a8d2c77fc708ceba61050
-  d69c6bfaf80c2596dc5aafa8181c5514 5d72b6b6e8669b30c1fea7a2bcb80104
-  76b2a7d4f2749b3ec30095ea65365450 ac9ef298bdea2c1c63127554b2dc5514
-  fdde82eadc0acf28cbcc9836afb01014 c65c74d4fffaaa0eab608b3cc3061544
-  ddbe9ae03e0ce9f68ab29b0e1b625044 dcaccf72c0f6d12aed9a9cca9e221150
-  6eac787eecc08f74427e5da0dc1e1510 ffa6025c9daed94a3f18e9bc292e4500
-  f7b42af4e6b6382a6288f75c25b45114 f5d434acecd23226fd5c8f9ce21e1140
-  dffc9822ca7ec262dce4e21e37425144 6af2fd8a8a52ce9ccb76e926a6b21050
-  d4acddd4e4fab4a632327784e65c0514 9caab72cf2dc932cc96cfc868dd84144
-  d1acff72805c6c947caeeb5aa7101154 dfb6c248db34c0b4fddc899eb6321110
-  f55e9d12c3c6d6c6d2f29498de9c4014 dd56cca8672ce7fc8c84c4dccfa64050
-  edce363871ccc792f8fe8aa8e18e1140 dd9ae234a72cbfde2848c5e2db924054
-  ad52d6f2973caf0ce9a429c663f64404 7df4aa3ace84e9dea3c086ccc6724454
-  f52cb4b297ee70987cc6acd8eb660050 f7f2b0bc8c0eff9828bec202f3ce1410
-  f79ca85cbf4e09b85c8edcc2e1721444 b734c56add0ca72ae86c1d767f0e4140
-  d5f6b218f3449fb2e26c8472f71e1110 f53294727756ae9869aaa1d479aa4454
-  ffdc88129736e550957ad70eafa84044 75ca5c3c5d445d1cdfdc48ae9e9a5010
-  dfecc2b6f0b2be12a32e9348725c4514 72ca5afc7f22aa74888adf74388a4554
-  7c9aefd628eee10a9ec0bbbaa2c20454 cd4ad6d4d3766852bfcc62c66ae44414
-  feb681f0debe98a0ea128d364f705114 f6f6338868d674c6fada8c22bf720110
-  caa6c756d330726a755ef2c2bff20010 cb4cdecae37c8b865246ddc63ba64050
-  cb36f268bf7ea2e2a4b2af0ca1ce1440 b272d5f6d9b293b2f086a7ca8cd81144
-  6ad4bdaac2b465fc720c7fcca04c5544 df729ab6c338ca6cf882876c67be5000
-  b2acf73693f0f0be87a84c82b2dc4544 ff52a376a472bee888b2ac96949e5110
-  fd748cbe1a807feae83e89c2bca80454 6b34776c689c771671b07cf2ec320454
-  5ddcfee2881cc99c3fc6a0d8d1a41554 ac6c77fce82a9706b31ef3e2a88a1414
-  d32afdfca60ea9b0911a74a6ddce4140 c9ded798964cd07cdf0693b09eda4044
-  f732936a7b9ca01cfd26af66a3060514 ddd2c256d35096acc77edd8aec220550
-  d6caeb52934cc7fe72887a1ec9324450 fd72844cadfad22af70c39c6abd04054
-  f4ce97e8c6166df08a2ad78c72da4414 fe7488ba1a6e7d426dca4a30dcd21554
-  ad74f4543daa66de6a40e97a9c861550 d1caed7cbc8421c6ef5eb0a03d764450
-  c6ac6b4eb7786a6ac70cadee9e081144 e74a3acacf76c312cfea62b0a43a4544
-  d5f6a60afff0828ed8f01cb2dc1c1544 75d6d35acc584d3cd96e9788ce4e4050
-  ddfec480fcd48cdcc91cbdc40af45414 b79cf272888af7f6a4321c52f7181154
-  df54e9deaa98a13689729af29f841054 e9ca8ad677a870dcfe4a83b6c8265450
-  754a7d54649cdfd2b8fe8ca2a4305454 7ad26ec661d679d2eafa2220fda60114
-  dcaaad2e9aa8cfdcc0e4acaa379e5040 f7da2a4c7164fc7e8daaae0069fc4404
-  fcb227be6e62490aff52029867b65444 dff69a92e8648a5495acf1de85905154
-  cbde7c4067727274f334b29e85425550 dacac732abd49a2af0d2b5deafe20010
-  ccd2fdfa8e8c9896cc48a7749d2c1454 f5529cc6c776e6a690f0d49471f25414
-  dff6c83abd228f18a3cccccc9ee24014 d5dadea6ca3030fc5d829cdef4c01454
-  b4b2f7fe30aa73aad202e552beb60050 d5766e88fbf6a02ab69893ce1c485514
-  ab56eb94345477caf0b205de69c85544 66d6d748efda224c65acd2c46bd45054
-  fdd481b4d4f49cb6da24cc969eb24144 75d6d352a7d894ccb5a491de95604554
-  b526d7ecca0a9db62e52d9b0c4da5114 74d674b07d72a4fad30c712ef7480544
-  6a6adf26b17e372acc621986fad00554 d5fe760069eaf1123ad6c758365c4544
-  d77eda60cb94e25c9094c6dcf7c60444 db4aa72edb70c094ddf4340e6cfa5500
-  9aaadfe6a09ce5c4b9f6a38a30f25410 dcacaff63218e762288cb7f678064544
-  d2aa7b366cd8ccc2a7b22676fe4c0144 f4cc8b74de86c35ab1427754735a4514
-  f29c3eac61bebce2e41ab31236a84554 9a74f75cb14a9aa4bdca8c762d985414
-  c6be6b4076a6736a4cfe6e02fbd20050 edccbb2a80d6f4e83794ce34c3f64410
-  d35af724ab4e9bd2c0c871dc731a5054 dbc6ce52a3feaa80b0f2da3eed080454
-  fd728cd2c24cd5ded1aadcc09cb41454 f5cc2c74be9eeaa2234470d2dfdc1014
-  c75cdc629f72a3367332d2a8a6fc1404 dc76c7d2ec9686d0d89aec2a0ddc5414
-  fdf28e34b9368f9aa8601736ca925550 ffb22a7ae2e4b0b23e2a69164f4a5144
-  fcfc8c24cdfccc0a4aa6df52e9520550 d71ec7d8c64cf3aca63e9322faf80004
-  dc741ff4b2acf23c3a4ce19c39b64404 dd6ca71671d874cc7c14e2cc96ac4554
-  ed54b6caa49c1f5c58cc5d2c9a645554 fb5a2694f176acac398cefc2882e1550
-  d34a7aa66d724fbc780ced4c0b6c5504 ff7ca2ec8626e66639a6a62e6da24404
-  e77e3f0263f26490716a747e59485454 e6ba9dc6ecc88edee0c08db2bce60114
-  f7de8a60f112bd52aeac88b66f724044 f3d2bc7a8d04ad1c96d6cb64cf0c4154
-  cd5efea0a374986ac64efad0a9f60410 66b267529daa71f4f32c8674ce764110
-  bd4cc25af7d6a4da3698706edf221044 add4d4fedc0a9742f9b0a27e3f024150
-  cb1cdf3ae10ab9cc8f7c28ccfec40054 ff66292a8d0ecab0dfda4a3e99085544
-  dd4a3decac3249de76e8708cb19c5114 d7f4c80cf9b4a552b74c077cfc660150
-  5f4a737e8b2a7f88609cc76ec6a85104 7752f34a2eb26bd660ec7b2ce8ac0504"
-
--- The mazes of the test that the AI got out of with at least one of its 256
--- tries, in rows of 20
-solved = (
-  before: digits("
-    01101111110111111110 01110010111011110010 01101010101111000011
-    10011001010111101001 11011111110011000001 10010010001001001000
-    10001101011101011101 11010111110101100101 10110000000101011110
-    00100011001111000110 11111000011010000110 11110111011011110011
-    00100011011111100101 01011001101101011111 01101111001011111111
-    11011111110110110111 01101101111111111011 11011111101011000000
-    00110010101111101000 10111110010110011010"),
-  grpo: digits("
-    00000100100000001110 00010010011000010000 00001000101000100000
-    10001000000001000000 00010010110011000000 00000010001000001000
-    00001000000000000000 00000000010000100011 00100000000000001101
-    00100000000101000010 00000000000100000010 00000000000000100001
-    00000000111011000000 00000001101100000000 00000010000011000010
-    01000000000010000000 01000001000111000001 10000000100010000000
-    00100000000000000000 01100100010000010000"),
-  maxrl: digits("
-    01111111110111111110 01110011111011110010 11101110101111101011
-    11011011010111111001 11110111111111100111 11010111101001001010
-    11101111011101010101 11110111011111110111 11111001001001011111
-    01101111011111010111 11111100111110100111 11111111001111101011
-    11110010111111111101 11011001111110011110 01111111011111111111
-    11010110011111110111 01101101111111110111 11011110101011100101
-    00101111111111111110 11101111011111011110")
-)

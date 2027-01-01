@@ -1,9 +1,9 @@
 {
- "stamp": "b9a943efa21e175e08fdfab9d206e6b4f09e765ae93560b7ecade8153070cf7a",
+ "stamp": "8b6f4ad9b5005f883b875da6b834e00a4f8110f251012a5b2dfa10ebc6b4d3ee",
  "sound": {"sha256":"828ee5536bc9556ce3c359e9459f9dc8cd492061c1ab2f791d45a7e0026988ec","bytes":4848783},
  "size": [1080,1350],
  "total": 299.5,
- "lines": 1114,
+ "lines": 1045,
  "poster": {"at":6.6,"colors":["#cb3719","#fbf1dd"],"button":{"at":0.9,"on":"ink"}},
  "flash": 0.07,
  "scenes": [
@@ -329,8 +329,8 @@
   {
    "claim": "mistake.scores[2] > later.scores[2] and mistake.scores[3] < later.scores[3]",
    "note": "in the new chat, 91 is ahead of h, and FLEx puts h ahead of 91",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved"
   },
   {
    "claim": "count(leads.where(> 0)) == 43 and count(leads.where(== 0)) == 2",
