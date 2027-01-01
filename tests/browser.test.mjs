@@ -962,11 +962,13 @@ test("where the GPU can't be timed, the page doesn't wait for it any more once i
   await p.waitForFunction(() => window.exhibit?.stage.painted);
   const waits = await p.evaluate(async () => {
     const S = window.exhibit.stage,
-      [{ g: painter }] = S.paintings.values(),
+      [painting] = S.paintings.values(),
+      { g: painter } = painting,
       { clock } = painter,
       all = [0, 0];
     S.step = () => {};
     S.budget = 0.001; // No computer is that fast, so this is also what happens on a slow one.
+    painting.ms = null; // It may have been measured already.
     for (let i = 0; i < 90; i++) {
       painter.clock = (work) => (all[i < 60 ? 0 : 1]++, clock.call(painter, work));
       S.R.clock += 1 / 60;
