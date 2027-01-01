@@ -240,4 +240,16 @@ export const FILMS = [
 <p>A frog is an eigenvector of the second moment of a layer’s input, and its area is the eigenvalue. A full dose is the paper’s exponent of one half, and a quarter dose is one eighth. The two frogs that pull almost the same way are an example that was made for this film, and the program computes how far Muon turns their steps. The shares of 21% and 8% are computed from the measured energies for steps of equal length, which is what Muon makes them. The two valleys are drawn to the scale of the measured curvature, but nobody measured the loss along them. For AdamW, the authors use half a dose on both sides.</p>
 <p>That <a href="https://arxiv.org/abs/2507.20534">Kimi K2</a> and <a href="https://arxiv.org/abs/2606.19348">DeepSeek-V4</a> were trained with versions of Muon is in the paper and in their own reports. The faces, the sounds of the frogs and the spa are made up.</p>`,
   },
+  {
+    id: "give-or-take",
+    title: "Give or Take",
+    native: true,
+    line: "A sheep knits a scarf, and the shortest description of its rows is the best guide to the next one. No computer can always find the shortest description. A paper from 2026 proves that you still learn the pattern if yours is a fixed number of bits longer, and that you may never learn it if yours is 1 percent longer.",
+    poster: 69.5,
+    stills: { 1: 4.7, 2: 26.4, 3: 31.6, 4: 34.9, 5: 40.9, 6: 57.1, 7: 63.8, 8: 69.5, 9: 97.1, 10: 111.1, 11: 119.5, 12: 132.5, 13: 138.5, 14: 143.5, 15: 151, 16: 163.5, 17: 170, 18: 178.5, 19: 186, 20: 194, 21: 204.5, 22: 215, 23: 229, 24: 241.6, 25: 247, 26: 257.2, 27: 264.2, 28: 271.3, 29: 277.2, 30: 282.2, 31: 288, 32: 294 },
+    sources: `<p>The film explains <a href="https://arxiv.org/abs/2606.04834"><cite>Prediction Under Imperfect Compression: A Theory of Approximate MDL</cite></a> by Qian Li, Xinyu Mao, Shang-Hua Teng and Guangxu Yang, one of four <a href="https://neurips.cc/virtual/2026/awards_detail">runners-up for the best paper</a> of the conference NeurIPS 2026. Its Theorem 3.1 is about a fixed number of bits and its Theorem 4.1 about a percentage. Theorems 3.2 and A.1 show why the length of the pattern has to count in full. The formula in small letters is from its abstract, where λ says how much that length counts. The limit for the shortest description is Corollary 14 of <a href="https://arxiv.org/abs/cs/0506022"><cite>Asymptotics of Discrete MDL for Online Prediction</cite></a> by Jan Poland and Marcus Hutter, 2005.</p>
+<p>The proof that no computer can always find the shortest description builds on <a href="https://en.wikipedia.org/wiki/Berry_paradox">Berry’s paradox</a>. The film tells it in English words. The exact proof measures the length of computer programs.</p>
+<p>The theorems of the two papers say what happens on average, and they need the true pattern to be one of the choices. With a percentage, the new paper proves that learning can fail, and not that it always does. What it means for a language model is the film’s own example.</p>
+<p>The sheep, the scarves and the balls of yarn are the film’s own too. The lengths of the descriptions are exact in a small code that was made for it. The scarf with the coin flips is simulated, and the extra bits are averages. The odds that the language model gives to five words are made up.</p>`,
+  },
 ];

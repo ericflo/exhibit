@@ -1,0 +1,417 @@
+{
+ "stamp": "a2590931c6a0c2e8b94bf27bb5cf6a62d0395580efad45605f6cb616454fb556",
+ "sound": {"sha256":"89d6b26c3011b736042bd0f5deae34a25c5f1cfdd1d08ada3c6a9333c4b58f42","bytes":7125706},
+ "size": [1080,1350],
+ "total": 294.55,
+ "lines": 1770,
+ "poster": {"at":69.5,"colors":["#ff9cc2","#1b1420"],"button":{"at":0.93,"on":"ink"}},
+ "flash": 0.21,
+ "scenes": [
+  {
+   "title": "The next row",
+   "from": 0,
+   "to": 17.41,
+   "still": 4.7,
+   "said": [
+    [0.11,"This sheep is knitting a scarf."],
+    [2.35,"What color will the next row be?"],
+    [5.18,"So far, it's been two rows of red, two rows of cream,"],
+    [9.18,"over and over, so you'd probably say red."],
+    [12.12,"That short description covers the whole scarf,"],
+    [15.15,"and it also tells you what comes next."]
+   ]
+  },
+  {
+   "title": "Billions of scarves",
+   "from": 17.41,
+   "to": 26.77,
+   "still": 26.4,
+   "said": [
+    [17.53,"If the colors were random, a description that short would hardly ever fit,"],
+    [21.93,"because there are billions of possible scarves, but very few short descriptions."]
+   ]
+  },
+  {
+   "title": "The shortest one",
+   "from": 26.77,
+   "to": 32.02,
+   "still": 31.6,
+   "said": [[26.88,"So you trust the shortest one that fits, because it's the least likely to fit by accident."]]
+  },
+  {
+   "title": "Minimum description length",
+   "from": 32.02,
+   "to": 35.32,
+   "still": 34.9,
+   "said": [[32.13,"That's called minimum description length."]]
+  },
+  {
+   "title": "Any pattern",
+   "from": 35.32,
+   "to": 41.76,
+   "still": 40.9,
+   "said": [
+    [35.46,"It matters, because a computer that always finds the shortest one"],
+    [39.22,"could predict anything that follows a pattern."]
+   ]
+  },
+  {
+   "title": "No such computer",
+   "from": 41.76,
+   "to": 59.58,
+   "still": 57.1,
+   "said": [
+    [41.87,"But there's no such computer, and you can prove that."],
+    [
+     45.08,
+     "If there were one, you could ask it for the first scarf that takes more than a million words to describe."
+    ],
+    [51.3,"It would find that scarf, so your question would be enough to describe it."],
+    [55.7,"But that's only twelve words, which is a contradiction."]
+   ]
+  },
+  {
+   "title": "How much longer",
+   "from": 59.58,
+   "to": 67.14,
+   "still": 63.8,
+   "said": [
+    [59.71,"So your description may be longer than the shortest one."],
+    [62.89,"But how much longer can it be, so that you still learn what comes next?"]
+   ]
+  },
+  {"title":"Give or Take","from":67.14,"to":69.69,"still":69.5,"said":[]},
+  {
+   "title": "Over the phone",
+   "from": 69.69,
+   "to": 97.65,
+   "still": 97.1,
+   "said": [
+    [69.82,"To measure that, say another sheep wants to knit the same scarf,"],
+    [74.14,"so you describe it over the phone."],
+    [76.15,"You could read out all 40 rows: red, red, cream, cream, and so on."],
+    [83.19,"Each row is red or cream, which is one bit,"],
+    [86.53,"so that's 40 bits."],
+    [88.24,"It's shorter to say the pattern, two red, two cream, repeat,"],
+    [92.96,"and then add that there are two mistakes, in row 15 and row 30."]
+   ]
+  },
+  {
+   "title": "Two parts",
+   "from": 97.65,
+   "to": 111.66,
+   "still": 111.1,
+   "said": [
+    [97.76,"So a description has two parts: the pattern,"],
+    [100.94,"and what you have to add to it."],
+    [102.81,"In zeros and ones, the pattern takes 14 bits,"],
+    [106.17,"and the two row numbers take 6 each,"],
+    [108.58,"so that's the same scarf in only 26 bits."]
+   ]
+  },
+  {
+   "title": "The shortest",
+   "from": 111.66,
+   "to": 126.23,
+   "still": 119.5,
+   "said": [
+    [111.78,"A pattern that fits better leaves you less to add,"],
+    [114.82,"but it can be longer itself,"],
+    [116.67,"so you pick the one where both parts together are the shortest."],
+    [120.5,"If you only counted what you have to add,"],
+    [122.74,"you'd pick the pattern that lists all 40 rows."]
+   ]
+  },
+  {
+   "title": "Memorized",
+   "from": 126.23,
+   "to": 133.25,
+   "still": 132.5,
+   "said": [
+    [126.38,"But that pattern has only memorized the scarf,"],
+    [129.17,"so it's no help with the next row."],
+    [131.38,"That's called overfitting."]
+   ]
+  },
+  {
+   "title": "Regularization",
+   "from": 133.25,
+   "to": 139.18,
+   "still": 138.5,
+   "said": [
+    [133.36,"To prevent it, you count the pattern's own length as well,"],
+    [136.86,"which is called regularization."]
+   ]
+  },
+  {
+   "title": "In full",
+   "from": 139.18,
+   "to": 144.53,
+   "still": 143.5,
+   "said": [[139.29,"It has to count in full, because with any less, memorizing can still win."]]
+  },
+  {
+   "title": "Odds for the next row",
+   "from": 144.53,
+   "to": 151.98,
+   "still": 151,
+   "said": [
+    [144.66,"The winner was wrong in 2 of 40 rows,"],
+    [147.62,"so it gives you odds of 95 to 5 that the next one is red."]
+   ]
+  },
+  {
+   "title": "The ball of yarn",
+   "from": 151.98,
+   "to": 164.64,
+   "still": 163.5,
+   "said": [
+    [152.11,"Row after row, you measure how far your odds are from the true ones,"],
+    [156.64,"and wind it all onto a ball of yarn."],
+    [159.38,"That ball is your total error,"],
+    [161.32,"so if it stops growing, you've learned the pattern."]
+   ]
+  },
+  {
+   "title": "Coin flips",
+   "from": 164.64,
+   "to": 170.74,
+   "still": 170,
+   "said": [[164.75,"This time, the sheep flips a coin for every row,"],[168.18,"so the true pattern is 50-50."]]
+  },
+  {
+   "title": "A little bit wrong",
+   "from": 170.74,
+   "to": 179.51,
+   "still": 178.5,
+   "said": [
+    [170.81,"A pattern that says 55-45 is only a little bit wrong,"],
+    [174.88,"but it still costs you one extra bit about every 140 rows."]
+   ]
+  },
+  {
+   "title": "Wrong patterns drop out",
+   "from": 179.51,
+   "to": 186.8,
+   "still": 186,
+   "said": [
+    [179.62,"Those extra bits add up, so sooner or later, the wrong patterns are too long and drop out,"],
+    [185.45,"and that's how you learn."]
+   ]
+  },
+  {
+   "title": "The proof from 2005",
+   "from": 186.8,
+   "to": 194.73,
+   "still": 194,
+   "said": [
+    [186.95,"In 2005, two researchers proved that with the shortest description,"],
+    [191.75,"there's a limit to how big the ball gets on average."]
+   ]
+  },
+  {
+   "title": "Two ways to be close",
+   "from": 194.73,
+   "to": 205.42,
+   "still": 204.5,
+   "said": [
+    [194.86,"But you can't always find the shortest one,"],
+    [197.08,"so you have to allow some extra bits."],
+    [199.41,"You can allow a fixed number, like 10 bits,"],
+    [202.59,"or a percentage, like 1 percent."]
+   ]
+  },
+  {
+   "title": "Within 10 bits",
+   "from": 205.42,
+   "to": 217.58,
+   "still": 215,
+   "said": [
+    [205.53,"10 bits stay 10 bits, however long the scarf gets."],
+    [209.97,"So after about 1,400 rows, the 55-45 pattern is too long,"],
+    [215.68,"and it drops out as well."]
+   ]
+  },
+  {
+   "title": "Any fixed number of bits",
+   "from": 217.58,
+   "to": 229.54,
+   "still": 229,
+   "said": [
+    [217.71,"A paper from 2026 proves"],
+    [219.87,"that this works for any fixed number of bits."],
+    [222.88,"If you allow more, wrong patterns stay longer and the ball can get bigger,"],
+    [227.54,"but it still has a limit."]
+   ]
+  },
+  {
+   "title": "Within 1 percent",
+   "from": 229.54,
+   "to": 241.98,
+   "still": 241.6,
+   "said": [
+    [229.69,"But 1 percent keeps growing, because a longer scarf takes more bits."],
+    [234.46,"It grows faster than the extra bits of the 55-45 pattern,"],
+    [238.54,"so this wrong pattern never gets too long."]
+   ]
+  },
+  {
+   "title": "Forever",
+   "from": 241.98,
+   "to": 247.56,
+   "still": 247,
+   "said": [[242.11,"If you keep using it, your odds are off on every row,"],[245.47,"and the ball grows forever."]]
+  },
+  {
+   "title": "A smaller percentage",
+   "from": 247.56,
+   "to": 258.32,
+   "still": 257.2,
+   "said": [
+    [247.65,"With a smaller percentage, the 55-45 pattern does drop out."],
+    [252.58,"But one that's even closer to 50-50 takes fewer extra bits, so it stays in."]
+   ]
+  },
+  {
+   "title": "Close enough",
+   "from": 258.32,
+   "to": 265,
+   "still": 264.2,
+   "said": [
+    [258.43,"So a fixed number of bits is close enough,"],
+    [261.07,"and a percentage isn't, however small it is."]
+   ]
+  },
+  {
+   "title": "Language models",
+   "from": 265,
+   "to": 272.25,
+   "still": 271.3,
+   "said": [
+    [265.13,"A language model gives you odds for the next word,"],
+    [268.07,"and its loss is how many bits you'd still have to add for each one."]
+   ]
+  },
+  {
+   "title": "More with every word",
+   "from": 272.25,
+   "to": 278.33,
+   "still": 277.2,
+   "said": [
+    [272.37,"If that's 1 percent above the best possible,"],
+    [275.17,"the extra bits keep growing with every word,"]
+   ]
+  },
+  {
+   "title": "Nothing promises that",
+   "from": 278.33,
+   "to": 282.96,
+   "still": 282.2,
+   "said": [[278.47,"so nothing promises that its odds will ever be exactly right."]]
+  },
+  {
+   "title": "How many bits is that?",
+   "from": 282.96,
+   "to": 291.02,
+   "still": 288,
+   "said": [
+    [283.09,"So when someone says they're within 1 percent of the best,"],
+    [286.42,"ask how many bits that is."]
+   ]
+  },
+  {"title":"The end","from":291.02,"to":293.35,"still":294,"said":[]}
+ ],
+ "claims": [
+  {
+   "claim": "candidates[2].pattern == 14 and candidates[2].added == 6 + 6",
+   "note": "2 red, 2 cream takes 14 bits, and its 2 mistakes take 12",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "2^5 < 40 < 2^6",
+   "note": "the number of one of 40 rows takes 6 bits",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|[j for j in 1..40 if (j mod 2 == 1) == (ourRows[j] == 1)]| == 22",
+   "note": "1 red, 1 cream is right in 22 of the 40 rows",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "[c.pattern + c.added for c in candidates] == [50, 26, 53]",
+   "note": "so 2 red, 2 cream is the shortest of the three, with 26 bits",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "2^37 == 137438953472",
+   "note": "so many ways to color 37 rows in two colors",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "rowsPerBit(55%) == 138 and round(10 / extra(55%), 100) == 1400",
+   "note": "55-45 takes one extra bit every 138 rows on average, and ten after about 1,400",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(70 * bitsFor(55%) + 70 * bitsFor(45%), 0.1) == 141",
+   "note": "70 red rows and 70 cream rows take 141 bits with 55-45, one more than with 50-50",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "extra(53%) < 0.5% < extra(55%) < 1%",
+   "note": "1 percent of one bit for every row is more than 55-45 ever takes, and half a percent is less than that but more than 53-47 takes",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "extra(50.1%) < 0.001%",
+   "note": "and 50.1% red would stay within a thousandth of a percent",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "listed(24000, 99.9%) < 99.9% * 7 + 24000\n  and listed(24000, 1) > 7 + 24000",
+   "note": "if the pattern counts for 99.9 percent, a list of 24,000 coin flips is shorter than 50-50, and if it counts in full, it isn't",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(mean(bitsFor(1 / n) for n in oneIn), 0.1) == 2.6",
+   "note": "the made-up odds take 2.6 bits a word",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|words(theQuestion)| == 12",
+   "note": "the question has twelve words",
+   "status": "held",
+   "say": "true to 9 digits, and nothing in it depends on a dial"
+  }
+ ],
+ "faces": ["figtree-800","figtree-700","figtree-600"],
+ "needs": [
+  [0,18.1,0],
+  [12.19,195.3,1],
+  [17.39,27.41,2],
+  [35.3,42.41,3],
+  [52,60.21,4],
+  [67.1,206.1,5],
+  [67.1,294.6,6],
+  [67.1,70.31,7],
+  [69.6,265.7,8],
+  [90.39,98.3,9],
+  [126.19,133.9,10],
+  [157.69,294.6,11],
+  [164.59,171.4,12],
+  [241.89,283.6,13],
+  [290.99,294.6,14],
+  [290.99,294.6,15]
+ ]
+}
