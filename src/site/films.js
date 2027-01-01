@@ -187,11 +187,12 @@ export const FILMS = [
     title: "The Right Angle",
     native: true,
     by: "the authors of the post",
-    line: "Three recent methods for training AI models are named Shampoo, SOAP and BATH. A rubber duck on bathroom tiles shows what such methods do: they take a simple step along directions that they have turned first. BATH, the newest, turns them to where one step lowers the loss the most.",
-    poster: 34.3,
-    stills: { 1: 16.6, 2: 62.4, 3: 93, 4: 110.4, 5: 142.3, 6: 190.9, 7: 211.5, 8: 231.2, 9: 242.2, 10: 260.6, 11: 266.4, 12: 279 },
+    line: "AdamW’s step depends on the axes in which the weights are measured. So newer optimizers, such as SOAP, Muon and BATH, rotate the gradient, step, and rotate the step back. BATH looks for the rotation that makes one step lower the loss the most. The film works through the post’s two small examples in numbers, and then shows its runs with Llama models.",
+    poster: 31.6,
+    stills: { 1: 16.6, 2: 50.5, 3: 99.9, 4: 120.3, 5: 155.9, 6: 189.9, 7: 224.8, 8: 244, 9: 255, 10: 272.3, 11: 278.1, 12: 290.7 },
     sources: `<p>The film explains <a href="https://infinity-stars.github.io/blogs/BATH"><cite>BATH: A Better Basis for Descent</cite></a>, a blog post by Yuze Ge, Kang An, Yuxing Liu, Shiqian Ma, Tong Zhang and Jiaxiang Li, 2026. The final losses and the speedups are from its tables, and the loss curves and the learning-rate sweep are the data of its figures. The authors’ code is at <a href="https://github.com/ErstinAn/titanprecond">github.com/ErstinAn/titanprecond</a>. Shampoo is by Vineet Gupta, Tomer Koren and Yoram Singer, 2018, and SOAP is by Nikhil Vyas and others, 2024.</p>
-<p>The valley with two weights is the example of the post’s second figure, and the river valley with three weights is its other example. The program computes every step, gain and cost in them from the post’s formulas, and it checks the results against the numbers that the post gives. In both examples, “SOAP’s coordinates” are the exact directions of the curvature, which the real SOAP estimates while it trains. The real BATH doesn’t compute the cost exactly either. It uses an upper bound that is cheap to compute for matrices.</p>
+<p>The loss with two weights is the example of the post’s second figure, and the one with three weights is its other example. The program computes every step, gain and cost in them from the post’s formulas, and it checks the results against the numbers that the post gives. In both examples, SOAP’s rotation is the exact set of directions of the curvature, which the real SOAP estimates while it trains. The real BATH doesn’t compute the cost exactly either. It uses an upper bound that is cheap to compute for matrices.</p>
+<p>The formula for the weights W leaves out weight decay. In the authors’ runs, the momentum takes the place of the gradient when the rotations are updated.</p>
 <p>The duck, the tiles and the drain are this film’s way of drawing the examples. The post has charts of its own.</p>`,
   },
   {

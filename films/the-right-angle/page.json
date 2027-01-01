@@ -1,195 +1,198 @@
 {
- "stamp": "0fc7ae311db521abff06642eb3cc76aad7d23ffeb7bd21cefcd6e6ed475caae2",
- "sound": {"sha256":"29ba69cc48e5021b509a00ea6101b38e00175cb2058f39fe51e7813e63b997ed","bytes":4684606},
+ "stamp": "48fc47bd32ba0c8b25ad82f7cc5346bc6cc914f14651cc7937fb0aa519f1e800",
+ "sound": {"sha256":"58e22fb6e8642e9dbc46e9bab98202927ea4e72b79d3c2b78ea5437b50dbd6cc","bytes":4850212},
  "size": [1080,1350],
- "total": 290.26,
- "lines": 1450,
- "poster": {"at":34.3,"colors":["#18a6ee","#0b1140"],"button":{"at":0.93,"on":"paper"}},
- "flash": 0.08,
+ "total": 299.78,
+ "lines": 1864,
+ "poster": {"at":31.6,"colors":["#18a6ee","#0b1140"],"button":{"at":0.93,"on":"paper"}},
+ "flash": 0.1,
  "scenes": [
   {
    "title": "Bathroom names",
    "from": 0,
-   "to": 34.97,
+   "to": 32.27,
    "still": 16.6,
    "said": [
-    [0.15,"The rule that adjusts a language model's weights during training"],
-    [3.26,"is called an optimizer,"],
-    [4.61,"and the standard one is AdamW."],
-    [7.37,"Some newer optimizers are named after things in a bathroom:"],
-    [10.54,"Shampoo came out in 2018,"],
-    [12.8,"SOAP in 2024,"],
-    [14.57,"and BATH in 2026."],
-    [17.18,"In its authors' tests, BATH got Llama models as far as AdamW did"],
-    [21.48,"with 21 to 31 percent fewer tokens of training text."],
-    [26.03,"Their post also explains why optimizers like SOAP beat AdamW,"],
-    [30.17,"and the explanation comes down to an angle."]
+    [0.15,"The standard optimizer"],
+    [1.24,"for training language models is AdamW."],
+    [4.67,"Some newer optimizers are named after things in a bathroom:"],
+    [7.83,"Shampoo came out in 2018,"],
+    [10.09,"SOAP in 2024,"],
+    [11.87,"and BATH in 2026."],
+    [14.47,"In its authors' tests, BATH got Llama models as far as AdamW did"],
+    [18.78,"with 21 to 31 percent fewer tokens of training text."],
+    [23.32,"Their post also explains why optimizers like SOAP beat AdamW,"],
+    [27.46,"and the explanation comes down to an angle."]
    ]
   },
   {
    "title": "Two weights",
-   "from": 34.97,
-   "to": 64.4,
-   "still": 62.4,
+   "from": 32.27,
+   "to": 61.22,
+   "still": 50.5,
    "said": [
-    [35.12,"Take a model with only two weights."],
-    [37.76,"Every tile is one setting of them, and darker tiles have a lower loss,"],
-    [42,"which measures how wrong the model is."],
-    [44.66,"The drain marks the lowest loss, and the duck is where the weights are now."],
-    [49.23,"A simplified version of AdamW is called sign descent."],
-    [53.61,"For each weight on its own, it finds the direction that lowers the loss,"],
-    [57.6,"and then it moves both by the same amount."],
-    [60.31,"So the duck always crosses one tile from corner to corner."]
-   ]
-  },
-  {
-   "title": "Turn the tiles",
-   "from": 64.4,
-   "to": 97.96,
-   "still": 93,
-   "said": [
-    [64.55,"This loss is a long valley, and the step cut straight across it,"],
-    [68.17,"so the loss only fell from 1.27 to 0.93."],
+    [32.42,"Here's a loss drawn as a map: every tile is one setting of two weights,"],
+    [37.06,"and darker is lower."],
+    [39.12,"The duck is at the current weights,"],
+    [40.93,"and the loss falls fastest along this arrow, the negative gradient."],
+    [45.42,"It has a component for each weight,"],
+    [47.42,"and gradient descent moves each weight by its component times the learning rate."],
     [
-     73.06,
-     "Now measure the same two weights along directions that are turned by 45 degrees, and the tiles turn with them."
-    ],
-    [79.71,"The valley and the duck haven't moved, and the step is as long as before,"],
-    [83.62,"but now it ends near the valley floor, at a loss of 0.33."],
-    [88.38,"Gradient descent, which steps straight downhill, would reach 0.64 with either set of tiles,"],
-    [94.85,"so only the sign step depends on the coordinates."]
-   ]
-  },
-  {
-   "title": "The same recipe",
-   "from": 97.96,
-   "to": 115.24,
-   "still": 110.4,
-   "said": [
-    [98.11,"The post describes SOAP, Muon and three more of the newer optimizers the same way:"],
-    [103.28,"each takes a simple step, like sign descent's, in coordinates that it has turned."],
-    [108.6,"They differ in how they choose the turn,"],
-    [110.84,"so the authors ask which turn makes one step lower the loss the most."]
-   ]
-  },
-  {
-   "title": "Gain and cost",
-   "from": 115.24,
-   "to": 152.74,
-   "still": 142.3,
-   "said": [
-    [115.39,"Here's the loss along the duck's path for each set of tiles."],
-    [119.22,"Both paths start downhill about equally steeply, and the post calls that slope the gain."],
-    [
-     125.01,
-     "But the path across the valley bends back up almost twice as sharply, and that bend is the cost."
-    ],
-    [
-     131.23,
-     "With the lower cost, a step can go further before the loss turns back up, so it can drop further."
-    ],
-    [137.02,"So BATH's rule is to choose the turn where gain squared divided by cost is largest."],
-    [
-     142.95,
-     "SOAP's coordinates have the smallest possible cost, and those of another optimizer, ARO, aim for the largest gain."
-    ],
-    [150.38,"BATH weighs one against the other."]
-   ]
-  },
-  {
-   "title": "A river valley",
-   "from": 152.74,
-   "to": 191.69,
-   "still": 190.9,
-   "said": [
-    [152.89,"The post's second example has three weights."],
-    [156.22,"The loss curves gently along two of them, and ten times as sharply along the third."],
-    [161.53,"SOAP's coordinates follow those three directions, which gives the smallest possible cost, 12."],
-    [
-     167.33,
-     "BATH keeps the sharp direction and turns the two gentle ones until the step points straight at the lowest loss."
-    ],
-    [173.9,"The cost is still 12, but the gain rises from 2.35 to 2.67, so each step can be longer."],
-    [
-     181.46,
-     "After 12 steps, SOAP's coordinates leave 1.14 percent of the loss along the valley floor, and BATH's leave 0.0063 percent."
+     52.76,
+     "Sign descent is a simplified version of AdamW. It keeps only the sign of each component, so both weights move equally far."
     ]
    ]
   },
   {
-   "title": "In a real model",
-   "from": 191.69,
-   "to": 212.18,
-   "still": 211.5,
+   "title": "Turn the axes",
+   "from": 61.22,
+   "to": 106.73,
+   "still": 99.9,
+   "said": [
+    [61.37,"This loss is a valley, with a curvature of 1 along the floor and 9 across."],
+    [66.38,"The sign step cuts across it and gets from 1.27 to 0.93,"],
+    [71.5,"and a gradient step of the same length gets to 0.64."],
+    [75.63,"Now turn the axes by 45 degrees, so that one runs along the valley and one across."],
+    [81.7,"The arrow stays where it is and only its components change,"],
+    [85.25,"so gradient descent makes the same step."],
+    [88.34,"But sign descent makes the new components equally long,"],
+    [91.45,"so its step is different, and the loss falls to 0.33."],
+    [95.97,"So the axes don't matter for gradient descent, but they do for sign descent."],
+    [100.96,"They also matter for AdamW, because it divides each component by its own recent size."]
+   ]
+  },
+  {
+   "title": "Rotate, step, rotate back",
+   "from": 106.73,
+   "to": 126.7,
+   "still": 120.3,
+   "said": [
+    [106.88,"SOAP, Muon and other recent optimizers use this:"],
+    [110.39,"they rotate the gradient into new coordinates,"],
+    [112.95,"step there,"],
+    [113.91,"and rotate the step back."],
+    [115.95,"SOAP takes its coordinates from an estimate of the curvature,"],
+    [119.2,"and Muon from its momentum."],
+    [121.53,"The authors of BATH ask which rotation makes one step lower the loss the most."]
+   ]
+  },
+  {
+   "title": "Gain and cost",
+   "from": 126.7,
+   "to": 162.08,
+   "still": 155.9,
+   "said": [
+    [126.86,"Along a sign step the loss follows a parabola, drawn here for both sets of axes."],
+    [132.34,"Its slope at the start is the gain, the sum of the gradient's components without their signs."],
+    [137.9,"How sharply it bends back up is the cost: 18 for the old axes and 10 for the new ones."],
+    [144.35,"The best step size is gain over cost,"],
+    [146.82,"and the loss then falls by gain squared over twice the cost."],
+    [150.97,"SOAP chooses its rotation by the cost alone, and here the cost has a dip at 45 degrees."],
+    [156.99,"BATH chooses by gain squared over cost, and here that peaks at the same angle."]
+   ]
+  },
+  {
+   "title": "Three weights",
+   "from": 162.08,
+   "to": 201.23,
+   "still": 189.9,
    "said": [
     [
-     191.85,
+     162.23,
+     "They differ in the post's second example, where the curvature is 1 along two weights and 10 along the third."
+    ],
+    [
+     169.18,
+     "Turn the first two axes, and the cost is flat, because both curvatures are 1. So SOAP has no reason to turn them."
+    ],
+    [
+     176.54,
+     "But the gain is a hump. It's highest where the gradient's components are equal, so BATH turns the axes there."
+    ],
+    [183.28,"That raises the gain from 2.35 to 2.67 at the same cost, so each step lowers the loss more."],
+    [
+     190.95,
+     "After 12 steps, SOAP's rotation leaves 1.14 percent of the loss along these two axes, and BATH's leaves 0.0063 percent."
+    ]
+   ]
+  },
+  {
+   "title": "Weight matrices",
+   "from": 201.23,
+   "to": 225.56,
+   "still": 224.8,
+   "said": [
+    [
+     201.39,
      "In a real model the weights sit in matrices, so BATH keeps two rotations for each matrix, one for its rows and one for its columns."
     ],
-    [200.32,"At every training step it updates its estimate of the curvature from the gradient,"],
-    [204.57,"turns both rotations toward a higher score,"],
-    [207.44,"and then takes a sign step with momentum, called Lion, in those coordinates."]
+    [
+     209.88,
+     "It estimates the curvature from averages of the gradient times its transpose, as Shampoo and SOAP do."
+    ],
+    [216.35,"At every step it updates both rotations with the derivative of gain squared over cost,"],
+    [221.51,"and then takes a sign step with momentum, called Lion."]
    ]
   },
   {
    "title": "The runs",
-   "from": 212.18,
-   "to": 236.26,
-   "still": 231.2,
+   "from": 225.56,
+   "to": 248.87,
+   "still": 244,
    "said": [
     [
-     212.34,
+     225.71,
      "The authors trained Llama models with 134 million, 368 million and 1 billion weights, and tuned five optimizers separately."
     ],
     [
-     222.9,
+     235.51,
      "On the smallest model, AdamW ended at a validation loss of 2.72, and BATH was already there with 28 percent fewer tokens."
     ],
-    [232.09,"For the other two sizes that was 31 and 21 percent."]
+    [244.71,"For the other two sizes that was 31 and 21 percent."]
    ]
   },
   {
    "title": "The lowest loss",
-   "from": 236.26,
-   "to": 242.96,
-   "still": 242.2,
+   "from": 248.87,
+   "to": 255.57,
+   "still": 255,
    "said": [
-    [236.41,"BATH also ended with the lowest loss at all three sizes, though never by more than about 0.01."]
+    [249.02,"BATH also ended with the lowest loss at all three sizes, though never by more than about 0.01."]
    ]
   },
   {
    "title": "Learning rates",
-   "from": 242.96,
-   "to": 261.21,
-   "still": 260.6,
+   "from": 255.57,
+   "to": 272.93,
+   "still": 272.3,
    "said": [
-    [243.11,"BATH also tolerated high learning rates better."],
-    [246.49,"From 0.008 to 0.016 its final loss stayed nearly flat,"],
-    [252.32,"while the runs with SOAP's and ARO's coordinates got much worse above 0.01,"],
-    [257.52,"and AdamW had already failed at 0.008."]
+    [255.72,"BATH also tolerated high learning rates better."],
+    [259.31,"From 0.008 to 0.016 its final loss stayed nearly flat,"],
+    [264.92,"while the runs with SOAP's coordinates got much worse above 0.01,"],
+    [269.23,"and AdamW had already failed at 0.008."]
    ]
   },
   {
    "title": "What was tested",
-   "from": 261.21,
-   "to": 275.41,
-   "still": 266.4,
+   "from": 272.93,
+   "to": 287.12,
+   "still": 278.1,
    "said": [
-    [261.37,"These are the authors' own runs on one dataset, with models of up to a billion weights."],
+    [273.09,"These are the authors' own runs on one dataset, with models of up to a billion weights."],
     [
-     267.05,
+     278.76,
      "And at 368 million, SOAP's coordinates reached AdamW's final loss slightly sooner than BATH's, although BATH ended lower."
     ]
    ]
   },
   {
    "title": "The post",
-   "from": 275.41,
-   "to": 289.06,
-   "still": 279,
+   "from": 287.12,
+   "to": 298.58,
+   "still": 290.7,
    "said": [
-    [275.56,"The post is called BATH: A Better Basis for Descent."],
-    [279.59,"Its six authors work at four universities, and their code is public."]
+    [287.27,"The post is called BATH: A Better Basis for Descent."],
+    [291.31,"Its six authors work at four universities, and their code is public."]
    ]
   }
  ],
@@ -256,25 +259,25 @@
   },
   {
    "claim": "round(lossBefore, 0.01) == 1.27 and round(lossAfter(0°), 0.01) == 0.93",
-   "note": "with the tiles at 0 degrees, the loss falls from 1.27 to 0.93",
+   "note": "with the axes at 0 degrees, a sign step gets from 1.27 to 0.93",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "round(lossAfter(45°), 0.01) == 0.33",
-   "note": "with the tiles at 45 degrees, it falls to 0.33",
+   "note": "with the axes at 45 degrees, it gets to 0.33",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "round(downhill, 0.01) == 0.64",
-   "note": "a step of gradient descent that is as long reaches 0.64",
+   "note": "a step of gradient descent of the same length gets to 0.64",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "round(gain(0°), 0.01) == 4.45 and round(gain(45°), 0.01) == 4.35",
-   "note": "the gain is 4.45 with the tiles at 0 degrees and 4.35 at 45 degrees",
+   "note": "the gain is 4.45 with the axes at 0 degrees and 4.35 at 45 degrees",
    "status": "proved",
    "say": "proved"
   },
@@ -286,7 +289,7 @@
   },
   {
    "claim": "curving(heading(0°)) == cost(0°) and curving(heading(45°)) == cost(45°)",
-   "note": "at both angles the duck's own diagonal is the one that curves the most",
+   "note": "at both angles, the sign step goes where the loss curves the most",
    "status": "proved",
    "say": "proved"
   },
@@ -298,13 +301,13 @@
   },
   {
    "claim": "all(score(45°) >= score(a) for a in 0°..90° by 1°)",
-   "note": "no whole number of degrees has a higher score than 45",
+   "note": "no whole number of degrees has a higher gain squared over cost than 45",
    "status": "proved",
    "say": "proved for each a, one at a time"
   },
   {
    "claim": "all(cost(45°) <= cost(a) for a in 0°..90° by 1°)",
-   "note": "and none has a lower cost, which is why SOAP's coordinates are these",
+   "note": "and none has a lower cost, which is why SOAP turns the axes that far too",
    "status": "proved",
    "say": "proved for each a, one at a time"
   },
@@ -315,24 +318,66 @@
    "say": "proved for every a"
   },
   {
+   "claim": "all(|flatCost(a) - riverCost| < 0.000001 for a in 0°..90° by 1°)",
+   "note": "the cost is 12 at every angle of the first two axes",
+   "status": "proved",
+   "say": "proved for every a"
+  },
+  {
    "claim": "round(soapGain(riverStart), 0.01) == 2.35\n  and round(bathGain(riverStart), 0.01) == 2.67",
-   "note": "at the start, the gain is 2.35 in SOAP's coordinates and 2.67 in BATH's",
+   "note": "at the start, the gain is 2.35 with SOAP's rotation and 2.67 with BATH's",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "round(100 * soapLeft, 0.01) == 1.14",
-   "note": "after 12 steps, SOAP's coordinates leave 1.14 percent, as in the post",
+   "note": "after 12 steps, SOAP's rotation leaves 1.14 percent, as in the post",
    "status": "proved",
    "say": "proved"
   },
   {
    "claim": "round(100 * bathLeft, 0.0001) == 0.0063",
-   "note": "and BATH's leave 0.0063 percent, as in the post",
+   "note": "and BATH's leaves 0.0063 percent, as in the post",
    "status": "held",
    "say": "true to 9 digits, and nothing in it depends on a dial"
+  },
+  {
+   "claim": "|dip(45°) - dip(44°) + 11.4| < 0.3 and |dip(46°) - dip(45°) - 11.4| < 0.3",
+   "note": "both sides of the dip rise by a pixel for each pixel to the side",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(hump(-flatTurn) >= hump(a) for a in 0°..84° by 1°)",
+   "note": "the hump is highest at the angle that BATH chooses, 39 degrees",
+   "status": "proved",
+   "say": "proved for every a"
+  },
+  {
+   "claim": "all(|cost(a) - goes(a).x² - 9 * goes(a).y²| < 0.000001 for a in [0°, 45°])",
+   "note": "the cost is 1 × along² + 9 × across²",
+   "status": "proved",
+   "say": "proved for each a, one at a time"
+  },
+  {
+   "claim": "|flatPart(1, flatTurn) - flatPart(2, flatTurn)| < 0.000001",
+   "note": "BATH's turn makes the gradient's components along the flat axes equal",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|flatGain(0°) - soapGain(riverStart)| < 0.000001\n  and |flatGain(flatTurn) - bathGain(riverStart)| < 0.000001",
+   "note": "with the third component, 10 × 0.125, they add up to the two gains",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(round(flatPart(n, flatTurn), 0.01) == 0.71 for n in 1..2)\n  and 10 * riverStart.z == 1.25",
+   "note": "BATH's gain is 0.71 + 0.71 + 1.25, and SOAP's is 1 + 0.1 + 1.25",
+   "status": "proved",
+   "say": "proved for each n from 1 to 2, one at a time"
   }
  ],
  "faces": ["archivo-700","archivo-expanded-800"],
- "needs": [[34.9,98.7,0]]
+ "needs": [[32.2,107.5,0],[150.99,162.8,1],[169.19,191.4,2]]
 }
