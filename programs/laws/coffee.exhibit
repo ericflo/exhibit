@@ -1,6 +1,5 @@
-heat = flow 2 {
+heat = flow 2
   heat' = -heat
   when heat < 0.03 => again
-}
 trail(ago => (-ago, heat), 5s)
 dot((0, heat))

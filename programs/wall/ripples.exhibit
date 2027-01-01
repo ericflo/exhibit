@@ -1,9 +1,7 @@
 t = 0..
-drop(p, at) = {
+drop(p, at) =
   r = |p - at|
   sin(40r - 6t) / (1 + 4r)
-}
-paint(p => {
+paint p =>
   wave = drop(p, mouse) + drop(p, (0.5, 0.2))
   mix(#navy, #mint, 0.4 + wave)
-})

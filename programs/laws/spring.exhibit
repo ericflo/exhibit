@@ -1,5 +1,4 @@
-x = flow 1 {
+x = flow 1
   x'' = -9x
-}
 trail(ago => (-ago, x), 5s)
 dot((0, x))

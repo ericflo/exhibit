@@ -12,10 +12,9 @@ back  = 180° + second - first / 5
 keep 225° - 225° / 5 == 180°  -- in the end each half has turned halfway
 
 swap = smooth(t, 0.9, 1.1)
-half(legs) = {
+half(legs) =
   line((side / 2, 0), (0.6side, -1.1 - legs)).thick(5) for side in [-1, 1]
   circle(1)
-}
 ear  = polygon([(-0.95, 0.3), (-0.85, 1.35), (-0.2, 0.98)])
 tail = curve(u => (0.3sin(4u), 0.8 + u), 0..1.5).thick(3)
 

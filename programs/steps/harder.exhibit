@@ -1,7 +1,6 @@
 circle(1) #sky
-moon = flow (at: (0, 4), push: 0.4) {
+moon = flow (at: (0, 4), push: 0.4)
   at'' = -20at / |at|³
   when |at| < 1.27 => again, at' = (push, 0), push += 0.4
-}
 trail(moon.at, 6s)
 circle(0.27).at(moon.at)

@@ -1,10 +1,8 @@
 -- the dots over the i's in the footer
-drop(from) = flow (y: from, y': 0) {
+drop(from) = flow (y: from, y': 0)
   y'' = -7
   when y == 0 => y' = -0.5y'
-}
-i(x, from) = {
+i(x, from) =
   rect(0.2, 0.53).at(x, 0.265)
   circle(0.107).at(x, 0.685 + drop(from).y)
-}
 i(0, 1.1); i(0.5, 1.6)

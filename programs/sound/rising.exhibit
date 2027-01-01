@@ -5,7 +5,6 @@ loud(o) = exp(-(o - 4)² / 3)
 place(o) = polar(o, 90° - 360° * o)
 
 curve(place, 0..9).fade(0.35)
-for o in octaves(t) {
+for o in octaves(t)
   dot(place(o)).thick(0.3 + 2loud(o)) #white
-}
 sound(t => sum(loud(o) * sin(1600 * 2^o) for o in octaves(t)) / 3)

@@ -5,9 +5,8 @@ tip(p, q) = p + turn(q - p, -60°)
 mid(p, q) = (p + q + tip(p, q)) / 3
 X = mid(A, B); Y = mid(B, C); Z = mid(C, A)
 
-for [p, q] in [[A, B], [B, C], [C, A]] {
+for [p, q] in [[A, B], [B, C], [C, A]]
   polygon([p, tip(p, q), q]).fade(0.25)
-}
 polygon([X, Y, Z]) #red
 dot(p).thick(2) for p in [A, B, C]
 

@@ -3,7 +3,6 @@ n = 1..25 by 2 in 16s
 wave(x) = sum(sin(k * x) / k for k in 1..n by 2)
 
 plot(wave, 0..4π).thick(2)
-for k in 1..n by 2 {
+for k in 1..n by 2
   plot(x => sin(k * x) / k, 0..4π).fade(0.25)
-}
 sound(t => wave(τ * 220Hz * t) / 2)

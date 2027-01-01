@@ -21,10 +21,9 @@ keep a * b <= ((a + b) / 2)²`],
 add(u, v) = (u + v) / (1 + u * v)
 u = 0..99%; v = 0..99%
 keep add(u, v) < 100%`],
-  ["The energy of a pendulum is constant", `a = flow 2 {
+  ["The energy of a pendulum is constant", `a = flow 2
   a'' = -sin(a)
-  keep a'² / 2 - cos(a)
-}`],
+  keep a'² / 2 - cos(a)`],
   ["For x ≥ 0, sin(x) is at most x", `x = 0..10
 keep sin(x) <= x`],
   ["Cassini’s identity for Fibonacci numbers", `fib(0) = 0; fib(1) = 1

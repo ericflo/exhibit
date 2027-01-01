@@ -5,15 +5,13 @@ at = unit((0.35, cos(sun), sin(sun)))
 -- the light that is left after this much air. ozone absorbs some green
 left(air) = rgb(exp(-0.05air), exp(-0.16air), exp(-0.31air))
 
-sky(eye, look) = flow (far: 0, air: 0, light: #black) {
+sky(eye, look) = flow (far: 0, air: 0, light: #black)
   up     = far * look.z + far² / 1600     -- height above the curved ground
   thin   = exp(-up)                       -- the air gets thinner with height
   far'   = 1;  air' = thin
   light' = left(air + thin / (at.z + 0.04)) * rgb(0.05, 0.12, 0.31) * thin
   when up < 0 => stop #black
-  when up > 7 => {
+  when up > 7 =>
     near = max(0, look · at)
     stop light * (1.1 + near²) + left(air) * (30smooth(near, 0.9994, 0.9997) + near^40 / 4)
-  }
-}
 view(sky, from: (0, 0, 0), to: (0, 1, 0.32), zoom: 0.62)

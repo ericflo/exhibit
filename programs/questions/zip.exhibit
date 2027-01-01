@@ -2,17 +2,15 @@
 slide = 3..9 in 5s
 
 -- each tooth has a bump on one side and a hollow on the other
-tooth = {
+tooth =
   rect(0.94, 1.5)
   circle(0.2).at(0.47, -0.45)
   circle(0.2).at(-0.47, -0.45) #paper
-}
 
 -- the slider, and the two rows of teeth that it pushes together
 wedge = [(-0.4, 0.9), (2.6, 1.7), (2.6, -1.7), (-0.4, -0.9)]
 polygon(wedge).at(slide, 0) #red
-for n in 1..10 {
+for n in 1..10
   open = max(0, n - slide)
   t    = tooth.spin(6° * open).at(n, 0.45 + 0.2open)
   if n mod 2 == 0 then t else t.scale(1, -1).ink(mix(#ink, #paper, 0.4))
-}

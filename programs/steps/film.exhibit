@@ -1,24 +1,21 @@
 -- why doesn't the Moon fall down?
-throw(push) = flow (at: (0, 4), at': (push, 0)) {
+throw(push) = flow (at: (0, 4), at': (push, 0))
   at'' = -20at / |at|³
   when |at| < 1.27 => stop
-}
-sky(push, t) = {
+sky(push, t) =
   moon = throw(push)
   circle(1) #sky
   curve(s => moon(s).at, 0s..t)
   circle(0.27).at(moon(t).at)
-}
 
-film {
+film
   "If you let go of the Moon, it falls."
-  sky(0, 0s..2s in 2s on "falls")
+    sky(0, 0s..2s in 2s on "falls")
 
   "If you throw it sideways, it lands a little further around."
-  sky(1.1, 0s..2.4s in 2.4s on "sideways")
+    sky(1.1, 0s..2.4s in 2.4s on "sideways")
 
   "Throw it hard enough and the ground curves away as fast as it falls, so it never lands."
-  sky(2.23, 0s..20s in 10s on "hard")
+    sky(2.23, 0s..20s in 10s on "hard")
 
   "The real Moon is moving fast enough for that."
-}

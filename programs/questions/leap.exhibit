@@ -3,10 +3,9 @@ extra = 5.8128h  -- a year is this much longer than 365 days
 behind(year) = extra * year - 24h * floor(year / 4)
 
 y = 0..12 in 24s
-graph = {
+graph = group.fit(12, 4)
   plot(behind, 0..12)
   dot((y, behind(y))).thick(2) #red
-}.fit(12, 4)
 graph
 "the calendar is {round(max(0h, behind(y)), 1h)} behind".above(graph)
 

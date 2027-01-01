@@ -5,10 +5,9 @@ fit    = floor(360° / corner)  -- how many fit around a point
 left   = 360° - fit * corner
 
 tile = polygon([(1, 0) - polar(1, 360° * k / n) for k in 1..n])
-for k in 1..fit {
+for k in 1..fit
   tile.spin(corner * k).fade(0.3)
   tile.spin(corner * k).outline.thick(1.5)
-}
 
 -- the gap that is left over
 start = corner * (fit + 1/2)

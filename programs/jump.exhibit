@@ -1,13 +1,11 @@
 -- the same jump on Earth and on the Moon
-jump(g) = flow (y: 0m, y': 3m/s) {
+jump(g) = flow (y: 0m, y': 3m/s)
   y'' = -g
   when y == 0m => y' = 3m/s
   keep y'² / 2 + g * y
-}
-body(g) = {
+body(g) =
   y = jump(g).y
   trail(ago => (-ago, y), 8s)
   dot((0, y)).thick(2)
-}
 body(9.8m/s²) #gold
 body(1.6m/s²) #cyan

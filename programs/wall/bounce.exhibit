@@ -1,6 +1,5 @@
-y = flow 3m {
+y = flow 3m
   y'' = -9.8m/s²
   when y == 0m => y' = -0.8y'
-}
 circle(20cm).at(0m, y + 20cm) #red
 line((-1m, 0m), (1m, 0m))

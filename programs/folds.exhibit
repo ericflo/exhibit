@@ -1,8 +1,8 @@
 -- How often a sheet of paper has to be folded to reach the Moon
 frame(1080, 1350, 64)
 
-film by climb in 0.7s {
-  scene "A sheet" {
+film by climb in 0.7s
+  scene "A sheet"
     paper(#F7EFE0, #2A2833)
     n = 0..3 on "fold" in 3.4s
     count(floor(n))
@@ -11,9 +11,8 @@ film by climb in 0.7s {
 
     "A sheet of paper is about a tenth of a millimeter thick."
     "Each time you fold it in half, the stack gets twice as thick."
-  }
 
-  scene "A hand and a mountain" {
+  scene "A hand and a mountain"
     paper(#A9D3EE, #1B2A41)
     n = 3..10 on "ten"..27 on "twenty-seven" in 2.4s
     -- The stack keeps its size in the picture, and what stands next to it shrinks.
@@ -26,9 +25,8 @@ film by climb in 0.7s {
 
     "After ten folds, it is as thick as a hand is wide."
     "After twenty-seven, it is higher than Mount Everest."
-  }
 
-  scene "The Moon" {
+  scene "The Moon"
     paper(#10142B, #F7EFE0)
     n = 38..41 on "forty-first"..42 on "forty-second" in 1.2s
     zoom = 660 / moon
@@ -39,12 +37,10 @@ film by climb in 0.7s {
 
     "The forty-first fold gets more than halfway to the Moon,"
     "and the forty-second goes past it."
-  }
 
   said = captions(24, 2).size(60)
   said
   said.now.boxed(12, 10) #FFD45E
-}
 
 -- The next scene is above the one before it.
 climb(old, new, up = 0..1350) = { old.at(0, -up); new.at(0, 1350 - up) }
@@ -58,21 +54,19 @@ count(1) = "1 fold".bold.size(150).at(0, 510)
 count(n) = "{n} folds".bold.size(150).at(0, 510)
 
 -- The right half of the stack turns over and lands on the left half.
-folding(n) = {
+folding(n) =
   layers = 2^floor(n)
   (w, h) = (430 / layers, 27 * layers)
   half = for k in 1..layers { rect(w, 22).at(w / 2, 27k - 13.5) } #stack
   half.at(-w, 0)
   half.at(0, -h).spin(180° * smooth(n mod 1)).at(0, h)
-}
 
 -- The hand is drawn in millimeters, and the mountain in kilometers.
-hand = {
+hand = group #FFF3DC
   rect(110, 72, 20).at(190, 42) #1B2A41
   rect(100, 88, 24).at(120, 44)
   rect(90, 20, 10).at([52, 44, 46, 56][k], 22k - 11) for k in 1..4
   rect(76, 23, 11).spin(-50°).at(112, 96)
-} #FFF3DC
 everest = polygon([(-11, 0), (-6, 3.9), (-5, 3.5), (0, 8.85), (2, 7), (3, 7.2),
   (7, 2.6), (12, 0)]) #F7FAFD
 

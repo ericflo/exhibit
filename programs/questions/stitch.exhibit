@@ -9,10 +9,9 @@ feed = 1.3smooth(t, 0.94, 1)        -- and the cloth moves on
 -- cloth and stitches: the red thread lies on top and the blue one below
 line((-6, 0), (3, 0)).thick(9).fade(0.3)
 half = [(0, 0), (-0.25, 0.28), (-1.05, 0.28), (-1.3, 0)]
-for k in 0..3 {
+for k in 0..3
   path(half).at(-1.3k - feed, 0).thick(1.7) #red
   path(half).scale(1, -1).at(-1.3k - feed, 0).thick(1.7) #blue
-}
 
 -- the bobbin with the blue thread, the hook, and the loop it carries
 bobbin = (0, -2.1)

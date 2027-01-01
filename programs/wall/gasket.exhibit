@@ -1,6 +1,5 @@
 gasket(0) = polygon([(0, 0), (1, 0), (1/2, 0.87)])
-gasket(n) = {
+gasket(n) =
   g = gasket(n - 1).scale(1/2)
   g; g.at(1/2, 0); g.at(1/4, 0.435)
-}
 gasket(5)

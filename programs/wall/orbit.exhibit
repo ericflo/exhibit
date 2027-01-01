@@ -1,5 +1,4 @@
-planet = flow (at: (1, 0), at': (0, 0.7)) {
+planet = flow (at: (1, 0), at': (0, 0.7))
   at'' = -at / |at|³
-}
 dot((0, 0)).thick(3) #gold
 dot(planet.at); trail(planet.at, 5s)

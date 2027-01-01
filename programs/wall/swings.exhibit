@@ -1,6 +1,5 @@
 t = 0..
-for n in 1..18 {
+for n in 1..18
   p = (sin(t * (2 + n / 9)), -n / 3)
   line((0, 0), p).thick(0.3)
   dot(p).ink(hue(n / 18))
-}

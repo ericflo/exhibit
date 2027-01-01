@@ -6,20 +6,17 @@ pace(x)  = 40m/s / girth(x)
 keep girth(u)² * pace(u)² == (40m/s)² for u in 0m..3m by 0.1m
 
 -- the loop, a hundred times slower
-x = flow 0m {
+x = flow 0m.speed(1%)
   x' = pace(x)
   when x > 3m => again
-}.speed(1%)
 
 shape(u) = (u, 0.35m * exp(-((u - x) * (3 + u / 0.5m) / 1m)²))
-for u in 0m..2.95m by 0.05m {
+for u in 0m..2.95m by 0.05m
   line(shape(u), shape(u + 0.05m)).thick(9girth(u))
-}
 
 -- its speed at each place, and the speed of sound
-{
+group.fit(3m, 0.9m).at(1.5m, -0.85m)
   line((0m, 343m/s), (3m, 343m/s)).dashed
   plot(pace, 0m..3m)
   dot((x, pace(x))).thick(3) #gold
-}.fit(3m, 0.9m).at(1.5m, -0.85m)
 "speed of sound".at(0.65m, -0.72m)

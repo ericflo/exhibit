@@ -1,8 +1,7 @@
 tree(0) = dot((0, 0)) #red
-tree(n) = {
+tree(n) =
   twig = tree(n - 1).scale(0.7)
   line((0, 0), (0, 1))
   twig.spin(30°).at(0, 1)
   twig.spin(-30°).at(0, 1)
-}
 tree(5)?

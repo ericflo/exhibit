@@ -28,6 +28,13 @@ syntax.
 - Definitions are `name = value` and `f(x) = value`. The order of the lines doesn't matter, because
   nothing is reassigned. The exception is a film, where a line below a sentence can give a name another value from
   there on.
+- Lines that are indented more belong to the line above them. They can be the body of a function, a loop or a flow, the
+  sentences of a scene, or the pictures that a function gets, as below `row(1)`. In one line, braces do the same:
+  `row(1) { a; b }`. Braces can also go over several lines, as in programs from before the language had blocks by
+  indentation.
+- What follows a function in its line is for the whole block below it, so `row(1).at(0, 3) #red` is a red row at (0, 3).
+  The lines go to the first function that still misses an input and takes pictures, and otherwise to the last one.
+  `group` only takes pictures together, as in `group.at(0, 3)`.
 - A program is a block, and a block draws everything in it that has no name.
 - A number in front of something multiplies it: `3x`, `2(a + b)`, `9.8m/s²`. Two names need a `*`,
   because `ab` is a name of its own.
@@ -43,8 +50,9 @@ syntax.
   `x.draw(x.color) for x in [(draw: ball, color: #red), (draw: box, color: #blue)]`.
 - If a function calls itself more than once, its results are remembered while a frame is computed. That is done when
   its inputs are numbers, points, texts or yes and no, and when it draws nothing and has no clock or dial in it.
-- `card { a; b }` gives a block to a function. The function gets it as one picture, and can also use the list of its
-  lines.
+- A function that gets a block, as in `card { a; b }`, has it as one picture, and can also use the list of its lines.
+- A function without a name can have its lines below it as well, as after `square(2).fill p =>`. If something follows
+  it, it is in parentheses, `fill(p =>).spin(20°)`, and its lines are still below.
 
 ## Numbers and units
 
@@ -256,9 +264,9 @@ one sentence.
   both directions, because it runs backward here. `in` and `every` mean the same as for a picture that comes.
 - `until end` keeps a picture for the rest of its scene. It is written below the sentence that brings it in, so the lines
   above the first sentence are for what is there from the beginning.
-- A block can wait for a word as well. On a page, `{ title("One"); circle(40) } until "two"` lays out its lines in the
-  same way as lines without braces. A picture that goes with the first word of a sentence takes no room on the page of
-  that sentence.
+- Several pictures can wait for a word together, in the lines below `group until "two"`. They are laid out on the page as
+  they would be without it. A picture that goes with the first word of a sentence takes no room on the page of that
+  sentence.
 - Below a sentence, `x = 3` gives a name another value, and from there on everything on the page that uses it has its new
   form. A figure is written once, above the sentences, and the lines below them say what changes: `known = 1`,
   `known = 2`. The same words as for pictures say when and how: `x = 3 on "three" in 1s`. A number that is given a time goes

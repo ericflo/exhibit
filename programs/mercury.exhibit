@@ -3,11 +3,10 @@ t = 0..
 drop(k) = (sin(t * k / 3), sin(t / k), cos(t * k / 4)) * 1.1
 shape(p) = 1 - sum(0.28 / |p - drop(k)|² for k in 1..5)
 
-gaze(eye, dir) = flow (at: eye) {
+gaze(eye, dir) = flow (at: eye)
   at' = dir
   when shape(at) == 0 => stop desert(mirror(dir, unit(∇shape(at))))
   when |at| > 9 => stop desert(dir)
-}
 mirror(d, up) = d - 2up * (d · up)
 desert(d) = mix(sand(d.z), sky(d.z), smooth(d.z, -0.02, 0.02))
 sand(h) = mix(#umber, #sand, smooth(h, -0.5, 0))

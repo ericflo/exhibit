@@ -7,26 +7,24 @@ average = mean(wait(t) for t in arrivals)
 
 bus(t) = rect(1.4min, 0.8min).at(t, -1min)
 buses = { bus(0min); bus(gap); bus(20min) }
-riders = for t in arrivals {
+riders = for t in arrivals
   c = if t < gap then #gold else #blue
   line((t, 0min), (t, wait(t))).ink(c)
   dot((t, wait(t))).ink(c)
-}
 level = line((0min, average), (20min, average)).dashed
 
-film {
+film
   "A bus comes every ten minutes."
-  buses
+    buses
 
   "People turn up at any time. The height of each line is how long that person waits."
-  buses; riders
+    buses; riders
 
   "On average, that's five minutes."
-  buses; riders; level; "{average}".rightOf(level)
+    buses; riders; level; "{average}".rightOf(level)
 
   "Now suppose the buses bunch up."
 
   "A few people arrive in the short gap. Most arrive in the long one, where the wait is longer."
 
   "The average wait is now over eight minutes, though there are as many buses as before."
-}

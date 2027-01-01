@@ -1,17 +1,14 @@
 -- twelve throws, adjusted until they hit your pointer
-throw(v) = flow (at: (-1.4, 0.4), at': v) {
+throw(v) = flow (at: (-1.4, 0.4), at': v)
   at'' = (0, -2)
   when at.y == -0.8 => at' = (at'.x, -0.8at'.y)
-}
 miss(w) = |throw(w.v)(w.t).at - mouse|²
 
 go = 0..1 in 3s
-for k in 1..12 {
-  w = flow (v: (1, -1), t: k / 6) {
+for k in 1..12
+  w = flow (v: (1, -1), t: k / 6).speed(16)
     w'' = -∇miss(w) - w' / 2     -- gradient descent, with friction
-  }.speed(16)
   near = 1 / (1 + 20miss(w))
   curve(t => throw(w.v)(t).at, 0..w.t).fade(near)
   dot(throw(w.v)(go * w.t).at).thick(2.4).ink(#yellow).fade(near)
-}
 line((-1.6, -0.8), (1.6, -0.8))

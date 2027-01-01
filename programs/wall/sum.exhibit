@@ -1,7 +1,6 @@
 n = 1..7 by 1
-for k in 1..n {
+for k in 1..n
   tile(x, y) = square(0.9).at(x, y)
   tile(k, i).ink(hue(k / 9)) for i in 1..k
   tile(i, k).ink(hue(k / 9)) for i in 1..k - 1
-}
 keep sum(2k - 1 for k in 1..n) == n²

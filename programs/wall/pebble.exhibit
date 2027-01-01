@@ -2,14 +2,12 @@
 t = 0..
 stone(p) = |p| - 1 + 0.3noise(p + (0, 0, t / 4))
 sun = unit((-2, -2, 3))
-gaze(eye, dir) = flow (at: eye) {
+gaze(eye, dir) = flow (at: eye)
   at' = dir
   when stone(at) == 0 => stop wet(at, dir)
   when |at| > 9 => stop #paper
-}
-wet(at, dir) = {
+wet(at, dir) =
   up = unit(∇stone(at))
   shine = max(0, (dir - 2up * (dir · up)) · sun)
   mix(#plum, #coral, up · sun) + #white * shine^30
-}
 view(gaze, from: (0, -5, 1), zoom: 1.4)

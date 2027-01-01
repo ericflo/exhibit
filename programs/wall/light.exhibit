@@ -1,4 +1,3 @@
-for λ in 390nm..690nm by 1nm {
+for λ in 390nm..690nm by 1nm
   ray = line((λ, 0nm), (λ, 160nm))
   ray.ink(spectrum(λ)).thick(2)
-}

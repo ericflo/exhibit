@@ -5,17 +5,15 @@ heads(k) = count(flips.take(k).where(< 0.5))
 share(k) = heads(k) / k
 
 -- on the left, the coins, twenty to a row
-coins = for k in 1..400 {
+coins = for k in 1..400
   circle(0.4).at((k - 1) mod 20, -floor((k - 1) / 20))
     .ink(if k > n then #smoke else if flips[k] < 0.5 then #gold else #slate)
-}
 -- on the right, the share of heads after each of them, as tall as all the coins
-chart = {
+chart = group.fit(30, 20).rightOf(coins, 3)
   line((1, 0.5), (400, 0.5)).dashed
   plot(share, 1..400).fade(0.15)
   plot(share, 1..n) #coral
   dot((n, share(n))) #coral
-}.fit(30, 20).rightOf(coins, 3)
 
 both = { coins; chart }
 both

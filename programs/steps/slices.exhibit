@@ -1,13 +1,11 @@
 push = 1.6..2.3
-moon = flow (at: (0, 4), at': (push, 0)) {
+moon = flow (at: (0, 4), at': (push, 0))
   at'' = -20at / |at|³
   keep at × at'
-}
-for k in 0..5 {
+for k in 0..5
   path = [moon(s).at for s in k..k + 1 by 0.02]
   slice = polygon([(0, 0)] ++ path)
   slice.ink(hue(k / 8))
   "{slice.area}".at(1.3moon(k + 1/2).at)
-}
 circle(1) #sky
 circle(0.27).at(moon.at)

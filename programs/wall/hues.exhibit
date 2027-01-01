@@ -1,4 +1,3 @@
-for k in 1..12 {
+for k in 1..12
   p = polar(1.4, 30° * k)
   circle(0.3).at(p).ink(hue(k / 12))
-}

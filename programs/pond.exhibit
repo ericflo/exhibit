@@ -1,8 +1,7 @@
 -- the wave equation, with a finger shaking the water
 t = 0..
-pond(p) = flow 0 {
+pond(p) = flow 0
   pond'' = lap(pond) / 3 - pond'
   when |p - mouse| < 0.03 => pond = cos(30t)
-}
 light(p) = ∇pond(p) · (-0.03, 0.05)
 paint(p => mix(#navy, #cyan, 0.4 + light(p)) + #white * smooth(light(p), 0.4, 2))

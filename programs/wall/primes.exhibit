@@ -1,4 +1,3 @@
 prime(n) = all(n mod d != 0 for d in 2..√n)
-for n in 2..2600 if prime(n) {
+for n in 2..2600 if prime(n)
   dot(polar(n, n)).thick(0.5)
-}

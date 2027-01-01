@@ -1,6 +1,5 @@
 circle(1) #sky
-moon = flow (at: (0, 4)) {
+moon = flow (at: (0, 4))
   at'' = -20at / |at|³
   when |at| < 1.27 => again
-}
 circle(0.27).at(moon.at)
