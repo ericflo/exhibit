@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { leaves } from "../src/lang/run.js";
-import { compile, film, flatten, forgetful, marks } from "./help.mjs";
+import { compile, film, flatten, forgetful, frozen, marks } from "./help.mjs";
 
 // How many pictures a program makes in a frame at time t, after one at another time
 function made(src, t, before = t) {
@@ -78,6 +78,18 @@ spin(t) = sin(90° * t)`;
   assert.equal(made(clocks, 1.5, 1.48), 9);
   assert.equal(made(clocks, 2.5, 2.48), 0);
   same(clocks, [...Array.from({ length: 200 }, (_, i) => i / 60), ...TIMES]);
+});
+test("a picture that is kept gives the same marks in each frame", () => {
+  const { look } = film(`film {
+  "One two three four five six seven eight nine ten."
+    dots(9)
+    dots(4).at(0, t / 9s)
+    t = 0s..
+}
+dots(n) = circle(0.1).at(k / 5, 0) for k in 1..n`),
+    [, , a, b] = [1, 1.02, 1.04, 1.06].map((t) => frozen(look(t))),
+    same = a.filter((m) => b.includes(m));
+  assert.deepEqual(same.map((m) => m.p[1]), Array(9).fill(0));
 });
 test("what a loop uses can come from a function around it, or from a function that it was given", () => {
   same(`t = 0s..

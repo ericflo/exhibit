@@ -1852,7 +1852,7 @@ export const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[
 // stretches it.
 // whole: as it will be when everything in it has appeared, which is how a picture is measured
 // open: what a camera sees stays a mark of its own, which can turn into what another camera sees
-export const PLAIN = { open: false, ink: null, fill: null, thick: 1, outline: false, dash: false, glow: false, bold: false, font: null, letter: 0, spaced: 0, leading: 0, align: null, pen: 0, tip: null, tube: false, z: 0, graph: undefined, on: null, whole: false, space: null, orbit: null };
+export const PLAIN = { open: false, ink: null, fill: null, thick: 1, outline: false, dash: false, glow: false, bold: false, font: null, letter: 0, spaced: 0, leading: 0, align: null, pen: 0, tip: null, tube: false, z: 0, graph: undefined, on: null, whole: false, asks: false, space: null, orbit: null };
 
 const unitTail = (u) => (u === "°" || u === "%" ? u : " " + u);
 // Round numbers between two ends, in the unit that is printed.
@@ -2079,18 +2079,30 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   // What moves is most often in another place, so that is compared first.
   let note = notes.find((x) => x.from === from && x.by === by && unchanged(x.m, m) && unchanged(x.st.space, st.space) && x.st.fill === st.fill && unchanged(x.st, st));
   if (!note) {
-    notes.unshift({ from, by, m, st, marks: null });
+    notes.unshift({ from, by, m, st, marks: null, turn: 0 });
     notes.length = min(notes.length, 4);
     return layOut(pic, m, st, out);
   }
   if (!note.marks) {
-    note.marks = [];
-    note.marks.level = out.level;
-    layOut(pic, m, st, note.marks);
+    const marks = [];
+    marks.level = out.level;
+    storing++;
+    try {
+      layOut(pic, m, st, marks);
+    } finally {
+      storing--;
+    }
+    note.marks = marks;
   }
-  for (const x of note.marks) out.push(copied(x));
-  out.level = note.marks.level;
-  if (note.marks.lost) out.lost = new Set([...(out.lost || []), ...note.marks.lost]);
+  const { marks } = note,
+    again = storing || note.turn === turn,
+    start = out.length;
+  note.turn = turn;
+  for (let i = 0; i < marks.length; i++) out.push(again ? copied(marks[i]) : marks[i]);
+  // The box of a text knows its letters, which come after it.
+  if (again) for (const [i, x] of marks.entries()) if (x.m === "plate" && x.of[0] === marks[i + 1]) out[start + i].of = out.slice(start + i + 1, start + i + 1 + x.of.length);
+  out.level = marks.level;
+  if (marks.lost) out.lost = new Set([...(out.lost || []), ...marks.lost]);
   return out;
 }
 // What a style adds to the one around it
@@ -2102,10 +2114,16 @@ const worn = (pic, st) => ({
 });
 // A picture that is kept from one frame to the next also keeps its marks, for the last few places and looks that it had. They
 // are stored when the same ones are needed for the second time, because most of what moves is in a new place in each frame.
+// The same objects come back in each frame, and the stage sees at once that nothing has changed. So nothing may write to a
+// mark that flatten has returned. Marks are also known by what object they are, so a picture that is used twice in a frame, or
+// inside of another one that is stored, gets copies of them.
 const layouts = new WeakMap(),
-  // What throws a shadow stays the same, because the outlines of its shadow are kept as well (see space.js).
-  copied = (x) => (x.of && !x.cast ? { ...x, of: x.of.map(copied) } : x.over ? { ...x, over: x.over.map(copied) } : { ...x }),
   keeping = (pic) => (pic.m && !layouts.has(pic) && layouts.set(pic, []), pic);
+let storing = 0, // how many pictures are being stored
+  turn = 0; // the number of the frame
+export const nextTurn = () => void turn++;
+// What throws a shadow stays the same, because the outlines of its shadow are kept as well (see space.js).
+export const copied = (x) => (x.of && !x.cast ? { ...x, of: x.of.map(copied) } : x.over ? { ...x, over: x.over.map(copied) } : { ...x });
 function layOut(pic, m, st, out) {
   // In space, a text without a size of its own is a label, together with what is around it.
   if (st.space && !st.letter && LABELS.has(pic.m) && (pic.m !== "text" || pic.em) && worded(pic.m === "place" ? pic.a : pic)) return tagged(pic, m, st, out);
@@ -2136,7 +2154,7 @@ function layOut(pic, m, st, out) {
     case "behind": {
       const start = out.length;
       flatten(pic.a, m, st, out);
-      for (let j = start; j < out.length; j++) if (INK.has(out[j].m)) out[j].back = true;
+      for (let j = start; j < out.length; j++) if (INK.has(out[j].m)) out[j] = { ...out[j], back: true };
       return out;
     }
     case "graph":
@@ -2200,7 +2218,7 @@ function layOut(pic, m, st, out) {
       const by = { ...material(pic.by, m), sharp: st.sharp },
         from = out.length;
       flatten(pic.a, m, { ...st, ink: null, fill: by }, out);
-      if (by.ball) for (const x of out.slice(from)) if (x.ball && x.paint === by) x.paint = { ...by, own: seenFrom(onto(st.space ?? FLOOR, planeAt(m)), x.plane ?? FLOOR) };
+      if (by.ball) for (let i = from; i < out.length; i++) if (out[i].ball && out[i].paint === by) out[i] = { ...out[i], paint: { ...by, own: seenFrom(onto(st.space ?? FLOOR, planeAt(m)), out[i].plane ?? FLOOR) } };
       by.box = pic.by.size ? pic.by.size.flatMap((d, i, [w, h]) => (i ? [w / 2, h / 2] : [-w / 2, -h / 2])) : room(out.slice(from), by.m);
       return out;
     }
@@ -2210,15 +2228,13 @@ function layOut(pic, m, st, out) {
           moves = !st.whole && pic.page && pic.a !== pic.whole;
         flatten(st.whole && pic.whole ? pic.whole : pic.a, m, moves ? { ...st, page: pic.page } : st, out);
         if (moves) sheeted(out, from, pic.page);
-        if (pic.own && !st.whole) for (let i = from; i < out.length; i++) out[i].own = true;
-        if (pic.gone && !st.whole) for (let i = from; i < out.length; i++) out[i].gone = true;
+        if (st.asks && !st.whole && (pic.own || pic.gone)) for (let i = from; i < out.length; i++) out[i] = { ...out[i], ...(pic.own && { own: true }), ...(pic.gone && { gone: true }) };
         return out;
       }
       if (pic.t <= 0) return pic.hears ? add(flatten(pic.a, m, st).filter(isSound), out) : out;
       if (pic.goes) {
         const all = veil(flatten(pic.a, m, st), pic.t);
-        if (pic.gone) for (const x of all) x.gone = true;
-        return add(all, out);
+        return add(pic.gone && st.asks ? all.map((x) => ({ ...x, gone: true })) : all, out);
       }
       const sized = flatten(pic.a, m, { ...st, whole: true }),
         all = sized.length ? sized : flatten(pic.a, m, st), // what is loose has no size
@@ -2227,8 +2243,7 @@ function layOut(pic, m, st, out) {
         left = (1 - pic.t) ** 3;
       if (st.space) {
         const now = arriving(flatten(pic.a, m, st), pic.way, pic.way === "pop" ? grown(pic.t) : pic.way === "land" ? pic.t ** 2 : 1 - left, pic.far && pic.far * scaleOf(m));
-        if (pic.own) for (const x of now) x.own = true;
-        return add(comingIn(now, min(1, ({ grow: 6, pop: 4, land: 4, wipe: 1 }[pic.way] ?? 1.8) * pic.t)), out);
+        return add(comingIn(pic.own && st.asks ? now.map((x) => ({ ...x, own: true })) : now, min(1, ({ grow: 6, pop: 4, land: 4, wipe: 1 }[pic.way] ?? 1.8) * pic.t)), out);
       }
       if (pic.way) {
         const [w, h] = [c[2] - c[0], c[3] - c[1]];
@@ -2254,8 +2269,7 @@ function layOut(pic, m, st, out) {
         text = words.length && words.every((x) => x.m === "text" && x.set),
         by = still ? ID : text ? [1, 0, 0, 1, 0, -0.35 * left * words[0].size] : ((k) => [k, 0, 0, k, ((1 - k) * (c[0] + c[2])) / 2, ((1 - k) * (c[1] + c[3])) / 2])(1 - 0.16 * (1 - grown(pic.t)));
       const all1 = comingIn(flatten(pic.a, mul(by, m), st), min(1, 1.15 * (1 - left)));
-      if (pic.own) for (const x of all1) x.own = true;
-      return add(all1, out);
+      return add(pic.own && st.asks ? all1.map((x) => ({ ...x, own: true })) : all1, out);
     }
     case "draw": {
       if (st.whole) return flatten(pic.a, m, st, out);
@@ -2341,9 +2355,9 @@ function layOut(pic, m, st, out) {
         low = out.level ?? 0;
       flatten(far < 1 ? content(pic.a, { said: null }) : pic.a, m, on, out);
       sink(out, from, low);
-      plate.of = out.slice(from);
-      if (st.rim) out.length = from; // only its box has an edge
-      if (far < 1) for (const x of ((plate.far = far), plate.of)) x.under = plate;
+      plate.of = out.splice(from);
+      if (far < 1) (plate.far = far), (plate.of = plate.of.map((x) => ({ ...x, under: plate })));
+      if (!st.rim) out.push(...plate.of); // or else only its box has an edge
       return out;
     }
     case "morph":
@@ -2355,9 +2369,9 @@ function layOut(pic, m, st, out) {
         both = { ...st, open: !st.space },
         all = pic.film ? turned(pic, m, both) : morph(flatten(pic.a, m, both), flatten(pic.b, m, both), pic.t);
       for (const x of st.open ? all : developed(all)) {
-        x.level = under + (x.level ?? 0);
-        out.level = max(out.level ?? 0, x.level);
-        out.push(x);
+        const level = under + (x.level ?? 0);
+        out.level = max(out.level ?? 0, level);
+        out.push(x.level === level ? x : { ...x, level });
       }
       return out;
     case "cut": {
@@ -2412,9 +2426,8 @@ function layOut(pic, m, st, out) {
         const paint = page.paint && { ...page.paint, m: own ? page.paint.m : mul(m, page.paint.m), box: area },
           back = flatten({ m: "path", i: page.i, k: page.k, closed: true, fill: true, pts: framing(area) }, m, PLAIN);
         for (const x of back) Object.assign(x, { ink: page.c, alpha: 1, paint });
-        inked(rest.filter(lit), page.on);
-        // What is outside of the frame isn't on the page.
-        return add(whole(back.concat(rest), 1, { paper: [page.c, page.on], ...(view && { clip: [back[0].pts] }) }), out);
+        // What is outside of the frame isn't on the page. Light isn't on it either, so it gets its color here.
+        return add(whole(back.concat(rest.map((x) => (lit(x) ? inked([x], page.on)[0] : x))), 1, { paper: [page.c, page.on], ...(view && { clip: [back[0].pts] }) }), out);
       }
       return add(rest, out);
     }
@@ -2601,8 +2614,8 @@ export const each = (marks, f) => marks.map((x) => (x.m === "layer" ? f({ ...x, 
 function add(marks, out) {
   const base = seat(out.level ?? 0, false);
   for (const x of marks) {
-    if (x.level != null) (x.level += base), (out.level = max(out.level ?? 0, x.level));
-    out.push(x);
+    if (x.level != null) out.level = max(out.level ?? 0, x.level + base);
+    out.push(x.level == null || !base ? x : { ...x, level: x.level + base });
   }
   if (marks.lost) out.lost = new Set([...(out.lost || []), ...marks.lost]);
   return out;
@@ -2698,9 +2711,8 @@ function developed(marks) {
     const level = (x.level ?? 0) + more;
     if (x.m === "layer") return [{ ...x, level, of: developed(x.of) }];
     if (x.m !== "scene") return [more ? { ...x, level } : x];
-    const all = photographed(x);
-    let top = 0;
-    for (const y of all) (top = max(top, y.level ?? 0)), (y.level = level + (y.level ?? 0));
+    const all = photographed(x).map((y) => ({ ...y, level: level + (y.level ?? 0) })),
+      top = all.reduce((most, y) => max(most, y.level - level), 0);
     more += top + (top & 1);
     return all;
   });
@@ -2797,14 +2809,9 @@ export function pathOf(all) {
   const cuts = all.slice(0, -1).map((l) => (at += l.length));
   return { pts: all.flat(), cuts: cuts.length ? cuts : undefined };
 }
-// A function of a point, with the coordinates that its points are in and the part of them that is needed
 // Gives marks without a color one, so that they don't depend on the paper of the whole picture any more.
-function inked(marks, on) {
-  for (const x of marks) {
-    if (x.of && x.m === "layer") inked(x.of, on);
-    else if (!x.paint) x.ink = !x.ink ? on : "on" in x.ink && !x.ink.on ? { on } : x.ink;
-  }
-}
+const inked = (marks, on) => marks.map((x) => (x.of && x.m === "layer" ? { ...x, of: inked(x.of, on) } : x.paint || (x.ink && !("on" in x.ink && !x.ink.on)) ? x : { ...x, ink: x.ink ? { on } : on }));
+// A function of a point, with the coordinates that its points are in and the part of them that is needed
 function material(by, m, marks) {
   const out = { i: by.i, shader: by.shader, u: by.u, fields: by.fields, cam: by.cam, image: by.image, ball: by.ball, m };
   if (marks) out.box = room(marks, m);
@@ -3800,6 +3807,7 @@ function solid(points) {
 // Between two shots of a film: what is in both goes to its new place, what is only in the first one leaves, and then the
 // new things come. A line of the second one with nothing of the first in it comes as a whole.
 function turned(pic, m, st) {
+  st = { ...st, asks: true }; // for what comes or goes by itself
   const { come, go, takes = BLEND } = pic,
     // The marks of a picture, and which of them each line has drawn
     read = (p) => {
@@ -3817,8 +3825,9 @@ function turned(pic, m, st) {
     for (const [i, { p, from, to }] of lines.entries()) {
       const all = Array.from({ length: to - from }, (_, i) => from + i).filter((j) => !isSound(X[j]));
       if (!all.length || all.some((j) => !free.has(j) || X[j][own] || ["frame", "paper", "gpu"].includes(X[j].m))) continue;
-      const made = flatten(draw(p, i), m, st).filter((x) => !isSound(x));
-      for (const x of made) if (x.level != null) x.level += (X[all[0]].level ?? 0) - (made[0].level ?? 0);
+      const drew = flatten(draw(p, i), m, st).filter((x) => !isSound(x)),
+        by = (X[all[0]].level ?? 0) - (drew[0]?.level ?? 0),
+        made = by ? drew.map((x) => (x.level == null ? x : { ...x, level: x.level + by })) : drew;
       for (const j of all) if (!now || now.has(j)) out.set(now ? now.get(j) : j, j === all[0] ? made : []);
     }
     return out;

@@ -1,6 +1,6 @@
 // Pictures in space. x goes to the right, y away from us and z up, so a flat picture lies on the ground, where z is 0. A
 // camera makes a flat picture of what it sees, in which near things cover the ones behind them.
-import { ID, PLAIN, around, bounds, corners, cutoff, facets, flatten, leaves, loops, mul, onWay, pathOf } from "./run.js";
+import { ID, PLAIN, around, bounds, copied, corners, cutoff, facets, flatten, leaves, loops, mul, onWay, pathOf } from "./run.js";
 import { bright } from "./color.js";
 import { CAMERA } from "./types.js";
 const { abs, asin, atan2, ceil, cos, exp, expm1, hypot, log, max, min, round, sin, sqrt, tan } = Math;
@@ -344,7 +344,7 @@ function things(marks, C) {
   const out = [],
     { E } = C;
   for (const x of marks) {
-    if (ALWAYS.has(x.m)) out.push(new Thing([x], []));
+    if (ALWAYS.has(x.m)) out.push(new Thing([{ ...x }], []));
     else if (x.round) roundSide(x, C, out);
     else if (x.m === "path") outline(x, C, out);
     else if (x.m === "circle" && !x.ball) outline({ ...x, m: "path", p: undefined, closed: true, pts: around(x.p, x.r, ROUND).map((p) => [...p, x.p[2] ?? 0]) }, C, out);
@@ -414,7 +414,7 @@ function facing(x, p, { m, st }) {
     // Lines without a pen keep their usual width.
     thick = x.free ? (st ? x.st.thick * x.size : x.st.thick) : x.st.thick / k,
     all = flatten(x.pic, mul([m[0], m[1], m[2], m[3], p[0], p[1]], [k, 0, 0, k, 0, 0]), { ...x.st, thick, ...(x.free && st && { letter: st.letter }) });
-  return x.alpha < 1 ? all.map((y) => ({ ...y, alpha: y.alpha * x.alpha })) : all;
+  return all.map((y) => Object.assign(copied(y), { alpha: y.alpha * x.alpha }));
 }
 // Letters that lie in a plane. Within one line of text, the perspective doesn't change much.
 function printed(x, C, out) {

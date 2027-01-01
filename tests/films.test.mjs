@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { compile, flatten, forgetful, claims } from "./help.mjs";
+import { compile, flatten, forgetful, frozen, claims } from "./help.mjs";
 import { fitted } from "../src/lang/film.js";
 import { pack } from "../src/lang/program.js";
 import { FILMS } from "../src/site/films.js";
@@ -55,7 +55,8 @@ for (const id of ids)
       let most = 0;
       for (const k of [0, 0.02, 0.025, 0.3, 0.6, 0.605, 0.95]) {
         p.R.clock = packed.R.clock = start + k * (end - start);
-        const marks = flatten(p.frame());
+        // Some of these marks come back in later frames, and nothing may have written to them by then.
+        const marks = frozen(flatten(p.frame()));
         assert.equal(JSON.stringify(flatten(packed.frame())), JSON.stringify(marks), `${p.R.clock} s`);
         for (const x of uses(marks, photos)) assert.ok(page.needs.some(([from, to, y]) => x === y && from <= p.R.clock && p.R.clock <= to), `${x} isn’t in the list for ${p.R.clock} s`);
         most = Math.max(most, marks.length);

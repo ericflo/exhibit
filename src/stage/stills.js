@@ -12,8 +12,8 @@ const CALM = 2, // after how many equal frames marks become an image,
 
 // What is drawn. The other marks only tell the stage something.
 const INK = new Set(["ground", "path", "circle", "dot", "text", "plate", "layer"]);
-// What marks say about themselves that can't be seen: when they came
-const UNSEEN = new Set(["came", "heard"]);
+// What marks say about themselves that can't be seen: when they came, and whether they come and go in a way of their own
+const UNSEEN = new Set(["came", "heard", "own", "gone"]);
 
 // Whether two marks look the same. Most of those that stand still share their points, so few numbers have to be compared.
 function same(a, b) {
@@ -26,10 +26,11 @@ function same(a, b) {
   }
   let more = 0;
   for (const k in a) {
-    if (!(k === "u" && a.shader != null ? inputs(a.u, b.u) : same(a[k], b[k])) && !UNSEEN.has(k)) return false;
+    if (UNSEEN.has(k)) continue;
+    if (!(k === "u" && a.shader != null ? inputs(a.u, b.u) : same(a[k], b[k]))) return false;
     more++;
   }
-  for (const k in b) more--;
+  for (const k in b) if (!UNSEEN.has(k)) more--;
   return !more;
 }
 // The inputs of a shader. A picture that it reads can be large, so that has to be the same object.

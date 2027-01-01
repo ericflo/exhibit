@@ -39,6 +39,13 @@ export function forgetful(p) {
   p.rebuild();
   return p;
 }
+// Freezes marks, so that writing to one is an error. There can be a million points in them, which would take too long.
+export function frozen(x) {
+  if (!x || typeof x !== "object" || Object.isFrozen(x) || ArrayBuffer.isView(x) || x instanceof Map) return x;
+  Object.freeze(x);
+  if (!Array.isArray(x?.[0])) for (const k in x) frozen(x[k]);
+  return x;
+}
 export const claims = (src) => [...prove(compile(src)).values()];
 
 export function programs(dir = join(root, "programs"), at = "") {

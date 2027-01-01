@@ -74,6 +74,7 @@ test("when something came can't be seen, and what touches it can", () => {
     b = mark("b", 9);
   for (let i = 0; i < 4; i++) f.show([{ ...a, came: [i] }, b]);
   assert.deepEqual(f.show([{ ...a, came: [9] }, b]), [true, [["a", "b"]]]);
+  assert.deepEqual(f.show([{ ...a, own: true }, b]), [true, [["a", "b"]]]);
   const joins = new Map([[a, { pts: [[0, 0]] }]]);
   assert.deepEqual(f.show([a, b], { joins })[1], ["a", ["b"]]);
 });

@@ -6,7 +6,7 @@ import "./flow.js";
 import "./gpu.js";
 import "./learn.js";
 import { schedule } from "./film.js";
-import { BLEND, Runtime } from "./run.js";
+import { BLEND, Runtime, nextTurn } from "./run.js";
 import { faceOf } from "./type.js";
 import { TIME, UNITS } from "./types.js";
 export { Fault, asFault };
@@ -348,6 +348,7 @@ export class Program {
     R.checks.clear();
     for (const [id, c] of R.firm) R.checks.set(id, c);
     R.frameNo++;
+    nextTurn();
     R.titles.clear();
     R.cast = null;
     if (this.film) this.roll();
