@@ -278,18 +278,16 @@ export class Program {
       // How far it is, from 0 to 1. Each part of the range starts at its own word, and one without a word starts at from,
       // when the picture comes that it is in. If it has no time of its own, it goes on until its shot is over.
       c.film = (shift, from) => {
-        const t = (R.clock % plan.total) + shift;
-        if (from != null) {
-          const u = Math.min(1, Math.max(0, (t - from) / (c.takes || rest(plan, from))));
-          return even ? u : 0.5 - 0.5 * Math.cos(Math.PI * u);
-        }
+        const t = (R.clock % plan.total) + shift,
+          part = (from, dur) => {
+            const u = Math.min(1, Math.max(0, (t - from) / dur));
+            R.stays(u <= 0 ? from - t : u < 1 ? 0 : Infinity);
+            return even ? u : 0.5 - 0.5 * Math.cos(Math.PI * u);
+          };
+        if (from != null) return part(from, c.takes || rest(plan, from));
         let k = 0,
           was = 0;
-        for (const { from, dur, to = steps } of plays) {
-          const u = Math.min(1, Math.max(0, (t - from) / dur));
-          k += ((to - was) / steps) * (even ? u : 0.5 - 0.5 * Math.cos(Math.PI * u));
-          was = to;
-        }
+        for (const { from, dur, to = steps } of plays) (k += ((to - was) / steps) * part(from, dur)), (was = to);
         return k;
       };
     }

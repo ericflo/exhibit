@@ -511,7 +511,7 @@ export class Compiler {
   // Whether the value of this code can change although what it uses stays the same, so that something may move in it
   stirs(lines) {
     const uses = this.usesOf(lines);
-    return !uses || uses.some((x) => this.stirring?.has(x));
+    return !uses || uses.timed || uses.some((x) => this.stirring?.has(x));
   }
   evalDef(def, S) {
     const was = this.naming,
@@ -1616,7 +1616,7 @@ export class Compiler {
       uses = has(of, "pic") && !S.trace && !(S.root && !dyn) ? this.usesOf(code) : null;
     if (uses) {
       const was = this.tmp();
-      S.out.lines.push(`const ${was} = ${this.memory()}([${uses.join(", ")}]);`, `let ${r} = ${was}.made;`, `if (!${r}) {`, `${r} = [];`, `const ${k0} = R.k;`, ...lines, `R.k = ${k0};`, `${was}.keep(${r});`, "}");
+      S.out.lines.push(`const ${was} = ${this.memory()}([${uses.join(", ")}]);`, `let ${r} = ${was}.made;`, `if (!${r}) {`, `${r} = [];`, `const ${k0} = R.k;`, ...lines, `R.k = ${k0};`, `${r} = ${was}.keep(${r});`, "}");
       return this.val(list(of), r, dyn, { kept: true });
     }
     S.out.lines.push(...code);
@@ -2033,13 +2033,17 @@ export class Compiler {
     return id;
   }
   // The values from outside that this code and the functions in it use, or null if its result can change although they stay the
-  // same, for example because it looks at a clock.
+  // same, for example because it looks at the mouse. timed: whether it also changes with the time
   usesOf(lines, self, inputs = []) {
     const code = lines.join("\n").replace(/"(?:[^"\\]|\\.)*"/g, '""'),
       names = (s) => s.match(/(?<![\w$]|(?<!\.\.)\.)_\w+/g) ?? [], // with ..._4, but without x._4
       own = new Set(inputs),
       uses = new Set();
-    for (const [, f] of code.matchAll(/\bR\.(\w+)/g)) if (!STEADY.has(f)) return null;
+    let timed = false;
+    for (const [, f] of code.matchAll(/\bR\.(\w+)/g)) {
+      if (TIMED.has(f)) timed = true;
+      else if (!STEADY.has(f)) return null;
+    }
     if (/(?<!\bR)\.(at|list|whole)\(/.test(code)) return null; // a flow
     for (const [, ...inputs] of code.matchAll(/\(([^()]*)\) =>|(_\w+) =>|function (_\w+\([^()]*)\)/g)) for (const s of inputs) for (const x of names(s ?? "")) own.add(x);
     for (const [line] of code.matchAll(/\b(?:const|let) [^\n]*/g)) for (const [, x] of line.matchAll(/(?<![\w$.])(_\w+)(?= = )/g)) own.add(x);
@@ -2051,13 +2055,14 @@ export class Compiler {
         f = this.made.get(x);
       for (const { needs, local } of passed?.insts ?? (f && f !== self ? [f] : [])) {
         if (!needs) return null;
+        timed ||= !!needs.timed;
         for (const y of needs) if (!own.has(y) && !(passed && local)) uses.add(y);
       }
       if (!f && !own.has(x)) uses.add(x);
     }
-    // It changes something outside of it.
-    if ([...code.matchAll(/(?<![\w$.])(_\w+)(?= = )/g)].some(([, x]) => !own.has(x))) return null;
-    return [...uses];
+    // It changes something outside of it, or counts there.
+    if ([...code.matchAll(/(?<![\w$.])(_\w+)(?= = |\.n\+\+)|\bturn: \[(_\w+)/g)].some(([, x, y]) => !own.has(x ?? y))) return null;
+    return Object.assign([...uses], { timed });
   }
   // The function that is being compiled calls this one. If this one looks at a clock, so does the other.
   calledFrom(inst, made) {
@@ -2537,7 +2542,10 @@ const STEADY = new Set(`k site drawBy drawAgain via into back group many still b
   thick glow rimmed dot arrow raised tilt facing ball tube shade shutter seen viewed viewedAt guest font size spaced leading align style pixelated rect circle ring line path polygon curve arc sector box svg poly ramp text cells table boxed wrap words
   lines letters digits capital capitals excerpt dressed with fill paint pack image mask clip spot row grid place edged side measure fit atMost wrapIn along draw pop land wipe rise grow slide push loose behind
   spring gone eased nth part amid steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random chance noise
-  angle exact noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany`.split(/\s+/));
+  angle exact noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany
+  cut through lineAt morph uttered`.split(/\s+/)),
+  // Those that go by the clock of a film and say until when their results stay the same (see stays in run.js)
+  TIMED = new Set(["dial", "onward", "later", "phase", "turned", "come", "leave", "itsTurn", "spoken", "since"]);
 // Calls that give a picture a style that replaces another one
 const STYLES = /\bR\.(ink|fill|font|size|spaced|leading|align|dashed|pen)\(/;
 // A loop that consists only of claims

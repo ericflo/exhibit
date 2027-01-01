@@ -57,12 +57,12 @@ test("a mark that changes now and then has to stand still for longer each time",
   });
   assert.ok(frames[0] < frames[1] && frames[1] < frames[2], frames.join());
 });
-test("how long ago something came can't be seen, and what touches it can", () => {
+test("when something came can't be seen, and what touches it can", () => {
   const f = film(),
     a = mark("a", 0),
     b = mark("b", 9);
-  for (let i = 0; i < 4; i++) f.show([{ ...a, ago: i }, b]);
-  assert.deepEqual(f.show([{ ...a, ago: 9 }, b]), [true, [["a", "b"]]]);
+  for (let i = 0; i < 4; i++) f.show([{ ...a, came: [i] }, b]);
+  assert.deepEqual(f.show([{ ...a, came: [9] }, b]), [true, [["a", "b"]]]);
   const joins = new Map([[a, { pts: [[0, 0]] }]]);
   assert.deepEqual(f.show([a, b], { joins })[1], ["a", ["b"]]);
 });

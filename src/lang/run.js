@@ -73,6 +73,8 @@ export class Runtime {
     this.books = new Map();
     this.frameNo = this.sorted = 0;
     this.reads = 0; // how often a value was used that is computed late
+    this.timed = false; // whether what is being computed goes by the clock,
+    this.till = Infinity; // and until when it stays the same (see stays)
     this.touched = null;
     this.trails = new Map();
     this.extents = new Map();
@@ -121,6 +123,19 @@ export class Runtime {
     }
   }
 
+  // Something that goes by the clock stays the same for this many seconds, or until the film begins again. So pictures in which
+  // nothing moves any more can be kept (see memory).
+  stays(time) {
+    this.timed = true;
+    const till = this.shift ? -Infinity : this.clock + (this.plan ? min(time, this.plan.total - (this.clock % this.plan.total)) : time);
+    if (till < this.till) this.till = till;
+  }
+  // What else the code knows about the time when it is called
+  moment() {
+    const { birth, delay, onset, within, ways, plan, epoch, shot, scene } = this;
+    return [birth, delay, onset, plan, epoch, shot, scene, within?.start, within?.anew, within?.shown, ...(within?.next ?? []), ...(ways ?? []).flatMap((x) => [x?.takes, x?.wait])];
+  }
+
   // ---------------------------------------------------------------- ranges
   // Each range that is used as a value has a clock, which can be held.
   clockOf(id, dur, ends) {
@@ -167,14 +182,14 @@ export class Runtime {
     const { first, later, from, prior } = shown,
       was = () => {
         const drawn = prior && this.plan.drawn?.[prior[1]];
-        if (prior && !drawn) this.unknown = [...prior, ...(this.unknown ?? [])];
+        if (prior && !drawn) (this.unknown = [...prior, ...(this.unknown ?? [])]), this.stays(0);
         return drawn ? (drawn.get(key) ?? anew) : start;
       };
     if (first.has(key)) return was();
     if (later.has(key)) return later.get(key);
     if (this.asof != null) return was();
     if (this.now % this.plan.total <= from) first.add(key);
-    else if (exact) this.undated?.set(key, shown);
+    else if (exact) this.undated?.set(key, shown), this.stays(0);
     return was();
   }
   // 0..1 after 0.3s
@@ -198,6 +213,7 @@ export class Runtime {
   }
   position(c) {
     if (c.film) return c.film(this.shift, this.starts(c));
+    this.stays(0);
     if (c.held != null) {
       if (!this.shift || this.cast?.steady) return c.held;
       const k = c.held + this.shift / c.dur;
@@ -272,7 +288,9 @@ export class Runtime {
     let c = this.dials.get(id);
     if (!c) this.dials.set(id, (c = { id, mode: "open", start: this.clock, held: null }));
     c.dur = dur || 1;
-    const u = max(0, (c.plan ? (this.clock % c.plan.total) - (this.starts(c) ?? c.from) : (c.held ?? this.clock - c.start)) + this.shift);
+    const since = (c.plan ? (this.clock % c.plan.total) - (this.starts(c) ?? c.from) : (c.held ?? this.clock - c.start)) + this.shift,
+      u = max(0, since);
+    this.stays(max(0, -since));
     let x = from + (unit * u) / c.dur;
     if (by) x = from + floor((x - from) / by + 1e-9) * by;
     if (!this.shift && !this.drawn) c.value = x;
@@ -282,8 +300,10 @@ export class Runtime {
   // Whether a name of a film has its new value yet (see onward in check.js)
   turned(id) {
     const { plan, asof } = this,
-      x = plan?.turns.get(id);
-    return !x || (asof == null ? this.now % plan.total >= x.at : asof + this.shift > x.at);
+      x = plan?.turns.get(id),
+      left = x && asof == null ? x.at - (this.now % plan.total) : 0;
+    this.stays(left > 0 ? left : Infinity);
+    return !x || (asof == null ? left <= 0 : asof + this.shift > x.at);
   }
   // The code for a picture in which such names are used
   turning = (turns, draw) => Object.assign(draw, { turns });
@@ -571,8 +591,7 @@ export class Runtime {
   drawAgain(memory, uses, f, xs, id, nth, name) {
     const site = this.into(id, nth, name),
       note = memory([...xs, ...uses]);
-    if (!note.made) note.keep(f(...xs));
-    return this.back(site, note.made);
+    return this.back(site, note.made ?? note.keep(f(...xs)));
   }
   // The results of a function that calls itself, by its inputs. If there are many of them, they are forgotten between two frames.
   notebook() {
@@ -587,10 +606,11 @@ export class Runtime {
     });
   }
   // Returns the pictures that a loop made when it had the same inputs and the same place in the picture, or an empty note for
-  // new ones. While a film looks ahead at a shot, everything is made again, because it wants to know what is in it. If all
-  // inputs were different in many frames in a row, only every 16th frame is compared. What hasn't been used for 100 frames is
-  // forgotten, or else a film would hold on to all of its scenes. Of the values that are computed late, only those count that
-  // the pictures have used, because a clock in one of the others mustn't start here.
+  // new ones. What goes by the clock is only the same until something in it moves. While a film looks ahead at a shot,
+  // everything is made again, because it wants to know what is in it. If all inputs were different in many frames in a row,
+  // only every 16th frame is compared. What hasn't been used for 100 frames is forgotten, or else a film would hold on to all
+  // of its scenes. Of the values that are computed late, only those count that the pictures have used, because a clock in one
+  // of the others mustn't start here.
   newer = new Map();
   older = new Map();
   memory() {
@@ -602,16 +622,18 @@ export class Runtime {
       if (turn !== R.frameNo) (turn = R.frameNo), missed++;
       if (R.drawn || R.eyes || (missed > 100 && R.frameNo % 16)) return new Note();
       if (R.frameNo - R.sorted > 100) (R.older = R.newer), (R.newer = new Map()), (R.sorted = R.frameNo);
-      const at = `${id}|${R.site}|${R.k}|${R.asof ?? ""}`,
-        by = [ruling(), R.margin, ...(R.sheet ?? []), ...R.middle, ...R.theme.ink, ...R.theme.paper, R.papers.get(R.scene ?? R.current)],
-        was = R.newer.get(at) ?? R.older.get(at);
-      if (was && uses.every((x, i) => was.uses[i] === UNUSED || unchanged(R.evaluated(x), was.uses[i])) && by.every((x, i) => x === was.by[i])) {
-        missed = 0;
-        keeping(was.made);
-        R.newer.set(at, was);
-        return was;
-      }
-      return new Note(R, at, uses, by);
+      // While a scene changes into the next one, both can have the same picture on papers of their own.
+      const paper = R.papers.get(R.scene ?? R.current),
+        at = `${id}|${R.site}|${R.k}|${R.asof ?? ""}|${paper ? R.epochOf(paper) : ""}`,
+        by = [ruling(), R.margin, ...(R.sheet ?? []), ...R.middle, ...R.theme.ink, ...R.theme.paper],
+        was = R.newer.get(at) ?? R.older.get(at),
+        known = was && by.every((x, i) => x === was.by[i]) && uses.every((x, i) => was.uses[i] === UNUSED || unchanged(R.evaluated(x), was.uses[i]));
+      if (known) missed = 0;
+      if (!known || !was.lasts()) return new Note(R, at, uses, by, known ? was.made : null);
+      keeping(was.made);
+      R.newer.set(at, was);
+      was.tell();
+      return was;
     };
   }
   // A value that isn't computed before it is used
@@ -693,7 +715,10 @@ export class Runtime {
   // The word of a text that is being said
   uttered = (a) => ({ m: "part", a, now: true });
   // How long the captions or the word have been there
-  since = (a) => max(0, raw(a).find((x) => x.came)?.came[0] ?? 0);
+  since(a) {
+    this.stays(0);
+    return max(0, (this.now % (this.plan?.total ?? 1)) - (raw(a).find((x) => x.came)?.came[0] ?? Infinity));
+  }
   // The time since a word of the narration was said
   sinceSaid = (id) => (this.plan ? (this.now % this.plan.total) - this.plan.said.get(id) : 0);
   // How many files have been loaded. If an image was made before its file was there, the program is built again when more
@@ -948,11 +973,12 @@ export class Runtime {
       const scene = apart && (this.scene ?? this.current);
       if (apart) v = all.get(scene);
       if (!v) {
-        const { k, site, birth, delay } = this;
+        // What is kept is compared by this value, so it doesn't matter that it goes by the clock.
+        const { k, site, birth, delay, timed, till } = this;
         Object.assign(this, { k: "", site: 0 }, !drawn && { birth: null, delay: 0 });
         v = make();
         all?.set?.(scene, v);
-        Object.assign(this, { k, site, birth, delay });
+        Object.assign(this, { k, site, birth, delay, timed, till });
       }
       return v;
     };
@@ -980,11 +1006,10 @@ export class Runtime {
         this.quoted.set(n, said);
         return values.get(n) ?? values.set(n, said == null ? [] : filled(plan.shots[n].say.raw, this.colored?.[n] ?? said)).get(n);
       };
-    const came = [t - now.from, 0];
+    const came = [now.from, Infinity];
     if (now.stretched && this.sheet) this.stretched = { now, most, came };
     let said = 0,
       n = 0,
-      began = t, // when the last word began
       word = null; // the letters of the one that is being said
     const shown = now.short ?? now.rows,
       flat = shown.flat(),
@@ -993,14 +1018,13 @@ export class Runtime {
         const s = (k ? " " : "") + wording(w, w.parts.length > 1 ? value(w.shot) : []),
           long = colorless(s).length,
           next = flat[flat.indexOf(w) + 1];
-        if (t >= w.from - 0.02) (said = n + long), (began = w.from - 0.02), (word = next || t < w.to + 0.25 ? [n + (k ? 1 : 0), said] : null);
+        if (t >= w.from - 0.02) (said = n + long), (came[1] = w.from - 0.02), (word = next || t < w.to + 0.25 ? [n + (k ? 1 : 0), said] : null);
         n += long;
         return s;
       }).join("")),
       // A caption that comes right after another one takes its place at once.
       alpha = min(1, now.follows ? 1 : (t - now.from) / 0.12, now.joined ? 1 : (now.to - t) / 0.12);
     n = 0;
-    came[1] = t - began;
     // What hasn't been said yet is paler, or it has the color for that.
     const later = ([s, ink, look]) => (typeof soon === "number" ? [s, ink, { ...look, fade: soon * (look?.fade ?? 1) }] : [s, soon, look]),
       rich = lines.map((s) => (s.includes(OPEN) ? this.parted(s) : [[s, null]])),
@@ -1587,6 +1611,7 @@ export class Runtime {
     if (joins) this.birth = null;
     const from = cue ? plan?.enters.get(id) : plan ? this.born(key) : 0;
     this.birth = birth;
+    this.stays(Infinity);
     // What was in the loop when it came doesn't come on its own.
     if (from == null || (joins && from <= onset)) return make();
     if (turn) wait += turn[1] * nth(from);
@@ -1618,6 +1643,7 @@ export class Runtime {
     const at = (p, late) => {
         const t = takes ? min(1, max(0, (past - late) / takes)) : +(past >= late),
           { hears } = this.program;
+        this.stays(t <= 0 ? late - past : t < 1 ? 0 : Infinity);
         if (how && t > 0) return { m: "enter", a: t < 1 ? how(p, soft ? ease(t) : t) : p, t: 1, own: true, whole: p, page: this.framed() };
         // A sound is known before it begins, because it is computed ahead of the picture.
         return { m: "enter", a: hears && how ? how(p, 1e-6) : p, t, own: true, sheet: this.sheet, hears };
@@ -1670,6 +1696,7 @@ export class Runtime {
   // go one after the other.
   leave(make, id, { next, of, wait = 0, every = 0, ...own }) {
     let { how, soft, takes = LEAVE } = this.manner(own, 1);
+    this.stays(Infinity);
     let at = this.plan?.enters.get(id),
       a = null,
       n = 0;
@@ -1685,8 +1712,9 @@ export class Runtime {
       const last = wait + takes + every * max(0, n - 1),
         less = min(1, dur / max(0.01, last)); // It has to be gone before the picture after that.
       (wait *= less), (takes *= less), (every *= less);
-      if (this.now % plan.total < start + min(0, wait)) return a ?? make();
-      if (!drawn?.[to]) return (this.unknown = [from, to, ...(this.unknown ?? [])]), a ?? make();
+      const left = start + min(0, wait) - (this.now % plan.total);
+      if (left > 0) return this.stays(left), a ?? make();
+      if (!drawn?.[to]) return (this.unknown = [from, to, ...(this.unknown ?? [])]), this.stays(0), a ?? make();
       if (drawn[to].has(key)) return a ?? make();
       this.going = max(this.going ?? 0, last * less);
       at = start;
@@ -1699,6 +1727,7 @@ export class Runtime {
     this.drawn = drawn;
     if (!own.how && takes && isGround(a)) how = null;
     const one = (a, past) => {
+      if (at != null && past < takes) this.stays(max(0, -past));
       if (past < 0 || (past === 0 && takes)) return next ? { m: "enter", a, t: 1, gone: true } : a;
       const t = takes && max(0, 1 - past / takes);
       return how && t > 0 ? { m: "enter", a: how(a, soft ? ease(t) : t), t: 1, whole: a, page: this.framed(), gone: next } : { m: "enter", a, goes: true, t, gone: next };
@@ -1710,9 +1739,12 @@ export class Runtime {
   // The words of a text appear when they are said. One that isn't in the narration comes with the next one that is.
   spoken(a, id, later = 0) {
     const { plan } = this,
-      now = (this.now % (plan?.total ?? 1)) - later;
-    const scenes = plan?.speaks.get(id),
-      range = scenes?.get(this.scene) ?? scenes?.values().next().value;
+      now = (this.now % (plan?.total ?? 1)) - later,
+      scenes = plan?.speaks.get(id),
+      range = scenes?.get(this.scene) ?? scenes?.values().next().value,
+      // It is the same until the next of these times.
+      changes = (...times) => times.forEach((t) => this.stays(now < t ? t - now : Infinity));
+    this.stays(Infinity);
     if (!range) return a;
     const texts = [];
     parts(a, (p) => (lettersOf(p) != null && texts.push([...lettersOf(p).matchAll(/\S+/g)]), p));
@@ -1728,20 +1760,28 @@ export class Runtime {
       if (lettersOf(p) == null) return p;
       const at = [];
       let saying = null, // the letters of the word that is being said
-        began = now;
+        began = Infinity;
       for (const m of texts.shift()) {
         const j = places[n++];
-        if (j >= 0) k = j + 1;
         at.push(j < 0 ? null : plan.heard[j][1]);
+        if (j < 0) continue;
+        k = j + 1;
         // A word is the current one until the next one starts, or until the narrator has been silent for a moment.
-        if (j >= 0 && now >= plan.heard[j][1] && now < min(plan.heard[j][2] + 0.25, plan.heard[j + 1]?.[1] ?? Infinity)) (saying = [m.index, m.index + m[0].length]), (began = plan.heard[j][1]);
+        const [, from, end] = plan.heard[j],
+          to = min(end + 0.25, plan.heard[k]?.[1] ?? Infinity);
+        changes(from, to);
+        if (now >= from && now < to) (saying = [m.index, m.index + m[0].length]), (began = from + later);
       }
       const last = at.findLast((t) => t != null) ?? plan.heard[k]?.[1] ?? 0,
         // None of it was said before the sentence that is being said now.
-        yet = at.find((t) => t != null) >= plan.shots[this.shot]?.start - ARRIVE;
+        start = plan.shots[this.shot]?.start - ARRIVE,
+        yet = at.find((t) => t != null) >= start;
       for (let i = at.length - 1, next = last; i >= 0; i--) next = at[i] ??= next;
-      const said = at.some((t) => now < t + RISE) && { said: at.map((t) => min(1, max(0, (now - t) / RISE))) };
-      return { ...p, ...(p.m === "text" && { now: saying, came: [now - (at[0] ?? now), now - began], ago: at.map((t) => now - t), yet, age: now - plan.shots[this.shot]?.start + ARRIVE }), ...said };
+      changes(...at);
+      if (at.some((t) => now >= t && now < t + RISE)) this.stays(0);
+      const said = at.some((t) => now < t + RISE) && { said: at.map((t) => min(1, max(0, (now - t) / RISE))) },
+        heard = at.map((t) => t + later);
+      return { ...p, ...(p.m === "text" && { now: saying, came: [heard[0] ?? Infinity, began], heard, yet, start: start + later }), ...said };
     });
   }
 
@@ -2237,10 +2277,10 @@ function layOut(pic, m, st, out) {
           dx = before + (w - widthOf(x)) / 2,
           q = x.lin ?? ID,
           count = wordsOf(s).length,
-          first = (x.said || x.ago) && wordsOf(x.s.slice(0, from)).length,
+          first = (x.said || x.heard) && wordsOf(x.s.slice(0, from)).length,
           said = pic.said ? pic.said.slice(told, (told += count)) : x.said?.slice(first, first + count),
-          ago = x.ago?.slice(first, first + count);
-        put(out, { ...x, k: `${x.k}/${k}`, s, now: null, said, runs, ...(ago && { ago, came: ago }), ...(x.set ? { p: [x.p[0] + q[0] * dx * x.size, x.p[1] + q[1] * dx * x.size, ...x.p.slice(2)], wide: w * x.size } : { ox: 0, sx: middle(x) + x.size * dx }) });
+          heard = x.heard?.slice(first, first + count);
+        put(out, { ...x, k: `${x.k}/${k}`, s, now: null, said, runs, ...(heard && { heard, came: heard }), ...(x.set ? { p: [x.p[0] + q[0] * dx * x.size, x.p[1] + q[1] * dx * x.size, ...x.p.slice(2)], wide: w * x.size } : { ox: 0, sx: middle(x) + x.size * dx }) });
       };
       if (pic.now) {
         const x = lines.find((x) => x.now);
@@ -2436,7 +2476,7 @@ function layOut(pic, m, st, out) {
       f.pts = oval(pic.r, m, pic.page, st.space ? st.z : null);
     }
   } else if (pic.m === "path") {
-    f.pts = m === ID && !st.space ? pic.pts : pic.pts.map(X);
+    f.pts = m === ID && !st.space ? pic.pts : carried(pic.pts, m, s, st.z, st.space);
     f.closed = pic.closed;
     f.fill = pic.fill && !st.outline;
     if (pic.pts[0]?.length !== 3) f.flat = true; // its pen draws on its plane like on paper
@@ -2462,8 +2502,9 @@ function layOut(pic, m, st, out) {
     f.runs = pic.runs;
     if (pic.said) f.said = pic.said;
     if (pic.now) f.now = pic.now;
+    // When it came and its current word began, and when each of its words is said, on the clock of the film
     if (pic.came) f.came = pic.came;
-    if (pic.ago) f.ago = pic.ago; // the time since each of its words was said
+    if (pic.heard) f.heard = pic.heard;
     if (pic.yet) f.yet = true;
     if (st.leading) f.leading = st.leading;
     if (st.leading && pic.line) f.oy = (pic.line * st.leading) / 0.85;
@@ -2772,17 +2813,62 @@ export function room(marks, m) {
 // The pictures of a loop or a function, and what they were made from. See memory.
 class Note {
   made = null;
-  constructor(R, at, uses, by) {
-    Object.assign(this, { R, at, uses, by, since: R?.reads });
+  constructor(R, at, uses, by, old) {
+    Object.assign(this, { R, at, uses, by, old, since: R?.reads });
+    if (!R) return;
+    // What this picture says about its time and how long it takes to leave is noted here, and then told to the one around it.
+    this.around = { timed: R.timed, till: R.till, going: R.going };
+    Object.assign(R, { timed: false, till: Infinity, going: 0 });
   }
   keep(made) {
-    this.made = made;
-    if (!this.R) return;
+    const { R, around, old } = this;
+    if (!R) return made;
+    this.made = old && identical(made, old, [R.theme.ink, R.theme.paper]) ? keeping(old) : made;
+    this.old = null;
+    const { timed, till, going, clock } = R;
+    Object.assign(this, { timed, till, going, from: clock, moment: timed && R.moment() });
+    Object.assign(R, around);
+    this.tell();
     this.uses = this.uses.map((x) => (typeof x !== "function" || !x.lazy ? x : x.read > this.since ? x() : UNUSED));
-    this.R.newer.set(this.at, this);
+    R.newer.set(this.at, this);
+    return this.made;
+  }
+  tell() {
+    const { R, timed, till, going } = this;
+    if (timed) (R.timed = true), (R.till = min(R.till, till));
+    if (going) R.going = max(R.going ?? 0, going);
+  }
+  // Whether it is still the same, as far as it goes by the clock
+  lasts() {
+    const { R, timed, from, till, moment } = this;
+    if (!timed) return true;
+    if (R.shift || R.touched || !(R.clock >= from && R.clock < till)) return false;
+    const now = R.moment();
+    return now.length === moment.length && now.every((x, i) => x === moment[i]);
   }
 }
 const UNUSED = Symbol("unused");
+// Whether a picture that has been made again is the same as before. own: the colors of the paper, which are known by being these
+// very lists. What comes by a motion has the same picture in it twice, or else two different ones. To compare large pictures
+// would take longer than it saves, so left says how many things are looked at.
+function identical(a, b, own, left = { n: 400 }) {
+  if (a === b || (a !== a && b !== b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object" || --left.n < 0) return false;
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length || own.includes(a) || own.includes(b)) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !identical(a[i], b[i], own, left)) return false;
+    return a.length !== 4 || SHADES.every((x) => a[x] === b[x] || identical(a[x], b[x], own, left));
+  }
+  if (Object.getPrototypeOf(a) !== Object.prototype || Object.getPrototypeOf(b) !== Object.prototype || (a.whole && (a.a === a.whole) !== (b.a === b.whole))) return false;
+  let more = 0;
+  for (const k in a) {
+    if (a[k] !== b[k] && !identical(a[k], b[k], own, left)) return false;
+    more++;
+  }
+  for (const k in b) more--;
+  return !more;
+}
+const SHADES = ["mix", "faded", "side", "sheet", "on"]; // what a color was made from
 // A row of the same pictures is the same row, so that it doesn't have to be measured again. They are found by their first picture.
 const rows = new WeakMap();
 function kept(row) {
@@ -2798,7 +2884,7 @@ function kept(row) {
 // it would take too long to compare large lists and pictures.
 const unchanged = (a, b, deep = 6) => {
   if (a === b || (a !== a && b !== b)) return true;
-  if (!deep || !a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (!deep || !a || !b || typeof a !== "object" || typeof b !== "object" || a instanceof Map) return false;
   if (Array.isArray(a)) {
     if (!Array.isArray(b) || a.length !== b.length || a.length > 16) return false;
     for (let i = 0; i < a.length; i++) if (!unchanged(a[i], b[i], deep - 1)) return false;
@@ -2814,10 +2900,26 @@ const unchanged = (a, b, deep = 6) => {
   return !more;
 };
 const placed = (p) => p[0] - p[0] === 0 && p[1] - p[1] === 0;
-// Whether all points of a path are placed. A picture can have 50,000 of them in each frame, so this is a plain loop.
+// Whether all points of a path are placed. A picture can have 50,000 of them in each frame, so this and the next one are plain
+// loops without calls.
 function settled(pts) {
-  for (let i = 0; i < pts.length; i++) if (!placed(pts[i])) return false;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    if (!(p[0] - p[0] === 0 && p[1] - p[1] === 0)) return false;
+  }
   return true;
+}
+// The points of a path that is moved by m. In space z is the height of its plane, and a height is multiplied by s.
+function carried(pts, [a, b, c, d, e, f], s, z, space) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i],
+      x = p[0],
+      y = p[1];
+    if (space || p.length === 3) out.push([a * x + c * y + e, b * x + d * y + f, (p[2] ?? 0) * s + z]);
+    else out.push([a * x + c * y + e, b * x + d * y + f]);
+  }
+  return out;
 }
 function lose(out, f) {
   (out.lost ||= new Set()).add(f.i);
@@ -2883,7 +2985,7 @@ const isPart = (p) => !!wholeOf(p) || !!(bare(p).many && bare(p).items.length &&
 // How far the page has moved a picture. It can have been made again since, as in label("A").spoken.now after label("A").
 const spotOf = (spots, p) => p && (spots.get(p) ?? [...spots].findLast(([q]) => twins(p, q))?.[1]);
 const twins = (a, b) => a === b || (!!a && !!b && typeof a === "object" && typeof b === "object" && a.length === b.length && Object.keys({ ...a, ...b }).every((x) => OWN.has(x) || twins(a[x], b[x])));
-const OWN = new Set(["w", "k", "via", "called", "maker", "kin", "line", "now", "came", "ago", "said", "yet", "age"]); // who made it, and what the narrator says
+const OWN = new Set(["w", "k", "via", "called", "maker", "kin", "line", "now", "came", "heard", "said", "yet", "start"]); // who made it, and what the narrator says
 // A picture that has only one side of the page as its place, like title.at(center)
 const lineOf = (p) => (p.line ? p : DRESS.has(p.m) ? ((q) => q && { line: { ...p, a: q.line }, side: q.side, past: q.past })(lineOf(p.a)) : null);
 const dress = (p, more) => (DRESS.has(p.m) ? { ...p, a: dress(p.a, more) } : { ...p, ...more });
@@ -3069,11 +3171,11 @@ function inRows(t, cuts) {
   const items = cuts.map(([from, to], n) => {
     const line = { ...t, ...block[n], k: `${t.k}/${n}`, block, line: up(n), oy: up(n) * (LINE / 0.85) },
       next = first + wordsOf(line.s).length;
-    if (t.ago) {
-      line.ago = t.ago.slice(first, next);
-      line.yet = line.ago[0] <= t.age;
+    if (t.heard) {
+      line.heard = t.heard.slice(first, next);
+      line.yet = line.heard[0] >= t.start;
       line.now = t.now && t.now[0] >= from && t.now[1] <= to ? t.now.map((i) => i - from) : null;
-      line.came = [line.ago[0] ?? 0, line.now ? t.came[1] : 0];
+      line.came = [line.heard[0] ?? Infinity, line.now ? t.came[1] : Infinity];
     }
     if (t.said) line.said = ((x) => (x.some((k) => k < 1) ? x : undefined))(t.said.slice(first, next));
     first = next;

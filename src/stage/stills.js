@@ -11,8 +11,8 @@ const CALM = 2, // after how many equal frames marks become an image,
 
 // What is drawn. The other marks only tell the stage something.
 const INK = new Set(["ground", "path", "circle", "dot", "text", "plate", "layer"]);
-// What marks say about themselves that can't be seen: how long ago they came
-const UNSEEN = new Set(["came", "ago"]);
+// What marks say about themselves that can't be seen: when they came
+const UNSEEN = new Set(["came", "heard"]);
 
 // Whether two marks look the same. Most of those that stand still share their points, so few numbers have to be compared.
 function same(a, b) {

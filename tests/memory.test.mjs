@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { leaves } from "../src/lang/run.js";
-import { compile, flatten, forgetful, marks } from "./help.mjs";
+import { compile, film, flatten, forgetful, marks } from "./help.mjs";
 
 // How many pictures a program makes in a frame at time t, after one at another time
 function made(src, t, before = t) {
@@ -50,6 +50,34 @@ some(n, c) = { { for k in 1..n { circle(0.1).at(k / 5, 0) } }.ink(c); rect(1, 0.
   assert.equal(made(src, 1.1, 1), 0);
   assert.equal(made(src, 2.5, 1), 5);
   same(src, TIMES);
+});
+test("what goes by the clock is kept from when it has stopped until it moves again", () => {
+  const src = `film {
+  "One two three four five six seven eight nine ten."
+    dots(20)
+    dots(5).at(0, 1) on "four" until "nine" by fade
+    title(said)
+}
+dots(n) = circle(0.1).at(k / 5, 0) for k in 1..n by pop every 0.05s
+title(s) = s.size(0.2).spoken`,
+    { word, plan } = film(src);
+  assert.equal(made(src, 0.5, 0.48), 21); // the dots pop up
+  assert.equal(made(src, word("four") + 0.3, word("four") + 0.28), 6); // five more come, and the text
+  assert.equal(made(src, word("seven") + 0.15, word("seven") + 0.13), 1); // only the text, in which a word comes up
+  assert.equal(made(src, word("seven") + 0.27, word("seven") + 0.26), 0);
+  same(src, [...Array.from({ length: 400 }, (_, i) => i / 60), ...TIMES, word("nine"), plan.total - 0.01, plan.total + 0.01]);
+  // A clock that hasn't started yet, one that has come to its end, and one that goes on
+  const clocks = `film {
+  "One two three four five six seven eight nine ten."
+    bars(0..1 after 1s in 0.5s)
+    bars(1).at(0, spin(0..) / 9)
+}
+bars(h) = rect(0.1, h + 0.1).at(k / 5, 0) for k in 1..9
+spin(t) = sin(90° * t)`;
+  assert.equal(made(clocks, 0.9, 0.88), 0);
+  assert.equal(made(clocks, 1.5, 1.48), 9);
+  assert.equal(made(clocks, 2.5, 2.48), 0);
+  same(clocks, [...Array.from({ length: 200 }, (_, i) => i / 60), ...TIMES]);
 });
 test("what a loop uses can come from a function around it, or from a function that it was given", () => {
   same(`t = 0s..

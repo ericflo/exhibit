@@ -35,7 +35,7 @@ export function wrong(src, t) {
 }
 // Lets a program make each picture anew that it would otherwise keep from the frame before
 export function forgetful(p) {
-  p.R.memory = () => () => ({ made: null, keep(made) { this.made = made; } });
+  p.R.memory = () => () => ({ made: null, keep: (made) => made });
   p.rebuild();
   return p;
 }
