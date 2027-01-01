@@ -132,8 +132,8 @@ export class Runtime {
   }
   // What else the code knows about the time when it is called
   moment() {
-    const { birth, delay, onset, within, ways, plan, epoch, shot, scene } = this;
-    return [birth, delay, onset, plan, epoch, shot, scene, within?.start, within?.anew, within?.shown, ...(within?.next ?? []), ...(ways ?? []).flatMap((x) => [x?.takes, x?.wait])];
+    const { birth, delay, onset, within, ways, plan, epoch, shot, scene, asof } = this;
+    return [birth, delay, onset, plan, epoch, shot, scene, asof, within?.start, within?.anew, within?.shown, ...(within?.next ?? []), ...(ways ?? []).flatMap((x) => [x?.takes, x?.wait])];
   }
 
   // ---------------------------------------------------------------- ranges
@@ -593,6 +593,11 @@ export class Runtime {
       note = memory([...xs, ...uses]);
     return this.back(site, note.made ?? note.keep(f(...xs)));
   }
+  // The same for a line of a film
+  again(memory, uses, draw) {
+    const note = memory(uses);
+    return note.made ?? note.keep(draw());
+  }
   // The results of a function that calls itself, by its inputs. If there are many of them, they are forgotten between two frames.
   notebook() {
     const R = this;
@@ -624,12 +629,17 @@ export class Runtime {
       if (R.frameNo - R.sorted > 100) (R.older = R.newer), (R.newer = new Map()), (R.sorted = R.frameNo);
       // While a scene changes into the next one, both can have the same picture on papers of their own.
       const paper = R.papers.get(R.scene ?? R.current),
-        at = `${id}|${R.site}|${R.k}|${R.asof ?? ""}|${paper ? R.epochOf(paper) : ""}`,
+        now = `${id}|${R.site}|${R.k}|${paper ? R.epochOf(paper) : ""}|`,
+        at = now + (R.asof ?? ""),
         by = [ruling(), R.margin, ...(R.sheet ?? []), ...R.middle, ...R.theme.ink, ...R.theme.paper],
-        was = R.newer.get(at) ?? R.older.get(at),
-        known = was && by.every((x, i) => x === was.by[i]) && uses.every((x, i) => was.uses[i] === UNUSED || unchanged(R.evaluated(x), was.uses[i]));
-      if (known) missed = 0;
-      if (!known || !was.lasts()) return new Note(R, at, uses, by, known ? was.made : null);
+        find = (at) => {
+          const was = R.newer.get(at) ?? R.older.get(at);
+          return was && by.every((x, i) => x === was.by[i]) && uses.every((x, i) => was.uses[i] === UNUSED || unchanged(R.evaluated(x), was.uses[i])) ? was : null;
+        },
+        // When a name gets another value, most pictures are the same before that as after it.
+        was = find(at) ?? (R.asof == null ? null : find(now));
+      if (was) missed = 0;
+      if (!was?.lasts()) return new Note(R, at, uses, by, was?.made);
       keeping(was.made);
       R.newer.set(at, was);
       was.tell();
@@ -966,21 +976,23 @@ export class Runtime {
   // drawn: a picture, so what moves in it starts to move when it comes. apart: it can be another one in each scene, because it
   // is a picture or depends on the paper, and while a scene changes into the next one both are there.
   once(make, drawn, apart) {
-    let v;
+    let one;
     const all = apart && new Map();
     const value = () => {
       value.read = ++this.reads;
       const scene = apart && (this.scene ?? this.current);
-      if (apart) v = all.get(scene);
-      if (!v) {
-        // What is kept is compared by this value, so it doesn't matter that it goes by the clock.
-        const { k, site, birth, delay, timed, till } = this;
-        Object.assign(this, { k: "", site: 0 }, !drawn && { birth: null, delay: 0 });
-        v = make();
-        all?.set?.(scene, v);
-        Object.assign(this, { k, site, birth, delay, timed, till });
+      let now = apart ? all.get(scene) : one;
+      if (!now) {
+        const { k, site, birth, delay, timed, till, asked } = this;
+        Object.assign(this, { k: "", site: 0, timed: false, till: Infinity, asked: false }, !drawn && { birth: null, delay: 0 });
+        now = one = { v: make(), timed: this.timed, till: this.till, asked: this.asked };
+        if (apart) all.set(scene, now);
+        Object.assign(this, { k, site, birth, delay, timed, till, asked });
       }
-      return v;
+      // What a picture says about its time also holds for what it is used in. Other values are compared (see memory).
+      if (drawn && now.timed) (this.timed = true), (this.till = min(this.till, now.till));
+      if (now.asked) this.asked = true;
+      return now.v;
     };
     value.lazy = true;
     return value;
@@ -1852,7 +1864,7 @@ export const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[
 // stretches it.
 // whole: as it will be when everything in it has appeared, which is how a picture is measured
 // open: what a camera sees stays a mark of its own, which can turn into what another camera sees
-export const PLAIN = { open: false, ink: null, fill: null, thick: 1, outline: false, dash: false, glow: false, bold: false, font: null, letter: 0, spaced: 0, leading: 0, align: null, pen: 0, tip: null, tube: false, z: 0, graph: undefined, on: null, whole: false, asks: false, space: null, orbit: null };
+export const PLAIN = { open: false, ink: null, fill: null, thick: 1, outline: false, dash: false, glow: false, bold: false, font: null, letter: 0, spaced: 0, leading: 0, align: null, pen: 0, tip: null, tube: false, z: 0, graph: undefined, on: null, whole: false, space: null, orbit: null };
 
 const unitTail = (u) => (u === "°" || u === "%" ? u : " " + u);
 // Round numbers between two ends, in the unit that is printed.
@@ -2077,25 +2089,30 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   const from = out.level ?? 0,
     by = ruling();
   // What moves is most often in another place, so that is compared first.
-  let note = notes.find((x) => x.from === from && x.by === by && unchanged(x.m, m) && unchanged(x.st.space, st.space) && x.st.fill === st.fill && unchanged(x.st, st));
+  let note = notes.find((x) => x.from === from && x.by === by && (x.asking ?? asking) === asking && unchanged(x.m, m) && unchanged(x.st.space, st.space) && x.st.fill === st.fill && unchanged(x.st, st));
   if (!note) {
-    notes.unshift({ from, by, m, st, marks: null, turn: 0 });
+    notes.unshift({ from, by, m, st, asking: null, marks: null, turn: 0 });
     notes.length = min(notes.length, 4);
     return layOut(pic, m, st, out);
   }
   if (!note.marks) {
-    const marks = [];
+    const marks = [],
+      was = asked;
     marks.level = out.level;
     storing++;
+    asked = false;
     try {
       layOut(pic, m, st, marks);
+      note.asking = asked ? asking : null;
     } finally {
       storing--;
+      asked ||= was;
     }
     note.marks = marks;
   }
+  asked ||= note.asking !== null;
   const { marks } = note,
-    again = storing || note.turn === turn,
+    again = storing || (note.turn >= began && !before.some(([from, to]) => from <= note.turn && note.turn <= to)),
     start = out.length;
   note.turn = turn;
   for (let i = 0; i < marks.length; i++) out.push(again ? copied(marks[i]) : marks[i]);
@@ -2116,12 +2133,40 @@ const worn = (pic, st) => ({
 // are stored when the same ones are needed for the second time, because most of what moves is in a new place in each frame.
 // The same objects come back in each frame, and the stage sees at once that nothing has changed. So nothing may write to a
 // mark that flatten has returned. Marks are also known by what object they are, so a picture that is used twice in a frame, or
-// inside of another one that is stored, gets copies of them.
+// inside of another one that is stored, gets copies of them. Only when one picture turns into another, both have the same ones,
+// and what hasn't changed between them is found at once (see shared).
 const layouts = new WeakMap(),
   keeping = (pic) => (pic.m && !layouts.has(pic) && layouts.set(pic, []), pic);
 let storing = 0, // how many pictures are being stored
-  turn = 0; // the number of the frame
-export const nextTurn = () => void turn++;
+  turn = 0, // a number that goes up with each frame, and with each of two pictures that turn into each other
+  began = 0, // what it was when the frame began
+  before = [], // what it was for the first of these two, [from, to], while the second one is drawn
+  asking = false, // whether they are drawn now,
+  asked = false; // and whether a mark had something to say that only matters then
+export const nextTurn = () => void (began = ++turn);
+// Draws two pictures, one of which turns into the other.
+function drawBoth(one, two) {
+  const was = asking,
+    from = ++turn;
+  asking = true;
+  try {
+    const a = one();
+    before.push([from, turn++]);
+    try {
+      return [a, two()];
+    } finally {
+      before.pop();
+    }
+  } finally {
+    asking = was;
+  }
+}
+// Marks of a picture that comes or goes in a way of its own say so, if one picture turns into another.
+function owned(marks, { own, gone }) {
+  if (!own && !gone) return marks;
+  asked = true;
+  return asking ? marks.map((x) => ({ ...x, ...(own && { own: true }), ...(gone && { gone: true }) })) : marks;
+}
 // What throws a shadow stays the same, because the outlines of its shadow are kept as well (see space.js).
 export const copied = (x) => (x.of && !x.cast ? { ...x, of: x.of.map(copied) } : x.over ? { ...x, over: x.over.map(copied) } : { ...x });
 function layOut(pic, m, st, out) {
@@ -2228,14 +2273,11 @@ function layOut(pic, m, st, out) {
           moves = !st.whole && pic.page && pic.a !== pic.whole;
         flatten(st.whole && pic.whole ? pic.whole : pic.a, m, moves ? { ...st, page: pic.page } : st, out);
         if (moves) sheeted(out, from, pic.page);
-        if (st.asks && !st.whole && (pic.own || pic.gone)) for (let i = from; i < out.length; i++) out[i] = { ...out[i], ...(pic.own && { own: true }), ...(pic.gone && { gone: true }) };
+        if (!st.whole && (pic.own || pic.gone)) out.push(...owned(out.splice(from), pic));
         return out;
       }
       if (pic.t <= 0) return pic.hears ? add(flatten(pic.a, m, st).filter(isSound), out) : out;
-      if (pic.goes) {
-        const all = veil(flatten(pic.a, m, st), pic.t);
-        return add(pic.gone && st.asks ? all.map((x) => ({ ...x, gone: true })) : all, out);
-      }
+      if (pic.goes) return add(owned(veil(flatten(pic.a, m, st), pic.t), pic), out);
       const sized = flatten(pic.a, m, { ...st, whole: true }),
         all = sized.length ? sized : flatten(pic.a, m, st), // what is loose has no size
         c = bounds(all) || [0, 0, 0, 0],
@@ -2243,7 +2285,7 @@ function layOut(pic, m, st, out) {
         left = (1 - pic.t) ** 3;
       if (st.space) {
         const now = arriving(flatten(pic.a, m, st), pic.way, pic.way === "pop" ? grown(pic.t) : pic.way === "land" ? pic.t ** 2 : 1 - left, pic.far && pic.far * scaleOf(m));
-        return add(comingIn(pic.own && st.asks ? now.map((x) => ({ ...x, own: true })) : now, min(1, ({ grow: 6, pop: 4, land: 4, wipe: 1 }[pic.way] ?? 1.8) * pic.t)), out);
+        return add(comingIn(owned(now, pic), min(1, ({ grow: 6, pop: 4, land: 4, wipe: 1 }[pic.way] ?? 1.8) * pic.t)), out);
       }
       if (pic.way) {
         const [w, h] = [c[2] - c[0], c[3] - c[1]];
@@ -2269,7 +2311,7 @@ function layOut(pic, m, st, out) {
         text = words.length && words.every((x) => x.m === "text" && x.set),
         by = still ? ID : text ? [1, 0, 0, 1, 0, -0.35 * left * words[0].size] : ((k) => [k, 0, 0, k, ((1 - k) * (c[0] + c[2])) / 2, ((1 - k) * (c[1] + c[3])) / 2])(1 - 0.16 * (1 - grown(pic.t)));
       const all1 = comingIn(flatten(pic.a, mul(by, m), st), min(1, 1.15 * (1 - left)));
-      return add(pic.own && st.asks ? all1.map((x) => ({ ...x, own: true })) : all1, out);
+      return add(owned(all1, pic), out);
     }
     case "draw": {
       if (st.whole) return flatten(pic.a, m, st, out);
@@ -2832,17 +2874,18 @@ class Note {
   constructor(R, at, uses, by, old) {
     Object.assign(this, { R, at, uses, by, old, since: R?.reads });
     if (!R) return;
-    // What this picture says about its time and how long it takes to leave is noted here, and then told to the one around it.
-    this.around = { timed: R.timed, till: R.till, going: R.going };
-    Object.assign(R, { timed: false, till: Infinity, going: 0 });
+    // What this picture says about its time, how long it takes to leave, and whether it asks for the color of the paper is noted
+    // here, and then told to the one around it.
+    this.around = { timed: R.timed, till: R.till, going: R.going, asked: R.asked };
+    Object.assign(R, { timed: false, till: Infinity, going: 0, asked: false });
   }
   keep(made) {
     const { R, around, old } = this;
     if (!R) return made;
     this.made = old && identical(made, old, [R.theme.ink, R.theme.paper]) ? keeping(old) : made;
     this.old = null;
-    const { timed, till, going, clock } = R;
-    Object.assign(this, { timed, till, going, from: clock, moment: timed && R.moment() });
+    const { timed, till, going, asked, clock } = R;
+    Object.assign(this, { timed, till, going, asked, from: clock, moment: timed && R.moment() });
     Object.assign(R, around);
     this.tell();
     this.uses = this.uses.map((x) => (typeof x !== "function" || !x.lazy ? x : x.read > this.since ? x() : UNUSED));
@@ -2850,9 +2893,10 @@ class Note {
     return this.made;
   }
   tell() {
-    const { R, timed, till, going } = this;
+    const { R, timed, till, going, asked } = this;
     if (timed) (R.timed = true), (R.till = min(R.till, till));
     if (going) R.going = max(R.going ?? 0, going);
+    if (asked) R.asked = true;
   }
   // Whether it is still the same, as far as it goes by the clock
   lasts() {
@@ -2906,7 +2950,7 @@ const unchanged = (a, b, deep = 6) => {
     for (let i = 0; i < a.length; i++) if (!unchanged(a[i], b[i], deep - 1)) return false;
     return true;
   }
-  if (a.m || b.m) return false;
+  if (typeof (a.m ?? b.m) === "string") return false;
   let more = 0;
   for (const k in a) {
     if (!unchanged(a[k], b[k], deep - 1)) return false;
@@ -3569,10 +3613,15 @@ const family = (x) => (x.m === "circle" || (x.m === "path" && x.closed) ? "shape
 const sort = (x) => (x.m === "path" ? `${x.closed}${x.pts.length}` : x.m);
 // What is done with a group besides giving it an opacity
 const drawnAs = (x) => x.m + ["clip", "stencil", "blur", "shutter", "mask", "paper", "lift", "cast"].filter((p) => x[p]);
+// The marks that are in both of two pictures, because the program keeps what hasn't changed, and the place of each one in A
+function shared(A, B) {
+  const places = new Map(A.map((a, i) => [a, i]));
+  return new Map(B.filter((b) => places.has(b) && !b.gone).map((b) => [b, places.get(b)]));
+}
 // A group with an opacity of its own is one layer. If it has that in only one of two pictures, it becomes a layer in the other
 // one as well, so that it gets paler or stronger there and doesn't go and come back. were: which marks of B each one was.
-function evened(A, B) {
-  const faded = (x) => drawnAs(x) === "layer",
+function evened(A, B, same) {
+  const faded = (x) => x.m === "layer" && !same.has(x) && drawnAs(x) === "layer",
     // The names of the marks. If several have the same one, like the items of a loop over equal texts, they are numbered.
     ids = (X) => {
       const counts = new Map(),
@@ -3584,7 +3633,7 @@ function evened(A, B) {
           out.set(x, `${id}|${n}`);
           if (faded(x)) x.of.forEach(add);
         };
-      X.forEach(add);
+      for (const x of X) if (!same.has(x)) add(x);
       return out;
     };
   const group = (X, Y) => {
@@ -3594,9 +3643,9 @@ function evened(A, B) {
       start = new Map();
     for (const y of Y) {
       if (!faded(y) || at.has(ys.get(y))) continue;
-      const same = y.of.map((x) => at.get(ys.get(x))).filter((j) => j !== undefined);
-      if (same.length < 2) continue;
-      const [from, to] = [min(...same), max(...same)],
+      const found = y.of.map((x) => at.get(ys.get(x))).filter((j) => j !== undefined);
+      if (found.length < 2) continue;
+      const [from, to] = [min(...found), max(...found)],
         of = X.slice(from, to + 1);
       if (of.every((x) => INK.has(x.m) && !lit(x) && !x.gone && !x.own)) start.set(from, { ...y, of, alpha: 1, level: seat(of[0].level ?? 0, false) });
     }
@@ -3615,9 +3664,12 @@ function evened(A, B) {
 }
 // Finds the marks of two pictures that are the same thing: [a, b, position of b, whether the same line has drawn both].
 function matched(A, B, film) {
-  const pairs = [];
-  let restA = [...A.keys()],
-    restB = [...B.keys()];
+  const pairs = [],
+    same = film && shared(A, B),
+    known = new Set(same?.values());
+  if (film) for (const [j, b] of B.entries()) if (same.has(b)) pairs.push([b, b, j, true, same.get(b)]);
+  let restA = [...A.keys()].filter((i) => !known.has(i)),
+    restB = [...B.keys()].filter((j) => !same?.has(B[j]));
   // Pairs the marks that have the same name, in order. Those without a name are left out.
   const match = (name, same) => {
     if (!restA.length || !restB.length) return;
@@ -3652,6 +3704,7 @@ function matched(A, B, film) {
   // it looks the same.
   const id = (x) => `${x.i}|${x.k}|${x.w}|${family(x)}`;
   match(id, true);
+  pairs.sort((a, b) => a[4] - b[4]);
   // What has a way of its own to come is new, however much it looks like something else. So is a text that comes word by word.
   const isNew = (j) => B[j].own || B[j].yet || isSound(B[j]),
     own = restB.filter(isNew);
@@ -3698,9 +3751,9 @@ function matched(A, B, film) {
   along([...stay].filter(([, [, n]]) => n > 2).map(([a, [b]]) => [a, b]));
   match((x) => (x.m === "frame" || x.m === "paper" ? x.m : null), true);
   // The box of a text goes where the text goes.
-  const boxes = new Map([A, B].flatMap((X) => X.flatMap((x, i) => (x.m === "plate" ? x.of : x.holds ? X.slice(i + 1, i + 1 + x.holds) : []).map((t) => [t, x]))));
-  if (boxes.size) {
-    const names = new Map(pairs.flatMap(([a, b, j]) => (boxes.has(a) && boxes.has(b) ? [[boxes.get(a), j], [boxes.get(b), j]] : [])));
+  const [boxA, boxB] = [[A, restA], [B, restB]].map(([X, rest]) => new Map(rest.flatMap((i) => (X[i].m === "plate" ? X[i].of : X[i].holds ? X.slice(i + 1, i + 1 + X[i].holds) : []).map((t) => [t, X[i]]))));
+  if (boxA.size && boxB.size) {
+    const names = new Map(pairs.flatMap(([a, b, j]) => (boxA.has(a) && boxB.has(b) ? [[boxA.get(a), j], [boxB.get(b), j]] : [])));
     match((x) => names.get(x), true);
   }
   const done = () => [pairs, [...restA, ...gone], [...restB, ...own]];
@@ -3807,18 +3860,18 @@ function solid(points) {
 // Between two shots of a film: what is in both goes to its new place, what is only in the first one leaves, and then the
 // new things come. A line of the second one with nothing of the first in it comes as a whole.
 function turned(pic, m, st) {
-  st = { ...st, asks: true }; // for what comes or goes by itself
   const { come, go, takes = BLEND } = pic,
     // The marks of a picture, and which of them each line has drawn
     read = (p) => {
       const marks = [];
       return [marks, linesOf(p, pic.takes).map((p) => ({ p, from: marks.length, to: flatten(p, m, st, marks).length }))];
     },
-    [[A, before], [B, after]] = [pic.a, pic.b].map(read),
+    [[A, first], [B, second]] = drawBoth(() => read(pic.a), () => read(pic.b)),
     k = come ? come.k : min(1, max(0, (pic.t * takes - ARRIVE) / max(0.01, takes - ARRIVE)));
   // What is drawn for the lines that have nothing in the other picture. lone: the marks that are only in this one, X. own: what is
   // said about a mark that has a way of its own. were: the numbers that each mark has in these lines, if some are in a group now
   const alone = (X, lines, lone, own, were, draw) => {
+    if (!lone.length) return new Map();
     const free = new Set(were ? lone.flatMap((j) => were[j]) : lone),
       now = were && new Map(were.map((from, j) => [from[0], j])),
       out = new Map();
@@ -3833,8 +3886,8 @@ function turned(pic, m, st) {
     return out;
   };
   return morph(A, B, ease(pic.t), {
-    late: ([, , lone], were) => ({ out: alone(B, after, lone, "own", were, (p, i) => come?.lines?.[i] ?? (come && k > 0 ? p : { m: "enter", a: p, t: k, sheet: pic.sheet })), k }),
-    off: go?.lines ? ([, lone], were) => alone(A, before, lone, "gone", were, (p, i) => ({ m: "enter", a: go.lines[i], t: 1, gone: true })) : null,
+    late: ([, , lone], were) => ({ out: alone(B, second, lone, "own", were, (p, i) => come?.lines?.[i] ?? (come && k > 0 ? p : { m: "enter", a: p, t: k, sheet: pic.sheet })), k }),
+    off: go?.lines ? ([, lone], were) => alone(A, first, lone, "gone", were, (p, i) => ({ m: "enter", a: go.lines[i], t: 1, gone: true })) : null,
     go: go ? go.k : max(0, 1 - pic.t / 0.4),
     atOnce: come?.atOnce,
     strict: come || go,
@@ -3848,12 +3901,12 @@ const linesOf = (pic, scenes) => {
 // The same on their way, by the motion that a film has for them. k: how much of each one is there
 const onItsWay = (pic, { how, soft, takes }, k, scenes) => ({ k: min(1, max(0, k)), atOnce: !takes, lines: how && k > 0 && k < 1 ? linesOf(pic, scenes).map((p) => how(p, soft ? ease(k) : k)) : null });
 export function morph(A, B, t, film) {
-  const stays = (a, b) => alike(a, b) && !a.gone && !b.own && !b.yet && !isSound(b);
+  const stays = (a, b) => !a.gone && (a === b || (alike(a, b) && !b.own && !b.yet && !isSound(b)));
   if (A.length === B.length && A.every((a, i) => stays(a, B[i]))) return t < 0.5 ? A : B;
   // How the marks of the two pictures were numbered before some of them became a group
   let were = null,
     was = null;
-  if (film) ({ A, B, were, was } = evened(A, B));
+  if (film) ({ A, B, were, was } = evened(A, B, shared(A, B)));
   const out = [],
     found = matched(A, B, film),
     [pairs, loneA, loneB] = found;
@@ -3863,11 +3916,10 @@ export function morph(A, B, t, film) {
     lag = 0.42;
   if (pairs.length > 24) {
     const groups = new Map(),
-      spot = (x) => x.p || x.pts?.[0];
-    for (const pair of pairs) {
-      const id = film ? `${pair[1].i}|${pair[1].w}` : family(pair[1]);
-      if (spot(pair[0]) && spot(pair[1])) groups.has(id) ? groups.get(id).push(pair) : groups.set(id, [pair]);
-    }
+      spot = (x) => x.p || x.pts?.[0],
+      line = film ? (x) => (x.i ?? 0) * 2 ** 32 + (x.w >>> 0) : family;
+    for (const [a, b] of pairs) if (a !== b) groups.set(line(b), []); // those in which something changes
+    for (const pair of pairs) if (groups.has(line(pair[1])) && spot(pair[0]) && spot(pair[1])) groups.get(line(pair[1])).push(pair);
     for (const group of groups.values()) {
       const items = new Map();
       for (const [, b] of group) if (!items.has(b.k)) items.set(b.k, items.size);
@@ -3879,7 +3931,7 @@ export function morph(A, B, t, film) {
   const go = film ? film.go : max(0, 1 - 2 * t);
   // In a film, what leaves stays in front of the thing that it was in front of. leaving has the marks for each of these.
   const leaving = new Map();
-  if (go > 0 || (film && A.some((a) => a.gone))) {
+  if (loneA.length && (go > 0 || (film && A.some((a) => a.gone)))) {
     const to = new Map(film && pairs.map((p) => [p[0], p[2]])),
       lone = new Set(loneA),
       off = film?.off?.(found, was);
@@ -3905,6 +3957,7 @@ export function morph(A, B, t, film) {
   };
   leave(-1);
   const move = ([a, b, , same]) => {
+    if (a === b) return void out.push(b);
     if (b.m === "plate") for (const x of b.of) late.set(x, late.get(b)); // a box and the text in it move together
     const r = late.get(b);
     out.push(...lerp(a, b, b.m === "paper" && film?.atOnce ? 1 : r === undefined ? t : ease(min(1, max(0, t * (1 + lag) - r * lag))), same, film));

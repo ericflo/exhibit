@@ -91,6 +91,45 @@ dots(n) = circle(0.1).at(k / 5, 0) for k in 1..n`),
     same = a.filter((m) => b.includes(m));
   assert.deepEqual(same.map((m) => m.p[1]), Array(9).fill(0));
 });
+test("a line of a film is drawn again only while something in it moves", () => {
+  const src = `film {
+  "One two three four five six seven eight nine ten."
+    circle(0.1)
+    circle(0.2).at(1, 0) on "four" by fade
+    dots on "six"
+    circle(size).at(-1, 0)
+}
+dots = { circle(0.1).at(k / 5, 1) for k in 1..5 every 0.1s by pop }
+size = if t > 4s then 0.3 else 0.1
+t = 0s..`;
+  const f = film(src),
+    at = (word, by) => made(src, f.word(word) + by, f.word(word) + by - 0.02);
+  assert.equal(at("two", 0), 0);
+  assert.equal(at("four", 0.2), 1);
+  assert.ok(at("six", 0.3) >= 5);
+  assert.equal(at("ten", 0), 0);
+  assert.equal(made(src, 4.01, 3.99), 1);
+  same(src, [...TIMES, ...["four", "six"].flatMap((w) => [0, 0.02, 0.2, 0.22, 0.6, 1].map((by) => f.word(w) + by)), f.word("four")]);
+});
+test("while a picture turns into another one, what is the same in both keeps its marks", () => {
+  const f = film(`film {
+  "One two three four."
+    wall
+    circle(0.1)
+  "Five six seven eight."
+    wall
+    circle(0.2)
+}
+wall = { square(0.1).at(k / 5, 1) for k in 1..30 }`),
+    looks = [0.02, 0.1, 0.2, 0.3, 0.5, 0.6].map((by) => f.look(f.start(1) + by)),
+    wall = (marks) => marks.filter((m) => m.m === "path");
+  // In the middle of the way, those of the second picture take over.
+  for (const [i, j] of [[1, 2], [2, 3], [4, 5]]) {
+    assert.equal(wall(looks[i]).length, 30);
+    wall(looks[i]).forEach((m, n) => assert.ok(m === wall(looks[j])[n]));
+  }
+  assert.notEqual(wall(looks[3])[0], wall(looks[4])[0]);
+});
 test("what a loop uses can come from a function around it, or from a function that it was given", () => {
   same(`t = 0s..
 u = t / 1s

@@ -506,6 +506,9 @@ export class Compiler {
     if (!parts.length || left(to)) return null;
     if (onPaper) (this.papered ??= new Set()).add(id);
     if (this.stirs([code])) (this.stirring ??= new Set()).add(id);
+    // What moves in a picture starts when the picture comes, so it can't be looked at anywhere else. A picture that it is used
+    // in therefore depends on what this one was made from, and not on its value.
+    if (drawn(v.t)) this.made.set(id, { needs: this.usesOf([code]) });
     return { v: to, code: `const ${id} = R.once(() => {\n${code}\nreturn [${parts.join(", ")}];\n}${drawn(v.t) ? ", true, true" : onPaper ? ", false, true" : ""});` };
   }
   // Whether the value of this code can change although what it uses stays the same, so that something may move in it

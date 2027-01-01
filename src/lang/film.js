@@ -40,8 +40,18 @@ P.x_film = function (n, S) {
       heard = new Set();
     this.dialLogs.push(log, heard);
     try {
-      const T = this.scope(up, S, { out, shot }),
-        pics = nodes.map((x) => ((x) => this.toPic(this.settle(this.ev(x, T), x, T), x, T))(paged(x))),
+      // Each line is only drawn again if something in it has changed or moves.
+      const line = (x) => {
+          const own = { lines: [] },
+            T = this.scope(up, S, { out: own, shot }),
+            v = this.toPic(this.settle(this.ev(x, T), x, T), x, T),
+            code = [...own.lines, `return ${this.js(v)};`],
+            uses = this.usesOf(code);
+          if (uses && !/^return R\.drawAgain\([^()]*\)/.test(code[0])) return { ...v, e: `R.again(${this.memory()}, [${uses.join(", ")}], () => {\n${code.join("\n")}\n})` };
+          out.lines.push(...own.lines);
+          return v;
+        },
+        pics = nodes.map((x) => line(paged(x))),
         t = pics.map((p) => p.t).reduce((a, b, i) => this.layers(a, b, nodes[i])),
         v = this.whole(this.val(t, this.together(pics, nodes, true, leaving), true), nodes[0]),
         code = `() => { ${out.lines.join("\n")}\nreturn ${this.js(v)}; }`,
