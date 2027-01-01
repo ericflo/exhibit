@@ -10,7 +10,7 @@
   {
    "title": "Moscow",
    "from": 0,
-   "to": 32.37,
+   "to": 32.34,
    "still": 27.37,
    "said": [
     [
@@ -29,7 +29,7 @@
     [27.61,"Gemma, with nothing else changed, answered Saint Petersburg."]
    ]
   },
-  {"title":"Turn of Mind","from":32.37,"to":35.04,"still":34.94,"said":[]},
+  {"title":"Turn of Mind","from":32.34,"to":35.04,"still":34.94,"said":[]},
   {
    "title": "A hidden state",
    "from": 35.04,
@@ -255,8 +255,8 @@
   {
    "title": "What is next",
    "from": 267.31,
-   "to": 278.12,
-   "still": 278.02,
+   "to": 278.1,
+   "still": 278,
    "said": [
     [
      267.45,
@@ -264,7 +264,7 @@
     ]
    ]
   },
-  {"title":"The paper","from":278.12,"to":282.68,"still":282.58,"said":[]}
+  {"title":"The paper","from":278.1,"to":282.68,"still":282.58,"said":[]}
  ],
  "claims": [
   {
