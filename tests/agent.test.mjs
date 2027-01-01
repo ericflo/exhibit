@@ -347,6 +347,24 @@ test("a fill that takes long has fewer points while it changes", () => {
     assert.deepEqual(all.at(-1), widths, `${ms} ms for a point`);
   }
 });
+test("a picture that came to rest on a sheet of its own can go before the sheet that it was on", () => {
+  const p = compile(`frame(100, 100)\nt = 0s..\nrect(100, 100).fill(p => if |p| < 10t / 1s then #red else #blue)`),
+    m = new Materials(p, Object.assign(new Soft(), { rate: 1e-6, draw() {} }), (_, w, h) => ({ w, h }), () => {}),
+    at = (t) => {
+      p.R.clock = t;
+      m.next(0);
+      const [mark] = flatten(p.frame()).filter((x) => x.paint);
+      return m.get(mark.paint, { cam: { s: 1, x: 0, y: 0 }, see: [-50, -50, 50, 50], k: 1, theme: { ink: [1, 1, 1], paper: [0, 0, 0] } }).use;
+    },
+    moving = [1, 2, 3].map(at).at(-1),
+    // An image of something that stands still goes on showing the sheet of what moved.
+    still = [3, 3, 3, 3, 3].map((t) => (m.stay([moving]), at(t))).at(-1);
+  assert.deepEqual([moving.found.key, moving.found.sheet.moves, still.found.sheet.moves], [still.found.key, true, false]);
+  for (let i = 0; i < 4; i++) m.next(0), m.stay([moving]);
+  assert.deepEqual([...m.sheets], [moving.found.sheet]);
+  for (let i = 0; i < 4; i++) m.next(0);
+  assert.equal(m.sheets.size, 0);
+});
 test("a picture that grows from frame to frame uses the same memory again", () => {
   const soft = new Soft();
   for (let w = 100; w <= 900; w++) soft.free(soft.texture(w, 100));

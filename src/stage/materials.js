@@ -71,7 +71,7 @@ export class Materials {
   }
   forget(sheet) {
     this.sheets.delete(sheet);
-    for (const key of sheet.keys) if (this.images.get(key).sheet === sheet) this.images.delete(key);
+    for (const key of sheet.keys) if (this.images.get(key)?.sheet === sheet) this.images.delete(key);
   }
   // What changes in each frame has to be computed in each frame. If the GPU needs too long for that, it gets fewer points
   // for as long as it changes.
