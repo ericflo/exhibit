@@ -1127,6 +1127,80 @@ rect(30, 8).at(20, 2).fill(p => mix(#teal, #violet, p.x / 15))`);
   assert.ok(off < 24, `${off} numbers differ by more than 8 of 255`);
   await done(p);
 });
+// Every kind of shape that the shader for crowds draws: lines with corners, closed ones, dashes, lines that run back or cross themselves,
+// discs, circles, balls, shapes with holes, shapes that touch, solids whose faces meet, shapes beyond the edge, and groups that are
+// pale, cut off or soft
+const CROWD = `frame(100, 100)
+paper(#cream)
+for k in 0..20 {
+  path([(0, 0), (3, 0), (1, 3), (3, 3)]).pen(1.1).at(-46 + 4.5k, 42).fade(0.5) #blue
+  rect(3, 3, 1).outline.pen(0.2 + 0.05k).at(-45 + 4.5k, 36.5) #violet
+  path([(0, 0), (3, 0), (0, 0), (0, 3), (3, 3), (0, 0)]).pen(0.9).at(-46 + 4.5k, 29).fade(0.5) #red
+  path([(0, 0), (3, 0), (3, 3)]).pen(0.8).dashed(1.4, 0.9).at(-46 + 4.5k, 23) #navy
+  circle(0.3 + 0.1k).at(-45 + 4.5k, 18) #teal
+  circle(1.6).outline.pen(0.2 + 0.06k).at(-45 + 4.5k, 12) #coral
+  svg("M-2 -2H2V2H-2Z M-1 -1V1H1V-1Z").at(-45 + 4.5k, 6.5).fade(0.2 + 0.04k) #leaf
+  rect(4, 9).spin(20° * k).at(-50, -14).fade(0.9) #gold
+  polygon([(0, 0), (4, 0), (0, 3)]).at(-46 + 4.5k, -45) #navy
+  polygon([(4, 0), (4, 3), (0, 3)]).at(-46 + 4.5k, -45) #navy
+  polygon([(0, 0), (4, 0), (0, 3)]).at(-46 + 4.5k, 46.5).fade(0.7) #black
+  polygon([(4, 0), (4, 3), (0, 3)]).at(-46 + 4.5k, 46.5) #slate
+}
+{ circle(2.4).at(-45 + 4.5k, 0.5) #rose for k in 0..20 }.fade(0.5)
+{ rect(3, 3).at(-45 + 4.5k, -5.5) #plum for k in 0..20 }.blur(0.6)
+band(y) = { rect(1.5, 0.6).at(-39 + 2.5k, y) #navy for k in 0..30 }.clip(rect(80, 0.6).at(0, y))
+band(-9); band(-11.05); band(-13.1)
+{ ball(0.6 + 0.07k).at(-45 + 4.5k, 0, 0) #orange for k in 0..20 }.seen((from: (0, -60, 60), to: (0, 35, 0)))
+{ rect(0.3, 0.3).raised(9).at(-40 + 0.3k, 3 * chance(k), 0) #white for k in 0..250 }.seen((from: (-45, -60, 50), to: (0, 50, 0)))`;
+test("the shader for crowds of shapes is as exact as the canvas", { skip }, async () => {
+  const p = await open("");
+  await p.goto(site.url + "/play/#new");
+  await load(p, CROWD);
+  const r = await p.evaluate(async () => {
+    const S = window.exhibit.stage,
+      { width, height } = S.canvas,
+      N = 6, // Each browser smooths edges in its own way, so squares of so many pixels are compared as a whole.
+      K = 3;
+    // The colors of all squares, with so many pixels in place of one
+    const draw = (crowded, k = 1) => {
+      S.crowded = crowded;
+      S.canvas.width = k * width;
+      S.canvas.height = k * height;
+      S.dpr = k;
+      S.stills.clear();
+      S.paint(0);
+      const x = new OffscreenCanvas(k * width, k * height).getContext("2d");
+      x.drawImage(S.canvas, 0, 0);
+      const { data } = x.getImageData(0, 0, k * width, k * height),
+        out = [];
+      for (let y = 0; y + N <= height; y += N)
+        for (let x = 0; x + N <= width; x += N)
+          for (let c = 0; c < 3; c++) {
+            let sum = 0;
+            for (let j = k * y; j < k * (y + N); j++) for (let i = k * x; i < k * (x + N); i++) sum += data[4 * (j * k * width + i) + c];
+            out.push(sum / (k * N) ** 2);
+          }
+      return out;
+    };
+    S.playing = false;
+    draw(true); // compiles the shaders
+    for (let i = 0; i < 100 && !S.crowds.programs.every((p) => S.crowds.gpu.ready(p)); i++) await new Promise((r) => setTimeout(r, 50));
+    S.crowds.from = 0;
+    const exact = draw(false, K),
+      off = (squares) => squares.map((v, i) => Math.abs(v - exact[i])),
+      [canvas, shader] = [false, true].map((crowded) => off(draw(crowded)));
+    return {
+      shapes: S.crowds.shapes.n / 14,
+      edges: S.crowds.edges.n / 5,
+      parts: S.crowds.parts.n / 14,
+      worse: Math.max(...shader.map((v, i) => v - canvas[i])),
+      mean: [canvas, shader].map((v) => v.reduce((a, b) => a + b) / v.length),
+    };
+  });
+  assert.ok(r.shapes > 400 && r.edges > 400 && r.parts > 100, `the shader drew ${r.shapes} shapes, ${r.edges} edges and ${r.parts} parts of lines`);
+  assert.ok(r.mean[1] <= r.mean[0] && r.worse < 6, `the squares differ by ${r.mean[1].toFixed(2)} of 255 (the canvas: ${r.mean[0].toFixed(2)}), and one by ${r.worse.toFixed(1)} more`);
+  await done(p);
+});
 test("an error while something is drawn costs one frame", { skip }, async () => {
   const p = await open("");
   await p.goto(site.url + "/play/#new");

@@ -39,8 +39,8 @@ export function pace() {
   drop(to.canvas);
   return (known = Math.min(0.006, Math.max(0.0001, (1000 * ms) / (8 * 512 * 512))));
 }
-const chrome = typeof navigator !== "undefined" && navigator.userAgentData?.brands.some((b) => b.brand === "Chromium"),
-  firefox = typeof navigator !== "undefined" && /firefox/i.test(navigator.userAgent);
+const chrome = typeof navigator !== "undefined" && navigator.userAgentData?.brands.some((b) => b.brand === "Chromium");
+export const firefox = typeof navigator !== "undefined" && /firefox/i.test(navigator.userAgent);
 // Clears a canvas for a picture of these marks. Firefox stops using the graphics chip for a canvas when two thirds of what it draws
 // there are new shapes, and everything that moves is a new shape in each frame. A rectangle never is, so there are some for the
 // marks, and they are cleared right away. A solid one would take longer.

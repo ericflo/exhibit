@@ -85,14 +85,16 @@ class Gpu extends Painter {
     if (!p.at.has(name)) p.at.set(name, this.gl.getUniformLocation(p.id, name));
     return p.at.get(name);
   }
-  texture(w, h, { float = false, data = null, linear = true } = {}) {
+  // lone is for a texture with one number for each pixel in place of four.
+  texture(w, h, { float = false, data = null, linear = true, lone = false } = {}) {
     const { gl } = this;
     const tex = gl.createTexture();
     // The textures before this unit are already in use by the shader that is about to run.
     gl.activeTexture(gl.TEXTURE0 + this.unit);
     gl.bindTexture(gl.TEXTURE_2D, tex);
     const full = float && this.full;
-    gl.texImage2D(gl.TEXTURE_2D, 0, full ? gl.RGBA32F : gl.RGBA16F, w, h, 0, gl.RGBA, full || data ? gl.FLOAT : gl.HALF_FLOAT, data);
+    if (lone) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w, h, 0, gl.RED, gl.HALF_FLOAT, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, full ? gl.RGBA32F : gl.RGBA16F, w, h, 0, gl.RGBA, full || data ? gl.FLOAT : gl.HALF_FLOAT, data);
     const filter = linear && (!full || this.linear) ? gl.LINEAR : gl.NEAREST;
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     return { tex, w, h };

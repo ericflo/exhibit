@@ -58,7 +58,7 @@ function thick(edge, to, a, b, deep) {
 const side = (edge) => (edge.side ||= covers(edge.shape.pts, point(edge, (edge.from + edge.to) / 2, 1e-6 * (edge.to - edge.from))) ? 1 : -1);
 
 // The box of an upright rectangle, or null for other shapes
-function boxOf(pts) {
+export function boxOf(pts) {
   if (pts.length !== 4) return null;
   const [a, b, c, d] = pts,
     same = (p, q, i) => Math.abs(p[i] - q[i]) < 1e-9;

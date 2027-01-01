@@ -3,6 +3,7 @@
 import { asFault, compile } from "../lang/program.js";
 import { apart } from "../lang/flows.js";
 import { bounds, flatten, moved, mul, standing, undo } from "../lang/run.js";
+import { Crowds, enough } from "./crowds.js";
 import { Camera, crowd, drawMarks, drawPaper, extentOf, joinsOf, layers, lightOf, pick, placed, staged } from "./draw.js";
 import { gpu, hasChip } from "./gl.js";
 import { drawn } from "./looks.js";
@@ -11,7 +12,7 @@ import { Needs } from "./needs.js";
 import { Photos, photoAt } from "./photos.js";
 import { Painting } from "./painter.js";
 import { paintSource } from "./shaders.js";
-import { Sheets, drop, wipe } from "./sheets.js";
+import { Sheets, drop, firefox, wipe } from "./sheets.js";
 import { Shutters } from "./shutter.js";
 import { Stills } from "./stills.js";
 import { ask } from "../lang/ask.js";
@@ -77,8 +78,23 @@ if (typeof document !== "undefined")
     meet();
     for (const s of live) s.ruled();
   });
+// Turns what WebGL has drawn on its canvas from into an image, which can have room to the right and below. old is an image that isn't
+// needed any more.
+function copied(from, w, h, old) {
+  const c = old ?? document.createElement("canvas");
+  // Firefox keeps canvases with fewer than 128 × 128 pixels in ordinary memory, and to copy something from the GPU to one of
+  // them takes it 25 ms. With a size in steps of 64, a canvas also has room for the next picture of something that grows.
+  if (!old) (c.width = 64 * Math.ceil(w / 64)), (c.height = Math.max(64 * Math.ceil(h / 64), Math.ceil(16384 / c.width)));
+  const to = c.getContext("2d");
+  to.globalCompositeOperation = "copy";
+  to.drawImage(from, 0, from.height - h, w, h, 0, 0, w, h);
+  return c;
+}
 // The canvases for layers are shared by all pictures of the page, because they are drawn one after the other.
 const sheets = new Sheets();
+// The same is true for rows of many small shapes.
+let crowds = null,
+  draws = 0;
 const eyes = typeof IntersectionObserver === "function" && new IntersectionObserver((list) => list.forEach((e) => e.target.__stage?.see(e.isIntersecting)), { rootMargin: "80px" });
 
 export class Stage {
@@ -200,7 +216,9 @@ export class Stage {
   // Drivers compile shaders in the background, so those that a film begins with can start while the program computes its
   // constants.
   hurry(made) {
-    if (made && hasChip()) for (const [from, , id] of made.needs) if (from < 3 && made.shaders[id]?.skin) gpu().link(paintSource(made.shaders[id]));
+    if (!made || !hasChip()) return;
+    for (const [from, , id] of made.needs) if (from < 3 && made.shaders[id]?.skin) gpu().link(paintSource(made.shaders[id]));
+    if (firefox && !gpu().slow) crowds ??= new Crowds(gpu(), copied);
   }
   get R() {
     return this.program?.R;
@@ -421,7 +439,7 @@ export class Stage {
       else cam.set((view[0] + view[2]) / 2, (view[1] + view[3]) / 2, cam.s * Math.max(w / a, h / b), w, h);
       if (gpuMark) marks = marks.map((m) => (m === gpuMark ? this.framed(m, at) : m));
     } else cam.fit(this.box, w, h, gpuMark ? 0 : this.pad * Math.min(w, h));
-    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, close: (this.close ?? 0) / this.dpr, tone: (ctx, ...of) => this.tone(ctx, of), tones: (all) => this.tones(all), sheets, shutters: this.shutters, at, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
+    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, close: (this.close ?? 0) / this.dpr, tone: (ctx, ...of) => this.tone(ctx, of), tones: (all) => this.tones(all), crowds: (this.crowded ?? (firefox && hasChip() && !gpu().slow)) && ((...a) => this.rows(...a)), sheets, shutters: this.shutters, at, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
   }
   // The color of a mark that is computed for each point, as a pattern for the canvas. The camera is that of the stage, unless the mark
   // belongs to a picture that a shader reads. k is the number of pixels for each of its units, and see is what it sees.
@@ -447,18 +465,16 @@ export class Stage {
   }
   // The materials of the program
   stuff() {
-    this.materials ??= new Materials(this.program, gpu(), (from, w, h, old) => {
-      const c = old ?? document.createElement("canvas");
-      // Firefox keeps canvases with fewer than 128 × 128 pixels in ordinary memory, and to copy something from the GPU to one of
-      // them takes it 25 ms. With a size in steps of 64, a canvas also has room for the next picture of something that grows.
-      if (!old) (c.width = 64 * Math.ceil(w / 64)), (c.height = Math.max(64 * Math.ceil(h / 64), Math.ceil(16384 / c.width)));
-      const to = c.getContext("2d");
-      to.globalCompositeOperation = "copy";
-      to.drawImage(from, 0, from.height - h, w, h, 0, 0, w, h);
-      return c;
-    }, (pic, density) => this.reads(pic, density), drop, !!this.needs);
+    this.materials ??= new Materials(this.program, gpu(), copied, (pic, density) => this.reads(pic, density), drop, !!this.needs);
     this.materials.eager = !!this.eager;
     return this.materials;
+  }
+  // Draws rows of many small shapes at once (see crowds.js). Only Firefox needs so long for each of them that this is worth it, and
+  // Chromium smooths their edges better where thin ones lie side by side.
+  rows(lists, ctx, more) {
+    if (!enough(lists)) return [];
+    this.crowds = crowds ??= new Crowds(gpu(), copied);
+    return crowds.draw(lists, ctx.getTransform(), { ...more, size: this.canvas.width * this.canvas.height });
   }
   // The widths of texts have changed.
   ruled() {
@@ -624,6 +640,8 @@ export class Stage {
   draw(lists, how, { paper, at, gpuMark, dt, rest }) {
     const { w, h, dpr, cam, canvas, screen, stills } = this;
     this.materials?.next(12 * canvas.width * canvas.height, rest);
+    crowds?.next();
+    if ((this.materials || crowds) && !(++draws % 60)) gpu().trim();
     screen.setTransform(dpr, 0, 0, dpr, 0, 0);
     const area = (mark) => ((box) => box && sheets.area(screen, box, null, 0))(extentOf([mark], cam, { ...how, shutters: null })),
       shown = lists.map(({ ink, light }, i) => {

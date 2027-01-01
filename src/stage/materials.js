@@ -55,7 +55,6 @@ export class Materials {
     this.pace();
     this.tidy(spare);
     if (this.frame % 60) return;
-    this.painter.trim?.();
     for (const [id, x] of this.places) if (x.at < this.frame - 1) this.places.delete(id);
     for (const [id, x] of this.scales) if (x.at < this.frame - KEEP) this.scales.delete(id);
   }
@@ -229,7 +228,7 @@ export class Materials {
 }
 // Puts pictures next to each other in rows, the highest ones first. Each has an edge around it. Returns sheets that have a size and
 // their pictures, each with its place from the left and from the top.
-function inRows(pictures, edge) {
+export function inRows(pictures, edge) {
   const sheets = [],
     wide = Math.max(Math.ceil(Math.sqrt(pictures.reduce((sum, { w, h }) => sum + (w + GAP) * (h + GAP), 0))), ...pictures.map((p) => p.w)) + 2 * edge;
   let sheet, x, y, tall;

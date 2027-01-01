@@ -443,3 +443,119 @@ void main() {
   float d = length(vec2(q.x - clamp(q.x, 0., e.x), q.y));
   o = vec4(c.rgb * c.a * clamp(e.y + .5 - d, 0., 1.), 1.);
 }`;
+
+// Rows of small shapes (see crowds.js). First, the edges of shapes are added up. Each pixel gets the part of it that is to the right
+// of an edge that goes down, and what is to the right of one that goes up is taken away again.
+export const EDGE_VERT = `#version 300 es
+precision highp float;
+layout(location = 0) in vec4 aEdge;
+layout(location = 1) in float aEnd;
+uniform vec2 uSize;
+flat out vec4 e;
+void main() {
+  e = aEdge;
+  vec2 low = floor(min(e.xy, e.zw)), high = vec2(aEnd, ceil(max(e.y, e.w)));
+  gl_Position = vec4(mix(low, high, vec2(gl_VertexID & 1, gl_VertexID >> 1)) / uSize * 2. - 1., 0., 1.);
+}`;
+export const EDGE_FRAG = `#version 300 es
+precision highp float;
+flat in vec4 e;
+out vec4 o;
+float sum(float x) { return x <= 0. ? 0. : x >= 1. ? x - .5 : .5 * x * x; }
+void main() {
+  vec2 p = gl_FragCoord.xy + .5;
+  float low = min(e.y, e.w), high = max(e.y, e.w), k = (e.z - e.x) / (e.w - e.y),
+    a = clamp(p.y - 1., low, high), b = clamp(p.y, low, high),
+    u = p.x - e.x - (a - e.y) * k, v = p.x - e.x - (b - e.y) * k,
+    part = min(u, v) >= 1. ? 1. : max(u, v) <= 0. ? 0. : abs(u - v) < 1e-3 ? clamp(.5 * (u + v), 0., 1.) : (sum(u) - sum(v)) / (u - v);
+  o = vec4((b - a) * part * sign(e.w - e.y));
+}`;
+// Then there is a rectangle for each shape, for each disc and for each part of a line. The colors of a ball are the gradients that
+// glossy has (see draw.js).
+export const CROWD_VERT = `#version 300 es
+precision highp float;
+layout(location = 0) in vec4 aAt;
+layout(location = 1) in vec4 aMore;
+layout(location = 2) in vec4 aInk;
+layout(location = 3) in vec2 aKind;
+uniform vec2 uSize, uShift;
+flat out vec4 at, more, ink;
+flat out vec2 kind;
+void main() {
+  at = aAt;
+  more = aMore;
+  ink = aInk;
+  kind = aKind;
+  vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1), d = at.zw - at.xy;
+  float l = length(d), far = kind.y + 1.;
+  d = l > 0. ? d / l : vec2(1., 0.);
+  vec2 p = kind.x == 0. ? mix(at.xy, at.zw, c)
+    : kind.x < 4. ? at.xy + (2. * c - 1.) * (at.z + far)
+    : at.xy + d * mix(-far, l + far, c.x) + vec2(-d.y, d.x) * (2. * c.y - 1.) * far;
+  p = (p + uShift) / uSize;
+  gl_Position = vec4(2. * p.x - 1., 1. - 2. * p.y, 0., 1.);
+}`;
+export const CROWD_FRAG = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform vec2 uSize, uShift;
+uniform sampler2D uEdges;
+flat in vec4 at, more, ink;
+flat in vec2 kind;
+out vec4 o;
+// How much of a pixel at x is between a and b
+float between(float x, float a, float b) { return max(0., min(x + .5, b) - max(x - .5, a)); }
+// A disc whose pixels add up to its area, also if it is smaller than one of them
+float disc(float d, float r) { return r > .57735 ? clamp(sqrt(r * r - 1. / 12.) + .5 - d, 0., 1.) : 3. * r * r * max(0., 1. - d); }
+vec4 over(vec4 a, vec4 b) { return b + a * (1. - b.a); }
+float bright(float k) { return sqrt(.25 + .8 * max(0., k + .05)); }
+// How far a place of the ball, at which it mirrors the window, is from the middle of that
+float pane(vec2 u, vec3 light) {
+  vec3 n = vec3(u.x, -u.y, sqrt(max(0., 1. - dot(u, u)))), way = 2. * n.z * n - vec3(0., 0., 1.),
+    p = vec3(light.z, 0., -light.x);
+  p = length(p) > 1e-6 ? normalize(p) : vec3(1., 0., 0.);
+  float far = dot(way, light);
+  return far > .1 ? max(abs(dot(way, p)), abs(dot(way, cross(light, p)))) / far : 9.;
+}
+vec4 ball(vec2 u, float r, vec3 light, float white) {
+  float lean = length(light.xy), side = light.z < 0. ? -1. : 1., most = light.z < 0. ? .5 : 1.02, l = length(u);
+  vec2 way = lean > 1e-6 ? vec2(light.x, -light.y) / lean : vec2(0., -1.);
+  // The steps of the two gradients
+  float a = clamp(.5 + .5 * dot(u, way), 0., 1.) * 5., i = min(floor(a), 4.);
+  vec3 rim = mix(min(vec3(1.), ink.rgb * bright(lean * (.4 * i - 1.))), min(vec3(1.), ink.rgb * bright(lean * (.4 * i - .6))), a - i);
+  vec2 f = side * min(lean, .999) * way, q = u - f;
+  float g = dot(f, q), b = clamp((g + sqrt(max(0., g * g + (1. - dot(f, f)) * dot(q, q)))) / (1. - dot(f, f)), 0., 1.) * 5., j = min(floor(b), 4.), s[2];
+  for (int n = 0; n < 2; n++) {
+    float k = (j + float(n)) / 5., x = side * (lean * (1. - k) - k), low = bright(lean * x);
+    s[n] = most == low ? 1. : clamp((bright(lean * x + light.z * sqrt(max(0., 1. - x * x))) - low) / (most - low), 0., 1.);
+  }
+  vec4 c = over(vec4(rim, 1.) * ink.a, vec4(min(vec3(1.), ink.rgb * most), 1.) * ink.a * mix(s[0], s[1], b - j));
+  if (r < 2.) return c;
+  c = over(c, vec4(white * (l < .9 ? .15 * max(0., l - .8) : l < .96 ? mix(.015, .05, (l - .9) / .06) : mix(.05, .16, min(1., (l - .96) / .04)))));
+  // The edge of the window is smooth over one pixel.
+  float m = pane(u, light), w = length(vec2(pane(u + vec2(.5 / r, 0.), light) - pane(u - vec2(.5 / r, 0.), light), pane(u + vec2(0., .5 / r), light) - pane(u - vec2(0., .5 / r), light)));
+  return m < 1. ? over(c, vec4(white * .8 * clamp(.5 + (.3 - m) / max(w, 1e-5), 0., 1.))) : c;
+}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y) - uShift, q = p - at.xy;
+  int what = int(kind.x);
+  vec4 c = vec4(ink.rgb, 1.) * ink.a;
+  float k;
+  if (what == 0) k = min(1., abs(texelFetch(uEdges, ivec2(floor(p) + more.xy), 0).r));
+  else if (what == 1) k = kind.y > 0. ? between(length(q) - at.z, -kind.y, kind.y) : disc(length(q), at.z);
+  else if (what == 2) k = disc(length(q), at.z), c = ball(q / max(at.z, .01) * min(1., at.z / max(length(q), 1e-6)), at.z, more.xyz, more.w);
+  else {
+    const vec2 J = vec2(${JOINT});
+    if (what > 7) { if (any(lessThan(p, more.xy)) || any(greaterThan(p, more.zw))) discard; }
+    else if (dot(q + J, more.xy) < 0. || (more.zw != vec2(0.) && dot(p - at.zw + J, more.zw) >= 0.)) discard;
+    vec2 d = at.zw - at.xy;
+    float l = length(d);
+    d = l > 0. ? d / l : vec2(1., 0.);
+    bool a = (what & 1) > 0, b = (what & 2) > 0;
+    float x = dot(q, d), on = x - clamp(x, a ? min(x, 0.) : 0., b ? max(x, l) : l);
+    k = between(length(vec2(on, dot(q, vec2(-d.y, d.x)))), -kind.y, kind.y) * between(x, a ? 0. : -1e6, b ? l : 1e6);
+  }
+  if (k <= 0.) discard;
+  o = c * k;
+}`;

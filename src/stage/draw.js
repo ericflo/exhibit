@@ -3,7 +3,7 @@
 import { around, bounds, corners, covers, cutoff, flatten, framing, leaves, loops, moved, mul, pathOf, rounded, undo, veil } from "../lang/run.js";
 import { bright, css, inkOf, mixc, shade } from "../lang/color.js";
 import { blanks, dressOf, fontOf, halfBox, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
-import { touching } from "./touch.js";
+import { boxOf, touching } from "./touch.js";
 
 export class Camera {
   constructor() {
@@ -249,6 +249,13 @@ export function joinsOf(marks, cam, how, whole = places(cam, how).wholes(marks)[
     opaque = (m) => !m.paint && !m.glow && m.alpha > 0.999 && !(inkOf(m.ink, how.theme)[3] < 0.999);
   return touching(marks, { s: s * (how.dpr ?? 1), area: how.at && inUnits(how.at), opaque, apart: whole });
 }
+// How wide a line is on the canvas, and how large a dot. s is the scale of the camera, and hot is more than 1 under the pointer.
+export function widthOn(m, s, unit, hot = 1) {
+  if (m.pen) return Math.max(0.3, m.pen * s * hot);
+  const [least, thin] = m.m === "path" ? [0.35, 0.08] : [0.5, 0.12];
+  return Math.max(least, unit * 0.0062 * hot * Math.max(thin, m.thick));
+}
+export const dotOn = (m, unit, small, hot = 1) => Math.max(0.6, unit * 0.0125 * Math.max(0.12, m.thick)) * small * hot;
 // Draws marks on a canvas.
 //   frame   the size of the picture, if labels should stay inside it
 //   boxes   a list that gets the position of each label, and the scene that it is in while one scene changes into the next
@@ -257,6 +264,7 @@ export function joinsOf(marks, cam, how, whole = places(cam, how).wholes(marks)[
 //   sheets  gives a canvas for marks that are drawn as one picture
 //   shutters  has the film for each open shutter (see shutter.js), and at is the part of the canvas that they are for
 //   close   how far a line may pass from a point that it leaves out
+//   crowds  draws rows of small shapes at once (see crowds.js)
 export function drawMarks(ctx, marks, cam, how) {
   const { theme, unit, hot, snug, frame, boxes, tone, sheets, small = crowd(marks) } = how;
   ctx.lineCap = "round";
@@ -285,7 +293,7 @@ export function drawMarks(ctx, marks, cam, how) {
     // A film is as large as the picture.
     full = how.shutters && (([x, y, w, h]) => [x, y, x + w, y + h])(how.at);
   const fill = (c, m, more) => {
-    drawMarks(c, m.of, cam, { ...how, small, ...more, theme: known(m), beyond: beyond(m), joins: undefined });
+    drawMarks(c, m.of, cam, { ...how, small, joins: undefined, ...more, theme: known(m), beyond: beyond(m) });
     for (const by of cutters(m)) sheets.cut(c, more.ready ? more.ready.get(by) : (c) => drawMarks(c, by.of, cam, { ...how, small, joins: undefined }));
   };
   // What a group is cut out with: its stencil, its outline if it has a shadow, which is the shadow of what is left, and its mask
@@ -328,9 +336,21 @@ export function drawMarks(ctx, marks, cam, how) {
     ask(marks, theme, how.beyond ?? 0);
     for (const { m } of found.flat()) ask(m.of, known(m), beyond(m));
     how.tones?.(all);
-    const ready = new Map(found.flat().map((g) => [g.m, g]));
+    const ready = new Map(found.flat().map((g) => [g.m, g])),
+      lists = [],
+      // The rectangle by which a group is cut off, if it is one
+      cutBy = (m, joins) => (m.clip?.length === 1 ? boxOf(joins?.get(m)?.pts ?? m.clip[0]) : null),
+      list = (marks, theme, within, joins, clip = null) => {
+        lists.push({ marks, theme, within, joins, clip });
+        for (const m of marks) if (m.m === "layer" && m.alpha > 0.002 && !whole(m)) list(m.of, known(m, theme), within, joins, m.clip ? cutBy(m, joins) : clip);
+      };
+    if (how.crowds && !boxes) {
+      list(marks, theme, [0, 0, ctx.canvas.width, ctx.canvas.height], joins);
+      for (const g of found.flat()) list(g.m.of, known(g.m), g.at, (g.joins = joinsOf(g.m.of, cam, { ...how, theme: known(g.m) })), cutBy(g.m));
+      for (const row of how.crowds(lists, ctx, { cam, unit, close: how.close ?? 0, small, hot })) ready.set(row.first, row);
+    }
     for (let i = found.length; i-- > 0; ) {
-      sheets.lay(i, ctx, found[i], (c, g) => fill(c, g.m, { ready, boxes: boxes && g.boxes }));
+      sheets.lay(i, ctx, found[i], (c, g) => fill(c, g.m, { ready, joins: g.joins, boxes: boxes && g.boxes }));
       for (const g of found[i]) if (open(g.m)) sheets.expose(page, g, ...how.shutters.expose(g.m));
     }
     return ready;
@@ -370,7 +390,14 @@ export function drawMarks(ctx, marks, cam, how) {
     }
     ctx.restore();
   };
-  for (const m of marks) {
+  for (let i = 0; i < marks.length; i++) {
+    const m = marks[i],
+      row = m.m !== "layer" && ready?.get(m);
+    if (row) {
+      if (row.on) sheets.put(ctx, row, { alpha: 1 });
+      i += row.n - 1;
+      continue;
+    }
     if (m.alpha <= 0.002) continue;
     if (m.m === "gpu" || m.m === "frame" || m.m === "paper" || m.m === "spot") continue;
     if (m.m === "layer") {
@@ -400,8 +427,7 @@ export function drawMarks(ctx, marks, cam, how) {
       for (const [x, y] of [[0, 1], [2, 1], [2, 3], [0, 3]]) ctx.lineTo(upto[x], upto[y]);
       ctx.clip();
     }
-    const w = unit * 0.0062 * (on ? 1.6 : 1),
-      pen = m.pen ? Math.max(0.3, m.pen * s * (on ? 1.6 : 1)) : 0;
+    const width = widthOn(m, s, unit, on ? 1.6 : 1);
     // Strokes the lines on the canvas. all gives them, and they can be closed. In some cases the dashes of a line are drawn one by one.
     const line = (width, all, closed) => {
       const [on, off, from = 0] = m.dash?.length ? m.dash.slice(0, 3).map((d) => d * s) : m.dash ? [width * 0.1, width * 3.2] : [],
@@ -420,24 +446,23 @@ export function drawMarks(ctx, marks, cam, how) {
     if (boxes && m.fill && (!m.paint || how.dense?.(m.paint)) && !m.cuts && !m.glow && m.alpha * (ink[3] ?? 1) > 0.95) cover(boxes, (m.pts ?? rounded(m.p[0] - m.r, m.p[1] - m.r, m.p[0] + m.r, m.p[1] + m.r, m.r)).map(spot));
     if (m.m === "dot") {
       ctx.fillStyle = color;
-      const r = Math.max(0.6, unit * 0.0125 * Math.max(0.12, m.thick)) * small * (on ? 1.5 : 1);
       ctx.beginPath();
-      ctx.arc(px(m.p[0]), py(m.p[1]), r, 0, 7);
+      ctx.arc(px(m.p[0]), py(m.p[1]), dotOn(m, unit, small, on ? 1.5 : 1), 0, 7);
       ctx.fill();
     } else if (m.m === "circle") {
       const plain = !m.light || pattern;
       if (plain) ctx.beginPath(), ctx.arc(px(m.p[0]), py(m.p[1]), Math.max(0, m.r * s), 0, 7);
-      if (!m.fill) line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)), () => [ring(spot(m.p), Math.max(0, m.r * s))]);
+      if (!m.fill) line(width, () => [ring(spot(m.p), Math.max(0, m.r * s))]);
       else if (plain) (ctx.fillStyle = color), ctx.fill();
       if (m.light && (!pattern || m.paint.ball === 1)) glossy(ctx, px(m.p[0]), py(m.p[1]), m.r * s, m.light, ink, m.alpha, !!pattern);
-    } else if (m.m === "path") path(ctx, m, ink, color, cam, px, py, pen || Math.max(0.35, w * Math.max(0.08, m.thick)), line, pen ? 5 * pen : unit * 0.03, how.close ?? 0, joins?.get(m));
+    } else if (m.m === "path") path(ctx, m, ink, color, cam, px, py, width, line, m.pen ? 5 * width : unit * 0.03, how.close ?? 0, joins?.get(m));
     else if (m.m === "plate") {
       const r = edges(m);
       if (r) {
         ctx.beginPath();
         rounded(...r).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
         ctx.closePath();
-        if (m.line) line(pen || Math.max(0.5, w * Math.max(0.12, m.thick)), () => [rounded(...r)], true);
+        if (m.line) line(width, () => [rounded(...r)], true);
         else (ctx.fillStyle = color), ctx.fill();
       }
     } else if (m.m === "text") {
@@ -607,7 +632,7 @@ const FAR = 1e5,
   nearby = (pts) => [[1, 0], [-1, 0], [0, 1], [0, -1]].reduce((pts, [a, b]) => cutoff(pts, ([x, y]) => FAR - a * x - b * y), pts);
 // Goes along some points of a picture on the canvas: from number i of pts up to number end. Points that the line passes closer than
 // close are left out. Returns whether all of them are near the canvas.
-function trace(ctx, pts, i, end, { s, x: X, y: Y }, close) {
+export function trace(ctx, pts, i, end, { s, x: X, y: Y }, close) {
   // The line comes from (x, y). In all directions between (a, b) and (c, d) it passes the points up to (u, v) closely enough. far is the
   // square of the distance to that one.
   let x = X + pts[i][0] * s,
