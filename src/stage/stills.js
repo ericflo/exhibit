@@ -1,7 +1,7 @@
 // Most of a film stands still most of the time, and only a small part of it moves. Marks that have been the same for a few
 // frames are drawn once, on a canvas of their own. From then on the canvas is copied to its place among the other marks, so
 // the browser only draws what changes. If nothing changes, it draws nothing.
-import { canvasOf, drop, pace, wipe } from "./sheets.js";
+import { canvasOf, drop, pace } from "./sheets.js";
 
 const CALM = 2, // after how many equal frames marks become an image,
   PAINTED = 8, // and those with the color of a shader, which can have fewer points for a while after a movement (see materials.js)
@@ -176,7 +176,7 @@ class Shelf {
     const { on, uses } = at ? draw(run, at) : { on: null, uses: [] },
       films = shuttered(run.filter((m) => m.m !== "still")),
       still = { m: "still", alpha: 1, n: rows.length, on, at, size, uses: [...uses, ...old.flatMap((x) => x.uses)], films: [...films, ...old.flatMap((x) => x.films)] };
-    all.pixels += size;
+    if (on) all.pixels += on.width * on.height;
     for (const x of rows) x.still = still;
     return still;
   }
@@ -198,7 +198,7 @@ function settled(x, { clock, steady }) {
 export class Stills {
   shelves = [];
   spare = []; // canvases that aren't used any more
-  pixels = 0; // of all images
+  pixels = 0; // of the canvases of all images
   // Begins a frame with the lists of its marks. key has everything else that the picture depends on, and size is its number of
   // pixels. Returns whether the picture is the same as the last one.
   next(lists, key, { clock, size, steady }) {
@@ -218,16 +218,13 @@ export class Stills {
   get all() {
     return this.shelves.flatMap((x) => [...x.images]);
   }
-  // A canvas for a picture of these marks
-  canvas(w, h, marks) {
-    const i = this.spare.findIndex(({ canvas }) => canvas.width >= w && canvas.height >= h && canvas.width * canvas.height <= 4 * w * h),
-      c = i < 0 ? canvasOf(w, h) : this.spare.splice(i, 1)[0];
-    wipe(c, marks);
-    return c;
+  // A canvas for a picture of this size
+  canvas(w, h) {
+    const i = this.spare.findIndex(({ canvas }) => canvas.width >= w && canvas.height >= h && canvas.width * canvas.height <= 4 * w * h);
+    return i < 0 ? canvasOf(w, h) : this.spare.splice(i, 1)[0];
   }
-  drop({ on, size }) {
-    this.pixels -= size;
-    if (on) this.spare.push(on.getContext("2d"));
+  drop({ on }) {
+    if (on) (this.pixels -= on.width * on.height), this.spare.push(on.getContext("2d"));
     while (this.spare.length > 2) drop(this.spare.shift().canvas);
   }
   clear() {

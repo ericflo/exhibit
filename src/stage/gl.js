@@ -20,6 +20,7 @@ export function hasChip() {
 
 class Gpu extends Painter {
   grain = 1;
+  need = [0, 0]; // the largest width and height of a picture since the last trim
   photos = new WeakMap(); // the texture of each photo
   constructor() {
     super();
@@ -147,8 +148,9 @@ class Gpu extends Painter {
   timed(who, work) {
     const { gl, timer } = this;
     if (!timer) {
-      who.turn = (who.turn ?? -1) + 1;
-      if (who.turn % (who.ms?.n >= 8 ? 40 : 2)) return work();
+      const now = performance.now();
+      if (now < (who.due ?? 0)) return work();
+      who.due = now + (who.ms?.n >= 8 ? 650 : 30);
       let out;
       note(who, this.clock(() => (out = work())));
       return out;
@@ -180,10 +182,10 @@ class Gpu extends Painter {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, (this.speck ??= new Uint8Array(4)));
   }
-  use(p, { fbo, w, h }) {
+  use(p, { fbo, w, h, corner = [0, 0] }) {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.viewport(0, 0, w, h);
+    gl.viewport(...corner, w, h);
     gl.useProgram(p.id);
     gl.uniform2f(this.loc(p, "uSize"), w, h);
     this.unit = 0;
@@ -209,14 +211,31 @@ class Gpu extends Painter {
   draw() {
     this.gl.drawArrays(this.gl.TRIANGLES, 0, 3);
   }
-  // The canvas itself, enlarged if needed.
-  screen(w, h) {
-    const { canvas } = this;
-    if (canvas.width < w || canvas.height < h) {
-      canvas.width = Math.max(w, canvas.width);
-      canvas.height = Math.max(h, canvas.height);
+  // The canvas itself, enlarged if needed. corner is where a picture begins on it, from the lower left.
+  screen(w, h, corner = [0, 0]) {
+    const { canvas, need } = this,
+      size = [w + corner[0], h + corner[1]];
+    size.forEach((v, i) => (need[i] = Math.max(need[i], v)));
+    if (canvas.width < size[0] || canvas.height < size[1]) {
+      canvas.width = Math.max(size[0], canvas.width);
+      canvas.height = Math.max(size[1], canvas.height);
     }
-    return { fbo: null, w, h };
+    return { fbo: null, w, h, corner };
+  }
+  // An empty canvas with room for several pictures
+  clear(w, h) {
+    const { gl } = this;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.screen(w, h).fbo);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+  // Browsers copy the whole canvas, even if there is only a small picture on it. So it gets smaller if most of it hasn't been
+  // needed since the last time.
+  trim() {
+    const { canvas, need } = this,
+      [width, height] = need.map((v) => Math.max(1, v));
+    if (2 * width * height < canvas.width * canvas.height) Object.assign(canvas, { width, height });
+    this.need = [0, 0];
   }
   shown() {
     return this.canvas;

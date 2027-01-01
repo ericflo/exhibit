@@ -252,7 +252,7 @@ export function joinsOf(marks, cam, how, whole = places(cam, how).wholes(marks)[
 // Draws marks on a canvas.
 //   frame   the size of the picture, if labels should stay inside it
 //   boxes   a list that gets the position of each label, and the scene that it is in while one scene changes into the next
-//   tone    gives the pattern for a color that is computed for each point
+//   tone    gives the pattern for a color that is computed for each point, and tones computes several of them at once
 //   dense   whether nothing can be seen through such a pattern
 //   sheets  gives a canvas for marks that are drawn as one picture
 //   shutters  has the film for each open shutter (see shutter.js), and at is the part of the canvas that they are for
@@ -277,13 +277,14 @@ export function drawMarks(ctx, marks, cam, how) {
     for (const pts of joins?.has(m) ? [joins.get(m).pts] : m.clip) pts.forEach((p, i) => (i ? ctx.lineTo(...spot(p)) : ctx.moveTo(...spot(p)))), ctx.closePath();
   };
   // While one scene changes into the next, each of them has its own paper.
-  const known = (m) => (m.paper ? onPaper(...m.paper, theme) : theme);
+  const known = (m, around = theme) => (m.paper ? onPaper(...m.paper, around) : around),
+    beyond = (m) => (how.beyond ?? 0) + reach(m) / s;
   const [whole, stencils] = wholes(marks),
     open = (m) => m.shutter && how.shutters,
     // A film is as large as the picture.
     full = how.shutters && (([x, y, w, h]) => [x, y, x + w, y + h])(how.at);
   const fill = (c, m, more) => {
-    drawMarks(c, m.of, cam, { ...how, small, ...more, theme: known(m), beyond: (how.beyond ?? 0) + reach(m) / s, joins: undefined });
+    drawMarks(c, m.of, cam, { ...how, small, ...more, theme: known(m), beyond: beyond(m), joins: undefined });
     for (const by of cutters(m)) sheets.cut(c, more.ready ? more.ready.get(by) : (c) => drawMarks(c, by.of, cam, { ...how, small, joins: undefined }));
   };
   // What a group is cut out with: its stencil, its outline if it has a shadow, which is the shadow of what is left, and its mask
@@ -313,6 +314,19 @@ export function drawMarks(ctx, marks, cam, how) {
         }
       };
     find(marks, 0);
+    // The colors that are computed for each point, for all marks of the picture
+    const all = [],
+      ask = (marks, theme, beyond) => {
+        for (const m of marks) {
+          if (m.alpha <= 0.002) continue;
+          if (m.m === "ground") for (const x of onTop(m.papers)) x.paint && !x.over && all.push([x.paint, onPaper(x.c, x.on, how.theme), false, 0, x]);
+          else if (m.m === "layer") whole(m) || ask(m.of, known(m, theme), beyond);
+          else if (m.paint && !m.paint.image) all.push([m.paint, theme, !!m.masks, beyond, m]);
+        }
+      };
+    ask(marks, theme, how.beyond ?? 0);
+    for (const { m } of found.flat()) ask(m.of, known(m), beyond(m));
+    how.tones?.(all);
     const ready = new Map(found.flat().map((g) => [g.m, g]));
     for (let i = found.length; i-- > 0; ) {
       sheets.lay(i, ctx, found[i], (c, g) => fill(c, g.m, { ready, boxes: boxes && g.boxes }));
@@ -367,7 +381,7 @@ export function drawMarks(ctx, marks, cam, how) {
       m.m === "still" ? sheets.copy(ctx, m) : how.ground(ctx, { ...how, joins: undefined });
       continue;
     }
-    const pattern = m.paint && tone?.(ctx, m.paint, theme, !!m.masks, how.beyond, m);
+    const pattern = m.paint && tone?.(ctx, m.paint, theme, !!m.masks, how.beyond ?? 0, m);
     if (m.paint?.image && !pattern) continue; // the file hasn't arrived yet
     const
       ink = inkOf(m.ink, theme),
@@ -658,13 +672,14 @@ function path(ctx, m, ink, color, px, py, width, line, head, { pts, less, more }
   }
 }
 // A paper whose color is computed for each point, or one that comes in by a motion, as a sheet over the last one
+// A scene can have its own paper on top of the one of the film. What is under a paper that covers everything can't be seen.
+function onTop(marks) {
+  const papers = marks.filter((m) => m.m === "paper" && m.alpha > 0.002);
+  return papers.slice(Math.max(0, papers.findLastIndex((m) => m.alpha > 0.998 && !m.over)));
+}
 export function drawPaper(ctx, marks, cam, how, [x, y, w, h]) {
-  // A scene can have its own paper on top of the one of the film. What is under a paper that covers everything can't be
-  // seen.
-  const papers = marks.filter((m) => m.m === "paper" && m.alpha > 0.002),
-    first = Math.max(0, papers.findLastIndex((m) => m.alpha > 0.998 && !m.over));
-  if (!papers.some((m) => m.paint || m.over)) return;
-  papers.slice(first).forEach((m, i) => {
+  if (!marks.some((m) => m.m === "paper" && m.alpha > 0.002 && (m.paint || m.over))) return;
+  onTop(marks).forEach((m, i) => {
     if (m.over) {
       if (!i) (ctx.fillStyle = css(how.theme.page.paper)), ctx.fillRect(x, y, w, h);
       return drawMarks(ctx, veil(m.over, m.alpha), cam, how);

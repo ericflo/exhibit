@@ -1337,6 +1337,33 @@ look(b).at(0, -25).scale(0.9 + 0.1 * sin(t / 1s))`);
   assert.equal(sent, 0);
   await done(p);
 });
+test("fills that change at the same time are copied from the GPU together", { skip }, async () => {
+  const p = await open("/play/#new");
+  // Each square has its own shade of gray, which changes in each frame, and its own size.
+  await load(p, `frame(200, 40)
+t = 0s..
+square(5 + k / 8).fill(p => mix(#black, #white, (k + 0.4 * sin(t / 1s + p.x)) / 21)).at(10k - 105, 0) for k in 1..20`);
+  await p.waitForFunction(() => window.exhibit.stage.materials?.images.size);
+  const [copies, grays] = await p.evaluate(async () => {
+    const S = window.exhibit.stage,
+      M = S.materials,
+      copy = M.copy;
+    let n = 0;
+    S.step = () => {};
+    M.copy = (...x) => (n++, copy.apply(M, x));
+    for (let i = 0; i < 20; i++) {
+      S.R.clock += 1 / 60;
+      S.paint(1 / 60);
+      if (i % 5 === 0) await new Promise(requestAnimationFrame);
+    }
+    const c = Object.assign(new OffscreenCanvas(S.canvas.width, S.canvas.height).getContext("2d"), { globalCompositeOperation: "copy" });
+    c.drawImage(S.canvas, 0, 0);
+    return [n, Array.from({ length: 20 }, (_, i) => c.getImageData(...S.cam.to([10 * i - 95, 0]).map((v) => Math.round(v * S.dpr)), 1, 1).data[0])];
+  });
+  assert.ok(copies <= 22, `${copies} copies in 20 frames`);
+  assert.ok(grays.every((v, i) => !i || v > grays[i - 1]), `the squares have the shades ${grays}`);
+  await done(p);
+});
 test("record a video", { skip }, async () => {
   const p = await open("/play/#laws/ball");
   await drawn(p);

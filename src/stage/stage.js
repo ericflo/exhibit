@@ -420,10 +420,11 @@ export class Stage {
       else cam.set((view[0] + view[2]) / 2, (view[1] + view[3]) / 2, cam.s * Math.max(w / a, h / b), w, h);
       if (gpuMark) marks = marks.map((m) => (m === gpuMark ? this.framed(m, at) : m));
     } else cam.fit(this.box, w, h, gpuMark ? 0 : this.pad * Math.min(w, h));
-    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, tone: (ctx, by, theme, mask, beyond, of) => this.tone(ctx, by, theme, mask, { beyond, of }), sheets, shutters: this.shutters, at, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
+    return { marks, at, paper: own ? theme.paper : null, how: { theme, unit: this.unit, dpr: this.dpr, tone: (ctx, ...of) => this.tone(ctx, of), tones: (all) => this.tones(all), sheets, shutters: this.shutters, at, snug: view ? null : (m) => this.snug(m), frame: view ? null : [w, h], small: crowd(marks) } };
   }
-  // The color of a material, as a pattern for the canvas
-  tone(ctx, by, theme, mask, { cam = this.cam, k = this.dpr, see = this.view ? this.view.box : [...this.cam.from(0, this.h), ...this.cam.from(this.w, 0)], beyond, of } = {}) {
+  // The color of a mark that is computed for each point, as a pattern for the canvas. The camera is that of the stage, unless the mark
+  // belongs to a picture that a shader reads. k is the number of pixels for each of its units, and see is what it sees.
+  tone(ctx, [by, theme, mask, beyond, of], { cam, k, see } = this.sees()) {
     const pattern = ({ image, sharp, map: { a, b, c, d, e, f } }) => {
       const p = Object.assign(ctx.createPattern(image, "no-repeat"), { sharp });
       p.setTransform(new DOMMatrix([a, b, c, d, e, f]));
@@ -431,9 +432,17 @@ export class Stage {
     };
     if (by.image) return ((photo) => photo && pattern(photoAt(photo, by, cam, k)))(this.photos.get(by.image));
     if (!hasChip()) return null;
-    const x = this.stuff().get(by, { cam, see, beyond, k, theme, mask, dt: this.dt, of });
+    const x = this.stuff().get(by, { cam, k, see, theme, mask, beyond, of, dt: this.dt });
     if (x) this.uses?.push(x.use);
     return x && pattern(x);
+  }
+  // Computes the colors of several marks at once, so that tone finds them.
+  tones(all, { cam, k, see } = this.sees()) {
+    if (all.length > 1 && hasChip()) this.stuff().gather(all.map(([by, theme, mask, beyond, of]) => [by, { cam, k, see, theme, mask, beyond, of, dt: this.dt }]));
+  }
+  sees() {
+    const { cam, view, w, h } = this;
+    return { cam, k: this.dpr, see: view ? view.box : [...cam.from(0, h), ...cam.from(w, 0)] };
   }
   // The materials of the program
   stuff() {
@@ -491,7 +500,7 @@ export class Stage {
   // A picture that a shader reads, as an image
   reads(pic, density) {
     const { R } = this.program;
-    return drawn(pic, density, { theme: this.look ?? this.theme, tone: (...a) => this.tone(...a), sheets, photos: this.photos, unit: R.sheet && Math.min(...R.sheet) }, (w, h) => {
+    return drawn(pic, density, { theme: this.look ?? this.theme, tone: (...a) => this.tone(...a), tones: (...a) => this.tones(...a), sheets, photos: this.photos, unit: R.sheet && Math.min(...R.sheet) }, (w, h) => {
       const c = document.createElement("canvas");
       (c.width = w), (c.height = h);
       return c.getContext("2d");
@@ -603,7 +612,6 @@ export class Stage {
   draw(lists, how, { paper, at, gpuMark, dt, rest }) {
     const { w, h, dpr, cam, canvas, screen, stills } = this;
     this.materials?.next(12 * canvas.width * canvas.height, rest);
-    sheets.deep = 0;
     screen.setTransform(dpr, 0, 0, dpr, 0, 0);
     const area = (mark) => ((box) => box && sheets.area(screen, box, null, 0))(extentOf([mark], cam, { ...how, shutters: null })),
       shown = lists.map(({ ink, light }, i) => {
@@ -612,27 +620,30 @@ export class Stage {
         return { ink: stills.list(i, joins, area, (marks, at) => this.image(marks, at, { ...how, joins, shutters: null })), joins };
       });
     for (const { uses, films } of stills.all) this.materials?.stay(uses), this.shutters.stay(films);
-    const ctx = (this.ctx = sheets.desk(screen, shown.flatMap((l) => l.ink ?? l.light)));
-    wipe(ctx, shown.flatMap((l) => l.ink ?? []));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.save();
-    if (this.view) ctx.beginPath(), ctx.rect(...at), ctx.clip();
-    if (paper) how.ground(ctx, how);
-    if (gpuMark) this.blit(gpuMark, dt);
-    if (this.ray) this.follow(gpuMark, dt);
-    for (const { ink, light, joins } of shown) light ? this.shine(light, how) : drawMarks(ctx, ink, cam, { ...how, joins });
-    if (this.answer && !this.ray && gpuMark) this.watch(dt, gpuMark);
-    ctx.restore();
-    if (ctx !== screen) sheets.show(screen, ctx);
+    sheets.paint(screen, shown.flatMap((l) => l.ink ?? l.light), (ctx) => {
+      this.ctx = ctx;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.save();
+      if (this.view) ctx.beginPath(), ctx.rect(...at), ctx.clip();
+      if (paper) how.ground(ctx, how);
+      if (gpuMark) this.blit(gpuMark, dt);
+      if (this.ray) this.follow(gpuMark, dt);
+      for (const { ink, light, joins } of shown) light ? this.shine(light, how) : drawMarks(ctx, ink, cam, { ...how, joins });
+      if (this.answer && !this.ray && gpuMark) this.watch(dt, gpuMark);
+      ctx.restore();
+    });
   }
   // Draws marks that stand still on a canvas of their own.
   image(marks, [x, y, w, h], how) {
-    const c = this.stills.canvas(w, h, marks),
+    const { dpr, cam } = this,
+      on = this.stills.canvas(w, h),
       uses = (this.uses = []);
-    c.setTransform(this.dpr, 0, 0, this.dpr, -x, -y);
-    drawMarks(c, marks, this.cam, how);
+    sheets.paint(on, marks, (ctx) => {
+      ctx.setTransform(dpr, 0, 0, dpr, -x, -y);
+      drawMarks(ctx, marks, cam, how);
+    });
     this.uses = null;
-    return { on: c.canvas, uses };
+    return { on: on.canvas, uses };
   }
   // A painting needs the GPU. Without one, show a message in its place.
   regret() {

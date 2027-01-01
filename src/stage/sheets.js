@@ -17,7 +17,7 @@ const make = (how) => (typeof document === "undefined" ? new OffscreenCanvas(1, 
 // off by a fraction of a pixel, which leaves faint lines, unless the width and the height of the canvas are powers of two.
 const up = (n) => (chrome ? 2 ** Math.ceil(Math.log2(Math.max(64, n))) : Math.max(64, n));
 // A canvas of at least this size
-export const canvasOf = (w, h) => fit(make(), up(w), up(h));
+export const canvasOf = (w, h) => fit(make(), Math.max(64, w), Math.max(64, h));
 // How many microseconds it takes to copy a pixel from one canvas to another. A graphics chip needs next to nothing, and without one it
 // can take longer than to draw what is on the canvas.
 let known = 0;
@@ -118,18 +118,16 @@ export class Sheets {
   pages = new Map();
   small = [];
   deep = 0; // how many pictures are being drawn, because a color in one can come from another one
-  // In Chrome a picture with groups or shadows is drawn on this canvas, and show copies it.
-  desk(ctx, marks) {
+  // Draws a picture of these marks on a canvas. Chrome draws one with groups or shadows on another canvas first.
+  paint(ctx, marks, draw) {
+    const { width: w, height: h } = ctx.canvas,
+      c = chrome && marks.some((m) => m.lift || m.m === "layer") ? fit((this.table ??= make()), up(w), up(h)) : ctx;
     this.deep = 0;
-    if (!chrome || !marks.some((m) => m.lift || m.m === "layer")) return ctx;
-    const { width, height } = ctx.canvas;
-    return fit((this.table ??= make()), up(width), up(height));
-  }
-  show(ctx, desk) {
-    const { width: w, height: h } = ctx.canvas;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    ctx.drawImage(desk.canvas, 0, 0, w, h, 0, 0, w, h);
+    wipe(c, marks);
+    draw(c);
+    if (c === ctx) return;
+    wipe(ctx, []);
+    ctx.drawImage(c.canvas, 0, 0, w, h, 0, 0, w, h);
   }
   // The pixels that a box covers: [x, y, width, height]. It is null if none of them can be seen. What is up to beyond outside of
   // the canvas is drawn too, because its blur can be seen.

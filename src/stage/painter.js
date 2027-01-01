@@ -26,7 +26,7 @@ function trim(pool, most, free) {
 const toSurface = ([a, b, c, d, e, f], warp) =>
   [[a, b, 0], [c, d, 0], [e, f, 1]].flatMap((v) => (warp ? [0, 1, 2].map((i) => warp[i] * v[0] + warp[3 + i] * v[1] + warp[6 + i] * v[2]) : v));
 
-// An engine implements: link, ready, texture, image, write, target, free, use, set, bind, draw, glow, add, read.
+// An engine implements: link, ready, texture, image, write, target, screen, shown, free, use, set, bind, draw, glow, add, read.
 export class Painter {
   pool = new Map();
   inside = 0; // how many of the pictures that shaders read are being drawn, one for another
@@ -124,8 +124,15 @@ export class Painter {
       this.bind(p, name, t);
     });
   }
+  // What a shader has to know to bring its colors to the screen. corner is where the picture is on it.
+  tune(p, { corner }, { seed = 0, sheer = false, mask = false, clear = false }) {
+    this.set(p, "uCorner", "vec2", corner ?? [0, 0]);
+    this.set(p, "uSeed", "float", (seed % 64) * 0.37);
+    this.set(p, "uGrain", "float", this.grain);
+    for (const [name, v] of [["uSheer", sheer], ["uMask", mask], ["uClear", clear]]) this.set(p, name, "float", v ? 1 : 0);
+  }
   // Adds the bloom around bright areas, then maps the colors to the range of a screen.
-  finish(c, { bloom = true, seed = 0, k = 0.3, sheer = false, above = 1, mask = false, clear = false } = {}) {
+  finish(c, { bloom = true, k = 0.3, above = 1, corner, ...how } = {}) {
     const { w, h } = c.hdr;
     if (bloom) {
       let from = c.hdr;
@@ -144,16 +151,13 @@ export class Painter {
         from = t;
       }
     }
-    this.pass(SHOW, this.screen(w, h), (p) => {
+    const to = this.screen(w, h, corner);
+    this.pass(SHOW, to, (p) => {
       this.bind(p, "uTex", c.hdr);
       this.bind(p, "uMore", c.up[0]);
       this.bind(p, "uHeat", c.heat);
       this.set(p, "uBloom", "float", bloom ? k : 0);
-      this.set(p, "uSeed", "float", (seed % 64) * 0.37);
-      this.set(p, "uSheer", "float", sheer ? 1 : 0);
-      this.set(p, "uGrain", "float", this.grain);
-      this.set(p, "uMask", "float", mask ? 1 : 0);
-      this.set(p, "uClear", "float", clear ? 1 : 0);
+      this.tune(p, to, how);
     });
     return this.shown(w, h);
   }
@@ -195,6 +199,7 @@ export class Painting {
     this.main = this.g.link(paintSource(this.shader));
     this.lists = new Map();
     this.flows = this.shader.fields.length > 0 || /uMouse/.test(this.shader.lines.join()); // whether it changes while its inputs stay the same
+    this.reads = this.shader.uniforms.some((u) => u.type === "pic");
     Object.assign(this, detail(this.shader));
     this.fields = this.shader.fields.map((f) => {
       const step = program.shaders[f.id],
@@ -260,15 +265,18 @@ export class Painting {
       b = v - j;
     return [0, 1, 2, 3].map((c) => (px[c] * (1 - a) + px[4 + c] * a) * (1 - b) + (px[8 + c] * (1 - a) + px[12 + c] * a) * b);
   }
-  // Draws the picture and leaves it with the engine, where the caller can copy it.
-  render(mark, R, w, h, dt, opts) {
-    this.prepare(mark, R, w, h, opts?.dense);
-    return this.g.timed(this, () => {
+  // Draws the picture and leaves it with the engine, where the caller can copy it. corner is where it is on the canvas.
+  render(mark, R, w, h, dt, { jitter, dense, ...more } = {}) {
+    const { g, shader } = this,
+      how = { seed: R.frameNo, clear: shader.sheer, ...more };
+    this.prepare(mark, R, w, h, dense);
+    return g.timed(this, () => {
       this.flow(mark, R, w / h, dt);
-      const c = opts?.bloom === false ? this.g.plain(w, h) : this.g.chain(w, h);
-      this.look(mark, R, c.hdr, opts?.jitter, opts?.dense);
-      if (mark.lens) this.g.focus(c, mark, !!this.shader.sheer);
-      return this.g.finish(c, { seed: R.frameNo, clear: this.shader.sheer, ...opts });
+      if (shader.skin && !mark.lens) return this.look(mark, R, g.screen(w, h, how.corner), jitter, dense, how), g.shown(w, h);
+      const c = how.bloom === false ? g.plain(w, h) : g.chain(w, h);
+      this.look(mark, R, c.hdr, jitter, dense);
+      if (mark.lens) g.focus(c, mark, !!shader.sheer);
+      return g.finish(c, how);
     });
   }
   // Finds out how many milliseconds a point of this picture takes. It draws small pictures, each with 16 times as many
@@ -317,10 +325,11 @@ export class Painting {
     }
   }
   // Runs the shader once for each pixel, at a position inside it that jitter shifts. If the picture is made smaller
-  // afterwards, dense of these pixels are one of the screen.
-  look(mark, R, to, jitter = [0, 0], dense = 1) {
+  // afterwards, dense of these pixels are one of the screen. With show, the picture is finished after that (see finish).
+  look(mark, R, to, jitter = [0, 0], dense = 1, show) {
     const { g } = this;
     g.use(this.main, to);
+    if (this.shader.skin) g.set(this.main, "uShow", "bool", !!show), g.tune(this.main, to, show ?? {});
     g.set(this.main, "uJitter", "vec2", jitter);
     g.set(this.main, "uMove", "mat3", toSurface(undo(mark.move), mark.warp));
     g.set(this.main, "uDense", "float", dense);

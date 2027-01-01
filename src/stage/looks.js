@@ -16,7 +16,7 @@ export function look(pic, photos) {
 }
 // density is the number of pixels for each unit of the picture. make returns an empty canvas. The result has the
 // place of the image: the coordinates of its upper left corner, and 1 over its width and its height.
-export function drawn({ marks }, density, { theme, tone, sheets, photos, unit }, make) {
+export function drawn({ marks }, density, { theme, tone, tones, sheets, photos, unit }, make) {
   const [one] = marks,
     photo = marks.length === 1 && one.paint?.image && one.alpha === 1 && !one.lift && photos.get(one.paint.image);
   if (photo) {
@@ -36,8 +36,9 @@ export function drawn({ marks }, density, { theme, tone, sheets, photos, unit },
     k = Math.min(density, MOST / Math.max(x1 - x0, y1 - y0)),
     [w, h] = [x1 - x0, y1 - y0].map((d) => Math.max(1, Math.ceil(d * k))),
     ctx = make(w, h),
-    cam = Object.assign(new Camera(), { s: k, x: -x0 * k, y: y1 * k });
-  drawMarks(ctx, marks, cam, { theme, sheets, unit: (unit ?? Math.min(x1 - x0, y1 - y0)) * k, dpr: 1, tone: (ctx, by, theme, mask, beyond, of) => tone(ctx, by, theme, mask, { cam, k: 1, see: [x0, y0, x1, y1], beyond, of }) });
+    cam = Object.assign(new Camera(), { s: k, x: -x0 * k, y: y1 * k }),
+    eye = { cam, k: 1, see: [x0, y0, x1, y1] };
+  drawMarks(ctx, marks, cam, { theme, sheets, unit: (unit ?? Math.min(x1 - x0, y1 - y0)) * k, dpr: 1, tone: (ctx, ...of) => tone(ctx, of, eye), tones: tones && ((all) => tones(all, eye)) });
   return { image: ctx.canvas ?? ctx, w, h, place: [x0, y1, k / w, -k / h] };
 }
 function hash(s) {

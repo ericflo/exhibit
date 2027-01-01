@@ -240,15 +240,44 @@ const uniforms = (s) =>
 
 const library = (body) => COLOR + NOISE + TOOLS + (body.includes("s_") ? SLOPES : "");
 const sized = (body, scale = "") => (/\bonePixel\b/.test(body) ? `  float onePixel = ${scale}2. / min(uSize.x, uSize.y);\n` : "");
+// How a color comes to the screen: t is the color at the pixel p, with an opacity if uClear is set, b is the light around it, and heat
+// is how much the bright parts are compressed.
+const ONSCREEN = `
+uniform float uSeed, uSheer, uGrain, uMask, uClear;
+uniform vec2 uCorner;
+float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43758.5453); }
+vec3 shoulder(vec3 x) { return mix(x, .82 + .18 * (1. - exp(-(x - .82) / .42)), step(.82, x)); }
+vec4 onScreen(vec4 t, vec3 b, float heat, vec2 p) {
+  vec3 c = max(vec3(0.), t.rgb);
+  // Colors with an opacity come multiplied by it.
+  float a = uClear > 0. ? clamp(t.a, 0., 1.) : 1.;
+  if (a > 0.) c /= a;
+  // Very bright colors spill into the other channels, so that they turn white.
+  vec3 h = c + b;
+  float over = max(0., max(h.r, max(h.g, h.b)) - 1.1);
+  h += over * vec3(.10, .13, .16);
+  h = mix(h, shoulder(h), heat);
+  h += (speck(p) - .5) / 255. * uGrain;
+  // Where a painting is transparent, only its glow is left.
+  if (uClear > 0.) c = min(vec3(1.), mix(b, max(vec3(0.), h), a));
+  // The opacity of each point, for fade
+  if (uMask > 0.) return vec4(0., 0., 0., clamp(c.r, 0., 1.));
+  // A layer of light is transparent where there is no light.
+  return uClear > 0. ? vec4(c, max(a, max(c.r, max(c.g, c.b)))) : vec4(h, mix(1., clamp(max(h.r, max(h.g, h.b)), 0., 1.), uSheer));
+}`;
+// The color of a shape comes right to the screen, where uCorner is the corner of its picture, unless it has to be blurred first.
+const FILL = ONSCREEN + `
+uniform bool uShow;
+vec4 filled(vec4 c, vec2 p) { return uShow ? onScreen(c, vec3(0.), 0., p) : c; }`;
 // The point p that a pixel shows. On a surface that is seen in perspective, a pixel is as wide as the longer side of what it
 // covers there. With the shorter one, thin lines would be broken in the distance, and flicker when the camera moves.
-const onPlane = (body) => `  vec3 at = uMove * vec3(place(gl_FragCoord.xy + uJitter), 1.);
-  if (at.z <= 0.) { o = vec4(0.); return; } // beyond the horizon
+const onPlane = (body, pixel, end) => `  vec3 at = uMove * vec3(place(${pixel} + uJitter), 1.);
+  if (at.z <= 0.) { o = ${end("vec4(0.)")}; return; } // beyond the horizon
   vec2 p = at.xy / at.z;
 ${sized(body, "uDense * max(length(uMove[0].xy - p * uMove[0].z), length(uMove[1].xy - p * uMove[1].z)) / at.z * ")}`;
 // On a ball it is a point in space. n is the direction out of the ball there: to the right, up and towards the reader. Of a ball
 // that is near, one sees less than half. sun is how much the light falls on it.
-const onGlobe = (body) => `  vec2 seen = (uMove * vec3(place(gl_FragCoord.xy + uJitter), 1.)).xy;
+const onGlobe = (body, pixel) => `  vec2 seen = (uMove * vec3(place(${pixel} + uJitter), 1.)).xy;
   seen /= max(1., length(seen));
   vec3 n = vec3(seen * sqrt(1. - uNear * uNear) / (1. + uNear * sqrt(max(0., 1. - dot(seen, seen)))), 0.);
   n.z = sqrt(max(0., 1. - dot(n, n)));
@@ -256,17 +285,19 @@ const onGlobe = (body) => `  vec2 seen = (uMove * vec3(place(gl_FragCoord.xy + u
   float sun = dot(n, uSun);
 ${sized(body, "uDense * length(uMove[0].xy) * length(uTurn[0]) / max(n.z, .1) * ")}`;
 export function paintSource(s) {
-  const body = linesOf(s);
-  return HEAD + uniforms(s) + library(body) + `
+  const body = linesOf(s),
+    pixel = s.skin ? "(gl_FragCoord.xy - uCorner)" : "gl_FragCoord.xy",
+    end = (color) => (s.skin ? `filled(${color}, ${pixel})` : color);
+  return HEAD + uniforms(s) + library(body) + (s.skin ? FILL : "") + `
 uniform vec2 uJitter;
 uniform mat3 uMove;
 uniform float uDense;
 ${s.ball ? "uniform mat3 uTurn;\nuniform vec3 uAt, uSun;\nuniform float uNear;\n" : ""}void main() {
   bool gone = false;
-${s.ball ? onGlobe(body) : onPlane(body)}${body}${s.ball === 1 ? "\n  o.xyz *= sqrt(.25 + .8 * max(0., sun + .05)); // the same as bright in color.js" : ""}
+${(s.ball ? onGlobe : onPlane)(body, pixel, end)}${body}${s.ball === 1 ? "\n  o.xyz *= sqrt(.25 + .8 * max(0., sun + .05)); // the same as bright in color.js" : ""}
   // A pixel without a value is black, with an alpha of 0. Otherwise it would spread to the whole picture through the glow.
   // If the colors have an opacity, 0 is one of those, and the alpha is -1.
-  o = gone || lost(o.x) || lost(o.y) || lost(o.z) ? vec4(0., 0., 0., ${s.sheer ? "-1." : "0."}) : real(o);
+  o = ${end(`gone || lost(o.x) || lost(o.y) || lost(o.z) ? vec4(0., 0., 0., ${s.sheer ? "-1." : "0."}) : real(o)`)};
 }`;
 }
 export function fieldSource(s) {
@@ -361,39 +392,12 @@ void main() {
 // Colors up to white come out as written. If something in the picture is brighter, the bright parts are
 // compressed instead of clipped, with one curve for the whole picture, so that the order of brightness is
 // kept.
-export const SHOW = POST + `
+export const SHOW = POST + ONSCREEN + `
 uniform sampler2D uHeat;
 uniform float uBloom;
-uniform float uSeed;
-uniform float uSheer;
-uniform float uGrain;
-uniform float uMask;
-uniform float uClear;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43758.5453); }
-vec3 shoulder(vec3 x) { return mix(x, .82 + .18 * (1. - exp(-(x - .82) / .42)), step(.82, x)); }
 void main() {
-  vec2 q = gl_FragCoord.xy / uSize;
-  vec4 t = texture(uTex, q);
-  vec3 c = max(vec3(0.), t.rgb);
-  vec3 b = texture(uMore, q).rgb * uBloom;
-  // Colors with an opacity come multiplied by it.
-  float a = uClear > 0. ? clamp(t.a, 0., 1.) : 1.;
-  if (a > 0.) c /= a;
-  // Very bright colors spill into the other channels, so that they turn white.
-  vec3 h = c + b;
-  float over = max(0., max(h.r, max(h.g, h.b)) - 1.1);
-  h += over * vec3(.10, .13, .16);
-  h = mix(h, shoulder(h), uBloom > 0. ? max(uSheer, texelFetch(uHeat, ivec2(0), 0).r) : 0.);
-  h += (hash(gl_FragCoord.xy) - .5) / 255. * uGrain;
-  // A layer of light is transparent where there is no light.
-  o = vec4(h, mix(1., clamp(max(h.r, max(h.g, h.b)), 0., 1.), uSheer));
-  // Where a painting is transparent, only its glow is left.
-  if (uClear > 0.) {
-    c = min(vec3(1.), mix(b, max(vec3(0.), h), a));
-    o = vec4(c, max(a, max(c.r, max(c.g, c.b))));
-  }
-  // The opacity of each point, for fade
-  if (uMask > 0.) o = vec4(0., 0., 0., clamp(c.r, 0., 1.));
+  vec2 p = gl_FragCoord.xy - uCorner, q = p / uSize;
+  o = onScreen(texture(uTex, q), texture(uMore, q).rgb * uBloom, uBloom > 0. ? max(uSheer, texelFetch(uHeat, ivec2(0), 0).r) : 0., p);
 }`;
 
 // Lines and dots drawn as light, which adds up. Neighboring segments of a line share the joint between them
