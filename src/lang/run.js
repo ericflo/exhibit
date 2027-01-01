@@ -9,7 +9,7 @@ import { FPS, HAIR, flowApi, same } from "./flows.js";
 import { explain } from "./why.js";
 import { Tape, flat, tree1, tree2, unflat } from "./tape.js";
 import { Followed, askAlong } from "./aim.js";
-import { FLOOR, arriving, camera, drawnOut, flown, look as seenBy, onto, orbited, planeAt, raise, reach, seenFrom, sizeOf, spot, tilted } from "./space.js";
+import { FLOOR, arriving, camera, drawnOut, flown, isCamera, look as seenBy, onto, orbited, planeAt, raise, reach, seenFrom, sizeOf, spot, tilted } from "./space.js";
 
 const { ceil, PI, abs, min, max, floor, round, hypot, sqrt, cos, sin, tan, sign } = Math;
 const TAU = 2 * PI;
@@ -314,12 +314,14 @@ export class Runtime {
   mixv2(a, b, k) {
     return a.map((x, i) => x + (b[i] - x) * k);
   }
-  // Lists and records are blended number by number. named: whether they are the values of a name that changes in a film
+  // Lists and records are blended number by number, and a camera flies. named: whether they are the values of a name that
+  // changes in a film
   mixt(k, xs, span, named) {
     return this.between(k, xs, (a, b, t) => this.blend(a, b, t, span, named));
   }
   blend(a, b, t, span, named) {
     if (typeof a === "number") return a + (b - a) * t;
+    if (isCamera(a) && isCamera(b)) return { ...a, ...flown({ to: a.from && [0, 0, 0], ...a }, { to: b.from && [0, 0, 0], ...b }, t) };
     if (!Array.isArray(a)) return Object.fromEntries(Object.entries(a).map(([k, x]) => [k, k === "_k" ? x : this.blend(x, b[k], t, span, named)]));
     if (a.length !== b.length)
       throw new Fault(named ? `The list had ${a.length} in it, and now it has ${b.length}, so its numbers can’t go from one to the other.` : `One of these lists has ${a.length} in it, and the other has ${b.length}.`, span, named ? "Leave the time out. Then the picture with the old list turns into the one with the new list." : "Both lists need the same number of items.");
@@ -1103,6 +1105,12 @@ export class Runtime {
     if (this.eyes && !this.eyes.has(i)) this.eyes.set(i, eye);
     return this.leaf("seen", i, { a, eye: this.eyes?.get(i) ?? eye, half: this.half(), page: this.sheet ? [...this.sheet, this.middle] : [2, 2] });
   }
+  // What a flat camera sees: the point that it looks at is in the middle of the page, and everything is zoom times as large.
+  viewed(a, { to, zoom }) {
+    const [x, y] = this.center();
+    return { m: "xf", a, x: [zoom, 0, 0, zoom, x - zoom * to[0], y - zoom * to[1]] };
+  }
+  viewedAt = (q, { to, zoom }) => this.center().map((c, i) => c + zoom * (q[i] - to[i]));
   // The place of a point in what the camera sees. A point behind the camera has none.
   spotted(q, eye) {
     const p = spot(camera({ ...eye, from: orbited(eye.from, eye.to, this.orbit) }), q),

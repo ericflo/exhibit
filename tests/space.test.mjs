@@ -703,6 +703,51 @@ test("between two sentences the light moves too, and shadows fade in and move wi
     [then, now] = [0.35, 1.5].map((dt) => spots(g.look(g.start(1) + dt)));
   close([then[0], now[0], now[2]], [-1.5, -2, 3].map((x) => spots(marks(`${balls}\nballs([${x}])`))[0]), 2e-3);
 });
+test("a range between two cameras takes the same way as the change between two sentences", () => {
+  const src = (eye) => `a = (from: (0, -8, 3), zoom: 1)\nb = (from: (8, 0, 3), zoom: 1)\n{ square(1).raised(2); square(1).raised(1).at(2, 0) }.seen(${eye})`,
+    // Halfway, the camera looks at the corner between two sides. Either can be drawn first.
+    points = (src) => leaves(marks(src)).flatMap((m) => m.pts ?? []).sort((p, q) => Math.round(1e6 * (p[0] - q[0])) || p[1] - q[1]);
+  close(points(src("mix(a, b, 0.5)")).flat(), points(src(`from: (${8 / sqrt(2)}, ${-8 / sqrt(2)}, 3)`)).flat());
+});
+// ---------------------------------------------------------------- a camera for flat pictures
+const ringAt = (list) => {
+  const { p, r } = leaves(list).find((m) => m.m === "circle");
+  return [...p, r];
+};
+test("without a from, a camera brings a point of a flat picture to the middle of the page", () => {
+  const sees = (eye, more = "", p = "3, 4") => ringAt(marks(`frame(20, 10)${more}\nnear = (to: (2, 4), zoom: 3)\nring(1).at(${p}).seen(${eye})`));
+  close(sees("to: (2, 4), zoom: 3"), [3, 0, 3]);
+  close(sees("near"), [3, 0, 3]);
+  close(sees("to: (2, 4)"), [1, 0, 1]);
+  close(sees("zoom: 2"), [6, 8, 2]);
+  // The frame can stand elsewhere, and its middle is then the middle of the page.
+  close(sees("near", ".at(1, 2)"), [4, 2, 3]);
+  close(sees("zoom: 2", ".at(1, 2)"), [5, 6, 2]);
+  // A point is where the camera shows it, and what is drawn there keeps its size.
+  close(ringAt(marks("frame(20, 10).at(1, 2)\nring(1).at((3, 4).seen(to: (2, 4), zoom: 3))")), [4, 2, 1]);
+});
+test("between two flat cameras the picture grows evenly, and one point of it stays where it is", () => {
+  const defs = "far = (to: (10, 0), zoom: 1)\nnear = (to: (30, 0), zoom: 16)",
+    picture = `frame(200, 100)\n${defs}\nring(1).at(${470 / 15}, 0)`;
+  for (const k of [0, 0.25, 0.5, 0.75, 1]) close(ringAt(marks(`${picture}.seen(mix(far, near, ${k}))`)), [470 / 15 - 10, 0, 16 ** k]);
+  // With the same zoom, it goes straight and evenly to the other place.
+  for (const k of [0, 0.25, 1]) close(ringAt(marks(`${picture}.seen(mix(far, (to: (30, 8), zoom: 1), ${k}))`)), [470 / 15 - 10 - 20 * k, -8 * k, 1]);
+  const f = film(`${picture.replace(/\n[^\n]*$/, "")}\nfilm {\n  scene "A" {\n    view = far\n    ring(1).at(${470 / 15}, 0).seen(view)\n    "One."\n    "Two three four."\n      view = near on "three" in 1s\n  }\n}`),
+    at = f.word("three");
+  for (const [t, r] of [[at - 0.2, 1], [at + 0.4, 4], [at + 1, 16]]) close(ringAt(f.look(t)), [470 / 15 - 10, 0, r], 0.2);
+});
+test("a flat camera says what is wrong with it", () => {
+  const says = (eye, p = "circle(1)") => wrong(`${p}.seen(${eye})`)?.message;
+  assert.equal(says("to: (1, 2), zoom: 2"), undefined);
+  assert.match(says(""), /doesn’t say where the camera is/);
+  assert.match(says("to: 3"), /to is a point of the picture, but this is a plain number/);
+  assert.match(says("to: (1, 2), blur: 3"), /looks straight at a flat picture, so it has no blur/);
+  assert.match(says("(zoom: 2, light: (1, 1, 1))"), /so it has no light/);
+  assert.match(says("to: (1, 2)", "circle(1m)"), /The camera is placed with plain numbers, but the picture is drawn with a length/);
+  assert.match(says("to: (1, 2)", "(1, 2, 3)"), /This is a point in space/);
+  assert.match(wrong("view((at, look) => #red, (to: (1, 2), zoom: 2))").message, /doesn’t say where the camera is/);
+});
+// ---------------------------------------------------------------- painted balls
 test("a ball with a painted surface turns with the camera of a film", () => {
   const globe = "globe(eye) = ball(1).fill((p, light) => rgb(0.5 + p.x / 2, 0.5 + p.y / 2, 0.5 + p.z / 2)).seen(from: eye)",
     draw = (src) => picture(compile(`frame(2, 2)\npaper(#000000)\n${globe}\n${src}`), { width: 200, height: 200, film: true, words: false }),
@@ -794,8 +839,8 @@ test("pulling something in space moves a dial, but neither the camera nor a numb
 test("messages about cameras", () => {
   const says = (src) => wrong(src)?.message;
   assert.match(says("square(1).tilt(90)"), /^90 without a unit is 90 radians/);
-  assert.match(says("circle(1).seen(from: (1, 2))"), /^from is a point in space, but this is a point\.$/);
-  assert.match(says("circle(1).seen(to: (0, 0, 1))"), /needs a value for “from”/);
+  assert.match(says("circle(1).seen(from: (1, 2))"), /^from is the place of a camera in space, and this is a flat point\.$/);
+  assert.match(says("circle(1).seen(to: (0, 0, 1))"), /^This doesn’t say where the camera is\.$/);
   assert.match(says("eye = (from: (0, -8, 3), too: (0, 0, 1))\ncircle(1).seen(eye)"), /this record has “too”/);
   assert.match(says("eye = (to: (0, 0, 1))\ncircle(1).seen(eye)"), /doesn’t say where the camera is/);
   assert.match(says("circle(1).seen(from: (0, -8, 3), zoom: 3s)"), /^seen needs a plain number here/);

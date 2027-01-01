@@ -77,6 +77,8 @@ const PHRASE = {
   [dim({ bit: 1, s: -1 })]: "a data rate",
   [dim({ K: 1 })]: "a temperature",
 };
+// What a record has that is a camera
+export const CAMERA = ["from", "to", "zoom", "blur", "light"];
 export const LENGTH = dim({ m: 1 });
 export const TIME = dim({ s: 1 });
 

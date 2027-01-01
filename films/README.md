@@ -27,7 +27,8 @@ On the site, the program scrolls along beside the film. These rules keep it read
   read first.
 - A scene reads like a script. It names what is seen, such as `designs(labs)`, and the functions further down draw it.
   There are no coordinates in it. A thing knows its place, or stands `below` or `rightOf` another one, or in a `row`.
-  Where it moves, its places have names: `view = wholeWall in 2s`.
+  Where it moves, its places have names. For a camera in front of a large picture, `wall.seen(view)`, these are
+  `wholeWall = (to: (0, -400), zoom: 0.1)` and others like it, and a line in the script says `view = wholeWall in 2s`.
 - A figure is drawn once, above the first sentence, and the lines below the sentences say what changes in it:
   `known = 1`, `known = 2`. A line has one change, with its thing, its value and its time in this order:
   `apart = 0..1 on "four" in 0.9s`.

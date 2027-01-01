@@ -207,6 +207,8 @@ export const FORMS = [
   ["Frames and layers", [
     ["frame(16, 9)", "Shows a part of the picture that is 16 wide and 9 tall, with (0, 0) in the middle. Without a frame, the view fits what is drawn. In a frame, text and lines are measured in its units, so size(1) is text that is 1 tall.", "@\ncircle(3)"],
     ["frame(16, 9).scale(0.5).at(3, 1)", "A frame can be moved and scaled like a picture. This one is a close-up of what is around (3, 1).", "@\ncircle(1).at(3, 1)"],
+    ["map.seen(to: (3, 1), zoom: 2)", "What a camera in front of a flat picture sees. The point (3, 1) of the map comes to the middle, and everything is twice as large. (4, 1).seen(to: (3, 1), zoom: 2) is the place where it shows the point (4, 1).", "frame(16, 9)\nmap = { ring(3); ring(1).at(3, 1) #coral }\n@"],
+    ["town = (to: (3, 1), zoom: 4)", "A camera with a name, for map.seen(town). If it goes from one place to another, as in view = wholeMap..town in 2s, the map grows evenly.", "frame(16, 9)\nwholeMap = (to: (0, 0), zoom: 1)\n@\nview = wholeMap..town in 2s\n{ ring(3); ring(1).at(3, 1) #coral }.seen(view)"],
     ["paper(#navy)", "Colors the background. Whatever has no color of its own becomes light on dark paper.", "@\ncircle(1)"],
     ["card.lift(0.2)", "A soft shadow, as if the picture lay 0.2 above the paper.", "card = rect(4, 3, 0.3) #cream\n@"],
     ["wheel.shutter(0.2s)", "What moves is blurred along its way, as on a film whose shutter is open for 0.2 seconds. A group that moves together gets one shutter around it.", "wheel = arrow((0, 0), (2, 0)).thick(4).spin(600° * (0..))\n@"],

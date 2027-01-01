@@ -2,7 +2,8 @@
 // camera makes a flat picture of what it sees, in which near things cover the ones behind them.
 import { ID, PLAIN, around, bounds, corners, facets, flatten, leaves, loops, mul } from "./run.js";
 import { bright } from "./color.js";
-const { abs, asin, atan2, ceil, cos, hypot, max, min, round, sin, sqrt, tan } = Math;
+import { CAMERA } from "./types.js";
+const { abs, asin, atan2, ceil, cos, exp, expm1, hypot, log, max, min, round, sin, sqrt, tan } = Math;
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
@@ -57,8 +58,17 @@ export const polar = (from, to) => {
     r = hypot(...d);
   return [hypot(d[0], d[1]) < 1e-6 * r ? 0 : atan2(d[0], -d[1]), asin(d[2] / r), r];
 };
-// A camera on the way from one place to another. It goes around what it looks at, by the shorter way.
+// Whether a record is a camera. One without a from is flat: it looks straight at the point to of a flat picture (see viewed in
+// run.js).
+export const isCamera = (x) => x.zoom > 0 && (!x.from || x.from.length === 3) && Object.keys(x).every((k) => k === "_k" || CAMERA.includes(k));
+// A camera on the way from one place to another. It goes around what it looks at, by the shorter way. What a flat one sees grows
+// evenly, and one point of it stays where it is on the page.
 export function flown(a, b, k) {
+  if (!a.from) {
+    const r = log(a.zoom / b.zoom),
+      far = abs(r) < 1e-9 ? k : expm1(k * r) / expm1(r);
+    return { to: a.to && between(a.to, b.to, far), zoom: a.zoom * exp(-k * r) };
+  }
   const to = between(a.to, b.to, k),
     [[yaw, pitch, far], end] = [a, b].map((x) => polar(x.from, x.to)),
     turn = end[0] - yaw - 2 * Math.PI * round((end[0] - yaw) / (2 * Math.PI));

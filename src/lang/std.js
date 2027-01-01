@@ -1,7 +1,7 @@
 // The standard library. Each entry has a signature, a description, and a function that writes the code.
 // The signature is used for checking inputs and in error messages, and the reference is generated from it.
 import {
-  ANGLE, BOOL, COLOR, NUM, SHEER, TEXT, TIME, LENGTH, UNITS,
+  ANGLE, BOOL, CAMERA, COLOR, NUM, SHEER, TEXT, TIME, LENGTH, UNITS,
   across, axes, describe, dmul, dpow, list, loosely, mixed, num, pic, umul, unitOf, upow, vecT,
 } from "./types.js";
 import { Fault } from "./lex.js";
@@ -829,30 +829,39 @@ def("spectrum(wavelength: num)", "The color of light with this wavelength. It is
 COLOR_FN("stars(look: space)", "The color of a starry sky in a given direction.", "stars");
 
 // ---------------------------------------------------------------- pictures in space
-// A camera is a place and where it looks. These can also be together in a record.
-const CAMERA = ["from", "to", "zoom", "blur", "light"];
-function cameraOf(C, S, n, { from, to, zoom, blur, light }) {
-  if (from.t.k === "rec") {
+// A camera is a place and where it looks. These can also be together in a record. flat: whether it can be one without a place
+function cameraOf(C, S, n, { from, to, zoom, blur, light }, flat) {
+  if (from?.t.k === "rec") {
     const { f } = from.t;
     for (const key of Object.keys(f)) if (!CAMERA.includes(key)) C.fail(n, `A camera has from, to, zoom, blur and light, but this record has “${key}”.`, "Like (from: (0, -8, 3), to: (0, 0, 1), zoom: 1.5).");
-    if (!f.from) C.fail(n, "This record doesn’t say where the camera is.", "It needs a from, like (from: (0, -8, 3)).");
     const all = C.bind(from, S);
     [from, to, zoom, blur, light] = CAMERA.map((key, i) => (f[key] ? C.field(all, key, n) : [null, to, zoom, blur, light][i]));
   }
-  for (const [name, v] of [["from", from], ["to", to]]) if (v && !(v.t.k === "vec" && v.t.n === 3)) C.fail(n, `${name} is a point in space, but this is ${describe(v.t)}.`, "Like from: (0, -8, 3). x goes to the right, y away from us, and z up.");
+  if (from && flat && from.t.k === "vec" && from.t.n === 2) C.fail(n, "from is the place of a camera in space, and this is a flat point.", "In space it has three coordinates, like from: (0, -8, 3). To look at a point of a flat picture, write to: (3, 4).");
+  if (!from && flat && (to ? to.t.n !== 3 : zoom)) {
+    if (to && to.t.k !== "vec") C.fail(n, `to is a point of the picture, but this is ${describe(to.t)}.`, "Like to: (3, 4). That point comes to the middle of the page.");
+    if (blur || light) C.fail(n, `A camera without a from looks straight at a flat picture, so it has no ${blur ? "blur" : "light"}.`, "Give it only to and zoom, like (to: (3, 4), zoom: 2).");
+  } else if (!from) C.fail(n, "This doesn’t say where the camera is.", `It needs a from, like (from: (0, -8, 3))${flat ? ". For a part of a flat picture, give it to and zoom, like (to: (3, 4), zoom: 2)" : ""}.`);
+  else for (const [name, v] of [["from", from], ["to", to]]) if (v && !(v.t.k === "vec" && v.t.n === 3)) C.fail(n, `${name} is a point in space, but this is ${describe(v.t)}.`, "Like from: (0, -8, 3). x goes to the right, y away from us, and z up.");
   if (zoom && !(zoom.t.k === "num" && C.sameDim(zoom.t.d, ""))) C.fail(n, `zoom is a number, but this is ${describe(zoom.t)}.`);
   if (blur && blur.t.k !== "num") C.fail(n, `blur is a length, but this is ${describe(blur.t)}.`);
   if (light && !(light.t.k === "vec" && light.t.n === 3)) C.fail(n, `light is a direction in space, but this is ${describe(light.t)}.`, "Like (-1, -1, 2), which points to the left, to the front and up.");
   return { from, to, zoom, blur, light };
 }
 chapter("Space", "In space, x goes to the right, y away from us and z up. A flat picture lies on the ground, where z is 0, so (p, 3) is 3 above the point p. Without seen, the reader looks at a picture in space from the front and can turn it.");
-def("seen(p: any, from: any, to: space?, zoom: plain?, blur: num?, light: space?)", "What a camera sees of a picture in space. It looks at the origin, or at the point to, and what is near covers what is behind it. A lens with a blur is in focus only for things as far away as that point, and light is where the light comes from. For a point, seen gives its place in the picture.", (C, S, n, { p, ...eye }) => {
-  const { from, to, zoom, blur, light } = cameraOf(C, S, n, eye),
-    cam = `{ from: ${C.js(from)}, to: ${to ? C.js(to) : "[0, 0, 0]"}, zoom: ${zoom ? C.js(zoom) : 1}${blur ? `, blur: ${C.js(blur)}` : ""}${light ? `, light: ${C.js(light)}` : ""} }`,
+def("seen(p: any, from: any?, to: any?, zoom: plain?, blur: num?, light: space?)", "What a camera sees of a picture in space. It looks at the origin, or at the point to. With a blur, only what is as far away as that point is sharp, and the light comes from light. Without a from, the picture is flat, and to comes to the middle of the page. For a point, seen gives its place there.", (C, S, n, { p, ...eye }) => {
+  const { from, to, zoom, blur, light } = cameraOf(C, S, n, eye, true),
+    cam = `{ ${from ? `from: ${C.js(from)}, ` : ""}to: ${to ? C.js(to) : from ? "[0, 0, 0]" : "R.center()"}, zoom: ${zoom ? C.js(zoom) : 1}${blur ? `, blur: ${C.js(blur)}` : ""}${light ? `, light: ${C.js(light)}` : ""} }`,
     same = (d) => {
-      const [unit, own] = [d, from.t.d].map((x) => (x === "*" || C.sameDim(x, "") ? "with plain numbers" : `with ${describe(num(x))}`));
+      const [unit, own] = [d, (from ?? to)?.t.d].map((x) => (x === "*" || C.sameDim(x, "") ? "with plain numbers" : `with ${describe(num(x))}`));
       if (d !== "*" && !mixed(d) && ![from, to, blur].every((v) => !v || C.sameDim(v.t.d, d))) C.fail(n, `The camera is placed ${own}, but the picture is drawn ${unit}.`, "Both need the same unit.");
     };
+  if (!from) {
+    if (p.t.k === "vec" && p.t.n === 3) C.fail(n, "This is a point in space, and a camera without a from sees only flat pictures.", "Give it a from, like (from: (0, -8, 3)).");
+    if (p.t.k !== "vec") p = C.toPic(p, n, S);
+    same(p.t.d);
+    return p.t.k === "vec" ? C.val(p.t, `R.viewedAt(${C.js(p)}, ${cam})`, true) : C.val({ ...p.t, loose: undefined, free: false }, `R.viewed(${C.js(p)}, ${cam})`, any(p, to, zoom));
+  }
   if (p.t.k === "vec") {
     same(p.t.d);
     const [x, y, z] = C.coords(C.bind(p, S)),
