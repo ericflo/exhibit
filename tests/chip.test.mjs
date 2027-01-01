@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { compile, flatten } from "./help.mjs";
 import "../src/node/picture.js";
 import { Camera, drawMarks } from "../src/stage/draw.js";
+import { Gpu } from "../src/stage/gl.js";
+import { inRows } from "../src/stage/materials.js";
 
 // What a canvas is asked for when a program, or a list of marks, is drawn on it
 function drawn(src, sheets, close) {
@@ -89,4 +91,38 @@ test("what is far outside of the canvas is cut off", () => {
   // The edges inside of the canvas stay where they were.
   const [a, b] = places(drawn("polygon([(-10, 0), (10, 0), (9000000, -4000000), (-9000000, -4000000)])")).filter(([, y]) => Math.abs(y - 50) < 1e-6);
   assert.deepEqual([a, b].map(([x]) => x), [40, 60]);
+});
+
+// Browsers copy the whole canvas of WebGL each time that they need a picture from it.
+test("pictures of all sizes lie next to each other on sheets that are not much larger than needed", () => {
+  let seed = 7;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+    edge = 1;
+  for (let round = 0; round < 60; round++) {
+    const all = Array.from({ length: 1 + Math.floor(40 * next()) }, () => ({ w: Math.ceil(2000 * next() ** 4), h: Math.ceil(3000 * next() ** 4) })),
+      sheets = inRows(all, edge),
+      widest = Math.max(...all.map((p) => p.w));
+    assert.deepEqual(new Set(sheets.flatMap((s) => s.all.map(([p]) => p))), new Set(all));
+    assert.equal(sheets.reduce((sum, s) => sum + s.all.length, 0), all.length);
+    for (const { w, h, all: placed } of sheets) {
+      assert.ok(w <= Math.max(2048, widest) + 2 * edge, `a sheet is ${w} wide, and the widest picture ${widest}`);
+      placed.forEach(([p, x, y], i) => {
+        assert.ok(x >= edge && y >= edge && x + p.w + edge <= w && y + p.h + edge <= h, "the edge around a picture is on the sheet");
+        for (const [q, u, v] of placed.slice(i + 1)) assert.ok(x + p.w < u || u + q.w < x || y + p.h < v || v + q.h < y, "two pictures have room between them");
+      });
+    }
+  }
+});
+test("the canvas of WebGL gets smaller when most of it isn't needed", () => {
+  // After how many seconds
+  const after = (...need) => {
+    const g = Object.assign(Object.create(Gpu.prototype), { canvas: { width: 2048, height: 4096 }, idle: 0, widest: 8192 });
+    for (let i = 1; i < 60; i++) if (((g.need = need), g.trim(), g.canvas.width * g.canvas.height < 2048 * 4096)) return [i, g.canvas.width, g.canvas.height];
+    return null;
+  };
+  assert.deepEqual(after(500, 400), [1, 512, 512]);
+  assert.deepEqual(after(2000, 1500), [4, 2048, 1536]);
+  assert.equal(after(2048, 3000), null);
+  // Nothing is copied from it when it isn't used, so there is no hurry.
+  assert.equal(after(0, 0)[0], 5);
 });

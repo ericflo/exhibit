@@ -90,6 +90,8 @@ function copied(from, w, h, old) {
   // them takes it 25 ms. With a size in steps of 64, a canvas also has room for the next picture of something that grows.
   if (!old) (c.width = 64 * Math.ceil(w / 64)), (c.height = Math.max(64 * Math.ceil(h / 64), Math.ceil(16384 / c.width)));
   const to = c.getContext("2d");
+  // Firefox can count what comes from WebGL as a new shape (see wipe). Then it needs a rectangle, too.
+  if (firefox) to.clearRect(0, 0, 1, 1);
   to.globalCompositeOperation = "copy";
   to.drawImage(from, 0, from.height - h, w, h, 0, 0, w, h);
   return c;

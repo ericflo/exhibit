@@ -8,9 +8,8 @@ let shared;
 export function gpu() {
   return (shared ??= new Gpu());
 }
-// The canvas grows in steps of so many pixels, and gets smaller when it was too large for so many seconds.
-const STEP = 256,
-  PATIENCE = 5;
+const STEP = 256, // the canvas grows in steps of so many pixels
+  PATIENCE = 10; // and gets smaller when it was twice as large as needed for five seconds, or ten times as large for one
 // Not all browsers have WebGL 2.
 let able;
 export function hasChip() {
@@ -21,10 +20,10 @@ export function hasChip() {
   }
 }
 
-class Gpu extends Painter {
+export class Gpu extends Painter {
   grain = 1;
   need = [0, 0]; // the largest width and height of a picture since the last trim,
-  idle = 0; // and how many times in a row that was less than half of the canvas
+  idle = 0; // and how many times as large the canvas was, added up for as long as that is more than twice
   edge = 1; // how many pixels there are around the picture of a fill, because browsers mix those at its edge with the next ones
   photos = new WeakMap(); // the texture of each photo
   constructor() {
@@ -241,12 +240,14 @@ class Gpu extends Painter {
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
   // Browsers copy the whole canvas, even if there is only a small picture on it. So it gets smaller if most of it hasn't been
-  // needed for a while. This is called about once in a second.
+  // needed for a while, and sooner if it is much too large. This is called about once in a second.
   trim() {
     const { canvas, need } = this,
-      [width, height] = need.map((v) => this.stepped(v));
-    if (2 * width * height < canvas.width * canvas.height) {
-      if (++this.idle < PATIENCE) return;
+      [width, height] = need.map((v) => this.stepped(v)),
+      times = (canvas.width * canvas.height) / (width * height);
+    if (times > 2) {
+      // Nothing is copied from a canvas that isn't in use.
+      if ((this.idle += need[0] ? times : 2) < PATIENCE) return;
       Object.assign(canvas, { width, height });
     }
     this.idle = 0;

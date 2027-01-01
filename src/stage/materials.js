@@ -207,10 +207,12 @@ export class Materials {
   make() {
     const due = [...this.due.values()],
       { edge = 0 } = this.painter,
-      some = (test) => inRows(due.filter(test), edge);
+      some = (test) => inRows(due.filter(test), edge),
+      sheets = [...due.filter((x) => x.alone).flatMap((x) => inRows([x], edge)), ...some((x) => !x.alone && x.moves), ...some((x) => !x.alone && !x.moves)];
     this.due.clear();
-    for (const x of due) if (x.alone) this.print(...inRows([x], edge));
-    for (const sheet of [...some((x) => !x.alone && x.moves), ...some((x) => !x.alone && !x.moves)]) this.print(sheet);
+    // The canvas gets its size for the largest one at once.
+    if (sheets.length > 1) this.painter.screen?.(...["w", "h"].map((k) => Math.max(...sheets.map((x) => x[k]))));
+    for (const sheet of sheets) this.print(sheet);
   }
   print({ w, h, all }) {
     const [[{ moves }]] = all,
@@ -235,7 +237,8 @@ export class Materials {
 // their pictures, each with its place from the left and from the top.
 export function inRows(pictures, edge) {
   const sheets = [],
-    wide = Math.max(Math.ceil(Math.sqrt(pictures.reduce((sum, { w, h }) => sum + (w + GAP) * (h + GAP), 0))), ...pictures.map((p) => p.w)) + 2 * edge;
+    all = pictures.reduce((sum, { w, h }) => sum + (w + GAP) * (h + GAP), 0),
+    wide = Math.max(Math.ceil(Math.sqrt(Math.min(all, ROOM))), ...pictures.map((p) => p.w)) + 2 * edge;
   let sheet, x, y, tall;
   for (const p of [...pictures].sort((a, b) => b.h - a.h)) {
     if (sheet && x + p.w + edge > wide) (x = edge), (y += tall + GAP), (tall = p.h);
