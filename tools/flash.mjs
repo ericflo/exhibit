@@ -8,6 +8,9 @@
 // small pictures and divided into squares, 16 to a row. It prints the stretches beyond the limit and exits with 1 if there are
 // any. With --map, it also shows how often each square changes in the worst second of a stretch.
 //
+// The frames on a screen fall on other moments than these, and a little earlier or later more squares can change. So where a film
+// comes near the limit, it is drawn again at three moments between the frames, and the largest share counts.
+//
 // Squares count together if they flash in the same second. They needn't do it in the same moment, so this is stricter than some
 // other tests. It is still an estimate and no certificate.
 import { fork } from "node:child_process";
@@ -23,6 +26,8 @@ import { picture } from "../src/node/picture.js";
 export const LIMIT = 0.25;
 const root = resolve(fileURLToPath(import.meta.url), "../.."),
   FPS = 60,
+  BETWEEN = [1 / 4, 1 / 2, 3 / 4], // the other moments, as parts of a frame
+  NEAR = 0.08, // the share from which on they are drawn
   PART = 6, // seconds that a helper draws at a time, or fewer if only a short stretch is asked for
   LEAD = 1.5, // It begins this much earlier, because the first second needs the changes before it.
   ACROSS = 16,
@@ -79,20 +84,20 @@ function share(sum, down) {
 }
 const linear = Float64Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4));
 
-// Draws the frames of a film from first to end, as a list of [frame, share of light, share of red, changes in each square]. The
-// last one is only given beyond the limit.
+// Draws the frames of a film from first to end, each a part of a frame later, as a list of [frame, share of light, share of red,
+// changes in each square]. The last one is only given beyond the limit.
 function measuring(film) {
   const p = open(film),
     [w, h] = p.R.sheet,
     down = Math.round((ACROSS * h) / w),
     [width, height] = [ACROSS * FINE, down * FINE],
     roll = picture(p, { width, height, at: 0, film: true, words: false });
-  return (first, end) => {
+  return (first, end, later) => {
     const light = new Changes(ACROSS * down, 0.1, (a) => a.v < 0.8),
       red = new Changes(ACROSS * down, 20, (a, b) => a.full || b.full),
       out = [];
     for (let f = Math.max(0, first - LEAD * FPS); f < end; f++) {
-      const bytes = roll(f / FPS).canvas.bytes(),
+      const bytes = roll((f + later) / FPS).canvas.bytes(),
         colors = Array.from({ length: ACROSS * down }, () => [0, 0, 0]);
       for (let y = 0, k = 0; y < height; y++)
         for (let x = 0; x < width; x++) {
@@ -102,7 +107,7 @@ function measuring(film) {
       const a = light.add(colors.map(([r, g, b]) => ({ v: 0.2126 * r + 0.7152 * g + 0.0722 * b }))),
         b = red.add(colors.map(([r, g, b]) => ({ v: Math.max(0, (r - g - b) * 320), full: r + g + b > 0.001 && r / (r + g + b) >= 0.8 }))),
         [m, n] = [share(a, down), share(b, down)];
-      if (f >= first) out.push([f, m, n, Math.max(m, n) > LIMIT ? [...a] : null]);
+      if (f >= first) out.push([f + later, m, n, Math.max(m, n) > LIMIT ? [...a] : null]);
     }
     return out;
   };
@@ -114,25 +119,38 @@ export async function flashes(film, { from = 0, to = Infinity, jobs = helpers() 
   const p = open(film),
     { shots, total } = p.film.plan,
     [first, end] = [Math.round(from * FPS), Math.floor(Math.min(to, total) * FPS)],
-    size = Math.min(PART * FPS, Math.max(FPS, Math.ceil((end - first) / jobs))),
-    parts = [];
-  let next = first;
-  const help = () =>
-    new Promise((done, fail) => {
-      const helper = fork(fileURLToPath(import.meta.url), [film]),
-        go = () => {
-          const at = next;
-          if (at >= end) return helper.disconnect(), done();
-          next = Math.min(end, at + size);
-          helper.once("message", (part) => ((parts[(at - first) / size] = part), go()));
-          helper.send([at, next]);
-        };
-      helper.on("exit", (code) => code && fail(new Error(`${film}: a helper failed.`)));
-      go();
-    });
-  await Promise.all(Array.from({ length: jobs }, help));
-  const frames = parts.flat().map(([f, light, red, map]) => ({ t: f / FPS, most: Math.max(light, red), red: red > light, map })),
-    stretches = [];
+    frames = [];
+  // Draws the frames of a list of stretches, as [first, end, later]
+  const draw = async (stretches) => {
+    const all = stretches.reduce((n, [from, to]) => n + to - from, 0),
+      size = Math.min(PART * FPS, Math.max(FPS, Math.ceil(all / jobs))),
+      parts = stretches.flatMap(([from, to, later]) => Array.from({ length: Math.ceil((to - from) / size) }, (_, i) => [from + i * size, Math.min(to, from + (i + 1) * size), later])),
+      help = () =>
+        new Promise((done, fail) => {
+          const helper = fork(fileURLToPath(import.meta.url), [film]),
+            go = () => {
+              const part = parts.shift();
+              if (!part) return helper.disconnect(), done();
+              helper.once("message", (drawn) => (frames.push(...drawn.map(([f, light, red, map]) => ({ t: f / FPS, most: Math.max(light, red), red: red > light, map }))), go()));
+              helper.send(part);
+            };
+          helper.on("exit", (code) => code && fail(new Error(`${film}: a helper failed.`)));
+          go();
+        });
+    await Promise.all(Array.from({ length: Math.min(jobs, parts.length) }, help));
+    frames.sort((a, b) => a.t - b.t);
+  };
+  await draw([[first, end, 0]]);
+  const near = [];
+  for (const { t, most } of frames) {
+    const f = Math.round(t * FPS);
+    if (most < NEAR) continue;
+    if (near.length && f - near.at(-1)[1] < FPS / 2) near.at(-1)[1] = f + 1;
+    else near.push([f, f + 1]);
+  }
+  const wider = near.map(([from, to]) => [Math.max(first, from - 6), Math.min(end, to + 6)]);
+  await draw(BETWEEN.flatMap((later) => wider.map((x) => [...x, later])));
+  const stretches = [];
   for (const x of frames.filter((x) => x.most > LIMIT)) {
     const last = stretches.at(-1);
     // The second that was measured ends with this frame.

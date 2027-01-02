@@ -928,7 +928,7 @@ needle = group #ink
 -- Row 37 changes its color until somebody guesses it. The sheep goes aside for
 -- the names of the stripes.
 ourKnitting(n, guessed, aside) =
-  knitter(n, (i, j) =>).at(mix((0, 262), (-168, 262), aside))
+  knitter(n, (i, j) =>).at(mix((0, 262), (-168, 262), aside)).shutter(0.05s)
     if j != 37 or i <= 10guessed then twoAndTwo(j)
     else if sin(360° * (time / 2 - i / 10)) > 0 then red else cream
 whatColor = big("?", 230).at(450, 90)

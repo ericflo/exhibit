@@ -1,11 +1,11 @@
 {
- "stamp": "9e26c5297bdc72a77cbb253eb59e25050ea4adb4faa4a63c4482dcd3e91011d5",
+ "stamp": "e2895ddfc74d4a6d0f9f5c4ef7115e311fd3b2e8c46614a227c616c73328b7b6",
  "sound": {"sha256":"b9f3db6d2967d8087c3d47e20e91d4900ba38c1760ca718ba5857d67bb6869f3","bytes":4821647},
  "size": [1080,1350],
  "total": 297.78,
  "lines": 1369,
  "poster": {"at":2.2,"colors":["#1f5f49","#f5f1e8"],"button":{"at":0.93,"on":"ink"}},
- "flash": 0.24,
+ "flash": 0.18,
  "scenes": [
   {
    "title": "The wrong book",

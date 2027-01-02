@@ -409,7 +409,7 @@ shrink(old, new, k) =
 -- What comes from one side of the page is blurred as long as it is fast.
 flying(p, k, from) = p.slide(k, from).shutter(0.05s)
 -- With until, k goes from 1 to 0, and a picture falls off the page.
-falling(p, k, turn) = p.spin(turn * (1 - k)).at(0, -1500 * (1 - k)²).shutter(0.1s)
+falling(p, k, turn) = p.spin(turn * (1 - k)).at(0, -1500 * (1 - k)²).shutter(0.15s)
 
 -- ---------- the numbers ----------
 
