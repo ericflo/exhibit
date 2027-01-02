@@ -721,6 +721,26 @@ export function fitted(film, { lines, shots, ...rest }) {
     })),
   };
 }
+// The start and the end of each word of a recording, in seconds from the beginning
+export function spoken({ shots }) {
+  let t = 0;
+  return shots.flatMap(({ dur, words }) => {
+    const from = t;
+    t += dur;
+    return words.map(([a, b]) => [from + a, from + b]);
+  });
+}
+// The moment in one recording that belongs to the moment t in another. It is as far along in the same word, or between the same two
+// words. from and to are the words of the two, as spoken gives them.
+export function meet(t, from, to) {
+  const k = from.findIndex(([a]) => t < a), // the first word that comes later
+    [i, j] = [k < 0 ? from.length - 1 : k - 1, k],
+    along = (a, b, c, d) => c + (b > a ? ((t - a) / (b - a)) * (d - c) : 0);
+  if (i < 0) return along(0, from[0]?.[0] ?? 0, 0, to[0]?.[0] ?? 0) + (from.length ? 0 : t);
+  if (t < from[i][1]) return along(...from[i], ...to[i]);
+  return j < 0 ? t - from[i][1] + to[i][1] : along(from[i][1], from[j][0], to[i][1], to[j][0]);
+}
+
 // Works out when everything happens, from the word timings of a recording or, without one, from an
 // estimate of how long the words take to say.
 export function schedule(film, voice) {

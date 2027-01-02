@@ -1,6 +1,23 @@
 {
  "stamp": "73504ddb73853cd1af1cb6d8fd189e8ae1d0905ae8c80d6c82dd500dba95bd77",
  "sound": {"sha256":"2efa1746265d94e6f9a50b26acef25b085d88868f1ac994c871c001a5ef4ddc8","bytes":7574745},
+ "voices": {
+  "adrian": {
+   "stamp": "a46be54329944d824e92ef914367998f37efae865411df3895aa4e02097024a2",
+   "sound": {"sha256":"dd3ea03e3457eb10bad67ef50f572b2f4276ee300a58cfba60dba0753227b3b0","bytes":7716153},
+   "flash": 0
+  },
+  "blanca": {
+   "stamp": "7a457a66aaa6b802e63bfc0f30addf6684658a06abc9b69f7e4c750bfb3a10d2",
+   "sound": {"sha256":"6a8b7be6d66b53ca0f12bb6839f4ad1e3f304e9ef8c5c3b1fd3504f19aa7eacf","bytes":7301311},
+   "flash": 0.02
+  },
+  "kate": {
+   "stamp": "ad04e10157e3a71bfde0b1715c583e9e075f3f0767549e33a3c3af37eb5e25f7",
+   "sound": {"sha256":"4fcfa0ec46d999524a3bca6fe22b285eb8caa34bbf583aedefa5253cc65ac365","bytes":7498942},
+   "flash": 0.02
+  }
+ },
  "size": [1080,1350],
  "total": 295.02,
  "lines": 1095,
@@ -407,12 +424,12 @@
  ],
  "faces": ["jost-600","jost-800","jost-700","jetbrains-mono-500"],
  "needs": [
-  [28.3,196.8,"long.png",476,455],
-  [28.3,295.1,"long-gold.png",476,455],
-  [33.4,52.21,"head.png",160,52],
-  [52.1,77.2,"cache-dark.png",474,455],
-  [76.79,81.7,"long-dark.png",476,455],
-  [196.69,214.6,"cache.png",474,455],
-  [196.69,215.1,"cache-gold.png",474,455]
+  [28.1,212.5,"long.png",476,455],
+  [28.1,320.21,"long-gold.png",476,455],
+  [32.9,55.11,"head.png",160,52],
+  [51.5,83.1,"cache-dark.png",474,455],
+  [76.79,88,"long-dark.png",476,455],
+  [196.69,232.5,"cache.png",474,455],
+  [196.69,232.8,"cache-gold.png",474,455]
  ]
 }

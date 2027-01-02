@@ -2,7 +2,7 @@
 // audio is the clock. Otherwise the browser's own voice reads the text, and each word that it reaches moves
 // the picture on.
 import { PART, wordsOf } from "../lang/captions.js";
-import { aloud, fitted } from "../lang/film.js";
+import { aloud, fitted, meet, spoken } from "../lang/film.js";
 
 // The position of each word of a line of narration in the source.
 function places(say) {
@@ -175,20 +175,36 @@ export class Cinema {
   // because the captions have the words, and the next click on play tries again.
   sound() {
     const { audio } = this;
-    const silent = () => {
-      if (this.silent || this.mode !== "recorded") return;
-      this.silent = true;
-      this.onSilent?.(true);
-    };
     if (audio.error) audio.load();
     this.silent = false;
-    audio.onerror = silent;
+    audio.onerror = () => this.lacksSound();
     audio.currentTime = this.heard = this.time;
     this.still = 1;
     audio.play().then(
       () => this.onSilent?.(false),
-      () => (audio.error ? silent() : audio.paused && !this.held && this.pause()),
+      () => this.audio === audio && (audio.error ? this.lacksSound() : audio.paused && !this.held && this.pause()),
     );
+  }
+  lacksSound() {
+    if (this.silent || this.mode !== "recorded") return;
+    this.silent = true;
+    this.onSilent?.(true);
+  }
+  // Gives the film another narrator, at the same word. audio is the sound of this recording. If it goes, it is playing already, at
+  // the right place (see relay.js). The one before it isn't stopped here.
+  recast(recording, audio, goes = false) {
+    const { playbackRate, muted, onended } = this.audio,
+      time = goes ? audio.currentTime : meet(this.time, spoken(this.recording), spoken(recording));
+    this.audio.onended = this.audio.onerror = null;
+    Object.assign(audio, { defaultPlaybackRate: playbackRate, playbackRate, muted, onended });
+    Object.assign(this, { recording, audio });
+    this.tune();
+    this.S.R.clock = time;
+    if (this.mode !== "recorded" || this.held) return this.S.paint(0);
+    if (!goes) return this.sound();
+    audio.onerror = () => this.lacksSound();
+    this.heard = audio.currentTime;
+    this.still = 0;
   }
   pause(over) {
     this.ring(false);

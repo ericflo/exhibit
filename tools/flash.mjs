@@ -2,9 +2,10 @@
 // a tenth of white or more, or when a saturated red comes and goes. In no second may more than a quarter of what a viewer sees
 // at once flash more than three times. What is seen at once is a field of 341 by 256 on a screen of 1024 by 768.
 //
-//   node tools/flash.mjs FILM… [--from S] [--to S] [--map] [--jobs N]
+//   node tools/flash.mjs FILM… [--voice NAME] [--from S] [--to S] [--map] [--jobs N]
 //
-// FILM is the name of a film in films/, or a folder with film.exhibit and voice.json. The film is drawn 60 times a second in
+// FILM is the name of a film in films/, or a folder with film.exhibit and voice.json. With --voice, the film keeps to the times
+// of another narrator, which are in the folder voices/. The film is drawn 60 times a second in
 // small pictures and divided into squares, 16 to a row. It prints the stretches beyond the limit and exits with 1 if there are
 // any. With --map, it also shows how often each square changes in the worst second of a stretch.
 //
@@ -35,11 +36,13 @@ const root = resolve(fileURLToPath(import.meta.url), "../.."),
 
 // Each helper needs up to 2 GB of memory.
 const helpers = () => Math.max(1, Math.min(Math.ceil(availableParallelism() / 3), Math.floor(process.availableMemory() / 2 ** 31)));
-const open = (film) => {
+// The recording of the narrator with this name, or the one that the film in this folder was made with
+export const recording = (dir, voice) => JSON.parse(readFileSync(join(dir, voice ? `voices/${voice}.json` : "voice.json"), "utf8"));
+const open = (film, voice) => {
   const dir = existsSync(join(film, "film.exhibit")) ? film : join(root, "films", film),
     p = compile(readFileSync(join(dir, "film.exhibit"), "utf8"), { files: texts(dir) });
   p.R.photos = new Files(dir);
-  p.film.voice = JSON.parse(readFileSync(join(dir, "voice.json"), "utf8"));
+  p.film.voice = recording(dir, voice);
   p.frame();
   return p;
 };
@@ -86,8 +89,8 @@ const linear = Float64Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 
 
 // Draws the frames of a film from first to end, each a part of a frame later, as a list of [frame, share of light, share of red,
 // changes in each square]. The last one is only given beyond the limit.
-function measuring(film) {
-  const p = open(film),
+function measuring(film, voice) {
+  const p = open(film, voice),
     [w, h] = p.R.sheet,
     down = Math.round((ACROSS * h) / w),
     [width, height] = [ACROSS * FINE, down * FINE],
@@ -115,8 +118,8 @@ function measuring(film) {
 
 // How much of a film flashes: { most: the largest share, stretches: those beyond the limit, as { from, to, most, red, map },
 // scenes: [{ title, start, most }] }. The helpers are processes that draw its parts in turn.
-export async function flashes(film, { from = 0, to = Infinity, jobs = helpers() } = {}) {
-  const p = open(film),
+export async function flashes(film, { voice, from = 0, to = Infinity, jobs = helpers() } = {}) {
+  const p = open(film, voice),
     { shots, total } = p.film.plan,
     [first, end] = [Math.round(from * FPS), Math.floor(Math.min(to, total) * FPS)],
     frames = [];
@@ -127,7 +130,7 @@ export async function flashes(film, { from = 0, to = Infinity, jobs = helpers() 
       parts = stretches.flatMap(([from, to, later]) => Array.from({ length: Math.ceil((to - from) / size) }, (_, i) => [from + i * size, Math.min(to, from + (i + 1) * size), later])),
       help = () =>
         new Promise((done, fail) => {
-          const helper = fork(fileURLToPath(import.meta.url), [film]),
+          const helper = fork(fileURLToPath(import.meta.url), voice ? [film, voice] : [film]),
             go = () => {
               const part = parts.shift();
               if (!part) return helper.disconnect(), done();
@@ -168,18 +171,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // One of the helpers. Pictures this small don't need helpers of their own.
     Crew.prototype.hire = () => {};
     setPriority(Math.max(10, getPriority()));
-    const measure = measuring(words[0]);
+    const measure = measuring(...words);
     process.on("message", (part) => process.send(measure(...part)));
   } else {
     const said = {};
     for (let i; (i = words.findIndex((w) => w.startsWith("--"))) >= 0; ) {
-      const [name] = words.splice(i, 1);
-      said[name.slice(2)] = name === "--map" ? true : +words.splice(i, 1)[0];
+      const [name] = words.splice(i, 1),
+        value = name === "--map" || words.splice(i, 1)[0];
+      said[name.slice(2)] = ["--map", "--voice"].includes(name) ? value : +value;
     }
     const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`,
       percent = (x) => `${Math.round(100 * x)}%`;
     if (!words.length) {
-      console.error("node tools/flash.mjs FILM… [--from S] [--to S] [--map] [--jobs N]");
+      console.error("node tools/flash.mjs FILM… [--voice NAME] [--from S] [--to S] [--map] [--jobs N]");
       process.exit(2);
     }
     for (const film of words) {

@@ -1,15 +1,11 @@
 // The pages of the films, and the one that lists them. Everything here was computed by tools/film.mjs.
-import { clock } from "../ui/bar.js";
+import { clock, playFrom } from "../ui/bar.js";
 import { readFileSync } from "node:fs";
 import { filesIn } from "../stage/texts.js";
-import { FILMS } from "./films.js";
+import { FILMS, VOICES } from "./films.js";
 import { esc } from "./html.js";
 
 export const films = FILMS.map((f) => ({ ...f, ...JSON.parse(readFileSync(new URL(`../../films/${f.id}/page.json`, import.meta.url), "utf8")) }));
-const spoken = (t) => {
-  const some = (n, unit) => (n ? [`${n} ${unit}${n === 1 ? "" : "s"}`] : []);
-  return [...some(Math.floor(t / 60), "minute"), ...some(Math.floor(t % 60), "second")].join(" ");
-};
 // Where the picture of scene i is on the sheet, which has two columns
 const place = (i, n) => `${100 * (i % 2)}% ${((100 * (i >> 1)) / Math.max(1, Math.ceil(n / 2) - 1)).toFixed(3)}%`;
 const program = (id) => readFileSync(new URL(`../../films/${id}/film.exhibit`, import.meta.url), "utf8");
@@ -26,6 +22,10 @@ const ICONS = {
   mute: "M4 9.2h3.4L12 5v14l-4.6-4.2H4zM14.4 9.7l1.3-1.3 2.3 2.3 2.3-2.3 1.3 1.3-2.3 2.3 2.3 2.3-1.3 1.3-2.3-2.3-2.3 2.3-1.3-1.3 2.3-2.3z",
   full: "M4.5 4.5h6v2h-4v4h-2zM13.5 4.5h6v6h-2v-4h-4zM4.5 13.5h2v4h4v2h-6zM17.5 13.5h2v6h-6v-2h4z",
 };
+// The narrators of a film: its own one and those whose recordings tools/film.mjs has found
+const narrators = (f) => Object.entries(VOICES).filter(([id]) => id === f.voice || f.voices?.[id]);
+const voices = (f) => narrators(f).length < 2 ? "" : `
+    <div class="voices" role="radiogroup" aria-labelledby="voice"><b id="voice">Voice</b>${narrators(f).map(([id, name]) => `<label><input type="radio" name="voice" value="${id}" autocomplete="off"${id === f.voice ? " checked" : ""}><span>${name}</span></label>`).join("")}<p role="status"></p></div>`;
 const icon = (name) => `<svg class="${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 
 export const film = (f) => {
@@ -52,7 +52,7 @@ export const film = (f) => {
       <div class="title" aria-hidden="true"></div>
       <div class="peek" aria-hidden="true" hidden><i></i><b></b></div>
     </div>
-    <p class="now"><time>0:00</time> <span>/ ${clock(total)}</span></p>
+    <p class="now"><time>0:00</time> <span>/ ${clock(total)}</span></p>${voices(f)}
     <button class="pace" aria-label="Speed 1×">1×</button>
     <button class="hush" aria-label="Mute">${icon("loud")}${icon("mute")}</button>
     <button class="wide" aria-label="Full screen">${icon("full")}</button>
@@ -66,7 +66,7 @@ export const film = (f) => {
 <section class="room scenes" data-wall="white" style="--w:${w};--h:${h};--n:${scenes.length}">
   <header><h2>Scenes</h2><p>Click a picture or a sentence to jump to that moment in the film.</p></header>
   <ol>
-    ${scenes.map((s, i) => `<li><button class="still" data-at="${s.from}" aria-label="Play from ${esc(s.title || "here")}, ${s.from < 1 ? "the beginning" : "at " + spoken(s.from)}" style="background-position:${place(i, scenes.length)}"></button>
+    ${scenes.map((s, i) => `<li><button class="still" data-at="${s.from}" aria-label="${esc(playFrom(s.title, s.from))}" style="background-position:${place(i, scenes.length)}"></button>
       <div>${s.title ? `<h3>${esc(s.title)}</h3>` : ""}<time>${clock(s.from)}</time><p>${s.said.map(([t, text]) => `<span data-at="${t}">${esc(text)}</span>`).join(" ")}</p></div></li>`).join("\n    ")}
   </ol>
   <script>addEventListener("scroll", () => document.querySelector(".scenes").classList.add("there"), { once: true, passive: true });</script>
@@ -80,7 +80,7 @@ ${claims.length ? `<section class="room checks" data-wall="green">
 </section>` : ""}
 <section class="room about" data-wall="sand">
   <div><h2>Sources</h2>${f.sources}</div>
-  <div><h2>About this ${f.native ? "film" : "version"}</h2><p>${f.native ? "This film was made in Exhibit from the start." : "This film was first made as a video. Its pictures were then recreated by a program in Exhibit, while the script and the voice recording stayed the same."} ${f.read ?? "The narration is read by a synthetic voice"}${f.by === null ? "" : `, and ${f.by ?? "the authors of the paper"} had no part in the film`}.</p><p>The program is ${kb(f.id)} KB of text: <a href="/programs/films/${id}.exhibit">${id}.exhibit</a>.${reads(id)}</p></div>
+  <div><h2>About this ${f.native ? "film" : "version"}</h2><p>${f.native ? "This film was made in Exhibit from the start." : `This film was first made as a video. Its pictures were then recreated by a program in Exhibit, while the script and ${narrators(f).length > 1 ? `${VOICES[f.voice]}’s` : "the voice"} recording stayed the same.`} ${f.read ?? (narrators(f).length > 1 ? "The narrators are synthetic voices" : "The narration is read by a synthetic voice")}${f.by === null ? "" : `, and ${f.by ?? "the authors of the paper"} had no part in the film`}.</p><p>The program is ${kb(f.id)} KB of text: <a href="/programs/films/${id}.exhibit">${id}.exhibit</a>.${reads(id)}</p></div>
 </section>`;
 };
 
@@ -101,7 +101,7 @@ export const gallery = () => `
 <section class="room films" data-wall="night">
   <header>
     <h1>Films</h1>
-    <p>These explainers are ${shortest} to 5 minutes long. They are programs in Exhibit. The page of a film shows its code, which you can change in the <a href="/play/">playground</a>, the editor on this site.</p>
+    <p>These explainers are ${shortest} to 5 minutes long. They are programs in Exhibit, and you can switch between four narrators while they play. The page of a film shows its code, which you can change in the <a href="/play/">playground</a>, the editor on this site.</p>
   </header>
   <ul>
     ${films.map((f) => `${poster(f)}<p>${esc(f.line)}</p></li>`).join("\n    ")}

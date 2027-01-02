@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { claims, compile, difference, flatten, forgetful, fresh, frozen } from "./help.mjs";
-import { fitted } from "../src/lang/film.js";
+import { fitted, spoken } from "../src/lang/film.js";
 import { pack } from "../src/lang/program.js";
 import { texts } from "../src/node/photos.js";
-import { FILMS } from "../src/site/films.js";
+import { FILMS, VOICES } from "../src/site/films.js";
 import { Needs, uses } from "../src/stage/needs.js";
 import { LIMIT } from "../tools/flash.mjs";
 
@@ -34,7 +34,12 @@ for (const id of ids)
       src = read("film.exhibit"),
       voice = JSON.parse(read("voice.json")),
       page = JSON.parse(read("page.json"));
-    assert.ok(page.flash <= LIMIT, `${100 * page.flash}% of the picture flash: node tools/flash.mjs ${id}`);
+    const others = Object.keys(page.voices);
+    assert.deepEqual(others, existsSync(folder + id + "/voices") ? readdirSync(folder + id + "/voices").map((f) => f.replace(".json", "")).sort() : []);
+    for (const v of [FILMS.find((f) => f.id === id).voice, ...others]) assert.ok(VOICES[v], `the site has no narrator with the name ${v}`);
+    const calm = (x) => typeof x === "number" && x <= LIMIT;
+    assert.ok(calm(page.flash), `${100 * page.flash}% of the picture flash: node tools/flash.mjs ${id}`);
+    for (const v of others) assert.ok(calm(page.voices[v].flash), `${100 * page.voices[v].flash}% of the picture flash: node tools/flash.mjs ${id} --voice ${v}`);
     for (const name of ["poster.webp", "scenes.webp"]) assert.ok(existsSync(folder + id + "/" + name), name);
     const files = texts(folder + id),
       p = compile(src.trimEnd(), { files }),
@@ -53,6 +58,22 @@ for (const id of ids)
     // What the page loads, and when
     assert.deepEqual(page.faces, p.faces);
     for (const [file, { w, h }] of sizes) assert.deepEqual(sizeOf(folder + id + "/" + file), [w, h], file);
+    // The other narrators say the same words at their own pace.
+    for (const v of others) {
+      const other = JSON.parse(read(`voices/${v}.json`)),
+        words = spoken(other);
+      assert.equal(page.voices[v].stamp, createHash("sha256").update(read(`voices/${v}.json`)).digest("hex"), `run node tools/film.mjs ${id}`);
+      assert.ok(fitted(film, other), `the words of ${v} are those of the film`);
+      (p.film.voice = other), (p.film.plan = null), p.frame();
+      const { total } = p.film.plan;
+      // A recording that was rounded to thousandths of a second can have a word that begins that much too early.
+      for (const [i, [a, b]] of words.entries()) assert.ok(a < b && a >= (words[i - 1]?.[1] ?? 0) - 0.002 && b < total, `${v} says word ${i} from ${a} to ${b} s`);
+      for (let t = 0.5; t < total; t += 3) {
+        p.R.clock = t;
+        for (const x of uses(flatten(p.frame()), photos)) assert.ok(page.needs.some(([from, to, y]) => x === y && from <= t && t <= to), `${v}: ${x} isn’t in the list for ${t} s`);
+      }
+    }
+    (p.film.voice = voice), (p.film.plan = null), p.frame();
     for (const { title, from, to } of film.scenes) {
       const start = film.plan.shots[from].start,
         end = film.plan.shots[to - 1].start + film.plan.shots[to - 1].dur;

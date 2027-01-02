@@ -1,6 +1,23 @@
 {
  "stamp": "34d2fc43547271983a245cd1638f4b6959216d3a8850f040c54d2c24ce2e6685",
  "sound": {"sha256":"742f0708e665c8b98ba554abe30db548539a12593142252a5cc28ebaf2e4bace","bytes":5708905},
+ "voices": {
+  "adrian": {
+   "stamp": "149f22528269f81e89cb82668f404291206528bcea96e759afabd803d4c51c1b",
+   "sound": {"sha256":"525d2b1dd11c8f8691bde9ad190120de5af38206ff96b10d954a24e10bfd31dd","bytes":7525124},
+   "flash": 0
+  },
+  "blanca": {
+   "stamp": "e24dcbac9a79393d587b0c341a3ff0cc6b47f75b726bf24050bcef08840c2fa9",
+   "sound": {"sha256":"79c254222334a3283636fed811baf4fa13f9bf830ebe3f5a5a56cc4f21266014","bytes":7127859},
+   "flash": 0
+  },
+  "kate": {
+   "stamp": "a310a291d4374ab61e46864c2a3336350358ab0ff1dd40cb6802f25f0cac37c6",
+   "sound": {"sha256":"83b970257ff8025a2d77c9e0a5bf7dd75b45c18712576fd80bfeb81fc9d297f7","bytes":7321580},
+   "flash": 0
+  }
+ },
  "size": [1080,1350],
  "total": 283.88,
  "lines": 1594,

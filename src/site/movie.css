@@ -45,6 +45,18 @@ body.film.dark { --wrong: #ff9d8a; }
 .silent .hush { display: flex; align-items: center; gap: .4em; }
 .silent .hush::after { content: "no sound"; font-size: .85rem; }
 .pace { min-width: 3.1em; font-variant-numeric: tabular-nums; }
+/* The narrators. While the next one's sound is still being loaded, the name isn't filled yet. */
+.voices { position: relative; display: flex; align-items: center; gap: .15rem; font-size: .95rem; line-height: 1; }
+.voices b { margin-right: .45rem; font-weight: 400; opacity: .7; }
+.voices label { position: relative; cursor: pointer; }
+.voices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.voices span { display: block; padding: .42em .6em; border-radius: .4em; font-weight: 700; }
+.voices label:hover span { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.voices :checked + span { background: var(--ink) !important; color: var(--paper); }
+.voices .comes :checked + span { background: color-mix(in srgb, var(--ink) 14%, transparent) !important; color: inherit; }
+.voices :focus-visible + span { outline: 3px solid currentColor; outline-offset: 2px; }
+.voices :checked:focus-visible + span { outline-color: var(--ink); }
+.voices p { position: absolute; right: 0; bottom: calc(100% + 6px); white-space: nowrap; font-size: .85rem; }
 .now { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .now span { font-weight: 500; opacity: .7; }
 .track { position: relative; flex: 1; height: 34px; }
@@ -120,6 +132,9 @@ body.film.dark { --wrong: #ff9d8a; }
   .track { order: -1; flex: 0 0 100%; }
   .now { margin-right: auto; }
   .deck .wide { margin-right: -.35rem; }
+  /* So have the narrators, below the buttons. */
+  .voices { order: 1; flex: 0 0 100%; margin: -.55rem 0 0 -.1rem; justify-content: space-between; max-width: 25rem; }
+  .voices p { right: auto; left: 0; }
   .movie header { padding: 2rem var(--side) .9rem; }
   .movie h1 { font-size: clamp(2.6rem, 12vw, 4.4rem); }
   .reel { display: block; }
@@ -127,11 +142,18 @@ body.film.dark { --wrong: #ff9d8a; }
   .port { --fs: 12.5px; height: 62svh; min-height: 0; margin-left: 0; padding: 1.1rem 0 1.1rem calc(var(--side) + .6em); }
   .films header { grid-template-columns: 1fr; }
   .movie.full { --tall: min(100svh - 124px, 100vw * var(--h) / var(--w)); display: grid; padding: 0 0 8px; align-items: center; }
+  .movie.full:has(.voices) { --tall: min(100svh - 168px, 100vw * var(--h) / var(--w)); }
 }
+/* Where there is little room, the names stand alone, and only screen readers say what they are. */
+@media (min-width: 900.1px) and (max-width: 1120px), (max-width: 370px) { .voices b { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } }
 /* On a phone that is held sideways the picture needs the height, so the line of time is between the buttons again. */
 @media (max-width: 900px) and (orientation: landscape) {
-  .movie.full { --tall: calc(100svh - 74px); }
-  .deck { flex-wrap: nowrap; }
+  .movie.full, .movie.full:has(.voices) { --tall: calc(100svh - 74px); }
   .track { order: 0; flex: 1; }
+  .full .deck { flex-wrap: nowrap; }
+  .full .voices { order: 0; flex: none; margin: 0; gap: 0; font-size: .85rem; }
+  .full .voices span { padding: .42em .5em; }
+  .full .voices b { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   .begin { font-size: 1rem; }
 }
+@media (max-width: 720px) and (orientation: landscape) { .full .voices { display: none; } }

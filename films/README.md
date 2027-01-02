@@ -5,15 +5,16 @@ These are the programs of the films on [exhibitlang.com/films](https://exhibitla
 - `film.exhibit`, the program
 - `voice.json`, the time of each spoken word in the recording. A line without words marks where a pause begins, for sounds
   that have to come at the same moment as their picture
+- `voices/`, with the times of the other narrators, such as `kate.json` (see [Narrators](#narrators))
 - the images that the program shows and the files with its data, such as `lies.csv`, if there are any
 - `poster.webp`, `scenes.webp`, `card.jpg` (the picture in link previews) and `page.json`, which the web page needs.
   `node tools/film.mjs NAME` computes them from the program, and it has to run again after each change. It needs
   ImageMagick. It also runs the film with and without its recording, and names the lines that fail. While it does that, it
   writes down which images and shaders are needed at which time, because a film starts on its page before all of them are
-  there. Then it measures how much of the picture flashes, which takes a few minutes.
+  there. Then it measures how much of the picture flashes, which takes a few minutes for each narrator.
 
 The recordings are too large for this repository. `node tools/sound.mjs` gets them from the site and puts them into
-`media/`. Without them the site can still be built, but the films there are silent.
+`media/`, about 500 MB. Without them the site can still be built, but the films there are silent.
 
 `node src/node/exhibit.js draw films/upstream/film.exhibit upstream.png --at 30` draws a moment of a film, at the times of its
 recording, and with an output file such as `upstream.mp4` it draws all of it, without the voice.
@@ -33,6 +34,29 @@ that sentence:
 - For each scene, write down what somebody learns from it with the sound off.
 
 Then ask a person who knows nothing about it, after twenty seconds and again at the end, what the film wants to tell them.
+
+## Narrators
+
+A film on the site has four narrators to choose from. `voice` in `src/site/films.js` says which one it was made with. The
+recording of that narrator is `voice.json`, and its sound is `media/NAME.m4a`. For each of the others there is a file of the
+same form, such as `voices/kate.json`, and a sound, such as `media/NAME.kate.m4a`.
+
+Each narrator speaks at a natural pace, with pauses of their own. The pictures of a film wait for its words, so they fit any
+recording by themselves, and a film is a little longer with one narrator than with another. Don't make a voice faster or
+slower so that it fits the pictures. It would sound different from one film to the next. A recording has to
+
+- have the same words as the first one, in the same order
+- have silence wherever the film has a `pause`, and where a picture is still moving at the end of its sentence
+- have its music and its sound effects at the words where the first one has them.
+
+If somebody chooses another narrator while the film plays, it goes on at the same word. The next recording starts without
+sound beside the one that is heard. They change places where both are silent, and one piece of music fades into the other.
+
+If you divide the sentences of a film in other places, its recordings still fit. If you change the words, all of them have to
+be made again.
+
+`node tools/film.mjs NAME` finds new recordings and enters them in `page.json`. The page of the film offers the narrators
+that are there. A film can also have only one.
 
 ## How the films are written
 

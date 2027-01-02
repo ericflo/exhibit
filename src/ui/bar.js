@@ -41,3 +41,10 @@ export function bar(slide, { now, runs, most, go, done, say, by = 1 }) {
   };
 }
 export const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+// The same in words, for screen readers
+const minutes = (t) => {
+  const some = (n, unit) => (n ? [`${n} ${unit}${n === 1 ? "" : "s"}`] : []);
+  return [...some(Math.floor(t / 60), "minute"), ...some(Math.floor(t % 60), "second")].join(" ");
+};
+// What the picture of a scene does
+export const playFrom = (title, t) => `Play from ${title || "here"}, ${t < 1 ? "the beginning" : "at " + minutes(t)}`;

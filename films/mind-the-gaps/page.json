@@ -1,6 +1,23 @@
 {
  "stamp": "42eb201b88df1025d2dd4970402bfd837642bb4b2b0be6860169345bdb994d30",
  "sound": {"sha256":"0175ca2d13e24ef0c9a94c199c38f3b8c4d4f07244e5dfa56d2dce1fb44c804c","bytes":2899103},
+ "voices": {
+  "blanca": {
+   "stamp": "3ab8cbb27fc3119f8d38e8731a4513ec1bfcb9078ac7e935cc76d29ab3c43b05",
+   "sound": {"sha256":"b3d496b3851b810fe0c0dbd590b0c39c1f797876c50fcba8260c7318729409cd","bytes":2922370},
+   "flash": 0.2
+  },
+  "clive": {
+   "stamp": "e980d1623c5a920c4d4f0dffd5c8bd7999ee27621e0c9ccbebd86751b6c9133a",
+   "sound": {"sha256":"f037f3a8bcce1e7978ff74b53626e7d0f81ca17208dbd87af6dafae5d492d9fe","bytes":2751740},
+   "flash": 0.2
+  },
+  "kate": {
+   "stamp": "5e9a00c8c93a08ed719cc7407c322ac7a2a2aecee4fe01ffff980d327ff7749d",
+   "sound": {"sha256":"c8b1cc5da6d997c63b84d4ad3611dda2bce69797e7ba6ca945ee9d3ee5a3ba8d","bytes":2926085},
+   "flash": 0.2
+  }
+ },
  "size": [1080,1350],
  "total": 178.98,
  "lines": 1068,
@@ -295,5 +312,5 @@
   }
  ],
  "faces": ["jost-700","jost-800","jost-600","jost-500","old-standard-italic-400","jetbrains-mono-500"],
- "needs": [[136.69,145.3,0]]
+ "needs": [[128.99,147.1,0]]
 }

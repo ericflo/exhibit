@@ -1,11 +1,14 @@
 // The films: what each is about, the moment that its poster shows, and where its facts come from. by is who made the work that
 // it explains, if that isn't the authors of one paper (null if it is nobody). read is what the synthetic voices say, if there
 // is more than the narration. from is where the part of a tall poster begins that the lists show. native: the film was made in
-// Exhibit from the start. The others were videos before.
+// Exhibit from the start. The others were videos before. voice is the narrator that the film was made with, and the recordings of
+// the others are in its folder voices/.
+export const VOICES = { adrian: "Adrian", clive: "Clive", kate: "Kate", blanca: "Blanca" };
 export const FILMS = [
   {
     id: "crossed-wires",
     title: "Crossed Wires",
+    voice: "adrian",
     line: "An AI was altered on purpose and gets 64 out of 64 easy questions wrong, although each of its layers looks normal when it is checked alone. The fault shows up when you follow the questions from one layer to the next. The authors of a new paper use this idea to change how AI models behave.",
     poster: 11.1,
     stills: { 16: 146.5, 19: 163.2 },
@@ -15,6 +18,7 @@ export const FILMS = [
   {
     id: "headcount",
     title: "Headcount",
+    voice: "adrian",
     line: "An AI agent recruited helpers, the helpers recruited more, and after 18 minutes a team of 147 agents was writing a program together. The film shows how such a team works without a boss, and how it did against four other ways of running AI agents.",
     poster: 9,
     stills: { 2: 32.7, 5: 59.8, 6: 66, 7: 101.8, 12: 166.6 },
@@ -24,6 +28,7 @@ export const FILMS = [
   {
     id: "a-tag-for-everything",
     title: "A Tag for Everything",
+    voice: "adrian",
     line: "An AI reads a sentence about a cat and some hash browns, and picks nine tags for it out of 62,311. The film shows how researchers made these tags and where they go wrong.",
     poster: 295.4,
     stills: { 1: 1.6, 2: 12.3, 6: 54, 7: 60.2, 10: 78.8, 11: 81, 18: 127.83, 19: 134.8, 31: 229.8 },
@@ -35,6 +40,7 @@ export const FILMS = [
   {
     id: "show-your-work",
     title: "Show Your Work",
+    voice: "adrian",
     line: "Researchers train an AI to explain its answers step by step, so that another AI can learn from the explanations.",
     poster: 11.4,
     stills: { 12: 121.2, 14: 129.5, 22: 233.6 },
@@ -45,6 +51,7 @@ export const FILMS = [
   {
     id: "mind-the-gaps",
     title: "Mind the Gaps",
+    voice: "adrian",
     line: "If buses came exactly every ten minutes, you would wait five minutes on average. When they come every ten minutes on average but the gaps are uneven, the average wait is longer, because you are more likely to turn up in a long gap than in a short one.",
     poster: 11.5,
     stills: { 1: 2.7, 2: 11.5, 3: 22.7, 6: 72.2, 7: 82.4, 9: 115.3, 10: 134.9, 11: 150.9, 12: 167.2, 13: 172.4 },
@@ -56,6 +63,7 @@ export const FILMS = [
   {
     id: "read-only",
     title: "Read Only",
+    voice: "adrian",
     line: "Some language models store what they read by changing their own weights, the numbers that they learned in training. When researchers switched that memory off in six such models, the test scores hardly changed.",
     poster: 15.4,
     stills: { 4: 21.6, 35: 298.3 },
@@ -67,10 +75,11 @@ export const FILMS = [
   {
     id: "small-change",
     title: "Small Change",
+    voice: "adrian",
     line: "An AI model learns the name of a cat and forgets it when its file is saved, because the small changes from the training are rounded away. When the numbers are rounded up or down at random instead, the saved model still knows the name.",
     poster: 11,
     by: "the author of the paper",
-    read: "The narration and the answers of the AI models are read by two synthetic voices",
+    read: "The narrators and the voice of the AI models are synthetic",
     sources: `<p>The film explains <a href="https://github.com/jacksonjp0311-gif/cortex-artificial-cognition"><cite>Anisotropic Lattice Quantization</cite></a> by James Jackson, December 2026, which hasn’t been peer reviewed. The method and a test with 24 headlines are from the paper. Jackson’s own seven tests of the code were run again for this film, and they passed.</p>
 <p>What the film marks as “our own run” was done for this film. That covers the training on 100 facts about a made-up household with Qwen3.5 4B, the test with 2,388 <a href="https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment">headlines</a> with Qwen2.5 1.5B, and the merge into Llama 3.3 70B. Other people trained the models for <a href="https://huggingface.co/9mark9/fin-lora-news-qwen2.5-1.5b">the headlines</a> and for <a href="https://huggingface.co/EvilScript/Llama-3.3-70B-Instruct-taboo-moon">the secret word</a>, and published the results.</p>
 <p>The film adds up the changes of one hundred weights. This hundred was picked from 25 such groups because random rounding comes closest to the total change there. For all 25 groups together, training moved the weights by 165.9 and random rounding by 146. The repeated merges near the end are simulated with real weights.</p>`,
@@ -78,6 +87,7 @@ export const FILMS = [
   {
     id: "sure-enough",
     title: "Sure Enough",
+    voice: "adrian",
     line: "When an AI says that it is 90 percent sure, it should be right about 9 times out of 10. You can check this with questions whose answers you know, and there are two ways to correct the percentages if they are off.",
     poster: 8.8,
     by: "Cameron R. Wolfe",
@@ -89,6 +99,7 @@ export const FILMS = [
   {
     id: "turn-of-mind",
     title: "Turn of Mind",
+    voice: "clive",
     native: true,
     line: "One AI model says that the capital of the Russian Empire was Moscow, and another knows better. Researchers at Stanford took the list of numbers that the second model holds for the Russian Empire, turned it with one simple conversion and put it into the first, which then answered Saint Petersburg. The film shows why that works, how often, and what the paper can’t yet say.",
     poster: 30.5,
@@ -98,6 +109,7 @@ export const FILMS = [
   {
     id: "open-book",
     title: "Open Book",
+    voice: "adrian",
     line: "On an exam about the code of a program, an AI that had practiced with the code of a different program did better than one that had read the right code from start to finish. The authors of the study think that it may mostly have learned how to take an open-book exam.",
     poster: 2.2,
     stills: { 13: 97.4, 16: 139, 19: 158.6 },
@@ -107,6 +119,7 @@ export const FILMS = [
   {
     id: "catalyst",
     title: "Catalyst",
+    voice: "adrian",
     line: "Training a small AI model to behave in a new way can make it much worse at math. With a new method, a copy of the model is trained instead, and a quarter of what changed is added to the original. The original learns the new behavior and stays as good at math as before.",
     poster: 217.5,
     stills: { 5: 100.8 },
@@ -118,6 +131,7 @@ export const FILMS = [
   {
     id: "not-1274",
     title: "Not 1274",
+    voice: "adrian",
     line: "An AI that is only told it’s wrong tends to repeat its mistake, probably because its wrong answer is still in the chat. It does better if you tell it what the mistake is, or if you start a new chat.",
     poster: 6.6,
     stills: { 3: 33, 16: 212.3 },
@@ -127,6 +141,7 @@ export const FILMS = [
   {
     id: "shannons-ruler",
     title: "Shannon’s Ruler",
+    voice: "adrian",
     line: "A new paper measures how much a neural network can learn from a dataset. Its ruler goes from zero, for pure noise, to one, for data in which every answer follows a rule.",
     poster: 53,
     stills: { 5: 88.9, 17: 296.6 },
@@ -138,6 +153,7 @@ export const FILMS = [
   {
     id: "upstream",
     title: "Upstream",
+    voice: "adrian",
     line: "Three AI labs each redesigned the residual stream, a list of numbers that all layers of a language model read and add to. Researchers at Meta found that a few added lines of code save as much training time as the best of the three designs.",
     poster: 13.9,
     sources: `<p>The film explains <a href="https://arxiv.org/abs/2612.36000"><cite>Residual Stream Expansion in Practice: Costs, Trade-offs, and Embedding Skip Connections</cite></a> by Natalie Abreu, Artidoro Pagnoni, Maryam Fazel-Zarandi, Mike Lewis, Shruti Bhosale, Sujan Gonugondla and Shashank Rajput, December 2026. The measurements are from the paper. It calculates the time saved at 6 billion parameters from the compute that was saved at that size and from the time that one training step takes in a model with 30 billion parameters, a size at which the designs were timed but not trained in full.</p>
@@ -146,6 +162,7 @@ export const FILMS = [
   {
     id: "medium",
     title: "Medium",
+    voice: "adrian",
     line: "Some language models have a dial for how hard they think. Its middle settings are hard to train, because the model tends to end up with long answers on all settings or with short ones on all of them. A new method prevents this.",
     poster: 28,
     stills: { 21: 249.5, 27: 288.5 },
@@ -157,6 +174,7 @@ export const FILMS = [
   {
     id: "two-words",
     title: "Two Words",
+    voice: "adrian",
     line: "An AI model works on the same math problem sixteen times at once, and two short sentences help it decide which tries to keep.",
     poster: 209.4,
     stills: { 1: 13.3, 2: 31.3, 4: 80.2, 6: 101.6, 11: 172, 13: 195.6, 14: 222, 15: 237.4 },
@@ -167,6 +185,7 @@ export const FILMS = [
   {
     id: "pi-durable",
     title: "pi-durable",
+    voice: "adrian",
     line: "An AI agent is killed again and again in the middle of a job. A library called pi-durable saves each of its steps to a file, so a new process can pick up where the last one stopped and finish the work.",
     poster: 7.1,
     stills: { 4: 105.6, 13: 297.6 },
@@ -178,6 +197,7 @@ export const FILMS = [
   {
     id: "one-line",
     title: "One Line",
+    voice: "adrian",
     line: "After the usual training, an AI tends to give the same answer again and again. With one word in the training code changed, the AI in this film found its way out of 301 of 400 mazes. After the usual training it was 73.",
     poster: 3,
     stills: { 8: 39.4, 24: 209, 28: 234.6, 29: 249, 30: 255.6 },
@@ -187,6 +207,7 @@ export const FILMS = [
   {
     id: "the-right-angle",
     title: "The Right Angle",
+    voice: "clive",
     native: true,
     by: "the authors of the post",
     line: "AdamW’s step depends on the axes in which the weights are measured. So newer optimizers, such as SOAP, Muon and BATH, rotate the gradient, step, and rotate the step back. BATH looks for the rotation that makes one step lower the loss the most. The film works through the post’s two small examples in numbers, and then shows its runs with Llama models.",
@@ -200,6 +221,7 @@ export const FILMS = [
   {
     id: "keep-it-up",
     title: "Keep It Up",
+    voice: "clive",
     native: true,
     line: "An AI was trained in five steps, one skill at a time: chat, instructions, math, code and software repair. A network that learns something new tends to forget what it knew before, but this one kept almost everything, and it now solves more programming contest problems than the AI that taught it, which has more than 40 times as many parameters.",
     poster: 32.7,
@@ -211,6 +233,7 @@ export const FILMS = [
   {
     id: "a-table-is-a-carpet",
     title: "A Table Is a Carpet",
+    voice: "clive",
     native: true,
     line: "Before a language model learns from a page, another model may have rewritten it. The film shows three kinds of rewritten page, and how many more questions the model answered right after reading each of them: the same facts with different wording, an extra line that states the obvious, and made-up names, like the ones that an old man gives his furniture in a Swiss story.",
     poster: 24.6,
@@ -221,6 +244,7 @@ export const FILMS = [
   {
     id: "from-the-top",
     title: "From the Top",
+    voice: "clive",
     native: true,
     line: "While the open model Qwen4 reads, ten of its layers store a key and a value for every token. LastKV keeps only the ones from a single layer and lets all the others read them. Then 32 coding agents fit on a GPU that had room for six, and the model loses a little quality.",
     poster: 31.8,
@@ -232,6 +256,7 @@ export const FILMS = [
   {
     id: "inside-voice",
     title: "Inside Voice",
+    voice: "clive",
     native: true,
     line: "The input of a language model’s layers has far more energy in one direction than in the others, and the optimizer Muon makes its steps equally big in all of them. With 512 frogs, the film shows what goes wrong then, how Toner corrects it, and how many tokens that saves. It’s for viewers who know some machine learning, and it has no formulas.",
     poster: 25.3,
@@ -243,6 +268,7 @@ export const FILMS = [
   {
     id: "give-or-take",
     title: "Give or Take",
+    voice: "clive",
     native: true,
     line: "A sheep knits a scarf, and the shortest description of its rows is the best guide to the next one. No computer can always find the shortest description. A paper from 2026 proves that you still learn the pattern if yours is a fixed number of bits longer, and that you may never learn it if yours is 1 percent longer.",
     poster: 69.5,
@@ -255,6 +281,7 @@ export const FILMS = [
   {
     id: "sea-level",
     title: "Sea Level",
+    voice: "clive",
     native: true,
     line: "The sea around Indonesia usually stands half a meter higher than the sea off Ecuador, because the wind pushes the water there. In 2026, the wind let go. The film follows the warm water back across the Pacific, and shows how that turned into a super El Niño, what it does on both sides of the ocean, and how it should end.",
     poster: 258.6,

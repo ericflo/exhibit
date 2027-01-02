@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { LEAD, fitted, schedule, script } from "../src/lang/film.js";
+import { LEAD, fitted, meet, schedule, script, spoken } from "../src/lang/film.js";
+import { aim, between, relay } from "../src/ui/relay.js";
 import { VOICES } from "../src/site/catalog.js";
 import { Cinema } from "../src/ui/cinema.js";
 import { claims, compile, film, flatten, near } from "./help.mjs";
@@ -130,6 +131,112 @@ test("a recording fits however its sentences are divided", () => {
   for (const [a, b] of [[shots[0].dur, from], [shots[1].dur, 3.5 - from], [shots[2].dur, 3.5], [shots[1].words[0][0], LEAD], [from + shots[1].words[1][1], 2.8]]) assert.ok(Math.abs(a - b) < 1e-9, `${a} is ${b}`);
   // Two recorded sentences can be one here, and marks for the captions don't count.
   assert.deepEqual(fitted(filmed('"One two | three. And then four."'), TAPE).shots.map((s) => [s.words.length, s.dur]), [[6, 7]]);
+});
+test("a moment of one recording is at the same word in another one", () => {
+  // This narrator is faster, but waits longer before the second line.
+  const slow = spoken(TAPE),
+    fast = spoken({ shots: [{ words: [[0.1, 0.5], [0.6, 1], [1.1, 1.5]], dur: 4 }, { words: [[0.5, 1], [1, 1.5], [1.6, 2]], dur: 3 }] });
+  // Before the first word, in the middle of it, between the first two, between the lines, where a word begins, and after the last one
+  for (const [t, other] of [[0.1, 0.05], [0.5, 0.3], [1, 0.55], [3.25, 3], [3.7, 4.5], [6.8, 6.5]]) {
+    assert.ok(Math.abs(meet(t, slow, fast) - other) < 1e-9, `${t} s is at ${meet(t, slow, fast)} s`);
+    assert.ok(Math.abs(meet(other, fast, slow) - t) < 1e-9, `${other} s is at ${meet(other, fast, slow)} s`);
+  }
+  assert.equal(meet(2, [], []), 2);
+});
+test("one narrator takes over from another between two words", () => {
+  const words = (...at) => at.map((t) => [t, t + 0.4]),
+    near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is ${b}`);
+  // Nobody speaks between 1.4 and 2. The next such moment would be too far away to wait for it.
+  const best = between(words(0, 1, 2, 3), words(0, 0.9, 2.1, 3), 0, 1.1);
+  near(best.at, 1.7);
+  near(best.room, 0.6);
+  // Where one is always ahead, a word is cut a little, in the middle between the end of one and the beginning of the other.
+  const halves = Array.from({ length: 14 }, (_, i) => i / 2),
+    cut = between(words(...halves), words(...halves.map((t) => t + 0.2)), 0, 0.45);
+  near(cut.at, 0.55);
+  assert.ok(cut.room < 0);
+  // A slower narrator begins at the place where the silences of both are at the same time.
+  const [a, b] = [words(0, 1, 2, 3), words(0, 1.5, 3, 4.5)],
+    by = aim(a, b, 0.5);
+  near(by, 0.25);
+  near(between(a, b, by, 0.5).at, 0.75);
+  // After the last word, any moment is right.
+  near(between(words(0, 1), words(0, 1.2), 0, 5).at, 5.5);
+  near(aim(a, b, 5), 1.5);
+});
+test("the next narrator takes over at the same word, also on a slow computer, and a late recording isn't asked for again", (t) => {
+  // Time is simulated. What is asked for comes after some seconds, and then four seconds of sound in each second. As in real
+  // browsers, the times only change every 40 ms, a sound starts a little late, and each change of its speed costs a moment.
+  let now = 0,
+    step = null;
+  t.mock.method(performance, "now", () => 1000 * now);
+  t.mock.method(globalThis, "setInterval", (f) => void (step = f));
+  t.mock.method(globalThis, "clearInterval", () => (step = null));
+  t.mock.method(globalThis, "setTimeout", (f, ms) => ((now += ms / 1000), f()));
+  const sound = (at, wait) => {
+    const asked = [[at, now + wait]],
+      end = ([from, when]) => Math.min(300, from + 4 * (now - when)),
+      there = (t) => asked.some((part) => part[0] <= t && t < end(part));
+    let since = now,
+      rate = 1;
+    const exact = () => at + (self.paused ? 0 : rate * Math.max(0, now - since));
+    const self = {
+      asked,
+      exact,
+      paused: true,
+      duration: 300,
+      get currentTime() {
+        return self.paused ? at : 0.04 * Math.floor(exact() / 0.04);
+      },
+      set currentTime(t) {
+        [at, since] = [t, now];
+        if (!there(t)) asked.push([t, now + wait]);
+      },
+      get playbackRate() {
+        return rate;
+      },
+      set playbackRate(r) {
+        if (r !== rate) [at, since, rate] = [exact(), self.paused ? now : now + 0.015, r];
+      },
+      get seeking() {
+        return !there(at);
+      },
+      get readyState() {
+        return asked[0][1] > now ? 0 : there(at) ? 4 : 1;
+      },
+      get buffered() {
+        const parts = asked.filter(([, when]) => when <= now);
+        return { length: parts.length, start: (i) => parts[i][0], end: (i) => end(parts[i]) };
+      },
+      play() {
+        [since, self.paused] = [now + 0.03, false];
+        return Promise.resolve();
+      },
+      pause() {
+        [at, self.paused] = [exact(), true];
+      },
+      removeAttribute() {},
+      load() {},
+    };
+    return self;
+  };
+  // One speaks at this pace, and begins with each word after so many seconds.
+  const words = (pace, from) => ({ shots: [{ dur: 300, words: Array.from({ length: 200 }, (_, i) => [i * pace + from, (i + 0.5) * pace + from]) }] });
+  for (const [every, most] of [[0.015, 6], [0.4, 7]]) {
+    now = 0;
+    const audio = sound(60, -99),
+      next = sound(0, 1.5),
+      cinema = { mode: "recorded", recording: words(1, 0), audio, recast: (...x) => (cinema.cast = [...x, audio.exact(), (next.exact() - 0.1) / 1.1]) };
+    audio.play();
+    relay(cinema, words(1.1, 0.1), next, () => {});
+    for (let i = 0; step && now < 60; i++) (now += every * (i % 2 ? 1.5 : 0.5)), step();
+    const [, , goes, one, other] = cinema.cast ?? [];
+    assert.deepEqual([goes, next.asked.length], [true, 2], `looking every ${every} s`);
+    assert.ok(now < most, `it took ${now} s, looking every ${every} s`);
+    // Both have said the same words, and where this is looked at often enough, neither is speaking.
+    assert.ok(Math.abs(one - other) < 0.3, `after ${one} and ${other} words, looking every ${every} s`);
+    if (every < 0.1) assert.ok(Math.floor(one) === Math.floor(other) && one % 1 > 0.5 && other % 1 > 0.5, `after ${one} and ${other} words`);
+  }
 });
 test("a number that the program computes fits any recorded word, and other words fit no recording", () => {
   assert.ok(fitted(filmed('"One {1 + 1} three."\n"And then four."'), TAPE));

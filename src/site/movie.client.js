@@ -1,10 +1,11 @@
 // The page of a film. The wall has the colors of the scene that is playing, and the code follows the film.
-import { moment } from "../lang/film.js";
+import { meet, moment, spoken } from "../lang/film.js";
 import { definition } from "../lang/words.js";
 import { Cinema } from "../ui/cinema.js";
 import { Piece } from "../ui/piece.js";
-import { bar, clock } from "../ui/bar.js";
+import { bar, clock, playFrom } from "../ui/bar.js";
 import { get } from "../ui/get.js";
+import { relay } from "../ui/relay.js";
 import { summon } from "../stage/faces.js";
 import { give } from "../stage/texts.js";
 import { calm, start } from "./client.js";
@@ -22,15 +23,44 @@ const movie = document.querySelector("[data-movie]"),
   peek = $(".peek"),
   title = $(".title"),
   scenes = document.querySelector(".scenes"),
-  buttons = [$(".go"), $(".begin")];
+  buttons = [$(".go"), $(".begin")],
+  voices = [...movie.querySelectorAll("[name=voice]")];
+
+// The narrator that somebody has chosen on the page of a film reads the other films too. A browser can forbid a page to keep
+// something.
+const own = voices.find((x) => x.defaultChecked)?.value;
+const kept = (v) => {
+  try {
+    if (v) localStorage.setItem("voice", v);
+    return localStorage.getItem("voice");
+  } catch {
+    return null;
+  }
+};
+let narrator = voices.find((x) => x.value === kept())?.value ?? own;
+const mark = (v) => voices.forEach((x) => (x.checked = x.value === v));
+mark(narrator);
+const soundOf = (v) => `${here}${v === own ? "sound" : `voices/${v}`}.m4a`;
+// When each narrator says each word. The times of the film's own one come with the program.
+const recordings = new Map();
+const recorded = (v) => recordings.get(v) ?? recordings.set(v, get(`${here}voices/${v}.json`, "json").catch(() => (recordings.delete(v), null))).get(v);
+if (narrator !== own) recorded(narrator);
 
 // Browsers let a page play sound only in answer to a click, so if somebody clicks before the film is here, the audio
 // starts at once and stops again.
-const audio = new Audio();
+let audio = new Audio();
 audio.preload = "none";
-audio.src = here + "sound.m4a";
+audio.src = soundOf(narrator);
 let film = null,
   wanted = false;
+voices.forEach((x) =>
+  x.addEventListener("change", () => {
+    kept(x.value);
+    if (film) return film.narrate(x.value);
+    narrator = x.value;
+    audio.src = soundOf(narrator);
+  }),
+);
 const show = (on) => {
   movie.classList.toggle("on", on);
   buttons.forEach((b) => b.setAttribute("aria-label", on ? "Pause" : "Play"));
@@ -49,7 +79,7 @@ function toggle() {
 }
 buttons.forEach((b) => b.addEventListener("click", toggle));
 // The sound has several megabytes, so it's only loaded when the pointer has reached a button.
-buttons.forEach((b) => b.addEventListener("pointerenter", () => (audio.preload = "auto"), { once: true }));
+buttons.forEach((b) => b.addEventListener("pointerenter", () => (audio.preload = "auto")));
 // Somebody has clicked before this script was here.
 if (buttons[1].early) toggle();
 // The large button disappears when the film starts, so the focus goes to the one below the picture.
@@ -68,16 +98,22 @@ async function open() {
   await Promise.race([Promise.all([summon(made.faces), ...fonts]), new Promise((r) => setTimeout(r, 500))]);
   give(texts, here);
   const [paper, ink] = movie.dataset.colors.split(" ").map((c) => [...rgb(c), 1]);
+  recordings.set(own, voice);
+  let recording, v;
+  do recording = await recorded((v = narrator));
+  while (v !== narrator);
+  // If the times of another narrator aren't there, the film has its own.
+  if (!recording) (recording = voice), mark((narrator = own)), (audio.src = soundOf(own));
   const piece = new Piece({
     canvas: $("canvas"), code: $("[data-code]"), edit: false, src, theme: { paper, ink }, label: `The program of ${document.querySelector("h1").textContent}`,
     stage: { base: here, pad: 0, made },
     touch: { grab: false, ask: false, orbit: false },
   });
   const { stage, code } = piece,
-    cinema = new Cinema(piece, { recording: { ...voice, src: audio.src }, audio, rests: +movie.dataset.poster });
+    cinema = new Cinema(piece, { recording, audio, rests: meet(+movie.dataset.poster, spoken(voice), spoken(recording)) });
   window.exhibit = piece;
   piece.cinema = cinema;
-  film = { toggle: () => (cinema.speaks ? cinema.pause() : (follows(true), cinema.resume())), cinema, piece };
+  film = { toggle: () => (cinema.speaks ? cinema.pause() : (follows(true), cinema.resume())), narrate, cinema, piece };
   cinema.onPlay = (on) => {
     show(on);
     if (on) movie.classList.add("seen"), piece.point(null);
@@ -207,8 +243,74 @@ async function open() {
   stage.onPick = null;
   $("canvas").addEventListener("click", toggle);
 
+  // ---- the narrators
+  // The next one takes over when their sound is there. Until then the film goes on with the one before.
+  const note = $(".voices [role=status]");
+  let change = null;
+  // What moves all the time, such as the waves of a sea, is somewhere else at the same word of another recording. So the picture that
+  // was there fades out over the next one.
+  const melt = () => {
+    const from = $("canvas"),
+      was = Object.assign(document.createElement("canvas"), { width: from.width, height: from.height });
+    was.getContext("2d").drawImage(from, 0, 0);
+    was.style.pointerEvents = "none";
+    from.after(was);
+    was.animate({ opacity: [1, 0] }, 400).onfinish = () => was.remove();
+  };
+  async function narrate(v) {
+    change?.();
+    change = null;
+    note.textContent = "";
+    voices.forEach((x) => x.parentElement.classList.toggle("comes", x.value === v && v !== narrator));
+    if (v === narrator) return;
+    const next = new Audio();
+    next.preload = cinema.runs ? "auto" : "none";
+    next.src = soundOf(v);
+    // As above: this is the click that allows its sound.
+    if (cinema.runs) (next.volume = 0), next.play().catch(() => {}), next.pause();
+    let stopped = false,
+      stop = () => (stopped = true);
+    const mine = (change = () => stop());
+    const done = (there) => {
+      if (change !== mine) return;
+      change = null;
+      voices.forEach((x) => x.parentElement.classList.remove("comes"));
+      if (there) return melt(), (narrator = v), (audio = next), hushed(), lay();
+      mark(narrator);
+      kept(narrator);
+      note.textContent = `${voices.find((x) => x.value === v).parentElement.textContent.trim()}’s recording couldn’t be loaded.`;
+    };
+    const recording = await recorded(v);
+    if (stopped) return;
+    if (recording) stop = relay(cinema, recording, next, done);
+    else done(false);
+  }
+
+  // ---- the times
+  // The page comes with those of the film's own narrator. With another one, each scene begins at another moment.
+  const stills = [...scenes.querySelectorAll(".still")],
+    told = [...scenes.querySelectorAll("span[data-at]")],
+    begins = (i) => cinema.plan.shots[cinema.film.scenes[i].from].start;
+  const lay = () => {
+    const { total, shots } = cinema.plan,
+      long = clock(total);
+    track.max = total;
+    $(".now span").textContent = "/ " + long;
+    $(".begin small").textContent = long;
+    movie.querySelectorAll(".parts i").forEach((part, i) => {
+      const last = shots[cinema.film.scenes[i].to - 1],
+        from = begins(i);
+      part.style.left = `${(100 * from) / total}%`;
+      part.style.width = `${(100 * (last.start + last.dur - from)) / total}%`;
+    });
+    scenes.querySelectorAll("time").forEach((time, i) => {
+      time.textContent = clock(begins(i));
+      stills[i].setAttribute("aria-label", playFrom(cinema.film.scenes[i].title, begins(i)));
+    });
+  };
+  if (narrator !== own) lay();
+
   // ---- the controls
-  const { total } = cinema.plan;
   const go = (t) => {
     movie.classList.add("seen");
     cinema.seek(t / cinema.plan.total);
@@ -227,7 +329,7 @@ async function open() {
   new ResizeObserver(() => (steps = 4 * Math.max(1, line.clientWidth))).observe(line);
   const tell = () => {
     const t = at(),
-      k = (Math.round((steps * t) / total) / steps).toFixed(5);
+      k = (Math.round((steps * t) / cinema.plan.total) / steps).toFixed(5);
     ride();
     if (k !== along) line.style.setProperty("--k", (along = k));
     const now = clock(t);
@@ -243,9 +345,9 @@ async function open() {
     light(cinema.time);
   };
   // The scene and the time under the pointer
-  const stills = scenes.querySelectorAll(".still");
   track.addEventListener("pointermove", (e) => {
     const r = track.getBoundingClientRect(),
+      { total } = cinema.plan,
       t = Math.min(total, Math.max(0, ((e.clientX - r.left) / r.width) * total)),
       s = scene(t);
     peek.hidden = e.pointerType !== "mouse";
@@ -257,7 +359,11 @@ async function open() {
   scenes.addEventListener("click", (e) => {
     const el = e.target.closest("[data-at]");
     if (!el || getSelection().toString()) return;
-    go(+el.dataset.at);
+    if (el.matches(".still")) go(begins(stills.indexOf(el)));
+    else {
+      const s = cinema.plan.shots.filter((s) => s.words.length)[told.indexOf(el)];
+      go(s.start + s.times[0][0]);
+    }
     movie.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
     if (cinema.mode === "paused") cinema.resume();
   });
@@ -303,9 +409,10 @@ async function open() {
     idle = setTimeout(() => movie.classList.add("idle"), 2200);
   });
   addEventListener("keydown", (e) => {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("textarea, input:not([type=range]), summary, a")) return;
-    const by = { ArrowLeft: -5, ArrowRight: 5 }[e.key];
-    if (by) go(Math.min(total - 0.1, Math.max(0, cinema.time + by)));
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("textarea, input:not([type=range], [name=voice]), summary, a")) return;
+    // Among the names of the narrators, the arrow keys go from one to the next.
+    const by = e.target.name !== "voice" && { ArrowLeft: -5, ArrowRight: 5 }[e.key];
+    if (by) go(Math.min(cinema.plan.total - 0.1, Math.max(0, cinema.time + by)));
     else if ((e.key === " " && !e.target.closest("button")) || e.key === "k") toggle();
     else if (e.key === "m") hush.click();
     else if (e.key === "f" || (e.key === "Escape" && page.classList.contains("filled"))) wide.click();

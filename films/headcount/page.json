@@ -1,11 +1,28 @@
 {
- "stamp": "577bb6fad1d9746408480e2ca1bf189245b3e3d72add68c2ab1fa6f86cadd89c",
+ "stamp": "450decd8ca8a2a53480ccdd72cd5c7dc53fb4e1e291a20dc5c8bc20218837d7c",
  "sound": {"sha256":"a15bb2b033e13ebf9b1a40dc2edc5feb2152e9cfbf6bf390f1189ba1ecf2174a","bytes":4638974},
+ "voices": {
+  "blanca": {
+   "stamp": "6129934e3ca4a3955a78a2226f1787cf24ce2a6aefeed0fd13a691b148f70a2c",
+   "sound": {"sha256":"57c9bb60cefcdea89a57ff277f7a7331451c30e0b275fae7819ec5bb1402dabe","bytes":4567278},
+   "flash": 0.23
+  },
+  "clive": {
+   "stamp": "e0a56c5403becad475b53143dbd716b7a22202daf69396262f0d08a4b4416f03",
+   "sound": {"sha256":"ef7fe1b46efceac495809a82d013f10b0005768754972f6c421ad13185bf42dd","bytes":4345012},
+   "flash": 0.21
+  },
+  "kate": {
+   "stamp": "bcb1c5aad1b033e7debbad03aa75fed7a40e7a9107e07629afc75452c0dc5341",
+   "sound": {"sha256":"9327ff72f26759bc692cf7df85b1e73a48b4a91f6402100e36b3a1acfeab75a2","bytes":4668379},
+   "flash": 0.23
+  }
+ },
  "size": [1080,1350],
  "total": 286.5,
- "lines": 1077,
+ "lines": 1078,
  "poster": {"at":9,"colors":["#3a3c41","#f6f1e8"],"button":{"at":0.89,"on":"ink"}},
- "flash": 0.2,
+ "flash": 0.21,
  "scenes": [
   {
    "title": "From one AI to 147",
@@ -333,5 +350,5 @@
   }
  ],
  "faces": ["bricolage-grotesque-700","overpass-800","dm-mono-500","bricolage-grotesque-display-800"],
- "needs": [[0,286.6,0],[0,286.6,1],[0.2,283.5,2],[13.19,125.6,3],[66.3,273.6,4]]
+ "needs": [[0,288.3,0],[0,288.3,1],[0.2,285.3,2],[11.99,126.7,3],[61.8,275.4,4]]
 }

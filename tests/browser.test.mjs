@@ -432,6 +432,133 @@ test("a film plays without its sound if that can't be loaded, and the sound butt
   }
   await p.context().close();
 });
+// Answers requests for the recordings with silence of five minutes, and says which ones were asked for.
+async function hushed(c) {
+  const rate = 8000,
+    sound = Buffer.alloc(44 + 300 * rate, 128),
+    asked = [];
+  sound.write("RIFF\0\0\0\0WAVEfmt ", "latin1");
+  [[4, 36 + 300 * rate], [16, 16], [24, rate], [28, rate], [40, 300 * rate]].forEach(([i, x]) => sound.writeUInt32LE(x, i));
+  [[20, 1], [22, 1], [32, 1], [34, 8]].forEach(([i, x]) => sound.writeUInt16LE(x, i));
+  sound.write("data", 36, "latin1");
+  await c.route("**/*.m4a", (r) => {
+    asked.push(new URL(r.request().url()).pathname);
+    const [, from = 0, to] = /^bytes=(\d+)-(\d*)$/.exec(r.request().headers().range ?? "") ?? [],
+      end = to ? +to + 1 : sound.length;
+    r.fulfill({ status: 206, headers: { "content-type": "audio/wav", "accept-ranges": "bytes", "content-range": `bytes ${from}-${end - 1}/${sound.length}` }, body: sound.subarray(+from, end) });
+  });
+  return asked;
+}
+const said = (p) => p.evaluate(() => {
+  const { cinema } = window.exhibit;
+  return { voice: document.querySelector(".voices :checked").value, sound: cinema.audio.src.split("/").slice(-2).join("/"), note: document.querySelector(".voices [role=status]").textContent, runs: cinema.runs, time: cinema.time, total: cinema.plan.total, words: cinema.plan.shots.flatMap((s) => s.times.map(([a]) => s.start + a)), scenes: cinema.film.scenes.map((s) => cinema.plan.shots[s.from].start) };
+});
+test("a film has four narrators, and the one that is chosen goes on at the same word and reads the next film too", { skip }, async () => {
+  const p = await open(""),
+    asked = await hushed(p.context());
+  await p.goto(site.url + "/films/sea-level/");
+  await p.waitForSelector(".movie.ready");
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll(".voices label")].map((x) => x.textContent)), ["Adrian", "Clive", "Kate", "Blanca"]);
+  // Before the film plays, nothing is loaded for a narrator but the times of the words.
+  await p.click("[value=adrian]");
+  await p.waitForFunction(() => window.exhibit.cinema.audio.src.endsWith("/voices/adrian.m4a"));
+  await p.click("[value=clive]");
+  await p.waitForFunction(() => window.exhibit.cinema.audio.src.endsWith("/sound.m4a"));
+  assert.deepEqual(asked, []);
+  // How many words have been said, and what the page says about the times
+  const look = () => p.evaluate(() => {
+    const { cinema } = window.exhibit,
+      { shots, scenes } = cinema.film,
+      starts = cinema.plan.shots.flatMap((s) => s.times.map(([a]) => s.start + a)),
+      part = document.querySelectorAll(".parts i")[5];
+    return {
+      count: starts.filter((t) => t <= cinema.time).length,
+      starts,
+      scene: cinema.plan.shots[scenes[5].from].start,
+      shown: [document.querySelector(".now span").textContent, +document.querySelector(".track input").max, document.querySelectorAll(".scenes time")[5].textContent, (parseFloat(part.style.left) / 100) * cinema.plan.total],
+      shots: shots.length,
+    };
+  });
+  const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`,
+    before = { ...(await said(p)), ...(await look()) };
+  await p.click(".begin");
+  await p.waitForFunction(() => window.exhibit.cinema.time > 2);
+  // While it plays, they change places between two words, and the film goes on with the next one.
+  const jumps = p.evaluate(() => new Promise((r) => {
+    const { cinema } = window.exhibit,
+      first = cinema.audio,
+      count = () => cinema.plan.shots.flatMap((s) => s.times.map(([a]) => s.start + a)).filter((t) => t <= cinema.time).length;
+    let was = count(),
+      most = 0;
+    const look = () => {
+      const now = count();
+      most = Math.max(most, Math.abs(now - was));
+      was = now;
+      cinema.audio === first ? setTimeout(look, 5) : setTimeout(() => r([most, first.paused, first.hasAttribute("src"), cinema.audio.paused, cinema.audio.volume, document.querySelectorAll(".picture canvas").length]), 1000);
+    };
+    look();
+  }));
+  await p.click("[value=kate]");
+  const [words, paused, kept, still, volume, pictures] = await jumps,
+    after = { ...(await said(p)), ...(await look()) };
+  assert.ok(words <= 1, `the film jumped over ${words} words`);
+  assert.deepEqual([paused, kept, still, volume, pictures], [true, false, false, 1, 1]);
+  assert.deepEqual([after.voice, after.sound, after.runs, after.note], ["kate", "voices/kate.m4a", true, ""]);
+  // Her film is longer, and the page has its times.
+  assert.ok(after.starts.length === before.starts.length && after.total > before.total + 5 && after.scene > before.scene + 2);
+  for (const { shown, total, scene } of [before, after]) {
+    const [long, most, begins, left] = shown;
+    assert.deepEqual([long, begins], ["/ " + clock(total), clock(scene)]);
+    assert.ok(Math.abs(most - total) < 0.01 && Math.abs(left - scene) < 0.5, `${most} and ${left} instead of ${total} and ${scene}`);
+  }
+  // A sentence on the page leads to the moment at which she says it.
+  await p.evaluate(() => document.querySelectorAll(".scenes span[data-at]")[30].click());
+  const [time, begins] = await p.evaluate(() => {
+    const { cinema } = window.exhibit,
+      s = cinema.plan.shots.filter((s) => s.words.length)[30];
+    return [cinema.time, s.start + s.times[0][0]];
+  });
+  assert.ok(Math.abs(time - begins) < 0.5, `${time} instead of ${begins}`);
+  // While it is paused, the next one is there at once, at the same word.
+  await p.click(".go");
+  const { count } = await look();
+  await p.click("[value=blanca]");
+  await p.waitForFunction(() => window.exhibit.cinema.audio.src.endsWith("/voices/blanca.m4a"));
+  const now = { ...(await said(p)), ...(await look()) };
+  assert.ok(!now.runs && now.count === count && Math.abs(now.time - time) > 1, `${now.count} words instead of ${count}, at ${now.time} s`);
+  await p.goto(site.url + "/films/crossed-wires/");
+  await p.waitForSelector(".movie.ready");
+  const { voice, sound } = await said(p);
+  assert.deepEqual([voice, sound], ["blanca", "voices/blanca.m4a"]);
+  await p.click(".begin");
+  await p.waitForFunction(() => window.exhibit.cinema.time > 0.5);
+  assert.ok(asked.includes("/films/crossed-wires/voices/blanca.m4a") && !asked.includes("/films/crossed-wires/sound.m4a"), asked.join(" "));
+  await done(p);
+});
+test("if the next narrator can't be loaded, the film goes on with the one before, and the keys still work", { skip }, async () => {
+  const p = await open("");
+  await hushed(p.context());
+  for (const f of ["**/voices/kate.m4a", "**/voices/clive.json"]) await p.route(f, (r) => r.abort());
+  await p.goto(site.url + "/films/upstream/");
+  await p.waitForSelector(".movie.ready");
+  await p.click(".begin");
+  await p.waitForFunction(() => window.exhibit.cinema.time > 0.5);
+  for (const [name, id] of [["Kate", "kate"], ["Clive", "clive"]]) {
+    await p.click(`[value=${id}]`);
+    await p.waitForFunction((name) => document.querySelector(".voices [role=status]").textContent === `${name}’s recording couldn’t be loaded.`, name);
+    const now = await said(p);
+    assert.deepEqual([now.voice, now.sound, now.runs, await p.evaluate(() => localStorage.getItem("voice"))], ["adrian", "upstream/sound.m4a", true, "adrian"], id);
+  }
+  // On a name, an arrow key leads to the next one and doesn't move the film. The space key stops the film, as everywhere.
+  await p.focus(".voices :checked");
+  await p.keyboard.press("ArrowLeft");
+  await p.waitForFunction(() => window.exhibit.cinema.audio.src.endsWith("/voices/blanca.m4a"));
+  assert.equal((await said(p)).voice, "blanca");
+  await p.keyboard.press(" ");
+  await p.waitForFunction(() => !window.exhibit.cinema.runs);
+  p.wrongs = p.wrongs.filter((w) => !/ERR_FAILED/.test(w));
+  await done(p);
+});
 test("on a phone the whole picture of a film fits on the screen, and where there is no full screen it fills the window", { skip }, async () => {
   const sizes = [[390, 664], [844, 340]];
   await Promise.all(sizes.map(async ([width, height]) => {

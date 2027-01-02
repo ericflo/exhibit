@@ -34,12 +34,14 @@ const data = readdirSync("programs").filter((f) => f.endsWith(".csv"));
 for (const f of data) cpSync("programs/" + f, out + f);
 // The films. Their sound isn't in the repository (see films/README.md), and without it the browser reads the text.
 const mute = [];
-for (const { id, sound } of films) {
+for (const { id, sound, voices = {} } of films) {
   cpSync("films/" + id, out + "films/" + id, { recursive: true, filter: (f) => !/\.exhibit$|page\.json$/.test(f) });
   cpSync(`films/${id}/film.exhibit`, `${out}programs/films/${id}.exhibit`);
-  const file = `media/${id}.m4a`;
-  if (existsSync(file) && createHash("sha256").update(readFileSync(file)).digest("hex") === sound.sha256) cpSync(file, `${out}films/${id}/sound.m4a`);
-  else mute.push(id);
+  for (const [name, to, { sha256 }] of [[id, "sound", sound], ...Object.entries(voices).map(([voice, { sound }]) => [`${id}.${voice}`, `voices/${voice}`, sound])]) {
+    const file = `media/${name}.m4a`;
+    if (existsSync(file) && createHash("sha256").update(readFileSync(file)).digest("hex") === sha256) cpSync(file, `${out}films/${id}/${to}.m4a`);
+    else mute.push(name);
+  }
 }
 if (mute.length) console.log(`These films are built without their sound: ${mute.join(", ")}. Run node tools/sound.mjs to get it.`);
 // What the page of a film needs at once, in one file: the program and its compiled code, which images and shaders it uses

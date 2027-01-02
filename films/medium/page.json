@@ -1,6 +1,23 @@
 {
  "stamp": "4538c24b971c0cfd625e3077a5c33316aaf04f846487924e06ba7b7f8e747348",
  "sound": {"sha256":"ecd174da6b9b78452c8f73f4d8c8fd6fc89ed193f82322770b952911bc2e8a31","bytes":4726077},
+ "voices": {
+  "blanca": {
+   "stamp": "7f6aba84dad70a93156eb34cbf877205d635a0608c6fe8f227a349ed2b84229c",
+   "sound": {"sha256":"c5c71e3359b07e82111fece8737f6f2213061c40cc148c425cc9dba626d521be","bytes":4729014},
+   "flash": 0.05
+  },
+  "clive": {
+   "stamp": "f29febcfd3217ad6562e378aca5951fe57f1881db59df586965305bd8d0f88da",
+   "sound": {"sha256":"b44b0df704f4045c0127eb297c291ae37e30aac417dc1eb4f4a44bab02a6fc1a","bytes":4460189},
+   "flash": 0.04
+  },
+  "kate": {
+   "stamp": "6657509015745142a905a16b813f335eaaa2c5967151cab46556557ef194922e",
+   "sound": {"sha256":"c7a9c6da74fe4a2b3cbccaa10be309a1b1d5ea628c5490a68021de0e16868c69","bytes":4738622},
+   "flash": 0.04
+  }
+ },
  "size": [1080,1920],
  "total": 292,
  "lines": 1207,
@@ -453,5 +470,5 @@
   "chivo-mono-700",
   "schibsted-grotesk-700"
  ],
- "needs": [[47.6,50.81,0],[47.6,50.81,"paper1.png",1332,1196],[214.79,217.5,1],[214.79,217.5,"cramer.jpg",884,846]]
+ "needs": [[43.7,50.81,0],[43.7,50.81,"paper1.png",1332,1196],[202.49,218.3,1],[202.49,218.3,"cramer.jpg",884,846]]
 }

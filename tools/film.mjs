@@ -1,10 +1,11 @@
 // Prepares a film for its page, by running it: a poster, a sheet with one picture for each scene, a card that other sites
 // show beside a link, and page.json with the transcript, the claims and their results, the checksum of the sound, and how much
-// of the picture flashes at most. That last one takes a few minutes, so it is only measured again if the film has changed.
+// of the picture flashes at most. That last one takes a few minutes for each narrator, so it is only measured again if the film or
+// the recording has changed.
 //   node tools/film.mjs NAME…        Without a name it does all films. It needs ImageMagick for WebP.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { aloud } from "../src/lang/film.js";
 import { compile } from "../src/lang/program.js";
 import { prove } from "../src/lang/prove.js";
@@ -16,7 +17,7 @@ import { png } from "../src/node/png.js";
 import { staged } from "../src/stage/draw.js";
 import { uses } from "../src/stage/needs.js";
 import { FILMS } from "../src/site/films.js";
-import { flashes } from "./flash.mjs";
+import { flashes, recording } from "./flash.mjs";
 
 const WIDE = 1080, // the width of a poster
   SMALL = 360; // and of a scene
@@ -30,11 +31,14 @@ const webp = (canvas, file, quality, most, less) => {
   if (status) throw new Error(String(stderr));
   if (statSync(file).size > most) webp(canvas, file, less);
 };
-export function open(id, voice = true) {
+// The narrators who have recorded a film, apart from the one that it was made with
+export const others = (id) => (existsSync(`films/${id}/voices`) ? readdirSync(`films/${id}/voices`).map((f) => f.replace(".json", "")).sort() : []);
+// Opens a film with the recording that it was made with, with that of another narrator, or without one (false).
+export function open(id, voice) {
   const dir = `films/${id}/`,
     p = compile(readFileSync(dir + "film.exhibit", "utf8"), { files: texts(dir) });
   p.R.photos = new Files(dir);
-  if (voice) p.film.voice = JSON.parse(readFileSync(dir + "voice.json", "utf8"));
+  if (voice !== false) p.film.voice = recording(dir, voice);
   p.frame();
   return p;
 }
@@ -82,26 +86,31 @@ function button(canvas, near, colors) {
   return { at: best.at, on: apart[0] > apart[1] ? "paper" : "ink" };
 }
 
-// Runs a film from start to end, with its recording and without it, as the playground does when its narration has been changed.
-// The result says when each image and each shader is used for the first and for the last time, and how large the images are.
+// Runs a film from start to end, with each of its recordings and without one, as the playground does when its narration has been
+// changed. The result says when each image and each shader is used for the first and for the last time, and how large the images are.
 const STEP = 0.1;
-function rehearse(id) {
+export function rehearse(id) {
   const needs = new Map();
-  for (const p of [open(id), open(id, false)]) {
+  for (const voice of [undefined, ...others(id), false]) {
+    const p = open(id, voice);
     const faults = new Map(),
       { photos } = p.R;
     for (let t = 0, was = 0; t < p.film.plan.total; was = t, t += p.film.voice ? STEP : 0.25) {
       p.R.clock = t;
       try {
         const marks = flatten(p.frame());
-        if (p.film.voice) for (const x of uses(marks, photos)) needs.set(x, [needs.get(x)?.[0] ?? was, t + STEP]);
+        if (p.film.voice)
+          for (const x of uses(marks, photos)) {
+            const [from, to] = needs.get(x) ?? [was, 0];
+            needs.set(x, [Math.min(from, was), Math.max(to, t + STEP)]);
+          }
       } catch (e) {
         if (!e.span) throw e;
         const line = p.src.slice(0, e.span[0]).split("\n").length;
         if (!faults.has(line)) faults.set(line, `${t} s, line ${line}: ${e.message}`);
       }
     }
-    if (faults.size) console.error(`${id} stops ${p.film.voice ? "with" : "without"} its recording.\n  ${[...faults.values()].join("\n  ")}`);
+    if (faults.size) console.error(`${id} stops ${voice === false ? "without its recording" : `with the recording of ${voice ?? "its narrator"}`}.\n  ${[...faults.values()].join("\n  ")}`);
   }
   const { photos } = open(id).R;
   return [...needs].map(([x, [from, to]]) => {
@@ -193,14 +202,20 @@ async function make(film) {
       const { span, note } = p.keeps.get(k);
       return { claim: src.slice(...span).replace(/^keep\s+/, "").replace(/,\s*"[^"]*"$/, ""), note: typeof note === "string" ? note : null, status, say };
     });
-  const media = `media/${id}.m4a`,
-    file = `films/${id}/page.json`,
+  const file = `films/${id}/page.json`,
     last = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {},
-    sound = existsSync(media) ? { sha256: sha(readFileSync(media)), bytes: readFileSync(media).length } : last.sound,
-    flash = last.stamp === stamp(id, p) && last.flash != null ? last.flash : Math.ceil(100 * (await flashes(id)).most) / 100;
-  const page = { stamp: stamp(id, p), sound, size: [w, h], total: round(plan.total), lines: src.trimEnd().split("\n").length, poster: { at: poster, colors, button: button(canvas, here ?? usual[usual.length >> 1] ?? 0.5, colors) }, flash, scenes: parts, claims, faces: p.faces, needs: rehearse(id) };
+    same = last.stamp === stamp(id, p),
+    soundOf = (media, last) => (existsSync(media) ? { sha256: sha(readFileSync(media)), bytes: statSync(media).size } : last),
+    flash = async (last, voice) => last ?? Math.ceil(100 * (await flashes(id, { voice })).most) / 100,
+    voices = {};
+  for (const voice of others(id)) {
+    const was = last.voices?.[voice],
+      stamp = sha(readFileSync(`films/${id}/voices/${voice}.json`));
+    voices[voice] = { stamp, sound: soundOf(`media/${id}.${voice}.m4a`, was?.sound), flash: await flash(same && was?.stamp === stamp ? was.flash : null, voice) };
+  }
+  const page = { stamp: stamp(id, p), sound: soundOf(`media/${id}.m4a`, last.sound), voices, size: [w, h], total: round(plan.total), lines: src.trimEnd().split("\n").length, poster: { at: poster, colors, button: button(canvas, here ?? usual[usual.length >> 1] ?? 0.5, colors) }, flash: await flash(same ? last.flash : null), scenes: parts, claims, faces: p.faces, needs: rehearse(id) };
   writeFileSync(file, neat(page) + "\n");
-  console.log(`${id}: ${parts.length} scenes, ${claims.length} claims, at most ${Math.round(100 * flash)}% flashes, ${((performance.now() - began) / 1000).toFixed(1)} s`);
+  console.log(`${id}: ${parts.length} scenes, ${claims.length} claims, at most ${Math.round(100 * Math.max(page.flash, ...Object.values(voices).map((v) => v.flash)))}% flashes, ${((performance.now() - began) / 1000).toFixed(1)} s`);
 }
 if (process.argv[1].endsWith("film.mjs")) {
   const names = process.argv.slice(2);
