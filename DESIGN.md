@@ -308,8 +308,8 @@ If the picture shows words that are said, they don't have to be typed twice: in 
 some words, and below the sentence `said` stands for them, as in `title(said)`. Without stars it stands for the whole
 sentence. A text that begins in the middle of a sentence can get its capital letter with `said.capital`.
 
-Without a recording, the timing is estimated from the words. `tools/narrate.py` makes a recording with the time
-of each word, and leaves room for movements that take longer than their sentence. What waits for a word starts a
+Without a recording, the timing is estimated from the words. `tools/narrate.py` makes one from the score of a film (see
+[Sound](#sound)), with the time of each word, and leaves room for movements that take longer than their sentence. What waits for a word starts a
 tenth of a second before the word is said, because it looks late otherwise.
 
 A scene has its own names, and can have its own frame and paper. The change from one scene to the next is an
@@ -336,6 +336,24 @@ frame made. Each block is shifted to where it best meets the one before, so that
 dial is dragged. Browsers only allow sound after a click, so it starts when somebody presses the word `sound`.
 Only one program plays at a time.
 
+The script of a film also says what is heard: how the narrator says a name, who speaks, and which music and sounds there are. A
+program can't compute a voice or a piano, so it describes them, as in `music("a slow piano", tempo: 72)`, and names no
+service. `exhibit score` lists all of it, with the words where each thing begins and ends, and a script can record the film from
+that list.
+
+- A line about the sound stands where it would stand if it were a picture, and comes and goes at words in the same way. It doesn't
+  count as the picture of its sentence. If a sentence has only a sound below it, the picture before it stays.
+- Music goes on until other music begins, and a sound until it is over, also in later scenes. Two pieces of music change places
+  on the bar line that is nearest to the word. With `by cut`, the second one begins exactly at the word.
+- `say` and `voice` are about a film, a scene or a sentence, depending on where they stand. If two of them are about the same
+  word, the one closer to it counts.
+- A sound that belongs to something drawn stands in its function, as in `stamp(words) = { seal(words); thud }`. So it is heard
+  wherever a stamp comes down, and the script doesn't have to mention it.
+- `loud` is a factor, and 1 is right for most films. In a recording, that is 17 dB below the narrator for a sound and 21 dB for
+  music. Whoever mixes it measures them first, so a formula doesn't have to be as loud as the others. On a page, `loud`
+  multiplies the function.
+- The sounds of a film are only computed for somebody who listens. If a film plays without sound, they take no time.
+
 ## Error messages
 
 Habits from other languages, such as `let`, `return`, `//` and `xs[0]`, have messages of their own in
@@ -352,7 +370,6 @@ list. Then the last picture stays, and the message is shown until a frame works 
 - Trails inside a function that calls itself.
 - Functions that are made in a loop, and a choice between functions for each pixel.
 - More than one painting at a time in a program. The number of shapes with a `fill` isn't limited.
-- A second voice in a film.
 - Paintings in browsers without WebGL 2. The command line tool draws them on the CPU, but the browser
   version shows a message instead.
 

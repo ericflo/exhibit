@@ -58,6 +58,51 @@ be made again.
 `node tools/film.mjs NAME` finds new recordings and enters them in `page.json`. The page of the film offers the narrators
 that are there. A film can also have only one.
 
+## Sound
+
+The program of a film can also say what is heard. `exhibit score` writes that out as data, and a script can record the film
+from it with whatever voices and music its author likes to use. The films here were recorded before this was possible. Their
+sound is being written into their programs, one film at a time. This is what it looks like:
+
+```
+film
+  voice(pace: 0.98)
+  say "Gemma" as "Jemma"
+
+  scene "Hunger"
+    piano(1) until "stops" by fade in 3.2s
+    "“Where does the wind come from?” Gemma asks."
+    ai: "“From the east, for most of the year.”"
+    "Every few years, it stops."
+      wind(560Hz).at(80, 0) until "stops" by fade in 1.3s
+      piano(2, bar: 16) after "stops"
+
+ai = voice("a friendly computer", pace: 1.1)
+piano(take, bar = 1) =
+  music("felt grand piano, cello and viola", key: "F# minor", tempo: 100, take: take, bar: bar)
+wind(pitch) = sound(t => breeze(t, pitch))
+```
+
+- A line is about the whole film if it stands at its top, about a scene above the first sentence of the scene, and about a
+  sentence below it.
+- `say` changes what the voice gets, and the captions still show what is written. "Gemma" is also found in “Gemma’s”. Between
+  slashes is the phonetic alphabet, `say "Muon" as "/ˈmjuːɑn/"`. Of several words there have to be as many on both sides,
+  because each one has its time in the film. In `say "works, but" as "works … but"` only the pause is different.
+- The score has numbers as words, 59,000 as "fifty-nine thousand" and the year 1983 as "nineteen eighty-three". Those that
+  people read in another way need a line, such as `say "1,800" as "eighteen hundred"`.
+- A `mood` is for the few sentences that need one.
+- Music goes on until other music begins. `music(loud: 0.5)` and `music(below: 420Hz)` are about the music that is playing.
+- `take` is the number of a recording. The same words give another piece of music each time, so the recordings have to be kept.
+- A sound that belongs to something drawn stands in its function, `stamp(words) = { seal(words); thud }`, and is heard whenever
+  a stamp comes down.
+- `loud: 1` is 17 dB below the narrator for a sound and 21 dB for music, in LUFS. What counts of a sound is its loudest 0.4
+  seconds, and above about 1.6 it covers the words. Music that should be louder in a whole film gets its `loud` in the function
+  that all of it comes from, such as `piano` here.
+
+`node src/node/exhibit.js score films/NAME/film.exhibit score.json` writes the score. The comment at the top of
+`src/node/score.js` explains its fields. If the music and the sounds are in the recording of a film, its `voice.json` says
+`"mixed": true`, so that the player doesn't play the sounds of the program as well.
+
 ## How the films are written
 
 On the site, the program scrolls along beside the film. These rules keep it readable there:
