@@ -93,7 +93,8 @@ function along(steps, k) {
   for (let last = from, i = from + 1; i <= to; i++) if (i === to || !points.slice(last + 1, i + 1).every((x) => on(points[last], points[i + 1], x))) out.push(points[i]), (last = i);
   return out;
 }
-export function score(program, name = null) {
+// marks: what heard() gives, if it is known already
+export function score(program, name = null, marks = null) {
   program.frame();
   const { film, R } = program,
     { plan } = film,
@@ -117,14 +118,14 @@ export function score(program, name = null) {
       const plus = short(time - from);
       return { ...here, ...(plus && { plus }), ...(timed && { at: short(time) }) };
     },
-    sounds = heard(program).map((m) => {
+    sounds = (marks ?? heard(program)).map((m) => {
       const { comes, in: fades, goes, until, out } = m.passage ?? {},
         over = m.steps.at(-1)[0] + 0.15, // when it was there last
         gone = until != null && until <= over ? until : over < plan.total ? Math.max(...plan.shots.map((s) => s.start).filter((x) => x <= over), m.start) : null,
         // While it comes and goes, its loudness is a part of that.
         whole = ((all) => (all.length ? all : m.steps))(m.steps.filter(([t]) => t >= m.start + (fades ?? 0) && (gone == null || t <= gone))),
         // One number, or how it changes
-        value = (k) => (whole.every((s) => s[k] === whole[0][k]) ? whole[0][k] : along(whole, k).map(([t, v]) => [moment(t), short(v)])),
+        value = (k) => (whole.every((s) => s[k] === whole[0][k] || Math.abs(s[k] - whole[0][k]) < 1e-9) ? whole[0][k] : along(whole, k).map(([t, v]) => [moment(t), short(v)])),
         loud = value(1),
         fading = m.steps.some(([t, v]) => t > m.start && t < m.start + fades && v < 0.98 * whole[0][1]);
       return {

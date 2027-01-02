@@ -100,8 +100,32 @@ wind(pitch) = sound(t => breeze(t, pitch))
   that all of it comes from, such as `piano` here.
 
 `node src/node/exhibit.js score films/NAME/film.exhibit score.json` writes the score. The comment at the top of
-`src/node/score.js` explains its fields. If the music and the sounds are in the recording of a film, its `voice.json` says
-`"mixed": true`, so that the player doesn't play the sounds of the program as well.
+`src/node/score.js` explains its fields. A script for a voice, for music or for sounds needs nothing but the score. Beside
+its recordings, it writes a list of them:
+
+```json
+{ "voice": "Clive",
+  "recordings": [
+    { "file": "a.wav", "lines": [0, 3], "words": [["Where", 0.12, 0.3], ["does", 0.3, 0.47], …] },
+    { "file": "b.flac", "prompt": "felt grand piano, cello and viola", "key": "F# minor", "tempo": 100, "take": 2 },
+    { "file": "c.wav", "about": "a stamp on paper" } ] }
+```
+
+`node src/node/exhibit.js mix films/NAME/film.exhibit voice.json music.json NAME.m4a` puts the sound together from as many
+lists as there are. It also writes `NAME.json`, which has the times of the words and belongs beside the film as `voice.json`.
+
+- `lines` are the first and the last sentence in a recording, by their numbers in the score. `words` are the words as they stand
+  there, each with the seconds when it begins and ends. If a sentence has changed since it was recorded, the mix says so.
+- No recording is made faster or slower. The sentences get the silences that the speaker leaves between them, and longer ones
+  where the program has a pause or where something in the picture still moves. So the pictures follow the voice.
+- Of several recordings of a sentence, the first one in the lists is used. A single sentence can be recorded again like that.
+- Music is found by its words, key, tempo and take. Where its bars begin is found from the tempo. If it is known,
+  `"bars": [0.31, 2.4]` says when the first one begins and how long a bar is.
+- Several recordings of the same sound take turns.
+- The sounds that are functions are computed by the mix, so nobody has to record them.
+
+If the music and the sounds are in the recording of a film, its `voice.json` says `"mixed": true`, so that the player doesn't
+play the sounds of the program as well. A `voice.json` from `exhibit mix` says that.
 
 ## How the films are written
 

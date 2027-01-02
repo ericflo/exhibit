@@ -15,6 +15,7 @@ import { COLORS, SECTIONS } from "../lang/std.js";
 import { lens as aim } from "../stage/ray.js";
 import { missing } from "./canvas.js";
 import { faceFile } from "./faces.js";
+import { mix, read, write } from "./mix.js";
 import { page as build } from "../embed/page.js";
 import { Files, texts } from "./photos.js";
 import { gaps, picture, sheet } from "./picture.js";
@@ -35,6 +36,7 @@ const HELP = `Exhibit, a programming language for interactive explanations.
   node exhibit.mjs draw FILE OUT.wav       write the sound to a file
   node exhibit.mjs page FILE OUT.html      make a web page that works offline
   node exhibit.mjs score FILE [OUT.json]   write down what a film sounds like, for whoever records it
+  node exhibit.mjs mix FILE LIST… OUT.wav  put the sound of a film together from lists of recordings
   node exhibit.mjs words [NAME]            describe the library, or one name in it
 
 FILE can be - to read from standard input. If there is a voice.json next to a film, with the time of
@@ -130,7 +132,7 @@ function options(argv) {
     else o._.push(a);
   }
   // The output file can also be the last argument.
-  if (!o.out && /^(draw|page|score)$/.test(o._[0]) && o._.length > 2) o.out = o._.pop();
+  if (!o.out && /^(draw|page|score|mix)$/.test(o._[0]) && o._.length > 2) o.out = o._.pop();
   return o;
 }
 function numbers(s, help) {
@@ -367,6 +369,38 @@ const commands = {
     writeFileSync(o.out, text + "\n");
     print(o, { ok: true, file: o.out }, `Wrote ${o.out}.`);
   },
+  // Each list says what is in the recordings that lie beside it, see mix.js.
+  mix(o, src, file) {
+    const names = o._.slice(2),
+      like = "mix film.exhibit voice.json music.json film.wav";
+    if (!o.out || /\.json$/i.test(o.out)) throw new Usage(`Say where to put the sound: ${like}`);
+    if (!names.length) throw new Usage(`Give at least one list of recordings: ${like}`);
+    const lists = names.map((name) => {
+        if (!existsSync(name)) throw new Usage(`Can’t read ${name}.`);
+        try {
+          const { voice, recordings } = JSON.parse(readFileSync(name, "utf8"));
+          return { voice, recordings: recordings.map((r) => ({ ...r, path: resolve(dirname(name), r.file) })) };
+        } catch {
+          throw new Usage(`${name} isn’t a list of recordings. It looks like this: { "voice": "…", "recordings": [{ "file": "…", … }, …] }`);
+        }
+      }),
+      times = o.out.replace(/\.\w+$/, "") + ".json";
+    if ([file, ...names].some((name) => resolve(name) === resolve(times))) throw new Usage(`The times of the words would be written over ${times}. Give the sound another name.`);
+    const program = load(src, file);
+    if (!program.film) throw new Usage("Only a film has a mix.");
+    let made;
+    try {
+      made = mix(program, lists, (r, ears, pitch) => read(r.path, ears, pitch));
+      write(o.out, made.ears);
+    } catch (e) {
+      // A list that doesn’t fit the film isn’t a mistake in the program.
+      if (e instanceof Fault && !e.span) throw new Usage([e.message, e.hint].filter(Boolean).join("\n  "));
+      throw e;
+    }
+    const { voice, seconds, notes } = made;
+    writeFileSync(times, JSON.stringify(voice) + "\n");
+    print(o, { ok: true, file: o.out, times, seconds, notes }, [`Wrote ${o.out}, ${seconds.toFixed(1)} s, and when each word is said to ${times}.`, ...notes].join("\n"));
+  },
   words(o) {
     const q = o._[1];
     const all = SECTIONS.map((s) => ({ title: s.title, about: plain(s.about), items: s.items.map((i) => ({ use: i.show || i.sig, does: plain(i.doc), ...(i.eg ? { example: i.eg } : {}) })) }));
@@ -430,7 +464,7 @@ export async function main(argv) {
     if (files.length > most) throw new Usage(`${name} takes ${what}, and “${files[most]}” is one too many.`);
     if (name === "words") return commands.words(o);
     if (!files.length) throw new Usage("Give the name of a program, or - to read from standard input.");
-    if (name === "ask") files.length = 1;
+    if (name === "ask" || name === "mix") files.length = 1;
   } catch (e) {
     return report(e);
   }

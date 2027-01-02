@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { root } from "./help.mjs";
 import { png } from "../src/node/png.js";
+import { wav } from "../src/node/sound.js";
 
 const dir = mkdtempSync(join(tmpdir(), "exhibit-test-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -281,4 +282,33 @@ test("a video", { skip: !ffmpeg && "ffmpeg is not installed" }, () => {
     assert.equal(r.status, 0, r.out);
     assert.ok(readFileSync(join(dir, "v." + kind)).length > 500);
   }
+});
+test("mix puts a film together from a list of recordings", { skip: spawnSync("ffmpeg", ["-version"]).error && "needs ffmpeg" }, () => {
+  file("short.exhibit", `film
+  "One two."
+    circle(1)
+    sound("a bell") on "two"`);
+  // Two words and a bell, as tones
+  const tones = (name, spans, long) => {
+    const y = new Float32Array(long * 48000);
+    for (const [from, to, hz] of spans) for (let i = Math.round(from * 48000); i < to * 48000; i++) y[i] = 0.2 * Math.sin((2 * Math.PI * hz * i) / 48000);
+    writeFileSync(join(dir, name), wav([y, y]));
+  };
+  tones("words.wav", [[0.2, 0.5, 400], [0.6, 0.9, 500]], 1.2);
+  tones("bell.wav", [[0, 0.3, 2000]], 0.5);
+  const voice = file("voice.list.json", JSON.stringify({ voice: "Ann", recordings: [{ file: "words.wav", lines: [0, 0], words: [["One", 0.2, 0.5], ["two.", 0.6, 0.9]] }] })),
+    bell = file("bell.list.json", JSON.stringify({ recordings: [{ file: "bell.wav", about: "a bell" }] })),
+    r = run(["mix", "short.exhibit", voice, bell, "short.wav"]);
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.stdout, /Wrote short\.wav, 2\.0 s, and when each word is said to short\.json\./);
+  const times = JSON.parse(readFileSync(join(dir, "short.json"), "utf8"));
+  assert.deepEqual([times.voice, times.mixed, times.lines], ["Ann", true, ["One two."]]);
+  assert.deepEqual(times.shots[0].words, [[0.125, 0.425], [0.525, 0.825]]);
+  assert.equal(readFileSync(join(dir, "short.wav")).toString("latin1", 0, 4), "RIFF");
+  const fails = (...args) => ((x) => [x.status, x.stderr.trim()])(run(["mix", ...args]));
+  assert.deepEqual(fails("short.exhibit", voice, bell), [2, "Say where to put the sound: mix film.exhibit voice.json music.json film.wav"]);
+  assert.match(fails("short.exhibit", voice, "short.wav")[1], /^There is no recording of the sound "a bell"/);
+  assert.match(fails("short.exhibit", "short.json", "other.wav")[1], /short\.json isn't a list of recordings/);
+  assert.match(fails("short.exhibit", voice, bell, "bell.list.wav")[1], /would be written over bell\.list\.json/);
+  assert.match(fails("one.exhibit", voice, "one.wav")[1], /Only a film has a mix/);
 });

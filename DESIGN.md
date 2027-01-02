@@ -339,7 +339,7 @@ Only one program plays at a time.
 The script of a film also says what is heard: how the narrator says a name, who speaks, and which music and sounds there are. A
 program can't compute a voice or a piano, so it describes them, as in `music("a slow piano", tempo: 72)`, and names no
 service. `exhibit score` lists all of it, with the words where each thing begins and ends, and a script can record the film from
-that list.
+that list. `exhibit mix` puts the recordings together and computes the sounds that are functions.
 
 - A line about the sound stands where it would stand if it were a picture, and comes and goes at words in the same way. It doesn't
   count as the picture of its sentence. If a sentence has only a sound below it, the picture before it stays.
@@ -353,6 +353,12 @@ that list.
   music. Whoever mixes it measures them first, so a formula doesn't have to be as loud as the others. On a page, `loud`
   multiplies the function.
 - The sounds of a film are only computed for somebody who listens. If a film plays without sound, they take no time.
+- The mix doesn't change how fast somebody speaks. It keeps the silences between the sentences, and makes one longer where the
+  program has a pause or where something in the picture still moves. Then it writes down when each word is said, and the
+  pictures follow that. So a film is a little longer or shorter with another narrator.
+- The music is 6 dB louder where nobody speaks, and has less between 1 and 4 kHz where somebody does, because that is where
+  speech is understood. Where its bars begin is found from the tempo in the program, by trying which beat fits its notes best. The
+  film as a whole has -14 LUFS.
 
 ## Error messages
 
