@@ -1,9 +1,9 @@
 {
- "stamp": "1844e79b2420f1eca0a39a09065d2a6673328cf9168d2b68c9c1e6b9d5bb125f",
+ "stamp": "8d8932893ee36ad3ce794ef5b1bc6c452beedb1a44b59e732e289a4ec0fccc0b",
  "sound": {"sha256":"58e22fb6e8642e9dbc46e9bab98202927ea4e72b79d3c2b78ea5437b50dbd6cc","bytes":4850212},
  "size": [1080,1350],
  "total": 299.78,
- "lines": 1704,
+ "lines": 1579,
  "poster": {"at":31.6,"colors":["#18a6ee","#0b1140"],"button":{"at":0.93,"on":"paper"}},
  "flash": 0.1,
  "scenes": [
@@ -13,8 +13,7 @@
    "to": 32.27,
    "still": 16.6,
    "said": [
-    [0.15,"The standard optimizer"],
-    [1.24,"for training language models is AdamW."],
+    [0.15,"The standard optimizer for training language models is AdamW."],
     [4.67,"Some newer optimizers are named after things in a bathroom:"],
     [7.83,"Shampoo came out in 2018,"],
     [10.09,"SOAP in 2024,"],
@@ -31,8 +30,7 @@
    "to": 61.22,
    "still": 50.5,
    "said": [
-    [32.42,"Here's a loss drawn as a map: every tile is one setting of two weights,"],
-    [37.06,"and darker is lower."],
+    [32.42,"Here's a loss drawn as a map: every tile is one setting of two weights, and darker is lower."],
     [39.12,"The duck is at the current weights,"],
     [40.93,"and the loss falls fastest along this arrow, the negative gradient."],
     [45.42,"It has a component for each weight,"],
@@ -64,7 +62,7 @@
   {
    "title": "Rotate, step, rotate back",
    "from": 106.73,
-   "to": 126.7,
+   "to": 121.38,
    "still": 120.3,
    "said": [
     [106.88,"SOAP, Muon and other recent optimizers use this:"],
@@ -72,21 +70,35 @@
     [112.95,"step there,"],
     [113.91,"and rotate the step back."],
     [115.95,"SOAP takes its coordinates from an estimate of the curvature,"],
-    [119.2,"and Muon from its momentum."],
-    [121.53,"The authors of BATH ask which rotation makes one step lower the loss the most."]
+    [119.2,"and Muon from its momentum."]
    ]
+  },
+  {
+   "title": "Which rotation?",
+   "from": 121.38,
+   "to": 126.7,
+   "still": 125.5,
+   "said": [[121.53,"The authors of BATH ask which rotation makes one step lower the loss the most."]]
   },
   {
    "title": "Gain and cost",
    "from": 126.7,
-   "to": 162.08,
-   "still": 155.9,
+   "to": 150.81,
+   "still": 150,
    "said": [
     [126.86,"Along a sign step the loss follows a parabola, drawn here for both sets of axes."],
     [132.34,"Its slope at the start is the gain, the sum of the gradient's components without their signs."],
     [137.9,"How sharply it bends back up is the cost: 18 for the old axes and 10 for the new ones."],
     [144.35,"The best step size is gain over cost,"],
-    [146.82,"and the loss then falls by gain squared over twice the cost."],
+    [146.82,"and the loss then falls by gain squared over twice the cost."]
+   ]
+  },
+  {
+   "title": "A dip and a peak",
+   "from": 150.81,
+   "to": 162.08,
+   "still": 155.9,
+   "said": [
     [150.97,"SOAP chooses its rotation by the cost alone, and here the cost has a dip at 45 degrees."],
     [156.99,"BATH chooses by gain squared over cost, and here that peaks at the same angle."]
    ]
@@ -94,22 +106,46 @@
   {
    "title": "Three weights",
    "from": 162.08,
-   "to": 201.23,
-   "still": 189.9,
+   "to": 169.03,
+   "still": 168,
    "said": [
     [
      162.23,
      "They differ in the post's second example, where the curvature is 1 along two weights and 10 along the third."
-    ],
+    ]
+   ]
+  },
+  {
+   "title": "A flat cost",
+   "from": 169.03,
+   "to": 176.39,
+   "still": 173,
+   "said": [
     [
      169.18,
      "Turn the first two axes, and the cost is flat, because both curvatures are 1. So SOAP has no reason to turn them."
-    ],
+    ]
+   ]
+  },
+  {
+   "title": "A hump in the gain",
+   "from": 176.39,
+   "to": 190.8,
+   "still": 189.9,
+   "said": [
     [
      176.54,
      "But the gain is a hump. It's highest where the gradient's components are equal, so BATH turns the axes there."
     ],
-    [183.28,"That raises the gain from 2.35 to 2.67 at the same cost, so each step lowers the loss more."],
+    [183.28,"That raises the gain from 2.35 to 2.67 at the same cost, so each step lowers the loss more."]
+   ]
+  },
+  {
+   "title": "Twelve steps",
+   "from": 190.8,
+   "to": 201.23,
+   "still": 200,
+   "said": [
     [
      190.95,
      "After 12 steps, SOAP's rotation leaves 1.14 percent of the loss along these two axes, and BATH's leaves 0.0063 percent."
@@ -119,13 +155,21 @@
   {
    "title": "Weight matrices",
    "from": 201.23,
-   "to": 225.56,
-   "still": 224.8,
+   "to": 209.71,
+   "still": 209,
    "said": [
     [
      201.39,
      "In a real model the weights sit in matrices, so BATH keeps two rotations for each matrix, one for its rows and one for its columns."
-    ],
+    ]
+   ]
+  },
+  {
+   "title": "One step",
+   "from": 209.71,
+   "to": 225.56,
+   "still": 224.8,
+   "said": [
     [
      209.88,
      "It estimates the curvature from averages of the gradient times its transpose, as Shampoo and SOAP do."
@@ -137,19 +181,33 @@
   {
    "title": "The runs",
    "from": 225.56,
-   "to": 248.87,
-   "still": 244,
+   "to": 235.31,
+   "still": 234.5,
    "said": [
     [
      225.71,
      "The authors trained Llama models with 134 million, 368 million and 1 billion weights, and tuned five optimizers separately."
-    ],
+    ]
+   ]
+  },
+  {
+   "title": "The smallest model",
+   "from": 235.31,
+   "to": 244.55,
+   "still": 244,
+   "said": [
     [
      235.51,
      "On the smallest model, AdamW ended at a validation loss of 2.72, and BATH was already there with 28 percent fewer tokens."
-    ],
-    [244.71,"For the other two sizes that was 31 and 21 percent."]
+    ]
    ]
+  },
+  {
+   "title": "Tokens saved",
+   "from": 244.55,
+   "to": 248.87,
+   "still": 248,
+   "said": [[244.71,"For the other two sizes that was 31 and 21 percent."]]
   },
   {
    "title": "The lowest loss",
@@ -175,10 +233,16 @@
   {
    "title": "What was tested",
    "from": 272.93,
-   "to": 287.12,
+   "to": 278.59,
    "still": 278.1,
+   "said": [[273.09,"These are the authors' own runs on one dataset, with models of up to a billion weights."]]
+  },
+  {
+   "title": "SOAP was faster once",
+   "from": 278.59,
+   "to": 287.12,
+   "still": 287,
    "said": [
-    [273.09,"These are the authors' own runs on one dataset, with models of up to a billion weights."],
     [
      278.76,
      "And at 368 million, SOAP's coordinates reached AdamW's final loss slightly sooner than BATH's, although BATH ended lower."
@@ -379,5 +443,5 @@
   }
  ],
  "faces": ["archivo-700","archivo-expanded-800"],
- "needs": [[32.2,107.5,0],[150.99,162.8,1],[169.19,191.4,2]]
+ "needs": [[32.2,107.5,0],[150.79,162.8,1],[168.99,191.4,2]]
 }
