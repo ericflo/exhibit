@@ -61,6 +61,8 @@ On the site, the program scrolls along beside the film. These rules keep it read
   for a title or a falling page, 0.15 for a flight over a wall of small things. A large number that counts changes four
   times a second, `"{n}".hold(0.25s)`. `node tools/flash.mjs NAME` finds the places that are left, and a test fails if
   there are any.
+- What shows how far the film has come uses `progress` and `scenes`. Times that are written as numbers belong to one
+  recording.
 - A line has at most 82 letters, which is what fits beside the film on a laptop.
 - Numbers from a paper are defined once, with a comment that says what they are. The film computes all other numbers
   from them, and `keep` checks what the narrator says about them.

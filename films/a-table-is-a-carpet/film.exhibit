@@ -15,7 +15,6 @@ film by unroll
   scene "The room"
     onIvory
     rug
-    woven(1)
     renamed = 0
     room(renamed)
 
@@ -33,7 +32,6 @@ film by unroll
   scene "Nobody understands him"
     onPlum
     rug
-    woven(2)
     roomAtNight
     oldMan
 
@@ -43,7 +41,6 @@ film by unroll
 
   scene "A table is a carpet"
     onMadder
-    woven(3)
     swapped = 0
     better = 0
     titleRug(swapped)
@@ -61,7 +58,6 @@ film by unroll
   scene "Rewritten text"
     onIvory
     rug
-    woven(4)
     languageModel
 
     "A language model learns by reading,"
@@ -83,7 +79,6 @@ film by unroll
 
   scene "Three kinds"
     onPlum
-    woven(5)
     pictures until end
     kind(1)
 
@@ -101,7 +96,6 @@ film by unroll
 
   scene "The same facts"
     onIvory
-    woven(6)
     gone = 0
     sign(1, gone)
     found = 0
@@ -130,7 +124,6 @@ film by unroll
   scene "The first test"
     onIvory
     rug
-    woven(7)
     sign(1)
     src("Section 6.2 · the people are drawn")
 
@@ -150,7 +143,6 @@ film by unroll
 
   scene "The first result"
     onIvory
-    woven(8)
     sign(1)
     src("Table 3 · exact answers, averages of three runs")
     first = 0
@@ -171,7 +163,6 @@ film by unroll
   scene "An earlier study"
     onTeal
     rug
-    woven(9)
     src("Physics of Language Models, Part 3.1 · Allen-Zhu and Li, 2023")
     come = 0
     walksIn(come)
@@ -182,7 +173,6 @@ film by unroll
 
   scene "Why the order matters"
     onTeal
-    woven(10)
     src("Physics of Language Models, Part 3.1 · Allen-Zhu and Li, 2023")
     shown = 0
     lit = 0
@@ -218,7 +208,6 @@ film by unroll
   scene "An extra line"
     onPlum
     rug
-    woven(11)
     gone = 0
     added = 0
     sign(2, gone)
@@ -239,7 +228,6 @@ film by unroll
 
   scene "The reversal curse"
     onPlum
-    woven(12)
     sign(2)
     src("Table 3 · exact answers, averages of three runs")
     first = 0
@@ -258,7 +246,6 @@ film by unroll
   scene "Paul is Paul"
     onPlum
     rug
-    woven(13)
     sign(2)
     src("Section 6.2 · the “identity bridge” of Ma et al., 2026")
     pageWith("Sinclair has a husband named Paul.")
@@ -274,7 +261,6 @@ film by unroll
 
   scene "The second result"
     onPlum
-    woven(14)
     sign(2)
     src("Table 3 · exact answers, averages of three runs")
     second = 0
@@ -287,7 +273,6 @@ film by unroll
 
   scene "The rewriter itself"
     onPlum
-    woven(15)
     sign(2)
     first = 0
     passed = 0
@@ -314,7 +299,6 @@ film by unroll
   scene "How it can help"
     onTeal
     rug
-    woven(16)
     learnerThinks
 
     "So why does that help?"
@@ -328,7 +312,6 @@ film by unroll
   scene "A rule on every page"
     onTeal
     rug
-    woven(17)
     exampleSign
     learnerThinks
     solved = 0
@@ -353,7 +336,6 @@ film by unroll
   scene "The learner looks it up"
     onTeal
     rug
-    woven(18)
     exampleSign
     learnerThinks
     small(1, "Alice", 1, 1)
@@ -368,7 +350,6 @@ film by unroll
   scene "The rule is cut off" by mix
     onTeal
     rug
-    woven(19)
     exampleSign
     cut = 0
     ruled = 1
@@ -415,7 +396,6 @@ film by unroll
   scene "The rule at the bottom"
     onTeal
     rug
-    woven(20)
     exampleSign
     learnerThinks
     remembers(rule)
@@ -432,7 +412,6 @@ film by unroll
   scene "A made-up line"
     onTeal
     rug
-    woven(21)
     exampleSign
     learnerThinks
     threads = 0
@@ -450,7 +429,6 @@ film by unroll
   scene "Epiplexity"
     onTeal
     rug
-    woven(22)
     src("epiplexity: Finzi et al., 2026 · the proofs: Propositions 5.1 to 5.3")
     solved = 0
 
@@ -472,7 +450,6 @@ film by unroll
   scene "Back to the old man"
     onMadder
     plumRug
-    woven(23)
 
     "So *a rewrite may not even have to be true*,"
       title(said) until "back"
@@ -486,7 +463,6 @@ film by unroll
   scene "Two facts"
     onMadder
     plumRug
-    woven(24)
     sign(3)
     src("Section 6.2 · both facts are the paper’s example")
 
@@ -506,7 +482,6 @@ film by unroll
 
   scene "The third result"
     onMadder
-    woven(25)
     sign(3)
     src("Table 3 · exact answers, averages of three runs")
     first = 0
@@ -525,7 +500,6 @@ film by unroll
   scene "New names"
     onMadder
     plumRug
-    woven(26)
     sign(3)
     src("Section 6.3 · 3 of the 500 people in the middle; only Anthony’s new
       name is from the paper")
@@ -544,7 +518,6 @@ film by unroll
   scene "Fiction"
     onMadder
     plumRug
-    woven(27)
     sign(3)
     src("Section 6.3")
     real = 1
@@ -564,7 +537,6 @@ film by unroll
   scene "The same step"
     onMadder
     plumRug
-    woven(28)
     sign(3)
     src("Table 4 · the extra line is one of the paper’s examples")
     found = 0
@@ -591,7 +563,6 @@ film by unroll
 
   scene "The best result"
     onMadder
-    woven(29)
     sign(3)
     src("Tables 3 and 5 · exact answers, averages of three runs")
     third = 0
@@ -605,7 +576,6 @@ film by unroll
   scene "Bichsel’s Revenge"
     onMadder
     plumRug
-    woven(30)
     src("Section 6.3 · the man and the table are drawn")
     renamedTable
     oldMan
@@ -617,7 +587,6 @@ film by unroll
 
   scene "All three"
     onPlum
-    woven(31)
     summary(k) for k in 1..3
     howEstimated
 
@@ -629,7 +598,6 @@ film by unroll
   scene "Still open"
     onPlum
     rug
-    woven(32)
     src("Section 7 · the paper leaves large models for future work")
 
     "That doesn’t prove that one causes the other,"
@@ -641,7 +609,6 @@ film by unroll
   scene "What a rewrite is for"
     onSaffron
     rug
-    woven(33)
     src("Section 7")
     proved = 0
     bigLearner(proved)
@@ -661,7 +628,6 @@ film by unroll
   scene "The paper"
     onMadder
     plumRug
-    woven(34)
     banner by wipe in 0.8s
 
     pause 2.9s
@@ -687,11 +653,19 @@ ash = #8d8390
 skin = #e7b79c
 linen = #fffaf0
 
-onIvory = paper(ivory, plum)
-onPlum = paper(plum, ivory)
-onMadder = paper(madder, ivory)
-onSaffron = paper(saffron, plum)
-onTeal = paper(deep, ivory)
+-- The walls. Along the lower edge, the film is woven by one block with each scene.
+wall(color, ink) =
+  paper(color, ink)
+  rect(1080, 26).at(0, -662) #plum
+  wide = 1080 / |scenes|
+  for k, scene in scenes if scene.start <= progress
+    rect(wide - 6, 14, 3).at((k - 0.5) * wide - 540, -662)
+      .ink([saffron, turq, ivory, madder][1 + k mod 4])
+onIvory = wall(ivory, plum)
+onPlum = wall(plum, ivory)
+onMadder = wall(madder, ivory)
+onSaffron = wall(saffron, plum)
+onTeal = wall(deep, ivory)
 
 wide(t, d) = t.font("Archivo Expanded ExtraBold", d).leading(1.02).spaced(-0.02)
 strong(t, d) = t.font("Archivo 750", d).leading(1.14)
@@ -800,13 +774,6 @@ fringe(w, c, long = 26) = group
 floorAt = -300
 rug = runner(madder)
 runner(c) = zigzag(1088, 72, c, saffron).at(0, floorAt - 36)
--- Along the lower edge, the film is woven by one block with each scene
-stitches = [saffron, turq, ivory, madder]
-scenes = 34
-woven(n) =
-  rect(1080, 26).at(0, -662) #plum
-  rect(1080 / scenes - 6, 14, 3).at(-540 + (k - 0.5) * 1080 / scenes, -662)
-    .ink(stitches[1 + (k mod 4)]) for k in 1..n
 
 -- The result of a test is a carpet of 100 knots, one for each question in a
 -- hundred. The knots of the right answers are turquoise, and as walked goes from

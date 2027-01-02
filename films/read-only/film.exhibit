@@ -520,7 +520,7 @@ foot =
     row(6) { rect(18, 18, 3).ink(c) for c in [steel, orange, steel] }
     "READ ONLY".heavy(30).spaced(0.1)
   "arXiv 2612.20740".mono(26).fade(0.7).at(right, -800)
-  now = -480..480 in 297s
+  now = 960 * progress - 480
   rect(960, 24).fill(p => tile(p, if p.x < now then #orange else #steel))
     .at(0, -850)
 -- It says so there if the numbers in a scene are our own.
