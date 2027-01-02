@@ -596,7 +596,13 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
     cue.span = span(prev().s, prev().e);
     if ((at("+") || at("-")) && !T[i].nl && (["num", "name"].includes(T[i + 1].k) || opAt(i + 1, "("))) {
       cue.sign = next().v === "-" ? -1 : 1;
-      const time = undyed(expr(LEVEL["+"]));
+      let time = undyed(expr(LEVEL["+"]));
+      // on "two" - 0.3s + 0.1s * k
+      while ((at("+") || at("-")) && !T[i].nl && T[i + 1].k === "num" && UNITS[T[i + 2].v]?.d === UNITS.s.d && !T[i + 2].sp) {
+        const t = next(),
+          b = undyed(expr(LEVEL["+"]));
+        time = node("bin", time.s - base, { op: (t.v === "-") === cue.sign < 0 ? "+" : "-", a: time, b, at: span(t.s, t.e) });
+      }
       // A time like 0.1s * k is known only while the program runs, so the picture waits for that long after the word.
       cue[written(time) && !cue.next ? "shift" : "wait"] = time;
     }

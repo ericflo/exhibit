@@ -459,6 +459,17 @@ test("a time after a word can be computed, also for each item of a loop", () => 
   assert.deepEqual(sizes(at + 0.2), [0.5, 0]);
   assert.deepEqual(sizes(at + 0.4), [1, 1]);
   assert.match(wrong('film { "One two three." circle(0..1 on "one" + 0.1s * k..2 on "three") for k in 1..2 }').message, /the time after it has to be a number/);
+  // It can be a sum.
+  const come = (time) => {
+    const f = film(`film {\n  (dot((k, 0)) if (0.. on "two" ${time}) > 0) for k in 1..2\n  dot((k, 1)) by cut on "two" ${time} for k in 1..2\n  "One two three four."\n}`),
+      two = f.word("two") - 0.1,
+      // When each of the four dots is there for the first time, counted from the word
+      first = new Map();
+    for (let d = -0.5; d < 0.6; d += 0.01) for (const { p } of all(f.look(two + d)).filter((m) => m.m === "dot" && m.alpha > 0.99)) if (!first.has(p.join())) first.set(p.join(), +d.toFixed(2));
+    return ["1,0", "2,0", "1,1", "2,1"].map((p) => first.get(p));
+  };
+  for (const [time, one, two] of [["+ 0.1s + 0.2s", 0.3, 0.3], ["- 0.3s + 0.1s * k", -0.2, -0.1], ["+ 0.5s - 0.1s * k", 0.4, 0.3], ["- 0.1s - 0.1s", -0.2, -0.2]])
+    for (const [i, t] of come(time).entries()) assert.ok(near(t, [one, two][i % 2], 0.011), `“two” ${time}: dot ${i + 1} comes at ${t} s`);
   assert.match(wrong('n = 5\nfilm { "It is {n + 1} now." circle(1) on "6" }').hint, /on "\{n \+ 1\}"/);
 });
 test("a sentence can go on in the next line of the program", () => {

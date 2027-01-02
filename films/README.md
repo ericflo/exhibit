@@ -51,7 +51,11 @@ On the site, the program scrolls along beside the film. These rules keep it read
   speaks again. Of several pauses in a row, each one but the last is as long as it says.
 - Movements belong to the picture that moves: `by pop every 0.2s`, or a range inside the function that draws it. A motion
   that the library doesn't have gets its range and its time where it is defined, `drop(p, y = 900..0 in 0.6s) = p.at(0, y)`,
-  so that the script only says `by drop`.
+  so that the script only says `by drop`. Where something overshoots or falls, the range goes by a function:
+  `y = 900..0 by spring in 0.6s`.
+- What happens inside a picture at some word is said where the picture is drawn, as in
+  `sad = 0..1 on "forget" in 0.4s..0 on "kept" in 0.4s`. The script has one line for the picture, `learning on "team"`, and
+  hands over no clocks or times. Like all others, such a cue begins 0.1 seconds before its word.
 - A time is only given where the usual one isn't right. A change takes 0.7 seconds without one, and a picture comes in
   within 0.4.
 - A scene gets a comment if its names don't tell what is seen.

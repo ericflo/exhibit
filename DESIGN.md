@@ -277,7 +277,11 @@ one sentence.
   it is there at once.
 - What joins a list in the middle of a sentence comes in at that moment, as in `card(x) for x in 1..n by pop` when `n`
   grows. So does a picture with a condition when that becomes true.
-- `on "word"` is when the narrator begins the word, and `after "word"` when it has been said.
+- `on "word"` is when the narrator begins the word, and `after "word"` when it has been said. A time can be added to both,
+  also one that is computed: `dot(k) on "word" - 0.3s + 0.1s * k for k in 1..5`.
+- Pictures that are defined outside of the film can wait for words too, and so can the ranges in them. What happens inside
+  a figure is said there, `lamp = circle(1).ink(#gray..#gold on "light" in 0.3s)`, and the script only says when the
+  figure comes. The word is looked for from the sentence on below which the figure stands.
 - `until` says when a picture goes, and `by` after it how: `ball until "gone" by fall`. The word can be in a later
   sentence of the scene, and then the picture stays during those before it. With `ball until next by fall`
   it goes when a sentence doesn't show it any more, and moves as usual as long as they do. The same motion works for
