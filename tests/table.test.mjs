@@ -76,6 +76,7 @@ test("tables without names, and files of text", () => {
 });
 test("what a column is called, and how its cells are written", () => {
   assert.deepEqual(read("First flight (years)\tGDP per capita\tCO₂ per capita [t]\n3\t4\t5"), [["firstFlight", "gdpPerCapita", "co2PerCapita"], ["3", "4", "5"]]);
+  assert.deepEqual(read("DSPy\tOpenClaw\tGPUs\tX\n3\t4\t5\t6")[0], ["dspy", "openClaw", "gpus", "x"]);
   assert.deepEqual(read("a;b;c\n1,903;−2.5;1e-3"), [["a", "b", "c"], ["1903", "-2.5", "1e-3"]]);
   assert.deepEqual(read('say,who\n"one, ""two""" , me'), [["say", "who"], ['one, "two"', "me"]]);
   // In quotes, spaces and line breaks count.

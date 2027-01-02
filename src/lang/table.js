@@ -21,7 +21,7 @@ function read(cell) {
 function titled(title) {
   const [, name, unit] = /^(.*?)\s*(?:[([]([^()[\]]*)[)\]])?\s*$/s.exec(title),
     [first = "", ...more] = name.replace(/['’]/g, "").normalize("NFKC").match(/[\p{L}\d]+/gu) ?? [];
-  return { name: (first === first.toUpperCase() ? first.toLowerCase() : first[0].toLowerCase() + first.slice(1)) + more.map((w) => w[0].toUpperCase() + w.slice(1)).join(""), unit: Object.hasOwn(UNITS, unit ?? "") ? unit : "" };
+  return { name: (/^\p{Lu}{2}/u.test(first) || first === first.toUpperCase() ? first.toLowerCase() : first[0].toLowerCase() + first.slice(1)) + more.map((w) => w[0].toUpperCase() + w.slice(1)).join(""), unit: Object.hasOwn(UNITS, unit ?? "") ? unit : "" };
 }
 // The cells of each line, and where the line is. In quotes a cell can have commas and line breaks.
 function linesOf(text) {

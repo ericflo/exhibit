@@ -190,12 +190,13 @@ P.passing = function (nodes) {
   return all.length ? `, { ${all.join(", ")} }` : "";
 };
 // Whether a line above the scenes draws the captions, maybe by a name for them or in a block with other things. It lies over all pictures.
-P.isCaptions = function (n, S, known = new Set()) {
+P.isCaptions = function (n, S, known = new Set(), own = new Map()) {
   if (!n || known.has(n)) return false;
   known.add(n);
-  if (["cue", "tint", "dot"].includes(n.k)) return this.isCaptions(n.a, S, known);
-  if (n.k === "block") return n.shown.some((x) => this.isCaptions(x, S, known));
+  if (["cue", "tint", "dot"].includes(n.k)) return this.isCaptions(n.a, S, known, own);
+  if (n.k === "block") return (own = new Map([...own, ...n.defs.map((d) => [d.name, d.a])])), n.shown.some((x) => this.isCaptions(x, S, known, own));
   const name = n.k === "name" ? n.name : n.fn?.name;
+  if (own.has(name)) return this.isCaptions(own.get(name), S, known, own);
   let b = null;
   for (let s = S; s && !b; s = s.up) b = s.vars.get(name);
   return b ? this.isCaptions(b.def?.a ?? b.val?.t.def?.clauses[0].body, S, known) : name === "captions";
