@@ -71,6 +71,10 @@ On the site, the program scrolls along beside the film. These rules keep it read
 
 ## Open bugs and slow things
 
+A new film can start from the newest commit on main. Each change of the language is tried on all films here, and if it changes
+what a program draws, the message of the commit says so. A bug is easiest to fix with a short program that shows it, and a
+sentence about what you expected.
+
 What a new film should do without for now:
 
 - `svg()` draws each curve as 16 straight pieces, which shows in large curves. `curve` has no such limit.
