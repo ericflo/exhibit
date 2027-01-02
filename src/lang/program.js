@@ -150,6 +150,8 @@ export class Program {
   rebuild() {
     this.R.epoch++;
     this.build();
+    // The times in a film can depend on them as well.
+    if (this.film) (this.film.plan = null), this.roll();
   }
   build() {
     const { R } = this;
@@ -171,20 +173,27 @@ export class Program {
   // Takes new numbers without recompiling. Returns false if the program has a different shape.
   retune(src) {
     const was = this.shape;
+    let words;
     try {
-      if (shape(lex(src)) !== was) return false;
+      words = lex(src);
+      if (shape(words) !== was) return false;
     } catch {
       return false;
     }
-    const { ast } = this,
+    const { ast, film } = this,
       ids = { n: 0, lits: [] },
       now = parse(src, 0, ids);
+    if (film) {
+      // A sentence or a scene begins and ends with the same words as before, but these are in new places.
+      const old = lex(this.src),
+        [from, to] = ["s", "e"].map((k) => new Map(old.map((t, i) => [t[k], words[i][k]])));
+      for (const x of [film, ...film.scenes, ...film.shots, ...film.shots.map((s) => s.say)]) x.span = [from.get(x.span[0]), to.get(x.span[1])];
+    }
     this.src = src;
     this.lits = ids.lits;
     this.R.L.set(this.lits);
-    this.R.epoch++;
     this.moveSpans(ast, now);
-    this.build();
+    this.rebuild();
     return true;
   }
   moveSpans(a, b) {

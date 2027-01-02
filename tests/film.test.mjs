@@ -66,6 +66,18 @@ test("a film that has looked at its sentences before shows the same, and doesnâ€
       a.forEach((m, i) => m.forEach((v, k) => assert.ok(v === b[i][k] || near(v, b[i][k], 1e-7), `${start + t}: ${m} and ${b[i]}`)));
     }
 });
+test("another number in a program changes the times of a film, and its sentences stay in their places", () => {
+  const f = film(ROWS("1s")),
+    want = film(ROWS("12.5s", 0.25)),
+    said = ({ p }) => p.film.shots.map(({ say }) => p.src.slice(...say.span));
+  f.look(1);
+  assert.ok(f.p.retune(want.p.src));
+  const times = ({ p }) => (p.frame(), p.film.plan.shots.map(({ start, dur }) => [start, dur]));
+  assert.deepEqual(times(f), times(want));
+  assert.deepEqual(said(f), said(want));
+  const t = want.start(1) + 1.5;
+  for (const { look } of [f, want]) assert.deepEqual(look(t).filter((m) => m.m === "circle").map((m) => m.r), Array(5).fill(0.25));
+});
 test("claims beside a film are tested while it plays", () => {
   const film = 'film { "Hello there." circle(k) }';
   const [text, inside, wrong, loop, over] = claims(`k = 0..1 in 2s on "there"

@@ -96,6 +96,7 @@ export class Cinema {
       this.tune();
     }
     if (!this.film || !this.plan) return;
+    if (this.plan !== this.known) this.begin();
     this.tell();
     const i = this.S.R.shot,
       shot = this.plan.shots[i];
