@@ -337,6 +337,15 @@ frame(1000 + 20 * (t / 1s), 1000)
 ${things}
 { things(1).shadow; things(1) }.seen(from: (3, -7, 4), blur: 0.1)`, TIMES);
 });
+test("the shadow of a group changes with each thing that joins it, moves in it or leaves it", () => {
+  const group = (light = "") => `t = 0s..
+n = floor(t / 1s)
+pin(k) = { line((0, 0, 0), (0.1, 0, 0.8)).pen(0.08); ball(0.3).at(0.1, 0, 1); square(0.5).raised(0.2 * k) }.at(k, -k / 2)
+pins = { for k in 1..n + 1 { pin(k) }; pin(5 + t / 9s); if n < 3 then pin(-1) }
+{ pins.shadow; pins }.seen(from: (3 + t / 9s, -7, 4)${light})`;
+  same(group(), TIMES);
+  same(group(", light: (sin(20° * t / 1s), -1, 2)"), TIMES);
+});
 test("a shadow keeps its shape while the camera moves, and changes with its things and with the light", () => {
   const shadows = (body) => {
     const p = compile(`t = 0s..\n${body}`);

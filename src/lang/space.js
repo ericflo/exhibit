@@ -1625,9 +1625,11 @@ function shadows({ i, k, w, of }, C) {
 }
 const BLACK = [0, 0, 0, 1],
   SHADE = { m: "path", closed: true, fill: true, ink: BLACK, alpha: 1, thick: 1, dash: false, shade: true };
-// The shadow on the ground as outlines, the rest of it, and a rectangle around it. It is the same for each camera, so it is kept.
-// page is how many units of space are as wide as the page.
+// The shadow on the ground as outlines, the rest of it, and a rectangle around it. It is the same for each camera, so it is kept,
+// and so are the shadow of each mark and its outlines, because often only some of them change. page is how many units of space are
+// as wide as the page.
 const grounds = new WeakMap(),
+  shades = new WeakMap(),
   covers = (a, b) => !a.dash && a.tip == null && a.alpha === 1 && a.pen >= max(b.pen ?? 0, b.tip ?? 0) && !b.head;
 function ground(marks, light, page) {
   const fine = page && 2 ** round(Math.log2(page)),
@@ -1635,8 +1637,13 @@ function ground(marks, light, page) {
   if (grounds.get(marks)?.key === key) return grounds.get(marks);
   const rings = [],
     rest = [],
-    seen = [];
-  for (const x of fallen(marks, light, fine)) {
+    seen = [],
+    each = (x) => {
+      let own = shades.get(x);
+      if (own?.key !== key) shades.set(x, (own = { key, of: fallen([x], light, fine) }));
+      return own.of;
+    };
+  for (const x of marks.flatMap(each)) {
     // Of lines along the same way, such as those of a rope, one sees only the widest.
     const was = seen.at(-1);
     if (was && !was.fill && !x.fill && was.pts && x.pts && same(was.pts, x.pts)) {
@@ -1648,9 +1655,12 @@ function ground(marks, light, page) {
   for (const x of seen) {
     if (x.m !== "path" || x.dash || x.alpha < 1 || !(x.fill || x.pen || x.tip)) rest.push(x);
     else {
-      const own = x.fill ? loops(x) : widened(x, fine);
-      // Where two shapes that go around in opposite directions overlap, there would be a hole.
-      rings.push(...(own.reduce((sum, l) => sum + areaOf(l), 0) < 0 ? own.map((l) => l.reverse()) : own));
+      if (!x.rings) {
+        const own = x.fill ? loops(x) : widened(x, fine);
+        // Where two shapes that go around in opposite directions overlap, there would be a hole.
+        x.rings = own.reduce((sum, l) => sum + areaOf(l), 0) < 0 ? own.map((l) => l.reverse()) : own;
+      }
+      rings.push(...x.rings);
     }
   }
   const [x, y, , a, b] = rings.length ? blockAround(...rings) : [0, 0, 0, 0, 0],
