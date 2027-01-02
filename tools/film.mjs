@@ -25,10 +25,14 @@ const sha = (...data) => data.reduce((h, d) => h.update(d), createHash("sha256")
 // The checksum of everything that a film is made of, apart from its images. If it isn't the one in page.json, the pages are out of
 // date.
 export const stamp = (id, { texts } = open(id)) => sha(...["film.exhibit", "voice.json", ...texts].map((f) => readFileSync(`films/${id}/${f}`)));
+// Gives a PNG to ImageMagick
+const magick = (input, ...args) => {
+  const { error, status, stderr } = spawnSync("magick", ["png:-", ...args], { input });
+  if (status !== 0) throw new Error(String(error ?? stderr));
+};
 // Writes a picture, with less quality if it has more than most bytes. That happens where fine lines or a grain cover all of it.
 const webp = (canvas, file, quality, most, less) => {
-  const { status, stderr } = spawnSync("magick", ["png:-", "-quality", String(quality), "-define", "webp:method=6", file], { input: png(canvas.width, canvas.height, canvas.bytes()) });
-  if (status) throw new Error(String(stderr));
+  magick(png(canvas.width, canvas.height, canvas.bytes()), "-quality", String(quality), "-define", "webp:method=6", file);
   if (statSync(file).size > most) webp(canvas, file, less);
 };
 // The narrators who have recorded a film, apart from the one that it was made with
@@ -133,9 +137,8 @@ title.at(-552 + title.width / 2, 262 - title.height / 2)
 line.at(-552 + line.width / 2, 228 - title.height - line.height / 2)
 "Exhibit".size(40).bold.rightOf((-552, -262))
 "${clock(time)}".size(34).rightOf((-382, -263)).fade(0.7)`);
-  const { canvas } = picture(p, { width: 1200, height: 630, at: 0 }),
-    { status, stderr } = spawnSync("magick", ["png:-", "(", `films/${id}/poster.webp`, "-resize", "x630", ")", "-gravity", "East", "-composite", "-quality", "86", `films/${id}/card.jpg`], { input: png(1200, 630, canvas.bytes()) });
-  if (status) throw new Error(String(stderr));
+  const { canvas } = picture(p, { width: 1200, height: 630, at: 0 });
+  magick(png(1200, 630, canvas.bytes()), "(", `films/${id}/poster.webp`, "-resize", "x630", ")", "-gravity", "East", "-composite", "-quality", "86", `films/${id}/card.jpg`);
 }
 
 async function make(film) {
@@ -219,5 +222,9 @@ async function make(film) {
 }
 if (process.argv[1].endsWith("film.mjs")) {
   const names = process.argv.slice(2);
+  if (spawnSync("magick", ["-version"]).error) {
+    console.error("This needs ImageMagick. Its program magick can’t be started.");
+    process.exit(1);
+  }
   for (const f of FILMS) if (!names.length || names.includes(f.id)) await make(f);
 }
