@@ -250,7 +250,9 @@ class Shelf {
 }
 function change(x, clock) {
   if (x.still) x.broke++;
-  Object.assign(x, { calm: 0, since: clock, still: null, wait: null, cost: 0, box: null });
+  x.calm = x.cost = 0;
+  x.since = clock;
+  x.still = x.wait = x.box = null;
 }
 function settled(x, { clock, steady }) {
   const [frames, time] = (x.wait ??= patience(x.m, steady));

@@ -453,7 +453,8 @@ export class Runtime {
   }
   // What an item of a loop is known by. A record with a name is known by it, and one without by where it was made.
   keyOf(x, i) {
-    return typeof x === "number" ? +x.toPrecision(12) : typeof x === "string" ? x : typeof x?.name === "string" ? x.name : (x?._k ?? i);
+    if (typeof x === "number") return (x | 0) === x ? x : +x.toPrecision(12);
+    return typeof x === "string" ? x : typeof x?.name === "string" ? x.name : (x?._k ?? i);
   }
   map(xs, f) {
     const k0 = this.k;
@@ -651,20 +652,32 @@ export class Runtime {
       const paper = R.papers.get(R.scene ?? R.current),
         now = `${id}|${R.site}|${R.k}|${paper ? R.epochOf(paper) : ""}|`,
         at = now + (R.asof ?? ""),
-        by = [ruling(), R.margin, R.linedUp, ...(R.sheet ?? []), ...R.middle, ...R.theme.ink, ...R.theme.paper],
-        find = (at) => {
-          const was = R.newer.get(at) ?? R.older.get(at);
-          return was && by.every((x, i) => x === was.by[i]) && uses.every((x, i) => was.uses[i] === UNUSED || unchanged(R.evaluated(x), was.uses[i])) ? was : null;
-        },
         // When a name gets another value, most pictures are the same before that as after it.
-        was = find(at) ?? (R.asof == null ? null : find(now));
+        was = R.noted(at, uses) ?? (R.asof == null ? null : R.noted(now, uses));
       if (was) missed = 0;
-      if (!was?.lasts()) return new Note(R, at, uses, by, was?.made);
+      if (!was?.lasts()) return new Note(R, at, uses, R.standards(), was?.made);
       keeping(was.made);
       R.newer.set(at, was);
       was.tell();
       return was;
     };
+  }
+  // The note with this key, if its picture was made from the same things
+  noted(key, uses) {
+    const was = this.newer.get(key) ?? this.older.get(key);
+    if (!was || !unchanged(was.by, this.standards())) return null;
+    for (let i = 0; i < uses.length; i++) if (was.uses[i] !== UNUSED && !unchanged(this.evaluated(uses[i]), was.uses[i])) return null;
+    return was;
+  }
+  // What all pictures go by: the widths of the letters, the frame and the colors of the page. It stays the same record until
+  // one of them changes, because that is asked for each picture that is kept.
+  standards() {
+    const { standard: s, margin, linedUp, theme } = this,
+      [w, h] = this.sheet ?? [],
+      [x, y] = this.middle,
+      rules = ruling();
+    if (s && s.rules === rules && s.margin === margin && s.linedUp === linedUp && s.w === w && s.h === h && s.x === x && s.y === y && s.ink === theme.ink && s.paper === theme.paper) return s;
+    return (this.standard = { rules, margin, linedUp, w, h, x, y, ink: theme.ink, paper: theme.paper });
   }
   // A value that isn't computed before it is used
   evaluated = (x) => {
@@ -914,7 +927,7 @@ export class Runtime {
         else if (j < n && Number.isFinite(ys[j + 1]) && !inside(ys[j + 1])) run.push(cut(j, j + 1)), (run = null);
       } else run = null;
     }
-    return { m: "graph", both, box: this.extent(this.turn(i), [min(a, b), lo, max(a, b), hi]), a: this.group([this.style(this.path(-i - 1, [[a, 0], [b, 0]]), { fade: 0.3 }), ...runs.map((r) => this.path(i, r))]) };
+    return asGraph({ both, box: this.extent(this.turn(i), [min(a, b), lo, max(a, b), hi]), a: this.group([this.style(this.path(-i - 1, [[a, 0], [b, 0]]), { fade: 0.3 }), ...runs.map((r) => this.path(i, r))]) });
   }
   axes(i, a, fx, ux, fy, uy) {
     const list = graphs(a);
@@ -937,7 +950,7 @@ export class Runtime {
   graph(i, a) {
     if (a.m === "graph") return { ...a, both: true };
     const id = this.turn("graph" + i);
-    return { m: "graph", both: true, a, grow: (box) => this.extent(id, box) };
+    return asGraph({ both: true, a, grow: (box) => this.extent(id, box) });
   }
   // A part of a text with a color, a typeface or a weight of its own, or one that is less visible than the rest. How it looks
   // is stored in a letter in front of it, and that letter is never printed. fade changes in steps that are too small to be
@@ -1232,7 +1245,7 @@ export class Runtime {
       return this.poly(i, [[j + 0.6, 0], [j + 1.4, 0], [j + 1.4, x], [j + 0.6, x]]);
     });
     this.k = k0;
-    return { m: "graph", both, free: true, box: this.extent(this.turn(i), [0.6, min(0, ...xs), max(1, xs.length) + 0.4, max(1e-12, ...xs)]), a: this.group(out) };
+    return asGraph({ both, free: true, box: this.extent(this.turn(i), [0.6, min(0, ...xs), max(1, xs.length) + 0.4, max(1e-12, ...xs)]), a: this.group(out) });
   }
   at0(a, p) {
     if (a.m === "frame") this.middle = [p[0], p[1]];
@@ -1964,8 +1977,12 @@ function ticks(a, b, f, unit, most, least = 0) {
   for (let k = Math.ceil(lo / step - 1e-6); k * step <= hi + step * 1e-6; k++) out.push({ at: k * step * f, s: digits(+(k * step).toPrecision(10)) });
   return out;
 }
-// The graphs that share a space with this picture, which are the ones that haven't been moved or turned.
+// The graphs that share a space with this picture, which are the ones that haven't been moved or turned. Most programs have
+// none, and then they aren't looked for.
+let anyGraphs = false;
+const asGraph = (x) => ((anyGraphs = true), { m: "graph", ...x });
 function graphs(pic, out = []) {
+  if (!anyGraphs) return out;
   if (pic.m === "graph") out.push(pic);
   else if (pic.m === "group") for (const p of pic.items) graphs(p, out);
   else if (DRESS.has(pic.m) && pic.m !== "boxed") graphs(pic.a, out);
@@ -2287,8 +2304,22 @@ const remade = new WeakMap(),
   cutting = (p, r) => remake(around(p, r, 120), (way) => cutting(moved(way, p), r * scaleOf(way)));
 // A line that is 0 wide can't be seen, but it still takes its room.
 const unseen = (x, st) => st.pen === 0 && st.tip == null && !x.fill && (x.m === "path" || x.m === "circle");
-// What a style adds to the one around it
-const worn = (pic, st) => ({
+// What a style adds to the one around it. Most of them only have a color, and then the next pictures with that color get the
+// same style. The last eight are enough to find nearly all of them again.
+const tints = Array.from({ length: 8 }, () => ({ st: null, ink: null, next: null }));
+let tinted = 0;
+function worn(pic, st) {
+  for (const k in pic) if (k !== "m" && k !== "a" && k !== "ink") return wearing(pic, st);
+  for (let i = 0; i < 8; i++) {
+    const x = tints[(tinted + i) % 8];
+    if (x.st === st && x.ink === pic.ink) return x.next;
+  }
+  const x = tints[(tinted = (tinted + 7) % 8)];
+  x.st = st;
+  x.ink = pic.ink;
+  return (x.next = wearing(pic, st));
+}
+const wearing = (pic, st) => ({
   ...st, ink: pic.ink ?? st.ink, fill: pic.ink ? null : st.fill, thick: st.thick * (pic.thick ?? 1),
   outline: st.outline || !!pic.outline, rim: st.rim || !!pic.rim, dash: pic.dash?.length ? pic.dash : st.dash || !!pic.dash, glow: st.glow || !!pic.glow, sharp: st.sharp || !!pic.sharp,
   bold: st.bold || !!pic.bold, font: pic.font ?? st.font, letter: pic.letter ?? st.letter, spaced: pic.spaced ?? st.spaced, leading: pic.leading ?? st.leading, align: pic.align ?? st.align, pen: pic.pen ?? st.pen, tip: pic.pen == null ? st.tip : pic.tip, tube: pic.pen == null ? st.tube : !!pic.tube,
@@ -2340,7 +2371,7 @@ function layOut(pic, m, st, out) {
   if (st.space && !st.letter && LABELS.has(pic.m) && (pic.m !== "text" || pic.em) && worded(pic.m === "place" ? pic.a : pic)) return tagged(pic, m, st, out);
   switch (pic.m) {
     case "group": {
-      if (!st.graph) {
+      if (anyGraphs && !st.graph) {
         const list = graphs(pic);
         if (list.length) [m, st] = onGraph(list, m, st);
         else st = { ...st, graph: "none" };
