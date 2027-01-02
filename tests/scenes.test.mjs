@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { filled } from "../src/lang/captions.js";
-import { LEAD, script } from "../src/lang/film.js";
+import { LEAD } from "../src/lang/film.js";
+import { score } from "../src/node/score.js";
 import { bounds, leaves } from "../src/lang/run.js";
 import { picture } from "../src/node/picture.js";
 import { all, compile, film, flatten, marks, near, says, seen, texts, worth, wrong } from "./help.mjs";
@@ -242,7 +243,7 @@ captions(40) }`);
     line = (t) => all(f.look(t)).filter((m) => m.m === "text").map((m) => m.s).join("");
   assert.deepEqual([...new Set(s.times.map(([a]) => line(a)))], ["So we gave 3 agents", "a longer job,", "and this time we killed them", "at the worst moments we could think of."]);
   assert.equal(f.p.R.says[0], "So we gave 3 agents a longer job, and this time we killed them at the worst moments we could think of.");
-  assert.equal(script(f.p.film)[0].say, "So we gave {n} agents a longer job, and this time we killed them at the worst moments we could think of.");
+  assert.equal(score(f.p).lines[0].words.join(" "), "So we gave 3 agents a longer job, and this time we killed them at the worst moments we could think of.");
   assert.equal(s.words.length, 22);
 });
 test("the lines of a text and the word that is being said", () => {
@@ -430,7 +431,7 @@ test("the lines of a caption", () => {
   for (const s of ["It says: *no.*", "It says: *no*.", "It says: “*no.*”", 'It says: {"no.".bold}']) assert.equal(captioned(`film { captions(40, 2); "${s}" circle(1)\n "And then it stops." }`).length, 2, s);
   const f = film('film { "one two\nthree four." circle(1) on "three"; "x".size(1) }'.replace("\n", "\\n"));
   assert.equal(f.p.R.says[0], "one two three four.");
-  assert.equal(script(f.p.film)[0].say, "one two three four.");
+  assert.equal(score(f.p).lines[0].words.join(" "), "one two three four.");
 });
 test("a line of a caption isn't wider than the page if there is another way", () => {
   const src = (wide) => `frame(${wide}, 500)\nfilm { "And add that there are two mistakes, in row 15 and row 30."\n circle(9)\n captions(30, 2).size(50) }`,
@@ -477,7 +478,7 @@ test("a sentence can go on in the next line of the program", () => {
     two = film('film {\n  "One two three. |\n    Four five\\n\n    six {3 + 4}\n    eight."\n  circle(1) on "six"\n}');
   assert.deepEqual(two.plan.shots.map((s) => [s.words, s.times]), one.plan.shots.map((s) => [s.words, s.times]));
   assert.equal(two.p.R.says[0], one.p.R.says[0]);
-  assert.deepEqual(script(two.p.film), script(one.p.film));
+  assert.deepEqual(score(two.p), score(one.p));
   const lines = (src) => {
     const f = film(src.replace(/\n}$/, "\n  captions(20, 2)\n}"));
     return [0.3, 1.2, 2.5].map((t) => texts(f.look(t).map((m) => ({ ...m, said: null }))));

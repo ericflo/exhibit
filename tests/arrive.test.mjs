@@ -76,6 +76,15 @@ test("a motion that needs more than the film gives it says what is missing", () 
   assert.match(says("move()", "move(y) = (p, k) => p.at(k, y)"), /^move takes one input/);
   assert.match(says("move", "move(p) = p"), /takes two inputs/);
 });
+test("a function with the name of a motion hides the motion, and the message says so", () => {
+  const src = `film { "One two three." circle(1) by rise }\nrise(t, d) = smooth(t, 0s, d)`,
+    { message, hint, at } = wrong(src);
+  assert.equal(at, "rise");
+  assert.match(message, /^“by rise” uses the function rise of this program\. smooth needs a number here/);
+  assert.match(hint, /the library’s rise/);
+  assert.match(wrong(`film { "One two three." circle(1) by pop }\npop(t, high, k) = t * high * k`).message, /^“by pop” uses the function pop .* takes two inputs/);
+  assert.equal(wrong(`film { "One two three." circle(1) by pop }\npop(p, k) = p.at(0, k)`), null);
+});
 test("a clock in a function counts from when the function is first seen", () => {
   const f = film(`walk(y) = dot((0.. in 1s, y))
   film {

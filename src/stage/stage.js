@@ -635,6 +635,7 @@ export class Stage {
     if (late) return;
     this.seen ||= this.awake;
     R.orbit = this.orbit;
+    R.ears = !!this.voice;
     let pic;
     try {
       pic = p.frame();

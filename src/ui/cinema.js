@@ -2,7 +2,7 @@
 // audio is the clock. Otherwise the browser's own voice reads the text, and each word that it reaches moves
 // the picture on.
 import { PART, wordsOf } from "../lang/captions.js";
-import { aloud, fitted, meet, spoken } from "../lang/film.js";
+import { fitted, meet, spoken, worded } from "../lang/film.js";
 
 // The position of each word of a line of narration in the source.
 function places(say) {
@@ -156,9 +156,9 @@ export class Cinema {
     } else this.S.playing = true;
     this.onPlay?.(true);
   }
-  // The film's own sounds play along with the voice.
+  // The film's own sounds play along with the voice, if they aren't in the recording.
   ring(on) {
-    this.S.hear(on && !this.audio?.muted, true);
+    this.S.hear(on && !this.audio?.muted && !this.voice?.mixed, true);
   }
   // Starts the voice, or stops the clock and the voice until the film has what it shows next.
   hold(on) {
@@ -200,6 +200,7 @@ export class Cinema {
     Object.assign(this, { recording, audio });
     this.tune();
     this.S.R.clock = time;
+    if (this.speaks) this.ring(true);
     if (this.mode !== "recorded" || this.held) return this.S.paint(0);
     if (!goes) return this.sound();
     audio.onerror = () => this.lacksSound();
@@ -276,9 +277,10 @@ export class Cinema {
     // The picture can still be moving after the last word, and there can be a pause.
     const finish = () => ((turn.until = shot.start + shot.dur - 0.01), setTimeout(next, Math.max(shot.moves || shot.pause ? (turn.until - R.clock) * 1000 : 0, 250)));
     if (!shot.words.length) return void finish();
-    const said = aloud(this.program, i),
-      u = new SpeechSynthesisUtterance(said),
-      from = [...said.matchAll(/\S+/g)].map((m) => m.index);
+    // The words as they are said, and where each of them begins. The browser can't read the phonetic alphabet.
+    const words = worded(this.program, i).map((w, k) => shot.as?.[k]?.text ?? w),
+      from = words.map((_, k) => words.slice(0, k).join(" ").length + !!k),
+      u = Object.assign(new SpeechSynthesisUtterance(words.join(" ")), this.manner(i));
     let k = -1;
     const hold = () => (turn.until = shot.start + (shot.times[k + 1]?.[0] ?? shot.dur) - 0.01);
     u.onboundary = (e) => {
@@ -294,6 +296,13 @@ export class Cinema {
     u.onerror = () => (began ? this.turn === turn && this.pause() : mute());
     setTimeout(mute, 5000);
     speechSynthesis.speak(u);
+  }
+  // How the browser's voice reads a shot. It reads for all speakers, each with a pitch of their own.
+  manner(i) {
+    const { shots } = this.plan,
+      { pace = 1, loud = 1 } = this.S.R.manners(i),
+      others = [...new Set(shots.map((s) => s.who))].filter(Boolean);
+    return { rate: pace, volume: Math.min(1, loud), pitch: shots[i].who ? [0.6, 1.5, 0.8, 1.2][others.indexOf(shots[i].who) % 4] : 1 };
   }
   // Turns off the sound while the film goes on. The sound comes back at the same place.
   hush() {

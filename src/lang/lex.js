@@ -36,9 +36,9 @@ export const WORDS = new Set(
 );
 
 // Words that mean something only where a film uses them: scene "One", circle(1) on "two", dots every 0.1s, pause 1s,
-// pictures by pop.
+// pictures by pop, say "k" as "killed" until 42%.
 // Elsewhere they are ordinary names. next and end are two of them after until: circle(1) until next.
-export const staged = (t, next, prev) => t.k === "name" && ((!!next && !next.nl && (next.k === "str" ? ["scene", "on", "until", "after"].includes(t.v) : next.k === "num" ? ["after", "every", "pause"].includes(t.v) : t.v === "until" ? ["next", "end", "after"].includes(next.v) : t.v === "pictures" && ["by", "until"].includes(next.v))) || (["next", "end"].includes(t.v) && !t.nl && prev?.v === "until"));
+export const staged = (t, next, prev) => t.k === "name" && ((!!next && !next.nl && (next.k === "str" ? ["scene", "on", "until", "after", "say"].includes(t.v) || (t.v === "as" && prev?.k === "str") : next.k === "num" ? ["after", "every", "pause"].includes(t.v) || (["until", "from"].includes(t.v) && prev?.k === "str") : t.v === "until" ? ["next", "end", "after"].includes(next.v) : t.v === "pictures" && ["by", "until"].includes(next.v))) || (["next", "end"].includes(t.v) && !t.nl && prev?.v === "until"));
 
 const digit = (c) => c >= 48 && c <= 57,
   letter = (c) => (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c === 95;

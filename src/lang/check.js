@@ -727,6 +727,8 @@ export class Compiler {
   }
   x_name(n, S) {
     if (n.unit) return this.unitOrMine(n, S);
+    const plays = this.filming && !S.gl && this.playing(n.name, S);
+    if (plays) return this.callOf(plays, [], n, S);
     const v = this.lookup(n.name, S, n) ?? (n.said && this.ev(n.said, S));
     if (!v) this.unknown(n, S);
     return this.byName(v, n, S);
@@ -2427,7 +2429,7 @@ export class Compiler {
         return this.val(row.t, `R.group(${this.js(v)}.map((r) => ${this.js(row)}))`, v.dyn);
       }
     }
-    return this.fail(n, `Can’t draw ${describe(t)}.`);
+    return this.fail(n, `Can’t draw ${describe(t)}.`, t.k === "voice" ? "voice says how a film is spoken. It stands on a line of its own there, or has the name of a speaker." : null);
   }
   // Pictures in a block are drawn on top of each other, the first at the back. Text, numbers and
   // explanations would be unreadable that way, so they are stacked. top: these are the lines of a page, and leaving are

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { captions } from "../src/lang/captions.js";
-import { script } from "../src/lang/film.js";
+import { score } from "../src/node/score.js";
 import { about } from "../src/lang/words.js";
 import { compile, film, marks, texts, wrong } from "./help.mjs";
 
@@ -34,7 +34,7 @@ test("words between two stars are what said stands for", () => {
 test("the stars aren't said", () => {
   const f = film('film {\n"It has *four sides*, and a star is \\*."\n  said on "four"\n}');
   assert.deepEqual(f.p.R.says, ["It has four sides, and a star is *."]);
-  assert.deepEqual(script(f.p.film).map((x) => x.say), ["It has four sides, and a star is \\*."]);
+  assert.deepEqual(score(f.p).lines.map((x) => x.words.join(" ")), ["It has four sides, and a star is *."]);
   assert.ok(texts(f.look(f.word("four") + 0.5)).includes("four sides"));
   assert.ok(!texts(f.look(f.word("four") - 0.4)).includes("four sides"));
 });

@@ -1491,11 +1491,13 @@ export class Runtime {
   view(i, shader, u, fields, from, to, zoom, fn) {
     return this.leaf("gpu", i, { shader, u, fields: fields.map(paced), cam: { from, to, zoom, fn } });
   }
-  // f is given the time of the program, and in a film the time since the picture came that the sound is in.
-  sound(i, f, wide) {
+  // f is given the time of the program, and in a film the time since the picture came that the sound is in. Without f this is a
+  // recording. more: how loud and how high it is, and what it is like. passage: how it comes and goes, see come and leave
+  sound(i, f, wide, { about, key, ...more } = {}, music = false) {
     const { plan, clock } = this;
-    return this.leaf("sound", i, { f, wide, start: plan && clock - (clock % plan.total) + (this.came(i) ?? 0) });
+    return this.leaf("sound", i, { f, wide, ...more, ...(about != null && { about: colorless(about) }), ...(key != null && { key: colorless(key) }), ...(music && { music }), start: plan && clock - (clock % plan.total) + (this.came(i) ?? 0), room: [this.middle?.[0] ?? 0, (this.sheet?.[0] ?? 16) / 2], passage: this.passage });
   }
+  voice = ({ about, mood, ...more }) => ({ ...(about != null && { about: colorless(about) }), ...more, ...(mood != null && { mood: colorless(mood) }) });
   // A list as a texture, in rows of 2048. A list that never changes is packed once.
   pack(xs, wide, f, firm) {
     if (firm) {
@@ -1539,11 +1541,13 @@ export class Runtime {
     return { ...film, asof, lines: {}, shot: this.plan.shots.findLastIndex((s) => s.start < asof) };
   }
   // ways: how pictures come and go in the film that don't say so themselves. A scene can have ways of its own.
-  film(scenes, under, over, ways) {
+  // sound: what is heard in all of the film, and how its narrator speaks. Scenes and shots can have both, too.
+  film(scenes, under, over, ways, sound) {
     const { plan } = this,
       shots = scenes.flatMap((s) => s.shots),
       t = this.now % plan.total;
     if (this.past) return Object.assign(this.past, { scenes, shots, under, over }), this.group([]);
+    this.script = { scenes, shots, sound };
     const before = this.says ? this.told : -Infinity;
     let again = false;
     this.says = shots.map((s) => colorless(s.say));
@@ -1694,11 +1698,37 @@ export class Runtime {
         if (pic === F.under) lines.under = lines.film;
         return p;
       };
+    // What is only heard, if somebody listens. It goes on in later sentences and scenes, so this is all of it up to now and that of
+    // the next sentence, because a sound is computed ahead of the picture.
+    const heard = () => {
+      const was = [this.scene, this.within, this.birth, this.ways],
+        begin = (k) => plan.shots[k]?.start,
+        lines = (make, start, next, end) => ((this.within = { start, anew: start, sounds: { next, end } }), (this.birth = null), make()),
+        all = [sound?.heard && lines(sound.heard, 0)];
+      this.ways = null;
+      let from = 0;
+      scenes.forEach((s, n) => {
+        const to = from + s.shots.length;
+        this.scene = n;
+        if (s.heard && from <= i + 1) all.push(lines(s.heard, begin(from), begin(from + 1), begin(to)));
+        s.shots.forEach((x, k) => x.heard && from + k <= i + 1 && all.push(lines(x.heard, begin(from + k) + ARRIVE, begin(from + k + 1), begin(to))));
+        from = to;
+      });
+      [this.scene, this.within, this.birth, this.ways] = was;
+      return this.group(all.filter(Boolean));
+    };
     // In this order, because the lines of a page go on below those that are there for the whole film
     const base = under && changing((F) => F.under, (F) => always(F, F.under)(), 0, Infinity, today, waysOf({ ways })),
       above = over && changing((F) => F.over, (F) => always(F, F.over)(), 0, Infinity, today, waysOf({ ways })),
       now = picture();
-    return all(base, now, above && now.m === "change" ? { m: "upon", a: above } : above);
+    return all(base, now, above && now.m === "change" ? { m: "upon", a: above } : above, this.ears && !this.drawn && heard());
+  }
+  // How a sentence is spoken: as its speaker does it, if its scene and the sentence itself don't say something else. usual: only
+  // what its speaker always does
+  manners(k, usual = false) {
+    const { scenes, shots, sound } = this.script,
+      { who, voice } = shots[k];
+    return { ...(who ? who() : sound?.voice?.()), ...(!usual && { ...scenes[this.plan.shots[k].scene].voice?.(), ...voice?.() }) };
   }
   // The motion of a picture that comes or goes, which is that of its film if it has none of its own
   manner(own, nth) {
@@ -1747,12 +1777,14 @@ export class Runtime {
     if (cue || wait || joins || !of) this.birth = start;
     this.delay = 0;
     this.onset = start;
+    const { passage } = this;
+    if (this.ears) this.passage = { ...passage, comes: id, in: own.how && takes };
     const a = make(every && { n: 0, comes: (n) => start + late(n) });
-    Object.assign(this, { birth, delay, onset });
+    Object.assign(this, { birth, delay, onset, passage });
     if (!own.how && takes && isGround(a)) how = null;
     const at = (p, late) => {
         const t = takes ? min(1, max(0, (past - late) / takes)) : +(past >= late),
-          { hears } = this.program;
+          hears = this.ears;
         this.stays(t <= 0 ? late - past : t < 1 ? 0 : Infinity);
         if (how && t > 0) return { m: "enter", a: t < 1 ? how(p, soft ? ease(t) : t) : p, t: 1, own: true, whole: p, page: this.framed() };
         // A sound is known before it begins, because it is computed ahead of the picture.
@@ -1804,13 +1836,15 @@ export class Runtime {
   rise = (a, t) => ({ m: "enter", a, t, way: "rise", far: this.em && 0.8 * this.em });
   // A picture that goes at a word, or when the next picture comes, if that doesn't show it any more. With every, its parts
   // go one after the other.
-  leave(make, id, { next, of, wait = 0, every = 0, ...own }) {
+  leave(make, id, { next, end, of, wait = 0, every = 0, ...own }) {
     let { how, soft, takes = LEAVE } = this.manner(own, 1);
     this.stays(Infinity);
+    const { sounds } = this.within ?? {}; // about what is only heard: when the next sentence begins, and the next scene
     let at = this.plan?.enters.get(id),
       a = null,
       n = 0;
-    if (next) {
+    if (sounds && (next || end)) at = (next ? sounds.next : sounds.end) ?? this.plan.total - takes;
+    else if (next) {
       const { plan, within } = this,
         key = `${of ? this.placed(...of) : `${id}|${this.site}`}|${this.k}`,
         [from, to] = within?.next || [];
@@ -1830,11 +1864,13 @@ export class Runtime {
       at = start;
     }
     const past = at == null ? -1 : (this.now % this.plan.total) - at - wait,
-      { drawn } = this;
+      { drawn, passage } = this;
+    // Of several ends, the first one counts.
+    if (this.ears && at != null && !(passage?.until <= at + wait)) this.passage = { ...passage, goes: id, until: at + wait, out: takes };
     // What has gone isn't there any more, so if the next sentence shows it, it comes again.
     if (past >= takes) this.drawn = null;
     a ??= make();
-    this.drawn = drawn;
+    Object.assign(this, { drawn, passage });
     if (!own.how && takes && isGround(a)) how = null;
     const one = (a, past) => {
       if (at != null && past < takes) this.stays(max(0, -past));
@@ -2533,7 +2569,9 @@ function arranged(pic, m, st, out) {
         all = sized.length ? sized : flatten(pic.a, m, st), // what is loose has no size
         c = bounds(all) || [0, 0, 0, 0],
         words = all.filter((x) => INK.has(x.m)),
-        left = (1 - pic.t) ** 3;
+        left = (1 - pic.t) ** 3,
+        // The picture on its way. What is heard of it comes from its own place.
+        onWay = (by, marks = flatten(pic.a, mul(by, m), st)) => (pic.hears && by[0] ? marks.map((x) => (isSound(x) ? { ...x, move: x.move.with(4, (x.move[4] - by[4]) / by[0]) } : x)) : marks);
       if (st.space) {
         const now = arriving(flatten(pic.a, m, st), pic.way, pic.way === "pop" ? grown(pic.t) : pic.way === "land" ? pic.t ** 2 : 1 - left, pic.far && pic.far * scaleOf(m));
         return add(comingIn(owned(now, pic), min(1, ({ grow: 6, pop: 4, land: 4, wipe: 1 }[pic.way] ?? 1.8) * pic.t)), out);
@@ -2554,14 +2592,14 @@ function arranged(pic, m, st, out) {
           [x, y] = size ? [size, size] : pic.way === "grow" ? (from === "left" || from === "right" ? [1 - left, 1] : [1, 1 - left]) : [1, 1],
           [ox, oy] = size ? [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2] : [c[from === "right" ? 2 : 0], c[from === "top" ? 3 : 1]],
           down = pic.way === "rise" ? left * (pic.far ? pic.far * scaleOf(m) : min(0.5 * h, 0.08 * (w + h))) : 0;
-        return add(comingIn(flatten(pic.a, mul([x, 0, 0, y, (1 - x) * ox, (1 - y) * oy - down], m), st), pic.way === "grow" ? 1 : min(1, (size ? 4 : 1.8) * pic.t)), out);
+        return add(comingIn(onWay([x, 0, 0, y, (1 - x) * ox, (1 - y) * oy - down]), pic.way === "grow" ? 1 : min(1, (size ? 4 : 1.8) * pic.t)), out);
       }
       // Text rises into its place, and everything else grows a little. In what covers the whole page, that would show its
       // edges, and a word that is marked in a text would be seen twice.
       const still = isPart(pic.a) || pic.sheet?.every((x, i) => c[i + 2] - c[i] > 0.99 * x * scaleOf(m)),
         text = words.length && words.every((x) => x.m === "text" && x.set),
         by = still ? ID : text ? [1, 0, 0, 1, 0, -0.35 * left * words[0].size] : ((k) => [k, 0, 0, k, ((1 - k) * (c[0] + c[2])) / 2, ((1 - k) * (c[1] + c[3])) / 2])(1 - 0.16 * (1 - grown(pic.t)));
-      const all1 = comingIn(flatten(pic.a, mul(by, m), st), min(1, 1.15 * (1 - left)));
+      const all1 = comingIn(onWay(by), min(1, 1.15 * (1 - left)));
       return add(owned(all1, pic), out);
     }
     case "draw": {

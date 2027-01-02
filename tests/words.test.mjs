@@ -196,6 +196,7 @@ film {
 column { "nine" }`;
   assert.deepEqual(said(script), ['"Two,"', '"Seven {x} eight."']);
   assert.deepEqual(said('film { "One." }'), ['"One."']);
+  assert.deepEqual(said('film\n  ada: "One."\n    row(gap: "x")'), ['"One."'], "another speaker");
   const lines = `"title"
 film
   scene "A" by push in 1s
@@ -245,6 +246,32 @@ test("numbers and signs are paler, but not the value of a name or a range", () =
   // Signs that stand together are one piece.
   assert.deepEqual(all("o", "f(x) = [(1, 2), (x, 3)]"), ["(", ") = [(", ",", "), (", ",", ")]"]);
   assert.equal(paintCode(src).map(([, s]) => s).join(""), src);
+});
+test("the words for the sound of a film", () => {
+  const src = `-- Two people talk
+-- Who answers
+ada = voice("a friendly computer", pace: 1.1)
+
+thud = sound("a stamp")
+film
+  voice(pace: 0.9)
+  say "Gemma" as "Jemma", "k" as "killed" until 42%
+  "Hello Gemma, k."
+    thud on "k" until "Honey"
+    music("a slow piano", key: "D minor")
+  ada: "Honey."
+say = 1`;
+  const p = compile(src),
+    at = (words, back = 0) => about(src, src.indexOf(words) + words.length - 1 - back, p);
+  assert.equal(at("  say").sign, 'say "Gemma" as "Jemma"');
+  assert.equal(at('"Gemma" as').sign, 'say "Gemma" as "Jemma"');
+  assert.equal(at('"killed" until').sign, 'say "k" as "killed" until 42%');
+  assert.equal(at('"k" until').sign, 'circle(1) until "word"');
+  assert.equal(at("music(", 1).shelf, "Sound");
+  assert.equal(at("voice(pace").part, "pace");
+  assert.equal(at('"D minor")\n  ada').say, "Who answers");
+  assert.deepEqual(definition(src, src.indexOf("ada:"), p.ast)?.name, [34, 37]);
+  assert.equal(at("\nsay").sign, "say", "a name like any other");
 });
 test("the words of a page, and the program's own colors", () => {
   const src = `frame(160, 90, 10)

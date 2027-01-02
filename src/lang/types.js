@@ -235,6 +235,8 @@ export function describe(t, units = true) {
       return "a range";
     case "flow":
       return "a flow";
+    case "voice":
+      return "a voice";
     default:
       return "nothing yet";
   }

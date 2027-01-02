@@ -1079,7 +1079,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
       under = [],
       over = [],
       scenes = [],
-      moves = [];
+      moves = [],
+      says = []; // how words are said in all of it
     let own = null, // the scene for sentences that aren't in one
       ways = null,
       inner = null; // the column of the lines below a sentence
@@ -1106,21 +1107,28 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
       const [t, after] = [T[i], T[i + 1]],
         dotted = after.k === "op" && after.v === ".",
         drawn = dotted || (!after.nl && (after.k === "color" || cued(i + 1) || goes(i + 1) || (after.k !== "str" && ["by", "after", "every"].includes(after.v)))) || (lined && !!own && t.nl && t.col > col),
-        rests = is("name") && t.v === "pause" && after.k === "num" && !after.nl;
+        rests = is("name") && t.v === "pause" && after.k === "num" && !after.nl,
+        speaks = speaker(i);
       if (lined && t.nl) {
         // What goes with a sentence is indented more than the sentence.
         if (!own || t.col <= col) {
           even(col);
-          if (own && !rests && !(is("str") && !drawn)) bad("This belongs to the sentence above it, so it has to be indented more.", "What is there from the beginning of a scene stands above its first sentence.");
+          if (own && !rests && !speaks && !(is("str") && !drawn)) bad("This belongs to the sentence above it, so it has to be indented more.", "What is there from the beginning of a scene stands above its first sentence.");
           inner = null;
-        } else if (rests) bad("A pause stands between the sentences.", "Let it begin where they begin.");
+        } else if (rests || speaks) bad(`A ${rests ? "pause" : "sentence"} stands between the ${rests ? "" : "other "}sentences.`, "Let it begin where they begin.");
         else even((inner ??= t.col));
       }
-      if (is("str") && !drawn) {
+      if (speaks || (is("str") && !drawn)) {
+        const who = speaks ? (next(), node("name", t.s, { name: t.v })) : null;
+        if (who) next();
         const { marks, ...say } = unbroken(text(true));
         if (!say.raw.trim()) bad("This sentence has no words.", "For silence, write how long it is: pause 2s", t);
         said = sayable({ ...say, marks: marks?.map(unbroken) });
-        shoot({ say, quote: marks ? quoted(say, marks) : said.quote }, say.s);
+        shoot({ say, quote: marks ? quoted(say, marks) : said.quote, ...(who && { who }) }, say.s);
+      } else if (saying(i)) {
+        const shot = own?.shots.at(-1);
+        if (shot?.silent) bad("Nobody speaks in a pause.", "This line belongs to the sentence with the word, or above the sentences if it is for all of them.");
+        (shot ? (shot.says ??= []) : says).push(...sayings());
       } else if (is("name") && t.v === "scene" && after.k === "str") {
         next();
         if (what === "scene") bad("A scene can’t be inside another scene.", lined ? "Let it begin where the first one begins." : "Close the first one with } before this line.", t);
@@ -1167,7 +1175,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
         edge = adding();
         (shot ? shot.shown : scenes.length ? over : under).push(expr());
         const n = T[i];
-        if (!n.nl && !["eof", "str"].includes(n.k) && !at(";") && !at("}") && !["scene", "pause"].includes(n.v)) foreign(), bad(`Unexpected “${n.v}”.`, advice(n));
+        if (!n.nl && !["eof", "str"].includes(n.k) && !at(";") && !at("}") && !["scene", "pause"].includes(n.v) && !speaker(i) && !saying(i)) foreign(), bad(`Unexpected “${n.v}”.`, advice(n));
       }
       if (own) own.e = far;
       if (at(";")) next();
@@ -1176,9 +1184,35 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
     settle();
     said = null;
     margin = was;
-    if (what === "film") return { scenes, defs, under, over, moves, ways };
+    if (what === "film") return { scenes, defs, under, over, moves, ways, says };
     if (!own) bad("There is no sentence in this scene.", 'A scene needs words, in "double quotes". For a silent one, write how long it is: pause 2s', prev());
-    return { defs, under, shots: own.shots, moves, ways };
+    return { defs, under, shots: own.shots, moves, ways, says };
+  }
+  // ai: "Paris." is a sentence of another speaker.
+  const speaker = (j) => T[j].k === "name" && opAt(j + 1, ":") && T[j + 2].k === "str";
+  // say "Gemma" as "Jemma", "Muon" as "/ˈmjuːɑn/": how the voice says words, while the captions show them as they are written. In
+  // say "k" as "killed" until 42%, a word breaks off, and from 42% is the rest of it.
+  const saying = (j) => T[j].k === "name" && T[j].v === "say" && T[j + 1].k === "str" && !T[j + 1].nl;
+  function sayings() {
+    const out = [],
+      words = () => {
+        const t = T[i],
+          x = text();
+        if (x.parts.some((p) => typeof p !== "string") || !wordsOf(x.raw).length) bad("These have to be plain words.", 'Like this: say "Gemma" as "Jemma"', t);
+        return x;
+      };
+    next();
+    do {
+      if (out.length) next();
+      const t = T[i],
+        of = words();
+      if (!(is("name") && T[i].v === "as")) bad(`This doesn’t say how “${of.raw}” is said.`, `Write it like this: say "${of.raw}" as "…"`, t);
+      next();
+      const more = { of, as: words() };
+      while (is("name") && ["until", "from"].includes(T[i].v) && T[i + 1].k === "num" && !T[i].nl) more[next().v] = undyed(expr(LEVEL[".."]));
+      out.push(node("saying", t.s, more));
+    } while (at(",") && T[i + 1].k === "str");
+    return out;
   }
   // pictures by rise in 0.3s until next by cut: how the pictures of a film or a scene come and go that don't say so themselves.
   // The words after it are read as if they were about a picture with nothing in it.

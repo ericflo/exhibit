@@ -20,6 +20,7 @@ import { Files, texts } from "./photos.js";
 import { gaps, picture, sheet } from "./picture.js";
 import { Svg } from "./svg.js";
 import { png } from "./png.js";
+import { score, scoreText } from "./score.js";
 import { RATE, listen, wav } from "./sound.js";
 import { callText, explainText, plain } from "./tell.js";
 /* global PACKED */
@@ -33,6 +34,7 @@ const HELP = `Exhibit, a programming language for interactive explanations.
   node exhibit.mjs draw FILE OUT.png       draw a picture (.svg works too, and .mp4 or .gif with ffmpeg)
   node exhibit.mjs draw FILE OUT.wav       write the sound to a file
   node exhibit.mjs page FILE OUT.html      make a web page that works offline
+  node exhibit.mjs score FILE [OUT.json]   write down what a film sounds like, for whoever records it
   node exhibit.mjs words [NAME]            describe the library, or one name in it
 
 FILE can be - to read from standard input. If there is a voice.json next to a film, with the time of
@@ -128,7 +130,7 @@ function options(argv) {
     else o._.push(a);
   }
   // The output file can also be the last argument.
-  if (!o.out && /^(draw|page)$/.test(o._[0]) && o._.length > 2) o.out = o._.pop();
+  if (!o.out && /^(draw|page|score)$/.test(o._[0]) && o._.length > 2) o.out = o._.pop();
   return o;
 }
 function numbers(s, help) {
@@ -356,6 +358,15 @@ const commands = {
     writeFileSync(o.out, page(src, { title, paper: o.paper, ink: o.ink, scroll: o.scroll, bare: o.bare, folder: file === "program" ? "." : dirname(file) }));
     print(o, { ok: true, file: o.out }, `Wrote ${o.out}. It works offline.`);
   },
+  score(o, src, file) {
+    const program = load(src, file);
+    if (!program.film) throw new Usage("Only a film has a score.");
+    const folder = resolve(file).split(/[\\/]/),
+      text = scoreText(score(program, file === "program" ? null : folder.at(-1).startsWith("film.") ? folder.at(-2) : folder.at(-1).replace(/\.\w+$/, "")));
+    if (!o.out) return console.log(text);
+    writeFileSync(o.out, text + "\n");
+    print(o, { ok: true, file: o.out }, `Wrote ${o.out}.`);
+  },
   words(o) {
     const q = o._[1];
     const all = SECTIONS.map((s) => ({ title: s.title, about: plain(s.about), items: s.items.map((i) => ({ use: i.show || i.sig, does: plain(i.doc), ...(i.eg ? { example: i.eg } : {}) })) }));
@@ -383,6 +394,7 @@ const TAKES = {
   ask: [2, "one program and one question in quotes"],
   draw: [1, "one program and one file for the picture"],
   page: [1, "one program and one file for the page"],
+  score: [1, "one film and one file for the score"],
   words: [1, "one name"],
 };
 export async function main(argv) {

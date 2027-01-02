@@ -934,8 +934,27 @@ def("view(f: fn, from: any, to: space?, zoom: plain?)", "A camera. For each pixe
 def("lap(h: node)", "The Laplacian of a field, which compares a point with the average of its neighbors.", (C, S, n, { h }) => C.laplacian(h, n, S), { gl: true });
 
 // ---------------------------------------------------------------- functions of time
-chapter("Sound", "Sound is a function of time.");
-def("sound(f: fn)", "Play a function of time. It should return numbers from −1 to 1, or pairs of them for the left and right ears.", (C, S, n, { f }) => {
+chapter("Sound", "Sound is a function of time. A film can also ask for recordings of sounds, music and voices, and says what they are like.");
+// What is heard takes no space in a picture.
+const HEARD = { k: "pic", d: "*", tint: "" };
+// Inputs that are given by their names
+const inputs = (of) => Object.entries(of).map(([name, kind]) => ({ name, kind }));
+// Those that are given, as an object for the running program
+const given = (C, n, all) => {
+  for (const name of ["above", "below"])
+    if (all[name] && !C.sameDim(all[name].t.d, PITCH)) C.fail(n, `“${name}” is a pitch, but this is ${describe(all[name].t)}.`, `Write it with a unit: ${name}: 300Hz`);
+  return `{ ${Object.entries(all).flatMap(([name, v]) => (v ? [`${name}: ${C.js(v)}`] : [])).join(", ")} }`;
+};
+const PITCH = UNITS.Hz.d;
+// A recording can only be asked for by a film, because only a film has somebody who makes it.
+const recorded = (C, n, what) => C.filming || C.loose || C.fail(n, `Only a film can have ${what}.`, "On a page, sound is a function of time: sound(t => sin(τ * 440Hz * t))");
+def("sound(f: any, loud: plain?, pitch: plain?)", "Play a function of time. It should return numbers from −1 to 1, or pairs of them for the left and right ears. A film can describe a sound in words instead, and is then played with a recording of it. With pitch: 2 it is twice as fast and an octave higher.", (C, S, n, { f, ...how }) => {
+  const more = how.loud || how.pitch;
+  if (f.t.k === "text") {
+    recorded(C, n, "a sound that is described in words");
+    return C.val(HEARD, `R.sound(${n.id}, null, false, ${given(C, n, { about: f, ...how })})`, true);
+  }
+  if (f.t.k !== "fn") C.fail(n.args?.[0]?.a ?? n, `sound needs a function of time or a description here, but this is ${describe(f.t)}.`, "Like this: sound(t => sin(τ * 440Hz * t))");
   let g;
   try {
     g = C.fnFor(f, [num(TIME, "s:1")], n);
@@ -947,8 +966,16 @@ def("sound(f: fn)", "Play a function of time. It should return numbers from −1
   const t = g.ret,
     wide = t.k === "vec" && t.n === 2;
   if ((t.k !== "num" && !wide) || (t.d && t.d !== "*")) C.fail(n, `A sound is a plain number for every moment, but this function gives ${describe(t)}.`, t.d ? "Divide by the most it can be, so that it stays between −1 and 1." : null);
-  return C.val({ k: "pic", d: "*", tint: "" }, `R.sound(${n.id}, ${g.name}, ${wide})`, true);
+  return C.val(HEARD, `R.sound(${n.id}, ${g.name}, ${wide}${more ? `, ${given(C, n, how)}` : ""})`, true);
 }, { eg: "sound(t => sin(τ * 440Hz * t))", pixel: "A pixel can’t make a sound. Put sound on a line of its own." });
+def("music(words: text?)", "Music for a film, described for whoever records it. It goes on until other music begins. take is the number of a recording, and bar says where it begins. Without words, this changes the music that is playing.", (C, S, n, { words, ...how }) => {
+  recorded(C, n, "music");
+  if (!words && !Object.keys(how).length) C.fail(n, "This doesn’t say anything about the music.", 'For example: music("a slow piano", tempo: 80), or music(loud: 0.5) for the one that is playing');
+  const own = !words && ["key", "tempo", "beats", "take", "bar"].find((x) => how[x]);
+  if (own) C.fail(n, `“${own}” is about new music, so this needs a description of it.`, 'For example: music("a slow piano", tempo: 80)');
+  return C.val(HEARD, `R.sound(${n.id}, null, false, ${given(C, n, { about: words, ...how })}, true)`, true);
+}, { show: "music(words?, key?, tempo?, beats?, take?, bar?, loud?, above?, below?)", named: inputs({ key: "text", tempo: "plain", beats: "plain", take: "plain", bar: "plain", loud: "plain", above: "num", below: "num" }), eg: 'music("a slow piano, a little sad", key: "D minor", tempo: 72)' });
+def("voice(words: text?)", "How a film, a scene or a sentence is spoken. pace and loud are 1 for the usual voice. With a name it is another speaker: ai = voice(\"a friendly computer\") says ai: \"Hello.\"", (C, S, n, { words, ...how }) => C.val({ k: "voice" }, `R.voice(${given(C, n, { about: words, ...how })})`, any(words, ...Object.values(how))), { show: "voice(words?, pace?, loud?, mood?, above?, below?)", named: inputs({ pace: "plain", loud: "plain", mood: "text", above: "num", below: "num" }), eg: 'voice("a friendly computer", pace: 1.1, mood: "calm")' });
 
 // ---------------------------------------------------------------- input
 chapter("Input", "Values that depend on the reader.");

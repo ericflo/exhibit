@@ -73,7 +73,7 @@ export function paintCode(src, tints = new Map()) {
     } else if (t.k === "color") {
       k = "h";
       tint = tints.get("#" + t.v) ?? paintOf(t.v);
-    } else if (staged(t, toks[i + 1], toks[i - 1])) k = ["scene", "pause", "pictures"].includes(t.v) ? "k" : "w";
+    } else if (staged(t, toks[i + 1], toks[i - 1])) k = ["scene", "pause", "pictures", "say"].includes(t.v) ? "k" : "w";
     else if (t.k === "name") {
       const base = t.v.replace(/'+$/, "");
       const prev = toks[i - 1];
@@ -119,7 +119,9 @@ function narration(src, toks) {
     }
     const now = open.at(-1);
     if (t.k === "str") {
-      if (now?.reel && (i === line ? !now.inner || t.col === now.inner : toks[i - 1].v === "{") && (ends(i + 1) || toks[i + 1].v === "}")) out.add(i);
+      // In ai: "Hello." the one who speaks stands in front.
+      const at = toks[i - 1]?.v === ":" && toks[i - 2]?.k === "name" ? i - 2 : i;
+      if (now?.reel && (at === line ? !now.inner || toks[at].col === now.inner : toks[at - 1].v === "{") && (ends(i + 1) || toks[i + 1].v === "}")) out.add(i);
     } else if (t.v === "{") open.push({ reel: reel(line) });
     else if (t.v === "}") open.pop();
   });
@@ -744,10 +746,10 @@ export class Code {
     for (const [id, el] of this.dials) if (!seen.has(id)) el.remove(), this.dials.delete(id);
     this.frame();
   }
-  // The word "sound" is a button that plays it.
+  // The word "sound" is a button that plays it. A film plays its own sounds.
   layEars() {
     const { program: P, src, ears } = this;
-    const at = P?.hears && P.src === src ? this.tokens().filter((t) => t.v === "sound" && src[t.e] === "(") : [];
+    const at = P?.hears && !P.film && P.src === src ? this.tokens().filter((t) => t.v === "sound" && src[t.e] === "(") : [];
     while (ears.length > at.length) ears.pop().remove();
     at.forEach((t, i) => {
       if (!ears[i]) {

@@ -114,7 +114,7 @@ film {${more}
   };
 };
 test("in a film, a sound begins at its word with its whole volume, and its time counts from there", () => {
-  for (const line of ['sound(ping) on "ping"', 'sound(ping) by cut on "ping"', '{ square(2); sound(ping) } by pop on "ping"', '{ square(2).at(4, 0); sound(ping) } on "ping" until "then"']) {
+  for (const line of ['sound(ping) on "ping"', 'sound(ping) by cut on "ping"', '{ square(2); sound(ping) } by pop on "ping"', '{ square(3); sound(ping) } on "ping" until "then"']) {
     const f = pinging(line);
     assert.ok(f.off(f.word) < 1e-3, `${line}: ${f.off(f.word)}`);
   }
@@ -155,7 +155,7 @@ film {
 test("a sound that is known too late for the tape is played from its beginning", () => {
   const tape = new Tape(RATE),
     out = new Float32Array(RATE),
-    click = { m: "sound", i: 1, k: "", w: "", alpha: 1, start: 0.4, f: ping };
+    click = { key: "click", left: 1, right: 1, start: 0.4, f: ping };
   // The blocks are computed 0.1 s ahead, and the sound is there from its start on.
   let T = 0;
   for (let at = 0; at + 960 <= out.length; at += 960) T = tape.fill(T - 0.1 >= 0.4 ? [{ ...click }] : [], T, out.subarray(at, at + 960), new Float32Array(960));

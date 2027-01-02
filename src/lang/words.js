@@ -68,6 +68,8 @@ const MARK = {
   others: ["others", "The other things in this flow."],
   everyone: ["everyone", "All the things in this flow."],
   say: ['"Words."', "Read aloud by the narrator. The picture after it stays until the sentence is over."],
+  utter: ['say "Gemma" as "Jemma"', "How the voice says a word. The captions still show it as it is written. Between slashes, it is written in the phonetic alphabet: “/ˈmjuːɑn/”."],
+  part: ['say "k" as "killed" until 42%', "The word breaks off here, and with “from 42%” only the rest of it is said."],
 };
 // The sides of a page, where they are used as places
 const EDGE = Object.fromEntries(["left", "right", "top", "bottom"].map((x) => [x, `The ${x} margin of the page. A picture at this place has its own ${{ top: "upper", bottom: "lower" }[x] ?? x} edge there.${/t$/.test(x) ? ` title.at(${x}) is a line of the page at this side.` : ""}`]));
@@ -189,8 +191,8 @@ export function definition(src, i, ast) {
     n = T.findIndex((t) => holds(t, i)),
     t = T[n],
     is = (t, v) => t?.k === "op" && t.v === v;
-  // In f(x, gap: 20) and (gap: 20), gap is the name of an input or of a part.
-  if (!["name", "color"].includes(t?.k) || is(T[n + 1], ":")) return null;
+  // In f(x, gap: 20) and (gap: 20), gap is the name of an input or of a part. In ada: "Hello." it is the one who speaks.
+  if (!["name", "color"].includes(t?.k) || (is(T[n + 1], ":") && !around(ast, i, "name"))) return null;
   const found = scope(ast, i).get(t.v.replace(/'+$/, ""));
   if (!found || !["function", "value", "part", "flowing"].includes(found.kind) || (is(T[n - 1], ".") && found.kind !== "function")) return null;
   const all = found.now ? [found.now] : (found.cases ?? [found.def]),
@@ -284,6 +286,8 @@ export function about(src, i, program = null) {
     if (t.v === "until" && next.v === "next") return mark("next");
     if (t.v === "end" || (t.v === "until" && next.v === "end")) return mark("rest");
     if (t.v === "after" && next.k === "str") return mark("end");
+    if (t.v === "say" || t.v === "as") return mark("utter");
+    if (next?.k === "num" && ["until", "from"].includes(t.v)) return mark("part");
     const home = good && around(good.ast, i, "range", "cue", "move")?.k;
     if (home === "move") return mark("turns");
     return mark(t.v !== "on" || home === "range" ? t.v : "enter");
@@ -318,7 +322,7 @@ export function about(src, i, program = null) {
   const own = names.get(base);
   if (!own && t.v === "said" && good && around(good.ast, i, "name")?.said) return mark("said");
   // The name of an input, or of a field of a record: row(pics, gap: 1)
-  if (next?.v === ":" && next.k === "op") {
+  if (next?.v === ":" && next.k === "op" && !(good && around(good.ast, i, "name"))) {
     const c = calling(src.slice(0, t.s), t.s, good);
     if (c?.name === "at" && EDGE[t.v]) return tell(`.at(${t.v}: 20)`, `The place of the picture’s ${{ top: "upper", bottom: "lower" }[t.v] ?? t.v} edge.`);
     if (c && c.of !== "own" && inputs(BOOK.get(c.name).sig).some((p) => p.replace("?", "") === t.v)) return tell(c.sign, c.say, { part: t.v });

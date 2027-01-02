@@ -119,6 +119,7 @@ node exhibit.mjs draw file.exhibit out.png --at 0,2,4,6    # four moments side b
 node exhibit.mjs draw file.exhibit out.png --set w=0,.5,1  # the dial w at its start, in the middle and at its end
 node exhibit.mjs draw file.exhibit out.mp4 --for 8         # eight seconds of video, if ffmpeg is installed
 node exhibit.mjs draw file.exhibit out.wav                 # the sound, and how loud it gets
+node exhibit.mjs score film.exhibit out.json               # what a film sounds like, for a script that records it
 node exhibit.mjs page file.exhibit out.html                # a web page that works offline, with the program next to the picture
 node exhibit.mjs page file.exhibit out.html --bare         # the same without the program
 node exhibit.mjs page film.exhibit out.html --scroll       # a film as an article, which plays as it is scrolled
@@ -143,6 +144,8 @@ prove gives one of four results for each claim:
 - untried: not checked, because the program never reached it
 
 When a film is drawn, the sentence is printed under the picture, and --wordless leaves it out. A video of a film has no voice. A page of a film has a button that reads it aloud with the voice of the reader's browser.
+
+score lists the sentences of a film with their speakers and the pronunciation of their words, the music, and the sounds. Each of them begins and ends at a word. Numbers are written out as they are said. A script can give this to any text-to-speech or music service and put the results together. If the film has a recording, voice.json next to the program has the times of its words, and the score has all times in seconds too.
 
 A good way to work is to write a program, run check, draw several moments side by side, look at the picture and fix what is wrong with it. check only finds errors in the program. draw also reports text that overlaps, is too small to read or is outside the picture. Neither can tell whether a label covers a line or whether the picture shows the right thing, so look at it.
 

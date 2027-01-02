@@ -8,6 +8,7 @@ export function listen(program, long, from = 0) {
   const n = Math.round(long * RATE),
     ears = [new Float32Array(n), new Float32Array(n)],
     tape = new Tape(RATE);
+  program.R.ears = true;
   let T = from;
   for (let at = 0; at < n; at += STEP) {
     const clock = (program.R.clock = from + at / RATE);

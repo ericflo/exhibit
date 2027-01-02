@@ -104,6 +104,21 @@ export const SPECIMENS = {
   view: "ball(eye, look) = flow (at: eye, at': look)\n  when |at| < 1 => stop hue(at.z / 3) * (0.6 - at.y / 2)\n  when |at| > 9 => stop #black\n  at'' = (0, 0, 0)\nview(ball, from: (0, -5, 1))",
   lap: "heat(p) = flow (if |p| < 0.3 then 1 else 0)\n  heat' = lap(heat) / 50\npaint(p => mix(#navy, #gold, heat(p)))",
   sound: "f = 220Hz..440Hz\nnote(t) = sin(τ * f * t)\nplot(note, 0s..0.02s)\nsound(t => note(t) / 2)",
+  music: `film
+  music("a slow piano", key: "D minor", tempo: 72)
+  "The music begins with the first sentence."
+    circle(1) #blue
+  "Here you hardly hear it."
+    square(2) #red
+    music(loud: 0.3)`,
+  voice: `ai = voice("a friendly computer", pace: 1.1)
+film
+  voice(pace: 0.95)
+  "What do bees make?"
+    circle(1) #gold
+  ai: "Honey."
+    say "Honey" as "hunny"
+    square(2) #gold`,
   mouse: "arrow((0, 0), unit(mouse))\nring(1).fade(0.25)",
   spring: "x = 0..1\nplot(x => spring(x), 0..1)\ndot((x, spring(x))).thick(1.6) #red",
   svg: "heart = \"M0 0 C-9 -7 -12 -12 -8 -16 C-5 -19 -1 -17 0 -14 C1 -17 5 -19 8 -16 C12 -12 9 -7 0 0 Z\"\nsvg(heart).scale(1..1.2) #red",

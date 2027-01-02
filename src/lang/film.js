@@ -1,5 +1,6 @@
 import { Compiler, numberOf, vows } from "./check.js";
-import { plain, spelled, split, unmarked, wordsOf } from "./captions.js";
+import { filled, plain, spelled, split, unmarked, wording, wordsOf, lines as written } from "./captions.js";
+import { Fault } from "./lex.js";
 import { clean } from "./type.js";
 import { STD } from "./std.js";
 import { MOTIONS, named, ranged } from "./parse.js";
@@ -30,7 +31,32 @@ P.x_film = function (n, S) {
   });
   this.sooner = new Set([...n.scenes, { ...n, shots: n.scenes.flatMap((x) => x.shots) }].flatMap(sooner));
   const film = (this.film = { shots: [], scenes: [], span: [n.s, n.e] }),
-    early = new Set();
+    early = new Set(),
+    used = [[early, 0, true]];
+  // What is only heard isn't a part of the picture, and neither is what says how somebody speaks. The result has the lines that
+  // are seen and the functions for the others. from: the number of the shot with them. all: whether they are for the whole film
+  const sorted = (lines, T, from, all = false) => {
+    const kinds = new Map(lines.map((x) => [x, this.unseen(x, T)])),
+      of = (kind) => lines.filter((x) => kinds.get(x) === kind),
+      make = (lines, type, code) => {
+        if (!lines.length) return "";
+        const log = new Set(),
+          out = { lines: [] },
+          U = this.scope(T, S, { out, shot: new Map() });
+        used.push([log, from, all, true]);
+        this.dialLogs.push(log);
+        this.sounding = true;
+        try {
+          const [open, close] = code.split("…"),
+            each = lines.map((x) => this.js(type === "voice" ? this.spokenBy(x, U) : this.toPic(this.settle(this.ev(soundly(x, (...why) => this.fail(...why)), U), x, U), x, U)));
+          return `${type}: () => { ${out.lines.join("\n")}\nreturn ${open}${each.join(", ")}${close}; }, `;
+        } finally {
+          this.sounding = false;
+          this.dialLogs.pop();
+        }
+      };
+    return { seen: of(null), code: make(of("heard"), "heard", "R.group([…])") + make(of("voice"), "voice", "Object.assign({}, …)") };
+  };
   // The code for some lines of the film, the calls that draw them, and the dials and cues in it. leaving: those of the lines
   // that go with the first word
   const drawn = (nodes, up, log, leaving) => {
@@ -73,8 +99,8 @@ P.x_film = function (n, S) {
     code = ({ come, go }) => (come || go ? `[${come ?? "null"}, ${go ?? "null"}]` : ""),
     ways = usual(n.ways ?? {}, inner);
   // What is there during the whole film
-  const [under, over] = [false, true].map((top) => drawn([...n.under.filter((x) => this.isCaptions(x, inner) === top), ...(top ? n.over : [])], inner, early)),
-    used = [[early, 0, true]],
+  const whole = sorted([...n.under, ...n.over], inner, 0, true),
+    [under, over] = [false, true].map((top) => drawn(whole.seen.filter((x) => (n.over.includes(x) || this.isCaptions(x, inner)) === top), inner, early)),
     around = new Map([...(under?.calls ?? []), ...(over?.calls ?? [])]);
   this.tell(around);
   let shown = new Map(); // the calls in the picture before this one
@@ -98,17 +124,20 @@ P.x_film = function (n, S) {
       from = film.shots.length,
       log = new Set(),
       mine = usual(scene.ways ?? {}, T, ways),
-      base = drawn(scene.under, T, log),
+      begins = sorted(scene.under, T, from),
+      lines = scene.shots.map((shot, i) => sorted(shot.shown, T, from + i)),
+      base = drawn(begins.seen, T, log),
       stays = new Map([...around, ...(base?.calls ?? [])]);
     used.push([log, from]);
     if (!k || (scene.change ?? n.change)?.by.name !== "mix") shown = new Map();
     this.tell(base?.calls ?? new Map(), shown, around);
     let last = [];
     const came = new Map(), // the sentence below which each line stands
-      staying = stayers(scene.shots, (this.held ??= new Set()), mine.stay);
+      staying = stayers(lines.map((x) => ({ shown: x.seen })), scene.shots, (this.held ??= new Set()), mine.stay);
     const shots = scene.shots.map((shot, i) => {
-      const kept = shot.adds ? last : staying[i];
-      for (const x of shot.shown) came.set(x, i);
+      const kept = shot.adds ? last : staying[i],
+        { seen } = lines[i];
+      for (const x of seen) came.set(x, i);
       const log = new Set(),
         below = [n, scene].flatMap((x) => [...x.defs, ...(x.moves ?? [])]).filter((x) => x.below === shot.s),
         turns = !!shot.goesOn || below.some((x) => this.sooner.has(x)),
@@ -117,36 +146,158 @@ P.x_film = function (n, S) {
         names = new Set(below.map((x) => x.name)),
         goes = turns ? last.filter((x) => this.goesNext(x, T) ?? (mine.next && !this.shows(x, names, T))) : [],
         rest = goes.length ? last.filter((x) => !goes.includes(x)) : null,
-        nodes = shot.adds ? [...kept, ...shot.shown] : shot.shown.length ? joined(shot.shown, kept, last, (n) => this.text(n)) : rest ? (rest.length ? rest : [nothing(shot.say)]) : [],
+        nodes = shot.adds ? [...kept, ...seen] : seen.length ? joined(seen, kept, last, (n) => this.text(n)) : rest ? (rest.length ? rest : [nothing(shot.say)]) : [],
         pic = drawn(nodes, T, log, staying[i].leaving),
         say = this.one(shot.say, T);
       if (pic) {
         last = nodes;
-        for (const other of [under, over, base]) if (other) this.layers(other.t, pic.t, shot.shown[0]);
+        for (const other of [under, over, base]) if (other) this.layers(other.t, pic.t, seen[0]);
         this.tell(pic.calls, shown, stays);
         shown = i ? pic.calls : new Map([...pic.calls, ...stays]);
       }
       used.push([log, film.shots.length]);
       for (const x of shot.rests) this.number(x, T, TIME);
-      const to = Math.max(shot.say.e, ...[...shot.shown, ...below].map((x) => x.e));
-      film.shots.push({ say: { raw: shot.say.raw, span: [shot.say.s, shot.say.e] }, span: [shot.say.s, to], rests: shot.rests, silent: !!shot.silent, ...(shot.quote?.all && !knows(T, "said") && { quoted: true }), dials: [], shows: !!pic, turns, scene: film.scenes.length });
+      const to = Math.max(shot.say.e, ...[...shot.shown, ...(shot.says ?? []), ...below].map((x) => x.e));
+      film.shots.push({ say: { raw: shot.say.raw, span: [shot.say.s, shot.say.e] }, span: [shot.say.s, to], ...(shot.who && { who: shot.who.name }), rests: shot.rests, silent: !!shot.silent, ...(shot.quote?.all && !knows(T, "said") && { quoted: true }), dials: [], shows: !!pic, turns, scene: film.scenes.length });
       const known = shot.say.fixed?.some((x) => x !== "null") ? `known: [${shot.say.fixed.join(", ")}], ` : "";
       // A line that stays keeps its place on the page, and the new ones go on below it.
       const since = i - Math.min(i, ...nodes.map((x) => came.get(x) ?? i));
-      return `{ say: ${this.js(say)}, ${known}${since ? `since: ${since}, ` : ""}pic: ${pic?.code ?? "null"} }`;
+      return `{ say: ${this.js(say)}, ${known}${since ? `since: ${since}, ` : ""}${lines[i].code}${shot.who ? this.speaker(shot.who, T) : ""}pic: ${pic?.code ?? "null"} }`;
     });
     this.unused(scene, T);
     film.scenes.push({ title: scene.title?.raw ?? null, from, to: film.shots.length, span: [scene.s, scene.e] });
     const by = k ? (scene.change ?? n.change) : null,
       title = scene.title?.raw.includes("{") ? `title: ${this.js(this.one(scene.title, T))}, ` : "";
-    return `{ ${title}${by ? change(by) : ""}${code(mine) && `ways: ${code(mine)}, `}under: ${base?.code ?? "null"}, shots: [${shots.join(", ")}] }`;
+    return `{ ${title}${by ? change(by) : ""}${code(mine) && `ways: ${code(mine)}, `}${begins.code}under: ${base?.code ?? "null"}, shots: [${shots.join(", ")}] }`;
   });
   this.unused(n, inner);
   this.plays = used;
-  return this.val({ k: "film" }, `R.film([${scenes.join(", ")}], ${under?.code ?? "null"}, ${over?.code ?? "null"}${code(ways) && `, ${code(ways)}`})`, true);
+  this.pronounce(n.says, 0, film.shots.length, inner);
+  n.scenes.forEach(({ says, shots }, k) => {
+    const { from, to } = film.scenes[k];
+    this.pronounce(says, from, to, scopes[k]);
+    shots.forEach(({ says }, i) => this.pronounce(says, from + i, from + i + 1, scopes[k]));
+  });
+  return this.val({ k: "film" }, `R.film([${scenes.join(", ")}], ${under?.code ?? "null"}, ${over?.code ?? "null"}${code(ways) || whole.code ? `, ${code(ways) || "undefined"}` : ""}${whole.code && `, { ${whole.code}}`})`, true);
 };
+// A line that says how somebody speaks
+P.spokenBy = function (n, S) {
+  const log = new Set();
+  if (["cue", "tint", "for", "block"].includes(n.k)) this.fail(n, "voice stands on a line of its own.", "Somebody speaks in the same way from the beginning of a sentence to its end. For example: voice(pace: 0.9)");
+  this.dialLogs.push(log);
+  const v = this.ev(n, S);
+  this.dialLogs.pop();
+  if (log.size) this.fail(n, "How somebody speaks can’t change in the middle of a sentence.", "Use a plain number, like voice(pace: 0.9), below each sentence that should be different.");
+  return v;
+};
+// The function that says how another speaker than the narrator speaks
+P.speaker = function (n, S) {
+  const like = `A speaker is defined like this: ${n.name} = voice("a friendly computer")`;
+  if (!knows(S, n.name)) this.fail(n, `Nobody called ${n.name} speaks in this program.`, like);
+  const out = { lines: [] },
+    v = this.spokenBy(n, this.scope(S, S, { out }));
+  if (v.t.k !== "voice") this.fail(n, `${n.name} isn’t a speaker, but ${describe(v.t)}.`, like);
+  return `who: () => { ${out.lines.join("\n")}\nreturn ${this.js(v)}; }, `;
+};
+// A word as it is said, with the marks that it has in the sentence: “Gemma’s,” with “Jemma” is “Jemma’s,”. If it has marks of its
+// own at its end, these count. owns: whether the ’s wasn't a part of what it stands for
+const OPEN = /^[“‘"'(\[]*/,
+  CLOSE = /[.,;:!?…”’"')\]—–-]*$/;
+const uttered = (word, as, owns) => OPEN.exec(word)[0] + as + (owns ? "’s" : "") + (CLOSE.exec(as)[0] ? "" : CLOSE.exec(word)[0]),
+  // The same ending in sounds, as in Jack’s, Liz’s and Gemma’s
+  ending = (ipa) => (/(?:[szʃʒ]|tʃ|dʒ)$/.test(ipa) ? "ɪz" : /[ptkfθ]$/.test(ipa) ? "s" : "z");
+// Notes in these shots which words aren't said as they are written, { the number of the word: { text } or { ipa } }. What stands
+// closer to a sentence counts, so this is called for the film first and for the sentences last.
+P.pronounce = function (says = [], from, to, S) {
+  const { shots } = this.film,
+    where = to - from === 1 ? "in this sentence" : to - from < shots.length ? "in this scene" : "in this film";
+  for (const { of, as, until, from: since, s, e } of says) {
+    const words = split(of.raw),
+      // A dash on its own goes with the word before it.
+      spoken = /^\/.+\/$/.test(as.raw) ? [as.raw] : unmarked(as.raw).split(" ").reduce((all, w) => (split(w).length || !all.length ? [...all, w] : [...all.slice(0, -1), `${all.at(-1)} ${w}`]), []),
+      parts = of.raw.split(/…|\.\.\./).filter((x) => split(x).length),
+      exact = /\p{Lu}/u.test(of.raw),
+      places = [];
+    for (const x of [until, since]) if (x && !this.sameDim(this.number(x, S).t.d, "")) this.fail(x, "This is a share of the word, so it needs no unit but percent.", `Like this: say "k" as "killed" until 42%`);
+    // "two … two" is the second one.
+    if (parts.length > 1) places.push(said({ shots }, { shot: from, word: 0 }, to, of.raw));
+    else for (let i = from; i < to; i++) for (let k = 0, x; (x = find(shots[i].say.raw, of.raw, k, exact, true)); [, k] = x) places.push({ shot: i, word: x[0], next: x[1] });
+    if (!places.some(Boolean)) this.fail(of, `“${of.raw}” isn’t said ${where}.`, exact ? "Capital letters have to be the same as in the sentence." : null);
+    const many = split(parts.at(-1)).length;
+    if (many > 1 && spoken.length !== many) this.fail({ s, e }, `“${of.raw}” has ${many} words, and “${as.raw}” has ${spoken.length}.`, "Each word has its own time in the film, so both need the same number of words. One word can become several.");
+    for (const { shot, word } of places)
+      (many > 1 ? spoken : [spoken.join(" ")]).forEach((w, k) => {
+        const ipa = /^\/(.+)\/$/.exec(w)?.[1],
+          written = wordsOf(shots[shot].say.raw)[word + k],
+          owns = /['’]s\P{L}*$/u.test(written) && !/['’]s\P{L}*$/u.test(wordsOf(parts.at(-1))[k]);
+        (shots[shot].as ??= {})[word + k] = { ...(ipa ? { ipa: ipa + (owns ? ending(ipa) : "") } : { text: uttered(written, plain(w), owns) }), ...(until && { until }), ...(since && { from: since }) };
+      });
+  }
+};
+// The name of a sound, as a function without inputs. So each place where it stands plays the sound anew and has a clock of its own.
+P.playing = function (name, S) {
+  const b = binding(S, name);
+  if (!b?.def?.a || b.def.params || b.def.moves?.length) return null;
+  if (b.plays === undefined) {
+    b.plays = null;
+    if (this.unseen(b.def.a, b.scope) === "heard") {
+      const body = b.def.a;
+      b.plays = { t: { k: "fn", def: { uid: ++this.ids, name, clauses: [{ params: [], body, node: b.def }], scope: b.scope, inst: new Map(), node: b.def } }, dyn: false };
+      this.names.set(b.def.id, { t: { k: "pic", d: "*", tint: "" }, tint: "", name });
+    }
+  }
+  return b.plays;
+};
+const binding = (S, name) => (S ? (S.vars.get(name) ?? binding(S.up, name)) : null);
+// What a line of a film is if it isn't a picture: "heard" if all of its parts are sound or music, and "voice" if it says how somebody
+// speaks. own: the names in the blocks and the functions around it. known: what it is in, so that this comes to an end
+P.unseen = function (n, S, own = new Map(), known = []) {
+  const all = (nodes, T = S, names = own, path = known) => {
+    let kind = null;
+    for (const [i, x] of nodes.entries()) {
+      const its = x && this.unseen(x, T, names, path);
+      if (!its || (i && its !== kind)) return null;
+      kind = its;
+    }
+    return kind;
+  };
+  if (["cue", "tint"].includes(n.k)) return all([n.a]);
+  if (n.k === "for") return all([n.body]);
+  if (n.k === "if") return all(n.no?.none ? [n.yes] : [n.yes, n.no]);
+  if (n.k === "list") return all(n.list);
+  if (n.k === "block") {
+    const names = new Map(own);
+    for (const d of n.defs) if (!d.params && !d.pattern) names.set(d.name, { n: d.a, S, own: names });
+    return all(n.shown.filter((x) => !vows(x)), S, names);
+  }
+  const { name } = n.k === "call" ? n.fn : ["name", "dot"].includes(n.k) ? n : {},
+    given = n.k === "dot" ? [{ a: n.a }, ...(n.args ?? [])] : (n.args ?? []),
+    local = n.k === "name" && own.get(name);
+  if (!name) return null;
+  if (local) return all([local.n], local.S, local.own);
+  const b = binding(S, name);
+  if (b) {
+    if (known.includes(b)) return null;
+    const { clauses = [], scope } = b.val?.t.def ?? {};
+    if (!clauses.length) return all([b.def?.a], b.scope ?? S, new Map(), [...known, b]);
+    return all(clauses.map((c) => c.body), scope ?? S, new Map(clauses[0].params.flatMap((p, i) => ((x) => (x ? [[p.name, { n: x.a, S, own }]] : []))(given.find((x) => x.name === p.name) ?? given[i]))), [...known, b]);
+  }
+  if (["sound", "music"].includes(name)) return "heard";
+  if (name === "voice") return "voice";
+  const shown = given.filter((_, i) => ["pic", "look", "list"].includes(STD[name]?.params[i]?.kind));
+  return shown.length ? all(shown.map((x) => x.a)) : null;
+};
+// What is only heard comes and goes by fade or by cut, and not by a motion for pictures. With a time alone, it is a fade.
+const INSIDE = { cue: ["a"], tint: ["a"], for: ["body"], if: ["yes", "no"], block: ["shown"] };
+function soundly(n, fail) {
+  if (Array.isArray(n)) return n.map((x) => soundly(x, fail));
+  const { how, takes } = n;
+  if (!INSIDE[n.k] || n.none) return n;
+  if (how?.k === "name" && MOTIONS.has(how.name) && !["fade", "cut"].includes(how.name)) fail(how, `“${how.name}” is a motion for pictures.`, "A sound comes and goes by fade or by cut.");
+  return { ...n, ...(takes && !how && { how: { ...takes, k: "name", name: "fade" } }), ...Object.fromEntries(INSIDE[n.k].map((k) => [k, soundly(n[k], fail)])) };
+}
 // Whether the program itself has something of this name
-const knows = (S, name) => !!S && (S.vars.has(name) || knows(S.up, name));
+const knows = (S, name) => !!binding(S, name);
 // The cue with which a line goes: the one in x until next, also in a loop
 function going(x) {
   while (x && !x.goes) x = x.k === "for" ? x.body : x.k === "if" ? x.no?.none && x.yes : ["cue", "tint"].includes(x.k) && x.a;
@@ -222,10 +373,10 @@ const nothing = ({ id, s, e }) => ({ k: "block", id: `${id}{}`, s, e, defs: [], 
 const paged = (n) => (["cue", "tint"].includes(n.k) ? { ...n, a: paged(n.a) } : n.k === "block" && n.shown.length > 1 ? { ...n, page: true } : n);
 // The lines of earlier sentences that are still there in each one, and with them those that go with its first word. A picture
 // can stay until a word of a later sentence, or until the end of the scene. held: the lines that have an end to stay for.
-// stay: with "pictures until end", what counts for lines that don't say when they go
-function stayers(shots, held, stay) {
+// stay: with "pictures until end", what counts for lines that don't say when they go. seen: the lines of each shot
+function stayers(seen, shots, held, stay) {
   const all = shots.map(() => Object.assign([], { leaving: new Set() }));
-  shots.forEach(({ shown }, i) => {
+  seen.forEach(({ shown }, i) => {
     for (const x of shown) {
       const c = going(x) ?? stay;
       if (!c) continue;
@@ -294,20 +445,22 @@ P.giveOut = function (around) {
   }
   const found = new Map(), // where the last word is said at which a name changes
     shotOf = (s) => film.shots.findIndex((x) => x.say.span[0] === s);
-  for (const [ids, from, all] of [[around, 0, true], ...this.plays])
+  // heard: no sentence waits for what moves in a sound, and it can go on until a word in another scene. These come last, because
+  // what a picture uses too is a movement.
+  for (const [ids, from, all, heard] of [[around, 0, true], ...this.plays].sort((a, b) => !!a[3] - !!b[3]))
     for (const id of ids) {
       const cue = this.cues.get(id);
       if (cue?.next) {
-        film.parting = true;
+        if (!heard) film.parting = true;
         continue;
       }
       const scene = cue?.anew && !all && `${id} ${film.shots[from].scene}`;
       if (done.has(id) || done.has(scene)) continue;
       done.add(scene || id);
-      const to = all ? film.shots.length : film.scenes[film.shots[from].scene].to,
-        n = this.timed.get(id),
+      const n = this.timed.get(id),
+        to = all || (heard && n.goes) ? film.shots.length : film.scenes[film.shots[from].scene].to,
         // Whether it is a picture that comes or goes, whether a range has no end, and how long it takes
-        dial = { id, enters: n.k === "cue", open: !!n.open || n.k === "flow", takes: n.time, ...(this.turns(id) && { turns: true, cut: !!n.cut }) };
+        dial = { id, enters: n.k === "cue", open: !!n.open || n.k === "flow", takes: n.time, ...(this.turns(id) && { turns: true, cut: !!n.cut }), ...(heard && { heard }) };
       const home = this.homes.get(id);
       if (!cue || cue.spoken) {
         const at = home == null ? from : shotOf(home);
@@ -378,7 +531,8 @@ function said(film, { shot, word }, to, text) {
 // that it is in. It gets a clock of its own, so that what moves in it starts to move when it comes.
 P.x_cue = function (n, S) {
   if (S.gl) this.fail(n, `A pixel can’t ${n.cue ? "wait for a word" : "come in"}. Put “${n.goes ? "until" : n.cue ? "on" : n.how ? "by" : "after"}” after the whole painting.`);
-  if (n.cue?.rest) {
+  const ends = n.cue?.rest && this.sounding;
+  if (n.cue?.rest && !ends) {
     const at = { s: n.cue.span[0], e: n.cue.span[1] };
     if (!this.held?.has(n.id) && !this.loose) this.fail(at, "Only a picture below a sentence of a film can stay until the end.", "It goes at the end of the picture’s line. What is above the sentences is there for the whole scene anyway.");
     if (n.how || n.takes || n.every || n.cue.wait || n.cue.shift) this.fail(at, "This picture leaves with its scene, so it has no motion or time of its own.", "How a scene changes is written in front of it: film by wipe, or scene \"Two\" by wipe.");
@@ -396,7 +550,7 @@ P.x_cue = function (n, S) {
     apart = times.length && each(n.a);
   if (apart) return this.ev(apart, S);
   if (n.cue?.shift) this.number(n.cue.shift, S, TIME);
-  if (n.cue) this.cues.set(n.id, n.goes ? { ...n.cue, opens: opens(n) } : n.cue), this.hearDial(n);
+  if (n.cue && !ends) this.cues.set(n.id, n.goes ? { ...n.cue, opens: opens(n) } : n.cue), this.hearDial(n);
   const time = (x) => x && this.js(this.number(x, S, TIME));
   // With every, each item of a loop and each line of a block has its own time. Other pictures are taken apart later.
   const turn = n.every && this.tmp(),
@@ -421,8 +575,9 @@ P.x_cue = function (n, S) {
       subject = n.cue.next && called(n.a),
       T = this.scope(S, S, { out, subject }),
       p = this.toPic(this.settle(this.ev(n.a, T), n.a, T), n.a, T),
-      next = n.cue.next ? `next: true, ${T.subject?.place ? `of: [${T.subject.place}], ` : ""}` : "";
-    return this.val(p.t, `R.leave(() => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, ${n.id}, { ${next}${later(n.cue.wait && `${n.cue.sign} * ${time(n.cue.wait)}`)}${this.manner(n, S, p.t)}})`, true);
+      next = n.cue.next ? `next: true, ${T.subject?.place ? `of: [${T.subject.place}], ` : ""}` : ends ? "end: true, " : "",
+      wait = n.cue.wait ?? (ends && n.cue.shift);
+    return this.val(p.t, `R.leave(() => { ${out.lines.join("\n")}\nreturn ${this.js(p)}; }, ${n.id}, { ${next}${later(wait && `${n.cue.sign} * ${time(wait)}`)}${this.manner(n, S, p.t)}})`, true);
   }
   // What joins a loop later comes in the same way, at its own moment.
   const joining = (a) => (a.k === "tint" ? { ...a, a: joining(a.a) } : a.k === "for" ? { ...a, body: { ...n, a: a.body, cue: null, wait: null, joins: true } } : a),
@@ -503,9 +658,18 @@ P.manner = function ({ how, takes }, S, type) {
   const way = (f) => {
       if (f.t.k !== "fn") this.fail(how, `After “by” there is a function that brings the picture in, and this is ${describe(f.t)}.`, WAY);
       if (f.t.std === "push") this.fail(how, ...PUSH);
-      const far = plays(f, 1);
-      if (!f.t.std && wants(f) + far !== 2) this.fail(how, "A function that brings a picture in takes two inputs: the picture, and a number that goes from 0 to 1.", WAY);
-      const g = this.fnFor(f, [type, NUM], how, far);
+      const far = plays(f, 1),
+        { name } = f.t.def ?? {},
+        // The program can have a function with the name of a motion for something else, as rise(t, d) in a formula for a sound.
+        wrong = (why, hint) => (MOTIONS.has(name) ? this.fail(how, `“by ${name}” uses the function ${name} of this program. ${why}`, `If you mean the library’s ${name}, give this function another name.`) : this.fail(how, why, hint));
+      if (!f.t.std && wants(f) + far !== 2) wrong("A function that brings a picture in takes two inputs: the picture, and a number that goes from 0 to 1.", WAY);
+      let g;
+      try {
+        g = this.fnFor(f, [type, NUM], how, far);
+      } catch (e) {
+        if (e instanceof Fault && MOTIONS.has(name)) wrong(e.message);
+        throw e;
+      }
       if (!["pic", "text"].includes(g.ret.k)) this.fail(how, `A function that brings a picture in gives a picture, and this one gives ${describe(g.ret)}.`, WAY);
       own = f.t.std === "cut" ? 0 : this.lasting(f);
       return { name: g.name, soft: f.t.std ? STD[f.t.std].soft : f.t.soft };
@@ -625,43 +789,19 @@ const AFTER = 1.2; // how long a film goes on after its last sentence
 // When a dial starts that waits for a word, or for the end of one, from the beginning of the sentence. times: those of its words
 export const moment = ({ cue, word, last, early, shift = 0 }, times) => (cue.text == null || early ? 0 : cue.end ? times[last][1] : times[word][0] - LEAD) + shift;
 // Where a phrase is in a sentence, at a word or after it. What is in braces has to be the same in both. exact: capital letters
-// have to be the same too
-function find(raw, phrase, from = 0, exact = false) {
+// have to be the same too. owns: "Gemma" is also in Gemma’s
+function find(raw, phrase, from = 0, exact = false, owns = false) {
   const lower = (w) => (exact ? w : w.toLowerCase()),
     same = (w) => lower(w.includes("{") ? spelled(w).replace(/\{([^}]*)\}/g, (_, x) => "0" + x) : w).replace(/[^\p{L}\p{N}]/gu, ""),
-    w = split(raw).map(same),
+    words = split(raw),
+    w = words.map(same),
     p = split(phrase).map(same);
   if (!p.length) return null;
-  const i = w.findIndex((_, i) => i >= from && p.every((x, j) => w[i + j] === x));
+  const i = w.findIndex((_, i) => i >= from && p.every((x, j) => w[i + j] === x || (owns && words[i + j] && same(words[i + j].replace(/['’]s(?=\P{L}*$)/u, "")) === x)));
   return i < 0 ? null : [i, i + p.length];
 }
 // How long something in the picture of a sentence moves, from the beginning of the sentence. times: those of its words
-const needed = ({ dials }, times) => Math.max(0, ...dials.map((d) => d.time && d.time + 0.5 + (d.cue ? moment(d, times) : 0.2)));
-// What a recording needs to know about the pictures: the sentences, whether a new picture comes with them, how long
-// something in them moves, counted from which word, and how long it is silent after them. The phrases of a sentence are
-// read together.
-export function script(film) {
-  const out = [];
-  let open = null; // the scene of a sentence that isn't over yet
-  for (const s of film.shots) {
-    if (s.silent) {
-      // Before the first sentence, it is a line of its own.
-      if (!out.length) out.push({ say: "", shows: false, waits: [], rest: 0 });
-      out.at(-1).rest += Math.max(s.pause, needed(s, []));
-      open = null;
-      continue;
-    }
-    const say = unmarked(s.say.raw),
-      n = open === s.scene ? split(out.at(-1).say).length : 0,
-      waits = s.dials.filter((d) => d.time).map((d) => [d.word == null ? n || null : n + d.word, d.time]);
-    if (open === s.scene) {
-      const last = out.at(-1);
-      Object.assign(last, { say: `${last.say} ${say}`, shows: last.shows || !!s.shows, waits: [...last.waits, ...waits], rest: s.pause });
-    } else out.push({ say, shows: !!s.shows, waits, rest: s.pause });
-    open = !s.pause && !/[.?!…]["”’')\]]*$/.test(say) ? s.scene : null;
-  }
-  return out;
-}
+export const needed = ({ dials }, times) => Math.max(0, ...dials.map((d) => d.time && !d.heard && d.time + 0.5 + (d.cue ? moment(d, times) : 0.2)));
 // A recording for the phrases of a film, however its sentences are divided, or null if other words were recorded. A phrase
 // that begins inside of a recorded sentence starts a little before its first word.
 export function fitted(film, { lines, shots, ...rest }) {
@@ -751,8 +891,8 @@ export function schedule(film, voice) {
     let times = voice?.shots?.[i]?.words;
     if (!times) {
       let at = 0.25;
-      times = words.map((w) => {
-        const d = 0.13 + 0.052 * clean(w).length;
+      times = words.map((w, k) => {
+        const d = 0.13 + 0.052 * clean(s.as?.[k]?.text ?? w).length;
         const r = [at, at + d];
         at += d + (/[,;:]$/.test(w) ? 0.28 : /[.?!]$/.test(w) ? 0.5 : 0.05);
         return r;
@@ -817,6 +957,22 @@ export function aloud(program, i) {
     program.frame();
     return R.says[i];
   });
+}
+// The words of a shot with their marks, as the captions show them. A mark that stands alone, such as a dash, goes with the word
+// before it.
+export function worded(program, i) {
+  const shot = program.film.plan.shots[i],
+    { raw } = shot.say,
+    values = raw.includes("{") ? filled(raw, aloud(program, i)) : [],
+    out = [];
+  let lone = "";
+  for (const w of written(shot)) {
+    const text = wording(w, values);
+    if (split(w.w).length) out.push(lone + text), (lone = "");
+    else if (out.length) out.push(`${out.pop()} ${text}`);
+    else lone += `${text} `;
+  }
+  return out;
 }
 // f(x)? explains f(x). If the program defines f(x)? = …, that is the explanation.
 // Otherwise the call is run with every step recorded, and why.js draws the steps.

@@ -13,20 +13,41 @@ const EASE = Float64Array.from({ length: SEAM }, (_, i) => (i / SEAM) ** 2 * (3 
 let ctx,
   heard = null; // only one program on a page plays at a time
 
-export const sounds = (marks) => marks.filter((m) => m.m === "sound");
-// Adds up all the sounds at one moment. A point is stereo: x is the left ear and y is the right. In a film, each sound has its
-// own time, which begins at its start.
-export function mix(marks, t, out) {
-  out[0] = out[1] = 0;
-  for (const m of marks) {
-    const at = m.start == null ? t : t - m.start - (m.late ?? 0);
-    if (at < 0 && m.start != null) continue;
-    const v = m.f(at);
-    out[0] += ((m.wide ? v[0] : v) || 0) * m.alpha;
-    out[1] += ((m.wide ? v[1] : v) || 0) * m.alpha;
+// Where a sound is in the frame, from -1 at its left edge to 1 at its right one
+export const placeOf = ({ move, room: [middle, half] = [0, 8] }) => (move ? Math.max(-1, Math.min(1, (move[4] - middle) / half)) : 0);
+// How loud something at this place is for each ear. Both together are as loud everywhere, and in the middle each has 1.
+export const earsAt = (place) => (place ? [Math.cos, Math.sin].map((f) => Math.SQRT2 * f(((place + 1) * Math.PI) / 4)) : [1, 1]);
+export const keyOf = (m) => [m.i, m.k, m.w, m.start?.toFixed(3)].join("|");
+// The sounds of a picture that are functions, each with its loudness for the left and the right ear. Music and sounds that are
+// described in words need a recording, so they aren't heard here.
+export const sounds = (marks) =>
+  marks
+    .filter((m) => m.m === "sound" && m.f)
+    .map((m) => {
+      const [left, right] = earsAt(placeOf(m)).map((x) => x * m.alpha * (m.loud ?? 1));
+      return { ...m, key: keyOf(m), left, right };
+    });
+// Adds n samples of a sound to what the two ears hear, from time T on, and returns the largest of them. A point is stereo: x is
+// the left ear and y is the right. In a film, each sound has its own time, which begins at its start.
+function add(m, T, dt, n, [L, R]) {
+  const { f, wide, start, left, right, late = 0, pitch = 1 } = m,
+    from = start == null ? T : T - start - late;
+  let most = 0;
+  for (let i = 0; i < n; i++) {
+    const at = from + i * dt;
+    if (at < 0 && start != null) continue;
+    const v = f(at * pitch),
+      a = (wide ? v[0] : v) || 0,
+      b = (wide ? v[1] : v) || 0;
+    L[i] += a * left;
+    R[i] += b * right;
+    most = Math.max(most, Math.abs(a), Math.abs(b));
   }
-  return out;
+  return most;
 }
+// Two ears for n samples
+const ears = (n) => [new Float64Array(n), new Float64Array(n)];
+const mix = (marks, T, dt, n) => marks.reduce((to, m) => (add(m, T, dt, n, to), to), ears(n));
 // Loud sounds are compressed instead of clipped.
 const soft = (v) => (Math.abs(v) <= 0.8 ? v : Math.sign(v) * (0.8 + 0.2 * Math.tanh((Math.abs(v) - 0.8) / 0.2)));
 
@@ -36,6 +57,7 @@ export class Tape {
     this.rate = rate;
     this.was = null;
     this.late = new Map();
+    this.still = new Map(); // since when nothing has been heard of a sound
     this.peak = 0; // the largest amplitude so far
   }
   // A sound that comes with a new picture is only known when this picture is drawn, and by then the first moments of it have
@@ -44,32 +66,40 @@ export class Tape {
     const late = new Map();
     for (const m of marks) {
       if (m.start == null) continue;
-      const id = [m.i, m.k, m.w, m.start.toFixed(3)].join("|"),
-        missed = T - m.start;
-      late.set(id, (m.late = this.late.get(id) ?? (missed > 0 && missed < LATE ? missed : 0)));
+      const missed = T - m.start;
+      late.set(m.key, (m.late = this.late.get(m.key) ?? (missed > 0 && missed < LATE ? missed : 0)));
     }
     this.late = late;
+  }
+  // What the sounds add up to. In a film, most of them are over long before its end. Of one that has been silent for three
+  // seconds, only a few samples are computed to see whether it goes on.
+  sum(marks, T, dt, n) {
+    const to = ears(n),
+      still = new Map();
+    for (const m of marks) {
+      const since = this.still.get(m.key) ?? T;
+      if (T - since > 3 && !add(m, T, (n / 16) * dt, 16, ears(16))) still.set(m.key, since);
+      else if (!add(m, T, dt, n, to)) still.set(m.key, since);
+    }
+    this.still = still;
+    return to;
   }
   // Fills left and right from time T on, and returns the time it reached.
   fill(marks, T, L, R) {
     const dt = 1 / this.rate,
-      { was } = this,
-      a = [0, 0];
+      { was } = this;
     this.delay(marks, T);
-    const head = was && Array.from({ length: SEAM }, (_, i) => [...mix(was.marks, was.T + i * dt, a)]);
+    const head = was && mix(was.marks, was.T, dt, SEAM);
     if (head) T += this.slide(marks, T, head) * dt;
-    for (let i = 0; i < L.length; i++) {
-      mix(marks, T + i * dt, a);
-      if (i < SEAM) {
-        const k = EASE[i];
-        a[0] = a[0] * k + (head ? head[i][0] * (1 - k) : 0);
-        a[1] = a[1] * k + (head ? head[i][1] * (1 - k) : 0);
+    const now = this.sum(marks, T, dt, L.length);
+    [L, R].forEach((out, ear) => {
+      for (let i = 0; i < out.length; i++) {
+        const k = i < SEAM ? EASE[i] : 1,
+          v = now[ear][i] * k + (head && k < 1 ? head[ear][i] * (1 - k) : 0);
+        if (Math.abs(v) > this.peak) this.peak = Math.abs(v);
+        out[i] = soft(v);
       }
-      const far = Math.max(Math.abs(a[0]), Math.abs(a[1]));
-      if (far > this.peak) this.peak = far;
-      L[i] = soft(a[0]);
-      R[i] = soft(a[1]);
-    }
+    });
     T += L.length * dt;
     this.was = { marks, T };
     return T;
@@ -79,30 +109,23 @@ export class Tape {
   // is different, they fit as they are.
   slide(marks, T, head) {
     const dt = 1 / this.rate,
-      a = [0, 0],
-      far = (at, next) => {
-        let sum = 0;
-        for (let i = 0; i < SEAM; i += 6) {
-          const b = next(i + at);
-          sum += (b[0] - head[i][0]) ** 2 + (b[1] - head[i][1]) ** 2;
-        }
-        return sum;
-      };
+      [l, r] = mix(marks, T, 6 * dt, SEAM / 6),
+      [L, R] = head;
     let energy = 0,
       other = 0,
       both = 0;
-    for (let i = 0; i < SEAM; i += 6) {
-      const [l, r] = mix(marks, T + i * dt, a);
-      energy += head[i][0] ** 2 + head[i][1] ** 2;
-      other += l * l + r * r;
-      both += head[i][0] * l + head[i][1] * r;
+    for (let i = 0, j = 0; i < SEAM; i += 6, j++) {
+      energy += L[i] ** 2 + R[i] ** 2;
+      other += l[j] ** 2 + r[j] ** 2;
+      both += L[i] * l[j] + R[i] * r[j];
     }
     if (Math.min(energy, other) < 1e-6 || both ** 2 > (1 - 1e-3) * energy * other) return 0;
-    const near = Array.from({ length: SEAM + 2 * REACH + 1 }, (_, i) => [...mix(marks, T + (i - REACH) * dt, a)]);
+    const [nearL, nearR] = mix(marks, T - REACH * dt, dt, SEAM + 2 * REACH + 1);
     let best = 0,
       least = Infinity;
     for (let at = -REACH; at <= REACH; at++) {
-      const d = far(at, (i) => near[i + REACH]) + energy * 1e-4 * Math.abs(at / REACH);
+      let d = energy * 1e-4 * Math.abs(at / REACH);
+      for (let i = 0; i < SEAM; i += 6) d += (nearL[i + at + REACH] - L[i]) ** 2 + (nearR[i + at + REACH] - R[i]) ** 2;
       if (d < least) (least = d), (best = at);
     }
     return best;

@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { LEAD, fitted, meet, schedule, script, spoken } from "../src/lang/film.js";
+import { LEAD, fitted, meet, schedule, spoken } from "../src/lang/film.js";
+import { score } from "../src/node/score.js";
 import { aim, between, relay } from "../src/ui/relay.js";
 import { VOICES } from "../src/site/catalog.js";
 import { Cinema } from "../src/ui/cinema.js";
@@ -243,7 +244,7 @@ test("a number that the program computes fits any recorded word, and other words
   for (const other of ['"One two four."\n"And then four."', '"One two three."', '"One two three."\n"And then four."\n"Five."']) assert.equal(fitted(filmed(other), TAPE), null, other);
 });
 test("the phrases of a sentence are read together", () => {
-  const read = (lines) => script(filmed(lines)).map((s) => s.say);
+  const read = (lines) => score(compile(`film {\n${lines}\n}`)).lines.map((s) => s.words.join(" "));
   assert.deepEqual(read('"One two"\ncircle(1)\n"three."\n"And then"\nrect(1, 1)\n"four."'), TAPE.lines);
   // A sentence doesn't go on in the next scene.
   assert.deepEqual(read('scene "A" { "One two" }\nscene "B" { "three." }'), ["One two", "three."]);
@@ -279,9 +280,42 @@ test("the last pauses of a film have the time until its end", () => {
   assert.deepEqual(plan([5]), [7, 10.2]);
 });
 test("a recording gets the pauses of a film", () => {
-  const rests = (lines) => script(filmed(lines)).map((s) => [s.say, +s.rest.toFixed(6)]);
+  const rests = (lines) => score(compile(`film {\n${lines}\n}`)).lines.map((s) => [s.words.join(" "), s.pause]);
   assert.deepEqual(rests('"One."\npause 1s\n"Two"\npause 2s\ncircle(1)\n"three."'), [["One.", 1], ["Two", 2], ["three.", 0]]);
   assert.deepEqual(rests('pause 1s\ncircle(1)\n"One."\npause 2s\ncircle(0..1 in 5s)'), [["", 1], ["One.", 5.7]]);
+});
+test("the browser’s voice says words as the film spells them, and a finished recording has the sounds already", (t) => {
+  const p = compile(`ai = voice("a friendly computer", pace: 1.1)
+film
+  voice(pace: 0.9)
+  say "Gemma" as "Jemma", "59,000" as "fifty-nine thousand", "Muon" as "/ˈmjuːɑn/"
+  "Hello — Gemma, here are 59,000 people and {2 + 3} bees."
+    circle(1)
+  ai: "“Muon.”"
+    voice(loud: 0.5)`);
+  p.frame();
+  const told = [],
+    stage = { program: p, R: p.R, hear: (on) => told.push(on), paint() {} },
+    film = Object.assign(Object.create(Cinema.prototype), { piece: { stage }, program: p, film: p.film, mode: "aloud" }),
+    put = (name, value) => ((globalThis[name] = value), t.after(() => delete globalThis[name]));
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  put("speechSynthesis", { cancel() {}, speak: (u) => told.push(u) });
+  put("SpeechSynthesisUtterance", class { constructor(text) { this.text = text; } });
+  film.read(0);
+  film.read(1);
+  assert.deepEqual(told.map((u) => [u.text, u.rate, u.volume, u.pitch === 1]), [["Hello — Jemma, here are fifty-nine thousand people and 5 bees.", 0.9, 1, true], ["“Muon.”", 1.1, 0.5, false]]);
+  // The clock goes to the word that is being said, also if several words are said for it.
+  film.read(0);
+  const [u] = told.splice(0).slice(-1),
+    { times } = p.film.plan.shots[0];
+  for (const [word, k] of [["Jemma", 1], ["fifty", 4], ["thousand", 4], ["people", 5], ["bees", 8]]) {
+    u.onboundary({ name: "word", charIndex: u.text.indexOf(word) });
+    near(p.R.clock, times[k][0], 1e-9);
+  }
+  film.ring(true);
+  film.voice = { mixed: true };
+  film.ring(true);
+  assert.deepEqual(told, [true, false]);
 });
 test("a picture moves evenly beside a recording whose clock goes in steps", () => {
   // Firefox moves currentTime every 41 ms.

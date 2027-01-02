@@ -284,7 +284,18 @@ export const FORMS = [
     ["sound(t => sin(τ * 440Hz * t) / 2)", "Plays a function of time, which should return numbers from −1 to 1."],
     ["sound(t => (left(t), right(t)))", "If the function returns a pair of numbers, the first is for the left ear and the second for the right.", "left(t) = sin(τ * 220Hz * t) / 2\nright(t) = sin(τ * 330Hz * t) / 2\n@"],
     ["sound(hum).fade(k)", "fade sets the volume.", "k = 0..1\nhum(t) = sin(τ * 110Hz * t) / 2\n@"],
-    ["sound(ping) on \"two\"", "In a film, a sound begins at its word or with its sentence, and the time that the function is given counts from then on.", "ping(t) = sin(τ * 440Hz * t) * 0.5^(t / 0.1s)\nfilm {\n  \"One, two, three.\"\n  circle(1)\n  @\n}"],
+    ["sound(ping) on \"two\"", "In a film, a sound begins at its word or with its sentence, and the time that the function is given counts from then on. It goes on until it is over, or until a word, also during later sentences.", "ping(t) = sin(τ * 440Hz * t) * 0.5^(t / 0.1s)\nfilm {\n  \"One, two, three.\"\n  circle(1)\n  @\n}"],
+    ["sound(ping, loud: 1.5, pitch: 2).at(-4, 0)", "With pitch: 2 it is twice as fast and an octave higher. at says from where it is heard, so this one comes from the left.", "ping(t) = sin(τ * 440Hz * t) * 0.5^(t / 0.1s)\nframe(16, 9)\n@"],
+  ]],
+  ["The sound of a film", [
+    ["say \"Gemma\" as \"Jemma\"", "How the narrator says a word. The captions show it as it is written. Below a sentence, the line is about this sentence, and at the top of a film or a scene it is about all of it. Between slashes is the phonetic alphabet, as in say \"Muon\" as \"/ˈmjuːɑn/\".", "film { \"This is Gemma.\" circle(1)\n@ }"],
+    ["say \"1,800\" as \"eighteen hundred\"", "One word can become several. If there are several on the left, there have to be as many on the right, because each word has its time in the film.", "film { \"It has 1,800 rooms.\" square(1)\n@ }"],
+    ["say \"k\" as \"killed\" until 42%", "The word breaks off. With from 42% only the rest of it is said.", "film { \"The process is k\" circle(1)\n@ }"],
+    ["voice(pace: 0.9, mood: \"calm\")", "How a sentence, a scene or a film is spoken, depending on where the line stands. pace and loud are 1 for the usual voice. above: 300Hz and below: 4600Hz leave only the sounds between these two, as on a telephone.", "film { \"Then the wind let go.\" circle(1)\n@ }"],
+    ["ai = voice(\"a friendly computer\")", "Another speaker, who says the sentences with this name in front of them: ai: \"Honey.\"", "@\nfilm\n  \"What do bees make?\"\n    circle(1)\n  ai: \"Honey.\""],
+    ["music(\"a slow piano\", key: \"D minor\", tempo: 72)", "Music for the recording of the film. It goes on until other music begins, also in later scenes. take: 2 is a second recording from the same words, and with bar: 9 it begins at its ninth bar.", "film { @ \"One.\" circle(1) }"],
+    ["music(loud: 0.5) on \"quiet\"", "Without a description, it changes the music that is playing. music(below: 420Hz) leaves only its low notes.", "film { music(\"a slow piano\") \"Now it gets quiet.\" circle(1)\n@ }"],
+    ["sound(\"a door that closes\") on \"door\"", "A sound that is described and not computed. It needs a recording.", "film { \"Somebody is at the door.\" circle(1)\n@ }"],
   ]],
 ];
 export const UNITS_BY_KIND = [
@@ -335,6 +346,7 @@ export const RULES = [
   "A painting shows the square from −1 to 1, and more at the sides if there is room. Shapes drawn over it use the same coordinates.",
   "The function you give to paint or view returns a color, so write rgb(r, g, b) and not (r, g, b).",
   "sound calls your function with a time in seconds, so a frequency needs a unit: sin(τ * 440Hz * t). In a film, the time begins with the sound. The sound follows the dials as they move.",
+  "In a film, a line of say, voice, music or sound has the place that a picture would have: at the top for the whole film, above the first sentence of a scene for the scene, and below a sentence for that sentence. Music and sounds that are described in words are for the recording of the film. A page without a recording leaves them out.",
   "In a frame, sizes are in its units: size(0.5) is text half a unit tall, and pen(0.1) is a line a tenth of a unit wide. A frame of 1080 by 1350 can use the numbers of a design in pixels.",
   "In a film, a word after on or until has to be in the sentence above the picture, or later in the same scene. For the second time that a word is said, write on \"timed … red\": the first red after timed. \"So\" is the next So with a capital letter, if there is one.",
   "To find out when something is said, give a clock a name, like t = 0s.. on \"go\", and compute with t. A range with an end, like 0..1 on \"go\" in 2s, moves once and then stays at its end.",

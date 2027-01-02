@@ -66,7 +66,7 @@ export class Program {
       // Whether it has a painting, which fills the whole picture. The other shaders color a shape.
       painted: shaders.some((s) => !s.skin),
       // Whether the program makes sound.
-      hears: has(/\bR\.sound\b/),
+      hears: has(/\bR\.sound\(\d+, (?!null)/),
       // Whether the program uses the pointer.
       points: points || has(/\bR\.mouse\b/),
       // Whether nothing changes by itself, so that one frame is enough.
