@@ -1,7 +1,7 @@
 // The standard library. Each entry has a signature, a description, and a function that writes the code.
 // The signature is used for checking inputs and in error messages, and the reference is generated from it.
 import {
-  ANGLE, BOOL, CAMERA, COLOR, NUM, SHEER, TEXT, TIME, LENGTH, UNITS,
+  ANGLE, BOOL, CAMERA, COLOR, LETTER, NUM, SHEER, TEXT, TIME, LENGTH, UNITS,
   across, axes, describe, dmul, dpow, list, loosely, mixed, num, pic, rec, umul, unitOf, upow, vecT,
 } from "./types.js";
 import { Fault } from "./lex.js";
@@ -465,7 +465,7 @@ def("label(p: pic, text: any)", "Write text in the middle of a picture.", (C, S,
 }, { eg: 'square(4).label("16")' });
 def("letters(t: any)", "A list of the letters of a text. If the text has a size already, they are pictures, each at its place, to move them one by one.", (C, S, n, { t }) => {
   if (!["text", "pic", "never"].includes(t.t.k)) C.fail(n, `letters needs a text, but this is ${describe(t.t)}.`);
-  return C.val(list(t.t.k === "pic" ? within(t) : TEXT), `R.letters(${C.js(t)})`, t.dyn);
+  return C.val(list(t.t.k === "pic" ? within(t) : LETTER), `R.letters(${C.js(t)})`, t.dyn);
 }, { eg: 'letters("north")[k].at(k, 0) for k in 1..5' });
 def("text(p: pic)", "What a picture of a text says, such as one of its words or letters.", (C, S, n, { p }) => C.val(TEXT, `R.printed(${C.js(p)})`, p.dyn), { eg: 'for x in "footnote".size(1).letters\n  if x.text == "o" then x #red else x' });
 def("capital(t: text)", "The text with a capital letter at its beginning.", (C, S, n, { t }) => C.val(TEXT, `R.capital(${C.js(t)})`, t.dyn), { eg: '"mind the gap".capital' });

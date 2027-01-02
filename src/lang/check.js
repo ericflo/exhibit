@@ -1564,8 +1564,8 @@ export class Compiler {
         head = `for (let ${i} = 0; ${i} < ${a}.length; ${i}++) {`;
         next.lines.push(`const ${x} = ${a}[${i}];`);
         item = this.val(l.t.of, x, l.dyn);
-        // In for i, gap in gaps, the first number is still the same thing when it changes.
-        key = c.nth && l.t.of.k === "num" ? i : `R.keyOf(${x}, ${i})`;
+        // In for i, gap in gaps, the first number is still the same thing when it changes, like a digit in the letters of a text.
+        key = c.nth && (l.t.of.k === "num" || l.t.of.one) ? i : `R.keyOf(${x}, ${i})`;
         // In a replay, the list already comes from the right moment.
         if (l.dyn && !inner.replay) again = { over: c.over, pattern: c.pattern, scope: inner, i, x };
       }

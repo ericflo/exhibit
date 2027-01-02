@@ -932,6 +932,24 @@ test("for i, x in xs: numbers are known by their place, and without it by their 
   assert.ok(a > 55 && a < 85 && b > 55 && b < 75, `both change their height: ${[a, b]}`);
   assert.ok(heights(f("for x in xs", "x")).includes(50), "the bar of 50 is still the same one");
 });
+test("for k, letter in letters(t): a digit that changes is still the same one, so it doesn't come in again", () => {
+  const sizes = (loop, x) => {
+    const f = film(`frame(1080, 1350)
+  turnIn(p, k) = p.scale(max(0.001, k), around: p.center)
+  tiles(t) = letter.font("Archivo Bold", 80).at(${x}, 0) ${loop} in letters(t) by turnIn every 0.05s
+  film
+    pictures by cut until end
+    scene "One"
+      n = 1..9 in 3s
+      "One two three four five six seven eight."
+        tiles("{n as 0}2") until next
+      "Nine ten."
+        circle(3)`);
+    return [1.2, 1.4, 1.6, 1.8, 2].flatMap((t) => seen(f.look(t)).filter((m) => m.m === "text").map((m) => Math.round(m.size)));
+  };
+  assert.deepEqual(new Set(sizes("for k, letter", "100k")), new Set([80]), "known by its place");
+  assert.ok(new Set(sizes("for letter", "0")).size > 1, "known by what it is");
+});
 test("a circle of definitions is reported, also where a function calls itself", () => {
   const { message } = wrong(`f(n) = if n == 1 then [0] else {
     before = f(n - 1)

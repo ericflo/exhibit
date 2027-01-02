@@ -256,8 +256,8 @@ one sentence.
   keeps the picture of the sentence before it and adds to that.
 - If something is in two pictures in a row, it moves from its old place to its new one. That goes for the same
   text with its box, for a shape that is drawn by the same line of the program, for a picture that has a name, also as a
-  part of another one, and for items of a loop with the same `name`. Numbers in a loop are known by their value, or by
-  their place if the loop names it, as in `for i, x in xs`.
+  part of another one, and for items of a loop with the same `name`. Numbers in a loop, and the letters of a text,
+  are known by their value, or by their place if the loop names it, as in `for i, x in xs`.
   What a function draws has a name if its first input is a text, or a record with a `name`. With another name it is
   another thing: after `title("One") by wipe`, `title("Two") by wipe` is wiped in too. Two calls with numbers are told
   apart by them: after `card(1); card(2)`, `card(2)` is still the second card. If none of the numbers is there again, the

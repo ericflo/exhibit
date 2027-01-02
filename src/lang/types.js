@@ -151,6 +151,7 @@ export const NUM = num();
 export const ANGLE = num("", "°:1");
 export const BOOL = { k: "bool" };
 export const TEXT = { k: "text" };
+export const LETTER = { k: "text", one: true }; // one of the letters of a text
 export const COLOR = { k: "color", tint: "" };
 // A color with an opacity. In a shader it has four numbers instead of three.
 export const SHEER = { ...COLOR, sheer: true };
@@ -189,7 +190,7 @@ export function key(t) {
     case "flow":
       return "w" + t.uid + (t.ad ? "∇" : "");
     default:
-      return t.k + (t.tint || "") + (t.lone ? "1" : "");
+      return t.k + (t.tint || "") + (t.lone || t.one ? "1" : "");
   }
 }
 
