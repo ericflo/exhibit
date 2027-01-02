@@ -257,8 +257,9 @@ export function captions(plan, most, rows) {
     for (const x of marked) {
       if (x.fresh) flush();
       // A number that changes counts as three digits.
-      words.push({ ...x, shot: shot.i, w: wording(x, x.parts.map((_, k) => shot.known?.[x.first + k] ?? "000").reduce((all, v, k) => ((all[x.first + k] = v), all), [])) });
-      if (x.cut || /[.?!…]["”’')\]]*$/.test(x.w)) flush(set);
+      const w = wording(x, x.parts.map((_, k) => shot.known?.[x.first + k] ?? "000").reduce((all, v, k) => ((all[x.first + k] = v), all), []));
+      words.push({ ...x, shot: shot.i, w });
+      if (x.cut || /[.?!…]["”’')\]]*$/.test(w)) flush(set);
     }
   }
   flush();

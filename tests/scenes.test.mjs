@@ -426,6 +426,8 @@ test("the lines of a caption", () => {
   assert.deepEqual(lines("This is the new way, and it works well."), ["This is the new way, / and it works well."]);
   // A number stays with what it counts, and the last word before a comma isn't the first one of a line.
   for (const s of ["You wait eighteen minutes / for a bus.", "It won 14 of 16 games / with them.", "from one and a half billion / parameters to 27 billion.", "That is almost / forty percent less waiting.", "Each gap is eight minutes / off the average.", "Divide it by / the average gap, ten.", "With normal rounding, / it said so.", "that people wait in / is 16.4 minutes."]) assert.deepEqual(lines(s.replace(" / ", " "), 30), [s]);
+  // A sentence ends with its period, also if there is a star, a quotation mark or a brace behind that.
+  for (const s of ["It says: *no.*", "It says: *no*.", "It says: “*no.*”", 'It says: {"no.".bold}']) assert.equal(captioned(`film { captions(40, 2); "${s}" circle(1)\n "And then it stops." }`).length, 2, s);
   const f = film('film { "one two\nthree four." circle(1) on "three"; "x".size(1) }'.replace("\n", "\\n"));
   assert.equal(f.p.R.says[0], "one two three four.");
   assert.equal(script(f.p.film)[0].say, "one two three four.");
