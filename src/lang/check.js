@@ -1604,7 +1604,7 @@ export class Compiler {
     // A loop over texts or over lists of pictures is a picture, but in brackets it is a list of them.
     const texts = this.listed === n;
     let of = NEVER;
-    const { lines, dyn } = this.each(n, S, (inner) => {
+    let { lines, dyn } = this.each(n, S, (inner) => {
       // In row { for x in xs { a; b } }, each line of the inner block is an item too. { a; b } for x in xs repeats one item.
       if (texts && n.wide && several(n.body)) {
         const all = this.itemsOf(n.body, inner);
@@ -1626,6 +1626,7 @@ export class Compiler {
       return { keyed: shown, dyn: v.dyn };
     });
     this.k0 = was;
+    if (!S.trace) lines = this.ahead(lines, S);
     // Most of what a picture shows stays the same from one frame to the next, so the pictures of a loop are only made again if
     // something has changed that the loop uses.
     const code = [`const ${r} = [], ${k0} = R.k;`, ...lines, `R.k = ${k0};`],
@@ -1638,6 +1639,22 @@ export class Compiler {
     S.out.lines.push(...code);
     return this.val(list(of), r, dyn);
   }
+  // If a loop measures a picture that is the same for all of its items, like said in letter.at(said.width, 0), it only does so
+  // once, and the loop itself has to run again only if the result has changed. These lines go in front of the loop.
+  ahead(lines, S) {
+    const code = lines.join("\n");
+    if (!code.includes("R.measure(")) return lines;
+    const own = ownNames(code.replace(TEXTS, '""')),
+      known = new Map();
+    return [code.replace(/"(?:[^"\\]|\\.)*"|\bR\.measure\((?:R\.via\(_\w+(?:, (?:"(?:[^"\\]|\\.)*"|[\w$+ ])+)*\)|_\w+), "\w+"\)/g, (all) => {
+      if (all[0] === '"' || namesIn(all.replace(TEXTS, '""')).some((x) => own.has(x))) return all;
+      if (!known.has(all)) {
+        known.set(all, this.tmp());
+        S.out.lines.push(`const ${known.get(all)} = ${all.replace("R.measure", "R.gauge")};`);
+      }
+      return `${known.get(all)}()`;
+    })];
+  }
   // Reduces a comprehension or a list without building it first, on the CPU and in shaders.
   fold(n, S, init, step) {
     if (n.k === "for") {
@@ -1649,7 +1666,7 @@ export class Compiler {
         return v;
       });
       if (none) acc = init(this.val(NEVER, "0"), S);
-      S.out.lines.push(...acc.head, ...lines);
+      S.out.lines.push(...acc.head, ...(S.gl || S.trace ? lines : this.ahead(lines, S)));
       return { ...acc.done(), dyn: dyn };
     }
     return null;
@@ -2056,9 +2073,8 @@ export class Compiler {
   // The values from outside that this code and the functions in it use, or null if its result can change although they stay the
   // same, for example because it looks at the mouse. timed: whether it also changes with the time
   usesOf(lines, self, inputs = []) {
-    const code = lines.join("\n").replace(/"(?:[^"\\]|\\.)*"/g, '""'),
-      names = (s) => s.match(/(?<![\w$]|(?<!\.\.)\.)_\w+/g) ?? [], // with ..._4, but without x._4
-      own = new Set(inputs),
+    const code = lines.join("\n").replace(TEXTS, '""'),
+      own = ownNames(code, inputs),
       uses = new Set();
     let timed = false;
     for (const [, f] of code.matchAll(/\bR\.(\w+)/g)) {
@@ -2066,10 +2082,7 @@ export class Compiler {
       else if (!STEADY.has(f)) return null;
     }
     if (/(?<!\bR)\.(at|list|whole)\(/.test(code)) return null; // a flow
-    for (const [, ...inputs] of code.matchAll(/\(([^()]*)\) =>|(_\w+) =>|function (_\w+\([^()]*)\)/g)) for (const s of inputs) for (const x of names(s ?? "")) own.add(x);
-    for (const [line] of code.matchAll(/\b(?:const|let) [^\n]*/g)) for (const [, x] of line.matchAll(/(?<![\w$.])(_\w+)(?= = )/g)) own.add(x);
-    for (const [, line] of code.matchAll(/\blet ([^=\n]*);/g)) for (const x of names(line)) own.add(x);
-    for (const x of names(code)) {
+    for (const x of namesIn(code)) {
       // An input that is a function stands for one of these. If that was defined inside of another function, it is a new one each
       // time that this one is called, and what it needs has no name here.
       const passed = this.passed.get(x.replace(/(?<=\w)_\d+$/, "")),
@@ -2608,10 +2621,20 @@ const STEADY = new Set(`k site drawBy drawAgain via into back group many still b
   thick glow rimmed dot arrow raised tilt facing ball tube shade shutter seen viewed viewedAt guest font size spaced leading align style pixelated rect circle ring line path polygon curve arc sector box svg poly ramp text cells table boxed wrap words
   lines letters digits split rows column file capital capitals excerpt dressed with fill paint pack image mask clip spot row grid place edged side measure fit atMost listing wrapIn along draw pop land wipe rise grow slide push loose behind
   spring gone eased nth part amid steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random chance noise
-  angle exact noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany
+  angle exact printed gauge noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany
   cut through lineAt morph uttered`.split(/\s+/)),
   // Those that go by the clock of a film and say until when their results stay the same (see stays in run.js)
   TIMED = new Set(["dial", "onward", "later", "phase", "turned", "come", "leave", "itsTurn", "spoken", "since"]);
+// The texts in code, the names in it without these, with ..._4, but without x._4, and those that it defines itself
+const TEXTS = /"(?:[^"\\]|\\.)*"/g;
+const namesIn = (code) => code.match(/(?<![\w$]|(?<!\.\.)\.)_\w+/g) ?? [];
+function ownNames(code, inputs = []) {
+  const own = new Set(inputs);
+  for (const [, ...inputs] of code.matchAll(/\(([^()]*)\) =>|(_\w+) =>|function (_\w+\([^()]*)\)/g)) for (const s of inputs) for (const x of namesIn(s ?? "")) own.add(x);
+  for (const [line] of code.matchAll(/\b(?:const|let) [^\n]*/g)) for (const [, x] of line.matchAll(/(?<![\w$.])(_\w+)(?= = )/g)) own.add(x);
+  for (const [, line] of code.matchAll(/\blet ([^=\n]*);/g)) for (const x of namesIn(line)) own.add(x);
+  return own;
+}
 // Calls that give a picture a style that replaces another one
 const STYLES = /\bR\.(ink|fill|font|size|spaced|leading|align|dashed|pen)\(/;
 // A loop that consists only of claims

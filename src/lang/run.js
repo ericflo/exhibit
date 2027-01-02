@@ -1454,6 +1454,13 @@ export class Runtime {
   measure(pic, what) {
     return measure(pic, what);
   }
+  // A measure that is taken when something asks for it, and only once (see ahead in check.js)
+  gauge(pic, what) {
+    let found;
+    const value = () => ((value.read = ++this.reads), (found ??= measure(pic, what)));
+    value.lazy = true;
+    return value;
+  }
   boundsOf(pic) {
     return bounds(flatten(pic));
   }
@@ -2984,7 +2991,8 @@ const unchanged = (a, b, deep = 6) => {
     for (let i = 0; i < a.length; i++) if (!unchanged(a[i], b[i], deep - 1)) return false;
     return true;
   }
-  if (typeof (a.m ?? b.m) === "string") return false;
+  // A style is made again wherever it is used, and so is what a picture gets by its name. They are the same if the picture is.
+  if (typeof (a.m ?? b.m) === "string" && !(a.m === "style" && b.m === "style")) return false;
   let more = 0;
   for (const k in a) {
     if (!unchanged(a[k], b[k], deep - 1)) return false;

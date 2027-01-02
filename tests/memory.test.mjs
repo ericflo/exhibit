@@ -51,6 +51,47 @@ some(n, c) = { { for k in 1..n { circle(0.1).at(k / 5, 0) } }.ink(c); rect(1, 0.
   assert.equal(made(src, 2.5, 1), 5);
   same(src, TIMES);
 });
+test("a loop that measures something else does so once, and is drawn again only if the result is another one", () => {
+  const src = `film {
+  "One two three four five six seven eight nine ten."
+    t = 0s..
+    bar = rect(1 + floor(t / 2s), 2).at(0, t / 9s)
+    beside(bar)
+}
+beside(p) =
+  for k in 1..20
+    circle(0.1).at(p.width + k / 5, 0)`;
+  assert.equal(made(src, 1.1, 1), 1); // the bar, which goes up
+  assert.equal(made(src, 2.1, 1.9), 21); // it is wider as well
+  same(src, TIMES);
+  const p = compile(src),
+    was = p.R.gauge;
+  let n = 0;
+  p.R.gauge = (...a) => (n++, was.apply(p.R, a));
+  p.R.clock = 0;
+  flatten(p.frame());
+  assert.equal(n, 1);
+  // What belongs to an item is measured for each, and so is what a name inside the loop stands for.
+  same("t = 0..\nfor k in 1..5 { b = circle(k / 9).at(k, t); b; square(0.1).at(b.right) }", TIMES);
+  same("t = 0..\nb = circle(1).at(t, 0)\nfor k in 1..2 { b = square(k).at(0, 3k); square(0.1).at(b.top) }\nb", TIMES);
+  same('t = 0..\nb = circle(1).at(t, 0)\nfor k in 1..3 { for n in 1..3 { square(0.1).at(b.right + (k, n)) }; "width {b.width}".at(k, 3) }', TIMES);
+});
+test("a function is drawn again only if the picture that it is given is another one", () => {
+  const src = (more) => `film {
+  "One two three four five six seven eight nine ten."
+    t = 0s..
+    sun = rect(1, 2)
+    many(sun${more}).at(0, t / 9s)
+}
+many(p) = { circle(0.1); circle(0.2); circle(0.3); p }`;
+  assert.equal(made(src(""), 1.1, 1), 0);
+  assert.equal(made(src(" #red"), 1.1, 1), 0);
+  assert.equal(made(src(".at(t / 1s, 0)"), 1.1, 1), 3);
+  // A style on the name makes it another one.
+  const paint = src(".ink(if t < 2s then #red else #blue)");
+  assert.equal(made(paint, 2.1, 1.9), 3);
+  for (const s of [src(""), src(" #red"), paint]) same(s, TIMES);
+});
 test("what goes by the clock is kept from when it has stopped until it moves again", () => {
   const src = `film {
   "One two three four five six seven eight nine ten."
