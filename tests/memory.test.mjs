@@ -184,6 +184,25 @@ test("a picture keeps its marks in all places where it stands", () => {
   assert.equal(a.length, 110);
   for (const [i, x] of a.entries()) assert.equal(x, b[i]);
 });
+test("a picture keeps its marks in a hundred places, while there are more of them in each frame", () => {
+  for (const [from, to] of [["1", "n"], ["301 - n", "300"]]) {
+    const p = compile(`${FRAME}drop = { circle(0.2); rect(0.1, 0.4) }\nn = 100 + floor(240 * t / 1s)\ndrop.at(k / 30 - 5, 0) for k in ${from}..${to}`),
+      [, , , , a, b] = [0, 1, 2, 3, 4, 5].map((i) => ((p.R.clock = i / 60), flatten(p.frame()).filter((m) => m.m === "circle")));
+    assert.deepEqual([a.length, b.length], [116, 120]);
+    // Marks are stored when they are needed for the second time.
+    assert.ok(b.filter((m) => a.includes(m)).length >= 108);
+  }
+});
+test("a picture in many places is as it would be there, while some of them come, fade, move and go", () => {
+  const drop = "drop = { circle(0.2); rect(0.1, 0.4).at(0, 0.2) #teal }";
+  for (const row of [
+    "drop.at(k / 4 - 5, 0).fade(clamp(t / 1s - k / 10, 0, 1)) for k in 1..40",
+    "drop.at(k / 4 - 5, 0) for k in 1..40 if (k + floor(4 * t / 1s)) mod 7 > 0",
+    "drop.at(k / 4 - 5, if k mod 3 == 0 then t / 9s else 0) for k in 1..40",
+    "drop.at(k / 4 - 5, 0).scale(if k == round(9 * t / 1s) then 2 else 1) for k in 1..40",
+  ])
+    same(`${FRAME}${drop}\n${row}`, TIMES);
+});
 test("a line of a film is drawn again only while something in it moves", () => {
   const src = `film {
   "One two three four five six seven eight nine ten."

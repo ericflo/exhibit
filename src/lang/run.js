@@ -534,7 +534,7 @@ export class Runtime {
     for (const [n, p] of changed) this.papers.set(n, p);
     const again = this.asked && changed.length > 0;
     this.asked = false;
-    this.laid.clear();
+    this.laid = new Map();
     return again;
   }
   mixc = (a, b, k) => {
@@ -2191,37 +2191,31 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
 }
 // The same for a picture that is kept. Its marks may still be there from a frame before.
 function recalled(notes, pic, m, st, out) {
-  if (notes.now !== began) {
-    // What the last frame needed stays, and the newest of the others.
-    const old = notes.length - 4;
-    let n = 0;
-    for (const [i, x] of notes.entries()) if (i >= old || x.used >= notes.now) notes[n++] = x;
-    notes.length = n;
-    notes.now = began;
-    notes.next = 0;
-  }
+  if (notes.now !== began) renew(notes);
+  // If a picture looked different in the last few places that were asked for, such as drops that fade one by one, most of the
+  // next ones aren't even looked for.
+  if (notes.alone > 8 && notes.alone++ % 8) return missed(notes), layOut(pic, m, st, out);
   const from = out.level ?? 0,
-    by = ruling(),
-    looks = (x) => x.from === from && x.by === by && (x.asking ?? asking) === asking && unchanged(x.st.space, st.space) && x.st.fill === st.fill && unchanged(x.st, st);
-  // Each frame asks for the places of a picture in the same order, so the search begins behind the last one that was found. What
-  // moves is most often in another place, so that is compared first.
-  let note = null,
+    by = ruling();
+  let note = sought(notes, notes.last, m, st, from, by) ?? sought(notes, notes.added, m, st, from, by),
     near = null;
-  for (let k = 0; k < notes.length && !note; k++) {
-    const i = (notes.next + k) % notes.length;
-    if (samePlace(notes[i].m, m) && looks(notes[i])) (note = notes[i]), (notes.next = i + 1);
-  }
   if (!note) {
     // Marks that are only in another place go there. They start from the same ones each time, so rounding errors don't add up.
-    near = st.space || st.on ? null : notes.findLast((x) => !x.copy && x.stiff < 3 && looks(x));
-    const way = near && wayTo(near.m, m);
-    note = { from, by, m, st, asking: null, marks: null, stiff: 0, copy: false, turn: 0, used: began };
-    notes.push(note);
-    if (!way || (near.marks && near.stiff > (way[1] ? 0 : way[0] !== 1 ? 1 : 2))) return layOut(pic, m, st, out);
-    near.used = began;
-    if (near.marks) (note.asking = near.asking), (note.stiff = near.stiff), (note.copy = true), (note.marks = carry(near.marks, way));
+    if (!st.space && !st.on) near = sought(notes, notes.last, null, st, from, by) ?? sought(notes, notes.added, null, st, from, by);
+    near = near?.near ?? near;
+    notes.alone = near ? 0 : notes.alone + 1;
+    missed(notes);
+    const way = near && wayTo(near.m, m),
+      goes = way && !(near.marks && near.stiff > (way[1] ? 0 : way[0] !== 1 ? 1 : 2));
+    note = { from, by, m, st, asking: null, marks: null, stiff: 0, near: null, turn: 0, nth: ++asks, stood: false };
+    // A note without marks only says that the picture was drawn before. This one takes its place, because now they are stored.
+    if (goes && !near.marks) notes[notes.indexOf(near)] = note;
+    else notes.push(note);
+    if (!goes) return layOut(pic, m, st, out);
+    if (near.marks) (note.asking = near.asking), (note.stiff = near.stiff), (note.near = near), (note.marks = carry(near.marks, way));
   }
-  note.used = began;
+  if (note.nth < notes.since) (note.nth = ++asks), (note.stood = true);
+  notes.alone = 0;
   if (!note.marks) {
     const marks = [],
       was = [asked, stiff];
@@ -2253,6 +2247,49 @@ function recalled(notes, pic, m, st, out) {
   out.level = marks.level;
   if (marks.lost) out.lost = new Set([...(out.lost || []), ...marks.lost]);
   return out;
+}
+// When a frame asks for a picture for the first time, its notes get the order in which the last frame asked for them, because this
+// one does the same again. A few older ones stay before them. What moves is in a new place in each frame, and none of them comes back.
+function renew(notes) {
+  const all = notes.length;
+  let old = all,
+    n = 0;
+  for (let i = 1; i < all; i++)
+    if (notes[i].nth < notes[i - 1].nth) {
+      notes.sort((a, b) => a.nth - b.nth);
+      break;
+    }
+  while (old && notes[old - 1].nth >= notes.since) old--;
+  for (let i = max(0, old - 4); i < all; i++) if (i >= old || notes[i].stood) notes[n++] = notes[i];
+  notes.length = n;
+  notes.now = began;
+  notes.since = asks + 1;
+  // Those of the last frame come first, and behind them are the new ones. These are needed as well if the picture is drawn twice.
+  notes.last = { start: 0, end: n, next: n - all + old, missed: 0, all: true };
+  notes.added = { start: n, end: Infinity, next: 0, missed: 0, all: false };
+  notes.alone = 0;
+}
+const missed = ({ last, added }) => (last.missed++, added.missed++);
+// Finds the note for this place and style in a part of the notes, or without a place one whose marks can go elsewhere. at has where
+// the last one was found and how many were missed since then. The note is close to that one, or as much further on, or at the
+// beginning if the picture is drawn for the second time. Some pictures are in thousands of places, so all notes are only looked
+// at once in a frame, after eight misses. If a note isn't found, its marks are only made again.
+function sought(notes, at, m, st, from, by) {
+  const n = min(at.end, notes.length) - at.start;
+  for (let turn = 0; turn < (n > 8 ? 3 : 1); turn++) {
+    const next = turn < 2 ? at.next + turn * at.missed : 0,
+      all = turn === 2 && m && at.all && at.missed === 8;
+    if (all) at.all = false;
+    for (let k = all ? n : min(n, 8), off = 0; k > 0; k--, off = off < 0 ? -off : -off - 1) {
+      const i = at.start + ((next + off + n) % n),
+        x = notes[i];
+      if ((m ? samePlace(x.m, m) : x.stiff < 3) && x.from === from && x.by === by && (x.asking ?? asking) === asking && unchanged(x.st.space, st.space) && x.st.fill === st.fill && unchanged(x.st, st)) {
+        if (m) (at.next = i - at.start + 1), (at.missed = 0);
+        return x;
+      }
+    }
+  }
+  return null;
 }
 const samePlace = (a, b) => a === b || (a[4] === b[4] && a[5] === b[5] && a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3]);
 // The way from one place to another as a transformation, or null if something is stretched, mirrored or turned by 180° on it
@@ -2336,6 +2373,7 @@ const layouts = new WeakMap(),
 let storing = 0, // how many pictures are being stored
   turn = 0, // a number that goes up with each frame, and with each of two pictures that turn into each other
   began = 0, // what it was when the frame began
+  asks = 0, // how often a note was needed
   before = [], // what it was for the first of these two, [from, to], while the second one is drawn
   asking = false, // whether they are drawn now,
   asked = false, // and whether a mark had something to say that only matters then

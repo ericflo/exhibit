@@ -347,14 +347,13 @@ export class Program {
   }
   frame() {
     const { R } = this;
-    R.checks.clear();
-    for (const [id, c] of R.firm) R.checks.set(id, c);
+    R.checks = new Map(R.firm);
     R.frameNo++;
     nextTurn();
-    R.titles.clear();
+    R.titles = new Map();
     R.cast = null;
     if (this.film) this.roll();
-    R.quoted.clear();
+    R.quoted = new Map();
     R.late = false;
     if (R.awaits != null && R.awaits !== R.arrived()) (R.awaits = null), this.build();
     const was = R.setting();
