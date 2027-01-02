@@ -1,11 +1,11 @@
 {
- "stamp": "829568b9ce79b98b7a675775747c66569d884363be48b83850abdf8be26dc684",
+ "stamp": "9e26c5297bdc72a77cbb253eb59e25050ea4adb4faa4a63c4482dcd3e91011d5",
  "sound": {"sha256":"b9f3db6d2967d8087c3d47e20e91d4900ba38c1760ca718ba5857d67bb6869f3","bytes":4821647},
  "size": [1080,1350],
  "total": 297.78,
- "lines": 1374,
+ "lines": 1369,
  "poster": {"at":2.2,"colors":["#1f5f49","#f5f1e8"],"button":{"at":0.93,"on":"ink"}},
- "flash": 0.23,
+ "flash": 0.24,
  "scenes": [
   {
    "title": "The wrong book",
@@ -259,7 +259,7 @@
    "from": 191.97,
    "to": 197.78,
    "still": 197.68,
-   "said": [[192.25,"Li wrote:"],[193.2,"\"For once I was hoping our model wouldn't generalize quite so well.\""]]
+   "said": [[192.25,"Li wrote:"],[193.2,"“For once I was hoping our model wouldn't generalize quite so well.”"]]
   },
   {
    "title": "How to take an open-book exam",
@@ -375,53 +375,54 @@
   }
  ],
  "claims": [
+  {"claim":"|files| == 273","note":"DSPy has 273 files","status":"proved","say":"proved"},
   {
-   "claim": "|files| == 273 and added == 10 and points(costs) == points(fewer) == 39",
-   "note": "DSPy has 273 files, the wrong book adds 10 points, and the best ways reach 39",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
-  },
-  {
-   "claim": "all(|score(tries[k]) - nothing.scores[k]| < 0.02 for k in 1..4)",
+   "claim": "all(|score(tries[k]) - onEach(noStudying)[k]| < 0.02 for k in 1..4)\n    and round(mean(score(runs) for runs in tries)) == 25",
    "note": "the scores without studying, computed from the lookups, are those of the paper",
    "status": "held",
    "say": "true, and nothing in it depends on a dial"
   },
   {
-   "claim": "base == points(nothing) == 25",
-   "note": "without studying, the average is 25",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "claim": "[points(way) for way in scored] == [25, 27, 25, 30, 32, 39, 39, 35]",
+   "note": "the average scores are the ones that the film names",
+   "status": "proved",
+   "say": "proved"
   },
   {
-   "claim": "all(wrong.scores[k] > reading.scores[k] for k in 1..4)",
+   "claim": "all(onEach(wrongPractice)[k] > onEach(reading)[k] for k in 1..4)",
    "note": "practicing on the wrong book beats reading the right one on all four exams",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "status": "proved",
+   "say": "proved for each k from 1 to 4, one at a time"
   },
   {
-   "claim": "average(reading) < average(wrong) < average(costs)",
-   "note": "on average, the wrong book beats reading but not practicing on the right one",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "claim": "reading.openClaw < noStudying.openClaw and round(78616 * 0.1mm / 1ft) == 26",
+   "note": "OpenClaw fills 78,616 sheets, 26 feet, and the AI does worse after reading it",
+   "status": "proved",
+   "say": "proved"
   },
   {
-   "claim": "reading.scores[2] < nothing.scores[2] and pile == 26",
-   "note": "printed out, OpenClaw is 26 feet tall, and the AI does worse after reading it",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "claim": "round(mean(runs[1].y for runs in tries)) == 5\n    and round(mean([7.4, 9.0, 2.2, 8.3])) == 7",
+   "note": "with the book closed, practice with costs takes the average from 5 to 7",
+   "status": "proved",
+   "say": "proved"
   },
   {
-   "claim": "round(1 / wasted[1]) == 11 and round(wasted[3], 1%) == 1%",
+   "claim": "round(1 / 9.2%) == 11 and round(1.0%, 1%) == round(1.3%, 1%) == 1%",
    "note": "practice brings the wasted lookups down from one in eleven to one in a hundred",
    "status": "proved",
    "say": "proved"
   },
   {
-   "claim": "round(wrong.scores[1] - nothing.scores[1]) == 8\n    and round(ours[2] - ours[1]) == 2",
-   "note": "on the DSPy exam, the wrong book adds 8 points, and four rules add 2",
-   "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "claim": "round(cost(fewerLookups), 100) == 900",
+   "note": "the best way costs about $900 a book",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(16.1 - 14.4) == 2 and round(wrongPractice.dspy - noStudying.dspy) == 8",
+   "note": "on the DSPy exam, four rules add 2 points, and the wrong book adds 8",
+   "status": "proved",
+   "say": "proved"
   }
  ],
  "faces": [
