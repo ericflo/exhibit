@@ -193,6 +193,25 @@ test("a film keeps to the times of the recording next to it", () => {
   assert.deepEqual(start(), alone);
   rmSync(join(dir, "voice.json"));
 });
+test("the sound of a film is as long as the film, and its score is for whoever records it", () => {
+  const film = file("sound.exhibit", `film
+  say "Gemma" as "Jemma"
+  "Hello Gemma, this takes longer than six seconds to say, because the sentence goes on and on and on and on."
+    circle(1)
+    music("a slow piano", tempo: 72)
+    sound(t => hiss(t, 600Hz, 300Hz) / 2) on "on … on"`),
+    { seconds } = JSON.parse(run(["check", film, "--json"]).stdout).film;
+  assert.ok(seconds > 7);
+  const wav = JSON.parse(run(["draw", film, "sound.wav", "--json"]).stdout);
+  assert.ok(Math.abs(wav.seconds - seconds) < 0.01, `${wav.seconds} of ${seconds}`);
+  assert.ok(wav.reaches > 0.3);
+  assert.equal(run(["score", film, "score.json"]).status, 0);
+  const score = JSON.parse(readFileSync(join(dir, "score.json"), "utf8"));
+  assert.equal(score.film, "sound");
+  assert.deepEqual([score.lines.length, score.lines[0].say, score.music.length, score.effects.length], [1, { 1: { text: "Jemma," } }, 1, 1]);
+  assert.match(run(["score", file("one.exhibit", "circle(1)")]).out, /Only a film has a score/);
+  assert.match(run(["draw", file("quiet.exhibit", 'film { music("a piano") "One." circle(1) }'), "quiet.wav"]).out, /need recordings/);
+});
 test("the note of a claim is under the picture", () => {
   const svg = (keep) => (run(["draw", file("vow.exhibit", `w = 1..4\nsquare(w)\nkeep ${keep}, "as wide as it is high"`), "v.svg"]), readFileSync(join(dir, "v.svg"), "utf8"));
   assert.match(svg("square(w).width == w"), />✓ <[\s\S]*>As wide as it is high<[\s\S]*>for every w</);

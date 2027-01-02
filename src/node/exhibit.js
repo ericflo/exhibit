@@ -310,10 +310,10 @@ const commands = {
       writeFileSync(o.out, kind === "svg" ? String(canvas) : png(width, height, canvas.bytes()));
       print(o, { ok: true, file: o.out, width, height, troubles: troubles.map(plain) }, `Drew ${o.out}, ${width} by ${height}.${grumble(troubles)}${kind === "svg" ? "" : boxes()}`);
     } else if (kind === "wav") {
-      if (!program.hears) throw new Fault("This program has no sound.", null, "Add some with sound(t => sin(τ * 440Hz * t)).");
-      const long = o.for ?? 6,
-        from = at[0];
+      if (!program.hears) throw new Fault("This program has no sound of its own.", null, program.film ? "Its voice and the sounds that it describes need recordings. To list them: exhibit score film.exhibit" : "Add some with sound(t => sin(τ * 440Hz * t)).");
+      const from = at[0];
       picture(program, { ...look, at: from, dry: true });
+      const long = o.for ?? (program.film ? program.film.plan.total - from : 6);
       const { ears, peak, loud } = listen(program, long, from);
       writeFileSync(o.out, wav(ears));
       const reach = +peak.toFixed(3);
