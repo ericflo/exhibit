@@ -249,7 +249,9 @@ test("resting the pointer on the code of a film explains it, and passing by does
 test("the program beside a film follows the narrator", { skip }, async () => {
   const p = await open("/films/upstream/");
   await p.waitForSelector(".movie.ready");
-  // Names of colors are underlined with the program's own color.
+  // Measure only after the film and the font used for the lines are ready.
+  await p.waitForFunction(() => window.exhibit.stage.program?.film && !window.exhibit.stage.waits);
+  await p.evaluate(() => document.fonts.ready);
   const line = () => p.evaluate(() => {
     const { cinema, code } = window.exhibit,
       { shots } = cinema.plan,
@@ -285,7 +287,19 @@ test("the program beside a film follows the narrator", { skip }, async () => {
   await go(says.findIndex((s) => s.startsWith("and a plain model with one")), 0.1);
   const lit = await until(() => p.evaluate(() => window.lit), (rows) => rows.length >= 2);
   assert.deepEqual(new Set(lit), new Set(["trained = [plain, ...labs]", "designs(trained, height: 560)"]));
-  assert.ok((await p.evaluate(() => [...document.querySelectorAll(".port .h.t")].map((e) => [e.textContent, getComputedStyle(e).textDecorationColor]))).some(([name, c]) => name === "#blue" && c === "rgb(40, 97, 203)"));
+  // Only the lines near the window have colors. Seek to a line that uses #blue
+  // before checking that it is underlined with the program's own color.
+  const blue = says.findIndex((s) => s.startsWith("and found that a few lines of code"));
+  assert.ok(blue >= 0);
+  await go(blue, 0.2);
+  const underlined = () => p.evaluate(() => {
+    const port = document.querySelector(".port").getBoundingClientRect();
+    return [...document.querySelectorAll(".port .h.t")].some((e) => {
+      const r = e.getBoundingClientRect();
+      return e.textContent === "#blue" && r.top >= port.top && r.bottom <= port.bottom && getComputedStyle(e).textDecorationColor === "rgb(40, 97, 203)";
+    });
+  });
+  assert.ok(await until(underlined, Boolean));
   silence(p);
   await done(p);
 });
