@@ -91,7 +91,7 @@ export const reels = () => `
 <section class="room reels" data-wall="night" data-room="film">
   <header>
     <h2>Films</h2>
-    <p>These explainers are ${shortest} to 5 minutes long, and each one is a program that runs in your browser. The code scrolls along while a film plays. If you pause it and point at something in the picture, the page marks the lines that draw it. <a href="/films/">All films</a></p>
+    <p>These explainers are ${shortest} to 5 minutes long. They are programs that run in your browser, and the code scrolls along while a film plays. If you pause it and point at something in the picture, the page marks the lines that draw it. <a href="/films/">All films</a></p>
   </header>
   <ul tabindex="0" aria-label="Films">
     ${films.map((f) => poster(f, "h3") + "</li>").join("\n    ")}
@@ -101,7 +101,7 @@ export const gallery = () => `
 <section class="room films" data-wall="night">
   <header>
     <h1>Films</h1>
-    <p>These explainers are ${shortest} to 5 minutes long. Each one is a program in Exhibit. The page of a film shows its code, and you can change the code in the <a href="/play/">playground</a>, the editor on this site.</p>
+    <p>These explainers are ${shortest} to 5 minutes long. They are programs in Exhibit. The page of a film shows its code, which you can change in the <a href="/play/">playground</a>, the editor on this site.</p>
   </header>
   <ul>
     ${films.map((f) => `${poster(f)}<p>${esc(f.line)}</p></li>`).join("\n    ")}

@@ -75,7 +75,7 @@ ${reels()}
     ${piece("sunflower", { alt: "1,200 dots arranged like the seeds of a sunflower", cls: "big" })}
     <div class="aside">
       <h3>Sunflower seeds are 137.5° apart</h3>
-      <p>Each seed forms about 137.5° around from the one before it. This is the golden angle (137.508°), at which the seeds pack evenly however many there are. At 137.6° the head already breaks up into spiral arms with gaps between them.</p>
+      <p>A new seed forms about 137.5° around from the last one. This is the golden angle (137.508°), at which the seeds pack evenly however many there are. At 137.6° the head already breaks up into spiral arms with gaps between them.</p>
     </div>
   </div>
 </section>
@@ -95,10 +95,10 @@ ${reels()}
   <p class="more"><a href="/learn/">Lesson: why doesn’t the Moon fall down?</a></p>
 </section>
 <section class="hall" data-room="'">
-  ${hang("pond", "Ripples", "This is the wave equation, in which each point of the surface is pulled toward the average height of the points around it. Your pointer shakes the water. If you move it, the waves bunch up ahead of it (the Doppler effect).", { cls: "bleed", wall: "night", alt: "Ripples spreading over dark water" })}
-  ${hang("traffic", "Phantom traffic jams", "22 drivers on a 230-meter ring road want to go 30 km/h and keep a safe distance, but they take a second to react, and one of them starts a meter out of place. The line behind each car shows its last minute, winding inward. The kinks are jams. They travel backward around the ring. If you set <code>late</code> to <code>0.3s</code>, none form. The number of cars, the length of the road and the 30 km/h are from an experiment in Japan, published in 2008, in which real drivers produced jams like these.", { cls: "side", wall: "yellow", wind: "Rewind", alt: "Cars on a ring road. Behind each one a line winds inward, and where there was a jam the lines have a kink" })}
+  ${hang("pond", "Ripples", "This is the wave equation, in which a point of the surface is pulled toward the average height of the points around it. Your pointer shakes the water. If you move it, the waves bunch up ahead of it (the Doppler effect).", { cls: "bleed", wall: "night", alt: "Ripples spreading over dark water" })}
+  ${hang("traffic", "Phantom traffic jams", "22 drivers on a 230-meter ring road want to go 30 km/h and keep a safe distance, but they take a second to react, and one of them starts a meter out of place. The line behind a car shows its last minute, winding inward. The kinks are jams. They travel backward around the ring. If you set <code>late</code> to <code>0.3s</code>, none form. The number of cars, the length of the road and the 30 km/h are from an experiment in Japan, published in 2008, in which real drivers produced jams like these.", { cls: "side", wall: "yellow", wind: "Rewind", alt: "Cars on a ring road. Behind each one a line winds inward, and where there was a jam the lines have a kink" })}
   ${hang("stars", "Three stars in a figure eight", "Three equal masses can chase each other around this curve, held together by their own gravity. Cristopher Moore found the orbit in 1993. The line that begins with <code>keep</code> checks that their total momentum doesn’t change.", { cls: "side flip", wall: "night", alt: "Three stars chasing each other around a figure eight" })}
-  ${hang("weather", "The butterfly effect", "Edward Lorenz’s model of convection in the air, from 1963, run 1,500 times from starting points a millionth apart. Each run has its own color. While the runs stay together their colors add up to white, and after about eight seconds they separate.", { cls: "bleed", wall: "night", alt: "1,500 colored trails sweeping out a butterfly shape" })}
+  ${hang("weather", "The butterfly effect", "Edward Lorenz’s model of convection in the air, from 1963, run 1,500 times from starting points a millionth apart. The runs have different colors, which add up to white while they stay together. After about eight seconds they separate.", { cls: "bleed", wall: "night", alt: "1,500 colored trails sweeping out a butterfly shape" })}
   ${hang("spots", "Stripes and spots", "Two chemicals spread and react, and one of them feeds on the other. The one that feeds is removed a little faster on the right than on the left. That is enough to break the stripes up into spots. Alan Turing suggested in 1952 that animals get their markings this way.", { cls: "side flip", wall: "sand", alt: "Dark stripes on the left that break up into spots toward the right" })}
   ${hang("sky", "Why the sky is blue", "Air scatters blue light much more than red. When you look away from the sun you see scattered light, so the sky is blue. When the sun is low, its own light crosses a lot more air and loses most of its blue on the way, so it looks orange or red. Drag <code>24°..0°</code> to move the sun.", { cls: "bleed high", wall: "night", alt: "The sun going down in a clear sky" })}
 </section>
@@ -108,18 +108,18 @@ ${reels()}
   <header>
     <h2><b>∇</b> is the <br>gradient</h2>
   </header>
-  <p class="told"><code>∇land(p)</code> gives the direction in which <code>land</code> rises fastest at the point <code>p</code>, and how steep it is there. Exhibit finds it by automatic differentiation, which is exact up to rounding and can be done for every pixel. The gradient shows which way the ground faces, so the program can calculate how much sun each hillside gets.</p>
+  <p class="told"><code>∇land(p)</code> gives the direction in which <code>land</code> rises fastest at the point <code>p</code>, and how steep it is there. Exhibit finds it by automatic differentiation, which is exact up to rounding and can be done for every pixel. The gradient shows which way the ground faces, so the program can calculate how much sun a hillside gets.</p>
 </section>
 <section class="hall" data-room="∇">
-  ${hang("throws", "Aiming by gradient descent", "Twelve balls start out badly aimed at your pointer. <code>∇miss(w)</code> says which changes to a throw and its timing make the miss larger or smaller, taking the whole flight and the bounce into account. The program uses it to correct each throw a little at a time. If you move the pointer, the throws are corrected for its new position.", { cls: "court", wall: "green", attrs: 'data-pad="0.05" data-scale="0.6"', alt: "Twelve bouncing throws bending until they all land on one point" })}
-  ${hang("mercury", "Liquid mercury", "The surface is where <code>shape</code> is zero. The reflection is calculated from <code>∇shape</code>, the direction that the surface faces at each point. The five drops merge when they come close because <code>shape</code> is a sum with one term for each drop.", { cls: "bleed", wall: "night", attrs: 'data-lean="0.15"', alt: "Drops of liquid metal merging and parting above a desert, which they reflect" })}
+  ${hang("throws", "Aiming by gradient descent", "Twelve balls start out badly aimed at your pointer. <code>∇miss(w)</code> says which changes to a throw and its timing make the miss larger or smaller, taking the whole flight and the bounce into account. The program uses it to correct the throws a little at a time. If you move the pointer, they are corrected for its new position.", { cls: "court", wall: "green", attrs: 'data-pad="0.05" data-scale="0.6"', alt: "Twelve bouncing throws bending until they all land on one point" })}
+  ${hang("mercury", "Liquid mercury", "The surface is where <code>shape</code> is zero. The reflection is calculated from <code>∇shape</code>, the direction that the surface faces at a point. The five drops merge when they come close because <code>shape</code> is a sum with one term for each drop.", { cls: "bleed", wall: "night", attrs: 'data-lean="0.15"', alt: "Drops of liquid metal merging and parting above a desert, which they reflect" })}
   ${hang("learn", "Training a neural network", "32 neurons learn to tell two spirals apart by gradient descent on <code>loss</code>. The background is the network’s current answer for each point.", { cls: "side", wall: "white", alt: "A blue and coral map wrapping itself around two spirals of dots" })}
 </section>
 
 <section class="room tables" id="tables" data-wall="lilac" data-room="table">
   <header>
     <h2>Tables and files</h2>
-    <p><code>table</code> reads a table that is typed into the program, or a CSV file next to it. Each row becomes a record with the names of the columns, so a loop can draw the rows. A column can have a unit, as in <code>distance (ly)</code>.</p>
+    <p><code>table</code> reads a table that is typed into the program, or a CSV file next to it. A row becomes a record with the names of the columns, so a loop can draw the rows. A column can have a unit, as in <code>distance (ly)</code>.</p>
   </header>
   ${hang("kepler", "Kepler’s third law", "The square of a planet’s year is the cube of its distance from the Sun, if both are multiples of the Earth’s. The last line claims this for the planets in the table, to within 1%. If you drag one of the numbers, it says for which planet the claim is now false.", { cls: "side wide", alt: "Mercury, Venus, Earth and Mars on their way around the Sun" })}
 </section>
@@ -165,7 +165,7 @@ ${reels()}
 </section>
 <section class="room tunes" data-wall="orange" data-room="♪">
   <div class="pair on">
-    ${hang("sound/rising", "Shepard tone", "Nine notes an octave apart rise together. Each one fades out near the top while a new one fades in at the bottom, so the pitch seems to rise forever. Roger Shepard described the illusion in 1964, and Jean-Claude Risset made this gliding version of it.", { cls: "half", alt: "White dots climbing a spiral, largest halfway up" }).replace("</figcaption>", '<button class="hearit" data-hear>Play sound</button></figcaption>')}
+    ${hang("sound/rising", "Shepard tone", "Nine notes an octave apart rise together. One fades out near the top while a new one fades in at the bottom, so the pitch seems to rise forever. Roger Shepard described the illusion in 1964, and Jean-Claude Risset made this gliding version of it.", { cls: "half", alt: "White dots climbing a spiral, largest halfway up" }).replace("</figcaption>", '<button class="hearit" data-hear>Play sound</button></figcaption>')}
     ${hang("sound/wave", "Square wave", "This is a sine wave with its odd harmonics added one at a time, up to the 25th. The sound goes from a hum to a buzz. You can drag <code>1..25</code> while it plays.", { cls: "half", alt: "A smooth wave turning square as harmonics are added" }).replace("</figcaption>", '<button class="hearit" data-hear>Play sound</button></figcaption>')}
   </div>
 </section>

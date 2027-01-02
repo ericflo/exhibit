@@ -18,6 +18,22 @@ The recordings are too large for this repository. `node tools/sound.mjs` gets th
 `node src/node/exhibit.js draw films/upstream/film.exhibit upstream.png --at 30` draws a moment of a film, at the times of its
 recording, and with an output file such as `upstream.mp4` it draws all of it, without the voice.
 
+## Before the program
+
+A film starts with a sentence that the viewer should believe at the end and doesn't at the start. "Programs that see" is a
+subject. "An AI can write a vision program for a single video" can be doubted, so a film can show it. The script follows from
+that sentence:
+
+- It is said in the first half minute, and the film starts from what people already think about the subject.
+- Scenes are joined by "but" or "so". If two of them could trade places, the script is still a list of facts.
+- Somebody does something and it goes wrong. One example that fails and is repaired holds people longer than four that are
+  described.
+- Every, each, all, always, never and nothing make a sentence vague. Most of them can be replaced by the case on the screen
+  or by a number: "It picked 11 of the 50 frames."
+- For each scene, write down what somebody learns from it with the sound off.
+
+Then ask a person who knows nothing about it, after twenty seconds and again at the end, what the film wants to tell them.
+
 ## How the films are written
 
 On the site, the program scrolls along beside the film. These rules keep it readable there:

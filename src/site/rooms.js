@@ -14,7 +14,7 @@ export const agents = () => {
 <section class="room agents" data-wall="lilac" data-room="llms.txt">
   <header>
     <h2>For AI agents</h2>
-    <p>Language models haven’t been trained on Exhibit, so the whole reference is in one ${llms} KB text file, <a href="/llms.txt">llms.txt</a>, which is short enough to paste into a conversation. The compiler also runs from the command line. With both, an agent can write a program, check it, and draw it to an image to see how it came out.</p>
+    <p>Language models haven’t been trained on Exhibit, so the reference is a text file of ${llms} KB, <a href="/llms.txt">llms.txt</a>, short enough to paste into a conversation. The compiler also runs from the command line. With both, an agent can write a program, check it, and draw it to an image to see how it came out.</p>
   </header>
   <div class="bout">
     <div class="tty" tabindex="0" role="region" aria-label="A session at the command line">${steps
@@ -53,7 +53,7 @@ export const shop = () => `
   <header><h2>Download</h2><p>Exhibit is free and open source under the MIT license, with the code <a href="${REPO}">on GitHub</a>. The files below don’t send anything over the network.</p></header>
   <ul>
     <li><h3>For a web page</h3><p>Put a program in your HTML and this script draws it, in the colors of your page. Readers can drag the picture and edit the code.</p>${copied(esc(snippet))}<p class="tag"><a href="/exhibit.js" download>exhibit.js</a> ${zipped("exhibit.js")} KB gzipped</p></li>
-    <li><h3>For an agent</h3><p>The whole reference as plain text. This prompt is enough to get started.</p>${copied("Read /llms.txt, then write an Exhibit program that explains how a lock works.", true)}<p class="tag"><a href="/llms.txt">llms.txt</a> ${sizes().llms} KB</p></li>
+    <li><h3>For an agent</h3><p>The reference as plain text. This prompt is enough to get started.</p>${copied("Read /llms.txt, then write an Exhibit program that explains how a lock works.", true)}<p class="tag"><a href="/llms.txt">llms.txt</a> ${sizes().llms} KB</p></li>
     <li><h3>For the command line</h3><p>Checks programs, proves claims, and draws images and videos. It’s a single file for Node 20 or later. Videos also need ffmpeg.</p>${copied("node exhibit.mjs draw jump.exhibit jump.mp4")}<p class="tag"><a href="/exhibit.mjs" download>exhibit.mjs</a> ${Math.round(readFileSync("dist/exhibit.mjs").length / 1024)} KB</p></li>
   </ul>
   <p class="state">This is version 0.1, from December 2026, and the syntax may still change. Programs that compute every pixel need WebGL 2. The tests run in Chromium, and the site has also been tried in Firefox and in WebKit, which Safari is built on. DESIGN.md lists <a href="${REPO}/blob/main/DESIGN.md#not-supported-yet">what isn’t supported yet</a>.</p>

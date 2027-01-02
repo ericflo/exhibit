@@ -128,8 +128,8 @@ Videos and GIFs need ffmpeg. Without arguments the tool lists all of its command
 
 ### With an AI agent
 
-Give the agent [llms.txt](https://exhibitlang.com/llms.txt), which is the whole reference in one text
-file, and `exhibit.mjs`, which it can use to check programs and look at the pictures.
+Give the agent [llms.txt](https://exhibitlang.com/llms.txt), the reference as one text file, and
+`exhibit.mjs`, which it can use to check programs and look at the pictures.
 [This page](https://exhibitlang.com/agents/) shows three programs that Claude Opus 5.6 wrote with only
 those two files, and the problems it ran into.
 
