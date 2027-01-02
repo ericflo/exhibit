@@ -69,5 +69,24 @@ On the site, the program scrolls along beside the film. These rules keep it read
   `table("lies.csv")` or `file("maze.txt")`. The comments at the top of a table say what its numbers are and where they
   come from.
 
+## Open bugs and slow things
+
+What a new film should do without for now:
+
+- `svg()` draws each curve as 16 straight pieces, which shows in large curves. `curve` has no such limit.
+- When a name changes between two sentences without a time, the old picture turns into the new one for 0.7 seconds. If a
+  value starts to move in that time, lines that are drawn with `.draw(k)` get bent. Let it start later, or write `by cut`
+  behind the change.
+- An angle such as `speed * time / r` spins wildly while `r` grows.
+- `by push` keeps its shutter open for 0.25 seconds, so a detailed picture smears. `sea-level` has a change of scene of its
+  own for that, `along`.
+- `clip()` with a line as its shape is very slow without a graphics chip.
+
+What makes a film slow:
+
+- A picture that doesn't depend on the time, drawn inside of a function that takes the time or a range. It is computed again
+  for every frame. With a name of its own, outside of the function, it is kept.
+- Thousands of thin shapes that move, above all in space.
+
 The list of films is in `src/site/films.js`, with the sources of each one. Pages of papers that appear in a film belong to
 their authors.
