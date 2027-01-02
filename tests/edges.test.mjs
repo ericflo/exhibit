@@ -75,6 +75,19 @@ function red(src) {
   soft.free(to);
   return r;
 }
+test("a fill is computed at double resolution if it has edges", () => {
+  const fine = (fill) => {
+    const p = compile(`t = 0..\n${fill}\nrect(4, 4).fill(f)`);
+    return new Painting(p, p.shaders.length - 1, soft).fine;
+  };
+  assert.equal(fine("f(p) = mix(#navy, #coral, p.y)"), false);
+  assert.equal(fine("f(p) = if p.y > 0 then #navy else #coral"), true);
+  assert.equal(fine("f(p) = { h = sin(p.x); k = 2 * h; mix(#navy, #coral, if k < p.y then 0 else p.x) }"), true);
+  // A condition that only depends on the time is the same for all points.
+  assert.equal(fine("f(p) = mix(#navy, if t > 1 then #coral else #gold, p.y)"), false);
+  assert.equal(fine("f(p) = mix(#navy, if t > 1 then { k = p.x²; mix(#coral, #navy, k) } else #gold, p.y)"), false);
+  assert.equal(fine("f(p) = #coral * sum(sin(k * p.x) for k in 1..round(t))"), false);
+});
 test("a range in a pixel has the same numbers as anywhere else", () => {
   const T = [
     ["sum(k for k in 10..1 by -1) / 110", 0.5],

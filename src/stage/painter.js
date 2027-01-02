@@ -192,13 +192,30 @@ export function note(who, ms) {
   m.avg = m.n < 3 ? ms : m.avg + (ms - m.avg) * 0.25;
 }
 
-// What the code says about the cost of a painting. A loop is expensive and can produce detail smaller than a
-// pixel. A painting with an "if" has hard edges, which look jagged unless each pixel is sampled more than
-// once.
+// What the code says about the cost of a painting. A loop is expensive and can produce detail smaller than a pixel. A painting with an
+// "if" that depends on the place has hard edges, which look jagged unless each pixel is sampled more than once.
 function detail(shader) {
   const code = shader.lines.join("\n"),
     heavy = /for \(int \w+ = 0; \w+ < \d+/.test(code);
-  return { heavy, loops: /\bfor \(/.test(code), fine: /\+\+\) \{\n(?:.*\n)*?continue;/.test(code) || (!heavy && /\bif \(|\?/.test(code)) };
+  return { heavy, loops: /\bfor \(/.test(code), fine: /\+\+\) \{\n(?:.*\n)*?continue;/.test(code) || (!heavy && edged(code.split("\n"))) };
+}
+// Whether a condition in this code depends on the place. Inputs (u0) and numbers (L[7]) are the same everywhere, and so are the values
+// (_1a) that are computed only from those.
+function edged(lines) {
+  const varied = new Set(),
+    varies = (code) => code.match(/(?<![\w.])[A-Za-z_]\w*\b(?!\s*\()/g)?.some((x) => (x[0] === "_" ? varied.has(x) : !/^(u[A-Z\d]\w*|L|gone|true|false)$/.test(x)));
+  for (let n = -1; n < varied.size; ) {
+    n = varied.size;
+    for (const line of lines)
+      for (const [, name, value] of line.matchAll(/(_\w+)(?:\.\w+|\[[^\]]*\])*\s*[-+*/]?=(?!=)([^;]*)/g)) if (varies(value)) varied.add(name);
+  }
+  // In (a < b ? c : d), the condition is what comes before the question mark, from the parenthesis on.
+  const before = (line, i) => {
+    let from = i;
+    for (let open = 0; open < 1 && from--; ) open += line[from] === "(" ? 1 : line[from] === ")" ? -1 : 0;
+    return line.slice(from + 1, i);
+  };
+  return lines.some((line) => (/\bif \(/.test(line) && varies(line)) || [...line.matchAll(/\?/g)].some(({ index }) => varies(before(line, index))));
 }
 
 // A paint or view on one stage, with its shaders and its fields.

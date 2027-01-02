@@ -97,6 +97,8 @@ What makes a film slow:
 - A picture that doesn't depend on the time, drawn inside of a function that takes the time or a range. It is computed again
   for every frame. With a name of its own, outside of the function, it is kept.
 - Thousands of thin shapes that move, above all in space.
+- A large fill with an edge somewhere in it, such as `if p.x > 0 then a else b`. All of it is computed with four points per
+  pixel, so that the edge is smooth. If the part with the edge is a shape of its own, the rest needs one.
 
 The list of films is in `src/site/films.js`, with the sources of each one. Pages of papers that appear in a film belong to
 their authors.
