@@ -21,6 +21,12 @@ const q = JSON.stringify;
 
 // Thrown when a pixel needs a value that doesn’t exist where its shader is started. See apart.
 class Beyond extends Error {}
+// The type of an input without the names of the colors in it, because a function is compiled only once for all colors
+const anyColor = (t) => {
+  if (t.k === "color") return t.tint ? { ...t, tint: "" } : t;
+  if (t.k === "list") return { ...t, of: anyColor(t.of) };
+  return t.k === "rec" ? { ...t, f: Object.fromEntries(Object.entries(t.f).map(([name, x]) => [name, anyColor(x)])) } : t;
+};
 // Whether a block shows more than one thing
 const several = (n) => n?.k === "block" && n.shown.length > 1;
 // An "if" that shows several lines, which are things of their own in a row: if wide { a; b } else { c }
@@ -1982,6 +1988,7 @@ export class Compiler {
     }
   }
   instantiate(def, types, n, trace) {
+    types = types.map(anyColor);
     const k = types.map(key).join("|") + (trace ? (this.whole === n ? "!~" : "!") : "");
     let inst = def.inst.get(k);
     if (inst) {
@@ -1998,7 +2005,7 @@ export class Compiler {
       this.hearDials(inst.dials);
       return inst;
     }
-    if (def.inst.size > 60) this.fail(n, `${def.name} calls itself with a new kind of input every time, so the type of its result can’t be worked out.`);
+    if ([...def.inst.values()].filter((x) => x.busy).length > 60) this.fail(n, `${def.name} calls itself with a new kind of input every time, so the type of its result can’t be worked out.`);
     inst = { name: this.tmp(), local: !(def.scope.root || def.scope.wide), ret: NEVER, busy: true, uses: new Map(), used: [], signed: [], dyn: false, moving: false, dials: new Set(), on: new Set(), riders: new Set(), drafts: [], rounds: 0 };
     def.inst.set(k, inst);
     this.made.set(inst.name, inst);

@@ -190,7 +190,7 @@ export function key(t) {
     case "flow":
       return "w" + t.uid + (t.ad ? "∇" : "");
     default:
-      return t.k + (t.tint || "") + (t.lone || t.one ? "1" : "");
+      return t.k + (t.tint || "") + (t.sheer ? "~" : "") + (t.lone || t.one ? "1" : "");
   }
 }
 

@@ -591,6 +591,13 @@ test("a color can have an opacity", () => {
   assert.match(wrong("flow (c: #red.fade(0.5)) { c' = #blue / 1s }").message, /an opacity can’t flow/);
   assert.match(wrong("a = circle(1)\nrect(4, 4).fill(p => a.fade(p.x))").message, /fade can’t be used here/);
 });
+test("a function is compiled once for all colors, and once more for colors with an opacity", () => {
+  const hex = (i) => "#" + (0x100000 + 7919 * i).toString(16),
+    calls = Array.from({ length: 70 }, (_, i) => `f((warm: ${hex(i)}, cold: ${hex(i + 99)})).at(${i}, 0)`);
+  assert.equal(marks(`f(c) = circle(5).ink(c.warm)\n${calls.join("\n")}`).length, 70);
+  assert.equal(says('f(c) = c.opacity\n"{f(mix(#red, #blue, 0.5))} {f(#red.fade(0.5))} {f(#red)}"'), "1 0.5 1");
+  assert.match(wrong("f(x, n) = if n > 0 then f([x], n - 1) else 1\nf(1, 3)").message, /with a new kind of input every time/);
+});
 test("functions that call each other get their types from the cases that end", () => {
   const all = {
     "3": 'add(n) = (old: if n > 1 then total(n - 1) else 0, new: n)\ntotal(n) = add(n).old + add(n).new\n"{add(3).old}"',
