@@ -416,15 +416,14 @@ masthead = ends(emblem.scale(0.25), "arXiv 2612.34081".mono(30).fade(0.6))
 gap(tall) = rect(1, tall).fade(0).at(left)
 -- The course of the film, with a mark where each scene begins
 voyage = group.at(0, -885)
-  now = 0s..
-  x(t) = 940 * t / 300s - 470
+  x(share) = 940 * share - 470
   line((-470, 0), (470, 0)).pen(3).dashed(10, 9).fade(0.25)
-  line((-470, 0), (x(now), 0)).pen(5) #green
-  for t in [28.9s, 50.2s, 65.7s, 85.8s, 108.7s, 138.3s, 154s, 182.7s, 219.1s,
-    236.5s, 258.9s, 276.2s, 289s]
-    circle(7).at(x(t), 0) #paper
-    circle(7).outline(2.5).at(x(t), 0).ink(if t < now then green else #gray)
-  circle(10).at(x(now), 0) #green
+  line((-470, 0), (x(progress), 0)).pen(5) #green
+  for start in scenes.start if start > 0
+    circle(7).at(x(start), 0) #paper
+    circle(7).outline(2.5).at(x(start), 0)
+      .ink(if start < progress then green else #gray)
+  circle(10).at(x(progress), 0) #green
 
 -- A clear bar goes down over the picture, and behind it is the next one.
 sweep(old, new, k) =
