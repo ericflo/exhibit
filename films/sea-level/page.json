@@ -1,0 +1,280 @@
+{
+ "stamp": "6c6638de8897e44b6fa3e82b745b41156e2291b5b96106e785bde16bee511f50",
+ "sound": {"sha256":"0a914d08504f569a2339ee659cb535c02334f20f12817d13c0ace5c1b2f81007","bytes":6505107},
+ "size": [1080,1350],
+ "total": 259.82,
+ "lines": 1329,
+ "poster": {"at":258.6,"colors":["#f3e6d0","#0c2530"],"button":{"at":0.92,"on":"paper"}},
+ "flash": 0,
+ "scenes": [
+  {
+   "title": "Downhill",
+   "from": 0,
+   "to": 76.23,
+   "still": 51.4,
+   "said": [
+    [0.12,"The Pacific Ocean isn't level."],
+    [
+     3.18,
+     "The water around Indonesia usually stands about half a meter higher than the water off Ecuador, so if you sail from one to the other, you're sailing downhill."
+    ],
+    [11.78,"Left alone, the water would run down that slope until it was level."],
+    [
+     15.94,
+     "But the trade winds blow along the equator from east to west, nearly all year round, and they push the water over to Indonesia and hold it there."
+    ],
+    [23.94,"What they push is the top layer of the ocean, which the sun has warmed."],
+    [28.74,"In the west, this warm layer is almost 200 meters thick."],
+    [
+     32.89,
+     "It floats on the cold water like an iceberg, but because warm water is only slightly lighter than cold water, only half a meter of it sticks out."
+    ],
+    [41.54,"At the other end, off South America, there's only a thin layer of it left."],
+    [46.23,"Then, in March 2026, the wind let go."],
+    [
+     51.74,
+     "It does that every few years, and this time, storms in the west even turned it around for a few weeks."
+    ],
+    [57.73,"That sent the warm water back across the ocean in one long wave."],
+    [
+     62.07,
+     "If you'd been out there in a boat, you wouldn't have noticed it, because the wave was thousands of kilometers long and only about 15 centimeters high."
+    ],
+    [70.52,"But the warm layer got thicker wherever it passed, and in May, it reached South America."]
+   ]
+  },
+  {
+   "title": "Off Peru",
+   "from": 76.23,
+   "to": 111.1,
+   "still": 110.4,
+   "said": [
+    [
+     76.34,
+     "The sea off Peru is usually cold, because the warm layer there is so thin that water from the deep comes up to the surface."
+    ],
+    [83.69,"That water is full of nutrients, which is why there are so many fish there."],
+    [88.23,"Now the warm layer was four times as thick, and it lay on top of the cold water like a lid."],
+    [
+     93.76,
+     "The fish stayed down where it was cold, too deep for the nets, and the boats went back to the harbor."
+    ],
+    [
+     100.79,
+     "People who fish there have known this for centuries, and because the water was often warmest around Christmas, they named it after the Christ child, El Niño."
+    ]
+   ]
+  },
+  {
+   "title": "Wind and water",
+   "from": 111.1,
+   "to": 154.36,
+   "still": 127.2,
+   "said": [
+    [
+     111.23,
+     "It could have ended there if the wind had picked up again, but the wind depends on the water, too."
+    ],
+    [
+     116.54,
+     "Over the warm water in the west, the air rises, and air from the cooler east blows in to take its place, and that's what keeps the trade winds going."
+    ],
+    [125.22,"Now the east was almost as warm as the west, so the wind got weaker."],
+    [
+     129.34,
+     "That let more of the warm water come across, which made the wind weaker still, and it went on like that all summer."
+    ],
+    [135.81,"By the end of September, the trade winds had almost died, and the Pacific was level."],
+    [142.2,"But it kept going."],
+    [
+     145.38,
+     "In October, the wind was blowing the other way over much of the ocean, and by November, the water in the east stood 12 centimeters higher than in the west."
+    ]
+   ]
+  },
+  {
+   "title": "Every November",
+   "from": 154.36,
+   "to": 166.79,
+   "still": 166,
+   "said": [
+    [
+     154.49,
+     "To see how rare that is, we looked at every November since 1980, and it has only happened once before, in 1997."
+    ],
+    [162.65,"An El Niño this strong is called a super El Niño."]
+   ]
+  },
+  {
+   "title": "Rain",
+   "from": 166.79,
+   "to": 179.68,
+   "still": 179.2,
+   "said": [
+    [166.9,"It changes the weather on both sides of the ocean."],
+    [169.91,"The air that rises over warm water is full of moisture, which comes down again as heavy rain."],
+    [175.69,"So when the warm water moved east, the rain went with it."]
+   ]
+  },
+  {
+   "title": "Fire",
+   "from": 179.68,
+   "to": 187.47,
+   "still": 183.6,
+   "said": [
+    [179.81,"That left Indonesia in a drought."],
+    [182.4,"By December, wildfires had burned an area almost as big as Taiwan."]
+   ]
+  },
+  {
+   "title": "Hunger",
+   "from": 187.47,
+   "to": 196.57,
+   "still": 195.6,
+   "said": [
+    [
+     187.61,
+     "Droughts like this ruin harvests, and the UN estimates that around the world, this El Niño could leave 49 million more people without enough to eat."
+    ]
+   ]
+  },
+  {
+   "title": "Flood",
+   "from": 196.57,
+   "to": 205.62,
+   "still": 203.2,
+   "said": [
+    [196.75,"And it has been raining in places where it hardly ever does."],
+    [200.22,"The dry coast of Peru and Ecuador has had deadly floods."]
+   ]
+  },
+  {
+   "title": "The desert",
+   "from": 205.62,
+   "to": 216.66,
+   "still": 216,
+   "said": [
+    [
+     205.72,
+     "But in the Atacama Desert in Chile, one of the driest places on Earth, the rain woke up seeds that had been lying in the ground, and the desert was covered in flowers."
+    ]
+   ]
+  },
+  {
+   "title": "Heat",
+   "from": 216.66,
+   "to": 224.68,
+   "still": 221,
+   "said": [
+    [216.77,"All that warm water also heats the air."],
+    [
+     219.45,
+     "It used to be in a deep pile at one end of the ocean, and now it's spread out over the surface."
+    ]
+   ]
+  },
+  {
+   "title": "2027",
+   "from": 224.68,
+   "to": 231.67,
+   "still": 231,
+   "said": [
+    [
+     224.79,
+     "That comes on top of the warming from greenhouse gases, so 2027 will very likely be the hottest year ever measured."
+    ]
+   ]
+  },
+  {
+   "title": "Downhill again",
+   "from": 231.67,
+   "to": 258.62,
+   "still": 258.6,
+   "said": [
+    [
+     231.76,
+     "But the warm water is giving off its heat and draining away to the north and south, so cold water will come up in the east again."
+    ],
+    [
+     239.04,
+     "Then the two sides will be different enough to get the wind going, and forecasters expect that by early summer."
+    ],
+    [
+     244.96,
+     "It'll push the warm water over to Indonesia, and off Peru, the fish will come back up with the cold water."
+    ],
+    [250.72,"And then the Pacific won't be level anymore, which is how it's supposed to be."]
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "depths[usual][4] == 184 and depths[usual][15] == 25",
+   "note": "almost 200 meters thick, and a thin layer at the other end",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|western(heights[inSeptember]) - eastern(heights[inSeptember])| < 3",
+   "note": "the Pacific was level",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "heights[7][10] - heights[inMarch][10] == 15",
+   "note": "about 15 centimeters high",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(depthInMay / usualDepth) == 4",
+   "note": "four times as thick",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(burnedLand / taiwanLand, 1%) == 97%",
+   "note": "almost as big as Taiwan",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "rain[1].usual > 6.5 and rain[1].now < 6.5 and rain[7].usual < 6.5 and\n  rain[7].now > 6.5",
+   "note": "the rain went with it",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(mean(novembers.where(november => november.year >= 1991 and\n  november.year <= 2020).higher), 10) == 50",
+   "note": "about half a meter higher",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|novembers.where(november => november.higher < 0)| == 2",
+   "note": "has only happened once before",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "novembers[47].higher == -12 and novembers[18].higher < 0",
+   "note": "12 centimeters, and 1997",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "max(warming.warmer) == warming[178].warmer",
+   "note": "the hottest year ever measured",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(111.3 * (wave.until - wave.from), 100) == 9000",
+   "note": "thousands of kilometers long",
+   "status": "proved",
+   "say": "proved"
+  }
+ ],
+ "faces": ["hanken-grotesk-600","hanken-grotesk-700"],
+ "needs": []
+}

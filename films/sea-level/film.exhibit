@@ -1,0 +1,1329 @@
+-- Sea Level: how the super El Niño of 2026 works
+--
+-- The Pacific is cut open along the equator, with Indonesia on the left and
+-- Ecuador on the right. Everything warm is orange. Words and numbers are cut into
+-- what they are about. In the warm layer, each letter is as tall as the water is
+-- deep at its place.
+--
+-- Measured: how high the sea stands, how deep its warm layer reaches and how it
+-- slopes in every November (NOAA, GODAS), the rain over it (NOAA, CAMS_OPI), and
+-- how warm each year was (Met Office). The sources of the other numbers stand
+-- next to them. Drawn freely: the boats, the lines of the wind, the fish, the
+-- fire, the bowls, the town, the desert, and what comes after November 2026.
+
+frame(1080, 1350)
+font("Hanken Grotesk SemiBold", 42)
+
+film
+  pictures until end
+  paper(cream, night)
+  subtitles
+
+  scene "Downhill"
+    t = 0..
+    now = usual
+    tilted = 0
+    near = 0
+    warmed = 0
+    piled = 0
+    title = 1
+    level = 0
+    thick = 0
+    thin = 0
+    march = 0
+    april = 0
+    may = 0
+    above = 0
+    swelling = 0
+    blowing = 0
+    rows = 3
+    gone = 0
+    storm = 0
+    turned = 0
+    boat = -330
+    course = 1
+    sea = pacific(now, t, tilted, piled, mix(540, 450, near))
+    old = pacific(inMarch, t)
+    coldWater
+    inColdWater("SEA LEVEL", sea, title)
+    inColdWater("LEVEL", sea, level)
+    warmth(sea, warmed)
+    standingOut(sea, above)
+    swell(sea, old, swelling)
+    written("184m", sea, thick, -450, 70) #deep
+    written("25m", sea, thin, 262, 450, 7, 9, 20) #deep
+    written("MARCH", sea, march) #deep
+    written("APRIL", sea, april) #deep
+    written("MAY", sea, may) #deep
+    sky(sea)
+    tradeWinds(sea, blowing, rows, gone) #deep
+    westerlies(sea, turned, -90).fade(storm) #deep
+    stormCloud.at(-560 * (1 - storm), 260 * (1 - storm)) #night
+    sailing(sea, boat, course)
+    coasts(near)
+    big("the super El Niño of 2026", 54).at(0, 596) until "Indonesia" by fade
+
+    "The Pacific Ocean isn't level."
+      tilted = 1 on "isn't" in 1.6s
+    "The water around Indonesia usually stands about half a meter higher than the
+      water off Ecuador, so if you sail from one to the other, you're sailing
+      downhill."
+      title = 0 on "around" - 0.3s in 1s
+      near = 1 on "around" in 1s
+      halfAMeter(sea) by wipe(left) on "half" until "sail" by fade
+      boat = 300 on "one" in 3.2s
+    "Left alone, the water would run down that slope until it was level."
+      tilted = 0 on "run" in 1.6s
+      level = 1 on "level" - 0.2s in 0.8s
+    "But the trade winds blow along the equator from east to west, nearly all year
+      round, and they push the water over to Indonesia and hold it there."
+      blowing = 0.. on "trade"
+      big("trade winds", 84).at(0, 584) by rise on "trade" until "push" by fade
+      course = -1 on "blow" in 0.4s
+      boat = -60 on "along" in 5s
+      tilted = 1 on "push" in 1.6s
+      level = 0 on "over" in 1s
+    "What they push is the top layer of the ocean, which the sun has warmed."
+      rows = 2 on "What" in 1s
+      sun.at(250, 460) by slide(top) on "top" until next by slide(top)
+      warmed = 1 on "sun" in 1.4s
+    "In the west, this warm layer is almost 200 meters thick."
+      piled = 1 on "west" in 1.6s
+      thick = 1 on "almost" in 0.9s
+    "It floats on the cold water like an iceberg, but because warm water is only
+      slightly lighter than cold water, only half a meter of it sticks out."
+      thick = 0 on "like" in 0.6s
+      iceberg by wipe on "iceberg" until next by fade
+      above = 1 on "only" in 0.6s
+      big("half a\nmeter", 84).at(left: -416, top: 322) by fade on "half"
+        until next by fade
+    "At the other end, off South America, there's only a thin layer of it left."
+      above = 0 on "At" in 0.6s
+      thick = 1 on "other" in 0.9s
+      thin = 1 on "only" in 0.7s
+    "Then, in March 2026, the wind let go."
+      thick = 0 on "Then" + 0.15s in 0.45s
+      thin = 0 on "Then" + 0.15s in 0.45s
+      now = inMarch on "March" in 0.8s
+      march = 1 on "March" in 0.9s
+      big("2026", 120).at(150, 568) by rise on "2026" until "storms" by fade
+      gone = 0.. on "let"
+      boat = 70 on "go" in 6s
+    pause 1.6s
+    "It does that every few years, and this time, storms in the west even turned
+      it around for a few weeks."
+      storm = 1 on "storms" in 1.1s
+      turned = 0.. on "turned" - 0.5s
+      course = 1 on "turned" in 0.4s
+    "That sent the warm water back across the ocean in one long wave."
+      march = 0 on "sent" in 0.9s
+      swelling = 1 on "sent" in 1s
+      now = atItsHighest on "sent" in 8.4s
+      storm = 0 on "ocean" in 1.4s
+    "If you'd been out there in a boat, you wouldn't have noticed it, because the
+      wave was thousands of kilometers long and only about 15 centimeters high."
+      boat = 0 on "If" in 2.4s
+      april = 1 on "boat" in 0.9s
+      waveLength by wipe on "thousands" until next by fade
+      waveHeight(sea, old) by fade on "15" until next by fade
+    "But the warm layer got thicker wherever it passed, and in May, it reached
+      South America."
+      april = 0 on "warm" in 0.9s
+      now = inMay on "thicker" in 3.4s
+      swelling = 0 on "May" in 0.8s
+      may = 1 on "May" - 0.2s in 0.8s
+      big("2026", 120).at(0, 568) by rise on "May"
+      may = 0 on "America" + 0.7s in 0.5s
+    pause 0.5s
+
+  scene "Off Peru" by cut
+    t = 76.2..
+    near = smooth(0..1 in 1.4s)
+    depth = depthInMay
+    narrow = 0
+    wide = 0
+    up = 0
+    many = 0
+    down = 0
+    net = 0
+    boat = -800
+    away = 0
+    named = 0
+    lid = offPeru(depth, t, near, mix(450, 540, away))
+    coldWater
+    currents(up, t) #rising
+    warmth(lid)
+    written("{usualDepth}m", lid, narrow, 76, 450, 10, 13, 26) #deep
+    written("{depthInMay}m", lid, wide, -110, 450, 13, 16, 56) #deep
+    written("EL NIÑO", lid, named, -533, 533, 14, 17, 60) #deep
+    school(many, down, t) #cream
+    sky(lid)
+    nightOver(lid, mix(450, -560, away)) #night
+    sailing(lid, fromFar(0, near))
+    big("2026", 120).at(fromFar(0, near), 568) if near < 0.35
+    netAt(boat, net) #cream
+    trawler.spin(1.1° * sin(1.2t)).at(boat, 201 + 3 * sin(1.1t)) #night
+    farCoast(near)
+    coastOfPeru(near, away)
+
+    "The sea off Peru is usually cold, because the warm layer there is so thin
+      that water from the deep comes up to the surface."
+      depth = usualDepth on "usually" in 1.2s
+      boat = -310 on "usually" in 5.5s
+      narrow = 1 on "thin" - 0.3s in 0.9s
+      up = 1 on "water" in 1.6s
+    "That water is full of nutrients, which is why there are so many fish there."
+      many = 1 on "full" in 2.4s
+      net = 250 on "why" in 1.2s
+    "Now the warm layer was four times as thick, and it lay on top of the cold
+      water like a lid."
+      narrow = 0 on "warm" in 0.7s
+      depth = depthInMay on "four" in 1.8s
+      up = 0 on "four" in 1.6s
+      down = 1 on "four" in 1.8s
+      wide = 1 on "thick" + 0.3s in 0.9s
+    "The fish stayed down where it was cold, too deep for the nets, and the boats
+      went back to the harbor."
+      net = 0 on "boats" in 0.9s
+      boat = 720 on "went" in 2.6s
+    "People who fish there have known this for centuries, and because the water
+      was often warmest around Christmas, they named it after the Christ child, El
+      Niño."
+      wide = 0 on "People" in 0.8s
+      away = 1 on "People" in 2s
+      reedBoat.spin(2° * sin(1.1t))
+        .at(-760..242 in 6s, 226 + 3 * sin(1.3t)) #cream on "known"
+      star.at(-250, 470) #cream by pop on "Christmas" in 0.8s
+      named = 1 on "El" - 0.5s in 1.3s
+    pause 2s
+
+  scene "Wind and water" by cut
+    t = 111.07..
+    near = smooth(1..0 in 1.5s)
+    now = inMay
+    may = 0
+    july = 0
+    august = 0
+    september = 0
+    level = 0
+    october = 0
+    november = 0
+    rows = 1
+    strong = 1
+    once = 0
+    west = 0
+    east = 0
+    inTheEast = 22
+    turned = 0
+    boat = -700
+    sea = fromPeru(lowered(pacific(now, t), 110), near)
+    coldWater
+    warmth(sea)
+    christmasBelow(sea, near, t)
+    written("30°C", sea, west, -450, 60) #deep
+    between(sea, 92, 72 * smooth(east, 0, 0.5)) #deep if east > 0
+    written("{round(inTheEast)}°C", sea, east, 124, 450, 8, 10, 24) #deep
+    written("MAY", sea, may) #deep
+    written("JULY", sea, july) #deep
+    written("AUGUST", sea, august) #deep
+    written("SEPTEMBER", sea, september) #deep
+    written("SEA LEVEL", sea, level) #deep
+    written("OCTOBER", sea, october) #deep
+    written("NOVEMBER", sea, november) #deep
+    sky(sea)
+    tradeWinds(sea, 20 + t, rows) #deep
+    christmasAbove(sea, near, t)
+    loop(sea, t, strong, once) #deep
+    westerlies(sea, turned, 120, 112) #deep
+    sailing(sea, boat)
+    coast(-495 - 110 * near, "Indonesia", 90°)
+    coast(495 + 110 * near, "Ecuador", -90°)
+
+    "It could have ended there if the wind had picked up again, but the wind
+      depends on the water, too."
+      may = 1 on "wind" + 0.2s in 0.8s
+      big("2026", 120).at(0, 568) by fade on "ended" until next by fade
+    "Over the warm water in the west, the air rises, and air from the cooler east
+      blows in to take its place, and that's what keeps the trade winds going."
+      may = 0 on "Over" in 0.6s
+      rows = 0 on "Over" in 0.6s
+      now = usual on "Over" in 1.4s
+      west = 1 on "warm" in 0.9s
+      big("usually", 84).at(6, 436) by fade on "west" until "Now" - 0.5s by fade
+      once = 1 on "air" in 4s
+      east = 1 on "cooler" in 0.8s
+    "Now the east was almost as warm as the west, so the wind got weaker."
+      now = inJune on "Now" in 1.6s
+      inTheEast = 27 on "Now" in 1.6s
+      big("June 2026", 84).at(6, 462) by fade on "Now" until "That" by fade
+      strong = 0.62 on "weaker" in 1s
+    "That let more of the warm water come across, which made the wind weaker
+      still, and it went on like that all summer."
+      west = 0 on "let" in 0.5s
+      east = 0 on "let" in 0.5s
+      big("2026", 120).at(6, 462) by fade on "more" until "level" by fade
+      july = 1 on "more" in 0.7s
+      now = inJuly on "more" in 2s
+      strong = 0.42 on "weaker" in 1s
+      july = 0 on "still" in 0.5s
+      august = 1 on "went" in 0.8s
+      now = inAugust on "went" in 2s
+      strong = 0.28 on "summer" in 1s
+    "By the end of September, the trade winds had almost died, and the Pacific was
+      level."
+      august = 0 on "By" - 0.3s in 0.5s
+      september = 1 on "end" in 0.9s
+      now = inSeptember on "end" in 2s
+      strong = 0 on "died" in 1s
+      boat = -70 on "died" in 3.6s
+      september = 0 on "and" in 0.5s
+      level = 1 on "Pacific" in 1s
+    pause 1.4s
+    "But it kept going."
+      level = 0 on "kept" in 0.7s
+      now = inOctober on "kept" in 2.4s
+    "In October, the wind was blowing the other way over much of the ocean, and by
+      November, the water in the east stood 12 centimeters higher than in the
+      west."
+      october = 1 on "October" in 0.9s
+      turned = 0.. on "wind" - 0.5s
+      october = 0 on "and" in 0.5s
+      november = 1 on "November" in 0.9s
+      now = inNovember on "November" in 2s
+      boat = -250 on "November" in 3s
+      higherInTheEast(sea) by wipe on "12"
+
+  scene "Every November" by intoItsTile
+    t = 154.37..
+    upTo = 0
+    second = 0
+    others = 1
+    grown = 0
+    open = 0
+    tiles(upTo, second, others)
+    superElNino(grown, open, t)
+    ground(-470) #night
+
+    "To see how rare that is, we looked at every November since 1980, and it has
+      only happened once before, in 1997."
+      upTo = 47 on "every" in 3.4s
+      second = 1 on "once" in 0.7s
+    pause 0.5s
+    "An El Niño this strong is called a super El Niño."
+      others = 0 on "El" in 0.8s
+      grown = 1 on "this" in 1.2s
+      open = 1 on "called" in 1.3s
+    pause 0.8s
+
+  scene "Rain" by intoOneOcean
+    t = 166.8..
+    moved = 0
+    lift = 0
+    grown = 0
+    falling = 0
+    sea = lowered(onTheWay(pacific(usual, t), pacific(inNovember, t), moved), 170)
+    clouds = cloudOf(traveling(moved), t, grown)
+    coldWater
+    warmth(sea)
+    sky(sea)
+    updraft(sea, lift, 1 - falling, t) #deep
+    showers(clouds, sea, falling, t) #deep
+    cloud(clouds) #night
+    rect(1200, 100).at(0, ceiling + 50) #night
+    coasts
+
+    "It changes the weather on both sides of the ocean."
+      inTheWater("November 2025") by fade on "both" + 0.1s until "east" by fade
+    "The air that rises over warm water is full of moisture, which comes down
+      again as heavy rain."
+      lift = 1 on "air" in 1.6s
+      grown = 1 on "air" in 4s
+      falling = 1 on "comes" in 1.4s
+    "So when the warm water moved east, the rain went with it."
+      moved = 1 on "moved" in 2s
+      inTheWater("November 2026") by fade on "east"
+    pause 0.6s
+
+  scene "Fire" by ontoTheLand
+    t = 0..
+    dry = 0
+    burning = 0
+    risen = 0
+    inFront = 0
+    shrunk = 0
+    sun.scale(mix(1, 1.5, dry)).at(162, 452)
+    fire(mix(shore - 80, 850, risen), burning, t) #heat
+    bushes #night
+    palms(dry) #night
+    lake(dry, t)
+    fire(mix(-560, 850, inFront), min(1, 4 * inFront), t) #heat
+    taiwan(shrunk) if shrunk > 0
+    ground(-470) #night
+
+    "That left Indonesia in a drought."
+      dry = 1 on "in" in 1.6s
+    "By December, wildfires had burned an area almost as big as Taiwan."
+      burning = 1 on "wildfires" - 0.3s in 1s
+      risen = 1 on "wildfires" + 0.1s in 1s
+      inFront = 1 on "wildfires" + 0.5s in 1s
+      shrunk = 1 on "burned" in 1.2s
+      burnedName by fade on "almost" + 0.2s
+      taiwanName by fade on "almost" + 0.2s
+    pause 0.5s
+
+  scene "Hunger" by outOfTheIsland
+    full = 1
+    all = 0
+    lost = 0
+    paper(heat, night)
+    bowls(1, all, full, lost)
+    ground(-470) #night
+
+    "Droughts like this ruin harvests, and the UN estimates that around the world,
+      this El Niño could leave 49 million more people without enough to eat."
+      full = 0 on "ruin" + 0.1s in 1.3s
+      all = 1 on "around" in 2.4s
+      big("49 million", 118).at(0, -362) by rise on "49"
+      lost = 1 on "without" in 1.2s
+
+  scene "Flood" by intoTheTown
+    t = 0..
+    high = -720
+    paper(clay, night)
+    rainfall(60, t) #deep
+    town(1)
+    ground(-470) #night
+    flood(high, t) #deep
+
+    "And it has been raining in places where it hardly ever does."
+    "The dry coast of Peru and Ecuador has had deadly floods."
+      high = -30 on "deadly" - 1s in 3s
+
+  scene "The desert" by along(1)
+    t = 0..
+    drops = 0
+    wet = 0
+    open = 0
+    rainfall(drops, t) #deep
+    sun.scale(1.26).at(mix(-330, -120, 0..1 in 8s), 460)
+      until "rain" by slide(top)
+    dunes #heat
+    furrows #cream
+    soaked(wet) #night if wet > 0
+    meadow(open, t)
+    ground(-470) #night
+
+    "But in the Atacama Desert in Chile, one of the driest places on Earth, the
+      rain woke up seeds that had been lying in the ground, and the desert was
+      covered in flowers."
+      drops = 60 on "rain" in 0.5s
+      wet = 1 on "rain" in 1.6s
+      drops = 0 on "ground" in 0.8s
+      open = 1 on "lying" in 3.4s
+      sun.scale(1.26).at(-250, 460) by slide(top) on "covered"
+    pause 1s
+
+  scene "Heat" by along(-1)
+    t = 0..
+    spread = 1
+    open = 0
+    inTheAir = 0
+    sea = onTheWay(pacific(usual, t), pacific(inNovember, t), spread)
+    coldWater
+    warmth(sea, 1, mix(#heat, #pale, smooth(inTheAir, 0.5, 1)))
+    written("HEAT", sea, open) #deep
+    sky(sea, hotAir(inTheAir))
+    coasts
+
+    "All that warm water also heats the air."
+      inTheAir = 0.5 on "heats" in 1.2s
+      open = 1 on "heats" in 0.9s
+    "It used to be in a deep pile at one end of the ocean, and now it's spread out
+      over the surface."
+      spread = 0 on "used" in 1.4s
+      inTheAir = 0 on "used" in 1.4s
+      spread = 1 on "now" in 1.6s
+      inTheAir = 1 on "now" in 2s
+
+  scene "2027" by sinking
+    until = 0
+    open = 0
+    paper(heat, night)
+    mountain(until) #night
+    written("2027", yearBand, open, -532, 556, 20, 22, 60) #heat
+    ground(-420) #night
+    yearLabels
+
+    "That comes on top of the warming from greenhouse gases, so 2027 will very
+      likely be the hottest year ever measured."
+      until = 0.994 on "warming" - 0.3s in 2.6s
+      open = 1 on "2027" - 0.3s in 1s
+      until = 1 on "2027" in 2.8s
+      big("forecast", 60).at(right: 452, top: 616) by rise on "likely"
+
+  scene "Downhill again" by intoTheWater
+    t = 0..
+    near = 1
+    drained = 0
+    back = 0
+    up = 0
+    fish = 0
+    blowing = 0
+    summer = 0
+    level = 0
+    boat = -640
+    shore = mix(540, 450, near)
+    sea = onTheWay(drainedSea(drained, t, shore),
+      pacific(usual, t, 1, 1, shore), back)
+    coldWater
+    upwelling(up, t).fade(near) #rising
+    shoal(sea, fish, smooth(near, 0.4, 1), t) #cream
+    warmth(sea)
+    written("SUMMER", sea, summer) #deep
+    written("SEA LEVEL", sea, level, -shore + 4, shore - 4) #deep
+    sky(sea)
+    tradeWinds(sea, blowing, 2, 0, 50).fade(near) #deep
+    sailing(sea, boat)
+    coasts(near)
+
+    "But the warm water is giving off its heat and draining away to the north and
+      south, so cold water will come up in the east again."
+      drained = 1 on "draining" in 3s
+      up = 1 on "cold" in 1.6s
+    "Then the two sides will be different enough to get the wind going, and
+      forecasters expect that by early summer."
+      blowing = 0.. on "wind"
+      summer = 1 on "early" in 0.9s
+      big("2027", 120).at(0, 568) by rise on "early" until "Indonesia" by fade
+    "It'll push the warm water over to Indonesia, and off Peru, the fish will come
+      back up with the cold water."
+      summer = 0 on "Indonesia" in 0.8s
+      back = 1 on "push" in 2.4s
+      fish = 1 on "fish" in 2.4s
+    "And then the Pacific won't be level anymore, which is how it's supposed to
+      be."
+      near = 0 on "Pacific" in 1.4s
+      level = 1 on "level" - 0.3s in 1.2s
+      sun.at(330, 480) by slide(top) on "anymore"
+      boat = 60 on "how" in 4s
+    pause 4s
+
+-- ---------- the look ----------
+
+-- Everything warm is orange: the water, the sun, the fire and the air
+night = #0C2530    -- land, boats, and words in the sky
+deep = #17414C     -- cold water
+heat = #F2683C     -- warm water
+cream = #F3E6D0    -- the sky, and words on dark water
+pale = #F8B08C     -- air that gets warm, and water that stands out
+rising = #2F6C78   -- the currents in the cold water
+clay = #E8C9A6     -- the houses of the town and the sky over them
+bloom = #E2559B    -- the flowers of the Atacama, and nothing else
+
+big(t, h) = t.font("Hanken Grotesk Bold", h).leading(1)
+subtitles = captions(30, 2).font("Hanken Grotesk SemiBold", 50).leading(1.16)
+  .at(0, -568) #cream
+
+-- From one height to another
+span(x, low, high) =
+  line((x, low), (x, high)).pen(6)
+  line((x - 15, low), (x + 15, low)).pen(6)
+  line((x - 15, high), (x + 15, high)).pen(6)
+-- From one place to another
+width(left, right, y) =
+  line((left, y), (right, y)).pen(11)
+  line((left, y - 24), (left, y + 24)).pen(11)
+  line((right, y - 24), (right, y + 24)).pen(11)
+dots(left, right, y) =
+  line((left, y), (right, y)).pen(7).dashed(0.1, 20, round: yes)
+
+-- ---------- words in the water ----------
+
+-- A band of water lies between two rows of points, which are equally far apart
+-- from one end to the other. waves says how high it ripples, and t is the time.
+-- Cuts go over its top by so much
+band(tops, beds, from, until, t = 0, waves = 1, over = 24) =
+  (tops: tops, beds: beds, from: from, until: until,
+    t: t, waves: waves, over: over)
+topOf(b, x) = through(b.tops, b, x) + b.waves * ripple(x, b.t)
+bedOf(b, x) = through(b.beds, b, x) + b.waves * ripple(x + 300, 0.6 * b.t)
+ripple(x, t) = 3 * sin(x / 61 + 1.1t) + 2 * sin(x / 37 - 0.8t)
+-- A smooth curve through a row of points
+through(row, b, x) =
+  k = 1 + (|row| - 1) * clamp((x - b.from) / (b.until - b.from), 0, 1)
+  n = min(floor(k), |row| - 1)
+  f = k - n
+  [p, q, r, u] = [row[max(n - 1, 1)], row[n], row[n + 1], row[min(n + 2, |row|)]]
+  q + f / 2 * (r - p + f * (2p - 5q + 4r - u + f * (3q - 3r + u - p)))
+
+shapeOf(b, more = 0) =
+  xs = [mix(b.from - more, b.until + more, k / 70) for k in 0..70]
+  polygon([...[(x, topOf(b, x)) for x in xs],
+    ...[(xs[72 - k], bedOf(b, xs[72 - k])) for k in 1..71]])
+
+-- A word is cut into the water. Each of its letters has a share of the width, and
+-- is as tall as the water is deep there. With open from 0 to 1, the cuts open one
+-- after the other. They go a little further than the water. What is drawn over
+-- them hides that
+slits = table("slits.csv")
+notches = table("notches.csv")
+written(word, b, open = 1, from = b.from, until = b.until,
+    thin = 12, gap = 15, round = 46) =
+  all = letters(word)
+  wide = [widthOf(c) for c in all]
+  one = (until - from) / sum(wide)
+  if open > 0
+    for k, c in all
+      now = smooth(open * (|all| + 2) - k, 0, 2)
+      left = from + one * (if k == 1 then 0 else sum(take(wide, k - 1)))
+      letter(c, b, left, one * wide[k], now, thin, gap, round) if now > 0
+    last = smooth(open * (|all| + 2) - |all|, 0, 2)
+    between(b, until, gap * last) if last > 0
+letter(c, b, left, room, now, thin, gap, round) =
+  -- A place in the letter, which goes from 0 to 1 in both directions. At its
+  -- edges, a cut goes on into the gap, into the sky and into the cold water
+  to(x, y) =
+    across = left + gap / 2 + x * (room - gap)
+    (across, mix(bedOf(b, across), topOf(b, across), y))
+  further(y) = if y == 1 then b.over else if y == 0 then -24 else 0
+  out(x, y) = to(x, y) + (beyond(x) * gap / 2, further(y))
+  for r in slits.where(letter: c)
+    line(out(r.x1, r.y1), out(r.x2, r.y2)).pen(now * thin)
+  for r in notches.where(letter: c)
+    corner = out(r.x1, r.y1)
+    polygon([corner, mix(corner, out(r.x2, r.y2), now),
+      mix(corner, out(r.x3, r.y3), now), mix(corner, out(r.x4, r.y4), now)])
+  for p in [(0, 1), (1, 1), (0, 0), (1, 0)]
+    bite(b, p, to(p.x, 0).x, now * min(round, 0.42 * room), gap) if isRound(c, p)
+  if c == " " then between(b, left + room / 2, now * (room + gap))
+  else between(b, left, now * gap)
+beyond(x) = if x == 0 then -1 else if x == 1 then 1 else 0
+between(b, x, wide) =
+  line((x, topOf(b, x) + b.over), (x, bedOf(b, x) - 24)).pen(wide)
+-- What is missing at a corner that is rounded off
+bite(b, p, edge, r, gap) =
+  (x, y) = (1 - 2 * p.x, 1 - 2 * p.y)
+  line(at) = if p.y == 1 then topOf(b, at) else bedOf(b, at)
+  out = if p.y == 1 then b.over else -24
+  start = edge - x * gap / 2
+  around(a) =
+    at = edge + x * r * (1 - cos(a))
+    (at, line(at) + y * r * (1 - sin(a)))
+  polygon([(start, line(edge) + out), (start, line(edge) + y * r),
+    ...[around(a) for a in 0°..90° by 6°],
+    (edge + x * r, line(edge + x * r) + out)])
+isRound(c, p) =
+  which = if p == (0, 1) then "CGOS02368°"
+    else if p == (1, 1) then "BCDGOPRS02368°"
+    else if p == (0, 0) then "CGJOSU03568" else "BCDGJOSU03568"
+  isIn(which, c)
+isIn(word, c) = any(x == c for x in letters(word))
+widthOf(c) = if c == " " then 0.3 else if c == "I" then 0.52
+  else if c == "°" then 0.62 else if isIn("JL1", c) then 0.8
+  else if isIn("ET", c) then 0.9 else if isIn("MWm", c) then 1.3 else 1
+
+-- ---------- the ocean, cut open along the equator ----------
+
+-- Of the sea's height, 1 cm is 4.6 in the picture, and of its depth, 1 m is 3.5.
+-- So heights are drawn 131 times larger than depths. The curves are smoothed a
+-- little
+heights = table("heights.csv")
+depths = table("depths.csv")
+across(lon) = 6 * (lon - 205)
+upTo(cm) = 250 + 4.6 * (cm - 38)
+inMeters = 3.5
+softer(row) = [(row[max(k - 1, 1)] + 2 * row[k] + row[min(k + 1, |row|)]) / 4
+  for k in 1..|row|]
+
+-- The moments in the numbers
+usual = 1
+inMarch = 2
+atItsHighest = 6
+inMay = 10
+inJune = 12
+inJuly = 13
+inAugust = 15
+inSeptember = 17
+inOctober = 18
+inNovember = 20
+-- What the narrator says about them. A row goes from 130 E to 80 W in steps of
+-- ten degrees: its 3rd to 5th numbers are the west, the 14th and 15th the east
+western(row) = mean([row[3], row[4], row[5]])
+eastern(row) = mean([row[14], row[15]])
+keep depths[usual][4] == 184 and depths[usual][15] == 25,
+  "almost 200 meters thick, and a thin layer at the other end"
+keep |western(heights[inSeptember]) - eastern(heights[inSeptember])| < 3,
+  "the Pacific was level"
+-- The wave was at its highest in the middle of the ocean on 20 April
+keep heights[7][10] - heights[inMarch][10] == 15, "about 15 centimeters high"
+
+-- The warm layer at a moment. With tilted at 0 the sea is level, and with piled
+-- at 0 the warm water is equally deep everywhere. shore is how far the coasts are
+-- from the middle
+pacific(now, t, tilted = 1, piled = 1, shore = 450) =
+  tops = [upTo(mix(38, cm, tilted)) for cm in softer(mix(heights, now))]
+  deep = [mix(120, m, piled) for m in softer(mix(depths, now))]
+  band(tops, [tops[k] - inMeters * m for k, m in deep], -shore, shore, t)
+
+places = [-560 + 14k for k in 0..80]
+-- The warm layer. It lies in cold water, and with warmed from 0 to 1 it grows
+-- down from the surface
+warmth(sea, warmed = 1, color = #heat) =
+  polygon([
+    ...[(x, 700) for x in [-560, 560]],
+    ...[(-x, mix(topOf(sea, -x), bedOf(sea, -x), warmed)) for x in places]
+  ]).ink(color) if warmed > 0
+-- The sky covers what stands out of the water
+above(sea) =
+  polygon([(-560, 700), ...[(x, topOf(sea, x)) for x in places], (560, 700)])
+sky(sea, color = #cream) = above(sea).ink(color)
+-- The night over it, from one place to the right edge. It goes a little into the
+-- water, so that nothing of the sky shines through
+nightOver(sea, left) =
+  there = [mix(left, 560, k / 60) for k in 0..60]
+  polygon([(left, 700), ...[(x, topOf(sea, x) - 2) for x in there], (560, 700)])
+    if left < 450
+-- The same sea so much lower, for more sky
+lowered(sea, much) = band([y - much for y in sea.tops],
+  [y - much for y in sea.beds], sea.from, sea.until, sea.t)
+-- On its way from one moment to another
+onTheWay(a, b, k) =
+  band(mix(a.tops, b.tops, k), mix(a.beds, b.beds, k), a.from, a.until, a.t)
+
+-- Two bands of land. With near at 0 they are out of the picture
+coasts(near = 1) =
+  coast(-495 - 110 * (1 - near), "Indonesia", 90°)
+  coast(495 + 110 * (1 - near), "Ecuador", -90°)
+coast(x, name, turned) =
+  rect(92, 1400).at(x, 0) #night
+  big(name, 62).spin(turned).at(x, 350) #cream if |x| < 572
+
+-- A small boat, which goes to the right with course 1 and to the left with -1
+sailing(sea, x, course = 1) =
+  slope = angle((40, topOf(sea, x + 20) - topOf(sea, x - 20)))
+  sailboat.scale(0.8 * course, 0.8).spin(slope).at(x, topOf(sea, x) + 4) #night
+sailboat =
+  svg("M -46 -13 L 56 -13 C 51 5 40 16 24 16 L -28 16 C -41 13 -46 2 -46 -13 Z")
+  svg("M 5 -21 L 5 -136 C 31 -106 47 -62 51 -21 Z")
+  svg("M -3 -21 L -3 -112 C -24 -84 -34 -50 -38 -21 Z")
+
+-- ---------- the wind ----------
+
+-- A line that follows the sea, so much above it
+gust(sea, left, right, high) =
+  there = [mix(left, right, j / 8) for j in 0..8]
+  curve([(x, topOf(sea, x) + high) for x in there])
+-- The trade winds blow from right to left, in so many rows. t is how long they
+-- have been blowing, and gone how long ago they let go: then the lines get
+-- straight and fall into the sea. They blow so much above the sea
+tradeWinds(sea, t, rows = 4, gone = 0, lowest = 126) =
+  for row in 1..4
+    for n in 0..1
+      long = 260 + 60 * ((2 * row + n) mod 4)
+      start = 500 + (390 * row) mod 700 + 700n
+      blown = 250 * t + 300 * smooth(t, 0, 2)
+      x = start - blown + 1400 * max(0, floor((blown - start - 950) / 1400) + 1)
+      high = lowest + 40 * row
+      there = clamp(rows + 1 - row, 0, 1)
+      if t > 0 and x < 560 and there > 0
+        if gone == 0 then gust(sea, x, x + long, high).pen(11).fade(there)
+        else stick(sea, x, long, high, gone, 2 * row + n).pen(11).fade(there)
+          .clip(above(sea))
+stick(sea, x, long, high, gone, n) =
+  turned = [-24°, 13°, 30°, -12°, 19°][1 + n mod 5]
+  fall = 700 * max(0, gone - 0.15 - 0.13 * ((3n) mod 5))²
+  middle = (x + long / 2, topOf(sea, x + long / 2) + high - fall)
+  before(j) = (x + long * j / 8, topOf(sea, x + long * j / 8) + high)
+  after(j) = middle + polar(long * (j / 8 - 0.5), turned)
+  curve([mix(before(j), after(j), smooth(gone, 0, 0.5)) for j in 0..8])
+-- Wind that blows to the right, out to some place. It comes in from the left
+westerlies(sea, t, reach, high = 6) =
+  for row in 1..2
+    for n in 0..1
+      blown = 320 * t - (560n + 250 * (row - 1)) mod 1120
+      x = -830 + blown mod 1120
+      (left, right) = (max(x, -560), min(x + 330, reach))
+      gust(sea, left, right, high + 46 * row).pen(11)
+        if blown > 0 and right > left + 60
+-- A storm, which comes in from the top left
+stormCloud =
+  rect(700, 200).at(-460, 690)
+  for p in [(-430, 590, 96), (-270, 566, 116), (-90, 606, 100), (50, 650, 80),
+      (150, 690, 62)]
+    circle(p.z).at(p.x, p.y)
+
+-- Air that goes around over the ocean. It rises over the warm water in the west,
+-- and the trade winds are the lower side of the loop. The line is as thick as the
+-- wind is strong. With once from 0 to 1, the air goes around for the first time
+loop(sea, t, strong, once) =
+  (left, right, high) = (-374, 380, 604)
+  low(x) = topOf(sea, x) + 112
+  way = [(0, high), (right, high), (right, low(right)),
+    ...[(x, low(x)) for x in [190, 90, -10, -110, -190]],
+    (left, low(left)), (left, high), (0, high)]
+  -- Nine dashes fit into the whole way, so the last one meets the first. The
+  -- round corners make the way 178 shorter
+  one = (sum([|way[n + 1] - way[n]| for n in 1..|way| - 1]) - 178) / 9
+  path(way, 104).pen(max(5, 24 * strong))
+    .dashed(0.7 * one, 0.3 * one, 1.08 * t * one, round: yes)
+    .fade(smooth(strong, 0, 0.2))
+    .clip(sector(900, 205° - 360° * once, 205°).at(0, 400))
+      if strong * once > 0.02
+
+-- ---------- off Peru ----------
+
+-- How many meters the warm layer reaches down there, usually and at the end of
+-- May 2026 (NOAA, GODAS)
+usualDepth = 35
+depthInMay = 142
+keep round(depthInMay / usualDepth) == 4, "four times as thick"
+
+-- The sea there is as high as 190 in the picture, and 1 m of depth is 3. With
+-- near from 0 to 1, we come there from the picture of the whole ocean in May: it
+-- gets so much wider that only its end at the coast is left
+offPeru(depth, t, near = 1, until = 450) =
+  closeTo(pacific(inMay, t), depth, near, until)
+-- The way back to the whole ocean
+fromPeru(sea, near) =
+  if near == 0 then sea else closeTo(sea, depthInMay, near, 450 + 110 * near)
+closeTo(sea, depth, near, until) =
+  band([mix(y, 190, near) for y in sea.tops],
+    [mix(y, 190 - 3 * depth, near) for y in sea.beds],
+    fromFar(-450, near), until, sea.t)
+fromFar(x, near) = 450 + (x - 450) * 16^near
+-- What we saw there gets narrower with the night and ends in the dark land
+atChristmas(near) = (16^near - 1) / 15
+christmasBelow(sea, near, t) =
+  small = atChristmas(near)
+  if near > 0
+    written("EL NIÑO", sea, smooth(near, 0.8, 1), 450 - 983 * small,
+      450 + 83 * small, 14 * small, 17 * small, 60 * small) #deep
+    school(smooth(near, 0.75, 1), 1, t) #cream
+christmasAbove(sea, near, t) =
+  small = atChristmas(near)
+  if near > 0
+    nightOver(sea, 450 - 1010 * small) #night
+    star.scale(small).at(450 - 700 * small, 190 + 280 * small) #cream
+    reedBoat.spin(2° * sin(1.1t)).scale(small)
+      .at(450 - 208 * small, 190 + 36 * small) #cream
+farCoast(near) = coast(fromFar(-495, near), "Indonesia", 90°)
+coastOfPeru(near, away) =
+  x = 495 + 110 * away
+  rect(92, 1400).at(x, 0) #night
+  big("Ecuador", 62).spin(-90°).at(x, 350 + 560 * near) #cream if near < 0.75
+  big("Peru", 62).spin(-90°).at(x, 350 - 1100 * (1 - near)) #cream
+    if near > 0.05 and x < 572
+
+-- Cold water on its way up along the coast, as far as up says
+currents(up, t) =
+  for lane in 0..3
+    path([risingAt(lane, up * j / 30) for j in 0..30]).pen(13)
+      .dashed(230, 42, 90 * t + 130 * lane, round: yes) if up > 0
+risingAt(lane, k) =
+  low = -350 - 36 * lane
+  there = 292 + 46 * lane
+  (1 - k)³ * (-620, low) + 3k * (1 - k)² * (there - 60, low)
+    + 3k² * (1 - k) * (there, low + 110) + k³ * (there, 60)
+
+-- Fish in five rows. With many from 0 to 1 they come up, the ones at the coast
+-- first. With down from 0 to 1, the warm water presses them together
+school(many, down, t) =
+  for row in 0..4
+    for n in 0..5
+      one = smooth(2.4 * many - 0.2 * (5 - n) - 0.1 * row, 0, 1)
+      x = -470 + mix(122, 146, down) * n + 62 * (row mod 2)
+      y = mix(22 - 102 * row, -276 - 49 * row, down) - 50 * (1 - one)
+      fish.scale(one).at(x + 9 * sin(1.2t + 1.7 * row),
+        y + 4 * sin(1.7t + n + row)) if one > 0
+fish =
+  svg("M -44 0 C -20 -21 22 -21 46 0 C 22 21 -20 21 -44 0 Z")
+  svg("M -36 0 L -64 18 L -56 0 L -64 -18 Z")
+
+-- The fishing boat, and its net that is so many units deep
+trawler =
+  svg("M -128 -36 L 64 -36 L 128 -64 C 120 -20 100 14 78 24 L -96 24
+    C -116 14 -126 -8 -128 -36 Z")
+  rect(74, 82, 8).at(34, 56)
+  line((-30, 30), (-30, 168)).pen(9)
+  line((-30, 60), (-104, 138)).pen(9)
+netAt(x, deep) =
+  if deep > 4
+    for k in 0..6
+      line((x - 150 + 30k, 190), (x - 120 + 20k, 190 - deep)).pen(4)
+    for k in 1..5
+      y = 190 - deep * k / 6
+      line((x - 150 + 5k, y), (x + 30 - 5k, y)).pen(4)
+    path([(x - 120, 190 - deep), (x - 90, 160 - deep), (x - 30, 160 - deep),
+      (x, 190 - deep)]).pen(8)
+
+-- Someone who fishes, on a boat of reeds as people still use them there. It has
+-- the shape of a tilde, and ends up over the second N of El Niño
+reedBoat =
+  tilde
+  circle(15).at(-8, 96)
+  svg("M -30 -2 C -34 -40 -24 -70 -6 -72 C 12 -72 20 -54 18 -32 L 46 -24 L 48 -10
+    L 4 2 Z")
+  line((-50, -34), (66, 72)).pen(7)
+tilde = svg("M -112 20 C -96 -16 -58 -26 -18 -6 C 18 12 50 14 78 -12
+  C 92 -26 102 -46 108 -70 C 120 -26 106 18 70 32 C 32 48 -6 34 -38 18
+  C -66 6 -90 4 -112 20 Z")
+star = svg("M 0 -100 C 8 -22 22 -8 100 0 C 22 8 8 22 0 100 C -8 22 -22 8 -100 0
+  C -22 -8 -8 -22 0 -100 Z")
+
+-- ---------- on land ----------
+
+-- The ground at the lower edge, on which the subtitles stand
+ground(high = -440) = rect(1200, 900).at(0, high - 450)
+
+-- So many lines of rain of sixty
+rainfall(count, t) =
+  for n in 1..60
+    x = -531 + 18 * ((n * 23) mod 60)
+    y = 760 - (620 * t + 1337 * chance(n)) mod 1300
+    line((x, y), (x, y - 62)).pen(9) if n <= count
+
+-- Palms in a row behind a lake. With dry at 1, their leaves hang down
+palms(dry = 0) =
+  for k, high in [300, 372, 268, 346, 290, 392, 310]
+    palm(high, dry).at(-486 + 162k - 162, shore - 20)
+palm(high, dry) =
+  line((0, 0), (10, high)).pen(20)
+  for side in [-1, 1]
+    group.scale(side, 1).at(10, high)
+      for a in [-48, -14, 20, 54]
+        leaf.spin(mix(a, -74, 0.45 * dry) * 1°)
+  circle(12).at(10, high)
+leaf = svg("M 0 0 C 28 -34 78 -38 118 -2 C 82 -14 38 -12 0 0 Z")
+bushes =
+  for k in 0..13
+    circle(70 + 34 * chance(k, 3)).at(-560 + 86k, shore - 60 + 22 * chance(k, 4))
+
+-- The lake. With dry from 0 to 1, its water sinks, and the mud under it splits
+-- into plates, which are smaller the farther away they are
+shore = -100
+lake(dry, t) =
+  rect(1200, 900).at(0, shore - 450) #night
+  for plate in mud
+    middle = sum(plate) / |plate|
+    polygon([mix(p, middle, 0.02 + 0.1 * smooth(dry, 0.5, 1)) for p in plate])
+      .ink(#clay)
+  high = mix(shore + 12, -520, smooth(dry, 0, 0.75))
+  flood(high, t) #deep if high > -500
+mud = [[crack(row, m), crack(row, m + 1), crack(row, m + 2),
+    crack(row + 1, m + 2), crack(row + 1, m + 1), crack(row + 1, m)]
+  for row in 0..5, n in -8..8, m in [2n + (row mod 2)]]
+-- Six rows of cells like those of a honeycomb, each corner a little out of place
+crack(row, m) =
+  wide = [44, 52, 62, 74, 88, 104, 122][row + 1]
+  tall = [8, 12, 16, 20, 25, 30, 36][row + 1]
+  (wide * (m + 0.7 * chance(40 * row + m + 20, 5) - 0.35),
+    shore - [14, 58, 110, 174, 250, 340, 444][row + 1]
+    + tall * (if (m + row) mod 2 == 1 then 0.8 else -0.8)
+    + 0.7 * tall * (2 * chance(40 * row + m + 20, 6) - 1))
+fire(base, k, t) =
+  for n in 0..13
+    flares = 0.16 * sin(5t + 2.4n) + 0.08 * sin(11t + n)
+    tongue.scale(1, k * (0.72 + 0.5 * chance(n) + flares))
+      .at(-560 + 86n + 8 * sin(3t + n), base) if k > 0
+  rect(1200, 1600).at(0, base - 790) if k > 0
+tongue = svg("M -96 0 C -112 -190 -40 -250 -52 -430 C 22 -350 40 -260 44 -190
+  C 62 -220 66 -250 62 -290 C 112 -200 118 -90 96 0 Z")
+
+-- What burned in 2026 and the area of Taiwan, in km²
+burnedLand = 35000
+taiwanLand = 36000
+keep round(burnedLand / taiwanLand, 1%) == 97%, "almost as big as Taiwan"
+island = svg("M42 182q-30 38-42 66-11 27-17 78-6 51-16
+  48-10-4-27-49-16-45-44-67-27-21-36-40-8-20-24-68-17-49-10-77 8-28 6-57-1-28
+  50-121 52-93 94-155 43-62 76-76 34-15 42-25 9-10 24-13 15-3 42 16 26 20 34
+  34 8 15-4 32-11 16-10 49 1 33-21 87-22 54-45 153-22 99-32 123-11 23-40 62Z")
+
+-- A bowl of rice, which is full at 1 and empty at 0. With k from 0 to 1 we move
+-- away from it, until there are 49 bowls, one for each million people. With lost
+-- from 0 to 1, the others get empty as well, beginning next to the first one
+bowls(first, k, full, lost) =
+  for n in 1..49
+    near = 6 * (1 / 6)^k * first
+    place = inRows(n, 7, (146, 132)) + (0, 396)
+    there = if n == 25 then 1 else smooth(k, 0.1, 0.7)
+    late = |place| / 900
+    left = if n == 25 then full else 1 - smooth(lost, late, late + 0.34)
+    spot = near * place + (0, mix(110, 196, k))
+    if there * near > 0.01
+      rice.scale(near, near * left).at(spot).fade(there) #cream if left > 0.01
+      bowl.scale(near).at(spot).fade(there) #night
+rice = svg("M -46 -2 C -40 -19 -20 -25 0 -25 C 20 -25 40 -19 46 -2 Z")
+bowl =
+  sector(53, 180°, 360°)
+  rect(32, 12, 3).at(0, -51)
+
+-- A dry town on a hill: blocks with flat roofs and slits for windows. With built
+-- from 0 to 1, the houses grow out of the ground, the ones in front first. A
+-- house never has the color of one that it covers in part
+walls = [[2, 4, 3, 1, 4, 3], [1, 2, 4, 3, 2, 1], [4, 3, 1, 2, 1, 4],
+  [2, 4, 3, 4, 3, 2], [3, 1, 2, 1, 2, 1]]
+town(built) =
+  for row in 0..4
+    for k in 0..5
+      n = 10 * row + k
+      begins = 0.1 * (4 - row)
+      up = smooth(built, begins + 0.1 * chance(n, 6), begins + 0.5)
+      y = -150 - 130 * row - (480 - 60 * row) * (1 - up)
+      home(-510 + 188k + 94 * (row mod 2), y, 150 + 30 * chance(n),
+        250 + 130 * chance(n, 2), walls[row + 1][k + 1],
+        1 + floor(2.4 * chance(n, 4))) if up > 0
+home(x, y, wide, high, c, windows) =
+  color = [#night, #cream, #deep, #E9B98A][c]
+  rect(wide, high).at(x, y + high / 2).ink(color)
+  rect(wide + 12, 14).at(x, y + high).ink(color)
+  for k in 1..windows
+    at = x + wide * (k / (windows + 1) - 0.5)
+    line((at, y + high - 46), (at, y + high - 92)).pen(20)
+      .ink(if c == 2 then #night else #cream)
+flood(high, t) =
+  polygon([(-560, -700), ...[(x, high + 2 * ripple(x, t)) for x in places],
+    (560, -700)])
+
+-- The desert, whose dunes are as high as this at every place. Its furrows lie
+-- between the crest and the lower edge
+dune(x) = 120 + 120 * sin(x / 260 + 0.4) + 50 * sin(x / 120 + 1)
+furrow(k, x) = mix(dune(x), -500, k / 9) + 12 * sin(x / 90 + k)
+dunes = polygon([(-560, -700), ...[(x, dune(x)) for x in places], (560, -700)])
+-- The rain wets the sand from the top down
+soaked(k) = polygon([...[(x, dune(x) + 2) for x in places],
+  ...[(-x, mix(dune(-x), -640 + 90 * sin(x / 110), k)) for x in places]])
+furrows = for k in 1..7 { path([(x, furrow(k, x)) for x in places]).pen(10) }
+-- On every furrow, flowers open from left to right. Each one is as large as the
+-- distance to the nearest other one allows
+grows(k, x) = (x, furrow(k - 0.45, x))
+roomFor(k, x) = min([|grows(k + p.x, x + p.y) - grows(k, x)|
+  for p in [(0, 90), (0, -90), (1, 45), (1, -45), (-1, 45), (-1, -45)]])
+plants = [(k: k, n: n, at: grows(k, x), size: (0.43 + 0.06 * chance(n, k + 9))
+  * roomFor(k, x)) for k in 1..8, n in 0..12, x in [90n + 45 * (k mod 2) - 540]]
+meadow(open, t) =
+  for p in plants
+    begins = 1.6 * (p.at.x + 540) / 1080 + 0.1 * chance(p.n, p.k)
+    now = smooth(3 * open - begins, 0, 1)
+    if now > 0.02
+      flower.scale(now * p.size / 84)
+        .spin(40° * chance(p.k, p.n) + 4° * sin(t + p.at.x / 90)).at(p.at)
+        .ink(if chance(20 * p.n + p.k, 7) > 0.8 then #cream else #bloom)
+      circle(0.2 * now * p.size).at(p.at) #heat
+flower = for k in 0..4 { petal.spin(72° * k) }
+petal = svg("M 0 0 C -38 -18 -40 -74 0 -84 C 40 -74 38 -18 0 0 Z")
+
+-- ---------- rain over the ocean ----------
+
+-- A cloud where it rains a lot, more than 6.5 mm a day. The more rain was
+-- measured there, the thicker it is
+rain = table("rain.csv")
+ceiling = 650
+cloudOf(row, t, k = 1) =
+  band([ceiling for mm in row],
+    [ceiling - 172 * k * max(mm - 6.5, 0)^0.5 for mm in row],
+    across(rain[1].east), across(rain[12].east), t)
+-- From one month to the other it travels with the warm water: both months are
+-- pushed toward each other by the 5.5 places that lie between their middles
+traveling(moved) = [mix(rainAt(rain.usual, n - 5.5 * moved),
+  rainAt(rain.now, n + 5.5 * (1 - moved)), moved) for n in 1..12]
+rainAt(row, n) =
+  if n <= 0 then 0
+  else if n < 1 then n * row[1]
+  else if n >= 12 then row[12]
+  else mix(row[floor(n)], row[floor(n) + 1], n - floor(n))
+keep rain[1].usual > 6.5 and rain[1].now < 6.5 and rain[7].usual < 6.5 and
+  rain[7].now > 6.5, "the rain went with it"
+cloud(c) =
+  polygon([(-560, 700), ...[(x, bedOf(c, x)) for x in places], (560, 700)])
+-- Lines of rain under it, where it is thick
+showers(c, sea, falling, t) =
+  for n in 0..44
+    x = -440 + 20n
+    heavy = smooth(ceiling - bedOf(c, x), 60, 200)
+    for j in 1..5
+      way = (0.9 * t + chance(n, j)) mod 1
+      y = mix(bedOf(c, x) + 40, topOf(sea, x) + 4, way)
+      line((x, y), (x, max(y - 48, topOf(sea, x) + 4))).pen(7)
+        if chance(50 * n + j, 9) < falling * heavy
+-- Before that, moist air goes up from the warm water in lines that wave. They
+-- reach the cloud with lift at 1, and with k at 0 they are gone
+updraft(sea, lift, k, t) =
+  for n in 0..3
+    x = -426 + 46n
+    curve([(x + 9 * sin(lift * j / 1.5 - 2.4t + n),
+      mix(topOf(sea, x) + 26, 690, lift * j / 12)) for j in 0..12])
+      .pen(11 * k).dashed(84, 46, 150 * t + 60n, round: yes)
+      if lift > 0.02 and k > 0.05
+
+-- The two months of this rain, in the warm water
+inTheWater(month) = big(month, 72).at(-150, -150)
+
+-- ---------- two charts ----------
+
+-- Every November as a small sea, with the west on the left: 1 cm is 1 in the
+-- picture. upTo says how many of them are there. With second from 0 to 1, the
+-- warm water rises in the other one that is higher in the east
+novembers = table("novembers.csv")
+side = 1080 / 7
+tileAt(n) = (-540 + side * ((n - 1) mod 7), 520 - 164 * floor((n - 1) / 7))
+tiles(upTo, second, left = 1) =
+  for n, one in novembers
+    p = tileAt(n)
+    grown = if one.year == 2026 then left else clamp(upTo - n + 1, 0, 1) * left
+    warm = if one.year == 2026 then 1 else if one.year == 1997 then second else 0
+    if grown > 0
+      tile(p, one.higher, grown) #deep if warm < 1
+      tile(p, one.higher, grown * warm) #heat if warm > 0
+      big("{one.year}", 38).at(p.x + side / 2, p.y + 26 * grown).fade(grown)
+        .ink(mix(#cream, #night, smooth(warm, 0.2, 0.5)))
+tile(p, higher, k) = polygon([p, p + (0, k * (82 + higher / 2)),
+  p + (side + 3, k * (82 - higher / 2)), p + (side + 3, 0)])
+keep round(mean(novembers.where(november => november.year >= 1991 and
+  november.year <= 2020).higher), 10) == 50, "about half a meter higher"
+keep |novembers.where(november => november.higher < 0)| == 2,
+  "has only happened once before"
+keep novembers[47].higher == -12 and novembers[18].higher < 0,
+  "12 centimeters, and 1997"
+
+-- How much warmer each year was, as a dark mountain: 1 °C is 430 in the picture.
+-- The last year is 2027, which goes on to the right edge
+warming = table("warming.csv")
+yearAt(year) = -540 + 1040 * (year - 1850) / 177
+hot(c) = -120 + 430 * c
+mountain(until) =
+  now = 177 * until + 1
+  tops = [...[(yearAt(1849 + k), hot(warming[k].warmer)) for k in 1..floor(now)],
+    (yearAt(1849 + now), hot(mix(warming.warmer, now)))]
+  edge = last(tops)
+  polygon([(-560, -700), (-560, tops[1].y), ...tops, edge + (60 * until, 0),
+    (edge.x + 60 * until, -700)])
+-- The number of the year is cut into it. Each digit has 46 years, and its cuts
+-- reach as high as the coolest of them was warm, and a little more
+digitAt(x) = clamp(1 + floor((x + 532) / 272), 1, 4)
+coolest(nth) = min([warming[n].warmer for n in 46 * nth - 45..min(46 * nth, 178)])
+yearBand = band([hot(coolest(digitAt(-540 + 12k))) + 50 for k in 0..90],
+  [-420, -420], -540, 540, 0, 0, 400)
+keep max(warming.warmer) == warming[178].warmer, "the hottest year ever measured"
+
+-- ---------- what is drawn once ----------
+
+coldWater = rect(1100, 1400) #deep
+sun = circle(95) #heat
+
+-- A word in the cold water, whose letters all stand on the same line
+inColdWater(word, sea, open) =
+  written(word, band(sea.tops, [-400, -400], sea.from, sea.until, sea.t), open,
+    sea.from + 8, sea.until - 8, 14, 17, 60) #cream if open > 0
+  rect(1100, 400).at(0, -600) #deep if open > 0
+
+-- How much higher the west stands, from the sea there over to the coast in the
+-- east
+halfAMeter(sea) =
+  dots(-440, 440, topOf(sea, -430))
+  big("half a\nmeter", 92).align(1).at(right: 424, top: topOf(sea, -430) - 22)
+
+-- The warm layer as an iceberg: where the water would stand without it, and what
+-- of it is higher than that
+restOfTheSea = upTo(7)
+standingOut(sea, k) =
+  tops = [(x, max(restOfTheSea, topOf(sea, x) + 20)) for x in places]
+  polygon([(-560, restOfTheSea), ...tops, (560, restOfTheSea)]).fade(k) #pale
+    if k > 0
+iceberg =
+  dots(-440, 440, restOfTheSea) #night
+  big("heights drawn 130 times larger than depths", 36).at(0, -410) #cream
+
+-- What the wave adds to the warm layer of 1 March
+swell(sea, old, k) =
+  if k > 0
+    polygon([...[(x, max(topOf(sea, x), topOf(old, x)) + 20) for x in places],
+      ...[(-x, topOf(old, -x)) for x in places]]).fade(k) #pale
+    polygon([...[(x, bedOf(old, x)) for x in places],
+      ...[(-x, min(bedOf(sea, -x), bedOf(old, -x))) for x in places]])
+        .fade(k) #pale
+-- The wave in degrees of longitude. On the equator, each of them is 111.3 km long
+wave = (from: 169.5, until: 250.5)
+waveLength =
+  width(across(wave.from), across(wave.until), 474)
+  big("9,000 km", 112).at(across(210), 562)
+keep round(111.3 * (wave.until - wave.from), 100) == 9000,
+  "thousands of kilometers long"
+waveHeight(sea, old) =
+  span(100, topOf(old, 100), topOf(sea, 100))
+  big("15 cm", 84).at(left: 142, top: topOf(sea, 100) + 96)
+-- In November 2026 the sea stands higher in the east: 12 cm at 105 W, and more at
+-- the coast
+higherInTheEast(sea) =
+  dots(-440, 440, topOf(sea, -300)) #cream
+  span(300, topOf(sea, -300), topOf(sea, 300))
+  big("12 cm", 84).at(right: 424, top: topOf(sea, 300) + 118)
+
+-- A surface that goes down evenly to the east, or up if high is less than 0
+sloping(y, high) = [y + high * (17 - 2n) / 15 for n in 1..16]
+-- The Novembers of 1997 and 2026 as two seas that fill the picture. They grow out
+-- of their tiles
+superElNino(k, open, t) =
+  if k > 0
+    for nth, word in ["SUPER", "EL NIÑO"]
+      one = novembers[[18, 47][nth]]
+      p = tileAt([18, 47][nth])
+      half = one.higher / 2
+      (top, bottom) = ([505, -5][nth], [185, -345][nth])
+      sea = band(
+        mix(sloping(p.y + 82, half), sloping(top, 4.6 * half), k),
+        mix([p.y, p.y], [bottom, bottom], k),
+        mix(p.x, -520, k), mix(p.x + side, 520, k), t, k)
+      shapeOf(sea) #heat
+      written(word, sea, open, sea.from - 8, sea.until + 8, 14, 17, 50) #cream
+      big("{one.year}", 64).at(left: -520, top: top + 88).fade(smooth(k, 0.7, 1))
+    tilde.scale(0.72).at(236, 78).fade(smooth(open, 0.6, 0.9)) #heat
+
+-- The island in the night, as large as what burned. The fire shrinks to it
+islandAt(size) = island.scale(size).at(0, 100)
+taiwan(k) =
+  size = 1.36 * 6^(1 - smooth(k))
+  rect(1200, 1400) #night
+  islandAt(size) #cream
+  islandAt(size * (burnedLand / taiwanLand)^0.5) #heat
+burnedName =
+  big("35,000 km²", 56).at(-14, 150) #night
+  big("burned in\nIndonesia", 46).align(0.5).at(-20, 66) #night
+taiwanName =
+  big("Taiwan", 92).at(left: 150, top: -130) #cream
+  big("36,000 km²", 56).at(left: 154, top: -232) #cream
+
+yearLabels =
+  years
+  big("global temperature", 60).at(left: -490, top: 616)
+years =
+  for year in [1850, 1900, 1950, 2000]
+    big("{year}", 44).at(yearAt(year) + 60, -456) #cream
+
+-- How the warm layer could look in the spring, when much of it has drained away.
+-- This is drawn, not measured
+thinned = [128, 128, 126, 122, 118, 112, 106, 98, 88, 78, 66, 54, 42, 32, 26, 26]
+drainedSea(k, t, shore) =
+  sea = pacific(inNovember, t, 1, 1, shore)
+  beds = [sea.tops[n] - inMeters * m for n, m in thinned]
+  onTheWay(sea, band(sea.tops, beds, -shore, shore, t), k)
+-- Cold water that comes up in the east, and the fish in it
+upwelling(up, t) =
+  for lane in 0..3
+    path([risingFar(lane, up * j / 24) for j in 0..24]).pen(11)
+      .dashed(170, 36, 70 * t + 90 * lane, round: yes) if up > 0
+risingFar(lane, k) =
+  low = -420 - 22 * lane
+  there = 250 + 46 * lane
+  (1 - k)³ * (-500, low + 10) + 3k * (1 - k)² * (there - 200, low)
+    + 3k² * (1 - k) * (there - 20, low + 40) + k³ * (there, 60)
+shoal(sea, k, size, t) =
+  for row in 0..4
+    for n in 0..4
+      x = 380 - 116n - 58 * (row mod 2) + 9 * sin(1.2t + 1.7 * row)
+      y = mix(-250, -72, k) - 62 * row + 4 * sin(1.7t + n + row)
+      -- Only where the water is cold
+      here = size * smooth(3k - 0.1 * (n + row), 0, 1)
+        * smooth(bedOf(sea, x - 50) - y, 20, 50)
+      fish.scale(0.72 * here).at(x, y) if here > 0
+
+-- The air over the warm water gets pale and then as orange as the water
+hotAir(k) = if k < 0.5 then mix(#cream, #pale, 2k) else mix(#pale, #heat, 2k - 1)
+
+-- ---------- from one scene to the next ----------
+
+-- The land on the left grows until it fills the picture. Then it sinks, and what
+-- grows on it is still there
+ontoTheLand(old, new, k = 0..1 in 1.2s) =
+  if k < 0.5 then old else new
+  if k < 1
+    down = 1145 * smooth(k, 0.5, 1)
+    rect(1160, 1400).at(-1040 + 1040 * smooth(k, 0, 0.5), -25 - down) #night
+    big("Indonesia", 62).spin(90°).at(-495, 350 - down) #cream
+  ground(-470) #night if k >= 0.5
+-- The picture shrinks into the place of its year among the others
+intoItsTile(old, new, k = 0..1 in 1.1s) =
+  new
+  away = smooth(k)
+  old.clip(wholeFrame).scale((1 / 7)^away).at(away * (154, -410))
+    .fade(1 - smooth(k, 0.8, 1))
+-- The island grows until all is orange, and a bowl of rice grows in it
+outOfTheIsland(old, new, k = 0..1 in 1.1s) =
+  if k == 1 then new
+  else
+    old
+    size = 1.36 * 6^smooth(k)
+    islandAt(size) #cream
+    islandAt(size * (burnedLand / taiwanLand)^0.5) #heat
+    burnedName.fade(1 - smooth(k, 0, 0.2))
+    bowls(smooth(k, 0.25, 1), 0, 1, 0)
+    ground(-470) #night
+-- The bowls go, and houses grow out of the ground
+intoTheTown(old, new, k = 0..1 in 1.5s) =
+  if k == 1 then new
+  else
+    rect(1200, 1400).ink(mix(#heat, #clay, smooth(k, 0.1, 0.5)))
+    bowls(1 - smooth(k, 0, 0.35), 1, 0, 1)
+    big("49 million", 118).at(0, -362).fade(1 - smooth(k, 0, 0.25)) #night
+    rainfall(60, 1.5 * k).fade(smooth(k, 0.3, 0.7)) #deep
+    town(k)
+    ground(-470) #night
+-- The two seas flow back into one. The ground under them rises and is its cold
+-- water, and the land comes from both sides
+intoOneOcean(old, new, k = 0..1 in 1.4s) =
+  if k == 1 then new
+  else
+    gone = smooth(k, 0.12, 0.42)
+    there = smooth(k, 0.2, 1)
+    sea = lowered(pacific(usual, 166.8 + 1.4 * k), 170)
+    half = [(sea.tops[n] + sea.beds[n]) / 2 for n in 1..|sea.tops|]
+    rect(1200, 1400) #cream
+    groundToWater(-470, sea, smooth(k, 0.1, 0.8), 12)
+    for nth, word in ["SUPER", "EL NIÑO"]
+      (top, bottom) = ([505, -5][nth], [185, -345][nth])
+      one = novembers[[18, 47][nth]]
+      old = sloping(top, 2.3 * one.higher)
+      part = band(
+        mix(old, if nth == 1 then sea.tops else [y + 16 for y in half], there),
+        mix([bottom for n in 1..16], if nth == 1 then half else sea.beds, there),
+        mix(-520, -450, there), mix(520, 450, there), sea.t)
+      shapeOf(part, 40 * smooth(there, 0, 0.3)) #heat
+      written(word, part, 1 - gone, part.from - 8, part.until + 8, 14, 17, 50)
+        .ink(#cream)
+      big("{one.year}", 64).at(left: -520, top: top + 88).fade(1 - gone)
+    tilde.scale(0.72).at(236, 78).fade(1 - gone) #heat
+    group.at(0, 60 * (1 - there)) #night
+      cloud(cloudOf(rain.usual, sea.t, 0))
+      rect(1200, 100).at(0, ceiling + 50)
+    coasts(there)
+-- The sea sinks out of the hot air, and the air stays
+sinking(old, new, k = 0..1 in 1s) =
+  new
+  old.at(0, -1350 * smooth(k))
+  rect(898, 16).at(0, 675 - 1350 * smooth(k)) #heat if k < 1
+  ground(-690 + 270 * smooth(k, 0, 0.25)) #night if k < 1
+-- The orange of the hot years is the warm water again. The mountain sinks, its
+-- ground rises and is the cold water, and the sky comes down
+intoTheWater(old, new, k = 0..1 in 1.3s) =
+  if k == 1 then new
+  else
+    down = 1000 * smooth(k, 0, 0.8)
+    sea = drainedSea(0, 1.3 * k, 450)
+    rect(1200, 1400) #heat
+    old.at(0, -down)
+    rect(1100, 16).at(0, 675 - down) #heat
+    groundToWater(-420, sea, smooth(k))
+    years.fade(1 - smooth(k, 0, 0.3))
+    above(sea).at(0, 480 * (1 - smooth(k))) #cream
+    coasts(smooth(k, 0.3, 1))
+-- The ground gets the shape of the cold water under the warm layer
+groundToWater(high, sea, k, more = 0) =
+  edge(x) = mix(high, bedOf(sea, x) + more, k)
+  polygon([(-560, -700), ...[(x, edge(x)) for x in places], (560, -700)])
+    .ink(mix(#night, #deep, k))
+-- The view moves along the coast to the next scene, to the right with way 1 and
+-- to the left with -1. The shutter blurs that a little
+along(old, new, way, k = 0..1 in 0.9s) =
+  group.at(-1080 * way * smooth(k), 0).shutter(0.03s)
+    old.clip(wholeFrame)
+    new.clip(wholeFrame).at(1080 * way, 0)
+wholeFrame = rect(1080, 1350)

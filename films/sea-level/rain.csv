@@ -1,0 +1,15 @@
+-- Rain along the equator in millimeters a day, by NOAA's CAMS_OPI, in
+-- November 2025 and in November 2026. east is the longitude
+east,usual,now
+139,9.6,4.7
+151,7.9,4.7
+163,5.4,6.2
+175,2.2,6.6
+187,1.9,8.6
+199,1.4,11.1
+211,0.7,11.4
+223,0.3,10.3
+235,0.2,7.5
+247,0.2,5.3
+259,0.3,3.2
+271,1.2,3.3
