@@ -115,7 +115,6 @@ film by risen
       handedOn on "step"
 
   scene "The drop" by sunk
-    ran = 0
     room(night)
     chart(ran)
     title
@@ -130,7 +129,7 @@ film by risen
       but instructions drop from 71 to 50."
       where = inStep(1)
       title = stepTitle(1) by cut
-      ran = 1 on "climbs" in 1.2s
+      ran = 0..1 on "climbs" in 1.2s
     pause 0.9s
     "Before step one, when somebody asked for no commas,
       the model left them out 96 percent of the time."

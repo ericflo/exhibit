@@ -1,5 +1,5 @@
 {
- "stamp": "03617a9d87639f152357a0b3ede956458000ba915c32ad9a446f5335277b25cc",
+ "stamp": "62e826c5f7ba5d353c630743287a5eb09da3633f7ebd046c44b239ca1998990d",
  "sound": {"sha256":"b0b5f0bef5bdb0173d37d9e090dbf95278e9837a46cdbe6fe3aa940ca74038e4","bytes":5019387},
  "voices": {
   "adrian": {
@@ -20,7 +20,7 @@
  },
  "size": [1080,1350],
  "total": 291.9,
- "lines": 1234,
+ "lines": 1218,
  "poster": {"at":25.3,"colors":["#0b3d2e","#fff4dd"],"button":{"at":0.93,"on":"paper"}},
  "flash": 0.04,
  "scenes": [
@@ -289,7 +289,7 @@
    "claim": "round(share(0), 1%) == 21% and round(share(1/4), 1%) == 8%",
    "note": "the loud direction causes 21% of the change, and 8% after a quarter dose",
    "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
    "claim": "round(share(1), 0.1%) == 0.2%",

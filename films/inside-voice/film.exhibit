@@ -19,7 +19,6 @@ film by croak in 0.7s
   subtitles
 
   scene "512 frogs"
-    loudness = 0
     pond(loudness) until "These" by cut
 
     "Here's a pond with 512 frogs in it."
@@ -94,9 +93,6 @@ film by croak in 0.7s
 
   scene "Equal steps" by cut
     paper(yellow, ink)
-    evened = 0
-    quietly = 0
-    loudly = 0
     pulls(evened, 0..1 in 1.1s) until "But" by cut
 
     "Gradients are lopsided. They ask for big steps in a few directions and tiny
@@ -122,7 +118,6 @@ film by croak in 0.7s
   scene "A sensitive direction" by cut
     paper(yellow, ink)
     curvature(measured, together)
-    measured = 0
 
     "It's also where the loss is most sensitive."
       atTheTop by pop on "sensitive" until end
@@ -135,7 +130,6 @@ film by croak in 0.7s
     paper(yellow, ink)
     pictures until end
     rate = high
-    hops = 0
     valleys(rate, hops, narrow, wide)
 
     "So the loud frog sits in a narrow valley and an average one in a wide
@@ -181,9 +175,6 @@ film by croak in 0.7s
   scene "Which way" by cut
     paper(yellow, ink)
     pictures until end
-    loudly = 0
-    quietly = 0
-    calm = 0
     wishes(loudly, quietly, calm, arrived)
     strip(now: 1)
 
@@ -217,9 +208,6 @@ film by croak in 0.7s
   scene "How big" by cut
     paper(lilac, ink)
     pictures until end
-    quietly = 0
-    loudly = 0
-    weakened = 0
     twoPulls(quietly, loudly, weakened)
     strip(now: 2)
 
@@ -245,11 +233,7 @@ film by croak in 0.7s
 
   scene "Other doses" by cut
     pads(0..1 in 2s, each, up, across, glad, sunk)
-    each = 0
-    up = 0
-    across = 0
     glad = 0
-    sunk = 0
 
     "So the researchers tried other doses, in 267 runs. Each lily pad is one mix."
       howManyRuns by pop on "267"

@@ -19,10 +19,6 @@ film by cut
     night
     big = "32 agents"
     more = "share one GPU"
-    six = 0s
-    all = 0s
-    fit = 0
-    saved = 0
     color = blue
     says = oneSquare
     header(big, more)
@@ -37,7 +33,7 @@ film by cut
       and then the GPU's memory is full."
       six = 0s.. on "six"
       big = "6 can run" on "six"
-      fit = ..6 on "five" in 2.4s
+      fit = 0..6 on "five" in 2.4s
       more = "5 GB of KV cache\nfor each" on "five"
       says = "only {room - 30} GB left" on "full"
     "A new method called LastKV brings that down to about one,
@@ -45,7 +41,7 @@ film by cut
       big = "LastKV" on "LastKV"
       color = gold on "LastKV"
       says = oneSquare on "LastKV"
-      saved = ..1 on "one" in 0.9s
+      saved = 0..1 on "one" in 0.9s
       more = "1 GB for each" on "one"
       fit = ..32 on "all" in 1.6s
       all = 0s.. on "all"
@@ -62,15 +58,12 @@ film by cut
 
   scene "Attention"
     normal
-    heard = 0
-    asked = 0
-    taken = 0
     reading(heard)
     head(heard, asked, taken)
 
     "When Qwen4 reads this text and gets to the word river, its layers look back
       at the tokens before it."
-      heard = ..river on "reads" in 2.4s
+      heard = 0..river on "reads" in 2.4s
       asking by pop on "its"
       backwards on "look" every 0.08s
     "The token makes a query, and compares it with a key from each of them."
@@ -124,12 +117,6 @@ film by cut
   -- layer makes its keys and values.
   scene "Each layer reads its own row"
     trouble
-    wide = 0
-    known = 0
-    only = 0
-    answered = 0
-    named = 0
-    given = 0
     ranking(wide, known, only)
     attention(given)
     layerNumbers #cream
@@ -140,10 +127,10 @@ film by cut
       ownRows on "each" every 0.06s
     "The next word in our text would be Seine. We looked up how high each layer
       ranks it among the 248,000 tokens that could come next."
-      wide = ..1 on "next" in 0.9s
-      answered = ..1 on "Seine" in 0.3s
+      wide = 0..1 on "next" in 0.9s
+      answered = 0..1 on "Seine" in 0.3s
       wideWords on "Seine" until end
-      known = ..10 on "ranks" in 3s
+      known = 0..10 on "ranks" in 3s
     "At river, it climbs from 30,000th place in the lowest row to first place near
       the top. So the lower rows were stored before the model had the answer."
       edge(river, k) #cream for k in 1..10 on "climbs" every 0.18s until "So"
@@ -153,17 +140,16 @@ film by cut
       later(0..5 on "Five" in 1.9s) until end
       named = 0..1 on "name" in 0.8s
       edge(lastToken, rowOf(20)) #cream on "last" until end
-      given = ..1 on "gives" in 0.9s
+      given = 0..1 on "gives" in 0.9s
     "But all it can read there is what layer 20 stored, when Seine was still
       in 661st place."
-      only = ..1 on "all" in 0.5s
+      only = 0..1 on "all" in 0.5s
       edge(river, rowOf(20)) #cream on "stored" until end
       closer(0..1 on "661st" in 0.4s) on "661st" until end
     pause 0.8s
 
   scene "LastKV"
     night
-    gone = 0
     more = "one row for all layers"
     header("LastKV", more)
     stored(gone)
@@ -182,12 +168,10 @@ film by cut
       more = "“Seine” in 2nd place\ninstead of 661st" on "about"
     "And because nothing needs the other nine rows any more, they can be deleted."
       more = "one row for all layers" on "because"
-      gone = ..1 on "nine" in 1.6s
+      gone = 0..1 on "nine" in 1.6s
 
   scene "Chunks"
     night
-    at = 0
-    mixed = 0
     big = "Layer {max(1, 4 * floor(10 * min(at, 1)))}"
     more = "of 40"
     header(big, more)
@@ -211,7 +195,7 @@ film by cut
       first blends them with the last one for one more chunk."
       jump on "once" until "blends"
       blend on "learned" until end
-      mixed = 1 on "blends" in 0.7s
+      mixed = 0..1 on "blends" in 0.7s
       intoChunk(3, 0..1 on "for" in 0.5s) on "for" until end
       at = 3 on "for" in 1.3s
 
@@ -219,7 +203,6 @@ film by cut
   -- chunks that an agent has read are in the picture.
   scene "The newest tokens"
     night
-    at = 3
     shown = 7
     others
     layerNumbers
@@ -230,7 +213,7 @@ film by cut
 
     "So only the newest tokens take up all ten rows. The longer the text, the less
       they count, and the cache gets close to the size of a single row."
-      at = 7 on "only" in 3s
+      at = 3..7 on "only" in 3s
       shown = 7 * (allChunks / 7)^(0..1 on "longer" in 3s)
       counted on "cache" until end
     pause 0.7s
@@ -239,26 +222,21 @@ film by cut
     measured
     big = "RULER"
     more = "tests with long texts,\naverage in percent"
-    shown = 0
-    before = 0
-    now = 0
-    gained = 0
-    sunk = 0
     header(big, more)
     if sunk < 1
       pillars(ruler, "124 million weights", shown, before, now, gained, sunk)
 
     "When small models were trained this way from the start, their score on long
       texts rose from 16.5 to 20 percent."
-      shown = ..1 on "small" in 0.6s
-      before = ..1 on "score" in 0.8s
-      now = ..1 on "rose" in 0.8s
-      gained = 1 on "20" in 0.3s
+      shown = 0..1 on "small" in 0.6s
+      before = 0..1 on "score" in 0.8s
+      now = 0..1 on "rose" in 0.8s
+      gained = 0..1 on "20" in 0.3s
     "An existing model with eight billion weights, trained further, ended up more
       than two points higher with LastKV on 17 benchmarks."
       big = "17 tests"
       more = "average in percent"
-      sunk = 1 on "An" in 0.4s
+      sunk = 0..1 in 0.4s
       pillars(large, "8 billion weights,\ntrained further",
         0..1 on "existing" + 0.2s in 0.5s, 0..1 on "further" in 0.8s,
         0..1 on "higher" in 0.8s, 0..1 on "higher … LastKV" in 0.3s)
@@ -267,8 +245,6 @@ film by cut
 
   scene "Feedback"
     night
-    read = 1
-    cut = 0
     header("Feedback", "from the last layer")
     others
     layerNumbers
@@ -277,8 +253,8 @@ film by cut
     "The gain comes from the feedback, because what the last layer knows goes back
       into all the others. When the model had to read without it, the scores
       dropped sharply."
-      read = 7 on "gain" in 4.4s
-      cut = 1 on "without" in 0.5s
+      read = 1..7 on "gain" in 4.4s
+      cut = 0..1 on "without" in 0.5s
       without on "without" until end
     pause 0.6s
 
@@ -297,7 +273,6 @@ film by cut
 
   scene "A thousandth"
     measured
-    done = 0
     big = "Qwen4"
     more = "its first training"
     header(big, more)
@@ -305,37 +280,33 @@ film by cut
 
     "So the researchers trained Qwen4 a little further, with less than a
       thousandth of the computing of its first training."
-      done = ..1000 on "researchers" in 1.6s
+      done = 0..1000 on "researchers" in 1.6s
       further(0..1 on "thousandth" in 0.7s) by pop on "little"
       big = "< 0.1%" on "thousandth"
       more = "of the first training" on "thousandth"
 
   scene "Layer 28"
     night
-    gone = 0
     header("Layer 28", "the authors' choice;\nthey give no reason")
     others
     layerNumbers
-    chosen = 0
     cacheRows(gone, rowOf(source), chosen)
     words
 
     "They chose the row of layer 28 for this, and now all ten layers read it."
-      chosen = ..1 on "28" in 0.8s
+      chosen = 0..1 on "28" in 0.8s
       feed(rowOf(source), 0..1 on "all" in 1.2s, 0s.. on "all") #gold until end
-      gone = ..1 on "read" in 1.4s
+      gone = 0..1 on "read" in 1.4s
 
   scene "Sixteen benchmarks"
     measured
-    arrived = 0
-    moved = 0
     legend
     benchmarks(arrived, moved)
 
     "That costs some quality: over sixteen benchmarks, the average falls
       from 64.9 to 62 percent."
-      arrived = ..16 on "costs" in 2.3s
-      moved = ..1 on "falls" in 1.5s
+      arrived = 0..16 on "costs" in 2.3s
+      moved = 0..1 on "falls" in 1.5s
       means(moved) on "average" until end
 
   scene "Three of them"
@@ -361,9 +332,6 @@ film by cut
     night
     big = "6 agents"
     more = "{speed.before} tokens\nper second"
-    all = 0s
-    fit = 6
-    saved = 0
     color = blue
     says = "only {room - 30} GB left"
     header(big, more)
@@ -372,12 +340,12 @@ film by cut
 
     "With everything else that's stored for it, an agent takes about one gigabyte,
       so all thirty-two fit on the GPU."
-      saved = ..1 on "one" in 0.9s
+      saved = 0..1 on "one" in 0.9s
       color = gold on "one"
       says = oneSquare on "one"
       big = "1 GB" on "one"
       more = "548 MB of KV cache,\nand all else it needs" on "one"
-      fit = ..32 on "all" in 1.6s
+      fit = 6..32 on "all" in 1.6s
       all = 0s.. on "all"
     "Each time the model runs, it writes one token for every agent, so together
       they get 1,849 tokens per second instead of 740."
@@ -398,25 +366,21 @@ film by cut
 
   scene "Video"
     night
-    many = 2
     big = video.before
-    stacked = 0
-    gone = 0
-    packed = 0
     header("{many as 0} videos", "{big as 0} GB for each").hold(0.25s)
     farm(many, stacked, gone, packed)
 
     "In a model that makes videos, LastKV keeps one layer of fifty, which takes
       about seven gigabytes for a minute of video instead of 216."
-      stacked = ..101 on "model" in 1.4s
-      gone = ..1 on "one" in 1.4s
-      packed = ..1 on "seven" in 0.8s
+      stacked = 0..101 on "model" in 1.4s
+      gone = 0..1 on "one" in 1.4s
+      packed = 0..1 on "seven" in 0.8s
       big = video.now on "seven" in 0.8s
       wasBefore on "instead" until "make"
     "So eight GPUs can make 76 videos at once, where two used to fit."
       gpuNames on "eight" every 0.06s until end
       theRest on "once" until end
-      many = ..76 on "make" in 2s
+      many = 2..76 on "make" in 2s
     pause 1s
 
   scene "The paper"

@@ -94,13 +94,12 @@ film by writing
       aboveTheModel("× {cache(aNovel) / model as 0.0}") by pop on "twice"
 
   scene "Memory in the weights"
-    training = 0
     matrix(training)
 
     "A model could also keep what it reads in its weights."
       reading
     "In *training*, every batch of text changes them a little."
-      training = 3 in 3s
+      training = 0..3 in 3s
       batches
       term(said)
     "*Test-time training* keeps changing them while the model reads."
@@ -128,7 +127,6 @@ film by writing
     memory = off
     pulled = 0  -- how far layer 18 is pulled out
     place = middle
-    read = 0
     title("Qwen3-4B")
     tower(memory, pulled).at(place) by rise every 0.04s
 
@@ -149,7 +147,7 @@ film by writing
       becomesMemory by draw until end
     "Every thousand or so tokens, the model writes what it just read
       into that matrix."
-      read = 4 in 5s
+      read = 0..4 in 5s
       whatItReads(read)
 
   scene "Hidden facts"
@@ -180,8 +178,6 @@ film by writing
       scoreWithout
 
   scene "Two differences"
-    read = 0
-    training = 0
     bigTitle("+{gain as 0.0}") #orange
     note("RULER at 64K tokens")
     bothScores
@@ -191,11 +187,11 @@ film by writing
 
     "But those models differ in two ways."
     "The new one writes while it reads."
-      read = 12 in 9s
+      read = 0..12 in 9s
       onCard(1, "it writes while it reads")
     "It was also trained with the memory on,"
     "so all of its other weights ended up different too."
-      training = 6 in 8s
+      training = 0..6 in 8s
       onCard(2, "it was trained with the memory on, so its other weights differ")
     "Either difference could explain the higher score."
       around(1) until "difference"
@@ -276,14 +272,12 @@ film by writing
 
   -- A matrix from top to bottom, and the tokens that go through it
   scene "Why the memory adds so little" by mix
-    read = 0
-    strength = 1
     heading("the new paper suggests why the memory adds so little")
     strip(read, strength)
     newPaper.inTheCorner
 
     "In-Place TTT writes into a matrix the model was already using."
-      read = 5 on "writes" in 2.5s
+      read = 0..5 on "writes" in 2.5s
       leftOfTheStrip("a matrix in one of the six layers")
       rightOfTheStrip("In-Place TTT writes here") on "writes"
     "On every token, that matrix helps predict what comes next."
@@ -295,7 +289,7 @@ film by writing
     "and training scores every prediction."
       allScored by pop every 0.25s until end
     "So *training makes the writes small*."
-      strength = 0.15 in 1.6s
+      strength = 1..0.15 in 1.6s
       belowTheStrip(said)
 
   scene "The writes get smaller"
@@ -322,7 +316,6 @@ film by writing
       aboutTheCap.scale(zoom) by wipe in 1.5s
 
   scene "A cap on the writes"
-    down = 0
     title("a cap on the writes")
     quotation
     press(down)
@@ -331,7 +324,7 @@ film by writing
     "was run with a cap on the writes."
       quotation.marked("For all reported evaluations of the Qwen3-4B model")
     "Any write bigger than one hundred-thousandth was cut down to that size."
-      down = 1 on "cut" in 0.6s
+      down = 0..1 on "cut" in 0.6s
       quotation.marked("τ = 1e-5")
 
   scene "Ten thousand times over the cap"
@@ -361,13 +354,12 @@ film by writing
       verdict("11,000× less") by pop
 
   scene "Almost nothing"
-    size = 1
     blockOfCubes(size)
 
     "*If the original model's writes were anywhere near as big as ours*,"
       sentence(said).spoken until end
     "*the cap cut them to almost nothing*."
-      size = 0 on "cut" in 1s
+      size = 1..0 on "cut" in 1s
       sentence(said).spoken
 
   scene "Nearly switched off"
@@ -380,7 +372,6 @@ film by writing
 
   scene "Memory in Qwen3.5"
     full = 0
-    apart = 0
     title("Qwen3.5")
     note("open models from Alibaba")
     eightLayers(full, apart)
@@ -391,7 +382,7 @@ film by writing
     "Qwen3.5 has one in three of every four layers."
       atTheTopRight("a memory in three of every four layers") #orange
     "Each one stays separate from the model's weights."
-      apart = 1 in 1s
+      apart = 0..1 in 1s
       aboveTheStates("its own state") #orange
     "It starts empty for every new text"
       full = 0 in 0.5s

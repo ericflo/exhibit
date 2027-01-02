@@ -1,5 +1,5 @@
 {
- "stamp": "42eb201b88df1025d2dd4970402bfd837642bb4b2b0be6860169345bdb994d30",
+ "stamp": "4e69c617eb6b51ee43095252cbecdecb67f38ba029701891bcfea775c85094f0",
  "sound": {"sha256":"0175ca2d13e24ef0c9a94c199c38f3b8c4d4f07244e5dfa56d2dce1fb44c804c","bytes":2899103},
  "voices": {
   "blanca": {
@@ -20,7 +20,7 @@
  },
  "size": [1080,1350],
  "total": 178.98,
- "lines": 1068,
+ "lines": 1064,
  "poster": {"at":11.5,"colors":["#e2412b","#f8f1e1"],"button":{"at":0.85,"on":"ink"}},
  "flash": 0.2,
  "scenes": [
@@ -254,7 +254,7 @@
    "claim": "|inShort| == 101 and |inLong| == 899",
    "note": "of the 1,000 people, 101 land in the short gap and 899 in the long one",
    "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
    "claim": "waitAt(1) == wait(even)",
@@ -278,7 +278,7 @@
    "claim": "round(onBoard(lateBus, 10)) == 82 and round(onBoard(nextBus, 10)) == 5",
    "note": "in the end there are 82 people on the first bus and 5 on the second one",
    "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
    "claim": "floor(leaves(nextBus, 8, held: yes) - leaves(lateBus, 8, held: yes)) == 8",

@@ -23,26 +23,7 @@ film
     piano(1) until "let" by fade in 3.2s
     t = 0..
     now = usual
-    tilted = 0
-    near = 0
-    warmed = 0
-    piled = 0
-    title = 1
-    level = 0
-    thick = 0
-    thin = 0
-    march = 0
-    april = 0
-    may = 0
-    above = 0
-    swelling = 0
     blowing = 0
-    rows = 3
-    gone = 0
-    storm = 0
-    turned = 0
-    boat = -330
-    course = 1
     sea = pacific(now, t, tilted, piled, mix(540, 450, near))
     old = pacific(inMarch, t)
     coldWater
@@ -65,50 +46,50 @@ film
     big("the super El Niño of 2026", 54).at(0, 596) until "Indonesia" by fade
 
     "The Pacific Ocean isn't level."
-      tilted = 1 on "isn't" in 1.6s
+      tilted = 0..1 on "isn't" in 1.6s
     "The water around Indonesia usually stands about half a meter higher than the
       water off Ecuador, so if you sail from one to the other, you're sailing
       downhill."
-      title = 0 on "around" - 0.3s in 1s
-      near = 1 on "around" in 1s
+      title = 1..0 on "around" - 0.3s in 1s
+      near = 0..1 on "around" in 1s
       halfAMeter(sea) by wipe(left) on "half" until "sail" by fade
-      boat = 300 on "one" in 3.2s
+      boat = -330..300 on "one" in 3.2s
     "Left alone, the water would run down that slope until it was level."
       tilted = 0 on "run" in 1.6s
-      level = 1 on "level" - 0.2s in 0.8s
+      level = 0..1 on "level" - 0.2s in 0.8s
     "But the trade winds blow along the equator from east to west, nearly all year
       round, and they push the water over to Indonesia and hold it there."
       wind(560Hz).at(80, 0) on "trade" by fade in 1.8s
         until "let" by fade in 1.3s
       blowing = 0.. on "trade"
       big("trade winds", 84).at(0, 584) by rise on "trade" until "push" by fade
-      course = -1 on "blow" in 0.4s
+      course = 1..-1 on "blow" in 0.4s
       boat = -60 on "along" in 5s
       tilted = 1 on "push" in 1.6s
       level = 0 on "over" in 1s
     "What they push is the top layer of the ocean, which the sun has warmed."
-      rows = 2 on "What" in 1s
+      rows = 3..2 in 1s
       sun.at(250, 460) by slide(top) on "top" until next by slide(top)
-      warmed = 1 on "sun" in 1.4s
+      warmed = 0..1 on "sun" in 1.4s
     "In the west, this warm layer is almost 200 meters thick."
-      piled = 1 on "west" in 1.6s
-      thick = 1 on "almost" in 0.9s
+      piled = 0..1 on "west" in 1.6s
+      thick = 0..1 on "almost" in 0.9s
     "It floats on the cold water like an iceberg, but because warm water is only
       slightly lighter than cold water, only half a meter of it sticks out."
       thick = 0 on "like" in 0.6s
       iceberg by wipe on "iceberg" until next by fade
-      above = 1 on "only" in 0.6s
+      above = 0..1 on "only" in 0.6s
       big("half a\nmeter", 84).at(left: -416, top: 322) by fade on "half"
         until next by fade
     "At the other end, off South America, there's only a thin layer of it left."
       above = 0 on "At" in 0.6s
       thick = 1 on "other" in 0.9s
-      thin = 1 on "only" in 0.7s
+      thin = 0..1 on "only" in 0.7s
     "Then, in March 2026, the wind let go."
       thick = 0 on "Then" + 0.15s in 0.45s
       thin = 0 on "Then" + 0.15s in 0.45s
       now = inMarch on "March" in 0.8s
-      march = 1 on "March" in 0.9s
+      march = 0..1 on "March" in 0.9s
       big("2026", 120).at(150, 568) by rise on "2026" until "storms" by fade
       gone = 0.. on "let"
       boat = 70 on "go" in 6s
@@ -118,18 +99,18 @@ film
       piano(2, bar: 16) after "time"
       thunder on "storms"
       squall on "storms" + 0.2s
-      storm = 1 on "storms" in 1.1s
+      storm = 0..1 on "storms" in 1.1s
       turned = 0.. on "turned" - 0.5s
       course = 1 on "turned" in 0.4s
     "That sent the warm water back across the ocean in one long wave."
       march = 0 on "sent" in 0.9s
-      swelling = 1 on "sent" in 1s
+      swelling = 0..1 on "sent" in 1s
       now = atItsHighest on "sent" in 8.4s
       storm = 0 on "ocean" in 1.4s
     "If you'd been out there in a boat, you wouldn't have noticed it, because the
       wave was thousands of kilometers long and only about 15 centimeters high."
       boat = 0 on "If" in 2.4s
-      april = 1 on "boat" in 0.9s
+      april = 0..1 on "boat" in 0.9s
       waveLength by wipe on "thousands" until next by fade
       waveHeight(sea, old) by fade on "15" until next by fade
     "But the warm layer got thicker wherever it passed, and in May, it reached
@@ -137,7 +118,7 @@ film
       april = 0 on "warm" in 0.9s
       now = inMay on "thicker" in 3.4s
       swelling = 0 on "May" in 0.8s
-      may = 1 on "May" - 0.2s in 0.8s
+      may = 0..1 on "May" - 0.2s in 0.8s
       big("2026", 120).at(0, 568) by rise on "May"
       may = 0 on "America" + 0.7s in 0.5s
     pause 0.5s
@@ -146,15 +127,6 @@ film
     t = 76.2..
     near = smooth(0..1 in 1.4s)
     depth = depthInMay
-    narrow = 0
-    wide = 0
-    up = 0
-    many = 0
-    down = 0
-    net = 0
-    boat = -800
-    away = 0
-    named = 0
     lid = offPeru(depth, t, near, mix(450, 540, away))
     coldWater
     currents(up, t) #rising
@@ -175,19 +147,19 @@ film
     "The sea off Peru is usually cold, because the warm layer there is so thin
       that water from the deep comes up to the surface."
       depth = usualDepth on "usually" in 1.2s
-      boat = -310 on "usually" in 5.5s
-      narrow = 1 on "thin" - 0.3s in 0.9s
-      up = 1 on "water" in 1.6s
+      boat = -800..-310 on "usually" in 5.5s
+      narrow = 0..1 on "thin" - 0.3s in 0.9s
+      up = 0..1 on "water" in 1.6s
     "That water is full of nutrients, which is why there are so many fish there."
-      many = 1 on "full" in 2.4s
-      net = 250 on "why" in 1.2s
+      many = 0..1 on "full" in 2.4s
+      net = 0..250 on "why" in 1.2s
     "Now the warm layer was four times as thick, and it lay on top of the cold
       water like a lid."
       narrow = 0 on "warm" in 0.7s
       depth = depthInMay on "four" in 1.8s
       up = 0 on "four" in 1.6s
-      down = 1 on "four" in 1.8s
-      wide = 1 on "thick" + 0.3s in 0.9s
+      down = 0..1 on "four" in 1.8s
+      wide = 0..1 on "thick" + 0.3s in 0.9s
     "The fish stayed down where it was cold, too deep for the nets, and the boats
       went back to the harbor."
       horn on "harbor" + 0.1s
@@ -199,32 +171,18 @@ film
       Niño."
       smallBell on "Christmas"
       wide = 0 on "People" in 0.8s
-      away = 1 on "People" in 2s
+      away = 0..1 in 2s
       reedBoat.spin(2° * sin(1.1t))
         .at(-760..242 in 6s, 226 + 3 * sin(1.3t)) #cream on "known"
       star.at(-250, 470) #cream by pop on "Christmas" in 0.8s
-      named = 1 on "El" - 0.5s in 1.3s
+      named = 0..1 on "El" - 0.5s in 1.3s
     pause 2s
 
   scene "Wind and water" by cut
     t = 111.07..
     near = smooth(1..0 in 1.5s)
     now = inMay
-    may = 0
-    july = 0
-    august = 0
-    september = 0
-    level = 0
-    october = 0
-    november = 0
-    rows = 1
-    strong = 1
-    once = 0
-    west = 0
-    east = 0
-    inTheEast = 22
     turned = 0
-    boat = -700
     sea = fromPeru(lowered(pacific(now, t), 110), near)
     coldWater
     warmth(sea)
@@ -252,44 +210,44 @@ film
       depends on the water, too."
       wind(600Hz, strong * (0.45..1 on "warm" in 0.9s)) on "wind" by fade in 1.2s
         until "died" + 1.2s
-      may = 1 on "wind" + 0.2s in 0.8s
+      may = 0..1 on "wind" + 0.2s in 0.8s
       big("2026", 120).at(0, 568) by fade on "ended" until next by fade
     "Over the warm water in the west, the air rises, and air from the cooler east
       blows in to take its place, and that's what keeps the trade winds going."
       may = 0 on "Over" in 0.6s
-      rows = 0 on "Over" in 0.6s
+      rows = 1..0 in 0.6s
       now = usual on "Over" in 1.4s
-      west = 1 on "warm" in 0.9s
+      west = 0..1 on "warm" in 0.9s
       big("usually", 84).at(6, 436) by fade on "west" until "Now" - 0.5s by fade
-      once = 1 on "air" in 4s
-      east = 1 on "cooler" in 0.8s
+      once = 0..1 on "air" in 4s
+      east = 0..1 on "cooler" in 0.8s
     "Now the east was almost as warm as the west, so the wind got weaker."
       piano(4, bar: 17) on "weaker" + 0.2s until "died" by fade in 4.4s
       now = inJune on "Now" in 1.6s
-      inTheEast = 27 on "Now" in 1.6s
+      inTheEast = 22..27 in 1.6s
       big("June 2026", 84).at(6, 462) by fade on "Now" until "That" by fade
-      strong = 0.62 on "weaker" in 1s
+      strong = 1..0.62 on "weaker" in 1s
     "That let more of the warm water come across, which made the wind weaker
       still, and it went on like that all summer."
       west = 0 on "let" in 0.5s
       east = 0 on "let" in 0.5s
       big("2026", 120).at(6, 462) by fade on "more" until "level" by fade
-      july = 1 on "more" in 0.7s
+      july = 0..1 on "more" in 0.7s
       now = inJuly on "more" in 2s
       strong = 0.42 on "weaker" in 1s
       july = 0 on "still" in 0.5s
-      august = 1 on "went" in 0.8s
+      august = 0..1 on "went" in 0.8s
       now = inAugust on "went" in 2s
       strong = 0.28 on "summer" in 1s
     "By the end of September, the trade winds had almost died, and the Pacific was
       level."
       august = 0 on "By" - 0.3s in 0.5s
-      september = 1 on "end" in 0.9s
+      september = 0..1 on "end" in 0.9s
       now = inSeptember on "end" in 2s
       strong = 0 on "died" in 1s
-      boat = -70 on "died" in 3.6s
+      boat = -700..-70 on "died" in 3.6s
       september = 0 on "and" in 0.5s
-      level = 1 on "Pacific" in 1s
+      level = 0..1 on "Pacific" in 1s
     pause 1.4s
     "But it kept going."
       piano(4, bar: 25) after "But"
@@ -300,21 +258,16 @@ film
       west."
       wind(600Hz).at(-240, 0) on "wind" by fade in 1.4s
         until "higher" by fade in 2s
-      october = 1 on "October" in 0.9s
+      october = 0..1 on "October" in 0.9s
       turned = 0.. on "wind" - 0.5s
       october = 0 on "and" in 0.5s
-      november = 1 on "November" in 0.9s
+      november = 0..1 on "November" in 0.9s
       now = inNovember on "November" in 2s
       boat = -250 on "November" in 3s
       higherInTheEast(sea) by wipe on "12"
 
   scene "Every November" by intoItsTile
     t = 154.37..
-    upTo = 0
-    second = 0
-    others = 1
-    grown = 0
-    open = 0
     tiles(upTo, second, others)
     superElNino(grown, open, t)
     ground(-470) #night
@@ -322,21 +275,17 @@ film
     "To see how rare that is, we looked at every November since 1980, and it has
       only happened once before, in 1997."
       pagesTurning on "every"
-      upTo = 47 on "every" in 3.4s
-      second = 1 on "once" in 0.7s
+      upTo = 0..47 on "every" in 3.4s
+      second = 0..1 on "once" in 0.7s
     pause 0.5s
     "An El Niño this strong is called a super El Niño."
-      others = 0 on "El" in 0.8s
-      grown = 1 on "this" in 1.2s
-      open = 1 on "called" in 1.3s
+      others = 1..0 on "El" in 0.8s
+      grown = 0..1 on "this" in 1.2s
+      open = 0..1 on "called" in 1.3s
     pause 0.8s
 
   scene "Rain" by intoOneOcean
     t = 166.8..
-    moved = 0
-    lift = 0
-    grown = 0
-    falling = 0
     sea = lowered(onTheWay(pacific(usual, t), pacific(inNovember, t), moved), 170)
     clouds = cloudOf(traveling(moved), t, grown)
     coldWater
@@ -353,21 +302,16 @@ film
       inTheWater("November 2025") by fade on "both" + 0.1s until "east" by fade
     "The air that rises over warm water is full of moisture, which comes down
       again as heavy rain."
-      lift = 1 on "air" in 1.6s
-      grown = 1 on "air" in 4s
-      falling = 1 on "comes" in 1.4s
+      lift = 0..1 on "air" in 1.6s
+      grown = 0..1 on "air" in 4s
+      falling = 0..1 on "comes" in 1.4s
     "So when the warm water moved east, the rain went with it."
-      moved = 1 on "moved" in 2s
+      moved = 0..1 on "moved" in 2s
       inTheWater("November 2026") by fade on "east"
     pause 0.6s
 
   scene "Fire" by ontoTheLand
     t = 0..
-    dry = 0
-    burning = 0
-    risen = 0
-    inFront = 0
-    shrunk = 0
     sun.scale(mix(1, 1.5, dry)).at(162, 452)
     fire(mix(shore - 80, 850, risen), burning, t) #heat
     bushes #night
@@ -378,20 +322,17 @@ film
     ground(-470) #night
 
     "That left Indonesia in a drought."
-      dry = 1 on "in" in 1.6s
+      dry = 0..1 on "in" in 1.6s
     "By December, wildfires had burned an area almost as big as Taiwan."
-      burning = 1 on "wildfires" - 0.3s in 1s
-      risen = 1 on "wildfires" + 0.1s in 1s
-      inFront = 1 on "wildfires" + 0.5s in 1s
-      shrunk = 1 on "burned" in 1.2s
+      burning = 0..1 on "wildfires" - 0.3s in 1s
+      risen = 0..1 on "wildfires" + 0.1s in 1s
+      inFront = 0..1 on "wildfires" + 0.5s in 1s
+      shrunk = 0..1 on "burned" in 1.2s
       burnedName by fade on "almost" + 0.2s
       taiwanName by fade on "almost" + 0.2s
     pause 0.5s
 
   scene "Hunger" by outOfTheIsland
-    full = 1
-    all = 0
-    lost = 0
     paper(heat, night)
     bowls(1, all, full, lost)
     ground(-470) #night
@@ -401,14 +342,13 @@ film
       say "estimates" as "/ˈɛstɪˌmeɪts/"
       piano(6, bar: 5) on "like"
       platesSetDown on "around" + 0.3s
-      full = 0 on "ruin" + 0.1s in 1.3s
-      all = 1 on "around" in 2.4s
+      full = 1..0 on "ruin" + 0.1s in 1.3s
+      all = 0..1 on "around" in 2.4s
       big("49 million", 118).at(0, -362) by rise on "49"
-      lost = 1 on "without" in 1.2s
+      lost = 0..1 on "without" in 1.2s
 
   scene "Flood" by intoTheTown
     t = 0..
-    high = -720
     paper(clay, night)
     rainfall(60, t) #deep
     town(1)
@@ -417,13 +357,10 @@ film
 
     "And it has been raining in places where it hardly ever does."
     "The dry coast of Peru and Ecuador has had deadly floods."
-      high = -30 on "deadly" - 1s in 3s
+      high = -720..-30 on "deadly" - 1s in 3s
 
   scene "The desert" by along(1)
     t = 0..
-    drops = 0
-    wet = 0
-    open = 0
     rainfall(drops, t) #deep
     sun.scale(1.26).at(mix(-330, -120, 0..1 in 8s), 460)
       until "rain" by slide(top)
@@ -437,18 +374,15 @@ film
       rain woke up seeds that had been lying in the ground, and the desert was
       covered in flowers."
       flowersOpening on "lying" + 0.2s
-      drops = 60 on "rain" in 0.5s
-      wet = 1 on "rain" in 1.6s
+      drops = 0..60 on "rain" in 0.5s
+      wet = 0..1 on "rain" in 1.6s
       drops = 0 on "ground" in 0.8s
-      open = 1 on "lying" in 3.4s
+      open = 0..1 on "lying" in 3.4s
       sun.scale(1.26).at(-250, 460) by slide(top) on "covered"
     pause 1s
 
   scene "Heat" by along(-1)
     t = 0..
-    spread = 1
-    open = 0
-    inTheAir = 0
     sea = onTheWay(pacific(usual, t), pacific(inNovember, t), spread)
     coldWater
     warmth(sea, 1, mix(#heat, #pale, smooth(inTheAir, 0.5, 1)))
@@ -457,18 +391,16 @@ film
     coasts
 
     "All that warm water also heats the air."
-      inTheAir = 0.5 on "heats" in 1.2s
-      open = 1 on "heats" in 0.9s
+      inTheAir = 0..0.5 on "heats" in 1.2s
+      open = 0..1 on "heats" in 0.9s
     "It used to be in a deep pile at one end of the ocean, and now it's spread out
       over the surface."
-      spread = 0 on "used" in 1.4s
+      spread = 1..0 on "used" in 1.4s
       inTheAir = 0 on "used" in 1.4s
       spread = 1 on "now" in 1.6s
       inTheAir = 1 on "now" in 2s
 
   scene "2027" by sinking
-    until = 0
-    open = 0
     paper(heat, night)
     mountain(until) #night
     written("2027", yearBand, open, -532, 556, 20, 22, 60) #heat
@@ -477,22 +409,13 @@ film
 
     "That comes on top of the warming from greenhouse gases, so 2027 will very
       likely be the hottest year ever measured."
-      until = 0.994 on "warming" - 0.3s in 2.6s
-      open = 1 on "2027" - 0.3s in 1s
+      until = 0..0.994 on "warming" - 0.3s in 2.6s
+      open = 0..1 on "2027" - 0.3s in 1s
       until = 1 on "2027" in 2.8s
       big("forecast", 60).at(right: 452, top: 616) by rise on "likely"
 
   scene "Downhill again" by intoTheWater
     t = 0..
-    near = 1
-    drained = 0
-    back = 0
-    up = 0
-    fish = 0
-    blowing = 0
-    summer = 0
-    level = 0
-    boat = -640
     shore = mix(540, 450, near)
     sea = onTheWay(drainedSea(drained, t, shore),
       pacific(usual, t, 1, 1, shore), back)
@@ -509,27 +432,27 @@ film
 
     "But the warm water is giving off its heat and draining away to the north and
       south, so cold water will come up in the east again."
-      drained = 1 on "draining" in 3s
-      up = 1 on "cold" in 1.6s
+      drained = 0..1 on "draining" in 3s
+      up = 0..1 on "cold" in 1.6s
     "Then the two sides will be different enough to get the wind going, and
       forecasters expect that by early summer."
       piano(1, bar: 35) after "enough"
       wind(560Hz).at(80, 0) on "wind" by fade in 1.8s
         until "supposed … be" by fade in 4.5s
       blowing = 0.. on "wind"
-      summer = 1 on "early" in 0.9s
+      summer = 0..1 on "early" in 0.9s
       big("2027", 120).at(0, 568) by rise on "early" until "Indonesia" by fade
     "It'll push the warm water over to Indonesia, and off Peru, the fish will come
       back up with the cold water."
       summer = 0 on "Indonesia" in 0.8s
-      back = 1 on "push" in 2.4s
-      fish = 1 on "fish" in 2.4s
+      back = 0..1 on "push" in 2.4s
+      fish = 0..1 on "fish" in 2.4s
     "And then the Pacific won't be level anymore, which is how it's supposed to
       be."
-      near = 0 on "Pacific" in 1.4s
-      level = 1 on "level" - 0.3s in 1.2s
+      near = 1..0 on "Pacific" in 1.4s
+      level = 0..1 on "level" - 0.3s in 1.2s
       sun.at(330, 480) by slide(top) on "anymore"
-      boat = 60 on "how" in 4s
+      boat = -640..60 on "how" in 4s
     pause 4s
 
 -- ---------- the look ----------

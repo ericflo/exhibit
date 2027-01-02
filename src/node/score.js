@@ -56,7 +56,7 @@ function sentences(program) {
         text = s.as?.[k] ? null : spelledOut(w, last.words[from + k - 1]);
       if (text || s.as?.[k]) (last.say ??= {})[from + k] = { ...(text ? { text } : as), ...(until && { until: program.constant(until) }), ...(since && { from: program.constant(since) }) };
     });
-    last.moves.push(...s.dials.filter((d) => d.time && !d.heard).map((d) => [d.word == null ? from || null : from + d.word, short(d.time)]));
+    last.moves.push(...s.dials.filter((d) => d.time && !d.heard).map((d) => [d.word == null ? from || (d.there ? 0 : null) : from + d.word, short(d.time)]));
     last.shows ||= !!s.shows;
     last.pause = s.pause;
     open = !s.pause && !/[.?!…]["”’')\]]*$/.test(last.words.at(-1)) ? key : null;

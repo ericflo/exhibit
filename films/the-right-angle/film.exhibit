@@ -66,8 +66,6 @@ film by turnover in 0.7s
     pause 2.2s
 
   scene "Two weights"
-    fell = 0
-    crossed = 0
     valley(0°)
     settings until "darker"
     losses until "current"
@@ -98,7 +96,7 @@ film by turnover in 0.7s
         spell("GRADIENT DESCENT", 641, #herb) on "gradient"
         "step = learning rate × negative gradient".plain(46).at(0, 565) #snow
           by rise on "moves"
-      fell = 1 on "moves" in 0.9s
+      fell = 0..1 on "moves" in 0.9s
     "Sign descent is a simplified version of AdamW. It keeps only the sign of each
       component, so both weights move equally far."
       fell = 0 in 0.5s
@@ -110,13 +108,10 @@ film by turnover in 0.7s
         by rise on "keeps"
       signTag(n, 0°) for n in 1..2 by pop on "only" + 0.2s every 0.2s
       even = 0..1 on "only" in 0.8s
-      crossed = 1 on "equally" in 0.9s
+      crossed = 0..1 on "equally" in 0.9s
 
   scene "Turn the axes" by mix
-    turned = 0°
     crossed = 1
-    fell = 0
-    bold = 0
     valley(turned)
     valleyLine by draw on "along" in 0.6s
     acrossLine by draw on "across" in 0.5s until "cuts"
@@ -151,16 +146,16 @@ film by turnover in 0.7s
       lossCell(1, 1) on "0.93"
     "and a gradient step of the same length gets to 0.64."
       crossed = 0 in 0.4s
-      fell = 1 on "gradient step" + 0.4s in 0.8s
+      fell = 0..1 on "gradient step" + 0.4s in 0.8s
       method(2) on "gradient"
       lossCell(2, 1) on "0.64"
     "Now turn the axes by 45 degrees, so that one runs along the valley and one
       across."
       fell = 0 in 0.5s
-      turned = 45° on "axes" in 2.6s
+      turned = 0°..45° on "axes" in 2.6s
       turnHead(2) on "45"
     "The arrow stays where it is and only its components change,"
-      bold = 1 on "arrow" in 0.35s
+      bold = 0..1 on "arrow" in 0.35s
       bold = 0 on "where" in 0.5s
     "so gradient descent makes the same step."
       fell = 1 on "gradient descent" in 0.9s

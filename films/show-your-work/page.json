@@ -1,5 +1,5 @@
 {
- "stamp": "5a40592ead25863f0797471af412e443908c9e8f6334024ead5217e378735f11",
+ "stamp": "c157babb2bcbee1625a0afe0653616d17e8214bb650cdf5d90d0df7e49641056",
  "sound": {"sha256":"9bb3ff60ddd3e5218968bd2e9862b3795bb194d9b5ce21f08939a4a98be27765","bytes":4824457},
  "voices": {
   "blanca": {
@@ -20,7 +20,7 @@
  },
  "size": [1080,1350],
  "total": 298,
- "lines": 1423,
+ "lines": 1416,
  "poster": {"at":11.4,"colors":["#0a1126","#eef2fb"],"button":{"at":0.87,"on":"ink"}},
  "flash": 0.21,
  "scenes": [
@@ -368,7 +368,7 @@
    "claim": "|letters(circles)| == 58 and |letters(honest)| == 26",
    "note": "The second teacher takes 58 steps and the third one 26.",
    "status": "held",
-   "say": "true, and nothing in it depends on a dial"
+   "say": "true to 9 digits, and nothing in it depends on a dial"
   },
   {
    "claim": "not any(p == key for p in squares(circles) for key in keys)",

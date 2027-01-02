@@ -12,12 +12,11 @@ film by passing in 0.8s
 
   scene "Two buses"
     paper(red, cream)
-    minute = 6
     view = wholeStreet
     street(minute).seen(view)
 
     "You wait eighteen minutes for a bus,"
-      minute = 17 on "wait" in 1.3s
+      minute = 6..17 on "wait" in 1.3s
     "and then you get two."
       minute = 18 in 0.6s
       minute = 19 on "two" in 0.9s
@@ -42,14 +41,13 @@ film by passing in 0.8s
 
   scene "Two and eighteen"
     paper(cream, black)
-    minute = 0
     wide = 160  -- a minute on the timeline
     timeline(minute, wide) until "So"
 
     "At this stop,"
       theStop until next by slide(top) in 0.5s
     "buses come in pairs, two minutes apart,"
-      minute = 1 on "come" in 0.8s
+      minute = 0..1 on "come" in 0.8s
       minute = 2 on "two" in 0.8s
     "and then there's nothing for eighteen minutes."
       minute = 20 on "nothing" in 1.6s
@@ -88,14 +86,13 @@ film by passing in 0.8s
 
   scene "A thousand people" by mix
     paper(black, cream)
-    sent = 0
     kerb(gaps)
     crowd(sent)
     inShortGap(sent) until "So"
     simulated("1,000 people, random times")
 
     "Let's send a thousand people here at random times."
-      sent = 1000 on "thousand" in 6.4s
+      sent = 0..1000 on "thousand" in 6.4s
       inLongGap(sent)
     "Almost nine hundred of them land in the long gap,"
     "because it takes up eighteen of every twenty minutes."
@@ -188,7 +185,6 @@ film by passing in 0.8s
     spacing = gaps
     wide = even
     high = level(extra(gaps))
-    hops = 0
     kerb(spacing)
     block(mean(gaps)) #black
     block(wait(spacing)) #yellow
@@ -213,7 +209,7 @@ film by passing in 0.8s
     "and the average wait would be five minutes."
     "That's almost forty percent less waiting, with the same number of buses."
       lessWaiting by pop on "forty"
-      hops = 3 on "same" in 1.4s
+      hops = 0..3 on "same" in 1.4s
 
   -- Each dot is a person who waits at a stop. The red bus is the one that gets
   -- stuck, and the blue one is right behind it.

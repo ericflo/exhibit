@@ -14,7 +14,6 @@ film by turning
   scene "How long is the flight?"
     night
     eye = high
-    flown = 0
     globe(eye)
     sanFrancisco("9:00 pm")
     boston("5:00 am")
@@ -26,7 +25,7 @@ film by turning
       title(said).spoken.underlined("99 times")
       hundredTries on "99"
     "Your flight leaves San Francisco at 9 pm, and lands in Boston at 5 am."
-      flown = 1 after "9 pm" in 3s
+      flown = 0..1 after "9 pm" in 3s
     "*How long is the flight?*"
       title(said).spoken
       timer
@@ -72,7 +71,6 @@ film by turning
     exam
     ourRun
     hour = 0
-    leapt = 0
     stairs(hour)
     climber(hour, leapt)
     theAnswer until "But five"
@@ -97,7 +95,7 @@ film by turning
     "2 am is 5."
       hour = 5 on "5" in 0.5s
     "So that's 5 hours from 9 pm to 5 am."
-      leapt = 1 on "to" in 0.8s
+      leapt = 0..1 on "to" in 0.8s
     "That makes sense.”"
     "But five hours only gets you to 2 am."
       title("5 hours after 9 pm is 2 am")
@@ -109,23 +107,21 @@ film by turning
   scene "Learning from explanations"
     night
     title("AI models learn from explanations like this")
-    pages = 0
     learnsFrom(pages)
 
     "The trouble is, people use explanations like these to train AI models."
-      pages = 5 on "train" in 1.6s
+      pages = 0..5 on "train" in 1.6s
 
   scene "Learning by trying"
     night
     problem = timesTable
-    wayBack = 0
     practice(problem, wayBack)
 
     "Usually, a model learns by *trying a problem over and over*,"
       title(said.capital)
     "and whenever it gets the right answer,"
       title("Learn from what worked") #green
-      wayBack = 1 in 0.8s
+      wayBack = 0..1 in 0.8s
     "it's trained to do more of whatever worked."
     "That's called *reinforcement learning, or RL*."
       title(said.capital)
@@ -212,14 +208,13 @@ film by turning
 
   scene "Two grades"
     exam
-    leapt = 0
     asked = 0
     upToFive
     theCheat(leapt)
 
     "The teacher still sees the answer,"
       theAnswer by land on "answer" until end
-      leapt = 1 on "answer" in 0.8s
+      leapt = 0..1 on "answer" in 0.8s
     "but every explanation it writes gets two grades."
       grades(asked) on "two" until end
     "Is the answer right?"
@@ -293,7 +288,6 @@ film by turning
   scene "The worst word"
     night
     read = 0
-    far = 0
     skyline(read, far)
 
     "“*Let me check the reference score given.*”"
@@ -303,7 +297,7 @@ film by turning
     "because nobody told it there was one."
       puzzled until "So"
     "So they grade each explanation on its worst word."
-      far = 1 in 1.4s
+      far = 0..1 in 1.4s
       wordCount on "explanation"
       theWorst by draw on "worst"
 
@@ -481,7 +475,6 @@ film by turning
   scene "Your turn"
     night
     eye = above
-    flown = 0
     globe(eye)
     flight(eye, flown, home: yes)
 
@@ -490,7 +483,7 @@ film by turning
     "Your flight leaves Boston at 7 pm, and lands in San Francisco at 10 pm."
       boston("7:00 pm") on "Boston" until end
       sanFrancisco("10:00 pm") on "San" until end
-      flown = 1 after "7 pm" in 3s
+      flown = 0..1 after "7 pm" in 3s
     "*How long is the flight?*"
       title(said).spoken
       howManyHours until end

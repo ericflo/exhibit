@@ -93,6 +93,16 @@ test("the lines of a score have the pauses, and what moves in the pictures", () 
   "Four."`);
   assert.deepEqual(lines.map(({ words, pause, moves, shows }) => [words.join(" "), pause, moves, shows]), [["", 1, [], false], ["One — two three.", 3, [[1, 2]], true], ["Four.", 0, [], false]]);
 });
+test("what moves without a word begins with its sentence if the picture is there already", () => {
+  const { lines } = scored(`film
+  circle(wide)
+  "One two."
+  "Three."
+    wide = 0..1 in 2s
+  "Four."
+    square(0..1 in 2s)`);
+  assert.deepEqual(lines.map((l) => l.moves), [[], [[0, 2]], [[null, 2]]]);
+});
 test("music goes on until its word, also in a later scene, and can be changed while it plays", () => {
   const { music, effects } = scored(`piano(take, bar = 1) = music("a slow piano", key: "D minor", tempo: 72, take: take, bar: bar)
 film

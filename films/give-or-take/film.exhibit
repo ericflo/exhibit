@@ -23,7 +23,6 @@ film by stitched in 0.6s
   scene "The next row"
     paper(pink, ink)
     n = 31..36 in 2.2s
-    aside = 0
     ourKnitting(n, guessed, aside)
 
     "This sheep is knitting a scarf."
@@ -32,7 +31,7 @@ film by stitched in 0.6s
       whatColor by pop on "next" until "red"
     pause 0.7s
     "So far, it's been two rows of red, two rows of cream,"
-      aside = 1 on "two" - 0.4s in 0.7s
+      aside = 0..1 on "two" - 0.4s in 0.7s
       stripe(1) by pop on "two" until "short" + 0.5s by cut
       stripe(2) by pop on "two … two" until "short" + 0.5s by cut
     "over and over, so you'd probably say red."
@@ -51,8 +50,6 @@ film by stitched in 0.6s
   scene "Billions of scarves"
     paper(ink, cream)
     rows = 1
-    dim = 0
-    place = -4
     wall(rows, dim)
 
     "If the colors were random, a description that short would hardly ever fit,"
@@ -62,7 +59,7 @@ film by stitched in 0.6s
       noFit(-2) by pop on "ever" until "few" by cut
       noFit(4) by pop on "fit" until "few" by cut
       ourRule(place) by pop on "description"
-      place = 2 on "short" in 0.3s
+      place = -4..2 on "short" in 0.3s
       place = -2 on "hardly" in 0.3s
       place = 4 on "ever" in 0.3s
     "because there are billions of possible scarves, but very few short
@@ -107,17 +104,14 @@ film by stitched in 0.6s
 
   scene "No such computer"
     paper(yellow, ink)
-    real = 1
     look = atUs
-    large = 1
-    counted = 0
     askedComputer(look, real, large)
 
     "But there's no such computer, and you can prove that."
-      real = 0 on "such" in 0.5s
+      real = 1..0 on "such" in 0.5s
     "If there were one, you could ask it for *the first scarf that takes
       more than a million words to describe*."
-      large = 0 on "were" in 0.6s
+      large = 1..0 on "were" in 0.6s
       real = 1 on "one" in 0.4s
       look = atTheQuestion on "ask" in 0.3s
       slate by fromAbove on "ask"
@@ -137,12 +131,11 @@ film by stitched in 0.6s
 
   scene "How much longer"
     paper(pink, ink)
-    more = 0
     tape
 
     "So your description may be longer than the shortest one."
       yours(more) by fromTheLeft on "your"
-      more = 130 on "longer" in 0.5s
+      more = 0..130 on "longer" in 0.5s
       theShortestOne by fromTheLeft on "than"
     "But how much longer can it be, so that you still learn what comes next?"
       more = 250 on "how" in 0.7s
@@ -163,8 +156,6 @@ film by stitched in 0.6s
   -- mistakes. A stitch on the pile is a bit that it was told.
   scene "Over the phone"
     paper(sky, ink)
-    sleepy = 0.3
-    nod = 0
     ourScarf
     caller(ours, nod)
     readOut(read, unraveled)
@@ -196,7 +187,7 @@ film by stitched in 0.6s
       small = 0..1 on "bit" + 0.2s in 0.4s
     "so that's 40 bits."
       read = 40 on "so" in 1.2s
-      sleepy = 1 on "so" in 0.8s
+      sleepy = 0.3..1 in 0.8s
       fortyBits by pop on "40"
     "It's shorter to say the pattern, *two red, two cream, repeat*,"
       narrowCall(said) until "add" by cut
@@ -212,7 +203,7 @@ film by stitched in 0.6s
       mended = 2 on "30" in 0.35s
       onBoth(15) by pop on "15"
       onBoth(30) by pop on "30"
-      nod = 1 after "30" in 0.4s
+      nod = 0..1 after "30" in 0.4s
     pause 0.3s
 
   scene "Two parts"
@@ -239,23 +230,19 @@ film by stitched in 0.6s
 
   scene "The shortest"
     paper(sky, ink)
-    better = 0
-    whole = 0
-    counts = 1
-    hop = 0
     candidate(1, counts)
     candidate(2, counts, grown: better)
     candidate(3, counts, grown: whole)
 
     "A pattern that fits better leaves you less to add,"
-      better = 1 on "better" in 0.9s
+      better = 0..1 on "better" in 0.9s
     "but it can be longer itself,"
-      whole = 1 on "longer" - 0.2s in 1.1s
+      whole = 0..1 on "longer" - 0.2s in 1.1s
     "so you pick the one where both parts together are the shortest."
       whatCounts(counts) by fromAbove on "both"
       picker(hop, counts) by fromAbove on "together"
     "If you only counted what you have to add,"
-      counts = 0 on "only" in 1s
+      counts = 1..0 on "only" in 1s
     "you'd pick the pattern that lists all 40 rows."
       hop = 0..1 on "pick" in 0.6s
     pause 0.3s
@@ -275,15 +262,13 @@ film by stitched in 0.6s
 
   scene "Regularization"
     paper(sky, ink)
-    counts = 0
-    hop = 1
     candidate(k, counts) for k in 1..3
     whatCounts(counts)
     picker(hop, counts)
 
     "To prevent it, you count the pattern's own length as well,"
-      counts = 1 on "count" in 1s
-      hop = 0 on "count" + 0.35s in 0.6s
+      counts = 0..1 on "count" in 1s
+      hop = 1..0 on "count" + 0.35s in 0.6s
     "which is called *regularization*."
       overTheThree(said) by stamped on "regularization" #cream
     pause 0.3s
@@ -318,7 +303,6 @@ film by stitched in 0.6s
 
   scene "The ball of yarn" by climb
     paper(sky, ink)
-    step = 1
     place = inTheMiddle
 
     "Row after row, you measure how far *your odds* are from the true ones,"
@@ -328,7 +312,7 @@ film by stitched in 0.6s
     "and wind it all onto a ball of yarn."
       small = 0..1 on "wind" in 0.5s
       looseEnd by draw on "wind" + 0.45s until "total" - 0.42s by fromAbove
-      step = 3 on "ball" in 1s
+      step = 1..3 on "ball" in 1s
       errorBall(step, rest).at(place) by pop on "ball"
     "That ball is your total error,"
       step = 10 on "That" in 1.9s
@@ -370,12 +354,11 @@ film by stitched in 0.6s
 
   scene "Wrong patterns drop out" by climb
     paper(sky, ink)
-    rows = 100
     fivePatterns(rows, gone)
 
     "Those extra bits add up, so sooner or later, the wrong patterns are too long
       and drop out,"
-      rows = 1000 on "add" in 2.6s
+      rows = 100..1000 on "add" in 2.6s
       gone = 0.. on "drop"
     "and that's how you learn."
       lookingUp by upHere on "that's"
@@ -383,14 +366,13 @@ film by stitched in 0.6s
 
   scene "The proof from 2005"
     paper(sky, ink)
-    step = 1
     limitOf2005 by draw on "limit"          -- behind the ball
     nameOfThatLimit by pop on "limit"
     scarfAtTheLeft
     errorBall(step, rest).at(besideTheScarf)
 
     "In *2005*, two researchers proved that with the shortest description,"
-      step = 10 on "2005" in 5s
+      step = 1..10 on "2005" in 5s
       theYear(said) by fromTheRight on "2005"
       polandAndHutter by fromTheRight on "two"
     "there's a limit to how big the ball gets on average."
@@ -421,8 +403,6 @@ film by stitched in 0.6s
   -- are the extra bits of a wrong pattern. What is above the limit is too long.
   scene "Within 10 bits"
     paper(green, ink)
-    laid = 0
-    rows = 0
     tooLong(from: 10, to: 10)
     tenBits
     nameOfTooLong
@@ -460,18 +440,13 @@ film by stitched in 0.6s
 
   scene "Within 1 percent"
     paper(lilac, ink)
-    laid = 0
-    rows = 0
-    farther = 0
-    start = 10
-    finish = 10
     tooLong(from: start, to: finish)
     onePercent
     scarfBelow(laid)
 
     "But 1 percent keeps growing, because a longer scarf takes more bits."
-      start = 0 on "growing" in 0.8s
-      finish = 1% * rowsShown on "growing" in 0.8s
+      start = 10..0 on "growing" in 0.8s
+      finish = 10..1% * rowsShown on "growing" in 0.8s
       alongTheLimit by pop on "because"
       onePercentAt(laid)
       laid = 0..1 on "longer" - 0.2s in 2s
@@ -523,7 +498,6 @@ film by stitched in 0.6s
 
   scene "Close enough"
     paper(green, ink)
-    dim = 0.6
     fixedNumber(lost)
     percentage(dim)
 
@@ -531,7 +505,7 @@ film by stitched in 0.6s
       lost = 0.. on "close"
       onTheGreen(said) by stamped on "close" #yellow
     "and a percentage isn't, however small it is."
-      dim = 0 on "percentage" in 0.35s
+      dim = 0.6..0 on "percentage" in 0.35s
       notEnough by stamped on "isn't"
     pause 1s
 

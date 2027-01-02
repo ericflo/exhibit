@@ -155,12 +155,11 @@ film by printing
 
   scene "Four bits"
     ivoryPage
-    bits = 16
     fileWithBits(bits)
 
     "To keep the file small,"
     "most of them get just four bits each,"
-      bits = 4 on "get" in 0.6s
+      bits = 16..4 on "get" in 0.6s
       fourBits(n) by pop on "four" every 0.15s until end
     "which is enough to count from zero to fifteen."
       n = 0..15 on "zero" in 0.9s by 1
@@ -446,7 +445,6 @@ film by printing
 
   scene "Forgotten" by iris(leftSide)
     redPage
-    locked = 1
     oneSafe(locked)
     bottomLine("normal rounding")
     tag("our own run, shortened")
@@ -454,7 +452,7 @@ film by printing
 
     "With normal rounding, it said:"
     "*I didn't think of a word.*"
-      locked = 0 on "think" in 0.6s
+      locked = 1..0 on "think" in 0.6s
       says(said).spoken
 
   scene "Remembered" by iris(rightSide)
