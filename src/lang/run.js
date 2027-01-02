@@ -10,7 +10,7 @@ import { FPS, HAIR, flowApi, same } from "./flows.js";
 import { explain } from "./why.js";
 import { Tape, flat, tree1, tree2, unflat } from "./tape.js";
 import { Followed, askAlong } from "./aim.js";
-import { FLOOR, arriving, camera, drawnOut, flown, isCamera, look as seenBy, onto, orbited, planeAt, raise, reach, seenFrom, sizeOf, spot, tilted } from "./space.js";
+import { FLOOR, areaOf, arriving, camera, drawnOut, flown, isCamera, look as seenBy, onto, orbited, planeAt, raise, reach, seenFrom, sizeOf, spot, tilted } from "./space.js";
 
 const { ceil, PI, abs, min, max, floor, round, hypot, sqrt, cos, sin, tan, sign } = Math;
 const TAU = 2 * PI;
@@ -4334,18 +4334,32 @@ function lerp(a, b, k, same, film) {
   if (a.m === "circle" && b.m === "circle" && a.fill === b.fill) return [{ ...base, p: Lp(a.p, b.p, k), r: L(a.r, b.r, k) }];
   if (a.m === "gpu" || a.m === "sound") return k < 0.5 ? [a] : [b];
   const closed = family(a) === "shape";
-  // The same line of the program with the same number of points: each point goes to its own new place.
-  if (same && a.m === "path" && b.m === "path" && a.pts.length === b.pts.length) return [{ ...base, pts: a.pts.map((p, i) => Lp(p, b.pts[i], k)) }];
-  if (!closed && a.pts.length === b.pts.length && a.pts.length < 6) return [{ ...base, pts: a.pts.map((p, i) => Lp(p, b.pts[i], k)) }];
-  if (closed && a.m === "path" && b.m === "path" && a.pts.length === b.pts.length && a.pts.length < 6) return [{ ...base, pts: a.pts.map((p, i) => Lp(p, b.pts[i], k)) }];
-  const n = 160;
-  const p = resample(a, n, closed);
-  let r = resample(b, n, closed);
-  if (closed) r = align(p, r);
-  return [{ ...base, m: "path", closed, fill: a.fill && b.fill ? true : k < 0.5 ? a.fill : b.fill, pts: p.map((x, i) => Lp(x, r[i], k)) }];
+  // The same line of the program with the same number of points, or only a few: each point goes to its own new place.
+  if (a.m === "path" && b.m === "path" && a.pts.length === b.pts.length && (same || a.pts.length < 6) && unchanged(a.cuts, b.cuts)) return [{ ...base, pts: a.pts.map((p, i) => Lp(p, b.pts[i], k)) }];
+  // Each part of an outline goes to a part of the other one, and a hole goes to a hole. A part that is left over goes to a point
+  // or comes from one.
+  const [from, to] = [a, b].map((x) => partsOf(x, closed)),
+    parts = [0, 1].flatMap((hole) =>
+      (from[hole].length > to[hole].length ? from[hole] : to[hole]).map((_, j) => {
+        const [x, y] = [from[hole][j], to[hole][j]],
+          p = resample(x ?? [centerOf(y)], 160, closed),
+          r = resample(y ?? [centerOf(x)], 160, closed),
+          end = closed ? align(p, r) : r;
+        return p.map((q, i) => Lp(q, end[i], k));
+      }),
+    );
+  return [{ ...base, m: "path", closed, fill: a.fill && b.fill ? true : k < 0.5 ? a.fill : b.fill, ...(parts.length > 1 ? pathOf(parts) : { pts: parts[0] }) }];
 }
-function resample(x, n, closed) {
-  const pts = x.m === "circle" ? around(x.p, x.r, 120) : x.pts;
+// The parts of an outline that aren't holes, and the holes, which go the other way around
+function partsOf(x, closed) {
+  const all = x.m === "circle" ? [around(x.p, x.r, 120)] : loops(x);
+  if (!closed || all.length === 1) return [all, []];
+  const areas = all.map(areaOf),
+    way = areas.reduce((a, b) => (abs(b) > abs(a) ? b : a));
+  return [all.filter((_, i) => areas[i] * way >= 0), all.filter((_, i) => areas[i] * way < 0)];
+}
+const centerOf = (pts) => pts[0].map((_, j) => pts.reduce((sum, p) => sum + p[j] / pts.length, 0));
+function resample(pts, n, closed) {
   if (pts.length < 2) return Array.from({ length: n }, () => pts[0]);
   const ring = closed ? [...pts, pts[0]] : pts;
   const cum = [0];
@@ -4362,11 +4376,9 @@ function resample(x, n, closed) {
 }
 function align(p, r) {
   // Rotate (and if needed reverse) the second outline so that the points travel as little as possible.
-  const c = (q) => q.reduce((a, b) => [a[0] + b[0] / q.length, a[1] + b[1] / q.length], [0, 0]);
-  const area = (q) => q.reduce((s, a, i) => s + a[0] * q[(i + 1) % q.length][1] - a[1] * q[(i + 1) % q.length][0], 0);
-  if (area(p) * area(r) < 0) r = [...r].reverse();
-  const a = c(p),
-    b = c(r),
+  if (areaOf(p) * areaOf(r) < 0) r = [...r].reverse();
+  const a = centerOf(p),
+    b = centerOf(r),
     n = p.length;
   let best = 0,
     score = Infinity;

@@ -491,7 +491,7 @@ function layer(x, C, out) {
   out.push(now);
 }
 // The area of a shape, which is negative if its corners go around clockwise
-const areaOf = (l) => l.reduce((sum, [x, y], i) => sum + x * l[(i + 1) % l.length][1] - l[(i + 1) % l.length][0] * y, 0) / 2;
+export const areaOf = (l) => l.reduce((sum, [x, y], i) => sum + x * l[(i + 1) % l.length][1] - l[(i + 1) % l.length][0] * y, 0) / 2;
 const patchAround = (things) => (([x, y, z, i, j]) => [[x - i, y - j, z], [x + i, y - j, z], [x + i, y + j, z], [x - i, y + j, z]])(blockAround(...things.map((t) => t.world)));
 // The direction out of a flat shape whose corners go around counterclockwise. This is Newell's method, which also works if they
 // aren't quite in one plane.

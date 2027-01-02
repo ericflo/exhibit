@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inkOf } from "../src/lang/color.js";
 import { LEAD } from "../src/lang/film.js";
-import { bounds } from "../src/lang/run.js";
+import { bounds, loops } from "../src/lang/run.js";
 import { widthOf } from "../src/lang/type.js";
 import { picture } from "../src/node/picture.js";
 import { all, claims, compile, film, flatten, marks, near, says, seen, texts, worth, wrong } from "./help.mjs";
@@ -284,6 +284,21 @@ film {
   assert.ok(gray(1) < 0.05), assert.ok(gray(f.plan.total - 0.3) > 0.95);
   const between = gray(f.start(1) + 0.35);
   assert.ok(between > 0.1 && between < 0.9, `${between}`);
+});
+test("an outline of several parts turns into another one part by part", () => {
+  const parts = (mark, by = 1e-6) => loops(mark).map((l) => around(l).map((x) => +(by * Math.round(x / by)).toFixed(6) + 0)),
+    on = (a, b, k = 0.5) => parts(marks(`mix(svg("${a}"), svg("${b}"), ${k})`)[0]),
+    square = (x) => `M${x} 0H${x + 10}V10H${x}Z`;
+  // What is left over comes from its middle, or goes there.
+  const [two, three] = [[0, 20], [0, 20, 40]].map((xs) => xs.map(square).join(""));
+  assert.deepEqual(on(two, three), [[0, -10, 10, 0], [20, -10, 30, 0], [42.5, -7.5, 47.5, -2.5]]);
+  assert.deepEqual(on(three, two, 0.2)[2], [41, -9, 49, -1]);
+  // A hole goes to a hole. This one is the first part of the second outline, which is drawn the other way around.
+  const hole = on("M0 0H90V30H0ZM10 10V20H20V10Z", "M50 10H60V20H50ZM0 0V30H90V0Z");
+  assert.deepEqual(hole, [[0, -30, 90, 0], [30, -20, 40, -10]]);
+  // A triangle and a square have as many points as a square and a triangle.
+  const f = film('shape(1) = "M0 0H10V10ZM20 0H30V10H20Z"\nshape(2) = "M0 0H10V10H0ZM20 0H30V10Z"\nfilm\n  n = 1\n  svg(shape(n))\n  "One two three."\n  "Four five six."\n    n = 2');
+  assert.deepEqual(parts(seen(f.look(f.start(1) + 0.3)).find((m) => m.m === "path"), 0.1), [[0, -10, 10, 0], [20, -10, 30, 0]]);
 });
 test("#sheet is lighter than the paper", () => {
   const sum = (c) => c.reduce((a, b) => a + b);
