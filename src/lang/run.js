@@ -2134,21 +2134,30 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   if (!notes) return layOut(pic, m, st, out);
   if (notes.now !== began) {
     // What the last frame needed stays, and the newest of the others.
-    for (let i = notes.length - 1; i >= 4; i--) if (notes[i].used < notes.now) notes.splice(i, 1);
+    const old = notes.length - 4;
+    let n = 0;
+    for (const [i, x] of notes.entries()) if (i >= old || x.used >= notes.now) notes[n++] = x;
+    notes.length = n;
     notes.now = began;
+    notes.next = 0;
   }
   const from = out.level ?? 0,
     by = ruling(),
     looks = (x) => x.from === from && x.by === by && (x.asking ?? asking) === asking && unchanged(x.st.space, st.space) && x.st.fill === st.fill && unchanged(x.st, st);
-  // What moves is most often in another place, so that is compared first.
-  let note = notes.find((x) => unchanged(x.m, m) && looks(x)),
+  // Each frame asks for the places of a picture in the same order, so the search begins behind the last one that was found. What
+  // moves is most often in another place, so that is compared first.
+  let note = null,
     near = null;
+  for (let k = 0; k < notes.length && !note; k++) {
+    const i = (notes.next + k) % notes.length;
+    if (samePlace(notes[i].m, m) && looks(notes[i])) (note = notes[i]), (notes.next = i + 1);
+  }
   if (!note) {
     // Marks that are only in another place go there. They start from the same ones each time, so rounding errors don't add up.
-    near = st.space || st.on ? null : notes.find((x) => !x.copy && x.stiff < 3 && looks(x));
+    near = st.space || st.on ? null : notes.findLast((x) => !x.copy && x.stiff < 3 && looks(x));
     const way = near && wayTo(near.m, m);
     note = { from, by, m, st, asking: null, marks: null, stiff: 0, copy: false, turn: 0, used: began };
-    notes.unshift(note);
+    notes.push(note);
     if (!way || (near.marks && near.stiff > (way[1] ? 0 : way[0] !== 1 ? 1 : 2))) return layOut(pic, m, st, out);
     near.used = began;
     if (near.marks) (note.asking = near.asking), (note.stiff = near.stiff), (note.copy = true), (note.marks = carry(near.marks, way));
@@ -2186,6 +2195,7 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   if (marks.lost) out.lost = new Set([...(out.lost || []), ...marks.lost]);
   return out;
 }
+const samePlace = (a, b) => a === b || (a[4] === b[4] && a[5] === b[5] && a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3]);
 // The way from one place to another as a transformation, or null if something is stretched, mirrored or turned by 180° on it
 function wayTo(a, b) {
   const n = a[0] ** 2 + a[1] ** 2 + a[2] ** 2 + a[3] ** 2,
