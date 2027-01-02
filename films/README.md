@@ -15,8 +15,8 @@ These are the programs of the films on [exhibitlang.com/films](https://exhibitla
 The recordings are too large for this repository. `node tools/sound.mjs` gets them from the site and puts them into
 `media/`. Without them the site can still be built, but the films there are silent.
 
-`node src/node/exhibit.js draw films/upstream/film.exhibit --at 30` draws a moment of a film, and with an output file such
-as `upstream.mp4` it draws all of it.
+`node src/node/exhibit.js draw films/upstream/film.exhibit upstream.png --at 30` draws a moment of a film, at the times of its
+recording, and with an output file such as `upstream.mp4` it draws all of it, without the voice.
 
 ## How the films are written
 

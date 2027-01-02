@@ -2,8 +2,8 @@
 // Exhibit for Node. As a module, it is the language as a library. As a command, it checks programs, proves
 // claims, explains values and draws pictures.
 import { spawn, spawnSync } from "node:child_process";
-import { readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
 import { compile, Fault } from "../lang/program.js";
@@ -35,7 +35,8 @@ const HELP = `Exhibit, a programming language for interactive explanations.
   node exhibit.mjs page FILE OUT.html      make a web page that works offline
   node exhibit.mjs words [NAME]            describe the library, or one name in it
 
-FILE can be - to read from standard input.
+FILE can be - to read from standard input. If there is a voice.json next to a film, with the time of
+each word in its recording, the film keeps to these times.
 
   --at SECONDS       how long the program has been running (default 2, or 0 for a sound or a question)
   --at 0,2,4,6       several moments, side by side in one picture
@@ -151,10 +152,12 @@ const boxes = () => (missing.size ? `\nThe built-in font has no ${[...missing].j
 // Problems with the text in a picture, for a caller that can't look at it.
 const grumble = (all) => (all?.length ? `\nCheck the picture: ${plain(all.slice(0, 4).join("; "))}${all.length > 4 ? `; and ${all.length - 4} more like that` : ""}.` : "");
 
-// A program from a folder, in which the files are that it reads
+// A program from a folder, in which the files are that it reads, and the recording of a film. One with other words isn't used.
 const inFolder = (src, folder) => {
-  const program = compile(src, { files: texts(folder) });
+  const program = compile(src, { files: texts(folder) }),
+    voice = join(folder, "voice.json");
   program.R.photos = new Files(folder);
+  if (program.film && existsSync(voice)) program.film.voice = JSON.parse(readFileSync(voice, "utf8"));
   return program;
 };
 const load = (src, file) => inFolder(src, file === "program" ? "." : dirname(file));

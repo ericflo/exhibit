@@ -181,6 +181,18 @@ test("a film is drawn with its sentences", () => {
   run(["page", f, "dark.html", "--paper", "#050507"]);
   assert.match(readFileSync(join(dir, "dark.html"), "utf8"), /background: #050507; color: #f5f1e8/);
 });
+test("a film keeps to the times of the recording next to it", () => {
+  const f = file("film.exhibit", 'film {\n  "One two."\n  circle(1)\n  "Three."\n}'),
+    start = () => JSON.parse(run(["check", f, "--json"]).stdout).film.shots.map((s) => s.start),
+    voice = (...lines) => file("voice.json", JSON.stringify({ total: 9, lines, shots: [{ words: [[0.2, 0.5], [3, 3.4]], dur: 5 }, { words: [[0.1, 0.6]], dur: 4 }] })),
+    alone = start();
+  voice("One two.", "Three.");
+  assert.deepEqual(start(), [0, 5]);
+  // A recording of other words belongs to another film.
+  voice("One two.", "Four.");
+  assert.deepEqual(start(), alone);
+  rmSync(join(dir, "voice.json"));
+});
 test("the note of a claim is under the picture", () => {
   const svg = (keep) => (run(["draw", file("vow.exhibit", `w = 1..4\nsquare(w)\nkeep ${keep}, "as wide as it is high"`), "v.svg"]), readFileSync(join(dir, "v.svg"), "utf8"));
   assert.match(svg("square(w).width == w"), />✓ <[\s\S]*>As wide as it is high<[\s\S]*>for every w</);
