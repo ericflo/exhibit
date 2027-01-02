@@ -10,19 +10,19 @@
   "clive": {
    "stamp": "677a1cec396702f529814e4fafc45f1b136fa58be1051cf0223f95a4b1051690",
    "sound": {"sha256":"2701b5445e2ad889e4525a88d1f0bdfff4e37a40ea0f9b3c12ffdcb40fe3627c","bytes":4423132},
-   "flash": 0.18
+   "flash": 0.23
   },
   "kate": {
    "stamp": "aa1c473c19afc92e070d4627bf906d9cbd4febc3dcdbbd0606ab79906ce1ac0c",
    "sound": {"sha256":"433879f547ecc0606425dce8650e2e07811a01f5f107a77ae84e5e5fafd5402b","bytes":4780754},
-   "flash": 0.18
+   "flash": 0.24
   }
  },
  "size": [1080,1350],
  "total": 297.66,
  "lines": 1369,
  "poster": {"at":2.2,"colors":["#1f5f49","#f5f1e8"],"button":{"at":0.93,"on":"ink"}},
- "flash": 0.2,
+ "flash": 0.18,
  "scenes": [
   {
    "title": "The wrong book",

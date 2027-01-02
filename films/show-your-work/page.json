@@ -5,24 +5,24 @@
   "blanca": {
    "stamp": "6c4a67d6d9d4477f91b448a65629b7793910d26228272bc2e158d9bf75f21f8e",
    "sound": {"sha256":"f1cf5e544e1229d10f5b8478286336be078f375a2bef82b61bba4f253a2b3b6c","bytes":5011700},
-   "flash": 0.23
+   "flash": 0.21
   },
   "clive": {
    "stamp": "18cf1e979bb17601315c825fac0b918551d5a501c614096690f85feb9250a436",
    "sound": {"sha256":"2b6a630602bf9358af40803caf8619c05d4f6894ea5c6cc9d61de6596e15be42","bytes":4768071},
-   "flash": 0.21
+   "flash": 0.23
   },
   "kate": {
    "stamp": "1a029069be049ee987d84cb20c339f717a9a9f9814dac1539094723d417636b6",
    "sound": {"sha256":"3a49d198f326fe4d8a1fbb9a8b561f5901362fe8178f9a8a2a131cfff0717226","bytes":5107690},
-   "flash": 0.23
+   "flash": 0.21
   }
  },
  "size": [1080,1350],
  "total": 298,
  "lines": 1423,
  "poster": {"at":11.4,"colors":["#0a1126","#eef2fb"],"button":{"at":0.87,"on":"ink"}},
- "flash": 0.23,
+ "flash": 0.21,
  "scenes": [
   {
    "title": "How long is the flight?",

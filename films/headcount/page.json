@@ -10,7 +10,7 @@
   "clive": {
    "stamp": "e0a56c5403becad475b53143dbd716b7a22202daf69396262f0d08a4b4416f03",
    "sound": {"sha256":"ef7fe1b46efceac495809a82d013f10b0005768754972f6c421ad13185bf42dd","bytes":4345012},
-   "flash": 0.21
+   "flash": 0.23
   },
   "kate": {
    "stamp": "bcb1c5aad1b033e7debbad03aa75fed7a40e7a9107e07629afc75452c0dc5341",
@@ -22,7 +22,7 @@
  "total": 286.5,
  "lines": 1078,
  "poster": {"at":9,"colors":["#3a3c41","#f6f1e8"],"button":{"at":0.89,"on":"ink"}},
- "flash": 0.21,
+ "flash": 0.23,
  "scenes": [
   {
    "title": "From one AI to 147",

@@ -5,17 +5,17 @@
   "blanca": {
    "stamp": "86123d33ce8c3581f1d62ae96912f5f85a5ebaa233ecf454946e7bd5e4ec0463",
    "sound": {"sha256":"f7bb70c00c5536337debebfab1527515f2825ae79368bae40446de23687cfa34","bytes":2892207},
-   "flash": 0.23
+   "flash": 0.24
   },
   "clive": {
    "stamp": "3d81bc3b662ed3e3e95728a75f6ba8bb866d0eb708daf167c6cbd0f45c5096e0",
    "sound": {"sha256":"b77cf1a6d5fc00066cd25e1e6ae70160da3a3ba337d4f2bd936b3003beeb934e","bytes":2715183},
-   "flash": 0.23
+   "flash": 0.24
   },
   "kate": {
    "stamp": "e1014731ea2a97b47a9ffbe8117e06270034e829067d879e15c3ba4407b9b34c",
    "sound": {"sha256":"1a1d90f3f2bc1eca00ac0056be3566940757c89d273e38a97db910d68e2763cb","bytes":2956050},
-   "flash": 0.21
+   "flash": 0.23
   }
  },
  "size": [1080,1350],

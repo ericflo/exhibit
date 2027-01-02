@@ -10,7 +10,7 @@
   "clive": {
    "stamp": "445e460ce19028029edce6f3a5b6ad4b3d3353edd9120b7a64ab043c25d55949",
    "sound": {"sha256":"8a8cf9a141149e8e969901d184e629a5a0d5030e4f8de1ea1f308d223125e549","bytes":4471466},
-   "flash": 0.12
+   "flash": 0.14
   },
   "kate": {
    "stamp": "5fda403ef8a3d91fd17686beafd7a9ca1190016d87992355490a52531e65511f",
@@ -22,7 +22,7 @@
  "total": 298.34,
  "lines": 1138,
  "poster": {"at":15.4,"colors":["#0e1013","#edeff2"],"button":{"at":0.87,"on":"ink"}},
- "flash": 0.12,
+ "flash": 0.14,
  "scenes": [
   {
    "title": "Some of its own weights",

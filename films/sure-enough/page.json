@@ -10,12 +10,12 @@
   "clive": {
    "stamp": "7336ab249e5d061c186b4501d5b9568bbf257a4b147b7e9c35e4b9d3e61d3040",
    "sound": {"sha256":"59a2af16feda31cae923fa1ae30eb82df9337d776ae52a5a2962294a18e2b245","bytes":4585308},
-   "flash": 0.16
+   "flash": 0.18
   },
   "kate": {
    "stamp": "1be59689c1a7aacd0cc0a09b227d60ef5502b5c6958aa2034a545e7bb990a6ae",
    "sound": {"sha256":"0b3dd2a721cbd4480ade0d974b9b38da6105054d1edf2b2152ed67a93a2546d8","bytes":4989108},
-   "flash": 0.2
+   "flash": 0.21
   }
  },
  "size": [1080,1350],
