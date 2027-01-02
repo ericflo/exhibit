@@ -179,12 +179,12 @@ def("smooth(x: num, from: num?, to: num?)", "Goes smoothly from 0 to 1 while x g
   alike(C, n, [x, from, to || NUM], "A number and the range it crosses");
   return C.val(NUM, `${S.gl ? "smoothstep" : "R.smooth"}(${from ? C.js(from) : S.gl ? "0." : 0}, ${to ? C.js(to) : S.gl ? "1." : 1}, ${C.js(x)})`, any(x, from, to));
 }, { gl: true });
-def("spring(k: plain)", "Goes from 0 to 1 while k does, a little too far and back.", (C, S, n, { k }) => {
+def("spring(k: plain)", "Goes from 0 to 1 while k does, a little too far and back. A range can go by it: 0..3 by spring.", (C, S, n, { k }) => {
   if (!S.gl) return C.val(NUM, `R.spring(${C.js(k)})`, k.dyn);
   // On a GPU, pow of a negative number is undefined.
   const u = C.js(C.bind(C.val(NUM, `1. - min(${C.js(k)}, 1.)`, k.dyn), S));
   return C.val(NUM, `(${u} >= 1. ? 0. : 1. - ${u} * ${u} * (2.70158 * ${u} - 1.70158))`, k.dyn);
-}, { gl: true, eg: "circle(spring(0..1))" });
+}, { gl: true, eg: "circle(0..1 by spring)" });
 def("mix(a: any, b: any, k: plain?)", "The value a fraction k of the way from a to b. Works for numbers, points, colors and pictures. mix(xs, 2.5) is half way from the second item of a list to the third.", (C, S, n, { a, b, k }) => {
   if (!k) {
     const xs = C.asList(a);

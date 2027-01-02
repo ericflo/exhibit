@@ -247,6 +247,16 @@ test("a condition can stand in the line after its picture", () => {
   assert.deepEqual(r("n = 3\ncircle(1)\nif n > 3 { circle(2) }\nif n > 3 then circle(3) else circle(4)\nif n > 2 { circle(5) }"), [1, 4, 5]);
 });
 
+test("outside of a film, a range that goes by a function comes back the same way", () => {
+  const p = compile("dot((0..3 by spring in 1s, 0))"),
+    at = (t) => ((p.R.clock = t), flatten(p.frame())[0].p[0]);
+  assert.equal(at(0), 0);
+  assert.ok(near(at(0.25), 2.4522, 1e-4) && near(at(0.5), 3.2631, 1e-4) && near(at(1), 3), "on its way to 3");
+  // It rests for 0.45 seconds.
+  assert.ok(near(at(1.4), 3));
+  for (const t of [0.1, 0.25, 0.5, 0.9]) assert.ok(near(at(1.45 + t), at(1 - t)), `${t} s after it has started to go back, it is at ${at(1.45 + t)}`);
+  assert.ok(near(at(2.5), 0));
+});
 test("changing numbers without recompiling", () => {
   const to = (src, ...v) => retype(src, new Map(v.map((x, i) => [i, x])));
   for (const [src, v, want] of [

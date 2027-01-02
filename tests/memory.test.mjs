@@ -119,6 +119,17 @@ spin(t) = sin(90° * t)`;
   assert.equal(made(clocks, 1.5, 1.48), 9);
   assert.equal(made(clocks, 2.5, 2.48), 0);
   same(clocks, [...Array.from({ length: 200 }, (_, i) => i / 60), ...TIMES]);
+  // The same for ranges that go by a function, of numbers and of points
+  const springs = `film {
+  "One two three four five six seven eight nine ten."
+    bars(0..1 by spring after 1s in 0.5s, (0, 0)..(1, 1) by spring in 1s)
+    bars(1, (spin(0..) / 9, 0))
+}
+bars(h, p) = rect(0.1, h + 0.1).at(p + (k / 5, 0)) for k in 1..9
+spin(t) = sin(90° * t)`;
+  assert.equal(made(springs, 1.5, 1.48), 18);
+  assert.equal(made(springs, 2.5, 2.48), 9);
+  same(springs, [...Array.from({ length: 200 }, (_, i) => i / 60), ...TIMES]);
 });
 test("a picture that is kept gives the same marks in each frame", () => {
   const { look } = film(`film {

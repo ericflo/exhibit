@@ -91,7 +91,9 @@ syntax.
   arrangements. Lists need the same length.
 - A range that is used as a value is called a dial. It plays until a reader takes hold of it. A full
   turn keeps going round, time only runs forward, and other dials turn back at their ends.
-- With `by`, a dial moves in steps of equal duration.
+- With `by`, a dial moves in steps of equal duration, `1..9 by 1`. If there is a function after `by`, as in
+  `0..3 by spring`, the dial goes by that. The function gets a number that goes evenly from 0 to 1 and returns how far the
+  dial is, where 0 is its beginning and 1 its end. With several stops, each part goes by it.
 - In a loop or a list, a range counts up by 1. A range with a unit needs a `by`, because `0m..5m` and
   `0cm..500cm` are the same range and would otherwise have different numbers of steps.
 - `90°..-90° by 5°` is an error, because the range counts up and there is nothing in it. If the ends of a
@@ -268,9 +270,10 @@ one sentence.
   `by 1`, it moves in steps that all take the same time. A flow starts with its picture as well.
 - `by`, `on`, `after` and `every` say how and when a picture comes: `card(x) for x in cards by rise every 0.2s`.
   A motion of your own is a function of the picture with a range among its inputs, `drop(p, y = 3..0 in 0.8s) = p.at(0, y)`.
-  The range plays while the picture comes and backward while it goes, and its time is how long that takes. A motion that
-  isn't slow at both ends, such as a fall, takes a number instead, `fall(p, k) = p.at(0, 3 - 3k²)`, which goes evenly from
-  0 to 1. A new picture comes a quarter of a second after its sentence begins, when the old one is leaving. With `by cut`
+  The range plays while the picture comes and backward while it goes, and its time is how long that takes. If it shouldn't
+  be slow at both ends, it can go by a function, `y = 3..0 by falling in 0.8s` with `falling(k) = k²`. A motion can also take
+  a number, `turning(p, k) = p.spin(90° * (1 - k)).fade(k)`, which goes evenly from 0 to 1.
+  A new picture comes a quarter of a second after its sentence begins, when the old one is leaving. With `by cut`
   it is there at once.
 - What joins a list in the middle of a sentence comes in at that moment, as in `card(x) for x in 1..n by pop` when `n`
   grows. So does a picture with a condition when that becomes true.

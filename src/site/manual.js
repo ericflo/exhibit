@@ -21,6 +21,7 @@ export const MARKS = [
       ["0..1..0", "A range can have more than two stops.", "x = @\ncircle(1 + x)"],
       ["0..1 in 6s", "The time that one pass takes.", "x = @\ncircle(1 + x)"],
       ["1..9 by 1", "Moves in steps of 1.", "n = @\n\"{n}\""],
+      ["0..3 by spring", "Goes by a function, which gets a number from 0 to 1 and says how far the range is then. spring goes a little too far and comes back. One of your own could be falling(k) = k².", "x = @\ndot((x, 0))"],
       ["t = 0..", "With no end, it counts seconds, as a plain number.", "@\ncircle(1).at(sin(t), 0)"],
       ["for n in 1..9", "In a loop, a range means all of its values.", "@ { dot((n, 0)) }"],
       ["[1..9]", "The same values as a list."],

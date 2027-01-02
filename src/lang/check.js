@@ -594,7 +594,7 @@ export class Compiler {
         r = { ...m, s: m.op[0], stops: [{ k: "name", name: m.name, s, e }, ...m.stops] };
       return this.dial(this.rangeOf(r, [v, ...to], S), r, S);
     }
-    if (m.by) this.fail(m.by, "Steps need a time.", `Like this: ${m.name} = ${this.text(m.stops[0])} in 1s by ${this.text(m.by)}. As long as the sentence: ${m.name} = ..${this.text(m.stops[0])} by ${this.text(m.by)}`);
+    if (m.by) this.fail(m.by, this.one(m.by, S).t.k === "fn" ? `“${this.text(m.by)}” needs a time.` : "Steps need a time.", `Like this: ${m.name} = ${this.text(m.stops[0])} in 1s by ${this.text(m.by)}. As long as the sentence: ${m.name} = ..${this.text(m.stops[0])} by ${this.text(m.by)}`);
     if (m.cue.wait) this.fail(m.cue.wait, "This time has to be written as a number, like 0.2s.");
     this.hearDial(m);
     this.cues.set(m.id, m.cue);
@@ -1395,6 +1395,7 @@ export class Compiler {
     const { node } = v,
       [a, b, by] = [...(node?.stops || []), node?.by].map(plainly),
       { of } = v.t;
+    if (v.pace) this.fail(node.by, `A list or a loop counts in steps, and “${this.text(node.by)}” is a function.`, "A function that brings in the pictures of a loop takes two inputs: the picture, and a number that goes from 0 to 1.");
     // Steps of 1 only make sense for plain numbers. For angles they would be radians.
     if (!v.by && (unitOf(of).name || !this.sameDim(of.d, ""))) {
       const said = node ? this.src.slice(node.s, node.e) : "a..b",
@@ -1444,13 +1445,23 @@ export class Compiler {
     if (of.d === "*" && of.k !== "pic") of = { ...of, d: "" };
     if (n.open && of.k !== "num") this.fail(n, `Only a range of numbers can be left open at the end, and this is ${describe(of)}.`);
     if (!["num", "vec", "color", "pic"].includes(of.k) && !(["list", "rec"].includes(of.k) && this.countable(of))) this.fail(n, `Can’t make a range from ${describe(stops[0].t)} to ${describe(stops[1].t)}.`);
-    if (n.by && of.k !== "num") this.fail(n.by, `Only a range of numbers can have steps, and this one goes from ${describe(of)} to another.`);
-    if (n.by && of.d !== TIME && ((v) => v.t.k === "num" && v.t.d === TIME)(this.one(n.by, S))) this.fail(n.by, "The steps of this range are plain numbers, and this is a time.", `For the time from one picture to the next, write every ${this.text(n.by)}.`);
-    const by = n.by && this.number(n.by, S, of.d);
+    // After by there is a step or a function: 0..1 by spring
+    const how = n.by && this.one(n.by, S),
+      pace = how?.t.k === "fn" && how;
+    if (pace && n.open) this.fail(n.by, "A range without an end goes on evenly.", `To go from one number to another with ${this.text(n.by)}, give it both: 0..1 by ${this.text(n.by)}`);
+    if (how && !pace && of.k !== "num") this.fail(n.by, `Only a range of numbers can have steps, and this one goes from ${describe(of)} to another.`);
+    if (how && of.d !== TIME && how.t.k === "num" && how.t.d === TIME) this.fail(n.by, "The steps of this range are plain numbers, and this is a time.", `For the time from one picture to the next, write every ${this.text(n.by)}.`);
+    const by = how && !pace && this.number(n.by, S, of.d);
     if (by && of.u === "°:1") this.degrees(by, n.by);
     const time = n.time && this.number(n.time, S, TIME),
       wait = n.wait && this.number(n.wait, S, TIME);
-    return { t: { k: "range", of }, stops, by, time, wait, node: n, dyn: stops.some((v) => v.dyn), gl: S.gl };
+    return { t: { k: "range", of }, stops, by, pace, time, wait, node: n, dyn: stops.some((v) => v.dyn), gl: S.gl };
+  }
+  // The code of the function in 0..1 by spring, which says for each number from 0 to 1 how far the range is
+  paceOf(f, n) {
+    const g = this.fnFor(f, [NUM], n);
+    if (g.ret.k !== "num" || !this.sameDim(g.ret.d, "")) this.fail(n, `After “by” there is a step, or a function that gives a number for each number from 0 to 1. This one gives ${describe(g.ret)}.`, "Like this: 0..3 by spring in 0.5s");
+    return g.name;
   }
   // far: the code of a number from 0 to 1, if this range has no clock of its own and goes along with that
   dial(v, n, S, far = null) {
@@ -1476,23 +1487,27 @@ export class Compiler {
       const { f, name } = of.k === "num" ? unitOf(of) : { f: 1, name: "" };
       this.dials.set(r.id, {
         id: r.id, span: [r.s, r.e], ends: r.stops.map((x) => [x.s, x.e]), op: r.op, of: of.k, d: of.d, f, unit: name, steps, name: this.naming,
-        by: !!v.by, onward: r.k === "move", tint: of.tint || "",
+        by: !!(v.by || v.pace), onward: r.k === "move", tint: of.tint || "",
       });
     }
     const time = !v.time ? "0" : lasts == null ? `R.lasting(${this.js(v.time)}, [${r.time.s}, ${r.time.e}])` : this.js(v.time),
       later = (code) => (after ? `R.at(${after}, () => ${code})` : v.wait ? `R.later(${this.js(v.wait)}, () => ${code})` : code);
     if (stops.length === 1) return this.val({ ...of }, later(`R.onward(${r.id}, ${this.js(stops[0])}, ${unitOf(of).f}, ${time}${v.by ? ", " + this.js(v.by) : ""})`), true);
+    const pace = v.pace && this.paceOf(v.pace, r.by);
     // As in a film, a range of numbers or points is slow at both ends, and one with steps or of times is even.
-    if (far && !v.by && of.d !== TIME) far = `R.eased(${far})`;
+    if (far && !v.by && !pace && of.d !== TIME) far = `R.eased(${far})`;
     if (of.k === "num") {
       const ends = stops.map((x) => this.js(x)).join(", "),
-        step = v.by ? this.js(v.by) : 0;
+        step = pace || (v.by ? this.js(v.by) : 0);
       return this.val({ ...of }, far ? `R.gone(${far}, ${step}, ${ends})` : later(`R.dial(${r.id}, ${time}, ${step}, ${ends})`), true);
     }
     const id = this.tmp();
-    S.out.lines.push(`const ${id} = ${far ? `${far} * ${steps}` : later(`R.phase(${r.id}, ${time}, ${steps})`)};`);
+    let ends = `[${stops.map((x) => this.js(x)).join(", ")}]`;
+    S.out.lines.push(`const ${id} = ${far ? `${far} * ${steps}` : later(`R.phase(${r.id}, ${time}, ${steps}${pace ? ", true" : ""})`)};`);
+    let k = id;
+    if (pace) S.out.lines.push(`const ${(k = this.tmp())} = R.leg(${id}, ${pace}, ${ends}, ${of.k === "pic"});`), ([k, ends] = [`${k}.k`, `${k}.ends`]);
     const how = { vec: "R.mixv", color: "R.mixcs", pic: "R.morph" }[of.k] || "R.mixt";
-    return this.val(of.k === "color" ? COLOR : of, `${how}(${id}, [${stops.map((x) => this.js(x)).join(", ")}]${how === "R.mixt" ? `, [${n.s}, ${n.e}]${r.k === "move" ? ", true" : ""}` : ""})`, true);
+    return this.val(of.k === "color" ? COLOR : of, `${how}(${k}, ${ends}${how === "R.mixt" ? `, [${n.s}, ${n.e}]${r.k === "move" ? ", true" : ""}` : ""})`, true);
   }
 
   // ------------------------------------------------------------------ loops
@@ -2622,7 +2637,7 @@ const MOVING = /\bR\.(dial|onward|phase|turned|flow|now|clock|shift|sinceSaid|ke
 const STEADY = new Set(`k site drawBy drawAgain via into back group many still block linesOf at spin scale lean flip ink fade pen outline dashed lift blur bold
   thick glow rimmed dot arrow raised tilt facing ball tube shade shutter seen viewed viewedAt guest font size spaced leading align style pixelated rect circle ring line path polygon curve arc sector box svg poly ramp text cells table boxed wrap words
   lines letters digits split rows column file capital capitals excerpt dressed with fill paint pack image mask clip spot row grid place edged side measure fit atMost listing wrapIn along draw pop land wipe rise grow slide push loose behind
-  spring gone eased nth part amid steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random chance noise
+  spring gone eased leg nth part amid steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random chance noise
   angle exact printed gauge noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany
   cut through lineAt morph uttered`.split(/\s+/)),
   // Those that go by the clock of a film and say until when their results stay the same (see stays in run.js)

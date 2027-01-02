@@ -57,9 +57,10 @@ export class Trial {
       const [a, b] = ends,
         two = ends.length === 2,
         x = this.setting?.get(id)?.x,
-        steps = by && two ? floor(abs((b - a) / by) + 1e-6) : Infinity;
+        paced = typeof by === "function",
+        steps = by && !paced && two ? floor(abs((b - a) / by) + 1e-6) : Infinity;
       // The position at which the dial has this value.
-      let spot = x == null || !two ? NaN : steps === Infinity ? (x - a) / (b - a) : round((x - a) / by) / steps;
+      let spot = x == null || !two || paced ? NaN : steps === Infinity ? (x - a) / (b - a) : round((x - a) / by) / steps;
       if (!(spot >= 0 && spot <= 1)) spot = null;
       const s = place(id, R.clockOf(id, dur, ends), steps, spot),
         y = dial.call(R, id, dur, by, ...ends);

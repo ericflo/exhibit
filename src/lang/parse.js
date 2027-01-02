@@ -484,8 +484,9 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
           };
         more();
         word();
-        // In dots for k in 1..5 by pop, the word after by is how the dots come and not a step.
-        const step = () => !by && at("by") && !motion(i + 1) && (next(), (by = undyed(expr(p))));
+        // In dots for k in 1..5 by pop, the word after by is how the dots come and not a step. In 0..1 by spring, it is how
+        // the range gets from one end to the other.
+        const step = () => !by && at("by") && (!motion(i + 1) || pace(i + 1)) && (next(), (by = undyed(expr(p))));
         step();
         // In a film, 0..1 after 0.3s begins that much later than the picture that it is in.
         if (!cue && timed("after")) next(), (wait = undyed(expr(p)));
@@ -611,6 +612,8 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
     const inputs = made().get(T[j].v)?.bare;
     return inputs == null ? MOTIONS.has(T[j].v) : !(opAt(j + 1, "(") && !T[j + 1].sp) || inputsAt(j + 1) < inputs;
   };
+  // Whether that word names a function of this program with one input, which takes a range from 0 to 1 and no picture
+  const pace = (j) => T[j].k === "name" && made().get(T[j].v)?.all === 1 && !(opAt(j + 1, "(") && !T[j + 1].sp);
   // The functions that this program defines, and how many inputs each one has: all of them, and those without a value
   let own = null;
   function made() {
@@ -642,7 +645,7 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
     while (goesOn()) {
       const t = T[i];
       if (!c.goes && !c.cue && !c.wait && cued(i)) c.cue = spoken();
-      else if (counts && !c.how && !c.by && at("by") && !motion(i + 1)) c.by = time();
+      else if (counts && !c.how && !c.by && at("by") && (!motion(i + 1) || pace(i + 1))) c.by = time();
       else if (!c.how && at("by")) {
         next();
         c.how = arrow(i) ? lambda() : undyed(headed(() => expr(LEVEL[".."])));

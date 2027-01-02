@@ -373,6 +373,7 @@ test("messages about names that change", () => {
     ["x = 1\n x = 2", /Below this sentence, x already has another value/, /x = 2 on "word"/],
     ["r(n) = 5", /r is a function, so it can’t change below a sentence/, /Let a value change that it uses/],
     ["x = 2 by 1", /Steps need a time/, /x = 2 in 1s by 1/],
+    ["x = 2 by spring", /“spring” needs a time/, /x = 2 in 1s by spring/],
     ['x = 3 on "nowhere"', /“nowhere” isn’t said from here on/, /in the sentence above this line, or later in the same scene/],
     ['x = 3 on "One"', /“One” isn’t said from here on/, /./],
     ['x = 3 on "Five"\n "Five."\n x = 4', /the change of x above it is still to come/, /in the order in which they come/],

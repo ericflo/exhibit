@@ -232,9 +232,10 @@ export class Runtime {
       const j = floor((u < c.dur ? u : max(0, 2 * c.dur + rest - u)) * ((c.even + 1) / c.dur));
       return min(c.even, j) / c.even;
     }
-    if (u < c.dur) return 0.5 - 0.5 * cos((PI * u) / c.dur);
+    const part = (k) => (c.pace ? k : 0.5 - 0.5 * cos(PI * k));
+    if (u < c.dur) return part(u / c.dur);
     if (u < c.dur + rest) return 1;
-    if (u < 2 * c.dur + rest) return 0.5 + 0.5 * cos((PI * (u - c.dur - rest)) / c.dur);
+    if (u < 2 * c.dur + rest) return 1 - part((u - c.dur - rest) / c.dur);
     return 0;
   }
   // Continues from the state of an earlier version of the same program.
@@ -263,18 +264,20 @@ export class Runtime {
     c.held = null;
     this.epoch++;
     if (c.mode === "open") return void (c.start = this.clock - k);
-    c.start = this.clock - (c.mode === "swing" && !c.even ? (Math.acos(1 - 2 * k) / PI) * c.dur : k * c.dur);
+    c.start = this.clock - (c.mode === "swing" && !c.even && !c.pace ? (Math.acos(1 - 2 * k) / PI) * c.dur : k * c.dur);
   }
   dial(id, dur, by, ...ends) {
     const c = this.clockOf(id, dur, ends),
       [a, b] = ends,
       n = ends.length - 1;
-    // The number of steps.
-    c.even = by && n === 1 ? floor(abs((b - a) / by) + 1e-6) : 0;
+    // by is the size of its steps, or a function that says how far it is.
+    c.pace = typeof by === "function";
+    c.even = by && !c.pace && n === 1 ? floor(abs((b - a) / by) + 1e-6) : 0;
     const p = this.position(c),
       i = min(n - 1, floor(p * n));
     let x = p >= 1 ? ends[n] : ends[i] + (ends[i + 1] - ends[i]) * (p * n - i);
-    if (by && c.film) x = stepped(ends[i], ends[i + 1], p * n - i, abs(by), c.onward);
+    if (c.pace) x = L(ends[i], ends[i + 1], by(p * n - i));
+    else if (by && c.film) x = stepped(ends[i], ends[i + 1], p * n - i, abs(by), c.onward);
     else if (by && n === 1) {
       x = a + Math.sign(b - a) * abs(by) * round(p * c.even);
       if (abs(x - a) > abs(b - a)) x = b; // the last step can miss the end by a rounding error
@@ -311,13 +314,20 @@ export class Runtime {
   }
   // The code for a picture in which such names are used
   turning = (turns, draw) => Object.assign(draw, { turns });
-  phase(id, dur, steps) {
+  phase(id, dur, steps, pace = false) {
     const c = this.clockOf(id, dur, null);
     c.steps = steps;
+    c.pace = pace;
     const k = this.position(c);
     if (!this.shift && !this.drawn) c.value = k;
     this.touched?.add(c);
     return k * steps;
+  }
+  // The part of a range that it is in, and how far it is there if it goes by a function
+  leg(k, pace, xs, strict) {
+    const i = min(xs.length - 2, max(0, floor(k))),
+      far = pace(k - i);
+    return { k: strict ? min(1, max(0, far)) : far, ends: [xs[i], xs[i + 1]] };
   }
   between(k, xs, f) {
     const i = min(xs.length - 2, max(0, floor(k)));
@@ -328,7 +338,7 @@ export class Runtime {
     const n = ends.length - 1,
       i = min(n - 1, floor(far * n)),
       k = far * n - i;
-    return by ? stepped(ends[i], ends[i + 1], k, abs(by)) : L(ends[i], ends[i + 1], k);
+    return typeof by === "function" ? L(ends[i], ends[i + 1], by(k)) : by ? stepped(ends[i], ends[i + 1], k, abs(by)) : L(ends[i], ends[i + 1], k);
   }
   eased(k) {
     return 0.5 - 0.5 * cos(PI * min(1, max(0, k)));

@@ -876,6 +876,38 @@ test("the steps of a range take the same time", () => {
   assert.deepEqual(changes(f.word("killed") - LEAD, 0), [["10", 0], ["11", 0.2], ["12", 0.4], ["13", 0.6], ["14", 0.8], ["15", 1], ["16", 1.2]]);
   assert.deepEqual(changes(f.start(1) + 0.25, 1), [["1", 0.2], ["2", 0.4], ["3", 0.6], ["4", 0.8], ["5", 1]]);
 });
+test("a range can go by a function", () => {
+  const spring = (k) => 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2,
+    words = '"One two three four five six seven eight nine."',
+    // Where the dot of a film is at some times
+    lies = (src, ...places) => {
+      const f = film(src);
+      for (const [t, x, y] of places) {
+        const { p } = all(f.look(t)).find((m) => m.m === "dot");
+        assert.ok(near(p[0], x) && near(p[1], y), `${src}\nat ${t} s, the dot is at ${p} and not at ${[x, y]}`);
+      }
+    };
+  lies(`film\n  dot((0..3 by spring in 1s, 0))\n  ${words}`, [0.25, 3 * spring(0.25), 0], [0.5, 3 * spring(0.5), 0], [2, 3, 0]);
+  // By one of the program, or by one that is written there
+  lies(`falling(k) = k²\nfilm\n  dot((0, 3..0 by falling in 1s))\n  ${words}`, [0.5, 0, 2.25], [2, 0, 0]);
+  lies(`film\n  dot((0..3 by (k => 4k * (1 - k)) in 1s, 0))\n  ${words}`, [0.25, 2.25, 0], [0.5, 3, 0], [2, 0, 0]);
+  // Each part of a range goes by it, also if the range is one of points.
+  lies(`film\n  dot((0..3..1 by spring in 2s, 0))\n  ${words}`, [0.5, 3 * spring(0.5), 0], [1, 3, 0], [1.5, 3 - 2 * spring(0.5), 0], [3, 1, 0]);
+  lies(`film\n  dot((0, 0)..(3, 1)..(4, 0) by spring in 2s)\n  ${words}`, [0.5, 3 * spring(0.5), spring(0.5)], [1.5, 3 + spring(0.5), 1 - spring(0.5)], [3, 4, 0]);
+  const falls = (range, at = 0.5) => film(`falling(k) = k²\nfilm\n  ${range} by falling in 1s\n  ${words}`).look(at)[0];
+  assert.deepEqual(film(`falling(k) = k²\nfilm\n  circle(1).ink(#red..#blue by falling in 1s)\n  ${words}`).look(0.5)[0].ink, marks("circle(1).ink(mix(#red, #blue, 0.25))")[0].ink);
+  assert.deepEqual([falls("circle(1)..circle(3)").r, falls("circle(1)..circle(3)", 2).r], [1.5, 3]);
+  // The word, the time and the function can be in any order, in a picture and for a name that changes.
+  const at = film(`film\n  ${words}`).word("three") - LEAD + 0.1,
+    way = [[at - 0.01, 0, 0], [at + 0.5, 3 * spring(0.5), 0], [at + 1.01, 3, 0]];
+  for (const how of ['by spring on "three" + 0.1s in 1s', 'on "three" + 0.1s by spring in 1s', 'on "three" + 0.1s in 1s by spring']) {
+    lies(`film\n  dot((0..3 ${how}, 0))\n  ${words}`, ...way);
+    lies(`film\n  x = 0\n  dot((x, 0))\n  ${words}\n    x = 3 ${how}`, ...way);
+  }
+  lies(`film\n  dot((0..3 by spring after 0.5s in 1s, 0))\n  ${words}`, [0.4, 0, 0], [1, 3 * spring(0.5), 0], [2, 3, 0]);
+  // A picture below a sentence comes a quarter of a second after it.
+  lies(`up(p, y = -3..0 by spring in 1s) = p.at(0, y)\nfilm\n  ${words}\n    dot((0, 0)) by up`, [0.75, 0, 3 * spring(0.5) - 3], [2, 0, 0]);
+});
 test("a picture stays until a word of a later sentence", () => {
   const f = film(`frame(900, 600)
 film {
