@@ -21,6 +21,10 @@ export function pack(program) {
   return JSON.parse(JSON.stringify({ ...more, dials: [...dials.values()], keeps: [...keeps.values()].map(({ node, flow, ...k }) => k) }));
 }
 const byId = (list) => new Map(list.map((x) => [x.id, x]));
+// Takes all steps at once
+const whole = (steps) => {
+  while (!steps.next().done);
+};
 
 // How long a range moves that began at a time, if it doesn't say how long
 const rest = (plan, from) => {
@@ -294,8 +298,13 @@ export class Program {
       };
     }
   }
-  // What is in a shot of a film at its end, and when it came.
-  look(i) {
+  // Looks at all sentences of a film. Each one asks what was there in the one before it, and when that is known already, the
+  // film doesn't have to stop for it. This is done in steps, and each of them runs the program once.
+  *ahead() {
+    for (const i of this.film.plan.shots.keys()) yield* this.look(i);
+  }
+  // What is in a shot of a film at its end, and when it came, in steps
+  *look(i) {
     const { plan } = this.R,
       { start, dur } = plan.shots[i],
       end = start + dur - 0.001;
@@ -303,7 +312,8 @@ export class Program {
     for (let undated, drawn; !undated || undated.size; ) {
       undated = new Map();
       drawn = this.there(end, undated);
-      if (undated.size) this.date(undated, end);
+      yield;
+      if (undated.size) yield* this.date(undated, end);
       else plan.drawn[i] = drawn;
     }
   }
@@ -319,14 +329,17 @@ export class Program {
       for (const k of ["drawn", "undated", "unknown", "checks", "quoted", "touched", "clock", "says", "colored", "told", "late", "scene", "within", "birth", "delay"]) R[k] = was[k];
     }
   }
-  // When something came in the middle of a shot, to a thirtieth of a second. until: it is there at this time
-  date(undated, until) {
+  // When something came in the middle of a shot, to a thirtieth of a second, in steps. until: it is there at this time
+  *date(undated, until) {
     const step = 1 / 30;
     for (const shot of new Set(undated.values())) {
       const { first, later, from, to, till } = shot,
         nth = (t) => Math.max(0, (Math.min(t, to) - from) / step);
-      if (!shot.whole) this.there(from);
-      shot.whole = true;
+      if (!shot.whole) {
+        this.there(from);
+        shot.whole = true;
+        yield;
+      }
       // Between which two times it came. In the pictures up to the last one that was drawn before this, it wasn't there yet.
       const spans = new Map();
       for (const [key, x] of undated) if (x === shot && !first.has(key)) spans.set(key, [till < until ? Math.floor(nth(till)) : 0, Math.ceil(nth(until))]);
@@ -334,6 +347,7 @@ export class Program {
         const n = (wide[0] + wide[1]) >> 1,
           there = this.there(from + n * step);
         for (const [key, x] of spans) if (there.has(key)) x[1] = Math.min(x[1], n); else x[0] = Math.max(x[0], n);
+        yield;
       }
       for (const [key, [n]] of spans) later.set(key, from + n * step);
     }
@@ -368,8 +382,8 @@ export class Program {
         now = R.now % R.plan.total;
       Object.assign(R, { unknown: null, undated: new Map() });
       this.guard(() => {
-        if (unknown) for (let i = Math.min(...unknown), to = Math.max(...unknown); i <= to; i++) this.look(i);
-        this.date(undated, now);
+        if (unknown) for (let i = Math.min(...unknown), to = Math.max(...unknown); i <= to; i++) whole(this.look(i));
+        whole(this.date(undated, now));
       });
       pic = this.guard(() => this.run());
     }

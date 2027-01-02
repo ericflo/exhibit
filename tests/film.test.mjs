@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { LEAD, fitted, schedule, script } from "../src/lang/film.js";
 import { VOICES } from "../src/site/catalog.js";
 import { Cinema } from "../src/ui/cinema.js";
-import { claims, compile, flatten } from "./help.mjs";
+import { claims, compile, film, flatten, near } from "./help.mjs";
 
 const FILM = `film {
   "One two three."
@@ -38,6 +38,33 @@ test("a recording replaces the estimated timing", () => {
   assert.equal(at(p, 2.5 - LEAD), 0, "not before the word");
   assert.ok(Math.abs(at(p, 3.5 - LEAD) - 0.5) < 1e-9, "and then with it");
   assert.equal(at(p, 4.6), 1);
+});
+// Three sentences, each with more or fewer things than the one before
+const ROWS = (pause = "1s", size = 0.4) => `frame(12, 9)
+film {
+  size = 0.1
+  "One two three."
+    row(3, size)
+  "Four five six."
+    size = ${size}
+    row(5, size) until end
+  pause ${pause}
+  "Seven *eight* nine."
+    row(4, size).at(0, -1) on "eight"
+    "{said}".at(0, 2)
+}
+row(n, size) = circle(size).at(k, 0) for k in 1..n every 0.1s by pop`;
+test("a film that has looked at its sentences before shows the same, and doesn’t have to look at other moments", () => {
+  const [now, before] = [film(ROWS()), film(ROWS())],
+    { p, plan } = before;
+  for (const _ of p.ahead());
+  p.there = () => assert.fail("It looked at another moment.");
+  for (const { start, dur } of plan.shots)
+    for (const t of [0.01, 0.1, 0.3, 0.8, dur - 0.01]) {
+      const [a, b] = [now, before].map(({ look }) => look(start + t).map((m) => [m.m, m.p, m.r, m.s, m.alpha].flat()));
+      assert.equal(a.length, b.length);
+      a.forEach((m, i) => m.forEach((v, k) => assert.ok(v === b[i][k] || near(v, b[i][k], 1e-7), `${start + t}: ${m} and ${b[i]}`)));
+    }
 });
 test("claims beside a film are tested while it plays", () => {
   const film = 'film { "Hello there." circle(k) }';

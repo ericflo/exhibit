@@ -39,8 +39,34 @@ export class Cinema {
     this.film.voice = this.voice;
     this.film.plan = null;
     p.frame();
+    this.begin();
+  }
+  // What is known about the plan of a film. It gets another one when a number in the program changes.
+  begin() {
+    const { S, program, plan } = this,
+      steps = program.ahead();
+    this.known = plan;
     this.words = this.film.shots.map((s) => places(s.say));
     this.lit = "";
+    // Looks at the sentences before they are said, when everything has been loaded and the browser has nothing else to do. While
+    // the film plays, a step has to be over before the next picture. takes: about how many milliseconds one needs. After a slow
+    // one, it takes a while until the next one is tried.
+    let takes = 2;
+    const go = (idle) => {
+      if (S.program !== program || this.plan !== plan) return;
+      takes *= 0.99;
+      try {
+        while (idle.timeRemaining() > (this.runs ? takes : 0) && !S.lacks(0, plan.total)) {
+          const now = performance.now();
+          if (steps.next().done) return;
+          takes += (performance.now() - now - takes) / 2;
+        }
+      } catch {
+        return; // If something is wrong with a sentence, the film says so when it gets there.
+      }
+      requestIdleCallback(go);
+    };
+    globalThis.requestIdleCallback?.(go);
   }
   get plan() {
     return this.film?.plan;
