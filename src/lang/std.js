@@ -379,11 +379,14 @@ onList("random(n: plain, within: range)", "n random numbers from a range, the sa
 
 // ---------------------------------------------------------------- points
 chapter("Points", "(x, y) is a point in the plane and (x, y, z) is a point in space, where z points up. Points can be added and scaled, and |p| is the length.");
-def("polar(r: num, angle: plain)", "The point at distance r from the origin, in the direction of an angle.", (C, S, n, { r, angle }) => {
-  const a = C.js(C.bind(angle, S)),
-    b = C.js(C.bind(r, S));
-  const t = vecT(2, r.t.d, r.t.u, r.t.tint);
-  return S.gl ? C.val(t, `(${b} * vec2(cos(${a}), sin(${a})))`, any(r, angle)) : C.val(t, null, any(r, angle), { c: [`(${b} * Math.cos(${a}))`, `(${b} * Math.sin(${a}))`] });
+def("polar(r: num, angle: plain, up: plain?)", "The point at distance r from the origin, in the direction of an angle. With a second angle, which goes up from the ground, it is a point in space: polar(1, long, lat) is a place on a globe.", (C, S, n, { r, angle, up }) => {
+  const [a, b, u] = [angle, r, up].map((v) => v && C.js(C.bind(v, S))),
+    t = vecT(up ? 3 : 2, r.t.d, r.t.u, r.t.tint),
+    dyn = any(r, angle, up),
+    m = S.gl ? "" : "Math.",
+    c = [`${m}cos(${a})`, `${m}sin(${a})`];
+  const all = up ? [...c.map((x) => `${m}cos(${u}) * ${x}`), `${m}sin(${u})`] : c;
+  return S.gl ? C.val(t, `(${b} * vec${t.n}(${all.join(", ")}))`, dyn) : C.val(t, null, dyn, { c: all.map((x) => `(${b} * ${x})`) });
 }, { gl: true, eg: "polar(1AU, 40°)" });
 def("inRows(n: plain, across: plain, step: one?)", "The place of the nth thing in rows of so many, from left to right and then in the row below. The middle of the first row is (0, 0). step is how far apart they are: a number, or (across, down).", (C, S, n, { n: nth, across, step = C.val(NUM, S.gl ? "1." : "1", false, { gl: S.gl }) }) => {
   if (step.t.k === "color") C.fail(n, "The step of inRows is a number or a point.");

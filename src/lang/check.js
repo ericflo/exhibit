@@ -2668,7 +2668,7 @@ return ${this.js(v)};
   }
 }
 
-const TURNS = { spin: ["angle"], tilt: ["angle"], dashed: ["slant"], lean: ["angle"], turn: ["angle"], polar: ["angle"], arc: ["from", "to"], sector: ["from", "to"], sin: ["x"], cos: ["x"], tan: ["x"] };
+const TURNS = { spin: ["angle"], tilt: ["angle"], dashed: ["slant"], lean: ["angle"], turn: ["angle"], polar: ["angle", "up"], arc: ["from", "to"], sector: ["from", "to"], sin: ["x"], cos: ["x"], tan: ["x"] };
 const drawn = (t) => t.k === "pic" || (t.k === "list" && drawn(t.of));
 const has = (t, k) => t.k === k || (t.k === "list" && has(t.of, k)) || (t.k === "rec" && Object.values(t.f).some((x) => has(x, k)));
 // What stands for a function in a value of which only the running program knows which function it is

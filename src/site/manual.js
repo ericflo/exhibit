@@ -212,6 +212,7 @@ export const FORMS = [
   ]],
   ["Points", [
     ["(3, 4)", "A point. (3, 4, 5) is a point in space."],
+    ["polar(2, 30°)", "The point at distance 2 in the direction of 30°, counted from the right. polar(2, 30°, 60°) is in space, 60° above the ground. With a radius, a longitude and a latitude, it’s a place on a globe.", "dot(@)"],
     ["2p + (0, 1)", "Points can be added and scaled.", "p = (1, 2)\n@"],
     ["|p - q|", "The distance between two points.", "p = (1, 2)\nq = (4, 6)\n\"{@}\""],
     ["p · q", "The dot product. p × q is the cross product.", "p = (1, 2)\nq = (4, 6)\n\"{@}\""],

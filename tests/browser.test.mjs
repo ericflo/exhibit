@@ -1013,7 +1013,7 @@ test("on a phone, a tap shows the tooltip", { skip }, async () => {
   await p.evaluate(() => document.querySelector(".code").scrollIntoView({ block: "center", behavior: "instant" }));
   await p.waitForTimeout(300);
   await p.touchscreen.tap(...(await spot(p, "polar")));
-  await p.waitForFunction(() => /^polar\(r, angle\)/.test(document.querySelector(".plate")?.innerText));
+  await p.waitForFunction(() => /^polar\(r, angle, up\?\)/.test(document.querySelector(".plate")?.innerText));
   assert.ok(await inside(p, ".plate"));
   await done(p);
 });
@@ -2539,6 +2539,7 @@ test("the GPU, WebAssembly and JavaScript compute the same pixels", { skip }, as
 // Features and combinations that the programs on the site don't use.
 const PAINTINGS = Object.entries({
   "moved, scaled and turned": "paint(p => rgb(p.x mod 1, p.y mod 1, 0.2)).at(0.3, 0.1).scale(0.6).spin(40°)",
+  "places on a globe": "paint(p => { q = polar(1, 90° * p.x, 60° * p.y); rgb(q.x², q.y², q.z²) })",
   "moved in a group": "g = paint(p => rgb(sin(9p.x)², cos(9p.y)², 0.2)).scale(0.5)\ng.at(-0.5, 0).spin(10°)",
   "a loop with three ways out": "f(n, x) = if n > 40 then 0 else if x > 3 then n / 40 else if x < -3 then x / 9 + 1 else f(n + 1, x * 1.3 + 0.1)\npaint(p => rgb(f(0, p.x), f(3, p.y), 0))",
   "a loop that changes places": "gcd(a, b) = if b < 0.01 then a else gcd(b, a mod b)\npaint(p => rgb(gcd(|p.x| + 0.1, |p.y| + 0.1), 0, 0))",

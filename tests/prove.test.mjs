@@ -13,6 +13,7 @@ const TRUE = [
   ["cubes", "n = 1..30 by 1\nkeep sum(k³ for k in 1..n) == (n * (n + 1) / 2)²\ncircle(n)"],
   ["a telescope", "n = 1..30 by 1\nkeep sum(1 / (k * (k + 1)) for k in 1..n) == n / (n + 1)\ncircle(n)"],
   ["Thales", "t = 10°..170°\nP = polar(1, t)\nkeep (P - (-1, 0)) · (P - (1, 0)) == 0\npolygon([(-1, 0), (1, 0), P])"],
+  ["a place on a globe", "long = 0..360°\nlat = -90°..90°\nkeep |polar(1, long, lat)| == 1\ndot(polar(1, long, lat))"],
   ["twice an angle", "t = 0..360°\nkeep sin(2t) == 2sin(t) * cos(t)\ndot(polar(1, t))"],
   ["two squares", "a = 0..5\nb = 0..5\nkeep 2(a² + b²) >= (a + b)²\nramp(a, b)"],
   ["a pendulum", "s = flow (a: 120°, a': 0) {\n  a'' = -sin(a)\n  keep a'² / 2 - cos(a)\n}\npolar(1, s.a)"],

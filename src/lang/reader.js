@@ -796,7 +796,11 @@ export class Reader {
           [low, high] = F.sides(b);
         return N(F.angle(a, b, !(right > 0 || low > 0 || high < 0)));
       }
-      case "polar": return V([x("r").mul(F.trig(x("angle"), "cos")), x("r").mul(F.trig(x("angle"), "sin"))]);
+      case "polar": {
+        const up = got.up && x("up"),
+          flat = up ? x("r").mul(F.trig(up, "cos")) : x("r");
+        return V([flat.mul(F.trig(x("angle"), "cos")), flat.mul(F.trig(x("angle"), "sin")), ...(up ? [x("r").mul(F.trig(up, "sin"))] : [])]);
+      }
       case "turn": {
         const c = F.trig(x("angle"), "cos"),
           s = F.trig(x("angle"), "sin"),

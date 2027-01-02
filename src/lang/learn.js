@@ -215,7 +215,10 @@ const RULES = {
     return s("mix", `${a.e}[${at}[0]]`, `${a.e}[${at}[1]]`, s("min", s("max", s("sub", b.e, s("c", `${at}[0] + 1`)), s("c", 0)), s("c", 1)));
   },
   noise: (s, { p }) => s("noise", ...[0, 1, 2].map((i) => (p.c ? p.c[i] : i ? null : p.e) ?? s("c", s.n(0)))),
-  polar: (s, { r, angle }) => [s("mul", r.e, s("cos", angle.e)), s("mul", r.e, s("sin", angle.e))],
+  polar: (s, { r, angle, up }) => {
+    const flat = up ? s("mul", r.e, s("cos", up.e)) : r.e;
+    return [s("mul", flat, s("cos", angle.e)), s("mul", flat, s("sin", angle.e)), ...(up ? [s("mul", r.e, s("sin", up.e))] : [])];
+  },
   unit: (s, { p }) => p.c.map((x) => s("div", x, s("far", ...p.c, ...(p.c.length < 3 ? [s("c", s.n(0))] : [])))),
   turn: (s, { p, angle }) => {
     const [x, y, z] = p.c,
