@@ -412,3 +412,36 @@ film {\n "One two three."\n  you\n "Four five six."\n  us\n}`),
   for (const m of half) close(m.p[0], half[0].p[0]);
   assert.deepEqual(at(TURN + 0.5).map((m) => m.p[0]), [-500, -500, -500, 500, 500, 500]);
 });
+
+test("a picture with a name keeps its parts when it is used inside another one", () => {
+  const f = film(`sheet(c) = square(200).ink(c)
+blue = { sheet(#black).at(20, -20); sheet(#white).at(10, -10); sheet(#blue) }
+desk = { circle(40).at(-300, 0) #gold; blue.at(0, 50) }
+film {\n "One two three."\n  desk\n "Four five six."\n  blue.at(-100, 50)\n  circle(10).at(200, 0)\n}`),
+    at = (t) => seen(f.look(f.start(1) + t)).filter((m) => m.m === "path"),
+    left = (t) => at(t).map((m) => Math.min(...m.pts.map((p) => p[0])));
+  // All three sheets go there together, and none of them fades.
+  for (const t of [0.1, 0.3, 0.6]) {
+    assert.ok(at(t).every((m) => m.alpha > 0.99), `at ${t}`);
+    const [a, b, c] = left(t);
+    close(a, c + 20), close(b, c + 10);
+    assert.ok(c > -200 && c < -100, `${c} at ${t}`);
+    assert.deepEqual(at(t).map((m) => `${m.ink}`), at(2).map((m) => `${m.ink}`));
+  }
+});
+
+test("a drawn outline doesn't turn into another one", () => {
+  const shapes = `shape("a") = "M0 0H100V-100H0Z"
+shape("b") = "M0 0H100L50 -100Z"
+shape("c") = "M0 0H50V-100H0Z"
+word(s) = for k in 1..3 { svg(shape(letters(s)[k])).at(150k, 0) }`,
+    points = (one, two, t) => {
+      const f = film(`${shapes}\nfilm {\n "One two three."\n  word("${one}")\n "Four five six."\n  word("${two}").at(0, 300)\n}`);
+      return seen(f.look(f.start(1) + t)).filter((m) => m.m === "path").map((m) => m.pts.length);
+    };
+  // The same word moves as a whole. In another one, no letter is something in between, which would have many more points.
+  for (const t of [-0.1, 0.1, 0.3, 0.5, 0.9]) {
+    assert.deepEqual(points("abc", "abc", t), [4, 3, 4], `at ${t}`);
+    for (const n of points("aab", "abc", t)) assert.ok(n < 5, `${n} points at ${t}`);
+  }
+});

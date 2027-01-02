@@ -2079,8 +2079,10 @@ const inLines = (p, st = PLAIN) => (p.m === "fitted" ? fitted(p, st) : styled(p)
 // The first line of a program is at the back. Ink and light are drawn differently, so the marks are in
 // layers: even layers are ink and odd layers are light. Light is added to the layers under it.
 const lit = (m) => !!m.glow;
-// By which calls and in which loops a mark was drawn, if the picture that it is in was used under a name
-const within = (via, { k, w, called, maker, kin }) => (via ? { k: via.k + k, w: (Math.imul(via.w, 31) + w) | 0, called: called || via.called, maker, kin: called ? kin : via.kin } : { k, w, called, maker, kin });
+// By which calls and in which loops a mark was drawn, if the picture that it is in was used under a name. piece: the calls
+// inside that picture, which are the same wherever it is used
+const within = (via, { k, w, called, maker, kin, piece }) =>
+  via ? { k: via.k + k, w: (Math.imul(via.w, 31) + w) | 0, called: called || via.called, maker, kin: called ? kin : via.kin, piece: called ? piece : w } : { k, w, called, maker, kin, piece };
 const seat = (level, light) => level + ((level & 1) === +light ? 0 : 1);
 function put(out, m) {
   if (!["gpu", "sound", "frame", "paper"].includes(m.m)) m.level = out.level = seat(out.level ?? 0, lit(m));
@@ -2577,6 +2579,7 @@ function layOut(pic, m, st, out) {
     f.head = pic.head;
     f.trail = pic.trail;
     if (pic.cuts) f.cuts = pic.cuts;
+    if (pic.drawing) f.drawing = pic.drawing;
   } else if (pic.m === "text") {
     if (st.rim) return out; // letters have no edge
     // Text with a size of 1 is as high as one twentieth of the picture's width. Each field has a line of its own, because
@@ -3087,7 +3090,7 @@ const isPart = (p) => !!wholeOf(p) || !!(bare(p).many && bare(p).items.length &&
 // How far the page has moved a picture. It can have been made again since, as in label("A").spoken.now after label("A").
 const spotOf = (spots, p) => p && (spots.get(p) ?? [...spots].findLast(([q]) => twins(p, q))?.[1]);
 const twins = (a, b) => a === b || (!!a && !!b && typeof a === "object" && typeof b === "object" && a.length === b.length && Object.keys({ ...a, ...b }).every((x) => OWN.has(x) || twins(a[x], b[x])));
-const OWN = new Set(["w", "k", "via", "called", "maker", "kin", "line", "now", "came", "heard", "said", "yet", "start"]); // who made it, and what the narrator says
+const OWN = new Set(["w", "k", "via", "called", "maker", "kin", "piece", "line", "now", "came", "heard", "said", "yet", "start"]); // who made it, and what the narrator says
 // A picture that has only one side of the page as its place, like title.at(center)
 const lineOf = (p) => (p.line ? p : DRESS.has(p.m) ? ((q) => q && { line: { ...p, a: q.line }, side: q.side, past: q.past })(lineOf(p.a)) : null);
 const dress = (p, more) => (DRESS.has(p.m) ? { ...p, a: dress(p.a, more) } : { ...p, ...more });
@@ -3141,7 +3144,7 @@ function cornered(pts, r) {
   if (pts.length > 1) out.push(pts.at(-1));
   return out;
 }
-// The outlines in the path of an SVG file, where y goes down
+// The outlines in the path of an SVG file, where y goes down. drawing: the number of this path, by which its marks are known
 const drawings = new Map();
 function outlines(d) {
   if (drawings.has(d)) return drawings.get(d);
@@ -3206,7 +3209,7 @@ function outlines(d) {
     }
     [x, y] = [X, Y];
   }
-  const out = pathOf(all);
+  const out = { ...pathOf(all), drawing: drawings.size + 1 };
   if (!out.pts.length) throw new Fault("This path has no points.", null, "Like this: M0 0 L10 0 L5 8 Z");
   drawings.set(written, out);
   return out;
@@ -3653,6 +3656,8 @@ const middle = (t) => (t.sx || 0) + t.size * (0.5 * t.ox + (t.ox ? Math.sign(t.o
 const family = (x) => (x.m === "circle" || (x.m === "path" && x.closed) ? "shape" : x.m);
 // The same, but a circle isn't a square
 const sort = (x) => (x.m === "path" ? `${x.closed}${x.pts.length}` : x.m);
+// The same, but an outline from an SVG file isn't another one. If a line draws letters, an N isn't an I.
+const figure = (x) => (x.drawing ? `svg${x.drawing}` : family(x));
 // What is done with a group besides giving it an opacity
 const drawnAs = (x) => x.m + ["clip", "stencil", "blur", "shutter", "mask", "paper", "lift", "cast"].filter((p) => x[p]);
 // The marks that are in both of two pictures, because the program keeps what hasn't changed, and the place of each one in A
@@ -3803,16 +3808,17 @@ function matched(A, B, film) {
   if (film.strict) return done();
   // What one line has drawn goes together, also if it was called by different functions, like blocks(5) and then squares(3)
   // with squares(n) = blocks(n, #red). It has to be all that is left of this line, and mustn't have two names. If the line has
-  // drawn more than one thing, like a card with a border and a shadow, all of it has to come from a single call. Texts are
-  // known by their words instead, because one line gives many of them their style, and their boxes go with them. What has the
-  // same name is looked at first: in them = { you = face(#red); you; face(#blue) }, one of the two faces is you.
+  // drawn more than one thing, like a card with a border and a shadow, all of it has to come from a single call, or be in
+  // something with a name. Texts are known by their words instead, because one line gives many of them their style, and their
+  // boxes go with them. What has the same name is looked at first: in them = { you = face(#red); you; face(#blue) }, one of
+  // the two faces is you.
   for (const named of [true, false]) {
     const [ones, twos] = [[A, restA], [B, restB]].map(([X, rest]) => {
         const all = new Map();
         for (const i of rest) {
           const x = X[i],
             name = named ? nameOf(x) : "",
-            id = `${x.i}|${x.k}|${family(x)}|${name}`;
+            id = `${x.i}|${x.k}|${figure(x)}|${name}|${named && x.piece}`;
           if (x.m !== "text" && x.m !== "plate" && !x.holds && name != null) all.has(id) ? all.get(id).push(x) : all.set(id, [x]);
         }
         return all;
@@ -3856,7 +3862,7 @@ function matched(A, B, film) {
       calls = [];
     for (const xs of loops(B, restB)) {
       // Three dots don't become three bars, but the bars of one line can.
-      const at = from.findIndex((ys) => ys.length === xs.length && (ys[0].i === xs[0].i ? family(ys[0]) === family(xs[0]) : sort(ys[0]) === sort(xs[0]) && !others(ys[0], xs[0])) && ys.every((y, i) => y.k === xs[i].k));
+      const at = from.findIndex((ys) => ys.length === xs.length && (ys[0].i === xs[0].i ? family(ys[0]) === family(xs[0]) : sort(ys[0]) === sort(xs[0]) && !others(ys[0], xs[0])) && ys.every((y, i) => y.k === xs[i].k && y.drawing === xs[i].drawing));
       if (at < 0) continue;
       const [ys] = from.splice(at, 1);
       ys.forEach((y, i) => (names.set(y, names.size), names.set(xs[i], names.get(y))));
@@ -4058,7 +4064,7 @@ const halfway = (a, b, k) => {
   return k < 0.5 ? a : b;
 };
 // Whether two marks look the same, whatever has drawn them. In a change most things stay as they are, and those need no new marks.
-export const WHENCE = new Set(["w", "called", "maker", "kin", "came", "heard", "own", "gone"]);
+export const WHENCE = new Set(["w", "called", "maker", "kin", "piece", "drawing", "came", "heard", "own", "gone"]);
 function alike(a, b) {
   if (a === b) return true;
   let more = 0;
