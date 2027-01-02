@@ -460,7 +460,10 @@ test("one case of a function can have a position while another is a line of the 
 });
 test("wrap also breaks a text that has lines of its own", () => {
   assert.deepEqual(texts(marks('"one two:\\nthree four five".wrap(10)')), ["one two:", "three four", "five"]);
-  assert.equal(marks('"one two three\\n\\nfour five".wrap(12)').length, 4, "a line without words stays");
+  const rows = marks('frame(1000, 1000)\n"one two three\\n\\nfour five".size(60).wrap(12)').slice(1);
+  assert.deepEqual(texts(rows), ["one two", "three", "four five"]);
+  const [a, b, c] = rows.map((m) => m.p[1]);
+  near(b - c, 2 * (a - b), 1e-6); // a line without words keeps its room
 });
 test("text is broken into lines for a width, and gets smaller for a height", () => {
   const text = '"The quick brown fox jumps over the lazy dog and runs away"',
@@ -475,7 +478,9 @@ test("text is broken into lines for a width, and gets smaller for a height", () 
     [, y0, , y1] = bounds(small);
   assert.ok(small.length === 3 && small[0].size < 60 && y1 - y0 <= 150 && y1 - y0 > 145, `${small.length} lines, ${y1 - y0} high`);
   assert.equal(draw('"incomprehensibilities".size(90).wrap(width: 400)')[0].wide.toFixed(3), "400.000", "a long word gets smaller");
-  assert.deepEqual(draw('"one\\n\\ntwo three".size(90).wrap(width: 300)').map((m) => m.s), ["one", "", "two", "three"]);
+  const [one, two, three] = draw('"one\\n\\ntwo three".size(90).wrap(width: 300)');
+  assert.deepEqual([one.s, two.s, three.s], ["one", "two", "three"]);
+  near(one.p[1] - two.p[1], 2 * (two.p[1] - three.p[1]), 1e-6);
   // Without a frame, a text needs a size.
   assert.equal(marks(`${text}.size(1).wrap(width: 9)`).length, 4);
   assert.throws(() => marks(`${text}.wrap(width: 9)`), /no size in the picture/);

@@ -271,8 +271,8 @@ export const joinsIn = (m, cam, how, joins) => (places(cam, how).wholes([])[0](m
 // How wide a line is on the canvas, and how large a dot. s is the scale of the camera, and hot is more than 1 under the pointer.
 export function widthOn(m, s, unit, hot = 1) {
   if (m.pen) return Math.max(0.3, m.pen * s * hot);
-  const [least, thin] = m.m === "path" ? [0.35, 0.08] : [0.5, 0.12];
-  return Math.max(least, unit * 0.0062 * hot * Math.max(thin, m.thick));
+  const path = m.m === "path";
+  return Math.max(path ? 0.35 : 0.5, unit * 0.0062 * hot * Math.max(path ? 0.08 : 0.12, m.thick));
 }
 export const dotOn = (m, unit, small, hot = 1) => Math.max(0.6, unit * 0.0125 * Math.max(0.12, m.thick)) * small * hot;
 // Draws marks on a canvas.

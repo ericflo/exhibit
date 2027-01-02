@@ -66,6 +66,7 @@ export class Compiler {
     this.faces = new Set(); // the typefaces that the program asks for
     this.images = new Set(); // and the pictures from files, if their names are written in it
     this.texts = new Set(); // and the files that it reads as text, such as tables
+    this.hues = []; // the colors that it names, each of them once
     this.functions = new Map(); // uid -> definition, for explanations
     this.given = new Map(); // node id of a name in a pattern -> all types that it was given, for proofs
     this.ast = ast;
@@ -769,7 +770,12 @@ export class Compiler {
     const c = COLORS(n.name);
     if (!c) this.fail(n, `There is no color called #${n.name}.`, ((near) => (near ? `Did you mean #${near}?` : "Use a name like #coral or a hex code like #ff5a1f."))(closest(n.name, Object.keys(PALETTE))));
     if (typeof c === "string") return S.gl ? this.val(COLOR, { ink: "uInk", paper: "uPaper", sheet: "sheetOf(uPaper)" }[c], false, { gl: true }) : this.val(COLOR, c === "sheet" ? "R.sheetColor()" : `R.theme.${c}`, true);
-    return this.val({ k: "color", tint: n.name }, S.gl ? `vec3(${c.map((x) => float(String(+x.toFixed(4)))).join(", ")})` : `[${c.map((x) => +x.toFixed(4)).join(", ")}, 1]`, false, { gl: S.gl });
+    return this.val({ k: "color", tint: n.name }, S.gl ? `vec3(${c.map((x) => float(String(+x.toFixed(4)))).join(", ")})` : this.dyed(`[${c.map((x) => +x.toFixed(4)).join(", ")}, 1]`), false, { gl: S.gl });
+  }
+  // A color is made when the program starts, so it is the same object in each frame.
+  dyed(color) {
+    if (!this.hues.includes(color)) this.hues.push(color);
+    return `C[${this.hues.indexOf(color)}]`;
   }
   x_text(n, S) {
     if (S.gl) this.fail(n, "Code that runs for every pixel can’t use text.");
@@ -2611,6 +2617,7 @@ export class Compiler {
     this.keeps = new Map([...this.keeps].sort(([, a], [, b]) => a.span[0] - b.span[0]));
     const code = `"use strict";
 const L = R.L;
+const C = [${this.hues.join(", ")}];
 return function build() {
 ${this.init.join("\n")}
 return function frame() {

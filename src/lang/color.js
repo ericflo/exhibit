@@ -5,7 +5,9 @@ export const clamp01 = (x) => min(1, max(0, x));
 const toLin = (c) => (abs(c) <= 0.04045 ? c / 12.92 : sign(c) * ((abs(c) + 0.055) / 1.055) ** 2.4);
 const toGam = (c) => (abs(c) <= 0.0031308 ? c * 12.92 : sign(c) * (1.055 * abs(c) ** (1 / 2.4) - 0.055));
 export function oklab(c) {
-  const [r, g, b] = c.map(toLin);
+  const r = toLin(c[0]),
+    g = toLin(c[1]),
+    b = toLin(c[2]);
   const l = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b),
     m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b),
     s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
@@ -15,19 +17,21 @@ export function unlab([L, a, b]) {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3,
     m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3,
     s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((x) => toGam(x));
+  return [toGam(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s), toGam(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s), toGam(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)];
 }
 export function mixc(a, b, k) {
   if (k <= 0) return a;
   if (k >= 1) return b;
-  const [p, q] = [a[3] ?? 1, b[3] ?? 1],
+  const p = a[3] ?? 1,
+    q = b[3] ?? 1,
     o = p + (q - p) * k,
     // What is nearly transparent adds little of its color.
     by = o > 0 ? (k * q) / o : k;
-  const x = oklab(a.slice(0, 3)),
-    y = oklab(b.slice(0, 3));
-  const c = unlab(x.map((v, i) => v + (y[i] - v) * by));
-  return [...c, o];
+  const x = oklab(a),
+    y = oklab(b);
+  for (let i = 0; i < 3; i++) x[i] += (y[i] - x[i]) * by;
+  const c = unlab(x);
+  return [c[0], c[1], c[2], o];
 }
 // The color of a sheet that lies on paper: lighter than light paper, and a little lighter than dark paper
 export const sheetOf = (p) => {
@@ -174,4 +178,19 @@ export function stars([x, y, z]) {
   return g;
 }
 export const PAL = Object.fromEntries(Object.entries(PALETTE).map(([k, h]) => [k, [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)]));
-export const css = (c, a = 1) => `rgba(${c.slice(0, 3).map((x) => Math.round(255 * clamp01(x))).join(",")},${+(a * (c[3] ?? 1)).toFixed(4)})`;
+// The name of a color for a canvas. Pictures ask for the same ones in each frame, so they are kept.
+const names = new Map(),
+  byte = (x) => Math.round(255 * clamp01(x));
+export function css(c, a = 1) {
+  const r = byte(c[0]),
+    g = byte(c[1]),
+    b = byte(c[2]),
+    o = Math.round(1e4 * a * (c[3] ?? 1)),
+    key = ((r * 256 + g) * 256 + b) * 65536 + o;
+  let name = names.get(key);
+  if (!name) {
+    if (names.size > 5000) names.clear();
+    names.set(key, (name = `rgba(${r},${g},${b},${o / 1e4})`));
+  }
+  return name;
+}

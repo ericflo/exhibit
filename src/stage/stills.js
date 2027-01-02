@@ -36,6 +36,8 @@ function same(a, b) {
   for (const k in b) if (!UNSEEN.has(k)) more--;
   return !more;
 }
+// Whether two marks begin at other points, which is seen sooner than that they are the same
+const elsewhere = ({ p, pts }, b) => (p ? b.p && (p[0] !== b.p[0] || p[1] !== b.p[1]) : pts?.length && b.pts?.length && pts[0][0] !== b.pts[0][0]);
 // The inputs of a shader. A picture that it reads can be large, so that has to be the same object.
 const inputs = (a, b) => a.length === b?.length && a.every((x, i) => x === b[i] || (!x?.m && !b[i]?.m && same(x, b[i])));
 // Whether the same line of the program has drawn two marks, in the same place of its loops
@@ -134,7 +136,7 @@ class Shelf {
         if (!drawn(m)) continue;
         const x = find(m) ?? row(),
           { m: old, on: colors, calm, since } = x;
-        if (old && colors === on && same(m, old)) x.calm++, (x.since = Math.min(since, clock));
+        if (old && colors === on && !elsewhere(m, old) && same(m, old)) x.calm++, (x.since = Math.min(since, clock));
         else change(x, clock);
         x.m = m;
         x.on = on;

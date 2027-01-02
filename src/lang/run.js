@@ -2167,7 +2167,10 @@ function spokenIn(pic) {
 }
 export function flatten(pic, m = ID, st = PLAIN, out = []) {
   const notes = layouts.get(pic);
-  if (!notes) return layOut(pic, m, st, out);
+  return notes ? recalled(notes, pic, m, st, out) : layOut(pic, m, st, out);
+}
+// The same for a picture that is kept. Its marks may still be there from a frame before.
+function recalled(notes, pic, m, st, out) {
   if (notes.now !== began) {
     // What the last frame needed stays, and the newest of the others.
     const old = notes.length - 4;
@@ -2351,6 +2354,27 @@ function layOut(pic, m, st, out) {
       if (pic.sinks) sink(out, start, from);
       return out;
     }
+    case "xf": {
+      const n = m === ID ? pic.x : mul(m, pic.x);
+      // There can be graphs in what is moved.
+      if (st.graph === "none" && !lone(pic.a)) st = { ...st, graph: undefined };
+      return flatten(pic.a, n, pic.z == null ? st : { ...st, z: st.z + pic.z * scaleOf(m), space: st.space ?? FLOOR }, out);
+    }
+    case "style": {
+      const next = worn(pic, st);
+      return pic.fade < 1 ? add(veil(flatten(pic.a, m, next), pic.fade), out) : flatten(pic.a, m, next, out);
+    }
+    case "circle":
+    case "path":
+    case "text":
+    case "dot":
+      return marked(pic, m, st, out);
+  }
+  return arranged(pic, m, st, out);
+}
+// The other kinds of pictures. They are on their own because a function with closures takes memory each time that it is called.
+function arranged(pic, m, st, out) {
+  switch (pic.m) {
     // The shape again as a line, on top of it
     case "rimmed":
       flatten(pic.a, m, st, out);
@@ -2366,11 +2390,6 @@ function layOut(pic, m, st, out) {
       // This is around a whole picture, so it includes the graphs in it.
       if (st.graph !== "on") [m, st] = onGraph(pic.grow ? [pic, ...graphs(pic.a).map((g) => ({ ...g, both: true }))] : [pic], m, st);
       return flatten(pic.a, m, st, out);
-    case "xf": {
-      const n = mul(m, pic.x);
-      if (st.graph === "none") st = { ...st, graph: undefined };
-      return flatten(pic.a, n, pic.z == null ? st : { ...st, z: st.z + pic.z * scaleOf(m), space: st.space ?? FLOOR }, out);
-    }
     case "seen": {
       stiff = 3; // What a camera sees in a frame depends on where that is on the page.
       // A pen or a size that is set around it is in the units of the flat picture, and those inside are in units of space.
@@ -2398,10 +2417,6 @@ function layOut(pic, m, st, out) {
     // What takes no room isn't there while something is measured.
     case "loose":
       return st.whole ? out : flatten(pic.a, m, st, out);
-    case "style": {
-      const next = worn(pic, st);
-      return pic.fade < 1 ? add(veil(flatten(pic.a, m, next), pic.fade), out) : flatten(pic.a, m, next, out);
-    }
     case "layer": {
       if (pic.onPages) stiff = 3;
       if (pic.shutter != null && st.space) throw new Fault("A shutter belongs to the camera, and this picture is in front of one.", pic.at, "Write it after seen: town.seen(eye).shutter(0.2s)");
@@ -2680,22 +2695,42 @@ function layOut(pic, m, st, out) {
     case "row":
       return row(pic, m, st, out);
   }
-  const s = scaleOf(m);
-  const X = (p) => (st.space || p.length === 3 ? [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5], (p[2] ?? 0) * s + st.z] : [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]]);
-  const f = { m: pic.m, i: pic.i, ...within(st.via, pic), ink: st.ink ?? pic.auto ?? null, alpha: pic.alpha ?? 1, thick: st.thick * s, dash: st.dash, glow: st.glow };
+  return marked(pic, m, st, out);
+}
+// Whether a picture is a single mark, in whatever place and style
+const lone = (p) => p.m === "circle" || p.m === "path" || p.m === "text" || p.m === "dot" || ((p.m === "style" || p.m === "xf") && lone(p.a));
+// Where a point of a picture is
+const pointAt = (p, m, s, st) => {
+  const x = m[0] * p[0] + m[2] * p[1] + m[4],
+    y = m[1] * p[0] + m[3] * p[1] + m[5];
+  return st.space || p.length === 3 ? [x, y, (p[2] ?? 0) * s + st.z] : [x, y];
+};
+// A picture that is one mark
+function marked(pic, m, st, out) {
+  // A text without letters only counts where something is measured, and where it turns into another text.
+  if (pic.m === "text" && !pic.s && !st.whole) {
+    asked = true;
+    if (!asking) return out;
+  }
+  const s = scaleOf(m),
+    { k, w, called, maker, kin, piece } = st.via ? within(st.via, pic) : pic;
+  const f = { m: pic.m, i: pic.i, k, w, called, maker, kin, piece, ink: st.ink ?? pic.auto ?? null, alpha: pic.alpha ?? 1, thick: st.thick * s, dash: st.dash, glow: st.glow };
   if (st.space && st.space !== FLOOR) f.plane = st.space;
   if (st.fill) f.paint = st.fill;
   if (st.pen) f.pen = st.pen * f.thick;
   if (st.tip != null) f.tip = st.tip * f.thick;
   if (st.tube) f.tube = true;
-  if (st.dash?.length) f.dash = st.dash.map((d, n) => (n < 3 ? d * scaleOf(upright(m, st)) : d));
-  if (pic.m === "dot") f.p = X(pic.p);
+  if (st.dash?.length) {
+    const by = scaleOf(upright(m, st));
+    f.dash = st.dash.map((d, n) => (n < 3 ? d * by : d));
+  }
+  if (pic.m === "dot") f.p = pointAt(pic.p, m, s, st);
   else if (pic.m === "circle") {
     f.fill = pic.fill && !st.outline;
     f.flat = true;
     if (pic.ball) stiff = 3;
     if (pic.ball && f.fill) (f.ball = true), (f.r = pic.r * s * sizeOf(st.space ?? FLOOR)), (f.p = [m[4], m[5], st.z]);
-    else if (near(abs(m[0]), abs(m[3])) && near(abs(m[1]), abs(m[2]))) (f.p = X([0, 0])), (f.r = pic.r * s);
+    else if (near(abs(m[0]), abs(m[3])) && near(abs(m[1]), abs(m[2]))) (f.p = pointAt([0, 0], m, s, st)), (f.r = pic.r * s);
     else {
       f.m = "path";
       f.closed = true;
@@ -2714,7 +2749,7 @@ function layOut(pic, m, st, out) {
     if (st.rim) return out; // letters have no edge
     // Text with a size of 1 is as high as one twentieth of the picture's width. Each field has a line of its own, because
     // engines make objects slow if many fields are added to them by Object.assign.
-    f.p = X([0, 0]);
+    f.p = pointAt([0, 0], m, s, st);
     f.s = pic.s;
     f.size = pic.size * f.thick;
     f.ox = pic.ox;
@@ -2746,15 +2781,15 @@ function layOut(pic, m, st, out) {
       f.sx = -f.half - f.size / 2 + (side && side * (2 * f.half - widthOf(f) * f.size));
     }
     if (!f.set) stiff = max(stiff, 2);
-  } else if (pic.m === "spot") f.p = X(pic.p);
-  else if (pic.m === "frame") (stiff = 3), (f.wide = pic.w), (f.box = bounds([{ m: "path", pts: [[-pic.w / 2, -pic.h / 2], [pic.w / 2, -pic.h / 2], [pic.w / 2, pic.h / 2], [-pic.w / 2, pic.h / 2]].map(X) }]));
+  } else if (pic.m === "spot") f.p = pointAt(pic.p, m, s, st);
+  else if (pic.m === "frame") (stiff = 3), (f.wide = pic.w), (f.box = bounds([{ m: "path", pts: carried(framing([-pic.w / 2, -pic.h / 2, pic.w / 2, pic.h / 2]), m, s, st.z, st.space) }]));
   else if (pic.m === "paper") {
     Object.assign(f, { c: pic.c, on: pic.on });
     stiff = 3;
     // One that comes by a motion or is cut out is a sheet of the size of the page.
     if (st.page && !st.fill) {
       const [x0, y0, x1, y1] = st.page;
-      return put(out, { ...f, m: "path", ink: pic.c, thick: 1, closed: true, fill: true, pts: framing([x0, y0, x1, y1]).map(X), sheet: f }), out;
+      return put(out, { ...f, m: "path", ink: pic.c, thick: 1, closed: true, fill: true, pts: carried(framing([x0, y0, x1, y1]), m, s, st.z, st.space), sheet: f }), out;
     }
   }
   else {
@@ -2766,7 +2801,7 @@ function layOut(pic, m, st, out) {
   if (f.pts && !settled(f.pts)) {
     lose(out, f);
     const runs = f.head ? [] : f.closed ? [f.pts.filter(placed)] : f.pts.reduce((all, p) => (placed(p) ? all.at(-1).push(p) : all.push([]), all), [[]]);
-    runs.filter((pts) => pts.length > 1).forEach((pts, j) => put(out, { ...f, pts, k: `${f.k}~${j}` }));
+    for (const [j, pts] of runs.filter((pts) => pts.length > 1).entries()) put(out, { ...f, pts, k: `${k}~${j}` });
     return out;
   }
   if (unseen(f, st)) f.alpha = 0;
