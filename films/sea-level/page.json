@@ -1,26 +1,26 @@
 {
- "stamp": "cf06e6f5ec4474a56b566ac80d5514c84b3453366eb589b71cb6ddaac581b13a",
+ "stamp": "001c94e819ca8ded48359e022b9439e1377936eab7920be4fce64ccc9d52c2a5",
  "sound": {"sha256":"fc051514fecd6791155a95a88c4ed4623e89a268d2f6109923cb6a61ce38206d","bytes":6284592},
  "voices": {
   "adrian": {
-   "stamp": "6adc4fd1c99eacf6a69e03306c83deac6b26be35d64c3bf746d421b0d690fcf4",
+   "stamp": "07bc1a351922259392ebdfabe837138c9b59397051eb2d381cd27ec0ba261cc1",
    "sound": {"sha256":"c6ef1c791e83e2d996fe841ba94cb3d05066b3dad1f43c61733c03746a9aa9d7","bytes":6925746},
    "flash": 0
   },
   "blanca": {
-   "stamp": "8c9c4b22b15dbda4cced42445235dfd92cc2eb9b1a95d52bb587f314e2b6d9db",
+   "stamp": "7142354768bbdaa4e987309a64bcb9a18d3cd50902b10d40514c65e924e77b64",
    "sound": {"sha256":"40962a80b4648c98adbebdff492a7dc5d390597ec41f83e2a9f260d76115fe6e","bytes":6608851},
    "flash": 0
   },
   "kate": {
-   "stamp": "8f0d46318dcba7c5ca57e8958cc822773349a824bbd242a4bf14e137194b3399",
+   "stamp": "0d4593bdee1ffb99eb6f6d962d5d603b5dc1db7157234178191f818caf01fda0",
    "sound": {"sha256":"753d28b29961e8c13552edfd732777a8d02ebded4036cddb1292f1b32c20fb57","bytes":6694095},
    "flash": 0
   }
  },
  "size": [1080,1350],
  "total": 259.82,
- "lines": 1329,
+ "lines": 1462,
  "poster": {"at":258.6,"colors":["#f3e6d0","#0c2530"],"button":{"at":0.92,"on":"paper"}},
  "flash": 0,
  "scenes": [

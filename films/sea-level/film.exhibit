@@ -20,6 +20,7 @@ film
   subtitles
 
   scene "Downhill"
+    piano(1) until "let" by fade in 3.2s
     t = 0..
     now = usual
     tilted = 0
@@ -77,6 +78,8 @@ film
       level = 1 on "level" - 0.2s in 0.8s
     "But the trade winds blow along the equator from east to west, nearly all year
       round, and they push the water over to Indonesia and hold it there."
+      wind(560Hz).at(80, 0) on "trade" by fade in 1.8s
+        until "let" by fade in 1.3s
       blowing = 0.. on "trade"
       big("trade winds", 84).at(0, 584) by rise on "trade" until "push" by fade
       course = -1 on "blow" in 0.4s
@@ -112,6 +115,9 @@ film
     pause 1.6s
     "It does that every few years, and this time, storms in the west even turned
       it around for a few weeks."
+      piano(2, bar: 16) after "time"
+      thunder on "storms"
+      squall on "storms" + 0.2s
       storm = 1 on "storms" in 1.1s
       turned = 0.. on "turned" - 0.5s
       course = 1 on "turned" in 0.4s
@@ -184,11 +190,14 @@ film
       wide = 1 on "thick" + 0.3s in 0.9s
     "The fish stayed down where it was cold, too deep for the nets, and the boats
       went back to the harbor."
+      horn on "harbor" + 0.1s
+      piano(3) after "harbor" + 0.7s
       net = 0 on "boats" in 0.9s
       boat = 720 on "went" in 2.6s
     "People who fish there have known this for centuries, and because the water
       was often warmest around Christmas, they named it after the Christ child, El
       Niño."
+      smallBell on "Christmas"
       wide = 0 on "People" in 0.8s
       away = 1 on "People" in 2s
       reedBoat.spin(2° * sin(1.1t))
@@ -241,6 +250,8 @@ film
 
     "It could have ended there if the wind had picked up again, but the wind
       depends on the water, too."
+      wind(600Hz, strong * (0.45..1 on "warm" in 0.9s)) on "wind" by fade in 1.2s
+        until "died" + 1.2s
       may = 1 on "wind" + 0.2s in 0.8s
       big("2026", 120).at(0, 568) by fade on "ended" until next by fade
     "Over the warm water in the west, the air rises, and air from the cooler east
@@ -253,6 +264,7 @@ film
       once = 1 on "air" in 4s
       east = 1 on "cooler" in 0.8s
     "Now the east was almost as warm as the west, so the wind got weaker."
+      piano(4, bar: 17) on "weaker" + 0.2s until "died" by fade in 4.4s
       now = inJune on "Now" in 1.6s
       inTheEast = 27 on "Now" in 1.6s
       big("June 2026", 84).at(6, 462) by fade on "Now" until "That" by fade
@@ -280,11 +292,14 @@ film
       level = 1 on "Pacific" in 1s
     pause 1.4s
     "But it kept going."
+      piano(4, bar: 25) after "But"
       level = 0 on "kept" in 0.7s
       now = inOctober on "kept" in 2.4s
     "In October, the wind was blowing the other way over much of the ocean, and by
       November, the water in the east stood 12 centimeters higher than in the
       west."
+      wind(600Hz).at(-240, 0) on "wind" by fade in 1.4s
+        until "higher" by fade in 2s
       october = 1 on "October" in 0.9s
       turned = 0.. on "wind" - 0.5s
       october = 0 on "and" in 0.5s
@@ -306,6 +321,7 @@ film
 
     "To see how rare that is, we looked at every November since 1980, and it has
       only happened once before, in 1997."
+      pagesTurning on "every"
       upTo = 47 on "every" in 3.4s
       second = 1 on "once" in 0.7s
     pause 0.5s
@@ -333,6 +349,7 @@ film
     coasts
 
     "It changes the weather on both sides of the ocean."
+      piano(5) on "of"
       inTheWater("November 2025") by fade on "both" + 0.1s until "east" by fade
     "The air that rises over warm water is full of moisture, which comes down
       again as heavy rain."
@@ -381,6 +398,9 @@ film
 
     "Droughts like this ruin harvests, and the UN estimates that around the world,
       this El Niño could leave 49 million more people without enough to eat."
+      say "estimates" as "/ˈɛstɪˌmeɪts/"
+      piano(6, bar: 5) on "like"
+      platesSetDown on "around" + 0.3s
       full = 0 on "ruin" + 0.1s in 1.3s
       all = 1 on "around" in 2.4s
       big("49 million", 118).at(0, -362) by rise on "49"
@@ -416,6 +436,7 @@ film
     "But in the Atacama Desert in Chile, one of the driest places on Earth, the
       rain woke up seeds that had been lying in the ground, and the desert was
       covered in flowers."
+      flowersOpening on "lying" + 0.2s
       drops = 60 on "rain" in 0.5s
       wet = 1 on "rain" in 1.6s
       drops = 0 on "ground" in 0.8s
@@ -492,6 +513,9 @@ film
       up = 1 on "cold" in 1.6s
     "Then the two sides will be different enough to get the wind going, and
       forecasters expect that by early summer."
+      piano(1, bar: 35) after "enough"
+      wind(560Hz).at(80, 0) on "wind" by fade in 1.8s
+        until "supposed … be" by fade in 4.5s
       blowing = 0.. on "wind"
       summer = 1 on "early" in 0.9s
       big("2027", 120).at(0, 568) by rise on "early" until "Indonesia" by fade
@@ -1327,3 +1351,112 @@ along(old, new, way, k = 0..1 in 0.9s) =
     old.clip(wholeFrame)
     new.clip(wholeFrame).at(1080 * way, 0)
 wholeFrame = rect(1080, 1350)
+
+-- ---------- the sound ----------
+
+-- Six recordings of the same music
+piano(take, bar = 1) =
+  music("mysterious neo-classical minimalism instrumental, repeating felt grand
+    piano ostinato, cello and viola playing interlocking phrases, soft pulsing
+    synthesizer bass, ticking electronic percussion, sense of mystery and wonder,
+    forward motion, evolving harmony, high fidelity polished modern production,
+    instrumental, no vocals",
+    key: "F# minor", tempo: 100, take: take, bar: bar)
+
+wind(pitch, strength = 1) = sound(t => breeze(t, pitch, strength))
+thunder = sound(t => farThunder(t, 4.4s), loud: 1.3).at(-240, 0)
+squall = sound(t => climbingWind(t, 300Hz, 820Hz, 5s), loud: 0.4).at(-240, 0)
+horn = sound(t => shipsHorn(t, [92.5Hz, 138.6Hz], 1.5s)).at(100, 0)
+smallBell = sound(t => bell(t, 1480Hz), loud: 1.3).at(-60, 0)
+pagesTurning = sound(t => riffle(t, 40, 3s), loud: 1.3)
+platesSetDown = sound(t => plates(t, 22, 2.2s), loud: 0.7)
+flowersOpening = sound(t => allSpringing(t, 14, 3s))
+
+-- In all of these formulas, t is the time since the sound began, and k picks
+-- another one of the same kind.
+
+-- A line that wavers between 0 and 1, about rate times a second: a hiss without a
+-- pitch
+wavering(t, rate, k = 0) = 0.5 + hiss(t, 0Hz, rate, k) / √2
+-- A tone that fades away, with 37% of it left after the time d
+ring(t, pitch, d) = sin(τ * pitch * t) * exp(-t / d)
+-- From 0 to 1 in the time d
+easeIn(t, d) = smooth(t, 0s, d)
+
+-- A wind with a strength from 0 to 1. Its pitch wanders, because u runs a little
+-- faster and slower than t. A weaker wind is also lower.
+breeze(t, pitch, strength) =
+  u = t + 0.08s * wavering(t, 1Hz, 2) + 0.01s * wavering(t, 3.5Hz, 3)
+  band(x, width, k) = hiss(u, x * pitch, width * pitch, k)
+  gusts = (0.5 + 0.5 * wavering(t, 1.4Hz)) * (0.75 + 0.25 * wavering(t, 5Hz, 1))
+  low = mix(band(0.58, 0.4, 0), band(1, 0.55, 1), strength)
+  strength * gusts * (low + 0.42 * band(2.1, 0.8, 2))
+
+-- Wind that climbs from one pitch to another and dies away, all in the time d. It
+-- has the last pitch all along, but u runs slower at first.
+climbingWind(t, from, to, d) =
+  x = clamp(t / d, 0, 1)
+  k = from / to
+  u = d * (k * x + (1 - k) * (x³ - x⁴ / 2)) + 1.8ms * wavering(t, 4.5Hz, 1)
+  sin(π * x)^0.9 * (hiss(u, to, 210Hz) + hiss(u, 2.07to, 210Hz, 1) / 2) *
+    (0.55 + 0.45 * wavering(t, 8Hz))
+
+-- A long roll that is hardly a crack
+farThunder(t, d) =
+  (hiss(t, 64Hz, 95Hz) + hiss(t, 240Hz, 300Hz, 1) / 4) * easeIn(t, 0.12s) *
+    exp(-t / (0.34 * d)) * (0.35 + 0.65 * wavering(t, 9Hz)) * easeIn(d - t, 0.5s)
+
+-- Low pipes that start together and never quite agree
+pipe(t, pitch, k) =
+  sum(sin(j * (τ * pitch * t + 0.05 * sin(τ * 4.6Hz * t + 2k))) / j^1.25 /
+    √(1 + (j * pitch / 1100Hz)⁴) for j in 1..8)
+shipsHorn(t, pitches, d) =
+  tone = sum(pipe(t, 0.9975p, 1) + pipe(t, 1.0022p, 2) for p in pitches)
+  (tone + 0.09 * hiss(t, 600Hz, 450Hz, 3)) *
+    easeIn(t, 0.13s) * easeIn(d - t, 0.32s)
+
+-- The tones of a bell, each with its pitch, its strength and how long it lasts
+bell(t, pitch) =
+  tones = [(1, 0.5, 0.85), (2, 0.22, 0.55), (2.99, 0.16, 0.32),
+    (4.15, 0.09, 0.18), (5.43, 0.05, 0.1)]
+  sum(a * ring(t, pitch * m, d * 1s) for (m, a, d) in tones) * easeIn(t, 0.0008s)
+
+-- A plate is set down, and n of them in the time d, faster and faster
+plate(t, k) =
+  pitch = 1720Hz * (0.97 + 0.06 * chance(k))
+  tones = [(1, 0.42, 0.11), (1.58, 0.26, 0.075), (2.47, 0.15, 0.045),
+    (3.71, 0.08, 0.022)]
+  sum(a * ring(t, pitch * m, d * 1s) for (m, a, d) in tones) +
+    0.37 * hiss(t, 2200Hz, 1400Hz, k) * exp(-t / 0.003s)
+plates(t, n, d) =
+  begins(k) = d * (k / n)^0.8
+  sum((0.6 + 0.4 * chance(k, 2)) * plate(t - begins(k), k) for k in 0..n - 1
+    if t > begins(k) and t < begins(k) + 0.42s)
+
+-- A page that the thumb lets go, and n of them in the time d, faster halfway
+page(t, high, k) =
+  0.6 * hiss(t, high * 2700Hz, high * 3850Hz, k) * exp(-t / 0.0065s) +
+    0.35 * ring(t, high * 210Hz, 0.01s)
+bookCover(t) =
+  0.46 * hiss(t, 1700Hz, 1600Hz) * exp(-t / 0.021s) +
+    0.42 * ring(t, 119Hz, 0.036s)
+riffle(t, n, d) =
+  q(k) = (k + 0.5) / n
+  begins(k) = d * (q(k) + 0.1 * sin(τ * q(k)) / τ) + 0.006s * (chance(k, 3) - 0.5)
+  high(k) = (0.88 + 0.22 * chance(k)) * (1.06 - 0.14 * q(k))
+  strength(k) = (0.45 + 0.55 * sin(π * q(k))) * (0.75 + 0.25 * chance(k, 2))
+  pages = sum(strength(k) * page(t - begins(k), high(k), k) for k in 0..n - 1
+    if t > begins(k) and t < begins(k) + 0.05s)
+  pages + 0.07 * hiss(t, 1100Hz, 900Hz, 99) * exp(-((t - 0.55d) / (0.32d))²) +
+    (if t > d then 0.4 * bookCover(t - d) else 0)
+
+-- A paper flower springs up, and n of them in the time d, each a little higher
+springing(t, higher, k) =
+  v = (0.93 + 0.14 * chance(k)) * (1 + 0.5 * higher)
+  path = v * (385Hz * t - 1.8 * (1 - exp(-t / 0.012s)))
+  0.72 * sin(τ * path) * exp(-t / 0.026s) +
+    0.34 * hiss(t, 1900Hz, 1400Hz, k) * exp(-t / 0.0075s)
+allSpringing(t, n, d) =
+  begins(k) = d * k / n
+  sum((0.7 + 0.3 * chance(k, 2)) * springing(t - begins(k), 0.55k / n, k)
+    for k in 0..n - 1 if t > begins(k) and t < begins(k) + 0.2s)

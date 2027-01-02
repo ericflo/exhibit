@@ -23,8 +23,10 @@ film
   pictures until end
   paper(soil, white)
   subtitles
+  say "Qwen" as "Kwen"
 
   scene "A card for games"
+    deepHouse(1, bar: 6)
     view = onDisplay
     step = 0
     away = 0
@@ -47,6 +49,7 @@ film
       away = 0 on "But" in 1.9s
     pause 3s
       theTitle(0..1 in 1.1s) by cut
+      marimba([a4, c5, e5, a5], 0.11s) after 0.37s
       goesOn = 1 after 2.2s in 0.6s
 
   scene "A step" by cut
@@ -64,6 +67,10 @@ film
     "When it has read enough text to fill these four novels, its weights are
       moved a little, so that it would have guessed better. Those are the
       numbers that it's made of, 681 million of them."
+      note(a3).at(-340, 0) on "enough" + 0.4s
+      note(c4).at(-210, 0) on "enough" + 0.7s
+      note(e4).at(80, 0) on "enough" + 1s
+      note(a4).at(320, 0) on "enough" + 1.35s
       atFlower = 0 on "When" in 1.3s
       inLeaf = 1 on "weights" - 0.1s in 1.3s
       allWeights(inLeaf) by fromAbove on "681" until next by fromAbove in 0.5s
@@ -73,6 +80,7 @@ film
     pause 0.4s
 
   scene "Thirty-three" by cut
+    deepHouse(2, bar: 2)
     step = titleStep + 1
     points = 0
     daylight(step)
@@ -86,8 +94,10 @@ film
       how long Julia Butterfly Hill lived in a tree."
       testPage by opening on "In" in 0.9s until "After" + 0.2s by closing
     "After 55,000 steps, it got 33 points out of 100."
+      note(a4) on "33" + 0.8s
       points = 33 on "got" - 0.1s in 1s
     "After 65,000 steps, it still got 33."
+      note(a4) on "33" + 0.2s
       step = 65000 on "After" in 1.4s
     "In between were nine and a half days of work, and the score hadn't moved."
 
@@ -105,12 +115,15 @@ film
     "Over the next ten days, it was turned down to zero, little by little."
       step = 76000 on "Over" in 8.2s
     "And the score rose from 33 to 53."
+      note(a4) on "33" + 0.1s
+      note(e5) on "53" + 0.3s
       view = onTheFlower on "And" - 0.3s in 1.8s
     pause 2s
       fresh = 0 after 0.4s in 0.6s
       drawnOut = 1 after 1.05s in 2.6s
 
   scene "The valley" by cut
+    deepHouse(3, bar: 24)
     valley = 0
     wholeEvening(valley)
     hillside(valley)
@@ -134,6 +147,7 @@ film
     pause 0.4s
 
   scene "Growing" by cut
+    deepHouse(4, bar: 5)
     step = 76000
     view = besideEye
     secondSky(step)
@@ -156,6 +170,8 @@ film
     "For that, the learning rate went back up, and the score fell to 45. By now,
       you know not to trust that number. When the learning rate came down
       again, the score rose to 61."
+      note(c5) on "45" + 0.1s
+      note(g5) on "61" + 0.6s
       view = flowerEye(390) on "For" - 0.2s in 1.8s
       step = 82450 on "learning" in 3.6s
       step = 83700 on "By now" in 3s
@@ -163,15 +179,19 @@ film
     pause 0.6s
 
   scene "The other flower" by cut
+    deepHouse(4, bar: 41)
     lostMath
 
     "But don't trust that one too much, either. Before it grew, the model had
       also solved 27 of 100 math problems. Now it solved fewer than 2. There
       were no such problems left in its texts."
+      note(g4).at(-260, 0) on "27" + 0.1s
+      marimba([g4, e4, d4, c4, a3, g3], 0.2s).at(-260, 0) on "Now" + 0.1s
     "So one score isn't enough."
     pause 0.5s
 
   scene "Practice" by sunrise((-430, 520)) in 1s
+    deepHouse(3, bar: 5)
     run = 1
     first = 0
     second = 0
@@ -183,6 +203,9 @@ film
       That's called reinforcement learning."
     "The first time, the score rose for 100 steps, from 82 percent of the tasks
       to 92. But 80 steps later, the model fell apart and wrote nonsense."
+      note(a5) on "92" + 0.1s
+      marimba([a5, g5, e5, d5, c5, a4, g4, e4], 0.085s).fade(0.8)
+        on "apart" + 0.1s
       threeRuns(run, first, second, third) by cut on "first"
       first = 100 on "100" - 0.1s in 3.4s
       first = 180 on "But" in 1s
@@ -190,30 +213,38 @@ film
     "So the next attempts were checked with other tests, too. One attempt got up
       to 88 percent. But if you asked that model for the weather in Paris, it
       might say: Which city?"
+      note(a5) on "88" + 0.5s
       run = 2 on "So" + 0.1s in 1.5s
       second = 50 on "One" in 1.5s
     "That one wasn't used. The one that was kept got 89 percent, and it did as
       well as before in the other tests."
+      note(a3).at(-140, 0) on "wasn't" + 0.3s
+      note(a5).at(-90, 0) on "89" + 0.8s
       run = 3 on "The one" - 0.4s in 1.4s
       third = 50 on "The one" in 1.5s
     pause 0.7s
 
   scene "Three plants" by nightfall((0, 390)) in 1s
+    deepHouse(5, bar: 25)
     threeSkies
     highSuns
 
     "So how good is it? Two research institutes have published copies of their
       models from the middle of training. After about as much text, they got 8
       and 7 points for reading, and this one got 61."
+      note(c4) on "8" + 0.55s
+      note(a3).at(360, 0) on "7" + 0.45s
       sameText by fade on "much" until next by fade
     "But their learning rate was still high, so that comparison isn't fair. When
       one of them was finished, after more than six times as much text, it got
       19, and in three of ten tests, it was ahead."
+      note(d4) on "19" + 0.1s
       finishedText by fade on "times" until "three" by fade
       threeOfTen by fromTheirs on "three" - 0.5s in 0.8s
     pause 1.2s
 
   scene "The giant" by nightfall((-430, 520)) in 1s
+    deepHouse(1, bar: 28)
     theBill
 
     "All of this took the card 2,689 hours. At the average price in the US,
@@ -228,6 +259,7 @@ film
       yearsNeeded by fade on "need"
 
   scene "Rootstock" by sunrise((392, -448)) in 1s
+    deepHouse(5, bar: 39)
     field = 0
     close = 0
     sunDown = 0
@@ -240,6 +272,7 @@ film
       field = 1 on "You" in 1.8s
     "And if your own model hasn't gotten any better for a week, don't give up on
       it. Wait until the sun goes down."
+      marimba([a4, c5, e5, a5], 0.16s) after "down" + 3s
       close = 1 on "And" in 1.8s
       close = 0 on "Wait" in 4.2s
       sunDown = 1 on "Wait" in 4.6s
@@ -2496,3 +2529,27 @@ counter(what, n) =
   what.font("Gabarito Bold").size(30).at(0, -362) #a396ca
   "{n as 1,000}".font("Gabarito Black").size(68).at(0, -418).ink(white)
 earth = rect(4000, 900).at(0, ground - 450).ink(soil)
+
+-- ---------- the sound ----------
+
+-- Five recordings of the same music
+deepHouse(take, bar) =
+  music("mysterious melodic deep house instrumental, hypnotic rolling analog
+    bassline, haunting plucked synth motif that repeats and evolves, dark lush
+    atmospheric pads, intricate shuffled percussion, minor key, nocturnal and
+    intriguing, sense of wonder, wide stereo, high fidelity polished modern
+    production, instrumental, no vocals",
+    key: "D minor", tempo: 118, take: take, bar: bar, loud: 2)
+
+-- A wooden bar that is struck with a soft mallet, and several of them, each a
+-- little after the one before
+note(pitch) = sound(t => mallet(t, pitch))
+marimba(pitches, apart) =
+  sound(t => sum(mallet(t - (k - 1) * apart, p) for k, p in pitches))
+mallet(t, pitch) =
+  rings(p, d) = if t > 0s then sin(τ * p * t) * exp(-t / d) else 0
+  smooth(t, 0s, 0.004s) * (rings(pitch, 0.42s * (440Hz / pitch)^0.4) +
+    0.16 * rings(3.98pitch, 0.07s) + 0.035 * rings(9.6pitch, 0.03s))
+
+g3 = 196Hz; a3 = 220Hz; c4 = 261.6Hz; d4 = 293.7Hz; e4 = 329.6Hz; g4 = 392Hz
+a4 = 440Hz; c5 = 523.3Hz; d5 = 587.3Hz; e5 = 659.3Hz; g5 = 784Hz; a5 = 880Hz
