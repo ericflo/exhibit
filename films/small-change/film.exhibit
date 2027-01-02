@@ -1380,7 +1380,7 @@ nextLevel = line((-396, 0), (476, 0)).pen(12).at(0, 75 + threeLevels) #gold
 traced(y) = rect(880, 780).fade(p =>).at(40, 75).shutter(0.05s)
   at(x) = (x, y(x))
   near = min(away(p, at(p.x + d), at(p.x + d + 4)) for d in -8..4 by 4)
-  smooth(near, 7, 5.5) * smooth(|p.x|, 440, 380)
+  smooth(near, 6, 4.5) * smooth(|p.x|, 440, 380)
 -- How far p is from the line between a and b
 away(p, a, b) =
   way = b - a

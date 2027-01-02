@@ -661,7 +661,7 @@ claudesNumbers(bridge = 0, pale = 0) = for n in 0..63
 -- The height of the main cable, which hangs from two towers at -221 and 221
 cable(x) =
   if |x| > 221 then 550((570 - |x|) / 349)^1.75 - 111 else 493(x / 221)² - 54
-search = rect(180, 516, 26).outline(9).at(-410 * cos(2.4 * (0..)), -107)
+search = rect(180, 516, 26).outline(9).at(-410 * cos(1.8 * (0..)), -107)
 -- Two of the numbers, and what they stand for
 found(name) = group #orange
   name.plate(110, orange).at(0, 190)
