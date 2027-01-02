@@ -2808,13 +2808,14 @@ function developed(marks) {
     return all;
   });
 }
-// Whether any two of these marks overlap
+// Whether any two of these marks overlap or touch. A rounding error doesn't separate them.
 function piled(marks) {
-  const boxes = marks.map((x) => bounds([x])).filter(Boolean).sort((a, b) => a[0] - b[0]);
+  const boxes = marks.map((x) => bounds([x])).filter(Boolean).sort((a, b) => a[0] - b[0]),
+    bit = 1e-9 * boxes.reduce((most, b) => max(most, abs(b[0]), abs(b[1]), abs(b[2]), abs(b[3])), 0);
   let open = [];
   for (const b of boxes) {
-    open = open.filter((a) => a[2] >= b[0]);
-    if (open.some((a) => a[1] <= b[3] && b[1] <= a[3])) return true;
+    open = open.filter((a) => a[2] + bit >= b[0]);
+    if (open.some((a) => a[1] <= b[3] + bit && b[1] <= a[3] + bit)) return true;
     open.push(b);
   }
   return false;
@@ -3481,7 +3482,11 @@ export function bounds(marks, text, by) {
         b = own && overlap(own, bounds([{ m: "path", pts: a.view }], text, by));
       if (b) add0(b[0], b[1]), add0(b[2], b[3]);
     } else if (a.m === "circle" && !by) add(a.p[0] - a.r, a.p[1] - a.r), add(a.p[0] + a.r, a.p[1] + a.r);
-    else if (a.m === "circle") for (const p of around(a.p, a.r, 24)) add(p[0], p[1]);
+    else if (a.m === "circle") {
+      const [x, y] = moved(by, a.p),
+        [w, h] = [a.r * hypot(by[0], by[2]), a.r * hypot(by[1], by[3])];
+      add0(x - w, y - h), add0(x + w, y + h);
+    }
     else if (a.m === "text" && a.set) for (const [x, y] of corners(a)) add(x, y);
     else if (a.m === "layer") {
       const b = seen(a, by);
@@ -3882,7 +3887,11 @@ const nameOf = (x) => x.called ?? (x.of?.length ? nameOf(x.of[0]) : undefined);
 // Whether the program has given two things different names. A picture with a name can be a call of the same thing.
 const strangers = (a, b) => !!a.called && !!b.called && a.called !== b.called && a.kin !== `${b.maker} ${b.called}` && b.kin !== `${a.maker} ${a.called}`;
 const look = (x) => {
-  const at = (p) => p.map((v) => v.toPrecision(6)).join() + (x.plane ? `|${x.plane}` : "");
+  // Places are compared to about six digits. Few numbers of a program are near the end of a step, so a rounding error changes none.
+  const at = (p) => {
+    const step = 10 ** (floor(Math.log10(max(abs(p[0]), abs(p[1]), abs(p[2] ?? 0), 1e-300))) - 5);
+    return p.map((v) => floor(v / step + 0.3719)).join() + (x.plane ? `|${x.plane}` : "");
+  };
   if (x.m === "text") return `t${x.s}`;
   // A group looks the same if everything in it does.
   if (x.m === "layer") {
@@ -3890,7 +3899,7 @@ const look = (x) => {
     return all.length && all.every((l) => l != null) ? `l${x.i}|${all}` : null;
   }
   if (x.m === "path") return x.pts.length ? `p${x.closed}${x.pts.length}|${at(x.pts[0])}|${at(x.pts[x.pts.length >> 1])}|${at(x.pts.at(-1))}` : null;
-  return x.p && x.m !== "spot" ? `${x.m}${at(x.p)}|${x.r ?? ""}` : null;
+  return x.p && x.m !== "spot" ? `${x.m}${at(x.p)}|${x.r?.toPrecision(6) ?? ""}` : null;
 };
 // Whether these pairs of points have only been moved, turned or scaled as a whole
 function solid(points) {
@@ -4068,15 +4077,30 @@ const halfway = (a, b, k) => {
   if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((x, i) => halfway(x, b[i], k));
   return k < 0.5 ? a : b;
 };
+// Whether two values are the same except for rounding errors. Pictures in them have to be the same objects.
+function close(a, b, grain) {
+  if (a === b) return true;
+  if (typeof a === "number" && typeof b === "number") return abs(a - b) <= grain || (a !== a && b !== b);
+  if (!a || !b || typeof a !== "object" || typeof b !== "object" || typeof a.m === "string" || a instanceof Map) return false;
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((x, i) => close(x, b[i], grain));
+  let more = 0;
+  for (const k in a) {
+    if (!close(a[k], b[k], grain)) return false;
+    more++;
+  }
+  for (const k in b) more--;
+  return !more;
+}
 // Whether two marks look the same, whatever has drawn them. In a change most things stay as they are, and those need no new marks.
 export const WHENCE = new Set(["w", "called", "maker", "kin", "piece", "drawing", "came", "heard", "own", "gone"]);
 function alike(a, b) {
   if (a === b) return true;
+  const grain = 1e-9 * (a.size ?? a.thick);
   let more = 0;
   for (const k in a) {
     if (WHENCE.has(k)) continue;
     const [x, y] = [a[k], b[k]];
-    if (x !== y && !(k === "of" ? y?.length === x.length && x.every((z, i) => alike(z, y[i])) : k === "pts" ? y?.length === x.length && x.every((p, i) => unchanged(p, y[i])) : unchanged(x, y))) return false;
+    if (x !== y && !(k === "of" ? y?.length === x.length && x.every((z, i) => alike(z, y[i])) : close(x, y, grain))) return false;
     more++;
   }
   for (const k in b) if (!WHENCE.has(k)) more--;
