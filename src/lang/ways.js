@@ -462,7 +462,8 @@ export function settle(program, keep) {
 // ------------------------------------------------------------------ one setting
 // What exact arithmetic says about a claim at one setting of the dials. pins has the position of each dial. ok is
 // whether the claim is true, and it isn't there if that can't be decided. sides are both sides of the comparison
-// that decides it. Claims in functions and loops are about many settings at once, so for them the result is null.
+// that decides it, if it is a single one. Claims in functions and loops are about many settings at once, so for them
+// the result is null.
 export function judge(program, keep, pins) {
   const path = around(program.ast, keep);
   if (path.some((x) => x.params || x.k === "for" || x.k === "flow" || x.k === "film")) return null;
@@ -472,14 +473,15 @@ export function judge(program, keep, pins) {
     const env = R.seen(path, [], keep);
     if (!env) return null;
     let out = null;
-    for (const { n } of keep.a.k === "call" ? [{ n: keep.a }] : pieces(keep.a, () => true)) {
+    const parts = keep.a.k === "call" ? [{ n: keep.a }] : pieces(keep.a, () => true);
+    for (const { n } of parts) {
       const sides = n.k === "compare" ? n.chain.map((x) => R.ev(x, env)) : null,
         ok = R.maybe(() => (sides ? R.decide(n.ops[0], ...sides) : R.sure(n, env)));
       const one = { ok, op: sides && n.ops[0], sides: sides?.every(isNum) ? sides.map((v) => v.x) : null, errors: sides?.map((v) => R.errors.get(v) || 0), F: R.F };
       if (ok === false) return one;
       if (!out || ok == null) out = one;
     }
-    return out;
+    return parts.length > 1 ? { ...out, sides: null } : out;
   } catch (e) {
     if (gaveUp(e)) return null;
     throw e;

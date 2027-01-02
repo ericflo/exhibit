@@ -76,7 +76,7 @@ export const MARKS = [
       ["keep a == b, \"the note people see\"", "With a note. On a page that doesn’t show the program, the note is printed under the picture.", "x = 1..5\na = (x + 1)²\nb = x² + 2x + 1\n\"{a}\"\n@"],
       ["keep sum(1..n) == n * (n + 1) / 2", "Proved for every whole number n, by induction.", "n = 1..20 by 1\n\"{sum(1..n)}\"\n@"],
       ["keep sin(x) <= x", "Inequalities work too. The claim is about every x, so x has to be a dial, such as x = 0..10, or an input of a function. Claims with sums, derivatives, roots, sines, exponentials and logarithms can be proved. Claims with noise or random can only be tested.", "x = 0..10\n\"{sin(x)}\"\n@"],
-      ["keep (k + 1)² == k² + 2k + 1 for k in 1..9", "One claim for each k. A claim inside a loop has to hold for every iteration, and one inside a function for every input.", "@\ncircle(1)"],
+      ["keep (k + 1)² == k² + 2k + 1 for k in 1..9", "One claim for each k. A claim inside a loop has to hold for every iteration, and one inside a function for every input. If it’s false, the message says for which k.", "@\ncircle(1)"],
       ["keep all(n mod k != 0 for k in 2..n - 1)", "For n of at least 2, this claims that n is prime. If n is a range of whole numbers, Exhibit can check each of them in turn.", "n = 97\n\"{n}\"\n@"],
       ["keep y'² / 2 + 9.8y", "Inside a flow, a quantity that must not change.", "b = flow (y: 2, y': 0)\n  y'' = -9.8\n  @\ndot((0, b.y))"],
     ],

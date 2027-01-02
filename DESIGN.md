@@ -197,7 +197,8 @@ zero there, the answer says "where both sides have a value".
 
 **Held**: true at all the settings that were tested. The answer says how many there were.
 
-**Broken**: false. The answer gives values for which it is false.
+**Broken**: false. The answer gives values for which it is false: of the dials, and of the items of the loops around the
+claim, such as `when p.name = “Venus”`. Of a claim with `and`, it only shows the part that is false.
 
 **Untried**: the program never reached the claim, for example because nothing calls the function that it is in.
 

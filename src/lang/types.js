@@ -325,6 +325,7 @@ export function print(x, t, places) {
   if (t.k !== "num") return "…";
   const u = unitOf(t),
     [f, name] = handy(x, u.f, u.name);
-  const tight = name === "°" || name === "%";
-  return digits(x / f, places, !!name) + (name ? (tight ? "" : " ") + name : "");
+  return digits(x / f, places, !!name) + unitTail(name);
 }
+// A unit behind its number. There is a space between them, except before ° and %.
+export const unitTail = (unit) => (!unit || unit === "°" || unit === "%" ? unit || "" : " " + unit);

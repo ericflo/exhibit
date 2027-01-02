@@ -211,10 +211,32 @@ test("a claim with for", () => {
   const say = (line) => verdict(`${line}\ncircle(1)`);
   assert.equal(say("keep sum(1..n) == n * (n + 1) / 2 for n in 1..9").every, "for every whole number n");
   assert.equal(say('keep a * b == b * a, "either way round" for a in 1..4 for b in 1..4').status, "proved");
-  assert.equal(say("keep k < 5 for k in 1..9 if k mod 2 == 0").say, "6 is not less than 5");
+  assert.equal(say("keep k < 5 for k in 1..9 if k mod 2 == 0").say, "6 is not less than 5 when k = 6");
   assert.equal(say("keep noise(k) < 1 for k in 1..9").say, "true, and nothing in it depends on a dial");
   assert.throws(() => say("keep sin(x) <= x"), (e) => /give x a range: x = 0\.\.10/.test(e.hint));
   assert.throws(() => say("keep (k > 0 for k in 1..3)"), (e) => /put all\(…\) around it/.test(e.hint));
+});
+test("a false claim says for which item, and which of its parts is false", () => {
+  const say = (src) => claims(src)[0].say,
+    planets = 'planets = table("\n  name   size  year\n  Earth  1     1\n  Mars   1.5   1.2")\n';
+  for (const claim of ["all(k * n < 50 for k in 1..10)", "all(k * n < 50 for k in 1..10) for n in [7]"]) assert.equal(say(`n = 7\nkeep ${claim}`), `56 is not less than 50 when ${claim.endsWith("]") ? "n = 7, " : ""}k = 8`);
+  assert.equal(say(planets + "keep all(p.year >= p.size for p in planets)"), "1.2 is not at least 1.5 when p.name = “Mars”");
+  assert.equal(say(planets + "for p in planets\n  circle(p.size)\n  keep p.size < 1.2, \"small\""), "1.5 is not less than 1.2 when p.name = “Mars”");
+  assert.equal(say('keep all(count(letters(w)) < 4 for w in ["one", "two", "three"])'), "5 is not less than 4 when w = “three”");
+  assert.equal(say("keep all(|p| < 4 for p in [(1, 2), (3, 4)])"), "5 is not less than 4 when p is item 2");
+  assert.equal(say("keep all(|p| < 4 for i, p in [(1, 2), (3, 4)])"), "5 is not less than 4 when i = 2");
+  assert.equal(say("keep all(d < 6km for d in [3km, 7km])"), "7 km is not less than 6 km when d = 7 km");
+  assert.equal(say("keep 3 < 4 and 5 < 4"), "5 is not less than 4");
+  assert.equal(say("keep all(share < 10% for share in [5%, 20%])"), "20% is not less than 10% when share = 20%");
+  // The second part isn't computed if the first one is false.
+  assert.equal(say("xs = [1, 2]\nkeep all(k < 3 and xs[k] == k for k in 1..3)"), "3 is not less than 3 when k = 3");
+  // A dial that makes no difference isn't mentioned.
+  const moving = "t = 0..5\ncircle(1).at(t, 0)\n";
+  assert.equal(say(moving + "keep all(k < 3 for k in 1..3)"), "3 is not less than 3 when k = 3");
+  assert.match(say(moving + "keep all(t + k < 7 for k in 1..3)"), /^7 is not less than 7 when t = (4, k = 3|5, k = 2)$/);
+  // A program can have a function all of its own, and an empty list has nothing that is false.
+  assert.equal(say("all(x) = x == 3\nkeep all(4)"), "not true");
+  for (const claim of ["all(x > 5 for x in [1, 2] if x > 2)", "all(x > 5 for x in [])", "3 < 4 and all(k < 4 for k in 1..3)"]) assert.notEqual(claims("keep " + claim)[0].status, "broken", claim);
 });
 // Random claims about three kinds of dials, each with the same formula in JavaScript to find out if it is true.
 test("random claims are never proved if they are false", () => {

@@ -1,6 +1,6 @@
 // The runtime. Compiled programs call the methods of R.
 import { Fault } from "./lex.js";
-import { COLOR, TIME, digits, handy, like, print } from "./types.js";
+import { COLOR, TIME, digits, handy, like, print, unitTail } from "./types.js";
 import { captions, curly, divided, filled, follow, sense, tied, wording } from "./captions.js";
 import { clean, middleOf, roomAfter, ruling, wide, widthOf } from "./type.js";
 import * as K from "./color.js";
@@ -378,8 +378,7 @@ export class Runtime {
     if (form?.includes(":")) return like(x, form);
     if (form?.endsWith("%")) return like(100 * x, form.slice(0, -1)) + "%";
     if (!form) [f, name] = handy(x, f, name);
-    const tight = name === "°" || name === "%";
-    return (form ? like(x / f, form) : digits(x / f, 3, !!name)) + (name ? (tight ? "" : " ") + name : "");
+    return (form ? like(x / f, form) : digits(x / f, 3, !!name)) + unitTail(name);
   }
   hex = (c) => print(c, COLOR);
   same = near;
@@ -558,8 +557,13 @@ export class Runtime {
   tintc = (a, b) => [a[0] * b[0], a[1] * b[1], a[2] * b[2], 1];
 
   // ---------------------------------------------------------------- claims
-  keep(id, ok, l, r, f, u) {
-    this.claimed(id, { ok, l, r, f, u });
+  // of: the items of the loops around it, op, l and r: what is compared, f and u: their unit
+  keep(id, ok, of, op, l, r, f, u) {
+    this.claimed(id, { ok, of, op, l, r, f, u });
+  }
+  // Whether nothing has been false in it yet
+  holds(id) {
+    return (this.building ? this.firm : this.checks).get(id).ok;
   }
   // A claim can be checked many times in one frame. If it fails once, it has failed.
   claimed(id, c) {
@@ -1946,7 +1950,6 @@ export const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[
 // open: what a camera sees stays a mark of its own, which can turn into what another camera sees
 export const PLAIN = { open: false, ink: null, fill: null, thick: 1, outline: false, dash: false, glow: false, bold: false, font: null, letter: 0, spaced: 0, leading: 0, align: null, pen: null, tip: null, tube: false, z: 0, graph: undefined, on: null, whole: false, space: null, orbit: null };
 
-const unitTail = (u) => (u === "°" || u === "%" ? u : " " + u);
 // Round numbers between two ends, in the unit that is printed.
 function ticks(a, b, f, unit, most, least = 0) {
   const lo = a / f,

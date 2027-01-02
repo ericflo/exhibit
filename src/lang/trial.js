@@ -74,7 +74,7 @@ export class Trial {
       return (s.x = onward.call(R, id, ...more));
     };
     R.claimed = (id, c) => {
-      const op = this.program.keeps.get(id)?.op;
+      const op = c.op ?? this.program.keeps.get(id)?.op;
       const gap = c.l == null || !op ? NaN : op[0] === "<" ? c.r - c.l : op[0] === ">" ? c.l - c.r : op === "!=" ? abs(c.l - c.r) : NaN;
       if (this.gaps && gap < (this.gaps.get(id) ?? Infinity)) this.gaps.set(id, gap);
       claimed.call(R, id, c);
@@ -212,7 +212,7 @@ export class Trial {
       const fits = numbers && (!finite(c) || this.fits(c, j));
       // The two sides aren't quite equal here, but the program can't tell them apart. If a dial moves without steps, they
       // may be equal at some number close to this one.
-      touch = finite(c) && ["<", ">", "!="].includes(this.program.keeps.get(id).op) && [...used.values()].some((s) => s.steps === Infinity);
+      touch = finite(c) && ["<", ">", "!="].includes(c.op ?? this.program.keeps.get(id).op) && [...used.values()].some((s) => s.steps === Infinity);
       if (fits && !touch) return;
       sure = !fits && numbers && !!j.sides;
     } else if (numbers && j?.sides && abs(c.l - c.r) <= 8 * (j.errors[0] + j.errors[1])) sure = false;
@@ -315,14 +315,13 @@ export class Trial {
     const bad = this.short(id),
       { c } = bad,
       used = new Map(bad.used);
-    if (c.l != null && used.size > 1)
-      for (const [d, { k }] of bad.used) {
-        const same = [k > 0.5 ? 0 : 1, 0.37, 0.71].every((k) => {
-          const now = this.run(new Map(bad.used).set(d, { k }), undefined, true) && this.p.R.checks.get(id);
-          return now && Object.is(now.l, c.l) && Object.is(now.r, c.r);
-        });
-        if (same) used.delete(d);
-      }
+    for (const [d, { k }] of bad.used) {
+      const same = [k > 0.5 ? 0 : 1, 0.37, 0.71].every((k) => {
+        const now = this.run(new Map(bad.used).set(d, { k }), undefined, true) && this.p.R.checks.get(id);
+        return now && !now.ok && Object.is(now.l, c.l) && Object.is(now.r, c.r);
+      });
+      if (same) used.delete(d);
+    }
     return { ...bad, used };
   }
   short(id) {

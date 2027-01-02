@@ -1585,6 +1585,7 @@ export class Compiler {
       const fits = this.take(c.pattern, item, loop);
       if (fits && !S.gl) next.lines.push(`if (!(${fits})) R.unfit(${item.e}, ${c.pattern.list.length}, ${!!c.pattern.rest}, [${c.pattern.s}, ${c.pattern.e}]);`);
       if (again) for (const b of loop.vars.values()) b.again = again;
+      if (!S.gl) loop.turn = turn;
       if (!S.gl) next.keyAt = [next.lines.indexOf(null), key];
       out = next;
       inner = loop;
@@ -2549,18 +2550,52 @@ export class Compiler {
     };
     walk(n, null, "");
   }
-  keep(k, S) {
+  // A claim, or the part n of it. all(… for …) is checked for one item after another, and the sides of an “and” are checked by
+  // themselves, so that a claim that is false can say where.
+  keep(k, S, n = k.a) {
+    const over = n.k === "call" && n.fn.name === "all" && n.args.length === 1 && n.args[0].a.k === "for" && !this.defined("all", S) ? n.args[0].a : null,
+      known = (dyn) => {
+        const was = this.keeps.get(k.id);
+        this.keeps.set(k.id, { id: k.id, span: [k.s, k.e], at: [k.a.s, k.a.e], note: joined(k.note?.raw), node: k, op: k.a.k === "compare" ? k.a.ops[0] : null, dyn: dyn || !!was?.dyn });
+      };
+    if (over) {
+      const { lines, dyn } = this.each(over, S, (inner) => void this.keep(k, inner, over.body));
+      S.out.lines.push(`R.keep(${k.id}, true);`, ...this.ahead(lines, S));
+      return known(dyn);
+    }
+    if (n.k === "bin" && n.op === "and") {
+      const inner = this.scope(S, S, { out: { lines: [] } });
+      this.keep(k, S, n.a);
+      this.keep(k, inner, n.b);
+      return void S.out.lines.push(`if (R.holds(${k.id})) {`, ...inner.out.lines, "}");
+    }
     this.vow = true;
-    const v = this.one(k.a, S);
+    const v = this.one(n, S);
     this.vow = false;
-    if (v.t.k !== "bool") this.fail(k.a, `“keep” needs something that is true or false, but this is ${describe(v.t)}.`, v.t.k === "list" && v.t.of.k === "bool" ? "To claim all of them, put all(…) around it." : "Compare it with something: keep area == 16cm²");
+    if (v.t.k !== "bool") this.fail(n, `“keep” needs something that is true or false, but this is ${describe(v.t)}.`, v.t.k === "list" && v.t.of.k === "bool" ? "To claim all of them, put all(…) around it." : "Compare it with something: keep area == 16cm²");
     let sides = "";
     if (v.sides && v.sides[0].t.k === "num") {
       const u = unitOf(v.sides[0].t.u ? v.sides[0].t : v.sides[1].t);
-      sides = `, ${this.js(v.sides[0])}, ${this.js(v.sides[1])}, ${u.f}, ${q(u.name)}`;
+      sides = `, ${q(n.ops[0])}, ${this.js(v.sides[0])}, ${this.js(v.sides[1])}, ${u.f}, ${q(u.name)}`;
     }
-    this.keeps.set(k.id, { id: k.id, span: [k.s, k.e], at: [k.a.s, k.a.e], note: joined(k.note?.raw), node: k, op: k.a.k === "compare" ? k.a.ops[0] : null, dyn: v.dyn });
-    S.out.lines.push(`R.keep(${k.id}, ${this.js(v)}${sides});`);
+    known(v.dyn);
+    S.out.lines.push(`R.keep(${k.id}, ${this.js(v)}, ${this.itemsAround(S)}${sides});`);
+  }
+  // The items of the loops around this place, as a function that the running program can call: the numbers and texts among them
+  // with their names, records with the name they have as a field, and others with their place in the list.
+  itemsAround(S) {
+    const out = [];
+    for (let s = S; s; s = s.up) {
+      if (!s.turn) continue;
+      const told = [...s.vars].flatMap(([name, { val: v }]) => {
+        if (!v) return [];
+        if (v.t.k === "num" && !v.t.ad) return `[${q(name)}, ${this.js(v)}, ${unitOf(v.t).f}, ${q(unitOf(v.t).name)}]`;
+        if (v.t.k === "text") return `[${q(name)}, ${this.js(v)}]`;
+        return v.t.k === "rec" && v.t.f.name?.k === "text" ? `[${q(name + ".name")}, ${this.js(this.field(v, "name"))}]` : [];
+      });
+      out.unshift(...(told.length || !s.vars.size ? told : [`[${q([...s.vars.keys()][0])}, null, ${s.turn} + 1]`]));
+    }
+    return out.length ? `() => [${out.join(", ")}]` : "null";
   }
 
   // ------------------------------------------------------------------ the whole program

@@ -900,8 +900,9 @@ export class Code {
       if (!k) continue;
       const sign = r.status === "proved" ? "✓" : r.status === "broken" ? "✗" : r.status === "untried" ? "?" : "~";
       const say = (s, kind = "") => this.note("keep" + id, Math.max(k.span[0], k.span[1] - 1), `<b>${sign}</b> ${esc(s).replace(/^proved(.*)/, "proved<span>$1</span>")}`, `proof ${r.status} ${kind}`);
-      const briefly = { proved: "proved", broken: "false", held: "true so far", untried: "not tested" }[r.status];
-      const fits = [r.say, r.say.split(/[:,] /)[0].replace(/^[\d,]{16,}.*/, briefly), briefly].some((s) => {
+      const briefly = { proved: "proved", broken: "false", held: "true so far", untried: "not tested" }[r.status],
+        where = (r.status === "broken" && r.say.match(/ when .+/)?.[0]) || "";
+      const fits = [r.say, r.say.split(/[:,] /)[0].replace(/^[\d,]{16,}.*/, briefly), briefly + where, briefly].some((s) => {
         const box = say(s).getBoundingClientRect();
         return !box.width || box.right <= edge;
       });

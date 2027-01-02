@@ -7,7 +7,7 @@
 //   broken   it is false, and the result has the values for which it is
 //   untried  the program never reached it
 import { Trial, rehearse } from "./trial.js";
-import { digits } from "./types.js";
+import { digits, unitTail } from "./types.js";
 import { byCalculus, edges, gaveUp, middle, settle } from "./ways.js";
 
 const attempt = (f) => {
@@ -30,22 +30,24 @@ function apart(l, r, measured) {
   }
   return [l, r].map((x) => (Number.isFinite(x) ? String(x) : digits(x)));
 }
-// The settings of the dials that broke a claim.
-function when(program, { used, places = 3, mouse }) {
+// Where a claim is false: the settings of the dials, and the items of the loops around it
+function when(program, { c, used, places = 3, mouse }) {
   // If a name changes in a film, the last of its dials has the value that it has then.
   const known = [...program.dials.values()].filter((d) => d.name && typeof used.get(d.id)?.x === "number"),
-    all = known.filter((d, i) => !(known[i + 1]?.onward && known[i + 1].name === d.name)).map(({ id, name, f, unit }) => `${name} = ${digits(used.get(id).x / f, Math.max(3, places), !!unit)}${unit && unit !== "°" ? " " : ""}${unit}`);
+    is = (name, x, f, unit) => `${name} = ${digits(x / f, Math.max(3, places), !!unit)}${unitTail(unit)}`,
+    all = known.filter((d, i) => !(known[i + 1]?.onward && known[i + 1].name === d.name)).map(({ id, name, f, unit }) => is(name, used.get(id).x, f, unit));
+  for (const [name, x, f, unit] of c.of?.() ?? []) all.push(typeof x === "number" ? is(name, x, f, unit) : x == null ? `${name} is item ${f}` : `${name} = “${x}”`);
   if (mouse) all.push(`the pointer is at (${mouse.map((x) => digits(x)).join(", ")})`);
   return all.length ? " when " + all.join(", ") : "";
 }
 function broken(program, k, bad, after = "") {
   const { c, exact } = bad,
-    { f = 1, u } = c,
+    { f = 1, u, op = k.op } = c,
     [l, r] = exact ? exact.sides.map((x) => middle(exact.F, x)) : [c.l, c.r];
   // Whole numbers are shown with all of their digits. If the difference is smaller than the computer's rounding errors, only
   // the difference is shown.
   const whole = f === 1 && exact?.sides.map((x) => x.rational()).map((x) => (x?.[1] === 1n ? x[0].toLocaleString("en-US").replace("-", "−") : null));
-  const unit = u ? " " + u : "",
+  const unit = unitTail(u),
     gap = exact && Math.abs(middle(exact.F, exact.sides[0].sub(exact.sides[1]))) / f,
     tiny = gap && gap < 1e-14 * Math.abs(l / f),
     [a, b] = whole && whole.every(Boolean) ? whole : c.l == null ? [] : tiny ? [digits(l / f, 4, !!u), digits(l / f, 4, !!u)] : apart(l / f, r / f, !!u),
@@ -53,9 +55,9 @@ function broken(program, k, bad, after = "") {
   let say = "not true";
   if (none.length) say = `the ${none.join(" and the ")} side has no value`;
   else if (c.l != null && c.l === c.r && !Number.isFinite(c.l) && !exact) say = bad.sure ? "not true" : "both sides are too large to compute";
-  else if (a && k.op === "!=") say = `both sides are ${(whole && a === b ? a : digits(l / f, 4, !!u)) + unit}`;
-  else if (a && a === b && gap && k.op === "==") say = `not equal: they differ by ${digits(gap, 3, true)}${unit}`;
-  else if (a) say = `${a + unit} is not ${IS_NOT[k.op] ?? ""}${b + unit}`;
+  else if (a && op === "!=") say = `both sides are ${(whole && a === b ? a : digits(l / f, 4, !!u)) + unit}`;
+  else if (a && a === b && gap && op === "==") say = `not equal: they differ by ${digits(gap, 3, true)}${unit}`;
+  else if (a) say = `${a + unit} is not ${IS_NOT[op] ?? ""}${b + unit}`;
   return { status: "broken", l, r, say: say + (after || when(program, bad)) };
 }
 const untried = (k) => ({ status: "untried", how: "never", say: typeof k.idle === "string" ? `not tested, because nothing uses ${k.idle}` : "not tested, because the program never gets this far" });
@@ -91,7 +93,7 @@ function claim(program, trial, id, k) {
   }
   const held = { status: "held", how: "sampling", count: got };
   // In a function or a loop, a claim that looks constant can still depend on an input.
-  if (!k.dyn && (trial.count === 1 || !trial.inside(id))) return { ...held, count: 1, say: `true${k.op === "==" && trial.samples.get(id)[0].c.l != null ? " to 9 digits" : ""}, and nothing in it depends on a dial` };
+  if (!k.dyn && (trial.count === 1 || !trial.inside(id))) return { ...held, count: 1, say: `true${trial.samples.get(id)[0].c.op === "==" ? " to 9 digits" : ""}, and nothing in it depends on a dial` };
   if (got < trial.count) return { ...held, say: `true at all ${many(got)} settings that reach this line` };
   if (trial.complete && got === 1) return { ...held, say: "true when it is computed" };
   return { ...held, say: `true at all ${many(got)} ${trial.complete ? "possible settings" : "settings tested"}` };
@@ -108,7 +110,7 @@ function flowing(program, trial, id, k, v, run) {
     second = asked && !k.timed ? "" : " s";
   if (b) {
     const { c, t = c.at ?? 0 } = b,
-      worth = (x) => digits(x / c.f, 3, !!c.u) + (c.u ? " " + c.u : "");
+      worth = (x) => digits(x / c.f, 3, !!c.u) + unitTail(c.u);
     const after = ` after ${digits(t, 2)}${second}`,
       say = !c.conserved ? "not true" + after : finite(c) ? `it started at ${worth(c.r)} and was ${worth(c.l)}` + after : "it has no value" + (Number.isFinite(c.r) ? after : " at the start");
     return { status: "broken", how: "running", l: c.l, r: c.r, t, say: say + when(program, b) };
