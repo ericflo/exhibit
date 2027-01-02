@@ -205,6 +205,7 @@ export const FORMS = [
     ["\"a {\"hill\".boxed #gold}\"", "Words with a box behind them. boxed(0.4, 0) sets the room at the sides and the radius of the corners."],
     ["\"a {\"hill\".key} and a {\"dale\".key}\"", "A style of your own, made of those above. It works in a text and on a whole one.", "key(s) = s.bold.boxed(0.4, 0) #gold\n@"],
     ["\"Mind the gap\".with(\"gap\", key)", "The same for words that are named apart from the text, for example if a film says the text, or if a function gets it. In place of the style there can be a color.", "key(s) = s.bold.boxed(0.4, 0) #gold\n@"],
+    ["formula(\"x_1^2 + x_2^2 = r^2\")", "Letters and digits after _ are small and low, and those after ^ small and high. Parentheses say how far this goes, as in G^(T)G."],
     ["t.part(\"gap\").boxed #gold", "Part of a text at the place where it is, here to mark it. In a film, .boxed.spoken runs along with the voice.", "t = \"Mind the gap\".size(1)\n@\nt"],
     ["for x in word.letters\n  if x.text == \"o\" then x #red else x", "letters, words and lines divide a text into pictures that stay where they are. x.text is what one of them says.", "word = \"footnote\".size(1)\n@"],
     ["title.size(1.2).at(0, 3)", "With size, a text scales with the picture. Without it, its size on screen is fixed.", "title = \"Round covers\"\ncircle(2)\n@"],

@@ -131,6 +131,7 @@ for k, town in towns
   join: "n = 1..6 by 1\njoin([\"{k}²\" for k in 1..n], \" + \").size(0.4)",
   capital: "word = \"round\"\ncolumn(0.4)\n  word.size(1.4).fade(0.3)\n  word.capital.size(1.4)",
   capitals: "word = \"round\"\ncolumn(0.4)\n  word.size(1.4).fade(0.3)\n  word.capitals.size(1.4) #teal",
+  formula: "n = 1..6 by 1\nformula(\"x_{n} = x_{n - 1}^2 + c\").size(0.8)",
   digits: "bars(digits(\"3141592653589793\"))",
   bold: "\"plain\".size(1).at(0, 0.6)\n\"heavy\".size(1).bold.at(0, -0.6)",
   mono: "\"1lI O0\".size(1).at(0, 0.6)\n\"1lI O0\".size(1).mono.at(0, -0.6)",

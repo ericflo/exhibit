@@ -119,8 +119,24 @@ test("a question about a painting that uses the size of a pixel", () => {
 // Whether each of some points is red, in a picture that is 10 wide and 10 tall
 const red = (src, points) => {
   const { canvas } = picture(compile(`frame(10, 10)\n${src} #ff0000`), { width: 100, height: 100 });
-  return points.map(([x, y]) => Math.round(1 - canvas.px[3 * ((50 - 10 * y) * 100 + 50 + 10 * x) + 1])).join("");
+  return points.map(([x, y]) => Math.round(1 - canvas.px[3 * (Math.round(50 - 10 * y) * 100 + Math.round(50 + 10 * x)) + 1])).join("");
 };
+test("in a formula, what follows _ and ^ is small, low and high, and both stand above each other", () => {
+  const texts = (src) => marks(src).filter((m) => m.m === "text"),
+    runs = (s) => texts(`formula("${s}")`)[0].runs.map(([s, , look]) => s + (look?.small ? ` ${look.small}${look.above ? " above" : ""}` : "")),
+    f = 'formula("I_I^I").bold.size(8).at(left: -5, y: 0)',
+    letters = (f) => texts(`frame(10, 10)\n${f}.letters`).map((m) => [m.p[0], m.p[0] - m.wide / 2, m.s]),
+    [[large], [low], [high]] = letters(f),
+    ink = (x) => red(f, [-3.5, -2.3, -1.2, 0, 0.6, 1.8, 3.2].map((y) => [x, y]));
+  assert.deepEqual([ink(large), ink(low), ink(high)], ["0111110", "1110111", "1110111"]);
+  assert.deepEqual(runs("W − η Q_L^T G^(T)G"), ["W − η Q", "L low", "T high above", " G", "T high", "G"]);
+  assert.deepEqual(runs('10^-3 L_seen x^* a_{"n" #red}^0.5, a_b_c ^'), ["10", "−3 high", " L", "seen low", " x", "* high", " a", "n low", "0.5 high above", ", a", "b low", "c low", " ^"]);
+  for (const more of ["", ".spaced(0.1)"]) {
+    const at = (s) => letters(`formula("${s}").size(1)${more}.at(left: 0, y: 0)`).map((x) => +x[1].toFixed(6)),
+      [[q, l, , g], all] = [at("Q_L G"), at("Q_L^(i) G")];
+    assert.deepEqual([all[0], all[1], all[2], all.at(-1)], [q, l, l, at("Q_L G").at(-1)], `what is above something takes no room ${more} ${g}`);
+  }
+});
 test("a line cuts a picture with its pen, a text with its letters, and a closed shape with its inside", () => {
   const cut = (by) => red(`rect(10, 10).clip(${by})`, [[0, 0], [0, 1], [0, 4]]);
   assert.equal(cut("line((-4, 0), (4, 0)).pen(1)"), "100");

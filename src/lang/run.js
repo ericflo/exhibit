@@ -2,7 +2,7 @@
 import { Fault } from "./lex.js";
 import { COLOR, TIME, digits, handy, like, print } from "./types.js";
 import { captions, curly, divided, filled, follow, sense, tied, wording } from "./captions.js";
-import { clean, middleOf, ruling, wide, widthOf } from "./type.js";
+import { clean, middleOf, roomAfter, ruling, wide, widthOf } from "./type.js";
 import * as K from "./color.js";
 import { paced } from "./fields.js";
 import { plainText, rowsIn } from "./table.js";
@@ -25,7 +25,9 @@ const near = (a, b, grain = 1) => {
 const OPEN = "\uE000",
   CLOSE = "\uE001",
   FIRST = 0xe100,
-  LOOKS = /(\uE000[^]|\uE001)/;
+  LOOKS = /(\uE000[^]|\uE001)/,
+  // What is small in a formula: a word or a number after _ or ^, all that is in parentheses, or a part with a look of its own
+  INDEX = /([_^])(?:\(([^()]*)\)|(\uE000[^][^\uE001]*\uE001|[-−+]?[\p{L}\p{N}]+(?:\.\p{N}+)?|[*′+−]))/gu;
 const colorless = (s) => (s.includes(OPEN) ? s.replace(/\uE000.|\uE001/g, "") : s);
 // Whether x is a whole number except for rounding errors.
 const almost = (x) => abs(x - round(x)) <= min(1e-6, max(1e-9, 1e-15 * abs(x)));
@@ -936,12 +938,23 @@ export class Runtime {
   // A part of a text with a color, a typeface or a weight of its own, or one that is less visible than the rest. How it looks
   // is stored in a letter in front of it, and that letter is never printed. fade changes in steps that are too small to be
   // seen, so that there is a limited number of looks.
-  dressed(s, ink = null, fade = null, font = null, bold = null, box = null) {
-    const look = { ...(fade != null && { fade: round(200 * min(1, max(0, fade))) / 200 }), ...(font && { font }), ...(bold && { bold }), ...(box && { box }) },
+  dressed(s, ink = null, fade = null, font = null, bold = null, box = null, small = null) {
+    const look = { ...(fade != null && { fade: round(200 * min(1, max(0, fade))) / 200 }), ...(font && { font }), ...(bold && { bold }), ...(box && { box }), ...small },
       key = JSON.stringify([ink, look]);
     let i = this.looks.findIndex((x) => x[0] === key);
     if (i < 0) i = this.looks.push([key, ink, look]) - 1;
     return `${OPEN}${String.fromCharCode(FIRST + i)}${s}${CLOSE}`;
+  }
+  // The letters after _ are small and low, and those after ^ small and high. If one follows the other, they stand above each
+  // other, as in Q_L^T.
+  formula(t) {
+    let end = -1,
+      last;
+    return t.replace(INDEX, (all, sign, inner, word, at) => {
+      const above = at === end && sign !== last;
+      (end = at + all.length), (last = sign);
+      return this.dressed((inner ?? word).replace(/^-/, "−"), null, null, null, null, null, { small: sign === "^" ? "high" : "low", ...(above && { above }) });
+    });
   }
   // A text with another look for some of its words. A part that has a look of its own keeps it.
   with(t, words, dress, at) {
@@ -2478,7 +2491,7 @@ function layOut(pic, m, st, out) {
       // Some letters of a line, at the place where they are in it
       const cut = (x, from, to, k = from) => {
         const { s, runs } = some(x, from, to),
-          before = from ? widthOf({ ...x, ...some(x, 0, from) }) + (x.spaced ? x.spaced[0] : 0) : 0,
+          before = startOf(x, from),
           w = widthOf({ ...x, s, runs }),
           // from the middle of the line to that of the words
           dx = before + (w - widthOf(x)) / 2,
@@ -3395,6 +3408,18 @@ function clip(runs, from, to) {
   }).filter(([s]) => s);
 }
 const some = (t, from, to) => ({ s: t.s.slice(from, to), runs: t.runs && clip(t.runs, from, to) });
+// Where the letter n of a text begins, in ems from its left end
+function startOf(t, n) {
+  if (!n) return 0;
+  const gap = t.spaced?.[0] ?? 0;
+  let end = 0;
+  const i = t.runs?.findIndex(([s]) => (end += s.length) > n) ?? -1,
+    look = t.runs?.[i]?.[2],
+    first = look && end - t.runs[i][0].length; // the first letter of the same part
+  // In Q_L^T, the T begins where the L does.
+  if (look?.above || (look?.small && n > first)) return startOf(t, look.above ? first - t.runs[i - 1][0].length : first) + (n > first ? widthOf({ ...t, ...some(t, first, n) }) + gap - roomAfter(look) : 0);
+  return widthOf({ ...t, ...some(t, 0, n) }) + gap;
+}
 // A text in these lines. If it is spoken, each line keeps what is known about its words.
 function inRows(t, cuts) {
   const block = cuts.map(([from, to]) => some(t, from, to)),
@@ -3489,8 +3514,8 @@ function inlaid(t) {
   let at = 0;
   return (t.runs ?? []).flatMap(([s, ink, look]) => ((at += s.length), ink || look ? [[at - s.length, at]] : []));
 }
-// Whether a text has parts with another weight or typeface or with a box, so that they have to be measured one by one
-const mixed = (runs) => !!runs?.some(([, , look]) => look?.bold || look?.font || look?.box);
+// Whether a text has parts with another weight, typeface or size or with a box, so that they have to be measured one by one
+const mixed = (runs) => !!runs?.some(([, , look]) => look?.bold || look?.font || look?.box || look?.small);
 // The width of the longest line of a paragraph. Each of its lines needs it, so the last answer is remembered.
 const longs = new WeakMap();
 function longest(f, block) {

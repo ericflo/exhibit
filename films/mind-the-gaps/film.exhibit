@@ -175,7 +175,7 @@ film by passing in 0.8s
       onBoth("64") on "sixty-four" until "Divide"
     "The average of those squares is called the variance."
       averageOfSquares on "those"
-      formula(gaps).onTheBlock on "called" until end
+      asFormula(gaps).onTheBlock on "called" until end
     "Divide it by the average gap, ten,"
       wide = even
       high = level(extra(gaps))
@@ -193,7 +193,7 @@ film by passing in 0.8s
     block(mean(gaps)) #black
     block(wait(spacing)) #yellow
     tenPeople(level(wait(spacing)))
-    formula(spacing).atTheTop until "That's"
+    asFormula(spacing).atTheTop until "That's"
     blocks(wide, high, from: 10)
 
     "The average wait is half the gap,"
@@ -795,12 +795,11 @@ measured(words, minutes) =
   words.size(50).at(left: -452, y: 0)
   inMinutes(minutes, 72).at(right: 452, y: 0)
 
--- As a formula: the average gap that people wait in, E[L seen], is the average
+-- As a formula: the average gap that people wait in, E[L_seen], is the average
 -- gap μ plus the extra, which is the variance σ² divided by μ.
-formula(gaps) =
+asFormula(gaps) =
   row(16).at(left: 0, y: 0)
-    row(2, bottom) { "E[L".italic(84); "seen".italic(38); "]".italic(84) }
-    "= μ +".italic(84)
+    formula("E[L_seen] = μ +").italic(79)
     fraction("σ²".italic(66) #red, "μ".italic(66))
     "= {round(averageSeen(gaps), 0.1)}".heavy(84)
   "average gap people wait in".size(36).at(left: 0, top: -48)

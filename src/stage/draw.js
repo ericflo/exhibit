@@ -2,7 +2,7 @@
 // picture.
 import { around, bounds, corners, covers, cutoff, flatten, framing, leaves, loops, moved, mul, pathOf, rounded, undo, veil } from "../lang/run.js";
 import { bright, css, inkOf, mixc, shade } from "../lang/color.js";
-import { blanks, dressOf, fontOf, halfBox, middleOf, roomOf, wide, widthOf } from "../lang/type.js";
+import { blanks, dressOf, fontOf, halfBox, middleOf, roomAfter, roomOf, sizeIn, upOf, wide, widthOf } from "../lang/type.js";
 import { less } from "./sheets.js";
 import { boxOf, touching } from "./touch.js";
 
@@ -87,9 +87,13 @@ function pieces(m) {
   const out = [],
     [gap, room] = m.spaced || [0, 0],
     most = m.typed == null ? Infinity : Math.round(m.typed * [...m.s].length);
-  let before = "", // what is to the left of a part and has the same typeface, and the width of what is left of that
-    past = 0,
+  let before = "", // what is to the left of a part and has the same typeface and size
+    held = 0, // how many letters that is
+    past = 0, // where it begins
+    end = 0, // where all parts so far end
     was = null,
+    size = 1,
+    after = 0,
     n = 0,
     edge = 0, // the room at the end of the last part, if that has a box
     word = -1,
@@ -100,20 +104,29 @@ function pieces(m) {
       dress = dressOf(m, look),
       width = (s) => wide(s, ...dress),
       [side, corner] = roomOf(m, look),
-      box = look?.box && { ink: look.box[0], side, corner };
-    if (was && (side || edge || String(dress) !== String(was))) (past += wide(before, ...was)), (before = "");
+      box = look?.box && { ink: look.box[0], side, corner },
+      large = sizeIn(look);
+    if (was && (side || edge || large < 1 || size < 1 || String(dress) !== String(was))) {
+      end = Math.max(end, past + size * wide(before, ...was) + after + gap * held);
+      if (!look?.above) past = end;
+      before = "";
+      held = 0;
+    }
     past += edge + side;
     edge = side;
     was = dress;
+    size = large;
+    after = roomAfter(look);
     for (const part of gap ? [...s] : m.said || room ? s.split(/(?<=\s)(?=\S)/) : [s]) {
       const letters = [...part],
         left = most - n;
       if (space && /^\S/.test(part)) word++;
       space = /\s$/.test(part);
       const k = 1 - (m.said?.[Math.max(0, word)] ?? 1);
-      if (left > 0) out.push({ s: left < letters.length ? letters.slice(0, left).join("") : part, x: past + width(before + part) - width(part) + gap * n + room * spaces, dress, ink: ink ?? (box && { on: box.ink }), box, alpha: (1 - k ** 3) * seen, low: 0.35 * k ** 3 });
+      if (left > 0) out.push({ s: left < letters.length ? letters.slice(0, left).join("") : part, x: past + size * (width(before + part) - width(part)) + gap * held + room * spaces, dress, size, ink: ink ?? (box && { on: box.ink }), box, alpha: (1 - k ** 3) * seen, low: 0.35 * k ** 3 - upOf(m, look) });
       before += part;
       spaces += blanks(part);
+      held += letters.length;
       n += letters.length;
     }
   }
@@ -123,9 +136,9 @@ function pieces(m) {
 // one by one.
 function boxesOf(parts) {
   const all = new Map();
-  for (const { box, s, x, dress, alpha } of parts) {
+  for (const { box, s, x, dress, size, alpha } of parts) {
     if (!box || alpha <= 0.002) continue;
-    const to = x + wide(s.trimEnd(), ...dress) + box.side,
+    const to = x + size * wide(s.trimEnd(), ...dress) + box.side,
       b = all.get(box),
       mid = -middleOf(dress[1]),
       half = halfBox(dress[1]);
@@ -498,7 +511,7 @@ export function drawMarks(ctx, marks, cam, how) {
         // The words that have appeared so far
         const there = m.said || m.typed != null ? pieces(m).filter((p) => p.alpha > 0.25) : null,
           a = left + (there?.[0]?.x ?? 0) * size,
-          b = there?.length ? left + (there.at(-1).x + wide(there.at(-1).s, ...there.at(-1).dress)) * size : left + long;
+          b = there?.length ? left + (there.at(-1).x + there.at(-1).size * wide(there.at(-1).s, ...there.at(-1).dress)) * size : left + long;
         if (!there || there.length) boxes.push({ s: there ? there.map((p) => p.s).join("") : m.s, size, alpha: m.alpha, at: at ?? (m.lin ? turned(m) : [a, y - size * 0.72, b, y + size * 0.2]) });
       }
       if (m.lin) {
@@ -524,7 +537,7 @@ export function drawMarks(ctx, marks, cam, how) {
           if (p.alpha <= 0.002) continue;
           if (!pattern) ctx.fillStyle = css(p.ink ? inkOf(p.ink, theme) : ink, m.alpha * p.alpha);
           else ctx.globalAlpha = m.alpha * p.alpha;
-          if (m.mixed) ctx.font = fontOf(p.dress[1], p.dress[0], size);
+          if (m.mixed) ctx.font = fontOf(p.dress[1], p.dress[0], p.size * size);
           ctx.fillText(p.s, left + p.x * size, y + p.low * size);
         }
       }
