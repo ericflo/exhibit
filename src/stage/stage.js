@@ -83,6 +83,9 @@ if (typeof document !== "undefined")
     meet();
     for (const s of live) s.ruled();
   });
+// The pattern of each image that shapes are filled with. For a new one, a browser copies the whole image, and the copy stays in memory
+// until the garbage is collected.
+const patterns = new WeakMap();
 // Turns what WebGL has drawn on its canvas from into an image, which can have room to the right and below. old is an image that isn't
 // needed any more.
 function copied(from, w, h, old) {
@@ -95,6 +98,7 @@ function copied(from, w, h, old) {
   if (firefox) to.clearRect(0, 0, 1, 1);
   to.globalCompositeOperation = "copy";
   to.drawImage(from, 0, from.height - h, w, h, 0, 0, w, h);
+  patterns.delete(c);
   return c;
 }
 // The canvases for layers are shared by all pictures of the page, because they are drawn one after the other.
@@ -474,7 +478,8 @@ export class Stage {
   // belongs to a picture that a shader reads. k is the number of pixels for each of its units, and see is what it sees.
   tone(ctx, [by, theme, mask, beyond, of], { cam, k, see } = this.sees()) {
     const pattern = ({ image, sharp, map: { a, b, c, d, e, f } }) => {
-      const p = Object.assign(ctx.createPattern(image, "no-repeat"), { sharp });
+      if (!patterns.has(image)) patterns.set(image, ctx.createPattern(image, "no-repeat"));
+      const p = Object.assign(patterns.get(image), { sharp });
       p.setTransform(new DOMMatrix([a, b, c, d, e, f]));
       return p;
     };
