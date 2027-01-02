@@ -217,16 +217,34 @@ test("a film stops while an image is missing, goes on when it is there, and asks
 test("where shaders can't be compiled beside the page, a film has all of them before it starts", { skip }, async () => {
   const p = await open("");
   await p.addInitScript(() => {
-    const { getExtension } = WebGL2RenderingContext.prototype;
-    WebGL2RenderingContext.prototype.getExtension = function (name) {
+    const gl = WebGL2RenderingContext.prototype,
+      { getExtension } = gl;
+    gl.getExtension = function (name) {
       return name === "KHR_parallel_shader_compile" ? null : getExtension.call(this, name);
     };
+    window.stops = [];
+    for (const [type, name] of [[gl, "linkProgram"], [CanvasRenderingContext2D.prototype, "getImageData"]]) {
+      const was = type[name];
+      type[name] = function (...inputs) {
+        window.stops.push(name);
+        return was.apply(this, inputs);
+      };
+    }
   });
-  await p.goto(site.url + "/films/pi-durable/");
+  await p.goto(site.url + "/films/open-book/");
   await p.waitForSelector(".movie.ready");
+  await p.evaluate(() => void (window.stops.length = 0));
   await p.click(".begin");
   await p.waitForFunction(() => window.exhibit.cinema.time > 0);
-  assert.deepEqual(await p.evaluate(() => { const all = window.exhibit.stage.needs.list.filter((x) => x.shader); return [all.length > 5, all.every((x) => x.here)]; }), [true, true]);
+  assert.deepEqual(await p.evaluate(() => { const all = window.exhibit.stage.needs.list.filter((x) => x.shader); return [all.length > 1, all.every((x) => x.here)]; }), [true, true]);
+  // While it plays, it doesn't measure the speed of the canvas, either.
+  assert.deepEqual(await p.evaluate(() => {
+    const { stage: S, cinema } = window.exhibit;
+    cinema.pause();
+    S.playing = true;
+    for (let t = 0; t < 10; t += 0.2) (S.R.clock = t), S.paint(0.2);
+    return window.stops;
+  }), []);
   silence(p);
   await done(p);
 });

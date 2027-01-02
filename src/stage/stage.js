@@ -13,7 +13,7 @@ import { Photos, photoAt } from "./photos.js";
 import { bring, bringAll, textOf } from "./texts.js";
 import { Painting } from "./painter.js";
 import { paintSource } from "./shaders.js";
-import { Sheets, drop, firefox, wipe } from "./sheets.js";
+import { Sheets, drop, firefox, pace, wipe } from "./sheets.js";
 import { Shutters } from "./shutter.js";
 import { Stills } from "./stills.js";
 import { ask } from "../lang/ask.js";
@@ -529,6 +529,7 @@ export class Stage {
       arrived = summon(p.faces, ruled).then((fresh) => fresh && ruled());
     this.waits = this.needs = null;
     if (!p.film) return;
+    if (hasChip()) pace(); // later the film would stand still for it
     if (this.list) {
       const known = this.list.filter((x) => typeof x[2] === "string" || (skins && p.shaders[x[2]]?.skin));
       this.needs = new Needs(known, photos, (id) => this.stuff().painting(id), !skins || !!gpu().beside);

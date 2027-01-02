@@ -212,6 +212,8 @@ export class Painting {
     this.program = program;
     this.shader = program.shaders[id];
     this.main = this.g.link(paintSource(this.shader));
+    // The picture of a fill can have more pixels than its place on the canvas.
+    if (this.shader.skin) this.small = this.g.link(SMALL);
     this.lists = new Map();
     this.flows = this.shader.fields.length > 0 || /uMouse/.test(this.shader.lines.join()); // whether it changes while its inputs stay the same
     this.reads = this.shader.uniforms.some((u) => u.type === "pic");
@@ -223,7 +225,7 @@ export class Painting {
     });
   }
   ready(wait) {
-    return [this.main, ...this.fields.flatMap((f) => [f.p, f.p0])].every((p) => this.g.ready(p, wait));
+    return [this.main, this.small, ...this.fields.flatMap((f) => [f.p, f.p0])].every((p) => !p || this.g.ready(p, wait));
   }
   restart() {
     for (const f of this.fields) f.count = 0;
