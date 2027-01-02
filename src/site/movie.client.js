@@ -86,17 +86,26 @@ async function open() {
   cinema.onHold = stage.onLate = () => waits(!!cinema.held || (!!stage.late && !cinema.unseen));
 
   // ---- the wall
-  let worn = "";
+  // Only the wall itself fades to another color. What stands on it changes once, when the wall is halfway there: these colors are
+  // inherited, so the browser has to go through the whole page for each change.
+  let worn = "",
+    later;
   const css = (c) => `rgb(${c.slice(0, 3).map((x) => Math.round(255 * x)).join(" ")})`;
   const dress = () => {
     const { paper, ink } = stage.wall ?? stage.theme,
       now = css(paper) + css(ink);
     if (now === worn) return;
     worn = now;
-    document.body.style.setProperty("--paper", css(paper));
-    document.body.style.setProperty("--ink", css(ink));
-    document.body.style.setProperty("--faint", pale(ink, paper));
-    document.body.classList.toggle("dark", paper[0] + paper[1] + paper[2] < 1.4);
+    // In full screen the film has a wall of its own.
+    for (const el of [document.body, movie]) el.style.backgroundColor = css(paper);
+    clearTimeout(later);
+    later = setTimeout(() => {
+      const { style, classList } = document.body;
+      style.setProperty("--paper", css(paper));
+      style.setProperty("--ink", css(ink));
+      style.setProperty("--faint", pale(ink, paper));
+      classList.toggle("dark", paper[0] + paper[1] + paper[2] < 1.4);
+    }, calm ? 0 : 180);
   };
 
   // ---- the code
@@ -211,17 +220,28 @@ async function open() {
     now: at, runs: () => cinema.runs, go, by: 5,
     say: () => [clock(at()), scene(at())?.title].filter(Boolean).join(", "),
   });
+  // The line of time moves in steps of a quarter of a pixel. The browser has to lay it out for each step, and in most frames it
+  // would move by less than that.
+  let steps = 1,
+    along = "";
+  new ResizeObserver(() => (steps = 4 * Math.max(1, line.clientWidth))).observe(line);
   const tell = () => {
-    const t = at();
+    const t = at(),
+      k = (Math.round((steps * t) / total) / steps).toFixed(5);
     ride();
-    line.style.setProperty("--k", (t / total).toFixed(5));
+    if (k !== along) line.style.setProperty("--k", (along = k));
     const now = clock(t);
     if (time.textContent === now) return;
     time.textContent = now;
     const s = scene(t)?.title;
     if (title.textContent !== s) title.textContent = s ?? "";
   };
-  cinema.onTime = () => (movie.classList.add("ready"), dress(), tell(), light(cinema.time));
+  cinema.onTime = () => {
+    if (!movie.classList.contains("ready")) movie.classList.add("ready");
+    dress();
+    tell();
+    light(cinema.time);
+  };
   // The scene and the time under the pointer
   const stills = scenes.querySelectorAll(".still");
   track.addEventListener("pointermove", (e) => {

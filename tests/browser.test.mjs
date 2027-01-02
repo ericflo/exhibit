@@ -146,6 +146,49 @@ test("a film page begins with its poster, and a click counts before the film is 
     await done(p);
   }
 });
+test("while a film plays, its page changes little besides the picture", { skip }, async () => {
+  const p = await open("/films/turn-of-mind/");
+  await p.waitForFunction(() => window.exhibit?.stage.program?.film && !window.exhibit.stage.waits);
+  const [frames, elements, fades] = await p.evaluate(async () => {
+    const { stage: S, cinema } = window.exhibit,
+      next = () => new Promise((r) => requestAnimationFrame(r)),
+      changed = new Set(),
+      ink = () => getComputedStyle(document.body).color,
+      // Goes to this time and waits until what the film needs there has been loaded and the wall has its color.
+      go = async (t) => {
+        do (S.R.clock = t), S.paint(0), await next();
+        while (S.waits || document.body.getAnimations().length);
+        await new Promise((r) => setTimeout(r, 300));
+      };
+    let f = 0;
+    // The handles of the dials that can be seen move, too.
+    const eye = new MutationObserver((list) => list.some((m) => !m.target.matches?.(".dial")) && changed.add(f));
+    // It plays, but the clock moves only here.
+    S.step = () => {};
+    S.playing = true;
+    cinema.wait(false);
+    await go(40);
+    eye.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+    for (f = 0; f < 120; f++) (S.R.clock = 40 + f / 60), S.paint(1 / 60), await next();
+    eye.disconnect();
+    // At 97 s the wall changes between light and dark. Only the wall itself fades, and its ink changes once.
+    await go(97.5);
+    await go(96.5);
+    const was = ink();
+    S.R.clock = 97.5;
+    S.paint(0);
+    const all = [document.body, document.querySelector(".movie")].map((e) => e.getAnimations().map((a) => a.transitionProperty).join(" ")),
+      early = ink();
+    while (ink() === was) await next();
+    const now = ink();
+    await new Promise((r) => setTimeout(r, 300));
+    return [changed.size, document.querySelectorAll("*").length, [...all, early === was, ink() === now]];
+  });
+  assert.ok(frames < 50, `${frames} of 120 frames`);
+  assert.ok(elements < 2000, `${elements} elements`);
+  assert.deepEqual(fades, ["background-color", "background-color", true, true]);
+  await done(p);
+});
 test("a film stops while an image is missing, goes on when it is there, and asks again for one that got lost", { skip }, async () => {
   const p = await open(""),
     cramer = await gate(p, "**/cramer.jpg");

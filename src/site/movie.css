@@ -1,10 +1,8 @@
 /* The pages of the films. A film's page takes the colors of the scene that is playing. */
-@property --paper { syntax: "<color>"; inherits: true; initial-value: #fff }
-@property --ink { syntax: "<color>"; inherits: true; initial-value: #121317 }
-body.film { background: var(--paper); color: var(--ink); --wrong: #b41100; transition: --paper .6s, --ink .6s; }
+body.film { background: var(--paper); color: var(--ink); --wrong: #b41100; transition: background-color .6s; }
 body.film.dark { --wrong: #ff9d8a; }
 
-.movie { --tall: min(clamp(420px, 100svh - 172px, 1300px), 46vw * var(--h) / var(--w)); position: relative; display: grid; grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr); column-gap: clamp(28px, 3.6vw, 64px); padding: 84px var(--side) 18px; background: var(--paper); color: var(--ink); }
+.movie { --tall: min(clamp(420px, 100svh - 172px, 1300px), 46vw * var(--h) / var(--w)); position: relative; display: grid; grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr); column-gap: clamp(28px, 3.6vw, 64px); padding: 84px var(--side) 18px; background: var(--paper); color: var(--ink); transition: background-color .6s; }
 .picture { grid-area: 1 / 1 / 3 / 2; position: relative; height: var(--tall); aspect-ratio: var(--w) / var(--h); }
 .picture :is(canvas, img) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .picture canvas { cursor: pointer; }
@@ -18,9 +16,10 @@ body.film.dark { --wrong: #ff9d8a; }
 /* While the film can't go on because something is still being loaded. A short wait has no sign. */
 .begin.wait { opacity: 0; visibility: hidden; pointer-events: none; }
 .waits .begin.wait { opacity: 1; visibility: visible; transition: opacity .2s .4s, visibility 0s .4s; }
-.wait i { width: 1.15em; height: 1.15em; border: .19em solid; border-right-color: transparent; border-radius: 50%; animation: turn .9s linear infinite; }
+.wait i { width: 1.15em; height: 1.15em; border: .19em solid; border-right-color: transparent; border-radius: 50%; }
+.waits .wait i { animation: turn .9s linear infinite; }
 @keyframes turn { to { transform: rotate(1turn) } }
-@media (prefers-reduced-motion: reduce) { .wait i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .waits .wait i { animation: none; } }
 .movie svg { display: block; width: 1.5em; height: 1.5em; fill: currentColor; }
 
 .movie header { grid-area: 1 / 2; display: grid; gap: .7rem; padding-bottom: 1.1rem; }
@@ -52,7 +51,7 @@ body.film.dark { --wrong: #ff9d8a; }
 .track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .track:has(:focus-visible) { outline: 3px solid currentColor; outline-offset: 2px; border-radius: 4px; }
 .parts { position: absolute; inset: 13px 0; }
-.parts i { position: absolute; top: 0; bottom: 0; border-right: 3px solid var(--paper); background: color-mix(in srgb, var(--ink) 26%, transparent); transition: top .15s, bottom .15s; }
+.parts i { position: absolute; top: 0; bottom: 0; border-right: 3px solid transparent; background: color-mix(in srgb, var(--ink) 26%, transparent) padding-box; transition: top .15s, bottom .15s; }
 .track:hover .parts i { top: -2px; bottom: -2px; }
 .parts::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% * var(--k, 0)); background: var(--ink); mix-blend-mode: normal; }
 .track::after { content: ""; position: absolute; left: calc(100% * var(--k, 0)); top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--ink); pointer-events: none; }
