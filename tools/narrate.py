@@ -1,16 +1,17 @@
-"""Records the narration of a film, with the time of each word.
+"""Records the narration of a film with Kokoro-82M (Apache 2.0), a voice that runs on any computer. A script for another voice can
+look much the same, because the score has everything that it needs.
 
-    node src/node/exhibit.js score programs/bus.exhibit bus.score.json
-    uv run --python 3.12 --with-requirements tools/narrate.txt tools/narrate.py bus.score.json out/bus --voice af_heart
+    node src/node/exhibit.js score programs/bus.exhibit score.json
+    uv run --python 3.12 --with-requirements tools/narrate.txt tools/narrate.py score.json recordings af_heart
+    node src/node/exhibit.js mix programs/bus.exhibit recordings/af_heart.json bus.m4a
 
-Writes out/bus.m4a and out/bus.json, which belong in src/voice, and out/bus.wav. The voice is Kokoro-82M (Apache 2.0),
-which runs locally. A pause in the film is silence in the recording. If a picture is still moving at the end of its
-sentence, the recording waits for it.
+This one writes a sound file for each sentence, and recordings/af_heart.json, a list that says what is in them and when each word is
+said. The mix lays the sentences out in time, adds the music and the sounds, and writes bus.json with the times of the words.
+Other speakers of a film get a voice by their name, as in af_heart ai=am_puck.
 """
-import argparse, json, re, subprocess
+import json, re, sys
 from pathlib import Path
 
-import numpy as np
 import soundfile as sf
 import torch
 from huggingface_hub import hf_hub_download
@@ -23,23 +24,6 @@ def fetch(name):
     return hf_hub_download(REPO, name, revision=REV, token=False)
 
 
-LOUD = -16  # LUFS, so that all films are equally loud
-
-
-def ffmpeg(*args):
-    return subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-y", *args], capture_output=True, text=True, check=True).stderr
-
-
-def encode(wav):
-    """Makes the recording as loud as the others. The limiter only works on the loudest moments."""
-    gain = 0.0
-    chain = lambda: f"volume={gain:.2f}dB,aresample=96000,alimiter=limit=0.8:attack=2:release=80:level=0,aresample={RATE}"
-    for _ in range(4):
-        said = ffmpeg("-i", str(wav), "-af", chain() + ",ebur128", "-f", "null", "-")
-        gain += LOUD - float(said[said.rindex("Summary:"):].split("I:")[1].split()[0])
-    ffmpeg("-i", str(wav), "-af", chain(), "-c:a", "aac", "-b:a", "56k", "-movflags", "+faststart", str(wav.with_suffix(".m4a")))
-
-
 def symbols(ipa):
     """ˈɛstɪmeɪts as the model writes it: ˈɛstɪmAts. It has one letter for each diphthong, and the stress stands before the vowel."""
     for a, b in (("eɪ", "A"), ("aɪ", "I"), ("aʊ", "W"), ("ɔɪ", "Y"), ("oʊ", "O"), ("tʃ", "ʧ"), ("dʒ", "ʤ"), ("g", "ɡ"), ("r", "ɹ"), ("ɝ", "ɜɹ"), ("ɚ", "əɹ"), ("ː", ""), (".", "")):
@@ -47,86 +31,60 @@ def symbols(ipa):
     return re.sub(r"([ˈˌ])([^AIWYOəɪiʊuɛæɑɔʌɜᵊᵻˈˌ]*)", r"\2\1", ipa)
 
 
-def spoken_form(line):
-    """The words of a line as the model gets them, a piece of text for each word"""
-    out = []
+def written(line):
+    """The words of a sentence as the model gets them, a piece of text for each word"""
+    pieces = []
     for k, word in enumerate(line["words"]):
         how = line.get("say", {}).get(str(k), {})
         before, core, after = re.fullmatch(r"(\W*)(.*?)(\W*)", word, re.S).groups()
-        out.append(f"{before}[{core}](/{symbols(how['ipa'])}/){after}" if "ipa" in how else how.get("text", word))
-    return out
+        pieces.append(f"{before}[{core}](/{symbols(how['ipa'])}/){after}" if "ipa" in how else how.get("text", word))
+    return pieces
+
+
+def read(pipe, pieces, voice, pace):
+    """The sound of a sentence, and when each of its words begins and ends"""
+    waves, heard, at = [], [], 0.0
+    for part in pipe(" ".join(pieces), voice=voice, speed=pace):  # A long sentence comes in several parts.
+        word = []
+        for token in part.tokens:
+            word.append(token)
+            if token.whitespace or token is part.tokens[-1]:
+                times = [at + t for x in word for t in (x.start_ts, x.end_ts) if t is not None]
+                if re.search(r"\w", "".join(x.text for x in word)):
+                    heard.append((min(times), max(times)))
+                word = []
+        waves.append(part.audio)
+        at += len(part.audio) / RATE
+    # A word of the film can be several words for the model, such as “two hundred”.
+    counts = [len([w for w in re.sub(r"\[.*?\]\(.*?\)", "x", p).split() if re.search(r"\w", w)]) for p in pieces]
+    if sum(counts) != len(heard):
+        sys.exit(f"The model says {len(heard)} words, and {sum(counts)} are written: {' '.join(pieces)}")
+    rest = iter(heard)
+    words = [[next(rest) for _ in range(n)] for n in counts]
+    return torch.cat(waves).numpy(), [[round(w[0][0], 3), round(w[-1][1], 3)] for w in words]
 
 
 def main():
-    a = argparse.ArgumentParser()
-    a.add_argument("score")
-    a.add_argument("out")
-    a.add_argument("--voice", default="af_heart")
-    a.add_argument("--speed", type=float, default=1.0)
-    a.add_argument("--gap", type=float, default=0.55, help="silence after each line, in seconds")
-    a = a.parse_args()
-    model = KModel(repo_id=REPO, config=fetch("config.json"), model=fetch("kokoro-v1_0.pth")).eval()
-    pipe = KPipeline(lang_code=a.voice[0], repo_id=REPO, model=model)
-    pack = torch.load(fetch(f"voices/{a.voice}.pt"), map_location="cpu", weights_only=True)
+    if len(sys.argv) < 4:
+        sys.exit(__doc__)
+    score, out, name, *others = sys.argv[1:]
+    score, out, others = json.loads(Path(score).read_text()), Path(out), dict(x.split("=") for x in others)
+    out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(0)
-    sound, shots = [], []
-    script = json.loads(Path(a.score).read_text())["lines"]
-    for shot in script:
-        pieces = spoken_form(shot)
-        line = " ".join(pieces)
-        words, spoken, at = [], [], 0.15 if line else 0.0  # A film that begins with a pause has an empty first line.
-        spoken.append(np.zeros(int(at * RATE), np.float32))
-        for r in pipe(line, voice=pack, speed=a.speed) if line else []:
-            word, start, end = "", None, None
-            for t in r.tokens:
-                word += t.text
-                if t.start_ts is not None and start is None:
-                    start = t.start_ts
-                if t.end_ts is not None:
-                    end = t.end_ts
-                if t.whitespace:
-                    if re.search(r"\w", word):
-                        words.append([word, at + (start or 0), at + (end or 0)])
-                    word, start, end = "", None, None
-            if re.search(r"\w", word):
-                words.append([word, at + (start or 0), at + (end or 0)])
-            wave = r.audio.numpy()
-            spoken.append(wave)
-            at += len(wave) / RATE
-        spoken.append(np.zeros(int((a.gap * bool(line) + shot["pause"]) * RATE), np.float32))
-        wave = np.concatenate(spoken)
-        # A word of the line can be several words for the model, such as “two hundred”.
-        times, k = [], 0
-        for p in pieces:
-            n = len([x for x in re.sub(r"\[.*?\]\(.*?\)", "x", p).split() if re.search(r"\w", x)])
-            part = words[k : k + n]
-            k += n
-            times.append([round(part[0][1], 3), round(part[-1][2], 3)] if part else None)
-        if k != len(words):
-            raise SystemExit(f"{k} words written but {len(words)} heard: {line} / {[w[0] for w in words]}")
-        shots.append({"words": times})
-        sound.append(wave)
-    # A picture stays until the next one, so a long movement goes on during the words that follow.
-    for i, shot in enumerate(script):
-        need = max([(shots[i]["words"][k][0] if k is not None else 0.3) + t + 0.4 for k, t in shot["moves"]], default=0)
-        j, have = i, len(sound[i])
-        while j + 1 < len(script) and not script[j + 1]["shows"]:
-            j += 1
-            have += len(sound[j])
-        if need * RATE > have:
-            sound[j] = np.concatenate([sound[j], np.zeros(int(need * RATE - have), np.float32)])
-    clock = 0.0
-    for shot, take, wave in zip(script, shots, sound):
-        take["dur"] = round(len(wave) / RATE, 3)
-        print(f"{clock:6.2f}s  {' '.join(shot['words'])}")
-        clock += len(wave) / RATE
-    sound = np.concatenate(sound)
-    sound = sound / np.abs(sound).max() * 0.89
-    out = Path(a.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    sf.write(out.with_suffix(".wav"), sound, RATE)
-    encode(out.with_suffix(".wav"))
-    out.with_suffix(".json").write_text(json.dumps({"voice": f"Kokoro-82M {a.voice}", "lines": [" ".join(s["words"]) for s in script], "shots": shots}, separators=(",", ":")))
+    model = KModel(repo_id=REPO, config=fetch("config.json"), model=fetch("kokoro-v1_0.pth")).eval()
+    pipes = {v[0]: KPipeline(lang_code=v[0], repo_id=REPO, model=model) for v in (name, *others.values())}
+    recordings = []
+    for i, line in enumerate(score["lines"]):
+        if not line["words"]:
+            continue  # The film begins with a pause.
+        voice, how = others.get(line["speaker"], name), {**score["speakers"][line["speaker"]], **line}
+        pack = torch.load(fetch(f"voices/{voice}.pt"), weights_only=True)
+        sound, words = read(pipes[voice[0]], written(line), pack, how.get("pace", 1))
+        file = f"{voice}-{i}.wav"
+        sf.write(out / file, sound, RATE)
+        recordings.append({"file": file, "lines": [i, i], "words": [[w, *t] for w, t in zip(line["words"], words)]})
+        print(" ".join(line["words"]))
+    (out / f"{name}.json").write_text(json.dumps({"voice": f"Kokoro-82M {name}", "recordings": recordings}, ensure_ascii=False))
 
 
 main()

@@ -53,7 +53,7 @@ function sentences(program) {
     last.words.push(...worded(program, i));
     last.words.slice(from).forEach((w, k) => {
       const { until, from: since, ...as } = s.as?.[k] ?? {},
-        text = s.as?.[k] ? null : spelledOut(w, last.words[from + k - 1]);
+        text = s.as?.[k] ? null : spelledOut(w, last.words[from + k - 1], last.words[from + k + 1]);
       if (text || s.as?.[k]) (last.say ??= {})[from + k] = { ...(text ? { text } : as), ...(until && { until: program.constant(until) }), ...(since && { from: program.constant(since) }) };
     });
     last.moves.push(...s.dials.filter((d) => d.time && !d.heard).map((d) => [d.word == null ? from || (d.there ? 0 : null) : from + d.word, short(d.time)]));

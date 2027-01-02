@@ -132,8 +132,8 @@ export function lay(lines, recordings) {
     longer.set(j, { after: j, by: (longer.get(j)?.by ?? 0) + missing, still });
   }
   const { parts, words, end } = made,
-    last = lines.at(-1),
-    over = Math.max(end + last.pause, ...last.moves.map(([word, long]) => words.at(-1)[word ?? 0][0] + long)),
+    // The film goes on until nothing moves in it. What moves in its last picture can have begun some sentences before.
+    over = Math.max(end + lines.at(-1).pause, ...lines.flatMap((l, i) => l.moves.map(([word, long]) => (words[i][word ?? 0]?.[0] ?? 0) + long))),
     short = (x) => +x.toFixed(3),
     starts = lines.map((_, i) => (i ? short(words[i][0][0] - LEAD) : 0));
   return {

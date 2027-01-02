@@ -308,9 +308,10 @@ If the picture shows words that are said, they don't have to be typed twice: in 
 some words, and below the sentence `said` stands for them, as in `title(said)`. Without stars it stands for the whole
 sentence. A text that begins in the middle of a sentence can get its capital letter with `said.capital`.
 
-Without a recording, the timing is estimated from the words. `tools/narrate.py` makes one from the score of a film (see
-[Sound](#sound)), with the time of each word, and leaves room for movements that take longer than their sentence. What waits for a word starts a
-tenth of a second before the word is said, because it looks late otherwise.
+Without a recording, the timing is estimated from the words. `tools/narrate.py` records the sentences from the score of a film
+(see [Sound](#sound)). `exhibit mix` then lays them out, leaves room for movements that take longer than their sentence, and
+writes down when each word is said. What waits for a word starts a tenth of a second before the word is said, because it looks
+late otherwise.
 
 A scene has its own names, and can have its own frame and paper. The change from one scene to the next is an
 ordinary function of two pictures and a number from 0 to 1. A function of one picture, like those that bring in a

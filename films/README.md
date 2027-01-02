@@ -100,8 +100,8 @@ wind(pitch) = sound(t => breeze(t, pitch))
   that all of it comes from, such as `piano` here.
 
 `node src/node/exhibit.js score films/NAME/film.exhibit score.json` writes the score. The comment at the top of
-`src/node/score.js` explains its fields. A script for a voice, for music or for sounds needs nothing but the score. Beside
-its recordings, it writes a list of them:
+`src/node/score.js` explains its fields. A script for a voice, for music or for sounds needs nothing but the score.
+`tools/narrate.py` is a short one, for a voice that runs on any computer. Beside its recordings, a script writes a list of them:
 
 ```json
 { "voice": "Clive",

@@ -95,6 +95,15 @@ test("the silences of a speaker stay, and a pause or a picture that moves makes 
   near(m.seconds, at.at(-1)[1] + 1.2, 0.02, "the end");
   near(m.voice.shots.reduce((t, s) => t + s.dur, 1.2), m.seconds, 0.002, "the sentences together");
 });
+test("a film goes on until nothing moves in its last picture", () => {
+  const m = made(`film
+  "One two."
+    circle(0..1 on "one" in 6s)
+  "Three four."`),
+    at = heardInPlace(m);
+  near(at[2][0] - at[1][1], STOP, 0.002, "the next sentence has no picture of its own, so it doesn’t wait");
+  near(m.seconds, at[0][0] + 6 + 1.2, 0.002, "the end");
+});
 test("a film can begin with a pause", () => {
   const at = heardInPlace(made(`film
   pause 1.5s

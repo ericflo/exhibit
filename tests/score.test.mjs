@@ -56,8 +56,10 @@ film
   for (const [written, spoken] of Object.entries({
     147: "a hundred and forty-seven", "1,000": "one thousand", "1,000,001": "one million and one", 2005: "two thousand and five", "0.90": "point nine", "$900": "nine hundred dollars",
     "50-50,": "fifty-fifty,", "1990s": "nineteen nineties", "661st": "six hundred and sixty-first", "“PRISM-4.”": "“PRISM four.”", "Qwen3.5": "Qwen three point five", "Qwen3-4B": "Qwen three four B",
+    "1983 —": "nineteen eighty-three —",
   })) assert.equal(spelledOut(written), spoken);
   assert.equal(spelledOut("word"), null);
+  assert.equal(said(scored('film\n  "It cost $3.5 million, and not $900."').lines[0]), "It cost three point five million dollars, and not nine hundred dollars.");
 });
 test("a sentence can have another speaker, and voice says how somebody speaks", () => {
   const { speakers, lines } = scored(`ai = voice("a friendly computer", pace: 1.1)
