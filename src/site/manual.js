@@ -283,6 +283,7 @@ export const FORMS = [
   ["Sound", [
     ["sound(t => sin(τ * 440Hz * t) / 2)", "Plays a function of time, which should return numbers from −1 to 1."],
     ["sound(t => (left(t), right(t)))", "If the function returns a pair of numbers, the first is for the left ear and the second for the right.", "left(t) = sin(τ * 220Hz * t) / 2\nright(t) = sin(τ * 330Hz * t) / 2\n@"],
+    ["sound(t => hiss(t, 600Hz, 300Hz))", "Noise around a pitch, here from about 450 to 750 Hz, for sounds such as wind."],
     ["sound(hum).fade(k)", "fade sets the volume.", "k = 0..1\nhum(t) = sin(τ * 110Hz * t) / 2\n@"],
     ["sound(ping) on \"two\"", "In a film, a sound begins at its word or with its sentence, and the time that the function is given counts from then on. It goes on until it is over, or until a word, also during later sentences.", "ping(t) = sin(τ * 440Hz * t) * 0.5^(t / 0.1s)\nfilm {\n  \"One, two, three.\"\n  circle(1)\n  @\n}"],
     ["sound(ping, loud: 1.5, pitch: 2).at(-4, 0)", "With pitch: 2 it is twice as fast and an octave higher. at says from where it is heard, so this one comes from the left.", "ping(t) = sin(τ * 440Hz * t) * 0.5^(t / 0.1s)\nframe(16, 9)\n@"],

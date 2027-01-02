@@ -547,6 +547,7 @@ export class Runtime {
   spectrum = K.spectrum;
   noise = K.noise;
   chance = K.chance;
+  hiss = K.hiss;
   stars = K.stars;
   rgb = (r, g, b) => [r, g, b, 1];
   addc = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2], 1];

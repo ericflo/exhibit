@@ -104,6 +104,7 @@ export const SPECIMENS = {
   view: "ball(eye, look) = flow (at: eye, at': look)\n  when |at| < 1 => stop hue(at.z / 3) * (0.6 - at.y / 2)\n  when |at| > 9 => stop #black\n  at'' = (0, 0, 0)\nview(ball, from: (0, -5, 1))",
   lap: "heat(p) = flow (if |p| < 0.3 then 1 else 0)\n  heat' = lap(heat) / 50\npaint(p => mix(#navy, #gold, heat(p)))",
   sound: "f = 220Hz..440Hz\nnote(t) = sin(τ * f * t)\nplot(note, 0s..0.02s)\nsound(t => note(t) / 2)",
+  hiss: "f = 300Hz..3000Hz\nwind(t) = hiss(t, f, f / 2) / 2\nplot(wind, 0s..0.02s)\nsound(wind)",
   music: `film
   music("a slow piano", key: "D minor", tempo: 72)
   "The music begins with the first sentence."

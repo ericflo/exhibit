@@ -968,6 +968,11 @@ def("sound(f: any, loud: plain?, pitch: plain?)", "Play a function of time. It s
   if ((t.k !== "num" && !wide) || (t.d && t.d !== "*")) C.fail(n, `A sound is a plain number for every moment, but this function gives ${describe(t)}.`, t.d ? "Divide by the most it can be, so that it stays between −1 and 1." : null);
   return C.val(HEARD, `R.sound(${n.id}, ${g.name}, ${wide}${more ? `, ${given(C, n, how)}` : ""})`, true);
 }, { eg: "sound(t => sin(τ * 440Hz * t))", pixel: "A pixel can’t make a sound. Put sound on a line of its own." });
+def("hiss(t: num, pitch: num, width: num, nth: plain?)", "Noise around a pitch, for sounds such as wind, rain or steam. t is the time, and width is how far the noise reaches, half of it below the pitch and half above. hiss(t, pitch, width, 2) is another one of the same kind.", (C, S, n, { t, pitch, width, nth }) => {
+  for (const [x, d, needs] of [[t, TIME, "the time"], [pitch, PITCH, "a pitch in Hz"], [width, PITCH, "a width in Hz"]])
+    if (!C.sameDim(x.t.d, d)) C.fail(n, `hiss needs ${needs} here, but this is ${describe(x.t)}.`, "Like this: sound(t => hiss(t, 600Hz, 300Hz))");
+  return C.val(NUM, `R.hiss(${[t, pitch, width, ...(nth ? [nth] : [])].map((x) => C.js(x)).join(", ")})`, any(t, pitch, width, nth));
+}, { eg: "sound(t => hiss(t, 600Hz, 300Hz))", pixel: "hiss is for sounds. In a picture, noise has a random value for each point." });
 def("music(words: text?)", "Music for a film, described for whoever records it. It goes on until other music begins. take is the number of a recording, and bar says where it begins. Without words, this changes the music that is playing.", (C, S, n, { words, ...how }) => {
   recorded(C, n, "music");
   if (!words && !Object.keys(how).length) C.fail(n, "This doesn’t say anything about the music.", 'For example: music("a slow piano", tempo: 80), or music(loud: 0.5) for the one that is playing');

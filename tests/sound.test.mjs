@@ -46,6 +46,18 @@ test("a pitch needs a unit, and a sound is a plain number", () => {
   assert.match(fault("paint(p => sound(t => 0))").hint, /line of its own/);
   compile("sound(t => 0)").frame();
 });
+test("hiss is a noise around a pitch", () => {
+  const play = (nth = "") => listen(compile(`sound(t => hiss(t, 600Hz, 300Hz${nth}))`), 4).ears[0],
+    x = play(),
+    // How much there is of a pitch, over sixteen parts of it
+    all = (hz) => Math.hypot(...Array.from({ length: 16 }, (_, k) => much(x, hz, (k * RATE) / 4)));
+  assert.ok(x.every((v) => Math.abs(v) <= 1));
+  for (const hz of [500, 600, 700]) assert.ok(all(hz) > 0.5 * all(600), `${hz} Hz`);
+  for (const hz of [200, 1000, 2000]) assert.ok(all(hz) < 0.05 * all(600), `${hz} Hz`);
+  assert.ok(play(", 2").some((v, i) => Math.abs(v - x[i]) > 0.5));
+  assert.match(fault("sound(t => hiss(t, 600, 300Hz))").message, /hiss needs a pitch in Hz here, but this is a plain number/);
+  assert.match(fault("paint(p => hue(hiss(p.x * 1s, 3Hz, 1Hz)))").hint, /noise has a random value for each point/);
+});
 test("pitch and stereo", () => {
   const { ears, peak } = listen(compile(program("sound/chord")), 9);
   assert.ok(Math.abs(peak - 0.5) < 0.01);

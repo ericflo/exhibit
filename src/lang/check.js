@@ -2688,7 +2688,7 @@ const MOVING = /\bR\.(dial|onward|phase|turned|flow|now|clock|shift|sinceSaid|ke
 const STEADY = new Set(`k site drawBy drawAgain via into back group many still block linesOf at spin scale lean flip ink fade pen outline dashed lift blur bold
   thick glow rimmed dot arrow raised tilt facing ball tube shade shutter seen viewed viewedAt guest font size spaced leading align style pixelated rect circle ring line path polygon curve arc sector box svg poly ramp text cells table boxed wrap words
   lines letters digits split rows column file capital capitals formula excerpt dressed with fill paint pack image mask clip spot row grid place edged side measure fit atMost listing wrapIn along draw pop land wipe rise grow slide push loose behind
-  spring gone eased leg nth part amid steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random chance noise
+  spring gone eased leg nth part amid steps keyOf map same equal say mod round floor ceil mix mixc mixv mixt smooth sum mean max min count sort shuffle random chance noise hiss
   angle exact printed gauge noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany
   cut through lineAt morph uttered`.split(/\s+/)),
   // Those that go by the clock of a film and say until when their results stay the same (see stays in run.js)

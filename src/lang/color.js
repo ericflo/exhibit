@@ -96,6 +96,16 @@ const hash = (x, y, z) => mixed(x, y, z) / 4294967295;
 const cell = (x, by) => floor(x + 1e-4) + by;
 export const chance = (x, y, z) => (mixed(cell(x, 37), cell(y, 71), cell(z, 53)) >>> 8) / 16777216;
 export const hash3 = hash;
+// Noise around a pitch, for sounds. Random numbers come `width` times a second, and smooth lines between them say how much there is
+// of a sine and of a cosine of this pitch.
+export function hiss(t, pitch, width, nth = 0) {
+  const i = floor(width * t),
+    x = width * t - i,
+    k = x * x * (3 - 2 * x),
+    line = (j) => 2 * ((1 - k) * chance(i, j, 7) + k * chance(i + 1, j, 7)) - 1,
+    turn = 2 * Math.PI * pitch * t;
+  return Math.SQRT1_2 * (line(2 * nth) * sin(turn) + line(2 * nth + 1) * cos(turn));
+}
 // Gradient noise: each corner of a grid gets a random slope, and the slopes are blended in between.
 // Each layer is rotated as well as scaled, which hides the grid. The shader does the same arithmetic.
 const lean = (h, x, y, z) => {
