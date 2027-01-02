@@ -30,6 +30,11 @@ const luck = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 214748
 const polygon = (points, color) => `polygon([${points.map((p) => `(${p.map((x) => x.toFixed(12)).join(", ")})`).join(", ")}]) ${color}`;
 const box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
+test("two shapes with a slanted common edge have nothing between them in a clipped group either", () => {
+  const halves = `${polygon([[-25, -25], [25, -25], [3, 25], [-25, 25]], "#000")}; ${polygon([[25, -25], [25, 25], [3, 25]], "#000")}`,
+    ends = [[18, -7.5], [18, -10.5], [5, 18], [7, 18]]; // where the edge leaves the group
+  for (const cut of ["", ".clip(rect(36, 36))", ".clip(rect(36, 36)).clip(circle(30))"]) assert.ok(off(`{ ${halves} }${cut}`, ends) < 3, cut);
+});
 test("two shapes with a common edge have nothing between them", () => {
   const ends = [[0, 10], [0, -10]];
   assert.ok(off(`rect(12.3, 20).at(left: -12.3, y: 0) #000\nrect(10.1, 20).at(left: 0, y: 0) #000`, ends) < 3);

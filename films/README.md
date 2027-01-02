@@ -91,6 +91,8 @@ What a new film should do without for now:
 - `by push` keeps its shutter open for 0.25 seconds, so a detailed picture smears. `sea-level` has a change of scene of its
   own for that, `along`.
 - `clip()` with a line as its shape is very slow without a graphics chip.
+- Where the corners of three or more shapes meet, a dot of what is behind them can show through. A plain shape behind all of
+  them hides it.
 
 What makes a film slow:
 
