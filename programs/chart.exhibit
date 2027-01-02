@@ -1,0 +1,11 @@
+-- 1,941 stars, by their places in the sky, then by color and power
+stars = table("stars.csv")
+sky(star)    = polar(90° - star.dec, -star.ra)
+chart(star)  = (2.2star.color - 2, ln(power(star)) / 3.3 - 1.8)
+power(star)  = bright(star) * (star.distance / 1ly)²
+bright(star) = 0.4^star.magnitude
+tint(color)  = mix([#sky, #white, #cream, #gold, #orange], 1.4 + 1.8color)
+for star in stars
+  spot = sky(star)..chart(star) in 8s
+  circle(0.05√bright(star)).at(spot).ink(tint(star.color))
+  star.name.size(0.13).at(spot + (0, 0.13))

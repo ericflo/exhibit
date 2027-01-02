@@ -1,12 +1,17 @@
 // Helpers that the tests share.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { compile, Fault } from "../src/lang/program.js";
+import * as program from "../src/lang/program.js";
 import { flatten } from "../src/lang/run.js";
 import { prove } from "../src/lang/prove.js";
+import { texts as textsIn } from "../src/node/photos.js";
 
-export { compile, Fault, flatten, prove };
 export const root = new URL("..", import.meta.url).pathname;
+export const { Fault } = program;
+// The files that a program reads are those in the folder of the programs, unless a test gives others.
+const files = textsIn(join(root, "programs"));
+export const compile = (src, options) => program.compile(src, { files, ...options });
+export { flatten, prove };
 
 // The marks that a program draws at time t.
 export function marks(src, t = 0) {

@@ -14,6 +14,7 @@ import { run } from "./session.js";
 const SHOWN = [
   ["napoleon", "Points that can be dragged, and a claim that is proved for every position of C:"],
   ["flips", "Layout. A picture, a graph beside it with the same height, and a label for each:"],
+  ["kepler", "A table in the program, and a claim about each of its rows:"],
   ["bus", "A narrated film:"],
   ["folds", "A film with scenes, a frame, captions, and a change from each scene to the next:"],
   ["laws/ball", "Motion from an equation:"],

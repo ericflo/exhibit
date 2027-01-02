@@ -116,6 +116,24 @@ ${reels()}
   ${hang("learn", "Training a neural network", "32 neurons learn to tell two spirals apart by gradient descent on <code>loss</code>. The background is the network’s current answer for each point.", { cls: "side", wall: "white", alt: "A blue and coral map wrapping itself around two spirals of dots" })}
 </section>
 
+<section class="room tables" id="tables" data-wall="lilac" data-room="table">
+  <header>
+    <h2>Tables and files</h2>
+    <p><code>table</code> reads a table that is typed into the program, or a CSV file next to it. Each row becomes a record with the names of the columns, so a loop can draw the rows. A column can have a unit, as in <code>distance (ly)</code>.</p>
+  </header>
+  ${hang("kepler", "Kepler’s third law", "The square of a planet’s year is the cube of its distance from the Sun, if both are multiples of the Earth’s. The last line claims this for the planets in the table, to within 1%. If you drag one of the numbers, it says for which planet the claim is now false.", { cls: "side wide", alt: "Mercury, Venus, Earth and Mars on their way around the Sun" })}
+</section>
+<section class="split" data-wall="night" data-room="table">
+  <header>
+    <h2>1,941 stars</h2>
+    <p>At first each star is where you see it in the sky, with the North Star in the middle. Then it moves to the right the redder it is, and up the more light it gives off. This chart is called a Hertzsprung–Russell diagram. The blue and white stars on the long band burn hydrogen in their cores, as the Sun does. Most of the orange ones have used theirs up and swollen into giants. The data in <a href="/stars.csv">stars.csv</a> is from ESA’s Hipparcos catalogue.</p>
+  </header>
+  ${piece("chart", { alt: "A round map of the sky turning into a chart in which most stars form two groups", attrs: 'data-pad="0.05"' })}
+</section>
+<section class="hall" data-room="table">
+  ${hang("quakes", "Earthquakes since 1960", "There is no map in this program. Most earthquakes happen where two of the Earth’s plates meet, so the dots follow the edges of the plates. Yellow ones were near the surface, and purple ones up to 676 km below it. At the west coast of South America they get deeper toward the east, because the floor of the Pacific slides under the continent there. You can turn the globe. The data in <a href='/quakes.csv'>quakes.csv</a> is from the U.S. Geological Survey.", { cls: "side flip", wall: "yellow", alt: "A globe on which dots trace the west coast of the Americas" })}
+</section>
+
 <section class="room why" id="why" data-wall="white" data-room="?">
   <div class="sign" aria-hidden="true">?</div>
   <header>

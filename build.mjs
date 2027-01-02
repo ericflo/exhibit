@@ -29,6 +29,9 @@ cpSync("src/site/icon.svg", out + "icon.svg");
 cpSync("src/site/card.png", out + "card.png");
 cpSync("src/site/pi.txt", out + "pi.txt"); // for an example in the word list
 cpSync("programs", out + "programs", { recursive: true });
+// The programs on these pages look for their data at the top of the site.
+const data = readdirSync("programs").filter((f) => f.endsWith(".csv"));
+for (const f of data) cpSync("programs/" + f, out + f);
 // The films. Their sound isn't in the repository (see films/README.md), and without it the browser reads the text.
 const mute = [];
 for (const { id, sound } of films) {
@@ -52,7 +55,7 @@ for (const { id, needs } of films) {
 // one.
 writeFileSync(out + "_headers", `/programs/*
   Content-Type: text/plain; charset=utf-8
-/films/*.csv
+${data.map((f) => `/${f}\n  Content-Type: text/plain; charset=utf-8\n`).join("")}/films/*.csv
   Content-Type: text/plain; charset=utf-8
 /part-*.js
   Cache-Control: public, max-age=31536000, immutable

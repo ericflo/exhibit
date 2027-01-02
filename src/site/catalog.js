@@ -63,6 +63,11 @@ export const CATALOG = [
     ["ask/tree", "A recursive tree", "white"],
     ["ask/root", "The quadratic formula", "white"],
   ]],
+  ["Tables and files", [
+    ["kepler", "Kepler’s third law", "lilac"],
+    ["chart", "1,941 stars, sorted", "night"],
+    ["quakes", "Earthquakes since 1960", "yellow"],
+  ]],
   ["Claims", [
     ["square", "The missing square puzzle", "pink"],
     ["napoleon", "Napoleon’s theorem", "pink"],

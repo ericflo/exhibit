@@ -2051,6 +2051,45 @@ test("a film on another page shows its sentences", { skip }, async () => {
   assert.match(await p.locator(".vows").textContent(), /✓ As wide as it is high proved for every w/);
   await done(p);
 });
+test("a number in a table can be dragged, and a claim about the table says for which row it is false", { skip }, async () => {
+  const p = await open("/play/#kepler");
+  await p.waitForFunction(() => window.exhibit?.stage.program?.keeps.size);
+  const says = (what) => p.waitForFunction((what) => new RegExp(what).test(document.querySelector(".proof")?.textContent), what);
+  await says("✓ proved");
+  const src = () => p.evaluate(() => window.exhibit.code.src);
+  const was = await src(),
+    [x, y] = await spot(p, "0.387", 2.5);
+  await p.mouse.move(x, y);
+  await p.waitForFunction(() => /Drag to change it/.test(document.querySelector(".plate:not([hidden])")?.innerText));
+  await p.mouse.down();
+  await p.mouse.move(x + 60, y, { steps: 6 });
+  const now = await src(),
+    row = now.match(/Mercury +[\d.]+/)[0];
+  assert.notEqual(now, was);
+  assert.equal(now.length, was.length, "the other columns have moved");
+  assert.equal(now.replace(row, "Mercury  0.387"), was, "something else has changed");
+  await p.mouse.up();
+  await says("✗.*when p.name = “Mercury”");
+  // The color of a row is underlined with itself.
+  assert.match(await p.evaluate(() => [...document.querySelectorAll(".code i.t")].find((e) => e.textContent === "#sand").getAttribute("style")), /^--t:rgb/);
+  await done(p);
+});
+test("the pictures of tables on the home page get their files", { skip }, async () => {
+  const p = await open("/");
+  for (const [name, least] of [["chart", 1941], ["quakes", 2848]]) {
+    await p.evaluate((name) => document.querySelector(`[data-piece="${name}"]`).scrollIntoView({ behavior: "instant" }), name);
+    await p.waitForFunction((name) => document.querySelector(`[data-piece="${name}"]`).piece?.stage.marks?.length, name);
+    const n = await p.evaluate((name) => {
+      const S = document.querySelector(`[data-piece="${name}"]`).piece.stage;
+      S.playing = false;
+      S.R.clock = 30;
+      S.paint(0);
+      return S.marks.length;
+    }, name);
+    assert.ok(n >= least, `${n} marks for ${least} rows`);
+  }
+  await done(p);
+});
 test("a dial shows its value while it is dragged", { skip }, async () => {
   const p = await open("/play/");
   await drawn(p);
@@ -2520,7 +2559,8 @@ test("the GPU, WebAssembly and JavaScript compute the same pixels", { skip }, as
   await p.goto("about:blank");
   await p.addScriptTag({ content: outputFiles[0].text });
   let count = 0;
-  for (const [name, src] of [...programs(), ...PAINTINGS]) {
+  // None of the programs that read a file has a painting.
+  for (const [name, src] of [...programs().filter(([, src]) => !src.includes(".csv")), ...PAINTINGS]) {
     const t = Date.now();
     const r = await p.evaluate(agree, src);
     if (!r) continue;

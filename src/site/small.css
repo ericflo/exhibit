@@ -27,7 +27,7 @@
 @media (max-width: 1000px) {
   .tools { gap: .7rem; }
   .four { grid-template-columns: 1fr 1fr; }
-  .flower, .pair, .screen, .dots header, .agents header, .yours header, .shop header, .forms header, .types header { grid-template-columns: minmax(0, 1fr); }
+  .flower, .pair, .screen, .dots header, .tables header, .agents header, .yours header, .shop header, .forms header, .types header { grid-template-columns: minmax(0, 1fr); }
   .frames { grid-template-columns: 1fr 1fr; grid-auto-rows: auto; }
   .frames .frame { --big: 1.9rem; grid-column: auto; grid-row: auto; }
   .frames .frame p { font-size: 1rem; }

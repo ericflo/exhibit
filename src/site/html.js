@@ -1,14 +1,16 @@
 // Parts of pages, written during the build from the program files.
 import { existsSync, readFileSync } from "node:fs";
 import { compile } from "../lang/program.js";
+import { texts } from "../node/photos.js";
 import { codeHtml, tintsOf, esc } from "../ui/code.js";
 
-const root = new URL("../../programs/", import.meta.url);
+const root = new URL("../../programs/", import.meta.url),
+  files = texts(root.pathname);
 const cache = new Map();
 export function program(name) {
   if (!cache.has(name)) {
     const src = readFileSync(new URL(name + ".exhibit", root), "utf8").trimEnd();
-    cache.set(name, { src, program: compile(src) });
+    cache.set(name, { src, program: compile(src, { files }) });
   }
   return cache.get(name);
 }
@@ -16,7 +18,7 @@ export const has = (name) => existsSync(new URL(name + ".exhibit", root));
 export const paint = (src, from, to) => {
   let p = null;
   try {
-    p = compile(src);
+    p = compile(src, { files });
     p.frame();
   } catch {}
   return codeHtml(src, tintsOf(p), from, to);

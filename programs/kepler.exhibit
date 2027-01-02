@@ -1,0 +1,15 @@
+-- Kepler's third law (the Earth's distance and year are 1)
+planets = table("
+  name     distance  year   color
+  Mercury  0.387     0.241  #slate
+  Venus    0.723     0.615  #sand
+  Earth    1         1      #blue
+  Mars     1.524     1.881  #red")
+t = 0..
+circle(0.1) #gold
+for p in planets
+  here = polar(p.distance, 360° * t / p.year)
+  ring(p.distance).fade(0.2)
+  circle(0.06).at(here).ink(p.color)
+  p.name.size(0.15).at(here + (0, 0.17))
+  keep |p.year² / p.distance³ - 1| < 1%

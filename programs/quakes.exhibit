@@ -1,0 +1,9 @@
+-- the earthquakes of magnitude 6.5 and more since 1960
+quakes = table("quakes.csv")
+year = 1960..2027 in 30s
+tint(depth) = mix([#gold, #red, #purple], 1 + depth / 350km)
+circle(1).facing #navy
+for q in quakes if q.year < year
+  dot(polar(1, q.long, q.lat)).ink(tint(q.depth))
+    .thick(0.35 * (q.magnitude - 5.5))
+"{year as 0}".facing.at(0, 0, 1.2)
