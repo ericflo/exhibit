@@ -1143,7 +1143,8 @@ export class Runtime {
   crowded(pic) {
     const { now, most, came } = this.stretched ?? {},
       by = ruling(),
-      x = now && now.by !== by && leaves(flatten(pic)).find((x) => x.came === came);
+      words = (x) => x.came === came,
+      x = now && now.by !== by && leaves(flatten(branch(pic, words) ?? pic)).find(words);
     this.stretched = null;
     if (!x) return false;
     // With a little space at both sides
@@ -3318,6 +3319,13 @@ function oval(r, m, page, z) {
 }
 
 const pinned = ([a, b, c, d], [x, y] = [0, 0]) => [a, b, c, d, x - a * x - c * y, y - b * x - d * y];
+// A picture without the parts of its groups that don't have this in them, or null if it isn't found
+function branch(p, is) {
+  if (is(p)) return p;
+  const found = [p.a, p.b, ...(p.items ?? [])].map((x) => x?.m && branch(x, is)).filter(Boolean);
+  if (!found.length) return null;
+  return p.m === "group" ? { ...p, items: found } : DRESS.has(p.m) || p.m === "xf" ? { ...p, a: found[0] } : p;
+}
 // The picture inside its styles.
 const DRESS = new Set(["style", "enter", "draw", "boxed", "layer", "fill", "loose", "behind", "rimmed"]);
 const bare = (p) => (DRESS.has(p.m) ? bare(p.a) : p);
