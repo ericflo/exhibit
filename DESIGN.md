@@ -84,6 +84,8 @@ syntax.
 - The compiler reads the files, because the types and names of the columns depend on them. Their names have to be
   written in quotes for that reason, and can't be computed. In a browser, a program starts when its files have come.
 - Claims about the data are proved with the numbers as they are written in the file.
+- The editor shows the cells of a table in the program as what they are, and their numbers can be dragged like others.
+  The columns beside them stay where they are.
 
 ## Ranges
 

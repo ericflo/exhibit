@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { reading } from "../src/lang/ask.js";
 import { glean, lex } from "../src/lang/lex.js";
 import { SECTIONS } from "../src/lang/std.js";
+import { cellsIn, recell } from "../src/lang/table.js";
 import { about, calling, definition, offers } from "../src/lang/words.js";
 import { paintCode, tintsOf } from "../src/ui/code.js";
 import { compile, programs } from "./help.mjs";
@@ -209,6 +210,32 @@ row
   "ten"`;
   assert.deepEqual(said(lines), ['"Two,"', '"Seven {x} eight."', '"Nine."']);
   assert.deepEqual(said('film {\n  scene "A" {\n    "One.'), [], "while somebody is typing");
+});
+test("the cells of a table look like what they are, and its numbers can be changed", () => {
+  const src = `planets = table("
+  name     radius (km)  color  share
+  -- measured at the equator
+  Mercury        2,440  #gray  45%
+  Jupiter       71,492  #lava  5%")
+#lava = #red
+planets.radius`;
+  const kinds = paintCode(src).filter(([k]) => k && k !== "o").map(([k, s]) => k + ":" + s);
+  assert.deepEqual(kinds.slice(1, 12), ["s:name", "s:radius", "u: (km)", "s:color", "s:share", "c:-- measured at the equator", "s:Mercury", "v:2,440", "h t:#gray", "v:45", "s:Jupiter"]);
+  assert.equal(paintCode(src).map(([, s]) => s).join(""), src);
+  const tip = (words) => about(src, src.indexOf(words) + words.length - 1);
+  assert.deepEqual([tip("2,440").drag, tip("  Merc"), tip("radius").sign, tip("radius").say], ["number", null, "radius", "A column of this table, in km."]);
+  // The other columns stay where they are. Numbers that end in one line keep their end, and the others their beginning.
+  const cells = (src) => cellsIn(src, glean(src), glean(src).findIndex((t) => t.k === "str")),
+    changed = (src, cell, v) => recell(src, cells(src).find((c) => src.slice(c.s, c.e) === cell), v).split("\n").find((l, i) => i && !/name|--|a  /.test(l));
+  assert.equal(changed(src, "2,440", 999), "  Mercury          999  #gray  45%");
+  assert.equal(changed(src, "2,440", -12440), "  Mercury      -12,440  #gray  45%");
+  assert.equal(changed(src, "45", 5), "  Mercury        2,440  #gray  5%");
+  const plain = 'table("\n  a      b\n  1.50   −2\n  2      1e-3")';
+  assert.equal(changed(plain, "1.50", 10), "  10.00  −2");
+  assert.equal(changed(plain, "1.50", 100), "  100.00  −2");
+  assert.equal(changed(plain, "−2", -3), "  1.50   −3");
+  assert.deepEqual(cells(plain).filter((c) => c.places == null).map((c) => c.v ?? c.name), ["a", "b", "1e-3"]);
+  assert.deepEqual(cells('table("a.csv")'), []);
 });
 test("numbers and signs are paler, but not the value of a name or a range", () => {
   const all = (kind, code) => paintCode(code).filter(([k]) => k === kind).map(([, s]) => s);

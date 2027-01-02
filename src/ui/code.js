@@ -4,6 +4,7 @@
 import { announce } from "./announce.js";
 import { glean, lex, retype, staged, WORDS } from "../lang/lex.js";
 import { COLORS, STD, constant } from "../lang/std.js";
+import { cellsIn, recell } from "../lang/table.js";
 import { UNITS, digits, unitOf } from "../lang/types.js";
 import { definition, fileAt } from "../lang/words.js";
 import { tidy } from "../stage/grab.js";
@@ -54,8 +55,22 @@ export function paintCode(src, tints = new Map()) {
       // The stars around words that the picture shows are signs.
       raw.split(/((?:\{[^}]*\}|\\.|[^*\\{])+)/).forEach((x) => x && out.push([x[0] === "*" ? "o" : "y", x]));
       return;
-    } else if (t.k === "str") k = "s";
-    else if (t.k === "color") {
+    } else if (t.k === "str") {
+      // In a table each cell is drawn as what it is.
+      const cells = cellsIn(src, toks, i);
+      if (cells.length) at = t.s;
+      for (const c of cells) {
+        gap(c.s);
+        const cell = src.slice(c.s, c.e),
+          unit = c.k === "name" ? /\s*[([].*$/.exec(cell)?.index : null,
+          tint = c.k === "color" ? (tints.get(cell) ?? paintOf(c.v)) : null;
+        out.push(tint ? ["h t", cell, tint] : [c.k === "num" ? "v" : "s", cell.slice(0, unit ?? cell.length)]);
+        if (unit != null) out.push(["u", cell.slice(unit)]);
+        at = c.e;
+      }
+      if (cells.length) return gap(t.e);
+      k = "s";
+    } else if (t.k === "color") {
       k = "h";
       tint = tints.get("#" + t.v) ?? paintOf(t.v);
     } else if (staged(t, toks[i + 1], toks[i - 1])) k = ["scene", "pause", "pictures"].includes(t.v) ? "k" : "w";
@@ -422,9 +437,13 @@ export class Code {
     }
     return null;
   }
+  // The number at a position, in the program or in a cell of one of its tables
   numberAt(i) {
-    if (i < 0) return null;
-    return this.tokens().find((t) => t.k === "num" && i >= t.s && i < t.e) || null;
+    const toks = this.tokens(),
+      n = toks.findIndex((t) => i >= t.s && i < t.e);
+    if (toks[n]?.k === "num") return toks[n];
+    const cell = cellsIn(this.src, toks, n).find((c) => c.places != null && i >= c.s && i < c.e);
+    return cell ? { ...cell, n: Number(cell.v), cell: true } : null;
   }
 
   // ---------------------------------------------------------------- pointer
@@ -499,11 +518,12 @@ export class Code {
     const { src } = this;
     // 1s changes in tenths, because a small number with a unit isn't a count.
     const measured = Math.abs(n.n) < 10 && /^(?:°|%|\p{L}+)/u.exec(src.slice(n.e))?.[0] in UNITS;
-    const places = Math.max((src.slice(n.s, n.e).split(".")[1] || "").length, measured ? 1 : 0);
-    const step = Math.max(10 ** -places, Math.abs(n.n) >= 100 ? 1 : 0);
+    const places = n.places ?? Math.max((src.slice(n.s, n.e).split(".")[1] || "").length, measured ? 1 : 0);
+    // A number such as 3.14159 takes at most 200 steps to zero.
+    const step = Math.max(10 ** -places, Math.abs(n.n) >= 100 ? 1 : 0, places > 2 && n.n ? 10 ** Math.floor(Math.log10(Math.abs(n.n) / 20)) : 0);
     // In -3 the direction is reversed.
-    const sign = /(^|[=(,[{:<>*/^]|\.\.)\s*[-−]$/.test(src.slice(0, n.s)) ? -1 : 1;
-    const to = (v) => this.set(retype(src, new Map([[n.lit, String(+v.toFixed(places))]])), { carry: true });
+    const sign = !n.cell && /(^|[=(,[{:<>*/^]|\.\.)\s*[-−]$/.test(src.slice(0, n.s)) ? -1 : 1;
+    const to = (v) => this.set(n.cell ? recell(src, n, v) : retype(src, new Map([[n.lit, String(+v.toFixed(places))]])), { carry: true });
     return (k) => {
       const v = n.n + sign * k * step;
       to(v);

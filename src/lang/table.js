@@ -23,7 +23,7 @@ function titled(title) {
     [first = "", ...more] = name.replace(/['’]/g, "").normalize("NFKC").match(/[\p{L}\d]+/gu) ?? [];
   return { name: (/^\p{Lu}{2}/u.test(first) || first === first.toUpperCase() ? first.toLowerCase() : first[0].toLowerCase() + first.slice(1)) + more.map((w) => w[0].toUpperCase() + w.slice(1)).join(""), unit: Object.hasOwn(UNITS, unit ?? "") ? unit : "" };
 }
-// The cells of each line, and where the line is. In quotes a cell can have commas and line breaks.
+// The cells of each line, where each of them begins (at), and where the line is. In quotes a cell can have commas and line breaks.
 function linesOf(text) {
   const head = text.split("\n").find((l) => l.trim() && !NOTE.test(l)) ?? "",
     between = ["\t", ";", ","].find((c) => head.replace(/"[^"]*"/g, "").includes(c)),
@@ -36,11 +36,15 @@ function linesOf(text) {
       i += line.length + 1;
       continue;
     }
-    const cells = between ? [] : line.trim().split(/ {2,}/);
-    if (!between) i += line.length + 1;
-    else
+    const cells = [],
+      at = [];
+    if (!between) {
+      for (const cell of line.matchAll(/[^ \t]+(?: [^ \t]+)*/g)) cells.push(cell[0]), at.push(s + cell.index);
+      i += line.length + 1;
+    } else
       for (let more = true; more; ) {
         while (text[i] === " ") i++;
+        at.push(i);
         let cell = "";
         if (text[i] === '"') for (i++; i < text.length && (text[i] !== '"' || text[++i] === '"'); i++) cell += text[i];
         const to = Math.min(after(between, i), after("\n", i));
@@ -48,9 +52,42 @@ function linesOf(text) {
         more = text[to] === between;
         i = to + 1;
       }
-    out.push({ cells, s: s + /^ */.exec(line)[0].length, e: s + line.trimEnd().length });
+    out.push({ cells, at, from: s, s: s + /^ */.exec(line)[0].length, e: s + line.trimEnd().length });
   }
   return out;
+}
+// The cells of a table that is typed into a program, for the editor, if token i is its text. Each has its place in the program
+// and says what it is: the name of a column, { k: "name", name, unit }, or what read finds in it. A number that recell can change
+// has places, the most digits that its column has after the point, and right, whether its column is aligned on the right.
+export function cellsIn(src, toks, i) {
+  const { k, s, e } = toks[i] ?? {};
+  if (k !== "str" || toks[i - 1]?.v !== "(" || toks[i - 2]?.v !== "table" || !src.slice(s, e).includes("\n")) return [];
+  const lines = linesOf(" ".repeat(s + 1) + src.slice(s + 1, e - 1)),
+    plain = lines[0]?.cells.every((c) => read(c).k === "num"),
+    cells = lines.flatMap(({ cells, at, from }, row) =>
+      cells.map((cell, col) => {
+        const is = row || plain ? read(cell) : { k: "name", ...titled(cell) };
+        return { ...is, col, from, s: at[col], e: at[col] + cell.length - (is.sign?.length ?? 0) };
+      }),
+    );
+  for (const col of new Set(cells.map((c) => c.col))) {
+    const all = cells.filter((c) => c.col === col && c.k === "num" && !/e/i.test(c.v)),
+      places = Math.max(...all.map((c) => c.v.split(".")[1]?.length ?? 0)),
+      aligned = (at) => new Set(all.map((c) => c[at] - c.from)).size === 1;
+    for (const c of all) Object.assign(c, { places, right: aligned("e") && !aligned("s") });
+  }
+  return cells;
+}
+// Writes another number into a cell. The columns next to it stay where they are, as long as there is room.
+export function recell(src, { s, e, places, right }, v) {
+  const old = src.slice(s, e),
+    digits = { minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: old.includes(",") },
+    text = (+v.toFixed(places) || 0).toLocaleString("en-US", digits).replace("-", old.includes("−") ? "−" : "-"),
+    more = text.length - old.length,
+    moved = (gap) => " ".repeat(Math.max(2, gap.length - more));
+  const before = src.slice(0, s).replace(/ {2,}$/, (gap) => (right ? moved(gap) : gap)),
+    after = src.slice(e).replace(/^([%°]?)( {2,})(?=\S)/, (_, sign, gap) => sign + (right ? gap : moved(gap)));
+  return before + text + after;
 }
 // The columns of a table, each with its name, the kind of what is in it and the unit, and its rows. In a table without names,
 // the columns have none. wrong(message, hint, place) is called if something can't be right, and file is the name for its

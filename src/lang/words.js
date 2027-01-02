@@ -3,7 +3,7 @@
 import { glean, staged } from "./lex.js";
 import { named } from "./parse.js";
 import { COLORS, PALETTE, SECTIONS, STD, constant } from "./std.js";
-import { tableOf } from "./table.js";
+import { cellsIn, tableOf } from "./table.js";
 import { UNITS, describe, digits } from "./types.js";
 
 const BOOK = new Map(SECTIONS.flatMap((s) => s.items.map((i) => [i.name, { name: i.name, sig: i.sig, doc: i.doc, shelf: s.title }])));
@@ -245,6 +245,8 @@ export function about(src, i, program = null) {
   if (t.k === "str") {
     const read = fileAt(src, i, good);
     if (read) return tell(`"${read.file}"`, contents(good.files(read.file), /\btable\(\s*$/.test(src.slice(0, t.s))));
+    const cell = cellsIn(src, T, n).find((c) => holds(c, i));
+    if (cell) return cell.places != null ? { s: cell.s, e: cell.e, sign: "", say: "", drag: "number" } : cell.k === "name" ? { s: cell.s, e: cell.e, sign: cell.name, say: `A column of this table${cell.unit ? `, in ${cell.unit}` : ""}.` } : null;
     const film = good && around(good.ast, i, "film");
     return film?.scenes.some((x) => x.shots.some((s) => s.say.s <= i && i < s.say.e)) ? mark("say") : null;
   }
