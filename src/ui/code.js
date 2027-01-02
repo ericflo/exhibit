@@ -9,7 +9,8 @@ import { definition, fileAt } from "../lang/words.js";
 import { tidy } from "../stage/grab.js";
 import { Help, dragged } from "./help.js";
 
-const BLOCK = 40; // lines
+const BLOCK = 40, // lines
+  SHORT = 200; // A program with fewer lines has all of its colors all the time.
 const follow = (to) => (dragged("lead"), to.go());
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const css = (c) => `rgb(${c.slice(0, 3).map((x) => Math.round(255 * Math.min(1, Math.max(0, x)))).join(" ")})`;
@@ -167,13 +168,14 @@ export class Code {
     [this.under, this.pre, this.box, this.over] = el.children;
     this.box.readOnly = !edit;
     this.rows = []; // the HTML of each line that is on the page
-    this.divs = []; // and its element
+    this.blocks = []; // these lines in blocks, each with its element and whether it has its colors
     this.dials = new Map();
     this.notes = new Map();
     this.ears = [];
     this.past = [];
     this.future = [];
     this.help = new Help(this);
+    if (typeof IntersectionObserver === "function") this.sight = new IntersectionObserver((list) => (list.forEach((e) => this.light(e.target.block, e.isIntersecting)), this.frame()), { rootMargin: "100% 0px", scrollMargin: "100% 0px" });
     this.listen();
     // With a stage it is drawn when the program has been compiled (see attach), because then the colors are known.
     if (!stage) this.set(this.src, { quiet: true });
@@ -615,43 +617,81 @@ export class Code {
   // Each line has its own element, and only those that have changed are written again. The lines are in blocks, because the
   // browser leaves out what is out of sight, and to find that out for each of 2,000 lines takes it several milliseconds.
   lay(rows) {
-    const { pre, rows: was, divs } = this,
-      text = (html) => html || "\n",
-      least = Math.min(was.length, rows.length);
-    this.rows = rows;
-    if (!was.length || rows.length > was.length + BLOCK) {
-      const parts = Array.from({ length: Math.ceil(rows.length / BLOCK) }, (_, i) => rows.slice(i * BLOCK, (i + 1) * BLOCK));
-      pre.innerHTML = parts.map((p) => `<div style="--n:${p.length}">${p.map((r) => `<div>${text(r)}</div>`).join("")}</div>`).join("");
-      this.divs = [...pre.children].flatMap((p) => [...p.children]);
-      return;
-    }
-    // The lines from first to old become the lines from first to now.
+    const { pre, rows: was, blocks } = this,
+      least = Math.min(was.length, rows.length),
+      long = rows.length > SHORT && !!this.sight;
     let first = 0,
-      old = was.length,
-      now = rows.length;
+      last = 0; // how many lines at the end are still the same
     while (first < least && was[first] === rows[first]) first++;
-    while (old > first && now > first && was[old - 1] === rows[now - 1]) old--, now--;
-    const parts = new Set();
-    for (const el of divs.splice(now, Math.max(0, old - now))) parts.add(el.parentNode), el.remove();
-    for (let i = first; i < now; i++) {
-      if (i >= old) {
-        const el = document.createElement("div");
-        divs[i - 1] ? divs[i - 1].after(el) : pre.firstChild.prepend(el);
-        divs.splice(i, 0, el);
-        parts.add(el.parentNode);
-      } else if (rows[i] === was[i]) continue;
-      divs[i].innerHTML = text(rows[i]);
-    }
-    for (const part of parts) {
-      if (part.children.length > 2 * BLOCK) {
-        const next = document.createElement("div");
-        next.append(...[...part.children].slice(BLOCK));
-        next.style.setProperty("--n", next.children.length);
-        part.after(next);
+    if (first === was.length && first === rows.length) return;
+    while (last < least - first && was[was.length - 1 - last] === rows[rows.length - 1 - last]) last++;
+    this.rows = rows;
+    // The blocks from i to j have changed. The first one begins at the line top, and low lines follow the last one.
+    let i = 0,
+      j = blocks.length,
+      top = 0,
+      low = 0;
+    while (i < j && top + blocks[i].rows.length <= first) top += blocks[i++].rows.length;
+    while (j > i && low + blocks[j - 1].rows.length <= last) low += blocks[--j].rows.length;
+    if (i === j && i) top -= blocks[--i].rows.length;
+    const old = blocks.slice(i, j),
+      lines = rows.slice(top, rows.length - low);
+    if (rows.length === was.length) for (const b of old) this.write(b, lines.splice(0, b.rows.length));
+    else if (old.length === 1 && lines.length && lines.length <= 2 * BLOCK) this.write(old[0], lines);
+    else {
+      const now = [];
+      for (let k = 0; k < lines.length; k += BLOCK) now.push({ el: document.createElement("div"), rows: lines.slice(k, k + BLOCK), lit: null });
+      for (const b of old) b.el.remove(), this.sight?.unobserve(b.el);
+      blocks.splice(i, old.length, ...now);
+      const next = blocks[i + now.length]?.el ?? null;
+      for (const [k, b] of now.entries()) {
+        b.el.block = b;
+        b.el.style.setProperty("--n", b.rows.length);
+        pre.insertBefore(b.el, next);
+        this.light(b, !long || (was.length ? old.some((x) => x.lit) : k < 2));
+        if (long) this.sight.observe(b.el);
       }
-      part.style.setProperty("--n", part.children.length);
-      if (!part.children.length) part.remove();
     }
+    if (long !== this.long) for (const b of blocks) long ? this.sight.observe(b.el) : (this.sight?.unobserve(b.el), this.light(b, true));
+    this.long = long;
+  }
+  // Colors these lines now, because the page is about to scroll there.
+  meet(from, to) {
+    let row = 0;
+    for (const b of this.blocks) {
+      if (row < to && row + b.rows.length > from) this.light(b, true);
+      row += b.rows.length;
+    }
+  }
+  blockOf(row) {
+    return this.blocks.find((b) => (row -= b.rows.length) < 0);
+  }
+  // Gives a block these lines instead of its own.
+  write(b, rows) {
+    const { el, rows: was, lit } = b;
+    b.rows = rows;
+    el.style.setProperty("--n", rows.length);
+    if (!lit) return (b.lit = null), this.light(b, false);
+    let old = was.length,
+      now = rows.length;
+    while (old && now && was[old - 1] === rows[now - 1]) old--, now--;
+    const divs = [...el.children];
+    for (let i = 0; i < Math.max(old, now); i++) {
+      if (i >= now) divs[i].remove();
+      else if (i >= old) el.insertBefore(document.createElement("div"), divs[old] ?? null).innerHTML = rows[i] || "\n";
+      else if (rows[i] !== was[i]) divs[i].innerHTML = rows[i] || "\n";
+    }
+  }
+  // Lines that are far out of sight in a long program have no colors. With all of their parts, the page of a film would have
+  // 8,000 elements, and when its colors change, the browser has to go through them in each frame.
+  light(b, on) {
+    if (b.lit === on) return;
+    b.lit = on;
+    if (on) return void (b.el.innerHTML = b.rows.map((r) => `<div>${r || "\n"}</div>`).join(""));
+    const { blocks, src } = this,
+      from = blocks.slice(0, blocks.indexOf(b)).reduce((n, x) => n + x.rows.length, 0),
+      starts = this.starts();
+    b.el.textContent = src.slice(starts[from], (starts[from + b.rows.length] ?? src.length + 1) - 1);
   }
   // The width of a dial, in characters.
   spread(d) {
@@ -678,6 +718,7 @@ export class Code {
         el.style.cssText = `--row:${row};--col:${col};--w:${w};--k:${el.k ?? 0}`;
         el.classList.toggle("open", d.ends.length < 2);
         el.wide = w;
+        el.block = this.long ? this.blockOf(row) : null;
         seen.add(d.id);
       }
     for (const [id, el] of this.dials) if (!seen.has(id)) el.remove(), this.dials.delete(id);
@@ -720,9 +761,11 @@ export class Code {
     for (const [id, el] of this.dials) {
       const d = p.dials.get(id),
         c = stage.R.dials.get(id);
-      if (!d || !c) continue;
-      const k = c.mode === "open" ? 0.5 : stage.R.position(c);
-      if (el.k !== k) (el.k = k), el.style.setProperty("--k", k.toFixed(4));
+      // Each change is work for the browser, so a handle doesn't move by less than can be seen, nor out of sight.
+      if (!d || !c || el.block?.lit === false) continue;
+      const k = c.mode === "open" ? 0.5 : stage.R.position(c),
+        now = k.toFixed(3);
+      if (el.k !== now) el.style.setProperty("--k", (el.k = now));
       const held = c.held != null;
       if (el.held !== held) (el.held = held), el.classList.toggle("held", held);
       if (this.grip?.id === id && d.of === "num" && c.value != null) this.help.weigh(d, stage.R.say(c.value, d.f, d.unit), k * el.wide * this.metrics().ch);

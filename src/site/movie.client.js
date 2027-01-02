@@ -121,6 +121,7 @@ async function open() {
       top = row(also.find((i) => end - row(i) <= room) ?? at);
     if (top >= from && end <= from + room) return;
     aim = { at: performance.now(), top: top - Math.max(0, Math.min(2 * lh, room - (end - top))) };
+    code.meet(aim.top / lh, (aim.top + tall) / lh);
     // To a place that is far away it jumps, because hundreds of lines that rush past are no help.
     port.scrollTo({ top: aim.top, behavior: calm || Math.abs(top - from) > 2.5 * tall ? "auto" : "smooth" });
   };
