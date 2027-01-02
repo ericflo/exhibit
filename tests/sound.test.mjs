@@ -41,6 +41,8 @@ test("a sound takes no space in the picture", () => {
 test("a pitch needs a unit, and a sound is a plain number", () => {
   assert.match(fault("sound(t => sin(440t))").hint, /440Hz/);
   assert.match(fault("sound(sin)").hint, /440Hz/);
+  // A mistake that is about something else keeps its own hint.
+  assert.match(fault("w(s) = sound(t => sin(τ * 440Hz * t) * (0.08s + s))\nw(1)").hint, /call yours something else/);
   assert.match(fault("sound(t => 3m * sin(τ * 440Hz * t))").message, /gives a length/);
   assert.match(fault('sound(t => "la")').message, /gives some text/);
   assert.match(fault("paint(p => sound(t => 0))").hint, /line of its own/);

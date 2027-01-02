@@ -58,7 +58,8 @@ function looked(r, lines) {
 }
 // lines: those of the score. recordings: those of its sentences, each with its samples y. Of several recordings of a sentence, the
 // first one in the list is used. The result has the parts of the recordings with their places in the film, the time of each word,
-// and how long the film is.
+// and how long the film is. longer says which silences were made longer because something still moved: after which sentence, by how
+// much, and what it was, with the word at which it began and the seconds that it takes.
 export function lay(lines, recordings) {
   const known = new Map(),
     source = lines.map((l, i) => {
@@ -112,6 +113,7 @@ export function lay(lines, recordings) {
     return { parts, words, end };
   };
   // A picture stays until the next one comes. If something in it still moves then, the silence before the next one gets longer.
+  const longer = new Map();
   let made;
   for (let round = 0; round < 3 * lines.length; round++) {
     made = place();
@@ -120,12 +122,14 @@ export function lay(lines, recordings) {
     for (let i = 0, j; i < lines.length && !late; i++) {
       for (j = i; j + 1 < lines.length && !lines[j + 1].shows; j++);
       if (j + 1 === lines.length || begins(j + 1) == null || begins(i) == null) continue;
-      const needs = Math.max(0, ...lines[i].moves.map(([word, long]) => (word == null ? begins(i) + 0.3 : made.words[i][word][0]) + long + STILL)),
-        missing = needs - begins(j + 1);
-      if (missing > 0.02) late = [j, missing];
+      const still = lines[i].moves.map(([word, long]) => ({ i, word, long, end: (word == null ? begins(i) + 0.3 : made.words[i][word][0]) + long + STILL })).sort((a, b) => b.end - a.end)[0],
+        missing = (still?.end ?? 0) - begins(j + 1);
+      if (missing > 0.02) late = { j, missing, still };
     }
     if (!late) break;
-    more[late[0]] += late[1];
+    const { j, missing, still } = late;
+    more[j] += missing;
+    longer.set(j, { after: j, by: (longer.get(j)?.by ?? 0) + missing, still });
   }
   const { parts, words, end } = made,
     last = lines.at(-1),
@@ -133,7 +137,7 @@ export function lay(lines, recordings) {
     short = (x) => +x.toFixed(3),
     starts = lines.map((_, i) => (i ? short(words[i][0][0] - LEAD) : 0));
   return {
-    parts, words, usual, change,
+    parts, words, usual, change, longer: [...longer.values()],
     seconds: short(over + AFTER),
     shots: lines.map((_, i) => ({ words: words[i].map((w) => w.map((t) => short(t - starts[i]))), dur: short((starts[i + 1] ?? over) - starts[i]) })),
   };

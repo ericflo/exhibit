@@ -960,7 +960,7 @@ def("sound(f: any, loud: plain?, pitch: plain?)", "Play a function of time. It s
     g = C.fnFor(f, [num(TIME, "s:1")], n);
   } catch (e) {
     // This is usually caused by sin(440t).
-    if (e instanceof Fault && /time/.test(e.message)) e.hint = "The function is given a time, so a pitch needs a unit: sound(t => sin(τ * 440Hz * t)).";
+    if (e instanceof Fault && /this is a time/.test(e.message)) e.hint = "The function is given a time, so a pitch needs a unit: sound(t => sin(τ * 440Hz * t)).";
     throw e;
   }
   const t = g.ret,

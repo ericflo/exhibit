@@ -308,6 +308,8 @@ test("mix puts a film together from a list of recordings", { skip: spawnSync("ff
   const fails = (...args) => ((x) => [x.status, x.stderr.trim()])(run(["mix", ...args]));
   assert.deepEqual(fails("short.exhibit", voice, bell), [2, "Say where to put the sound: mix film.exhibit voice.json music.json film.wav"]);
   assert.match(fails("short.exhibit", voice, "short.wav")[1], /^There is no recording of the sound "a bell"/);
+  assert.equal(run(["mix", "short.exhibit", voice, "alone.wav", "--without", "sounds"]).status, 0);
+  assert.deepEqual(fails("short.exhibit", voice, "alone.wav", "--without", "words"), [2, "--without needs voice, music or sounds."]);
   assert.match(fails("short.exhibit", "short.json", "other.wav")[1], /short\.json isn't a list of recordings/);
   assert.match(fails("short.exhibit", voice, bell, "bell.list.wav")[1], /would be written over bell\.list\.json/);
   assert.match(fails("one.exhibit", voice, "one.wav")[1], /Only a film has a mix/);

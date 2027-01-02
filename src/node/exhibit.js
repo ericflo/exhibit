@@ -54,6 +54,7 @@ each word in its recording, the film keeps to these times.
   --fps N            frames per second of a video (default 30, or 20 for .gif)
   --wordless         leave a film's sentences out of the picture
   --bare             for page: leave out the program
+  --without PART     for mix: leave out the voice, the music or the sounds. Can be repeated
   --scroll           for page: show a film as an article that plays as it is scrolled
   --json             print the answer as JSON
 
@@ -127,6 +128,10 @@ function options(argv) {
       const c = COLORS(need(i++).replace(/^#/, ""));
       if (!Array.isArray(c)) throw new Usage(`${a} needs a color, like coral or #ff6a4a.`);
       o[a.slice(2)] = "#" + c.map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
+    } else if (a === "--without") {
+      const part = need(i++);
+      if (!/^(voice|music|sounds)$/.test(part)) throw new Usage("--without needs voice, music or sounds.");
+      (o.without ??= []).push(part);
     } else if (/^--(at|pixel|mouse)$/.test(a)) o[a.slice(2)] = need(i++);
     else if (a.startsWith("--")) throw new Usage(`Unknown option ${a}.`);
     else o._.push(a);
@@ -390,7 +395,7 @@ const commands = {
     if (!program.film) throw new Usage("Only a film has a mix.");
     let made;
     try {
-      made = mix(program, lists, (r, ears, pitch) => read(r.path, ears, pitch));
+      made = mix(program, lists, (r, ears, pitch) => read(r.path, ears, pitch), o.without);
       write(o.out, made.ears);
     } catch (e) {
       // A list that doesn’t fit the film isn’t a mistake in the program.

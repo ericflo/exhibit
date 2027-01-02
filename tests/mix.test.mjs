@@ -89,6 +89,7 @@ test("the silences of a speaker stay, and a pause or a picture that moves makes 
   near(at[5][0] - at[4][1], STOP + 2, 0.002, "with a pause");
   // The picture of a sentence comes 0.12 s before its first word. What moves stands still for 0.2 s before that.
   near(at[7][0], at[5][0] + 4 + 0.2 + 0.12, 0.002, "the sentence after a long movement");
+  assert.deepEqual(m.notes, [`The silence after “Six seven.” is ${(at[7][0] - at[6][1] - STOP).toFixed(1)} s longer, because something that starts at “Six” moves for 4 s.`]);
   assert.deepEqual(m.voice.lines, ["One two three.", "Four five.", "Six seven.", "Eight nine ten."]);
   assert.equal(m.voice.mixed, true);
   near(m.seconds, at.at(-1)[1] + 1.2, 0.02, "the end");
@@ -182,6 +183,26 @@ film
   const loud = made(src(`sound(ping, loud: 2).at(8, 0) on "two"`));
   near(loudest(loud.effects) - loudest(m.effects), 6, 0.3, "loud: 2");
   near(db(ear(loud, 1, at, at + 0.2), ear(loud, 0, at, at + 0.2)), 10 * Math.log10(1.55 / 0.45), 0.5, "at the right edge");
+});
+test("the voice, the music and the sounds can be left out, and the rest stays where it is", () => {
+  const p = compile(`film
+  music("a piano", tempo: 120)
+  "One two three."
+    circle(1)
+    sound(t => sin(τ * 2500Hz * t) / 5) on "two" until "three"`),
+    { lines } = score(p),
+    whole = (without, ...more) => mix(p, lists(reads(lines, [0, 0]), ...more), open, without),
+    all = whole([], piece()),
+    voice = whole(["music", "sounds"]), // This doesn't need a recording of the music.
+    rest = whole(["voice"], piece()),
+    quiet = whole(["sounds"], piece()),
+    [from, to] = spots(all.voice)[1];
+  assert.deepEqual([voice.voice, rest.voice, quiet.voice], [all.voice, all.voice, all.voice]);
+  const of = (m, hz) => level(m.ears[0], hz, from + 0.02, to - 0.02);
+  near(of(voice, pitch(1)) / of(all, pitch(1)), 1, 0.02, "the voice alone");
+  assert.ok(of(voice, 2500) < 1e-3 * of(all, 2500) && of(rest, pitch(1)) < 0.02 * of(all, pitch(1)));
+  near(of(rest, 2500) / of(all, 2500), 1, 0.02, "all but the voice");
+  assert.ok(of(quiet, 2500) < 0.02 * of(all, 2500) && level(quiet.music[0], 55, 0.1, 0.45) > 1e-3, "all but the sounds");
 });
 test("a sound goes on until its word, and what changes in it is heard", () => {
   const m = made(`hum(t, k) = sin(τ * 2500Hz * t) * k / 5

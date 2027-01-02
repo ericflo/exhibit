@@ -117,12 +117,15 @@ lists as there are. It also writes `NAME.json`, which has the times of the words
 - `lines` are the first and the last sentence in a recording, by their numbers in the score. `words` are the words as they stand
   there, each with the seconds when it begins and ends. If a sentence has changed since it was recorded, the mix says so.
 - No recording is made faster or slower. The sentences get the silences that the speaker leaves between them, and longer ones
-  where the program has a pause or where something in the picture still moves. So the pictures follow the voice.
+  where the program has a pause or where something in the picture still moves. So the pictures follow the voice. If something
+  that moves has made a silence longer, the mix says where, and by how much.
 - Of several recordings of a sentence, the first one in the lists is used. A single sentence can be recorded again like that.
 - Music is found by its words, key, tempo and take. Where its bars begin is found from the tempo. If it is known,
   `"bars": [0.31, 2.4]` says when the first one begins and how long a bar is.
 - Several recordings of the same sound take turns.
 - The sounds that are functions are computed by the mix, so nobody has to record them.
+- `--without sounds` leaves the sounds out, `--without music` the music, and `--without voice` the voice. With the first two,
+  the narration is heard alone.
 
 If the music and the sounds are in the recording of a film, its `voice.json` says `"mixed": true`, so that the player doesn't
 play the sounds of the program as well. A `voice.json` from `exhibit mix` says that.

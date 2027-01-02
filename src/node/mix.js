@@ -52,8 +52,9 @@ const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)),
   };
 
 // program: a film. lists: the lists of recordings. open: reads a file of one, for so many ears and at another pitch. The result has
-// the sound for both ears, its parts, the times of the words for voice.json, and notes about what is missing.
-export function mix(program, lists, open) {
+// the sound for both ears, its parts, the times of the words for voice.json, and notes about what is missing or not as usual.
+// without: what isn't heard, which can be the "voice", the "music" and the "sounds". Everything else stays where it is.
+export function mix(program, lists, open, without = []) {
   const { film } = program,
     all = lists.flatMap((l) => l.recordings),
     notes = [],
@@ -63,18 +64,24 @@ export function mix(program, lists, open) {
     laid = lay(lines, sentences(lines, all, open)),
     { seconds } = laid,
     voice = { voice: lists.find((l) => l.voice)?.voice ?? "narrator", lines: lines.map((l) => l.words.join(" ")), shots: laid.shots, mixed: true },
-    says = spoken(laid, (i) => ({ ...speakers[lines[i].speaker], ...lines[i] }));
+    says = spoken(laid, (i) => ({ ...speakers[lines[i].speaker], ...lines[i] })),
+    kept = (part) => !without.includes(part);
+  for (const { after, by, still } of laid.longer) {
+    const word = lines[still.i].words[still.word]?.replace(/[.,;:!?…]+$/, "");
+    if (by > 0.05) notes.push(`The silence after ${brief(lines[after].words.join(" "))} is ${by.toFixed(1)} s longer, because something ${word ? `that starts at “${word}”` : "in the picture"} moves for ${still.long} s.`);
+  }
   time(voice);
   const sounds = heard(program),
     plan = score(program, null, sounds),
     n = says.length,
-    music = played(plan.music, all, seconds, open, notes),
+    pieces = kept("music") ? plan.music : [],
+    music = played(pieces, all, seconds, open, notes),
     talk = quieter(music, says);
-  changed(music, plan.music, seconds);
-  const effects = placed(program, plan.effects, sounds.filter((m) => !m.music), all, { seconds, level: loudness([says, says]), open });
+  changed(music, pieces, seconds);
+  const effects = placed(program, kept("sounds") ? plan.effects : [], sounds.filter((m) => !m.music), all, { seconds, level: loudness([says, says]), open });
   room(effects);
   makeRoom(music, effects, loudness([says, says]));
-  return { ears: [0, 1].map((e) => Float32Array.from({ length: n }, (_, i) => says[i] + music.ears[e][i] + effects[e][i])), voice, seconds, notes, says, music: music.ears, effects, talk };
+  return { ears: [0, 1].map((e) => Float32Array.from({ length: n }, (_, i) => (kept("voice") ? says[i] : 0) + music.ears[e][i] + effects[e][i])), voice, seconds, notes, says, music: music.ears, effects, talk };
 }
 
 // The recordings of the sentences, with their samples. All sentences have to be in one of them, with the words that they have now.
