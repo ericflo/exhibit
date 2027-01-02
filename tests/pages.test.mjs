@@ -65,6 +65,18 @@ column(2) { rect(8, 8) }`));
   close(first[1] - left[3], 5, "the gap is half the margin");
   close(left[1] - last[3], 5);
 });
+test("the lines of a page stand where its frame says", () => {
+  const rows = (side) => boxes(marks(`frame(160, 90, 10${side})\nrow { rect(30, 10) }\nrow { rect(10, 5) }`));
+  assert.deepEqual(rows("").map((b) => [b[0], b[2]].map(Math.round)), [[-70, -40], [-70, -60]]);
+  assert.deepEqual(rows(", left"), rows(""));
+  assert.deepEqual(rows(", center").map((b) => [b[0], b[2]].map(Math.round)), [[-15, 15], [-5, 5]]);
+  assert.deepEqual(rows(", right").map((b) => [b[0], b[2]].map(Math.round)), [[40, 70], [60, 70]]);
+  assert.deepEqual(rows(", right").map((b) => [b[1], b[3]]), rows("").map((b) => [b[1], b[3]]), "they are as high up as before");
+  // A line with a side of its own keeps it.
+  const own = boxes(marks("frame(160, 90, 10, center)\nrow { rect(30, 10) }\nrow { rect(10, 5) }.at(left)"));
+  assert.deepEqual(own.map((b) => Math.round(b[0])), [-15, -70]);
+  assert.match(wrong("frame(160, 90, 10, top)").message, /at the left, at the center or at the right/);
+});
 test("without a margin, a text stands in the middle as before", () => {
   const [a] = seen(marks(`frame(160, 90)\n"one"`)).filter((m) => m.m === "text");
   close(a.p[0], 0);

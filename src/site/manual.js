@@ -203,6 +203,7 @@ export const FORMS = [
     ["\"a {\"hill\".key} and a {\"dale\".key}\"", "A style of your own, made of those above. It works in a text and on a whole one.", "key(s) = s.bold.boxed(0.4, 0) #gold\n@"],
     ["\"Mind the gap\".with(\"gap\", key)", "The same for words that are named apart from the text, for example if a film says the text, or if a function gets it. In place of the style there can be a color.", "key(s) = s.bold.boxed(0.4, 0) #gold\n@"],
     ["t.part(\"gap\").boxed #gold", "Part of a text at the place where it is, here to mark it. In a film, .boxed.spoken runs along with the voice.", "t = \"Mind the gap\".size(1)\n@\nt"],
+    ["for x in word.letters\n  if x.text == \"o\" then x #red else x", "letters, words and lines divide a text into pictures that stay where they are. x.text is what one of them says.", "word = \"footnote\".size(1)\n@"],
     ["title.size(1.2).at(0, 3)", "With size, a text scales with the picture. Without it, its size on screen is fixed.", "title = \"Round covers\"\ncircle(2)\n@"],
   ]],
   ["Points", [
@@ -245,6 +246,7 @@ export const FORMS = [
   ]],
   ["Pages", [
     ["frame(16, 9, 1)", "With a margin, here of 1, the frame is a page. Texts, rows, tables and cards are set below each other from its upper left corner, and a text that is too wide for the page gets more lines. Shapes stay where their coordinates put them.", "@\n\"One\"\n\"Two\""],
+    ["frame(16, 9, 1, center)", "The lines of this page stand in the middle. right puts them at the right margin.", "@\n\"One\"\n\"Two\""],
     ["font(\"Archivo SemiBold\", 0.6)", "On a line of its own: the typeface and the size of all texts that have no other.", "frame(16, 9, 1)\n@\n\"One\""],
     ["card.at(right, top)", "left, right, top and bottom are the margins of the page. The picture is placed by its own edges there. at(center, 0) puts it in the middle.", "frame(16, 9, 1)\ncard = rect(4, 3) #coral\n@"],
     ["card.at(left: -3, top: 2)", "Its left edge is at −3 and its upper edge at 2.", "frame(16, 9)\ncard = rect(4, 3) #coral\n@"],

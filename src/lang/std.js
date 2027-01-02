@@ -367,8 +367,8 @@ onList("shuffle(xs: list, nth: plain?)", "The items in a random order, which is 
 onList("reverse(xs: list)", "The items in the opposite order.", (C, S, n, { xs }) => C.val(xs.t, `[...${C.js(xs)}].reverse()`, xs.dyn));
 onList("take(xs: list, n: plain)", "The first n items.", (C, S, n, a) => C.val(a.xs.t, `${C.js(a.xs)}.slice(0, Math.max(0, Math.round(${C.js(a.n)})))`, any(a.xs, a.n)));
 onList("drop(xs: list, n: plain)", "Everything after the first n items.", (C, S, n, a) => C.val(a.xs.t, `${C.js(a.xs)}.slice(Math.max(0, Math.round(${C.js(a.n)})))`, any(a.xs, a.n)));
-onList("first(xs: list)", "The first item.", (C, S, n, { xs }) => C.val(xs.t.of, `R.nth(${C.js(xs)}, 1)`, xs.dyn));
-onList("last(xs: list)", "The last item.", (C, S, n, { xs }) => C.val(xs.t.of, `R.nth(${C.js(xs)}, ${C.js(xs)}.length)`, xs.dyn));
+onList("first(xs: list)", "The first item.", (C, S, n, { xs }) => C.val(xs.t.of, `R.nth(${C.js(xs)}, 1, [${n.s}, ${n.e}])`, xs.dyn));
+onList("last(xs: list)", "The last item.", (C, S, n, { xs }) => C.val(xs.t.of, `R.nth(${C.js(xs)}, ${C.js(xs)}.length, [${n.s}, ${n.e}])`, xs.dyn));
 onList("count(xs: list)", "The number of items.", (C, S, n, { xs }) => C.val(NUM, `${C.js(xs)}.length`, xs.dyn));
 onList("random(n: plain, within: range)", "n random numbers from a range, the same ones in every run. 1..6 by 1 gives whole numbers.", (C, S, n, a) => {
   const { stops, t } = a.within;
@@ -468,7 +468,11 @@ def("captions(most: num?, lines: num?, soon: any?)", "The words of a film as the
   if (soon && soon.t.k !== "color" && !(soon.t.k === "num" && C.sameDim(soon.t.d, ""))) C.fail(n, `soon is a color or a number from 0 to 1, but this is ${describe(soon.t)}.`, "Like captions(30, 1, #gray), or captions(30, 1, 40%)");
   return C.val(pic("*", { free: "low" }), `R.captions(${n.id}, ${most ? C.js(most) : 30}, ${lines ? C.js(lines) : 1}${soon ? `, ${C.js(soon)}` : ""})`, true);
 }, { eg: 'film { "Here is a circle." circle(1); captions(20).at(0, -2) }' });
-def("letters(t: text)", "A list of the letters of a text.", (C, S, n, { t }) => C.val(list(TEXT), `R.letters(${C.js(t)})`, t.dyn), { eg: 'letters("north")[k].at(k, 0) for k in 1..5' });
+def("letters(t: any)", "A list of the letters of a text. If the text has a size already, they are pictures, each at its place, to move them one by one.", (C, S, n, { t }) => {
+  if (!["text", "pic", "never"].includes(t.t.k)) C.fail(n, `letters needs a text, but this is ${describe(t.t)}.`);
+  return C.val(list(t.t.k === "pic" ? within(t) : TEXT), `R.letters(${C.js(t)})`, t.dyn);
+}, { eg: 'letters("north")[k].at(k, 0) for k in 1..5' });
+def("text(p: pic)", "What a picture of a text says, such as one of its words or letters.", (C, S, n, { p }) => C.val(TEXT, `R.printed(${C.js(p)})`, p.dyn), { eg: 'for x in "footnote".size(1).letters\n  if x.text == "o" then x #red else x' });
 def("capital(t: text)", "The text with a capital letter at its beginning.", (C, S, n, { t }) => C.val(TEXT, `R.capital(${C.js(t)})`, t.dyn), { eg: '"mind the gap".capital' });
 def("capitals(t: text)", "The text in capital letters.", (C, S, n, { t }) => C.val(TEXT, `R.capitals(${C.js(t)})`, t.dyn), { eg: '"mind the gap".capitals' });
 def("digits(t: text)", "A list of the digits in a text, as numbers. This is a short way to write many small numbers.", (C, S, n, { t }) => C.val(list(NUM), `R.digits(${C.js(t)})`, t.dyn), { eg: 'bars(digits("3141592"))' });
@@ -831,9 +835,11 @@ for (const [name, doc] of [["center", "The middle."], ["top", "The middle of the
 
 // ---------------------------------------------------------------- the view
 chapter("The frame", "Without a frame, the view is as large as what is drawn. With one it is fixed, as in a video or a slide.");
-def("frame(w: num, h: num, margin: num?)", "Show the part of the picture that is w wide and h tall, with the origin in the middle. It can be moved and scaled like a picture, and works like a camera. With a margin it is a page, and text begins in its upper left corner.", (C, S, n, { w, h, margin }) => {
+def("frame(w: num, h: num, margin: num?, side: any?)", "Show the part of the picture that is w wide and h tall, with the origin in the middle. It can be moved and scaled like a picture, and works like a camera. With a margin it is a page, and text begins in its upper left corner, or at the top in the middle if center is given as well.", (C, S, n, { w, h, margin, side }) => {
   if (!C.sameDim(w.t.d, h.t.d)) C.fail(n, `The width here is ${describe(w.t)} and the height is ${describe(h.t)}.`, "Give both the same kind of number, like frame(8, 10).");
-  return C.val(pic(w.t.d, { u: w.t.u || h.t.u }), `R.frame(${n.id}, ${C.js(w)}, ${C.js(h)}${margin ? ", " + C.js(margin) : ""})`, any(w, h, margin));
+  side &&= C.sided(side, n, true).t.side;
+  if (side !== undefined && !["left", "center", "right"].includes(side)) C.fail(n, "The lines of a page can stand at the left, at the center or at the right.", "Like frame(16, 9, 1, center).");
+  return C.val(pic(w.t.d, { u: w.t.u || h.t.u }), `R.frame(${n.id}, ${C.js(w)}, ${C.js(h)}${margin ? ", " + C.js(margin) : ""}${side ? `, "${side}"` : ""})`, any(w, h, margin));
 }, { eg: "frame(8, 10)" });
 def("paper(c: color, ink: color?)", "Color the background. What has no color of its own is drawn in ink, which is dark on light paper and light on dark paper.", (C, S, n, { c, ink }) =>
   C.val(pic("*"), `R.paper(${n.id}, ${C.js(c)}${ink ? ", " + C.js(ink) : ""})`, any(c, ink)), { eg: "paper(#navy)" });

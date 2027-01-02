@@ -229,8 +229,9 @@ of those points.
 of their own stand below each other on it, beginning in the upper left corner. Shapes are drawn where their
 coordinates say. `left`, `right`, `top` and `bottom` are the edges of the page inside its margin, and a picture
 that is placed with them touches the edge: `title.at(right, top)` ends at the right edge, however long it is. With
-only one side, as in `title.at(center)`, it is still a line of the page. `frame(1080, 1350, 64).at(0, 339)` moves the
-page, and everything that is placed by its edges moves along.
+only one side, as in `title.at(center)`, it is still a line of the page. In `frame(1080, 1350, 64, center)`, all lines
+stand in the middle. `frame(1080, 1350, 64).at(0, 339)` moves the page, and everything that is placed by its edges moves
+along.
 
 A text that is wider than the page goes on in more lines, and `title.wrap(width: 500)` does the same for a narrower
 column. The lines are about equally long. They end where the sentence can be divided: before a preposition or after

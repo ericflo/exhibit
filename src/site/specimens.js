@@ -169,6 +169,7 @@ for k, town in towns
   paper: "paper(#navy, #gold)\n\"night\".size(1)\nring(1..1.4)",
   lines: "t = \"one short\\nand one longer line\".size(1)\nrect(l.width + 0.6, 1.3).at(l.center) #gold for l in t.lines\nt",
   words: "w = \"one after another\".size(1).words\nw[k].at(0, (0..0.6) * (-1)^k) for k in 1..|w|",
+  text: "for x in \"footnote\".size(1).letters\n  if x.text == \"o\" then x #red else x",
   now: "film {\n  \"The word in the box is the one that is being said.\"\n  words = captions(26, 2, #slate).size(1)\n  words; words.now.boxed(0.2, 0.1) #gold\n}",
   pixel: "grid(p) = p.x mod 0.25 < 2pixel or p.y mod 0.25 < 2pixel\nsquare(1..3).fill(p => if grid(p) then #navy else #sky)",
   since: "film {\n  \"The line under each word grows.\"\n  words = captions(24, 2, #slate).size(1)\n  k = smooth(words.now.since, 0s, 0.2s)\n  words; rect(k * words.now.width, 0.1).at(words.now.bottom) #red\n}",

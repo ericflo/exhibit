@@ -64,6 +64,7 @@ export class Runtime {
     this.theme = { ink: [0.09, 0.09, 0.1, 1], paper: [1, 1, 1, 1] };
     this.em = 0; // the size of text in a picture with a frame
     this.margin = 0;
+    this.linedUp = "left"; // where the lines of the page stand
     this.middle = [0, 0]; // of the frame
     this.dials = new Map();
     this.dyes = new Map(); // the colors that the program defines
@@ -634,7 +635,7 @@ export class Runtime {
       const paper = R.papers.get(R.scene ?? R.current),
         now = `${id}|${R.site}|${R.k}|${paper ? R.epochOf(paper) : ""}|`,
         at = now + (R.asof ?? ""),
-        by = [ruling(), R.margin, ...(R.sheet ?? []), ...R.middle, ...R.theme.ink, ...R.theme.paper],
+        by = [ruling(), R.margin, R.linedUp, ...(R.sheet ?? []), ...R.middle, ...R.theme.ink, ...R.theme.paper],
         find = (at) => {
           const was = R.newer.get(at) ?? R.older.get(at);
           return was && by.every((x, i) => x === was.by[i]) && uses.every((x, i) => was.uses[i] === UNUSED || unchanged(R.evaluated(x), was.uses[i])) ? was : null;
@@ -706,7 +707,9 @@ export class Runtime {
       y = h / 2;
     return this.poly(i, corner ? rounded(-x, -y, x, y, corner) : [[-x, -y], [x, -y], [x, y], [-x, y]]);
   }
-  letters = (s) => [...colorless(s)];
+  letters = (a) => (typeof a === "string" ? [...colorless(a)] : this.chopped(a, /\S/gu));
+  // What the texts in a picture say
+  printed = (a) => raw(a).filter((x) => x.m === "text").map((x) => x.s).join("\n");
   // The marks of a part with another look aren't letters.
   capitals = (s) => s.split(LOOKS).map((x) => (LOOKS.test(x) ? x : x.toUpperCase())).join("");
   capital(s) {
@@ -721,10 +724,11 @@ export class Runtime {
     const n = raw(a).filter((x) => x.m === "text").length;
     return Array.from({ length: n }, (_, nth) => ({ m: "part", a, nth }));
   }
-  // Its words. Each is some letters of a line.
-  words(a) {
+  // Its words, or its letters. Each is a piece of a line.
+  words = (a) => this.chopped(a, /\S+/g);
+  chopped(a, by) {
     const all = raw(a).filter((x) => x.m === "text");
-    return all.flatMap((x, nth) => [...x.s.matchAll(/\S+/g)].map((w) => ({ m: "part", a, nth, span: [w.index, w.index + w[0].length] })));
+    return all.flatMap((x, nth) => [...x.s.matchAll(by)].map((w) => ({ m: "part", a, nth, span: [w.index, w.index + w[0].length] })));
   }
   // The word of a text that is being said
   uttered = (a) => ({ m: "part", a, now: true });
@@ -1109,7 +1113,7 @@ export class Runtime {
   }
   // The place of the next line of a page
   sofar = null;
-  setting = () => `${this.em}|${this.face}|${this.sheet}|${this.margin}`;
+  setting = () => `${this.em}|${this.face}|${this.sheet}|${this.margin}|${this.linedUp}`;
   // Where an edge of the page is, or the margin at that edge
   side(name) {
     const [w, h] = this.sheet ?? [0, 0],
@@ -1134,10 +1138,11 @@ export class Runtime {
     return { ...this.edged(a, side, x, "center", 0), line: a, side, past: x - (side === "center" ? 0 : this.side(side)) };
   }
   // In a frame, the size of text goes by the width of the frame.
-  frame(i, w, h, margin = 0) {
+  frame(i, w, h, margin = 0, side = "left") {
     this.em = this.letter ?? abs(w) / 20;
     this.sheet = [abs(w), abs(h)];
     this.margin = margin;
+    this.linedUp = side;
     this.middle = [0, 0];
     return this.leaf("frame", i, { w: abs(w), h: abs(h) });
   }
@@ -1302,7 +1307,7 @@ export class Runtime {
     };
     const wide = this.side("right") - this.side("left");
     const put = (p) => {
-      let { line = p, side = "left", past = 0 } = lineOf(p) ?? {},
+      let { line = p, side = this.linedUp, past = 0 } = lineOf(p) ?? {},
         [x0, y0, x1, y1] = boxOf(line);
       if (x1 <= x0 && y1 <= y0) return p;
       if (x1 - x0 > wide - abs(past) + 0.01) [x0, y0, x1, y1] = boxOf((line = this.narrow(line, wide - abs(past))));

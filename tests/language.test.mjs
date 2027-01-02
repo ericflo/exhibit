@@ -509,6 +509,24 @@ test("an empty list can be used like any other", () => {
   assert.equal(worth("missing([1, 2], [])", missing), "[1, 2]");
   assert.equal(worth("up(4)", "up(0) = []\nup(n) = [x + 1 for x in up(n - 1)] ++ [1]"), "[4, 3, 2, 1]");
   assert.match(wrong("f(xs) = xs.first\nf([])?").message, /empty list/);
+  // The message names the place, also if the list is only empty later.
+  for (const end of ["first", "last"]) {
+    const e = wrong(`t = 0s..\nxs = [k for k in 1..3 if k > t / 1s]\ncircle(xs.${end})`, 4);
+    assert.match(e.message, /This list is empty/);
+    assert.equal(e.at, `xs.${end}`);
+  }
+});
+test("letters of a picture are pictures at their places, and text is what a picture says", () => {
+  const t = 't = "on a\\nhill".size(1)\n',
+    whole = marks(t + "t"),
+    each = marks(t + "x for x in t.letters").filter((m) => m.s !== "");
+  assert.equal(each.map((m) => m.s).join(""), "onahill", "without the space");
+  assert.equal(new Set(each.map((m) => m.p[1])).size, whole.length, "on both lines");
+  assert.equal(worth('|"on a".letters|'), "4", "a plain text gives all of its letters");
+  assert.equal(says(t + '"{[x.text for x in t.letters]}"'), says('"{["o", "n", "a", "h", "i", "l", "l"]}"'));
+  assert.equal(says(t + '"{t.words[2].text}"'), "a");
+  assert.equal(says(t + '"{|t.text|}"'), String("on a\nhill".length));
+  assert.equal(says('"{circle(1).text}"'), "");
 });
 test("a list can be written inside a pixel function if it is the same for all pixels", () => {
   const near = "near(p, points) = any(|p - q| < r for q in points)\nr = 0.1..0.2";
