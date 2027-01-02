@@ -123,15 +123,15 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
   // in front of that:
   //   column(20).at(0, 300) #blue
   //     circle(9)
-  // is column(20) { circle(9) }.at(0, 300) #blue. to: where that is
-  function gather(to) {
+  // is column(20) { circle(9) }.at(0, 300) #blue. to: where that is. name: what the function is called, if no dot is before it
+  function gather(to, name) {
     if (!opAt(to, ".") && T[to].k !== "color" && !["by", "on", "after", "until", "every", "for", "if", ")", ","].includes(T[to].v)) return;
     const open = depth;
     depth = 0; // for the lines below, which are in no brackets
     for (let j = to, deep = open; T[j].k !== "eof"; j++) {
       const { k, v, nl, col } = T[j];
       if (!deep && nl && begins(j)) {
-        if (col > margin) brace(j, to);
+        if (col > margin && !(name && valued(name))) brace(j, to);
         break;
       }
       if (!deep && (["then", "else"].includes(v) || (k === "op" && ["=", "=>", ";", ",", ")", "]", "}"].includes(v)))) break;
@@ -144,6 +144,38 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
   function holds(name, given, k = 0) {
     const { params } = STD[name] ?? {};
     return made().get(name)?.all > given || (params?.length > given && ["pic", "list", "look"].includes(params[k].kind));
+  }
+  // Whether a name that stands for no function of the program is a value here, so that it isn't the library's function with
+  // this name either. It has one at the top of the program, or in the definition or film that token i is in, where it can also
+  // be an input or what a loop goes through.
+  function valued(name) {
+    if (made().has(name)) return false;
+    const top = (j) => j === 0 || (T[j].nl && T[j].col === T[0].col);
+    let from = i,
+      to = i + 1;
+    while (!top(from)) from--;
+    while (T[to] && !top(to)) to++;
+    return T.some((t, j) => t.k === "name" && t.v === name && ((top(j) && opAt(j + 1, "=")) || (j >= from && j < to && binds(j, from))));
+  }
+  // Whether the name at j gets a value there: x = 2, (x, y) = p, f(x) = 2x, x => 2x or for x in xs
+  function binds(j, from) {
+    if (opAt(j + 1, "=") || opAt(j + 1, "=>")) return true;
+    let deep = 0,
+      listed = true;
+    for (let k = j - 1; k >= from; k--) {
+      const { k: kind, v } = T[k];
+      if (listed && v === "for") return true;
+      if (kind !== "name" && !["(", ")", "[", "]", ","].includes(v)) listed = false;
+      if (kind !== "op") continue;
+      if (")]}".includes(v)) deep++;
+      else if ("([{".includes(v) && --deep < 0) {
+        if (v === "{") return false;
+        const end = close(k);
+        if (opAt(end, "=") || opAt(end, "=>")) return true;
+        deep = 0;
+      }
+    }
+    return false;
   }
   // Whether there is a function in these tokens that has its lines below: p =>)
   const open = (from, to) => T.slice(from, to).some((t, k) => opAt(from + k, "=>") && (opAt(from + k + 1, ")") || opAt(from + k + 1, ",")));
@@ -745,15 +777,16 @@ export function parse(src, base = 0, ids = { n: 0, lits: [] }, said = null) {
   function postfix(a, noPower, noTint) {
     if (a.k === "name" && !a.paren && !heading && !noTint && !bracketed()) {
       const end = at("(") && !T[i].sp ? close(i) : i;
-      if (end >= i && holds(a.name, end > i ? inputsAt(i) : 0) && !open(i, end)) gather(end);
+      if (end >= i && holds(a.name, end > i ? inputsAt(i) : 0) && !open(i, end)) gather(end, a.name);
     }
     for (;;) {
       const t = T[i],
         takes = !heading && (a.k === "name" || (((a.k === "call" && a.fn.k === "name") || a.k === "dot") && !a.block)) && !a.paren;
       if (t.nl && !at(".") && !dyes(t, a)) {
         // The 2s in "pause 2s" is a number.
-        const given = (a.args?.length ?? 0) + (a.k === "dot");
-        if (!takes || noTint || !deeper() || !begins() || !holds(a.name ?? a.fn.name, given, +(a.k === "dot"))) break;
+        const given = (a.args?.length ?? 0) + (a.k === "dot"),
+          f = a.name ?? a.fn?.name;
+        if (!takes || noTint || !deeper() || !begins() || !holds(f, given, +(a.k === "dot")) || (a.k !== "dot" && valued(f))) break;
         brace();
       }
       // group { … } is only { … }.

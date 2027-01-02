@@ -85,6 +85,10 @@ test("what stands behind the first function of a line is for all of its lines", 
     `film\n  "One two."\n    row(2).at(0, 3) by pop on "two" until end\n      square(1)\n      circle(1)\n    for k in 1..3 by pop every 0.1s\n      circle(k)`,
     `film {\n  "One two."\n    row(2) { square(1); circle(1) }.at(0, 3) by pop on "two" until end\n    for k in 1..3 { circle(k) } by pop every 0.1s\n}`,
   );
+  // A value of the program comes before a library function of the same name: it has no use for lines, and clip does.
+  same(`label = circle(3)\nlabel.clip #red\n  ${two}`, `label = circle(3)\nlabel.clip ${block} #red`);
+  same(`f(text) =\n  text.at(0, 1).clip\n    square(1)\n    circle(1)\nf(circle(3))`, `f(text) = text.at(0, 1).clip ${block}\nf(circle(3))`);
+  same(`for row in [circle(1), circle(2)]\n  row.clip\n    square(1)\n    circle(1)`, `for row in [circle(1), circle(2)] { row.clip ${block} }`);
   assert.equal(marks("group.at(1, 2) #red\n  circle(1)\n  circle(2)").filter((m) => m.m === "circle").map((m) => m.p.slice(0, 2).join()).join(" "), "1,2 1,2");
 });
 
