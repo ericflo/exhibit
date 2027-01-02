@@ -1786,18 +1786,21 @@ look(a).at(3 * sin(t / 1s) - 0.1, 25).scale(0.94)
 look(b).at(0, -25).scale(0.9 + 0.1 * sin(t / 1s))`);
   await p.waitForFunction(() => window.exhibit?.stage.materials?.images.size >= 2 && window.sent >= 2);
   await p.waitForTimeout(500);
-  const [computed, sent, frames] = await p.evaluate(async () => {
-    const S = window.exhibit.stage, M = S.materials, copy = M.copy, paint = S.paint;
-    let made = 0, drawn = 0;
+  const [computed, sent] = await p.evaluate(async () => {
+    const S = window.exhibit.stage, M = S.materials, copy = M.copy;
+    S.playing = false;
+    let made = 0;
+    const play = async (from, to) => {
+      for (let t = from; t < to; t += 1 / 60) (S.R.clock = t), S.paint(1 / 60), await new Promise((r) => requestAnimationFrame(r));
+    };
+    await play(0.8, 1);
     M.copy = (...x) => (made++, copy.apply(M, x));
-    S.paint = (...x) => (drawn++, paint.apply(S, x));
     const before = window.sent;
-    await new Promise((r) => setTimeout(r, 900));
-    return [made, window.sent - before, drawn];
+    await play(1, 1.9);
+    return [made, window.sent - before];
   });
-  assert.ok(frames > 5, `${frames} frames`);
   // The one that grows is computed at a few sizes.
-  assert.ok(computed <= 3, `${computed} fills were computed in ${frames} frames`);
+  assert.ok(computed <= 3, `${computed} fills were computed`);
   assert.equal(sent, 0);
   await done(p);
 });
