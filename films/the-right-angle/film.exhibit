@@ -374,8 +374,8 @@ film by turnover in 0.7s
     ground(#night)
     wide(1)
     "For the other two sizes that was 31 and 21 percent."
-      wide(2) by slide(bottom) on "31" - 0.3s
-      wide(3) by slide(bottom) on "21" - 0.3s
+      wide(2) by fromBelow on "31" - 0.3s
+      wide(3) by fromBelow on "21" - 0.3s
 
   scene "The lowest loss"
     ground(#night)
@@ -1501,7 +1501,9 @@ saving =
   line((at, lossY(adamwEnd)), (at, -442)).pen(12) #duckling
   circle(20).at(at, lossY(adamwEnd)) #duckling
 
--- The three savings, one below the other
+-- The three savings, one below the other. The second and the third come so soon
+-- after each other that without a shutter their edges would flash
+fromBelow(p, k) = p.slide(k, bottom).shutter(0.03s)
 wideY(k) = 495 - 360 * (k - 1)
 wide(k) =
   rect(1200, 361).at(0, wideY(k)) #night
