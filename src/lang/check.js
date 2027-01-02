@@ -475,6 +475,8 @@ export class Compiler {
         const home = v.dyn ? this.frame : this.init,
           late = v.dyn && this.filming && this.late(v, out.lines);
         home.push(...(late ? [late.code] : out.lines));
+        // A picture that is made only once keeps its marks as well.
+        if (!v.dyn && drawn(v.t)) home.push(`R.kept(${this.js(v)});`);
         // A function in a record can be compiled later, when the types of its inputs are known.
         out.lines = home;
         b.val = late ? late.v : v;

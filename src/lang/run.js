@@ -684,6 +684,8 @@ export class Runtime {
   group = (items) => (items.length === 1 ? items[0] : { m: "group", items });
   // The pictures of a loop. Their first lines are drawn together, then their second lines, and so on.
   many = (items) => (items.length === 1 ? items[0] : { m: "group", items, many: true });
+  // A picture that never changes, or a list of them
+  kept = (x) => (Array.isArray(x) ? x.forEach(this.kept) : keeping(x), x);
   // The same for a list that never changes. It is one picture, so that it has to be measured only once.
   still = (items) => {
     if (stills.has(items)) return keeping(stills.get(items));
@@ -2130,31 +2132,49 @@ function spokenIn(pic) {
 export function flatten(pic, m = ID, st = PLAIN, out = []) {
   const notes = layouts.get(pic);
   if (!notes) return layOut(pic, m, st, out);
-  const from = out.level ?? 0,
-    by = ruling();
-  // What moves is most often in another place, so that is compared first.
-  let note = notes.find((x) => x.from === from && x.by === by && (x.asking ?? asking) === asking && unchanged(x.m, m) && unchanged(x.st.space, st.space) && x.st.fill === st.fill && unchanged(x.st, st));
-  if (!note) {
-    notes.unshift({ from, by, m, st, asking: null, marks: null, turn: 0 });
-    notes.length = min(notes.length, 4);
-    return layOut(pic, m, st, out);
+  if (notes.now !== began) {
+    // What the last frame needed stays, and the newest of the others.
+    for (let i = notes.length - 1; i >= 4; i--) if (notes[i].used < notes.now) notes.splice(i, 1);
+    notes.now = began;
   }
+  const from = out.level ?? 0,
+    by = ruling(),
+    looks = (x) => x.from === from && x.by === by && (x.asking ?? asking) === asking && unchanged(x.st.space, st.space) && x.st.fill === st.fill && unchanged(x.st, st);
+  // What moves is most often in another place, so that is compared first.
+  let note = notes.find((x) => unchanged(x.m, m) && looks(x)),
+    near = null;
+  if (!note) {
+    // Marks that are only in another place go there. They start from the same ones each time, so rounding errors don't add up.
+    near = st.space || st.on ? null : notes.find((x) => !x.copy && x.stiff < 3 && looks(x));
+    const way = near && wayTo(near.m, m);
+    note = { from, by, m, st, asking: null, marks: null, stiff: 0, copy: false, turn: 0, used: began };
+    notes.unshift(note);
+    if (!way || (near.marks && near.stiff > (way[1] ? 0 : way[0] !== 1 ? 1 : 2))) return layOut(pic, m, st, out);
+    near.used = began;
+    if (near.marks) (note.asking = near.asking), (note.stiff = near.stiff), (note.copy = true), (note.marks = carry(near.marks, way));
+  }
+  note.used = began;
   if (!note.marks) {
     const marks = [],
-      was = asked;
+      was = [asked, stiff];
     marks.level = out.level;
     storing++;
     asked = false;
+    stiff = 0;
     try {
       layOut(pic, m, st, marks);
       note.asking = asked ? asking : null;
+      note.stiff = stiff;
+      if (near) near.stiff = stiff;
     } finally {
       storing--;
-      asked ||= was;
+      asked ||= was[0];
+      stiff = max(stiff, was[1]);
     }
     note.marks = marks;
   }
   asked ||= note.asking !== null;
+  stiff = max(stiff, note.stiff);
   const { marks } = note,
     again = storing || (note.turn >= began && !before.some(([from, to]) => from <= note.turn && note.turn <= to)),
     start = out.length;
@@ -2166,6 +2186,53 @@ export function flatten(pic, m = ID, st = PLAIN, out = []) {
   if (marks.lost) out.lost = new Set([...(out.lost || []), ...marks.lost]);
   return out;
 }
+// The way from one place to another as a transformation, or null if something is stretched, mirrored or turned by 180° on it
+function wayTo(a, b) {
+  const n = a[0] ** 2 + a[1] ** 2 + a[2] ** 2 + a[3] ** 2,
+    x = (a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]) / n,
+    y = (a[0] * b[1] - a[1] * b[0] + a[2] * b[3] - a[3] * b[2]) / n,
+    size = abs(x) + abs(y),
+    c = abs(x - 1) < 1e-13 ? 1 : x,
+    s = abs(y) < 1e-13 * size ? 0 : y,
+    off = abs(b[0] - c * a[0] + s * a[1]) + abs(b[1] - s * a[0] - c * a[1]) + abs(b[2] - c * a[2] + s * a[3]) + abs(b[3] - s * a[2] - c * a[3]);
+  if (!(size > 0 && off < 1e-12 * size * sqrt(n)) || (!s && c < 0)) return null;
+  return [c, s, -s, c, b[4] - c * a[4] + s * a[5], b[5] - s * a[4] - c * a[5]];
+}
+// The same marks at the end of this way. What a mark says about its place has to be in here, or else the picture is stiff (see layOut).
+function carry(marks, way) {
+  const size = scaleOf(way),
+    k = abs(size - 1) < 1e-13 ? 1 : size,
+    paints = new Map(),
+    paint = (by) => paints.get(by) ?? (paints.set(by, { ...by, m: mul(way, by.m) }), paints.get(by)),
+    points = (pts) => remade.get(pts)?.(way) ?? carried(pts, way, 1, 0, false),
+    there = (x) => {
+      const y = { ...x };
+      if (x.p) y.p = moved(way, x.p);
+      if (x.pts) y.pts = points(x.pts);
+      if (x.of) y.of = x.of.map(there);
+      if (x.clip) y.clip = x.clip.map(points);
+      if (x.stencil) y.stencil = there(x.stencil);
+      if (x.paint) y.paint = paint(x.paint);
+      if (x.mask) y.mask = paint(x.mask);
+      if (x.way) y.way = mul(way, x.way);
+      if (x.m === "text" && way[1]) y.lin = leaning(mul(way, [...(x.lin ?? ID).slice(0, 4), 0, 0]), k);
+      if (k === 1) return y;
+      if (x.m !== "text" && x.m !== "layer") y.thick = x.thick * k;
+      for (const f of ["r", "pen", "tip", "size", "wide", "blur"]) if (x[f]) y[f] = x[f] * k;
+      if (x.dash?.length) y.dash = x.dash.map((d, i) => (i < 3 ? d * k : d));
+      if (x.lift) y.lift = [x.lift[0] * k, x.lift[1] * k, x.lift[2]];
+      return y;
+    };
+  storing++;
+  const all = marks.map(there);
+  storing--;
+  return Object.assign(all, { level: marks.level, lost: marks.lost });
+}
+// How outlines are made at the end of a way, if their corners depend on how large they are, or don't turn with them
+const remade = new WeakMap(),
+  remake = (pts, make) => (storing && remade.set(pts, make), pts),
+  // The outline of a circle that cuts something
+  cutting = (p, r) => remake(around(p, r, 120), (way) => cutting(moved(way, p), r * scaleOf(way)));
 // A line that is 0 wide can't be seen, but it still takes its room.
 const unseen = (x, st) => st.pen === 0 && st.tip == null && !x.fill && (x.m === "path" || x.m === "circle");
 // What a style adds to the one around it
@@ -2188,7 +2255,8 @@ let storing = 0, // how many pictures are being stored
   began = 0, // what it was when the frame began
   before = [], // what it was for the first of these two, [from, to], while the second one is drawn
   asking = false, // whether they are drawn now,
-  asked = false; // and whether a mark had something to say that only matters then
+  asked = false, // and whether a mark had something to say that only matters then
+  stiff = 0; // Whether the marks that are drawn now can't be turned afterwards (1), nor made larger (2), nor moved (3)
 export const nextTurn = () => void (began = ++turn);
 // Draws two pictures, one of which turns into the other.
 function drawBoth(one, two) {
@@ -2258,6 +2326,7 @@ function layOut(pic, m, st, out) {
       return flatten(pic.a, n, pic.z == null ? st : { ...st, z: st.z + pic.z * scaleOf(m), space: st.space ?? FLOOR }, out);
     }
     case "seen": {
+      stiff = 3; // What a camera sees in a frame depends on where that is on the page.
       // A pen or a size that is set around it is in the units of the flat picture, and those inside are in units of space.
       const { i, eye, half: size, page } = pic,
         of = flatten(pic.a, ID, { ...st, open: false, pen: null, letter: 0, z: 0, on: null, graph: undefined, space: FLOOR }),
@@ -2288,6 +2357,7 @@ function layOut(pic, m, st, out) {
       return pic.fade < 1 ? add(veil(flatten(pic.a, m, next), pic.fade), out) : flatten(pic.a, m, next, out);
     }
     case "layer": {
+      if (pic.onPages) stiff = 3;
       if (pic.shutter != null && st.space) throw new Fault("A shutter belongs to the camera, and this picture is in front of one.", pic.at, "Write it after seen: town.seen(eye).shutter(0.2s)");
       if (pic.shutter === 0) return flatten(pic.a, m, st, out);
       const page = !st.whole && !st.page && pic.page,
@@ -2324,6 +2394,7 @@ function layOut(pic, m, st, out) {
       }
       if (pic.t <= 0) return pic.hears ? add(flatten(pic.a, m, st).filter(isSound), out) : out;
       if (pic.goes) return add(owned(veil(flatten(pic.a, m, st), pic.t), pic), out);
+      stiff = max(stiff, 2); // It comes along the sides of the page, and its edge depends on the corners of what is in it.
       const sized = flatten(pic.a, m, { ...st, whole: true }),
         all = sized.length ? sized : flatten(pic.a, m, st), // what is loose has no size
         c = bounds(all) || [0, 0, 0, 0],
@@ -2363,6 +2434,7 @@ function layOut(pic, m, st, out) {
       if (st.whole) return flatten(pic.a, m, st, out);
       const from = out.length,
         all = flatten(pic.a, m, { ...st, open: false }, out);
+      if (pic.t < 1) stiff = 3;
       if (pic.t < 1) all.push(...drawn(all.splice(from), pic.t));
       return all;
     }
@@ -2435,6 +2507,7 @@ function layOut(pic, m, st, out) {
         return out;
       }
       // Text without a frame has a size on screen, so the edges of its box are computed when it is drawn.
+      stiff = 3;
       const plate = { m: "plate", i: pic.i, ...within(st.via, pic), ink: st.ink, alpha, thick: st.thick * scaleOf(m), line: st.outline, dash: st.dash };
       const far = content(pic.a).m === "part" && !st.whole ? told(words) : 1;
       if (far <= 0) return out;
@@ -2449,6 +2522,7 @@ function layOut(pic, m, st, out) {
       return out;
     }
     case "morph":
+      stiff = max(stiff, 2);
       if (!st.graph) {
         const list = graphs(pic);
         if (list.length) [m, st] = onGraph(list, m, st);
@@ -2463,6 +2537,7 @@ function layOut(pic, m, st, out) {
       }
       return out;
     case "cut": {
+      stiff = 3;
       // The first picture fades out and then the second one fades in, while the paper changes from one color to the other.
       st = { ...st, open: false, ...(st.graph === "none" && { graph: undefined }) };
       const [a, b] = [pic.a, pic.b].map((p) => flatten(p, m, st)),
@@ -2478,6 +2553,7 @@ function layOut(pic, m, st, out) {
     // Two scenes during the change from one to the other. Each is a sheet with its own paper, and shows what its own frame
     // shows. The frame around both is the one of the film.
     case "change": {
+      stiff = 3;
       const last = (kind, marks) => marks.filter((x) => x.m === kind).at(-1) ?? null,
         size = pic.size();
       let view = last("frame", flatten(pic.under, m, st)) ?? last("frame", out);
@@ -2491,6 +2567,7 @@ function layOut(pic, m, st, out) {
       return add(all, out);
     }
     case "sheet": {
+      stiff = 3;
       // What is on the page doesn't need what the change of scene says, so it is the same in the next frame. It also covers the
       // page of the film.
       const { paper = null, view, area = [-1, -1, 1, 1], next, ...on } = st;
@@ -2521,6 +2598,7 @@ function layOut(pic, m, st, out) {
     }
     // What is drawn over two scenes at once takes its ink from the one that it stands on.
     case "upon": {
+      stiff = 3;
       const sheets = [...out];
       for (const x of flatten(pic.a, m, st)) {
         const b = x.p ? null : bounds([x]),
@@ -2569,6 +2647,7 @@ function layOut(pic, m, st, out) {
   else if (pic.m === "circle") {
     f.fill = pic.fill && !st.outline;
     f.flat = true;
+    if (pic.ball) stiff = 3;
     if (pic.ball && f.fill) (f.ball = true), (f.r = pic.r * s * sizeOf(st.space ?? FLOOR)), (f.p = [m[4], m[5], st.z]);
     else if (near(abs(m[0]), abs(m[3])) && near(abs(m[1]), abs(m[2]))) (f.p = X([0, 0])), (f.r = pic.r * s);
     else {
@@ -2620,17 +2699,22 @@ function layOut(pic, m, st, out) {
       f.ox = 1;
       f.sx = -f.half - f.size / 2 + (side && side * (2 * f.half - widthOf(f) * f.size));
     }
+    if (!f.set) stiff = max(stiff, 2);
   } else if (pic.m === "spot") f.p = X(pic.p);
-  else if (pic.m === "frame") (f.wide = pic.w), (f.box = bounds([{ m: "path", pts: [[-pic.w / 2, -pic.h / 2], [pic.w / 2, -pic.h / 2], [pic.w / 2, pic.h / 2], [-pic.w / 2, pic.h / 2]].map(X) }]));
+  else if (pic.m === "frame") (stiff = 3), (f.wide = pic.w), (f.box = bounds([{ m: "path", pts: [[-pic.w / 2, -pic.h / 2], [pic.w / 2, -pic.h / 2], [pic.w / 2, pic.h / 2], [-pic.w / 2, pic.h / 2]].map(X) }]));
   else if (pic.m === "paper") {
     Object.assign(f, { c: pic.c, on: pic.on });
+    stiff = 3;
     // One that comes by a motion or is cut out is a sheet of the size of the page.
     if (st.page && !st.fill) {
       const [x0, y0, x1, y1] = st.page;
       return put(out, { ...f, m: "path", ink: pic.c, thick: 1, closed: true, fill: true, pts: framing([x0, y0, x1, y1]).map(X), sheet: f }), out;
     }
   }
-  else Object.assign(f, pic, { alpha: f.alpha, move: m === ID ? null : m, paint: undefined });
+  else {
+    if (pic.m === "gpu") stiff = 3;
+    Object.assign(f, pic, { alpha: f.alpha, move: m === ID ? null : m, paint: undefined });
+  }
   // A dot at (0, 1/0) has no place in the picture, so it isn't drawn. A line stops at such a point and goes on after it.
   if (f.p && !(placed(f.p) && (f.r === undefined || f.r - f.r === 0))) return lose(out, f);
   if (f.pts && !settled(f.pts)) {
@@ -2646,10 +2730,12 @@ function layOut(pic, m, st, out) {
   else put(out, f);
   return out;
 }
+// How the letters of a text are turned or stretched, or undefined if they aren't
+const leaning = (m, s = 1) => (abs(m[0] - s) + abs(m[3] - s) + abs(m[1]) + abs(m[2]) > 1e-6 * s ? m.slice(0, 4).map((v) => v / s) : undefined);
 // Text in a frame is a part of the picture. It has a place, a width and a height there, and turns with the picture.
 function printed(f, pic, m, letter, side) {
-  const s = scaleOf(m) || 1e-300,
-    q = m.slice(0, 4).map((v) => v / s);
+  const s = scaleOf(m) || 1e-300;
+  let q = m.slice(0, 4).map((v) => v / s);
   f.size = letter ? letter * s : f.size * pic.em;
   if (letter) f.sized = true;
   f.local = f.size / s;
@@ -2660,7 +2746,7 @@ function printed(f, pic, m, letter, side) {
   f.p = [f.p[0] + (q[0] * x + q[2] * y) * f.size, f.p[1] + (q[1] * x + q[3] * y) * f.size, ...f.p.slice(2)];
   // Mirrored letters can't be read.
   if (q[0] * q[3] < q[1] * q[2]) (q[0] = -q[0]), (q[1] = -q[1]);
-  if (abs(q[0] - 1) + abs(q[3] - 1) + abs(q[1]) + abs(q[2]) > 1e-6) f.lin = q;
+  if ((q = leaning(q))) f.lin = q;
   f.set = f.print = true;
   f.wide = w * f.size;
   f.ox = f.oy = 0;
@@ -2766,6 +2852,7 @@ function exposed(marks, { shutter: [id, open], way }) {
 // Marks that fade as one, so that what is behind doesn't show through where they overlap
 export function veil(marks, alpha) {
   if (alpha >= 1) return marks;
+  if (marks.length > 1) stiff = max(stiff, 1); // Whether their boxes overlap can change when they are turned.
   if (piled(marks.filter((x) => INK.has(x.m) && !lit(x)))) return whole(marks, alpha);
   const out = marks.map((x) => ({ ...x, alpha: x.alpha * alpha }));
   out.lost = marks.lost;
@@ -2873,7 +2960,7 @@ export function covers(pts, [x, y]) {
 // What cuts a picture: the inside of closed shapes, or else a stencil of what these marks cover
 function cutter(marks) {
   const closed = (x) => x.m === "circle" || (x.m === "path" && (x.closed || x.fill));
-  if (marks.every(closed)) return { clip: marks.flatMap((x) => (x.m === "circle" ? [around(x.p, x.r, 120)] : loops(x))) };
+  if (marks.every(closed)) return { clip: marks.flatMap((x) => (x.m === "circle" ? [cutting(x.p, x.r)] : loops(x))) };
   const of = marks.filter((x) => INK.has(x.m)).map((x) => (closed(x) ? { ...x, fill: true, paint: null } : x));
   return { stencil: { m: "layer", of, alpha: 1, thick: 1 } };
 }
@@ -3062,11 +3149,12 @@ function turnsOf(n) {
 export const around = ([x, y], r, n) => turnsOf(n).map(([c, s]) => [x + r * c, y + r * s]);
 // A circle that is stretched to an ellipse, as an outline
 function oval(r, m, page, z) {
-  return turnsOf(facets(r * hypot(m[0], m[1], m[2], m[3]) * Math.SQRT1_2, page)).map(([c, s]) => {
+  const pts = turnsOf(facets(r * hypot(m[0], m[1], m[2], m[3]) * Math.SQRT1_2, page)).map(([c, s]) => {
     const x = m[0] * r * c + m[2] * r * s + m[4],
       y = m[1] * r * c + m[3] * r * s + m[5];
     return z == null ? [x, y] : [x, y, z];
   });
+  return z == null ? remake(pts, (way) => oval(r, mul(way, m), page)) : pts;
 }
 
 const pinned = ([a, b, c, d], [x, y] = [0, 0]) => [a, b, c, d, x - a * x - c * y, y - b * x - d * y];

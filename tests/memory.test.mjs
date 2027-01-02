@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { leaves } from "../src/lang/run.js";
-import { compile, film, flatten, forgetful, frozen, marks } from "./help.mjs";
+import { compile, difference, film, flatten, forgetful, fresh, frozen, marks } from "./help.mjs";
 
 // How many pictures a program makes in a frame at time t, after one at another time
 function made(src, t, before = t) {
@@ -24,7 +24,7 @@ function same(src, times) {
     q = forgetful(compile(src));
   for (const t of times) {
     p.R.clock = q.R.clock = t;
-    assert.equal(JSON.stringify(flatten(p.frame())), JSON.stringify(flatten(q.frame())), `at ${t} s`);
+    assert.equal(difference(flatten(p.frame()), flatten(fresh(q.frame()))), null, `at ${t} s`);
   }
 }
 const TIMES = [0, 0.02, 0.5, 0.52, 1.9, 1.92, 0.5, 3, 3.02, 5.4, 5.42, 0.02];
@@ -131,6 +131,47 @@ dots(n) = circle(0.1).at(k / 5, 0) for k in 1..n`),
     [, , a, b] = [1, 1.02, 1.04, 1.06].map((t) => frozen(look(t))),
     same = a.filter((m) => b.includes(m));
   assert.deepEqual(same.map((m) => m.p[1]), Array(9).fill(0));
+});
+// Each of the kinds of marks, with what they can say about their place
+const ALL = `thing = {
+  rect(2, 1, 0.2).lift(0.1) #gold
+  circle(1).scale(0.4, 0.2).at(1, 0) #red
+  circle(0.3).at(-1, 0).fade(0.4)
+  rect(1, 0.3).at(0, 0.6).fill p => mix(#red, #blue, p.x)
+  line((-1, -1), (1, -0.8)).dashed(0.1, 0.05).pen(0.03)
+  "Word".size(0.3).at(0, 1)
+  "Slanted".size(0.2).at(0, -1.4).spin(20°)
+  circle(0.5).at(2, 0).clip(rect(0.5, 2).at(2, 0)) #teal
+  { circle(0.2); rect(0.3, 0.3) }.at(-2, 0).blur(0.05)
+  rect(0.3, 0.3).at(0, -2).shutter(0.1s)
+}`,
+  FRAME = "frame(12, 9)\nt = 0s..\n";
+test("a picture that only goes to another place keeps its marks and is as it would be there", () => {
+  const ways = ["at(t / 3s, t / 5s)", "scale(1 + t / 2s)", "scale(0.5).at(1 - t / 4s, 0)", "spin(70° * t / 1s)", "spin(20°).scale(1 + t / 9s).at(0, t / 9s)", "scale(1 + t / 9s, 1)", "scale(-1, 1).at(t / 9s, 0)"];
+  for (const way of ways) same(`${FRAME}${ALL}\nthing.${way}`, TIMES);
+  const p = compile(`${FRAME}${ALL}\nthing.at(t / 3s, 0)`),
+    at = (t) => ((p.R.clock = t), flatten(p.frame()).find((x) => x.lift));
+  at(0), at(1);
+  const [a, b] = [at(2), at(3)];
+  // Its shadow is the same object, so nobody has made it again.
+  assert.equal(a.lift, b.lift);
+  assert.equal(+(b.pts[0][0] - a.pts[0][0]).toFixed(9), +(1 / 3).toFixed(9));
+});
+test("a picture is made again if something in it, which was kept before, depends on the place", () => {
+  // The two circles fade as one while their boxes overlap, which ends when they are turned by 62°.
+  const src = `${FRAME}pair = { circle(1); circle(1).at(1.9, 1) #red }.fade(0.5)
+both = { pair; rect(4, 4).outline }
+if t < 1s then pair else both.spin(62° * max(0, t / 1s - 2))`;
+  assert.deepEqual([2, 3].map((t) => marks(src, t).filter((x) => x.m === "layer").length), [1, 0]);
+  same(src, [0, 0.1, 0.2, 1, 1.1, 1.2, 2.1, 2.2, 3, 3.1]);
+});
+test("a picture keeps its marks in all places where it stands", () => {
+  const p = compile(`${FRAME}${ALL}\n{ thing.scale(0.2).at(k - 6, 0); ring(1).at(k - 6, t / 9s) } for k in 1..11`),
+    at = (t) => ((p.R.clock = t), flatten(p.frame()).filter((x) => x.m !== "frame" && !(x.m === "circle" && !x.fill)));
+  at(0), at(1);
+  const [a, b] = [at(2), at(3)];
+  assert.equal(a.length, 110);
+  for (const [i, x] of a.entries()) assert.equal(x, b[i]);
 });
 test("a line of a film is drawn again only while something in it moves", () => {
   const src = `film {

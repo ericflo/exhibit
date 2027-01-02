@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { compile, flatten, forgetful, frozen, claims } from "./help.mjs";
+import { claims, compile, difference, flatten, forgetful, fresh, frozen } from "./help.mjs";
 import { fitted } from "../src/lang/film.js";
 import { pack } from "../src/lang/program.js";
 import { texts } from "../src/node/photos.js";
@@ -61,7 +61,7 @@ for (const id of ids)
         p.R.clock = packed.R.clock = start + k * (end - start);
         // Some of these marks come back in later frames, and nothing may have written to them by then.
         const marks = frozen(flatten(p.frame()));
-        assert.equal(JSON.stringify(flatten(packed.frame())), JSON.stringify(marks), `${p.R.clock} s`);
+        assert.equal(difference(flatten(fresh(packed.frame())), marks), null, `${p.R.clock} s`);
         for (const x of uses(marks, photos)) assert.ok(page.needs.some(([from, to, y]) => x === y && from <= p.R.clock && p.R.clock <= to), `${x} isn’t in the list for ${p.R.clock} s`);
         most = Math.max(most, marks.length);
         for (const m of marks) for (const q of m.pts ?? (m.p ? [m.p] : [])) assert.ok(q.every(Number.isFinite), `a mark at ${q} at ${p.R.clock} s`);
