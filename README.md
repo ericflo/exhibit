@@ -86,7 +86,7 @@ papers on machine learning. Their programs have 800 to 2,500 lines and are in [f
 
 ### On a web page
 
-Download [exhibit.js](https://exhibitlang.com/exhibit.js) (312 KB gzipped, no dependencies) and put a
+Download [exhibit.js](https://exhibitlang.com/exhibit.js) (316 KB gzipped, no dependencies) and put a
 program in the page:
 
 ```html
