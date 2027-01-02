@@ -164,8 +164,8 @@ class Shelf {
     return this.rows.length === n && this.rows.every((x) => x.still || (x.calm && settled(x, all)));
   }
   // The list to draw, in which images take the place of the marks that they show. joins has what is said about shapes that touch
-  // others (see touch.js), area gives the pixels that a mark covers as [x, y, width, height], draw makes an image, crowds is whether
-  // WebGL draws rows of small shapes (see crowds.js), and inside(m) has the same for what is in a group.
+  // others, or is null if none do (see touch.js). area gives the pixels that a mark covers as [x, y, width, height], draw makes an
+  // image, crowds is whether WebGL draws rows of small shapes (see crowds.js), and inside(m) has the same for what is in a group.
   list({ joins, area, draw, crowds, inside }, rows = this.rows) {
     const { all } = this,
       crowd = crowds && crowded(rows.map((x) => x.m)),
@@ -181,7 +181,7 @@ class Shelf {
         return still.n;
       };
     rows.forEach((x, i) => {
-      const join = joins && joinOf(x.m, joins);
+      const join = joins ? joinOf(x.m, joins) : undefined;
       if (x.calm && !same(join, x.join)) change(x, all.clock);
       x.join = join;
       x.crowd = !!crowd?.[i];

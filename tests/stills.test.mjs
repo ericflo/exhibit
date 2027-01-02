@@ -123,6 +123,16 @@ test("when something came can't be seen, and what touches it can", () => {
   const joins = new Map([[a, { pts: [[0, 0]] }]]);
   assert.deepEqual(f.show([a, b], { joins })[1], ["a", ["b"]]);
 });
+test("an image stays when shapes that aren't in it begin to touch", () => {
+  const f = film(),
+    at = (x) => [mark("a", 0), mark("b", 20), mark("ball", x)];
+  for (let x = 30; x < 50; x++) {
+    const marks = at(x),
+      joins = x % 2 ? new Map([[marks[2], { pts: [[0, x]] }]]) : null,
+      [, shown] = f.show(marks, { joins });
+    if (x > 34) assert.deepEqual(shown, [["a", "b"], "ball"]);
+  }
+});
 test("light and colors that change by themselves never become an image, and a shutter closes first", () => {
   const f = film(),
     lamp = mark("lamp", 0, { glow: true }),
