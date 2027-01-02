@@ -589,7 +589,7 @@ testPage =
   marked = 0..1 on "answers" in 0.8s
   climbed = 0..1 on "how" - 0.2s in 2.9s
   up = 1250 * climbed
-  sky((-250, 520 - 0.12 * up), 5, 100, 140, waveAt(clock))
+  sky((-250, 520 - 0.12 * up), 5, 100, 140, 0.1 * clock)
   farTrees.at(0, ground - 0.45 * up)
   group.at(130, ground - up)
     luna
@@ -629,8 +629,9 @@ firstSunset(step, view, fresh, drawnOut) =
   named = 0..1 on "learning" in 0.5s..0 on "And" - 0.3s in 0.5s
   far = 1..0 on "It sets" - 0.2s in 1.5s
   band = 1..0 on "far" + 0.6s in 0.5s..1 on "And" - 0.5s in 0.3s
+  wave = 0.1 * (clock - behind(since("Over") / 1s - 0.45))
   sky(sunAt(step).seen(view.sky), lightAt(step), 100 * view.sky.zoom,
-    140 * view.sky.zoom, waveAt(clock))
+    140 * view.sky.zoom, wave)
   sunName(sunAt(step).seen(view.sky), named, 46 * view.sky.zoom)
   group.seen(view.sky)
     heightOf(step)
@@ -642,7 +643,7 @@ firstSunset(step, view, fresh, drawnOut) =
     earth
     card(60° * clock)
   if gone < 1 { weekOnLeaf(1).at(-46 * smooth(gone), 0).seen(view.sky) }
-  if drawnOut > 0 { evening(drawnOut, 0, no, 0, 0) }
+  if drawnOut > 0 { evening(drawnOut, 0, no, 0, 0, wave) }
   display("step", round(step), smooth(gone, 0.6, 1) - smooth(drawnOut, 0, 0.3))
     .seen(view.display)
   captionBand.fade(band)
@@ -671,9 +672,8 @@ heightOf(step) =
 
 low(x) = -330 + 0.0019 * x²
 -- The flower leaves its plant and jumps through this valley. It lands at 0, 0.95,
--- 1.75 and 2.4 seconds and then every 0.65 seconds, until the narrator speaks of
--- shorter steps. After that landing, which is number last, the learning rate goes
--- down, and each jump is as long as the sun is high.
+-- 1.75 and 2.4 seconds and then every 0.65 seconds, until landing number last.
+-- Then the learning rate goes down, and each jump is as long as the sun is high.
 shorter = [0, 0.63, 1.2, 1.7, 2.12, 2.47, 2.76, 3, 3.2, 3.36, 3.48]
 steady(j) = if j < 3 then [0, 0.95, 1.75][j + 1] else 2.4 + 0.65 * (j - 3)
 landsAt(j, last) = if j <= last then steady(j)
@@ -711,21 +711,28 @@ valleyAt(s, last, named = 1) =
 -- open goes from 0 to 1 while the valley opens, and from 1 to 2 while it closes
 -- around the flower, which is then back on its stem
 hillside(open) =
-  s = 0.. on "long"
-  since = 0.. on "When" + 0.2s
-  last = if since > 0 then max(4, ceil((s - since - 2.4) / 0.65) + 3) else 1000
-  hop = hopAfter(s, last)
+  t = max(0, since("long") / 1s + 0.1)
+  -- The jumps are a little faster or slower for each narrator, so that the last
+  -- long one lands at "When" and the flower has come to rest before "So"
+  lands = (since("long") - since("When")) / 1s + 0.256
+  rests = (since("long") - since("So")) / 1s - 0.35
+  last = 3 + round((lands - 2.4) / 0.65)
+  past = if t < 2.4 then t
+    else if t < lands then mix(2.4, steady(last), (t - 2.4) / (lands - 2.4))
+    else steady(last) + 2.689 * (t - lands) / (rests - lands)
+  hop = hopAfter(past, last)
   a = onSlope(landing(floor(hop), last))
   b = onSlope(landing(floor(hop) + 1, last))
   away = if open < 1 then smooth(open, 0.1, 1) else 1 - smooth(open, 1, 2)
   at = mix(rowSpot(7), flying(a, b, hop mod 1), away) + (0, 90 * sin(180° * away))
   if open > 0 and open < 1 {
-    openedAt(valleyAt(s, last, smooth(open, 0.8, 1)), open, (0, 370),
+    openedAt(valleyAt(past, last, smooth(open, 0.8, 1)), open, (0, 370),
       [#ffd67c, #fbaa7d, #d47a90])
   }
-  if open == 1 { valleyAt(s, last) }
+  if open == 1 { valleyAt(past, last) }
   if open > 1 and open < 2
-    valleyAt(s, last).clip(circle(1 + 1300 * (1 - smooth(open, 1, 1.9))).at(at))
+    valleyAt(past, last)
+      .clip(circle(1 + 1300 * (1 - smooth(open, 1, 1.9))).at(at))
     captionGround
   if open > 0 and open < 2
     points = mix(53, mix(scoreAt(a.x), scoreAt(b.x), hop mod 1), away)
@@ -837,7 +844,7 @@ secondSun(d) = (between([0, 0.18, 0.5, 0.68, 1], [-440, -400, -372, 352, 455], d
 secondSky(step) =
   d = secondDay(step)
   sky(secondSun(d), between([0, 0.1, 0.35, 0.5], [1, 2, 2.6, 2.9], secondRate(d)),
-    100, 140, waveAt(200) + 1.2 * d)
+    100, 140, stillRings + 1.2 * d)
 secondName(d) = sunName(secondSun(d),
   smooth(secondSun(d).y - ground, 190, 330) * smooth(|secondSun(d).x|, 320, 360))
 bigHeight = 640
@@ -948,7 +955,7 @@ smallerPlant =
   lights = 1..0 on "24" + 1.9s in 0.5s
   z = 0.94^(1 - smooth(into, 0, 0.4)) * 18^smooth(into)
   aside = 150 * (1 - smooth(into, 0, 0.5))
-  daylight(76000)
+  daylight(76000, stillRings)
   eye = (to: (-aside / z, if into > 0 then mix(ground * (1 - 1 / 0.94), -60,
         smooth(into, 0, 0.4)) else ground * (1 - 1 / z)), zoom: z)
   if ghost > 0 and wider < 1 { shadow(ghost, wider).at(aside, 0) }
@@ -1088,7 +1095,7 @@ threeSkies =
   rect(mix(1100, 355, m), 1400).at(x + 6, 0).ink(soil)
   group.clip(rect(mix(1100, 355, m), 1400).at(x, 0))
     sky((mix(455, stripAt(1), m), mix(-478, -640, m)), 1 - m, 100, 140,
-      waveAt(200) + 1.2)
+      stillRings + 1.2)
     bigPlant(mix(bigHeight, 795, m), 1).scale(mix(1, 0.72, m))
       .at(x, mix(0, -193, m))
     flower(61, "61", 1 - m).scale(mix(1, 0.72, m)).at(x, mix(390, 200, m))
@@ -1742,7 +1749,7 @@ dawn(step, away = 0, dark = 0) =
   up = smooth(step, 0, titleStep)
   b = smooth(away)
   sky(mix(sunAt(step) - (0, 260 * dark), (0, -268), b), (1 + 1.25 * up)
-    * (1 - dark), mix(mix(100, 66, up), 184, b), mix(140, 168, b), waveAt(clock))
+    * (1 - dark), mix(mix(100, 66, up), 184, b), mix(140, 168, b), 0.1 * clock)
 -- It is night until the training begins
 firstSky(step, away) = dawn(step, away, 1..0 on "six" in 2.5s)
 
@@ -1948,9 +1955,8 @@ trailAt(step) = (rowX(step), rowGround + 880 * rate(step))
 trailWidths = [64, 132, 232, 350, 480, 620, 760, 900, 1040]
 trailInks = [#ffd08a, #ff9f68, #e5687a, #b04a7f, #7d3b7c, #5a326f, #44295f,
   #35245a, #2c2356]
-trailSky(k, pan = 0) =
+trailSky(k, pan, f) =
   u = smooth(k)
-  f = waveAt(200) mod 1
   rect(1080, 1350).ink(ring(8, 1))
   way = [trailAt(s)
     for s in 76000..76000 - 31000 * max(u, 0.001) by -400 * max(u, 0.001)]
@@ -1983,13 +1989,14 @@ wholeEvening(valley) =
   asked = 0..1 on "better" in 2.1s
   rest = 0..1 on "33" in 1.1s..0 on "New" - 0.4s in 1s
   hidden = 0..1 on "learned" in 0.9s..0 on "If" in 1.2s
-  evening(1, asked, valley > 0 and valley < 2, rest, hidden)
+  evening(1, asked, valley > 0 and valley < 2, rest, hidden, 0)
 -- asked goes from 0 to 1 while the sun runs along its way once more, and the
 -- flowers answer. away: the last flower is in the valley. hidden goes from 0 to 1
 -- while the flower of step 65,000 shows the petals that it had not opened yet.
-evening(back, asked, away, rest, hidden) =
+-- wave: how far the rings have come out of the sun when it begins
+evening(back, asked, away, rest, hidden, wave) =
   pan = 250 * smooth(rest)
-  trailSky(back, pan)
+  trailSky(back, pan, wave mod 1)
   run = mix(61000, 76000, smooth(asked))
   beat = sin(180° * asked)
   if beat > 0.01 {
@@ -2320,13 +2327,11 @@ stars =
     circle(0.9 + 1.9 * chance(j)).at(-540 + 1080 * chance(j, 2),
       -190 + 860 * chance(j, 3)).ink(white).fade(0.35 + 0.4 * chance(j, 4))
 -- A tenth of a ring comes out each second. When the sun goes down for the first
--- time, this gets slower, and at night the sky stands still, like the weights.
--- These are the seconds of the film when the sunset begins and how long it takes.
-sunset = 76.6
-sinking = 9
-waveAt(s) =
-  u = clamp((s - sunset) / sinking, 0, 1)
-  0.1 * (min(s, sunset) + sinking * (u - u² / 2))
+-- time, this gets slower for 9 seconds, and at night the sky stands still, like
+-- the weights. So many seconds are the rings behind when it has been going down
+-- for s seconds.
+behind(s) = if s < 0 then 0 else if s < 9 then s² / 18 else s - 4.5
+stillRings = 0.11
 
 -- Where the sun stands after so many steps. Its height is the learning rate: 0 is
 -- the edge of the ground.
@@ -2343,7 +2348,8 @@ sunName(at, k, size = 46) =
     "learning\nrate".font("Gabarito Black").size(size).leading(0.94).align(0.5)
       .at(at).ink(plum).fade(k)
   }
-daylight(step) = sky(sunAt(step), lightAt(step), 100, 140, waveAt(clock))
+daylight(step, wave = 0.1 * clock) =
+  sky(sunAt(step), lightAt(step), 100, 140, wave)
 
 -- ---------- the plant ----------
 
