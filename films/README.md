@@ -37,7 +37,7 @@ Then ask a person who knows nothing about it, after twenty seconds and again at 
 
 ## Narrators
 
-A film on the site has four narrators to choose from. `voice` in `src/site/films.js` says which one it was made with. The
+Most films on the site have four narrators to choose from. `voice` in `src/site/films.js` says which one it was made with. The
 recording of that narrator is `voice.json`, and its sound is `media/NAME.m4a`. For each of the others there is a file of the
 same form, such as `voices/kate.json`, and a sound, such as `media/NAME.kate.m4a`.
 

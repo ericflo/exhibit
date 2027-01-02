@@ -1,0 +1,334 @@
+{
+ "stamp": "5c1721cc9eef4c90252fd485f3320bce7ec6a4123174304c097aa4c34bf2e080",
+ "sound": {"sha256":"4b09c46764db4cfcd46551fb665d5d874d16bd81bd28e2f8e8685b70298eec0d","bytes":7394513},
+ "voices": {},
+ "size": [1080,1350],
+ "total": 288.55,
+ "lines": 2492,
+ "poster": {"at":286.7,"colors":["#1a1230","#fffaf0"],"button":{"at":0.93,"on":"ink"}},
+ "flash": 0.1,
+ "scenes": [
+  {
+   "title": "A card for games",
+   "from": 0,
+   "to": 24.76,
+   "still": 13.4,
+   "said": [
+    [0.1,"This graphics card was made for playing games."],
+    [2.99,"But for about six months, one person used it to train a language model from scratch."],
+    [
+     8.35,
+     "Usually, that takes clusters of bigger cards, because the more a model reads, the better it gets."
+    ],
+    [
+     14.59,
+     "But then, for more than a week, this one kept reading without getting any better. At least, that's what its score said."
+    ]
+   ]
+  },
+  {
+   "title": "A step",
+   "from": 24.76,
+   "to": 45.56,
+   "still": 32.3,
+   "said": [
+    [24.88,"A language model learns by guessing the next word of a text before it sees it."],
+    [
+     29.55,
+     "When it has read enough text to fill these four novels, its weights are moved a little, so that it would have guessed better. Those are the numbers that it's made of, 681 million of them."
+    ],
+    [41.72,"That's one step, and it took the card about 80 seconds."]
+   ]
+  },
+  {
+   "title": "Thirty-three",
+   "from": 45.56,
+   "to": 69.77,
+   "still": 68.4,
+   "said": [
+    [45.68,"To see how much it has learned, you give it a test."],
+    [
+     49.8,
+     "In this one, it reads a passage and answers questions about it, such as how long Julia Butterfly Hill lived in a tree."
+    ],
+    [56.57,"After 55,000 steps, it got 33 points out of 100."],
+    [61.56,"After 65,000 steps, it still got 33."],
+    [65.53,"In between were nine and a half days of work, and the score hadn't moved."]
+   ]
+  },
+  {
+   "title": "The learning rate",
+   "from": 69.77,
+   "to": 87.96,
+   "still": 83.4,
+   "said": [
+    [
+     69.89,
+     "Something else hadn't changed in that time: the learning rate. It sets how far the weights move in a step."
+    ],
+    [76.16,"Over the next ten days, it was turned down to zero, little by little."],
+    [80.67,"And the score rose from 33 to 53."]
+   ]
+  },
+  {
+   "title": "The valley",
+   "from": 87.96,
+   "to": 123.39,
+   "still": 90.2,
+   "said": [
+    [88.06,"Why does a model get better when its weights move less?"],
+    [91.81,"Imagine it on a hillside. The lower it gets, the better it guesses."],
+    [
+     96.18,
+     "With long steps, it gets down quickly, but then it keeps jumping over the lowest point, from one side to the other. In a test, that looks as if it had stopped learning."
+    ],
+    [106.29,"When the steps get shorter, it settles at the bottom."],
+    [
+     109.59,
+     "So at 33 points, it had already learned much more than its score showed. If the training had ended there, nobody would have known."
+    ],
+    [117.29,"New texts may have helped, too."],
+    [119.57,"But others have seen the same without them."]
+   ]
+  },
+  {
+   "title": "Growing",
+   "from": 123.39,
+   "to": 163.09,
+   "still": 146.5,
+   "said": [
+    [
+     123.5,
+     "But with 24 layers, it was still a small model. Training a bigger one from scratch would have taken several more months, so this one was made to grow."
+    ],
+    [133.14,"A layer takes what comes from the one below and adds something to it."],
+    [
+     137.17,
+     "Now 16 new ones were put in between. They were copies of their neighbors, but what they add was set to zero."
+    ],
+    [143.77,"So at first, the bigger model gave the same answers as the small one."],
+    [148.03,"Then the new layers learned to add something, too."],
+    [
+     151.35,
+     "For that, the learning rate went back up, and the score fell to 45. By now, you know not to trust that number. When the learning rate came down again, the score rose to 61."
+    ]
+   ]
+  },
+  {
+   "title": "The other flower",
+   "from": 163.09,
+   "to": 178.47,
+   "still": 169.9,
+   "said": [
+    [
+     163.22,
+     "But don't trust that one too much, either. Before it grew, the model had also solved 27 of 100 math problems. Now it solved fewer than 2. There were no such problems left in its texts."
+    ],
+    [175.97,"So one score isn't enough."]
+   ]
+  },
+  {
+   "title": "Practice",
+   "from": 178.47,
+   "to": 217.55,
+   "still": 209.9,
+   "said": [
+    [
+     178.61,
+     "After all that reading, the model practiced small tasks with files. A program checked the results, and what had worked became more likely. That's called reinforcement learning."
+    ],
+    [
+     189.47,
+     "The first time, the score rose for 100 steps, from 82 percent of the tasks to 92. But 80 steps later, the model fell apart and wrote nonsense."
+    ],
+    [
+     199.97,
+     "So the next attempts were checked with other tests, too. One attempt got up to 88 percent. But if you asked that model for the weather in Paris, it might say: Which city?"
+    ],
+    [
+     210.59,
+     "That one wasn't used. The one that was kept got 89 percent, and it did as well as before in the other tests."
+    ]
+   ]
+  },
+  {
+   "title": "Three plants",
+   "from": 217.55,
+   "to": 242.44,
+   "still": 226.9,
+   "said": [
+    [
+     217.67,
+     "So how good is it? Two research institutes have published copies of their models from the middle of training. After about as much text, they got 8 and 7 points for reading, and this one got 61."
+    ],
+    [
+     229.22,
+     "But their learning rate was still high, so that comparison isn't fair. When one of them was finished, after more than six times as much text, it got 19, and in three of ten tests, it was ahead."
+    ]
+   ]
+  },
+  {
+   "title": "The giant",
+   "from": 242.44,
+   "to": 266.38,
+   "still": 259.6,
+   "said": [
+    [
+     242.57,
+     "All of this took the card 2,689 hours. At the average price in the US, that's about 280 dollars of electricity."
+    ],
+    [
+     251.25,
+     "But it's not enough to keep up with the small models of big companies. One from Qwen, somewhat bigger, solves more than three times as many math problems. But it has read almost 400 times as much text, and this card would need more than a hundred years for that."
+    ]
+   ]
+  },
+  {
+   "title": "Rootstock",
+   "from": 266.38,
+   "to": 287.35,
+   "still": 278.3,
+   "said": [
+    [
+     266.5,
+     "So this one is meant to be built on. It's called Rootstock, after the roots that gardeners graft other plants onto."
+    ],
+    [273.29,"You can download it for free and add what you need."],
+    [
+     276.41,
+     "And if your own model hasn't gotten any better for a week, don't give up on it. Wait until the sun goes down."
+    ]
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "claim": "|sum(novelTokens) - tokensPerStep| < 100",
+   "note": "the four novels have as many tokens as the model reads in one step",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(stepTime, 10s) == 80s",
+   "note": "a step takes about 80 seconds",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(score(55000)) == 33 and round(score(65000)) == 33\n  and round(score(76000)) == 53",
+   "note": "the score is 33 after 55,000 steps, 33 after 65,000 and 53 after 76,000",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(10000 * stepTime, 0.5day) == 9.5days",
+   "note": "10,000 steps take nine and a half days, which is more than a week",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(11000 * stepTime, 1day) == 10days",
+   "note": "the learning rate goes down for about ten days",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "rate(55000) == 1 and rate(65000) == 1 and rate(76000) == 0",
+   "note": "the learning rate stays the same until step 65,000 and is zero at step 76,000",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|newLeaves| == 16 and 24 + |newLeaves| == 40",
+   "note": "16 new layers and the 24 old ones make 40",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "all(not isNew(placeOf(i)) for i in 1..24)",
+   "note": "no old leaf gets the place of a new one",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(secondScore(0.5)) == 45 and round(secondScore(1)) == 61",
+   "note": "the score falls to 45 and rises to 61",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(tests[8].pythia) == 8 and round(tests[8].olmo) == 7",
+   "note": "the two other models have 8 and 7 in the same test",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|[row for row in tests if behind3(row)]| == 3",
+   "note": "the finished Pythia-1B is ahead on three",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "300e9 / tokensRead > 6",
+   "note": "the finished one has read more than six times as much",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(mathBefore) == 27 and mathAfter < 2",
+   "note": "it had solved 27 of 100 math problems, and after it had grown, fewer than 2",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(firstSolved[1]) == 82 and round(firstSolved[2]) == 92",
+   "note": "in the first run, the tasks it solved went from 82 to 92 percent in 100 steps",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(secondSolved[2]) == 88 and secondTools < toolsBefore",
+   "note": "in the second run, it solved 88 percent and got worse at calling tools",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(thirdSolved[2]) == 89 and thirdTools >= toolsBefore",
+   "note": "in the third one, it solved 89 percent and was still as good at calling tools",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "|dollars - 280| < 5",
+   "note": "the electricity costs about 280 dollars",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "solvedByQwen / solvedHere > 3",
+   "note": "Qwen's model solves more than three times as many problems",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(1.54 / 1.084, 0.5) == 1.5",
+   "note": "and it is about one and a half times as big",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "timesText > 380 and timesText < 400",
+   "note": "it has read almost 400 times as much text",
+   "status": "proved",
+   "say": "proved"
+  },
+  {
+   "claim": "round(qwenYears, 1year) == 106years",
+   "note": "the card would need 106 years for that",
+   "status": "proved",
+   "say": "proved"
+  }
+ ],
+ "faces": ["figtree-800","gabarito-900","gabarito-700","fraunces-900","fraunces-700"],
+ "needs": []
+}

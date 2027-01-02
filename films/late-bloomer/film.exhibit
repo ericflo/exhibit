@@ -1,0 +1,2492 @@
+-- Late Bloomer: how one person trained a language model on one graphics card
+--
+-- The paper is "Rootstock-1B: Training a 1B Language Model from Scratch on One
+-- Consumer GPU" by Chad A. Capps, 2026, arxiv.org/abs/2612.45579.
+--
+-- Everything is one plant. It grows out of the graphics card, and each of its
+-- leaves is a layer of the model. The sun's height is the learning rate. Each
+-- flower is a test and has a hundred petals, one for each point. This model is
+-- green, and those of others are violet.
+--
+-- Measured: the scores, the learning rate and the steps that they belong to
+-- (the paper's Figures 1 and 2 and its Table 1), and the numbers on the leaf,
+-- which are weights of the released model. Drawn freely: how these weights
+-- move, the valley, the way of the sun from left to right, which petals were
+-- ready before they opened, how the first run of the practice falls apart and
+-- what it writes then, the question about Paris, and every flower without a
+-- number.
+
+frame(1080, 1350)
+font("Figtree ExtraBold", 50)
+
+film
+  pictures until end
+  paper(soil, white)
+  subtitles
+
+  scene "A card for games"
+    view = onDisplay
+    step = 0
+    away = 0
+    goesOn = 0
+    firstSky(step, away)
+    clusters(away)
+    gamesCard(step, view, away, goesOn)
+
+    "This graphics card was made for playing games."
+      view = onCard on "card" in 2.4s
+    "But for about six months, one person used it to train a language model
+      from scratch."
+      view = wholeCard on "But" in 2.4s
+      step = titleStep on "one" in 5s
+    "Usually, that takes clusters of bigger cards, because the more a model
+      reads, the better it gets."
+      away = 1 on "takes" in 2s
+    "But then, for more than a week, this one kept reading without getting any
+      better. At least, that's what its score said."
+      away = 0 on "But" in 1.9s
+    pause 3s
+      theTitle(0..1 in 1.1s) by cut
+      goesOn = 1 after 2.2s in 0.6s
+
+  scene "A step" by cut
+    atFlower = 0
+    inLeaf = 0
+    atFan = 0
+    dawn(titleStep)
+    theTitle(1..0 on "A" in 0.7s)
+    theSentence
+    oneStep(atFlower, inLeaf, atFan)
+
+    "A language model learns by guessing the next word of a text before it
+      sees it."
+      atFlower = 1 on "A" in 1.4s
+    "When it has read enough text to fill these four novels, its weights are
+      moved a little, so that it would have guessed better. Those are the
+      numbers that it's made of, 681 million of them."
+      atFlower = 0 on "When" in 1.3s
+      inLeaf = 1 on "weights" - 0.1s in 1.3s
+      allWeights(inLeaf) by fromAbove on "681" until next by fromAbove in 0.5s
+      inLeaf = 0 on "them" + 0.1s in 1.2s
+    "That's one step, and it took the card about 80 seconds."
+      atFan = 1 on "and" - 0.2s in 1.6s
+    pause 0.4s
+
+  scene "Thirty-three" by cut
+    step = titleStep + 1
+    points = 0
+    daylight(step)
+    growingUp(step) until "answers" by cut
+    theScore(step, points) on "answers" by cut until "In between" - 0.5s by cut
+    theWeek on "In between" - 0.5s by cut
+
+    "To see how much it has learned, you give it a test."
+      step = 55000 on "how" in 3.2s
+    "In this one, it reads a passage and answers questions about it, such as
+      how long Julia Butterfly Hill lived in a tree."
+      testPage by opening on "In" in 0.9s until "After" + 0.2s by closing
+    "After 55,000 steps, it got 33 points out of 100."
+      points = 33 on "got" - 0.1s in 1s
+    "After 65,000 steps, it still got 33."
+      step = 65000 on "After" in 1.4s
+    "In between were nine and a half days of work, and the score hadn't moved."
+
+  scene "The learning rate" by cut
+    step = 65000
+    view = onTheWeek
+    fresh = 1
+    drawnOut = 0
+    firstSunset(step, view, fresh, drawnOut)
+
+    "Something else hadn't changed in that time: the learning rate. It sets how
+      far the weights move in a step."
+      view = onTheSun on "Something" in 1.9s
+      view = onThePlant on "It" - 0.2s in 1.5s
+    "Over the next ten days, it was turned down to zero, little by little."
+      step = 76000 on "Over" in 8.2s
+    "And the score rose from 33 to 53."
+      view = onTheFlower on "And" - 0.3s in 1.8s
+    pause 2s
+      fresh = 0 after 0.4s in 0.6s
+      drawnOut = 1 after 1.05s in 2.6s
+
+  scene "The valley" by cut
+    valley = 0
+    wholeEvening(valley)
+    hillside(valley)
+
+    "Why does a model get better when its weights move less?"
+    "Imagine it on a hillside. The lower it gets, the better it guesses."
+      valley = 1 on "Imagine" in 1.1s
+      lowerIsBetter by fade on "lower" until "When" by fade
+    "With long steps, it gets down quickly, but then it keeps jumping over the
+      lowest point, from one side to the other. In a test, that looks as if it
+      had stopped learning."
+    "When the steps get shorter, it settles at the bottom."
+    "So at 33 points, it had already learned much more than its score showed.
+      If the training had ended there, nobody would have known."
+      valley = 2 on "So" - 0.35s in 0.75s
+      alreadyLearned by pop on "learned" + 0.2s until "If" by fade
+    "New texts may have helped, too."
+      whatItRead on "New" + 0.1s by cut
+    "But others have seen the same without them."
+      othersEvening(0..1 in 3.2s) by opening on "others" in 0.9s
+    pause 0.4s
+
+  scene "Growing" by cut
+    step = 76000
+    view = besideEye
+    secondSky(step)
+    biggerPlant(step, view)
+
+    "But with 24 layers, it was still a small model. Training a bigger one from
+      scratch would have taken several more months, so this one was made to
+      grow."
+      othersEvening(1) until "small" by cut
+      smallerPlant by opening on "But" - 0.1s in 0.9s
+        until next + 0.5s by fade in 0.4s
+      layerCount by pop on "24" until "grow" by fade
+    "A layer takes what comes from the one below and adds something to it."
+      insideTheStem by fade on "A" + 0.1s in 0.4s until "So" + 0.9s by cut
+    "Now 16 new ones were put in between. They were copies of their neighbors,
+      but what they add was set to zero."
+    "So at first, the bigger model gave the same answers as the small one."
+      twins by fromStem in 0.9s until "Then" + 1s by cut
+    "Then the new layers learned to add something, too."
+    "For that, the learning rate went back up, and the score fell to 45. By now,
+      you know not to trust that number. When the learning rate came down
+      again, the score rose to 61."
+      view = flowerEye(390) on "For" - 0.2s in 1.8s
+      step = 82450 on "learning" in 3.6s
+      step = 83700 on "By now" in 3s
+      step = 88900 on "When" in 3.7s
+    pause 0.6s
+
+  scene "The other flower" by cut
+    lostMath
+
+    "But don't trust that one too much, either. Before it grew, the model had
+      also solved 27 of 100 math problems. Now it solved fewer than 2. There
+      were no such problems left in its texts."
+    "So one score isn't enough."
+    pause 0.5s
+
+  scene "Practice" by sunrise((-430, 520)) in 1s
+    run = 1
+    first = 0
+    second = 0
+    third = 0
+    eightTries
+
+    "After all that reading, the model practiced small tasks with files. A
+      program checked the results, and what had worked became more likely.
+      That's called reinforcement learning."
+    "The first time, the score rose for 100 steps, from 82 percent of the tasks
+      to 92. But 80 steps later, the model fell apart and wrote nonsense."
+      threeRuns(run, first, second, third) by cut on "first"
+      first = 100 on "100" - 0.1s in 3.4s
+      first = 180 on "But" in 1s
+      first = 247 on "apart" in 2.1s
+    "So the next attempts were checked with other tests, too. One attempt got up
+      to 88 percent. But if you asked that model for the weather in Paris, it
+      might say: Which city?"
+      run = 2 on "So" + 0.1s in 1.5s
+      second = 50 on "One" in 1.5s
+    "That one wasn't used. The one that was kept got 89 percent, and it did as
+      well as before in the other tests."
+      run = 3 on "The one" - 0.4s in 1.4s
+      third = 50 on "The one" in 1.5s
+    pause 0.7s
+
+  scene "Three plants" by nightfall((0, 390)) in 1s
+    threeSkies
+    highSuns
+
+    "So how good is it? Two research institutes have published copies of their
+      models from the middle of training. After about as much text, they got 8
+      and 7 points for reading, and this one got 61."
+      sameText by fade on "much" until next by fade
+    "But their learning rate was still high, so that comparison isn't fair. When
+      one of them was finished, after more than six times as much text, it got
+      19, and in three of ten tests, it was ahead."
+      finishedText by fade on "times" until "three" by fade
+      threeOfTen by fromTheirs on "three" - 0.5s in 0.8s
+    pause 1.2s
+
+  scene "The giant" by nightfall((-430, 520)) in 1s
+    theBill
+
+    "All of this took the card 2,689 hours. At the average price in the US,
+      that's about 280 dollars of electricity."
+    "But it's not enough to keep up with the small models of big companies. One
+      from Qwen, somewhat bigger, solves more than three times as many math
+      problems. But it has read almost 400 times as much text, and this card
+      would need more than a hundred years for that."
+      theGiant by cut on "One"
+      mathSolved on "solves" until "read" by fade
+      textRead on "400"
+      yearsNeeded by fade on "need"
+
+  scene "Rootstock" by sunrise((392, -448)) in 1s
+    field = 0
+    close = 0
+    sunDown = 0
+    named = 0
+    rootstock(field, close, sunDown, named)
+
+    "So this one is meant to be built on. It's called Rootstock, after the roots
+      that gardeners graft other plants onto."
+    "You can download it for free and add what you need."
+      field = 1 on "You" in 1.8s
+    "And if your own model hasn't gotten any better for a week, don't give up on
+      it. Wait until the sun goes down."
+      close = 1 on "And" in 1.8s
+      close = 0 on "Wait" in 4.2s
+      sunDown = 1 on "Wait" in 4.6s
+    pause 5.5s
+      named = 1 after 1.2s in 1.4s
+      paperLine by fade after 1.7s in 0.6s
+
+
+-- Seconds since the film began
+clock = 0..
+
+-- ---------- the opening ----------
+
+-- The title stands still at this step, when the sun is as high as the bud
+titleStep = 1282
+
+-- The camera starts right in front of the card's display and goes back until the
+-- whole card is seen, with room for the plant
+onDisplay = 3.6
+onCard = 1.3
+wholeCard = 1
+before(view) = (to: (0, mix(0, -400, smooth(view, 1, 1.3))), zoom: view)
+
+-- On the display of the card, somebody plays Pong. After the card gets its new
+-- work, it shows the step of the training, and then the days of the week
+-- without progress. At the end (goesOn), it is back at the step with which the
+-- next scene begins.
+gamesCard(step, view, away, goesOn) =
+  power = 0..1 on "six" in 0.8s
+  grown = 0..1 on "one" in 4s
+  week = 0.. on "week"
+  tries = 0..1 on "any" in 1.1s
+  group.seen(if away > 0 then cityEye(away) else before(view))
+    booksFall(week)
+    plant(small, 430, grown)
+    bud("?", grown).spin(7° * sin(1080° * tries) * (1 - tries))
+      .at(0, -290 + 430 * grown + mix(16, 28, grown))
+    earth
+    card(60° * power * clock)
+    pong.fade(1 - power)
+    if week == 0 or goesOn > 0.5 {
+      counter("step", round(step))
+        .fade(if week == 0 then power else 2 * goesOn - 1)
+    } else {
+      counter("day", clamp(ceil(week / bookEvery), 1, 9)).fade(1 - 2 * goesOn)
+    }
+-- Meanwhile the model reads on: a book a day falls into the card.
+bookEvery = 0.56
+bookX = [-322, 318, -252, 372, -386, 262, -300, 340, -356]
+booksFall(t) =
+  for i in 1..9
+    f = (t - bookEvery * (i - 1)) / 0.9
+    if t > 0 and f > 0 and f < 1
+      book([92, 72, 110, 82][1 + (i mod 4)], [300, 262, 330, 284][1 + (i mod 4)],
+          [#8d6cc0, #93407e, #3d2c66, #d95a7c][1 + ((i * 3) mod 4)])
+        .spin((if i mod 2 == 0 then 1 else -1) * mix(16°, 3°, f))
+        .at(bookX[i], 720 - 1290 * f^1.5)
+bounce(x, low, high) = low + (high - low) * |((x / (high - low)) mod 2) - 1|
+pong =
+  t = clock
+  ball = (bounce(190t, -112, 112), bounce(118t + 40, -46, 46))
+  group.at(0, -400)
+    line((0, 52), (0, -52)).pen(4).dashed(10, 10) #6b5d94
+    rect(9, 34, 2).at(-126, 0.8 * ball.y).ink(white)
+    rect(9, 34, 2).at(126, 0.8 * bounce(118t + 52, -46, 46)).ink(white)
+    square(13).at(ball).ink(white)
+
+bud(s, k) = if k > 0 then flower(0, s).scale(0.25 + 0.49 * k)
+  .fade(smooth(k, 0, 0.1))
+
+-- The title is written around the sun and the bud, which are its
+-- two round letters
+heavy(s) = s.font("Fraunces Black").size(207)
+late = "Late".font("Fraunces Black").size(448)
+bl = heavy("Bl").leftOf((-212, 190), 0)
+mer = heavy("mer").rightOf((72, 190), 0)
+theTitle(k) =
+  if k > 0
+    late.at(4, 452 + 480 * (1 - smooth(k))).ink(plum)
+    bl.at(-14 - 700 * (1 - smooth(k)), 0).ink(plum)
+    mer.at(8 + 700 * (1 - smooth(k)), 0).ink(plum)
+
+-- ---------- a step ----------
+
+-- The plant works through one step. The camera is close to the flower while it
+-- guesses a word, then in one of the leaves, and at last at a fan of the card.
+-- While it moves fast, the leaves blur.
+oneStep(atFlower, inLeaf, atFan) =
+  told = 0..1 on "word" in 0.2s
+  wide = 0.74..1.2 on "word" in 0.5s..0.74 on "When" in 0.9s
+  felt = 0..1 on "That's" + 0.1s in 1.5s
+  atLeaf = (to: diveTo(inLeaf), zoom: diveZoom(inLeaf))
+  group.seen(if atFan > 0 then fanEye(atFan) else if atFlower > 0
+    then onItsWay(wholeEye, readEye, smooth(atFlower)) else atLeaf)
+    if inLeaf < 0.5 { plant(small, 430, 1, i => nudge(i, felt)) }
+    if inLeaf < 1 { inShade(inLeaf, felt) }
+    inTheDark(smooth(inLeaf, 0.5, 1), felt)
+    inShade(min(1, 2 * atFan), felt, 1.05)
+    if inLeaf > 0 { small[1].spin(nudge(1, felt)).at(0, -260) }
+    flower(0, if told > 0.5 then "down" else "?").scale(wide).at(0, 168)
+    numbersOn(inLeaf)
+    fourNovels
+    earth
+    card(60° * clock)
+    fanClock(atFan)
+    if atFlower == 0
+      counter("step", titleStep + round(felt)).fade(1 - smooth(atFan, 0, 0.15))
+  captionBand.fade(smooth(max(inLeaf, atFlower), 0, 0.1))
+  if atFlower > 0 { display("step", titleStep) }
+
+-- The text that is being read fills the picture, with a gap for the next word.
+-- Beside it, the flower says its guess.
+readEye = (to: (0, 276), zoom: 1.75)
+reading(s) = s.font("Fraunces Black").size(158)
+readLines = [reading("Some flowers"), reading("only open"),
+  reading("when the sun")]
+goes = reading("goes")
+down = reading("down")
+theSentence =
+  k = 0..1 on "learns" - 0.4s in 1.4s..0 on "When" in 0.5s
+  seen = 0..1 on "sees" - 0.3s in 0.5s
+  if k > 0
+    for i in 1..3 {
+      readLines[i].at(0, 738 - 148 * i).ink(plum)
+        .fade(smooth(k, 0.25 * (i - 1), 0.25 * i))
+    }
+    goes.leftOf((-62, 146), 0).ink(plum).fade(smooth(k, 0.75, 1))
+    rect(430, 16, 8).at(216, 74).ink(plum).fade(smooth(k, 0.75, 1))
+    if seen > 0 {
+      down.at(216 + 760 * (1 - smooth(seen)), 146).ink(plum)
+        .fade(smooth(k, 0.75, 1))
+    }
+
+-- Four novels, each spine as wide as the book is long: counted in the tokens that
+-- the model reads, they make 524,201, and one step is 524,288. (Counted with the
+-- model's own tokenizer in the editions of Project Gutenberg.)
+novelTokens = [109730, 94170, 252595, 67706]
+spine(n, tall, name, paint, words, wide) =
+  rect(n * 0.00155, tall, 10).at(0, tall / 2).ink(paint)
+  rect(n * 0.00155, 10).at(0, tall - 46).ink(words).fade(0.7)
+  rect(n * 0.00155, 10).at(0, 46).ink(words).fade(0.7)
+  name.font("Fraunces Black").size(wide).leading(1).at(0, tall / 2).ink(words)
+spines = [
+  spine(109730, 620, "The Secret Garden".spin(90°), #93407e, #ffe3c9, 53),
+  spine(94170, 560, "Treasure Island".spin(90°), #3d2c66, #ffb9a0, 54),
+  spine(252595, 660, "Jane\nEyre", #d95a7c, #2c1540, 128),
+  spine(67706, 520, "The Great Gatsby".spin(90°), #2c2356, #f5b7c6, 44)]
+fourNovels =
+  k = 0..1 on "enough" - 0.15s in 1.8s
+  gone = 0..1 on "its weights" - 0.3s in 1.1s
+  for i in 1..4
+    left = sum(novelTokens[j] for j in 1..i - 1) * 0.00155 + 8 * (i - 1)
+    fallen = clamp(4.4k - 1.05 * (i - 1), 0, 1)
+    if fallen > 0 and gone < 1
+      y = if fallen < 0.72 then 1100 * (1 - (fallen / 0.72)²)
+        else 34 * sin(180° * (fallen - 0.72) / 0.28)
+      spines[i].at(left + novelTokens[i] * 0.000775 - 418,
+        -288 + y - 760 * smooth(1.5 * gone - 0.12 * i, 0, 1))
+
+-- In a step, the leaves swing and come to rest in a slightly different place
+nudge(i, k) = (if i mod 2 == 1 then 1 else -1) * 9° * noise((3.7 * i, 2))
+  * smooth(k) + 7° * sin(540° * k + 40° * i) * (1 - k) * smooth(k, 0, 0.1)
+
+-- The camera dives into the lowest leaf, until it is twelve times as large. The
+-- numbers on it are real weights of the released model. How they change in the
+-- step is drawn freely.
+weights = table("weights.csv")
+someWeights = weights.a ++ weights.b ++ weights.c ++ weights.d ++ weights.e
+  ++ weights.f
+leafMiddle = (116, -240)
+diveTo(k) = leafMiddle * (1 - 1 / 12^smooth(k)) / (1 - 1 / 12)
+diveZoom(k) = 12^smooth(k)
+plainLeaf(l, w, d) =
+  bent(p) = p + (0, -d * (p.x / l)²)
+  polygon([bent((l * k, w * halfWidth(k))) for k in 0..1 by 0.02]
+    ++ [bent((l * k, 0)) for k in 1..0 by -0.02]).ink(green)
+  polygon([bent((l * k, -w * halfWidth(k))) for k in 0..1 by 0.02]
+    ++ [bent((l * k, 0)) for k in 1..0 by -0.02]).ink(deep)
+-- most says how much of the leaves their common shape covers: with more than 1,
+-- its edge is smooth and has no teeth.
+inShade(k, felt, most = 0.86) =
+  if k > 0
+    if k > 0.14 {
+      leafMass(430, mix(0.28, most, smooth(k, 0.14, 0.36))).at(0, -290).ink(shade)
+    }
+    plant(smallShade, 430, 1, i => nudge(i, felt)).fade(smooth(k, 0, 0.14))
+-- When the camera has arrived, the leaves around the one with the numbers are
+-- dark, so that it stands out.
+dark = #24585c
+darkLeaf = [leafOf(i, 24, dark, deep) for i in 1..24]
+inTheDark(k, felt) =
+  if k > 0
+    leafMass(430, 0.86).at(0, -290).ink(dark).fade(k)
+    plant(darkLeaf, 430, 1, i => nudge(i, felt)).fade(k)
+numbersOn(k) =
+  moved = 0..1 on "little" in 1.4s
+  if k > 0
+    group.at(0, -260).fade(smooth(k, 0.45, 0.9))
+      group.spin(14°)
+        plainLeaf(240, 24, 34)
+        for r in 0..5 for c in 0..8
+          x = 41 + 20.6 * c + 4 * (r mod 2)
+          y = [17.2, 10.4, 3.7, -3.9, -10.6, -17.4][r + 1]
+          if |y| + 3.4 < 24 * halfWidth(x / 240)
+            i = 1 + (r * 9 + c * 7) mod 96
+            now = someWeights[i] + 0.0016 * noise((i, 3)) * moved
+            "{now as 0.0000}".font("Gabarito Bold").size(5.1).spin(-16° * x / 240)
+              .at(x, y - 34 * (x / 240)²).ink(if r < 3 then plum else #a9dcb0)
+-- The letters are light while there are leaves behind them, and dark in
+-- front of the sky.
+allWeights(inLeaf) =
+  k = smooth(inLeaf, 0.4, 0.7)
+  "681 million".font("Gabarito Black").size(178).at(0, 548)
+    .ink(mix(plum, white, k))
+  "weights".font("Gabarito Black").size(92).at(0, 424).ink(mix(plum, #a9dcb0, k))
+fromAbove(p, k = 0..1 in 0.6s) = p.at(0, 300 * (1 - smooth(k)))
+-- The words that are being said
+subtitles = captions(36, 2).leading(1.26).at(0, -586).ink(white)
+
+-- ---------- the test ----------
+
+-- The bud grows while the model learns. Then the camera is close to the flower,
+-- and it opens a petal for each point.
+growingUp(step) =
+  tall = 430..568 on "how" in 3.2s
+  plant(small, tall)
+  flower(0, "?").scale(0.74).at(0, tall - 262)
+  earth
+  card(60° * clock)
+  display("step", round(step))
+theScore(step, points) =
+  asked = 1..0 on "33" - 0.1s in 0.1s
+  group.seen(flowerEye(318))
+    plant(small, 568)
+    group.at(0, 318)
+      if asked > 0.5 {
+        closeFlower(0, "?")
+      } else { closeFlower(points, "{round(points)}", "of 100") }
+    earth
+    card(60° * clock)
+  display("step", round(step))
+  captionBand
+
+-- The next picture opens like the sun, ring by ring, from the place where the sun
+-- stands, and closes again into it
+fromSun = (250, 530)
+opening(p, k) = openedAt(p, k, fromSun, [#ffd67c, #fbaa7d, #d47a90])
+closing(p, k) = openedAt(p, k, fromSun, [#d47a90, #fbaa7d, #ffd67c])
+captionGround = rect(1100, 210).at(0, ground - 105).ink(soil)
+-- The ground under the captions comes in slowly, so that the contacts of a card
+-- don't vanish at once. Where the circle begins right above it, it has to be
+-- there from the start.
+openedAt(p, k, at, tones) =
+  if k > 0 and k < 1
+    for i in 1..3
+      circle(1500 * smooth(k, 0.08 * (i - 1), 0.76 + 0.08 * (i - 1))).at(at)
+        .ink(tones[i])
+    p.clip(circle(1 + 1500 * smooth(k, 0.24, 1)).at(at))
+    captionGround.fade(if at.y < -200 then 1 else smooth(k, 0, 0.15))
+  if k >= 1 { p }
+-- As a change from one scene to the next
+sunrise(at) = (old, new, k) =>
+  old
+  openedAt(new, k, at, [#ffd67c, #fbaa7d, #d47a90])
+nightfall(at) = (old, new, k) =>
+  old
+  openedAt(new, k, at, [#b56a98, #7e3e76, #3d2c66])
+
+-- A redwood of 55 meters, 44 points to the meter, and a person of 1.7
+-- meters on a platform near its top. The camera climbs along its trunk,
+-- past the smaller trees.
+trunk(tall, w) = polygon([(-w, 0), (-0.72 * w, 0.03 * tall),
+    (-0.5 * w, 0.14 * tall), (-0.1 * w, tall), (0.1 * w, tall),
+    (0.5 * w, 0.14 * tall), (0.72 * w, 0.03 * tall), (w, 0)])
+twig = leaf(190, 26, 46, #2f6f74, #1b4650)
+farTwig = leaf(190, 26, 46, #64a5b0, #5896a6)
+redwood(tall, w, branch, bark, from, n, inner) =
+  reach(k) = 160 * (0.55 + 0.6 * sin(180° * k^0.6)) * (1 - 0.62 * k) * w / 80
+  high(k) = tall * (from + (0.99 - from) * k) - 0.16 * reach(k)
+  tooth(j, s) = (s * reach(j / 40) * (if j mod 2 == 0 then 1.06 else 0.86),
+    high(j / 40) + (if j mod 2 == 0 then -22 else 0) * w / 176)
+  polygon([tooth(j, 1) for j in 0..40] ++ [tooth(j, -1) for j in 40..0 by -1])
+    .ink(inner)
+  trunk(tall, w).ink(bark)
+  for i in n..1 by -1
+    k = (i - 1) / (n - 1)
+    size = (0.55 + 0.6 * sin(180° * k^0.6)) * (1 - 0.62 * k)
+      * (0.85 + 0.3 * chance(i, n)) * w / 80
+    one = branch.scale(size)
+    (if i mod 2 == 1 then one.spin(-8° + 22° * k)
+      else one.flip.spin(8° - 22° * k)).at(0, tall * (from + (0.99 - from) * k))
+luna =
+  redwood(2420, 176, twig, #7a3a52, 0.34, 30, #225862)
+  for i in 1..9
+    x = (-116 + 29 * (i - 1)) * 0.9
+    line((x, 30 + 40 * chance(i, 5)), (0.62 * x, 800 + 120 * chance(i, 6)))
+      .pen(5, 2).ink(#5f2a44)
+farTree = redwood(1350, 74, farTwig, #6f8fa6, 0.3, 20, #5e9dab)
+farTrees =
+  for i in 1..6
+    farTree.scale([1, 0.78, 0.92, 0.84, 1.04, 0.8][i])
+      .at([-500, -345, -190, 170, 345, 500][i], 0)
+person =
+  rect(30, 40, 14).at(0, 37) #ffb9a0
+  rect(11, 24, 3).at(-8, 11) #3d2c66
+  rect(11, 24, 3).at(8, 11) #3d2c66
+  circle(12).at(0, 68) #ffe3c9
+  path([(12, 46), (32, 62), (34, 84)], 8).pen(9) #ffb9a0
+platform =
+  rect(240, 16, 4) #2c1540
+  line((-112, 0), (-10, -84)).pen(11) #2c1540
+  polygon([(16, 8), (116, 8), (66, 84)]) #e0607a
+  polygon([(52, 8), (80, 8), (66, 50)]) #7a2f5c
+  person.at(-56, 8)
+
+-- The passage of the test hangs on the trunk. The answer is marked in it.
+passage(s) = s.font("Fraunces Bold").size(61).leading(1.24)
+lived = passage("Julia Butterfly Hill lived in\nLuna, a 180-foot (55 m)-tall,\n
+  600-year-old California\nRedwood tree for 738 days").at(0, 42)
+theAnswer = lived.part("738 days")
+sheet(k) =
+  rect(880, 520, 10) #ffd9bd
+  if k > 0 {
+    rect((theAnswer.width + 22) * smooth(k), 76, 8)
+      .at(left: theAnswer.left.x - 9, top: theAnswer.center.y + 38).ink(white)
+  }
+  lived.ink(plum)
+  "from the reading test SQuAD v2".font("Gabarito Bold").size(32).at(0, -206)
+    .ink(#8a4a5e)
+-- Before the camera climbs, the sheet rolls up to the nail that it hangs on
+rolledUp(k, gone) =
+  left = 520 * (1 - min(1.25 * gone, 1))
+  if left > 40
+    group.clip(rect(900, left).at(0, 260 - left / 2))
+      sheet(k)
+  wide = 892 * (1 - smooth(gone, 0.8, 1))
+  thick = (20 + 26 * gone) * smooth(gone, 0, 0.08)
+  if gone > 0 and wide > 30 {
+    rect(wide, thick, thick / 2).at(0, 260 - max(left, 22)).ink(#e3a98f)
+  }
+  if gone < 1 { circle(13 * (1 - smooth(gone, 0.8, 1))).at(0, 232) #7a2f5c }
+treeTips =
+  for i in 1..11
+    polygon([(-620 + 103 * i - 90, -330), (-620 + 103 * i, 60 * chance(i, 31)),
+        (-620 + 103 * i + 90, -330)]).ink(soil)
+testPage =
+  marked = 0..1 on "answers" in 0.8s
+  climbed = 0..1 on "how" - 0.2s in 2.9s
+  up = 1250 * climbed
+  sky((-250, 520 - 0.12 * up), 5, 100, 140, waveAt(clock))
+  farTrees.at(0, ground - 0.45 * up)
+  group.at(130, ground - up)
+    luna
+    platform.at(-120, 1797)
+  rolledUp(marked, smooth(climbed, 0, 0.2)).spin(-2°).at(0, 60 - up)
+  rect(1100, 500).at(0, ground - 250 - up).ink(soil)
+  treeTips.at(0, ground - 330 + 0.26 * up)
+  captionGround
+  days738
+days738 =
+  k = 0..1 on "lived" in 0.5s
+  "738".font("Gabarito Black").size(230).at(-270, 330 + 60 * (1 - smooth(k)))
+    .ink(plum).fade(smooth(k))
+  "days".font("Gabarito Black").size(96).at(-270, 168 + 60 * (1 - smooth(k)))
+    .ink(plum).fade(smooth(k))
+
+-- The snail has the shell of the sky. It needs the whole week to cross the leaf.
+snail =
+  slow = sin(200° * clock)
+  polygon([(-78, 0), (-62, 14), (30, 20), (52, 40), (70, 44), (82, 34),
+      (76 + 3 * slow, 4), (70 + 3 * slow, 0)]) #ffe3c9
+  line((62, 40), (64 + 2 * slow, 70)).pen(5) #ffe3c9
+  line((72, 40), (82 + 2 * slow, 66)).pen(5) #ffe3c9
+  circle(5).at(64 + 2 * slow, 72) #ffe3c9
+  circle(5).at(82 + 2 * slow, 68) #ffe3c9
+  for k in 5..1 by -1
+    circle(9 * k).at(-10, 46).ink(duskRings[7 - k])
+
+-- ---------- the learning rate ----------
+
+-- The sun goes down from step 65,000 to step 76,000, and the flower opens. At
+-- first the week on the leaf is still in front of them. It is closer than the
+-- sun, so it leaves the picture faster. fresh: the new petals have the color of
+-- the evening. drawnOut: see evening
+firstSunset(step, view, fresh, drawnOut) =
+  gone = 0..1 on "Something" in 1.9s
+  named = 0..1 on "learning" in 0.5s..0 on "And" - 0.3s in 0.5s
+  far = 1..0 on "It sets" - 0.2s in 1.5s
+  band = 1..0 on "far" + 0.6s in 0.5s..1 on "And" - 0.5s in 0.3s
+  sky(sunAt(step).seen(view.sky), lightAt(step), 100 * view.sky.zoom,
+    140 * view.sky.zoom, waveAt(clock))
+  sunName(sunAt(step).seen(view.sky), named, 46 * view.sky.zoom)
+  group.seen(view.sky)
+    heightOf(step)
+  group.seen(view.plant)
+    plantAt(step)
+    closeFlower(mix(round(score(step)), openedTo(step), fresh),
+      "{round(score(step))}", "", 33, fresh * smooth(step, 69500, 72500), 1 - far,
+      1 - fresh).at(0, 318)
+    earth
+    card(60° * clock)
+  if gone < 1 { weekOnLeaf(1).at(-46 * smooth(gone), 0).seen(view.sky) }
+  if drawnOut > 0 { evening(drawnOut, 0, no, 0, 0) }
+  display("step", round(step), smooth(gone, 0.6, 1) - smooth(drawnOut, 0, 0.3))
+    .seen(view.display)
+  captionBand.fade(band)
+
+-- In each step, every leaf swings as far as the learning rate says. While the
+-- camera moves, the leaves blur.
+plantAt(step) =
+  k = 0..1 on "sets" in 0.8s
+  rush = 1..0 on "far" + 0.2s in 0.5s..1 on "And" - 0.3s in 0.3s..0
+    on "from" in 0.5s
+  swing = i => 15° * k * rate(step) * swaying(i, clock)
+  if rush < 1 { plant(small, 560, 1, swing) }
+  rushing(smallShade, 560, rush, swing)
+
+-- The height of the sun is the learning rate
+heightOf(step) =
+  k = 0..1 on "far" in 1.2s
+  at = sunAt(step)
+  foot = at.y - 106
+  if foot > ground + 60 {
+    line((at.x, ground), (at.x, mix(ground, foot, smooth(k, 0, 0.7)))).pen(9)
+      .dashed(1, 20, round: yes).ink(white)
+  }
+  sunName(at, smooth(k, 0.3, 0.9) * smooth(at.y - ground, 190, 330))
+-- ---------- the valley ----------
+
+low(x) = -330 + 0.0019 * x²
+-- The flower leaves its plant and jumps through this valley. It lands at 0, 0.95,
+-- 1.75 and 2.4 seconds and then every 0.65 seconds, until the narrator speaks of
+-- shorter steps. After that landing, which is number last, the learning rate goes
+-- down, and each jump is as long as the sun is high.
+shorter = [0, 0.63, 1.2, 1.7, 2.12, 2.47, 2.76, 3, 3.2, 3.36, 3.48]
+steady(j) = if j < 3 then [0, 0.95, 1.75][j + 1] else 2.4 + 0.65 * (j - 3)
+landsAt(j, last) = if j <= last then steady(j)
+  else steady(last) + shorter[min(j - last + 1, |shorter|)]
+rateAfter(s, last) = (1 + cos(180° * clamp((s - steady(last)) / 3.4, 0, 1))) / 2
+hopAfter(s, last) =
+  j = if s < 2.4 then (if s < 0.95 then 0 else if s < 1.75 then 1 else 2)
+    else if s < steady(last) then 3 + floor((s - 2.4) / 0.65)
+    else last + clamp(sum(if t <= s - steady(last) then 1 else 0
+      for t in shorter), 1, |shorter| - 1) - 1
+  j + clamp((s - landsAt(j, last)) / (landsAt(j + 1, last) - landsAt(j, last)), 0,
+    1)
+landing(j, last) = if j == 0 then -452 else if j == 1 then -248
+  else (if j mod 2 == 0 then 1 else -1) * 248 * rateAfter(landsAt(j, last), last)
+onSlope(x) = (x, low(x) + 58)
+flying(a, b, k) = mix(a, b, k) + (0, 4 * k * (1 - k) * (0.44 * |b.x - a.x|))
+arc(j, last) =
+  a = onSlope(landing(j, last))
+  b = onSlope(landing(j + 1, last))
+  curve([flying(a, b, i / 10) for i in 0..10]).pen(6).ink(#ffe9d2)
+-- The score where it lands: 33 where the long jumps end, and 53 at
+-- the lowest place
+scoreAt(x) = clamp(53 - 20 * (low(x) + 330) / 117, 0, 53)
+valleyAt(s, last, named = 1) =
+  r = rateAfter(s, last)
+  sun = (0, -420 + 790 * r)
+  sky(sun, 0.15 + 2.15 * r, 105, 140, 0.1 * clock)
+  sunName(sun, named * smooth(r, 0.62, 0.86), 48)
+  for b in 0..5
+    polygon([(x, low(x) - 30 * b) for x in -560..560 by 20]
+      ++ [(560, -800), (-560, -800)]).ink(mix(#4a3070, soil, b / 5))
+  for i in 0..floor(hopAfter(s, last)) - 1
+    if i < 3 or i >= last { arc(i, last).fade(0.75) }
+  captionGround
+-- open goes from 0 to 1 while the valley opens, and from 1 to 2 while it closes
+-- around the flower, which is then back on its stem
+hillside(open) =
+  s = 0.. on "long"
+  since = 0.. on "When" + 0.2s
+  last = if since > 0 then max(4, ceil((s - since - 2.4) / 0.65) + 3) else 1000
+  hop = hopAfter(s, last)
+  a = onSlope(landing(floor(hop), last))
+  b = onSlope(landing(floor(hop) + 1, last))
+  away = if open < 1 then smooth(open, 0.1, 1) else 1 - smooth(open, 1, 2)
+  at = mix(rowSpot(7), flying(a, b, hop mod 1), away) + (0, 90 * sin(180° * away))
+  if open > 0 and open < 1 {
+    openedAt(valleyAt(s, last, smooth(open, 0.8, 1)), open, (0, 370),
+      [#ffd67c, #fbaa7d, #d47a90])
+  }
+  if open == 1 { valleyAt(s, last) }
+  if open > 1 and open < 2
+    valleyAt(s, last).clip(circle(1 + 1300 * (1 - smooth(open, 1, 1.9))).at(at))
+    captionGround
+  if open > 0 and open < 2
+    points = mix(53, mix(scoreAt(a.x), scoreAt(b.x), hop mod 1), away)
+    flower(points, "{round(points)}").scale(mix(0.43, 0.62, away)).at(at)
+lowerIsBetter =
+  arrow((-395, -120), (-395, -250)).pen(10).ink(white)
+  "better guesses".font("Gabarito Black").size(46).at(-330, -296).ink(white)
+
+-- ---------- growing ----------
+
+-- In the bigger plant, every second leaf between the 5th and the 36th is new.
+-- Each is a copy of the one below it, which grows on the other side.
+isNew(i) = i >= 6 and i <= 36 and i mod 2 == 0
+large = [leafOf(i, 40) for i in 1..40]
+largeShade = [leafOf(i, 40, shadeLight, shadeDeep) for i in 1..40]
+leafEdge(i, m) =
+  k = up(i, m)
+  l = 300 * (1 - 0.55 * k^1.2) * (0.8 + 0.2 * sin(180° * k^0.7))
+  w = 24 * (1 - 0.25 * k)
+  d = 34 * (1 - 0.6 * k)
+  one = polygon([(l * k, w * halfWidth(k) - d * k²) for k in 0..1 by 0.05]
+    ++ [(l * k, -w * halfWidth(k) - d * k²) for k in 1..0 by -0.05])
+  if i mod 2 == 1 then one.spin(mix(14°, 44°, k))
+    else one.flip.spin(-mix(14°, 44°, k))
+-- A layer that adds nothing yet is dark
+empty = #1f1638
+emptyLarge = [leafEdge(i, 40).ink(empty) for i in 1..40]
+-- filled goes from 0 to 1 while the new leaves turn green, from the
+-- bottom to the top
+bigPlant(tall, filled, swing = (i => 0°)) =
+  group.at(0, -290)
+    line((0, -12), (0, tall)).pen(18, 10).ink(deep)
+    for i in 40..1 by -1
+      at = (0, 30 + (tall - 110) * up(i, 40))
+      if isNew(i)
+        full = smooth(1.5 * filled - 0.5 * up(i, 40), 0, 1)
+        if full < 1 { emptyLarge[i].spin(swing(i)).at(at) }
+        if full > 0 { large[i].spin(swing(i)).scale(full).at(at) }
+      else
+        large[i].spin(swing(i)).at(at)
+
+-- How far leaf i is swung to one side, from -1 to 1
+swaying(i, t) = noise((1.7 * t, 9 * i))
+
+-- Inside the stem. Each stripe is what one layer has added, and the next layer
+-- gets all of them from below.
+stripes = [#ffb9a0, #e5697a, #b56a98, #f7e3d0]
+layerY = [-330, -70, 190, 450]
+bigLeaf = leaf(430, 74, 60)
+bigEdge = polygon([(430 * k, 74 * halfWidth(k) - 60 * k²) for k in 0..1 by 0.05]
+  ++ [(430 * k, -74 * halfWidth(k) - 60 * k²) for k in 1..0 by -0.05]).ink(empty)
+stripe(x, y, side) = path([(side * 470, y + 98), (side * 200, y + 52), (x, y),
+    (x, 720)], 70).pen(15)
+-- Light runs up along a stripe
+running(p, c, t, lit = 1) =
+  p.ink(c)
+  p.pen(5).dashed(34, 150, 230 * t, round: yes).ink(mix(c, white, 0.75)).fade(lit)
+-- The new layers are copies of their neighbors. emptied goes from 0 to 1 while
+-- what they add is set to zero.
+insideTheStem =
+  added = 0..1 on "takes" in 4s
+  copied = 0..1 on "16" in 2s
+  emptied = 0..1 on "add was" in 1.2s
+  t = clock
+  rect(1080, 1350).ink(#45307a)
+  for k in 7..1 by -1
+    circle(150 * k).at(0, 60).ink(mix(#8d5c97, #45307a, k / 7))
+  for j in 4..1 by -1
+    bigLeaf.spin(16°).at(120, layerY[j])
+    mine = smooth(1.45 * copied - 0.15 * (j - 1), 0, 1)
+    none = smooth(1.45 * emptied - 0.15 * (j - 1), 0, 1)
+    side = mix(1, -1, mine)
+    if mine > 0 and |side| > 0.02
+      group.at(mix(120, -120, mine), layerY[j] + 128 * mine)
+        if none < 1 { bigLeaf.spin(16°).scale(side, 1).fade(1 - none) }
+        if none > 0 { bigEdge.spin(16°).scale(side, 1).fade(none) }
+  rect(292, 1350).ink(deep)
+  for side in [-1, 1]
+    rect(9, 1350).at(side * 142, 0).ink(#2f6a6c)
+  for i in 1..5
+    running(line((-50 + 20 * (i - 1), -700), (-50 + 20 * (i - 1), 720)).pen(15),
+      stripes[1 + (i mod 4)], t + 0.37 * i)
+  for j in 1..4
+    u = 4.4 * added - (j - 1)
+    seen = smooth(u, 0, 1)
+    if seen > 0 and seen < 1 {
+      stripe(50 + 20 * j, layerY[j], 1).ink(stripes[1 + ((j + 1) mod 4)])
+        .draw(seen)
+    }
+    if seen >= 1 {
+      running(stripe(50 + 20 * j, layerY[j], 1), stripes[1 + ((j + 1) mod 4)],
+        t + 0.21 * j, smooth(u, 1, 1.4))
+    }
+    none = smooth(1.45 * emptied - 0.15 * (j - 1), 0.5, 1)
+    if none > 0 {
+      "+0".font("Gabarito Black").size(88).at(-318, layerY[j] + 164).ink(white)
+        .fade(none)
+    }
+  captionGround
+
+-- The second day: the learning rate starts at 0, climbs to half of what it was on
+-- the first day, stays there, and goes down to 0 in a straight line. The score
+-- was measured before, at the end of the flat part, and at the end.
+secondDay(step) = (step - 76000) / 12900
+secondRate(d) = 0.5 * between([0, 0.18, 0.62, 1], [0, 1, 1, 0], d)
+secondScore(d) = between([0, 0.3, 0.62, 1], [52.5, 45, 45, 61.2], d)
+secondSun(d) = (between([0, 0.18, 0.5, 0.68, 1], [-440, -400, -372, 352, 455], d),
+  ground + (noon - ground) * secondRate(d))
+secondSky(step) =
+  d = secondDay(step)
+  sky(secondSun(d), between([0, 0.1, 0.35, 0.5], [1, 2, 2.6, 2.9], secondRate(d)),
+    100, 140, waveAt(200) + 1.2 * d)
+secondName(d) = sunName(secondSun(d),
+  smooth(secondSun(d).y - ground, 190, 330) * smooth(|secondSun(d).x|, 320, 360))
+bigHeight = 640
+biggerPlant(step, view) =
+  d = secondDay(step)
+  close = 0..1 on "For" - 0.2s in 0.5s
+  rush = 0..1 on "For" - 0.2s in 0.3s..0 on "went" in 0.5s
+  more = 0..1 on "trust" - 0.3s in 0.8s..0 on "When" in 0.7s
+  swing = i => 15° * secondRate(d) * swaying(i, clock)
+  group.seen(view)
+    if rush < 1 { bigPlant(bigHeight, 0..1 on "layers learned" in 2.4s, swing) }
+    rushing(largeShade, bigHeight, rush, swing)
+    closeFlower(secondScore(d), "{round(secondScore(d))}", "",
+      if d > 0.5 then 45 else 100, smooth(d, 0.7, 0.85), 1, 1 - close).at(0, 390)
+    hiddenPetals(more, 23, 8, #ffe8b0, #fff6e0).at(0, 390)
+    if view.zoom < 2.25 { mathFlower; readingTag(390, view.zoom) }
+    earth
+    card(60° * clock)
+  secondName(d)
+  display("step", round(step)).at(-view.to.x * view.zoom, 0)
+  captionBand.fade(smooth(close, 0, 0.1))
+-- The small model and the bigger one. near goes from 0 to 1 while the camera goes
+-- to the bigger one.
+fromStem(p, k) = openedAt(p, k, (0, 60), [#8d5c97, #55316e, #2a2158])
+closer(p, x, z) = p.seen(to: (0, ground * (1 - 1 / z)), zoom: z).at(x, 0)
+smallTwin =
+  plant(small, 560)
+  flower(0, "down").scale(1.7).at(0, 352)
+  card(60° * clock)
+  "24 layers".font("Gabarito Black").size(64).at(0, -400).ink(white)
+bigTwin(near) =
+  bigPlant(mix(bigHeight + 160, bigHeight, near), 0)
+  known = smooth(near, 0.35, 1)
+  flower(52.5 * known, if known < 0.5 then "down" else "53", known)
+    .scale(mix(1.7, 1, smooth(near, 0, 0.7))).at(0, mix(512, 390, near))
+  beside = smooth(near, 0.45, 1)
+  if beside > 0
+    sideBranch(mathX, beside)
+    sideFlower(mathX, round(mathBefore), "27", "math", beside)
+    readingTag(390, 1).fade(smooth(near, 0.6, 1))
+  card(60° * clock)
+  if near < 0.5 {
+    "40 layers".font("Gabarito Black").size(64).at(0, -400).ink(white)
+      .fade(1 - smooth(near, 0.2, 0.5))
+  } else { counter("step", 76000).fade(smooth(near, 0.5, 0.8)) }
+twins =
+  equal = 0..1 on "same" in 0.5s
+  near = 0..1 on "Then" in 1s
+  n = smooth(near)
+  z = 0.62^(1 - n)
+  secondSky(76000)
+  if n < 1 { closer(smallTwin, -270 - 900 * n, z) }
+  closer(bigTwin(n), mix(270, 140, n), z)
+  earth
+  if n > 0.4 { closer(contactTips, mix(270, 140, n), z).fade(smooth(n, 0.4, 1)) }
+  if near < 0.5 {
+    "=".font("Gabarito Black").size(150).at(0, 40).ink(white)
+      .scale(smooth(equal) * (1 - smooth(near, 0, 0.3)), around: (0, 40))
+  }
+
+-- Leaf i of the small model becomes leaf placeOf(i) of the bigger one. Some of
+-- them have to turn to the other side for that.
+placeOf(i) = if i <= 5 then i else if i <= 20 then 2i - 5 else i + 16
+leafAt(u, a = green, b = deep) =
+  leaf(300 * (1 - 0.55 * u^1.2) * (0.8 + 0.2 * sin(180° * u^0.7)),
+    24 * (1 - 0.25 * u), 34 * (1 - 0.6 * u), a, b).spin(mix(14°, 44°, u))
+stretched(k, dark = 0) =
+  group.at(0, -290)
+    line((0, -12), (0, mix(560, bigHeight, k))).pen(mix(16, 18, k), mix(9, 10, k))
+      .ink(deep)
+    for i in 24..1 by -1
+      u = mix(up(i, 24), up(placeOf(i), 40), k)
+      turned = mix(if i mod 2 == 1 then 1 else -1, if placeOf(i) mod 2 == 1 then 1
+        else -1, k)
+      y = 30 + (mix(560, bigHeight, k) - 110) * u
+      if |turned| > 0.02 {
+        leafAt(u, mix(green, shade, dark), deep).scale(turned, 1).at(0, y)
+      }
+bright = [leafOf(i, 24, #d9f2d2, #5fae93) for i in 1..24]
+-- The leaves are counted. A bigger plant would have to grow from the ground
+-- up: it stands behind this one as a shadow (ghost). Instead, this one makes
+-- room for new leaves (wider), and the camera goes into its stem, until the
+-- stem is as wide as in the picture of its inside (into). shrunk goes from 0
+-- to 1 while the shadow becomes as large as the plant, and its leaves are the
+-- empty places for new ones.
+shadow(k, shrunk) =
+  s = smooth(shrunk)
+  tall = mix(470, bigHeight - 110, s)
+  group.at(0, mix(-290, -301, s))
+    .scale(mix(1.72, 0.94, s), around: (0, mix(-290, -301, s)))
+    line((0, -20), (0, (tall + 90) * smooth(k, 0, 0.9)))
+      .pen(mix(46, 18, s) * smooth(k, 0, 0.12),
+        mix(mix(10, 34, smooth(k, 0.72, 0.95)), 10, s) * smooth(k, 0, 0.12))
+      .ink(empty)
+    for i in 40..1 by -1
+      open = smooth(1.2 * k - up(i, 40), 0, 0.2)
+      if open > 0 { emptyLarge[i].scale(open).at(0, 30 + tall * up(i, 40)) }
+    if k > 0.8 {
+      circle(mix(96, 40, s) * smooth(k, 0.8, 1)).at(0, tall + 105).ink(empty)
+    }
+countUp = 0..1 on "24" in 0.9s
+smallerPlant =
+  contactsIn = 0..1 on "But" + 0.8s in 0.4s
+  counted = countUp
+  ghost = 0..1 on "bigger" in 2.2s
+  wider = 0..1 on "made" in 1.4s
+  into = 0..1 on "A layer" - 0.7s in 1.2s
+  lights = 1..0 on "24" + 1.9s in 0.5s
+  z = 0.94^(1 - smooth(into, 0, 0.4)) * 18^smooth(into)
+  aside = 150 * (1 - smooth(into, 0, 0.5))
+  daylight(76000)
+  eye = (to: (-aside / z, if into > 0 then mix(ground * (1 - 1 / 0.94), -60,
+        smooth(into, 0, 0.4)) else ground * (1 - 1 / z)), zoom: z)
+  if ghost > 0 and wider < 1 { shadow(ghost, wider).at(aside, 0) }
+  group.seen(eye)
+    if wider == 1
+      for i in 36..6 by -2
+        if into < 0.66 {
+          emptyLarge[i].at(0, -260 + (bigHeight - 110) * up(i, 40))
+            .fade(1 - smooth(into, 0.32, 0.66))
+        }
+    if wider == 0 {
+      plant(small, 560)
+    } else { stretched(wider, smooth(into, 0, 0.15)) }
+    if counted > 0 and lights > 0
+      for i in 1..24
+        lit = smooth(25 * counted, i - 1, i)
+          * (1 - smooth(25 * counted, i + 1, i + 5))
+        if lit > 0 {
+          bright[i].at(0, -290 + 30 + 450 * up(i, 24)).fade(lit * lights)
+        }
+    flower(53, "53", 1).at(0, mix(318, 390, wider))
+    earth
+    card(60° * clock)
+    if into < 0.6 { mathFlower; readingTag(mix(318, 390, wider), 1 + 2 * into) }
+    counter("step", 76000)
+  captionGround.fade(max(1 - contactsIn, smooth(into, 0, 0.12)))
+layerCount =
+  "{max(2, round(24 * countUp))}".hold(0.25s).font("Gabarito Black").size(330)
+    .at(-322, 452).ink(white)
+  "layers".font("Gabarito Black").size(106).at(-322, 246).ink(white)
+
+-- ---------- three plants ----------
+
+-- The ten tests of the paper's Table 1, in percent: this model, Pythia-1B and
+-- OLMo-1B after about as much text (46 billion tokens), and the finished
+-- Pythia-1B (300 billion). A lead of less than half a point isn't counted.
+tests = table("
+  name           ours  pythia  olmo  finished
+  HellaSwag      42.3  38.5    38.8  47.1
+  ARC-Easy       55.7  45.1    42.8  49.1
+  ARC-Challenge  28.4  25.9    24.8  26.9
+  WinoGrande     56.4  51.7    52.3  53.3
+  LAMBADA        52.4  45.9    33.8  55.9
+  HumanEval      13.4  1.2     0.6   4.3
+  MBPP           14.2  1.2     0.0   1.4
+  SQuAD          61.2  7.6     6.7   18.8
+  PIQA           67.9  66.6    68.0  69.8
+  GSM8K          1.5   1.2     0.3   1.6")
+violet = #a79bff
+behind3(row) = row.finished > row.ours + 0.5
+
+-- A flower with two fans: the white petals are this model's points, the violet
+-- ones are those of another
+fanOf(points, long, w, notch, paint) =
+  n = floor(points)
+  o = points - n
+  if n > 0 {
+    petals(-floor(n / 2), floor((n - 1) / 2), 3.6°, 60, long, w, notch).ink(paint)
+  }
+  if o > 0 {
+    line(polar(60, petal(n)), polar(mix(80, long(side(n)), o), petal(n)))
+      .pen(w, 2 * w).ink(paint)
+  }
+-- pale: one that doesn't count at the moment is darker
+duel(mine, other, theirs, k, pale) =
+  shade(c) = if pale then mix(c, #2a2158, 0.62) else c
+  fanOf(round(mine) * k, tip, 5.5, 152, shade(white))
+  fanOf(round(other) * k, s => 136, 4.2, 133, shade(violet))
+  circle(68).ink(if theirs then shade(violet) else plum)
+  score = if theirs then other else mine
+  (if score < 2 then "{score}" else "{round(score)}").font("Gabarito Black")
+    .size(80).at(0, -2).ink(if theirs then plum else shade(white))
+
+-- Ten flowers, one for each test, with the points of the finished Pythia-1B.
+-- Those in which it is ahead are bright.
+flowerAt(i) = (if i <= 5 then -440 + 196 * (i - 1) else -344 + 196 * (i - 6),
+  (if i <= 5 then 408 else -84) + [0, 46, -30, 40, 6][1 + ((i - 1) mod 5)])
+threeOfTen =
+  sky((0, -640), 0)
+  for i in 1..10
+    at = flowerAt(i)
+    line((at.x, at.y - 33), (at.x + 16 * sin(70° * i), ground)).pen(15).ink(deep)
+    for j in 1..(if i <= 5 then 2 else 3)
+      y = at.y - 158 - 62 * j
+      if y > ground + 24 {
+        (if (i + j) mod 2 == 0 then tiny else tiny.flip)
+          .at(at.x + 16 * sin(70° * i) * (at.y - y) / (at.y - ground), y)
+      }
+  for i in 1..10
+    row = tests[i]
+    at = flowerAt(i)
+    bold = behind3(row)
+    duel(row.ours, row.finished, bold, 1, not bold).scale(0.5).at(at)
+    name = row.name.font("Gabarito Black").size(31)
+    rect(name.width + 24, 46, 10).at(at.x, at.y - 122).ink(plum)
+    name.at(at.x, at.y - 122).ink(white).fade(if bold then 1 else 0.6)
+  group.at(-250, 628)
+    circle(15).at(-116, 0).ink(white)
+    "one card".font("Gabarito Black").size(36).at(-16, 0).ink(white)
+  group.at(150, 628)
+    circle(15).at(-196, 0).ink(violet)
+    "Pythia-1B, finished".font("Gabarito Black").size(36).ink(violet)
+  earth
+tiny = leaf(136, 26, 20, #3b7a68, deep).spin(24°)
+
+-- Three skies side by side. Under each stands one plant, and the height of its
+-- sun is its learning rate at that time.
+pot(name) =
+  polygon([(-118, 0), (-142, 92), (142, 92), (118, 0)]).ink(#2f2350)
+  rect(312, 30, 8).at(0, 100).ink(#41336a)
+  if name != "" {
+    name.font("Gabarito Black").size(44).atMost(226).at(0, 42).ink(white)
+  }
+middle = [leafOf(i, 16, lilac, grape) for i in 1..16]
+stripAt(k) = -361 + 361 * (k - 1)
+strip(k) = rect(355, 1400).at(stripAt(k), 0)
+-- The leaves swing as far as the learning rate says, as they did on the first day
+others(k, name, points, known, rate, light) =
+  x = stripAt(k)
+  group.clip(strip(k))
+    sky((x, -500 + 1060 * rate), light, 80, 120, 0.1 * clock)
+    plant(middle, 500, 1, i => 15° * rate * swaying(i + 40 * k, clock))
+      .scale(0.72).at(x, -160)
+    flower(points, if known then "{round(points)}" else "?").scale(0.72).at(x, 54)
+    pot(name).at(x, ground)
+threeSkies =
+  k = 0..1 on "Two" in 1.6s
+  points = 0..1 on "8 and" - 0.6s in 0.9s
+  down = 0..1 on "finished" in 3s
+  rect(1080, 1400).ink(soil)
+  if k > 0
+    others(2, "Pythia-1B", mix(8, 19, down) * points, points > 0, 1 - down,
+      5 * (1 - down) + 0.4 * down)
+    others(3, "OLMo-1B", 7 * points, points > 0, 1, 5)
+  m = smooth(k)
+  x = stripAt(1) * m
+  rect(mix(1100, 355, m), 1400).at(x + 6, 0).ink(soil)
+  group.clip(rect(mix(1100, 355, m), 1400).at(x, 0))
+    sky((mix(455, stripAt(1), m), mix(-478, -640, m)), 1 - m, 100, 140,
+      waveAt(200) + 1.2)
+    bigPlant(mix(bigHeight, 795, m), 1).scale(mix(1, 0.72, m))
+      .at(x, mix(0, -193, m))
+    flower(61, "61", 1 - m).scale(mix(1, 0.72, m)).at(x, mix(390, 200, m))
+    tag("reading").scale(mix(1, 0.8, m)).at(x, mix(194, 59, m))
+      .fade(1 - smooth(m, 0, 0.7))
+    if m < 1 { rect(1100, 200).at(x, ground - 100).ink(soil) }
+    card(60° * clock).scale(mix(1, 0.4, m)).at(x, mix(0, -287, m))
+    rect(200, 62, 12).at(x, mix(-400, -447, m)).ink(#150e28).fade(m)
+    "one card".font("Gabarito Black").size(mix(68, 42, m))
+      .at(x, mix(-400, -447, m)).ink(white)
+  earth
+highSuns =
+  k = 0..1 on "learning" in 0.6s..0 on "When" in 0.4s
+  for i in 2..3 { sunName((stripAt(i), 560), smooth(k), 37) }
+amount(s, at, paint) =
+  s.font("Gabarito Black").size(64).at(at).ink(paint)
+  "billion tokens".font("Gabarito Black").size(38).at(at - (0, 54)).ink(paint)
+sameText =
+  amount("46", (stripAt(1), 590), white)
+  for i in 2..3 { amount("46", (stripAt(i), 400), plum) }
+finishedText = amount("300", (stripAt(2), 590), white)
+-- The ten flowers open like the night, from the flower whose results they are
+nightTones = [#7e3e76, #55316e, #2a2158]
+fromOurs(p, k) = openedAt(p, k, (-361, 200), nightTones)
+fromTheirs(p, k) = openedAt(p, k, (0, 66), nightTones)
+
+-- ---------- practice ----------
+
+-- Eight tries at one task grow out of the card like the ribs of a fan. What
+-- worked gets more likely: it grows on, and the others go back.
+worked = [no, yes, no, no, yes, no, yes, no]
+shootLeaf = leaf(128, 21, 18)
+shoot(l, a, w) =
+  along(u) = polar(l * u, a) + (0, -0.16 * l * u² * |cos(a)|)
+  curve([along(u) for u in 0..1 by 0.125]).pen(w, 0.6 * w).ink(deep)
+  for i in 1..6
+    u = 0.22 + 0.11 * i
+    (if i mod 2 == 1 then shootLeaf.spin(a - 38°) else shootLeaf.flip
+      .spin(a + 38° - 180°)).scale(l / 700 * (1.15 - 0.5 * u)).at(along(u))
+shootEnd(l, a) = polar(l, a) + (0, -0.16 * l * |cos(a)|)
+eightTries =
+  k = 0..1 on "practiced" in 2s
+  checked = 0..1 on "checked" in 1.4s
+  likely = 0..1 on "worked" in 1.8s
+  gone = 0..1 on "The first" - 0.4s in 0.6s
+  hidden = 1..0 on "practiced" + 0.6s in 0.4s
+  sky((-430, 520), 3.4, 90, 150, 0.1 * clock)
+  for i in 1..8
+    good = worked[i]
+    a = 90° + 18.5° * (4.5 - i) + 1.5° * noise((0.6 * clock, i))
+    l = min(700 + 40 * (i mod 2), 410 / |cos(a)|) * smooth(1.5k - 0.06 * i, 0, 1)
+      * mix(1, if good then 1.14 else 0.45, smooth(likely)) * (1 - smooth(gone))
+    if l > 6
+      end = shootEnd(l, a)
+      c = smooth(1.5 * checked - 0.06 * i, 0, 0.3)
+      group.at(0, -290)
+        shoot(l, a, mix(13, if good then 24 else 8, likely))
+        circle(24).at(end).ink(green)
+        if c > 0
+          group.at(end).scale(c * mix(1, if good then 1.25 else 0.7, likely),
+            around: end)
+            circle(50).ink(if good then white else plum)
+            if good {
+              path([(-22, 0), (-6, -17), (23, 19)], 1).pen(12).ink(plum)
+            } else {
+              line((-16, -16), (16, 16)).pen(12).ink(#f2757a)
+              line((-16, 16), (16, -16)).pen(12).ink(#f2757a)
+            }
+  earth
+  card(60° * clock)
+  group.fade(1 - smooth(gone, 0.1, 0.6))
+    "task:".font("Gabarito Bold").size(30).at(0, -357).ink(#a396ca)
+    "fix a failing\nscript".font("Gabarito Black").size(42).leading(0.98)
+      .align(0.5).at(0, -415).ink(white)
+  captionBand.fade(max(smooth(gone, 0, 0.9), hidden))
+  counter("step", 0).fade(smooth(gone, 0.5, 1))
+
+-- Three runs, each a plant on a card of its own, and the camera goes from one to
+-- the next. In the first one, the plant is as high as the run is long, except
+-- that it's 20 steps high at the start, for its first score. How it falls apart
+-- is drawn freely. How many of the file tasks were solved, in percent: in the
+-- first run at the start and after 100 steps, and in the two others at the start
+-- and after 50 steps
+firstSolved = [81.6, 91.8]
+secondSolved = [81.0, 87.7]
+thirdSolved = [81.0, 88.9]
+-- The other test, calling tools (BFCL, in percent): before the practice,
+-- after 50 steps of the second run, where it was 11.6 percent lower, and
+-- after the third run
+toolsX = 350
+toolsBefore = 70.5
+secondTools = toolsBefore * (1 - 0.116)
+thirdTools = 71.1
+runX = [0, 1250, 2500]
+runY(s) = -290 + 9 * s
+runAt(i, s) = (runX[i] + 12 * sin(2.4° * s), runY(s))
+runLeaf = leaf(290, 50, 40)
+vine(i, to) =
+  if to > 1
+    n = max(round(to / 6), 1)
+    curve([runAt(i, to * j / n) for j in 0..n]).pen(24, 17).ink(deep)
+    for l in 1..11
+      at = 16 * l - 6
+      if at < to - 4 {
+        (if l mod 2 == 1 then runLeaf.spin(24°) else runLeaf.flip.spin(-24°))
+          .scale(smooth(to, at, at + 14) * mix(1, 0.72, l / 11)).at(runAt(i, at))
+      }
+
+-- From step 180 on, the first one goes in all directions at once and writes
+-- nonsense. Shoot j ends at goal j, on detours.
+breaksAt = 180
+apart = runAt(1, breaksAt)
+nonsense = ["the the", "&%#", "zzq", "((((", "0x0x"]
+goals = [(-352, 330), (330, 392), (-330, -30), (356, 20), (20, 196)]
+shootAt(j, v) =
+  turn = [1.6, -1.4, -1.3, 1.5, 2.1][j]
+  r = [300, 290, 260, 280, 330][j] * sin(180° * v^0.8)
+  goals[j] * v + (r * cos(70° * j + 360° * turn * v),
+      0.9 * r * sin(70° * j + 360° * turn * v))
+    - (r * cos(70° * j), 0.9 * r * sin(70° * j)) * (1 - v)²
+tangle(k) =
+  for j in 1..5
+    path([apart + shootAt(j, k * u) for u in 0..1 by 0.02], 24).pen(18, 12)
+      .ink(if j mod 2 == 0 then green else deep)
+  for j in 1..5
+    k2 = smooth(k, 0.36 + 0.06 * j, 0.54 + 0.06 * j)
+    if k2 > 0
+      group.at(apart + shootAt(j, k))
+        .scale(k2 * 1.25, around: apart + shootAt(j, k))
+        circle(80).ink(green)
+        circle(68).ink(plum)
+        nonsense[j].font("Gabarito Black").size(48).atMost(118).at(0, 1)
+          .ink(white)
+-- Its petals come off, and its center falls down. Every fourth petal flies away
+-- and falls, and the others fade, because a hundred of them would flicker. s
+-- counts the seconds from then on.
+fallingPetals(s) =
+  for i in -45..46
+    a = 90° + 3.6° * i
+    f = s - 0.12 * chance(i + 46, 41)
+    if i mod 4 != 0 and s > 0 and s < 0.3 {
+      rect(136, 15, 7).spin(a).at(apart + (0, 60) + polar(128, a))
+        .ink(if |i| > 41 then #ffc97e else white).fade(1 - smooth(s, 0, 0.3))
+    }
+    if i mod 4 == 0 and f > 0 and f < 1.6
+      far = 128 + 560 * f * (0.5 + 0.8 * chance(i + 46, 42))
+      rect(136, 15, 7).spin(a + 260° * (chance(i + 46, 43) - 0.5) * f)
+        .at(apart + (0, 60) + polar(far, a) - (0, 760 * f²))
+        .ink(if |i| > 41 then #ffc97e else white)
+  if s > 0 and s < 1 {
+    flower(0, "{round(firstSolved[2])}").spin(-70° * s)
+      .at(apart + (0, 60 - 760 * s²))
+  }
+
+-- Somebody asks the model a question, and it answers. The one about Paris is an
+-- example of ours for what the paper describes: the model "often declined to call
+-- a tool, claiming a required argument was missing when the prompt supplied it".
+says(words, w, h, paint, letters, tail) =
+  polygon(tail).ink(paint)
+  rect(w, h, 36).ink(paint)
+  words.font("Gabarito Black").size(56).leading(1.04).align(0.5).ink(letters)
+question = says("What’s the weather\nin Paris?", 560, 178, white, plum,
+  [(150, -60), (236, -60), (246, -136)])
+wrongAnswer = says("Which city?", 350, 116, green, white,
+  [(-120, -40), (-120, 34), (-226, -52)])
+rightAnswer = says("weather(Paris)", 408, 116, green, white,
+  [(-130, -40), (-130, 34), (-240, -52)])
+popping(p, k, from) = if k > 0 {
+  p.scale(smooth(k) + 0.14 * sin(180° * smooth(k)), around: from)
+}
+tick =
+  circle(40).ink(white)
+  path([(-18, 0), (-5, -14), (19, 16)], 1).pen(10).ink(plum)
+notUsed =
+  rect(470, 128, 20).ink(#d83a5a)
+  rect(446, 104, 12).ink(#d83a5a)
+  outline(rect(440, 98, 12), 5).ink(white)
+  "not used".font("Gabarito Black").size(78).at(0, 3).ink(white)
+
+-- The camera climbs with the first flower as soon as it is in the upper half of
+-- the picture. In the other runs it goes close to the upper flower, and what
+-- happens to the lower one isn't seen until it goes back.
+climb(s) =
+  d = runY(s) - 50
+  if d < -200 then 0 else if d > 200 then d else (d + 200)² / 800
+aside2 = 96
+topFlower(i, tall) = runAt(i, tall) + (0, 60)
+runsEye(run, first, near) =
+  start = (to: (0, climb(min(first, breaksAt))), zoom: 1)
+  wide(i) = (to: (runX[i] + aside2, 0), zoom: 1)
+  if run <= 1 then start else if run < 2
+    then (to: mix(start.to, wide(2).to, smooth(run, 1, 2)), zoom: 1)
+    else if near > 0 then onItsWay(wide(2),
+      (to: topFlower(2, 50) - (0, 98 / 2.6), zoom: 2.6), smooth(near))
+    else (to: mix(wide(2).to, wide(3).to, smooth(run, 2, 3)), zoom: 1)
+-- run is the one that the camera looks at, and first, second and third
+-- are the steps of the three. Petals that came with practice have the
+-- color of the evening.
+threeRuns(run, ran, second, third) =
+  -- The first steps go by slowly, so that the flower still shows 82 when the
+  -- narrator says it
+  first = if ran < 100 then 100 * (ran / 100)^2.5 else ran
+  fell = 0.. on "apart"
+  here = 0..1 on "first" + 0.1s in 0.9s
+  tall = min(first, breaksAt) + 20 * smooth(here) * (1 - smooth(first, 0, 40))
+  grown2 = 0..1 on "next" in 1.5s
+  other2 = 0..1 on "other" in 0.9s
+  near = 0..1 on "One" - 0.1s in 1.3s..0 on "But if" - 0.1s in 1.4s
+  lost = 0.. on "88" + 0.5s
+  asked2 = 0..1 on "weather" in 0.35s
+  said2 = 0..1 on "Which" in 0.35s
+  stamped = 0..1 on "wasn't" in 0.25s
+  grown3 = 0..1 on "The one" in 1.6s
+  asked3 = 0..1 on "as well" - 0.4s in 0.35s
+  said3 = 0..1 on "before" in 0.35s
+  turn = 60° * clock
+  eye = runsEye(run, first, near)
+  sky((-430, 520) - eye.to * 0.045, 3.4, 90, 150, 0.1 * clock)
+  sees(i) = |runX[i] - eye.to.x| < 1300 / eye.zoom
+  solves(solved, before, at, size, named) =
+    if size > 0
+      closeFlower(solved, "{round(solved)}", "of 100", round(before), 1)
+        .scale(size).at(at + (0, 60 * size))
+      if named > 0 {
+        tag("file tasks").scale(size).at(at + (0, 60 - 196) * size).fade(named)
+      }
+  later(i, grown, other, tools, from, solved, step) =
+    sideBranch(toolsX, other).at(runX[i], 0)
+    vine(i, 50 * smooth(grown))
+    card(turn).at(runX[i], 0)
+    sideFlower(toolsX, round(tools), "{round(tools)}", "calling tools", other)
+      .at(runX[i], 0).fade(1 - smooth(eye.zoom, 1.9, 2.4))
+    solves(between([0, 50], solved, step), solved[1],
+      runAt(i, 50 * smooth(grown)), smooth(grown, 0.1, 0.6),
+      1 - smooth(eye.zoom, 1.1, 1.5))
+  group.seen(eye)
+    earth.at(1250, 0)
+    if sees(1)
+      vine(1, tall)
+      card(turn).at(runX[1], 0)
+      if first > breaksAt and run < 1.3 {
+        tangle((first - breaksAt) / 67).fade(1 - smooth(run, 1, 1.25))
+      }
+      if here > 0 and fell == 0 {
+        solves(between([0, 100], firstSolved, first), firstSolved[1],
+          runAt(1, tall), smooth(here, 0.1, 1), 1 - smooth(first, 150, 176))
+      }
+      fallingPetals(fell)
+    if sees(2)
+      later(2, grown2, other2, mix(toolsBefore, secondTools,
+          smooth(lost, 0, 1.2)), toolsBefore, secondSolved, second)
+      fallenPetals(sideAt(toolsX), 71, 62, lost, 1, 330).at(runX[2], 0)
+      popping(question.at(runX[2] + 318, 556), asked2, (runX[2] + 560, 420))
+      popping(wrongAnswer.at(runX[2] + 420, 288), said2, (runX[2] + 196, 236))
+      if stamped > 0 {
+        notUsed.scale(mix(1.7, 1, smooth(stamped))).spin(-9°)
+          .at(runX[2] - 66, -122).fade(smooth(stamped, 0, 0.5))
+      }
+    if sees(3)
+      later(3, grown3, grown3, mix(toolsBefore, thirdTools, third / 50),
+        toolsBefore, thirdSolved, third)
+      popping(question.at(runX[3] + 318, 556), asked3, (runX[3] + 560, 420))
+      popping(rightAnswer.at(runX[3] + 410, 288), said3, (runX[3] + 196, 236))
+      popping(tick.at(runX[3] + 572, 364), said3, (runX[3] + 572, 364))
+  captionBand
+  for i in 1..3
+    if sees(i) {
+      display("step", [first, second, third][i])
+        .at((runX[i] - eye.to.x) * eye.zoom, 0)
+    }
+
+-- ---------- the giant ----------
+
+-- All the work of the card, with the practice, and its electricity: at most 1,548
+-- kilowatt-hours, at 18.15 cents, the average price for homes in the US in 2026
+-- (Energy Information Administration, Short-Term Energy Outlook, December 2026)
+hoursAll = 2689
+dollars = 1548 * 0.1815
+-- Math problems of GSM8K that the two chat models solved, in percent, and what
+-- Qwen2.5 has read
+solvedHere = 19.1
+solvedByQwen = 65.9
+qwenTokens = 18e12
+-- At night the camera stands close to the display. It follows the current down to
+-- the price, and then it goes back.
+hoursOf(n, k) =
+  "hours".font("Gabarito Bold").size(30).at(0, -362).ink(#a396ca).fade(k)
+  "{n as 1,000}".hold(0.25s).font("Gabarito Black").size(74).at(0, -418)
+    .ink(white).fade(k)
+currents(calm) =
+  t = clock
+  for i in -11..11
+    line((30 * i, -500), (30 * i, -1300)).pen(5).ink(#a87a35)
+    line((30 * i, -1300), (30 * i, -500)).pen(5)
+      .dashed(26, 210, 190 * t + 97 * i, round: yes)
+      .ink(mix(#ffe9b8, #a87a35, calm))
+-- The price is written on the tag when it is said. While the camera moves,
+-- nothing can be read and no current is seen, because letters and dashes that
+-- rush by would flicker.
+priceTag(said) =
+  line((0, 0), (0, 198)).pen(5).ink(white)
+  polygon([(-205, -232), (205, -232), (205, -38), (140, 30), (-140, 30),
+      (-205, -38)]).ink(white)
+  circle(12).at(0, 0).ink(soil)
+  if said > 0
+    group.fade(smooth(said, 0, 0.5))
+      .scale(mix(0.8, 1, smooth(said)), around: (0, -113))
+      "about".font("Gabarito Black").size(40).at(0, -42).ink(#5a3470)
+      "$280".font("Gabarito Black").size(126).at(0, -113).ink(plum)
+      "for electricity".font("Gabarito Black").size(40).at(0, -198).ink(#5a3470)
+theBill =
+  k = 0..1 on "took" in 1.8s
+  down = 0..1 on "At" + 0.1s in 2.1s
+  priced = 0..1 on "about" in 0.5s
+  back = 0..1 on "But" - 0.4s in 2.2s
+  eye = onItsWay((to: (0, -438 - 420 * smooth(down)), zoom: 2.1), wholeEye,
+    smooth(back))
+  sky((-330, -760), 0, 70, 150)
+  group.seen(eye)
+    earth
+    if back < 0.5 {
+      currents(max(smooth(down, 0, 0.12) - smooth(down, 0.85, 1),
+          smooth(back, 0, 0.1))).fade(1 - smooth(back, 0.05, 0.4))
+    }
+    bigPlant(bigHeight, 1)
+    flower(round(solvedHere)).at(0, 390)
+    tag("math, learned again").at(0, 194).fade(smooth(back, 0.6, 1))
+    card(60° * clock)
+    hoursOf(round(hoursAll * k),
+      1 - smooth(down, 0, 0.14) + smooth(back, 0.86, 1))
+    if back < 0.2
+      priceTag(priced).at(0, -712).spin(2.5° * sin(70° * clock), (0, -514))
+        .fade(1 - smooth(back, 0, 0.2))
+  captionBand
+
+-- The giant is as much larger than the small plant as its text was: 386 times the
+-- area, which is 19.6 times the height. The camera first stands in front of the
+-- small one and then goes back.
+timesText = round(qwenTokens / tokensRead)
+giantSize = 1.1
+smaller = giantSize / √timesText
+giantLeaves = [leafOf(i, 28, lilac, grape) for i in 1..28]
+-- While the camera goes back, the giant is a dark shape. Then the gaps between
+-- its leaves open, and it comes into the light.
+darkLeaves = [leafOf(i, 28, #5d50a8, #564aa0) for i in 1..28]
+giantShape(back) =
+  for i in 28..1 by -1 { darkLeaves[i].at(0, 30 + (bigHeight - 110) * up(i, 28)) }
+  if back < 0.86 {
+    leafMass(bigHeight, mix(0.86, 0.28, smooth(back, 0.72, 0.86))).ink(#5d50a8)
+  }
+giantX = -130
+littleX = 392
+theGiant =
+  back = 0..1 in 3.2s
+  z = (1 / smaller)^(1 - back)
+  aside = littleX * smooth(back, 0.2, 1)
+  sky((mix(-330, littleX, smooth(back, 0, 0.6)),
+      mix(-760, ground + 30, smooth(back, 0, 0.8))), 2.1 * smooth(back, 0, 0.7),
+    mix(70, 120, back), 150, 0.1 * clock)
+  group.seen(to: (littleX - aside / z, ground * (1 - 1 / z)), zoom: z)
+    if z < 14
+      group.at(giantX, ground + 100)
+        .scale(giantSize, around: (giantX, ground + 100))
+        plant(giantLeaves, bigHeight).at(0, 290)
+        if back < 1 { giantShape(back).fade(1 - smooth(back, 0.85, 1)) }
+        flower(round(solvedByQwen)).at(0, 680)
+        tag("math").at(0, 484)
+      pot("Qwen2.5-1.5B").at(giantX, ground)
+    group.scale(smaller).at(littleX, ground)
+      if z > 3 { contacts.at(0, 90) }
+      card(60° * clock).at(0, 478)
+      if z > 1.5 { hoursOf(hoursAll, 1).at(0, 478) }
+      bigPlant(bigHeight, 1).at(0, 478)
+      flower(round(solvedHere)).at(0, 868)
+      if z > 4 { tag("math, learned again").at(0, 672) }
+  rect(1100, 210).at(0, ground - 105).ink(soil)
+-- Labels for the two, and the years
+pointer(from, k) = line((littleX, from), (littleX, ground + 86)).pen(7)
+  .dashed(1, 17, round: yes).ink(plum).draw(k)
+mathSolved =
+  k = 0..1 in 0.8s
+  "math problems\nsolved, out of\na hundred".font("Gabarito Black").size(54)
+    .leading(1.02).align(0.5).at(322, 500).ink(white).fade(k)
+  "{round(solvedHere)}".font("Gabarito Black").size(170).at(littleX, 20)
+    .ink(plum).fade(k)
+  pointer(-90, k)
+textRead =
+  k = 0..1 in 0.6s
+  "{timesText}×".font("Gabarito Black").size(150).at(322, 530).ink(white).fade(k)
+  "as much\ntext".font("Gabarito Black").size(64).leading(0.98).align(0.5)
+    .at(322, 386).ink(white).fade(k)
+yearsNeeded =
+  n = 0..106 in 2s
+  "{round(n)}".hold(0.25s).font("Gabarito Black").size(170).at(376, 20).ink(plum)
+  "years".font("Gabarito Black").size(64).at(376, -98).ink(plum)
+  pointer(-150, 1)
+
+-- ---------- rootstock ----------
+
+-- Gardeners cut both plants at a slant, put one on the other, and tie them
+roseLeaves(m) = [leafOf(i, m, #f08a7e, #a8405f) for i in 1..m]
+graftTop = roseLeaves(14)
+root(a, l, s, to = 1) = curve([(l * k * cos(a) + 16 * sin(300° * k + 90° * s),
+        -l * k * sin(a) - 0.2 * l * k²) for k in [0.1 * to * j for j in 0..10]])
+  .pen(27, 3).ink(#d9a98c)
+roots = [root(20° + 17.5° * (i - 1), 350 - 22 * |i - 5|, i) for i in 1..9]
+stub = polygon([(-25, -96), (25, -96), (21, 150), (-21, 84)])
+scion = polygon([(-21, 84), (21, 150), (9, 500), (-9, 500)])
+graft(rooted, k, bound, buried, open) =
+  if buried < 1
+    group.fade(1 - buried)
+      for i in 1..9 {
+        (if rooted == 1 then roots[i]
+          else root(20° + 17.5° * (i - 1), 350 - 22 * |i - 5|, i,
+            mix(0.16, 1, smooth(1.4 * rooted - 0.08 * |i - 5|, 0, 1)))).at(0, -62)
+      }
+  if buried > 0
+    leaf(210, 32, 28).spin(20°).scale(buried).at(14, 10)
+    leaf(210, 32, 28).flip.spin(-20°).scale(buried).at(-14, 40)
+  stub.ink(deep)
+  group.at(0, 700 * (1 - smooth(k)))
+    scion.ink(#a8405f)
+    for i in 14..1 by -1 { graftTop[i].scale(0.98).at(0, 190 + 290 * up(i, 14)) }
+    openFlower(open, tops[1]).scale(mix(1.15, 2, smooth(open, 0, 0.5)))
+      .at(0, mix(556, 536, smooth(open, 0, 0.5)))
+  for i in 0..4
+    n = smooth(5 * bound - i, 0, 1)
+    if n > 0 {
+      line((-29, 78 + 17 * i), (mix(-29, 29, n), 88 + 17 * i)).pen(13)
+        .ink(#ffe3c9)
+    }
+
+-- The name stands in the ground like the plant, which is between its two halves
+nameOf(k) =
+  group.at(0, -250 * (1 - smooth(k)))
+    "Root".font("Fraunces Black").size(184).leftOf((-35, 1), 0).ink(plum)
+    "stock".font("Fraunces Black").size(184).rightOf((35, 1), 0).ink(plum)
+
+-- A field of such plants, each with another one on top. When the sun goes
+-- down, they open.
+tops = [#f08a7e, #c77fb0, #ffb27a, #a79bff, #7cc0cc]
+fieldPlant(tone) =
+  line((0, 0), (0, 300)).pen(12, 7).ink(deep)
+  for i in 1..6 {
+    (if i mod 2 == 1 then leaf(150, 20, 18).spin(20°)
+      else leaf(150, 20, 18).flip.spin(-20°)).at(0, 30 + 20 * i)
+  }
+  other = leaf(118, 18, 13, tone, mix(tone, plum, 0.5))
+  for i in 1..8 {
+    (if i mod 2 == 1 then other.spin(34°) else other.flip.spin(-34°))
+      .at(0, 165 + 15 * i)
+  }
+fieldPlants = [fieldPlant(c) for c in tops]
+-- k goes from 0 to 1 while its 33 petals open. One that is closed or open doesn't
+-- have to be computed again.
+fieldTip(s) = if s mod 2 == 0 then 122 else 108
+fieldPetals(from, to) = petals(from, to, 360° / 33, 34, fieldTip, 9.5, 47)
+  .ink(white)
+fieldBuds(from, to) = petals(from, to, 360° / 33, 34, s => 46, 3.5, 37).ink(green)
+allOpen = fieldPetals(-16, 16)
+smallBud = closedBud.scale(0.62).at(0, -32)
+openFlower(k, tone) =
+  n = floor(33 * k)
+  o = smooth(33 * k - n)
+  if k < 0.16 { smallBud.scale(1 - smooth(k, 0, 0.16), around: (0, -50)) }
+  if k > 0
+    group.scale(smooth(k, 0, 0.14))
+      if n == 33 { allOpen } else
+        fieldBuds(floor((n + 1) / 2), 32 - floor(n / 2))
+        if n > 0 { fieldPetals(-floor(n / 2), floor((n - 1) / 2)) }
+      if o > 0 {
+        line(polar(34, 90° + 360° / 33 * side(n)),
+            polar(mix(46, fieldTip(side(n)), o), 90° + 360° / 33 * side(n)))
+          .pen(mix(7, 9, o), mix(7, 19, o))
+          .ink(mix(green, white, smooth(o, 0, 0.4)))
+      }
+      circle(36).ink(mix(deep, tone, smooth(k, 0, 0.4)))
+-- In the middle stands the plant from the card, and at the end it is the
+-- title again. The sun is gone: the first o is now the moon, and the
+-- second one is open.
+closing2(s) = s.font("Fraunces Black").size(184)
+late2 = "Late".font("Fraunces Black").size(400).at(-6, 476)
+bl2 = closing2("Bl").leftOf((-242, 186), 0)
+mer2 = closing2("mer").rightOf((128, 186), 0)
+moonAt = (-178, 168)
+-- The camera stands close to the grafted plant. While risen goes from 0 to 1, it
+-- goes back, and the plant is one of many.
+graftAt = (-338, -366)
+graftSize = 0.45
+ownEye = (to: (0, 196), zoom: 1.7)
+-- risen goes from 0 to 1 while the field grows, and down while the sun sets
+rootstock(risen, near, down, named) =
+  rooted = 0..1 on "So" in 3s
+  called = 0..1 on "called" in 0.9s
+  joined = 0..1 on "graft" in 1.1s
+  bound = 0..1 on "onto" in 0.8s
+  r = 1 - down
+  sky(mix((-300, 300), (0, ground + 200 + 760 * r), risen),
+    mix(3.3, mix(0.5, 5, r^0.85), risen), mix(90, 120, risen), 147, 0.1 * clock)
+  sunName(mix((-300, 300), (0, ground + 200 + 760 * r), risen),
+    smooth(risen, 0.8, 1) * smooth(r, 0.82, 0.95), 54)
+  if named > 0 {
+    circle(60).at(moonAt - (0, 420 * (1 - smooth(named, 0, 0.8)))).ink(#ffe3c9)
+  }
+  z = (1 / graftSize)^(1 - smooth(risen))
+  place = graftAt + (0, 60 * graftSize)
+  group.seen(onItsWay(wholeEye, ownEye, smooth(near)))
+    group.seen(to: graftAt - mix((0, -60), graftAt, smooth(risen)) / z, zoom: z)
+      if called > 0 and risen < 0.4 {
+        nameOf(called).scale(graftSize, around: (0, 0)).at(place)
+          .fade(1 - smooth(risen, 0.05, 0.35))
+      }
+      fieldAt(risen, down)
+      group.scale(graftSize).at(place)
+        graft(rooted, joined, bound, smooth(risen, 0, 0.5),
+          smooth(1.9 * down - 0.5, 0, 1))
+    if risen > 0
+      group.at(0, -900 * (1 - smooth(risen, 0.3, 1)))
+        bigPlant(430, 1)
+        opens = smooth(down, 0.3, 1)
+        -- The flower comes out from behind its green leaves
+        high = mix(250, 168, smooth(opens, 0.02, 0.15))
+        if opens > 0
+          line((0, 120), (0, high)).pen(10).ink(deep)
+          flower(100 * opens, "")
+            .scale(mix(0.74, 0.6, opens) * smooth(opens, 0, 0.06)).at(0, high)
+        if opens < 0.1 {
+          closedBud.scale(1.15 * (1 - smooth(opens, 0.025, 0.1)), around: (0, 70))
+            .at(0, 166)
+        }
+    earth
+    if risen > 0
+      group.at(0, -260 * (1 - smooth(risen, 0.45, 1)))
+        card(60° * clock)
+        "Rootstock-1B".font("Gabarito Black").size(43).at(0, -400).ink(white)
+  if risen < 1 { captionGround.fade(1 - smooth(risen, 0.85, 1)) }
+  if near > 0 { captionBand.fade(smooth(near, 0, 0.08)) }
+  if named > 0
+    late2.at(0, 420 * (1 - smooth(named, 0.1, 1))).ink(white)
+    bl2.at(-700 * (1 - smooth(named, 0.1, 1)), 0).ink(white)
+    mer2.at(700 * (1 - smooth(named, 0.1, 1)), 0).ink(white)
+hillAt(depth, x) = [-136, -224, graftAt.y][depth]
+  + [10, 20, 14][depth] * (sin(x / 3 * 1° + 130° * depth)
+  - (if depth == 3 then sin(graftAt.x / 3 * 1° + 30°) else 0))
+-- risen goes from 0 to 1 while the other plants grow, those close to the
+-- grafted one first They sway in the wind until the sun is down. At night
+-- they stand still.
+fieldAt(risen, down) =
+  for depth in 1..3
+    sunk = [420, 330, 0][depth] * (1 - smooth(risen, 0, 0.7))
+    tint = mix(mix(#8c5f8f, #4a3070, down), #1a1230, (depth - 1) / 2.4)
+    polygon([(x, if depth == 3 then mix(graftAt.y, hillAt(3, x),
+              smooth(risen, 0, 0.6)) else hillAt(depth, x) - sunk)
+          for x in -700..700 by 28] ++ [(700, -1100), (-700, -1100)])
+      .ink(if depth == 3 then mix(soil, tint, smooth(risen, 0, 0.6)) else tint)
+    n = [10, 8, 6][depth]
+    for i in 1..n
+      x = if depth == 3 then [-545, 0, -96, 104, 322, 520][i]
+        else (i - (n + 1) / 2) * [110, 142][depth]
+        + 20 * (chance(i, depth + 20) - 0.5)
+      near = min(|x - graftAt.x| / 1000 + 0.14 * (3 - depth), 1)
+      up = smooth(risen, 0.1 + 0.42 * near, 0.5 + 0.42 * near)
+      c = if depth == 3 then [5, 1, 3, 2, 4, 3][i]
+        else 1 + ((2 * i + depth) mod 5)
+      if up > 0 and (depth < 3 or i != 2)
+        foot = (x, hillAt(depth, x) - sunk + 6)
+        group.at(foot).scale(up * [0.34, 0.54, 0.86][depth]
+            * (0.92 + 0.16 * chance(i, depth + 30)), around: foot)
+          .spin(if depth == 1 or down >= 1 then 0°
+            else 2.5° * (1 - down) * noise((0.5 * clock, i + 9 * depth)), foot)
+          fieldPlants[c]
+          openFlower(smooth(1.9 * down - 0.9 * chance(i, depth), 0, 1), tops[c])
+            .at(0, 330)
+paperLine =
+  "Rootstock-1B: Training a 1B Language Model from Scratch on One Consumer GPU"
+    .font("Gabarito Bold").size(28).at(0, -562).ink(#b3a7de)
+  "Chad A. Capps, 2026 · arxiv.org/abs/2612.45579".font("Gabarito Bold").size(28)
+    .at(0, -606).ink(#b3a7de)
+-- ---------- what the narrator says ----------
+
+-- Each number in the narration, worked out from those of the paper
+newLeaves = [i for i in 1..40 if isNew(i)]
+qwenYears = pretraining * qwenTokens / tokensRead
+keep |sum(novelTokens) - tokensPerStep| < 100,
+  "the four novels have as many tokens as the model reads in one step"
+keep round(stepTime, 10s) == 80s, "a step takes about 80 seconds"
+keep round(score(55000)) == 33 and round(score(65000)) == 33
+  and round(score(76000)) == 53,
+  "the score is 33 after 55,000 steps, 33 after 65,000 and 53 after 76,000"
+keep round(10000 * stepTime, 0.5day) == 9.5days,
+  "10,000 steps take nine and a half days, which is more than a week"
+keep round(11000 * stepTime, 1day) == 10days,
+  "the learning rate goes down for about ten days"
+keep rate(55000) == 1 and rate(65000) == 1 and rate(76000) == 0,
+  "the learning rate stays the same until step 65,000 and is zero at step 76,000"
+keep |newLeaves| == 16 and 24 + |newLeaves| == 40,
+  "16 new layers and the 24 old ones make 40"
+keep all(not isNew(placeOf(i)) for i in 1..24),
+  "no old leaf gets the place of a new one"
+keep round(secondScore(0.5)) == 45 and round(secondScore(1)) == 61,
+  "the score falls to 45 and rises to 61"
+keep round(tests[8].pythia) == 8 and round(tests[8].olmo) == 7,
+  "the two other models have 8 and 7 in the same test"
+keep |[row for row in tests if behind3(row)]| == 3,
+  "the finished Pythia-1B is ahead on three"
+keep 300e9 / tokensRead > 6,
+  "the finished one has read more than six times as much"
+keep round(mathBefore) == 27 and mathAfter < 2,
+  "it had solved 27 of 100 math problems, and after it had grown, fewer than 2"
+keep round(firstSolved[1]) == 82 and round(firstSolved[2]) == 92,
+  "in the first run, the tasks it solved went from 82 to 92 percent in 100 steps"
+keep round(secondSolved[2]) == 88 and secondTools < toolsBefore,
+  "in the second run, it solved 88 percent and got worse at calling tools"
+keep round(thirdSolved[2]) == 89 and thirdTools >= toolsBefore,
+  "in the third one, it solved 89 percent and was still as good at calling tools"
+keep |dollars - 280| < 5, "the electricity costs about 280 dollars"
+keep solvedByQwen / solvedHere > 3,
+  "Qwen's model solves more than three times as many problems"
+keep round(1.54 / 1.084, 0.5) == 1.5,
+  "and it is about one and a half times as big"
+keep timesText > 380 and timesText < 400,
+  "it has read almost 400 times as much text"
+keep round(qwenYears, 1year) == 106years, "the card would need 106 years for that"
+
+-- ---------- large and small: the camera moves ----------
+
+-- The display of the card, for pictures in which the camera is too close to
+-- see the card itself
+display(what, n, k = 1) =
+  if k > 0
+    group.at(0, -170 * (1 - smooth(k)))
+      rect(300, 132, 16).at(0, -400) #150e28
+      counter(what, n)
+-- The camera on its way from one place to another
+onItsWay(a, b, k) =
+  z = a.zoom * (b.zoom / a.zoom)^k
+  still = (b.to * b.zoom - a.to * a.zoom) / (b.zoom - a.zoom)
+  (to: still - (still - a.to) * a.zoom / z, zoom: z)
+captionBand = rect(1100, 210).at(0, ground - 105).ink(soil)
+
+-- ---------- a city of cards ----------
+
+-- Clusters are streets of towers full of cards that are bigger than this one.
+-- away goes from 0 to 1 while the camera goes back until the plant is tiny in
+-- front of them. The sun then stands low at the end of the street.
+cityZoom = 0.17
+cityEye(away) =
+  z = cityZoom^smooth(away)
+  (to: (0, ground * (1 - 1 / z)), zoom: z)
+dawn(step, away = 0, dark = 0) =
+  up = smooth(step, 0, titleStep)
+  b = smooth(away)
+  sky(mix(sunAt(step) - (0, 260 * dark), (0, -268), b), (1 + 1.25 * up)
+    * (1 - dark), mix(mix(100, 66, up), 184, b), mix(140, 168, b), waveAt(clock))
+-- It is night until the training begins
+firstSky(step, away) = dawn(step, away, 1..0 on "six" in 2.5s)
+
+-- A wheel of such a card is one shape
+wheel(r) = polygon([p * r for i in 0..8 for p in [polar(0.3, 40° * i), polar(0.6,
+        40° * i + 5°), polar(0.98, 40° * i + 24°), polar(0.92, 40° * i + 41°),
+      polar(0.6, 40° * i + 25°), polar(0.3, 40° * i + 26°)]])
+-- A tower of n cards, w wide, from the ground up. Its wheels turn if turning is
+-- set. The edge that faces the sun is lit.
+tower(x, w, n, paint, card, spoke, rim, t) =
+  h = 0.34 * w
+  pitch = h + 0.05 * w
+  s = if x < 0 then 1 else -1
+  rect(w, n * pitch + 0.1 * w, 0.03 * w)
+    .at(x, ground + (n * pitch + 0.1 * w) / 2 - 0.02 * w).ink(paint)
+  rect(0.028 * w, n * pitch + 0.02 * w)
+    .at(x + s * 0.486 * w, ground + (n * pitch) / 2 + 0.02 * w).ink(rim)
+  for i in 1..n
+    y = ground + pitch * (i - 0.5) + 0.03 * w
+    rect(0.9 * w, h, 0.05 * w).at(x - s * 0.01 * w, y).ink(card)
+    for k in [-1, 1]
+      circle(0.14 * w).at(x + k * 0.27 * w, y).ink(paint)
+      wheel(0.125 * w).spin(k * 50° * t + 17° * i).at(x + k * 0.27 * w, y)
+        .ink(spoke)
+    line((x - 0.06 * w, y + 0.09 * w), (x + 0.07 * w, y + 0.09 * w))
+      .pen(0.02 * w).dashed(0.02 * w, 0.022 * w)
+      .ink(if chance(i, round(|x|)) > 0.35 then #ffd67c else rim)
+-- The plants that grow there are the large models of others. More
+-- text lets them grow.
+cityLeaves = [leafOf(i, 18, lilac, grape) for i in 1..18]
+cityShade = [leafOf(i, 18, #6e61ba, #5b4ea0) for i in 1..18]
+-- rush goes from 0 to 1 while the camera starts to move fast. Then their leaves
+-- blur into one color, too.
+cityPlant(x, y, size, more, points, rush) =
+  if more > 0
+    group.at(x, y).scale(size, around: (x, y))
+      if rush < 1 { plant(cityLeaves, 470, more).at(0, 290) }
+      if rush > 0
+        leafMass(470, mix(0.28, 0.86, smooth(rush, 0.3, 1))).ink(#6558ad)
+          .fade(smooth(rush, 0, 0.3))
+        plant(cityShade, 470).at(0, 290).fade(smooth(rush, 0, 0.5))
+      flower(points * smooth(more, 0.55, 1), "").scale(0.3 + 0.7 * more)
+        .at(0, 12 + 480 * more)
+clusters(away) =
+  more = 0..1 on "because" in 3s
+  rush = 0..1 on "But then" - 0.2s in 0.35s
+  if away > 0
+    group.scale(cityZoom^(smooth(away) - 1), around: (0, ground))
+      tower(-168, 124, 7, #a04a68, #b55c72, #8b3d61, #ffc07f, 0)
+      tower(172, 130, 6, #a04a68, #b55c72, #8b3d61, #ffc07f, 0)
+      cityPlant(-296, 92, 0.7, more, 92, rush)
+      cityPlant(296, -26, 0.76, smooth(more, 0.12, 1), 86, rush)
+      tower(-296, 196, 8, #66305c, #7b3d68, #522650, #ff9d6e, 0)
+      tower(296, 204, 6, #66305c, #7b3d68, #522650, #ff9d6e, 0)
+      tower(-520, 268, 12, #2b1a47, #3c2659, #5a3c74, #c75d6e, clock)
+      tower(528, 276, 11, #2b1a47, #3c2659, #5a3c74, #c75d6e, clock)
+    captionBand
+
+-- ---------- a fan is a clock ----------
+
+-- The camera goes to the card's left fan. Of the 80 strokes around it, one lights
+-- up for each second. They are dim until the camera is almost there, because
+-- bright strokes that rush by would flicker.
+fanEye(k) =
+  z = 4.6^smooth(k)
+  (to: (-306, -417) * (1 - 1 / z) / (1 - 1 / 4.6), zoom: z)
+strokes(from, n) = path([polar(78.5, 89.1° - 4.5° * mix(from, n, j / 160))
+    for j in 0..160]).pen(11.5).dashed(2.7, 78.5 * 3.14159265 / 40 - 2.7)
+fanClock(k) =
+  n = min(80, 83 * (0.. on "card"))
+  if k > 0
+    group.at(-306, -396)
+      circle(88) #1a1230
+      blades.scale(mix(1, 0.8, smooth(k))).spin(60° * clock)
+      if k > 0.3
+        strokes(n, 80).ink(#43356b).fade(smooth(k, 0.3, 0.8))
+        if n > 0 {
+          strokes(0, n).ink(mix(#5d4a52, sunlight, smooth(k, 0.6, 0.97)))
+        }
+      circle(mix(23, 41, smooth(k))) #1a1230
+      if k > 0.3
+        "{round(n)}".font("Gabarito Black").size(43).at(0, 4).ink(white)
+          .fade(smooth(k, 0.3, 0.8))
+        "seconds".font("Gabarito Black").size(12.5).at(0, -20).ink(#b3a7de)
+          .fade(smooth(k, 0.3, 0.8))
+
+-- ---------- the flower from close by ----------
+
+-- The camera stands so that the flower at height y fills the picture
+flowerEye(y) = (to: (0, y - 98 / 2.3), zoom: 2.3)
+wholeEye = (to: (0, 0), zoom: 1)
+-- From close by, one sees the edges between the petals, so they can be counted.
+-- Petals that opened after the first old ones have the color of the evening as
+-- long as fresh is 1.
+closeFlower(points, face, below = "", old = 100, fresh = 0, all = 1, plain = 0) =
+  n = floor(points)
+  few = min(n, old)
+  o = points - n
+  young = mix(white, #ffc97e, fresh)
+  wedge(from, to, c) = if to >= from {
+    petals(from, to, 3.6°, 60, tip, 5.5, 152, 0.2).ink(c)
+  }
+  flower(points, "", all)
+  wedge(-floor(few / 2), floor((few - 1) / 2), white)
+  wedge(-floor(n / 2), -floor(few / 2) - 1, young)
+  wedge(floor((few - 1) / 2) + 1, floor((n - 1) / 2), young)
+  if o > 0 {
+    line(polar(60, petal(n)), polar(mix(90, tip(side(n)), o), petal(n)))
+      .pen(mix(5, 6, o), mix(5, 11, o))
+      .ink(mix(green, if n >= old then young else white, smooth(o, 0, 0.4)))
+  }
+  for s in -floor(n / 2) + 1..floor((n - 1) / 2) {
+    line(polar(72, 90° + 3.6° * (s - 0.5)), polar(151, 90° + 3.6° * (s - 0.5)))
+      .pen(0.9).ink(#d9cbe6).fade(1 - plain)
+  }
+  circle(68).ink(plum)
+  face.font("Gabarito Black").size(79).atMost(112)
+    .at(0, if below == "" then -2 else mix(7, -2, plain)).ink(white)
+  if below != "" {
+    below.font("Gabarito Black").size(17).at(0, -38).ink(#b3a7de).fade(1 - plain)
+  }
+
+-- ---------- a week on a leaf ----------
+
+-- The leaf's upper edge is the way from step 55,000 to step 65,000. At both ends
+-- stands the score.
+weekEdge(k) =
+  p = (1420 * k, 150 * halfWidth(k) - 250 * k²)
+  polar(|p|, angle(p) + 9°) + (-760, -318)
+weekLeaf = leaf(1420, 150, 250).spin(9°).at(-760, -318)
+weekFrom = 0.28
+weekTo = 0.8
+flowerOnLeaf(k) = weekEdge(k) + (0, 262)
+signOnLeaf(k) = weekEdge(k) - (0, 22)
+sign(k, step) = display("step", step).at(0, 400).scale(0.7).at(signOnLeaf(k))
+milestone(k, plain = 1, stem = 1) =
+  line(weekEdge(k) - (0, 12), weekEdge(k) + (0, 250)).pen(13, 9).ink(deep)
+    .fade(stem)
+  (if plain < 1 then closeFlower(33, "33", "of 100", 100, 0, 1, plain)
+    else flower(33, "33", 1)).scale(0.66).at(flowerOnLeaf(k))
+weekOnLeaf(k, arrived = 1) =
+  on(u) = weekEdge(mix(weekFrom + 0.06, weekTo - 0.12, u))
+  weekLeaf
+  path([on(u) + (0, 2) for u in 0..k by 0.02]).pen(9).dashed(1, 17, round: yes)
+    .ink(white)
+  milestone(weekFrom)
+  milestone(weekTo, smooth(arrived, 0.1, 0.8), smooth(arrived, 0, 0.2))
+  sign(weekFrom, 55000)
+  if arrived == 1 { sign(weekTo, 65000) }
+  "9½".font("Gabarito Black").size(300).at(-4, 428).ink(plum)
+  "days".font("Gabarito Black").size(112).at(-4, 232).ink(plum)
+  snail.scale(1.5).spin(angle(on(min(1, k + 0.02)) - on(max(0, k - 0.02))))
+    .at(on(k))
+-- The camera first stands so close to the flower at step 65,000 that it is the
+-- picture before. Then it goes back.
+closeToWeek = (to: flowerOnLeaf(weekTo) - (0, 98 * 0.66 / 2.3), zoom: 2.3 / 0.66)
+theWeek =
+  k = 0..1 in 1.4s
+  eye = onItsWay(closeToWeek, wholeEye, smooth(k))
+  group.seen(eye)
+    if k < 0.3 {
+      plant(small, 568).at(0, -318).scale(0.66).at(flowerOnLeaf(weekTo))
+        .fade(1 - smooth(k, 0.02, 0.3))
+    }
+    weekOnLeaf(0..1 on "were" in 3.6s, k)
+  if k < 1
+    display("step", 65000).at(0, 400).scale(mix(1, 0.7, smooth(k)))
+      .at(flowerOnLeaf(weekTo).seen(eye).x,
+      mix(-400, signOnLeaf(weekTo).y, smooth(k)))
+  captionBand
+
+-- ---------- the camera in the sunset ----------
+
+-- The sky has a camera of its own, because it is far away: it follows the sun,
+-- and it doesn't get larger when the camera goes close to the flower.
+sunEye = (to: sunAt(65000) - (0, 98 / 3.7), zoom: 3.7)
+asideEye = (to: (132, ground * (1 - 1 / 0.92)), zoom: 0.92)
+openEye = (to: (0, ground * (1 - 1 / 0.92)), zoom: 0.92)
+behindEye = (to: (455, 0), zoom: 1)
+-- Where the three of them look from while the learning rate goes down
+-- for the first time
+onTheWeek = (sky: wholeEye, plant: sunEye, display: wholeEye)
+onTheSun = (sky: sunEye, plant: sunEye, display: wholeEye)
+onThePlant = (sky: openEye, plant: asideEye, display: asideEye)
+onTheFlower = (sky: behindEye, plant: flowerEye(318), display: wholeEye)
+-- The flower shows whole points while the learning rate is still at
+-- its highest value
+openedTo(step) = score(step) - 0.4 * (1 - smooth(step, 65000, 68000))
+
+-- ---------- the whole evening in one picture ----------
+
+-- The way of the sun is drawn through the sky, with its rings along it: this is
+-- the learning rate from step 55,000 to step 76,000. Below it stands one flower
+-- for each step at which the score was measured, and it is as high above the
+-- ground as its score.
+rowGround = -400
+rowX(step) = -424 + 848 * (step - 55000) / 21000
+rowSpot(i) = (rowX(firstDay[i].step), rowGround + 13 * firstDay[i].score)
+rowSize = [0.43, 0.43, 0.31, 0.31, 0.31, 0.265, 0.43]
+trailAt(step) = (rowX(step), rowGround + 880 * rate(step))
+-- k goes from 0 to 1 while the sky of the picture before, rings around the sun on
+-- the horizon, is drawn out along this way. pan moves it to the right.
+trailWidths = [64, 132, 232, 350, 480, 620, 760, 900, 1040]
+trailInks = [#ffd08a, #ff9f68, #e5687a, #b04a7f, #7d3b7c, #5a326f, #44295f,
+  #35245a, #2c2356]
+trailSky(k, pan = 0) =
+  u = smooth(k)
+  f = waveAt(200) mod 1
+  rect(1080, 1350).ink(ring(8, 1))
+  way = [trailAt(s)
+    for s in 76000..76000 - 31000 * max(u, 0.001) by -400 * max(u, 0.001)]
+  moved = (mix(0, 424, u) + pan, mix(ground, rowGround, u)) - trailAt(76000)
+  for i in 8..1 by -1
+    curve(way).pen(2 * mix(100 + 140 * (i - 1 + f), trailWidths[i + 1], u))
+      .ink(mix(mix(tone(i - 1, 1), tone(i, 1), f), trailInks[i + 1], u)).at(moved)
+  curve(way).pen(2 * mix(100, trailWidths[1], u))
+    .ink(mix(disc(1), trailInks[1], u)).at(moved)
+  -- Below its way, the evening lies over the land in the same shape. It rises
+  -- from the ground.
+  for i in 1..4
+    risen = smooth(k, 0.34 + 0.07 * i, 0.84 + 0.04 * i)
+    if risen > 0 {
+      hill.scale([0.94, 0.85, 0.68, 0.48][i], around: (-540, rowGround))
+        .ink([#ff9f68, #c9527c, #7d3b7c, #4a2b66][i]).at(pan, -1000 * (1 - risen))
+    }
+  stars.fade(0.5 - 0.3 * u)
+hill = polygon([(-4000, rowGround - 1500), (-4000, 480)]
+  ++ [trailAt(s) for s in 65000..76000 by 250] ++ [(4000, rowGround),
+    (4000, rowGround - 1500)])
+
+-- The camera first stands so close to the flower of step 76,000 that it is the
+-- picture before. Later it goes to the one of step 65,000.
+lastEye = (to: rowSpot(7) - (0, 98 * 0.43 / 2.3), zoom: 2.3 / 0.43)
+restEye = (to: rowSpot(2) - (0, 10 / 3.85), zoom: 3.85)
+rowEye(back, rest) = if rest > 0 then onItsWay(wholeEye, restEye, smooth(rest))
+  else onItsWay(lastEye, wholeEye, smooth(back))
+wholeEvening(valley) =
+  asked = 0..1 on "better" in 2.1s
+  rest = 0..1 on "33" in 1.1s..0 on "New" - 0.4s in 1s
+  hidden = 0..1 on "learned" in 0.9s..0 on "If" in 1.2s
+  evening(1, asked, valley > 0 and valley < 2, rest, hidden)
+-- asked goes from 0 to 1 while the sun runs along its way once more, and the
+-- flowers answer. away: the last flower is in the valley. hidden goes from 0 to 1
+-- while the flower of step 65,000 shows the petals that it had not opened yet.
+evening(back, asked, away, rest, hidden) =
+  pan = 250 * smooth(rest)
+  trailSky(back, pan)
+  run = mix(61000, 76000, smooth(asked))
+  beat = sin(180° * asked)
+  if beat > 0.01 {
+    circle(64 + 18 * beat).at(trailAt(run))
+      .ink(mix(#ffd08a, #fff0c4, smooth(beat, 0, 0.3)))
+  }
+  if back > 0.7 {
+    "learning rate".font("Gabarito Black").size(66).at(-284 + pan, 480).ink(plum)
+      .fade(smooth(back, 0.75, 1))
+  }
+  eye = rowEye(back, rest)
+  group.seen(eye)
+    rect(3000, 900).at(0, rowGround - 450).ink(soil)
+    -- The leaves fold up into the stem
+    if back < 0.4 {
+      plant(small, 560).at(0, -318).scale(1 - smooth(back, 0, 0.4), 1).scale(0.43)
+        .at(rowSpot(7))
+    }
+    for i in [1, 7, 3, 4, 5, 6, 2]
+      spot = rowSpot(i)
+      up = if i == 7 then 1
+        else smooth(back, 0.9 - 0.11 * (7 - i), 1.1 - 0.11 * (7 - i))
+      there = if i == 2 then 1 else 1 - smooth(rest, 0, 0.5)
+      if up > 0 and there > 0
+        size = rowSize[i]
+          * (1 + 0.25 * beat * max(0, 1 - |run - firstDay[i].step| / 1500))
+        at = (spot.x, mix(rowGround, spot.y, up))
+        group.fade(there)
+          line((spot.x, rowGround - 12), at).pen(10, 7).ink(#3f8573)
+            .fade(if i == 7 then smooth(back, 0, 0.35) else 1)
+          if not (i == 7 and away)
+            p = firstDay[i].score * smooth(up, 0.4, 1)
+            if i == 2 and rest > 0
+              closeFlower(33, "33", "", 100, 0, smooth(rest),
+                1 - smooth(rest, 0.5, 1)).scale(size).at(at)
+              hiddenPetals(hidden).scale(size).at(at)
+            else
+              flower(round(p), "{round(p)}",
+                if i == 7 then 1 - smooth(back, 0.4, 0.9) else 0,
+                if back < 0.6 then 0.2 else 0.5).scale(size).at(at)
+    sign = smooth(back, 0.5, 1) * (1 - smooth(rest, 0, 0.3))
+    if sign > 0
+      for s in [55000, 65000, 76000]
+        "{s as 1,000}".font("Gabarito Black").size(40).at(rowX(s), rowGround - 42)
+          .ink(#b3a7de).fade(sign)
+      "steps".font("Gabarito Black").size(40).at(rowX(70500), rowGround - 42)
+        .ink(#b3a7de).fade(sign)
+  if rest > 0 { display("step", 65000, smooth(rest, 0.4, 1)) }
+  captionGround
+-- The petals that were still closed at step 65,000 unfold as a drawing only,
+-- because the score hadn't shown them. Nobody has measured how many of the twenty
+-- had been learned by then, so they get fainter from the first to the last. first
+-- is the place of the first closed petal on each side, and n is how many there
+-- are on each side.
+hiddenPetals(k, first = 17, n = 10, paint = #ffc97e, edge = #ffdca6) =
+  seen = smooth(k, 0, 0.2)
+  if k > 0
+    for j in 0..n - 1
+      for s in [first + j, -first - j]
+        one = petals(s, s, 3.6°, 92, i => mix(96, tip(i), k), mix(1, 5.5, k),
+          mix(93, 152, k), 0.2)
+        one.ink(paint).fade((0.9 - 0.8 * j / n) * seen)
+        outline(one, 2.6).ink(edge).fade((1 - 0.85 * j / n) * seen)
+alreadyLearned = "already\nlearned".font("Gabarito Black").size(80).leading(0.98)
+  .align(0.5).at(-376, -268).ink(#ffc97e)
+
+-- What it read before step 65,000, and what it read from then on: the same kinds
+-- of texts, and math problems with their solutions. The books stand in front of
+-- the steps in which they were read. Those that it had read before come out of
+-- the ground, and the new ones fall from above.
+shelf = table("
+  wide  tall  paint
+  64    250   #8d6cc0
+  50    196   #c9628c
+  76    280   #6a5aa0
+  58    226   #b074b8")
+book(w, h, c) =
+  rect(w, h, 8).at(0, h / 2).ink(c)
+  rect(w, 9).at(0, h - 32).ink(#ffe3c9).fade(0.7)
+  rect(w, 9).at(0, 32).ink(#ffe3c9).fade(0.7)
+shelfX(i) = sum(shelf[j].wide + 8 for j in 1..i - 1) + shelf[i].wide / 2
+bookRow(k, x, from) =
+  for i in 1..4
+    up = smooth(1.45k - 0.15 * (i - 1), 0, 1)
+    if up > 0 {
+      book(shelf[i].wide, shelf[i].tall, shelf[i].paint)
+        .at(x + shelfX(i), rowGround + from * (1 - up))
+    }
+whatItRead =
+  math = 0..1 on "helped" in 0.5s
+  group.clip(rect(1080, 800).at(0, rowGround + 400))
+    bookRow(0..1 in 0.9s, -376, -300)
+  bookRow(0..1 on "texts" + 0.2s in 0.8s, 0, 1100)
+  if math > 0
+    group.at(392, rowGround + 1100 * (1 - smooth(math)))
+      rect(220, 300, 10).at(0, 150).ink(#ffe3c9)
+      rect(16, 300, 5).at(-96, 150).ink(#f0b79a)
+      "math\nproblems".font("Gabarito Black").size(41).leading(1).align(0.5)
+        .at(8, 196).ink(plum)
+      "+ − × ÷".font("Gabarito Black").size(50).at(8, 76).ink(#b7487f)
+
+-- Models of others, above the same texts from the beginning to the end. Their
+-- flowers open when the learning rate goes down. These pictures are drawn freely,
+-- so the flowers carry no numbers.
+lying(w, h, y, x, c, s, size) =
+  rect(w, h, 10).at(x, y + h / 2).ink(c)
+  for side in [-1, 1]
+    rect(10, h).at(x + side * (w / 2 - 44), y + h / 2).ink(#ffe3c9).fade(0.7)
+  s.font("Gabarito Black").size(size).at(x, y + h / 2).ink(#fff0df)
+othersEvening(k) =
+  down = smooth(k)
+  sun = (300, mix(440, -330, down))
+  sky(sun, mix(5, 1, down), 130, 130, 0.1 * clock)
+  sunName(sun, 1 - smooth(down, 0.1, 0.24), 58)
+  for i in 1..3
+    x = [-322, 42, 352][i]
+    size = [0.94, 0.72, 0.56][i]
+    swing = 9° * (1 - down)
+    group.at(x, -290).scale(size, around: (x, -290))
+      plant(middle, 500, 1, j => swing * swaying(j + 40 * i, clock)).at(0, 394)
+      flower(mix([20, 24, 17][i], [53, 56, 48][i], smooth(k, 0.25, 1)), "")
+        .at(0, 650)
+      circle(68).at(0, 650).ink(grape)
+      pot("")
+  lying(980, 92, -382, -14, #b7487f, "the same texts", 56)
+  lying(1040, 96, -478, 10, #55418f, "Hägele et al. 2024", 48)
+  captionGround
+
+-- ---------- the other flower ----------
+
+-- A second, smaller flower at the side is another test. Its branch starts right
+-- above the card. x is its place, k how far it has grown, and dry goes from 0 to
+-- 1 while it withers.
+sideSize = 0.78
+sideAt(x, dry = 0) = (x, mix(-64, -126, dry))
+sideBranch(x, k, dry = 0) =
+  if k > 0 {
+    curve([(0, -268), (0.3 * x, -262), (0.68 * x, -240), (0.95 * x, -180),
+          sideAt(x, dry)]).pen(12).ink(mix(deep, #43343f, dry))
+      .draw(smooth(k, 0, 0.75))
+  }
+-- A sign with the name of the test, like those in a botanical garden
+tag(name) =
+  s = name.font("Gabarito Black").size(36)
+  rect(s.width + 34, 56, 12).ink(plum)
+  s.ink(white)
+sideFlower(x, points, face, name, k, dry = 0) =
+  if k > 0
+    size = sideSize * smooth(k, 0.55, 1)
+    if size > 0
+      group.at(sideAt(x, dry)).scale(size, around: sideAt(x, dry))
+        petals(0, 99, 3.6°, 60, s => 90, 2.5, 79).ink(mix(green, #7d6257, dry))
+        n = floor(points)
+        paint = mix(white, #e6d3bd, dry)
+        if n > 0 {
+          petals(-floor(n / 2), floor((n - 1) / 2), 3.6°, 60, tip, 5.5, 152)
+            .spin(58° * dry).ink(paint)
+        }
+        if points > n {
+          petals(side(n), side(n), 3.6°, 60, s => mix(66, tip(s), points - n),
+            5.5, 60 + 92 * (points - n)).spin(58° * dry).ink(paint)
+        }
+        circle(68).ink(plum)
+        face.font("Gabarito Black").size(80).atMost(112).at(0, -2).ink(white)
+      tag(name).scale(smooth(k, 0.7, 1)).at(x, mix(-216, -226, dry))
+
+-- Petals that a flower loses, from number from down to number to, fall on the
+-- card and stay there, and those that miss it lie on the ground. Only some of
+-- them are drawn. t is the time since the first one fell.
+onePetal = petals(0, 0, 3.6°, 92, tip, 5.5, 152).at(0, -146)
+fallenPetals(at, from, to, t, some = 2, wide = 430, every = 0.09) =
+  n = floor((from - to) / some)
+  for i in 0..n - 1
+    j = from - 1 - some * i
+    f = t - every * (from - 1 - j)
+    if f > 0
+      a = petal(j) - 90°
+      start = at + sideSize * polar(146, a + 90°)
+      end = at.x + 40 + wide * ((((i * 5) mod n) + 0.5) / n - 0.5)
+        + 24 * (chance(i, 52) - 0.5)
+      lies = (if |end| < 396 then -282 else ground + 7) + 13 * chance(i, 51)
+      u = min(f / √((start.y - lies) / 900), 1)
+      onePetal.scale(sideSize)
+        .spin(mix(a, (if chance(i, 54) < 0.5 then 90° else -90°)
+          + 34° * (chance(i, 53) - 0.5), u)).at(mix(start.x, end, u),
+        mix(start.y, lies, u²)).ink(mix(white, #e6d3bd, chance(i, 55)))
+
+-- The camera stands so that there is room for the math flower to the
+-- left of the plant
+besideEye = (to: (-140, 0), zoom: 1)
+-- The name of the upper flower. From close by, there is no room for it.
+readingTag(y, zoom) = tag("reading").at(0, y - 196)
+  .fade(1 - smooth(zoom, 1.05, 1.4))
+-- The math flower. Before the model grows, it has 27 petals (GSM8K, in percent),
+-- and afterwards 1.5.
+mathX = -404
+mathBefore = 26.7
+mathAfter = 1.5
+mathFlower =
+  sideBranch(mathX, 1)
+  sideFlower(mathX, round(mathBefore), "27", "math", 1)
+
+-- While the reading score rose to 61, the camera was close to that flower. Now it
+-- goes back, and the math flower has withered. Then the film goes back to step
+-- 76,000 and shows once more how the model grew: one flower gets new petals, the
+-- other loses its own. past is 1 at step 76,000, and fell counts the seconds
+-- since the first petal came off.
+lostMath =
+  back = 0..1 on "But" + 0.2s in 2s
+  rewind = 0..1 on "Before it" in 1.5s
+  now = 0.. on "Now"
+  near = 0..1 on "27" - 0.3s in 0.5s..0 on "Now" + 0.9s in 0.7s
+  past = smooth(rewind) * (1 - smooth(now, 0, 1.6))
+  fell = if now > 0 then now else 2 * (1 - rewind)
+  dry = if now > 0 then smooth(now, 0.7, 2) else 1 - smooth(rewind, 0, 0.7)
+  solved = 27 - ceil(fell / 0.04)
+  reading = mix(secondScore(1), secondScore(0), past)
+  view = 0..1 on "There" - 0.2s in 0.5s..0 on "So" in 0.5s
+  left = 0..1 on "left" - 0.3s in 0.6s
+  one = sin(180° * (0..1 on "one score" in 0.7s))
+  both = sin(180° * (0..1 on "enough" - 0.1s in 0.7s))
+  eye = onItsWay(flowerEye(390), besideEye, smooth(back))
+  at = sideAt(mathX, dry)
+  secondSky(88900)
+  group.seen(eye)
+    bigPlant(bigHeight, 1 - past)
+    closeFlower(reading, "{round(reading)}", "", if now > 0 then 53 else 45,
+      if now > 0 then 1 else 1 - smooth(rewind)).scale(1 + 0.07 * one).at(0, 390)
+    readingTag(390, eye.zoom)
+    sideBranch(mathX, 1, dry)
+    card(60° * clock)
+    fallenPetals(sideAt(mathX), 27, 1, fell, 1, 590, 0.04)
+    sideFlower(mathX, if solved > 2 then solved else mathAfter,
+        if solved > 2 then "{solved}" else "<2", "math", 1, dry)
+      .scale(1 + 0.2 * smooth(near) + 0.12 * both, around: at)
+    earth
+    if view > 0 { itsTexts(view, left).at(-398, 268) }
+  display("step", round(88900 - 12900 * past)).at(-eye.to.x * eye.zoom, 0)
+  captionBand.fade(1 - smooth(back, 0.9, 1))
+-- A shelf with what the bigger model read, and the empty place of
+-- the math problems
+itsTexts(k, left) =
+  group.fade(smooth(k))
+    for i in 1..4 {
+      book(shelf[i].wide, shelf[i].tall, shelf[i].paint)
+        .scale(0.72, around: (0, 0)).at(-216 + 0.72 * shelfX(i), 0)
+    }
+    outline(rect(150, 206, 8), 5).dashed(14, 12).ink(#cdbfe8).at(66, 105)
+      .fade(smooth(left))
+    group.at(66, 900 * smooth(left)²).spin(20° * left)
+      rect(158, 216, 8).at(0, 108).ink(#ffe3c9)
+      rect(12, 216, 4).at(-69, 108).ink(#f0b79a)
+      "math\nproblems".font("Gabarito Black").size(30).leading(1).align(0.5)
+        .at(6, 141).ink(plum)
+      "+ − × ÷".font("Gabarito Black").size(36).at(6, 55).ink(#b7487f)
+    rect(470, 16, 6).at(-70, -8).ink(#41336a)
+
+-- ---------- what was measured ----------
+
+-- How much it read, in tokens, and how long the pretraining took: the smaller
+-- model 1,726 hours for 76,000 steps, and after it had grown 687 hours more
+tokensPerStep = 524288
+tokensRead = 46.61e9
+smallHours = 1726h
+pretraining = smallHours + 687h
+stepTime = smallHours / 76000
+
+-- The reading score of the smaller model after so many steps, from the vector
+-- graphics of the paper's Figure 1. The first two were measured at the constant
+-- learning rate, the others while it went down.
+firstDay = table("
+  step   score
+  55000  33.3
+  65000  33.4
+  68000  39.4
+  70400  45.5
+  72000  47.9
+  74000  53.0
+  76000  52.5")
+
+-- The learning rate as a share of its highest value. It rises for 2,000 steps,
+-- stays, and goes down to 0 along a cosine.
+rate(step) = if step < 2000 then step / 2000 else if step < 65000 then 1
+  else (1 + cos(180° * (clamp(step, 65000, 76000) - 65000) / 11000)) / 2
+between(xs, ys, x) = ys[1] + sum((ys[i + 1] - ys[i])
+  * clamp((x - xs[i]) / (xs[i + 1] - xs[i]), 0, 1) for i in 1..|xs| - 1)
+score(step) = between(firstDay.step, firstDay.score, step)
+
+-- ---------- the sky ----------
+
+plum = #241a3b
+soil = #1a1230
+white = #fffaf0
+sunlight = #ffc947
+
+-- The sky is rings around the sun. light goes from night (0) over the last light
+-- (1), dusk (2), a golden evening (3) and the afternoon (4) to day (5).
+dayRings = [#f6d27e, #d3d9a6, #a9d0b5, #8ac4bc, #72b6bd, #5ea6b7,
+  #4f97ae, #4388a4]
+afternoonRings = [#ffd470, #ffe08f, #fbdfa9, #f0d3b4, #e0c1bb, #ccabbf,
+  #b596c0, #9a82bc]
+goldRings = [#ffd67c, #ffc27c, #fbaa7d, #ec9085, #d47a90, #b56a98,
+  #935c97, #734f90]
+duskRings = [#ffa45c, #fb845a, #ea6c5f, #cc586c, #a54a74, #7e3e76,
+  #5a3470, #3d2c66]
+lastRings = [#f2757a, #d95a7c, #b7487f, #93407e, #713877, #55316e,
+  #3f2a63, #2c2356]
+nightRings = [#45307a, #3e2c72, #37286a, #302561, #2a2158, #251e50,
+  #211b49, #1e1944]
+ring(k, light) = mix([nightRings[k], lastRings[k], duskRings[k], goldRings[k],
+    afternoonRings[k], dayRings[k]], 1 + light)
+disc(light) = mix([#ffd9a0, #ffdc96, #ffdf86, #ffd35e, #ffcb50, sunlight],
+  1 + light)
+tone(k, light) = if k == 0 then mix(disc(light), ring(1, light), 0.5)
+  else ring(k, light)
+-- The rings flow out of the sun. wave counts how many have come out. At night
+-- there are stars.
+sky(at, light, r = 100, wide = 140, wave = 0) =
+  f = wave mod 1
+  rect(1080, 1350).ink(ring(8, light))
+  for k in 7..0 by -1
+    circle(r + wide * (k + f)).at(at)
+      .ink(mix(tone(k, light), tone(k + 1, light), f))
+  if light < 1.5 { stars.fade(1 - smooth(light, 0.5, 1.5)) }
+  circle(r).at(at).ink(disc(light))
+stars =
+  for j in 1..75
+    circle(0.9 + 1.9 * chance(j)).at(-540 + 1080 * chance(j, 2),
+      -190 + 860 * chance(j, 3)).ink(white).fade(0.35 + 0.4 * chance(j, 4))
+-- A tenth of a ring comes out each second. When the sun goes down for the first
+-- time, this gets slower, and at night the sky stands still, like the weights.
+-- These are the seconds of the film when the sunset begins and how long it takes.
+sunset = 76.6
+sinking = 9
+waveAt(s) =
+  u = clamp((s - sunset) / sinking, 0, 1)
+  0.1 * (min(s, sunset) + sinking * (u - u² / 2))
+
+-- Where the sun stands after so many steps. Its height is the learning rate: 0 is
+-- the edge of the ground.
+ground = -478
+noon = 530
+sunX(step) = between([0, 1282, 2000, 55000, 65000, 76000],
+  [-300, -144, -60, 250, 320, 455], step)
+sunAt(step) = (sunX(step), ground + (noon - ground) * rate(step))
+lightAt(step) = between([0, 0.18, 0.5, 0.8, 1], [1, 2, 2.9, 4, 5], rate(step))
+
+-- The sun carries the name of what its height shows
+sunName(at, k, size = 46) =
+  if k > 0 {
+    "learning\nrate".font("Gabarito Black").size(size).leading(0.94).align(0.5)
+      .at(at).ink(plum).fade(k)
+  }
+daylight(step) = sky(sunAt(step), lightAt(step), 100, 140, waveAt(clock))
+
+-- ---------- the plant ----------
+
+-- This model is green, and those of others are violet
+green = #57a078
+deep = #1d4a50
+lilac = #a295f2
+grape = #45377f
+
+-- A leaf lies along the x axis, l long and w wide on each side, and its tip
+-- hangs down by d. It is light, and a dark half lies on it. The inner edge of
+-- that half makes the veins: dark ones reach into the light half, and light
+-- ones are cut out.
+halfWidth(k) = sin(180° * k^0.8)^0.9
+leaf(l, w, d, a = green, b = deep) =
+  on(k, s) = (l * k, s * w * halfWidth(k) - d * k²)
+  vein(k) = [on(k + 0.02, 0), on(k + 0.15, -0.84), on(k, 0), on(k + 0.15, 0.84),
+    on(k - 0.02, 0)]
+  lower = [on(k, -1) for k in 0..1 by 0.05]
+  polygon([on(k, 1) for k in 0..1 by 0.05] ++ reverse(lower)).ink(a)
+  polygon(lower ++ [on(0.9, 0), on(0.82, 0)] ++ vein(0.72) ++ vein(0.58)
+    ++ vein(0.44) ++ vein(0.3) ++ vein(0.16)).ink(b)
+
+-- Leaf i of m grows at this height on a stem that is tall, to the
+-- right or to the left
+up(i, m) = (i - 1) / (m - 1)
+leafOf(i, m, a = green, b = deep) =
+  k = up(i, m)
+  one = leaf(300 * (1 - 0.55 * k^1.2) * (0.8 + 0.2 * sin(180° * k^0.7)),
+    24 * (1 - 0.25 * k), 34 * (1 - 0.6 * k), a, b)
+  if i mod 2 == 1 then one.spin(mix(14°, 44°, k))
+    else one.flip.spin(-mix(14°, 44°, k))
+plant(leaves, tall, grown = 1, swing = (i => 0°)) =
+  m = |leaves|
+  group.at(0, -290)
+    if grown > 0 { line((0, -12), (0, tall * grown)).pen(16, 9).ink(deep) }
+    for i in m..1 by -1
+      k = up(i, m)
+      open = smooth(1.15 * grown - k, 0, 0.16)
+      if open > 0
+        leaves[i].spin(swing(i)).scale(open).at(0, 30 + (tall - 110) * k)
+small = [leafOf(i, 24) for i in 1..24]
+-- While the camera moves fast, the two halves of the leaves blur into one color.
+-- Light leaves that rush by would flicker.
+shade = #3a7564
+shadeLight = #407d68
+shadeDeep = #336a5e
+smallShade = [leafOf(i, 24, shadeLight, shadeDeep) for i in 1..24]
+rushing(leaves, tall, k, swing) =
+  if k > 0
+    leafMass(tall, mix(0.28, 0.86, smooth(k, 0.3, 1))).at(0, -290).ink(shade)
+      .fade(smooth(k, 0, 0.3))
+    plant(leaves, tall, 1, swing).fade(smooth(k, 0, 0.5))
+-- The shape that a plant's leaves fill together, up to this part of their length.
+-- It closes the gaps between their tips.
+leafMass(tall, part) =
+  onLeaf(k, u, s) =
+    l = 300 * (1 - 0.55 * k^1.2) * (0.8 + 0.2 * sin(180° * k^0.7)) * u
+    d = 34 * (1 - 0.6 * k) * u²
+    a = mix(14°, 44°, k)
+    (s * (l * cos(a) + d * sin(a)),
+      30 + (tall - 110) * k + l * sin(a) - d * cos(a))
+  halfOf(s) = [onLeaf(0, part * u, s) for u in 0..0.8 by 0.2]
+    ++ [onLeaf(k, part, s) for k in 0..1 by 0.05]
+  polygon(halfOf(1) ++ [(0, tall - 80)] ++ reverse(halfOf(-1)))
+
+-- ---------- the flower ----------
+
+-- A hundred petals, one for each point. They open from the top to both sides.
+side(k) = if k mod 2 == 0 then k / 2 else -(k + 1) / 2
+petal(k) = 90° + 3.6° * side(k)
+flower(points, face = "{points}", all = 0, corner = 0.5) =
+  n = floor(points)
+  o = points - n
+  if all > 0 { rays.ink(white).fade(0.55 * all) }
+  if n < 100 {
+    petals(floor((n + 1) / 2), 99 - floor(n / 2), 3.6°, 60, s => 90, 2.5, 79)
+      .ink(green)
+  }
+  if n > 0 {
+    petals(-floor(n / 2), floor((n - 1) / 2), 3.6°, 60, tip, 5.5, 152, corner)
+      .ink(white)
+  }
+  if o > 0 {
+    line(polar(60, petal(n)), polar(mix(90, tip(side(n)), o), petal(n)))
+      .pen(mix(5, 6, o), mix(5, 11, o)).ink(mix(green, white, smooth(o, 0, 0.4)))
+  }
+  circle(68).ink(plum)
+  face.font("Gabarito Black").size(78).atMost(112).at(0, -2).ink(white)
+-- The petals from one side to the other as one shape. Each is w wide on both
+-- sides at its tip, and they touch each other up to the radius notch.
+tip(s) = if s mod 2 == 0 then 196 else 182
+petals(from, to, step, inner, long, w, notch, corner = 0.5) =
+  at(r, s) = polar(r, 90° + step * s)
+  one(s) = [at(notch, s - 0.5)]
+    ++ [at(long(s), s) + polar(w, step * s + 90° * k) for k in 0..2 by corner]
+  polygon([at(inner, from - 0.5)] ++ [p for s in from..to for p in one(s)]
+    ++ [at(notch, to + 0.5), at(inner, to + 0.5)])
+rays = polygon([p for s in 0..99 for p in [polar(60, 90° + 3.6° * s - 1°),
+      polar(tip(s), 90° + 3.6° * s) + polar(1, 3.6° * s), polar(tip(s),
+        90° + 3.6° * s) - polar(1, 3.6° * s), polar(60, 90° + 3.6° * s + 1°)]])
+
+-- A closed bud, with its foot at the end of the stem and the tips of the
+-- petals at its top
+closedBud =
+  leaf(212, 34, 0, white, #e4d6ec).spin(90°).at(0, -14)
+  leaf(168, 52, -22).spin(90° + 15°).at(0, -14)
+  leaf(168, 52, -22).flip.spin(-90° - 15°).at(0, -14)
+  leaf(184, 40, 0, #6cb98a, green).spin(90°).at(0, -18)
+  polygon([(-9, -30), (9, -30), (27, 8), (-27, 8)]).ink(deep)
+
+-- ---------- the card ----------
+
+blades =
+  for i in 1..9
+    path([polar(20, 40° * i), polar(48, 40° * i + 9°), polar(73, 40° * i + 26°)],
+      10).pen(23) #5d5080
+fan(a) =
+  circle(88) #1a1230
+  blades.spin(a)
+  circle(23) #1a1230
+  circle(9) #5d5080
+contacts =
+  for i in -11..11
+    rect(22, 50, 3).at(30 * i, -92) #d9a441
+-- What is seen of them below the card, for pictures in which the ground covers
+-- the card's lower edge
+contactTips =
+  for i in -11..11
+    rect(22, 18, 3).at(30 * i, -497) #d9a441
+body =
+  contacts
+  rect(820, 200, 22) #2f2350
+  rect(820, 30, 15).at(0, 85) #41336a
+  for s in [-1, 1] for i in 0..3
+    rect(7, 108, 3).at(s * (170 + 13 * i), -14) #251b42
+  rect(300, 132, 16).at(0, -12) #150e28
+card(turn) =
+  group.at(0, -388)
+    body
+    fan(turn).at(-306, -8)
+    fan(-turn).at(306, -8)
+counter(what, n) =
+  what.font("Gabarito Bold").size(30).at(0, -362) #a396ca
+  "{n as 1,000}".font("Gabarito Black").size(68).at(0, -418).ink(white)
+earth = rect(4000, 900).at(0, ground - 450).ink(soil)

@@ -101,7 +101,7 @@ export const gallery = () => `
 <section class="room films" data-wall="night">
   <header>
     <h1>Films</h1>
-    <p>These explainers are ${shortest} to 5 minutes long. They are programs in Exhibit, and you can switch between four narrators while they play. The page of a film shows its code, which you can change in the <a href="/play/">playground</a>, the editor on this site.</p>
+    <p>These explainers are ${shortest} to 5 minutes long. They are programs in Exhibit, and ${films.every((f) => narrators(f).length > 3) ? "" : "in most of them "}you can switch between four narrators while they play. The page of a film shows its code, which you can change in the <a href="/play/">playground</a>, the editor on this site.</p>
   </header>
   <ul>
     ${films.map((f) => `${poster(f)}<p>${esc(f.line)}</p></li>`).join("\n    ")}
