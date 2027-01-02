@@ -2626,7 +2626,7 @@ const STEADY = new Set(`k site drawBy drawAgain via into back group many still b
   angle exact printed gauge noCase unfit rgb hue mulc addc subc tintc fadec onPaper theme sheetColor calls toomany
   cut through lineAt morph uttered`.split(/\s+/)),
   // Those that go by the clock of a film and say until when their results stay the same (see stays in run.js)
-  TIMED = new Set(["dial", "onward", "later", "phase", "turned", "come", "leave", "itsTurn", "spoken", "since"]);
+  TIMED = new Set(["dial", "onward", "later", "phase", "turned", "come", "leave", "itsTurn", "spoken", "since", "progress", "scenes"]);
 // The texts in code, the names in it without these, with ..._4, but without x._4, and those that it defines itself
 const TEXTS = /"(?:[^"\\]|\\.)*"/g;
 const namesIn = (code) => code.match(/(?<![\w$]|(?<!\.\.)\.)_\w+/g) ?? [];

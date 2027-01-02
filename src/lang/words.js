@@ -426,7 +426,7 @@ function before(src, dot, program) {
   // It hasn't been compiled yet, but the return type of a library function is known.
   const s = T[j].k === "name" && !program?.ast.defs.some((d) => d.name === T[j].v) && BOOK.get(T[j].v)?.shelf;
   if (["Shapes", "Graphs", "Changing pictures", "Arranging pictures", "Painting"].includes(s)) return { k: "pic" };
-  return T[j].v === "[" ? { k: "list" } : s === "Lists" ? { k: "list" } : s === "Points" ? { k: "vec" } : null;
+  return ["[", "scenes"].includes(T[j].v) ? { k: "list" } : s === "Lists" ? { k: "list" } : s === "Points" ? { k: "vec" } : null;
 }
 
 // Completions for the word that ends at the caret.

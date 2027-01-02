@@ -159,6 +159,7 @@ export const FORMS = [
     ["pause 1.5s", "Silence after a sentence or before the first one. The picture stays.", "film { \"Look at this.\" circle(1) @ \"It is round.\" }"],
     ["film\n  \"What is behind the door?\"\n    square(2)\n  pause 3s\n    circle(1) by pop", "What is below a pause comes in when it begins, a quarter of a second after the last word. A scene can also consist of a pause and its picture."],
     ["\"It has *four sides*.\"\n  title(said)", "Below a sentence, said stands for its words, or only for those between two stars if there are any. So the picture can show them without having them typed again. If it shows all words of a sentence, the sentence isn’t in the captions.", "title(s) = s.capital.bold\nfilm { @ }"],
+    ["box(6 * progress, 0.4)", "progress goes from 0 to 1 while the film plays. scenes is the list of its scenes, each with a title, a start and an end on the same scale.", "film { \"The bar gets longer.\" @ }"],
     ["\"A long sentence | can have\\ntwo captions.\"", "In a sentence, a | begins a new caption and \\n a new line of it. Neither is said. captions() shows them in the picture. Above the scenes, it counts for all of them.", "film {\ncaptions(20, 2).at(0, -2)\n@ circle(1) }"],
   ]],
   ["Lists and records", [

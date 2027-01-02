@@ -496,6 +496,47 @@ test("the time since a caption or a word", () => {
   same(dots(and + 0.05)[0], [0.13, 0.07]);
   same(dots(four + 0.05)[1], [four + 0.05 - f.word("three") + LEAD, 0.05 + LEAD]);
 });
+const TWO = `film
+  bar
+  scene "One"
+    "The first scene is short."
+      circle(1)
+  scene "The other {mean([1, 3])}"
+    "The second one takes a little longer than that."
+      circle(2)
+`;
+test("how far the film has come, and when its scenes begin", () => {
+  const f = film(`${TWO}bar =
+  rect(100 * progress, 1)
+  for s in scenes if s.start <= progress
+    rect(s.end - s.start, 2).at(s.start, 0)
+  scenes[2].title`),
+    { total, shots } = f.p.film.plan,
+    share = shots[1].start / total,
+    bars = (t) => all(f.look(t)).filter((m) => m.m === "path").map((m) => Math.max(...m.pts.map(([x]) => x)) - Math.min(...m.pts.map(([x]) => x)));
+  for (const t of [0, 1, shots[1].start + 0.01, total - 0.01]) {
+    const [done, ...scenes] = bars(t);
+    assert.ok(near(done, (100 * t) / total), `at ${t} s`);
+    assert.equal(scenes.length, t < shots[1].start ? 1 : 2);
+    assert.ok(scenes.every((w, i) => near(w, [share, 1 - share][i])));
+  }
+  assert.ok(texts(f.look(0)).includes("The other 2"), "in the first frame, too");
+  // A recording has other times.
+  f.p.film.voice = { shots: shots.map(({ times, dur }, i) => ({ words: times, dur: dur + 3 * i })) };
+  f.p.film.plan = null;
+  const [done, first] = bars(1),
+    { plan } = f.p.film;
+  assert.ok(near(plan.total, total + 3));
+  assert.ok(near(done, 100 / plan.total) && near(first, plan.shots[1].start / plan.total));
+});
+test("the scenes of a film that has none are one", () => {
+  assert.equal(says('film { "One two." "{[s.start for s in scenes]} {[s.end for s in scenes]}".at(0, 0) }'), "[0] [1]");
+});
+test("progress and scenes can be names of a program, and are only known in one with a film", () => {
+  assert.equal(says('scenes = 3\nprogress(x) = 2x\nfilm { "One two." "{scenes} {progress(2)}".at(0, 0) }'), "3 4");
+  assert.match(wrong("rect(progress, 1)").message, /no film in this program/);
+  assert.match(wrong("circle(|scenes|)").message, /no film in this program/);
+});
 test("the time since a word, which is negative before it", () => {
   const f = film(`frame(9, 9)
 film {

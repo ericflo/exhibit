@@ -2,7 +2,7 @@
 // The signature is used for checking inputs and in error messages, and the reference is generated from it.
 import {
   ANGLE, BOOL, CAMERA, COLOR, NUM, SHEER, TEXT, TIME, LENGTH, UNITS,
-  across, axes, describe, dmul, dpow, list, loosely, mixed, num, pic, umul, unitOf, upow, vecT,
+  across, axes, describe, dmul, dpow, list, loosely, mixed, num, pic, rec, umul, unitOf, upow, vecT,
 } from "./types.js";
 import { Fault } from "./lex.js";
 import { FAMILIES, faceOf, weightName } from "./type.js";
@@ -463,11 +463,6 @@ def("label(p: pic, text: any)", "Write text in the middle of a picture.", (C, S,
   const t = C.toPic(text, n, S);
   return C.val(p.t, `R.group([${C.js(p)}, R.place(${C.js(t)}, ${C.js(p)}, 0, 0, 0)])`, any(p, text));
 }, { eg: 'square(4).label("16")' });
-def("captions(most: num?, lines: num?, soon: any?)", "The words of a film as they are said, in one line with at most 30 letters unless you give other numbers. One of two lines can be longer if the sentence breaks better there. What is still to be said is half visible, or as soon says, with a color or a number. What the picture shows with said isn’t repeated.", (C, S, n, { most, lines, soon }) => {
-  C.captioned = true;
-  if (soon && soon.t.k !== "color" && !(soon.t.k === "num" && C.sameDim(soon.t.d, ""))) C.fail(n, `soon is a color or a number from 0 to 1, but this is ${describe(soon.t)}.`, "Like captions(30, 1, #gray), or captions(30, 1, 40%)");
-  return C.val(pic("*", { free: "low" }), `R.captions(${n.id}, ${most ? C.js(most) : 30}, ${lines ? C.js(lines) : 1}${soon ? `, ${C.js(soon)}` : ""})`, true);
-}, { eg: 'film { "Here is a circle." circle(1); captions(20).at(0, -2) }' });
 def("letters(t: any)", "A list of the letters of a text. If the text has a size already, they are pictures, each at its place, to move them one by one.", (C, S, n, { t }) => {
   if (!["text", "pic", "never"].includes(t.t.k)) C.fail(n, `letters needs a text, but this is ${describe(t.t)}.`);
   return C.val(list(t.t.k === "pic" ? within(t) : TEXT), `R.letters(${C.js(t)})`, t.dyn);
@@ -544,11 +539,6 @@ def("with(t: text, words: text, look: node)", "A text in which these words look 
 }, { eg: '"Mind the gap".with("gap", #red)' });
 def("lines(p: pic)", "The lines of a text as a list, each at its place, to put a strip behind each of them or to move them one by one.", (C, S, n, { p }) => C.val(list(within(p)), `R.lines(${C.js(p)})`, p.dyn), { eg: 't = "one short\nand one longer line".size(1)\nrect(l.width + 0.6, 1.3).at(l.center) #gold for l in t.lines\nt' });
 def("words(p: pic)", "The words of a text as a list, each at its place, to move them one by one.", (C, S, n, { p }) => C.val(list(within(p)), `R.words(${C.js(p)})`, p.dyn), { eg: 'w = "one after another".size(1).words\nw[k].at(0, 0.2 * (-1)^k) for k in 1..|w|' });
-def("now(p: pic)", "The word that the narrator is saying, at its place in captions or in a spoken text. While nothing is said, this is empty.", (C, S, n, { p }) => C.val(within(p), `R.uttered(${C.js(p)})`, true), { eg: 'film { "A circle has a center." words = captions(20).size(1); words; words.now.boxed #gold }' });
-def("since(p: pic)", "How long ago the narrator said a word, as in since(\"three\"), how long ago captions came, or how long ago the word that now returns was said.", (C, S, n, { p }) => {
-  const said = [n.args?.at(-1)?.a, n.a].find((x) => x?.k === "text");
-  return C.val(num(TIME, "s:1"), said ? C.sinceSaid(n, said, S) : `R.since(${C.js(p)})`, true);
-}, { eg: 'film { "A circle has a center." words = captions(20).size(1); rect(2 * smooth(words.now.since, 0s, 0.2s), 0.1).at(0, -1); words }' });
 def("boxed(p: pic, pad: num?, corner: num?)", "Put a picture in a box. The color is that of the box, and text in it is light or dark. In a frame, pad is the room at the sides, half as much above and below, and corner is the radius. Words on two lines get two boxes.", (C, S, n, { p, pad, corner }) =>
   C.val({ ...p.t, free: p.t.free ?? true }, `R.boxed(${[n.id, C.js(p), ...(pad ? [C.js(pad)] : []), ...(corner ? [C.js(corner)] : [])].join(", ")})`, any(p, pad, corner)), { show: "boxed(p)", eg: '"56%".boxed #red' });
 
@@ -843,6 +833,29 @@ def("frame(w: num, h: num, margin: num?, side: any?)", "Show the part of the pic
 }, { eg: "frame(8, 10)" });
 def("paper(c: color, ink: color?)", "Color the background. What has no color of its own is drawn in ink, which is dark on light paper and light on dark paper.", (C, S, n, { c, ink }) =>
   C.val(pic("*"), `R.paper(${n.id}, ${C.js(c)}${ink ? ", " + C.js(ink) : ""})`, any(c, ink)), { eg: "paper(#navy)" });
+
+chapter("Films", "What a film says, and how far it has come.");
+def("captions(most: num?, lines: num?, soon: any?)", "The words of a film as they are said, in one line with at most 30 letters unless you give other numbers. One of two lines can be longer if the sentence breaks better there. What is still to be said is half visible, or as soon says, with a color or a number. What the picture shows with said isn’t repeated.", (C, S, n, { most, lines, soon }) => {
+  C.captioned = true;
+  if (soon && soon.t.k !== "color" && !(soon.t.k === "num" && C.sameDim(soon.t.d, ""))) C.fail(n, `soon is a color or a number from 0 to 1, but this is ${describe(soon.t)}.`, "Like captions(30, 1, #gray), or captions(30, 1, 40%)");
+  return C.val(pic("*", { free: "low" }), `R.captions(${n.id}, ${most ? C.js(most) : 30}, ${lines ? C.js(lines) : 1}${soon ? `, ${C.js(soon)}` : ""})`, true);
+}, { eg: 'film { "Here is a circle." circle(1); captions(20).at(0, -2) }' });
+def("now(p: pic)", "The word that the narrator is saying, at its place in captions or in a spoken text. While nothing is said, this is empty.", (C, S, n, { p }) => C.val(within(p), `R.uttered(${C.js(p)})`, true), { eg: 'film { "A circle has a center." words = captions(20).size(1); words; words.now.boxed #gold }' });
+def("since(p: pic)", "How long ago the narrator said a word, as in since(\"three\"), how long ago captions came, or how long ago the word that now returns was said.", (C, S, n, { p }) => {
+  const said = [n.args?.at(-1)?.a, n.a].find((x) => x?.k === "text");
+  return C.val(num(TIME, "s:1"), said ? C.sinceSaid(n, said, S) : `R.since(${C.js(p)})`, true);
+}, { eg: 'film { "A circle has a center." words = captions(20).size(1); rect(2 * smooth(words.now.since, 0s, 0.2s), 0.1).at(0, -1); words }' });
+// These are about the film that the program shows.
+const filmed = (C, n) => C.filming || C.fail(n, "There is no film in this program.", "progress and scenes say how far a film has come, and when its scenes begin.");
+value("progress", "How much of the film is over, from 0 to 1.", (C, S, n) => {
+  filmed(C, n);
+  const v = C.val(NUM, "R.progress()", true);
+  return S.gl ? C.uniform(v, S, n, n) : v;
+}, { eg: 'film { "This line is as long as the film." rect(8 * progress, 0.2) }' });
+value("scenes", "The scenes of the film, as a list of records. Each has a title, a start and an end, where 0 is the beginning of the film and 1 its end, as for progress.", (C, S, n) => {
+  filmed(C, n);
+  return C.val(list(rec({ title: TEXT, start: NUM, end: NUM })), "R.scenes()", true);
+}, { gl: false, eg: 'film { scene "One" { "This is the first scene." } scene "Two" { "And this is the second." } row(1) { s.title for s in scenes if s.start <= progress } }' });
 
 // ---------------------------------------------------------------- color
 chapter("Color", "Colors start with #. In a painting, colors brighter than white glow.");

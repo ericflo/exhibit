@@ -307,6 +307,10 @@ ordinary function of two pictures and a number from 0 to 1. A function of one pi
 picture, works as well and brings the new scene in over the old one. With `scene "Results" by mix`, what is in
 both scenes moves to its new place, as it does between two sentences.
 
+`progress` goes from 0 to 1 over the whole film, and `scenes` is the list of its scenes, each with its title, its start
+and its end on the same scale. With these, a film can draw a bar with a mark for each scene, and the marks are still right
+when another recording takes longer.
+
 `captions` above the first scene is for all scenes. The captions are drawn on top of everything, and take their ink from
 the scene that is behind them, line by line.
 

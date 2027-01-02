@@ -173,6 +173,17 @@ for k, town in towns
   now: "film {\n  \"The word in the box is the one that is being said.\"\n  words = captions(26, 2, #slate).size(1)\n  words; words.now.boxed(0.2, 0.1) #gold\n}",
   pixel: "grid(p) = p.x mod 0.25 < 2pixel or p.y mod 0.25 < 2pixel\nsquare(1..3).fill(p => if grid(p) then #navy else #sky)",
   since: "film {\n  \"The line under each word grows.\"\n  words = captions(24, 2, #slate).size(1)\n  k = smooth(words.now.since, 0s, 0.2s)\n  words; rect(k * words.now.width, 0.1).at(words.now.bottom) #red\n}",
+  progress: `film
+  box(6, 0.4).fade(0.2)
+  box(6 * progress, 0.4) #red
+  "The red bar gets longer until the film is over."`,
+  scenes: `film
+  for s in scenes
+    box(6 * (s.end - s.start) - 0.1, 0.4).at(6 * s.start, 0)
+      .ink(if s.start <= progress then #red else #gray)
+    s.title.at(3 * (s.start + s.end), -0.5)
+  scene "Short" { "This scene is short." }
+  scene "Long" { "This one takes a little longer, as you can see." }`,
   align: "\"one\\na longer line\\ntwo\".size(1).align(0..1)",
   lean: "square(2).fade(0.2)\nsquare(2).lean(0°..30°)",
 };

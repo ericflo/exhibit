@@ -739,6 +739,18 @@ export class Runtime {
     this.stays(0);
     return max(0, (this.now % (this.plan?.total ?? 1)) - (raw(a).find((x) => x.came)?.came[0] ?? Infinity));
   }
+  // How much of the film is over, from 0 to 1
+  progress() {
+    this.stays(0);
+    return (this.now % this.plan.total) / this.plan.total;
+  }
+  // The scenes, and when each begins and ends, on the same scale
+  scenes() {
+    const { plan, program, headings } = this,
+      at = (i) => (i < plan.shots.length ? plan.shots[i].start / plan.total : 1);
+    this.stays(headings && !headings.some(Boolean) ? Infinity : 0);
+    return (plan.scenes ??= program.film.scenes.map(({ title, from, to }) => ({ title: title ?? "", start: at(from), end: at(to) })));
+  }
   // The time since a word of the narration was said
   sinceSaid = (id) => (this.plan ? (this.now % this.plan.total) - this.plan.said.get(id) : 0);
   // How many files have been loaded. If an image was made before its file was there, the program is built again when more
@@ -1496,13 +1508,14 @@ export class Runtime {
     this.says = shots.map((s) => colorless(s.say));
     this.colored = shots.map((s) => s.say);
     this.headings = scenes.map((s) => s.title && colorless(s.title)); // the titles that have values in them
+    if (plan.scenes?.some(({ title }, k) => this.headings[k] && this.headings[k] !== title)) (plan.scenes = null), (again = true);
     this.told = t;
     // Captions are divided by the numbers that stay the same as they are written.
     const known = shots.map((s) => s.known?.map((x) => x && colorless(x)));
     if (known.some((k, i) => k?.some((x, j) => x !== plan.shots[i].known?.[j]))) {
       known.forEach((k, i) => (plan.shots[i].known = k));
       plan.captions = null;
-      again = this.quoted.size > 0;
+      again ||= this.quoted.size > 0;
     }
     // After a jump, captions with numbers are computed again.
     this.late = again || !(t - before >= 0 && t - before < 0.2) && [...this.quoted].some(([n, s]) => n >= 0 && s !== this.says[n]);
@@ -1870,7 +1883,7 @@ export class Runtime {
   why(id, node, dyn, run) {
     let c = this.cache.get("why" + id);
     // An explanation is kept until something that it could depend on changes.
-    const sig = dyn ? [...this.dials.entries()].filter(([k]) => k !== id).map(([, d]) => d.value).join() + (this.flows.size ? "|" + this.clock : "") + this.mouse : "";
+    const sig = dyn ? [...this.dials.entries()].filter(([k]) => k !== id).map(([, d]) => d.value).join() + (this.flows.size || this.plan ? "|" + this.clock : "") + this.mouse : "";
     if (!c || c.epoch !== this.epoch || c.sig !== sig || c.aspect !== this.aspect) {
       const told = explain(this.trace(run), node, this);
       this.cache.set("why" + id, (c = { epoch: this.epoch, sig, aspect: this.aspect, told }));
