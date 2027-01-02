@@ -113,7 +113,7 @@ export const tilted = (a) => [1, 0, 0, 0, cos(a), sin(a), 0, -sin(a), cos(a), 0,
 const across = (A) => cross(A.slice(0, 3), A.slice(3, 6));
 export const sizeOf = (A) => sqrt(hypot(...across(A)));
 
-const placed = ({ plane: A }, [x, y, z = 0]) => (A ? inPlane(A, x, y, z) : [x, y, z]);
+const placed = ({ plane: A }, p) => (A ? inPlane(A, p[0], p[1], p[2] ?? 0) : p.length > 2 ? p : [p[0], p[1], 0]);
 const pointsOf = (x) => (x.m === "circle" && !x.ball ? around(x.p, x.r, 8).map((p) => [...p, x.p[2] ?? 0]) : x.pts ?? (x.p ? [x.p] : [])).map((p) => placed(x, p));
 const pointsIn = (marks) => marks.flatMap((x) => (x.m === "layer" ? pointsIn(contents(x)) : pointsOf(x)));
 // The marks of a group, or those of the shadow that it casts
@@ -269,11 +269,11 @@ export function look(marks, E, { m = ID, size = 1, st = null, page = 0, area = n
   return out;
 }
 // Where the camera sees a point. to gives the place in the picture, and see also how large a unit of space is there, or null if
-// the point is behind the camera.
+// the point is behind the camera. unitOf tells that size for a distance.
 function viewOf(E, m, size) {
   const by = mul(m, [size, 0, 0, size, 0, 0]),
     wide = scaleOf(by),
-    { from, right, up } = E,
+    { from, right, up, ahead } = E,
     [ox, oy, oz] = from ?? [0, 0, 0],
     least = max(1e-12, 0.99 * E.near),
     // The place of a point that is so far away, or with a size also that of a unit of space there
@@ -289,19 +289,49 @@ function viewOf(E, m, size) {
     see = (q) => {
       const far = depth(E, q);
       return from && !(far >= least) ? null : at(q, far, true);
+    },
+    unitOf = (far) => (from ? E.k / far : 1) * wide,
+    // The places of all points of a shape or a line, the box around these places, and how far away the nearest and the farthest
+    // point are, and all of them on average. A picture can have 30,000 points, so this goes through them only once.
+    places = (world, sized = false) => {
+      const pts = [];
+      let x0 = Infinity,
+        y0 = Infinity,
+        x1 = -Infinity,
+        y1 = -Infinity,
+        near = Infinity,
+        far = -Infinity,
+        mean = 0;
+      for (const q of world) {
+        const x = q[0] - ox,
+          y = q[1] - oy,
+          z = q[2] - oz,
+          on = x * ahead[0] + y * ahead[1] + z * ahead[2],
+          k = from ? E.k / on : 1,
+          a = k * (x * right[0] + y * right[1] + z * right[2]),
+          b = k * (x * up[0] + y * up[1] + z * up[2]),
+          u = by[0] * a + by[2] * b + by[4],
+          v = by[1] * a + by[3] * b + by[5];
+        pts.push(sized ? [u, v, k * wide] : [u, v]);
+        if (u < x0) x0 = u;
+        if (u > x1) x1 = u;
+        if (v < y0) y0 = v;
+        if (v > y1) y1 = v;
+        if (on < near) near = on;
+        if (on > far) far = on;
+        mean += on / world.length;
+      }
+      return { pts, box: [x0, y0, x1, y1], near, far, mean };
     };
-  return { E, by, wide, mirrored: by[0] * by[3] < by[1] * by[2], m, to: (q) => at(q, depth(E, q), false), see };
+  return { E, by, wide, mirrored: by[0] * by[3] < by[1] * by[2], m, to: (q) => at(q, depth(E, q), false), see, unitOf, places };
 }
 // What the camera sees of a closed shape: its points in the picture, the box around them, and how near it comes and how far away
 // it goes (see nearness). The part behind the camera is cut off, and whole tells whether there is none.
 function seenOf(world, C) {
-  const { E, to } = C,
-    pts = [];
-  let far = depths(world, E);
-  const whole = far[0] >= E.near;
-  if (!whole) (world = before(world, E)), (far = depths(world, E));
-  for (const q of world) pts.push(to(q));
-  return { pts, box: boxAround(pts), span: nearness(far, E), whole };
+  let seen = C.places(world);
+  const whole = seen.near >= C.E.near;
+  if (!whole) seen = C.places(before(world, C.E));
+  return { pts: seen.pts, box: seen.box, span: nearness([seen.near, seen.far], C.E), whole };
 }
 // The same for several outlines that are one shape together
 function together(all) {
@@ -366,6 +396,7 @@ class Thing {
     this.box = undefined;
     this.block = null;
     this.needs = null;
+    this.met = 0; // how many of these have been looked at
     this.done = false;
   }
 }
@@ -402,7 +433,11 @@ function things(marks, C) {
           now.light = E.shine;
           if (x.paint?.m) now.paint = { ...x.paint, ...(x.paint.ball ? globe(x, q, p, r, near, C) : { m: onBall(x, p, C) }) };
           out.push(ball);
-        } else out.push(new Thing([now], [q])); // a dot or a label
+        } else {
+          const thing = new Thing([now], [q]);
+          if (x.m === "dot") thing.box = [p[0], p[1], p[0], p[1]];
+          out.push(thing); // a dot or a label
+        }
       }
     }
   }
@@ -492,7 +527,7 @@ function layer(x, C, out) {
 }
 // The area of a shape, which is negative if its corners go around clockwise
 export const areaOf = (l) => l.reduce((sum, [x, y], i) => sum + x * l[(i + 1) % l.length][1] - l[(i + 1) % l.length][0] * y, 0) / 2;
-const patchAround = (things) => (([x, y, z, i, j]) => [[x - i, y - j, z], [x + i, y - j, z], [x + i, y + j, z], [x - i, y + j, z]])(blockAround(...things.map((t) => t.world)));
+const patchAround = (things) => (([x, y, z, i, j]) => [[x - i, y - j, z], [x + i, y - j, z], [x + i, y + j, z], [x - i, y + j, z]])(blockAround(things.flatMap((t) => t.world)));
 // The direction out of a flat shape whose corners go around counterclockwise. This is Newell's method, which also works if they
 // aren't quite in one plane.
 function normalOf(world) {
@@ -641,7 +676,11 @@ function inOrder(all, C, blur, order) {
     placeless = all.filter((t) => !t.world.length),
     faces = order ? [] : all.filter((t) => t.n && t.marks),
     find = finder(faces);
-  let list = all.flatMap((t) => (t.lines ? strokes(t, find) : t.world.length ? [t] : []));
+  let list = [];
+  for (const t of all) {
+    if (t.lines) list.push(...strokes(t, find));
+    else if (t.world.length) list.push(t);
+  }
   if (!order) {
     list.forEach((t, i) => {
       t.i = i;
@@ -699,10 +738,22 @@ function side(a, b) {
   return above ? 1 : below ? -1 : 0;
 }
 // The middle of the block around some points in space, and half of its size
-function blockAround(...worlds) {
-  let [a, b, c, d, e, f] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-  for (const world of worlds) for (const q of world) (a = min(a, q[0])), (b = min(b, q[1])), (c = min(c, q[2])), (d = max(d, q[0])), (e = max(e, q[1])), (f = max(f, q[2]));
-  return [(a + d) / 2, (b + e) / 2, (c + f) / 2, (d - a) / 2, (e - b) / 2, (f - c) / 2];
+function blockAround(world) {
+  let x0 = Infinity,
+    y0 = Infinity,
+    z0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity,
+    z1 = -Infinity;
+  for (const q of world) {
+    if (q[0] < x0) x0 = q[0];
+    if (q[0] > x1) x1 = q[0];
+    if (q[1] < y0) y0 = q[1];
+    if (q[1] > y1) y1 = q[1];
+    if (q[2] < z0) z0 = q[2];
+    if (q[2] > z1) z1 = q[2];
+  }
+  return [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2];
 }
 // Whether a line passes a box in the picture
 function meets({ way, wide }, box) {
@@ -753,9 +804,8 @@ const boxesAlong = (t) => (t.boxes ??= t.way.length < 18 ? [[-Infinity, -Infinit
 }));
 // Whether the line a has to be drawn before the line b (1), because it is farther away where they cross in the picture, or after it
 // (−1). Where one is inside of the other, the thicker one covers the end of the other.
-function crossing(a, b, { E, wide }) {
-  const inside = (x) => min(1, max(0, x)),
-    others = boxesAlong(b);
+function crossing(a, b, C) {
+  const others = boxesAlong(b);
   let best = (a.wide + b.wide) ** 2,
     on = -1, // They are nearest to each other at the part k of the piece on of a, and the part l of the piece by of b.
     by = 0,
@@ -787,20 +837,20 @@ function crossing(a, b, { E, wide }) {
       }
       // If two lines don't cross, or if one lies along the other, they are nearest to each other at an end of one of them.
       for (let end = 0; end < 4; end++) {
-        const m = end < 2 ? end : inside(((wx + (end - 2) * vx) * ux + (wy + (end - 2) * vy) * uy) / u),
-          n = end < 2 ? inside(((end * ux - wx) * vx + (end * uy - wy) * vy) / v) : end - 2,
+        const m = end < 2 ? end : min(1, max(0, ((wx + (end - 2) * vx) * ux + (wy + (end - 2) * vy) * uy) / u)),
+          n = end < 2 ? min(1, max(0, ((end * ux - wx) * vx + (end * uy - wy) * vy) / v)) : end - 2,
           gap = (m * ux - wx - n * vx) ** 2 + (m * uy - wy - n * vy) ** 2;
         if (gap < best) (best = gap), (on = i), (by = j), (k = m), (l = n);
       }
     }
   }
   if (on < 0) return 0;
-  // What is as far away as 1 / u has a size of u in the picture.
-  const away = ({ way, world }, i, k) => (E.from ? (E.k * wide) / (way[i][2] + k * (way[i + 1][2] - way[i][2])) : depth(E, onWay(world[i], world[i + 1], k))),
-    gap = away(a, on, k) - away(b, by, l);
+  const gap = farAt(a, on, k, C) - farAt(b, by, l, C);
   if (abs(gap) * max(a.most, b.most) < max(a.wide, b.wide)) return a.wide < 0.8 * b.wide ? 1 : b.wide < 0.8 * a.wide ? -1 : 0;
   return gap > 0 ? 1 : -1;
 }
+// How far away a line is at the part k of its piece i. What is as far away as 1 / u has a size of u in the picture.
+const farAt = ({ way, world }, i, k, { E, wide }) => (E.from ? (E.k * wide) / (way[i][2] + k * (way[i + 1][2] - way[i][2])) : depth(E, onWay(world[i], world[i + 1], k)));
 // Puts things in an order in which each comes after what it covers. sorted has the far ones first.
 function settled(sorted, C) {
   const all = sorted.filter(boxOf).sort((a, b) => a.box[0] - b.box[0]),
@@ -815,24 +865,27 @@ function settled(sorted, C) {
       const lines = a.way && b.way && (a.broad || b.broad);
       if ((!a.n && !b.n && !lines) || (a.way && !meets(a, b.box)) || (b.way && !meets(b, a.box))) continue;
       const s = first(a, b) || (lines ? crossing(a, b, C) : 0);
-      if (s > 0) (b.needs ??= []).push(a);
-      else if (s < 0) (a.needs ??= []).push(b);
+      if (s > 0) need(b, a);
+      else if (s < 0) need(a, b);
     }
   }
   // Thousands of things can depend on each other in a row, so this has a list of its own and doesn't call itself.
+  const way = [];
   for (const t of sorted) {
     if (t.done) continue;
-    const way = [[t, 0]];
     t.done = true;
+    way.push(t);
     while (way.length) {
-      const at = way.at(-1),
-        next = at[0].needs?.[at[1]++];
-      if (!next) out.push(way.pop()[0]);
-      else if (!next.done) (next.done = true), way.push([next, 0]);
+      const last = way.at(-1),
+        next = last.needs?.[last.met++];
+      if (!next) out.push(way.pop());
+      else if (!next.done) (next.done = true), way.push(next);
     }
   }
   return out;
 }
+// Most things need none or one, and a list that begins with one takes less memory than one that it is added to.
+const need = (t, x) => void (t.needs ? t.needs.push(x) : (t.needs = [x]));
 
 // ---------------------------------------------------------------- blur
 // How far away the nearest and the farthest of some points are
@@ -921,22 +974,16 @@ function blurred(sorted, C) {
 // ---------------------------------------------------------------- lines
 // A part of a line through these points, which begins start units after the line does. pen is how wide the line is at most.
 class Part extends Thing {
-  constructor(world, start, { C, n, d, lines }, pen) {
+  constructor(world, start, { C, n, d, lines }, pen, { pts, box, near, far, mean } = C.places(world, true)) {
     super([], world, n, d);
     this.start = start;
-    this.way = []; // with the size of a unit of space at each point
-    this.most = 0;
-    this.least = Infinity;
-    for (const q of world) {
-      const p = C.see(q);
-      this.way.push(p);
-      this.far += depth(C.E, q) / world.length;
-      this.most = max(this.most, p[2]);
-      this.least = min(this.least, p[2]);
-    }
+    this.way = pts; // with the size of a unit of space at each point
+    this.far = mean;
+    this.most = C.unitOf(near);
+    this.least = C.unitOf(far);
     this.span = [this.most / unitAt(C), this.least / unitAt(C)];
     this.wide = (pen * this.most) / 2;
-    this.box = boxAround(this.way, this.wide + 1e-9);
+    this.box = grown(box, this.wide + 1e-9);
     this.cut = false; // whether the line goes on in another part
     this.bar = !!lines[0].tube; // whether it is a round bar
     this.broad = this.bar || 1000 * this.wide > (C.page || 0); // whether one can see what is in front of it where another line crosses it
@@ -956,8 +1003,10 @@ function strokes(t, find) {
     pen = lines.reduce((w, x) => max(w, x.pen ?? 0, x.tip ?? 0), 0),
     parts = [];
   let passes = null;
-  for (const [world, start] of ahead(all, C.E)) {
-    const part = new Part(world, start, t, pen);
+  const seen = C.places(all, true),
+    whole = seen.near >= C.E.near;
+  for (const [world, start] of whole ? [[all, 0]] : ahead(all, C.E)) {
+    const part = new Part(world, start, t, pen, whole ? seen : undefined);
     if (gone(part, C)) continue;
     const near = find(part.box),
       by = near.filter((f) => {
@@ -991,22 +1040,21 @@ function strokes(t, find) {
     const on = (q) => near.find((f) => !f.ball && abs(dot(f.n, q) - f.d) < 1e-6 * (abs(f.d) + pen)) ?? null;
     if (pen) (parts[from].into[0] ??= on(world[0])), (parts.at(-1).into[1] ??= on(world.at(-1)));
   }
-  const whole = t.whole && parts.length === 1 && parts[0].world.length === all.length;
+  const one = t.whole && parts.length === 1 && parts[0].world.length === all.length;
   let at = 0;
   parts.forEach((part, j) => {
     const from = at / all.length,
       last = j === parts.length - 1;
     at += part.world.length - 1;
-    part.cut = !whole;
+    part.cut = !one;
     part.passes = passes;
     if (part.hidden) return;
-    for (const x of lines) part.marks.push(...penned(whole ? x : { ...x, k: `${x.k}~${j}`, closed: false, cuts: undefined, head: x.head && last, trail: x.trail && [from, min(1, at / all.length)] }, part, C, all));
+    for (const x of lines) part.marks.push(...penned(one ? x : { ...x, k: `${x.k}~${j}`, closed: false, cuts: undefined, head: x.head && last, trail: x.trail && [from, min(1, at / all.length)] }, part, C, all));
   });
   return parts.filter((t) => t.marks.length);
 }
 // The parts of a line that are in front of the camera, and how long the line is before each of them
 function ahead(pts, E) {
-  if (!E.from || depths(pts, E)[0] >= E.near) return [[pts, 0]];
   const out = [[[], 0]];
   let last,
     long = 0;
@@ -1055,9 +1103,14 @@ function passing(line, ball, E) {
     if (end <= 0 || start >= 1) continue;
     const a = line.world[i - 1],
       b = line.world[i],
-      along = sub(b, a),
-      k = min(1, max(0, dot(sub(q, a), along) / (dot(along, along) || 1e-30)));
-    if (distance(onWay(a, b, k), q) < 1.0001 * ball.ball) return 2;
+      ux = b[0] - a[0],
+      uy = b[1] - a[1],
+      uz = b[2] - a[2],
+      vx = q[0] - a[0],
+      vy = q[1] - a[1],
+      vz = q[2] - a[2],
+      k = min(1, max(0, (vx * ux + vy * uy + vz * uz) / (ux * ux + uy * uy + uz * uz || 1e-30)));
+    if (sqrt((k * ux - vx) ** 2 + (k * uy - vy) ** 2 + (k * uz - vz) ** 2) < 1.0001 * ball.ball) return 2;
     // Whether the line is nearer than the ball where it passes the edge of the ball in the picture
     const za = depth(E, a),
       zb = depth(E, b),
@@ -1133,37 +1186,37 @@ function divided(pts, faces, wide) {
 // distance, and so do its dashes. The line of a flat picture lies in its plane like paint, and one with points in space is as
 // wide from all sides, like a wire.
 function penned(x, part, C, all) {
-  const { world, start, most, least, into } = part,
-    { E, to } = C,
+  const { most, least, into } = part,
     { tip, head, trail } = x,
     pen = x.pen || 0,
-    now = flatly(x),
-    // The line as such, and not as a shape
-    asLine = () => {
-      now.pts = x.closed ? part.pts.slice(0, -1) : part.pts;
-      return [now];
-    };
-  let { way } = part;
-  if (!pen && !tip && !x.dash?.length) return asLine();
-  const k = sqrt(least * most),
-    soft = haze(C, k),
-    { dash, alpha } = finer(x, k, C.page && max(C.page / 300, 2 * soft)),
-    wide = (max(pen, tip ?? 0) * most) / 2;
-  now.alpha = alpha;
-  now.tube = undefined;
-  // A bar that is only 2 or 3 pixels wide is drawn as a line, and one that covers fewer than 100 pixels has a single color.
-  const bar = x.tube && !(C.page && (720 * wide < C.page || 2 * wide * lengthOf(part.pts) < (C.page / 108) ** 2)),
-    paint = x.flat && !x.tube && C !== PAPER,
-    [thin, thick] = !paint || !(pen || tip) ? [least, most] : seenWidths(part, x.plane ?? FLOOR, E),
-    // Whether it is as wide everywhere, as far as one can see
-    plain = tip == null && (C.page ? pen * (thick - thin) < max(C.page / 1500, soft) : thick < 1.06 * thin) && !((into[0] || into[1]) && 600 * wide > C.page);
-  if (x.tube && !bar) now.ink = { side: [x.ink, -0.15] };
-  if (head || trail || (!dash?.length && plain && !bar)) {
+    now = flatly(x);
+  if (pen || tip || x.dash?.length) {
+    const k = sqrt(least * most),
+      soft = haze(C, k),
+      { dash, alpha } = finer(x, k, C.page && max(C.page / 300, 2 * soft)),
+      wide = (max(pen, tip ?? 0) * most) / 2;
+    now.alpha = alpha;
+    now.tube = undefined;
+    // A bar that is only 2 or 3 pixels wide is drawn as a line, and one that covers fewer than 100 pixels has a single color.
+    const bar = x.tube && !(C.page && (720 * wide < C.page || 2 * wide * lengthOf(part.pts) < (C.page / 108) ** 2)),
+      paint = x.flat && !x.tube && C !== PAPER,
+      [thin, thick] = !paint || !(pen || tip) ? [least, most] : seenWidths(part, x.plane ?? FLOOR, C.E),
+      // Whether it is as wide everywhere, as far as one can see
+      plain = tip == null && (C.page ? pen * (thick - thin) < max(C.page / 1500, soft) : thick < 1.06 * thin) && !((into[0] || into[1]) && 600 * wide > C.page);
+    if (x.tube && !bar) now.ink = { side: [x.ink, -0.15] };
+    if (!head && !trail && (dash?.length || !plain || bar)) return asShape(x, now, part, C, all, { pen, dash, wide, bar, paint });
     now.pen = pen && pen * sqrt(thin * thick);
     now.dash = dash?.length ? dash.map((v, i) => (i < 3 ? v * k : v)) : dash;
-    return asLine();
   }
-  const long = tip == null || lengthOf(all) || 1,
+  now.pts = x.closed ? part.pts.slice(0, -1) : part.pts;
+  return [now];
+}
+// The same for a line that is drawn as a shape: one with dashes, or one that isn't as wide everywhere. now is the mark for it, and
+// wide is half of its width where it is widest.
+function asShape(x, now, { world, start, way, into }, C, all, { pen, dash, wide, bar, paint }) {
+  const { E, to } = C,
+    { tip } = x,
+    long = tip == null || lengthOf(all) || 1,
     // Half of the width of the line at a place on it, and at the points of a piece of it that begins at a place
     half = (at) => (tip == null ? pen : pen + ((tip - pen) * at) / long) / 2,
     halves = (piece, seen, at) => seen.map((p, i) => (at += i && tip != null ? distance(piece[i], piece[i - 1]) : 0, p[2] * half(at))),
@@ -1663,7 +1716,7 @@ function ground(marks, light, page) {
       rings.push(...x.rings);
     }
   }
-  const [x, y, , a, b] = rings.length ? blockAround(...rings) : [0, 0, 0, 0, 0],
+  const [x, y, , a, b] = rings.length ? blockAround(rings.flat()) : [0, 0, 0, 0, 0],
     kept = { key, rings, rest, patch: [[x - a, y - b, 0], [x + a, y - b, 0], [x + a, y + b, 0], [x - a, y + b, 0]] };
   grounds.set(marks, kept);
   return kept;

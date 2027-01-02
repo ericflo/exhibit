@@ -2994,18 +2994,25 @@ function piled(marks) {
 // Makes a paper out of the sheets among the marks from this one on. It is drawn behind everything, like other papers.
 function sheeted(out, from, [x0, y0, x1, y1]) {
   // The sheets in some marks, and what else is there
-  const apart = (marks) =>
-      marks.reduce(
-        ([sheets, rest], x) => {
-          const [a, b] = x.m === "layer" ? apart(x.of).map((of) => (of.length ? [{ ...x, of }] : [])) : x.sheet ? [[x], []] : [[], [x]];
-          return [sheets.concat(a), rest.concat(a.length ? b : [x])];
-        },
-        [[], []],
-      ),
-    [over, rest] = apart(out.splice(from)),
-    [first] = leaves(over);
-  if (first) out.push({ ...first.sheet, alpha: 1, over, there: opacityAt(over, [(x0 + x1) / 2, (y0 + y1) / 2]) });
-  out.push(...rest);
+  const apart = (marks) => {
+    const sheets = [],
+      rest = [];
+    for (const x of marks) {
+      if (x.sheet) sheets.push(x);
+      else if (x.m !== "layer") rest.push(x);
+      else {
+        const [a, b] = apart(x.of);
+        if (a.length) sheets.push({ ...x, of: a });
+        if (!a.length) rest.push(x);
+        else if (b.length) rest.push({ ...x, of: b });
+      }
+    }
+    return [sheets, rest];
+  };
+  const [over, rest] = apart(out.slice(from));
+  if (!over.length) return;
+  out.length = from;
+  out.push({ ...leaves(over)[0].sheet, alpha: 1, over, there: opacityAt(over, [(x0 + x1) / 2, (y0 + y1) / 2]) }, ...rest);
 }
 const opacityAt = (sheets, p) => sheets.reduce((most, x) => max(most, x.alpha * (x.m !== "layer" ? +covers(x.pts, p) : !x.clip || x.clip.some((pts) => covers(pts, p)) ? opacityAt(x.of, p) : 0)), 0);
 // The same marks while a new paper comes in as a sheet. What stands on it already has its ink, and the rest has that of the last
